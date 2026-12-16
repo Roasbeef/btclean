@@ -474,6 +474,17 @@ These statements check the independent verdicts. The linked parsers
 also have to establish the exact bytes of both compact fields.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashShortVerdict`.
 
+[Four strict DER signatures](../../BtcLean/Impl/ISA/Spend/LegacyHashBadScalar.lean)
+preserve the same 172-byte signing message. Both zero INTEGERs have
+one byte. The group order uses one sign byte and 32 significant
+bytes. The remaining two cases put a 33-byte significant value
+in either position. The [field checks](../../BtcLean/Impl/ISA/Spend/LegacyHashBadFields.lean)
+retain the generator key, coin and digest. The
+[Script verdicts](../../BtcLean/Impl/ISA/Spend/LegacyHashBadVerdict.lean)
+are false in all four cases. These are independent spend results
+before invoking either linked parser.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict`.
+
 [The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
 spend the third input with method one. The two unlocking scripts
 differ at byte 70. The kernel checks the 172-byte preimage and its

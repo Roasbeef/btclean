@@ -3063,6 +3063,10 @@ Checked claims:
   [parse](Spend/LegacyHashAllFields.lean), and the independent
   [Script checks](Spend/LegacyHashAllVerdict.lean) give opposite
   results with SIGHASH_ALL and clear flags.
+* [Four strict DER examples](Spend/LegacyHashBadScalar.lean) use
+  two zeros, a padded group order and either order of a 33-byte
+  significant value with one. All four [fail Script](Spend/LegacyHashBadVerdict.lean)
+  at input two on the same 172-byte message.
 * [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
   proves that all four callers and `scriptCheck` reject a matching
   P2PKH key whose length disagrees with its tag. It assumes clear

@@ -2513,6 +2513,9 @@ import BtcLean.Impl.ISA.Spend.LegacyHashShort
 import BtcLean.Impl.ISA.Spend.LegacyHashShortFields
 import BtcLean.Impl.ISA.Spend.LegacyHashShortVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashNone
+import BtcLean.Impl.ISA.Spend.LegacyHashBadScalar
+import BtcLean.Impl.ISA.Spend.LegacyHashBadFields
+import BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
@@ -7569,6 +7572,43 @@ run_cmd checkDirectEdges [
         ``BtcLean.Secp256k1.Ecdsa.verify_eq_false_of_s_eq_zero),
       (``ISA.Core.SecpParse.Faithful.rejectedStrict, ``ISA.Core.SecpParse.Faithful.composedStrict),
       (``ISA.Core.SecpParse.Faithful.rejectedStrict, ``ISA.Core.SecpParse.StrictFields.reject),
+      (``ISA.Spend.LegacyHashExample.badScalar_preimages,
+        ``ISA.Spend.LegacyHashExample.all_preimages),
+      (``ISA.Spend.LegacyHashExample.BadScalarFields.reject,
+        ``ISA.Core.SecpParse.StrictFields.reject),
+      (``ISA.Spend.LegacyHashExample.BadScalarFields.reject, ``ISA.Spend.scriptCheck_keyHash),
+      (``ISA.Spend.LegacyHashExample.BadScalarFields.reject, ``ISA.Spend.keyHashSignature_code),
+      (``ISA.Spend.LegacyHashExample.zeroAll_fields, ``ISA.Spend.LegacyHashExample.zeroAll_shape),
+      (``ISA.Spend.LegacyHashExample.zeroAll_fields,
+        ``ISA.Spend.LegacyHashExample.badScalar_preimages),
+      (``ISA.Spend.LegacyHashExample.zeroAll_rejects, ``ISA.Spend.LegacyHashExample.zeroAll_fields),
+      (``ISA.Spend.LegacyHashExample.zeroAll_rejects,
+        ``ISA.Spend.LegacyHashExample.BadScalarFields.reject),
+      (``ISA.Spend.LegacyHashExample.orderAll_fields, ``ISA.Spend.LegacyHashExample.orderAll_shape),
+      (``ISA.Spend.LegacyHashExample.orderAll_fields,
+        ``ISA.Spend.LegacyHashExample.badScalar_preimages),
+      (``ISA.Spend.LegacyHashExample.orderAll_rejects,
+        ``ISA.Spend.LegacyHashExample.orderAll_fields),
+      (``ISA.Spend.LegacyHashExample.orderAll_rejects,
+        ``ISA.Spend.LegacyHashExample.BadScalarFields.reject),
+      (``ISA.Spend.LegacyHashExample.wideFirstAll_fields,
+        ``ISA.Spend.LegacyHashExample.wideAll_shapes),
+      (``ISA.Spend.LegacyHashExample.wideFirstAll_fields,
+        ``ISA.Spend.LegacyHashExample.badScalar_preimages),
+      (``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
+        ``ISA.Spend.LegacyHashExample.wideFirstAll_fields),
+      (``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
+        ``ISA.Spend.LegacyHashExample.BadScalarFields.reject),
+      (``ISA.Spend.LegacyHashExample.wideSecondAll_fields,
+        ``ISA.Spend.LegacyHashExample.wideAll_shapes),
+      (``ISA.Spend.LegacyHashExample.wideSecondAll_fields,
+        ``ISA.Spend.LegacyHashExample.badScalar_preimages),
+      (``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
+        ``ISA.Spend.LegacyHashExample.wideSecondAll_fields),
+      (``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
+        ``ISA.Spend.LegacyHashExample.BadScalarFields.reject),
+      (``ISA.Spend.LegacyHashExample.wideFirstAll_fields, ``ISA.Core.SecpParse.StrictPart.long),
+      (``ISA.Spend.LegacyHashExample.wideSecondAll_fields, ``ISA.Core.SecpParse.StrictPart.long),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSelectedPoint_of_weight),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
@@ -11420,6 +11460,10 @@ private def forEachClassifiedPath
     ``ISA.Core.SecpParse.KeyResult.zero_iff,
     ``ISA.Core.SecpParse.zeroResult,
     ``ISA.Core.SecpParse.ZeroResult.scalars,
+    ``ISA.Spend.LegacyHashExample.zeroAll_rejects,
+    ``ISA.Spend.LegacyHashExample.orderAll_rejects,
+    ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
+    ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
     ``ISA.Core.SecpParse.strictFields_of_strict,
     ``ISA.Core.SecpParse.StrictFields.length,
     ``ISA.Core.SecpParse.StrictFields.parse,
@@ -11791,6 +11835,27 @@ private def forEachClassifiedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.zeroAll_rejects ||
+        n == ``ISA.Spend.LegacyHashExample.orderAll_rejects ||
+        n == ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects ||
+        n == ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects then
+      for part in [``ISA.Spend.LegacyHashExample.BadScalarFields.reject,
+          ``ISA.Spend.LegacyHashExample.badScalar_preimages,
+          ``ISA.Spend.LegacyHashExample.all_preimages,
+          ``ISA.Spend.LegacyHashExample.all_digest,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``ISA.Spend.keyHashSignature_code,
+          ``BtcLean.Script.Sighash.legacy_eq_digest,
+          ``ISA.Core.SecpParse.StrictFields.reject,
+          ``ISA.Core.SecpParse.StrictFields.parse,
+          ``BtcLean.Secp256k1.Der.parseLax_of_strictParts,
+          ``BtcLean.Secp256k1.Der.isStrict] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects ||
+        n == ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects then
+      for part in [``ISA.Core.SecpParse.StrictPart.long,
+          ``BtcLean.Secp256k1.Der.le_natOfBytes_cons] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.SecpParse.strictFields_of_strict then
       for part in [``BtcLean.Secp256k1.Der.isStrict,
           ``BtcLean.Secp256k1.Der.strictParts,
