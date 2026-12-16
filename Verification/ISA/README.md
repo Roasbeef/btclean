@@ -6867,6 +6867,16 @@ two examples both reach +710 after 164 bytes. This claim stops
 before the lock time, method and final hash calls. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsExamples`.
 
+The [regular RV64 trailer](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeTrailerFields.lean)
+reads the transaction lock time and saved unmasked method. Through
++726 and +740 the final two writer calls append four bytes each.
+For every admitted reply sequence the [receiver](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeMessageWitness.lean)
+holds the entire independent message at digest setup. Finishing the
+state and hashing its digest gives the legacy digest. This last
+identity is mathematical. The claim ends before the linked digest calls.
+The three weighted examples use 0x81, NONE and in-range SINGLE.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeMessageExamples`.
+
 The [last two writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterTrailerFields.lean)
 take lock time from the transaction and method one from the saved
 argument. Each passes a four-byte copy to the same receiver. At

@@ -3375,6 +3375,10 @@ Checked claims:
   follows every original output through the RV64 Core writer and
   back to the loop. [Both examples](RV64/VerifyKeyHashWriterOutputsExamples.lean)
   reach lock time after the first 164 bytes of the same preimage.
+* [Modes.reachMessage_of_weight](RV64/VerifyKeyHashWriterModeMessageReach.lean)
+  writes the lock time and full saved method for every regular RV64 path.
+  The [measured examples](RV64/VerifyKeyHashWriterModeMessageExamples.lean)
+  end at digest setup with 90, 162 and 190 signing bytes.
 * [LegacyWriter.reachMessage_of_weight](RV64/VerifyKeyHashWriterMessageReach.lean)
   follows RV64 Core through the lock-time and method writes.
   [Both examples](RV64/VerifyKeyHashWriterMessageExamples.lean)
