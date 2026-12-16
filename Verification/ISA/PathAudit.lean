@@ -27636,6 +27636,8 @@ private def forEachSpendPath
             ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digest,
             ``ISA.X86.EngineWitness.KeyHash.DispatchCall.packet]),
           (``ISA.X86.EngineWitness.KeyHash.CryptoInputs.request, [
+            ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields]),
+          (``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields, [
             ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestWithin,
             ``ISA.X86.EngineWitness.KeyHash.CryptoAt.frame,
             ``ISA.ShaReply.argument,
@@ -28048,6 +28050,9 @@ private def forEachSpendPath
             ``ISA.X86.EngineWitness.KeyHash.DispatchCall.words,
             ``ISA.X86.EngineWitness.KeyHash.Routed.receiver]),
           (``ISA.X86.EngineWitness.KeyHash.DispatchAt.operands, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor,
+            ``ISA.X86.EngineWitness.KeyHash.SingleReturned.slice]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor, [
             ``ISA.X86.EngineWitness.KeyHash.DispatchAt.inputs,
             ``ISA.X86.EngineWitness.KeyHash.ParserEntry.keyFits,
             ``ISA.X86.EngineWitness.KeyHash.ParserEntry.prefixFits,
@@ -28110,6 +28115,10 @@ private def forEachSpendPath
             ``ISA.Spend.keyHashSignature_code,
             ``BtcLean.Script.Sighash.legacy_single_bug]),
           (``ISA.X86.EngineWitness.KeyHash.DispatchCall.digest, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice,
+            ``ISA.X86.EngineWitness.KeyHash.SingleReturned.slice,
+            ``ISA.X86.EngineWitness.KeyHash.SingleReturned.bytes]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice, [
             ``ISA.X86.EngineWitness.KeyHash.DispatchCall.words,
             ``ISA.X86.EngineWitness.KeyHash.DispatchCall.frame]),
           (``ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads, [
@@ -28166,6 +28175,10 @@ private def forEachSpendPath
             ``ISA.X86.Execute.checkBlankMem_frame,
             ``ISA.X86.Execute.dispatchFields_frame]),
           (``ISA.X86.EngineWitness.KeyHash.SingleReturned.dispatch, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.resume,
+            ``ISA.X86.EngineWitness.KeyHash.SingleReturned.pc,
+            ``ISA.X86.EngineWitness.KeyHash.SingleReturned.caller]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchCall.resume, [
             ``ISA.X86.Execute.dispatchBlank,
             ``ISA.X86.Execute.dispatchFill,
             ``ISA.X86.Execute.dispatchCheck]),

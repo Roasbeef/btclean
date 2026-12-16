@@ -59,13 +59,14 @@ private theorem heldArgument {off : Nat} {src len : Word} {bytes : List UInt8}
     simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) data
   rw [same]
 
-/-- The local fourth slice still reads the 32 bytes returned by the hash method. -/
-theorem DispatchCall.digest (call : DispatchCall y d) (returned : SingleReturned g y) :
-    TxRead.slice d.mem (packetPtr + 80) = Script.Sighash.one.bytes := by
+/-- The measured fourth slice reads the same 32 bytes as the
+digest at the verifier's return registers. -/
+theorem DispatchCall.digestSlice (call : DispatchCall y d)
+    (slice : y.regs 0 = singlePtr ∧ y.regs 3 = 32 ∧ y.regs 1 = 32) :
+    TxRead.slice d.mem (packetPtr + 80) = ShaReply.argument y.mem (y.regs 0) (y.regs 3) := by
   obtain ⟨_, _, _, _, hp, hl⟩ := call.words
   rw [TxRead.slice, show packetPtr + 80 + 8 = packetPtr + 88 by decide, hp, hl]
-  refine Eq.trans ?_ returned.bytes
-  rw [returned.slice.1, returned.slice.2.1]
+  rw [slice.1, slice.2.1]
   unfold ShaReply.argument
   congr 1
   funext idx
@@ -76,6 +77,11 @@ theorem DispatchCall.digest (call : DispatchCall y d) (returned : SingleReturned
   have same : d.mem (singlePtr + word idx.val) = y.mem (singlePtr + word idx.val) := by
     simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) data
   rw [same]
+
+/-- The local fourth slice still reads the 32 bytes returned by the hash method. -/
+theorem DispatchCall.digest (call : DispatchCall y d) (returned : SingleReturned g y) :
+    TxRead.slice d.mem (packetPtr + 80) = Script.Sighash.one.bytes :=
+  (call.digestSlice returned.slice).trans returned.bytes
 
 variable {h : List UInt8}
 

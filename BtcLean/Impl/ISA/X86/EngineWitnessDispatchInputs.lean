@@ -52,15 +52,16 @@ theorem CryptoReadback.inputs (bytes : CryptoReadback d f)
   rw [call.packet] at pub der digest
   exact ⟨pub.trans args.1, der.trans args.2, digest.trans (call.digest returned)⟩
 
-/-- The public key has positive length at most 520 and removing the
-method byte leaves fewer than 520 signature bytes. Both bounds apply
-at the measured registers of the reached service request. -/
-theorem CryptoInputs.request (bytes : CryptoInputs signature key f)
+/-- The measured key and signature prefix satisfy the service's
+length checks at this call, independently of the digest value. -/
+theorem CryptoAt.requestFields (crypto : CryptoAt d e f)
+    (actualKey : ShaReply.argument f.mem (f.regs 0) (f.regs 3) = key.data)
+    (actualDER : ShaReply.argument f.mem (f.regs 7) (f.regs 6) = signature.data.dropLast)
     (unlock : PushSequence sig [signature, key])
     (reached : DispatchAt j y d) (route : SelectorAt d e)
-    (crypto : CryptoAt d e f) (access : CryptoAccess f) : CryptoRequest f := by
-  have pub := congrArg List.length bytes.1
-  have der := congrArg List.length bytes.2.1
+    (access : CryptoAccess f) : CryptoRequest f := by
+  have pub := congrArg List.length actualKey
+  have der := congrArg List.length actualDER
   simp only [ShaReply.argument, List.length_ofFn, List.length_dropLast] at pub der
   apply crypto.requestWithin (crypto.frame route) reached access
   · rw [pub]
@@ -68,5 +69,14 @@ theorem CryptoInputs.request (bytes : CryptoInputs signature key f)
   rw [der]
   have bound := (unlock.bounds signature (by simp)).2
   omega
+
+/-- The public key has positive length at most 520 and removing the
+method byte leaves fewer than 520 signature bytes. Both bounds apply
+at the measured registers of the reached service request. -/
+theorem CryptoInputs.request (bytes : CryptoInputs signature key f)
+    (unlock : PushSequence sig [signature, key])
+    (reached : DispatchAt j y d) (route : SelectorAt d e)
+    (crypto : CryptoAt d e f) (access : CryptoAccess f) : CryptoRequest f :=
+  crypto.requestFields bytes.1 bytes.2.1 unlock reached route access
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -2596,6 +2596,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.checkPlaced
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.checkCode
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatchImages
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.resume
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SingleReturned.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.frame
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.upper
@@ -2605,6 +2606,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SingleReturned.submit
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XLegacyThrough.withCache
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.words
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.digest
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserEntry.held
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads
@@ -2620,6 +2622,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchAt.inputs
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserEntry.keyFits
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CryptoAt.frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchAt.operands
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_crypto_value
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.dispatchExitKind
@@ -2683,6 +2686,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_executeX86
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CryptoAt.requestWithin
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CryptoReadback.inputs
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CryptoInputs.request
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XLegacyDispatch.reply
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.dispatchReload

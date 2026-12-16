@@ -2926,7 +2926,10 @@ Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedDispatchX86`.
 [Spend.KeyHashFixture.xLegacyDispatch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDispatchX86.lean)
 tracks the key, both DER copies and returned digest in the local
 record. The original engine supplies a nil signature cache.
-The +269 link and both mapped verifier methods are present at
+The shared continuation uses the restored caller and reads the same
+digest slice throughout. The missing-output case specializes it to
+the actual exceptional digest. The +269 link and both mapped
+verifier methods are present at
 the call. This claim stops before the signature check.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDispatchX86`.
 

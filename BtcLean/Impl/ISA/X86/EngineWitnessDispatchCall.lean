@@ -59,19 +59,20 @@ structure DispatchCall (y d : State) : Prop where
   /-- All stores are exactly those issued by the linked code. -/
   mem : d.mem = dispatchMem y
 
-/-- The real receiver and engine from the selected input supply the
-checker arguments after the missing-output hash return. -/
-theorem SingleReturned.dispatch (returned : SingleReturned g y)
+/-- The digest continuation and restored caller reach the cache
+test using the measured receiver and engine slots. -/
+theorem DispatchCall.resume (pos : y.pc = btcdAMD64BaseSigVerifierVerifyBase + 101)
+    (top : y.regs 4 = removalSP + 8) (bp : y.regs 5 = removalSP + 160)
+    (thread : y.regs 14 = 0x6000) (lo : y.regs 46 = 0) (hi : y.regs 47 = 0)
     (images : DispatchImages y.mem)
     (slot : readLE y.mem (removalSP + 176) 8 = resultSP + 432)
     (engine : readLE y.mem (resultSP + 432) 8 = window 0)
     (nil : readLE y.mem (window 0 + 88) 8 = 0) : ∃ d, DispatchCall y d := by
-  obtain ⟨top, bp, thread, _, lo, hi⟩ := returned.caller
   obtain ⟨code, ex, _⟩ := images.base
   have write : UserSpan permissions.writable (removalSP + 8) 152 :=
     writable (by decide) (by decide)
   obtain ⟨u, first, entry, cleared, regs, tls⟩ :=
-    dispatchBlank code ex write returned.pc top lo hi
+    dispatchBlank code ex write pos top lo hi
   have arg : readLE u.mem (removalSP + 8 + 168) 8 = resultSP + 432 := by
     rw [cleared, checkBlankMem_frame _ _ (separate (by decide) (by decide) (by decide))]
     exact slot
@@ -95,5 +96,16 @@ theorem SingleReturned.dispatch (returned : SingleReturned g y)
     ⟨rsp, rbp.trans (base.trans bp), g.trans (gor.trans thread), fs.trans (seg.trans tls),
       l.trans (low.trans lo), h.trans (high.trans hi)⟩,
     by rw [store, copied, cleared, regs]; rfl⟩
+
+/-- The real receiver and engine from the selected input supply the
+checker arguments after the missing-output hash return. -/
+theorem SingleReturned.dispatch (returned : SingleReturned g y)
+    (images : DispatchImages y.mem)
+    (slot : readLE y.mem (removalSP + 176) 8 = resultSP + 432)
+    (engine : readLE y.mem (resultSP + 432) 8 = window 0)
+    (nil : readLE y.mem (window 0 + 88) 8 = 0) : ∃ d, DispatchCall y d :=
+  DispatchCall.resume returned.pc returned.caller.1 returned.caller.2.1
+    returned.caller.2.2.1 returned.caller.2.2.2.2.1 returned.caller.2.2.2.2.2
+    images slot engine nil
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -44,10 +44,11 @@ private theorem same {ptr len : Word}
   funext j
   rw [frame.byte gap j.isLt]
 
-/-- The actual key load and DER prefix load stay within the original
-script while the hash load stays within the returned digest. -/
-theorem DispatchAt.operands (reached : DispatchAt j a e)
-    (route2 : SelectorAt e g) (crypto : CryptoAt e g f) (returned : SingleReturned k a)
+/-- With the returned 32-byte allocation, all three register
+slices are readable and retain their corresponding caller inputs. -/
+theorem DispatchAt.operandsFor (reached : DispatchAt j a e)
+    (route2 : SelectorAt e g) (crypto : CryptoAt e g f)
+    (slice : a.regs 0 = singlePtr ∧ a.regs 3 = 32 ∧ a.regs 1 = 32)
     (invoke : RemovalEntry r x j) (step : LegacyMethod r x)
     (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
     (back : VerifierRecord out y b) (choice : VerifierSelected out w y)
@@ -69,8 +70,8 @@ theorem DispatchAt.operands (reached : DispatchAt j a e)
       Nat.mod_eq_of_lt (by omega)]
   constructor
   · unfold CryptoAccess
-    rw [kp, kl, kc, dp, dl, dc, hp, hl, hc, returned.slice.1, returned.slice.2.1,
-      returned.slice.2.2]
+    rw [kp, kl, kc, dp, dl, dc, hp, hl, hc, slice.1, slice.2.1,
+      slice.2.2]
     refine ⟨entry.keyFits unlock, entry.prefixFits unlock, rfl, rfl, ?_, ?_, readable (by decide)⟩
     · rw [sizeK]
       exact entry.keyBytes.2.1
@@ -88,7 +89,22 @@ theorem DispatchAt.operands (reached : DispatchAt j a e)
     exact kg
   · rw [dp, dl, sizeD]
     simpa using dg.field 0 (signature.data.length - 1) (by omega)
-  rw [hp, hl, returned.slice.1, returned.slice.2.1]
+  rw [hp, hl, slice.1, slice.2.1]
   exact separate (by decide) (by decide) (by decide)
+
+/-- The actual key load and DER prefix load stay within the original
+script while the hash load stays within the returned digest. -/
+theorem DispatchAt.operands (reached : DispatchAt j a e)
+    (route2 : SelectorAt e g) (crypto : CryptoAt e g f) (returned : SingleReturned k a)
+    (invoke : RemovalEntry r x j) (step : LegacyMethod r x)
+    (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
+    (back : VerifierRecord out y b) (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (ok : q.regs 7 = 0)
+    (unlock : PushSequence sig [signature, key]) :
+    CryptoAccess f ∧ CryptoReadback e f :=
+  reached.operandsFor route2 crypto returned.slice invoke step route copy built back choice
+    run entry ok unlock
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
