@@ -7003,6 +7003,15 @@ one in x10 and status zero. The changed signature still parses and
 returns zero in x10 and status two. Replay both with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples`.
 
+For every regular mode the [copied operands](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeResumed.lean)
+survive with the measured digest in the original checker. With a key
+of the recognized shape, either a failed key parse or an empty DER
+body gives the independent false result. The [reached public caller](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeRejection.lean)
+restores its registers and returns zero with status two. Method-only
+NONE and in-range SINGLE reach this result through their distinct
+signing messages. Both use the previous parser and SHA contracts.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeRejectExamples`.
+
 After the ordinary signing return, [the RV64 checker](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterRejectAll.lean)
 can reject before verification. A matching key of recognized shape
 may fail SEC1 parsing. If the key parses but the signature contained

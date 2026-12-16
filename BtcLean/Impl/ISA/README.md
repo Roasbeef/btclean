@@ -3416,6 +3416,10 @@ Checked claims:
   and VerifyScript for a matching parsed key and two full-width
   in-range fields with nonzero leading bytes. The [two examples](RV64/VerifyKeyHashWriterPublicExamples.lean)
   return opposite Booleans and the corresponding status words.
+* [Modes.reject_of_weight](RV64/VerifyKeyHashWriterModeReject.lean)
+  follows a failed key parse or an empty DER body through the regular
+  hash and the original RV64 caller. Both [examples](RV64/VerifyKeyHashWriterModeRejectExamples.lean)
+  return zero with status two.
 * [LegacyWriter.rejectAll_of_weight](RV64/VerifyKeyHashWriterRejectAll.lean)
   proves that an invalid SEC1 key of recognized shape or an empty
   DER body returns false after the full method-one signing path.
