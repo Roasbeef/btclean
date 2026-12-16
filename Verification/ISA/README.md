@@ -11729,6 +11729,22 @@ the three scratch memories. The [general proof and two examples](SailExecuteKeyR
 stop before the locking commitment push. Equality and signature
 verification are outside this [dependency check](SailExecuteKeyRipemdAudit.lean).
 
+[The commitment push](SailExecuteKeyLiteralPush.lean) resumes
+the paired interpreter after HASH160. [Both Step returns](SailExecuteKeyLiteralAdvance.lean)
+advance the ordinal without disturbing the transaction or stack.
+The [paired dispatch](SailExecuteKeyLiteralDispatch.lean) reaches
+OP_EQUALVERIFY with a charge of three and four live items.
+
+[The operand readback](SailExecuteKeyLiteralView.lean) follows
+the third and fourth pointers from the actual stack. The digest
+has length and capacity twenty. The commitment has length twenty
+and capacity twenty-two, including two more script bytes.
+[Every admitted response](SailExecuteKeyLiteralThrough.lean)
+reaches those operands. The [signed input](SailExecuteKeyLiteralExamples.lean)
+uses both its original coin and a coin with one changed commitment
+byte. The [dependency check](SailExecuteKeyLiteralAudit.lean)
+stops at handler entry before the comparison.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

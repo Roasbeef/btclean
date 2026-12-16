@@ -70,7 +70,11 @@ for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls
     SailExecuteKeyRipemdSum SailExecuteKeyRipemdExit SailExecuteKeyRipemdReturn \
     SailExecuteKeyRipemdPlace SailExecuteKeyRipemdOrigin SailExecuteKeyRipemdLeave \
     SailExecuteKeyRipemdStep SailExecuteKeyRipemdResult SailExecuteKeyRipemdThrough \
-    SailExecuteKeyRipemdClient SailExecuteKeyRipemdWitness SailExecuteKeyRipemdExamples; do
+    SailExecuteKeyRipemdClient SailExecuteKeyRipemdWitness SailExecuteKeyRipemdExamples \
+    SailExecuteKeyLiteralContext SailExecuteKeyLiteralAdvance SailExecuteKeyLiteralReady \
+    SailExecuteKeyLiteralPush SailExecuteKeyLiteralHandler SailExecuteKeyLiteralDispatch \
+    SailExecuteKeyLiteralPath SailExecuteKeyLiteralView SailExecuteKeyLiteralThrough \
+    SailExecuteKeyLiteralExamples; do
     lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
         "Verification/ISA/$name.lean"
 done
@@ -81,6 +85,7 @@ lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyAudi
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyHashAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyShaAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyRipemdAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyLiteralAudit.lean
 for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
     SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
     SailVerifySequence SailVerifySequenceJoint SailVerifySplitCalls SailVerifySplit \
