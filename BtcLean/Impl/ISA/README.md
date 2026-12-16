@@ -540,6 +540,9 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvLegacyTagWriter_of_weight](Spend/KeyHashLegacyTagWriterRV64.lean)
+  checks all four RV64 signing method stores and both byte-order returns.
+  The linked SHA call receives the measured bytes and earlier body stream.
 * [KeyHashFixture.rvLegacyTagMethod_of_weight](Spend/KeyHashLegacyTagMethodRV64.lean)
   follows the RV64 fast encoder through the actual little-endian PutUint32 call.
   Its value word, slice and saved links come from the measured callback.

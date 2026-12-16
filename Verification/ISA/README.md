@@ -4002,6 +4002,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyTagWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagWriterRV64.lean)
+The RV64 byte-order method stores the four lanes of the actual
+signing method in its allocated slice. The fast encoder link
+survives the two enclosing stores. Both returns lead back to
+the binary writer, which reloads the size, pointer and interface
+and calls the measured SHA method at slot +24. Its receiver
+still holds the entire modified body. The actual four-byte
+argument agrees with the UInt32 codec. The proof stops at SHA
+entry with return link +134. A separate lemma checks the binary
+writer epilogue given the returned error pair.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagWriterRV64`.
+
 [KeyHashFixture.rvLegacyTagMethod_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagMethodRV64.lean)
 The RV64 binary writer reloads the four-byte allocation and the two
 interface pairs before entering the fast encoder. Its 184-byte
