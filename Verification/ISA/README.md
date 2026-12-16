@@ -283,6 +283,12 @@ after one-byte and two-byte payloads. These are instances of
 the indexed theorem with no remaining hypotheses.
 Replay with `lake build BtcLean.Impl.ISA.Spend.SequenceBoundary`.
 
+[Spend.PushSequence.keySpace](../../BtcLean/Impl/ISA/Spend/KeySpace.lean)
+bounds the second payload by its measured slice capacity. The
+first push and the second header consume all earlier bytes,
+including any explicit push length. The remaining bytes equal
+the key length. Each caller still establishes the measured header.
+
 [Spend.PushSequence.signaturePrefix](../../BtcLean/Impl/ISA/Spend/SignatureSpace.lean)
 bounds the shortened signature by the capacity of the first data
 slice. This follows from the encoded sizes of the two pushes, even

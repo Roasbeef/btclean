@@ -2007,6 +2007,7 @@ import BtcLean.Impl.ISA.Spend.TxAllocation
 import BtcLean.Impl.ISA.Spend.TxBuffers
 import BtcLean.Impl.ISA.Spend.TxLimits
 import BtcLean.Impl.ISA.Spend.SplitPush
+import BtcLean.Impl.ISA.Spend.KeySpace
 import BtcLean.Impl.ISA.Spend.SignatureSpace
 import BtcLean.Impl.ISA.Spend.KeyHash
 import BtcLean.Impl.ISA.Spend.LegacyOutputs
