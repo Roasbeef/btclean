@@ -729,6 +729,16 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+[Both x86-64 count arms](../../BtcLean/Impl/ISA/X86/EvalLegacyModeCount.lean)
+lead to the same CompactSize service. ANYONECANPAY reaches +283
+with RBP still holding the mask. The full-vector call reaches +2130
+with the measured count in RBP. The [weighted caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeCountReach.lean)
+retains the original coin ordering in both cases. For each scratch
+choice the [witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeCountWitness.lean)
+recovers the exact version and effective count in the receiver before
+the first outpoint.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeCountWitness`.
+
 [The x86-64 regular caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeReach.lean)
 uses the final signature byte, excludes only missing-output SINGLE
 and reaches the linked constructor. Its [first Write](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeWritten.lean)

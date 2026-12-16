@@ -2887,6 +2887,10 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [KeyHash.reachModeCount_of_weight](X86/VerifyUnlockModeCountReach.lean)
+  reaches the selected CompactSize return. The
+  [witness](X86/VerifyUnlockModeCountWitness.lean) includes both
+  helper scratch choices and the earlier version response.
 * [KeyHash.reachModeVersion_of_weight](X86/VerifyUnlockModeReach.lean)
   reaches Core's first x86-64 writer return under every regular
   legacy method. The selected transaction supplies all four bytes.

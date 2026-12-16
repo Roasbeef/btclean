@@ -1827,6 +1827,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.EvalLegacyModeCount
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountWritten
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountOrigin
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountReach
+import BtcLean.Impl.ISA.X86.VerifyUnlockModeCountWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeCtor
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeFrame
 import BtcLean.Impl.ISA.X86.VerifyUnlockModeInitialized
