@@ -56,7 +56,9 @@ structure ShaWriteGrant (scratch : Memory) (link : Word) (prior payload : List U
 
 /-- Every private stack choice permits this request to return the
 updated receiver while retaining the original source bytes. -/
-theorem ShaWriteRequest.grant (req : ShaWriteRequest link prior payload s) (scratch : Memory) :
+theorem ShaWriteRequest.grant
+    {accesses : Permissions} (req : ShaWriteRequest link prior payload s accesses)
+    (scratch : Memory) :
     ∃ t, ShaWriteGrant scratch link prior payload s t := by
   have frame := streamMemory_frame scratch s
   have mem : (streamResult scratch s).mem = streamMemory scratch s := by

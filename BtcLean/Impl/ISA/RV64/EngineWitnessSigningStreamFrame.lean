@@ -75,7 +75,8 @@ theorem streamMemory_frame (scratch : Memory) (s : State) :
     ShaStream.write_frame _ _ _ _ _ _ record]
 
 /-- The same source pointer and length still select the transmitted bytes. -/
-theorem ShaWriteRequest.source (req : ShaWriteRequest link prior payload s)
+theorem ShaWriteRequest.source
+    {accesses : Permissions} (req : ShaWriteRequest link prior payload s accesses)
     (frame : StreamFrame s.mem heap (s.regs 2) (s.regs 10)) :
     ShaReply.argument heap (s.regs 11) (s.regs 12) = payload := by
   rw [← req.argument, ShaReply.argument, ShaReply.argument]
@@ -90,7 +91,9 @@ theorem ShaWriteRequest.source (req : ShaWriteRequest link prior payload s)
 
 /-- The exact receiver represents the prior message followed by the
 measured payload, regardless of the private stack bytes. -/
-theorem ShaWriteRequest.update (req : ShaWriteRequest link prior payload s) (scratch : Memory) :
+theorem ShaWriteRequest.update
+    {accesses : Permissions} (req : ShaWriteRequest link prior payload s accesses)
+    (scratch : Memory) :
     ShaStream.At (streamMemory scratch s) (s.regs 10) (prior ++ payload) := by
   have bound := req.bound
   have high : 0x9000 ≤ hashPtr.toNat := by decide

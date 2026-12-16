@@ -3793,6 +3793,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyInputHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputHashRV64.lean)
+On RV64, the input writer enters the outpoint helper and reads
+the SHA method from the live interface. All 32 previous-hash bytes
+come from the current row via the earlier allocation. The SHA request
+uses this particular read grant for the source. The stack, code and
+receiver keep their original permissions, as do the prior calls.
+At +92 the receiver contains the version, effective input count and
+first transaction ID. The same update works at any active cursor
+with its earlier prefix. The output index still follows this write.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputHashRV64`.
+
 [KeyHashFixture.rvLegacyInputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWriterRV64.lean)
 On RV64, the ordinary signing encoder follows the nil count result
 to the actual +316 test, then calls the linked input writer with

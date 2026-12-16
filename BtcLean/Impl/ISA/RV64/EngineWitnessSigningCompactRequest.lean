@@ -36,19 +36,19 @@ variable {prior payload : List UInt8} {sp link : Word} {n : Nat}
 
 /-- This writer request needs only the actual register slice, a readable
 source above the stack and space in the receiver byte count. -/
-theorem WireWriter.request (ready : WireWriter s.mem prior)
+theorem WireWriter.request {accesses : Permissions} (ready : WireWriter s.mem prior)
     (pc : s.pc = btcdRV64ShaWriteBase) (ret : s.regs 1 = link)
     (top : s.regs 2 = sp) (thread : s.regs 27 = 0x6000)
     (align : sp.toNat % 8 = 0) (lo : 0x7000 + 88 ≤ sp.toNat)
     (hi : sp.toNat + 40 ≤ 0x9000)
     (obj : s.regs 10 = hashPtr)
-    (read : Span permissions.readable (s.regs 11) (s.regs 12).toNat)
+    (read : Span accesses.readable (s.regs 11) (s.regs 12).toNat)
     (cap : (s.regs 12).toNat ≤ (s.regs 13).toNat)
     (above : 0x9000 ≤ (s.regs 11).toNat)
     (apart : DisjointRead hashPtr 120 (s.regs 11) (s.regs 12).toNat)
     (bytes : ShaReply.argument s.mem (s.regs 11) (s.regs 12) = payload)
     (fits : prior.length + payload.length < 2 ^ 64) :
-    ShaWriteRequest link prior payload s := by
+    ShaWriteRequest link prior payload s accesses := by
   have atEight : (sp + 8).toNat = sp.toNat + 8 :=
     BitVec.toNat_add_of_lt (by change sp.toNat + 8 < 2 ^ 64; omega)
   have source := read.1

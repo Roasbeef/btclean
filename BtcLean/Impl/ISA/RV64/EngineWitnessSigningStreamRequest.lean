@@ -37,8 +37,11 @@ open BtcLean.Serialize
 variable {link : Word} {prior payload : List UInt8}
 
 /-- Conditions at the linked SHA-256 Write primitive in this caller.
-The eight-byte spill words occupy offsets 8 through 39. -/
-structure ShaWriteRequest (link : Word) (prior payload : List UInt8) (s : State) : Prop where
+The eight-byte spill words occupy offsets 8 through 39. The caller
+supplies the actual grant for the source slice. All stack, code and
+receiver accesses retain the original permissions. -/
+structure ShaWriteRequest (link : Word) (prior payload : List UInt8) (s : State)
+    (accesses : Permissions := permissions) : Prop where
   /-- The actual PC names the writer. -/
   pc : s.pc = btcdRV64ShaWriteBase
   /-- The linked implementation is present and executable. -/
@@ -67,7 +70,7 @@ structure ShaWriteRequest (link : Word) (prior payload : List UInt8) (s : State)
   /-- The caller supplies the readable and writable 120-byte record. -/
   access : Allocated permissions (bufferLive driverSP hashPtr) driverSP hashPtr 120
   /-- The incoming payload is readable. -/
-  read : Span permissions.readable (s.regs 11) (s.regs 12).toNat
+  read : Span accesses.readable (s.regs 11) (s.regs 12).toNat
   /-- The slice is within its given capacity. -/
   count : (s.regs 12).toNat ≤ (s.regs 13).toNat
   /-- The source does not alias the receiver. -/

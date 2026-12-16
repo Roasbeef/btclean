@@ -76,7 +76,9 @@ def streamReply (link : Word) (scratch : Memory) (s : State) : Option State :=
   else none
 
 /-- A valid stream request satisfies each guard in the response. -/
-theorem ShaWriteRequest.accept (req : ShaWriteRequest link prior payload s) (scratch : Memory) :
+theorem ShaWriteRequest.accept
+    {accesses : Permissions} (req : ShaWriteRequest link prior payload s accesses)
+    (scratch : Memory) :
     streamReply link scratch s = some (streamResult scratch s) := by
   have length := congrArg List.length req.argument
   simp only [ShaReply.argument, List.length_ofFn] at length

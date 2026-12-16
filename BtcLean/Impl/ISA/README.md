@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyInputHash_of_weight](Spend/KeyHashLegacyInputHashRV64.lean)
+  appends the first previous transaction ID directly from its copied
+  row and reaches the outpoint writer's nil return test.
 * [KeyHashFixture.rvLegacyInputWriter_of_weight](Spend/KeyHashLegacyInputWriterRV64.lean)
   reaches the first input writer with the original outpoint and
   edited script, including the selected row under ANYONECANPAY.
