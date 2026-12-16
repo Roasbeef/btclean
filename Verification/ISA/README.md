@@ -416,6 +416,24 @@ The linked proofs stop at the digest returns, before either client gives
 its final signature result. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature`.
 
+The [four parser-failure returns](../../BtcLean/Impl/ISA/Spend/KeyHashSingleRejections.lean)
+use a key of recognized shape that matches the locking commitment. The
+selected SINGLE input has no corresponding output. Either the key
+fails SEC1 parsing, or the first push contains only the hash method.
+In both cases btcd returns error 10 from Execute before hashing. Core
+returns the legacy digest one, calls the verifier and returns error two
+from VerifyScript. This theorem uses clear flags, ordered spent coins
+and block weight bounds. It makes no assumption about a signature verdict.
+
+`SingleRejections` retains the original constructor and parser paths.
+`SingleRejectReadbacks` extracts both btcd return instructions from
+the checked CHECKSIG steps and both Core returns from the selected
+checker calls. The [two third-input examples](../../BtcLean/Impl/ISA/Spend/LegacyHashRejectedFour.lean)
+use a valid generator key with an empty signature body and an invalid
+compressed key with a parseable DER pair. Each includes the Script
+verdict, the four path proofs and the four register observations.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashRejectedFour`.
+
 The [four malformed-key rejections](../../BtcLean/Impl/ISA/Spend/KeyHashBadShape.lean)
 start with a matching HASH160 commitment, two nonempty unlocking
 pushes, ordered coins and clear flags. The selected input belongs to

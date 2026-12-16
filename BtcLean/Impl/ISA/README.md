@@ -2608,6 +2608,12 @@ Checked claims:
   [The signature fields](Spend/LegacyHashSignedPair.lean) both fit
   the compact parser. The four Core crypto contracts admit replies
   with verification code one for the same signed input.
+* [KeyHashFixture.reject_single_four_of_weight](Spend/KeyHashSingleRejections.lean)
+  proves four public rejections for a matching key of recognized
+  shape and a missing SINGLE output. The key fails SEC1 parsing or
+  the signature has no bytes before the hash method.
+  [Both examples](Spend/LegacyHashRejectedFour.lean) include the
+  returned error observations.
 * [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
   proves that all four callers and `scriptCheck` reject a matching
   P2PKH key whose length disagrees with its tag. It assumes clear
