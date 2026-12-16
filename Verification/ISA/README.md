@@ -2429,6 +2429,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_handler](../../BtcLean/Impl/ISA/Spend/LegacySignedHandlerX86.lean)
+checks the preserved FS base and caller fields through the search,
+cache test and checker returns. Both nonzero tests select the
+linked one-byte allocator. The array type, link and guard precede
+a separate private stack choice and a fresh zeroed byte. The +2493
+store is checked separately before the stack update.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedHandlerX86`.
+
 [LegacyHashExample.signedSingle_verdict](../../BtcLean/Impl/ISA/Spend/LegacySignedVerdictX86.lean)
 uses the measured ECDSA routine as a primitive with a successful
 no-growth reply. It verifies the actual slices, saves seven words

@@ -3522,6 +3522,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDispatchGrant
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchExit
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchLinks
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchBack
+import BtcLean.Impl.ISA.X86.ExecuteDispatchPositive
+import BtcLean.Impl.ISA.X86.ExecuteDispatchByte
+import BtcLean.Impl.ISA.X86.ExecuteDispatchTls
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchBase
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchLocals
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchHandler
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchTruth
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchFresh
+import BtcLean.Impl.ISA.Spend.LegacySignedHandlerX86
 import BtcLean.Impl.ISA.Spend.LegacySignedVerdictX86
 import BtcLean.Impl.ISA.Spend.LegacySignedCryptoX86
 import BtcLean.Impl.ISA.Spend.LegacySignedDispatchX86
