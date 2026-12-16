@@ -7823,6 +7823,12 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.PairChecked.verified
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ParsedSingle.verified
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachVerifiedPair_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VerifiedSingle.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VerifiedThrough.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VerifiedSingle.reject
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RejectOutput.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.invalidVerified
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.invalidPublicReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.signedVerified
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.signedPair
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.RejectsSingle.witness

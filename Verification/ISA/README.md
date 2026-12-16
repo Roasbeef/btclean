@@ -5490,6 +5490,20 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 rejection after verification](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubInvalid.lean)
+uses the same key as the signed input. Both parsers succeed. The
+verification bit is zero and the signature checker releases its copy.
+The helper returns success in x10 and writes zero at offset 202 in
+the interpreter frame. CHECKSIG consumes both operands, leaves an
+empty item and returns normally. VerifyScript then reports error two,
+releases the array and returns zero with its saved registers restored.
+
+`invalidVerified` covers every admitted reply for each faithful
+representation. `invalidPublicReturn` instantiates the explicit example
+layouts and supplies a run to the public return. Those layouts witness
+the contract's consistency. They make no claim about the layout inside
+the linked crypto library. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubInvalid`.
+
 The [RV64 signature verdict](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubVerifySingle.lean)
 starts with the two parsed objects. The linked caller passes the same
 signature pointer for both normalization arguments. It ignores the
