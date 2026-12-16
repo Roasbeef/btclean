@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputPayload
   Checked claims:
   * The guard succeeds after every valid sequence of replies.
   * The actual saved link and all nonvolatile registers are restored.
+  * Both the +1168 and +1214 caller links lead to their respective sites.
   * No byte of the buffered stream changes on return.
 -/
 
@@ -49,12 +50,16 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The common output epilogue compares the guard, restores the
 link and registers and returns with the same completed stream. -/
-theorem OutputWork.finish (h : OutputWork entry p bytes s)
+theorem OutputWork.finishAt (substituted : Bool) (h : OutputWork entry p bytes s)
     (image : ImageAt hash entry.mem) (size : hash.length = 20)
     (initial : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (stack : entry.regs 2 = hashFrame) (ret : entry.regs 1 = coreRV64SignatureHashBase + 1168)
+    (stack : entry.regs 2 = hashFrame)
+    (ret : entry.regs 1 = coreRV64SignatureHashBase + (if substituted then 1214 else 1168))
     (pc : s.pc = coreRV64OutputWriterBase + 76) :
-    CheckedArrives permissions s (OutputPost entry bytes) := by
+    CheckedArrives permissions s fun t =>
+      t.pc = coreRV64SignatureHashBase + (if substituted then 1214 else 1168) ∧
+      ParserKept entry.regs t.regs ∧ Changes entry.mem t.mem ∧
+      Core.Sha.Buffered t.mem context bytes := by
   obtain ⟨mapped, ex⟩ := outputText (h.changes.writes.image image) size
   obtain ⟨top, _, _, ptr⟩ := h.regs
   obtain ⟨link, s0, s1, s2, canary⟩ := h.saved
@@ -69,7 +74,8 @@ theorem OutputWork.finish (h : OutputWork entry p bytes s)
   rw [top]
   iterate 4 refine ⟨access (by decide), ?_⟩
   rw [link, s0, s1, s2, ret]
-  refine ⟨_, .refl, rfl, ?_, h.changes, h.stream⟩
+  refine ⟨_, .refl, ?_, ?_, h.changes, h.stream⟩
+  · cases substituted <;> rfl
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rest
@@ -81,5 +87,17 @@ theorem OutputWork.finish (h : OutputWork entry p bytes s)
   · rfl
   have eq := kept j (by simp only [List.mem_cons, List.not_mem_nil, or_false]; omega)
   simp (disch := omega) only [put_apply, ite_eq_right, ite_true, eq]
+
+/-- The original row restores its registers and returns to
+the comparison at +1168 with the completed receiver. -/
+theorem OutputWork.finish (h : OutputWork entry p bytes s)
+    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (initial : readLE entry.mem 0x6028 8 = 0xc0ffee)
+    (stack : entry.regs 2 = hashFrame) (ret : entry.regs 1 = coreRV64SignatureHashBase + 1168)
+    (pc : s.pc = coreRV64OutputWriterBase + 76) :
+    CheckedArrives permissions s (OutputPost entry bytes) := by
+  obtain ⟨out, path, site, kept, changes, stream⟩ :=
+    h.finishAt false image size initial stack ret pc
+  exact ⟨out, path, site, kept, changes, stream⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

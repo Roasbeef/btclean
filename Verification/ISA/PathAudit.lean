@@ -34780,6 +34780,8 @@ private def forEachVerifierPath
             ``ISA.RV64.checkedWindow,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputText]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.finish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.finishAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.finishAt, [
             ``ISA.RV64.checkedWindow,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputText,
             ``ISA.RV64.VerifySplitFixture.KeyHash.PubWrites.guard,
@@ -34844,6 +34846,7 @@ private def forEachVerifierPath
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.payload,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.afterPayload,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.finish,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.finishAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputWork.advance,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.lockingSource,
           ``ISA.Core.Legacy.OutputAt.amount_copy,
