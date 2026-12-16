@@ -70,7 +70,7 @@ theorem InputRelease.reads (release : InputRelease v finish ptr ret n saved t) :
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Both EvalScript and sized delete are mapped at their linked addresses. -/
-theorem Source.inputCode (src : Source hash m) (size : hash.length = 20) :
+theorem Source.inputCode {deep : Bool} (src : Source hash m deep) (size : hash.length = 20) :
     Mapped coreAMD64EvalScriptBase coreAMD64EvalScript m ∧
     Mapped coreAMD64SizedDeleteBase coreAMD64SizedDelete m := by
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))

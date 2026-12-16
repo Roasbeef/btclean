@@ -9802,9 +9802,29 @@ six pops and RET to `CheckECDSASignature +393`. The restored pointers
 supply the key, shortened signature and complete method-one digest.
 [Both fixtures](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyAllExamples.lean)
 read the fixed digest. The independent functional test gives opposite
-results there. The checked signature verifier and public return are
-separate obligations on this ordinary path.
-Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAllExamples`.
+results there.
+
+The [ordinary public return](../../BtcLean/Impl/ISA/X86/VerifyUnlockAllPublic.lean)
+continues from those actual operands through both parsers, the
+compact initializer, normalization and verification. It quantifies
+over every writer scratch family and every admitted first response.
+The five cryptographic contracts admit replies and every such reply
+continues to the matching checker result. The checked return restores
+the caller at `0x5000` with the Boolean in RAX and the corresponding
+status word. The [two examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockAllVerdicts.lean)
+return to the restored caller. The signed example has RAX one and
+status zero. The changed signature has RAX zero and status two.
+
+The deepest writer reaches `0x6058`. Its
+[read scope](../../BtcLean/Impl/ISA/X86/VerifyUnlockReadDepth.lean)
+protects live code, stack objects and caller data outside the full
+nested scratch. The earlier paths keep their original shallower
+footprints. Both layouts prove the same public return condition.
+The first hash response, remaining SHA calls and secp256k1 calls use
+the existing service models. The result covers a matched P2PKH key
+and two in-range 32-byte scalars starting with nonzero bytes, with
+the original input bounds and clear flags.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockAllVerdicts`.
 
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest

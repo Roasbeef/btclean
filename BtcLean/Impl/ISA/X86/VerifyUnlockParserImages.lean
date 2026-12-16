@@ -65,10 +65,10 @@ structure ParserImages (m : Memory) : Prop where
   context : Mapped coreAMD64SecpContextBase coreAMD64SecpContextLoaded m ∧
     UserSpan permissions.readable coreAMD64SecpContextBase coreAMD64SecpContextLoaded.size
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {deep : Bool}
 
 /-- All 208 bytes of the relocated context survive the prior caller writes. -/
-theorem Source.secpContext (h : Source hash m) (size : hash.length = 20) :
+theorem Source.secpContext (h : Source hash m deep) (size : hash.length = 20) :
     Mapped coreAMD64SecpContextBase coreAMD64SecpContextLoaded m := by
   obtain ⟨sig, _, _, _, _, _, _, lock, keep⟩ := h
   have init : Mapped coreAMD64SecpContextBase coreAMD64SecpContextLoaded
@@ -78,11 +78,11 @@ theorem Source.secpContext (h : Source hash m) (size : hash.length = 20) :
   have original := (Core.SplitScript.frame
     (memory (Script.payToPubKeyHashScript hash)) sig).mapped
     (Core.SplitScript.apart (by decide)) init
-  have safe : External coreAMD64SecpContextBase coreAMD64SecpContextLoaded.size := by
+  have safe : ExternalAt deep coreAMD64SecpContextBase coreAMD64SecpContextLoaded.size := by
     refine ⟨⟨held (by decide), ?_, ?_, fun _ => ?_⟩, ?_⟩
-    all_goals exact separate (by decide) (by decide) (by decide)
+    all_goals cases deep <;> exact separate (by decide) (by decide) (by decide)
   intro j hj
-  have access : External (coreAMD64SecpContextBase + BitVec.ofNat 64 j) 1 :=
+  have access : ExternalAt deep (coreAMD64SecpContextBase + BitVec.ofNat 64 j) 1 :=
     ⟨safe.1.field j 1 hj, safe.2.field j 1 hj⟩
   have eq := (keep _ _ access).trans (lock.frame.1 _ _ access.1)
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
@@ -90,7 +90,7 @@ theorem Source.secpContext (h : Source hash m) (size : hash.length = 20) :
   simpa [Split.memory, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
 /-- The original loader supplies both parser calls and the checker-visible text. -/
-theorem Source.parsers (h : Source hash m) (size : hash.length = 20) : ParserImages m := by
+theorem Source.parsers (h : Source hash m deep) (size : hash.length = 20) : ParserImages m := by
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000))
   refine ⟨⟨?_, executable (by decide) (by decide +kernel)⟩,
     ⟨?_, executable (by decide) (by decide +kernel)⟩,
@@ -109,11 +109,11 @@ theorem Source.parsers (h : Source hash m) (size : hash.length = 20) : ParserIma
   exact ⟨⟨held (by decide), separate (by decide) (by decide) (by decide),
     separate (by decide) (by decide) (by decide),
     fun _ => separate (by decide) (by decide) (by decide)⟩,
-    separate (by decide) (by decide) (by decide)⟩
+    by cases deep <;> exact separate (by decide) (by decide) (by decide)⟩
 
 /-- Writes in the 1024 bytes below the checker retain its original source. -/
-theorem Source.afterVerifier (h : Source hash m)
-    (frame : Scan.Framed m heap 0x7000 1024) : Source hash heap :=
+theorem Source.afterVerifier (h : Source hash m deep)
+    (frame : Scan.Framed m heap 0x7000 1024) : Source hash heap deep :=
   h.after fun _ _ gap => frame _ _ (gap.2.storeField 2632 1024 (by decide))
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

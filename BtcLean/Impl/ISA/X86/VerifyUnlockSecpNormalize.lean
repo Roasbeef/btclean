@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyNormalize
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -43,7 +45,8 @@ def NormalizeRequest (y a s : State) : Prop :=
 call with the original verifier's saved registers and thread intact. -/
 theorem ParsedDer.normalize [supplied : Core.CallerMemory (BitVec 64)]
     (h : ParsedDer sig left right y b e u out)
-    (source : Source hash y.mem) (size : hash.length = 20) :
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20) :
     ∃ s, NormalizeRequest y out s := by
   have images := (source.afterVerifier h.test.frame).parsers size
   have result : (out.regs 0).truncate 32 = 1 := by rw [h.result]; rfl

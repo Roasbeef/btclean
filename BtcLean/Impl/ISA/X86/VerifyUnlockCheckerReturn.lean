@@ -49,7 +49,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The ECDSA method has returned the indicated Boolean along the measured key path. -/
 structure KeyReturned (hash signature key : List UInt8) (ptr address array : Word)
-    (v u entry back : State) (copy : CheckerCopy := none) (ok : Bool := false) : Prop where
+    (v u entry back : State) (copy : CheckerCopy := none) (ok : Bool := false)
+    (deep : Bool := false) : Prop where
   /-- The virtual call on the original two input vectors is on this path. -/
   start : AtChecker hash signature key ptr address array v u entry
   /-- The early branch returns from the shape test. The copying
@@ -59,7 +60,7 @@ structure KeyReturned (hash signature key : List UInt8) (ptr address array : Wor
   /-- The link belongs to the reached CALL and RAX contains the result. -/
   result : back.pc = coreAMD64EvalCheckSigBase + 716 ∧ back.regs 0 = if ok then 1 else 0
   /-- The early path only saves registers and TLS. A copy has a larger scratch area. -/
-  mem : CheckerChanges copy entry back.mem
+  mem : CheckerChanges copy entry back.mem deep
   /-- The helper's stack, TLS and direction are restored. -/
   frame : back.regs 4 = helperSP ∧ back.fsBase = 0x6000 ∧ back.directionFlag = false
   /-- All six saved registers resume at their incoming values. -/
@@ -67,7 +68,7 @@ structure KeyReturned (hash signature key : List UInt8) (ptr address array : Wor
   /-- The encoding result is still in the caller's local spill. -/
   success : readLE back.mem (helperSP + 8) 1 = 1
   /-- Both vectors and the active script survive the return. -/
-  memory : CheckerData hash signature key array ptr address back.mem
+  memory : CheckerData hash signature key array ptr address back.mem deep
 
 /-- For a tag and size inconsistency the linked checker restores
 its caller and returns false before accessing transaction fields. -/

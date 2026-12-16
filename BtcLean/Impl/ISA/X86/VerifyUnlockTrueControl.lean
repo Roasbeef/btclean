@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 open Core.SequencePool (signatureBuffer)
 variable {fresh : Word} {call result : State}
@@ -37,7 +37,7 @@ variable {fresh : Word} {call result : State}
 /-- The version, depth, ordinal and reader at the CHECKSIG dispatch
 survive the helper and any continuation that preserves these reads. -/
 theorem CheckerExit.readerState
-    (h : CheckerExit hash signature key ptr address array v u done copy ok)
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep)
     (equal : AtEqualVerify hash signature key ptr address array fresh call result v)
     (after : ComparedReads done.mem heap) :
     FalseControl heap := by
@@ -45,7 +45,7 @@ theorem CheckerExit.readerState
   obtain ⟨_, _, _, _, _, handler⟩ := bound.start.via
   obtain ⟨one, depth⟩ := bound.start.exitFields equal
   have same (off : Word) (k : Nat) (fit : off.toNat + k ≤ 1856)
-      (a : DisjointRead (scratchAt (sp - 8)) 4104 (sp + off) k)
+      (a : ScratchGap deep (sp + off) k)
       (b : DisjointRead signatureBuffer 784 (sp + off) k)
       (c : DisjointRead (sp + 56) 8 (sp + off) k)
       (d : DisjointRead (sp + 178) 1 (sp + off) k) :
@@ -54,12 +54,14 @@ theorem CheckerExit.readerState
       simpa [word] using (held (a := sp) (n := 1856) (by decide)).field off.toNat k fit) a b c d)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
-    all_goals simp (disch := first | decide | exact separate (by decide) (by decide) (by decide))
+    all_goals simp (disch := first | decide |
+      cases deep <;> exact separate (by decide) (by decide) (by decide))
       only [Eval.References, same]
     exacts [bound.start.fields.refs, bound.start.fields.last, bound.start.fields.active,
       bound.start.fields.version, bound.start.fields.main, bound.start.fields.status,
       bound.start.fields.alt]
-  all_goals simp (disch := first | decide | exact separate (by decide) (by decide) (by decide))
+  all_goals simp (disch := first | decide |
+      cases deep <;> exact separate (by decide) (by decide) (by decide))
     only [Core.Output.Header, BitVec.add_assoc, BitVec.reduceAdd, same]
   exacts [one, depth, handler.count, handler.iter, handler.empty]
 

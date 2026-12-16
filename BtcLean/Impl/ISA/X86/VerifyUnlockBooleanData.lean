@@ -89,7 +89,7 @@ theorem booleanData (small : pk.length ≤ 10000) :
 
 /-- The comparison sees the same two initialized vectors and
 popstack image after both interpreters and all earlier responses. -/
-theorem Source.globals (source : Source hash m) (size : hash.length = 20) :
+theorem Source.globals {deep : Bool} (source : Source hash m deep) (size : hash.length = 20) :
     BooleanData m ∧ Mapped coreAMD64PopStackBase coreAMD64PopStack m := by
   have base := booleanData ((Spend.keyHashLength size).le.trans (by decide))
   refine ⟨?_, source.loaded base.2 (executable (by decide) (by decide +kernel))
@@ -99,11 +99,11 @@ theorem Source.globals (source : Source hash m) (size : hash.length = 20) :
   have high (a : Word) (n : Nat) (lo : 0xfc0000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x4000000) :
       readLE m a n = readLE (memory (Script.payToPubKeyHashScript hash)) a n := by
     have lower (z : Nat) (hz : z ≤ 0xfc0000) : z ≤ a.toNat := hz.trans lo
-    have safe : External a n :=
+    have safe : ExternalAt deep a n :=
       ⟨⟨held fit, separate (by decide) (by omega) (.inl (lower _ (by decide))),
         separate (by decide) (by omega) (.inl (lower _ (by decide))),
         fun _ => separate (by decide) (by omega) (.inl (lower _ (by decide)))⟩,
-        separate (by decide) (by omega) (.inl (lower _ (by decide)))⟩
+        by cases deep <;> exact separate (by decide) (by omega) (.inl (lower _ (by decide)))⟩
     exact (keep _ _ safe).trans ((lock.frame.1 _ _ safe.1).trans
       (same _ _ (Core.SplitScript.apart ⟨by omega, .inr (by omega)⟩)))
   obtain ⟨⟨yes, data⟩, no, _⟩ := base.1

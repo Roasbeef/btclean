@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockResultDelete
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -39,25 +41,30 @@ def ResultCopy [supplied : Core.CallerMemory (BitVec 64)]
 /-- The actual verifier Boolean survives sized delete and reaches the
 helper at +716, with its original inputs, guard and registers intact. -/
 theorem LegacyHashReturn.resultReturn
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (returned : VerifierResult y z ok) (size : hash.length = 20)
     (bound : signature.length ≤ 520) (good : Spend.HasKeyShape key) :
     letI := Core.Legacy.caller tx i coin
     ∃ entry back, KeyReturned hash signature key ptr address array v u entry back
-      (some (ResultCopy hash signature key ptr address array method v u t z)) ok := by
+      (some (ResultCopy hash signature key ptr address array method v u t z))
+        ok epilogue.isSome := by
   let _ := Core.Legacy.caller tx i coin
   obtain ⟨entry, start⟩ := h.decision.entry.reached.path
   obtain ⟨req, release⟩ := h.deleteResult returned size
   let q := VerifyWitness.resume req 0
   obtain ⟨pc, _, bp, fs, df, byte, frame⟩ := release.returns returned
   have changes : CheckerChanges
-      (some (ResultCopy hash signature key ptr address array method v u t z)) entry q.mem := by
+      (some (ResultCopy hash signature key ptr address array method v u t z)) entry q.mem
+        epilogue.isSome := by
     intro a k area gap
+    have base := CheckerGap.base gap
     rw [show readLE q.mem a k = readLE z.mem a k from
-        frame a k (gap.storeField 1016 24 (by decide)),
-      returned.frame a k (gap.storeField 0 1024 (by decide))]
+        frame a k (base.storeField 1016 24 (by decide)),
+      returned.frame a k (base.storeField 0 1024 (by decide))]
     exact h.saved start good a k area gap
-  have data : CheckerData hash signature key array ptr address q.mem := by
+  have data : CheckerData hash signature key array ptr address q.mem
+      epilogue.isSome := by
     apply h.memory.belowHelper _ size bound
     intro a k gap
     rw [show readLE q.mem a k = readLE z.mem a k from

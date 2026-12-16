@@ -81,7 +81,7 @@ theorem sigCallStack (stack : MainStack permissions live m sp array 4 items) :
     (clear _ _ (held (by decide)))
 
 /-- The reached external frame supplies the concrete EvalChecksig image. -/
-theorem Source.checkSigCode (start : Source hash m) (size : hash.length = 20) :
+theorem Source.checkSigCode {deep : Bool} (start : Source hash m deep) (size : hash.length = 20) :
     Mapped coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact start.loaded

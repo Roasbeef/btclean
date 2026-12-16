@@ -1977,6 +1977,11 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAllReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAll
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAllReach
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAllExamples
+import BtcLean.Impl.ISA.X86.VerifyUnlockReadDepth
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllResume
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllPublic
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockAllVerdicts
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant

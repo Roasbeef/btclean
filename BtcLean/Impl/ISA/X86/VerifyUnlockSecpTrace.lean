@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDerTrace
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -53,7 +55,7 @@ def AfterPair (encode : Point → Vector UInt8 64) (sig : Nat → Nat → Vector
 returns the independently computed test of the original local operands. -/
 theorem LegacyHashReturn.afterPair
     (h : LegacyHashReturn tx i coin hash signature key ptr address array method
-      v first entry choice y)
+      v first entry choice y epilogue)
     (rep : Faithful encode sig) (size : hash.length = 20)
     (shape : Spend.HasKeyShape key) (pair : Pair32 signature.dropLast left right) :
     AfterPair encode sig key left right y (returnedTest y) := by

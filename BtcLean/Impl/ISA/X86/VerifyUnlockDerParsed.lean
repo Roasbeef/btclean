@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyDerSuccess
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -77,7 +79,8 @@ theorem AtPair.savedReply (h : AtPair left right b e q s) (post : ParserReply s 
 success return, with the signature and key in disjoint live slots. -/
 theorem AtPair.success [supplied : Core.CallerMemory (BitVec 64)]
     (h : AtPair left right b e q s) (entry : AtDerEntry signature y b e)
-    (source : Source hash y.mem) (size : hash.length = 20)
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (pair : Pair32 signature.dropLast left right)
     (lo : natOfBytes left < groupOrder) (hi : natOfBytes right < groupOrder)
     (reply : PairReply sig s u) :

@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyDerFill
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -69,7 +71,8 @@ theorem AtDerEntry.fields (entry : AtDerEntry signature y b e)
 same public key object for the later signature check. -/
 theorem AtCompact.fill [supplied : Core.CallerMemory (BitVec 64)]
     (h : AtCompact e w) (entry : AtDerEntry signature y b e)
-    (source : Source hash y.mem) (size : hash.length = 20)
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (pair : Pair32 signature.dropLast left right)
     (nonzero : left.head? ≠ some 0) (nonzero' : right.head? ≠ some 0)
     (reply : CompactReply w q) : ∃ t, AtBuffer left right b e q t := by

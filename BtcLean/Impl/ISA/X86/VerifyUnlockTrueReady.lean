@@ -30,14 +30,15 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The checked return move places the result pointer in RCX and leaves
 the caller ready to install a one-byte item. -/
 structure TrueReady (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done t alloc : State) (copy : CheckerCopy) : Prop where
+    (v u done t alloc : State) (copy : CheckerCopy)
+    (deep : Bool := false) : Prop where
   /-- Both the allocation and the return move use this caller and reply. -/
-  via : ∃ req, TrueRequest hash signature key ptr address array v u done t req copy ∧
+  via : ∃ req, TrueRequest hash signature key ptr address array v u done t req copy deep ∧
     (VerifyWitness.resume req (payload 2)).pc = coreAMD64EvalScriptBase + 13923 ∧
     CheckedTrace permissions (VerifyWitness.resume req (payload 2)) alloc
   /-- The first slot is ready to be filled. -/
@@ -58,8 +59,8 @@ structure TrueReady (hash signature key : List UInt8) (ptr address array : Word)
 /-- The service consumes the actual pushed link and the checked
 instruction transfers its return register to the destination register. -/
 theorem TrueRequest.receive
-    (h : TrueRequest hash signature key ptr address array v u done t req copy) :
-    ∃ alloc, TrueReady hash signature key ptr address array v u done t alloc copy := by
+    (h : TrueRequest hash signature key ptr address array v u done t req copy deep) :
+    ∃ alloc, TrueReady hash signature key ptr address array v u done t alloc copy deep := by
   have abi := h.reply.2
   have before := abi.1.trans h.link.2.2.2.2.1
   have ex : UserSpan permissions.executable coreAMD64EvalScriptBase coreAMD64EvalScript.size :=
@@ -79,7 +80,7 @@ theorem TrueRequest.receive
 /-- All live reads outside the pushed return link agree with the
 state just after the two operand releases. -/
 theorem TrueReady.keep
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy)
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep)
     {a : Word} {k : Nat} (span : Span live a k) (lo : DisjointRead (sp - 8) 8 a k) :
     readLE alloc.mem a k = readLE t.mem a k := by
   obtain ⟨_, call, _⟩ := h.via

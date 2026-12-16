@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyDerParsed
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -61,7 +63,8 @@ theorem PairRequest.bytes {input : List UInt8} (h : PairRequest input s) :
 resources and a saved return to offset 782. -/
 theorem AtBuffer.call [supplied : Core.CallerMemory (BitVec 64)]
     (h : AtBuffer left right b e q t) (entry : AtDerEntry signature y b e)
-    (source : Source hash y.mem) (size : hash.length = 20) :
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20) :
     ∃ s, AtPair left right b e q s := by
   have images := (source.afterVerifier (nestedFrame entry.frame h.frame)).parsers size
   obtain ⟨marker, top, result, input⟩ := h.args

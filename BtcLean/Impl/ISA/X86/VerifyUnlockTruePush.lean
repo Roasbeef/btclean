@@ -30,11 +30,11 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The empty header array's first slot is outside all live ranges. -/
 theorem TrueReady.apart
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy)
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep)
     {a : Word} {k : Nat} (span : Span live a k) : DisjointRead array 24 a k := by
   obtain ⟨_, call, _⟩ := h.via
   simpa using (call.inputs.start.stack.apart span).flip.storeField 0 24 (by decide)
@@ -42,7 +42,7 @@ theorem TrueReady.apart
 /-- The true byte stays fresh against the caller, reader and array
 after the two original operands are removed. -/
 theorem TrueReady.byte
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     DataAllocation (withRegion (withRegion live (reader 20) 20) array 96)
       permissions (payload 2) 1 := by
   obtain ⟨_, call, _⟩ := h.via
@@ -50,7 +50,7 @@ theorem TrueReady.byte
 
 /-- The saved link and spare header miss the original main vector. -/
 theorem TrueReady.header
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     Core.Output.Header alloc.mem (sp + 1984#64) array array (array + 96#64) := by
   obtain ⟨_, call, _⟩ := h.via
   apply call.inputs.head.after
@@ -62,7 +62,7 @@ theorem TrueReady.header
 /-- The successful path obtains the initialized true byte, executes
 the copy and reaches the depth check with the new first item exposed. -/
 theorem TrueReady.push
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy)
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep)
     (size : hash.length = 20) :
     ∃ next, CheckedTrace permissions alloc next ∧ next.pc = coreAMD64EvalScriptBase + 638 ∧
       next.fsBase = 0x6000 ∧ Eval.Live sp (registers 6) next.regs ∧
@@ -70,7 +70,7 @@ theorem TrueReady.push
   obtain ⟨_, call, _⟩ := h.via
   have before := call.inputs
   have src := before.start.source.after before.reads.1
-  have loaded : Source hash alloc.mem :=
+  have loaded : Source hash alloc.mem deep :=
     src.after fun _ _ safe => h.keep safe.1.1 (safe.2.storeField 4096 8 (by decide))
   have static := (loaded.globals size).1.1
   have one : alloc.mem truthByte = 1 := static.2 0 (by decide)

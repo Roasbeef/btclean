@@ -51,7 +51,7 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable {fresh : Word} {call : State}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- Both carried words used on successful interpreter exit come from
 the real EQUALVERIFY frame, before the final opcode was read. -/
@@ -92,14 +92,14 @@ structure FalseControl (m : Memory) : Prop where
 /-- Both helper calls and all result writes leave the exit fields
 from the reached signature handler available for the final depth test. -/
 theorem ConsumedInputs.control
-    (h : ConsumedInputs hash signature key ptr address array v u done t copy)
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy deep)
     (equal : AtEqualVerify hash signature key ptr address array fresh call result v) :
     FalseControl (falseMemory t.mem array) := by
   obtain ⟨origin, _, bound, keep, _⟩ := h.start.preserved
   obtain ⟨_, _, _, _, _, handler⟩ := bound.start.via
   obtain ⟨one, depth⟩ := bound.start.exitFields equal
   have same (off : Word) (k : Nat) (fit : off.toNat + k ≤ 1856)
-      (a : DisjointRead (scratchAt (sp - 8)) 4104 (sp + off) k)
+      (a : ScratchGap deep (sp + off) k)
       (b : DisjointRead signatureBuffer 784 (sp + off) k)
       (c : DisjointRead (sp + 56) 8 (sp + off) k)
       (d : DisjointRead (sp + 178) 1 (sp + off) k) :
@@ -108,12 +108,14 @@ theorem ConsumedInputs.control
       simpa [word] using (held (a := sp) (n := 1856) (by decide)).field off.toNat k fit) a b c d)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
-    all_goals simp (disch := first | decide | exact separate (by decide) (by decide) (by decide))
+    all_goals simp (disch := first | decide |
+      cases deep <;> exact separate (by decide) (by decide) (by decide))
       only [Eval.References, same]
     exacts [bound.start.fields.refs, bound.start.fields.last, bound.start.fields.active,
       bound.start.fields.version, bound.start.fields.main, bound.start.fields.status,
       bound.start.fields.alt]
-  all_goals simp (disch := first | decide | exact separate (by decide) (by decide) (by decide))
+  all_goals simp (disch := first | decide |
+      cases deep <;> exact separate (by decide) (by decide) (by decide))
     only [Core.Output.Header, BitVec.add_assoc, BitVec.reduceAdd, same]
   exacts [one, depth, handler.count, handler.iter, handler.empty]
 

@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 variable {a : Word} {n : Nat}
 
@@ -46,7 +46,7 @@ theorem putTrue_read (m : Memory) (slot : DisjointRead array 24 a n)
 
 /-- The allocated byte misses the entire four-slot header array. -/
 theorem TrueReady.byteGap
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     DisjointRead (payload 2) 1 array 96 := by
   obtain ⟨_, call, _⟩ := h.via
   exact h.byte.apart (Core.StackItems.regionSpan _
@@ -54,7 +54,7 @@ theorem TrueReady.byteGap
 
 /-- Publication installs an exact-capacity item with the single byte one. -/
 theorem TrueReady.item
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     Core.Output.Holds (putTrue alloc.mem array (payload 2) (sp + 1984#64))
       array (payload 2) (payload 2 + 1) [1] := by
   have gap : DisjointRead array 24 (sp + 1984#64) 24 := h.apart (held (by decide))
@@ -82,7 +82,7 @@ theorem TrueReady.item
 /-- The occupied prefix contains exactly the new item. Both the byte
 and the four-slot array satisfy their independent ownership checks. -/
 theorem TrueReady.stack
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     MainStack permissions live (putTrue alloc.mem array (payload 2) (sp + 1984#64)) sp
       array 4 [(payload 2, [1])] := by
   obtain ⟨_, call, _⟩ := h.via

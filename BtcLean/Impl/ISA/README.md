@@ -2611,6 +2611,12 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight](X86/VerifyUnlockTrailerWitness.lean)
   follows the lock-time and method calls to `SignatureHash +1045`.
   The receiver contains the complete independent signing preimage.
+* [X86.Verify.SequencePool.KeyHash.reachPublicAll_of_weight](X86/VerifyUnlockAllPublic.lean)
+  carries ordinary method-one P2PKH from the matched comparison
+  through hashing and verification to the original public caller.
+  The measured return reports the independent clear-flags Script
+  verdict for a parsed key and two in-range, full-width scalars
+  with nonzero first bytes.
 * [X86.Verify.SequencePool.KeyHash.existsLegacyAll_of_weight](X86/VerifyUnlockLegacyAllReach.lean)
   follows the double SHA through the ordinary signature hash return.
   The digest in RAX and both restored operands yield the independent

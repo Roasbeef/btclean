@@ -30,11 +30,11 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The verifier scans the surviving true byte, follows the disabled
 template branch, releases both allocations and returns one with status zero. -/
-theorem TrueEval.finish (h : TrueEval hash signature key ptr address array v u done t copy)
+theorem TrueEval.finish (h : TrueEval hash signature key ptr address array v u done t copy deep)
     (size : hash.length = 20) :
     ThroughStack permissions live respond coreAMD64VerifyScriptBase sp array 4
       [(payload 2, [1])] t (Decided registers live t.mem sp 0x6000 0x5000 0 true) := by

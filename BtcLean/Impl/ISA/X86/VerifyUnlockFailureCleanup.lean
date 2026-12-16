@@ -44,8 +44,8 @@ variable {t endAt : State}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-private theorem outsideUnlock (source : Source hash m)
-    (safe : External a n) (lo : 0x3000 ≤ a.toNat) :
+private theorem outsideUnlock {deep : Bool} (source : Source hash m deep)
+    (safe : ExternalAt deep a n) (lo : 0x3000 ≤ a.toNat) :
     readLE m a n = readLE (memory (Script.payToPubKeyHashScript hash)) a n := by
   obtain ⟨sig, _, _, _, _, _, s, origin, keep⟩ := source
   have frame := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
@@ -54,7 +54,7 @@ private theorem outsideUnlock (source : Source hash m)
 
 /-- The original caller link at 0x5000, the thread guard and the
 linked verifier and sized-delete images all survive to cleanup. -/
-theorem Source.cleanup (source : Source hash m) (saved : Caller m)
+theorem Source.cleanup {deep : Bool} (source : Source hash m deep) (saved : Caller m)
     (size : hash.length = 20) :
     Cleanup permissions live coreAMD64VerifyScriptBase sp 0x6000 0xc0ffee 0x5000 registers m ∧
       Mapped (coreAMD64VerifyScriptBase + 1216) failureCode m ∧
@@ -70,11 +70,13 @@ theorem Source.cleanup (source : Source hash m) (saved : Caller m)
   have prefixMap := region_mapped full 0 873
   rw [BitVec.add_zero, ← part_eq] at prefixMap
   have initial := SequencePool.caller small
-  have safe : External (sp + 2632#64) 8 :=
+  have safe : ExternalAt deep (sp + 2632#64) 8 :=
     ⟨⟨held (by decide), separate (by decide) (by decide) (by decide),
       separate (by decide) (by decide) (by decide),
       fun _ => separate (by decide) (by decide) (by decide)⟩,
-      separate (by decide) (by decide) (by decide)⟩
+      by cases deep <;> exact separate (by decide) (by decide) (by decide)⟩
+  have guard : ExternalAt deep (0x6000 + 40) 8 :=
+    ⟨externalGuard.1, by cases deep <;> exact separate (by decide) (by decide) (by decide)⟩
   have del := source.loaded
     (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase)
       (ordered small) rfl)
@@ -85,7 +87,7 @@ theorem Source.cleanup (source : Source hash m) (saved : Caller m)
     by decide, rfl, ⟨readable (by decide), safe.1.2.2,
       (outsideUnlock source safe (by decide)).trans initial.2, by decide⟩,
     saved.1, readable (by decide), externalGuard.1.2.2, held (by decide),
-    (outsideUnlock source externalGuard (by decide)).trans initial.1⟩, tail, tex⟩
+    (outsideUnlock source guard (by decide)).trans initial.1⟩, tail, tex⟩
 
 omit supplied in
 /-- An equality failure returns with three occupied slots. The

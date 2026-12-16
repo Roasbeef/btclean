@@ -62,15 +62,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Executable text from the locking fixture is still mapped.
 The unlocking script page does not overlap executable text. -/
-theorem Source.loaded {base : Word} {code : Array (BitVec 8)}
-    (source : Source hash m) (image : Mapped base code (memory (Script.payToPubKeyHashScript hash)))
+theorem Source.loaded {deep : Bool} {base : Word} {code : Array (BitVec 8)}
+    (source : Source hash m deep)
+    (image : Mapped base code (memory (Script.payToPubKeyHashScript hash)))
     (ex : UserSpan permissions.executable base code.size) (kept : Span live base code.size)
     (hi : 0x3000 ≤ base.toNat) :
     Mapped base code m := by
   obtain ⟨sig, _, _, _, _, _, s, lock, keep⟩ := source
   have same := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
-  exact externalCode (fun a n safe => (keep _ _ safe).trans (lock.frame.1 a n safe.1))
-    (same.mapped (Core.SplitScript.apart ⟨ex.1, .inr hi⟩) image) ex kept
+  have mapped := same.mapped (Core.SplitScript.apart ⟨ex.1, .inr hi⟩) image
+  intro i h
+  have safe := ExternalAt.text deep (ex.field i 1 h) (kept.field i 1 h)
+  have eq := (keep _ _ safe).trans (lock.frame.1 _ _ safe.1)
+  rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
+  apply Eq.trans _ (mapped i h)
+  simpa [Split.memory, BitVec.zeroExtend, BitVec.truncate] using
+    congrArg (BitVec.truncate 8) eq
 
 /-- The original interpreter fields and external readback remain
 unchanged after the comparison and any operand releases. -/

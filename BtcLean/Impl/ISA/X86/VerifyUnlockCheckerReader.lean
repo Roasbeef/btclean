@@ -52,11 +52,11 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The end-of-script code advances the ordinal, reports zero
 and releases the retained reader at its full capacity. -/
-theorem AtFalse.freeReader (h : AtFalse hash signature key ptr address array v u next copy)
+theorem AtFalse.freeReader (h : AtFalse hash signature key ptr address array v u next copy deep)
     (size : hash.length = 20) :
     ∃ back, Eval.Payload.ViaDelete permissions (withRegion live array 96) respond
         coreAMD64EvalScriptBase sp (reader 20) 20 next back ∧

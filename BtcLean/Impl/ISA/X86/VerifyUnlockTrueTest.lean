@@ -32,11 +32,11 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The final verifier branch is mapped, executable and disjoint
 from the writable caller frame. -/
-theorem Source.verdict (h : Source hash m) (size : hash.length = 20) :
+theorem Source.verdict (h : Source hash m deep) (size : hash.length = 20) :
     TemplateText permissions m sp coreAMD64VerifyScriptBase verdictCode := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have full := h.loaded (verifier small) (executable (by decide) (by decide +kernel))
@@ -50,7 +50,7 @@ theorem Source.verdict (h : Source hash m) (size : hash.length = 20) :
 
 /-- The byte from this interpreter return is the actual input to
 the last-item scan. Its true value selects the template branch. -/
-theorem TrueEval.test (h : TrueEval hash signature key ptr address array v u done t copy)
+theorem TrueEval.test (h : TrueEval hash signature key ptr address array v u done t copy deep)
     (size : hash.length = 20) :
     CheckedArrives permissions t
       (TopChoice coreAMD64VerifyScriptBase sp 0x6000 (registers 9) array

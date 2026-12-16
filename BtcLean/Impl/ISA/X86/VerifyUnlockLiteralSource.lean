@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.VerifyUnlockLiteralKeep
+import BtcLean.Impl.ISA.X86.VerifyUnlockReadDepth
 
 /-!
   # The x86-64 reader at the selected commitment
@@ -41,19 +41,19 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- External fields and images still come from this locking interpreter. -/
-def Source (hash : List UInt8) (m : Memory) : Prop :=
+def Source (hash : List UInt8) (m : Memory) (deep : Bool := false) : Prop :=
   ∃ sig signature key ptr address old s, LockStack permissions live 0 sp low 0x6000 0xc0ffee
     data (data + 25) registers (Split.memory sig (Script.payToPubKeyHashScript hash))
     (118 :: 169 :: 20 :: (hash ++ [136, 172])) old 2 [(ptr, signature), (address, key)] s ∧
-    ∀ a n, External a n → readLE m a n = readLE s.mem a n
+    ∀ a n, ExternalAt deep a n → readLE m a n = readLE s.mem a n
 
 /-- Preserving the external fields keeps the source of the next read. -/
-theorem Source.after (source : Source hash m)
+theorem Source.after {deep : Bool} (source : Source hash m deep)
     (keep : ∀ a n, External a n → readLE heap a n = readLE m a n) :
-    Source hash heap := by
+    Source hash heap deep := by
   obtain ⟨sig, signature, key, ptr, address, old, s, lock, before⟩ := source
   exact ⟨sig, signature, key, ptr, address, old, s, lock, fun a n gap =>
-    (keep a n gap).trans (before a n gap)⟩
+    (keep a n gap.outer).trans (before a n gap)⟩
 
 omit supplied in
 /-- Preserving external reads keeps every live executable image. -/

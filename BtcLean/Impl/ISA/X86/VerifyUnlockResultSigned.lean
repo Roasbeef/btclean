@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerExit
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -36,12 +38,14 @@ open BtcLean.Secp256k1 (Point)
 /-- After verification, the original helper receives the checker
 result and returns success with that same Boolean stored for CHECKSIG. -/
 theorem LegacyHashReturn.resultExit
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (returned : VerifierResult y z ok) (size : hash.length = 20)
     (bound : signature.length ≤ 520) (good : Spend.HasKeyShape key) :
     letI := Core.Legacy.caller tx i coin
     ∃ done, CheckerExit hash signature key ptr address array v u done
-      (some (ResultCopy hash signature key ptr address array method v u t z)) ok := by
+      (some (ResultCopy hash signature key ptr address array method v u t z))
+        ok epilogue.isSome := by
   let _ := Core.Legacy.caller tx i coin
   obtain ⟨_, _, ran⟩ := h.resultReturn returned size bound good
   exact ran.leave size

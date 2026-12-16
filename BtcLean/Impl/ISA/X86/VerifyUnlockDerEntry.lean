@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyDer
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -78,7 +80,8 @@ structure AtDerEntry (signature : List UInt8) (y b e : State) : Prop where
 /-- Every successful SEC1 response enters the linked DER routine
 with the actual data pointer, count and shortened signature bytes. -/
 theorem LegacyHashReturn.enterDer
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (size : hash.length = 20) (bound : signature.length ≤ 520)
     (parsed : Spend.keyParses key = true) (call : AtPublicParser key y k)
     (reply : PublicReply encode k b) : ∃ e, AtDerEntry signature y b e := by

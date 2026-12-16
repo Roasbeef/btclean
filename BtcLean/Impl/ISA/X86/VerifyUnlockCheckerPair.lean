@@ -50,11 +50,12 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {ok : Bool}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool} {ok : Bool}
 
 /-- The checked helper success leads to a first delete with the
 full key capacity and the actual public key pointer. -/
-theorem CheckerExit.popKey (h : CheckerExit hash signature key ptr address array v u done copy ok)
+theorem CheckerExit.popKey
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep)
     (size : hash.length = 20) :
     ∃ first, InputRelease done (array + 24) address (coreAMD64EvalScriptBase + 13778)
       key.length 3 first := by
@@ -79,7 +80,7 @@ theorem CheckerExit.popKey (h : CheckerExit hash signature key ptr address array
 /-- The shortened main stack supplies the signature allocation
 to the second delete, leaving the four-slot array empty. -/
 theorem CheckerExit.popSignature
-    (h : CheckerExit hash signature key ptr address array v u done copy ok)
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep)
     (size : hash.length = 20)
     (one : InputRelease done (array + 24) address (coreAMD64EvalScriptBase + 13778)
       key.length 3 first) :

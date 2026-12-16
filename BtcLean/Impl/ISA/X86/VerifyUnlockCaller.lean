@@ -58,19 +58,27 @@ def CallerReads (m heap : Memory) : Prop :=
     DisjointRead sp 1784 a n → DisjointRead (sp + 1984#64) 24 a n →
     DisjointRead (registers 9) 4 a n → readLE heap a n = readLE m a n
 
-/-- Both return frames, template inputs and empty backup survive every
-update limited to the mutable parts of the active frames. -/
-theorem Caller.after (h : Caller m) (reads : CallerReads m heap) : Caller heap := by
+/-- Either stack layout leaves the caller's save areas and template
+choices intact when the readback outside it is unchanged. -/
+theorem Caller.afterScope (h : Caller m) (deep : Bool)
+    (reads : ∀ a n, Span live a n → ScratchGap deep a n →
+      DisjointRead sp 1784 a n → DisjointRead (sp + 1984#64) 24 a n →
+      DisjointRead (registers 9) 4 a n → readLE heap a n = readLE m a n) : Caller heap := by
   obtain ⟨saved, backup, s, call, retained, flags⟩ := h
-  unfold CallerReads at reads
   refine ⟨?_, ?_, s, call, ?_, ?_⟩
   all_goals simp (disch := first | exact held (by decide) |
-    exact separate (by decide) (by decide) (by decide)) only
+    exact separate (by decide) (by decide) (by decide) |
+    cases deep <;> exact separate (by decide) (by decide) (by decide)) only
     [Eval.Retained, Saved, Backup, ChoiceFields, reads]
   · exact saved
   · exact backup
   · exact retained
   exact flags
+
+/-- Both return frames, template inputs and empty backup survive every
+update limited to the mutable parts of the active frames. -/
+theorem Caller.after (h : Caller m) (reads : CallerReads m heap) : Caller heap :=
+  h.afterScope false reads
 
 /-- The verifier's saved template arguments remain in the caller frame. -/
 theorem Caller.choices (h : Caller m) : ChoiceFields m := by

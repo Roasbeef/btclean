@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyVerify
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -48,7 +50,7 @@ def VerifyRequest (y a s : State) : Prop :=
 after every valid normalization response, regardless of its status. -/
 theorem Normalized.verify (h : Normalized sig y b out t)
     (route : LegacyHashReturn tx i coin hash signature key ptr address array method
-      v first entry choice y) (size : hash.length = 20) :
+      v first entry choice y epilogue) (size : hash.length = 20) :
     ∃ s, VerifyRequest y t s := by
   let _ := Core.Legacy.caller tx i coin
   obtain ⟨_, _, result, _, _, addr, _⟩ := route.checker

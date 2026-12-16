@@ -45,18 +45,20 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- EvalChecksig has completed normally and stored its Boolean
 on the same matched-key path. The interpreter still owns both inputs. -/
 structure CheckerExit (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done : State) (copy : CheckerCopy := none) (ok : Bool := false) : Prop where
+    (v u done : State) (copy : CheckerCopy := none) (ok : Bool := false)
+    (deep : Bool := false) : Prop where
   /-- The method result leads to the actual helper RET. -/
-  path : ∃ entry back, KeyReturned hash signature key ptr address array v u entry back copy ok ∧
+  path : ∃ entry back,
+    KeyReturned hash signature key ptr address array v u entry back copy ok deep ∧
     Returns permissions back (· = done)
   /-- The saved registers and frame reads agree with the real caller. -/
   preserved : ∃ target s, BoundSigCall hash signature key array ptr address v u target s ∧
-    CheckerReadsAfter copy target.mem done.mem ∧
+    CheckerReadsAfter copy target.mem done.mem deep ∧
     ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → done.regs j = s.regs j
   /-- The helper returned through the link pushed by the opcode. -/
   pc : done.pc = coreAMD64EvalScriptBase + 13704
@@ -70,14 +72,14 @@ structure CheckerExit (hash signature key : List UInt8) (ptr address array : Wor
   /-- Both original return frames remain available. -/
   caller : Caller done.mem
   /-- The linked text and external data are still loaded. -/
-  source : Source hash done.mem
+  source : Source hash done.mem deep
 
 /-- The checked helper restores its six caller registers and returns
 one in EAX with the Boolean in the original signature result slot. -/
 theorem KeyReturned.leave {ok : Bool}
-    (h : KeyReturned hash signature key ptr address array v u entry back copy ok)
+    (h : KeyReturned hash signature key ptr address array v u entry back copy ok deep)
     (size : hash.length = 20) :
-    ∃ done, CheckerExit hash signature key ptr address array v u done copy ok := by
+    ∃ done, CheckerExit hash signature key ptr address array v u done copy ok deep := by
   obtain ⟨target, s, old, saved, caller, guard, link, reads⟩ := h.caller
   obtain ⟨t, trace, pc, mem, tls, top, one⟩ := h.output size
   obtain ⟨restored, same, pushed⟩ := checkerOutputSaved saved guard link ok

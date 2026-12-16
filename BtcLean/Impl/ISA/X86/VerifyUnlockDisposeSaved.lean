@@ -66,8 +66,8 @@ theorem LegacyHashReturn.afterRelease
 
 /-- The seven actual saved words, the helper link and the success
 byte survive the nested work of the copying path. -/
-theorem CheckerChanges.saved {route : State → State → Prop} {m : Memory}
-    {result : State} (h : CheckerChanges (some route) entry m)
+theorem CheckerChanges.saved {deep : Bool} {route : State → State → Prop} {m : Memory}
+    {result : State} (h : CheckerChanges (some route) entry m deep)
     (call : CheckerCall array result entry) :
     readLE m (checkerSP + 216) 8 = coreAMD64EvalCheckSigBase + 716 ∧
     readLE m (helperSP + 8) 1 = 1 ∧
@@ -78,10 +78,10 @@ theorem CheckerChanges.saved {route : State → State → Prop} {m : Memory}
     readLE m (checkerSP + 192) 8 = entry.regs 14 ∧
     readLE m (checkerSP + 200) 8 = entry.regs 15 ∧
     readLE m (checkerSP + 208) 8 = entry.regs 5 := by
-  change ∀ a k, Span live a k → DisjointRead 0x7000 1176 a k →
+  change ∀ a k, Span live a k → CheckerGap deep 1176 a k →
     readLE m a k = readLE (checkerSaves entry) a k at h
   simp (disch := first | exact held (by decide) |
-    exact separate (by decide) (by decide) (by decide)) only [h]
+    cases deep <;> exact separate (by decide) (by decide) (by decide)) only [h]
   obtain ⟨link, ok, guard⟩ := call.savedWords
   exact ⟨link, ok, guard, checkerSaved entry⟩
 

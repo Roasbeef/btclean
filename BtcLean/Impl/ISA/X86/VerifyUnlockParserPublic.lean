@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockParserEntry
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -80,7 +82,8 @@ private theorem tagOfCopy {pub : Word} (shape : Spend.HasKeyShape key)
 /-- The installed verifier calls the linked SEC1 routine with exactly
 the second push, including both compressed and full-size keys. -/
 theorem LegacyHashReturn.publicParser
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (size : hash.length = 20) (shape : Spend.HasKeyShape key) :
     ∃ k, AtPublicParser key y k := by
   let _ := Core.Legacy.caller tx i coin

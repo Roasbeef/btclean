@@ -29,15 +29,17 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The locking interpreter actually returned to VerifyScript, leaving
 one byte on the stack and a zero error code. -/
 structure TrueEval (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done t : State) (copy : CheckerCopy) : Prop where
+    (v u done t : State) (copy : CheckerCopy)
+    (deep : Bool := false) : Prop where
   /-- The path includes the releases, allocation, publication and the final RET. -/
-  via : ∃ next back, AtTrue hash signature key ptr address array v u done next copy ∧
-    TrueReleased hash array next back ∧ Returns permissions back (· = t) ∧ t.mem = back.mem
+  via : ∃ next back, AtTrue hash signature key ptr address array v u done next copy deep ∧
+    TrueReleased hash array next back deep ∧ Returns permissions back (· = t) ∧
+    t.mem = back.mem
   /-- The callee restored the register set from the original locking call. -/
   restored : ∃ s, EvalCall coreAMD64VerifyScriptBase sp 0x6000 registers 523
     (registers 6) 2304 s ∧ GetOp.Restored s.regs t.regs
@@ -52,15 +54,15 @@ structure TrueEval (hash signature key : List UInt8) (ptr address array : Word)
   /-- The original saved registers and return links survive. -/
   caller : Caller t.mem
   /-- The locking program and loader images survive. -/
-  source : Source hash t.mem
+  source : Source hash t.mem deep
   /-- The successful execution recorded zero. -/
   ok : (readLE t.mem (registers 9) 4).truncate 32 = 0
 
 /-- The interpreter returns its owned one-byte stack through the
 saved link to the top-item test in the original verifier. -/
-theorem AtTrue.exit (h : AtTrue hash signature key ptr address array v u done next copy)
+theorem AtTrue.exit (h : AtTrue hash signature key ptr address array v u done next copy deep)
     (size : hash.length = 20) :
-    ∃ t, TrueEval hash signature key ptr address array v u done t copy := by
+    ∃ t, TrueEval hash signature key ptr address array v u done t copy deep := by
   obtain ⟨back, ready⟩ := h.released size
   obtain ⟨_, _, s, call, saved, _⟩ := id ready.caller
   have code := region_mapped (ready.source.inputCode size).1 0 2048

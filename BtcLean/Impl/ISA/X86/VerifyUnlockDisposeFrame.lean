@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyReturned
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerScope
 
 /-!
   # The live checker frame across copying and hashing
@@ -14,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyReturned
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
+
+variable {epilogue : Option State}
 
 open BtcLean.Impl.Btcd.RiscV (Word readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -47,15 +50,21 @@ theorem CopiedHashCall.saved [supplied : Core.CallerMemory (BitVec 64)]
 /-- The hash entry and the return buffer writes preserve live
 reads outside the nested area below the saved checker words. -/
 theorem LegacyHashReturn.saved
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (start : CopiedHashCall (supplied := Core.Legacy.caller tx i coin)
       hash signature key ptr address array method v u entry t)
     (good : Spend.HasKeyShape key)
-    (a : Word) (k : Nat) (area : Span live a k) (gap : DisjointRead 0x7000 1176 a k) :
+    (a : Word) (k : Nat) (area : Span live a k) (gap : CheckerGap epilogue.isSome 1176 a k) :
     readLE y.mem a k = readLE (checkerSaves entry) a k := by
   let _ := Core.Legacy.caller tx i coin
-  rw [h.writes a k (gap.storeField 1072 32 (by decide)),
-    h.decision.choice.frame a k (gap.storeField 208 792 (by decide))]
-  exact start.saved good a k area gap
+  have base := CheckerGap.base gap
+  have dst := base.storeField 1072 32 (by decide)
+  have frame : readLE y.mem a k = readLE d.mem a k := by
+    cases epilogue with
+    | none => exact h.writes a k dst
+    | some _ => exact h.writes a k (gap.storeField 0 4944 (by simp)) dst
+  rw [frame, h.decision.choice.frame a k (base.storeField 208 792 (by decide))]
+  exact start.saved good a k area base
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

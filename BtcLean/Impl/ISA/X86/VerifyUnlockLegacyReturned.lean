@@ -5,14 +5,15 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyOne
 /-!
   # A checked x86-64 SignatureHash return to the selected checker
 
-  The two legacy result paths share a return contract. A proof must
-  start from the actual reached choice, restore the saved registers
-  and provide every digest byte at the returned pointer. The common
-  functional ECDSA test then reads its three operands from this one
-  returned state.
+  Both legacy paths restore the caller's registers and provide
+  every digest byte at the returned pointer. The short branch can
+  compose both checked traces directly. Ordinary hashing supplies
+  the reached epilogue separately after the modeled SHA replies.
+  The common functional test reads all operands at the return.
 
   Checked claims:
-  * The two checked traces compose to a finite return to checker +393.
+  * On the short branch both traces compose to a finite return to checker +393.
+  * Both layouts restore the original operands and caller registers.
   * The expected test on the returned operands equals the clear-flags
     Script verdict. Executing ECDSA still requires a separate trace.
 -/
@@ -46,18 +47,24 @@ open Eval.LegacyHash (Restored oneStore oneStore_frame)
 variable {y : State}
 
 /-- The exact state returned by a checked legacy hash call, including
-the checker operands and the digest addressed by RAX. -/
+the checker operands and the digest addressed by RAX. The short
+branch starts its checked return at the decision itself. After SHA
+services the serializer trace separately supplies the epilogue. -/
 structure LegacyHashReturn (tx : Tx) (i : Nat) (coin : Coin) (hash signature key : List UInt8)
-    (ptr address array : Word) (method : UInt8) (v u t d y : State) : Prop where
+    (ptr address array : Word) (method : UInt8) (v u t d y : State)
+    (epilogue : Option State := none) : Prop where
   /-- The same selected input reached the linked hash choice. -/
   decision : LegacyDecision tx i coin hash signature key ptr address array method v u t d
-  /-- A checked return from that choice restores the incoming ABI. -/
-  restored : Restored permissions t d y
-  /-- The checked suffix writes only the checker's result buffer. -/
-  writes : Scan.Framed d.mem y.mem (checkerSP + 48) 32
+  /-- The checked return restores the caller's original ABI values. -/
+  restored : Restored permissions t (epilogue.getD d) y
+  /-- Only serialization can change memory below the caller's digest. -/
+  writes : match epilogue with
+    | none => Scan.Framed d.mem y.mem (checkerSP + 48) 32
+    | some _ => ∀ a k, DisjointRead 0x6058 4944 a k → DisjointRead (checkerSP + 48) 32 a k →
+        readLE y.mem a k = readLE d.mem a k
   /-- The original checker, stack and processed script survive. -/
   memory : letI := Core.Legacy.caller tx i coin
-           CheckerData hash signature key array ptr address y.mem
+           CheckerData hash signature key array ptr address y.mem epilogue.isSome
   /-- The restored signature vector holds all bytes before the method. -/
   shorter : Core.Output.Holds y.mem (y.regs 13) (payload 4)
     (payload 4 + word signature.length) signature.dropLast
@@ -76,8 +83,9 @@ theorem LegacyHashReturn.returns
 
 /-- The checker resumes immediately after its call with two argument
 words still on the stack and the original local pointers restored. -/
-theorem LegacyHashReturn.checker
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y) :
+theorem LegacyHashReturn.checker {epilogue : Option State}
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue) :
     y.pc = coreAMD64CheckECDSASignatureBase + 393 ∧ y.regs 4 = checkerSP - 16 ∧
     y.regs 0 = checkerSP + 48 ∧ y.regs 3 = Core.Legacy.checker ∧ y.regs 5 = checkerSP + 208 ∧
     y.regs 12 = checkerSP + 48 ∧ y.regs 13 = checkerSP + 16 ∧ y.regs 14 = scriptCode ∧
@@ -101,8 +109,10 @@ def returnedTest (y : State) : Bool := resultTest y.mem (y.regs 15) (y.regs 13) 
 
 /-- The functional ECDSA test uses the actual returned bytes and
 agrees with the selected clear-flags P2PKH verdict. -/
-theorem LegacyHashReturn.agrees {coins : List Coin} {signature key : Script.Token}
-    (h : LegacyHashReturn tx i coin hash signature.data key.data ptr address array method v u t d y)
+theorem LegacyHashReturn.agrees {epilogue : Option State}
+    {coins : List Coin} {signature key : Script.Token}
+    (h : LegacyHashReturn tx i coin hash signature.data key.data ptr address array method
+      v u t d y epilogue)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])

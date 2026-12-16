@@ -13,6 +13,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockSecpReply
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -41,7 +43,7 @@ open Core.Legacy.Readback (resultTest readLocalKey readItem)
 original key, shortened signature and linked hash return buffer. -/
 theorem VerifyRequest.verdict (call : VerifyRequest y t s) (rep : Faithful encode sig)
     (route : LegacyHashReturn tx i coin hash signature key ptr address array method
-      v first entry choice y)
+      v first entry choice y epilogue)
     (shape : Spend.HasKeyShape key) (pair : Pair32 signature.dropLast left right)
     (pub : KeyResult encode key 1 (ShaReply.argument b.mem verifySP 64))
     (h : ParsedDer sig left right y b e u out) (after : Normalized sig y b out t)

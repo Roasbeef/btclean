@@ -50,11 +50,11 @@ variable {ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The status at the false branch survives the one array release
 and the checked caller return with RAX equal to zero. -/
-theorem FalseEval.finish (h : FalseEval hash signature key ptr address array v u t copy)
+theorem FalseEval.finish (h : FalseEval hash signature key ptr address array v u t copy deep)
     (size : hash.length = 20) :
     ThroughStack permissions live respond coreAMD64VerifyScriptBase sp array 4 [] t
       (Decided registers live t.mem sp 0x6000 0x5000 2 false) := by

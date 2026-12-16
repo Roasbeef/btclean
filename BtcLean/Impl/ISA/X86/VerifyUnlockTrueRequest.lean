@@ -30,7 +30,7 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
@@ -38,9 +38,10 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 /-- The allocator request is connected to the two operand releases.
 The previous comparison released the same byte before the checker ran. -/
 structure TrueRequest (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done t req : State) (copy : CheckerCopy) : Prop where
+    (v u done t req : State) (copy : CheckerCopy)
+    (deep : Bool := false) : Prop where
   /-- The caller released both stack inputs after a successful check. -/
-  inputs : TrueInputs hash signature key ptr address array v u done t copy
+  inputs : TrueInputs hash signature key ptr address array v u done t copy deep
   /-- The checked trace enters the allocator. -/
   path : CheckedTrace permissions t req
   /-- The instruction pointer names the linked allocator. -/
@@ -71,9 +72,9 @@ structure TrueRequest (hash signature key : List UInt8) (ptr address array : Wor
 /-- After the two input releases the measured true arm enters the
 allocator with a one-byte request at its own saved link. -/
 theorem TrueInputs.request
-    (h : TrueInputs hash signature key ptr address array v u done t copy)
+    (h : TrueInputs hash signature key ptr address array v u done t copy deep)
     (size : hash.length = 20) :
-    ∃ req, TrueRequest hash signature key ptr address array v u done t req copy := by
+    ∃ req, TrueRequest hash signature key ptr address array v u done t req copy deep := by
   obtain ⟨_, _, two⟩ := h.via
   have src := h.start.source.after h.reads.1
   have image := (src.inputCode size).1

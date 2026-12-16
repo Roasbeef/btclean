@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.Core.SecpObjects
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -61,7 +63,8 @@ def PairChecked (encode : Point → Vector UInt8 64) (sig : Nat → Nat → Vect
 /-- After the returned legacy hash, the checked verifier parses both
 objects and recovers the actual key and scalar representations. -/
 theorem LegacyHashReturn.parsePair
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v x t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v x t d y epilogue)
     (size : hash.length = 20) (bound : signature.length ≤ 520)
     (shape : Spend.HasKeyShape key) (parsed : Spend.keyParses key = true)
     (pair : Pair32 signature.dropLast left right)

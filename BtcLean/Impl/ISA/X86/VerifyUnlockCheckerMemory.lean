@@ -53,9 +53,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The checker can still read the two original vectors, the active
 script, the checker pointer, version and initialized caller output. -/
 structure CheckerData (hash signature key : List UInt8) (array ptr address : Word)
-    (m : Memory) : Prop where
+    (m : Memory) (deep : Bool := false) : Prop where
   /-- The original loaded text, TLS and table remain available. -/
-  source : Source hash m
+  source : Source hash m deep
   /-- Both original vectors retain their separate owned buffers. -/
   stack : MainStack permissions live m sp array 4 [(ptr, signature), (address, key)]
   /-- The active script is stored inline in the original object. -/

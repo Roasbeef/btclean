@@ -30,13 +30,13 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The original matched-key route includes a real deletion of the
 comparison byte. Its allocation misses the reader, array, both inputs
 and every other live byte. -/
 theorem CheckerExit.resultSpace
-    (h : CheckerExit hash signature key ptr address array v u done copy ok) :
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep) :
     DataAllocation (releaseLive array [(ptr, signature), (address, key)])
       permissions (payload 2) 1 ∧
     ∃ target s checked after start item back,
@@ -56,9 +56,10 @@ theorem CheckerExit.resultSpace
 /-- The true checker result has passed both input releases. Only
 the reader, the empty four-slot allocation and the caller remain. -/
 structure TrueInputs (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done t : State) (copy : CheckerCopy) : Prop where
+    (v u done t : State) (copy : CheckerCopy)
+    (deep : Bool := false) : Prop where
   /-- The helper wrote a true bit in the interpreter's frame. -/
-  start : CheckerExit hash signature key ptr address array v u done copy true
+  start : CheckerExit hash signature key ptr address array v u done copy true deep
   /-- The key is released before the signature at the linked sites. -/
   via : ∃ first,
     InputRelease done (array + 24) address (coreAMD64EvalScriptBase + 13778) key.length 3 first ∧
@@ -73,9 +74,9 @@ structure TrueInputs (hash signature key : List UInt8) (ptr address array : Word
 /-- Both deallocation calls return to the original interpreter and
 the signature result byte remains present at the second return. -/
 theorem CheckerExit.trueInputs
-    (h : CheckerExit hash signature key ptr address array v u done copy true)
+    (h : CheckerExit hash signature key ptr address array v u done copy true deep)
     (size : hash.length = 20) :
-    ∃ t, TrueInputs hash signature key ptr address array v u done t copy := by
+    ∃ t, TrueInputs hash signature key ptr address array v u done t copy deep := by
   obtain ⟨first, one⟩ := h.popKey size
   obtain ⟨t, two⟩ := h.popSignature size one
   exact ⟨t, h, ⟨first, one, two⟩, two.header (one.header h.stack.header),

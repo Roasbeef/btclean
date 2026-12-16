@@ -24,7 +24,7 @@ open VerifyWitness (sp)
 set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array fresh : Word}
-  {v u out done call atResult : State} {copy : CheckerCopy} {ok : Bool}
+  {v u out done call atResult : State} {copy : CheckerCopy} {deep : Bool} {ok : Bool}
 
 /-- The true path owns one byte at destruction. The empty false
 item bypasses the payload delete. Both paths free four header slots. -/
@@ -35,16 +35,18 @@ def resultItems (ok : Bool) : Items :=
 outer interpreter return with their own memory and allocations. -/
 def PairEval [supplied : Core.CallerMemory (BitVec 64)]
     (hash signature key : List UInt8) (ptr address array : Word)
-    (v u r : State) (copy : CheckerCopy) (ok : Bool) : Prop :=
-  if ok then ∃ done, TrueEval hash signature key ptr address array v u done r copy
-  else FalseEval hash signature key ptr address array v u r copy
+    (v u r : State) (copy : CheckerCopy) (ok : Bool)
+    (deep : Bool := false) : Prop :=
+  if ok then ∃ done, TrueEval hash signature key ptr address array v u done r copy deep
+  else FalseEval hash signature key ptr address array v u r copy deep
 
 /-- The selected stack result survives the corresponding payload and
 array release path, which ends in a checked return to the original caller. -/
 def PairReturn [supplied : Core.CallerMemory (BitVec 64)]
     (hash signature key : List UInt8) (ptr address array : Word)
-    (v u out : State) (copy : CheckerCopy) (ok : Bool) : Prop :=
-  ∃ r s back, PairEval hash signature key ptr address array v u r copy ok ∧
+    (v u out : State) (copy : CheckerCopy) (ok : Bool)
+    (deep : Bool := false) : Prop :=
+  ∃ r s back, PairEval hash signature key ptr address array v u r copy ok deep ∧
     CheckedTrace permissions r s ∧ s.pc = coreAMD64VerifyScriptBase + 750 ∧
     StackDeleted permissions live respond coreAMD64VerifyScriptBase sp array 4
       (resultItems ok) s back ∧ Returns permissions back (· = out) ∧
@@ -53,7 +55,7 @@ def PairReturn [supplied : Core.CallerMemory (BitVec 64)]
 /-- Either public path reaches the actual caller with the selected RAX
 and the exact 32-bit error code. -/
 theorem PairReturn.result [supplied : Core.CallerMemory (BitVec 64)]
-    (h : PairReturn hash signature key ptr address array v u out copy ok) :
+    (h : PairReturn hash signature key ptr address array v u out copy ok deep) :
     out.pc = 0x5000 ∧ out.regs 0 = answer ok ∧
       (readLE out.mem (registers 9) 4).truncate 32 = (if ok then 0 else 2) := by
   obtain ⟨_, _, _, _, _, _, _, _, result⟩ := h
@@ -64,10 +66,10 @@ theorem PairReturn.result [supplied : Core.CallerMemory (BitVec 64)]
 /-- Both helper returns lead to an actual public verdict after the
 respective checked pushes, interpreter returns and destructor calls. -/
 theorem CheckerExit.publicResult [supplied : Core.CallerMemory (BitVec 64)]
-    (h : CheckerExit hash signature key ptr address array v u done copy ok)
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep)
     (equal : AtEqualVerify hash signature key ptr address array fresh call atResult v)
     (size : hash.length = 20) :
-    ∃ out, PairReturn hash signature key ptr address array v u out copy ok := by
+    ∃ out, PairReturn hash signature key ptr address array v u out copy ok deep := by
   cases ok
   · obtain ⟨_, consumed⟩ := h.consume size
     obtain ⟨_, checked⟩ := consumed.checked equal size

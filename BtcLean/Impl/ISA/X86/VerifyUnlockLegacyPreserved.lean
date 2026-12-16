@@ -3,10 +3,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyBranch
 /-!
   # Checker data preserved by the x86-64 hash routine's stack writes
 
-  The 4096-byte scratch area lies below the interpreter. Restricting
-  it to end at the helper's stack pointer excludes the processed
-  script and its mode fields. The checker and supplied transaction
-  are external reads. Both vector buffers lie above the stack.
+  Every SHA call can use its entire 4096-byte scratch area. The
+  nested writer starts lower in memory. Both active intervals end
+  below the helper's processed script and mode fields and leave
+  the original vector buffers untouched.
 
   Checked claims:
   * Writes below the helper preserve the original caller, vectors,
@@ -38,37 +38,66 @@ open VerifyWitness (sp)
 
 variable {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {method : UInt8} {d : State}
 
-/-- Restricting scratch writes to the area below the helper preserves
-the checker's script, both operands and the supplied transaction. -/
-theorem CheckerData.belowHelper [supplied : Core.CallerMemory (BitVec 64)]
-    (h : CheckerData hash signature key array ptr address m)
-    (frame : Scan.Framed m heap (scratchAt (sp - 8)) 3880)
+/-- With the live source established, writes in either interval below
+the helper preserve its stack, script code and initial result. -/
+theorem CheckerData.belowAt {deep next : Bool} [supplied : Core.CallerMemory (BitVec 64)]
+    (h : CheckerData hash signature key array ptr address m deep)
+    (nested : Bool) (source : Source hash heap next)
+    (frame : Scan.Framed m heap (if nested then 0x6058 else scratchAt (sp - 8))
+      (if nested then 5256 else 3880))
     (size : hash.length = 20) (bound : signature.length ≤ 520) :
-    CheckerData hash signature key array ptr address heap := by
-  have script : DisjointRead (scratchAt (sp - 8)) 3880 scriptCode 32 :=
-    separate (by decide) (by decide) (by decide)
-  refine ⟨h.source.after (fun _ _ safe => frame _ _ (safe.2.storeField 0 3880 (by decide))),
-    ?_, ?_, ?_, ?_, ?_⟩
+    CheckerData hash signature key array ptr address heap next := by
+  have script : DisjointRead (if nested then 0x6058 else scratchAt (sp - 8))
+      (if nested then 5256 else 3880) scriptCode 32 := by
+    cases nested <;> exact separate (by decide) (by decide) (by decide)
+  refine ⟨source, ?_, ?_, ?_, ?_, ?_⟩
   · apply h.stack.after
     · apply h.stack.header.after
       intro j hj
-      have gap : DisjointRead (scratchAt (sp - 8)) 3880 (sp + 1984#64) 24 :=
-        separate (by decide) (by decide) (by decide)
+      have gap : DisjointRead (if nested then 0x6058 else scratchAt (sp - 8))
+          (if nested then 5256 else 3880) (sp + 1984#64) 24 := by
+        cases nested <;> exact separate (by decide) (by decide) (by decide)
       exact frame _ _ (gap.field j _ hj)
-    exact fun _ _ away => frame _ _ (away _ _ (held (by decide)))
+    exact fun _ _ away => frame _ _ (away _ _ (by cases nested <;> exact held (by decide)))
   · unfold Core.Storage
     rw [frame (scriptCode + 28) 4 (script.field 28 4 (by decide)),
-      frame scriptCode 8 (separate (by decide) (by decide) (by decide))]
+      frame scriptCode 8
+        (by cases nested <;> exact separate (by decide) (by decide) (by decide))]
     exact h.storage
   · apply h.script.after
     intro j hj
     rw [Spend.keyHashDeletion_length size bound] at hj
     exact frame.byte script (by omega)
-  · rw [frame helperSP 8 (separate (by decide) (by decide) (by decide)),
-      frame (helperSP + 44) 4 (separate (by decide) (by decide) (by decide))]
+  · rw [frame helperSP 8
+        (by cases nested <;> exact separate (by decide) (by decide) (by decide)),
+      frame (helperSP + 44) 4
+        (by cases nested <;> exact separate (by decide) (by decide) (by decide))]
     exact h.mode
-  rw [frame (sp + 178) 1 (separate (by decide) (by decide) (by decide))]
+  rw [frame (sp + 178) 1
+        (by cases nested <;> exact separate (by decide) (by decide) (by decide))]
   exact h.initial
+
+/-- Restricting scratch writes to the area below the helper preserves
+the script, both operands and the live caller bytes. -/
+theorem CheckerData.belowHelper {deep : Bool} [supplied : Core.CallerMemory (BitVec 64)]
+    (h : CheckerData hash signature key array ptr address m deep)
+    (frame : Scan.Framed m heap (scratchAt (sp - 8)) 3880)
+    (size : hash.length = 20) (bound : signature.length ≤ 520) :
+    CheckerData hash signature key array ptr address heap deep :=
+  h.belowAt false (h.source.after
+    (fun _ _ safe => frame _ _ (safe.2.storeField 0 3880 (by decide)))) frame size bound
+
+/-- A nested hash call retains the original checker inputs and
+the live part of the original interpreter's external data. -/
+theorem CheckerData.belowWriter [supplied : Core.CallerMemory (BitVec 64)]
+    (h : CheckerData hash signature key array ptr address m)
+    (frame : Scan.Framed m heap 0x6058 5256)
+    (size : hash.length = 20) (bound : signature.length ≤ 520) :
+    CheckerData hash signature key array ptr address heap true := by
+  apply h.belowAt true _ frame size bound
+  obtain ⟨sig, a, b, p, q, old, s, lock, keep⟩ := h.source
+  exact ⟨sig, a, b, p, q, old, s, lock, fun _ _ gap =>
+    (frame _ _ (gap.2.storeField 0 5256 (by decide))).trans (keep _ _ gap.outer)⟩
 
 /-- Whichever branch the machine took, its frame leaves both original
 operands, the active script, caller and interpreter data available. -/

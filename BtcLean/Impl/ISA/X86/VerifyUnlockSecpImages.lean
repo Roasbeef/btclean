@@ -34,8 +34,8 @@ variable {encode : Point → Vector UInt8 64} {sig : Nat → Nat → Vector UInt
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 
 /-- The two secp256k1 routines are mapped and executable in the same memory. -/
-theorem Source.crypto [supplied : Core.CallerMemory (BitVec 64)]
-    (h : Source hash m) (size : hash.length = 20) :
+theorem Source.crypto {deep : Bool} [supplied : Core.CallerMemory (BitVec 64)]
+    (h : Source hash m deep) (size : hash.length = 20) :
     (Mapped coreAMD64SecpSignatureNormalizeBase coreAMD64SecpSignatureNormalize m ∧
       UserSpan permissions.executable coreAMD64SecpSignatureNormalizeBase
         coreAMD64SecpSignatureNormalize.size) ∧

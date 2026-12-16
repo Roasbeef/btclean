@@ -50,15 +50,17 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- EvalScript returns success with status zero and a single
 empty byte vector, retaining its allocation and both call frames. -/
 structure FalseEval (hash signature key : List UInt8) (ptr address array : Word)
-    (v u t : State) (copy : CheckerCopy := none) : Prop where
+    (v u t : State) (copy : CheckerCopy := none)
+    (deep : Bool := false) : Prop where
   /-- The path contains the same result, release and checked epilogue. -/
-  via : ∃ next back, AtFalse hash signature key ptr address array v u next copy ∧
-    FalseReleased hash array next back ∧ Returns permissions back (· = t) ∧ t.mem = back.mem
+  via : ∃ next back, AtFalse hash signature key ptr address array v u next copy deep ∧
+    FalseReleased hash array next back deep ∧ Returns permissions back (· = t) ∧
+    t.mem = back.mem
   /-- The saved registers belong to the original locking call. -/
   restored : ∃ s, EvalCall coreAMD64VerifyScriptBase sp 0x6000 registers 523
     (registers 6) 2304 s ∧ GetOp.Restored s.regs t.regs
@@ -77,15 +79,15 @@ structure FalseEval (hash signature key : List UInt8) (ptr address array : Word)
   /-- The original saved registers and return links survive. -/
   caller : Caller t.mem
   /-- The locking program and loader images survive. -/
-  source : Source hash t.mem
+  source : Source hash t.mem deep
   /-- The successful execution recorded zero. -/
   ok : (readLE t.mem (registers 9) 4).truncate 32 = 0
 
 /-- The reported success and actual false stack item reach
 VerifyScript together after reader deletion and the checked RET. -/
-theorem AtFalse.exit (h : AtFalse hash signature key ptr address array v u next copy)
+theorem AtFalse.exit (h : AtFalse hash signature key ptr address array v u next copy deep)
     (size : hash.length = 20) :
-    ∃ t, FalseEval hash signature key ptr address array v u t copy := by
+    ∃ t, FalseEval hash signature key ptr address array v u t copy deep := by
   obtain ⟨back, ready⟩ := h.released size
   obtain ⟨_, _, old, _⟩ := h.via
   have slots := old.start.resources.2.2.2

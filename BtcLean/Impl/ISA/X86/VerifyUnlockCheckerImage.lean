@@ -61,9 +61,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The checked caller retains the original word at a protected
 field of the loader at or above the locking-script object. -/
-theorem Source.checkerField {a value : Word} (source : Source hash m)
+theorem Source.checkerField {deep : Bool} {a value : Word} (source : Source hash m deep)
     (size : hash.length = 20) (range : a.toNat + 8 ≤ 2 ^ 64 ∧ 0x3000 ≤ a.toNat)
-    (safe : External a 8)
+    (safe : ExternalAt deep a 8)
     (field : (parts (Script.payToPubKeyHashScript hash))[imageIndex a]? =
       some (.field a value)) : readLE m a 8 = value := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
@@ -84,7 +84,7 @@ def CheckerImage (m : Memory) : Prop :=
 
 /-- The checker and method image survive the actual input scripts
 and all prior effects, including the earlier temporary releases. -/
-theorem Source.checker (source : Source hash m) (size : hash.length = 20) :
+theorem Source.checker {deep : Bool} (source : Source hash m deep) (size : hash.length = 20) :
     CheckerImage m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have image : Mapped coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature m :=
@@ -98,6 +98,6 @@ theorem Source.checker (source : Source hash m) (size : hash.length = 20) :
     exact ⟨⟨held (by decide), separate (by decide) (by decide) (by decide),
       separate (by decide) (by decide) (by decide),
       fun _ => separate (by decide) (by decide) (by decide)⟩,
-      separate (by decide) (by decide) (by decide)⟩
+      by cases deep <;> exact separate (by decide) (by decide) (by decide)⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

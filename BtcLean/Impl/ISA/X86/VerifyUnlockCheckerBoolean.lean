@@ -48,7 +48,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The original script or its four-byte deletion result has a
 direct count at +76, so neither needs a release. -/
-theorem CheckerData.direct (h : CheckerData hash signature key array ptr address m)
+theorem CheckerData.direct {deep : Bool}
+    (h : CheckerData hash signature key array ptr address m deep)
     (size : hash.length = 20) :
     ∃ n, readLE m (helperSP + 76) 4 = word n ∧ n ≤ 28 := by
   rcases h.storage with ⟨count, short, _⟩ | ⟨_, bad⟩
@@ -68,10 +69,11 @@ theorem CheckerData.direct (h : CheckerData hash signature key array ptr address
 
 /-- The outgoing Boolean write changes no text and leaves the two
 original stack items and both saved outer frames intact. -/
-theorem CheckerData.output (h : CheckerData hash signature key array ptr address m)
+theorem CheckerData.output {deep : Bool}
+    (h : CheckerData hash signature key array ptr address m deep)
     (caller : Caller m) (ok : Bool := false) :
     let heap := storeLE 1 m (sp + 178) (if ok then 1 else 0)
-    Source hash heap ∧ Caller heap ∧
+    Source hash heap deep ∧ Caller heap ∧
     MainStack permissions live heap sp array 4 [(ptr, signature), (address, key)] ∧
     readLE heap (sp + 178) 1 = (if ok then 1 else 0) := by
   refine ⟨h.source.after ?_, caller.after ?_, h.stack.after ?_ ?_, ?_⟩

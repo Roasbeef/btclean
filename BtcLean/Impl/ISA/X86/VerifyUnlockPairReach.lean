@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockResultSigned
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -44,21 +46,22 @@ variable {left right : List UInt8} {k out : State} {copy : CheckerCopy}
 checker and helper to a public return for the same outcome. -/
 def PublicAfter [supplied : Core.CallerMemory (BitVec 64)]
     (hash signature key : List UInt8) (ptr address array : Word)
-    (method : UInt8) (v u t y : State) (ok : Bool) : Prop :=
+    (method : UInt8) (v u t y : State) (ok : Bool) (deep : Bool := false) : Prop :=
   ∀ z, VerifierResult y z ok → ∃ out,
     PairReturn hash signature key ptr address array v u out
-      (some (ResultCopy hash signature key ptr address array method v u t z)) ok
+      (some (ResultCopy hash signature key ptr address array method v u t z)) ok deep
 
 /-- A checker returning to the matched comparison path with either
 result reaches the public verdict and matching error word. -/
 theorem LegacyHashReturn.publicAfter {fresh : Word} {call result : State}
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (equal : AtEqualVerify (supplied := Core.Legacy.caller tx i coin)
       hash signature key ptr address array fresh call result v)
     (size : hash.length = 20) (bound : signature.length ≤ 520)
     (good : Spend.HasKeyShape key) (ok : Bool) :
     PublicAfter (supplied := Core.Legacy.caller tx i coin)
-      hash signature key ptr address array method v u t y ok := by
+      hash signature key ptr address array method v u t y ok epilogue.isSome := by
   let _ := Core.Legacy.caller tx i coin
   intro z returned
   obtain ⟨_, exit⟩ := h.resultExit returned size bound good

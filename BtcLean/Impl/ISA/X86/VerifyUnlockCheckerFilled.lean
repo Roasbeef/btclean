@@ -51,19 +51,20 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The opcode field remains 172 through the dispatch, checker
 call and checked helper return. -/
 theorem CheckerExit.opcode {ok : Bool}
-    (h : CheckerExit hash signature key ptr address array v u done copy ok) :
+    (h : CheckerExit hash signature key ptr address array v u done copy ok deep) :
     readLE done.mem (sp + 180#64) 4 = 172 := by
   obtain ⟨_, _, bound, keep, _⟩ := h.preserved
   obtain ⟨_, _, _, _, _, dispatch⟩ := bound.start.via
   obtain ⟨_, _, _, _, _, _, op, _⟩ := dispatch.read.via
   have gap : DisjointRead (sp + 100#64) 4 (sp + 180#64) 4 :=
     separate (by decide) (by decide) (by decide)
-  rw [keep.read _ _ (held (by decide)) (separate (by decide) (by decide) (by decide))
+  rw [keep.read _ _ (held (by decide))
+      (by cases deep <;> exact separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide)),
@@ -75,7 +76,7 @@ def falseMemory (m : Memory) (array : Word) :=
 
 /-- The spare header is separate from every live frame and mapped global. -/
 theorem ConsumedInputs.apart
-    (h : ConsumedInputs hash signature key ptr address array v u done t copy)
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy deep)
     {a : Word} {k : Nat} (span : Span live a k) :
     DisjointRead array 24 a k := by
   simpa using (h.start.stack.apart span).flip.storeField 0 24 (by decide)
@@ -83,7 +84,7 @@ theorem ConsumedInputs.apart
 /-- The checked path reloads the false byte and empties the first slot.
 The ordinary CHECKSIG opcode joins the stack limit test. -/
 theorem ConsumedInputs.push
-    (h : ConsumedInputs hash signature key ptr address array v u done t copy)
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy deep)
     (size : hash.length = 20) :
     ∃ next, CheckedTrace permissions t next ∧ next.pc = coreAMD64EvalScriptBase + 638 ∧
       next.fsBase = 0x6000 ∧ Eval.Live sp (registers 6) next.regs ∧

@@ -15,6 +15,10 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyVerified
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -55,7 +59,8 @@ structure VerifierResult (y z : State) (ok : Bool) : Prop where
 /-- The linked verifier epilogue converts the service integer into
 the expected Boolean byte and restores the original checker frame. -/
 theorem AtParserTest.verified [supplied : Core.CallerMemory (BitVec 64)]
-    (h : AtParserTest y b 208) (source : Source hash y.mem) (size : hash.length = 20)
+    (h : AtParserTest y b 208) (source : Source hash y.mem deep)
+    (size : hash.length = 20)
     (result : (b.regs 0).truncate 32 = if returnedTest y then 1 else 0) :
     Returns permissions b (VerifierResult y · (returnedTest y)) := by
   obtain ⟨code, ex⟩ := ((source.afterVerifier h.frame).parsers size).verify
@@ -81,7 +86,7 @@ theorem AtParserTest.verified [supplied : Core.CallerMemory (BitVec 64)]
 test of the original operands in AL, including all permitted scratch. -/
 theorem VerifyRequest.finish (call : VerifyRequest y t s) (rep : Faithful encode sig)
     (route : LegacyHashReturn tx i coin hash signature key ptr address array method
-      v first entry choice y)
+      v first entry choice y epilogue)
     (size : hash.length = 20) (shape : Spend.HasKeyShape key)
     (pair : Pair32 signature.dropLast left right)
     (pub : KeyResult encode key 1 (ShaReply.argument b.mem verifySP 64))

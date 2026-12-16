@@ -30,13 +30,13 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 open VerifyWitness (low)
 
 /-- The end-of-script code advances the ordinal, reports zero
 and releases the retained reader at its full capacity. -/
-theorem AtTrue.freeReader (h : AtTrue hash signature key ptr address array v u done next copy)
+theorem AtTrue.freeReader (h : AtTrue hash signature key ptr address array v u done next copy deep)
     (size : hash.length = 20) :
     DataAllocation (trueLive array) permissions (Core.SequencePool.reader 20) 20 ∧
     ∃ back, Eval.Payload.ViaDelete permissions (trueLive array) respond

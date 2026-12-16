@@ -14,6 +14,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockParserFrame
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -61,7 +63,8 @@ structure AtVerifyTag (y a : State) : Prop where
 /-- The installed checker reaches the tag test in the linked public
 key verifier with its original operands and digest still in memory. -/
 theorem LegacyHashReturn.verifyTag
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (size : hash.length = 20) : ∃ a, AtVerifyTag y a := by
   let _ := Core.Legacy.caller tx i coin
   obtain ⟨pc, top, _, obj, _, _, _, _, _, tls, _⟩ := h.checker

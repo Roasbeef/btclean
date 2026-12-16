@@ -72,14 +72,15 @@ theorem FalseControl.depth (h : FalseControl t.mem)
   exact ⟨next, path, point, tls, ⟨(keep 4 (by decide)).trans regs.1,
     (keep 5 (by decide)).trans regs.2.1, (keep 12 (by decide)).trans regs.2.2⟩, mem⟩
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The interpreter has finished the CHECKSIG operation and passed
 its stack limit with a single empty vector. -/
 structure AtFalse (hash signature key : List UInt8) (ptr address array : Word)
-    (v u next : State) (copy : CheckerCopy := none) : Prop where
+    (v u next : State) (copy : CheckerCopy := none)
+    (deep : Bool := false) : Prop where
   /-- Both checked releases precede the checked publication and depth test. -/
-  via : ∃ done t, ConsumedInputs hash signature key ptr address array v u done t copy ∧
+  via : ∃ done t, ConsumedInputs hash signature key ptr address array v u done t copy deep ∧
     CheckedTrace permissions t next ∧ next.mem = falseMemory t.mem array
   /-- The final increment is next. -/
   pc : next.pc = coreAMD64EvalScriptBase + 723
@@ -94,17 +95,17 @@ structure AtFalse (hash signature key : List UInt8) (ptr address array : Word)
   /-- The final cursor and reader values survived. -/
   control : FalseControl next.mem
   /-- The live script and loader bytes are available. -/
-  source : Source hash next.mem
+  source : Source hash next.mem deep
   /-- Both incoming return frames are intact. -/
   caller : Caller next.mem
 
 /-- The last release leads to the checked publication of false
 and an ordinary continuation with one live empty item. -/
 theorem ConsumedInputs.checked
-    (h : ConsumedInputs hash signature key ptr address array v u done t copy)
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy deep)
     (equal : AtEqualVerify hash signature key ptr address array fresh call result v)
     (size : hash.length = 20) :
-    ∃ next, AtFalse hash signature key ptr address array v u next copy := by
+    ∃ next, AtFalse hash signature key ptr address array v u next copy deep := by
   obtain ⟨placed, trace, pc, tls, regs, mem⟩ := h.push size
   have src := h.start.source.after h.readAfter.1
   have control := h.control equal

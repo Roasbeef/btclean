@@ -15,6 +15,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDerSaved
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Span)
@@ -69,7 +71,7 @@ structure AtCompact (e w : State) : Prop where
 /-- The actual DER call issues a compact request on exactly 64 cleared
 bytes, with the original signature length retained in RBX. -/
 theorem AtDerEntry.compact [supplied : Core.CallerMemory (BitVec 64)]
-    (h : AtDerEntry signature y b e) (source : Source hash y.mem)
+    (h : AtDerEntry signature y b e) (source : Source hash y.mem deep)
     (size : hash.length = 20) : ∃ w, AtCompact e w := by
   have images := (source.afterVerifier h.frame).parsers size
   obtain ⟨mapped, ex⟩ := images.der

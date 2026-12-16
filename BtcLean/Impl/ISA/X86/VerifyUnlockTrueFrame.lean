@@ -28,12 +28,12 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The first slot, reserved byte and pushed link are outside each
 other live read away from the main vector's occupied end. -/
 theorem TrueReady.kept
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy)
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep)
     {a : Word} {n : Nat} (span : Span live a n)
     (lo : DisjointRead (sp - 8) 8 a n) (main : DisjointRead (sp + 1984#64 + 8) 8 a n) :
     readLE (putTrue alloc.mem array (payload 2) (sp + 1984#64)) a n = readLE t.mem a n :=
@@ -42,7 +42,7 @@ theorem TrueReady.kept
 
 /-- Both real callers survive the allocation, slot stores and copy. -/
 theorem TrueReady.callerAfter
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     Caller (putTrue alloc.mem array (payload 2) (sp + 1984#64)) := by
   obtain ⟨_, call, _⟩ := h.via
   exact call.inputs.caller.after fun _ _ area link _ main _ =>
@@ -51,7 +51,7 @@ theorem TrueReady.callerAfter
 /-- Publishing the one-byte result leaves the original interpreter
 fields and external reads exactly as they were at the helper return. -/
 theorem TrueReady.readAfter
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     ComparedReads done.mem (putTrue alloc.mem array (payload 2) (sp + 1984#64)) := by
   obtain ⟨_, call, _⟩ := h.via
   have keep := call.inputs.reads

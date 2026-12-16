@@ -30,7 +30,7 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 open Core.SequencePool (signatureBuffer)
 variable {fresh : Word} {call result : State}
@@ -42,7 +42,7 @@ def trueLive (array : Word) : Word → Prop :=
 /-- The last reader allocation can be deleted without changing the
 true result, the original array or either caller. -/
 theorem TrueReady.readerSpace
-    (h : TrueReady hash signature key ptr address array v u done t alloc copy) :
+    (h : TrueReady hash signature key ptr address array v u done t alloc copy deep) :
     DataAllocation (trueLive array) permissions (reader 20) 20 := by
   obtain ⟨_, call, _⟩ := h.via
   exact Core.StackItems.extendFresh call.inputs.start.resources.2.2.1
@@ -51,9 +51,10 @@ theorem TrueReady.readerSpace
 /-- The last CHECKSIG succeeded and the linked interpreter passed
 its stack limit with the one-byte item still allocated. -/
 structure AtTrue (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done next : State) (copy : CheckerCopy) : Prop where
+    (v u done next : State) (copy : CheckerCopy)
+    (deep : Bool := false) : Prop where
   /-- The same helper return led to both releases, the allocation and the depth test. -/
-  via : ∃ t alloc, TrueReady hash signature key ptr address array v u done t alloc copy ∧
+  via : ∃ t alloc, TrueReady hash signature key ptr address array v u done t alloc copy deep ∧
     CheckedTrace permissions alloc next ∧
     next.mem = putTrue alloc.mem array (payload 2) (sp + 1984#64)
   /-- The linked interpreter is at the last ordinal increment. -/
@@ -69,17 +70,17 @@ structure AtTrue (hash signature key : List UInt8) (ptr address array : Word)
   /-- The cursor and end-of-script fields are those of the shared exit. -/
   control : FalseControl next.mem
   /-- The locking script and loader remain available. -/
-  source : Source hash next.mem
+  source : Source hash next.mem deep
   /-- Both incoming return frames are intact. -/
   caller : Caller next.mem
 
 /-- The successful helper return reaches the same final ordinal
 increment after the checked push and stack depth test. -/
 theorem CheckerExit.depthTrue
-    (h : CheckerExit hash signature key ptr address array v u done copy true)
+    (h : CheckerExit hash signature key ptr address array v u done copy true deep)
     (equal : AtEqualVerify hash signature key ptr address array fresh call result v)
     (size : hash.length = 20) :
-    ∃ next, AtTrue hash signature key ptr address array v u done next copy := by
+    ∃ next, AtTrue hash signature key ptr address array v u done next copy deep := by
   obtain ⟨t, inputs⟩ := h.trueInputs size
   obtain ⟨req, request⟩ := inputs.request size
   obtain ⟨alloc, ready⟩ := request.receive

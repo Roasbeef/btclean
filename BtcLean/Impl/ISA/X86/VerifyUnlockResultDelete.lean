@@ -16,6 +16,8 @@ import BtcLean.Impl.ISA.X86.EvalCheckerSavedResult
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {epilogue : Option State}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -58,7 +60,8 @@ structure SignatureDelete (signature key : List UInt8) (ptr address array : Word
 
 /-- Both verifier results lead to the same measured delete call. -/
 theorem LegacyHashReturn.deleteResult
-    (h : LegacyHashReturn tx i coin hash signature key ptr address array method v u t d y)
+    (h : LegacyHashReturn tx i coin hash signature key ptr address array method
+      v u t d y epilogue)
     (returned : VerifierResult y z ok) (size : hash.length = 20) :
     ∃ req, SignatureDelete signature key ptr address array z req := by
   let _ := Core.Legacy.caller tx i coin

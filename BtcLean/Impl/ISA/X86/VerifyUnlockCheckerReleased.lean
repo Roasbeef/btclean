@@ -50,11 +50,12 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 /-- The sized reader delete returns to the success epilogue,
 leaving the published null header and both callers live. -/
-structure FalseReleased (hash : List UInt8) (array : Word) (next back : State) : Prop where
+structure FalseReleased (hash : List UInt8) (array : Word) (next back : State)
+    (deep : Bool := false) : Prop where
   /-- The checked request used the full retained allocation. -/
   via : Eval.Payload.ViaDelete permissions (withRegion live array 96) respond
     coreAMD64EvalScriptBase sp (reader 20) 20 next back
@@ -69,16 +70,16 @@ structure FalseReleased (hash : List UInt8) (array : Word) (next back : State) :
   /-- The original saved registers and return links survive. -/
   caller : Caller back.mem
   /-- The locking program and loader images survive. -/
-  source : Source hash back.mem
+  source : Source hash back.mem deep
   /-- The interpreter reports a successful execution. -/
   ok : (readLE back.mem (registers 9) 4).truncate 32 = 0
 
 /-- The reader release is separate from the retained main array.
 The only writes to the protected state are the opcode position,
 success status and release link. -/
-theorem AtFalse.released (h : AtFalse hash signature key ptr address array v u next copy)
+theorem AtFalse.released (h : AtFalse hash signature key ptr address array v u next copy deep)
     (size : hash.length = 20) :
-    ∃ back, FalseReleased hash array next back := by
+    ∃ back, FalseReleased hash array next back deep := by
   obtain ⟨back, via, loc, tls, top, bp, yes, keep⟩ := h.freeReader size
   obtain ⟨_, _, old, _⟩ := h.via
   have slots := old.start.resources.2.2.2

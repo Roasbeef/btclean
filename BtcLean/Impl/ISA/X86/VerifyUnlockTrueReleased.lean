@@ -28,13 +28,14 @@ set_option maxRecDepth 65536
 
 variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : Memory}
   {v u entry z back t d y q req w done alloc next : State} {ok : Bool}
-variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy} {deep : Bool}
 
 open Core.StackItems (regionSpan headersOfReads)
 
 /-- The interpreter resumes at its epilogue with the true item live
 after dropping the now-empty reader vector. -/
-structure TrueReleased (hash : List UInt8) (array : Word) (next back : State) : Prop where
+structure TrueReleased (hash : List UInt8) (array : Word) (next back : State)
+    (deep : Bool := false) : Prop where
   /-- The interpreter released the full original reader allocation. -/
   via : Eval.Payload.ViaDelete permissions (trueLive array) respond
     coreAMD64EvalScriptBase sp (reader 20) 20 next back
@@ -47,16 +48,16 @@ structure TrueReleased (hash : List UInt8) (array : Word) (next back : State) : 
   /-- The original saved registers and return links survive. -/
   caller : Caller back.mem
   /-- The locking program and loader images survive. -/
-  source : Source hash back.mem
+  source : Source hash back.mem deep
   /-- The interpreter reports successful execution. -/
   ok : (readLE back.mem (registers 9) 4).truncate 32 = 0
 
 /-- The increment, report and release preserve the main vector,
 its one-byte result and both caller frames. -/
 theorem AtTrue.released
-    (h : AtTrue hash signature key ptr address array v u done next copy)
+    (h : AtTrue hash signature key ptr address array v u done next copy deep)
     (size : hash.length = 20) :
-    ∃ back, TrueReleased hash array next back := by
+    ∃ back, TrueReleased hash array next back deep := by
   obtain ⟨_, back, via, loc, tls, top, bp, yes, keep⟩ := h.freeReader size
   have same (a k) (span : Span (trueLive array) a k)
       (link : DisjointRead (sp - 8) 8 a k) (pos : DisjointRead (sp + 108#64) 4 a k)

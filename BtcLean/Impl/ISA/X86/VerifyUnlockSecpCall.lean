@@ -14,6 +14,8 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDerParsed
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
+variable {deep : Bool}
+
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
@@ -78,8 +80,9 @@ theorem SecpCall.objects {site off : Word} {image : Array (BitVec 8)}
 original checker source supplies all the remaining ABI obligations. -/
 theorem AtParserTest.secpCall [supplied : Core.CallerMemory (BitVec 64)]
     {before site off : Word} {image : Array (BitVec 8)}
-    (h : AtParserTest y a before) (source : Source hash y.mem) (size : hash.length = 20)
-    (linked : Source hash s.mem →
+    (h : AtParserTest y a before) (source : Source hash y.mem deep)
+    (size : hash.length = 20)
+    (linked : Source hash s.mem deep →
       Mapped site image s.mem ∧ UserSpan permissions.executable site image.size)
     (safe : (coreAMD64PubKeyVerifyBase + off).toNat < 2 ^ 47)
     (path : CheckedTrace permissions a s) (pc : s.pc = site) (fs : s.fsBase = a.fsBase)
