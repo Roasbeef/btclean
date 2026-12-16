@@ -1523,6 +1523,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDispatchWords
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchBytes
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchPayloads
 import BtcLean.Impl.ISA.Spend.LegacySignedRecordX86
+import BtcLean.Impl.ISA.X86.ExecuteDispatchRoute
+import BtcLean.Impl.ISA.X86.ExecuteDispatchKind
+import BtcLean.Impl.ISA.X86.ExecuteDispatchInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchRoute
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchInvoke
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchArgs
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchAccess
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchRead
+import BtcLean.Impl.ISA.Spend.LegacySignedCryptoX86
 import BtcLean.Impl.ISA.Spend.LegacySignedDispatchX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDispatchX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputCountX86
@@ -9332,6 +9341,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.LegacyHashExample.signedSingle_crypto,
     ``ISA.Spend.LegacyHashExample.signedSingle_x86,
     ``ISA.Spend.KeyHashFixture.xLegacyDispatch_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyInputCount_of_weight,
@@ -19449,6 +19459,69 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedSingle_crypto then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.signedSingle_crypto, [
+            ``ISA.Spend.LegacyHashExample.signedSingle_x86,
+            ``ISA.Spend.LegacyHashExample.signedSingle_crypto_value,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operands,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.route,
+            ``ISA.X86.EngineWitness.KeyHash.SelectorAt.invoke]),
+          (``ISA.Spend.LegacyHashExample.ecdsaValue, [
+            ``ISA.Spend.ScriptCrypto.verify]),
+          (``ISA.Spend.LegacyHashExample.signedSingle_crypto_value, [
+            ``ISA.Spend.ScriptCrypto.verify_reads,
+            ``ISA.Spend.LegacyHashExample.signedSingle_ecdsa,
+            ``ISA.Spend.LegacyHashExample.signedSingle_accepts]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchAt.route, [
+            ``ISA.X86.Execute.dispatchRoute]),
+          (``ISA.X86.EngineWitness.KeyHash.SelectorAt.invoke, [
+            ``ISA.X86.Execute.dispatchKind,
+            ``ISA.X86.Execute.dispatchInvoke,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.tag]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchAt.inputs, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.capacities,
+            ``ISA.X86.EngineWitness.KeyHash.DispatchCall.words,
+            ``ISA.X86.EngineWitness.KeyHash.Routed.receiver]),
+          (``ISA.X86.EngineWitness.KeyHash.DispatchAt.operands, [
+            ``ISA.X86.EngineWitness.KeyHash.DispatchAt.inputs,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.keyFits,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.prefixFits,
+            ``ISA.X86.EngineWitness.KeyHash.CryptoAt.frame]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserEntry.keyFits, [
+            ``ISA.Spend.PushSequence.keySpace]),
+          (``ISA.X86.Execute.dispatchRoute, [
+            ``ISA.SpendImages.btcdAMD64CheckSignature,
+            ``ISA.SpendImages.btcdAMD64VerifySigCheckBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.dispatchKind, [
+            ``ISA.SpendImages.btcdAMD64VerifySigCheck,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.dispatchInvoke, [
+            ``ISA.SpendImages.btcdAMD64VerifySigCheck,
+            ``ISA.SpendImages.btcdAMD64ECDSAVerifyBase,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyDispatch,
+          ``ISA.X86.EngineWitness.KeyHash.SingleReturned.submit,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.words,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digest,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads,
+          ``ISA.X86.EngineWitness.KeyHash.SelectorAt.invoke,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operands,
+          ``ISA.X86.Execute.dispatchRoute,
+          ``ISA.X86.Execute.dispatchKind,
+          ``ISA.X86.Execute.dispatchInvoke,
+          ``ISA.Spend.ScriptCrypto.verify,
+          ``ISA.Spend.ScriptCrypto.verify_reads,
+          ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
+          ``ISA.SpendImages.btcdAMD64CheckSignatureBase,
+          ``ISA.SpendImages.btcdAMD64ECDSAVerifyBase,
+          ``ISA.Spend.LegacyHashExample.signedSingle_accepts] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.signedSingle_x86 then
       for (caller, parts) in [

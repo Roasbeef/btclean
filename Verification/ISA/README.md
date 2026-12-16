@@ -2426,6 +2426,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_crypto](../../BtcLean/Impl/ISA/Spend/LegacySignedCryptoX86.lean)
+follows the two checked nil-cache and record-tag branches.
+All nine incoming argument words follow the selected slices.
+Their lengths fit the measured capacities and the same bytes
+yield the independent true verdict at ECDSAVerify. The primitive
+response and checker returns remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedCryptoX86`.
+
 [LegacyHashExample.signedSingle_x86](../../BtcLean/Impl/ISA/Spend/LegacySignedDispatchX86.lean)
 reads the public key, DER prefix and digest one through the
 second argument at the checked x86-64 signature checker entry.
