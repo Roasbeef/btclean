@@ -3987,6 +3987,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyTagBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagBufferRV64.lean)
+The RV64 binary writer saves six interface arguments. The linked
+size helper reads the type hash and checks the UInt32 pointer,
+then returns four and a nil slice to +72. The writer saves this
+count and requests four bytes with capacity four. The external
+no-growth allocator checks the loaded byte descriptor and supplies
+four fresh zero bytes above the buffer returned to the channel.
+For every lower private stack choice, BinaryWrite resumes at +98
+with the original digest and method pointer. The method has yet
+to be encoded or hashed.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagBufferRV64`.
+
 [KeyHashFixture.rvLegacyTagCall_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagCallRV64.lean)
 The RV64 callback tests the returned interface, loads the selected
 method and copies its four bytes into a local word. It reloads both

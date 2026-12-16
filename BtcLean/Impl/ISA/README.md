@@ -540,6 +540,9 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvLegacyTagBuffer_of_weight](Spend/KeyHashLegacyTagBufferRV64.lean)
+  checks the actual UInt32 size and four-byte allocation request on RV64.
+  The scoped allocator supplies the method buffer at the checked return link.
 * [KeyHashFixture.rvLegacyTagCall_of_weight](Spend/KeyHashLegacyTagCallRV64.lean)
   reaches the RV64 binary writer with the original writer and signing method.
   The callee sees the four method bytes beside the completed transaction stream.
