@@ -3500,6 +3500,16 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyVersion_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionRV64.lean)
+The RV64 transaction body saves its link, checks the scratch
+capacity and loads the low version word from the edited header.
+Three logical shifts and four byte stores supply the four-byte
+writer argument. The indirect call reads its target from the
+live method table at offset 24 and links back to +136. The
+initial hash state, caller links, saved arguments and armed
+release are intact. The writer has yet to consume these bytes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionRV64`.
+
 [KeyHashFixture.rvLegacyBody_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyRV64.lean)
 After the empty receive and allocation, the RV64 encoder saves
 the slice and reloads the pool handle. Its armed release has the
