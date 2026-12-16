@@ -40,7 +40,7 @@ theorem initial (small : bytes.length ≤ 10000) : Loaded permissions Images (me
   refine ⟨VerifySequenceFixture.executable part ?_, ?_, fetches part⟩
   · cases part <;> decide +kernel
   have ok := VerifySequenceFixture.ordered small
-  apply EngineWitness.Segment.mapped (i := VerifySequenceFixture.imageIndex a) ok
+  apply EngineWitness.Segment.mappedWith (i := VerifySequenceFixture.imageIndex a) ok
   cases part <;> rfl
 
 /-- The same two boundaries connect the verifier prefix, locking

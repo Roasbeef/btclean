@@ -38,6 +38,8 @@ open Verify (child)
 open Core.SequencePool (headers)
 open Eval.Dup (LoopRegs)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After both operand releases the decoder reaches the loop with one
 empty item. The original helper call fixes all earlier frame contents. -/
 structure FalseDepth (hash signature key : List UInt8) (ptr address : Word)

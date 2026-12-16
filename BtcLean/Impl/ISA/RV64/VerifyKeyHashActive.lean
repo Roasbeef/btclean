@@ -52,6 +52,8 @@ open Eval.Payload.Sequence (during duringSpan)
 
 open Core.StackItems (Items)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the next token the same interpreter owns the stack and
 the reusable twenty-byte reader. Keep the stack depth separate
 from the number of charged operations and the byte cursor. -/

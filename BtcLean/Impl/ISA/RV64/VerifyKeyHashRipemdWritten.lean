@@ -45,6 +45,8 @@ theorem ripemdWriteRead {a : Word} {n : Nat} (ctx : u.regs 10 = ripemdReceiver)
   simp only [ripemdWritten, returned, ctx]
   exact (scratchFrame scratch _ a n low).trans (Core.Ripemd.writeFramed _ _ _ _ _ _ high)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The method reads all 32 actual bytes and returns a receiver
 buffering the SHA-256 result, leaving the loaded images in place. -/
 theorem RipemdWriting.buffer (entry : RipemdWriting sig hash signature key ptr address array

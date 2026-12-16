@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A checked return from memcmp tests its result before both
 operand releases. The resulting active stack is precisely the
 original pair and the allocator has passed the fourth item. -/

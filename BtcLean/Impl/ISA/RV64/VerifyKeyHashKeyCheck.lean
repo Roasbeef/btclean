@@ -33,6 +33,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The flags-off key encoding path returns to the next caller
 instruction with one and preserves both original vectors. -/
 theorem checkKeyEncoding (pc : s.pc = coreRV64CheckPubKeyEncodingBase)

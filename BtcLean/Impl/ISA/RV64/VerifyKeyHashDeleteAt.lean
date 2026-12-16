@@ -63,6 +63,8 @@ def DeleteAt (buf : Word) (length : Nat) (link : Word) (s t : State) : Prop :=
     call.regs 11 = word length ∧ respond call = some t ∧
     t = ⟨call.regs 1, call.regs, call.mem⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A reached delete request with the original mapped entry
 receives a finite response on the common pool. -/
 theorem ImageAt.deleteAt {buf link : Word} {length : Nat}
@@ -85,6 +87,7 @@ theorem DeleteAt.image {buf link : Word} {length : Nat}
   obtain ⟨call, path, _, _, _, _, _, _, _, _, _, _, _, rfl⟩ := h
   exact before.trace (t := call) path
 
+omit supplied in
 /-- Deleting an operand does not change the private allocator index. -/
 theorem DeleteAt.index {buf link : Word} {length : Nat}
     (h : DeleteAt buf length link s t) :

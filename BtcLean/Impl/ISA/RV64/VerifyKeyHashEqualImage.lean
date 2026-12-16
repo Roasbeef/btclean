@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A word installed in the static portion of the image remains
 available at its linked address with its original contents. -/
 theorem ImageAt.field {base val : Word} (h : ImageAt hash m) (size : hash.length = 20)
@@ -62,7 +64,7 @@ theorem ImageAt.field {base val : Word} (h : ImageAt hash m) (size : hash.length
     readLE m base 8 = val := by
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   rw [Keeps.read h (staticSpan (by omega))]
-  exact Segment.readField (ordered small) entry
+  exact Segment.readFieldWith (ordered small) entry
 
 /-- The equality handler still sees its linked inverse of three. -/
 theorem ImageAt.factor (h : ImageAt hash m) (size : hash.length = 20) :
@@ -81,6 +83,7 @@ theorem ImageAt.compare (h : ImageAt hash m) (size : hash.length = 20)
     (h.mapped size (imageIndex coreRV64MemcmpPLTBase) rfl (by decide))
     (access (by decide)) slot (by decide) (executable .memcmp (by decide))
 
+omit supplied in
 /-- The caller passes the comparison service only ranges in the
 readable heap. The same intervals admit later replacement stores. -/
 theorem poolSpan {p : Word} {n : Nat}

@@ -86,6 +86,8 @@ theorem Copied.stacked (run : Copied ptr address array fresh signature key out u
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, loop, _⟩ := run
   exact fun j hj => (back.effect.2.1 j hj).trans (loop j hj)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every represented pair of pushes reaches the RV64 depth
 test with the computed HASH160 in the third slot, for every
 choice of scratch memory at the four hash calls. -/

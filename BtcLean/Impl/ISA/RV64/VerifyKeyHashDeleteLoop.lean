@@ -38,6 +38,8 @@ def lockAt (i : Nat) : Word := checkFrame + 56 + word i
 /-- The scan builds a second inline script at this byte offset. -/
 def resultAt (i : Nat) : Word := deleteFrame + 72 + word i
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The copy loop starts with the source range from `idx` up to
 `cursor`, the bytes already retained and the number of deletions. -/
 structure DeleteLoop (hash signature kept : List UInt8) (data : Word) (r : Nat → Word)
@@ -55,6 +57,7 @@ structure DeleteLoop (hash signature kept : List UInt8) (data : Word) (r : Nat �
   /-- The temporary object holds the exact bytes retained so far. -/
   result : Core.ScriptRange s.mem (resultAt 0) (resultAt kept.length) kept
 
+omit supplied in
 /-- The two frames used by the deletion scan start below both input
 objects. The initial writes use only the upper 224 bytes. -/
 theorem deleteStartFrame (m : Memory) (r : Nat → Word) :

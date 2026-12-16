@@ -56,6 +56,8 @@ theorem readonlyInverse :
   simp only [permissions]
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The stack-depth multiplier still has its linked value after
 both unlocking pushes, the duplicate and all hash operations. -/
 theorem FromHandler.inverse
@@ -66,7 +68,7 @@ theorem FromHandler.inverse
   have small : pk.length ≤ 10000 := by simp [pk, size]
   have image : Text.Mapped coreRV64InverseThreeBase coreRV64InverseThree
       (VerifySequenceFixture.memory pk) :=
-    EngineWitness.Segment.mapped (i := imageIndex coreRV64InverseThreeBase)
+    EngineWitness.Segment.mappedWith (i := imageIndex coreRV64InverseThreeBase)
       (VerifySequenceFixture.ordered small) rfl
   have loaded := (Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide)) image
   have safe : Verify.Protected live sp low (regs 15) coreRV64InverseThreeBase
@@ -87,6 +89,7 @@ theorem FromHandler.inverse
   exact (frame.byte (away (by decide)) (away (by decide)) hi).trans
     ((after.frame left).trans (value.trans ((first.frame left).trans (before i hi))))
 
+omit supplied in
 /-- A low read outside the stack-end word still has its old value
 when the caller finishes releasing the digest temporary. -/
 theorem Stacked.read {p : Word} {n : Nat}
@@ -97,6 +100,7 @@ theorem Stacked.read {p : Word} {n : Nat}
   obtain ⟨_, copied, back⟩ := run.1
   exact copied.priorRead back (keepLow held) stack slot
 
+omit supplied in
 /-- The live interpreter code and multiplier can both be read
 from their original mapped addresses after publication. -/
 theorem Stacked.mapped {base : Word} {image : Array (BitVec 8)}

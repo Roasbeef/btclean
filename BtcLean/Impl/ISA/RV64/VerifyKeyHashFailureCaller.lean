@@ -55,6 +55,8 @@ open Tokenizer (Keeps)
 
 open VerifySequenceFixture (regs)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The locking return restores the verifier's live registers, saved
 frame and release code for either interpreter result. -/
 theorem Caller.verifier (caller : Caller r out.mem) (restored : GetOp.Restored r out.regs)

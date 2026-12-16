@@ -68,6 +68,8 @@ theorem Dropped.mapped {n : Nat} {base : Word} {image : Array (BitVec 8)}
   rw [done, ← call]
   exact path.mapped loaded ex.2
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The live header after the pop has spare capacity. The
 allocation branch reaches the linked operator new and obtains
 space separate from the two items and source digest. -/

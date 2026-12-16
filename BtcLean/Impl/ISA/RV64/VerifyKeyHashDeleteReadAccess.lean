@@ -36,6 +36,8 @@ open BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Script (payToPubKeyHashScript)
 open VerifySequenceFixture (readable writable)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The nested reader uses the same resolved guard as its caller. -/
 theorem DeleteInputs.guardAddress (h : DeleteInputs hash signature data m)
     (size : hash.length = 20) : GetOp.guardAddress coreRV64GetOpBase m = 0x6028 :=
@@ -70,6 +72,7 @@ theorem DeleteInputs.readerGuard (h : DeleteInputs hash signature data m)
   rw [call.area, h.guardAddress size]
   exact ⟨away (by decide), away (by decide), away (by decide), away (by decide)⟩
 
+omit supplied in
 /-- The original reader link, stack, both cursors and all loop
 registers are recovered at the return from GetScriptOp. -/
 theorem Remaining.restored {a : Nat → Word} (h : Remaining r q idx len removed)

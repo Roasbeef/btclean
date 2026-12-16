@@ -42,6 +42,8 @@ def Published (t out back u : State) (array : Word) : Prop :=
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript u.mem ∧
     TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The saved opcode survives the complete fill. The caller writes
 the live end and selects the start of the SHA-256 context setup. -/
 theorem BufferAt.publish (acquired : BufferAt sig hash signature key ptr address array fresh

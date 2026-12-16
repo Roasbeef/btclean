@@ -34,6 +34,8 @@ variable {sig pk : List UInt8}
 variable (small : pk.length ≤ 10000)
 include small
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The flags remain clear. The linked predicates and sized delete
 survive the unlocking page replacement for any selected witness. -/
 theorem suffix (witness : List (List UInt8)) :

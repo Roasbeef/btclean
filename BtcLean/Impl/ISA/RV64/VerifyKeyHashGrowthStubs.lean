@@ -31,6 +31,8 @@ architectural link and target scratch registers used by the PLT. -/
 def AtGrowthStub (target : Word) (r : Nat → Word) (m : Memory) (t : State) : Prop :=
   t.pc = target ∧ t.mem = m ∧ ∀ j, j ≠ 6 → j ≠ 28 → t.regs j = r j
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked malloc stub loads its own resolved slot and jumps
 to the service with all call arguments intact. -/
 theorem ImageAt.malloc (h : ImageAt hash m) (size : hash.length = 20)

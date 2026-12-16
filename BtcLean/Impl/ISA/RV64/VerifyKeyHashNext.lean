@@ -51,6 +51,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Passing the size check and reaching a nonempty suffix advances
 the opcode position by one without touching the byte cursor,
 stack, reader or operation count. -/

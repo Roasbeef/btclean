@@ -58,6 +58,8 @@ theorem CopyRegs.move (h : CopyRegs r q idx len n removed) {a : Nat → Word}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The insertion always shifts zero old bytes, including when the
 result will reach its full 25-byte length. -/
 theorem DeleteLoop.move (loop : DeleteLoop hash signature kept data r idx (idx + n) removed s)

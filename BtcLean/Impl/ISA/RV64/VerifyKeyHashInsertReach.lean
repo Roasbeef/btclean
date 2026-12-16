@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every permitted matching key pair reaches the same insertion routine
 with the first byte of the signature encoding and the empty destination. -/
 theorem reachSignatureInsert {input : TxIn} {coin : Coin} {signature key : Script.Token}

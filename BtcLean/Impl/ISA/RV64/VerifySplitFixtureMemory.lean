@@ -30,6 +30,8 @@ set_option maxRecDepth 32768
 
 variable {sig pk : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original RV64 register arguments select the newly installed
 scriptSig and the unchanged locking prevector. -/
 def memory (sig pk : List UInt8) : Memory :=
@@ -42,10 +44,12 @@ private theorem guard {a : Word} (gap : DisjointRead 0x2000 4096 a 1)
   rw [memory, Core.SplitScript.frame _ _ _ _ gap]
   exact h.2.2
 
+omit supplied in
 /-- The verifier prefix stays live outside the interpreter and helper frames. -/
 theorem body : Protected live sp low (regs 15) (0 + coreRV64VerifyScriptBase) part.size :=
   ⟨kept (by decide +kernel), away (by decide +kernel), outside (by decide +kernel)⟩
 
+omit supplied in
 /-- The memset stub survives the first interpretation for the second pair of fills. -/
 theorem stub : Protected live sp low (regs 15) (0 + coreRV64MemsetPLTBase)
     coreRV64MemsetPLT.size :=

@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching comparison crosses popstack and its sized delete
 before the two-item limit check resumes the interpreter. -/
 def EqualSuccess (hash signature key : List UInt8) (ptr address array : Word)

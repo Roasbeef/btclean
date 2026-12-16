@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The script, machine state and retained bytes after a finite path
 from the same invocation of FindAndDelete. -/
 structure DeleteScan (hash signature kept : List UInt8) (data : Word)

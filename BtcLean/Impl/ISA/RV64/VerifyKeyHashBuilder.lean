@@ -85,6 +85,8 @@ structure AtBuilder (hash signature key : List UInt8) (ptr address array : Word)
   /-- Every byte of the builder lies in an executable range. -/
   exec : TextAccess permissions b.pc coreRV64BuildSignatureScript.size
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked base path creates both script objects and enters the linked
 signature builder with the same input vectors and the original checker address. -/
 theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s t)

@@ -29,6 +29,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 open VerifySequenceFixture (kept)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the linked return the inline object encodes precisely the
 original signature and the helper still has its entire locking script. -/
 theorem InlinePayload.returned (h : InlinePayload b.regs ptr signature.length v w)

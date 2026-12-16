@@ -28,6 +28,8 @@ open Eval.Payload.Sequence (protect)
 
 set_option maxRecDepth 65536
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached call targets the linked operator new and returns
 a separate buffer. Only the three pointer words of the local
 header may have changed since entering the handler. -/

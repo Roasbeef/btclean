@@ -39,6 +39,8 @@ below the dedicated storage for the first signature push. -/
 def BeforeBuffer (ptr address array : Word) (signature key : List UInt8) : Prop :=
   ∀ x, retained ptr address array signature key x → x.toNat < signatureBuffer.toNat
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The earlier push history places both payloads in the first pool.
 The reader and the grown stack array occupy their own lower slots. -/
 theorem FromHandler.beforeBuffer
@@ -73,6 +75,7 @@ theorem CheckSigThrough.withSpace {P Q : Word → Word → Word → State → Pr
     ⟨t, v, a, test, pass, path, atA, q⟩
   exact ⟨t, v, a, test, pass, path, atA, step (origin.beforeBuffer sa kb) q⟩
 
+omit supplied in
 /-- The growth request reserves fresh, non-wrapping, readable and
 writable storage outside every live byte of the actual caller. -/
 theorem BeforeBuffer.allocate (h : BeforeBuffer ptr address array signature key)

@@ -42,6 +42,8 @@ def GrowthReads (cap : Nat) (m heap : Memory) : Prop :=
   ∀ a n, DisjointRead insertFrame 64 a n → DisjointRead pushObject 32 a n →
     DisjointRead signatureBuffer cap a n → readLE heap a n = readLE m a n
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Growth writes saved words, the copied header and the new fields
 only inside their respective regions. -/
 theorem Grew.reads (h : Grew keep width cap s w) (fit : width ≤ cap) :
@@ -65,6 +67,7 @@ theorem Grew.header {bytes : List UInt8} (h : Grew keep bytes.length cap s w)
     (bufferGap (by omega : bytes.length ≤ 784) (by decide)).flip
   exact (copy.header alloc.mem old few).after fun _ hi => obj.byte gap hi
 
+omit supplied in
 /-- The count write and payload copy stay within the same three regions. -/
 theorem GrowthReads.written (h : GrowthReads cap m s.mem)
     (written : PayloadWritten r ptr (signatureBuffer + word width) (width + 29) n s t)
@@ -73,6 +76,7 @@ theorem GrowthReads.written (h : GrowthReads cap m s.mem)
   exact (written.same (hi.storeField 28 4 (by decide)) (buf.storeField width n fit)).trans
     (h _ _ lo hi buf)
 
+omit supplied in
 /-- Neither the original builder frame nor the canary slot is in the
 regions modified by the growth routine. -/
 theorem GrowthReads.saved (h : GrowthReads cap m heap) (small : cap ≤ 784)

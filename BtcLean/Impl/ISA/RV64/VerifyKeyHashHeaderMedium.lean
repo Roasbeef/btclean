@@ -65,6 +65,8 @@ theorem lengthScratch (m : Memory) (n : Nat) :
     Framed m (storeLE 1 m (builderFrame + 29) (word n)) (builderFrame + 24) 8 :=
   fun _ _ gap => (gap.storeField 5 1 (by decide)).read_store _ _
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For 76 through 255 bytes the builder returns from a second nested
 insertion with both the marker and the exact one-byte length. -/
 theorem AtMarker.medium (h : AtMarker hash signature key ptr address array b z y)

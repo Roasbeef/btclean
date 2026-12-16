@@ -46,6 +46,8 @@ variable {out : State}
 open VerifyWitness (allocate)
 open Core.SequencePool (signatureBuffer)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A signature copy inside its fresh allocation preserves the script
 code, both original vectors, the guard and the helper's saved words. -/
 theorem CodeMemory.signatureBufferWrite (h : CodeMemory hash signature key ptr address array r m)

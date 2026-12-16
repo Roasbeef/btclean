@@ -37,6 +37,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 open VerifySequencePool (respond)
 open VerifySequenceFixture (ordered)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker object still points to the relocated address point.
 Its first entry is the pinned ECDSA method and its offset-48 entry
 agrees with the second virtual comparison in that method. -/
@@ -53,7 +55,7 @@ theorem ImageAt.checker (h : ImageAt hash m) (size : hash.length = 20) :
     rw [show (0x4800 : Word).toNat = 0x4800 from rfl] at lo hi
     omega
   rw [Tokenizer.Keeps.read h loc]
-  exact ⟨EngineWitness.Segment.readField (i := imageIndex 0x4800) (ordered small) rfl,
+  exact ⟨EngineWitness.Segment.readFieldWith (i := imageIndex 0x4800) (ordered small) rfl,
     h.field size rfl (by decide), h.field size rfl (by decide)⟩
 
 /-- The linked free stub loads its own resolved slot and jumps
@@ -74,6 +76,7 @@ theorem ImageAt.free (h : ImageAt hash m) (size : hash.length = 20)
   simp [put_apply, a, b]
 
 
+omit supplied in
 /-- The resolved release takes the temporary allocation at the
 actual continuation and leaves modeled client memory intact. -/
 theorem releaseReply (pc : s.pc = 0x5600)

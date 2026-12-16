@@ -27,6 +27,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every matching key pair reaches the storage decision made by the
 linked builder for the whole canonical push. -/
 theorem reachSignatureCapacity {input : TxIn} {coin : Coin} {signature key : Script.Token}

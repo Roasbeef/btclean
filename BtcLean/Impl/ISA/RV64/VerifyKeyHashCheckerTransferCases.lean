@@ -55,6 +55,8 @@ def SignatureTransfer (keep : Word → Prop) (ptr : Word) (n : Nat) (s t : State
       Memmove.Via permissions keep respond 0x5300 (coreRV64CheckECDSASignatureBase + 260)
         deleteFrame ptr signatureBuffer n u t)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both nonempty copy paths reach the same header update, with the
 new signature matching each original byte and every other byte preserved. -/
 theorem copySignature (image : ImageAt hash s.mem) (size : hash.length = 20)
@@ -85,6 +87,7 @@ theorem copySignature (image : ImageAt hash s.mem) (size : hash.length = 20)
   rw [same] at copied
   exact ⟨t, .inr ⟨by omega, u, run, site, call⟩, stop, regs, copied⟩
 
+omit supplied in
 /-- The signature allocation separates its destination from all live
 objects while making each byte both readable and writable. -/
 theorem SignatureAllocation.fresh (h : SignatureAllocation keep n s t) :

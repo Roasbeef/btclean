@@ -37,6 +37,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first comparison reaches the end test with precisely the
 independent deletion result and the number of matching tokens. -/
 theorem DeleteScan.complete (h : DeleteScan hash signature [] data 0 0 198 s t)

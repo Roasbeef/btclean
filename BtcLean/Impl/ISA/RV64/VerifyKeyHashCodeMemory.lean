@@ -40,6 +40,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The vectors, logical script, code and caller fields consumed
 after signature cleanup. The checker data come from the linked image. -/
 structure CodeMemory (hash signature key : List UInt8) (ptr address array : Word)
@@ -61,6 +63,7 @@ structure CodeMemory (hash signature key : List UInt8) (ptr address array : Word
   /-- The fixed program, vtable and checker pointer have not changed. -/
   image : ImageAt hash m
 
+omit supplied in
 /-- Neither script deletion nor a nested call changes either stack
 vector, its storage or the header linking to the original array. -/
 theorem DeleteFrame.store (h : DeleteFrame m heap)
@@ -74,6 +77,7 @@ theorem DeleteFrame.store (h : DeleteFrame m heap)
     (low.field i 8 hi) (high.field i 8 hi), old.afterReads fun _ _ _ sep =>
     h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide))), old.reader⟩
 
+omit supplied in
 /-- The saved caller state lies above the output object. -/
 theorem DeleteFrame.saved (h : DeleteFrame m heap) (old : CheckSaved r m) :
     CheckSaved r heap := by

@@ -59,6 +59,8 @@ def Copied (ptr address array fresh : Word) (signature key : List UInt8) (out u 
     ∀ i, ∀ hi : i < (Hash160.hash160 key).length,
       u.mem (payload 2 + word i) = (Hash160.hash160 key)[i].toBitVec
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked interpreter supplies both live addresses and the
 twenty-byte length. The resolved copy returns the destination and
 places the HASH160 of the actual public key at that address. -/

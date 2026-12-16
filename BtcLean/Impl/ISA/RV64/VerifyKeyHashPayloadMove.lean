@@ -43,6 +43,8 @@ structure PayloadReady (r : Nat → Word) (ptr dst : Word) (n : Nat) (s t : Stat
   /-- The cursor points just past the canonical header. -/
   cursor : t.regs 8 = dst
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A checked path through the shift setup can use the actual stub and
 its resolved zero-byte response on either kind of storage. -/
 theorem movePayload (image : ImageAt hash s.mem) (size : hash.length = 20)

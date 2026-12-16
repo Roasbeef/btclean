@@ -47,6 +47,8 @@ variable {out : State}
 open VerifyWitness (allocate)
 open Core.SequencePool (signatureBuffer)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked checker has returned from operator new with its
 signature header cleared and the full signature length available. -/
 structure CheckerAllocated (hash signature key : List UInt8) (ptr address array : Word)

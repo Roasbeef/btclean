@@ -45,17 +45,19 @@ open Core.StackItems (regionSpan)
 open VerifySequenceFixture (regs outside)
 open VerifyWitness (low)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A read from the script, checker or guard cell agrees with
 the original image after all previous instructions and services. -/
 theorem Stacked.readOnly {p : Word} {n : Nat}
     (run : Stacked ptr address array fresh signature key out t)
     (origin : FromHandler sig hash signature key ptr address array fresh out)
-    (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x1000000 ∧
+    (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x4000000 ∧
       (p.toNat + n ≤ 0x4000 ∨ (0x4800 ≤ p.toNat ∧ p.toNat + n ≤ 0x4900) ∨
         0x8000 ≤ p.toNat)) :
     readLE t.mem p n =
       readLE (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172]))) p n := by
-  have held := kept region.2.1
+  have held := VerifySequenceFixture.keptRegion region.2.1
   have ro : Span (fun x => ¬permissions.writable x) p n := by
     apply EngineWitness.interval (by omega)
     intro x lo hi
@@ -63,7 +65,7 @@ theorem Stacked.readOnly {p : Word} {n : Nat}
     omega
   have apart {q : Word} {k : Nat} (loc : q.toNat + k ≤ 2 ^ 64 ∧
       (0x4000 ≤ q.toNat ∧ q.toNat + k ≤ 0x4800 ∨
-        0x4900 ≤ q.toNat ∧ q.toNat + k ≤ 0x8000 ∨ 0x1000000 ≤ q.toNat)) :
+        0x4900 ≤ q.toNat ∧ q.toNat + k ≤ 0x8000 ∨ 0x4000000 ≤ q.toNat)) :
       DisjointRead q k p n := away (by omega)
   have safe : Verify.Protected live sp low (regs 15) p n :=
     ⟨held, apart (by decide), outside (by omega)⟩
@@ -84,7 +86,7 @@ the original image after all previous instructions and services. -/
 theorem Stacked.constant {p : Word} {n : Nat}
     (run : Stacked ptr address array fresh signature key out t)
     (origin : FromHandler sig hash signature key ptr address array fresh out)
-    (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x1000000 ∧
+    (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x4000000 ∧
       (p.toNat + n ≤ 0x4000 ∨ 0x8000 ≤ p.toNat)) :
     readLE t.mem p n =
       readLE (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172]))) p n :=

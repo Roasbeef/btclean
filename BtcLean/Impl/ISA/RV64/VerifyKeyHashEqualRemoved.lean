@@ -60,6 +60,8 @@ def PairRemoved (array : Word) (s t : State) : Prop :=
   t.pc = coreRV64EvalScriptBase + 6270 ∧ t.regs 8 = s.regs 8 ∧
   DepthRegs s.regs t.regs ∧ t.mem = popped s.mem array
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Each comparison outcome follows the same two checked release
 paths on the commitment and the digest that were compared. -/
 theorem Compared.remove

@@ -67,6 +67,8 @@ theorem Published.constructorEntry {u : State}
   rw [ptr]
   exact writable (by decide) (by decide)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The interpreter's guard address and value are the constructor's
 guard address and value at entry. -/
 theorem BufferAt.canary {u v : State}

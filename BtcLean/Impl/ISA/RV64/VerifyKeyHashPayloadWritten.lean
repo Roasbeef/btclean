@@ -57,6 +57,8 @@ theorem BuilderSaved.afterCopy (h : BuilderSaved r m) (frame : Framed m heap dst
     simpa using frame _ _ (apart.field off.toNat 8 fit)
   simpa (disch := decide) only [BuilderSaved, same] using h
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both storage paths execute the count update, transfer the entire
 nonempty payload and return to the helper with its original frame. -/
 theorem PayloadReady.write (h : PayloadReady b.regs ptr dst n s t)

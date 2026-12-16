@@ -32,6 +32,8 @@ open VerifyWitness (sp)
 open Eval.Payload.Sequence (Store)
 open Core.SequencePool (reader)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The helper has its original operands and the exact CScript for
 FindAndDelete at the instruction after the builder returns. -/
 structure AtPush (hash signature key : List UInt8) (ptr address array data : Word)
@@ -58,12 +60,14 @@ structure AtPush (hash signature key : List UInt8) (ptr address array data : Wor
   /-- The original linked image remains available. -/
   image : ImageAt hash out.mem
 
+omit supplied in
 /-- The builder's two stack regions avoid the helper's saved registers. -/
 theorem BuilderReads.saved (h : BuilderReads m heap) (saved : CheckSaved r m) :
     CheckSaved r heap := by
   unfold BuilderReads at h
   simpa (disch := exact away (by decide)) only [CheckSaved, h] using saved
 
+omit supplied in
 /-- The signature version and locking script length are outside both
 regions written by the inline builder. -/
 theorem BuilderReads.lengths (h : BuilderReads m heap) (len : CheckLengths m) :

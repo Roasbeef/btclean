@@ -97,6 +97,8 @@ structure AtInsert (signature : List UInt8) (array : Word) (b z : State) : Prop 
   /-- All instruction fetches in the nested routine use executable bytes. -/
   exec : TextAccess permissions coreRV64PrevectorInsertBase coreRV64PrevectorInsert.size
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The helper's signature header supplies both actual vector reads,
 and the linked builder passes the correct first byte by reference. -/
 theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b)

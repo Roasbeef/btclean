@@ -77,6 +77,8 @@ theorem insertMove (mapped : Text.Mapped coreRV64PrevectorInsertBase coreRV64Pre
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
     rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact same
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual trailing iterator makes the shift a zero-count move.
 The library resumes with the seven saved words and the cursor for the
 inserted byte still in place. -/

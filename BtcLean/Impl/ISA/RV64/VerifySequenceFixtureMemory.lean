@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.CallerMemory
 import BtcLean.Impl.ISA.Core.SequenceScript
 import BtcLean.Impl.ISA.RV64.VerifySequencePoolService
 
@@ -57,7 +58,8 @@ def images : List Segment :=
    .image coreRV64CheckSignatureEncodingBase coreRV64CheckSignatureEncoding,
    .image coreRV64EvalCheckSigBase coreRV64EvalCheckSig] ++
   (VerifyWitness.parts.drop 10).take 3 ++
-  [.image coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature] ++
+  [.image coreRV64SignatureHashBase coreRV64SignatureHash,
+   .image coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature] ++
   (VerifyWitness.parts.drop 13).take 3 ++
   [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
    .image coreRV64Ripemd160WriteBase coreRV64Ripemd160Write,
@@ -65,13 +67,19 @@ def images : List Segment :=
    .image coreRV64Sha256CtorBase coreRV64Sha256Ctor,
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
    .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
-  (VerifyWitness.parts.drop 16).take 7 ++
+  (VerifyWitness.parts.drop 16).take 3 ++
+  [.image coreRV64InverseFiveBase coreRV64InverseFive] ++
+  (VerifyWitness.parts.drop 19).take 3 ++
+  [.image coreRV64InverseThirteenBase coreRV64InverseThirteen,
+   .image coreRV64EvalDispatchBase coreRV64EvalDispatch,
+   .image coreRV64LegacyOneBase coreRV64LegacyOne] ++
   [.field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
    .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
    .field coreRV64FreeSlot 0x5600, .field coreRV64MemcpySlot 0x5700,
    .field coreRV64MemcmpSlot 0x5200,
    .field coreRV64MemsetSlot fill, .field coreRV64MemmoveSlot 0x5300,
    .field coreRV64MallocSlot 0x5500, .field 0xd04a98 0x6028,
+   .field coreRV64LegacyOneSlotBase coreRV64LegacyOneTarget,
    .field coreRV64TrueVector 0x13000, .field (coreRV64TrueVector + 8) 0x13001,
    .field (coreRV64TrueVector + 16) 0x13001,
    .field coreRV64FalseVector 0, .field (coreRV64FalseVector + 8) 0,
@@ -91,14 +99,19 @@ checks the complete segment at this index against the actual script. -/
 def imageIndex (a : Word) : Nat :=
   (parts []).findIdx fun seg => seg.start == a
 
-/-- The caller loads the prescribed bytes in zero-initialized memory. -/
-def memory (bytes : List UInt8) : Memory := Segment.load (parts bytes)
+/-- The linked segments take priority over the caller's transaction. -/
+def memory [supplied : Core.CallerMemory (BitVec 64)] (bytes : List UInt8) : Memory :=
+  Segment.loadWith supplied.bytes (parts bytes)
+
+/-- With the default caller every gap in the loaded image contains zero. -/
+theorem memory_zero (bytes : List UInt8) : memory bytes = Segment.load (parts bytes) :=
+  Segment.loadWith_zero _
 
 /-- The runtime must preserve all caller storage below the heap. -/
-def live (a : Word) : Prop := a.toNat < 0x1000000
+def live (a : Word) : Prop := a.toNat < 0x4000000
 
 /-- All protected storage lies below the first possible allocation. -/
-theorem bounded : SequencePool.Low live := fun _ h => Nat.lt_trans h (by decide)
+theorem bounded : SequencePool.Low live := fun _ h => h
 
 variable {bytes : List UInt8} (small : bytes.length ≤ 10000)
 
@@ -122,9 +135,13 @@ theorem ordered : Segment.ordered 0 (parts bytes) = true := by
 
 variable {a : Word} {n : Nat} {code : Array (BitVec 8)}
 
+/-- Every byte below the heap survives allocations, including the transaction. -/
+theorem keptRegion (fit : a.toNat + n ≤ 0x4000000) : Span live a n :=
+  interval (by omega) fun _ _ hi => hi.trans_le fit
+
 /-- The low region preserves the static data through every allocation. -/
 theorem kept (fit : a.toNat + n ≤ 0x1000000) : Span live a n :=
-  interval (by omega) fun _ _ hi => hi.trans_le fit
+  keptRegion (by omega)
 
 /-- The entire low region is readable by the interpreter. -/
 theorem readable (fit : a.toNat + n ≤ 0x1000000) : Span permissions.readable a n :=
@@ -153,6 +170,8 @@ theorem executable (part : Images a code)
   ⟨ok.1, interval (by omega) fun _ lo hi => ⟨ok.2.1.trans lo, hi.trans_le ok.2.2,
     a, code, part, lo, hi⟩⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 include small in
 /-- Each listed text image in the code interval is executable, protected
 and disjoint from the verifier's writes. -/
@@ -160,7 +179,7 @@ theorem text (part : Images a code) (i : Nat)
     (idx : (parts bytes)[i]? = some (.image a code))
     (ok : a.toNat % 2 = 0 ∧ 0x60000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x900000) :
     LoadedText permissions live (memory bytes) sp (regs 15) a code :=
-  ⟨Segment.mapped (ordered small) idx, executable part ok, outside (by omega), kept (by omega)⟩
+  ⟨Segment.mappedWith (ordered small) idx, executable part ok, outside (by omega), kept (by omega)⟩
 
 include small in
 /-- The verifier has a mapped stub and a resolved target at the stated slot. -/
@@ -170,9 +189,10 @@ theorem loaded : Loaded permissions (memory bytes) 0 sp (regs 15) fill := by
   obtain ⟨stub, exec, apart, _⟩ :=
     text small .memset (imageIndex coreRV64MemsetPLTBase) rfl (by decide +kernel)
   exact ⟨verify, ex, safe, stub, exec, apart, access (by decide),
-    Segment.readField (i := imageIndex coreRV64MemsetSlot) (ordered small) rfl,
+    Segment.readFieldWith (i := imageIndex coreRV64MemsetSlot) (ordered small) rfl,
     outside (by decide), by decide⟩
 
+omit supplied in
 /-- The aligned verifier and interpreter frames lie inside the supplied stack. -/
 theorem frames : Frames permissions sp :=
   ⟨readable (by decide), writable (by decide) (by decide), by decide,
@@ -182,7 +202,7 @@ include small in
 /-- Every listed guard byte is one. -/
 theorem initialized (i : Nat) (idx : (parts bytes)[i]? = some (.image a #[1])) :
     readLE (memory bytes) a 1 ≠ 0 := by
-  have first := Segment.mapped (ordered small) idx 0 (by decide)
+  have first := Segment.mappedWith (fallback := supplied.bytes) (ordered small) idx 0 (by decide)
   rw [BitVec.add_zero] at first
   rw [readByte, show (memory bytes) a = 1 from first]
   decide
@@ -195,11 +215,11 @@ theorem ready : WitnessReady permissions (memory bytes) 0 sp :=
 include small in
 /-- The linked cell points to the caller's canary. -/
 theorem cell : readLE (memory bytes) (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 :=
-  Segment.readField (i := imageIndex 0xd04a98) (ordered small) rfl
+  Segment.readFieldWith (i := imageIndex 0xd04a98) (ordered small) rfl
 
 include small in
 /-- Every helper sees the same initial canary. -/
 theorem canary : readLE (memory bytes) 0x6028 8 = 0xc0ffee :=
-  Segment.readField (i := imageIndex 0x6028) (ordered small) rfl
+  Segment.readFieldWith (i := imageIndex 0x6028) (ordered small) rfl
 
 end BtcLean.Impl.ISA.RV64.VerifySequenceFixture

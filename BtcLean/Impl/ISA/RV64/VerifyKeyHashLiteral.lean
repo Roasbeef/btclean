@@ -56,6 +56,8 @@ def LiteralRead (ptr address array : Word) (hash signature key : List UInt8)
   Eval.Payload.Read permissions keep coreRV64EvalScriptBase (0x10000 + 2) (reader 20)
     ⟨20, hash⟩ w.regs w.mem u
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After the hash result is installed, the linked reader
 consumes the next 21 bytes, including the direct push opcode. -/
 theorem Continued.read (cont : Continued ptr address array hash signature key t w)

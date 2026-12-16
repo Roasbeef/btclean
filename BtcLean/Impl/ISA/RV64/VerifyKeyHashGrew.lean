@@ -31,6 +31,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {cap total : Nat} {keep : Word → Prop}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The growth routine returns after one allocation, the exact old
 header copy and three stores in the original prevector. -/
 structure Grew (keep : Word → Prop) (width cap : Nat) (s t : State) : Prop where

@@ -60,6 +60,8 @@ def Placed (ptr address array dst : Word) (hash signature key : List UInt8)
   z.regs 24 = -1 ∧ Eval.Payload.Spare.Result keep u.regs array (reader 20) dst 3 4 20
     hash u.mem z.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- From the reached reader return the payload dispatch allocates
 one new payload, copies the commitment and passes the size test. -/
 theorem LiteralRead.place (run : LiteralRead ptr address array hash signature key w u)

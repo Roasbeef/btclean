@@ -62,6 +62,8 @@ def booleanStart (bit : Bool) : Word := if bit then 0x13000 else 0
 /-- The active length is one for true and zero for false. -/
 def booleanLength (bit : Bool) : Word := if bit then 1 else 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The selected header is the linked static object for the
 observed equality bit, with the exact post-initialization bounds. -/
 theorem ImageAt.boolean (h : ImageAt hash m) (size : hash.length = 20) (bit : Bool) :
@@ -78,6 +80,7 @@ theorem ImageAt.trueByte (h : ImageAt hash m) (size : hash.length = 20) :
   rw [readByte, byte]
   rfl
 
+omit supplied in
 /-- After the second delete, the linked branch selects the true
 or false object, reloads the active end and finds a spare slot. -/
 theorem selectBoolean {bit : Bool}

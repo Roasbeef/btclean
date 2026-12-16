@@ -49,6 +49,8 @@ structure AtDelete (array : Word) (s t : State) : Prop where
   /-- Argument setup leaves every byte in place. -/
   mem : t.mem = s.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every returning builder path makes the same linked call with the
 actual locking object and newly returned signature object. -/
 theorem BuiltPush.invoke (h : BuiltPush hash signature key ptr address array data s t b out)

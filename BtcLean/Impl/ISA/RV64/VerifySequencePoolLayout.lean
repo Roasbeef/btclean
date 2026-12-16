@@ -25,11 +25,12 @@ open SequencePool
 
 /-- Keep the low stack, status and images separate from the heap.
 The interval above the interrupt controller includes the general
-reader fallback. -/
+reader fallback. The legacy transaction has a separate read-only region. -/
 def permissions : Permissions where
   executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x900000 ∧
     ∃ a code, Images a code ∧ a.toNat ≤ x.toNat ∧ x.toNat < a.toNat + code.size
-  readable x := x.toNat < 0x1000000 ∨ 0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000
+  readable x := x.toNat < 0x1000000 ∨ 0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000 ∨
+    0x2400000 ≤ x.toNat ∧ x.toNat < 0x3500000
   writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x4004) ∨
     (0x7000 ≤ x.toNat ∧ x.toNat < 0x8000) ∨ (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000)
   protectedCode := by intro x text write; omega
@@ -48,6 +49,6 @@ theorem low : Low VerifyPairExample.live := by
 
 /-- The two guest data permissions cover every common pool allocation. -/
 theorem access : Access permissions.readable permissions.writable :=
-  fun _ lo hi => ⟨.inr ⟨lo, hi⟩, .inr (.inr ⟨lo, hi⟩)⟩
+  fun _ lo hi => ⟨.inr (.inl ⟨lo, hi⟩), .inr (.inr ⟨lo, hi⟩)⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySequencePool

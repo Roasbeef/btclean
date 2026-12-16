@@ -37,6 +37,8 @@ open Eval.Dup (LoopRegs)
 
 variable {result : Bool}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the interpreter's continuation the original inputs and the
 separate signature decision are both available. -/
 structure AtResult (hash signature key : List UInt8) (ptr address array : Word)

@@ -26,6 +26,8 @@ open VerifySequenceFixture (regs live frames range kept bounded)
 
 set_option maxRecDepth 65536
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The resumed iteration retains the verifier's second call,
 its protected inputs and the actual heap containing all slots. -/
 def Ready (sig hash : List UInt8) (items : Core.StackItems.Items)

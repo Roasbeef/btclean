@@ -35,6 +35,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A checked call to the transaction checker has returned false at
 the real link, before EvalChecksig publishes the result. -/
 structure BadKey (hash signature key : List UInt8) (ptr address array : Word)

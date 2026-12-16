@@ -69,6 +69,8 @@ theorem GrowthLive.after (h : GrowthLive r q) {a : Nat → Word}
   apply Eq.trans _ (h.2.2.2 j hj)
   exact same j (by simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢; tauto)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The real PLT load preserves the measured width and capacity,
 and the resolved call returns non-null storage without a memory write. -/
 theorem AtMalloc.invoke (h : AtMalloc r m width cap s) (image : ImageAt hash s.mem)

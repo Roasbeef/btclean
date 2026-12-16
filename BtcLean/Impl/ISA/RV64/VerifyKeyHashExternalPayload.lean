@@ -49,6 +49,8 @@ theorem bufferRoom (long : 27 < signature.length) (bound : signature.length ≤ 
     (Spend.signatureTotal bound)).2.2
   rwa [Spend.signaturePush bound, List.length_append] at total ⊢
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The real growth return establishes the copy permissions, the
 source separation and the guard for the common return instructions. -/
 theorem AtGrowth.write (h : AtGrowth signature key ptr address array b v w)

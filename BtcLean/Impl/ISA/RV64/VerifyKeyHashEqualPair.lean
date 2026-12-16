@@ -60,6 +60,8 @@ theorem PushedCommitment.array_eq
   obtain ⟨_, _, _, _, supply, _⟩ := read.1
   exact supply.1
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At equality entry both 20-byte vector headers describe the
 live bytes of the digest and the selected locking commitment. -/
 theorem Active.pair {position count : Nat} {cursor : Word}

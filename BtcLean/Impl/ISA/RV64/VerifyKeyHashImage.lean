@@ -51,6 +51,8 @@ open VerifySequenceFixture (ordered executable)
 open EngineWitness (Segment)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The initial segment table determines the current bytes of
 any code or constant array in the static address range. -/
 theorem ImageAt.mapped {base : Word} {code : Array (BitVec 8)}
@@ -60,7 +62,7 @@ theorem ImageAt.mapped {base : Word} {code : Array (BitVec 8)}
     (loc : 0x8000 ≤ base.toNat ∧ base.toNat + code.size ≤ 0x1000000) :
     Text.Mapped base code m := by
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
-  exact Keeps.mapped h (staticSpan (by omega)) (Segment.mapped (ordered small) entry)
+  exact Keeps.mapped h (staticSpan (by omega)) (Segment.mappedWith (ordered small) entry)
 
 /-- The pinned interpreter remains loaded and executable. -/
 theorem ImageAt.interpreter (h : ImageAt hash m) (size : hash.length = 20) :
@@ -85,9 +87,9 @@ theorem ImageAt.header (h : ImageAt hash m) (size : hash.length = 20) :
   have lay := ordered small
   refine ⟨⟨0x10000, pk.length, .inr ⟨?_, ?_⟩, by omega, by rw [length]; rfl⟩, ?_⟩
   · rw [Keeps.read h (staticSpan (by decide))]
-    exact Core.SequenceScript.readSize (i := 3) lay rfl (by omega)
+    exact Core.SequenceScript.readSizeWith (i := 3) lay rfl (by omega)
   · rw [Keeps.read h (staticSpan (by decide))]
-    exact Segment.readField (i := 1) lay rfl
+    exact Segment.readFieldWith (i := 1) lay rfl
   rw [Keeps.read h (staticSpan (by decide))]
   exact VerifySequenceFixture.cell small
 
@@ -98,7 +100,7 @@ theorem ImageAt.suffix (h : ImageAt hash m) (size : hash.length = 20) :
   let pk := 118 :: 169 :: 20 :: (hash ++ [136, 172])
   have length : pk.length = 25 := by simp [pk, size]
   have small : pk.length ≤ 10000 := by omega
-  have view := Core.SequenceScript.script (base := 0x10000)
+  have view := Core.SequenceScript.scriptWith (fallback := supplied.bytes) (base := 0x10000)
     (i := imageIndex 0x10000) (ordered small) rfl small (by decide)
   have rest := view.drop (k := 23) (by omega)
   have endAt : pk.drop 23 = [136, 172] := by

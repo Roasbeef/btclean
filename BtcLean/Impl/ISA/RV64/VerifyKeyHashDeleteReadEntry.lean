@@ -45,6 +45,8 @@ theorem lockTail_length (size : hash.length = 20) :
     (lockTail hash idx).length = 25 - idx := by
   rw [lockTail, List.length_drop, Spend.keyHashLength size]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every readable suffix uses the actual start, original end and
 bytes of the script still resident in the first object. -/
 theorem DeleteInputs.suffix (h : DeleteInputs hash signature data m)

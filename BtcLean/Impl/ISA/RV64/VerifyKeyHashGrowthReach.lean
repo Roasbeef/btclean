@@ -27,6 +27,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The capacity branch calls the linked routine with the measured
 request and returns with the new header in the reserved buffer. -/
 def AtGrowth (signature key : List UInt8) (ptr address array : Word) (b v w : State) : Prop :=

@@ -34,6 +34,8 @@ variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
 open Eval.Payload.Sequence (protect protectSpan)
 open BtcLean.Impl.ISA.Core
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The whole hash computation changes no read disjoint from the
 temporary region and the 20-byte result allocation. -/
 theorem RipemdFinalizing.outside {a : Word} {n : Nat}

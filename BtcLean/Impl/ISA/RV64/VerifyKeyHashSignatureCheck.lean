@@ -50,6 +50,8 @@ theorem callSignatureEncoding
   exact ⟨_, .refl, rfl, rfl, sig, flags, err,
     ⟨top, version, flags, sig, pub, guard, err, result, checker⟩, ⟨rfl, rfl⟩, rfl⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked helper reaches the actual return with one in the
 result register and preserves both stack entries and the script code. -/
 theorem checkSignatureEncoding (pc : s.pc = coreRV64CheckSignatureEncodingBase)

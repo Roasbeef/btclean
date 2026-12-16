@@ -39,6 +39,8 @@ variable {s a b c out : State} {fourth : Memory}
 
 open VerifySequenceFixture (regs text)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original handler entry and its register and memory
 guarantees hold across both hash computations. -/
 def FromHandler (sig hash signature key : List UInt8) (ptr address array fresh : Word)

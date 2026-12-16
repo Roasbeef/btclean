@@ -41,6 +41,8 @@ theorem DeleteCursor.bound (cursor : DeleteCursor idx) : idx ≤ 25 := by
   simp only [DeleteCursor, List.mem_cons, List.not_mem_nil, or_false] at cursor
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Comparing at an actual token start or the end returns with unchanged
 memory. The only possible match is at the third token and requires
 equality of the complete signature and the committed hash. -/

@@ -44,6 +44,8 @@ open Tokenizer (Keeps)
 
 variable {out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After the verifier reads the null item, it reports error two,
 releases the original array and returns zero to its caller. -/
 theorem FalseEval.finish (h : FalseEval hash signature key ptr address array s out)

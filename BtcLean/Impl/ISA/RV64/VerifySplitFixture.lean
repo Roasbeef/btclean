@@ -31,6 +31,8 @@ theorem gaps : SplitGaps permissions 0 low :=
   ⟨writable (by decide) (by decide), away (by decide +kernel),
     away (by decide +kernel), away (by decide +kernel), away (by decide)⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The concrete RV64 Core invocation returns the independent verdict
 for the selected pair of one-push scripts with all flags clear. -/
 theorem agrees {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {i : Nat}

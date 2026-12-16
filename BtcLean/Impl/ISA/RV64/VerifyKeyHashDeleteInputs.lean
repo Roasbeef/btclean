@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 /-- The null-output script reader reserves 112 bytes below its caller. -/
 def deleteScratch : Word := deleteFrame + -112
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The scan reads the two actual objects throughout the loop.
 Neither the final result nor a comparison outcome is assumed. -/
 structure DeleteInputs (hash signature : List UInt8) (data : Word) (m : Memory) : Prop where

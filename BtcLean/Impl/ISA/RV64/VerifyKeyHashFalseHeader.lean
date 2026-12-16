@@ -45,6 +45,8 @@ open Tokenizer (Keeps)
 
 variable {out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The returned stack has one null item and the original four-slot
 array, disjoint from the verifier's live memory. -/
 theorem FalseEval.headersAt (h : FalseEval hash signature key ptr address array s out) :

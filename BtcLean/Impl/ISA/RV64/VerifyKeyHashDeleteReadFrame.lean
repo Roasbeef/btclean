@@ -47,6 +47,8 @@ private theorem saveReader (same : readArea.Preserved 112 m heap)
   unfold Framed at frame
   simpa (disch := exact away (by decide)) only [DeleteSaved, frame] using h
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader preserves the temporary script, both inputs and all
 saved registers. Only the cursor in the loop invariant changes. -/
 theorem DeleteView.read (h : DeleteView hash signature kept data r idx m)

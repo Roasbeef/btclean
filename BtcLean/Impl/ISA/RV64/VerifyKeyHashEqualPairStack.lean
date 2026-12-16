@@ -50,6 +50,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After the two deletes, the original unlocking pair is the
 whole active stack. Core still has the decision and the reader
 points at the final CHECKSIG opcode. -/
@@ -91,6 +93,7 @@ theorem PairRemoved.after (run : PairRemoved array s t)
     exact state.store.header.setFinish (array + 48)
   exact fun _ _ _ awayFromLive => frame _ _ (awayFromLive _ _ (kept (by decide)))
 
+omit supplied in
 /-- Both deletes leave the private allocator index unchanged. -/
 theorem PairRemoved.index (run : PairRemoved array s t) :
     VerifySequencePool.index t.mem = VerifySequencePool.index s.mem := by

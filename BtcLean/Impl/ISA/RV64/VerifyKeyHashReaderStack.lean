@@ -52,6 +52,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked reader reuses the original buffer. Every occupied
 stack slot and the header array survive its writes. -/
 theorem Active.stackAfterRead {heap : Memory}

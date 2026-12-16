@@ -55,6 +55,8 @@ theorem CheckerSaved.afterKey (old : CheckerSaved r m)
   unfold Framed at block
   simpa (disch := exact away (by decide)) only [CheckerSaved, block] using old
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker has called the linked copy and received the complete
 key at the exact address used by its next load. -/
 structure CopiedKey (hash signature key : List UInt8) (ptr address array : Word)

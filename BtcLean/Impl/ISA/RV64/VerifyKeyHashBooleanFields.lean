@@ -68,6 +68,8 @@ theorem filledBoolean_read {a : Word} {n : Nat} (m : Memory) (bit : Bool)
   erw [scratch.read_store, (slot.storeField 16 8 (by decide)).read_store,
     (slot.storeField 8 8 (by decide)).read_store, (slot.storeField 0 8 (by decide)).read_store]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two remaining slots still determine the stack end, and
 the saved opcode still selects EQUALVERIFY. -/
 theorem Filled.fields (run : Filled hash signature key ptr address array s t)

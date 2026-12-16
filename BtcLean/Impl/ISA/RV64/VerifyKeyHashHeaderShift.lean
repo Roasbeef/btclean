@@ -50,6 +50,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The zero-count call for a PUSHDATA2 header returns with the
 unaltered marker, original length and its two-byte store cursor. -/
 theorem AtMarker.shiftTwo (h : AtMarker hash signature key ptr address array b z y)

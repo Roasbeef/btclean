@@ -49,6 +49,8 @@ structure Cleaned (array data : Word) (n : Nat) (s t : State) : Prop where
   /-- The visible client memory is unchanged by the scoped release. -/
   mem : t.mem = s.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The stored signature length determines exactly when the caller
 frees the temporary buffer. Both outcomes reach the encoding checks. -/
 theorem Deleted.cleanup (h : Deleted hash signature s t) (call : AtDelete array out s)

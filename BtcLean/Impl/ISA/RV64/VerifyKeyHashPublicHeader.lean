@@ -34,6 +34,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker can load both pointers of the second vector, which
 holds the key in the original stack allocation. -/
 theorem CodeMemory.keyHeader (h : CodeMemory hash signature key ptr address array r m) :

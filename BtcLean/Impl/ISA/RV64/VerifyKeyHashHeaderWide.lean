@@ -59,6 +59,8 @@ theorem BuilderSaved.object (h : BuilderSaved r m) (frame : Framed m heap pushOb
   unfold Framed at frame
   simpa (disch := exact away (by decide)) only [BuilderSaved, frame] using h
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For the largest legal elements the two length bytes are written
 after the marker and the linked jump rejoins the direct payload path. -/
 theorem AtMarker.large (h : AtMarker hash signature key ptr address array b z y)

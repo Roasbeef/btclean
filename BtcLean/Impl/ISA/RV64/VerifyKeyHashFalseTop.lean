@@ -46,6 +46,8 @@ open Tokenizer (Keeps)
 
 variable {out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The verifier tests the empty top item and writes the false-result
 error before starting destruction of the four-slot array. -/
 theorem FalseEval.test (h : FalseEval hash signature key ptr address array s out)

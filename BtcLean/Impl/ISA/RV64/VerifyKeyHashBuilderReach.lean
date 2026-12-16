@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For every matching key the linked helper reaches the signature push
 builder with the original signature and the full locking script in its frame. -/
 theorem reachSignatureBuilder {input : TxIn} {coin : Coin} {signature key : Script.Token}

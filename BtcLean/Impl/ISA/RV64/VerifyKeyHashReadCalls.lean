@@ -50,6 +50,8 @@ open Eval.Payload.Sequence (during duringSpan)
 
 open Eval.Payload.Sequence (SpareNew)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The memmove call target and its linked stub survive stack
 publication and the read of the twenty commitment bytes. -/
 theorem LiteralRead.move (run : LiteralRead ptr address array hash signature key w u)

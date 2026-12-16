@@ -28,6 +28,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching unlocking pair with at most 27 signature bytes
 returns from the linked builder with the exact canonical push. -/
 theorem reachSignatureInline {input : TxIn} {coin : Coin} {signature key : Script.Token}

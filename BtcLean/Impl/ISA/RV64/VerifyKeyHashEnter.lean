@@ -50,6 +50,8 @@ theorem LockSlots.after {m heap : Memory} (h : LockSlots m)
   ⟨kept.1.trans h.1, kept.2.1.trans h.2.1, kept.2.2.1.trans h.2.2.1,
     kept.2.2.2.trans h.2.2.2⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original two-push verifier reaches OP_HASH160, preserving
 the three occupied slots, the rest of the program and the saved
 interpreter frame. The script pointer and the next reader fields

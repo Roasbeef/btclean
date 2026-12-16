@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two publication stores, initialized slot, optional
 payload and saved length preserve every disjoint read. -/
 theorem Decided.read {a : Word} {n : Nat}

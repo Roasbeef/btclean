@@ -40,6 +40,8 @@ open Core.SequencePool (headers)
 open VerifySequenceFixture (readable)
 open BtcLean.Impl.ISA.SpendImages
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A successful locking return with its original caller and image.
 Only the final status word changes after the loop. -/
 def NormalExit (hash : List UInt8) (z out : State) : Prop :=

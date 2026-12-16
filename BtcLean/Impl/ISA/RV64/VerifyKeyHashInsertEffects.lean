@@ -99,12 +99,15 @@ theorem Inserted.first (h : Inserted 1 z y) : y.mem pushObject = z.mem pushObjec
   simp (config := { decide := true }) only [storeLE, ↓reduceIte]
   simpa [word] using val
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The zero-count reply and the checked insertion preserve the linked image. -/
 theorem Inserted.image (h : Inserted k z y) (image : ImageAt hash z.mem) :
     ImageAt hash y.mem := by
   obtain ⟨back, via, pre, out, run, _, last, rfl⟩ := h.path
   exact (via.image image).trace (run.tail last)
 
+omit supplied in
 /-- The actual incoming link and all nonvolatile builder registers survive. -/
 theorem Inserted.live (h : Inserted k z y) (regs : BuildLive r array z.regs) :
     BuildLive r array y.regs := by
@@ -115,6 +118,7 @@ theorem Inserted.live (h : Inserted k z y) (regs : BuildLive r array z.regs) :
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
 
+omit supplied in
 /-- The earlier builder save area remains intact across the nested call. -/
 theorem Inserted.saved (h : Inserted k z y) (slots : BuilderSaved r z.mem) :
     BuilderSaved r y.mem := by

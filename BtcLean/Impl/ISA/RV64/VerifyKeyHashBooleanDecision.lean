@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual branch destination, stack effect and preserved
 registers after testing the published result of EQUALVERIFY. -/
 def Decided (hash signature key : List UInt8) (ptr address array : Word) (s t : State) : Prop :=

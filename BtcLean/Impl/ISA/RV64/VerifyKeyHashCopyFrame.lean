@@ -99,6 +99,8 @@ theorem readonlyMove : Span (fun x => ¬permissions.writable x) coreRV64MemmoveS
   simp only [permissions]
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The live memmove entry and its resolved target survive both
 scripts up to the handler and all four hash calls. -/
 theorem FromHandler.move (origin : FromHandler sig hash signature key ptr address array fresh out)

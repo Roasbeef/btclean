@@ -44,6 +44,8 @@ def ReleasedPattern (s t : State) : Prop :=
     call.mem = s.mem ∧ respond call = some back ∧ back.pc = call.regs 1 ∧
     back.mem = call.mem ∧ CheckedTrace permissions back t
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The external path reaches the real free service with the original
 allocation, then joins signature encoding without modifying the caller. -/
 theorem freePattern (site : s.pc = coreRV64EvalCheckSigBase + 594)

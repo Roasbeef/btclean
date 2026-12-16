@@ -53,6 +53,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked call includes the actual code image, argument values,
 link and the active stack in the same reached memory. -/
 structure AtSigCall (hash signature key : List UInt8) (ptr address array : Word)

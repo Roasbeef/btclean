@@ -30,6 +30,8 @@ variable {bytes : List UInt8} (small : bytes.length ≤ 10000)
 
 include small
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 private theorem warmByte {a : Word} (i : Nat) (idx : (parts bytes)[i]? = some (.image a #[1]))
     (ok : 0x8000 ≤ a.toNat ∧ a.toNat + 1 ≤ 0x1000000) :
     Eval.Initialized permissions (memory bytes) (child sp) a := by
@@ -39,10 +41,10 @@ private theorem warmByte {a : Word} (i : Nat) (idx : (parts bytes)[i]? = some (.
 /-- The static guard checks and guard-acquisition helper are mapped
 at the interpreter's bias. All four static guards are initialized. -/
 theorem warm : Eval.Warm permissions (memory bytes) coreRV64EvalScriptBase (child sp) :=
-  ⟨Segment.mapped (i := imageIndex coreRV64EvalScriptBase) (ordered small) rfl,
+  ⟨Segment.mappedWith (i := imageIndex coreRV64EvalScriptBase) (ordered small) rfl,
     executable .eval (by decide +kernel),
     away (by decide +kernel),
-    Segment.mapped (i := imageIndex coreRV64GuardAcquireBase) (ordered small) rfl,
+    Segment.mappedWith (i := imageIndex coreRV64GuardAcquireBase) (ordered small) rfl,
     executable .guard (by decide +kernel), away (by decide +kernel),
     warmByte small (imageIndex coreRV64ZeroGuard) rfl (by decide),
     warmByte small (imageIndex coreRV64OneGuard) rfl (by decide),
@@ -66,9 +68,10 @@ theorem environment :
 /-- The unlocking prevector has a readable zero length in inline storage. -/
 theorem unlocking : EmptyScript permissions (memory bytes) sp (regs 15) (regs 10) :=
   ⟨⟨access (by decide), away (by decide),
-    .inl (SequenceScript.readSize (i := 0) (n := 0) (ordered small) rfl (by decide))⟩,
+    .inl (SequenceScript.readSizeWith (i := 0) (n := 0) (ordered small) rfl (by decide))⟩,
     outside (by decide)⟩
 
+omit supplied in
 omit small in
 private theorem clear {a : Word} {n : Nat}
     (ok : a.toNat + n ≤ 2 ^ 64 ∧ (a.toNat + n ≤ 0x7000 ∨ 0x8000 ≤ a.toNat)) :
@@ -81,7 +84,7 @@ private theorem clear {a : Word} {n : Nat}
 private frame without overlapping the canary or script. -/
 theorem reader : Eval.Reader permissions (memory bytes) coreRV64EvalScriptBase (child sp)
     0x6028 0x10000 bytes.length := by
-  refine ⟨Segment.mapped (i := imageIndex coreRV64GetOpBase) (ordered small) rfl,
+  refine ⟨Segment.mappedWith (i := imageIndex coreRV64GetOpBase) (ordered small) rfl,
     executable .reader (by decide +kernel),
     clear (by decide +kernel), clear ?_, access (by decide), readable (by decide),
     writable (by decide) (by decide), ⟨access (by decide), cell small, away (by decide)⟩,
@@ -94,9 +97,9 @@ script selected by the caller. -/
 theorem locking : Locking permissions (memory bytes) coreRV64EvalScriptBase sp (regs 15)
     0x6028 (regs 11) 0x10000 (0x10000 + word bytes.length) bytes := by
   have ok := ordered small
-  refine ⟨.inr ⟨SequenceScript.readSize (i := 3) ok rfl (by omega),
-    Segment.readField (i := 1) ok rfl⟩,
-    SequenceScript.script (i := imageIndex 0x10000) ok rfl small (by decide),
+  refine ⟨.inr ⟨SequenceScript.readSizeWith (i := 3) ok rfl (by omega),
+    Segment.readFieldWith (i := 1) ok rfl⟩,
+    SequenceScript.scriptWith (i := imageIndex 0x10000) ok rfl small (by decide),
     access (by decide), access (by decide), outside (by decide), outside ?_,
     reader small, outside (by decide +kernel)⟩
   rw [show (0x10000 : Word).toNat = 0x10000 by decide]

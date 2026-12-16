@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every matching key pair finishes the entire canonical signature header
 in the inline script, at the actual payload entry for that length. -/
 theorem reachSignatureHeader {input : TxIn} {coin : Coin} {signature key : Script.Token}

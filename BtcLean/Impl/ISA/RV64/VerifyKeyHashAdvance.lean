@@ -44,6 +44,8 @@ open Scan (Framed)
 open Eval.Payload.Sequence (protectSpan)
 open Core.StackItems (regionSpan)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All twenty-three unread script bytes survive the checked
 stores and the concrete responses, including the commitment. -/
 theorem Stacked.rest (run : Stacked ptr address array fresh signature key out t)

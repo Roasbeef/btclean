@@ -48,6 +48,8 @@ variable {out : State}
 
 open VerifySequencePool (move)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The second owned vector supplies the bytes of the key, disjoint
 from the caller's protected ranges. -/
 theorem CodeMemory.keyInput (h : CodeMemory hash signature key ptr address array r m)
@@ -60,6 +62,7 @@ theorem CodeMemory.keyInput (h : CodeMemory hash signature key ptr address array
       Nat.mod_eq_of_lt (by omega : key.length < 2 ^ 64), Nat.mod_eq_of_lt fits]
   exact fun _ _ span => (fresh.apart (span.mono fun _ hx => .inl hx)).flip
 
+omit supplied in
 /-- A matching key size fixes one of the two copy lengths. -/
 theorem keyCopyLength (good : Spend.HasKeyShape key) :
     key.length = 33 ∨ key.length = 65 :=
@@ -67,6 +70,7 @@ theorem keyCopyLength (good : Spend.HasKeyShape key) :
     by_contra other
     exact Spend.badShape_of_length h other good
 
+omit supplied in
 /-- At the key copy site the service writes the requested source
 snapshot and returns to the tag load. -/
 theorem keyCopyReply (pc : s.pc = 0x5700)

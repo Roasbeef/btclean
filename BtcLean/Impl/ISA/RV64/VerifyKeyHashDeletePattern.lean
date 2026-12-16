@@ -45,6 +45,8 @@ def PatternAt (m : Memory) (data : Word) (n : Nat) : Prop :=
   0 < n ∧ n ≤ 523 ∧ readLE m (pushObject + 28) 4 = word (patternCount n) ∧
     data = patternData n ∧ (28 < n → readLE m pushObject 8 = signatureBuffer)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The count is always the true encoded size plus the bias only for
 the allocated case. The actual header cannot represent an empty pattern. -/
 theorem BuiltPush.pattern (h : BuiltPush hash signature key ptr address array data s t b out)

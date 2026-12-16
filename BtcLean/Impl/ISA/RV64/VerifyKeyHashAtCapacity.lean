@@ -44,6 +44,8 @@ structure AtCapacity (signature : List UInt8) (ptr : Word) (b u v : State) : Pro
   /-- No memory changed during these loads. -/
   mem : v.mem = u.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The real capacity branch uses the independent push length computed
 from the signature vector still owned by the interpreter. -/
 theorem AtHeader.capacity (h : AtHeader hash signature array b y u)
@@ -65,6 +67,7 @@ theorem AtHeader.capacity (h : AtHeader hash signature array b y u)
   exact ⟨v, start.trans test, branch, regs, ⟨cursor, zero, total, initial⟩,
     mem.trans untouched⟩
 
+omit supplied in
 /-- Core keeps the signature inline if it has at most 27 bytes.
 At exactly 28 bytes the direct header already forces growth. -/
 theorem AtCapacity.branch (h : AtCapacity signature ptr b u v)

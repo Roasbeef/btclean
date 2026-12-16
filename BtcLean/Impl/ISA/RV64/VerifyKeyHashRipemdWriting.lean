@@ -33,6 +33,8 @@ open Core.SequencePool (reader)
 variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached Write receives the saved SHA digest, a fresh RIPEMD
 receiver and the exact 32-byte length. The destination remains in s9. -/
 def RipemdWriting (sig hash signature key : List UInt8) (ptr address array fresh : Word)
@@ -48,6 +50,7 @@ def RipemdWriting (sig hash signature key : List UInt8) (ptr address array fresh
     u.mem (intermediate + word i) = (Sha256.sha256 key)[i].toBitVec) ∧
   Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript u.mem ∧ HashText u.mem
 
+omit supplied in
 /-- Constructor writes miss the SHA digest. -/
 theorem constructedRipemd_digest (m : Memory) (i : Nat) (hi : i < 32) :
     constructedRipemd m (intermediate + word i) = m (intermediate + word i) := by

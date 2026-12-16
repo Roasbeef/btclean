@@ -51,6 +51,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At a counted operation the reader leaves no immediate data.
 The decoded byte is present both on the frame and in the dispatch
 registers, and the cursor already points past it. -/

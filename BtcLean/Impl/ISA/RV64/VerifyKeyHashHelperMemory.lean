@@ -54,6 +54,8 @@ open Tokenizer (Keeps)
 
 variable {heap copied built : Memory}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The complete script range at the original address contains the
 P2PKH template with the selected twenty-byte commitment. -/
 theorem ImageAt.lockingProgram (h : ImageAt hash m) (size : hash.length = 20) :
@@ -61,12 +63,13 @@ theorem ImageAt.lockingProgram (h : ImageAt hash m) (size : hash.length = 20) :
   let pk := 118 :: 169 :: 20 :: (hash ++ [136, 172])
   have length : pk.length = 25 := by simp [pk, size]
   have small : pk.length ≤ 10000 := by omega
-  have view := Core.SequenceScript.script (base := 0x10000)
+  have view := Core.SequenceScript.scriptWith (fallback := supplied.bytes) (base := 0x10000)
     (i := imageIndex 0x10000) (ordered small) rfl small (by decide)
   rw [length] at view
   have span : Span staticByte 0x10000 25 := staticSpan (by decide)
   exact view.after fun i hi => h _ (span.2 i (by omega))
 
+omit supplied in
 /-- The copy and the second CScript occupy only the lower half of the
 helper frame. The other half contains all the saved registers. -/
 theorem checkLower (init : Framed m heap checkFrame 120)
@@ -77,11 +80,13 @@ theorem checkLower (init : Framed m heap checkFrame 120)
   exact (second _ _ (gap.storeField 88 32 (by decide))).trans
     ((first _ _ (gap.storeField 56 25 (by decide))).trans (init a n gap))
 
+omit supplied in
 /-- The two local CScript objects leave the saved registers and guard intact. -/
 theorem CheckSaved.after (h : CheckSaved r m) (frame : Framed m heap checkFrame 120) :
     CheckSaved r heap := by
   simpa (disch := decide) only [CheckSaved, Eval.abovePrefix frame] using h
 
+omit supplied in
 /-- Both script writes preserve the signature version and the script length. -/
 theorem CheckLengths.after (h : CheckLengths heap)
     (first : Framed heap copied (checkFrame + 56) 25)

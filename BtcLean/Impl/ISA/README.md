@@ -2660,6 +2660,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight](RV64/VerifyKeyHashSelectedReach.lean)
+  loads the selected RV64 Core transaction, follows the checker to
+  SignatureHash and equates the test on its operands to Script with
+  flags clear. The hash and signature check still have to execute.
 * [RV64.VerifySplitFixture.KeyHash.reachSignatureHash](RV64/VerifyKeyHashCheckerHashReach.lean)
   follows the one-byte and multi-byte RV64 signature copies,
   removes the trailing mode and reaches the linked SignatureHash call.

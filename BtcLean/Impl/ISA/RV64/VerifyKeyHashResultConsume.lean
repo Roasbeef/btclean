@@ -53,6 +53,8 @@ structure OperandsReleased (signature key : List UInt8) (ptr address array : Wor
   /-- Only the end field has changed, and it points at the first slot. -/
   mem : t.mem = emptyItems s.mem array
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked interpreter consumes both arguments in stack order
 without branching on the signature decision. -/
 theorem AtResult.consume (h : AtResult hash signature key ptr address array result s)

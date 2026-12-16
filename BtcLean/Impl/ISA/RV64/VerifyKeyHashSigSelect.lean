@@ -75,6 +75,8 @@ theorem selectSig (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScrip
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   simp (disch := omega) only [put_apply, ite_eq_right, ite_true]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two headers in a reached CHECKSIG state supply both
 the original stack base and the length required by the selector. -/
 theorem Entered.selectSig

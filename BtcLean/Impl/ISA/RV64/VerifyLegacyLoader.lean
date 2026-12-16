@@ -30,8 +30,8 @@ def memoryWith (fallback : Memory) (sig pk : List UInt8) : Memory :=
 
 /-- Zero-filled gaps retain exactly the old caller image. -/
 theorem memoryWith_zero (sig pk : List UInt8) :
-    memoryWith (fun _ => 0) sig pk = memory sig pk :=
-  Core.Legacy.Loader.zero _ _
+    memoryWith (fun _ => 0) sig pk = memory sig pk := by
+  rw [memoryWith, Core.Legacy.Loader.zero, memory, VerifySequenceFixture.memory_zero]
 
 variable {fallback : Memory} {sig pk : List UInt8}
 

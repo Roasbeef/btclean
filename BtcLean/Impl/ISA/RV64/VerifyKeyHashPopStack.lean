@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Publication followed by removal leaves the two original vectors
 in the same array. All reader and allocation ownership transfers. -/
 theorem Decided.stackAfterPop (run : Decided hash signature key ptr address array s t)

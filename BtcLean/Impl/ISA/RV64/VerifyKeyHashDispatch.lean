@@ -51,6 +51,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A counted opcode in the enabled dispatch table transfers to its
 linked handler with a single additional operation charged. -/
 theorem Active.dispatch (state : Active hash items array position count cursor s)

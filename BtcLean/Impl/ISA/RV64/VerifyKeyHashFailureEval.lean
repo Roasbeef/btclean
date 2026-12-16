@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A real interpreter return following status 11 and the reader
 delete. The reached caller and the resulting memory remain explicit. -/
 def EqualFailure (hash : List UInt8) (t out : State) : Prop :=

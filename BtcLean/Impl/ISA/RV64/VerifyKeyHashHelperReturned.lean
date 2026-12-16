@@ -52,6 +52,8 @@ structure HelperReturned (result : Bool) (t u v : State) : Prop where
   /-- This last store is the only change since the checker returned. -/
   mem : v.mem = decisionMemory u.mem result
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Given the actual Boolean and caller frame, the linked helper
 publishes the decision and returns successfully to EvalScript. -/
 theorem finishHelper (result : Bool)

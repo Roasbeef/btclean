@@ -47,6 +47,8 @@ variable {out : State}
 
 open BtcLean.Script (scriptCheck)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All admitted replies lead from the original pushes through the
 interpreter return to a verifier decision with error two. -/
 def BadShapeRejects (sig hash signature key : List UInt8) (verdict : Bool) : Prop :=

@@ -45,6 +45,8 @@ theorem GlobalRegs.trans {p : Nat → Word} (first : GlobalRegs r q) (last : Glo
 theorem GlobalRegs.of_restored (keep : GetOp.Restored r q) : GlobalRegs r q :=
   ⟨keep.2.2.1, keep.2.2.2.1⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The locking-script publication leaves the adjacent signature
 object's size word and any external data pointer unchanged. -/
 theorem Deleted.pattern (h : Deleted hash signature s t)
@@ -53,6 +55,7 @@ theorem Deleted.pattern (h : Deleted hash signature s t)
   exact ⟨pos, bound, (h.output.frame _ _ (away (by decide)) (away (by decide))).trans count,
     base, fun gt => (h.output.frame _ _ (away (by decide)) (away (by decide))).trans (ptr gt)⟩
 
+omit supplied in
 /-- The unsigned comparison of the physical size selects the release
 call exactly when the encoded pattern has more than 28 bytes. -/
 theorem releaseTest

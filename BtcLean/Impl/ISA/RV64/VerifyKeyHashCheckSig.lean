@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Reading the final byte after the comparison charges CHECKSIG
 and reaches its actual handler with both original items. -/
 theorem EqualSuccess.enter (h : EqualSuccess hash signature key ptr address array t v)

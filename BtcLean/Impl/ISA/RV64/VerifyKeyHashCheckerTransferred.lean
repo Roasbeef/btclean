@@ -55,6 +55,8 @@ def SignatureFields (m : Memory) (n : Nat) (stop : Word) : Prop :=
   readLE m (deleteFrame + 16) 8 = stop ∧
   readLE m (deleteFrame + 24) 8 = signatureBuffer + word n
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The transfer has filled the entire allocation before the end
 pointer changes. The path starts at the real allocation response. -/
 structure CheckerTransferred (hash signature key : List UInt8) (ptr address array : Word)

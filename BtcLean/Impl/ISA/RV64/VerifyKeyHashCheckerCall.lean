@@ -63,6 +63,8 @@ theorem callChecker
     ⟨rfl, rfl, sig, pub, rfl, version, rfl,
       ⟨top, version, flags, sig, pub, guard, err, dst, checker⟩⟩, ⟨rfl, rfl⟩, rfl⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The true returns of both encoding calls supply the checker
 entry with the same script and the two owned input vectors. -/
 theorem Encoded.dispatch (h : Encoded hash signature key ptr address array r s t)

@@ -44,6 +44,8 @@ theorem lockSlice_length (size : hash.length = 20) (fit : idx + n ≤ 25) :
   rw [lockSlice, List.length_take, List.length_drop, Spend.keyHashLength size, Nat.min_eq_left]
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first object contains every in-bounds slice of the locking program. -/
 theorem DeleteInputs.slice (h : DeleteInputs hash signature data m)
     (size : hash.length = 20) (fit : idx + n ≤ 25) :
@@ -65,6 +67,7 @@ theorem DeleteInputs.slice (h : DeleteInputs hash signature data m)
   rw [lockAt, (prog.drop bound).contents i pos]
   simp only [lockSlice, List.getElem_take]
 
+omit supplied in
 /-- All reads outside the low temporary area observe their previous
 values after the count write and the following byte copy. -/
 theorem deleteCopy_frame (fit : len + n ≤ 25)
@@ -77,6 +80,7 @@ theorem deleteCopy_frame (fit : len + n ≤ 25)
     exact gap.storeField (72 + len) n (by omega)
   rw [copied.1 _ _ dest, deleteCount_frame _ _ _ _ (gap.storeField 100 4 (by decide))]
 
+omit supplied in
 /-- A write below the private guard is also confined to the combined
 area of the deletion routine and its reader. -/
 theorem localFrame (frame : Framed m heap deleteFrame 104) :

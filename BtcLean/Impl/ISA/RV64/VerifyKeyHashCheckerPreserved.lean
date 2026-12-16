@@ -42,6 +42,8 @@ theorem HelperReads.nested {last : Memory} (h : HelperReads m heap)
     (step : Framed heap last deleteScratch 336) : HelperReads m last :=
   fun a k gap buf => (step a k (gap.storeField 0 336 (by decide))).trans (h a k gap buf)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- From the first helper call to the false return, the two fixed
 registers never change and all client writes are in the helper scratch
 or its designated temporary allocation. -/

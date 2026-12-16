@@ -56,6 +56,8 @@ def Released (u t : State) : Prop :=
     CheckedTrace permissions back t ∧ t.pc = coreRV64EvalScriptBase + 460 ∧
     LoopRegs u.regs t.regs ∧ t.mem = published u.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every reached copy publishes the stack ends and releases
 the actual twenty-byte reader allocation before the stack check. -/
 theorem Copied.release (run : Copied ptr address array fresh signature key out u)

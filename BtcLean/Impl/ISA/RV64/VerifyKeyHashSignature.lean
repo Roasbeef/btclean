@@ -61,6 +61,8 @@ def SigOperands (signature key : List UInt8) (ptr address : Word) (t : State) : 
   Span permissions.readable ptr signature.length ∧ Span permissions.readable address key.length ∧
   DisjointRead ptr signature.length address key.length
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The call's two argument registers select the original signature
 and key in separate readable allocations. -/
 theorem AtSigCall.operands (h : AtSigCall hash signature key ptr address array s t) :

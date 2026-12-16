@@ -50,6 +50,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {method : UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached callee has the full base-mode argument list, the
 original script and key, and a signature vector without its mode byte. -/
 structure AtSignatureHash (hash signature key : List UInt8) (ptr address array : Word)
@@ -73,6 +75,7 @@ structure AtSignatureHash (hash signature key : List UInt8) (ptr address array :
   /-- The copied key and the script used for hashing remain available. -/
   memory : CheckerMemory hash signature key ptr address array r q t.mem
 
+omit supplied in
 /-- The capacity and start pointers survive the two end-pointer
 writes and the new end points at the old last byte. -/
 theorem SignatureFields.shorten (h : SignatureFields m n signatureBuffer) :

@@ -39,6 +39,8 @@ theorem bufferGap (small : width ≤ 784) (low : a.toNat + n ≤ signatureBuffer
   have hi : signatureBuffer.toNat = 0x4600000 := rfl
   exact away (by omega)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Writes inside the first allocation leave the original static
 bytes, linkage cells and script untouched. -/
 theorem ImageAt.buffer (h : ImageAt hash m) (frame : Framed m heap signatureBuffer width)
@@ -52,6 +54,7 @@ theorem ImageAt.buffer (h : ImageAt hash m) (frame : Framed m heap signatureBuff
       omega)
   simpa [word] using frame.byte gap (by decide : 0 < 1)
 
+omit supplied in
 /-- Every slot saved by the growth routine is below the header copy. -/
 theorem InsertSaved.buffer (h : InsertSaved r m) (frame : Framed m heap signatureBuffer width)
     (few : width ≤ 3) : InsertSaved r heap := by
@@ -59,6 +62,7 @@ theorem InsertSaved.buffer (h : InsertSaved r m) (frame : Framed m heap signatur
   have small : width ≤ 784 := by omega
   simpa (disch := exact bufferGap small (by decide)) only [InsertSaved, frame] using h
 
+omit supplied in
 /-- The copied bytes are the original header and its end pointer is
 exactly the first payload cursor in the fresh allocation. -/
 theorem AfterMemcpy.header {bytes : List UInt8}

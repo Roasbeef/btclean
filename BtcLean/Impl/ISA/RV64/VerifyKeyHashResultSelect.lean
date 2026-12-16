@@ -61,6 +61,8 @@ theorem selectResult (bit : Bool)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
     rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After the two sized deletes, only the end field was overwritten.
 The four slots and decision byte are still accessible. -/
 theorem OperandsReleased.select {bit : Bool}

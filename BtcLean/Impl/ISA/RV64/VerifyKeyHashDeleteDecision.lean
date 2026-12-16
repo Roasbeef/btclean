@@ -32,6 +32,8 @@ open Core.SequencePool (signatureBuffer)
 variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Skipping the committed push changes the iterator from the length
 byte at offset two to the opcode at offset 23, leaving the output alone. -/
 theorem DeleteView.skip (h : DeleteView hash signature kept data r 2 m)

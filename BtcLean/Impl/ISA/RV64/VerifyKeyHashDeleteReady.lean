@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 
 open BtcLean.Script (payToPubKeyHashScript)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All facts needed by the epilogue follow from the actual scan
 and its final branch, starting at the original callee entry. -/
 structure DeleteReady (hash kept : List UInt8) (removed : Nat) (s t : State) : Prop where

@@ -47,6 +47,8 @@ variable {out : State}
 
 variable {method : UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller's two pushes reach the linked signature hash entry with the
 mode from the actual signature, including a one-byte signature. -/
 theorem reachSignatureHash {input : TxIn} {coin : Coin} {signature key : Script.Token}

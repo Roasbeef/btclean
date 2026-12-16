@@ -68,6 +68,8 @@ structure Inserted (k : Word) (z y : State) : Prop where
   /-- The byte reference was separate from the prevector and saved words. -/
   source : InsertByte (z.regs 12)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A trace to the zero-count service and its concrete reply preserve
 the static image used by the continuation. -/
 theorem ZeroMove.image {link top src dst : Word} (h : ZeroMove link top src dst z y)

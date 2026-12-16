@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 
 open VerifySequenceFixture (writable)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The empty suffix makes a checked call through the resolved
 memmove trampoline and returns without changing the result. -/
 theorem DeleteScan.terminal (h : DeleteScan hash hash [118, 169, 136, 172] data 25 1 536 s t)
@@ -55,6 +57,7 @@ theorem DeleteScan.terminal (h : DeleteScan hash hash [118, 169, 136, 172] data 
     here, ?_, same.trans mem⟩
   simpa (disch := decide) only [TailRegs, CountRegs, frame] using regs
 
+omit supplied in
 /-- Both source cursors point to the end of the script. The size
 update writes four and the byte copy is bypassed. -/
 theorem deleteRecount

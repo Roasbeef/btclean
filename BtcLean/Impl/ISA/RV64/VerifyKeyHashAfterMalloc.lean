@@ -45,6 +45,8 @@ structure AfterMalloc (keep : Word → Prop) (width cap : Nat) (s t : State) : P
   /-- The seven saves are the only writes so far. -/
   mem : t.mem = growthSave s.mem s.regs
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- One checked call, stub and allocator response preserve all the
 linked bytes required by the subsequent header copy. -/
 theorem AfterMalloc.image {cap : Nat} (h : AfterMalloc keep width cap s t)

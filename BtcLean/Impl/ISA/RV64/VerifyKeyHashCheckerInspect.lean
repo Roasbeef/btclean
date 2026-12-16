@@ -33,6 +33,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At completion of the key test the selected branch is determined
 by the original tag and length, with the entire saved frame intact. -/
 theorem AtChecker.inspect {tag : UInt8} {rest : List UInt8}

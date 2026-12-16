@@ -49,6 +49,8 @@ def retained (ptr address array : Word) (signature key : List UInt8) : Word → 
   Eval.Payload.Sequence.protect (withRegion live (reader 20) 20)
     [(ptr, signature), (address, key)] array 4
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Twenty bytes in the third payload slot are separate from all
 surviving items even if the copied key occupied fewer bytes. -/
 theorem FromHandler.reuse
@@ -71,6 +73,7 @@ theorem FromHandler.reuse
   have space := (early.reserve (by decide : 20 ≤ 520)).array (by decide : 4 ≤ 2000)
   exact space.payloadFresh VerifySequencePool.access (by simp) (by simp)
 
+omit supplied in
 /-- The linked copy site requests twenty bytes and receives the
 vacant slot without changing the allocation count or guest memory. -/
 theorem reuseReply (pc : s.pc = coreRV64OperatorNewBase)

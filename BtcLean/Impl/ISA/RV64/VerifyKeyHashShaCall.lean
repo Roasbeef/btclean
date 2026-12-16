@@ -29,6 +29,8 @@ open VerifySequenceFixture (kept text)
 
 set_option maxRecDepth 65536
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached constructor retains the interpreter's saved
 guard, both older stack items, the copied key and the complete
 unread suffix of the locking program. -/

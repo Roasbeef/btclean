@@ -50,6 +50,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The one-byte result allocation is separate from the reader,
 array, caller and the two original unlocking items. -/
 theorem FromHandler.booleanSpace

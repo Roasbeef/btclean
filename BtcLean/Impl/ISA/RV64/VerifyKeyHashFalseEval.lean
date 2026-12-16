@@ -37,6 +37,8 @@ open Verify (child)
 
 open Core.SequencePool (headers)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A false CHECKSIG completes EvalScript on the same four-slot array,
 including the operand and reader releases. -/
 def FalseEval (hash signature key : List UInt8) (ptr address array : Word)

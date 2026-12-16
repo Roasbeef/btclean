@@ -34,6 +34,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A nested helper may use the retired scanner frame without
 altering the original vectors or the exact script code. -/
 theorem CodeMemory.after (h : CodeMemory hash signature key ptr address array r m)

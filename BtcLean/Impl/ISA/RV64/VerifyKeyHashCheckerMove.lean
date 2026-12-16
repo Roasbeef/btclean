@@ -52,6 +52,8 @@ open VerifySequencePool (move)
 
 variable {keep : Word → Prop}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Each original signature byte belongs to the live set used to
 justify both the allocation and the copy. -/
 theorem CodeMemory.signatureSpan (h : CodeMemory hash signature key ptr address array r m) :
@@ -59,6 +61,7 @@ theorem CodeMemory.signatureSpan (h : CodeMemory hash signature key ptr address 
   have src := h.store.contents.2.1.span (ptr := ptr) (bytes := signature) (by simp)
   exact src.mono fun _ hx => .inl (Core.StackItems.mono (fun _ v => .inl v) hx)
 
+omit supplied in
 /-- The concrete reply to the checked move stub installs a copy of
 the entire signature and preserves every disjoint read. -/
 theorem signatureMove (loaded : Memmove.Resolved permissions 0 0x5300 s.mem)

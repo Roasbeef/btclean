@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same independent result and count that describe the temporary
 script also describe the physical output at the common epilogue. -/
 theorem DeleteScan.ready (h : DeleteScan hash signature

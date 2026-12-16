@@ -47,6 +47,8 @@ theorem HelperReturned.loop (h : HelperReturned result t u v) : LoopRegs t.regs 
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> assumption
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Reads outside the nested frames, the two outgoing words, the
 Boolean destination and the temporary allocation survive the whole call. -/
 theorem HelperReturned.read {a : Word}

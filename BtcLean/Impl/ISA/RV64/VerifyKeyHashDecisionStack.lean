@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both unlocking items remain in the first two slots after publication
 and any single store to the live set outside those slots. -/
 theorem Decided.prefix {a : Word} {n : Nat} {value : Word}

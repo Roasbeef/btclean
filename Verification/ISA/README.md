@@ -5046,6 +5046,25 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 selected call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSelectedReach.lean) uses
+the same transaction as the x86-64 checker. A caller supplies the
+checker fields and the bounded transaction image. The loader installs
+the executable bytes and the scripts, and its zero-filled instance
+still gives the earlier fixtures. The checked instructions and runtime
+calls preserve the supplied fields. The transaction region is readable
+and outside the writable heap. The callee receives the selected index,
+the spent amount by address, base version, a null cache, the locking
+script and the original unsigned mode byte.
+
+At that point the signature buffer holds the shortened signature,
+including the empty case. Reading back the transaction and operands
+gives the expected legacy digest and signature test. The latter equals
+the clear-flags Script verdict for a matching commitment and a supported
+key shape. The [one-byte and 520-byte examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSelectedExample.lean)
+exercise input two with a missing output and with an ordinary mode.
+The checked execution stops at the call. The callee and the eventual
+VerifyScript return remain open.
+
 At the [RV64 signature hash call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerHashReach.lean)
 the original signature has been copied in full, either by the
 single-byte instruction path or by the resolved memmove. The checker

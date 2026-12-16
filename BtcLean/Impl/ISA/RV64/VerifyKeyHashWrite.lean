@@ -29,6 +29,8 @@ set_option maxRecDepth 65536
 open VerifySequenceFixture (live kept)
 open Core.SequencePool (reader)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual Write arguments, loaded code and retained data
 at the call following the constructor. -/
 structure Writing (sig hash signature key : List UInt8) (ptr address array fresh : Word)

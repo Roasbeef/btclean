@@ -30,6 +30,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 open Core.SequencePool (signatureBuffer)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two storage choices share an actual builder call, the three
 header encodings and the return with a canonical push. -/
 structure BuiltPush (hash signature key : List UInt8) (ptr address array data : Word)

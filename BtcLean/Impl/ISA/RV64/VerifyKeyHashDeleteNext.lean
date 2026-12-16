@@ -35,6 +35,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Reading one complete opcode and its data advances the second
 cursor while retaining the old start for the next inline copy. -/
 theorem DeleteView.next (h : DeleteView hash signature kept data r idx s.mem)

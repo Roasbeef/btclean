@@ -18,6 +18,8 @@ namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
 open BtcLean.Impl.ISA.EvalImages
 open Tokenizer (word)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked verifier reaches OP_DUP with both original items
 in memory, and the independent interpreter puts the key on top. -/
 def Arrived (sig hash signature key : List UInt8) : Prop :=

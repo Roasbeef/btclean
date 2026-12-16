@@ -44,6 +44,8 @@ open Scan (Framed)
 open Eval.Payload.Sequence (protectSpan)
 open Core.StackItems (regionSpan)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same four scratch areas lead from the call to HASH160
 through the depth check and the next reader entry. -/
 def AtCommitment (sig hash signature key : List UInt8) : Prop :=

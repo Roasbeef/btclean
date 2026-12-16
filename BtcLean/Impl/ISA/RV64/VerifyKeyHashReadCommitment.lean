@@ -56,6 +56,8 @@ def ReadCommitment (hash signature key : List UInt8) (ptr address array fresh : 
   readLE u.mem (child sp + 204) 4 = 20 ∧ readLE u.mem (child sp + 208) 8 = 0x10000 + 23 ∧
   Core.Output.Holds u.mem (child sp + 312) (reader 20) (reader 20 + 20) hash
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For every selected P2PKH program and all four independent
 scratch memories, GetScriptOp returns the twenty commitment bytes
 and leaves the cursor at OP_EQUALVERIFY. -/

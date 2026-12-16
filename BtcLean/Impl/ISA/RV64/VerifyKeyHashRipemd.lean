@@ -38,6 +38,8 @@ variable {first : Memory}
 /-- The RIPEMD-160 receiver occupies a separate caller temporary. -/
 def ripemdReceiver : Word := child sp + 1152
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original guard source remains intact after the SHA constructor. -/
 theorem Writing.guard (entry : Writing sig hash signature key ptr address array fresh x) :
     readLE x.mem 0xd04a98 8 = 0x6028 ∧ readLE x.mem 0x6028 8 = 0xc0ffee := by

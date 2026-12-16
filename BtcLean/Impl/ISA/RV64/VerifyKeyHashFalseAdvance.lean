@@ -49,6 +49,8 @@ theorem falseStack_reader
   apply falseStack_read
   all_goals exact (show DisjointRead _ _ (child sp + 312) 24 from away (by decide)).field i 8 hi
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Exhausting the locking script reaches the normal exit block even
 when the signature check left an empty item. -/
 theorem AtResult.advanceFalse

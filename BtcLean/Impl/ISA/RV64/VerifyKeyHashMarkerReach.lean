@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For every matching key the first insertion actually returns to the builder
 with the canonical marker, the whole locking script and both input vectors. -/
 theorem reachSignatureMarker {input : TxIn} {coin : Coin} {signature key : Script.Token}

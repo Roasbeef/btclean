@@ -43,6 +43,8 @@ open Tokenizer (Keeps)
 
 variable {out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker retains both the original key vector and its local
 copy, together with the caller objects and the return slots. -/
 structure CheckerMemory (hash signature key : List UInt8) (ptr address array : Word)

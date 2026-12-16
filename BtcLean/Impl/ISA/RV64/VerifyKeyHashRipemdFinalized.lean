@@ -36,6 +36,8 @@ variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
 
 open Eval.Payload.Sequence (protect)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original allocation is distinct from every live item
 and every slot in the grown stack array. -/
 theorem Writing.destination (entry : Writing sig hash signature key ptr address array fresh x) :
@@ -50,6 +52,7 @@ destination supplied by the interpreter and returns no value. -/
 def ripemdFinalized (scratch : Memory) (t : State) : State :=
   returned t 0xdead scratch (Core.Ripemd.finalize t.mem (t.regs 10) (t.regs 11))
 
+omit supplied in
 /-- Finalize changes only the scratch, the 96-byte context and
 the allocated result buffer. -/
 theorem ripemdFinalizeRead {a : Word} {n : Nat} (ctx : t.regs 10 = ripemdReceiver)

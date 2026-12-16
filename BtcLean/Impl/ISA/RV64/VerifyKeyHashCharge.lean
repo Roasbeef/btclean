@@ -51,6 +51,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A charge writes only the operation count. In particular it
 leaves every occupied header and payload at its prior address. -/
 theorem Active.chargedStore (state : Active hash items array position count cursor s) :

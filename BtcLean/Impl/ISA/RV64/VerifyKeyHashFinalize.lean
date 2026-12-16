@@ -32,6 +32,8 @@ open Core.SequencePool (reader)
 variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x y z : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The Finalize call reached from one particular Write response. -/
 structure Finalizing (sig hash signature key : List UInt8) (ptr address array fresh : Word)
     (scratch : Memory) (x z : State) : Prop where

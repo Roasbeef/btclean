@@ -47,6 +47,8 @@ structure AfterMemcpy (r : Nat → Word) (width cap : Nat) (s t : State) : Prop 
   /-- The new region contains exactly the header from the old object. -/
   copied : Core.Copy.Prefix s.mem t.mem pushObject signatureBuffer width width
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The resolved stub reaches the scoped copy service with disjoint,
 accessible ranges and returns with the old header in fresh storage. -/
 theorem AtMemcpy.invoke (h : AtMemcpy r s.mem width cap t)

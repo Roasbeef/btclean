@@ -33,6 +33,8 @@ open Core.SequencePool (signatureBuffer)
 variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller has discarded the temporary pattern and retained the
 original checker, script code, key and signature in the reached state. -/
 structure AtEncoding (hash signature key : List UInt8) (ptr address array : Word)

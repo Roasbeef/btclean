@@ -29,22 +29,24 @@ variable {bytes : List UInt8} (small : bytes.length ≤ 10000)
 
 include small
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first insertion uses a private 112-byte frame and initializes
 the main stack with data from the reader header at offset 312. -/
 theorem insertion : StackCopy.Inputs permissions live (memory bytes)
     (Eval.Copy.arguments coreRV64EvalScriptBase (child sp) (sp + 56))
     coreRV64StackCopyBase (child sp + -112) 0x6028 0xc0ffee :=
   ⟨⟨kept (by decide +kernel), away (by decide +kernel),
-      Segment.mapped (i := imageIndex coreRV64StackCopyBase) (ordered small) rfl⟩,
+      Segment.mappedWith (i := imageIndex coreRV64StackCopyBase) (ordered small) rfl⟩,
     ⟨kept (by decide +kernel), away (by decide +kernel),
-      Segment.mapped (i := imageIndex coreRV64OperatorNewBase) (ordered small) rfl⟩,
+      Segment.mappedWith (i := imageIndex coreRV64OperatorNewBase) (ordered small) rfl⟩,
     executable .copy (by decide +kernel), executable .allocate (by decide +kernel),
     rfl, by decide, by decide,
     kept (by decide), readable (by decide), writable (by decide) (by decide),
     ⟨access (by decide), cell small, away (by decide)⟩,
-    ⟨Segment.mapped (i := imageIndex coreRV64InverseThreeBase) (ordered small) rfl,
+    ⟨Segment.mappedWith (i := imageIndex coreRV64InverseThreeBase) (ordered small) rfl,
       access (by decide), away (by decide +kernel)⟩,
-    ⟨Segment.mapped (i := imageIndex coreRV64VectorMaxBase) (ordered small) rfl,
+    ⟨Segment.mappedWith (i := imageIndex coreRV64VectorMaxBase) (ordered small) rfl,
       access (by decide), away (by decide +kernel)⟩,
     ⟨kept (by decide), readable (by decide), writable (by decide) (by decide),
       by decide, away (by decide)⟩, rfl,
@@ -66,7 +68,7 @@ theorem copy : Zero permissions live live (memory bytes) 0 sp 0x6028 0xc0ffee re
 for overflow during publication of the new array. -/
 theorem tables : PairTables permissions live (memory bytes) 0 sp (regs 15) :=
   ⟨⟨kept (by decide +kernel), away (by decide +kernel),
-      Segment.mapped (i := imageIndex coreRV64VectorOverflowBase) (ordered small) rfl⟩,
+      Segment.mappedWith (i := imageIndex coreRV64VectorOverflowBase) (ordered small) rfl⟩,
     access (by decide), outside (by decide +kernel)⟩
 
 /-- A payload longer than one byte may use the linked memmove stub.
@@ -77,7 +79,7 @@ theorem library (n : Nat) :
   obtain ⟨mapped, ex, clear, keep⟩ :=
     text small .memmove (imageIndex coreRV64MemmovePLTBase) rfl (by decide +kernel)
   exact ⟨⟨mapped, ex, access (by decide),
-    Segment.readField (i := imageIndex coreRV64MemmoveSlot) (ordered small) rfl,
+    Segment.readFieldWith (i := imageIndex coreRV64MemmoveSlot) (ordered small) rfl,
     by decide⟩, keep, clear, kept (by decide), outside (by decide), away (by decide)⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySequenceFixture

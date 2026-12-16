@@ -35,6 +35,8 @@ open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 open Verify (child)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A malformed matching key returns through both calls. EvalScript
 resumes with false in its local byte and success in the status register. -/
 theorem reachFalseResult {input : TxIn} {coin : Coin} {signature key : Script.Token}

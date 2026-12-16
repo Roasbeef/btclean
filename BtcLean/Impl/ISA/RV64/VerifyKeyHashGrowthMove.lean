@@ -30,6 +30,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {cap total : Nat} {keep : Word → Prop}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller observes all three stored fields at the return. -/
 theorem Grew.fields (h : Grew keep width cap s w) (few : width ≤ 3) (bound : cap ≤ 784) :
     readLE w.mem (pushObject + 28) 4 = word (width + 29) ∧

@@ -30,6 +30,8 @@ open VerifySequenceFixture (kept)
 
 set_option maxRecDepth 65536
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same run reaches SHA-256 setup after the linked OP_DUP,
 the hash allocation and the fill. The caller can still read the
 top key and the hash push, OP_EQUALVERIFY and OP_CHECKSIG. -/

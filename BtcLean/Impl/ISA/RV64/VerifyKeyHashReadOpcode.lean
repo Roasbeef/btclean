@@ -52,6 +52,8 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Reading a single opcode with no data retires the linked
 reader return, advances one byte and clears the vector length.
 The heap does not need to answer another allocation request. -/

@@ -60,6 +60,8 @@ def SigContext (t : State) : Prop :=
   t.regs 12 = 0x10000 ∧ t.regs 13 = 0x10000 + 25 ∧ t.regs 14 = sp + 344 ∧
   t.regs 15 = 0 ∧ t.regs 16 = 0x4800 ∧ t.regs 17 = 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The call registers contain the locking arguments of the original verifier. -/
 theorem AtSigCall.bind (h : AtSigCall hash signature key ptr address array s t) :
     SigContext t := by

@@ -34,6 +34,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The transaction checker entry belongs to one path from the
 matching-key branch through pattern cleanup and both encoding tests. -/
 structure AtChecker (hash signature key : List UInt8) (ptr address array : Word)

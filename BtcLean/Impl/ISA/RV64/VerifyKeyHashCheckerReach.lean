@@ -44,6 +44,8 @@ open Tokenizer (Keeps)
 
 variable {out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every matching, well-sized key reaches the linked checker,
 passes both tag tests and obtains the full signature allocation. -/
 theorem reachSignatureAllocation {input : TxIn} {coin : Coin} {signature key : Script.Token}

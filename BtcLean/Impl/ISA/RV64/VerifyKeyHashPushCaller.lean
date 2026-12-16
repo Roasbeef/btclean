@@ -37,6 +37,8 @@ theorem CheckLive.restored (live : CheckLive array r) (abi : GetOp.Restored r q)
   obtain ⟨_, top, _, _, a, b, c, d, e, f, g, h, _⟩ := abi
   simpa only [CheckLive, top, a, b, c, d, e, f, g, h] using live
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Neither an inline write nor the growth call and its subsequent
 payload loop change the live guard at the caller's next call. -/
 theorem BuiltPush.guard (h : BuiltPush hash signature key ptr address array data s t b out)

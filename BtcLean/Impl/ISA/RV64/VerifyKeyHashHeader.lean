@@ -64,6 +64,8 @@ def HeaderSteps (n : Nat) (y u : State) : Prop :=
     (∃ back, ZeroMove (coreRV64BuildSignatureScriptBase + 440) builderFrame
       (pushObject + 1) (pushObject + 3) y back ∧ CheckedTrace permissions back u)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The complete header and the remaining builder state at the start
 of the payload path. -/
 structure AtHeader (hash signature : List UInt8) (array : Word) (b y u : State) : Prop where
@@ -95,6 +97,7 @@ theorem AtMarker.short (h : AtMarker hash signature key ptr address array b z y)
   rw [form]
   exact inlineOne h.count (h.first bound form)
 
+omit supplied in
 /-- The earlier insertion left both guard reads intact. -/
 theorem AtInsert.guard (h : AtInsert signature array b z) (first : Inserted 0 z y) :
     readLE y.mem 0xd04a98 8 = 0x6028 ∧ readLE y.mem 0x6028 8 = 0xc0ffee :=

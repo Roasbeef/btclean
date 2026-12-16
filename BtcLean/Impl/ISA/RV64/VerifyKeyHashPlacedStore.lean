@@ -50,6 +50,8 @@ open Eval.Payload.Sequence (during duringSpan)
 open Eval.Payload.Sequence (appendDuring installed)
 open Core.StackItems (withRegion)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Appending the commitment keeps the signature, key and digest
 in the first three slots. The new top owns another allocation and
 the reader's own copy is independent of all four items. -/

@@ -23,6 +23,8 @@ open VerifySequenceFixture (regs live kept frames)
 
 variable {s t : State} {sig pk : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The loaded stub and its resolved target survive the unlocking
 calls and the allocation, copy and release steps of OP_DUP. -/
 theorem afterCopy (small : pk.length ≤ 10000)
@@ -44,6 +46,7 @@ theorem afterCopy (small : pk.length ≤ 10000)
     (by rw [dst]; exact away (by decide)) 0 8 (by decide)
   exact same.trans env.resolved
 
+omit supplied in
 /-- The executable stub and its read-only jump slot are unchanged
 across any checked trace in the verifier memory layout. -/
 theorem afterTrace (lib : Import permissions s.mem 0 sp (regs 15) fill)

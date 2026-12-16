@@ -60,6 +60,8 @@ def Supply (ptr address array : Word) (signature key : List UInt8) (w : State) :
       InsertHeap permissions (retain live items buf 20) respond coreRV64EvalScriptBase
         0x5300 array buf 3 4 20 read
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The stack check leaves the next slot available. The twenty-byte
 commitment can be read separately and inserted without growing the
 array, with the same counter used by the preceding script. -/

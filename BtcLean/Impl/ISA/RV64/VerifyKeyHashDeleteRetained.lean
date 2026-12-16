@@ -57,6 +57,8 @@ theorem DeleteLocals.copied (localAt : DeleteLocals m (lockAt (idx + n)) len)
   have last : DisjointRead (resultAt len) n (deleteFrame + 100) 4 := away (by omega)
   rw [copied.1 _ _ last, deleteCount_value _ fit]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The copied result appends exactly the unsuppressed interval
 to the previous output, even for the empty initial range. -/
 theorem DeleteInputs.append (h : DeleteInputs hash signature data m)

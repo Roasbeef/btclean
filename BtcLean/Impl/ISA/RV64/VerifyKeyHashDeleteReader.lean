@@ -35,6 +35,8 @@ open BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Script (payToPubKeyHashScript)
 open VerifySequenceFixture (readable writable)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Calling GetScriptOp returns the actual reader outcome on the
 remaining bytes, while preserving the comparison registers. -/
 theorem DeleteView.reader (h : DeleteView hash signature kept data r idx s.mem)

@@ -52,6 +52,8 @@ def Dropped (array fresh : Word) (length : Nat) (out back : State) : Prop :=
     respond call = some back ∧ back.pc = coreRV64EvalScriptBase + 1850 ∧
     LoopRegs out.regs back.regs ∧ back.mem = popped out.mem array
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller uses the checked end pointer, the owned third slot
 and the linked delete entry to release the duplicate with its
 original capacity and retain the caller's loop registers. -/

@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- An allocated final vector is removed by the loaded helper and
 released at its actual capacity. The pool responds at the original
 caller link, leaving the stack end and the four spills in memory. -/

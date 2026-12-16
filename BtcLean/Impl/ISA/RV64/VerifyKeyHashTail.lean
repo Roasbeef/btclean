@@ -44,6 +44,8 @@ def Tail (out back : State) : Prop :=
     back.mem = storeLE 19 (prepare out.mem (child sp) (reader 20)) (reader 20 + 1) 0 ∧
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript back.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The buffer returned by operator new receives a byte store
 and a 19-byte zero fill through the linked import stub. -/
 theorem BufferAt.tail (acquired : BufferAt sig hash signature key ptr address array fresh

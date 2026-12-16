@@ -33,6 +33,8 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Two real encoding calls have accepted the form of these vectors
 with strict encoding flags disabled. The signature verdict remains open. -/
 structure Encoded (hash signature key : List UInt8) (ptr address array : Word)

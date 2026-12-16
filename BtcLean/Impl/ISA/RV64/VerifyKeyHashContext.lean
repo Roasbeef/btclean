@@ -25,6 +25,8 @@ open VerifySequenceFixture (regs live frames range kept bounded)
 
 set_option maxRecDepth 65536
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The preserved caller supplies the entire locking interpreter
 context and the resolved copy function for each payload length. -/
 theorem lockingContext {sig tail : List UInt8} {op : UInt8} {s : State}

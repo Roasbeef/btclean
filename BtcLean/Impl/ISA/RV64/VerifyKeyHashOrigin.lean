@@ -43,6 +43,8 @@ def HashFrame (m heap : Memory) : Prop :=
   ∀ a n, DisjointRead 0x7000 3224 a n → DisjointRead (reader 20) 20 a n →
     readLE heap a n = readLE m a n
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A reached Write preserves the loop registers and all reads
 outside the temporary region and the digest allocation. -/
 theorem Writing.origin (entry : Writing sig hash signature key ptr address array fresh x) :

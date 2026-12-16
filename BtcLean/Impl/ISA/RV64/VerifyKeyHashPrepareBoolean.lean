@@ -50,6 +50,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked path from the last release through selection
 and optional allocation keeps the original stack pointer and
 the same memory as the four initialization stores. -/

@@ -53,7 +53,7 @@ open Tokenizer (Keeps)
 /-- The script, checker and read-only images lie outside
 the unlocking page, result word, caller frames and allocator. -/
 def staticByte (p : Word) : Prop :=
-  0x3000 ≤ p.toNat ∧ p.toNat < 0x1000000 ∧
+  0x3000 ≤ p.toNat ∧ p.toNat < 0x4000000 ∧
     (p.toNat < 0x4000 ∨ (0x4800 ≤ p.toNat ∧ p.toNat < 0x4900) ∨ 0x8000 ≤ p.toNat)
 
 /-- Every byte in a nonwrapping interval wholly inside the static
@@ -74,6 +74,8 @@ theorem checkedStatic (path : CheckedTrace permissions s t) :
   unfold staticByte at loc
   simp only [permissions]
   omega
+
+variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The common initial image supplies the locking prevector, code,
 static tables and guard cell at every subsequent opcode. -/
@@ -101,7 +103,7 @@ theorem PushedCommitment.image
   have result := placed.2.2.2.2
   intro p loc
   unfold staticByte at loc
-  have span : Span live p 1 := kept (by omega)
+  have span : Span live p 1 := VerifySequenceFixture.keptRegion (by omega)
   have gap {q : Word} {k : Nat} (h : 0x4000 ≤ q.toNat ∧ q.toNat + k ≤ 0x4800 ∨
       0x4900 ≤ q.toNat ∧ q.toNat + k ≤ 0x8000) :
       DisjointRead q k p 1 := away (by omega)

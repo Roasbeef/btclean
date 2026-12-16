@@ -48,6 +48,8 @@ theorem finalizeRead {a : Word} {n : Nat} (ctx : z.regs 10 = receiver)
   simp only [afterFinalize, returned, ctx, dst]
   exact (scratchFrame scratch _ a n low).trans (Core.Sha.finalizeRead high gap)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both primitive calls and the checked instructions between
 them leave every read outside the temporary stack range intact. -/
 theorem Finalizing.frames (entry : Finalizing sig hash signature key ptr address array fresh
@@ -74,6 +76,7 @@ theorem Finalizing.digest (entry : Finalizing sig hash signature key ptr address
   exact ((scratchFrame scratch _).byte gap (hi.trans_le (Sha256.sha256_length key).le)).trans
     (entry.state.digest entry.space.2 i hi)
 
+omit supplied in
 /-- The interpreter calls the linked RIPEMD-160 constructor with
 a different context while retaining the SHA result pointer. -/
 theorem ripemdLink (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)

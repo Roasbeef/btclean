@@ -36,6 +36,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
 
 open BtcLean.Script (payToPubKeyHashScript)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- No push encoding of the signature can match either leading
 opcode. Both are copied to the beginning of the result. -/
 theorem DeleteScan.prefix (h : DeleteScan hash signature [] data 0 0 198 s t)
@@ -51,10 +53,12 @@ theorem DeleteScan.prefix (h : DeleteScan hash signature [] data 0 0 198 s t)
   rw [two] at second
   exact ⟨u, second⟩
 
+omit supplied in
 private theorem penultimate (size : hash.length = 20) : lockSlice hash 23 1 = [136] := by
   rw [lockSlice, Spend.keyHashTail size]
   rfl
 
+omit supplied in
 private theorem finalOpcode (size : hash.length = 20) : lockSlice hash 24 1 = [172] := by
   rw [lockSlice, show 24 = 23 + 1 by rfl, ← List.drop_drop, Spend.keyHashTail size]
   rfl

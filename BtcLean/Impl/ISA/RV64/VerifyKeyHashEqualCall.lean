@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The comparison call reads the two live 20-byte vectors in
 stack order. The indirect jump retains the actual return address,
 the stack bounds and the interpreter state. -/

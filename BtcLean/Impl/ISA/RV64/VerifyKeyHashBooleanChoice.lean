@@ -60,6 +60,8 @@ def Choice (bit : Bool) (s t : State) : Prop :=
   DepthRegs s.regs t.regs ∧ t.mem = clearedBoolean s.mem bit ∧
   readLE t.mem (child sp + 120) 8 = booleanLength bit
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The result of the actual digest comparison determines the
 static source, the saved length and the allocation branch. -/
 theorem AfterPair.choose (h : AfterPair hash signature key ptr address array s)

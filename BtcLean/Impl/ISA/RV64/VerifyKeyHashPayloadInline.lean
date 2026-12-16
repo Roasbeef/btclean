@@ -35,6 +35,8 @@ def InlinePayload (r : Nat → Word) (ptr : Word) (n : Nat) (s t : State) : Prop
   ∃ back, PayloadReady r ptr (pushObject + 1) n s back ∧
     PayloadWritten r ptr (pushObject + 1) 1 n back t
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All accesses to the signature, the stack and the guard come from
 the caller or the checked header when the payload fits inline. -/
 theorem AtCapacity.writeInline (h : AtCapacity signature ptr b u v)
@@ -60,6 +62,7 @@ theorem AtCapacity.writeInline (h : AtCapacity signature ptr b u v)
     (cell.storeField 1 _ (by omega)) input.pos bound
   exact ⟨out, back, ready, written⟩
 
+omit supplied in
 /-- No writes escape the 32-byte object from the inline capacity test
 through the return to the signature helper. -/
 theorem InlinePayload.frame (h : InlinePayload r ptr n v w) (short : n ≤ 27) :

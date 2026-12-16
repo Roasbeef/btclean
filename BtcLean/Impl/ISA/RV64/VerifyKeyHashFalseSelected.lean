@@ -34,6 +34,8 @@ open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 open Verify (child)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The complete execution from the checker to the selected false
 vector. Both sized delete requests and their responses are retained. -/
 structure FalseSelected (hash signature key : List UInt8) (ptr address array : Word)

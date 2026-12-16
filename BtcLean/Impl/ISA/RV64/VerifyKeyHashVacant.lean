@@ -76,6 +76,8 @@ theorem Allocated.source (run : Allocated ptr address array fresh signature key 
   intro i hi
   exact (clearedFrame _ _ (dst.field i 8 hi)).trans (poppedFrame _ _ (gap.field i 8 hi))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The resolved memmove stub and its slot are outside the
 stack end and the six stores to the newly reserved header. -/
 theorem Allocated.move (run : Allocated ptr address array fresh signature key out b)

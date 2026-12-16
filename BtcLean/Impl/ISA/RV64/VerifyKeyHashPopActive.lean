@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Publication preserves all the interpreter controls below the
 temporary length, both alternate cursors and the next opcode address. -/
 theorem Decided.controls (run : Decided hash signature key ptr address array s t)

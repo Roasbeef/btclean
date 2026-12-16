@@ -47,6 +47,8 @@ open Core.StackItems (prior)
 open Eval.Payload (Kept)
 open Eval.Payload.Sequence (during duringSpan)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked read returns with the interpreter and allocator
 text intact, the linked depth multiplier and a spare fourth slot. -/
 theorem LiteralRead.layout (run : LiteralRead ptr address array hash signature key w u)

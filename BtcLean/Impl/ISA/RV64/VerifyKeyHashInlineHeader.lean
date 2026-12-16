@@ -100,6 +100,8 @@ theorem inlineThree (size : readLE m (pushObject + 28) 4 = 3)
   · exact second
   exact third
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first byte installed by the linked marker call is the first
 header byte, before the original payload. -/
 theorem AtMarker.first (h : AtMarker hash signature key ptr address array b z y)

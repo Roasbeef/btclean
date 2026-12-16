@@ -62,6 +62,8 @@ theorem sigMemory_read {a : Word} {n : Nat} (m : Memory)
   erw [second.read_store, (first.storeField 0 8 (by decide)).read_store,
     (first.storeField 8 8 (by decide)).read_store]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked stores permit further use of every reader slot,
 both input vectors, the interpreter loop state and its caller. -/
 theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}

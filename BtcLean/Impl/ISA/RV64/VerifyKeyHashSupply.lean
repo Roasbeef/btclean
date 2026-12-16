@@ -46,6 +46,8 @@ open Core.StackItems (regionSpan)
 open VerifySequencePool (index tag unchanged deleted moved)
 open Core.SequencePool (Earlier)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The duplicate grows a two-item stack. The second allocation
 uses slot two and advances the private index to three. -/
 theorem FromHandler.index

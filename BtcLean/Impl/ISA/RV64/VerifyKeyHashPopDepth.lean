@@ -73,6 +73,8 @@ theorem checkPair {last : Word}
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The successful comparison resumes the loop at the next-position
 test with the selected input's two unlocking items. -/
 theorem Active.afterPop

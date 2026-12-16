@@ -32,6 +32,8 @@ open Core.SequencePool (signatureBuffer)
 variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first comparison uses the original locking program and push
 at offset zero, with no output bytes or deletions so far. -/
 theorem reachDeleteTest {input : TxIn} {coin : Coin} {signature key : Script.Token}

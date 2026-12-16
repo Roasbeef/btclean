@@ -64,6 +64,8 @@ theorem HashText.after {s u : State} (before : HashText s.mem)
   exact ⟨same before.ripemd160Ctor, same before.ripemd160Write, same before.ripemd160Finalize,
     same before.sha256Ctor, same before.sha256Write, same before.sha256Finalize⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual scriptSig, copied key and zeroed digest leave all
 six constructor and method images loaded at SHA-256 setup. -/
 theorem BufferAt.helpers {u : State} (size : hash.length = 20)

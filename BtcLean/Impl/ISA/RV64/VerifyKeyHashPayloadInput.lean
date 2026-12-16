@@ -63,6 +63,8 @@ theorem AtInsert.entryGuard (h : AtInsert signature array b z) :
     readLE b.mem 0x6028 8 = 0xc0ffee :=
   (h.frame _ _ (away (by decide))).symm.trans h.guards.2
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The whole header path keeps the live guard for the epilogue. -/
 theorem AtHeader.guard (h : AtHeader hash signature array b y u)
     (entered : AtInsert signature array b z) : readLE u.mem 0x6028 8 = 0xc0ffee :=

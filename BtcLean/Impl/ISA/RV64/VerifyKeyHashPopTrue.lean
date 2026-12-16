@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- When the key matches, the third slot owns the byte one with
 capacity one. The data and the header survive both publication stores. -/
 theorem Decided.trueItem (run : Decided hash signature key ptr address array s t)

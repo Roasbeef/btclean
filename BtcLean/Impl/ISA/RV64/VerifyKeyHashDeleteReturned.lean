@@ -34,6 +34,8 @@ variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- On every matching key the linked deletion call returns to the
 signature helper with the independent script, exact match count and
 preserved caller state outside the output and private frame. -/

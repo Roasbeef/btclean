@@ -42,6 +42,8 @@ def HelperReads (m heap : Memory) : Prop :=
   ∀ a k, DisjointRead deleteScratch 576 a k → DisjointRead signatureBuffer 784 a k →
     readLE heap a k = readLE m a k
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The builder confines changes to its stack and temporary buffer on
 both the inline and external paths. It preserves gp and tp in either case. -/
 theorem BuiltPush.preserved {data : Word} {out : State}

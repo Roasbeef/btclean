@@ -32,6 +32,8 @@ open Core.SequencePool (signatureBuffer)
 variable {data : Word} {back out : State} {idx len removed : Nat}
   {kept : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The loop memory at a comparison or reader call. The local iterator
 marks the next byte to compare against the encoded pattern. -/
 structure DeleteView (hash signature kept : List UInt8) (data : Word) (r : Nat → Word)

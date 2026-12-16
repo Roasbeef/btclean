@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- With a twenty-byte reader, cleanup releases its original
 allocation and checks the guard. The interpreter restores its
 caller, returns the saved verdict and leaves the status untouched. -/

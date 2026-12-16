@@ -52,6 +52,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the first pop the equality bit describes the original
 key and commitment. Both operands still occupy their slots. -/
 def Compared (hash signature key : List UInt8) (ptr address array : Word) (u : State) : Prop :=

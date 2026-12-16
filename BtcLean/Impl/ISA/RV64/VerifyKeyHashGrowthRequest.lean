@@ -67,6 +67,8 @@ theorem growRequest
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   simp (disch := omega) only [put_apply, ite_eq_right]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All signatures longer than 27 bytes enter growth with their own
 measured size and the unchanged header in memory. -/
 theorem AtCapacity.grow (h : AtCapacity signature ptr b u v)

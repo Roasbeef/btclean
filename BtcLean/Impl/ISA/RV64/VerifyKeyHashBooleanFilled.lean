@@ -56,6 +56,8 @@ copying the Boolean data, before publishing its new end. -/
 def filledBoolean (m : Memory) (bit : Bool) : Memory :=
   copiedBoolean (installedBoolean (clearedBoolean m bit) bit) bit
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked Boolean copy retains the interpreter registers,
 the stack-depth multiplier, and the selected destination and size. -/
 def Filled (hash signature key : List UInt8) (ptr address array : Word) (s v : State) : Prop :=

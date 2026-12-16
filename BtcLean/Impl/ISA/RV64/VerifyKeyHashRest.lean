@@ -47,6 +47,8 @@ theorem HashFrame.byte {heap : Memory} {p : Word} {n i : Nat} (frame : HashFrame
   rw [readByte, readByte] at eq
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The next token after the linked HASH160 handler is still the
 original 20-byte hash push followed by EQUALVERIFY and CHECKSIG. -/
 theorem FromHandler.rest (run : FromHandler sig hash signature key ptr address array fresh out)

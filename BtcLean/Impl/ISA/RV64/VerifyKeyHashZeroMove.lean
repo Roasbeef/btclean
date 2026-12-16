@@ -69,6 +69,8 @@ theorem ZeroMove.prepend (call : ZeroMove link top src dst u t)
   obtain ⟨a, step, rest⟩ := call
   exact ⟨a, path.trans step, rest⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked stub and resolved jump slot remain available throughout
 checked execution in the installed interpreter image. -/
 theorem ImageAt.move (h : ImageAt hash m) (size : hash.length = 20) :
@@ -77,6 +79,7 @@ theorem ImageAt.move (h : ImageAt hash m) (size : hash.length = 20) :
     executable .memmove (by decide), access (by decide),
     h.field (base := coreRV64MemmoveSlot) size rfl (by decide), by decide⟩
 
+omit supplied in
 /-- The linked stub dispatches to the existing copy service. At count
 zero its concrete response returns the destination and leaves memory and
 the saved registers unchanged. -/

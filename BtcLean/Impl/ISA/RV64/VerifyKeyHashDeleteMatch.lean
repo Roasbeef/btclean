@@ -60,6 +60,8 @@ theorem Remaining.bytes {a : Nat → Word} (h : Remaining r q idx len removed)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj ⊢
   omega
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every in-bounds candidate compares the actual inline signature
 push to the corresponding equally sized part of the locking script. -/
 theorem AtBytes.test

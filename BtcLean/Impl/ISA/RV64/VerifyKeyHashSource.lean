@@ -45,6 +45,8 @@ open Core.StackItems (regionSpan)
 
 open Eval.Payload.Sequence (protect)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The prevector still gives the end of the 25-byte script and
 the guard indirection still points to the caller's canary. -/
 theorem Stacked.scriptEnd (run : Stacked ptr address array fresh signature key out t)
@@ -58,9 +60,9 @@ theorem Stacked.scriptEnd (run : Stacked ptr address array fresh signature key o
   have lay := VerifySequenceFixture.ordered small
   refine ⟨⟨0x10000, pk.length, .inr ⟨?_, ?_⟩, by omega, by rw [length]; rfl⟩, ?_⟩
   · rw [run.constant origin (by decide)]
-    exact Core.SequenceScript.readSize (i := 3) lay rfl (by omega)
+    exact Core.SequenceScript.readSizeWith (i := 3) lay rfl (by omega)
   · rw [run.constant origin (by decide)]
-    exact EngineWitness.Segment.readField (i := 1) lay rfl
+    exact EngineWitness.Segment.readFieldWith (i := 1) lay rfl
   rw [run.constant origin (by decide)]
   exact VerifySequenceFixture.cell small
 

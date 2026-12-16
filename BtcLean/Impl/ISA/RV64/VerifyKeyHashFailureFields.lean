@@ -70,6 +70,8 @@ theorem Caller.status (caller : Caller r m) (code : Word) :
     ((outer.field 88 8 (by decide)).read_store _ _).trans caller.copy.2.1,
     ((outer.field 96 8 (by decide)).read_store _ _).trans caller.copy.2.2⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Neither publishing the result nor testing it changes the
 alternate stack cursors or the temporary reader. -/
 theorem Decided.fields (run : Decided hash signature key ptr address array s t)

@@ -75,6 +75,8 @@ theorem LoopData.after {heap : Memory} (h : LoopData m)
   rw [offset]
   exact same _ (by omega)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The SHA constructor only needs the stack below the caller,
 the destination and the receiver, leaving all control words intact. -/
 theorem Writing.control (entry : Writing sig hash signature key ptr address array fresh x) :
@@ -115,6 +117,7 @@ theorem RipemdFinalizing.control (run : RipemdFinalizing sig hash signature key 
   exact run.read fourth (low.field i 8 hi) (sha.field i 8 hi) (temp.field i 8 hi)
     (ri.field i 8 hi) (dst.field i 8 hi)
 
+omit supplied in
 /-- The caller's live control words also survive the pop,
 reallocation, memmove and release of the local vector. -/
 theorem Stacked.control (run : Stacked ptr address array fresh signature key out t)

@@ -49,6 +49,8 @@ theorem sigRange (bound : sig.length ≤ 525) :
 variable (small : pk.length ≤ 10000)
 include small
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original locking prevector still describes the external
 locking bytes after replacing the scriptSig page. -/
 theorem locking : Locking permissions (memory sig pk) coreRV64EvalScriptBase sp (regs 15)

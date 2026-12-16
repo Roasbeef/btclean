@@ -78,6 +78,8 @@ theorem PushedCommitment.pair
   rw [size, show word 20 = 20 from rfl] at literal
   exact ⟨digest, literal, away (by decide)⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For each choice of the four crypto scratch memories the linked
 Core interpreter pushes the selected hash immediately above the
 digest and passes the stack depth check. -/
