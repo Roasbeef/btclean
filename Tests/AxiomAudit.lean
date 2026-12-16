@@ -9323,6 +9323,7 @@ set_option linter.hashCommand false
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.existsRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.isolatedRegular
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.regularExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.PublicAll.witness

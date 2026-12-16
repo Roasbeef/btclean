@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegular
 
   Checked claims:
   * The reached caller exposes the corresponding verifier bit and status.
+  * Every regular method has such a return under the measured input conditions.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict
@@ -56,5 +57,25 @@ theorem PublicRegular.witness
   obtain ⟨final, exit, result⟩ := (next history).witness
   exact ⟨final, ⟨ptr, address, array, s, t, w, entry, x, history, origin, check, post, test,
     exit⟩, result⟩
+
+/-- Given a weighted transaction, a matching parsed key and strict
+DER, a regular signing method reaches the public caller with exactly
+the Script verdict, even if a scalar is zero or out of range. -/
+theorem existsRegular_of_weight (rep : Faithful encode sig)
+    (weight : block.WeightWithinLimit) (member : tx ∈ block.txs.val)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (seq : Spend.PushSequence input.scriptSig.code.val [sign, pub])
+    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
+    (size : hash.length = 20) (same : Hash160.hash160 pub.data = hash)
+    (shape : Spend.HasKeyShape pub.data) (good : Spend.keyParses pub.data = true)
+    (last : sign.data.getLast? = some method)
+    (regular : ¬(Script.Sighash.isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
+    (pair : StrictFields sign.data.dropLast left right pad skip) :
+    let ok := Script.scriptCheck .none coins i tx
+    ∃ final, RegularReturn encode sig tx i coin hash sign.data pub.data method left right
+      pad skip ok final ∧ Readback ok final :=
+  (reachRegular_of_weight rep weight member ordered selected spent seq pk size same shape good
+    last regular pair).witness
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict

@@ -13854,7 +13854,7 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.resetReceiver,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
-    ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.existsRegular_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.regularExamples,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachLegacyAll_of_weight,
     ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsLegacyAll_of_weight,
@@ -36810,9 +36810,12 @@ private def forEachVerifierPath
           ``ISA.RV64.VerifySplitFixture.KeyHash.AtChecker.fullReads,
           ``ISA.RV64.VerifySplitFixture.KeyHash.finishHelper] do
         unless used.contains part do throwError "{n} omits {part}"
-    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness then
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.existsRegular_of_weight then
       for (caller, parts) in [
           (n, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller,
             ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness,
             ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.Continuation.witness]),
@@ -36836,6 +36839,10 @@ private def forEachVerifierPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.PublicRegular.witness,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.witness,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestThrough.witness,
