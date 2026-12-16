@@ -2483,6 +2483,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyCountWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCountWrittenX86.lean)
+follows the x86-64 count call to the actual +325 continuation.
+The prior SHA state contains the version. The next Write uses the
+CompactSize encoding of the modified input length, including one
+for ANYONECANPAY. Any admitted private stack gives the same stream
+prefix and preserves the active closure, saved arguments, edited
+transaction and copied arrays. Input fields follow this count.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCountWrittenX86`.
+
 [X86.Execute.compactDispatch](../../BtcLean/Impl/ISA/X86/ExecuteCompactDispatch.lean)
 follows the x86-64 count writer from its guard through the
 selected one, three or five byte store and interface call. The

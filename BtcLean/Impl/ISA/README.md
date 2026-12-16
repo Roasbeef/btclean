@@ -1583,6 +1583,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyCountWritten_of_weight](Spend/KeyHashLegacyCountWrittenX86.lean)
+  appends the effective input count to the version and returns
+  to the serializer with the measured body, SHA receiver and nil error.
 * [X86.Execute.compactDispatch](X86/ExecuteCompactDispatch.lean)
   follows all three CompactSize arms below 2^32 to the writer
   read from the live interface. The count bytes and three error
