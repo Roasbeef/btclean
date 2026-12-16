@@ -47,6 +47,7 @@ def images : List Segment :=
    .image coreRV64MemsetPLTBase coreRV64MemsetPLT,
    .image coreRV64MemmovePLTBase coreRV64MemmovePLT,
    .image coreRV64MallocPLTBase coreRV64MallocPLT,
+   .image coreRV64WriteCompactSizeBase coreRV64WriteCompactSize,
    .image coreRV64PrevectorChangeBase coreRV64PrevectorChange,
    .image coreRV64PrevectorInsertBase coreRV64PrevectorInsert,
    .image coreRV64BuildSignatureScriptBase coreRV64BuildSignatureScript,
