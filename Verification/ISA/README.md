@@ -119,6 +119,12 @@ preimage and digest. These statements concern the Lean codec.
 Each client proof must supply the memory and check serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyBody`.
 
+[TxCopy.OutputPass.indexed](../../BtcLean/Impl/ISA/Spend/TxCopyOutputIndexed.lean)
+recovers each amount, script length, capacity and payload from
+the edited output table. SINGLE can shorten the output vector
+and blank the scripts before the selected row. It never changes
+the order of the table slots. An empty slice requires no slot read.
+
 [TxCopy.InputPass.indexed](../../BtcLean/Impl/ISA/Spend/TxCopyIndexed.lean)
 ties a measured slot to its original transaction row and the edited
 input. The singleton ANYONECANPAY slice starts at the selected row.
