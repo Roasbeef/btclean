@@ -37,6 +37,11 @@ var targets = []target{
 const script = "github.com/btcsuite/btcd/txscript/v2."
 const wire = "github.com/btcsuite/btcd/wire/v2."
 const doubleHashRaw = "github.com/btcsuite/btcd/chainhash/v2.DoubleHashRaw"
+const shaDigest = "crypto/internal/fips140/sha256."
+const hashITab = "go:itab.*" + shaDigest + "Digest,hash.Hash"
+const writerITab = "go:itab.*bytes.Buffer,io.Writer"
+const writerAssert = "github.com/btcsuite/btcd/chainhash/v2..typeAssert.0"
+const emptyAssertCache = "runtime.emptyTypeAssertCache"
 const scriptCrypto = "github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto."
 const ripemdDigest = "golang.org/x/crypto/ripemd160.(*digest)."
 const errorITab = "go:itab." + script + "Error,error"
@@ -67,6 +72,8 @@ var btcdSymbols = []string{
 	script + "calcSignatureHash", script + "checkSignature", "runtime.memmove",
 	script + "removeOpcodeRaw", script + "shallowCopyTx",
 	script + "calcSignatureHash.func1", doubleHashRaw,
+	shaDigest + "(*Digest).Reset", shaDigest + "(*Digest).Sum", shaDigest + "(*Digest).Write",
+	"runtime.typeAssert", hashITab, writerITab, writerAssert, emptyAssertCache,
 	wire + "(*MsgTx).BtcEncode", wire + "(*MsgTx).BtcEncode.deferwrap1",
 	wire + "(*MsgTx).btcEncode", wire + "binaryFreeList.Return",
 	wire + "writeOutPointBuf", wire + "writeTxInBuf", wire + "WriteTxOutBuf",
@@ -87,6 +94,8 @@ var btcdSymbols = []string{
 var rv64Trampolines = []string{
 	"crypto/sha256.Sum256-tramp0", "errors.As-tramp0",
 	doubleHashRaw + "-tramp0", wire + "(*MsgTx).BtcEncode-tramp0",
+	shaDigest + "(*Digest).Reset-tramp1", shaDigest + "(*Digest).Sum-tramp1",
+	"runtime.typeAssert-tramp1",
 	"runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
@@ -208,13 +217,19 @@ var scriptErrorType = allocation{"ScriptErrorType", 0x51b880, 0xa42ec0, 24, 16, 
 var txInType = allocation{"TxInType", 0x532940, 0xa59f80, 96, 72, 8, 25}
 var txOutType = allocation{"TxOutType", 0x509b40, 0xa31220, 32, 16, 8, 25}
 
+var shaDigestType = allocation{"ShaDigestType", 0x540780, 0xa67e80, 120, 0, 8, 25}
+var shaDigestPointerType = allocation{"ShaDigestPointerType", 0x544e60, 0xa6c640, 8, 8, 8, 22}
+var writerType = allocation{"WriterType", 0x4cf360, 0x9f66c0, 16, 16, 8, 20}
+
 var pointerElements = map[string]allocation{
 	"ScriptErrorPointerType": scriptErrorType,
+	"ShaDigestPointerType":   shaDigestType,
 	"TxInPointerType":        txInType,
 	"TxOutPointerType":       txOutType,
 }
 
 var allocationTypes = []allocation{
+	shaDigestType, shaDigestPointerType, writerType,
 	{"EngineType", 0x5728c0, 0xa99fa0, 440, 440, 8, 25},
 	{"ScriptPairType", 0x4b1f00, 0x9d9380, 48, 32, 8, 17},
 	{"ByteSliceType", 0x498640, 0x9bf900, 24, 8, 8, 23},
@@ -380,7 +395,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	kind, flags := elf.STT_FUNC, elf.PF_R|elf.PF_X
 	var zeroSize uint64
 	switch s.Name {
-	case emptyWitness, falseVector, trueVector:
+	case emptyWitness, falseVector, trueVector, emptyAssertCache:
 		zeroSize = 24
 	case script + "opcodeArrayRef", witnessGuard, zeroGuard, oneGuard, falseGuard, trueGuard:
 		zeroSize = 8
@@ -391,6 +406,16 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	}
 	switch s.Name {
+	case writerAssert:
+		if s.Size != 24 {
+			return nil, fmt.Errorf("%s: expected three assertion words", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case hashITab:
+		if s.Size != 64 {
+			return nil, fmt.Errorf("%s: expected a five-method interface table", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R
 	case errECDSAParse, "ECDSAParseError":
 		if s.Size != 16 {
 			return nil, fmt.Errorf("%s: expected two error words", s.Name)
@@ -414,7 +439,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected ten vtable words", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
-	case errorITab, errorStringITab:
+	case errorITab, errorStringITab, writerITab:
 		if s.Size != 32 {
 			return nil, fmt.Errorf("%s: expected a 32-byte interface table", s.Name)
 		}
@@ -617,6 +642,26 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = legacy, symbol
 	case script + "calcSignatureHash":
 		dst, suffix = legacy, "CalcSignatureHash"
+	case "ShaDigestType", "ShaDigestPointerType", "WriterType":
+		dst, suffix = serializer, symbol
+	case shaDigest + "(*Digest).Reset":
+		dst, suffix = serializer, "ShaReset"
+	case shaDigest + "(*Digest).Sum":
+		dst, suffix = serializer, "ShaSum"
+	case shaDigest + "(*Digest).Write":
+		dst, suffix = serializer, "ShaWrite"
+	case "runtime.typeAssert":
+		dst, suffix = serializer, "TypeAssert"
+	case hashITab:
+		dst, suffix = serializer, "HashITab"
+	case writerITab:
+		dst, suffix = serializer, "WriterITab"
+	case writerAssert:
+		dst, suffix = serializer, "WriterAssert"
+	case emptyAssertCache:
+		fmt.Fprintln(serializer, "\n/-- Address of the initial zero-filled type assertion cache. -/")
+		fmt.Fprintf(serializer, "def %sEmptyAssertCache : BitVec 64 := %#x\n", t.name, s.Value)
+		return
 	case script + "calcSignatureHash.func1":
 		dst, suffix = serializer, "CalcSignatureHashFunc"
 	case doubleHashRaw:
@@ -1015,6 +1060,25 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 	for i, name := range names {
 		s := t.symbol(table, name)
 		body := must(extract(f, raw, s))
+		switch name {
+		case hashITab:
+			if binary.LittleEndian.Uint64(body[8:]) != shaDigestPointerType.address(t.machine) ||
+				binary.LittleEndian.Uint64(body[32:]) != t.symbol(table, shaDigest+"(*Digest).Reset").Value ||
+				binary.LittleEndian.Uint64(body[48:]) != t.symbol(table, shaDigest+"(*Digest).Sum").Value ||
+				binary.LittleEndian.Uint64(body[56:]) != t.symbol(table, shaDigest+"(*Digest).Write").Value {
+				log.Fatalf("%s: unexpected SHA-256 method table", path)
+			}
+		case writerITab:
+			if binary.LittleEndian.Uint64(body) != writerType.address(t.machine) {
+				log.Fatalf("%s: unexpected io.Writer descriptor", path)
+			}
+		case writerAssert:
+			if binary.LittleEndian.Uint64(body) != t.symbol(table, emptyAssertCache).Value ||
+				binary.LittleEndian.Uint64(body[8:]) != writerType.address(t.machine) ||
+				binary.LittleEndian.Uint64(body[16:]) != 1 {
+				log.Fatalf("%s: unexpected initial writer assertion", path)
+			}
+		}
 		if name == errorITab && binary.LittleEndian.Uint64(body[8:]) != scriptErrorType.address(t.machine) {
 			log.Fatalf("%s: unexpected concrete error type in txscript.Error table", path)
 		}
@@ -1141,6 +1205,8 @@ namespace BtcLean.Impl.ISA.SpendImages
   and the four-byte hash type. These images bind its code, the hash
   driver and the wire writers in each pinned executable. They include
   the RV64 linker trampolines for DoubleHashRaw and BtcEncode.
+  The method table and digest descriptors identify the concrete writer.
+  The writable assertion records its initial bytes before Go updates it.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

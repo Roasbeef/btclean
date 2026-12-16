@@ -138,7 +138,7 @@ func TestExtract(t *testing.T) {
 
 	p.Filesz--
 	p.Memsz, section.Size = 28, 24
-	for _, name := range []string{falseVector, trueVector} {
+	for _, name := range []string{falseVector, trueVector, emptyAssertCache} {
 		fn.Name, fn.Size = name, 24
 		if body, err := extract(f, raw, fn); err != nil || body != nil {
 			t.Fatalf("zero-filled vector %s returned %x, %v", name, body, err)
@@ -273,6 +273,8 @@ func TestAllocationTypes(t *testing.T) {
 				switch typ.name {
 				case "ScriptErrorPointerType":
 					elem = scriptErrorType
+				case "ShaDigestPointerType":
+					elem = shaDigestType
 				case "TxInPointerType":
 					elem = txInType
 				case "TxOutPointerType":

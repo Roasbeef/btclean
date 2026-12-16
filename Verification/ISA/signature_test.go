@@ -59,12 +59,13 @@ func TestSignatureDataExtent(t *testing.T) {
 	for name, size := range map[string]uint64{
 		errECDSAParse: 16, "ECDSAParseError": 16, transactionCheckerVTable: 80, errorStringITab: 32,
 		coreSecpContextSlot: 8, coreSecpContext: 208, coreLegacyOneSlot: 8, coreLegacyOne: 32,
+		writerAssert: 24, writerITab: 32, hashITab: 64,
 	} {
 		sec.Name = ""
 		if name == coreLegacyOne {
 			sec.Name = ".rodata"
 		}
-		if name == errorStringITab || name == coreLegacyOne {
+		if name == errorStringITab || name == coreLegacyOne || name == writerITab || name == hashITab {
 			p.Flags = elf.PF_R
 			sec.Flags = elf.SHF_ALLOC
 		} else {

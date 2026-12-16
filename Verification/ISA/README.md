@@ -822,7 +822,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 329
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 354
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -894,6 +894,14 @@ for outpoints, inputs, outputs, CompactSize counts and byte strings.
 The RV64 image includes the linker trampolines for `DoubleHashRaw` and
 `BtcEncode`. Proving which bytes reach the digest requires execution
 of the callback and the writers.
+
+The hash driver also brings in the SHA-256 digest and pointer
+descriptors, the `hash.Hash` method table and the assertion to
+`io.Writer`. The extractor checks the digest pointer, the Reset, Sum
+and Write methods, and the target interface against a second linked
+`io.Writer` table. It checks the initial cache pointer against the
+24-byte zero-filled cache. That initial value need not survive a Go
+runtime update. A proof using it must establish the live cache state.
 
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
