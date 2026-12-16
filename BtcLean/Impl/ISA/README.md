@@ -1439,6 +1439,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyBlanked_of_weight](Spend/KeyHashLegacyBlankedX86.lean)
   checks the x86-64 SINGLE output loop. Only the records before
   the selected index receive minus one and a nil script.
+* [Spend.KeyHashFixture.xLegacySequences_of_weight](Spend/KeyHashLegacySequencesX86.lean)
+  checks both x86-64 sequence loops. NONE and SINGLE clear only
+  the other inputs. All modes reach the same input-slice test.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

@@ -2166,6 +2166,14 @@ intact, including at index zero. Both active sequence loops receive
 the original input count, while other modes reach +521 directly.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBlankedX86`.
 
+[Spend.KeyHashFixture.xLegacySequences_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySequencesX86.lean)
+The x86-64 sequence tests at +832 and +897 visit the original
+input count. Both loops skip the selected row and check the
+working length again before clearing the four-byte sequence in
+each other row. The checked exits meet the unchanged path for
+other methods at +521, before testing ANYONECANPAY.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySequencesX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
