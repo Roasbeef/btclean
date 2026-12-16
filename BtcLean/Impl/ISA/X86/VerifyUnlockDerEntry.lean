@@ -62,6 +62,10 @@ structure AtDerEntry (signature : List UInt8) (y b e : State) : Prop where
   data : UserSpan permissions.readable (e.regs 6) signature.dropLast.length ∧
     ∀ j, ∀ hj : j < signature.dropLast.length,
       e.mem (e.regs 6 + word j) = signature.dropLast[j].toBitVec
+  /-- The signature object, digest and key object are in the three saved registers. -/
+  pointers : e.regs 3 = verifySP + 64 ∧ e.regs 5 = y.regs 12 ∧ e.regs 12 = verifySP
+  /-- The link lies below the key object returned by the previous parser. -/
+  beforeKey : Scan.Framed b.mem e.mem 0x7000 848
   /-- The verifier retains the checker operands. -/
   kept : e.regs 13 = y.regs 13 ∧ e.regs 14 = y.regs 14 ∧ e.regs 15 = y.regs 15
   /-- The thread base and clear direction are inherited. -/
@@ -88,7 +92,7 @@ theorem LegacyHashReturn.enterDer
     rw [h.checker.2.2.2.2.2.2.1]
     exact separate (by decide) (by decide) (by decide)
   have kept := h.shorter.1.after (fun j hj => test.frame _ _ (gap.field j 8 hj))
-  obtain ⟨_, e, path, site, fs, mem, top, dest, start, len, r13, r14, r15⟩ :=
+  obtain ⟨_, e, path, site, fs, mem, top, dest, start, len, r13, r14, r15, obj, msg, pub⟩ :=
     callDer (f := b.flags) (fs := b.fsBase) mapped ex code
       (by rw [header]; exact readable (by decide))
       (by rw [test.stack]; exact writable (by decide) (by decide))
@@ -96,12 +100,18 @@ theorem LegacyHashReturn.enterDer
   have trace : CheckedTrace permissions b e := path
   rw [vec, kept.1] at start
   rw [vec, kept.1, kept.2.1, BitVec.add_comm (payload 4), BitVec.add_sub_cancel] at len
-  rw [test.stack] at mem top dest
-  have inner : Scan.Framed b.mem e.mem 0x7000 984 := by
+  rw [test.stack] at mem top dest obj
+  have beforeKey : Scan.Framed b.mem e.mem 0x7000 848 := by
     rw [mem]
     exact fun _ _ clear => (clear.storeField 840 8 (by decide)).read_store _ _
+  have inner : Scan.Framed b.mem e.mem 0x7000 984 := fun _ _ clear =>
+    beforeKey _ _ (fun j hj => (by decide : 848 ≤ 984).trans (clear j hj))
   have frame := nestedFrame test.frame inner
+  obtain ⟨_, _, _, post⟩ := reply
+  have digest := msg.trans (post.kept.2.1.trans call.live.2.1)
+  have object := pub.trans (post.kept.2.2.1.trans call.object)
   refine ⟨e, trace, site, ⟨top, ?_⟩, ⟨dest, start, len⟩, ?_,
+    ⟨obj, digest, object⟩, beforeKey,
     ⟨r13.trans test.kept.1, r14.trans test.kept.2.1, r15.trans test.kept.2.2⟩,
     ⟨fs.trans test.thread.1, trace.direction.trans test.thread.2⟩, test.saved.after inner, frame⟩
   · rw [mem]

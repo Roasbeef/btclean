@@ -50,6 +50,8 @@ structure AtPublicParser (key : List UInt8) (y k : State) : Prop where
     CheckedTrace permissions entry k
   /-- The exact public key call has all required resources. -/
   request : PublicRequest key k
+  /-- R12 retains the public key object address. -/
+  object : k.regs 12 = verifySP
   /-- The original key length fits the checker copy. -/
   bound : key.length ≤ 65
   /-- The verifier retains the local signature, digest and script registers. -/
@@ -101,7 +103,7 @@ theorem LegacyHashReturn.publicParser
   have trace : CheckedTrace permissions a b := measured
   have stack := sp'.trans start.args.1
   obtain ⟨_, k, called, target, thread, written, top, ctx, out, inputAt, len, vec, digest,
-      _, r13, r14, r15⟩ :=
+      store, r13, r14, r15⟩ :=
     callParser (r := b.regs) (f := b.flags) (fs := b.fsBase)
       (Eval.preserve trace images.verify.1 images.verify.2) images.verify.2
       (by rw [mem]; exact images.slot.1) images.slot.2
@@ -118,7 +120,7 @@ theorem LegacyHashReturn.publicParser
     (inner _ _ (fun j hj => (by decide : 984 ≤ 1024).trans (gap j hj))).trans (start.frame _ _ gap)
   have loaded := (h.memory.source.afterVerifier frame).parsers size
   obtain ⟨vecAt, digestAt, h13, h14, h15, seg⟩ := start.live
-  refine ⟨k, ⟨entry, outer, entryPC, path⟩, ⟨?_, top, result, args, ?_⟩, bound,
+  refine ⟨k, ⟨entry, outer, entryPC, path⟩, ⟨?_, top, result, args, ?_⟩, store.trans stack, bound,
     ⟨vec.trans (bx.trans vecAt), digest.trans (bp.trans digestAt),
       r13.trans (u13.trans h13), r14.trans (u14.trans h14), r15.trans (u15.trans h15),
       thread.trans (tls.trans seg)⟩, start.saved.after inner, frame⟩

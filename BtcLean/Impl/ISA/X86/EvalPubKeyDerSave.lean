@@ -57,7 +57,8 @@ theorem saveDer (code : Mapped coreAMD64ParseDerLaxBase coreAMD64ParseDerLax m)
       t.mem = derSaves m sp r (readLE m (fs + 40) 8) ∧ t.regs 4 = sp ∧
       t.regs 3 = r 2 ∧ t.regs 6 = r 7 ∧ t.regs 7 = coreAMD64SecpContextBase ∧
       t.regs 13 = sp ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15 ∧
-      t.regs 16 = 0 ∧ t.regs 17 = 0) := by
+      t.regs 16 = 0 ∧ t.regs 17 = 0 ∧
+      t.regs 5 = r 6 ∧ t.regs 12 = r 7) := by
   have safe := Payload.textAway write ex
   x86_block code
   simp only [top, BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd]
@@ -90,6 +91,6 @@ theorem saveDer (code : Mapped coreAMD64ParseDerLaxBase coreAMD64ParseDerLax m)
   have e := d.afterStore 8 (readLE m (fs + 40) 8) (safe.storeField 72 8 (by decide))
   x86_block e 56
   exact ⟨(ex.2 56 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, rfl,
-    rfl, rfl, slot, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl, slot, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Eval.PubKey

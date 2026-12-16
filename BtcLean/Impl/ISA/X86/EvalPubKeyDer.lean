@@ -38,7 +38,8 @@ theorem callDer (code : Mapped coreAMD64PubKeyVerifyBase coreAMD64PubKeyVerify m
       t.mem = storeLE 8 m (r 4 - 8) (coreAMD64PubKeyVerifyBase + 165) ∧
       t.regs 4 = r 4 - 8 ∧ t.regs 7 = r 4 + 64 ∧ t.regs 6 = readLE m (r 3) 8 ∧
       t.regs 2 = readLE m (r 3 + 8) 8 - readLE m (r 3) 8 ∧
-      t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15) := by
+      t.regs 13 = r 13 ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15 ∧
+      t.regs 3 = r 4 + 64 ∧ t.regs 5 = r 5 ∧ t.regs 12 = r 12) := by
   have start : UserSpan p.readable (r 3) 8 := by simpa using read.field 0 8 (by decide)
   x86_block code
   simp only [parsed]
@@ -46,6 +47,6 @@ theorem callDer (code : Mapped coreAMD64PubKeyVerifyBase coreAMD64PubKeyVerify m
   x86_block code
   simp only [zeroAdd, addZero]
   exact ⟨start, read.field 8 8 (by decide), write, by dsimp only; decide,
-    _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Eval.PubKey

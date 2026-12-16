@@ -8612,9 +8612,27 @@ The [two examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockDisposeExample.lean)
 use the third input, one output and method 0x83. A valid generator
 key forces the empty DER branch. The malformed compressed key
 rejects a nonempty signature whose DER pair parses successfully.
-The ordinary digest and execution of the nonempty DER branch after
-a successful key parse remain open.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDisposeExample`.
+
+The [x86-64 signed input](../../BtcLean/Impl/ISA/X86/VerifyUnlockDerSigned.lean)
+uses the same third input as the four hash returns. The verifier enters
+the linked DER parser with a 70-byte body. After initializing its output
+the parser reads both short INTEGER headers. Each value starts with a
+nonzero byte and fits in 32 bytes. For each field, the caller writes the
+two outer words and executes three iterations of the aligned copy loop.
+The [readback proof](../../BtcLean/Impl/ISA/X86/EvalPubKeyDerBuffer.lean)
+recovers the two fields in order at RDX. The second compact request uses
+the same context and output object as the initializer.
+
+The [service composition](../../BtcLean/Impl/ISA/X86/VerifyUnlockDerTrace.lean)
+admits a response at each of the three calls and covers every admitted
+reply for the two in-range fields. The [checked DER return](../../BtcLean/Impl/ISA/X86/VerifyUnlockDerParsed.lean)
+reaches verifier offset 165 with one in RAX, both local objects intact
+and the digest pointer restored. The SEC1 and compact contracts assume
+a faithful representation. The independent Script rule accepts the
+example. The ordinary digest, normalization, verification and linked
+public success return remain open.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDerSigned`.
 
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input

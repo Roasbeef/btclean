@@ -2371,7 +2371,14 @@ Checked claims:
   fails SEC1 or the signature contains only its method byte. The
   checker releases the full allocation. CHECKSIG consumes the two
   inputs and publishes false. VerifyScript returns zero and error 2.
-  The ordinary digest and the nonempty DER path remain open.
+* [X86.Verify.SequencePool.KeyHash.reachParsedPair_of_weight](X86/VerifyUnlockDerSigned.lean)
+  follows the same missing-output SINGLE case when SEC1 succeeds and
+  the shortened signature has two 32-byte integers without leading zeros.
+  Both values must fit the scalar range. The checked DER parser copies
+  the two fields, calls the compact parser with those 64 bytes and returns
+  one to the verifier. The key and signature objects remain in the two
+  local slots for every admitted parser reply. The ordinary digest,
+  normalization, ECDSA call and public success return remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

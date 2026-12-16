@@ -72,7 +72,9 @@ def CompactReply (s t : State) : Prop :=
   ∃ code output, Core.SecpParse.ZeroResult (ShaReply.argument s.mem (s.regs 2) 64) code output ∧
     ParserReply s t code output
 
-private theorem exampleReply (s : State) (clear : s.directionFlag = false)
+/-- Any 64-byte result has an ABI witness with the specified integer code,
+a restored direction flag and changes confined to the output. -/
+theorem ParserReply.realize (s : State) (clear : s.directionFlag = false)
     (code : Nat) (out : List UInt8) (size : out.length = 64) :
     ∃ t, ParserReply s t code out := by
   let r := put (put s.regs 4 (s.regs 4 + 8)) 0 (word code)
@@ -89,7 +91,8 @@ private theorem exampleReply (s : State) (clear : s.directionFlag = false)
 theorem PublicRequest.reply (h : PublicRequest key s) (encode : Point → Vector UInt8 64) :
     ∃ t, PublicReply encode s t := by
   let input := ShaReply.argument s.mem (s.regs 2) (s.regs 1)
-  obtain ⟨t, reply⟩ := exampleReply s h.1.aligned.1 (keyCode input)
+  obtain ⟨t, reply⟩ := ParserReply.realize s h.1.aligned.1
+    (keyCode input)
     (keyOutput encode input) (keyOutput_length _ _)
   exact ⟨t, _, _, keyResult encode input, reply⟩
 
@@ -102,7 +105,7 @@ theorem PublicRequest.code (h : PublicRequest key s) (bound : key.length ≤ 65)
 
 /-- Every checked compact request has a successful reply with a zero object. -/
 theorem CompactRequest.reply (h : CompactRequest s) : ∃ t, CompactReply s t := by
-  obtain ⟨t, reply⟩ := exampleReply s h.1.aligned.1 1 zero rfl
+  obtain ⟨t, reply⟩ := ParserReply.realize s h.1.aligned.1 1 zero rfl
   refine ⟨t, 1, zero, ?_, reply⟩
   rw [ShaReply.reads (by rfl) (by decide) h.1.source.2]
   exact zeroResult

@@ -40,7 +40,8 @@ theorem clearInput (code : Mapped base coreAMD64ParseDerLax m)
     CheckedArrives p ⟨base + 56, r, f, m, fs⟩ (fun t =>
       t.pc = base + 78 ∧ t.fsBase = fs ∧ t.mem = cleared m sp ∧ t.regs 4 = sp ∧
       t.regs 2 = sp ∧ t.regs 3 = r 3 ∧ t.regs 6 = r 6 ∧ t.regs 7 = r 7 ∧
-      t.regs 14 = r 14 ∧ t.regs 15 = r 15) := by
+      t.regs 14 = r 14 ∧ t.regs 15 = r 15 ∧
+      t.regs 5 = r 5 ∧ t.regs 12 = r 12 ∧ t.regs 13 = r 13) := by
   have first : UserSpan p.writable sp 16 := by simpa using write.field 0 16 (by decide)
   have safe := Payload.textAway write ex
   x86_block code
@@ -62,7 +63,7 @@ theorem clearInput (code : Mapped base coreAMD64ParseDerLax m)
   x86_block c
   simp only [top, lo, hi, zeroAdd, a3, true_and]
   exact ⟨Spend.xSlot write (by decide), (ex.2 78 (by decide +kernel)).1,
-    _, .refl, rfl, rfl, rfl, top, ptr, rfl, rfl, rfl, rfl, rfl⟩
+    _, .refl, rfl, rfl, rfl, top, ptr, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The next call enters the linked compact parser and saves the
 original DER return point with all three arguments unchanged. -/
@@ -73,9 +74,10 @@ theorem callCompact (code : Mapped coreAMD64ParseDerLaxBase coreAMD64ParseDerLax
       t.pc = coreAMD64SecpParseCompactBase ∧ t.fsBase = fs ∧
       t.mem = storeLE 8 m (r 4 - 8) (coreAMD64ParseDerLaxBase + 83) ∧
       t.regs 4 = r 4 - 8 ∧ t.regs 2 = r 2 ∧ t.regs 3 = r 3 ∧
-      t.regs 6 = r 6 ∧ t.regs 7 = r 7 ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15) := by
+      t.regs 6 = r 6 ∧ t.regs 7 = r 7 ∧ t.regs 14 = r 14 ∧ t.regs 15 = r 15 ∧
+      t.regs 5 = r 5 ∧ t.regs 12 = r 12 ∧ t.regs 13 = r 13) := by
   x86_block code
   exact ⟨write, by dsimp only; decide, _, .refl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Eval.PubKey
