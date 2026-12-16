@@ -938,6 +938,17 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 malformed signature return](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxFailure.lean)
+retains the original shortened operand under every initialization
+response. If key parsing succeeds, syntax failure returns zero
+through the measured guard and RET. A failed key takes its direct
+return. Both [regular signing](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxRejectRegular.lean)
+and [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxRejectSingle.lean)
+then reach the original public error return under clear flags.
+Each scratch family has a witness. Scalar overflow after
+successful parsing is a separate case.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLaxRejectRegular BtcLean.Impl.ISA.X86.VerifyUnlockLaxRejectSingle`.
+
 [The x86-64 lax headers](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxHeaders.lean)
 start at +83 with a bounded signature body. They check the SEQUENCE
 tag and its short or extended length, followed by both INTEGERs.

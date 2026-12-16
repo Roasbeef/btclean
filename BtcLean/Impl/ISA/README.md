@@ -2910,6 +2910,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [Regular](X86/VerifyUnlockLaxRejectRegular.lean) and
+  [missing-output SINGLE](X86/VerifyUnlockLaxRejectSingle.lean)
+  reject malformed signatures on x86-64. The original caller
+  receives zero with status two for the selected spend.
 * [PubKey.pairedHeaders and rejectHeaders](X86/EvalPubKeyLaxHeaders.lean)
   prove both x86-64 field locations at +271 for a lax syntax layout
   and the zero result at +416 when the independent parser fails.

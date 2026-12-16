@@ -11834,6 +11834,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.leaveFailed
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.laxFields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompact.rejectLax
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.malformedDer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.malformedVerified
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectLaxRegular_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLaxRegularRejection_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectLaxSingle_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLaxSingleRejection_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.LaxSaved.trans
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.SequenceAt.before
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.sequenceLong
