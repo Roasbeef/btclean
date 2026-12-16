@@ -805,6 +805,10 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterLegacyAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicAll
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples
+import BtcLean.Impl.ISA.Spend.LegacyHashAllRejected
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRejectAll
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRejectWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRejectExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyReached
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubImage
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispatch

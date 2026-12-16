@@ -6542,6 +6542,20 @@ one in x10 and status zero. The changed signature still parses and
 returns zero in x10 and status two. Replay both with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples`.
 
+After the ordinary signing return, [the RV64 checker](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterRejectAll.lean)
+can reject before verification. A matching key of recognized shape
+may fail SEC1 parsing. If the key parses but the signature contained
+only the method byte, the DER initializer returns with an empty body.
+The same caller proof follows both failures through the release of
+the copied signature, the interpreter and the public return.
+
+[The two spends](../../BtcLean/Impl/ISA/Spend/LegacyHashAllRejected.lean)
+separate these cases. Each uses method one. One has the generator
+key. The other has a parseable signature encoding two ones. Both
+return zero with status two and the original saved registers.
+Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRejectExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

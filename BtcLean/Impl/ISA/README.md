@@ -3235,6 +3235,11 @@ Checked claims:
   and VerifyScript for a matching parsed key and two full-width
   in-range fields with nonzero leading bytes. The [two examples](RV64/VerifyKeyHashWriterPublicExamples.lean)
   return opposite Booleans and the corresponding status words.
+* [LegacyWriter.rejectAll_of_weight](RV64/VerifyKeyHashWriterRejectAll.lean)
+  proves that an invalid SEC1 key of recognized shape or an empty
+  DER body returns false after the full method-one signing path.
+  [Both cases](RV64/VerifyKeyHashWriterRejectExamples.lean) have
+  actual public returns with status two.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
