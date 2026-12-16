@@ -2910,6 +2910,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [PubKey.lengthParsed](X86/EvalPubKeyLaxLengthParsed.lean)
+  checks both x86-64 long INTEGER length scans. After leading
+  zeros, at most three digits feed the big-endian fold. Oversized
+  lengths or truncated payloads reach the failure epilogue.
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

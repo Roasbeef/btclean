@@ -922,6 +922,15 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 lax length scans](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxLengthParsed.lean)
+start at the checked comparisons of a nonempty length field.
+Each scan consumes leading zeros within the signature. If no
+digits remain, the payload is empty. One to three digits feed
+the actual shift and add loop, then the remaining span check.
+Wider fields go directly to the failure epilogue. These blocks
+require the caller to have already checked the length field span.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthParsed`.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

@@ -1182,6 +1182,15 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthSkip
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthWalk
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthByte
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthBytes
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthWidth
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthBound
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthFinish
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthNumeric
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthParsed
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -14784,6 +14793,7 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.trailerExamples,
     ``ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.complete,
+    ``ISA.X86.Eval.PubKey.lengthParsed,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -43758,6 +43768,91 @@ run_cmd
           ``ISA.X86.Eval.LegacyHash.scanCall,
           ``ISA.X86.Eval.LegacyHash.scanAgain,
           ``ISA.X86.Eval.LegacyHash.endScan] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.PubKey.lengthParsed then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.PubKey.lengthParsed, [
+            ``ISA.X86.Eval.PubKey.lengthWalk,
+            ``ISA.X86.Eval.PubKey.lengthSignificant,
+            ``ISA.X86.Eval.PubKey.lengthEmpty,
+            ``ISA.X86.Eval.PubKey.LengthResult.before,
+            ``ISA.X86.Eval.PubKey.ContentAt.before]),
+          (``ISA.X86.Eval.PubKey.lengthSignificant, [
+            ``ISA.X86.Eval.PubKey.lengthWidth,
+            ``ISA.X86.Eval.PubKey.lengthNumeric,
+            ``ISA.X86.Eval.PubKey.LengthResult.before,
+            ``ISA.X86.Eval.PubKey.LaxFailure]),
+          (``ISA.X86.Eval.PubKey.lengthWalk, [
+            ``ISA.X86.Eval.PubKey.lengthHead,
+            ``ISA.X86.Eval.PubKey.lengthSkip]),
+          (``ISA.X86.Eval.PubKey.lengthBytes, [
+            ``ISA.X86.Eval.PubKey.lengthByte,
+            ``ISA.X86.Eval.PubKey.FieldAt.initialByte,
+            ``ISA.X86.Eval.PubKey.LengthSaved.trans]),
+          (``ISA.X86.Eval.PubKey.lengthHead, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthLimit]),
+          (``ISA.X86.Eval.PubKey.lengthSkip, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthZero]),
+          (``ISA.X86.Eval.PubKey.lengthByte, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthDone]),
+          (``ISA.X86.Eval.PubKey.lengthNumeric, [
+            ``ISA.X86.Eval.PubKey.lengthInit,
+            ``ISA.X86.Eval.PubKey.lengthBytes,
+            ``ISA.X86.Eval.PubKey.lengthFinish,
+            ``ISA.X86.Eval.PubKey.LengthSaved.trans,
+            ``ISA.X86.Eval.PubKey.LengthResult.before]),
+          (``ISA.X86.Eval.PubKey.LengthResult, [
+            ``ISA.X86.Eval.PubKey.ContentAt,
+            ``ISA.X86.Eval.PubKey.LaxFailure,
+            ``BtcLean.Secp256k1.natOfBytes]),
+          (``ISA.X86.Eval.PubKey.LengthResult.before, [
+            ``ISA.X86.Eval.PubKey.ContentAt.before,
+            ``ISA.X86.Eval.PubKey.LaxFailure.before,
+            ``ISA.X86.Eval.PubKey.LengthSaved.caller]),
+          (``ISA.X86.Eval.PubKey.lengthFinish, [
+            ``ISA.X86.Eval.PubKey.lengthBound,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.PubKey.lengthBound, [
+            ``ISA.X86.Eval.PubKey.ContentAt,
+            ``ISA.X86.Eval.PubKey.LaxFailure,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.PubKey.lengthWidth, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthLimit,
+            ``ISA.X86.Eval.PubKey.lengthSetup]),
+          (``ISA.X86.Eval.PubKey.lengthInit, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthFold,
+            ``ISA.X86.Eval.PubKey.lengthFence]),
+          (``ISA.X86.Eval.PubKey.lengthEmpty, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.PubKey.lengthZero,
+            ``ISA.X86.Eval.PubKey.ContentAt])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64ParseDerLax,
+          ``ISA.X86.Eval.PubKey.lengthHead,
+          ``ISA.X86.Eval.PubKey.lengthSkip,
+          ``ISA.X86.Eval.PubKey.lengthByte,
+          ``ISA.X86.Eval.PubKey.lengthBytes,
+          ``ISA.X86.Eval.PubKey.FieldAt.initialByte,
+          ``ISA.X86.Eval.PubKey.lengthWidth,
+          ``ISA.X86.Eval.PubKey.lengthInit,
+          ``ISA.X86.Eval.PubKey.lengthFinish,
+          ``ISA.X86.Eval.PubKey.lengthBound,
+          ``ISA.X86.Eval.PubKey.lengthEmpty,
+          ``ISA.X86.Eval.PubKey.LengthSaved,
+          ``ISA.X86.Eval.PubKey.LaxSaved,
+          ``ISA.X86.Eval.PubKey.ContentAt,
+          ``ISA.X86.Eval.PubKey.LaxFailure,
+          ``BtcLean.Secp256k1.natOfBytes] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86 then
       for (caller, parts) in [
