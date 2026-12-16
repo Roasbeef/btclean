@@ -2553,6 +2553,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacySecond_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySecondX86.lean)
+uses the original x86-64 Sum256 effect and
+ABI under the second call's measured entry, stack guard, receiver
+slice and +187 return link. The SHA service writes the 32-byte digest
+and three adjacent argument words with arbitrary private stack bytes
+below its link. The value at the returned RSP agrees with the selected
+ordinary legacy digest. The original caller slots and signing image
+remain available before the driver copies its result.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySecondX86`.
+
 [Spend.KeyHashFixture.xLegacySum_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySumX86.lean)
 checks the x86-64 driver's Sum call with an empty prefix.
 The SHA service reads the reached stream and returns a fresh 32-byte

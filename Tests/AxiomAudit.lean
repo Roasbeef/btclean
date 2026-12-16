@@ -3062,6 +3062,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondCall.digest
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XMessageThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySum
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondCall.grant
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.read
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.held
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.byte
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.digest
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WireSumGrant.kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.kept
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.WireSumGrant.retained
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSumThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySecond
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySecond_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacySum_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMessage_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyTagWriter_of_weight
