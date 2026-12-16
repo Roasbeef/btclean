@@ -442,6 +442,17 @@ the curve and in-range scalar pairs, and encode the zero pair as zeros.
 The contracts concern the crypto calls only. Callers must still prove
 the object bytes, digest, permissions and control flow at those calls.
 
+[Every strict DER encoding](../../BtcLean/Impl/ISA/Core/SecpStrictFields.lean)
+supplies its two payloads without a scalar-validity premise. An
+integer exceeding 32 significant bytes necessarily exceeds the
+group order. A range failure [clears both compact fields](../../BtcLean/Impl/ISA/Core/SecpStrictResult.lean).
+An original zero integer fits its slot, yet ECDSA rejects it.
+[The shared readback](../../BtcLean/Impl/ISA/Core/SecpStrictReadback.lean)
+relates matching responses on the retained pair to the original
+DER. The linked caller must establish the request data, control
+flow and any additional compact invocation.
+Replay with `lake build BtcLean.Impl.ISA.Core.SecpStrictReadback`.
+
 [Short-form encoding](../../BtcLean/Impl/ISA/Core/SecpShortPair.lean)
 separates the leading zeros in each INTEGER from its significant
 bytes. Right alignment in a 32-byte slot preserves the value.

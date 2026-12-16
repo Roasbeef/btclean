@@ -2384,6 +2384,9 @@ import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.SecpParse
 import BtcLean.Impl.ISA.Core.SecpShortPair
 import BtcLean.Impl.ISA.Core.SecpShortReadback
+import BtcLean.Impl.ISA.Core.SecpStrictFields
+import BtcLean.Impl.ISA.Core.SecpStrictResult
+import BtcLean.Impl.ISA.Core.SecpStrictReadback
 import BtcLean.Impl.ISA.Spend.KeyHashShortFields
 import BtcLean.Impl.ISA.Core.SecpPair
 import BtcLean.Impl.ISA.Core.SecpCompact
@@ -7477,6 +7480,53 @@ run_cmd checkDirectEdges [
         ``BtcLean.Script.scriptCheck),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
         ``ISA.Core.SecpParse.compactField),
+      (``ISA.Core.SecpParse.strictFields_of_strict, ``ISA.Core.SecpParse.StrictFields.mk),
+      (``ISA.Core.SecpParse.strictFields_of_strict, ``BtcLean.Secp256k1.Der.strictParts),
+      (``ISA.Core.SecpParse.strictFields_of_strict, ``BtcLean.Secp256k1.Der.isStrict),
+      (``ISA.Core.SecpParse.StrictFields.fit, ``ISA.Core.SecpParse.StrictFields.parts),
+      (``ISA.Core.SecpParse.StrictFields.fit, ``BtcLean.Secp256k1.Der.eq_of_strictParts_eq_some),
+      (``ISA.Core.SecpParse.StrictFields.bytes, ``ISA.Core.SecpParse.StrictFields.parts),
+      (``ISA.Core.SecpParse.StrictFields.bytes, ``ISA.Core.SecpParse.shortBody),
+      (``ISA.Core.SecpParse.StrictFields.bytes, ``BtcLean.Secp256k1.Der.eq_of_strictParts_eq_some),
+      (``ISA.Core.SecpParse.StrictFields.bytes, ``ISA.Core.SecpParse.StrictFields.fit),
+      (``ISA.Core.SecpParse.StrictFields.bytes, ``ISA.Core.SecpParse.shortByte),
+      (``ISA.Core.SecpParse.StrictFields.length, ``ISA.Core.SecpParse.StrictFields.bytes),
+      (``ISA.Core.SecpParse.StrictFields.length, ``ISA.Core.SecpParse.shortBody),
+      (``ISA.Core.SecpParse.StrictPart.long, ``ISA.Core.SecpParse.StrictPart),
+      (``ISA.Core.SecpParse.StrictPart.long, ``BtcLean.Secp256k1.Der.le_natOfBytes_cons),
+      (``ISA.Core.SecpParse.StrictPart.kept_width, ``ISA.Core.SecpParse.StrictPart.long),
+      (``ISA.Core.SecpParse.StrictPart.kept_width, ``ISA.Core.SecpParse.keptDigits),
+      (``ISA.Core.SecpParse.retained_bound, ``ISA.Core.SecpParse.compactField_value),
+      (``ISA.Core.SecpParse.retained_bound, ``ISA.Core.SecpParse.keptDigits),
+      (``ISA.Core.SecpParse.StrictFields.compactPair, ``ISA.Core.SecpParse.StrictPart.kept_width),
+      (``ISA.Core.SecpParse.StrictFields.compactPair, ``ISA.Core.SecpParse.compactField_length),
+      (``ISA.Core.SecpParse.StrictFields.compactPair, ``ISA.Core.SecpParse.Pair32),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``ISA.Core.SecpParse.StrictFields.parts),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``BtcLean.Secp256k1.Der.parseLax_of_strictParts),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``ISA.Core.SecpParse.compactField_value),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``BtcLean.Secp256k1.Der.laxScalar_eq),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``ISA.Core.SecpParse.shortContent_value),
+      (``ISA.Core.SecpParse.StrictFields.parse, ``ISA.Core.SecpParse.keptDigits),
+      (``ISA.Core.SecpParse.StrictFields.sameParse, ``ISA.Core.SecpParse.StrictFields.parse),
+      (``ISA.Core.SecpParse.StrictFields.sameParse, ``ISA.Core.SecpParse.StrictFields.compactPair),
+      (``ISA.Core.SecpParse.StrictFields.sameParse, ``ISA.Core.SecpParse.Pair32.scalars),
+      (``ISA.Core.SecpParse.StrictFields.sameParse, ``ISA.Core.SecpParse.retained_bound),
+      (``ISA.Core.SecpParse.StrictFields.sameTest, ``ISA.Core.SecpParse.StrictFields.sameParse),
+      (``ISA.Core.SecpParse.StrictFields.sameTest, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded),
+      (``ISA.Core.SecpParse.empty_fields, ``ISA.Core.SecpParse.compactField),
+      (``ISA.Core.SecpParse.empty_fields, ``ISA.Core.SecpParse.zero),
+      (``ISA.Core.SecpParse.reset_digits, ``ISA.Core.SecpParse.keptDigits),
+      (``ISA.Core.SecpParse.Faithful.composedStrict, ``ISA.Core.SecpParse.StrictFields.sameTest),
+      (``ISA.Core.SecpParse.Faithful.composedStrict, ``ISA.Core.SecpParse.StrictFields.compactPair),
+      (``ISA.Core.SecpParse.Faithful.composedStrict, ``ISA.Core.SecpParse.Faithful.composed),
+      (``ISA.Core.SecpParse.StrictFields.reject, ``ISA.Core.SecpParse.StrictFields.parse),
+      (``ISA.Core.SecpParse.StrictFields.reject, ``ISA.Core.SecpParse.compactField_value),
+      (``ISA.Core.SecpParse.StrictFields.reject,
+        ``BtcLean.Secp256k1.Ecdsa.verify_eq_false_of_r_eq_zero),
+      (``ISA.Core.SecpParse.StrictFields.reject,
+        ``BtcLean.Secp256k1.Ecdsa.verify_eq_false_of_s_eq_zero),
+      (``ISA.Core.SecpParse.Faithful.rejectedStrict, ``ISA.Core.SecpParse.Faithful.composedStrict),
+      (``ISA.Core.SecpParse.Faithful.rejectedStrict, ``ISA.Core.SecpParse.StrictFields.reject),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSelectedPoint_of_weight),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
@@ -11328,6 +11378,12 @@ private def forEachClassifiedPath
     ``ISA.Core.SecpParse.KeyResult.zero_iff,
     ``ISA.Core.SecpParse.zeroResult,
     ``ISA.Core.SecpParse.ZeroResult.scalars,
+    ``ISA.Core.SecpParse.strictFields_of_strict,
+    ``ISA.Core.SecpParse.StrictFields.length,
+    ``ISA.Core.SecpParse.StrictFields.parse,
+    ``ISA.Core.SecpParse.StrictFields.reject,
+    ``ISA.Core.SecpParse.Faithful.composedStrict,
+    ``ISA.Core.SecpParse.Faithful.rejectedStrict,
     ``ISA.Core.SecpParse.Faithful.composedShort,
     ``ISA.Core.SecpParse.ShortPair.parse,
     ``ISA.Core.SecpParse.ShortPair.overflow,
@@ -11691,6 +11747,50 @@ private def forEachClassifiedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.SecpParse.strictFields_of_strict then
+      for part in [``BtcLean.Secp256k1.Der.isStrict,
+          ``BtcLean.Secp256k1.Der.strictParts,
+          ``BtcLean.Secp256k1.Der.minimalInteger,
+          ``ISA.Core.SecpParse.StrictFields.mk,
+          ``ISA.Core.SecpParse.StrictPart,
+          ``ISA.Core.SecpParse.shortContent] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.StrictFields.length then
+      for part in [``BtcLean.Secp256k1.Der.eq_of_strictParts_eq_some,
+          ``ISA.Core.SecpParse.shortByte,
+          ``ISA.Core.SecpParse.StrictFields.fit,
+          ``ISA.Core.SecpParse.shortBody] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.StrictFields.parse ||
+        n == ``ISA.Core.SecpParse.StrictFields.reject ||
+        n == ``ISA.Core.SecpParse.Faithful.composedStrict ||
+        n == ``ISA.Core.SecpParse.Faithful.rejectedStrict then
+      for part in [``BtcLean.Secp256k1.Der.parseLax_of_strictParts,
+          ``BtcLean.Secp256k1.Der.readInteger,
+          ``BtcLean.Secp256k1.Der.laxScalar_eq,
+          ``ISA.Core.SecpParse.StrictFields.parse,
+          ``ISA.Core.SecpParse.shortContent_value,
+          ``ISA.Core.SecpParse.compactField_value,
+          ``ISA.Core.SecpParse.keptDigits] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.Faithful.composedStrict ||
+        n == ``ISA.Core.SecpParse.Faithful.rejectedStrict then
+      for part in [``ISA.Core.SecpParse.Faithful.composed,
+          ``ISA.Core.SecpParse.Faithful.verify,
+          ``ISA.Core.SecpParse.Faithful.normalize,
+          ``ISA.Core.SecpParse.Pair32.inRange,
+          ``ISA.Core.SecpParse.VerifyResult.agrees,
+          ``ISA.Core.SecpParse.StrictFields.sameParse,
+          ``ISA.Core.SecpParse.StrictPart.long,
+          ``ISA.Core.SecpParse.retained_bound,
+          ``BtcLean.Secp256k1.Der.le_natOfBytes_cons] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.StrictFields.reject ||
+        n == ``ISA.Core.SecpParse.Faithful.rejectedStrict then
+      for part in [``BtcLean.Secp256k1.Ecdsa.verify_eq_false_of_r_eq_zero,
+          ``BtcLean.Secp256k1.Ecdsa.verify_eq_false_of_s_eq_zero,
+          ``ISA.Core.SecpParse.reset_digits] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.SecpParse.Faithful.composedShort ||
         n == ``ISA.Core.SecpParse.ShortPair.parse ||
         n == ``ISA.Core.SecpParse.ShortPair.overflow ||

@@ -49,6 +49,12 @@ Checked claims:
   scalars, a successful return and an all-zero output object. These
   are functional contracts. The caller must check the linked entry,
   context, input, output, permissions and return frame separately.
+* [StrictFields](SecpStrictFields.lean) records both payloads of
+  every strictly encoded signature, including zero and out-of-range
+  integers. [StrictFields.parse](SecpStrictResult.lean) relates the
+  retained compact fields to the original parser. The
+  [response proof](SecpStrictReadback.lean) gives ECDSA rejection
+  for either zero or a range failure.
 * [SecpParse.ShortPair](SecpShortPair.lean) records the significant
   bytes and leading zero count of each short-form DER integer.
   [The framing proof](../Spend/KeyHashShortFields.lean) covers every

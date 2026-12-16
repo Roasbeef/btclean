@@ -5338,6 +5338,9 @@ import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.SecpParse
 import BtcLean.Impl.ISA.Core.SecpShortPair
 import BtcLean.Impl.ISA.Core.SecpShortReadback
+import BtcLean.Impl.ISA.Core.SecpStrictFields
+import BtcLean.Impl.ISA.Core.SecpStrictResult
+import BtcLean.Impl.ISA.Core.SecpStrictReadback
 import BtcLean.Impl.ISA.Spend.KeyHashShortFields
 import BtcLean.Impl.ISA.Core.SecpPair
 import BtcLean.Impl.ISA.Core.SecpCompact
