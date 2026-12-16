@@ -938,6 +938,16 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 scalar scans](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxFill.lean)
+start at +83 and use the two measured INTEGER offsets. Both loops
+remove every leading zero. A field with at most 32 significant
+bytes leaves those bytes right-aligned in its slot. An oversized
+field skips its copy. A genuinely empty second field bypasses
+the copy and uses +761 or the +367 reset branch directly. The
+[separate compact call](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxCall.lean)
+checks the same +782 return link from both +761 and +848.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPubKeyLaxFill BtcLean.Impl.ISA.X86.EvalPubKeyLaxCall`.
+
 [The x86-64 malformed signature return](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxFailure.lean)
 retains the original shortened operand under every initialization
 response. If key parsing succeeds, syntax failure returns zero
