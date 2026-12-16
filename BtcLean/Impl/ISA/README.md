@@ -2227,8 +2227,14 @@ Checked claims:
   checked key and signature copies to SignatureHash. The functional
   check on the shortened vector, local key and full method byte
   agrees with the selected clear-flags Script input in a block
-  within the weight limit. Execution inside SignatureHash and the
-  signature verdict remain open.
+  within the weight limit.
+* [X86.Verify.SequencePool.KeyHash.reachLegacyDecision](X86/VerifyUnlockLegacyDecisionReach.lean)
+  follows the linked SignatureHash prologue and vector comparisons.
+  Only missing-output SINGLE reaches +2143. All other methods and
+  available outputs reach +171. Both paths still expose the original
+  selection, operands, full method and spent amount. The test read
+  from those slots is functional. The two result computations and
+  the signature verdict remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

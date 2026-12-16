@@ -885,6 +885,22 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyHash
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyAgreement
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyReach
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyExample
+import BtcLean.Impl.ISA.X86.EvalLegacySave
+import BtcLean.Impl.ISA.X86.EvalLegacyLocals
+import BtcLean.Impl.ISA.X86.EvalLegacyCount
+import BtcLean.Impl.ISA.X86.EvalLegacyInputs
+import BtcLean.Impl.ISA.X86.EvalLegacyOutputs
+import BtcLean.Impl.ISA.X86.EvalLegacyMode
+import BtcLean.Impl.ISA.X86.EvalLegacyFrame
+import BtcLean.Impl.ISA.X86.EvalLegacyPrepare
+import BtcLean.Impl.ISA.X86.EvalLegacySelect
+import BtcLean.Impl.ISA.X86.EvalLegacyDecision
+import BtcLean.Impl.ISA.X86.EvalLegacySlots
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyBranch
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
+import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalCheckerSigRequest
 import BtcLean.Impl.ISA.X86.EvalCheckerSigHeader
 import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer
@@ -4022,6 +4038,111 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Verify.SequencePool.memory_zero, ``ISA.RV64.EngineWitness.Segment.loadWith_zero),
       (``ISA.X86.Verify.SequencePool.Split.memoryWith_zero,
         ``ISA.X86.Verify.SequencePool.memory_zero),
+      (``ISA.X86.Eval.LegacyHash.save, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.LegacyHash.save, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.Eval.LegacyHash.saveLocals, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.LegacyHash.saveLocals, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.Eval.LegacyHash.inputs, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.LegacyHash.inputs, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.Eval.LegacyHash.mode, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.LegacyHash.mode, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.Eval.LegacyHash.outputs, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.LegacyHash.outputs, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.Eval.LegacyHash.inputs, ``ISA.X86.Eval.LegacyHash.inputCount),
+      (``ISA.X86.Eval.LegacyHash.outputs, ``ISA.X86.Eval.LegacyHash.outputCount),
+      (``ISA.X86.Eval.LegacyHash.mode, ``ISA.X86.Eval.LegacyHash.baseType),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.LegacyHash.save),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.LegacyHash.saveLocals),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.LegacyHash.versionZero),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.LegacyHash.indexLow),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.LegacyHash.spills_frame),
+      (``ISA.X86.Eval.LegacyHash.prepare, ``ISA.X86.Eval.preserve),
+      (``ISA.X86.Eval.LegacyHash.select, ``ISA.X86.Eval.LegacyHash.prepare),
+      (``ISA.X86.Eval.LegacyHash.select, ``ISA.X86.Eval.LegacyHash.inputs),
+      (``ISA.X86.Eval.LegacyHash.select, ``ISA.X86.Eval.LegacyHash.mode),
+      (``ISA.X86.Eval.LegacyHash.select, ``ISA.X86.Eval.LegacyHash.saved_method),
+      (``ISA.X86.Eval.LegacyHash.select, ``ISA.X86.Eval.LegacyHash.saved_frame),
+      (``ISA.X86.Eval.LegacyHash.AtChoice.branch, ``ISA.X86.Eval.LegacyHash.outputs),
+      (``ISA.X86.Eval.LegacyHash.AtChoice.branch, ``ISA.X86.Eval.LegacyHash.AtChoice.frame),
+      (``ISA.X86.Eval.LegacyHash.AtChoice.branch, ``ISA.X86.Eval.LegacyHash.destination),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch,
+        ``ISA.X86.Eval.LegacyHash.select),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.branch),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch,
+        ``ISA.Core.Legacy.HeaderAt.sizes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch, ``ISA.Core.Legacy.indexFits),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch,
+        ``ISA.X86.Verify.SequencePool.readable),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch,
+        ``ISA.X86.Verify.SequencePool.writable),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.arguments,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.slots),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.arguments,
+        ``ISA.X86.CheckedTrace.direction),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.memory,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.memory,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.belowHelper),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.fields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.memory),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.fields, ``ISA.Core.Legacy.fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.fields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Source.keepsLegacy),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.shorter,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.shorter,
+        ``ISA.Core.Output.Header.after),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.saves),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.slots),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest,
+        ``ISA.Core.Legacy.Readback.checkLocal_eq),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.shorter),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.memory),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.agrees,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.sameTest),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.agrees,
+        ``ISA.Core.Legacy.Readback.agrees_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.agrees,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.arguments),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyHash),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.extend),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight,
+        ``ISA.Spend.TxLimits.of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.agrees),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight,
+        ``ISA.X86.Eval.LegacyHash.AtChoice.pc),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.reaches),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.branch),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyDecision.arguments),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch,
+        ``ISA.Spend.LegacyHashExample.singleton_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.decision),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch,
+        ``ISA.Spend.LegacyHashExample.bulk_fields),
       (``ISA.X86.Verify.SequencePool.KeyHash.CopiedKey.allocate,
         ``ISA.X86.Eval.Checker.signatureRequest),
       (``ISA.X86.Verify.SequencePool.KeyHash.CopiedKey.allocate,
@@ -7764,6 +7885,9 @@ private def forEachCheckedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyHash_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_hash,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_hash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch,
+    ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch,
     ``ISA.X86.Eval.Checker.enterHash,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedKey,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsRejectedOutput,
@@ -21216,6 +21340,26 @@ run_cmd
           ``ISA.X86.Eval.Checker.localCode, ``ISA.X86.Eval.Checker.leave,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.returns_block,
           ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyHash,
+          ``ISA.Core.Legacy.HeaderAt.sizes, ``ISA.Core.Legacy.indexFits,
+          ``ISA.X86.Eval.LegacyHash.save, ``ISA.X86.Eval.LegacyHash.saveLocals,
+          ``ISA.X86.Eval.LegacyHash.inputCount, ``ISA.X86.Eval.LegacyHash.outputCount,
+          ``ISA.X86.Eval.LegacyHash.mode, ``ISA.X86.Eval.LegacyHash.AtChoice.branch,
+          ``ISA.X86.Eval.LegacyHash.AtChoice.slots,
+          ``ISA.X86.Eval.LegacyHash.maskedFrame_frame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.belowHelper,
+          ``ISA.EvalImages.coreAMD64SignatureHash, ``BtcLean.Script.Sighash.isSingle,
+          ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight then
+      for part in [``ISA.X86.Eval.LegacyHash.AtChoice.saves,
+          ``ISA.X86.Verify.SequencePool.KeyHash.decisionTest,
+          ``ISA.Core.Legacy.Readback.checkLocal_eq,
+          ``ISA.Core.Legacy.Readback.agrees_of_weight, ``BtcLean.Script.scriptCheck] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacyHash_of_weight ||
         n == ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_hash ||

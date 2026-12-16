@@ -7998,6 +7998,24 @@ A 520-byte push ending in 0x81 leaves 519 signature bytes and selects
 an ordinary preimage. Both receive the same 64-bit amount.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyExample`.
 
+The [linked x86-64 hash decision](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyBranch.lean)
+continues from that same entry. Six pushes and 744 bytes of local
+space account for a 792-byte frame. The proof checks both incoming
+arguments, the thread guard, local slots and transaction header reads.
+For each actual vector byte distance, shifting by three and multiplying
+by the inverse of 13 or 5 yields its count of 104-byte inputs or
+40-byte outputs. A selected input passes the bounds test. The method
+selects the output count only for SINGLE.
+
+The [two checked examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyDecisionExample.lean)
+reach +2143 for 0x83 and +171 for 0x81. Under the block weight and
+coin ordering conditions, the [functional check](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyDecisionTest.lean)
+reads the saved checker, public key and signature pointers, current
+script and full local method. It agrees with the selected Script
+verdict with flags clear. Executing both result paths, returning
+the digest and executing ECDSA remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong
