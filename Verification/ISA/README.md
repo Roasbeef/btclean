@@ -888,6 +888,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
+select the third input and use the measured signing method through
+the public return. The strict zero-scalar example uses
+SINGLE with ANYONECANPAY. The two empty bodies exercise NONE and
+present-output SINGLE without isolation. Every writer scratch
+choice admits a return with status two and restored registers.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples`.
+
 [The x86-64 regular rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularRejection.lean)
 uses the original checker and actual key parser reply. A matching
 key of the recognized shape that fails parsing returns directly.

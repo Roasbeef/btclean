@@ -2910,6 +2910,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
+  checks the x86-64 public rejection of an isolated SINGLE signature
+  with a zero first scalar, alongside two empty DER examples for
+  NONE and present-output SINGLE.
 * [KeyHash.rejectRegular_of_weight](X86/VerifyUnlockRegularRejected.lean)
   follows x86-64 regular signing through a failed key parse or an
   empty DER body. Each scratch choice has a public witness with

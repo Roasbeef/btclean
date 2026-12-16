@@ -11736,6 +11736,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.rejectRegularParser
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.rejectRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.RegularRejection.restored
