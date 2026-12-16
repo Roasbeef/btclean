@@ -2637,6 +2637,12 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight](X86/VerifyUnlockTrailerWitness.lean)
   follows the lock-time and method calls to `SignatureHash +1045`.
   The receiver contains the complete independent signing preimage.
+* [Strict DER on x86-64](X86/VerifyUnlockStrictAll.lean) covers
+  the public checker on ordinary method one and
+  [missing-output SINGLE](X86/VerifyUnlockStrictSingle.lean)
+  with a matching parsed key and any strictly encoded scalar pair.
+  The [four rejection examples](X86/VerifyUnlockStrictExamples.lean)
+  exercise zero, the group order and oversized fields.
 * [Restored x86-64 returns](X86/VerifyUnlockTinyWitness.lean)
   give concrete status and register witnesses for short-form and
   strict signatures on each supported hash route.

@@ -1378,6 +1378,38 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockTinyPublic
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyStrict
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockTinyWitness
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictZero
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictEmpty
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictLong
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictScan
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictSlot
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictInput
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictHeaders
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictSecond
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictRight
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictFill
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictReset
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictWrites
+import BtcLean.Impl.ISA.X86.EvalPubKeyStrictReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictChoice
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictRequest
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictDirect
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictJoin
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictReset
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictReply
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictParsed
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictTrial
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictLast
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictInvoke
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictTrace
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictResult
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictVerified
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictAll
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictSingle
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictAllWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictSingleWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockStrictExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant
@@ -7610,6 +7642,278 @@ run_cmd checkDirectEdges [
         ``ISA.Spend.LegacyHashExample.BadScalarFields.reject),
       (``ISA.Spend.LegacyHashExample.wideFirstAll_fields, ``ISA.Core.SecpParse.StrictPart.long),
       (``ISA.Spend.LegacyHashExample.wideSecondAll_fields, ``ISA.Core.SecpParse.StrictPart.long),
+      (``ISA.X86.Eval.PubKey.scanLastZero, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.scanLastZero, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.emptySlot, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.emptySlot, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.scanOverflow, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.scanOverflow, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.strictSecond, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.strictSecond, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.failedCompact, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.failedCompact, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.loadReset, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.loadReset, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.markedReset, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.markedReset, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.resetInput, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.resetInput, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.callReset, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.PubKey.callReset, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.leaveReset, ``ISA.X86.returns_block),
+      (``ISA.X86.Eval.PubKey.leaveReset, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.X86.Eval.PubKey.scanLastZero),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.X86.Eval.PubKey.scanOverflow),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.X86.Eval.PubKey.scanPadded),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.X86.Eval.PubKey.scanZero),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.X86.Eval.PubKey.strictSite),
+      (``ISA.X86.Eval.PubKey.strictScan, ``ISA.Core.SecpParse.StrictPart),
+      (``ISA.X86.Eval.PubKey.strictSlot, ``ISA.X86.Eval.PubKey.emptySlot),
+      (``ISA.X86.Eval.PubKey.strictSlot, ``ISA.X86.Eval.PubKey.CopiesSlot.all),
+      (``ISA.X86.Eval.PubKey.strictSlot, ``ISA.X86.Eval.PubKey.strictEnd),
+      (``ISA.X86.Eval.PubKey.strictSlot, ``ISA.X86.Eval.PubKey.writtenDigits),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictHeaders, ``ISA.X86.Eval.PubKey.shortSequence),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictHeaders, ``ISA.X86.Eval.PubKey.shortSecond),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictHeaders, ``ISA.X86.Eval.PubKey.startFirst),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictHeaders, ``ISA.X86.Eval.PubKey.strictScan),
+      (``ISA.X86.Eval.PubKey.strictSecond, ``ISA.X86.Eval.PubKey.startSecond),
+      (``ISA.X86.Eval.PubKey.strictSecond, ``ISA.X86.Eval.PubKey.strictMarker),
+      (``ISA.X86.Eval.PubKey.strictRight, ``ISA.X86.Eval.PubKey.strictSecond),
+      (``ISA.X86.Eval.PubKey.strictRight, ``ISA.X86.Eval.PubKey.strictScan),
+      (``ISA.X86.Eval.PubKey.strictRight, ``ISA.X86.Eval.PubKey.strictSlot),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictFill, ``ISA.X86.Eval.PubKey.ShortInput.strictHeaders),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictFill, ``ISA.X86.Eval.PubKey.strictSlot),
+      (``ISA.X86.Eval.PubKey.ShortInput.strictFill, ``ISA.X86.Eval.PubKey.strictRight),
+      (``ISA.X86.Eval.PubKey.FieldAt.strict, ``ISA.Core.SecpParse.StrictFields.bytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.strictFields,
+        ``ISA.X86.Eval.PubKey.FieldAt.strict),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.strictChoice,
+        ``ISA.X86.Eval.PubKey.ShortInput.strictFill),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.strictChoice,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.strictFields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.strictChoice,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CompactReply.zeroes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.direct,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.build),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.direct, ``ISA.X86.Eval.PubKey.callShort),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.direct,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.advance),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.wide, ``ISA.X86.Eval.PubKey.strictMarker),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.wide, ``ISA.X86.Eval.PubKey.strictEnd),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint,
+        ``ISA.X86.Eval.PubKey.failedCompact),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint,
+        ``ISA.X86.Eval.PubKey.loadReset),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint,
+        ``ISA.X86.Eval.PubKey.markedReset),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.advance),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Eval.PubKey.resetInput),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Eval.PubKey.callReset),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.build),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.advance),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Eval.PubKey.cleared_frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+        ``ISA.X86.Eval.PubKey.cleared_bytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.reply,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.bytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.reply,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PairReply),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.bytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ParserReply.frame),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ParserReply.keepsKey),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ParserReply.installedBytes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.failed,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.failed,
+        ``ISA.Core.SecpParse.Pair32.compact_overflow),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.X86.Eval.PubKey.leaveParsed),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.X86.Eval.PubKey.leaveReset),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.Core.SecpParse.StrictFields.compactPair),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.Core.SecpParse.retained_bound),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+        ``ISA.Core.SecpParse.Pair32.compact),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.last,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.reply),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.last,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.last),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset,
+        ``ISA.Core.SecpParse.reset_digits),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset,
+        ``ISA.Core.SecpParse.empty_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.direct),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.wide),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.failed),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.last),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.reply),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+        ``ISA.Core.SecpParse.StrictPart.long),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FailedTrial),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Tried),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicParser),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.enterDer),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.compact),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.strictChoice),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.CompactRequest.initial),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtPublicParser.keyObject),
+      (``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict,
+        ``ISA.Core.SecpParse.Faithful.composedStrict),
+      (``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict,
+        ``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.inputs),
+      (``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict,
+        ``ISA.Core.Legacy.Readback.readLocalKey),
+      (``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict,
+        ``ISA.Core.Legacy.Readback.readItem),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ParsedDer.normalize),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.NormalizeRequest.resume),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.Normalized.verify),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.resume),
+      (``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AtParserTest.verified),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChecked.verified,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.StrictChecked.verified,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictTrace),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictChecked.verified),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicAfter),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight,
+        ``ISA.Core.SecpParse.strictFields_of_strict),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictTrace.result),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PairReturn.result),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllFieldsResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacySingle_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictChecked.verified),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicAfter),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight,
+        ``ISA.Core.SecpParse.strictFields_of_strict),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsSingle.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsSingle.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.StrictTrace.result),
+      (``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsSingle.witness,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PairReturn.result),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsSingle.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.SingleFieldsResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+        ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn.resume),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.AllFieldsResult.restored),
+      (``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86,
+        ``ISA.Core.SecpParse.faithful_example),
+      (``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86),
+      (``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86,
+        ``ISA.Spend.LegacyHashExample.zeroAll_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86,
+        ``ISA.Spend.LegacyHashExample.zeroAll_rejects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86,
+        ``ISA.Spend.LegacyHashExample.zeroAll_shape),
+      (``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86),
+      (``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86,
+        ``ISA.Spend.LegacyHashExample.orderAll_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86,
+        ``ISA.Spend.LegacyHashExample.orderAll_rejects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86,
+        ``ISA.Spend.LegacyHashExample.orderAll_shape),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideFirstAll_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideAll_shapes),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86,
+        ``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideSecondAll_fields),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects),
+      (``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86,
+        ``ISA.Spend.LegacyHashExample.wideAll_shapes),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
         ``ISA.X86.Verify.SequencePool.KeyHash.reachSelectedPoint_of_weight),
       (``ISA.X86.Verify.SequencePool.KeyHash.existsSelectedPoint_of_weight,
@@ -14007,6 +14311,16 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.existsPublicShortSingle_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictAll_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86,
+    ``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86,
+    ``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86,
+    ``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.singleton_branch,
     ``ISA.X86.Verify.SequencePool.KeyHash.LegacyExample.bulk_branch,
     ``ISA.X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight,
@@ -40991,6 +41305,146 @@ run_cmd
         n == ``ISA.X86.Verify.SequencePool.KeyHash.existsStrictSingle_of_weight then
       for part in [``ISA.X86.Verify.SequencePool.KeyHash.PublicSingle.witness,
           ``ISA.X86.Verify.SequencePool.KeyHash.SinglePairResult.restored] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86 then
+      for part in [``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicParser,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.enterDer,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseFields,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.compact,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CompactRequest.initial,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CompactRequest.padding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtDerEntry.strictFields,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.strictChoice,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.invoke,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.direct,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictChoice.wide,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictPlan.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.reply,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.failed,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetRequest,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictChecked.verified,
+          ``ISA.X86.Verify.SequencePool.KeyHash.StrictTrace,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ParserReply.frame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterFields,
+          ``ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.fieldsVerdict,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtParserTest.verified,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.publicAfter,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.resultExit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.publicResult,
+          ``ISA.X86.Verify.SequencePool.KeyHash.TrueEval.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval.finish,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Core.SecpParse.StrictFields.parse,
+          ``ISA.Core.SecpParse.StrictFields.compactPair,
+          ``ISA.Core.SecpParse.Faithful.composedStrict,
+          ``ISA.Core.SecpParse.keptDigits,
+          ``ISA.Core.SecpParse.StrictPart.long,
+          ``ISA.Core.SecpParse.compactField_value,
+          ``ISA.Scan.Framed.write,
+          ``ISA.EvalImages.coreAMD64ParseDerLax,
+          ``ISA.EvalImages.coreAMD64SecpParseCompactBase,
+          ``ISA.X86.Eval.PubKey.shortSequence,
+          ``ISA.X86.Eval.PubKey.shortSecond,
+          ``ISA.X86.Eval.PubKey.startFirst,
+          ``ISA.X86.Eval.PubKey.startSecond,
+          ``ISA.X86.Eval.PubKey.scanZero,
+          ``ISA.X86.Eval.PubKey.scanEnd,
+          ``ISA.X86.Eval.PubKey.scanPadded,
+          ``ISA.X86.Eval.PubKey.strictScan,
+          ``ISA.X86.Eval.PubKey.scanLastZero,
+          ``ISA.X86.Eval.PubKey.scanOverflow,
+          ``ISA.X86.Eval.PubKey.strictSlot,
+          ``ISA.X86.Eval.PubKey.emptySlot,
+          ``ISA.X86.Eval.PubKey.strictSecond,
+          ``ISA.X86.Eval.PubKey.FieldAt.strict,
+          ``ISA.X86.Eval.PubKey.ShortInput.strictHeaders,
+          ``ISA.X86.Eval.PubKey.ShortInput.strictFill,
+          ``ISA.X86.Eval.PubKey.strictRight,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.all,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.narrow,
+          ``ISA.X86.Eval.PubKey.fourCopy,
+          ``ISA.X86.Eval.PubKey.byteCopy,
+          ``ISA.X86.Eval.PubKey.SlotLoop.run,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.largeLeft,
+          ``ISA.X86.Eval.PubKey.CopiesSlot.largeRight,
+          ``ISA.X86.Eval.PubKey.callShort,
+          ``ISA.X86.Eval.PubKey.failedCompact,
+          ``ISA.X86.Eval.PubKey.markedReset,
+          ``ISA.X86.Eval.PubKey.loadReset,
+          ``ISA.X86.Eval.PubKey.resetInput,
+          ``ISA.X86.Eval.PubKey.callReset,
+          ``ISA.X86.Eval.PubKey.leaveParsed,
+          ``ISA.X86.Eval.PubKey.leaveReset] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parsePair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseShort,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterPair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtCompact.fill,
+          ``ISA.X86.Eval.PubKey.PairInput.fill,
+          ``ISA.Spend.KeyHashFixture.shortPair_of_strict] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86 then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyAll_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn.resume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.TrailerWritten.doubleHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.OutputPosition.walk,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.reachLegacySingle_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.reachEncodedSingle_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight then
+      for part in [``ISA.Core.SecpParse.strictFields_of_strict,
+          ``BtcLean.Secp256k1.Der.isStrict] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedAll_of_weight ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86 then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsAll.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AllFieldsResult.restored] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.existsEncodedSingle_of_weight then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.PublicFieldsSingle.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SingleFieldsResult.restored] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.orderAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideFirstAll_badX86 ||
+        n == ``ISA.X86.Verify.SequencePool.KeyHash.wideSecondAll_badX86 then
+      for part in [``ISA.X86.Verify.SequencePool.KeyHash.BadScalarFields.publicX86,
+          ``ISA.Core.SecpParse.faithful_example,
+          ``ISA.Core.SecpParse.StrictFields.reject,
+          ``ISA.Spend.LegacyHashExample.BadScalarFields.reject,
+          ``ISA.Spend.LegacyHashExample.badScalar_preimages] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.reachWideAll_of_weight ||
         n == ``ISA.X86.Verify.SequencePool.KeyHash.reachWideSingle_of_weight then

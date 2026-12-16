@@ -10226,6 +10226,28 @@ method-one route the significant fields are fixed before any
 writer scratch choices.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTinyWitness`.
 
+[Strict DER](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictTrace.lean)
+on x86-64 also includes zero and out-of-range values. The checked
+[zero scan](../../BtcLean/Impl/ISA/X86/EvalPubKeyStrictZero.lean)
+consumes a single zero and leaves no bytes to copy. Either
+oversized field selects the [reset](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictReset.lean).
+When both widths fit, an out-of-range scalar first makes a
+[failed compact request](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictTrial.lean).
+The [service path](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictVerified.lean)
+retains each actual key, compact, normalization and verification
+reply, including the distinct return links for the direct and reset
+calls. The runtime and cryptographic service contracts are unchanged.
+
+With a matching parsed key and clear flags, the
+[method-one](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictAllWitness.lean)
+and [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictSingleWitness.lean)
+witnesses require strict framing alone for the two INTEGERs.
+The [four method-one examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictExamples.lean)
+return zero, restore the caller and write status two for each
+scratch family on the same 172-byte signing message. They cover
+two zero fields, the padded group order and either oversized field.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockStrictSingleWitness BtcLean.Impl.ISA.X86.VerifyUnlockStrictExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the
