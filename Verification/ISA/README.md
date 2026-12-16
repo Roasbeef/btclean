@@ -853,6 +853,15 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 output loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputWalk.lean)
+uses each actual amount, CompactSize and script write. A blank
+takes the inline zero-size branch and skips payload and cleanup.
+The original position and effective count determine each advance.
+The [reached prefixes](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputsExamples.lean)
+contain 154 bytes for NONE and 182 for present SINGLE, before lock
+time and the signature method. Every writer keeps its own scratch.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeOutputsExamples`.
+
 [The x86-64 output amount](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputFirst.lean)
 uses the measured count, selected index and SINGLE flag. Earlier
 SINGLE positions build a 40-byte local blank with an all-ones amount
