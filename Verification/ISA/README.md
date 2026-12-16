@@ -848,6 +848,13 @@ sequence. Its 162-byte preimage includes a zero output count and
 the full method word. This tests signing bytes only.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashNone`.
 
+The [in-range SINGLE example](../../BtcLean/Impl/ISA/Spend/LegacyHashPresent.lean)
+selects input two and signs three of four output positions. Its
+190-byte message includes two blank amounts and empty scripts,
+then the original selected amount and script. The fourth output
+is absent. This tests the signing message only.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashPresent`.
+
 The [output selection](../../BtcLean/Impl/ISA/Core/LegacyOutputModes.lean)
 counts zero outputs for NONE and ends at the selected output for
 in-range SINGLE. Earlier SINGLE positions encode blank outputs. The

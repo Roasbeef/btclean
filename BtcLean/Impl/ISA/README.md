@@ -2947,6 +2947,9 @@ Checked claims:
 * [LegacyHashExample.noOutputs_message](Spend/LegacyHashNone.lean)
   counts 162 bytes for SIGHASH_NONE. The first two input sequences
   become zero and the selected one stays maximal.
+* [LegacyHashExample.present_message](Spend/LegacyHashPresent.lean)
+  counts 190 bytes for in-range SINGLE. Two blank outputs precede
+  the selected 64-bit amount and one-byte locking script.
 * [LegacyHashExample](Spend/LegacyHashExample.lean) gives both Core
   targets the same two P2PKH inputs. A singleton signature ends in
   0x83 with no corresponding output. A 520-byte signature ends in

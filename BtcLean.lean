@@ -4664,6 +4664,7 @@ import BtcLean.Impl.ISA.Spend.LegacyHashNone
 import BtcLean.Impl.ISA.Spend.LegacyHashBadScalar
 import BtcLean.Impl.ISA.Spend.LegacyHashBadFields
 import BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict
+import BtcLean.Impl.ISA.Spend.LegacyHashPresent
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParse

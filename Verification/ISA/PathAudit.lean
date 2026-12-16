@@ -2516,6 +2516,7 @@ import BtcLean.Impl.ISA.Spend.LegacyHashNone
 import BtcLean.Impl.ISA.Spend.LegacyHashBadScalar
 import BtcLean.Impl.ISA.Spend.LegacyHashBadFields
 import BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict
+import BtcLean.Impl.ISA.Spend.LegacyHashPresent
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
@@ -11569,6 +11570,8 @@ private def forEachClassifiedPath
     ``ISA.Core.Legacy.HeaderAt.finish,
     ``ISA.Core.Legacy.output_start,
     ``ISA.Spend.LegacyHashExample.noOutputs_message,
+    ``ISA.Spend.LegacyHashExample.present_message,
+    ``ISA.Spend.LegacyHashExample.present_body,
     ``ISA.Spend.LegacyHashExample.noOutputs_body,
     ``ISA.Core.Legacy.output_step,
     ``ISA.Core.Legacy.output_take,
@@ -12334,6 +12337,34 @@ private def forEachClassifiedPath
       let direct := (env.find? n).get!.getUsedConstantsAsSet
       for part in [``ISA.ShaReply.argument, ``ISA.SerializerWord.read32] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.present_message then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.present_fields,
+            ``ISA.Spend.LegacyHashExample.noOutputs_message,
+            ``BtcLean.Script.Sighash.blankOutput, ``ISA.Spend.LegacyHashExample.presentOutput])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.present, ``BtcLean.Script.Sighash.legacyPreimage,
+          ``BtcLean.Script.Sighash.legacyInputs, ``BtcLean.Script.Sighash.legacyOutputs,
+          ``BtcLean.Script.Sighash.isSingle] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.present_body then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.present, ``ISA.Spend.LegacySigning.modified,
+            ``BtcLean.Script.Sighash.blankOutput, ``ISA.Spend.LegacyInputs.keyHashScript])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyInputs.signing, ``ISA.Spend.LegacyOutputs.signing,
+          ``ISA.Spend.LegacyOutputs.selected] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.noOutputs_message then
       for (caller, parts) in [
           (n, [
