@@ -3041,6 +3041,10 @@ Checked claims:
   derive the measured fields from successful parsing of strict DER.
   [The examples](Spend/LegacyHashShortFour.lean) give opposite results
   for a 72-byte signature and a nine-byte signature on the same digest.
+* [KeyHashFixture.agree_matched_go_of_weight](Spend/KeyHashMatchedGo.lean)
+  covers both btcd targets for a matching P2PKH hash and two
+  nonempty pushes with flags clear, for every final signature byte
+  and either parser outcome.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.

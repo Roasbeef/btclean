@@ -4735,6 +4735,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashShortSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashShortAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashShortSingleAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashShortFour
+import BtcLean.Impl.ISA.Spend.KeyHashBothGo
+import BtcLean.Impl.ISA.Spend.KeyHashGoResult
+import BtcLean.Impl.ISA.Spend.KeyHashMatchedGo
 import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement

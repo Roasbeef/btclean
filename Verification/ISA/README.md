@@ -539,6 +539,21 @@ sign-padded high-S signature passes. A signature with two one-byte
 values equal to one parses and fails verification. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashShortFour`.
 
+[The matched btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashMatchedGo.lean)
+derives the method from the final byte of the first unlocking
+push. It needs clear flags, a selected input of a transaction in
+a weight-bounded block, ordered spent coins, two complete nonempty
+pushes and the matching twenty-byte commitment. It does not require
+a successful parse of the signature or key. Both machines check
+their parsers before selecting the constant digest for missing-output
+SINGLE or computing the ordinary digest for the other method bytes.
+
+[The two actual returns](../../BtcLean/Impl/ISA/Spend/KeyHashGoResult.lean)
+use the same measured parser choices. The witnesses read the error
+interface, caller stack and final depth. Both nil tests agree with
+the selected Script result, including rejection before a digest
+request. Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashMatchedGo`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two
