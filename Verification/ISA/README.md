@@ -2158,6 +2158,14 @@ one and reaches +736. Other modes keep the full output count and
 reach +521. No sequence or output record has changed at these points.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyModeX86`.
 
+[Spend.KeyHashFixture.xLegacyBlanked_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBlankedX86.lean)
+The x86-64 SINGLE loop checks the index twice. The first table
+read selects the amount set to minus one. The second selects the
+same output for its empty script. The selected output remains
+intact, including at index zero. Both active sequence loops receive
+the original input count, while other modes reach +521 directly.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBlankedX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

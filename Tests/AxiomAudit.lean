@@ -2252,6 +2252,24 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XScriptsThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMode
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyMode_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingBlankExit
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingBlankAmount
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingBlankScript
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingBlankRow
+
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.blankRow_frame
+#assert_axioms BtcLean.Impl.ISA.X86.Execute.signingBlankStep
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.blankRow_fields
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.blankAccess
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningData.blank
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.blank
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.blanks
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.same
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningWork.blanked
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyBlanked
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyBlanked_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.dispatch
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.reach
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.selectedBytes
