@@ -2295,8 +2295,18 @@ Checked claims:
   loads, stores, guard comparison, register restores and return.
   At checker +393 the bytes addressed by RAX give the special digest.
   The expected ECDSA test reads these bytes and the restored operands
-  and agrees with Script for this selected input. The ordinary writer
-  and execution of ECDSA remain open.
+  and agrees with Script for this selected input.
+* [X86.Verify.SequencePool.KeyHash.existsFailedPublic_of_weight](X86/VerifyUnlockParserReach.lean)
+  continues from checker +393 to the linked public key verifier.
+  For a key with the right length and tag that fails SEC1 parsing,
+  every admissible key parser response returns zero at checker +432.
+  The parser is a crypto contract.
+* [X86.Verify.SequencePool.KeyHash.existsEmptyPublic_of_weight](X86/VerifyUnlockDerReach.lean)
+  proves the same return and Script rejection for a missing-output
+  SINGLE whose signature shortens to the empty vector. A key that
+  passes SEC1 reaches the linked lax DER parser. Its compact initializer
+  has a separate contract restricted to 64 zero bytes. The ordinary
+  hash writer, nonempty DER inputs and checker cleanup remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an
@@ -2477,6 +2487,10 @@ Checked claims:
   0x83 with no corresponding output. A 520-byte signature ends in
   0x81 and selects an ordinary preimage. Both select the third input
   and a spent amount wider than 32 bits.
+* [LegacyHashExample.parsedSingleton](Spend/LegacyHashParsedKey.lean)
+  pairs the singleton 0x83 signature with the uncompressed generator.
+  The independent SEC1 parser reconstructs that point, so a key
+  parse failure cannot explain rejection of the empty signature.
 * [TxFixture.bodyAt](Spend/TxBodyAt.lean) recovers every record and
   script byte of a stripped transaction in either btcd caller layout.
   [BodyAt.moved](Spend/TxView.lean) transfers this view to a copy
