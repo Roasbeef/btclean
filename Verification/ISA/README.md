@@ -2538,6 +2538,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyReleased_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReleasedX86.lean)
+uses the non-growing private channel service at the
+reached send. Each choice of lower stack bytes admits the same
+successful submission, after which the two actual returns restore
+the callback, both nil errors and the writer holding the full body.
+The signing method is still in its original four-byte slot.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedX86`.
+
 [Spend.KeyHashFixture.xLegacyDefer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDeferX86.lean)
 checks the closure pointer and R11 call after the body
 return. The reached closure loads the initialized handle and all

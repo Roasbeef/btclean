@@ -1956,6 +1956,10 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferSlots
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferClosure
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferStart
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseReply
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseBack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseReturn
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsWrittenX86
@@ -11637,6 +11641,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyReleased_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyDefer_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyBodyWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyOutputsWritten_of_weight,
@@ -23378,6 +23383,86 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyReleased_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyReleased, [
+            ``ISA.Spend.KeyHashFixture.xLegacyDefer,
+            ``ISA.Spend.KeyHashFixture.XDeferThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.finish]),
+          (``ISA.Spend.KeyHashFixture.XDeferThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XBodyWrittenThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.finish, [
+            ``ISA.X86.EngineWitness.KeyHash.wirePrior,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.answer,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.back,
+            ``ISA.X86.EngineWitness.KeyHash.Released.finish]),
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.answer, [
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.selectSend,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.link,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.put,
+            ``ISA.X86.EngineWitness.KeyHash.wireLoaded,
+            ``ISA.X86.EngineWitness.KeyHash.sendReply,
+            ``ISA.X86.EngineWitness.resume]),
+          (``ISA.X86.EngineWitness.KeyHash.Sent.result, [
+            ``ISA.SerializerChannel.Send.stored,
+            ``ISA.X86.EngineWitness.KeyHash.sendReply]),
+          (``ISA.X86.EngineWitness.KeyHash.Sent.frame, [
+            ``ISA.X86.EngineWitness.KeyHash.Sent.result,
+            ``ISA.X86.EngineWitness.KeyHash.clobber_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.back, [
+            ``ISA.X86.EngineWitness.KeyHash.Sent.frame,
+            ``ISA.X86.EngineWitness.KeyHash.Sent.result,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseData.stack,
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseSlots.keep,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.release,
+            ``ISA.X86.Execute.wireDeferBack]),
+          (``ISA.X86.EngineWitness.KeyHash.Released.finish, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.encoder,
+            ``ISA.X86.Execute.wireDeferReturn,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.tag,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.upper]),
+          (``ISA.X86.EngineWitness.KeyHash.wireLoaded, [
+            ``ISA.X86.EngineWitness.KeyHash.hashAfterCopies,
+            ``ISA.X86.EngineWitness.KeyHash.hashOriginal]),
+          (``ISA.Spend.KeyHashFixture.xLegacyReleased_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyReleased,
+            ``ISA.Spend.TxLimits.of_weight])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyDefer,
+          ``ISA.Spend.KeyHashFixture.XDeferThrough.advance,
+          ``ISA.X86.EngineWitness.KeyHash.BodyReturned.enter,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseEntry.start,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseStart.request,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.finish,
+          ``ISA.X86.EngineWitness.KeyHash.wirePrior,
+          ``ISA.X86.EngineWitness.KeyHash.wireLoaded,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.answer,
+          ``ISA.X86.EngineWitness.KeyHash.PoolImages.selectSend,
+          ``ISA.X86.EngineWitness.KeyHash.sendReply,
+          ``ISA.X86.EngineWitness.KeyHash.Sent.frame,
+          ``ISA.X86.EngineWitness.KeyHash.Sent.result,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseRequest.back,
+          ``ISA.X86.EngineWitness.KeyHash.Released.finish,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseData.stack,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseSlots.keep,
+          ``ISA.X86.EngineWitness.KeyHash.SigningCallback.upper,
+          ``ISA.X86.Execute.wireDeferCall,
+          ``ISA.X86.Execute.wireDeferStart,
+          ``ISA.X86.Execute.wireDeferSend,
+          ``ISA.X86.Execute.wireDeferBack,
+          ``ISA.X86.Execute.wireDeferReturn,
+          ``ISA.SerializerChannel.put,
+          ``ISA.SerializerChannel.Send.stored,
+          ``ISA.ShaStream.At.write,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.SpendImages.btcdAMD64TxEncode,
+          ``ISA.SpendImages.btcdAMD64TxEncodeDefer,
+          ``ISA.SpendImages.btcdAMD64SelectSend] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyDefer_of_weight then
       for (caller, parts) in [

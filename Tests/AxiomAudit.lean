@@ -2970,6 +2970,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ReleaseStart.request
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XBodyWrittenThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDefer
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.wireLoaded
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ReleaseRequest.answer
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.Sent.result
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.Sent.frame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ReleaseRequest.back
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.Released.finish
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ReleaseRequest.finish
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XDeferThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReleased
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyReleased_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDefer_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyBodyWritten_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyOutputsWritten_of_weight

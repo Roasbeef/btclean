@@ -4128,6 +4128,10 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferSlots
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferClosure
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferStart
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDeferRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseReply
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseBack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireReleaseReturn
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsWrittenX86
