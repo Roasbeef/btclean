@@ -4486,6 +4486,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputPort.transmitSequence
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputHeld.encoded
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CountedScript.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputCursor.exit
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputCursor.walk
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyInputsWritten
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyInputsWritten_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputInvocation.write
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.InputWritten.resume
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyInputWritten

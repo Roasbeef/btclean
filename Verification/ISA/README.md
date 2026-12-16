@@ -3820,6 +3820,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyInputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsWrittenRV64.lean)
+For the regular legacy signing path on RV64, the number of
+remaining effective inputs decreases at every checked loop back
+edge. At each index, the independently chosen scratch for each
+of the five SHA writes is still arbitrary. The actual comparison
+exits at the measured length before any read past the last entry.
+At TxEncodeBody +362 the receiver contains exactly the version
+and the independent counted input encoding in order. The signing
+transaction and caller registers survive. This stops at the output
+branch, before sending the output count, lock time and method.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsWrittenRV64`.
+
 [KeyHashFixture.rvLegacyInputWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWrittenRV64.lean)
 For an active RV64 input the payload call reloads the same script
 words saved before its count. Its SHA request reads zero bytes from
