@@ -28,6 +28,7 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
@@ -35,9 +36,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The loaded helper reaches the first exact request and retains
 both the count and the receiver needed by a larger encoding. -/
-theorem CompactEntry.first (h : CompactEntry bytes n ret s)
+theorem CompactEntry.first (h : CompactEntry bytes n ret s nested)
     (image : ImageAt hash s.mem) (size : hash.length = 20) :
-    ∃ t, CheckedTrace permissions s t ∧ CompactLive s bytes t ∧
+    ∃ t, CheckedTrace permissions s t ∧ CompactLive nested s bytes t ∧
       Request bytes (firstChunk n) (firstLink n) t ∧ t.regs 8 = word n ∧
       (253 ≤ n → t.regs 9 = context) := by
   obtain ⟨mapped, ex⟩ := compactText image size
@@ -49,7 +50,7 @@ theorem CompactEntry.first (h : CompactEntry bytes n ret s)
   obtain ⟨t, run, target, link, stack, still, next, rcvr, src, len, guard, keep, written⟩ :=
     compactFirst (path.mapped mapped ex.2) ex top count ctx arg ptr h.width
   rw [← pc] at run
-  have live : CompactLive s bytes t :=
+  have live : CompactLive nested s bytes t :=
     init.store stack guard keep (by rw [written]; exact firstSlot_frame _ _)
   refine ⟨t, path.trans run, live,
     live.request image size target link (firstLink_access ex n) rcvr src ?_ ?_
@@ -64,20 +65,20 @@ theorem CompactEntry.first (h : CompactEntry bytes n ret s)
 
 /-- After any permitted reply to the marker the helper uses the
 saved count to submit its low two or four bytes from the next slot. -/
-theorem CompactEntry.payload (h : CompactEntry bytes n ret s)
+theorem CompactEntry.payload (h : CompactEntry bytes n ret s nested)
     (image : ImageAt hash s.mem) (size : hash.length = 20)
-    (live : CompactLive s bytes t) (marker : Request bytes (firstChunk n) (firstLink n) t)
+    (live : CompactLive nested s bytes t) (marker : Request bytes (firstChunk n) (firstLink n) t)
     (count : t.regs 8 = word n) (receiver : t.regs 9 = context)
     (large : 253 ≤ n) (reply : Reply t u) :
-    ∃ v, CheckedTrace permissions u v ∧ CompactLive s (bytes ++ firstChunk n) v ∧
+    ∃ v, CheckedTrace permissions u v ∧ CompactLive nested s (bytes ++ firstChunk n) v ∧
       Request (bytes ++ firstChunk n) (payloadChunk n) (payloadLink n) v := by
   obtain ⟨pc, kept, now⟩ := live.returned marker reply
-  obtain ⟨mapped, ex⟩ := compactText (now.changes.writes.image image) size
+  obtain ⟨mapped, ex⟩ := compactText (now.changes.parent.writes.image image) size
   obtain ⟨v, path, target, link, top, ctx, src, len, ptr, held, mem⟩ :=
     compactPayload mapped ex now.top ((kept 8 (by decide)).trans count)
       ((kept 9 (by decide)).trans receiver) now.guard large
   rw [← pc] at path
-  have after : CompactLive s (bytes ++ firstChunk n) v :=
+  have after : CompactLive nested s (bytes ++ firstChunk n) v :=
     now.store top ptr held (by rw [mem]; exact payloadSlot_frame _ _)
   refine ⟨v, path, after,
     after.request image size target link (payloadLink_access ex n) ctx src ?_ ?_

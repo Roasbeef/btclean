@@ -29219,6 +29219,7 @@ private def forEachVerifierPath
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.trans,
             ``ISA.Core.Sha.Buffered.after]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.request, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.parent,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.writeText,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.writes,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CountSlice]),
@@ -29258,6 +29259,17 @@ private def forEachVerifierPath
             ``ISA.Spend.LegacyHashExample.invalidAll_fields,
             ``ISA.Spend.LegacyHashExample.signedAll_accepts,
             ``ISA.Spend.LegacyHashExample.invalidAll_rejects]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.nestedBoundaryBytes, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.firstSlot,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payloadSlot]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.parent, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.outer,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countTop]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.count_frame_changes, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countTop,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countFrame]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactBoundaryBytes, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument])] do
@@ -29281,6 +29293,8 @@ private def forEachVerifierPath
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactPost,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactThrough,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.CompactLive.returned,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.parent,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countTop,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.payload_argument,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.first_argument,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.join_count,

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterFrame
   The largest count represented here uses a four-byte payload.
 
   Checked claims:
+  * Both stack depths preserve the signature frame.
   * The loaded executable includes the linked CompactSize writer.
   * Its entry exposes the actual count, receiver and caller link.
 -/
@@ -25,16 +26,27 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
+/-- The output writer adds 48 bytes above a nested count call.
+The input and output vector counts use the signing frame directly. -/
+def countTop (nested : Bool) : Word :=
+  if nested then hashFrame + -48 else hashFrame
+
+/-- Returning below either stack boundary preserves the signing frame. -/
+theorem Changes.parent (change : Changes m heap (countTop nested)) : Changes m heap :=
+  change.outer (by cases nested <;> decide)
+
 /-- The helper must begin at its linked entry with the complete
 current SHA state, a bounded count and a reachable return link. -/
-structure CompactEntry (bytes : List UInt8) (n : Nat) (ret : Word) (s : State) : Prop where
+structure CompactEntry (bytes : List UInt8) (n : Nat) (ret : Word) (s : State)
+    (nested : Bool := false) : Prop where
   /-- Control is at the original symbol. -/
   pc : s.pc = coreRV64WriteCompactSizeBase
-  /-- The caller retains its entire signing frame. -/
-  top : s.regs 2 = hashFrame
+  /-- The caller retains its own frame. -/
+  top : s.regs 2 = countTop nested
   /-- The link is an aligned instruction in the caller. -/
   link : s.regs 1 = ret ∧ TextAccess permissions ret 2
   /-- The first two arguments are the receiver and the count. -/

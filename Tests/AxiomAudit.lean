@@ -8566,6 +8566,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsCount_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.countExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.compactBoundaryBytes
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.outer
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.parent
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.nestedBoundaryBytes
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.inputStart
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.inputSetup_fields
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.inputSetup_saved

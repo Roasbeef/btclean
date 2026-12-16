@@ -28,16 +28,16 @@ set_option maxRecDepth 65536
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {before chunk : List UInt8} {ret : Word}
 
-/-- The callee stack and receiver bound the effects of a Write
-and of its nested calls below the signature hash frame. -/
-def Changes (m heap : Memory) : Prop :=
-  ∀ a n, DisjointRead 0x7000 (hashFrame.toNat - 0x7000) a n →
+/-- The chosen frame boundary and the receiver bound the writes of a
+callee. Direct calls use the signature hash frame as their upper bound. -/
+def Changes (m heap : Memory) (limit : Word := hashFrame) : Prop :=
+  ∀ a n, DisjointRead 0x7000 (limit.toNat - 0x7000) a n →
     DisjointRead context 104 a n → readLE heap a n = readLE m a n
 
-/-- A SHA-256 reply uses at most the scratch below the signing
-frame, including when invoked from the count writer. -/
-theorem Request.changes (h : Request before chunk ret s) (ok : Reply s t)
-    (top : (s.regs 2).toNat ≤ hashFrame.toNat) : Changes s.mem t.mem := by
+/-- A reply preserves every read outside the receiver and the scratch
+below any enclosing caller frame. -/
+theorem Request.changes {limit : Word} (h : Request before chunk ret s) (ok : Reply s t)
+    (top : (s.regs 2).toNat ≤ limit.toNat) : Changes s.mem t.mem limit := by
   intro a n low high
   apply h.keeps ok _ high
   intro j hj
@@ -45,9 +45,16 @@ theorem Request.changes (h : Request before chunk ret s) (ok : Reply s t)
 
 /-- Two updates to the same scratch and receiver leave the same
 set of disjoint reads unchanged. -/
-theorem Changes.trans {out : Memory} (h : Changes m heap) (k : Changes heap out) :
-    Changes m out :=
+theorem Changes.trans {out : Memory} {limit : Word} (h : Changes m heap limit)
+    (k : Changes heap out limit) : Changes m out limit :=
   fun a n low high => (k a n low high).trans (h a n low high)
+
+/-- A write confined below a nested caller also respects the
+outer signature frame. -/
+theorem Changes.outer {limit : Word} (h : Changes m heap limit)
+    (bound : limit.toNat ≤ hashFrame.toNat) : Changes m heap := by
+  intro a n low high
+  exact h a n (fun j hj => Nat.le_trans (Nat.sub_le_sub_right bound _) (low j hj)) high
 
 /-- The signature checker and every caller above it survive a write. -/
 theorem Changes.writes (h : Changes m heap) : PubWrites m heap := by

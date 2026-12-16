@@ -73,7 +73,7 @@ theorem afterVersion {body : TxBody}
     omega
   obtain ⟨top, code, index, _, txPtr, second, _, _, _, _, gp, tp, stride⟩ := choice.regs
   have fit := (call.live.2.2 2 (by decide)).trans top
-  have change := request.changes reply (by rw [fit])
+  have change := request.changes (limit := hashFrame) reply (by rw [fit])
   have writes : PubWrites s.mem t.mem := by
     intro a n gap
     exact choice.frame a n (gap.storeField 336 832 (by decide))

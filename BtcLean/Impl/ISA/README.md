@@ -3149,7 +3149,8 @@ Checked claims:
 * [LegacyWriter.CompactEntry.run](RV64/VerifyKeyHashWriterCompactRun.lean)
   follows Core's RV64 CompactSize writer from its linked entry to
   its return for every count below 2^32. Each measured SHA write
-  adds the selected byte or payload to the same stream.
+  adds the selected byte or payload to the same stream. The same proof
+  covers calls from the signing frame and the output writer's frame.
 * [LegacyWriter.reachCount_of_weight](RV64/VerifyKeyHashWriterCountReach.lean)
   reaches the first input with the version and effective count in the
   receiver. [Both examples](RV64/VerifyKeyHashWriterCountExamples.lean)

@@ -26,6 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
@@ -33,9 +34,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- For any count below 2^32, each checked path through the encoder
 returns with its exact encoding appended to the input stream. -/
-theorem CompactEntry.run (h : CompactEntry bytes n ret s)
+theorem CompactEntry.run (h : CompactEntry bytes n ret s nested)
     (image : ImageAt hash s.mem) (size : hash.length = 20) :
-    CompactThrough bytes n ret s (fun _ => True) := by
+    CompactThrough bytes n ret s (fun _ => True) nested := by
   obtain ⟨first, path, live, request, count, ctx⟩ := h.first image size
   refine ⟨h, first, path, request, ?_⟩
   intro u reply
@@ -65,9 +66,9 @@ theorem CompactEntry.run (h : CompactEntry bytes n ret s)
 
 /-- The loaded encoder admits a return to the given link with the
 canonical encoding appended after all preceding bytes. -/
-theorem CompactEntry.result (h : CompactEntry bytes n ret s)
+theorem CompactEntry.result (h : CompactEntry bytes n ret s nested)
     (image : ImageAt hash s.mem) (size : hash.length = 20) :
-    ∃ out, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out := by
+    ∃ out, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out nested := by
   obtain ⟨out, post, _⟩ := (h.run image size).witness
   exact ⟨out, post⟩
 

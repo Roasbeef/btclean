@@ -25,6 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
@@ -33,8 +34,8 @@ def firstLink (n : Nat) : Word :=
   coreRV64WriteCompactSizeBase + (if n < 253 then 174 else if n < 2 ^ 16 then 134 else 74)
 
 /-- The slot for the short count, FD marker or FE marker. -/
-def firstSlot (n : Nat) : Word :=
-  countFrame + (if n < 253 then 6 else if n < 2 ^ 16 then 7 else 9)
+def firstSlot (n : Nat) (nested : Bool := false) : Word :=
+  countFrame nested + (if n < 253 then 6 else if n < 2 ^ 16 then 7 else 9)
 
 /-- The first one-byte store takes either the count or a length marker. -/
 def firstByte (n : Nat) : Word :=
@@ -45,23 +46,25 @@ def payloadLink (n : Nat) : Word :=
   coreRV64WriteCompactSizeBase + (if n < 2 ^ 16 then 154 else 90)
 
 /-- The two-byte and four-byte payloads use offsets ten and twelve. -/
-def payloadSlot (n : Nat) : Word := countFrame + (if n < 2 ^ 16 then 10 else 12)
+def payloadSlot (n : Nat) (nested : Bool := false) : Word :=
+  countFrame nested + (if n < 2 ^ 16 then 10 else 12)
 
 /-- A payload is a halfword below 65536 and a word above it. -/
 def payloadSize (n : Nat) : Nat := if n < 2 ^ 16 then 2 else 4
 
 /-- The one-byte store stays below the first save. -/
 theorem firstSlot_frame (m : Memory) (n : Nat) :
-    Framed m (storeLE 1 m (firstSlot n) (firstByte n)) countFrame 24 := by
+    Framed m (storeLE 1 m (firstSlot n nested) (firstByte n)) (countFrame nested) 24 := by
   apply Framed.write _ (fun _ _ _ => rfl)
-  split_ifs <;> decide
+  split_ifs <;> cases nested <;> decide
 
 /-- The second store stays below the first save for either width. -/
 theorem payloadSlot_frame (m : Memory) (n : Nat) :
-    Framed m (storeLE (payloadSize n) m (payloadSlot n) (word n)) countFrame 24 := by
+    Framed m (storeLE (payloadSize n) m (payloadSlot n nested) (word n))
+      (countFrame nested) 24 := by
   apply Framed.write _ (fun _ _ _ => rfl)
   unfold payloadSize
-  split <;> decide
+  split <;> cases nested <;> decide
 
 /-- The first call returns to an executable instruction in the encoder. -/
 theorem firstLink_access

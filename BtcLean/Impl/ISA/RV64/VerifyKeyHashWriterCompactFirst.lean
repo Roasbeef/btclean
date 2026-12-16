@@ -26,6 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
@@ -37,46 +38,47 @@ to the linked SHA method with the exact return link for this arm. -/
 theorem compactFirst
     (mapped : Text.Mapped coreRV64WriteCompactSizeBase coreRV64WriteCompactSize m)
     (ex : TextAccess permissions coreRV64WriteCompactSizeBase coreRV64WriteCompactSize.size)
-    (top : r 2 = countFrame) (count : r 8 = word n) (ctx : r 10 = context)
+    (top : r 2 = countFrame nested) (count : r 8 = word n) (ctx : r 10 = context)
     (arg : r 11 = word n) (guard : r 18 = 0x6028) (width : n < 2 ^ 32) :
     CheckedArrives permissions
       ⟨coreRV64WriteCompactSizeBase + (if n < 253 then 156 else 36), r, m⟩ (fun t =>
         t.pc = coreRV64Sha256WriteBase ∧ t.regs 1 = firstLink n ∧
-        t.regs 2 = countFrame ∧ t.regs 8 = word n ∧ (253 ≤ n → t.regs 9 = context) ∧
-        t.regs 10 = context ∧ t.regs 11 = firstSlot n ∧ t.regs 12 = 1 ∧
+        t.regs 2 = countFrame nested ∧ t.regs 8 = word n ∧ (253 ≤ n → t.regs 9 = context) ∧
+        t.regs 10 = context ∧ t.regs 11 = firstSlot n nested ∧ t.regs 12 = 1 ∧
         t.regs 18 = 0x6028 ∧ CountHeld r t.regs ∧
-        t.mem = storeLE 1 m (firstSlot n) (firstByte n)) := by
-  unfold firstLink firstSlot firstByte
-  by_cases short : n < 253
-  · simp only [ite_eq_left short]
+        t.mem = storeLE 1 m (firstSlot n nested) (firstByte n)) := by
+  cases nested <;> (
+    unfold firstLink firstSlot firstByte
+    by_cases short : n < 253
+    · simp only [ite_eq_left short]
+      rv_window mapped ex
+      rv_stores mapped ex as saved with [top, count]
+      refine ⟨_, .refl, rfl, rfl, top, count, by omega, ctx, rfl, rfl, guard, ?_, rfl⟩
+      intro j hj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+      simp (disch := omega) only [other]
+    simp only [ite_eq_right short]
+    have val : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
     rv_window mapped ex
-    rv_stores mapped ex as saved with [top, count]
-    refine ⟨_, .refl, rfl, rfl, top, count, by omega, ctx, rfl, rfl, guard, ?_, rfl⟩
-    intro j hj
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-    simp (disch := omega) only [other]
-  simp only [ite_eq_right short]
-  have val : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
-  rv_window mapped ex
-  rw [arg]
-  by_cases medium : n < 2 ^ 16
-  · rw [ite_eq_left (by simp [val]; omega)]
-    simp only [ite_eq_left medium]
+    rw [arg]
+    by_cases medium : n < 2 ^ 16
+    · rw [ite_eq_left (by simp [val]; omega)]
+      simp only [ite_eq_left medium]
+      rv_window mapped ex
+      rv_stores mapped ex as saved with [top]
+      refine ⟨_, .refl, rfl, rfl, top, count, fun _ => ctx, ctx, rfl, rfl, guard, ?_, rfl⟩
+      intro j hj
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
+      simp (disch := omega) only [other]
+    rw [ite_eq_right (by simp [val]; omega)]
+    simp only [ite_eq_right medium]
+    rv_window mapped ex
+    rw [ite_eq_right (by simp [arg, val]; omega)]
     rv_window mapped ex
     rv_stores mapped ex as saved with [top]
     refine ⟨_, .refl, rfl, rfl, top, count, fun _ => ctx, ctx, rfl, rfl, guard, ?_, rfl⟩
     intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-    simp (disch := omega) only [other]
-  rw [ite_eq_right (by simp [val]; omega)]
-  simp only [ite_eq_right medium]
-  rv_window mapped ex
-  rw [ite_eq_right (by simp [arg, val]; omega)]
-  rv_window mapped ex
-  rv_stores mapped ex as saved with [top]
-  refine ⟨_, .refl, rfl, rfl, top, count, fun _ => ctx, ctx, rfl, rfl, guard, ?_, rfl⟩
-  intro j hj
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-  simp (disch := omega) only [other]
+    simp (disch := omega) only [other])
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

@@ -6258,7 +6258,10 @@ bytes or FE and four bytes. Each call measures its own input before
 the service updates the receiver. Every admitted scratch choice
 leaves the link, guard and callee saves available for the epilogue.
 The [boundary checks](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCountExamples.lean)
-read the stores for 252, 253, 32768, 65535 and 65536.
+read the stores for 252, 253, 32768, 65535 and 65536. Output script
+lengths use the same helper 48 bytes deeper on the stack. The proof
+protects all 48 bytes across each reply. The deeper slots also give
+the expected bytes for zero and a one MiB script.
 
 The two paths [rejoin at +274](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterCountReady.lean).
 The effective length occupies the same stack slot on both paths.

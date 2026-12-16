@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
   retains the count byte just after the version.
 
   Checked claims:
+  * The deeper output frame gives the same encodings through one MiB.
   * The positive and negative examples both reach the first input.
   * Both receivers hold exactly the four version bytes and 03.
   * The measured width changes occur at 253 and 65536.
@@ -76,6 +77,22 @@ theorem compactBoundaryBytes (m heap : Memory) :
       first 32768 ++ rest 32768 = [253, 0, 128] ∧
       first 65535 ++ rest 65535 = [253, 255, 255] ∧
       first 65536 ++ rest 65536 = [254, 0, 0, 1, 0] := by
+  simp only [first_argument, payload_argument]
+  decide +kernel
+
+/-- From the output writer's deeper frame, the local count slots
+give canonical bytes at zero and both size boundaries, through
+the maximum script length admitted by the transaction bound. -/
+theorem nestedBoundaryBytes (m heap : Memory) :
+    let first := fun n => ShaReply.argument
+      (storeLE 1 m (firstSlot n true) (firstByte n)) (firstSlot n true) 1
+    let rest := fun n => ShaReply.argument
+      (storeLE (payloadSize n) heap (payloadSlot n true) (word n))
+        (payloadSlot n true) (word (payloadSize n))
+    first 0 = [0] ∧ first 252 = [252] ∧ first 253 ++ rest 253 = [253, 253, 0] ∧
+      first 65535 ++ rest 65535 = [253, 255, 255] ∧
+      first 65536 ++ rest 65536 = [254, 0, 0, 1, 0] ∧
+      first 1048576 ++ rest 1048576 = [254, 0, 0, 16, 0] := by
   simp only [first_argument, payload_argument]
   decide +kernel
 

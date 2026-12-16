@@ -26,33 +26,34 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 variable {P Q : State → Prop}
 
 /-- The checked final steps begin at the actual last SHA response
 and end at a return to the caller with the exact encoding appended. -/
-def CompactExit (bytes : List UInt8) (n : Nat) (ret : Word)
+def CompactExit (nested : Bool) (bytes : List UInt8) (n : Nat) (ret : Word)
     (entry last : State) (next : State → Prop) : Prop :=
   ∃ out, CheckedTrace permissions last out ∧
-    CompactPost entry ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out ∧ next out
+    CompactPost entry ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out nested ∧ next out
 
 /-- The first Write request and every response continue through the
 optional second request to the linked encoder return. -/
 def CompactThrough (bytes : List UInt8) (n : Nat) (ret : Word)
-    (s : State) (next : State → Prop) : Prop :=
-  CompactEntry bytes n ret s ∧
+    (s : State) (next : State → Prop) (nested : Bool := false) : Prop :=
+  CompactEntry bytes n ret s nested ∧
   ∃ first, CheckedTrace permissions s first ∧ Request bytes (firstChunk n) (firstLink n) first ∧
     ∀ u, Reply first u →
-      if n < 253 then CompactExit bytes n ret s u next
+      if n < 253 then CompactExit nested bytes n ret s u next
       else ∃ second, CheckedTrace permissions u second ∧
         Request (bytes ++ firstChunk n) (payloadChunk n) (payloadLink n) second ∧
-        ∀ v, Reply second v → CompactExit bytes n ret s v next
+        ∀ v, Reply second v → CompactExit nested bytes n ret s v next
 
 /-- The actual request always admits a reply and a checked return.
 A larger count admits both replies in order. -/
-theorem CompactThrough.witness (h : CompactThrough bytes n ret s P) :
-    ∃ out, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out ∧ P out := by
+theorem CompactThrough.witness (h : CompactThrough bytes n ret s P nested) :
+    ∃ out, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out nested ∧ P out := by
   obtain ⟨_, first, _, _, next⟩ := h
   obtain ⟨u, ok⟩ := reply_exists first
   specialize next u ok
@@ -66,11 +67,11 @@ theorem CompactThrough.witness (h : CompactThrough bytes n ret s P) :
 
 /-- Extending the caller after each return keeps both nested requests
 and the links between their actual incoming and outgoing states. -/
-theorem CompactThrough.extend (h : CompactThrough bytes n ret s P)
-    (step : ∀ {out}, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out →
-      P out → Q out) : CompactThrough bytes n ret s Q := by
-  have finish {last : State} (exit : CompactExit bytes n ret s last P) :
-      CompactExit bytes n ret s last Q := by
+theorem CompactThrough.extend (h : CompactThrough bytes n ret s P nested)
+    (step : ∀ {out}, CompactPost s ret (bytes ++ CompactSize.encode (UInt64.ofNat n)) out nested →
+      P out → Q out) : CompactThrough bytes n ret s Q nested := by
+  have finish {last : State} (exit : CompactExit nested bytes n ret s last P) :
+      CompactExit nested bytes n ret s last Q := by
     obtain ⟨out, path, post, result⟩ := exit
     exact ⟨out, path, post, step post result⟩
   obtain ⟨entry, first, path, request, next⟩ := h

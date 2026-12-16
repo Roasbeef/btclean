@@ -27,6 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 
 set_option maxRecDepth 65536
 
+variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
 variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
 
@@ -42,30 +43,30 @@ def payloadChunk (n : Nat) : List UInt8 :=
 
 /-- The first one-byte store gives exactly the intended argument. -/
 theorem first_argument (m : Memory) (n : Nat) :
-    ShaReply.argument (storeLE 1 m (firstSlot n) (firstByte n)) (firstSlot n) 1 =
-      firstChunk n := by
+    ShaReply.argument (storeLE 1 m (firstSlot n nested) (firstByte n))
+      (firstSlot n nested) 1 = firstChunk n := by
   unfold firstSlot firstByte firstChunk
   split_ifs with small medium
-  · exact SerializerCompact.short small rfl
-  · rfl
-  rfl
+  · cases nested <;> exact SerializerCompact.short small rfl
+  · cases nested <;> rfl
+  cases nested <;> rfl
 
 /-- The first chunk has one byte for all three count widths. -/
 theorem first_length (n : Nat) : (firstChunk n).length = 1 := by
-  rw [← first_argument (fun _ => 0), ShaReply.argument, List.length_ofFn]
+  rw [← first_argument (nested := false) (fun _ => 0), ShaReply.argument, List.length_ofFn]
   rfl
 
 /-- The stored two or four bytes give exactly the requested payload. -/
 theorem payload_argument (m : Memory) (n : Nat) :
-    ShaReply.argument (storeLE (payloadSize n) m (payloadSlot n) (word n))
-      (payloadSlot n) (word (payloadSize n)) = payloadChunk n := by
+    ShaReply.argument (storeLE (payloadSize n) m (payloadSlot n nested) (word n))
+      (payloadSlot n nested) (word (payloadSize n)) = payloadChunk n := by
   unfold payloadChunk payloadSize payloadSlot
   split
   · apply SerializerCompact.read16 (v := UInt16.ofBitVec ((word n).truncate 16))
     let data := word n
-    change (readLE (storeLE 2 m (countFrame + 10) data) (countFrame + 10) 2).truncate 16 =
-      data.truncate 16
-    have slot (i : Nat) : (countFrame + 10 + BitVec.ofNat 64 i - (countFrame + 10)) =
+    change (readLE (storeLE 2 m (countFrame nested + 10) data)
+      (countFrame nested + 10) 2).truncate 16 = data.truncate 16
+    have slot (i : Nat) : (countFrame nested + 10 + BitVec.ofNat 64 i - (countFrame nested + 10)) =
         BitVec.ofNat 64 i := by rw [BitVec.add_comm, BitVec.add_sub_cancel]
     simp (config := { decide := true }) only [readLE, storeLE, slot, ↓reduceIte]
     bv_decide

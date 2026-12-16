@@ -57,7 +57,7 @@ theorem InputCursor.returned (h : InputCursor entry body i j bytes s)
     (request : Request bytes chunk ret s) (reply : Reply s t) :
     t.pc = ret ∧ ParserKept s.regs t.regs ∧ InputCursor entry body i j (bytes ++ chunk) t := by
   obtain ⟨pc, _, kept, stream⟩ := request.returned reply
-  have change := request.changes reply (by rw [h.regs.1])
+  have change := request.changes (limit := hashFrame) reply (by rw [h.regs.1])
   exact ⟨pc, kept, h.advance kept change.inputs stream⟩
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
