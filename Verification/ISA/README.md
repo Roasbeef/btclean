@@ -1037,6 +1037,13 @@ binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd
 executables. A caller proof must still show that the arguments at the
 crypto boundary contain the public key, signature and computed digest.
 
+[BinaryWriterImages](../../BtcLean/Impl/ISA/BinaryWriterImages.lean)
+binds the size check, fast encoder and little-endian uint32 method
+used to write the signing type. Both loaded method tables point to
+the matching helper at byte offset 32. The slot proof reads those
+eight bytes separately from the helper's execute permission.
+Replay with `lake build BtcLean.Impl.ISA.BinaryWriterImages`.
+
 [LegacySerializerImages](../../BtcLean/Impl/ISA/LegacySerializerImages.lean)
 binds the callback that writes the modified transaction for
 `DoubleHashRaw` and the driver that invokes it. Each target also

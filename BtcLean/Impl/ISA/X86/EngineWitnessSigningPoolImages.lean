@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningHashImages
   # Linked serializer helpers and the initialized buffer pool
 
   Checked claims:
-  * The selected layout supplies all three helpers and both type records.
+  * The selected layout supplies all six helpers and both type records.
   * The fixture assumes a nonzero channel after Go initialization.
   * Protected writes preserve these symbols and the channel handle.
 -/
@@ -59,9 +59,9 @@ structure PoolImages (m : Memory) : Prop where
   /-- This field is the value supplied by the initialized fixture. -/
   channel : readLE m btcdAMD64BinarySerializer 8 = SerializerChannel.channel
 
-/-- The segment loads give the five mappings and the actual channel word. -/
+/-- The segment loads give the eight mappings and the actual channel word. -/
 theorem PoolImages.initial (images : Segment.Installed m channelImages) : PoolImages m := by
-  refine ⟨?_, images.readField (i := 5) rfl⟩
+  refine ⟨?_, images.readField (i := 8) rfl⟩
   intro a data j idx
   have all : channelImages.all (fun s => decide (0x400000 ≤ s.start.toNat ∧
       s.start.toNat + s.size ≤ 0x1000000)) = true := by decide +kernel

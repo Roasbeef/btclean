@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.BinaryWriterImages
 import BtcLean.Impl.ISA.SerializerChannel
 
 /-!
@@ -125,13 +126,16 @@ def driverImages : List Segment :=
    .field (btcdRV64EmptyAssertCache + 8) 0,
    .field (btcdRV64EmptyAssertCache + 16) 0]
 
-/-- Six linked helpers, two mapped type records and the initialized
-pool variable accompany the transaction encoder. The final word models
+/-- Nine linked helpers, two mapped type records and the initialized
+pool variable accompany the transaction encoder. The field models
 the open buffered channel after startup, separately from file bytes. -/
 def channelImages : List Segment :=
   [.image btcdRV64SelectSendBase btcdRV64SelectSend,
    .image btcdRV64SelectRecvBase btcdRV64SelectRecv,
    .image btcdRV64BinaryWriteBase btcdRV64BinaryWrite,
+   .image btcdRV64BinaryFastBase btcdRV64BinaryFast,
+   .image btcdRV64BinaryDataSizeBase btcdRV64BinaryDataSize,
+   .image btcdRV64PutUint32Base btcdRV64PutUint32,
    .image btcdRV64SelectRecvTrampolineBase btcdRV64SelectRecvTrampoline,
    .image btcdRV64SelectSendTrampolineBase btcdRV64SelectSendTrampoline,
    .image btcdRV64BinaryWriteTrampolineBase btcdRV64BinaryWriteTrampoline,

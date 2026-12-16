@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.Spend.TxSubset
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.BinaryWriterImages
 import BtcLean.Impl.ISA.SerializerChannel
 
 /-!
@@ -122,11 +123,14 @@ def driverImages : List Segment :=
    .field (btcdAMD64EmptyAssertCache + 16) 0]
 
 /-- The channel methods and writer records use the linked addresses.
-The last field models the global after Go channel initialization. -/
+The field models the global after Go channel initialization. -/
 def channelImages : List Segment :=
   [.image btcdAMD64SelectSendBase btcdAMD64SelectSend,
    .image btcdAMD64SelectRecvBase btcdAMD64SelectRecv,
    .image btcdAMD64BinaryWriteBase btcdAMD64BinaryWrite,
+   .image btcdAMD64BinaryFastBase btcdAMD64BinaryFast,
+   .image btcdAMD64BinaryDataSizeBase btcdAMD64BinaryDataSize,
+   .image btcdAMD64PutUint32Base btcdAMD64PutUint32,
    .image btcdAMD64Uint32TypeBase btcdAMD64Uint32Type,
    .image btcdAMD64LittleEndianITabBase btcdAMD64LittleEndianITab,
    .field btcdAMD64BinarySerializer SerializerChannel.channel]

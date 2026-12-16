@@ -2487,6 +2487,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.selectSend
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.selectRecv
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.binaryWrite
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.binaryDataSize
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.binaryFast
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.putUint32
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.PoolImages.putUint32Slot
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SigningEncoder.images
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.serializerStart
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.serializerSave
@@ -4970,6 +4974,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.selectSend
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.selectRecv
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryWrite
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryDataSize
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryFast
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32Slot
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.selectRecvTrampoline
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.selectSendTrampoline
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryWriteTrampoline

@@ -4224,6 +4224,7 @@ import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.BinaryWriterImages
 import BtcLean.Impl.ISA.Spend.PushOnly
 import BtcLean.Impl.ISA.RV64.NextPushAccess
 import BtcLean.Impl.ISA.RV64.NextDirectAccess

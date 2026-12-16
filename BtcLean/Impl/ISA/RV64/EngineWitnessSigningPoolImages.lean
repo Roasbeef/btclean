@@ -53,7 +53,7 @@ theorem poolPlaced (valid : i < body.inputs.val.length)
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 
-/-- The eight file-backed segments and the initialized channel handle
+/-- The eleven file-backed segments and the initialized channel handle
 remain distinct. The startup channel value is a runtime assumption. -/
 structure PoolImages (m : Memory) : Prop where
   /-- The complete pool group is readable at the original addresses. -/
@@ -64,9 +64,9 @@ structure PoolImages (m : Memory) : Prop where
   channel : readLE m btcdRV64BinarySerializer 8 = SerializerChannel.channel
 
 /-- The pool's installed segments supply the nonzero channel handle
-and every byte of the eight images. -/
+and every byte of the eleven images. -/
 theorem PoolImages.initial (ok : Segment.Installed m channelImages) : PoolImages m := by
-  refine ⟨?_, ok.readField (i := 8) rfl⟩
+  refine ⟨?_, ok.readField (i := 11) rfl⟩
   intro a data j idx
   have all : channelImages.all (fun s => decide (0x10000 ≤ s.start.toNat ∧
       s.start.toNat + s.size ≤ 0x1000000)) = true := by decide +kernel

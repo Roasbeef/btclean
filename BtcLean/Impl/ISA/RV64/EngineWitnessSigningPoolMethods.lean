@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningPoolImages
   # The RV64 serializer channel and method targets
 
   Checked claims:
-  * All six code images lie within the original executable intervals.
+  * All nine code images lie within the original executable intervals.
   * The handle modeled at the initialized global cannot be zero.
 -/
 
@@ -59,26 +59,59 @@ theorem PoolImages.binaryWrite (images : PoolImages m) :
         btcdRV64BinaryWrite.size) :=
   linked images 2 rfl (by decide +kernel)
 
+/-- The linked value size helper is executable in the caller. -/
+theorem PoolImages.binaryDataSize (images : PoolImages m) :
+    Loaded live old m btcdRV64BinaryDataSizeBase btcdRV64BinaryDataSize
+      (TextAccess permissions btcdRV64BinaryDataSizeBase
+        btcdRV64BinaryDataSize.size) :=
+  linked images 4 rfl (by decide +kernel)
+
+/-- The caller can execute the linked fast value encoder. -/
+theorem PoolImages.binaryFast (images : PoolImages m) :
+    Loaded live old m btcdRV64BinaryFastBase btcdRV64BinaryFast
+      (TextAccess permissions btcdRV64BinaryFastBase
+        btcdRV64BinaryFast.size) :=
+  linked images 3 rfl (by decide +kernel)
+
+/-- The linked little-endian uint32 method is executable. -/
+theorem PoolImages.putUint32 (images : PoolImages m) :
+    Loaded live old m btcdRV64PutUint32Base btcdRV64PutUint32
+      (TextAccess permissions btcdRV64PutUint32Base
+        btcdRV64PutUint32.size) :=
+  linked images 5 rfl (by decide +kernel)
+
+/-- The loaded little-endian method table selects the linked
+uint32 encoder through the slot at byte offset 32. -/
+theorem PoolImages.putUint32Slot (images : PoolImages m) :
+    readLE m (btcdRV64LittleEndianITabBase + 32) 8 = btcdRV64PutUint32Base := by
+  have table := (images.symbol (base := btcdRV64LittleEndianITabBase)
+    (bytes := btcdRV64LittleEndianITab) 10 rfl).1
+  simp only [readLE]
+  erw [table 32 (by decide), table 33 (by decide), table 34 (by decide),
+    table 35 (by decide), table 36 (by decide), table 37 (by decide),
+    table 38 (by decide), table 39 (by decide)]
+  decide +kernel
+
 /-- The receive trampoline is installed with execute access. -/
 theorem PoolImages.selectRecvTrampoline (images : PoolImages m) :
     Loaded live old m btcdRV64SelectRecvTrampolineBase btcdRV64SelectRecvTrampoline
       (TextAccess permissions btcdRV64SelectRecvTrampolineBase
         btcdRV64SelectRecvTrampoline.size) :=
-  linked images 3 rfl (by decide +kernel)
+  linked images 6 rfl (by decide +kernel)
 
 /-- The send trampoline is installed with execute access. -/
 theorem PoolImages.selectSendTrampoline (images : PoolImages m) :
     Loaded live old m btcdRV64SelectSendTrampolineBase btcdRV64SelectSendTrampoline
       (TextAccess permissions btcdRV64SelectSendTrampolineBase
         btcdRV64SelectSendTrampoline.size) :=
-  linked images 4 rfl (by decide +kernel)
+  linked images 7 rfl (by decide +kernel)
 
 /-- The signing method trampoline is installed with execute access. -/
 theorem PoolImages.binaryWriteTrampoline (images : PoolImages m) :
     Loaded live old m btcdRV64BinaryWriteTrampolineBase btcdRV64BinaryWriteTrampoline
       (TextAccess permissions btcdRV64BinaryWriteTrampolineBase
         btcdRV64BinaryWriteTrampoline.size) :=
-  linked images 5 rfl (by decide +kernel)
+  linked images 8 rfl (by decide +kernel)
 
 /-- The installed global cannot be the original zero word in the BSS. -/
 theorem PoolImages.initialized (images : PoolImages m) :
