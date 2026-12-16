@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigPublication
 
 /-!
-  # RV64 CHECKSIG returns to Step with one false item
+  # RV64 CHECKSIG returns to Step with one Boolean item
 
   Checked claims:
   * The two enclosing handlers return nil to Step at its depth check.
@@ -25,9 +25,11 @@ variable {i : Nat} {sig h : List UInt8} {signature key : Script.Token}
 
 variable {e f result : State}
 
+variable {addr width : Word}
+
 /-- The two linked epilogues return nil to the Step depth test
-while preserving all saved links and the stack holding false. -/
-theorem SigStored.leave (stored : SigStored e f) (orig : SigOrigin a e)
+while preserving all saved links and the stack holding the result. -/
+theorem SigPlaced.leave (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
     (call : CheckSigCall m i sig h signature key s a)
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
@@ -54,9 +56,9 @@ theorem SigStored.leave (stored : SigStored e f) (orig : SigOrigin a e)
   simp (disch := decide) only [SavedCalls, kept.read]
   exact call.2.1.2.2.calls
 
-/-- The false result is at ordinal four and cursor 25. No
+/-- The result is at ordinal four and cursor 25. No
 instruction or argument remains in the active script. -/
-theorem SigStored.after (stored : SigStored e f) (orig : SigOrigin a e)
+theorem SigPlaced.after (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
     (call : CheckSigCall m i sig h signature key s a) (run : EqualReturns f result)
     (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
@@ -87,5 +89,27 @@ theorem SigStored.after (stored : SigStored e f) (orig : SigOrigin a e)
     exact current.current
   · exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.opcode
   exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.charged
+
+/-- The two linked epilogues return nil to the Step depth test
+while preserving all saved links and the stack holding false. -/
+theorem SigStored.leave (stored : SigStored e f) (orig : SigOrigin a e)
+    (call : CheckSigCall m i sig h signature key s a)
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (method : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)) :
+    ∃ result, EqualReturns f result := by
+  exact SigPlaced.leave (addr := 0) (width := 0) stored orig call dispatch method
+
+/-- The false result is at ordinal four and cursor 25. No
+instruction or argument remains in the active script. -/
+theorem SigStored.after (stored : SigStored e f) (orig : SigOrigin a e)
+    (call : CheckSigCall m i sig h signature key s a) (run : EqualReturns f result)
+    (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) :
+    PushAfter live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 25 25 1 4 4 result := by
+  exact SigPlaced.after (addr := 0) (width := 0) stored orig call run env image ctx
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -516,6 +516,10 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyPlaced_of_weight](Spend/KeyHashLegacyPlacedRV64.lean)
+  follows both RV64 CHECKSIG results through the actual stack stores
+  and checked returns. The sole item at Step encodes the Script
+  verdict for the selected missing-output SINGLE input.
 * [KeyHashFixture.rvLegacyVerdict_of_weight](Spend/KeyHashLegacyVerdictRV64.lean)
   follows the scoped ECDSA response through four RV64 returns.
   CHECKSIG regains the original caller and receives the independent

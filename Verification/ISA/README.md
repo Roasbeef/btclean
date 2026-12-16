@@ -3599,6 +3599,17 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyPlaced_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPlacedRV64.lean)
+The RV64 CHECKSIG handler tests the measured x10 result. Only the
+true path uses a modeled one-byte allocation, in the free space
+past the HASH160 object and before the conversion buffer. The
+caller keeps every occupied byte outside the lower scratch, even
+in higher windows. The linked byte store on true and the nil slice
+on false feed the same capacity and barrier checks. The handler and
+its callers return to Step +214 with the original cursor, count and
+one decodable item. Execute has yet to check that item.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64`.
+
 [KeyHashFixture.rvLegacyVerdict_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVerdictRV64.lean)
 At RV64 ECDSAVerify the three incoming slices meet the measured
 lengths, capacities and access checks. The explicit primitive
