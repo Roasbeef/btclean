@@ -9051,6 +9051,25 @@ Their expected Script tests differ. The linked input loop, remaining
 preimage, digest and verdict lie beyond this return.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockCountExamples`.
 
+The [input loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputStart.lean)
+sets its cursor to zero and keeps the selected index in a separate
+four-byte slot. For any active cursor, the
+[outpoint calls](../../BtcLean/Impl/ISA/X86/VerifyUnlockInputPoint.lean)
+read the transaction ID from the 104-byte input record and copy the
+output index from offset 32 into the local word. Their two SHA calls
+buffer the exact next 32 and four bytes of the signing preimage.
+Each call has its own 4 KiB of scratch.
+
+[The first iteration](../../BtcLean/Impl/ISA/X86/VerifyUnlockPointWitness.lean)
+now reaches the script comparison at `SignatureHash +709` from the
+same selected caller. The checker fields and transaction remain live.
+[Both fixtures](../../BtcLean/Impl/ISA/X86/VerifyUnlockPointExamples.lean)
+have 41 bytes buffered at this point. Both are signing input two
+while serializing input zero. The expected Script tests differ.
+The input scripts and sequences, remaining preimage, digest and
+returned verdict lie beyond this comparison.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPointExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

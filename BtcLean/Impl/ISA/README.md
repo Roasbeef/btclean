@@ -2460,6 +2460,12 @@ Checked claims:
   followed by two bytes in a separate call. The actual SHA state records
   exactly the version and count. [Both fixtures](X86/VerifyUnlockCountExamples.lean)
   reach this return with the same five-byte prefix.
+* [X86.Verify.SequencePool.KeyHash.existsPoint_of_weight](X86/VerifyUnlockPointWitness.lean)
+  follows the input loop through its first 36-byte outpoint.
+  [Each iteration's two calls](X86/VerifyUnlockInputPoint.lean) use
+  the transaction ID and output index from the same input.
+  [Both fixtures](X86/VerifyUnlockPointExamples.lean) reach the
+  script comparison with 41 bytes buffered and input two still selected.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.
