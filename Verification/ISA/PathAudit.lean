@@ -1604,6 +1604,17 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictX86
 import BtcLean.Impl.ISA.X86.ExecuteDispatchReload
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchNegative
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOutcome
+import BtcLean.Impl.ISA.X86.ExecuteCompactStart
+import BtcLean.Impl.ISA.X86.ExecuteCompactTest
+import BtcLean.Impl.ISA.X86.ExecuteCompactShort
+import BtcLean.Impl.ISA.X86.ExecuteCompactMedium
+import BtcLean.Impl.ISA.X86.ExecuteCompactWide
+import BtcLean.Impl.ISA.X86.ExecuteCompactCall
+import BtcLean.Impl.ISA.X86.ExecuteCompactReturn
+import BtcLean.Impl.ISA.X86.ExecuteCompactArgument
+import BtcLean.Impl.ISA.X86.ExecuteCompactFill
+import BtcLean.Impl.ISA.X86.ExecuteCompactPrepare
+import BtcLean.Impl.ISA.X86.ExecuteCompactDispatch
 import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
@@ -9920,6 +9931,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.X86.Execute.compactDispatch,
     ``ISA.Spend.LegacyHashExample.invalidSingle_publicX86,
     ``ISA.Spend.KeyHashFixture.xLegacyExecute_of_weight,
     ``ISA.Spend.LegacyHashExample.signedSingle_publicX86,
@@ -20523,6 +20535,64 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.compactDispatch then
+      for (caller, parts) in [
+          (``ISA.X86.Execute.compactStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactTest, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactShort, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactMedium, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactWide, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactCall, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactDispatch, [
+            ``ISA.X86.Execute.compactPrepare,
+            ``ISA.X86.Execute.compactCall,
+            ``ISA.X86.Execute.compactBytes_frame,
+            ``ISA.X86.Execute.compactSaved_frame]),
+          (``ISA.X86.Execute.compactPrepare, [
+            ``ISA.X86.Execute.compactStart,
+            ``ISA.X86.Execute.compactFill]),
+          (``ISA.X86.Execute.compactFill, [
+            ``ISA.X86.Execute.compactTest,
+            ``ISA.X86.Execute.compactShort,
+            ``ISA.X86.Execute.compactMedium,
+            ``ISA.X86.Execute.compactWide]),
+          (``ISA.X86.Execute.compactReturn, [
+            ``ISA.X86.returns_block,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBuf]),
+          (``ISA.X86.Execute.compactArgument, [
+            ``ISA.SerializerCompact.short,
+            ``ISA.SerializerCompact.medium,
+            ``ISA.SerializerCompact.wide,
+            ``ISA.X86.Execute.compactBytes,
+            ``ISA.X86.Execute.compactSize])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.Execute.compactTest,
+          ``ISA.X86.Execute.compactShort,
+          ``ISA.X86.Execute.compactMedium,
+          ``ISA.X86.Execute.compactWide,
+          ``ISA.X86.Execute.compactCall,
+          ``ISA.X86.Execute.compactStart,
+          ``ISA.X86.Execute.compactFill,
+          ``ISA.X86.Execute.compactPrepare,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.SpendImages.btcdAMD64WriteVarIntBuf,
+          ``ISA.SpendImages.btcdAMD64ShaWriteBase] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.invalidSingle_publicX86 then
       for (caller, parts) in [

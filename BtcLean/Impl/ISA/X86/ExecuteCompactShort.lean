@@ -1,0 +1,46 @@
+import BtcLean.Impl.ISA.X86.ExecuteCompactTest
+
+/-!
+  # The short CompactSize store
+
+  Checked claims:
+  * The actual scratch bound and stores produce the measured 1 bytes.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Execute
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer
+open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
+
+set_option maxRecDepth 32768
+
+variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
+  {sp vm fs main ptr len capacity : Word} {d : Nat}
+
+private theorem zeroAdd (x : Word) : 0 + x = x := BitVec.zero_add x
+private theorem addZero (x : Word) : x + 0 = x := BitVec.add_zero x
+
+/-- The one-byte branch writes the exact count into the supplied scratch
+slice before loading the writer target. -/
+theorem compactShort
+    (mapped : Mapped btcdAMD64WriteVarIntBufBase btcdAMD64WriteVarIntBuf m)
+    (ex : UserSpan p.executable btcdAMD64WriteVarIntBufBase btcdAMD64WriteVarIntBuf.size)
+    (write : UserSpan p.writable (r 6) 8)
+    (len : r 8 = 8) :
+    CheckedArrives p ⟨btcdAMD64WriteVarIntBufBase + 42, r, f, m, fs⟩ (fun t =>
+      t.pc = btcdAMD64WriteVarIntBufBase + 54 ∧ t.regs = r ∧
+      t.mem = storeLE 1 m (r 6) (r 7) ∧ t.fsBase = fs) := by
+  x86_block mapped
+  rw [len]
+  erw [ite_eq_right (by decide)]
+  x86_block mapped
+  simp only [zeroAdd, addZero]
+  exact ⟨by simpa using write.field 0 1 (by decide),
+    by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
+
+end BtcLean.Impl.ISA.X86.Execute

@@ -1580,6 +1580,10 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [X86.Execute.compactDispatch](X86/ExecuteCompactDispatch.lean)
+  follows all three CompactSize arms below 2^32 to the writer
+  read from the live interface. The count bytes and three error
+  epilogues have separate readback and return proofs.
 * [SerializerInputs.bound](Spend/SerializerInputs.lean)
   bounds every input prefix of the modified transaction by four MiB.
   `start`, `step`, `fields` and `complete` specify its incremental encoding.

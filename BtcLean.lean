@@ -3622,6 +3622,17 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictX86
 import BtcLean.Impl.ISA.X86.ExecuteDispatchReload
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchNegative
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOutcome
+import BtcLean.Impl.ISA.X86.ExecuteCompactStart
+import BtcLean.Impl.ISA.X86.ExecuteCompactTest
+import BtcLean.Impl.ISA.X86.ExecuteCompactShort
+import BtcLean.Impl.ISA.X86.ExecuteCompactMedium
+import BtcLean.Impl.ISA.X86.ExecuteCompactWide
+import BtcLean.Impl.ISA.X86.ExecuteCompactCall
+import BtcLean.Impl.ISA.X86.ExecuteCompactReturn
+import BtcLean.Impl.ISA.X86.ExecuteCompactArgument
+import BtcLean.Impl.ISA.X86.ExecuteCompactFill
+import BtcLean.Impl.ISA.X86.ExecuteCompactPrepare
+import BtcLean.Impl.ISA.X86.ExecuteCompactDispatch
 import BtcLean.Impl.ISA.Spend.SerializerInputs
 import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86

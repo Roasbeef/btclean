@@ -2464,6 +2464,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[X86.Execute.compactDispatch](../../BtcLean/Impl/ISA/X86/ExecuteCompactDispatch.lean)
+follows the x86-64 count writer from its guard through the
+selected one, three or five byte store and interface call. The
+separate `compactArgument` proof identifies every stored count
+with CompactSize. The epilogues resume at +74, +142 or +210 and
+restore BP, both error words and the actual caller link. These
+blocks require the stated slice, guard and table facts. The
+caller supplies the SHA response separately.
+Replay with `lake build BtcLean.Impl.ISA.X86.ExecuteCompactDispatch`.
+
 [SerializerInputs.bound](../../BtcLean/Impl/ISA/Spend/SerializerInputs.lean)
 proves a four MiB bound for every prefix through the effective
 inputs. Each record contributes a hash, index, counted script
