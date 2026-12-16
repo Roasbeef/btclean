@@ -73,6 +73,7 @@ var btcdSymbols = []string{
 	script + "removeSignature", script + "pushEncoding",
 	script + "findAndDelete", script + "scriptOpEnd",
 	script + "calcSignatureHash", script + "checkSignature", "runtime.memmove",
+	script + "verifySigCheck", scriptCrypto + "ECDSAVerify",
 	script + "removeOpcodeRaw", script + "shallowCopyTx",
 	script + "calcSignatureHash.func1", doubleHashRaw,
 	shaDigest + "(*Digest).Reset", shaDigest + "(*Digest).Sum", shaDigest + "(*Digest).Write",
@@ -537,7 +538,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -723,6 +724,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = serializer, "WriteVarIntBuf"
 	case wire + "WriteVarBytesBuf":
 		dst, suffix = serializer, "WriteVarBytesBuf"
+	case script + "verifySigCheck":
+		dst, suffix = check, "VerifySigCheck"
+	case scriptCrypto + "ECDSAVerify":
+		dst, suffix = check, "ECDSAVerify"
 	case script + "checkSignature":
 		dst, suffix = legacy, "CheckSignature"
 	case "runtime.memmove":
@@ -990,7 +995,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1160,7 +1165,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, coreHash, coreStack, coreSignature, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1173,7 +1178,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, hash, coreStack, coreSignature bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, move, hash, coreStack, coreSignature bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1247,6 +1252,16 @@ namespace BtcLean.Impl.ISA.SpendImages
   come from file-backed data before any runtime writes.
   The two txscript.Error type descriptors identify the destination
   of the linked errors.As call and the concrete type it tests.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
+	check.WriteString(`/-!
+  # Linked btcd ECDSA dispatch
+
+  Both pinned btcd binaries pass the public key, signature and
+  transaction digest through verifySigCheck to the crypto service.
+  These images bind the two functions to executable bytes.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages
@@ -1336,7 +1351,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &serializer, &move, &hash, &coreStack, &coreSignature)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &move, &hash, &coreStack, &coreSignature)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1345,6 +1360,7 @@ set_option maxRecDepth 65536
 	stack.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	signature.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	legacy.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	check.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	serializer.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	move.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
@@ -1359,6 +1375,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/EvalImages.lean":             interpreter.Bytes(),
 		"../../BtcLean/Impl/ISA/PushOnlyImages.lean":         pushOnly.Bytes(),
 		"../../BtcLean/Impl/ISA/WitnessImages.lean":          witness.Bytes(),
+		"../../BtcLean/Impl/ISA/LegacyCheckImages.lean":      check.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacySerializerImages.lean": serializer.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacyImages.lean":           legacy.Bytes(),
 		"../../BtcLean/Impl/ISA/SignatureImages.lean":        signature.Bytes(),

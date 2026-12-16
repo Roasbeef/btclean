@@ -872,7 +872,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 374
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 378
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -935,6 +935,11 @@ those mappings before the corresponding allocation requests.
 The existing `SpendImages` supplies the `runtime.makeslice` entries.
 These bytes identify call targets. Execution proofs must still establish
 which bytes the caller reads and the result of each call.
+
+[LegacyCheckImages](../../BtcLean/Impl/ISA/LegacyCheckImages.lean)
+binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd
+executables. A caller proof must still show that the arguments at the
+crypto boundary contain the public key, signature and computed digest.
 
 [LegacySerializerImages](../../BtcLean/Impl/ISA/LegacySerializerImages.lean)
 binds the callback that writes the modified transaction for
