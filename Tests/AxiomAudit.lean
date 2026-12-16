@@ -3830,6 +3830,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.WriterRequest.trace
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverRequest
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.driverCallback
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ResetReturn.assertion
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashState.requested
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.HashState.tableGrant
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableFrame.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableGrant.read
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableGrant.touched
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableGrant.frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableGrant.initial
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TableGrant.state
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTable
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTable_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.enterReset
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.reset256
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.resetStore

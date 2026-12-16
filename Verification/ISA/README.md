@@ -3409,6 +3409,16 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyTable_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTableRV64.lean)
+The selected RV64 driver reaches the checked assertion call through
+the aligned cache pointer. The runtime contract models successful
+type lookup without cache publication. Its two upper argument spills,
+independent private stack and fresh 32-byte table leave the original
+digest, callback pointer and both caller links intact. The table derives
+its method from the loaded hash interface. The result stops at +158
+before the driver calls the callback.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTableRV64`.
+
 [KeyHashFixture.rvLegacyReset_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyResetRV64.lean)
 The RV64 signing driver spills the allocated digest address and
 calls Reset through the linked trampoline. The fresh selector byte

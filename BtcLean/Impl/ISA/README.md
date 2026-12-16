@@ -516,6 +516,9 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyTable_of_weight](Spend/KeyHashLegacyTableRV64.lean)
+  follows the actual RV64 cold probe from Reset and preserves the
+  initial digest and links through the scoped writer table response.
 * [KeyHashFixture.rvLegacyReset_of_weight](Spend/KeyHashLegacyResetRV64.lean)
   checks the RV64 driver's linked Reset call, the eight SHA-256
   initial words and zeroed tail through the +100 return.
