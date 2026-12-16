@@ -292,6 +292,13 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .jmpMem .. => none
   | .jmpReg target => some { s with pc := s.regs target }
   | .jmp disp => some { s with pc := next + BitVec.ofInt 64 disp }
+  | .movqStack src disp =>
+    some { fall with mem := storeLE 8 s.mem (sp + disp) (s.regs (16 + 2 * src)) }
+  | .callReg target =>
+    some { s with
+      pc := s.regs target
+      regs := put s.regs 4 (sp - 8)
+      mem := storeLE 8 s.mem (sp - 8) next }
   | .callRcx =>
     some { s with
       pc := s.regs 1

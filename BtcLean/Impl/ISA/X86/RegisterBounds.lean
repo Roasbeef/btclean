@@ -29,7 +29,7 @@ def Instruction.Bounded : Instruction → Prop
   | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _ => d < 16
   | _ => True
 
-open private Parser byte address extend modRM regular escape parse from BtcLean.Impl.ISA.X86.Decode
+open private Parser byte address extend modRM regular escape parseRemaining parse from BtcLean.Impl.ISA.X86.Decode
 
 private def Ensures {α : Type} (p : Parser α) (Q : α → Prop) :=
   ∀ s t v, p.run s = some (v, t) → Q v
@@ -148,8 +148,8 @@ private theorem failBind {α β : Type} {f : α → Parser β} {Q : β → Prop}
   change none = some (v,t) at eq
   contradiction
 
-private theorem safeParse : Ensures parse Instruction.Bounded := by
-  unfold parse
+private theorem safeRemaining (first : Nat) : Ensures (parseRemaining first) Instruction.Bounded := by
+  unfold parseRemaining
   repeat' first
     | with_reducible apply safeEscape
     | with_reducible apply safeRegular
@@ -166,6 +166,17 @@ private theorem safeParse : Ensures parse Instruction.Bounded := by
     apply extended
     simp only [Prod.mk.injEq] at *
     omega
+
+private theorem safeParse : Ensures parse Instruction.Bounded := by
+  unfold parse
+  repeat' first
+    | with_reducible apply safeRemaining
+    | with_reducible apply branch
+    | with_reducible apply failBind
+    | (with_reducible apply next; intro)
+    | with_reducible apply failed
+    | (with_reducible apply finishP; simp only [Instruction.Bounded])
+    | split
 
 /-- Each exact successful decode has an in-range destination. -/
 theorem decodeExact_bounded {bytes : List (BitVec 8)} {op : Instruction}

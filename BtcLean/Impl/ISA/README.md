@@ -2243,6 +2243,9 @@ Checked claims:
   checks the ECX shift, forward word copy, cache push and comparison
   against tag 4 in the ECDSA method. The copy checks both spans and
   preserves every byte outside its destination.
+* [X86.movqStack_execute](X86/MovqStack.lean) and
+  [X86.callR11_execute](X86/CallR11.lean) check the encoder's
+  eight-byte XMM15 store and deferred call through R11.
 * [X86.callRcx_execute](X86/CallRcx.lean) checks the two-byte
   register call at +163 in DoubleHashRaw. It transfers to RCX and
   pushes +165 while preserving flags and all registers except RSP.

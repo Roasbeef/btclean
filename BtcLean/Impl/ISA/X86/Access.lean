@@ -84,7 +84,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
     UserSpan p.readable (s.regs 3 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .pushFrame disp =>
     UserSpan p.readable (s.regs 5 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
-  | .push _ | .call _ | .callRcx => UserSpan p.writable (s.regs 4 - 8) 8
+  | .movqStack _ d => UserSpan p.writable (s.regs 4 + d) 8
+  | .push _ | .call _ | .callRcx | .callReg _ => UserSpan p.writable (s.regs 4 - 8) 8
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
   | .movzx k _ a => a.permitted p.readable fall k
   | .movsxd _ a => a.permitted p.readable fall 4
@@ -223,7 +224,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.2.store out _ _
-  case push | call | callRcx =>
+  case push | call | callRcx | callReg | movqStack =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.store out _ _

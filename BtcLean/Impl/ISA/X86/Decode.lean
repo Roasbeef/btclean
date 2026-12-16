@@ -208,43 +208,7 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | _ => failure
   | _ => failure
 
-private def parse : Parser Instruction := do
-  let first ← byte
-  -- The checker divides the key length by eight before copying whole words.
-  if first == 0xc1 then
-    if (← get).take 2 == [0xe9, 0x03] then
-      let _ ← byte
-      let _ ← byte
-      return .shrEcx3
-  -- The uncompressed tag check compares AL with a byte immediate.
-  if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
-  -- The checker pushes its cache pointer using RBX and a signed disp8.
-  if first == 0xff && (← get).head? == some 0x73 then
-    let _ ← byte
-    return .pushRbx (← signed 1)
-  -- The separator comparison reads one byte at RDX and tests it against R8B.
-  if first == 0x44 then
-    if (← get).take 2 == [0x38, 0x02] then
-      let _ ← byte
-      let _ ← byte
-      return .cmpByteReg (.mem false (some 2) none 0 0) 8
-  -- DoubleHashRaw calls the loaded closure entry in RCX.
-  if first == 0xff && (← get).head? == some 0xd1 then
-    let _ ← byte
-    return .callRcx
-  -- The virtual call reads the target from the slot addressed by RAX.
-  if first == 0xff && (← get).head? == some 0x10 then
-    let _ ← byte
-    return .callTable
-  -- The pinned caller uses PUSH r/m64 with RBP and a signed disp32.
-  if first == 0xff && (← get).head? == some 0xb5 then
-    let _ ← byte
-    return .pushFrame (← signed 4)
-  if first == 0x3e then
-    -- The linked dispatch uses NOTRACK JMP to a register with CET off.
-    guard ((← byte) == 0xff)
-    let (4, .reg target) ← modRM false 0 | failure
-    return .jmpReg target
+private def parseRemaining (first : Nat) : Parser Instruction := do
   if first == 0x66 then
     -- Accept the linked 16-bit forms, padded NOPs and selected XMM operations.
     let second ← byte
@@ -272,6 +236,10 @@ private def parse : Parser Instruction := do
     let (group, a) ← modRM false rex
     if rex == 0 && opcode == 0x1f && group == 0 then return .nop
     guard (!cs)
+    -- The serializer zeroes its deferred-call slot with the low half of X15.
+    if rex == 0x44 && opcode == 0xd6 && group == 7 &&
+        a == .mem false (some 4) none 0 144 then
+      return .movqStack 15 144
     if rex == 0 && opcode == 0x6f then
       match a with
       | .rip disp => return .movdqaRip group disp
@@ -320,6 +288,51 @@ private def parse : Parser Instruction := do
     let dst := Operand.reg (extend (code % 8) (rex.testBit 0))
     return .mov wide dst (.imm (BitVec.ofNat 64 value))
   if code == 0x0f then escape rex else regular fs rex code
+
+private def parse : Parser Instruction := do
+  let first ← byte
+  -- The checker divides the key length by eight before copying whole words.
+  if first == 0xc1 then
+    if (← get).take 2 == [0xe9, 0x03] then
+      let _ ← byte
+      let _ ← byte
+      return .shrEcx3
+  -- The uncompressed tag check compares AL with a byte immediate.
+  if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
+  -- The checker pushes its cache pointer using RBX and a signed disp8.
+  if first == 0xff && (← get).head? == some 0x73 then
+    let _ ← byte
+    return .pushRbx (← signed 1)
+  -- The separator comparison reads one byte at RDX and tests it against R8B.
+  if first == 0x44 then
+    if (← get).take 2 == [0x38, 0x02] then
+      let _ ← byte
+      let _ ← byte
+      return .cmpByteReg (.mem false (some 2) none 0 0) 8
+  -- The deferred buffer return in BtcEncode calls its closure through R11.
+  if first == 0x41 then
+    if (← get).take 2 == [0xff, 0xd3] then
+      let _ ← byte
+      let _ ← byte
+      return .callReg 11
+  -- DoubleHashRaw calls the loaded closure entry in RCX.
+  if first == 0xff && (← get).head? == some 0xd1 then
+    let _ ← byte
+    return .callRcx
+  -- The virtual call reads the target from the slot addressed by RAX.
+  if first == 0xff && (← get).head? == some 0x10 then
+    let _ ← byte
+    return .callTable
+  -- The pinned caller uses PUSH r/m64 with RBP and a signed disp32.
+  if first == 0xff && (← get).head? == some 0xb5 then
+    let _ ← byte
+    return .pushFrame (← signed 4)
+  if first == 0x3e then
+    -- The linked dispatch uses NOTRACK JMP to a register with CET off.
+    guard ((← byte) == 0xff)
+    let (4, .reg target) ← modRM false 0 | failure
+    return .jmpReg target
+  parseRemaining first
 
 /-- Decode a single instruction. An exact slice may have no trailing bytes. -/
 def decodeExact (bytes : List (BitVec 8)) : Option Instruction := do

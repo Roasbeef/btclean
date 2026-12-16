@@ -8133,6 +8133,14 @@ The cache push reads the original word at RBX +32 before writing
 below RSP.
 Replay with `lake build BtcLean.Impl.ISA.X86.CheckerInstructions`.
 
+The [MOVQ store](../../BtcLean/Impl/ISA/X86/MovqStack.lean) at
+BtcEncode +26 writes the low eight bytes of XMM15 to RSP+144.
+The [register call](../../BtcLean/Impl/ISA/X86/CallR11.lean) at
++345 takes its target from R11 and pushes +348. The decoder adds
+the two measured forms. Both end their blocks. Linked caller
+proofs must establish the register contents and reachability.
+Replay with `lake build BtcLean.Impl.ISA.X86.MovqStack BtcLean.Impl.ISA.X86.CallR11`.
+
 The [register call](../../BtcLean/Impl/ISA/X86/CallRcx.lean)
 at +163 of DoubleHashRaw ends the block, pushes the +165 link and
 transfers to RCX. The only required data access is a writable slot

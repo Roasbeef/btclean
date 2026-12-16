@@ -9335,6 +9335,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.shortened_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.enterHash
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.AtHash.fields
+#assert_axioms BtcLean.Impl.ISA.X86.movqStack_decode
+#assert_axioms BtcLean.Impl.ISA.X86.movqStack_exit
+#assert_axioms BtcLean.Impl.ISA.X86.movqStack_forms
+#assert_axioms BtcLean.Impl.ISA.X86.movqStack_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.movqStack_execute
+#assert_axioms BtcLean.Impl.ISA.X86.callR11_decode
+#assert_axioms BtcLean.Impl.ISA.X86.callR11_exit
+#assert_axioms BtcLean.Impl.ISA.X86.callR11_forms
+#assert_axioms BtcLean.Impl.ISA.X86.callR11_allowed
+#assert_axioms BtcLean.Impl.ISA.X86.callR11_execute
 #assert_axioms BtcLean.Impl.ISA.X86.callRcx_decode
 #assert_axioms BtcLean.Impl.ISA.X86.callRcx_exit
 #assert_axioms BtcLean.Impl.ISA.X86.callRcx_forms

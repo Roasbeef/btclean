@@ -7,9 +7,9 @@ import BtcLean.Impl.ISA.X86.Operand
   arguments are in destination-first order. The branch displacement is
   relative to the address following the complete instruction. MOVUPS loads
   and MOVDQU loads share the same unaligned 128-bit transfer. MOVDQA
-  requires an aligned RIP-relative memory source in this fragment. MOVQ
-  transfers an integer register into an XMM register. PUNPCKLQDQ
-  interleaves the low 64 bits of two XMM registers.
+  requires an aligned RIP-relative or stack memory source. MOVQ can
+  load an integer register into XMM or store its low word to the stack.
+  PUNPCKLQDQ interleaves the low 64 bits of two XMM registers.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -77,6 +77,8 @@ inductive Instruction where
   | repMovsq
   | pushRbx (disp : BitVec 64)
   | callRcx
+  | callReg (target : Nat)
+  | movqStack (src : Nat) (disp : BitVec 64)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86
