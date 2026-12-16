@@ -1418,6 +1418,21 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceivePoolCall
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveGrant
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveReady
+import BtcLean.Impl.ISA.X86.ExecuteSerializerBound
+import BtcLean.Impl.ISA.X86.ExecuteSerializerSlice
+import BtcLean.Impl.ISA.X86.ExecuteSerializerDefer
+import BtcLean.Impl.ISA.X86.ExecuteSerializerArm
+import BtcLean.Impl.ISA.X86.ExecuteSerializerBody
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyStack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodySlots
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyPrepare
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyData
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyInputs
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyState
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyMessage
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolX86
@@ -8670,6 +8685,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyBody_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyScratch_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyPool_of_weight,
@@ -18561,6 +18577,110 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyBody_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyBody_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyBody,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyBody, [
+            ``ISA.Spend.KeyHashFixture.xLegacyScratch,
+            ``ISA.Spend.KeyHashFixture.XCallbackThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchAt.invoke,
+            ``ISA.X86.EngineWitness.KeyHash.BodyCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerFrame.total,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerData,
+            ``ISA.X86.EngineWitness.KeyHash.BodyCall.state,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.bodyEncoder,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerAt.message]),
+          (``ISA.X86.EngineWitness.KeyHash.SerializerAt.message, [
+            ``ISA.X86.EngineWitness.KeyHash.SerializerData.fields,
+            ``ISA.Spend.TxCopy.body_preimage,
+            ``ISA.Spend.TxCopy.body_digest]),
+          (``ISA.X86.EngineWitness.KeyHash.SerializerData.fields, [
+            ``ISA.Spend.TxCopy.body_signing,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeader.inputSlice,
+            ``ISA.X86.EngineWitness.KeyHash.SigningHeader.outputSlice]),
+          (``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerData, [
+            ``ISA.Spend.TxFixture.bodyAt,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerHeader,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerArrays,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerProgram]),
+          (``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerArrays, [
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerLow,
+            ``ISA.Spend.TxCopy.InputPass.after,
+            ``ISA.Spend.TxCopy.OutputPass.after]),
+          (``ISA.X86.EngineWitness.KeyHash.BodyCall.state, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.writer,
+            ``ISA.X86.EngineWitness.KeyHash.BodyCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerFrame.digest,
+            ``ISA.X86.EngineWitness.KeyHash.serializerStack_defer,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.pushed,
+            ``ISA.X86.EngineWitness.KeyHash.serializerStack_frame,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchFrame.kept,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.after,
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.after,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.after]),
+          (``ISA.X86.EngineWitness.KeyHash.BodyCall.frame, [
+            ``ISA.X86.EngineWitness.KeyHash.serializerStack_frame,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchAt.frame,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.frame]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchAt.invoke, [
+            ``ISA.X86.EngineWitness.KeyHash.ScratchAt.prepare,
+            ``ISA.X86.EngineWitness.KeyHash.SerializerSlots.active,
+            ``ISA.X86.EngineWitness.KeyHash.serializerActive_frame,
+            ``ISA.X86.Execute.serializerBody,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchAt.prepare, [
+            ``ISA.X86.Execute.serializerBound,
+            ``ISA.X86.Execute.serializerSlice,
+            ``ISA.X86.Execute.serializerDefer,
+            ``ISA.X86.Execute.serializerArm,
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.channel,
+            ``ISA.X86.EngineWitness.KeyHash.serializerHeader_frame,
+            ``ISA.X86.EngineWitness.KeyHash.serializerCapture_frame]),
+          (``ISA.X86.Execute.serializerBound, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerSlice, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerHeader,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerDefer, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerDeferMem,
+            ``ISA.SpendImages.btcdAMD64TxEncodeDeferBase,
+            ``ISA.SpendImages.btcdAMD64BinarySerializer,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerArm, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerArmMem,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerBody, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBodyBase,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyScratch,
+          ``ISA.Spend.KeyHashFixture.xLegacyReceive,
+          ``ISA.X86.EngineWitness.KeyHash.Received.request,
+          ``ISA.X86.EngineWitness.KeyHash.ScratchCall.grant,
+          ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.frame,
+          ``ISA.X86.EngineWitness.KeyHash.SerializerFrame.read,
+          ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerData,
+          ``ISA.Spend.TxCopy.body_signing,
+          ``ISA.Spend.TxCopy.body_preimage,
+          ``ISA.Spend.TxCopy.body_digest,
+          ``ISA.X86.Execute.serializerBody,
+          ``ISA.SpendImages.btcdAMD64TxEncode,
+          ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+          ``ISA.SpendImages.btcdAMD64TxEncodeDefer,
+          ``ISA.SpendImages.btcdAMD64BinarySerializer,
+          ``ISA.SpendImages.btcdAMD64ShaWriteBase,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyScratch_of_weight then
       for (caller, parts) in [

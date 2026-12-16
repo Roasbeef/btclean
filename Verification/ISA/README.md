@@ -2365,6 +2365,17 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyBody_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyX86.lean)
+The x86-64 encoder installs the allocated slice and arms a deferred
+release on the channel it reads from the initialized global. Both
+slice headers contain the same pointer and 8/8 bounds. The body call
+pushes the +319 link and passes the working transaction, SHA writer,
+protocol zero, base encoding one and all three slice words. At that
+entry the receiver and the four-byte method at RSP+224 reconstruct
+the independent legacy preimage and its digest. Serialization and
+the writes to the hash state remain separate obligations.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyX86`.
+
 [Spend.KeyHashFixture.xLegacyScratch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScratchX86.lean)
 The x86-64 receive service models an empty private channel. Its reply
 forces the checked branch to request eight bytes from makeslice. The
