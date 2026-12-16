@@ -2499,6 +2499,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyScriptLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScriptLengthX86.lean)
+continues at the actual x86-64 outpoint return and reads all three
+script words from the effective row. The variable writer saves its
++135 caller and sends the measured length with the original buffer.
+Its count returns to +61 with two nil error words. SHA now holds the
+outpoint followed by that length. Separate checked blocks cover the
+later payload call and its +106 return under supplied caller states.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptLengthX86`.
+
 [Spend.KeyHashFixture.xLegacyOutpoint_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutpointX86.lean)
 returns to the x86-64 input writer at +69 with both error words nil.
 The effective row supplies the 32-byte previous transaction ID and

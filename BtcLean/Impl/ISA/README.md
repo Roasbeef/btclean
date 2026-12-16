@@ -1601,6 +1601,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyScriptLength_of_weight](Spend/KeyHashLegacyScriptLengthX86.lean)
+  sends the length of the first effective script through the
+  x86-64 variable writer and returns from the nested count call.
 * [Spend.KeyHashFixture.xLegacyOutpoint_of_weight](Spend/KeyHashLegacyOutpointX86.lean)
   follows the first x86-64 outpoint through the checked index
   write and return to its input writer. SHA now holds both fields.
