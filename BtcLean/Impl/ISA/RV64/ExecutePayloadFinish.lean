@@ -71,6 +71,33 @@ def PayloadDone (live : Word → Prop) (m : Memory)
   t.regs 10 = 1 ∧ t.regs 11 = 0 ∧ t.regs 12 = 0 ∧
   PayloadFinal live m old vm main ra buf len capacity t.mem
 
+/-- Step returns to the actual loop with the completed engine memory
+and one pending slice, regardless of the earlier unlocking script. -/
+theorem SingletonData.finishExact
+    (req : SingletonData live m old vm main ra buf len capacity t.mem)
+    (addr : t.pc = btcdRV64EngineStepBase + 292) (top : t.regs 2 = base old)
+    (thread : t.regs 27 = r 27)
+    (engine : Allocated p live old vm 440) (apart : DisjointRead main 24 vm 440)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk) (clear : Clear old vm 440) :
+    Returns p t (fun u => PayloadDone live m old vm main ra (r 27) buf len capacity u ∧
+      u.mem = completedStep t.mem vm) := by
+  obtain ⟨pc, rs, out⟩ := t
+  have result := req.completePayload engine clear apart
+  obtain ⟨calls, plain, _, _, _, _, _, kept⟩ := req
+  dsimp only at addr top thread kept calls plain result
+  subst pc
+  have image := images.method.after kept
+  have layout := ctx.access.layout
+  obtain ⟨before, u, path, ret, last, dest, stack, tg, same, done, nil, zero⟩ :=
+    resumeStep image.1 image.2.1 (engine.apart image.2.2.1)
+      (region layout.read env.read) (aligned layout.read layout.aligned)
+      engine.1.2.1 engine.2.1 engine.2.2.1 (separate clear).1
+      top calls.2.2.1 plain.1 plain.2.1 plain.2.2.1 plain.2.2.2.1
+      (by simpa using calls.1)
+  exact ⟨before, u, path, ret, last,
+    ⟨dest, stack, tg.trans thread, done, nil, zero, same.symm ▸ result⟩, same⟩
+
 /-- Step resumes from DropN with one stack item and returns done
 and nil after resetting the counters and finishing script two. -/
 theorem SingletonData.finishPayload
@@ -81,22 +108,9 @@ theorem SingletonData.finishPayload
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk) (clear : Clear old vm 440) :
     Returns p t (PayloadDone live m old vm main ra (r 27) buf len capacity) := by
-  obtain ⟨pc, rs, out⟩ := t
-  have result := req.completePayload (returnedFrame h).engine clear (itemEngine h)
-  obtain ⟨calls, plain, _, _, _, _, _, kept⟩ := req
-  dsimp only at addr top thread kept calls plain result
-  subst pc
-  have image := images.method.after kept
-  have data := returnedFrame h
-  have layout := ctx.access.layout
-  obtain ⟨before, u, path, ret, last, dest, stack, tg, same, done, nil, zero⟩ :=
-    resumeStep image.1 image.2.1 (data.engine.apart image.2.2.1)
-      (region layout.read env.read) (aligned layout.read layout.aligned)
-      data.engine.1.2.1 data.engine.2.1 data.engine.2.2.1 (separate clear).1
-      top calls.2.2.1 plain.1 plain.2.1 plain.2.2.1 plain.2.2.2.1
-      (by simpa using calls.1)
-  exact ⟨before, u, path, ret, last, dest, stack, tg.trans thread, done, nil, zero,
-    same.symm ▸ result⟩
+  obtain ⟨before, u, trace, decoded, last, done, _⟩ :=
+    req.finishExact addr top thread (returnedFrame h).engine (itemEngine h) env images ctx clear
+  exact ⟨before, u, trace, decoded, last, done⟩
 
 /-- The final check receives its original engine, with the last
 script finished and one stack item pending. -/
@@ -106,12 +120,12 @@ def PayloadCondition (live : Word → Prop) (m : Memory)
   t.regs 2 = base old + 256 ∧ t.regs 27 = g ∧ t.regs 10 = vm ∧ t.regs 11 = 1 ∧
   PayloadFinal live m old vm main ra buf len capacity t.mem
 
-/-- The linked loop discards the done flag after testing it, reloads
-its receiver and invokes the final condition check. -/
-theorem PayloadDone.check (h : PayloadDone live m old vm main ra g buf len capacity t)
+/-- The condition call leaves the entire completed engine memory intact. -/
+theorem PayloadDone.checkExact (h : PayloadDone live m old vm main ra g buf len capacity t)
     (env : Setup p live old m) (images : Images p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk) :
-    CheckedArrives p t (PayloadCondition live m old vm main ra g buf len capacity) := by
+    CheckedArrives p t (fun u =>
+      PayloadCondition live m old vm main ra g buf len capacity u ∧ u.mem = t.mem) := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, top, thread, done, nil, _, data⟩ := h
   dsimp only at addr top thread done nil data
@@ -130,6 +144,15 @@ theorem PayloadDone.check (h : PayloadDone live m old vm main ra g buf len capac
   rv_block mapped
   rw [top, BitVec.add_assoc, show (256 : Word) + 32 = 288 from rfl, saved]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, rfl, top, thread, rfl, rfl, data⟩
+  exact ⟨_, .refl, ⟨rfl, rfl, top, thread, rfl, rfl, data⟩, rfl⟩
+
+/-- The linked loop discards the done flag after testing it, reloads
+its receiver and invokes the final condition check. -/
+theorem PayloadDone.check (h : PayloadDone live m old vm main ra g buf len capacity t)
+    (env : Setup p live old m) (images : Images p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk) :
+    CheckedArrives p t (PayloadCondition live m old vm main ra g buf len capacity) := by
+  obtain ⟨u, trace, next, _⟩ := h.checkExact env images ctx
+  exact ⟨u, trace, next⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

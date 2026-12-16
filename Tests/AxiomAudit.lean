@@ -4184,6 +4184,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigPlaced.links
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigPlaced.leave
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigPlaced.after
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PushAfter.singleData
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.SingletonData.finishExact
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PayloadDone.checkExact
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PayloadCondition.observeAt
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.PoppedTrue.finishExact
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ProofStep.condition
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ProofStep.accept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ProofStep.finish
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVPlacedThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyExecute
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyExecute_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.proofReload
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.proofBranch
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.proofObject

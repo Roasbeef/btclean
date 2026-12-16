@@ -3607,6 +3607,19 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyExecute_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyExecuteRV64.lean)
+On RV64, after the missing-output SINGLE result, both handler
+returns reach the final depth check. The checked Step consumes the
+locking script and boxes DropN's ignored error. On true, PopBool
+reads the one from the measured allocation. The condition, loop
+and Execute returns deliver nil while preserving that byte. On
+false, the empty slice gives ErrEvalFalse and the caller sees
+error 10. Both branches prove depth zero and retire the original
+public RET. The theorem assumes the same selected input, clear
+flags, matching commitment, parse results, transaction bounds
+and scoped runtime and cryptography services as the earlier path.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64`.
+
 [KeyHashFixture.rvLegacyPlaced_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPlacedRV64.lean)
 The RV64 CHECKSIG handler tests the measured x10 result. Only the
 true path uses a modeled one-byte allocation, in the free space

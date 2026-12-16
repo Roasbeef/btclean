@@ -37,6 +37,21 @@ private theorem unmarked (m : Memory) (vm pair script len cap : Word)
     tokenModel, tokenizer, tokenFields, DisjointRead.read_field]
   exact stacksModel_unmarked vm pair len r main alt
 
+/-- The last dispatch and original control fields identify a single
+remaining slice without restricting its pointer, length or capacity. -/
+theorem PushAfter.singleData {buf size room : Word}
+    (state : PushAfter live m old vm main ra g data 1 bytes pos n 1 ordinal count t)
+    (slice : SliceAt t.mem main buf size room)
+    (control : PushControl vm s.mem t.mem)
+    (h : Success p live old vm pair m r script len cap main alt s) :
+    SingletonData live m old vm main ra buf size room t.mem := by
+  have model := (returnedFrame h).bytes
+  obtain ⟨index, length, tap, depth, minimal, alt⟩ := state.fields
+  refine ⟨state.calls, ⟨index, length, ?_, ?_, tap⟩, state.header, slice,
+    alt, depth, minimal, state.kept⟩
+  · exact control.2.1.trans ((model.read 82 1 (by decide)).trans (unmarked ..))
+  exact control.2.2.trans ((model.read 392 8 (by decide)).trans (completed_noWitness ..))
+
 /-- A final nil slice in the ordinary locking script retains the stack
 and plain-control fields required by the terminal Step path. -/
 theorem PushAfter.nilData
@@ -45,12 +60,7 @@ theorem PushAfter.nilData
     (control : PushControl vm s.mem t.mem)
     (h : Success p live old vm pair m r script len cap main alt s) :
     StepData live m old vm main ra t.mem := by
-  have model := (returnedFrame h).bytes
-  obtain ⟨index, length, tap, depth, minimal, alt⟩ := state.fields
-  refine ⟨state.calls, ⟨index, length, ?_, ?_, tap⟩, state.header, nil,
-    alt, depth, minimal, state.kept⟩
-  · exact control.2.1.trans ((model.read 82 1 (by decide)).trans (unmarked ..))
-  exact control.2.2.trans ((model.read 392 8 (by decide)).trans (completed_noWitness ..))
+  exact state.singleData nil control h
 
 /-- At the final cursor Step checks depth one, advances the ordinal,
 and drops the empty alternate stack with the nil operand still intact. -/

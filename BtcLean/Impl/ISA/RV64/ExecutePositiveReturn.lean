@@ -75,16 +75,15 @@ def Accepted (live : Word → Prop) (m : Memory) (old vm ra g : Word)
   t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧ t.regs 10 = 0 ∧ t.regs 11 = 0 ∧
   readLE t.mem (vm + 296) 8 = 0 ∧ Preserved live old 296 m t.mem ∧ (t.regs 10 == 0) = verdict
 
-/-- A true pop followed by a nil error returns success through the
-condition, loop and Execute wrapper. The final checked step retires
-the public method's return to the original caller. -/
-theorem PoppedTrue.finishSaved (req : PoppedTrue heap (base old) vm g t)
+/-- The condition, loop and public returns write nothing after the
+true pop and deliver the nil interface to the original caller. -/
+theorem PoppedTrue.finishExact (req : PoppedTrue heap (base old) vm g t)
     (calls : SavedCalls heap (base old) vm ra) (protectedData : Preserved live old 296 m heap)
     (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
     (free : StackClear live old) (images : Images p live old m)
     (checks : CheckImages p live old m) (read : Span p.readable (base old) 296)
     (aligned : (base old).toNat % 8 = 0) (even : ra &&& ~~~1 = ra) :
-    Returns p t (Accepted live m old vm ra g true) := by
+    Returns p t (fun u => Accepted live m old vm ra g true u ∧ u.mem = t.mem) := by
   obtain ⟨pc, rs, out⟩ := t
   obtain ⟨addr, top, thread, yes, nil, _, mem⟩ := req
   dsimp only at addr top thread yes nil mem
@@ -112,11 +111,25 @@ theorem PoppedTrue.finishSaved (req : PoppedTrue heap (base old) vm g t)
   have result := typ.trans (tab.trans table)
   rw [BitVec.add_assoc, show (208 : Word) + 48 + 24 + 16 = 296 from rfl, caller] at rsp
   refine ⟨before, u, (call.tail ret).trans ((run.tail last).trans tail), decoded, finalStep,
-    pc, rsp, goroutine.trans (g'.trans (tg.trans thread)), result, val.trans (obj.trans value),
-    ?_, endMem.symm ▸ kept, by rw [result]; rfl⟩
+    ⟨pc, rsp, goroutine.trans (g'.trans (tg.trans thread)), result, val.trans (obj.trans value),
+      ?_, endMem.symm ▸ kept, by rw [result]; rfl⟩, endMem⟩
   rw [endMem]
   simp only [falseMemory, popped, nipped, BitVec.add_assoc, BitVec.reduceAdd,
     BitVec.ofNat_eq_ofNat, Scan.read_eight]
+
+/-- A true pop followed by a nil error returns success through the
+condition, loop and Execute wrapper. The final checked step retires
+the public method's return to the original caller. -/
+theorem PoppedTrue.finishSaved (req : PoppedTrue heap (base old) vm g t)
+    (calls : SavedCalls heap (base old) vm ra) (protectedData : Preserved live old 296 m heap)
+    (engine : Allocated p live old vm 440) (clear : Clear old vm 440)
+    (free : StackClear live old) (images : Images p live old m)
+    (checks : CheckImages p live old m) (read : Span p.readable (base old) 296)
+    (aligned : (base old).toNat % 8 = 0) (even : ra &&& ~~~1 = ra) :
+    Returns p t (Accepted live m old vm ra g true) := by
+  obtain ⟨before, u, trace, decoded, last, accepted, _⟩ :=
+    req.finishExact calls protectedData engine clear free images checks read aligned even
+  exact ⟨before, u, trace, decoded, last, accepted⟩
 
 /-- The positive-number case returns success through the condition,
 loop and Execute wrapper to the original caller. -/

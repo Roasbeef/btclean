@@ -55,12 +55,16 @@ theorem frameAccess (image : ParserImage p live m old g)
   · simp
   · simp [Parse.WidthOne]
 
-/-- The checked pop from the final condition uses the same bytes
-that the machine passed to executeOpcode in the first Step. -/
-theorem PayloadCondition.observe
+/-- A readable, disjoint slice in current memory is sufficient for the
+checked pop, including when the handler has just allocated the backing. -/
+theorem PayloadCondition.observeAt
     (req : PayloadCondition live m old vm main ra (r 27) buf (word bytes.length) capacity t)
-    (view : PayloadView p live m old buf bytes)
-    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (engine : Allocated p live old vm 440)
+    (slot : Span p.readable main 24) (alignedSlot : main.toNat % 8 = 0)
+    (access : Span p.readable buf bytes.length)
+    (stack : DisjointRead (base old) 296 buf bytes.length)
+    (outside : DisjointRead vm 440 buf bytes.length) (limit : bytes.length < 2 ^ 63)
+    (payload : ∀ j (hj : j < bytes.length), t.mem (buf + word j) = bytes[j].toBitVec)
     (env : Setup p live old m) (images : CheckImages p live old m)
     (ctx : Parsing p live m old (r 27) (r 10) pk)
     (clear : Clear old vm 440) (item : Clear old main 24) (free : StackClear live old) :
@@ -70,8 +74,6 @@ theorem PayloadCondition.observe
   dsimp only at addr dest top thread receiver last data
   subst pc
   obtain ⟨_, plain, head, elem, kept⟩ := data
-  have engine := (returnedFrame h).engine
-  have items := h.2.2.2.2.2.2.2.1
   have check := reuse free (images.check.after kept)
   have pop := reuse free (images.pop.after kept)
   have nip := reuse free (images.nip.after kept)
@@ -92,11 +94,25 @@ theorem PayloadCondition.observe
     arg.payload pop.1 pop.2.1 pop.2.2.2 nip.1 nip.2.1 nip.2.2.2 write read align
       ctx.access.guard (separate (free _ _ ctx.guard ctx.apart)).1 room
       engine.1.2.1 engine.2.2.1 engine.2.1
-      (by simpa using items.1.2.1.field 0 24 (by decide)) items.2.2.1
-      (separate clear).1 (separate item).1 head elem view.access
-      (separate (free _ _ view.backing view.outside)).1 (engine.apart view.backing)
-      view.limit (view.after kept)
+      slot alignedSlot
+      (separate clear).1 (separate item).1 head elem access stack outside limit payload
   exact ⟨v, path.trans (run.tail ret), result⟩
+
+/-- The checked pop from the final condition uses the same bytes
+that the machine passed to executeOpcode in the first Step. -/
+theorem PayloadCondition.observe
+    (req : PayloadCondition live m old vm main ra (r 27) buf (word bytes.length) capacity t)
+    (view : PayloadView p live m old buf bytes)
+    (h : Success p live old vm pair m r script 0 cap main alt s)
+    (env : Setup p live old m) (images : CheckImages p live old m)
+    (ctx : Parsing p live m old (r 27) (r 10) pk)
+    (clear : Clear old vm 440) (item : Clear old main 24) (free : StackClear live old) :
+    CheckedArrives p t (PoppedPayload t.mem (base old) vm (r 27) bytes) := by
+  have engine := (returnedFrame h).engine
+  have items := h.2.2.2.2.2.2.2.1
+  exact req.observeAt engine (by simpa using items.1.2.1.field 0 24 (by decide)) items.2.2.1
+    view.access (separate (free _ _ view.backing view.outside)).1 (engine.apart view.backing)
+    view.limit (view.after req.2.2.2.2.2.2.2.2.2.2) env images ctx clear item free
 
 /-- From the first checked data push of the whole locking script,
 Step completes and CheckErrorCondition receives the Script Boolean.

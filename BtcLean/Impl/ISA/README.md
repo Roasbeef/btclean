@@ -516,6 +516,11 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyExecute_of_weight](Spend/KeyHashLegacyExecuteRV64.lean)
+  proves the public RV64 Execute nil test equals the independent
+  Script verdict for the missing-output SINGLE case with a matching
+  commitment and two successfully parsed operands. Both outcomes
+  leave the main stack empty.
 * [KeyHashFixture.rvLegacyPlaced_of_weight](Spend/KeyHashLegacyPlacedRV64.lean)
   follows both RV64 CHECKSIG results through the actual stack stores
   and checked returns. The sole item at Step encodes the Script
