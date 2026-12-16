@@ -8863,6 +8863,43 @@ stack. This result stops before the interpreter pops them and pushes
 the Boolean for the public return.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockResultSigned`.
 
+The [x86-64 public verdict](../../BtcLean/Impl/ISA/X86/VerifyUnlockPairReach.lean)
+continues from the same ECDSA return. The checker saves the low
+byte before calling sized delete with the original allocation size.
+The helper returns to EvalScript at +13704 with a separate execution
+status and result byte. The interpreter releases the public key and
+signature in that order.
+
+On success the [allocator request](../../BtcLean/Impl/ISA/X86/VerifyUnlockTrueRequest.lean)
+asks for one byte at the saved link +13923. EQUALVERIFY already freed
+that byte. It lies outside the reader, the original operands and all
+four header slots. The [copy](../../BtcLean/Impl/ISA/X86/EvalCheckerRejoinTrue.lean)
+reads the initialized true vector and writes one byte. On failure the
+interpreter publishes the empty vector and skips allocation.
+
+The [interpreter return](../../BtcLean/Impl/ISA/X86/VerifyUnlockTrueEval.lean)
+preserves the main stack while deleting the reader. VerifyScript scans
+that stack at +523. On the true path it reloads the saved flags from
+the original [locking call](../../BtcLean/Impl/ISA/X86/VerifyUnlockCallerStart.lean).
+With the template checks disabled it deletes the byte, frees the
+96-byte header allocation and returns one with status zero. The empty
+item needs only the array delete. Its public return is zero with error 2.
+
+The [joint witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockPairWitness.lean)
+connects all five crypto replies to one checked public return. The
+[examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockPairExamples.lean)
+use the third input and method 0x83. Both keys and signatures parse.
+The valid signature passes the independent Script check. The invalid
+one fails the ECDSA equation and gives the same rejection in Core.
+
+The weighted theorem assumes a matching key hash and a parsable key.
+It covers missing-output SINGLE with two 32-byte scalar fields, each
+below the group order and starting with a nonzero byte. The original
+runtime and crypto service contracts and faithful representations
+still apply. Ordinary digest construction, other encodings and other
+Script flags are outside this result.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockPairExamples`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong

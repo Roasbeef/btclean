@@ -2426,8 +2426,14 @@ Checked claims:
   follows the true verifier byte through deletion of the signature copy,
   the checker return and the CHECKSIG helper return. EvalScript resumes
   with a successful helper status and a separate true result byte. The
-  interpreter still owns both stack items. The ordinary digest and public
-  success return remain open.
+  interpreter still owns both stack items.
+* [X86.Verify.SequencePool.KeyHash.reachPublicPair_of_weight](X86/VerifyUnlockPairReach.lean)
+  proves that Core returns the independent Script verdict for a missing
+  SINGLE output, a matching parsable key and two in-range 32-byte scalars
+  with nonzero first bytes. The checked return includes deletion of the
+  final stack. The [two examples](X86/VerifyUnlockPairExamples.lean)
+  cover a valid signature and a parsed signature that fails verification.
+  The ordinary digest path remains open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an
