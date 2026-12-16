@@ -2617,6 +2617,12 @@ import BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchX86
 import BtcLean.Impl.ISA.Spend.KeyHashTwoPushGo
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashMismatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockMismatch
+import BtcLean.Impl.ISA.Spend.KeyHashFourObserved
+import BtcLean.Impl.ISA.Spend.KeyHashMismatchFour
+import BtcLean.Impl.ISA.Spend.KeyHashShapeFour
+import BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths
 import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
@@ -14642,6 +14648,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.agree_single_encoded_four_of_weight,
     ``ISA.Spend.LegacyHashExample.encodedAll_examples,
     ``ISA.Spend.KeyHashFixture.agree_two_push_go_of_weight,
+    ``ISA.Spend.KeyHashFixture.twoPushPaths_of_weight,
     ``ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight,
     ``ISA.Spend.LegacyHashExample.coreAll_examples,
     ``ISA.Spend.KeyHashFixture.agree_single_pair_four_of_weight,
@@ -31557,6 +31564,78 @@ private def forEachSpendPath
           ``ISA.Spend.KeyHashFixture.xRejects,
           ``ISA.Spend.KeyHashFixture.RVParseRejects.witness,
           ``ISA.Spend.KeyHashFixture.XParseRejects.witness,
+          ``BtcLean.Script.scriptCheck] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.twoPushPaths_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.TwoPushPaths, ``ISA.Spend.KeyHashFixture.FourObserved,
+            ``ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight,
+            ``ISA.Spend.KeyHashFixture.reject_four_of_weight,
+            ``ISA.Spend.KeyHashFixture.Rejections.witness,
+            ``ISA.Spend.KeyHashFixture.BadShapeRejections.witness,
+            ``ISA.Spend.KeyHashFixture.PublicVerdicts.observed, ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.KeyHashFixture.TwoPushPaths, [
+            ``BtcLean.Hash160.hash160, ``ISA.Spend.HasKeyShape,
+            ``ISA.Spend.KeyHashFixture.PublicVerdicts,
+            ``ISA.Spend.KeyHashFixture.BadShapePaths,
+            ``ISA.Spend.KeyHashFixture.MismatchPaths]),
+          (``ISA.Spend.KeyHashFixture.FourObserved.mk, [
+            ``BtcLean.Hash160.hash160, ``ISA.RV64.GetOp.Restored, ``ISA.X86.GetOp.Restored,
+            ``BtcLean.Impl.Btcd.RiscV.readLE]),
+          (``ISA.Spend.KeyHashFixture.MismatchPaths, [
+            ``ISA.Spend.KeyHashFixture.Rejections, ``ISA.Spend.KeyHashFixture.RVMismatchExit,
+            ``ISA.Spend.KeyHashFixture.XMismatchExit,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.MismatchExit,
+            ``ISA.X86.Verify.SequencePool.KeyHash.MismatchExit]),
+          (``ISA.Spend.KeyHashFixture.BadShapePaths, [
+            ``ISA.Spend.KeyHashFixture.BadShapeRejections,
+            ``ISA.Spend.KeyHashFixture.RVParseExit, ``ISA.Spend.KeyHashFixture.XParseExit,
+            ``ISA.Spend.KeyHashFixture.RVShapeExit, ``ISA.Spend.KeyHashFixture.XShapeExit]),
+          (``ISA.Spend.KeyHashFixture.Rejections.witness, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Rejects.witness,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Rejects.witness,
+            ``ISA.Spend.KeyHashFixture.RVRejects.witness,
+            ``ISA.Spend.KeyHashFixture.XRejects.witness,
+            ``ISA.Spend.KeyHashFixture.FourObserved.mk]),
+          (``ISA.Spend.KeyHashFixture.BadShapeRejections.witness, [
+            ``ISA.Spend.KeyHashFixture.PublicVerdicts.ofParse,
+            ``ISA.Spend.KeyHashFixture.RVParseRejects.witness,
+            ``ISA.Spend.KeyHashFixture.XParseRejects.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.BadShapeRejects.witness,
+            ``ISA.X86.Verify.SequencePool.KeyHash.BadShapeRejects.witness]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.MismatchExit, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Decided,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.EqualFailure,
+            ``ISA.RV64.Verify.StackDeleted, ``ISA.RV64.Returns]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.MismatchExit, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.BooleanResult,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EqualFailure, ``ISA.X86.Verify.StackDeleted,
+            ``ISA.X86.Returns, ``ISA.X86.Verify.Decided]),
+          (``ISA.Spend.KeyHashFixture.RVShapeExit, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.FalseEval, ``ISA.RV64.Verify.StackDeleted,
+            ``ISA.RV64.Returns]),
+          (``ISA.Spend.KeyHashFixture.XShapeExit, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.FalseEval, ``ISA.X86.Verify.StackDeleted,
+            ``ISA.X86.Returns])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashFixture.twoPushPaths_of_weight then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.KeyHashFixture.rvRejects,
+          ``ISA.Spend.KeyHashFixture.xRejects,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reject,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reject,
+          ``ISA.Spend.KeyHashFixture.rvParseReject,
+          ``ISA.Spend.KeyHashFixture.xParseReject,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.rejectBadShape,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectBadShape,
+          ``ISA.Spend.KeyHashFixture.PublicVerdicts.ofReturns,
           ``BtcLean.Script.scriptCheck] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight then

@@ -3057,6 +3057,9 @@ Checked claims:
 * [KeyHashFixture.agree_two_push_go_of_weight](Spend/KeyHashTwoPushGo.lean)
   covers both btcd callers for every twenty-byte P2PKH commitment
   and two nonempty data pushes, including mismatches at EQUALVERIFY.
+* [KeyHashFixture.twoPushPaths_of_weight](Spend/KeyHashTwoPushPaths.lean)
+  handles both early key failures for all four targets. A signing proof
+  only needs to handle matching keys with a recognized tag and length.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.

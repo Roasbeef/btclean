@@ -585,6 +585,21 @@ requires clear flags, two complete nonempty data pushes, an ordered
 coin list and membership in a block within the weight bound. Replay
 with `lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushGo`.
 
+[The four-way continuation](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushPaths.lean)
+handles the two failures that precede a signing call. A [mismatching
+hash](../../BtcLean/Impl/ISA/Spend/KeyHashMismatchFour.lean) leaves
+the two original operands for cleanup. Both Core verifiers then
+report EQUALVERIFY (11). A [matching malformed
+key](../../BtcLean/Impl/ISA/Spend/KeyHashShapeFour.lean) reaches
+CHECKSIG and the false item instead. Both verifiers report status
+2. The [four observations](../../BtcLean/Impl/ISA/Spend/KeyHashFourObserved.lean)
+use the same returned states as their paths, including the saved
+registers, return addresses, nil tests and two verifier registers.
+For a recognized matching key, the continuation still has to prove
+the actual signing or parser path and deliver all four public
+returns for the same selected input. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two
