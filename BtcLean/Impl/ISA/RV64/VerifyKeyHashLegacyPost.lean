@@ -92,7 +92,7 @@ theorem ConstantCopied.finish [supplied : Core.CallerMemory (BitVec 64)]
     (h.frame a n high).trans (first.frame a n low)
   have current : readLE u.mem 0x6028 8 = 0xc0ffee :=
     (keep _ _ (away (by decide)) (away (by decide))).trans guard
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, global, thread⟩ := first.regs
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, global, thread, _⟩ := first.regs
   have back := hashReturn mapped ex (top.trans h.regs.1) (gp.trans (h.regs.2.1.trans global))
     (tp.trans (h.regs.2.2.trans thread)) (h.saved first.saved) args.2.1
     (by rw [args.1]; decide) (image.field size rfl (by decide)) current

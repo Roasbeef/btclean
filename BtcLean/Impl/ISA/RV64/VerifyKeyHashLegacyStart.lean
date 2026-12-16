@@ -44,11 +44,11 @@ private theorem narrowIndex (bound : i < 2 ^ 32) :
   rw [eq, Core.Count.zeroWord bound]
 
 /-- The first comparison keeps every argument needed by the legacy
-code, the checker link and the two fixed platform registers. -/
+code, the input stride inverse, link and both platform registers. -/
 def HashStarted (r q : Nat → Word) (i : Nat) : Prop :=
   q 2 = hashFrame ∧ q 8 = 0x6028 ∧ q 9 = word i ∧ q 21 = transaction ∧ q 27 = word i ∧
   q 10 = r 10 ∧ q 11 = r 11 ∧ q 14 = r 14 ∧ q 15 = r 15 ∧ q 16 = r 16 ∧ q 17 = r 17 ∧
-  q 1 = r 1 ∧ q 3 = r 3 ∧ q 4 = r 4
+  q 1 = r 1 ∧ q 3 = r 3 ∧ q 4 = r 4 ∧ q 18 = 0x4ec4ec4ec4ec4ec5
 
 /-- The linked prologue saves the caller and takes the in-range input
 edge for the exact input number selected by the checker. -/
@@ -82,7 +82,7 @@ theorem hashStart
   rv_stores fourth ex as saved with []
   rw [narrowIndex small, hashInputCount view limits, ite_eq_right]
   · exact ⟨_, .refl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-      rfl, rfl, rfl⟩, rfl⟩
+      rfl, rfl, rfl, rfl⟩, rfl⟩
   simp only [word, BitVec.toNat_ofNat, decide_eq_true_eq]
   omega
 

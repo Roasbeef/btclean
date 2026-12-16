@@ -43,11 +43,11 @@ theorem hashSingle (method : UInt8) :
   bv_decide
 
 /-- The registers needed by the hash writer and the constant path retain
-the original arguments, link and platform state at the branch target. -/
+the arguments, link, platform state and input stride inverse. -/
 def HashChosen (r q : Nat → Word) (i : Nat) : Prop :=
   q 2 = hashFrame ∧ q 8 = r 11 ∧ q 9 = word i ∧ q 19 = r 15 ∧
   q 21 = transaction ∧ q 27 = word i ∧ q 10 = r 10 ∧ q 16 = 0 ∧ q 17 = r 17 ∧
-  q 1 = r 1 ∧ q 3 = r 3 ∧ q 4 = r 4
+  q 1 = r 1 ∧ q 3 = r 3 ∧ q 4 = r 4 ∧ q 18 = 0x4ec4ec4ec4ec4ec5
 
 /-- The hash routine saves the masked mode next to the original arguments. -/
 def saveMode (m : Memory) (method : UInt8) : Memory :=
@@ -66,7 +66,7 @@ theorem hashSelect
       t.pc = coreRV64SignatureHashBase +
         (if isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i then 1278 else 166) ∧
       HashChosen r t.regs i ∧ t.mem = saveMode m method) := by
-  obtain ⟨top, _, idx, tx, full, dest, code, _, amount, ver, cache, link, gp, tp⟩ := start
+  obtain ⟨top, _, idx, tx, full, dest, code, _, amount, ver, cache, link, gp, tp, stride⟩ := start
   change readLE m (coreRV64SignatureHashBase + 2765510#64) 8 = _ at inverse
   rv_window mapped ex
   rw [ver, version, ite_eq_right (by decide)]
@@ -90,15 +90,15 @@ theorem hashSelect
     by_cases missing : body.outputs.val.length ≤ i
     · rw [ite_eq_left (by simp [iNat, oNat]; omega)]
       exact ⟨_, .refl, by rw [ite_eq_left ⟨single, missing⟩]; rfl,
-        ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp⟩,
+        ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp, stride⟩,
         rfl⟩
     rw [ite_eq_right (by simp [iNat, oNat]; omega)]
     exact ⟨_, .refl, by rw [ite_eq_right (fun h => missing h.2)]; rfl,
-      ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp⟩,
+      ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp, stride⟩,
       rfl⟩
   have test := mt (hashSingle method).mp single
   rw [ite_eq_left (by simpa using test)]
   exact ⟨_, .refl, by rw [ite_eq_right (fun h => single h.1)]; rfl,
-    ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp⟩, rfl⟩
+    ⟨top, code, idx, amount, tx, full, dest, ver.trans version, cache, link, gp, tp, stride⟩, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
