@@ -3192,6 +3192,11 @@ Checked claims:
   follows every original output through the RV64 Core writer and
   back to the loop. [Both examples](RV64/VerifyKeyHashWriterOutputsExamples.lean)
   reach lock time after the first 164 bytes of the same preimage.
+* [LegacyWriter.reachMessage_of_weight](RV64/VerifyKeyHashWriterMessageReach.lean)
+  follows RV64 Core through the lock-time and method writes.
+  [Both examples](RV64/VerifyKeyHashWriterMessageExamples.lean)
+  reach the same 172-byte message. Finishing either receiver
+  mathematically gives the expected legacy digest.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.

@@ -6395,6 +6395,17 @@ two examples both reach +710 after 164 bytes. This claim stops
 before the lock time, method and final hash calls. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsExamples`.
 
+The [last two writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterTrailerFields.lean)
+take lock time from the transaction and method one from the saved
+argument. Each passes a four-byte copy to the same receiver. At
+[the digest setup](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterMessageWitness.lean)
+at +740, its count and buffered state represent the complete
+method-one preimage. Finishing that state and hashing the result
+determines the independent digest. Both examples supply the same
+172 bytes here. This claim precedes the linked Finalize and Reset
+calls. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

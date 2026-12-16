@@ -775,6 +775,12 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputRows
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsWitness
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputsExamples
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterTrailerCalls
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterTrailerWrite
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterTrailerFields
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageReach
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyReached
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubImage
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispatch
