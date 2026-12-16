@@ -1323,6 +1323,7 @@ import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.Core.LegacyCaller
 import BtcLean.Impl.ISA.Core.LegacyLoaderEntry
 import BtcLean.Impl.ISA.RV64.VerifyLegacyLoader
 import BtcLean.Impl.ISA.X86.VerifyLegacyLoader
@@ -6088,6 +6089,7 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.Readback.Example.maximumOutput,
     ``ISA.Core.Legacy.Readback.Example.missingSingle,
     ``ISA.Core.Legacy.Readback.Example.presentSingle,
+    ``ISA.Core.Legacy.caller_kept,
     ``ISA.RV64.VerifySplitFixture.memoryWith_zero,
     ``ISA.X86.Verify.SequencePool.Split.memoryWith_zero,
     ``ISA.Spend.KeyHashLegacyCallers.both_of_weight,
@@ -6287,6 +6289,13 @@ private def forEachCheckedPath
     if n == ``ISA.Core.Legacy.Readback.Example.presentSingle then
       unless used.contains ``ISA.Core.Legacy.Readback.encoded do
         throwError "{n} omits the ordinary SINGLE preimage"
+    if n == ``ISA.Core.Legacy.caller_kept then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      unless direct.contains ``ISA.Core.Legacy.Loader.keeps do
+        throwError "{n} omits the disjoint segment proof"
+      for part in [``ISA.Core.Legacy.caller, ``ISA.Core.Legacy.image,
+          ``ISA.RV64.EngineWitness.Segment.outsideWith] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.memoryWith_zero ||
         n == ``ISA.X86.Verify.SequencePool.Split.memoryWith_zero then
       unless used.contains ``ISA.RV64.EngineWitness.Segment.loadWith_zero do

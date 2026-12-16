@@ -110,6 +110,15 @@ unchanged. Each machine proof supplies the original loads and later
 stores and separately checks the pointer-table publication.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyOutputMemory`.
 
+[TxCopy.body_signing](../../BtcLean/Impl/ISA/Spend/TxCopyBody.lean)
+reads the two measured slices, version and lock time. The endpoint
+reads ignore the four bytes of padding after each field.
+`TxCopy.body_preimage` and `TxCopy.body_digest` use that body
+and the saved four-byte method to compute the independent legacy
+preimage and digest. These statements concern the Lean codec.
+Each client proof must supply the memory and check serialization.
+Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyBody`.
+
 [TxCopy.InputPass.keyHash](../../BtcLean/Impl/ISA/Spend/TxCopySigning.lean)
 reads the input table after script and sequence replacement. The
 [initial view](../../BtcLean/Impl/ISA/Spend/TxCopyScripts.lean) comes

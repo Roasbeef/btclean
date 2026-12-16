@@ -32,6 +32,9 @@ Checked claims:
   [Legacy.Readback.sameSignatureTest](LegacyEncodedAgreement.lean)
   equates the signature tests computed on Core and btcd memory. The
   linked paths still have to establish those views and return the result.
+* [Legacy.caller_kept](LegacyCaller.lean) shows that before installing
+  the unlocking script, both targets can load their own linked images
+  over the same transaction without changing its bytes or checker fields.
 * [Legacy.Loader.keeps](LegacyLoader.lean) preserves the checker
   arguments and transaction arena when the split caller loads its
   own segments and scriptSig page. A zero fallback gives the original

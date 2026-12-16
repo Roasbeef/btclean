@@ -860,6 +860,9 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.SigningHeader.read
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.record
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.signing
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_signing
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_preimage
+#assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_digest
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.InputPass.keyHash
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyInputs.setScripts_length
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyInputs.setScripts_get
@@ -9747,6 +9750,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.Example.presentSingle
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Loader.zero
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Loader.clear_of_script
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.caller_kept
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Loader.keeps
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Loader.readField
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Loader.mapped

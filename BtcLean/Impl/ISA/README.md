@@ -2338,6 +2338,10 @@ Checked claims:
 * [TxCopy.outputWrites_byte](Spend/TxCopyOutputMemory.lean) proves
   that writing amount, length, capacity and then the script pointer
   reproduces every byte of a transaction output record.
+* [TxCopy.body_signing](Spend/TxCopyBody.lean) recovers the modified
+  signing transaction from both edited tables and the two four-byte
+  fields. Encoding that transaction and the saved method gives the
+  legacy preimage outside the SINGLE exception.
 * [TxCopy.InputPass.keyHash](Spend/TxCopySigning.lean) recovers the
   counted signing inputs from the copied table after the script and
   sequence writes. Each slot keeps its outpoint, including when

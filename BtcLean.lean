@@ -1897,6 +1897,7 @@ import BtcLean.Impl.ISA.Spend.TxRead
 import BtcLean.Impl.ISA.Spend.TxCopyOutputMemory
 import BtcLean.Impl.ISA.Spend.TxCopyScripts
 import BtcLean.Impl.ISA.Spend.TxCopyEdit
+import BtcLean.Impl.ISA.Spend.TxCopyBody
 import BtcLean.Impl.ISA.Spend.TxCopySigning
 import BtcLean.Impl.ISA.Spend.LegacyInputs
 import BtcLean.Impl.ISA.Spend.LegacyInputBytes
@@ -3709,6 +3710,7 @@ import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.Core.LegacyCaller
 import BtcLean.Impl.ISA.Core.LegacyLoaderEntry
 import BtcLean.Impl.ISA.RV64.VerifyLegacyLoader
 import BtcLean.Impl.ISA.X86.VerifyLegacyLoader
