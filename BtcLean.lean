@@ -1902,6 +1902,12 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockOutputRow
 import BtcLean.Impl.ISA.X86.VerifyUnlockOutputWalk
 import BtcLean.Impl.ISA.X86.VerifyUnlockOutputsWritten
 import BtcLean.Impl.ISA.X86.VerifyUnlockOutputsExamples
+import BtcLean.Impl.ISA.X86.EvalLegacyTrailer
+import BtcLean.Impl.ISA.X86.VerifyUnlockTrailerFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockTrailerWrite
+import BtcLean.Impl.ISA.X86.VerifyUnlockTrailerWritten
+import BtcLean.Impl.ISA.X86.VerifyUnlockTrailerWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockTrailerExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant

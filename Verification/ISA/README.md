@@ -9570,6 +9570,15 @@ arrive at +981 with the first 164 of 172 preimage bytes buffered.
 This result ends before the lock time, method and final SHA passes.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockOutputsExamples`.
 
+The [two final field writes](../../BtcLean/Impl/ISA/X86/VerifyUnlockTrailerWritten.lean)
+read the transaction lock time at +52 and the full saved method at
+stack displacement 44. The writer reads the four-byte copies at
++136 and +128, returning to `SignatureHash +1013` and +1045.
+[Both examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockTrailerExamples.lean)
+reach the first Finalize setup with the same complete 172-byte
+preimage. The SHA digest and signature check still require later calls.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTrailerExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

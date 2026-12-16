@@ -11192,6 +11192,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.RowLive.push
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.RowLive.write
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.outputsExamples
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.lockTimeCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.methodCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.trailerExamples
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputSource.serializer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.trailerRead
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.trailerFrame
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputSource.submit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputsWritten.trailer
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputsWritten.result
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsOutputs_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.OutputCount.result
