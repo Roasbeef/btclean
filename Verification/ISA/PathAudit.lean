@@ -1395,6 +1395,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputCountRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsWrittenRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWrittenRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScriptLengthRV64
@@ -10054,6 +10055,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacyOutputCount_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyInputWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyScriptLength_of_weight,
@@ -12090,6 +12092,90 @@ private def forEachCheckedPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyOutputCount_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyOutputCount, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyOutputCount, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten,
+            ``ISA.Spend.KeyHashFixture.RVInputsWrittenThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.InputsComplete.transmit,
+            ``ISA.RV64.EngineWitness.KeyHash.OutputCountSent.returned]),
+          (``ISA.RV64.EngineWitness.KeyHash.InputsComplete.transmit, [
+            ``ISA.RV64.EngineWitness.KeyHash.InputsComplete.countCall,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.transmit,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.restore,
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.inputSize,
+            ``ISA.Spend.SerializerOutputs.start]),
+          (``ISA.RV64.EngineWitness.KeyHash.InputsComplete.countCall, [
+            ``ISA.RV64.Execute.serializerOutputCount,
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.outputLength,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.bodyMethod]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireBody.outputLength, [
+            ``ISA.Spend.TxCopy.OutputPass.measured]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireBody.outputIndexed, [
+            ``ISA.Spend.TxCopy.OutputPass.indexed]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireBody.inputSize, [
+            ``ISA.Spend.SerializerInputs.bound]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.transmit, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.send,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.request,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaWriteRequest.grant,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.finish]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.send, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.narrow,
+            ``ISA.RV64.EngineWitness.KeyHash.CompactEntry.send,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.wide,
+            ``ISA.RV64.Execute.compactWideFill, ``ISA.RV64.Execute.compactWideCall,
+            ``ISA.RV64.Execute.compactFE_frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.wide, [
+            ``ISA.RV64.Execute.compactStart, ``ISA.RV64.Execute.compactWideTest]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountSend.finish, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.after,
+            ``ISA.RV64.EngineWitness.KeyHash.WireWriter.afterWrite]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountSend.request, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireWriter.request,
+            ``ISA.RV64.EngineWitness.KeyHash.wireCountArgument,
+            ``ISA.RV64.EngineWitness.KeyHash.wireCountSize_bound]),
+          (``ISA.RV64.EngineWitness.KeyHash.wireCountArgument, [
+            ``ISA.RV64.Execute.compactArgument, ``ISA.RV64.Execute.compactWideArgument]),
+          (``ISA.RV64.Execute.compactWideArgument, [
+            ``ISA.SerializerCompact.wide, ``ISA.RV64.Execute.compactFE_tag,
+            ``ISA.RV64.Execute.versionBytes_read]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountSend.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.above,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.savedLink,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.links]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.restore, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.data,
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.above,
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.restore]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.data, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.bodyFrame,
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerData.afterWriter])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.WireBody.outputLength,
+          ``ISA.RV64.Execute.serializerOutputCount, ``ISA.RV64.Execute.compactTest,
+          ``ISA.RV64.Execute.compactWideTest, ``ISA.RV64.Execute.compactFill,
+          ``ISA.RV64.Execute.compactWideFill, ``ISA.RV64.Execute.compactCall,
+          ``ISA.RV64.Execute.compactWideCall, ``ISA.RV64.Execute.compactReturn,
+          ``ISA.RV64.Execute.compactWideReturn,
+          ``ISA.RV64.EngineWitness.KeyHash.WireCountEntry.transmit,
+          ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.restore,
+          ``ISA.RV64.EngineWitness.KeyHash.WireWriter.request,
+          ``ISA.RV64.EngineWitness.KeyHash.ShaWriteRequest.grant,
+          ``ISA.SpendImages.btcdRV64WriteVarIntBuf, ``ISA.SpendImages.btcdRV64TxEncodeBody,
+          ``ISA.SpendImages.btcdRV64ShaWriteBase, ``ISA.Spend.TxCopy.OutputPass.measured,
+          ``ISA.Spend.SerializerOutputs.start, ``ISA.SerializerCompact.wide,
+          ``ISA.SerializerCompact.medium, ``ISA.SerializerCompact.short,
+          ``ISA.ShaStream.At.write, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyInputsWritten_of_weight then
       for (caller, parts) in [

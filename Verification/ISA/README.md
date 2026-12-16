@@ -3844,6 +3844,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputCountRV64.lean)
+At TxEncodeBody +362 the RV64 encoder reads the edited output
+count from the live transaction, including zero for NONE. It uses
+the same eight-byte scratch buffer for the short, FD and FE forms.
+The FE arm writes the marker and four little-endian bytes, then
+calls the loaded SHA method with length five. The method returns
+under a separate private stack choice. The +384 continuation has
+a nil error and the exact version, counted inputs and output count
+in the stream. No output record has been sent yet.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputCountRV64`.
+
 [KeyHashFixture.rvLegacyInputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsWrittenRV64.lean)
 For the regular legacy signing path on RV64, the number of
 remaining effective inputs decreases at every checked loop back
