@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyBodyWritten_of_weight](Spend/KeyHashLegacyBodyWrittenRV64.lean)
+  returns the RV64 body encoder to its caller. The measured
+  SHA stream agrees with the edited transaction codec.
 * [KeyHashFixture.rvLegacyOutputsWritten_of_weight](Spend/KeyHashLegacyOutputsWrittenRV64.lean)
   checks the entire RV64 output loop. The SHA receiver
   holds the version followed by both counted signing vectors.

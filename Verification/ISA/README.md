@@ -3898,6 +3898,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyBodyWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyWrittenRV64.lean)
+After both counted vectors, the saved base-encoding flag sends
+the RV64 body directly to the lock-time load. The four stores
+use the word at offset 56 in the working transaction. The same
+writer receives those bytes with link +548. Its guarded response
+and the checked body return reach TxEncode +202 with a nil error,
+the deferred buffer release still active and the complete edited
+transaction in the SHA stream. This result precedes the deferred
+release, four-byte hash type and final digest calculation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenRV64`.
+
 [KeyHashFixture.rvLegacyOutputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputsWrittenRV64.lean)
 The RV64 loop serializes every effective output in order. At
 each active index the writer receives the actual amount, CompactSize
