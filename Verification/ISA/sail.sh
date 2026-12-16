@@ -56,13 +56,17 @@ for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls
     SailExecuteSequenceRAM SailExecuteSequence \
     SailExecuteSplitConstructor SailExecuteSplitReturn SailExecuteSplitRAM \
     SailExecuteSplitPath SailExecuteSplit SailExecuteDupText SailExecuteDupLoaded \
-    SailExecuteDupRAM SailExecuteDupPath SailExecuteDup; do
+    SailExecuteDupRAM SailExecuteDupPath SailExecuteDup \
+    SailExecuteKeyRAM SailExecuteKeyConstructor SailExecuteKeyDup \
+    SailExecuteKeyDispatch SailExecuteKeyPaired SailExecuteKeyLift \
+    SailExecuteKeyClient SailExecuteKeySpend SailExecuteKeyExamples; do
     lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
         "Verification/ISA/$name.lean"
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteSplitAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteDupAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyAudit.lean
 for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
     SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
     SailVerifySequence SailVerifySequenceJoint SailVerifySplitCalls SailVerifySplit \

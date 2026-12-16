@@ -11459,6 +11459,26 @@ Both use explicit runtime replies. The same `sail.sh` command
 checks the [btcd](SailExecuteDupAudit.lean) and
 [joint](SailVerifyDupAudit.lean) dependencies.
 
+### The paired btcd P2PKH caller on RV64
+
+[KeyFixture.selected_of_weight](SailExecuteKeySpend.lean) takes a
+selected transaction input with two positive pushes and a spent
+coin at that index with the 25-byte P2PKH program. The weight
+bound supplies the limits for the transaction in verifier memory.
+The [paired caller](SailExecuteKeyPaired.lean) runs the constructor,
+both pushes, the script switch, OP_DUP and the next dispatch. The
+four allocations and error conversion retain their checked runtime
+contracts. Each intervening client instruction also retires in Sail
+under the ordinary RAM policy.
+
+The [same checked state](SailExecuteKeyClient.lean) enters OP_HASH160
+with the dispatch link, opcode index one and two charged operations.
+It retains the complete transaction, both scripts, the signature and
+both references to the key. The [two examples](SailExecuteKeyExamples.lean)
+reach this state with different signatures. These proofs stop before
+the first handler instruction. The same `sail.sh` command checks
+the [dependencies](SailExecuteKeyAudit.lean).
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
