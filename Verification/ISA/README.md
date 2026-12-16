@@ -3858,6 +3858,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputWriterRV64.lean)
+The RV64 serializer saves the effective output count and checks
+the signed cursor at TxEncodeBody +430. At equality, the reached
+state passes to +476 without a row read. Otherwise the actual
+slot points at a copied output. WriteTxOutBuf receives that row
+with the original writer and scratch slice, and link +464. The
+amount, script address, length, capacity and payload agree with
+the edited signing transaction. The back edge is checked under
+a nil return. This proof ends at the first call or the empty exit.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputWriterRV64`.
+
 [KeyHashFixture.rvLegacyOutputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputCountRV64.lean)
 At TxEncodeBody +362 the RV64 encoder reads the edited output
 count from the live transaction, including zero for NONE. It uses

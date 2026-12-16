@@ -537,6 +537,10 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyOutputWriter_of_weight](Spend/KeyHashLegacyOutputWriterRV64.lean)
+  checks the actual output count before the first row read.
+  The empty case reaches the witness test. The active case
+  exposes the amount and script presented to the output writer.
 * [KeyHashFixture.rvLegacyOutputCount_of_weight](Spend/KeyHashLegacyOutputCountRV64.lean)
   sends the measured output count after all effective inputs.
   The three CompactSize arms use the original SHA receiver.
