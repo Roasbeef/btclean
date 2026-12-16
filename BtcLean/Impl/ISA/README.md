@@ -3019,6 +3019,11 @@ Checked claims:
   proves that both btcd and both Core returns agree with Script on
   the same parsed SIGHASH_ALL spend. [Two examples](Spend/LegacyHashAllFour.lean)
   share a signing message and give opposite public verdicts.
+* [KeyHashFixture.agree_all_strict_four_of_weight](Spend/KeyHashShortAllAgreement.lean)
+  and [the missing-output SINGLE theorem](Spend/KeyHashShortSingleAgreement.lean)
+  derive the measured fields from successful parsing of strict DER.
+  [The examples](Spend/LegacyHashShortFour.lean) give opposite results
+  for a 72-byte signature and a nine-byte signature on the same digest.
 * [KeyHashFixture.agree_all_pair_core_of_weight](Spend/KeyHashAllCoreAgreement.lean)
   proves that both Core binaries return the independent Script
   verdict on the same parsed SIGHASH_ALL input with flags clear.

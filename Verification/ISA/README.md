@@ -509,6 +509,25 @@ the same 172-byte signing message. Increasing the second scalar by
 one changes the accepted spend to a parsed rejection. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashAllFour`.
 
+[The strict SIGHASH_ALL result](../../BtcLean/Impl/ISA/Spend/KeyHashShortAllAgreement.lean)
+and [its missing-output SINGLE counterpart](../../BtcLean/Impl/ISA/Spend/KeyHashShortSingleAgreement.lean)
+admit all scalar widths that pass the independent parser on strict
+DER. The caller supplies no split points or scalar bounds. Both
+proofs use clear flags, one input in a weight-bounded block, ordered
+coins, two complete pushes and a matching parsed key. The measured
+runtime and crypto contracts include the RV64 snapshot copy service.
+
+[PublicVerdicts](../../BtcLean/Impl/ISA/Spend/KeyHashPublicVerdicts.lean)
+keeps all four returned states together. It relates the two Go nil
+tests and retained true bytes, both Core result registers, both Core
+status words and all four caller returns. The ordinary proof supplies
+a matching x86-64 Core witness for each choice of private scratch.
+[The examples](../../BtcLean/Impl/ISA/Spend/LegacyHashShortFour.lean)
+use the same coin, 172-byte preimage and object representation. The
+sign-padded high-S signature passes. A signature with two one-byte
+values equal to one parses and fails verification. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashShortFour`.
+
 The [ordinary Core agreement](../../BtcLean/Impl/ISA/Spend/KeyHashAllCoreAgreement.lean)
 uses the same selected input, ordered coins and signature on both
 architectures. It covers a weighted transaction, clear flags, two

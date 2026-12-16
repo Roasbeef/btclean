@@ -3266,6 +3266,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_pair_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.four
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parsedAll_examples
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.PublicVerdicts.ofReturns
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.AllShortRuns.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.SingleShortRuns.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_short_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_strict_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_single_short_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_single_strict_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ShortAllFields.four
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.shortAll_examples
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_pair_core_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.core
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.coreAll_examples

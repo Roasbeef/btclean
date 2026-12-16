@@ -4615,6 +4615,12 @@ import BtcLean.Impl.ISA.Spend.KeyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashAllFour
 import BtcLean.Impl.ISA.Spend.KeyHashAllPairAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllFour
+import BtcLean.Impl.ISA.Spend.KeyHashPublicVerdicts
+import BtcLean.Impl.ISA.Spend.KeyHashShortAllFour
+import BtcLean.Impl.ISA.Spend.KeyHashShortSingleFour
+import BtcLean.Impl.ISA.Spend.KeyHashShortAllAgreement
+import BtcLean.Impl.ISA.Spend.KeyHashShortSingleAgreement
+import BtcLean.Impl.ISA.Spend.LegacyHashShortFour
 import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
