@@ -13050,6 +13050,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_blank
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_original
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_start
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.noOutputs_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.noOutputs_body
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.noOutputs_message
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_step
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_complete
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_take

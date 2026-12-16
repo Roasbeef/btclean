@@ -803,6 +803,13 @@ keeps the original amount and script of every output. Its count follows
 the last modified input, even when there are no outputs. These byte
 identities specify the target for each linked writer.
 
+The [SIGHASH_NONE example](../../BtcLean/Impl/ISA/Spend/LegacyHashNone.lean)
+starts with one output and three maximal input sequences. At index
+two it signs two earlier zero sequences and the original selected
+sequence. Its 162-byte preimage includes a zero output count and
+the full method word. This tests signing bytes only.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashNone`.
+
 The [output selection](../../BtcLean/Impl/ISA/Core/LegacyOutputModes.lean)
 counts zero outputs for NONE and ends at the selected output for
 in-range SINGLE. Earlier SINGLE positions encode blank outputs. The

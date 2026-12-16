@@ -2940,6 +2940,9 @@ Checked claims:
   targets. The [RV64](RV64/VerifyLegacyLoader.lean) and
   [x86-64](X86/VerifyLegacyLoader.lean) registers read the same legacy
   transaction and their respective ECDSA method addresses at entry.
+* [LegacyHashExample.noOutputs_message](Spend/LegacyHashNone.lean)
+  counts 162 bytes for SIGHASH_NONE. The first two input sequences
+  become zero and the selected one stays maximal.
 * [LegacyHashExample](Spend/LegacyHashExample.lean) gives both Core
   targets the same two P2PKH inputs. A singleton signature ends in
   0x83 with no corresponding output. A 520-byte signature ends in
