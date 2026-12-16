@@ -542,6 +542,10 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvOrdinaryPublic_of_weight](Spend/KeyHashOrdinaryPublicRV64.lean)
+  follows a matching RV64 key and two successful parses through
+  ordinary signing, verification and the public return. It covers
+  every admitted stack response and gives an explicit witness.
 * [KeyHashFixture.rvLegacySigner_of_weight](Spend/KeyHashLegacySignerRV64.lean)
   checks the final RV64 signing digest copy and return to
   the base verifier.

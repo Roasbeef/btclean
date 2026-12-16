@@ -4166,6 +4166,22 @@ the returned slice. `SingleReturned.verifier` supplies these
 facts on the missing-output branch.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvOrdinaryPublic_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashOrdinaryPublicRV64.lean)
+For two successfully parsed pushes with a matching public key,
+the checked RV64 path returns the ordinary legacy digest to the
+original verifier. The measured public key, shortened signature
+and 32 digest bytes determine the scoped ECDSA response. Four
+checked returns deliver its bit to CHECKSIG. Both stack updates
+lead to the public nil test, agreeing with Script at depth zero.
+
+The theorem excludes missing-output SINGLE. The earlier runtime
+and cryptographic services retain their stated contracts, including
+the empty serializer channel, no-growth guards, private stack
+choices, SHA updates and modeled ECDSA verification. The universal
+execution includes each admitted response. A separate witness
+chooses zero for every private stack, including each record write.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicRV64`.
+
 [KeyHashFixture.rvLegacySigner_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySignerRV64.lean)
 The RV64 signer reloads the result pointer at SP+232 and
 copies the driver's 32 bytes to it in four groups of eight

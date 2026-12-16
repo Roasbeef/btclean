@@ -1606,6 +1606,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64
@@ -11958,6 +11959,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySigner_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyDriver_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySecond_of_weight,
@@ -14143,6 +14146,173 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness]),
+          (``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness, [
+            ``ISA.Spend.KeyHashFixture.RVSignerThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVSignerThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.RVBodyThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVBodyThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.RVOutputThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVOutputThrough.witness, [
+            ``ISA.Spend.KeyHashFixture.RVHashThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVOrdinaryPublic, [
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute,
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryPath, ``ISA.RV64.Execute.PushReturned]),
+          (``ISA.Spend.KeyHashFixture.RVOrdinaryPath, [
+            ``ISA.Spend.KeyHashFixture.RVSignerOrigin,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverReturned,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerReturned,
+            ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofAt,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofRequest,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofReturned,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofHandler,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofSource,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofStep,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofOutcome])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute,
+          ``ISA.Spend.KeyHashFixture.RVLegacySigner.reply,
+          ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.RVSignerThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVOutputThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVHashThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVLegacyThrough.witness,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofStep.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.publish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofGrant.returns] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvOrdinaryExecute, [
+            ``ISA.Spend.KeyHashFixture.rvLegacySigner,
+            ``ISA.Spend.KeyHashFixture.RVLegacySigner.reply,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.publish,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofStep.finish,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled]),
+          (``ISA.Spend.KeyHashFixture.RVLegacySigner.reply, [
+            ``ISA.Spend.KeyHashFixture.RVSignerThrough.linked,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerReturned.verifier,
+            ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest.present,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofAt.agreesWith,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofAt.digestOf,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofAt.requestOf,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofRequest.grantOf,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofRequest.acceptOf,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofGrant.returns,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofReturned.handlerOf,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.bit,
+            ``ISA.RV64.EngineWitness.KeyHash.proofInstalled]),
+          (``ISA.Spend.KeyHashFixture.RVSignerThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVMessageThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.RVMessageThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVBodyThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.RVBodyThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVWriterThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.RVWriterThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVOutputThrough.linked,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningWriter.upper,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningReady.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.kept]),
+          (``ISA.Spend.KeyHashFixture.RVOutputThrough.linked, [
+            ``ISA.Spend.KeyHashFixture.RVHashThrough.linked]),
+          (``ISA.Spend.KeyHashFixture.RVHashThrough.linked, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.Parsed.continueWith,
+            ``ISA.RV64.EngineWitness.KeyHash.RemovalCall.origin,
+            ``ISA.RV64.EngineWitness.KeyHash.Copied.links]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningWriter.upper, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeld.read,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningCut.upper,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCall.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneCopied.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningReady.frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.SignerReturned.verifier, [
+            ``ISA.RV64.EngineWitness.KeyHash.SignerReturned.slice,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerReturned.pc,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerReturned.outer,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.upper,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.kept]),
+          (``ISA.Spend.KeyHashFixture.RVOrdinaryExecute, [
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryVerdictThrough,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofOutcome,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofStep,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofSource]),
+          (``ISA.Spend.KeyHashFixture.RVOrdinaryVerdictThrough, [
+            ``ISA.Spend.KeyHashFixture.RVSignerThrough,
+            ``ISA.Spend.KeyHashFixture.RVSignerOrigin,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofAt,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofRequest,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofGrant,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofReturned,
+            ``ISA.RV64.EngineWitness.KeyHash.ProofHandler,
+            ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest]),
+          (``ISA.Spend.KeyHashFixture.RVSignerOrigin, [
+            ``ISA.RV64.EngineWitness.KeyHash.ProofOrigin,
+            ``ISA.RV64.EngineWitness.KeyHash.RemovalCall,
+            ``ISA.RV64.EngineWitness.KeyHash.RemovalResult,
+            ``ISA.RV64.EngineWitness.KeyHash.LegacyHashAt, ``ISA.Spend.LegacyVerifier.digest])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacySigner,
+          ``ISA.RV64.EngineWitness.KeyHash.DriverReturned.signer,
+          ``ISA.RV64.EngineWitness.KeyHash.DriverReturned.copied,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.returned,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.BodyCall.outer,
+          ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.held,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held,
+          ``ISA.Spend.KeyHashFixture.RVHashThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVOutputThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVWriterThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVBodyThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVMessageThrough.linked,
+          ``ISA.Spend.KeyHashFixture.RVSignerThrough.linked,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningWriter.upper,
+          ``ISA.RV64.EngineWitness.KeyHash.SignerReturned.verifier,
+          ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest.present,
+          ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest.dispatch,
+          ``ISA.RV64.EngineWitness.KeyHash.VerifierDigest.prepare,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofAt.payloads,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofAt.digestOf,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofAt.agreesWith,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofAt.requestOf,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofRequest.grantOf,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofRequest.acceptOf,
+          ``ISA.RV64.EngineWitness.KeyHash.proofReply,
+          ``ISA.RV64.EngineWitness.KeyHash.proofSpills,
+          ``ISA.RV64.EngineWitness.KeyHash.proofVerdict,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofGrant.returns,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofReturned.handlerOf,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.publish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofStep.finish,
+          ``ISA.RV64.Execute.proofLeaveCheck, ``ISA.RV64.Execute.proofLeaveDispatch,
+          ``ISA.RV64.Execute.proofLeaveBase, ``ISA.RV64.Execute.proofLeaveWrapper,
+          ``ISA.RV64.checked_arrives_block, ``ISA.Spend.ScriptCrypto.verify,
+          ``BtcLean.Script.Sighash.legacy_eq_digest] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacySigner_of_weight then
       for (caller, parts) in [
