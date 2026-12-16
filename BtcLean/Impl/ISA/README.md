@@ -880,6 +880,11 @@ Checked claims:
 * [ShaReply.digest](ShaReply.lean) reads the incoming slice
   from memory. Its modeled reply writes the 32 bytes of Lean's
   SHA-256 result and keeps every disjoint read unchanged.
+* [Core.Legacy.HeaderAt.version_copy](Core/LegacyVersion.lean) identifies
+  the first four bytes of the legacy signing preimage from the copied
+  version field. [Core.Sha.Buffered.extend](Core/ShaExtend.lean)
+  appends the next measured slice to the message in the SHA-256
+  receiver and keeps reads outside its 104 bytes unchanged.
 * [Core.Sha.written](Core/ShaWrite.lean) models one Write on
   an initialized SHA-256 receiver. It compresses the complete
   blocks and stores the pending bytes and total count.

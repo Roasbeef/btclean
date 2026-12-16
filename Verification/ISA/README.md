@@ -2773,6 +2773,18 @@ machine proof. It does not establish correctness of a linked SHA-256
 implementation.
 Replay with `lake build BtcLean.Impl.ISA.ShaReply`.
 
+[The legacy version](../../BtcLean/Impl/ISA/Core/LegacyVersion.lean)
+occupies the first four bytes of every legacy signing preimage.
+The header proof identifies that slice after a copy to caller memory.
+[Core.Sha.extend](../../BtcLean/Impl/ISA/Core/ShaExtend.lean) reads
+the existing receiver and the argument from memory. The first write
+agrees with `Core.Sha.write`. Further writes use only the active
+[pending bytes](../../BtcLean/Impl/ISA/Core/ShaAppend.lean) and the
+existing chaining state. The accumulated count must fit in 64 bits.
+The contract preserves disjoint reads and leaves call-site decoding
+and argument selection to the caller.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyVersion BtcLean.Impl.ISA.Core.ShaExtend`.
+
 [Core.Sha.write](../../BtcLean/Impl/ISA/Core/ShaWrite.lean) models
 one Write on an initialized 104-byte Core receiver. It reads
 the input slice, compresses each full block and stores the

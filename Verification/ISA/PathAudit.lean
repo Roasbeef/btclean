@@ -1701,6 +1701,9 @@ import BtcLean.Impl.ISA.Core.Memcmp
 import BtcLean.Impl.ISA.Core.ShaState
 import BtcLean.Impl.ISA.Core.RipemdFinalize
 import BtcLean.Impl.ISA.ShaReply
+import BtcLean.Impl.ISA.Core.LegacyVersion
+import BtcLean.Impl.ISA.Core.ShaAppend
+import BtcLean.Impl.ISA.Core.ShaExtend
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.Spend.LegacyMatch
@@ -2206,6 +2209,39 @@ run_cmd checkDirectEdges [
       (``ISA.Core.Memcmp.Response.zero, ``ISA.Core.Memcmp.reads),
       (``ISA.Core.Memcmp.Response.zero, ``ISA.Core.Memcmp.Result.zero),
       (``ISA.Core.Memcmp.Response.canonical, ``ISA.Core.Memcmp.Response),
+      (``ISA.Core.Legacy.version_prefix, ``BtcLean.Script.Sighash.legacyPreimage),
+      (``ISA.Core.Legacy.version_prefix, ``BtcLean.Serialize.Codec.encode),
+      (``ISA.Core.Legacy.HeaderAt.version_copy, ``ISA.Core.Legacy.version_prefix),
+      (``ISA.Core.Legacy.HeaderAt.version_copy, ``ISA.SerializerWord.read32),
+      (``ISA.Core.Legacy.HeaderAt.version_copy, ``ISA.Core.Legacy.HeaderAt.version),
+      (``ISA.Core.Legacy.HeaderAt.version_copy, ``Btcd.RiscV.readLE),
+      (``ISA.Core.Legacy.HeaderAt.version_prefix, ``ISA.Core.Legacy.HeaderAt.version_copy),
+      (``ISA.Core.Sha.complete_append, ``ISA.Core.Sha.pending_append),
+      (``ISA.Core.Sha.rounds_extend, ``ISA.Core.Sha.complete_append),
+      (``ISA.Core.Sha.rounds_extend, ``ISA.Core.Sha.rounds_append),
+      (``ISA.Core.Sha.Buffered.pendingBytes, ``ISA.ShaReply.reads),
+      (``ISA.Core.Sha.Buffered.pendingBytes, ``ISA.Core.Sha.bufferedBytes),
+      (``ISA.Core.Sha.extend, ``ISA.Core.Sha.bufferedBytes),
+      (``ISA.Core.Sha.extend, ``ISA.ShaReply.argument),
+      (``ISA.Core.Sha.extend, ``ISA.Core.Sha.chaining),
+      (``ISA.Core.Sha.extend, ``ISA.Core.Sha.complete),
+      (``ISA.Core.Sha.extend, ``ISA.Core.Sha.pending),
+      (``ISA.Core.Sha.extend, ``ISA.Core.Sha.save),
+      (``ISA.Core.Sha.extend, ``Btcd.RiscV.storeLE),
+      (``ISA.Core.Sha.extend, ``Btcd.RiscV.readLE),
+      (``ISA.Core.Sha.Initial.buffered, ``ISA.Core.Sha.Initial.words),
+      (``ISA.Core.Sha.Initial.extend_eq, ``ISA.Core.Sha.extend),
+      (``ISA.Core.Sha.Initial.extend_eq, ``ISA.Core.Sha.write),
+      (``ISA.Core.Sha.Initial.extend_eq, ``ISA.Core.Sha.bufferedBytes),
+      (``ISA.Core.Sha.extendFramed, ``ISA.Core.Sha.saveFramed),
+      (``ISA.Core.Sha.extendFramed, ``ISA.Core.Sha.installFramed),
+      (``ISA.Core.Sha.extendFramed, ``ISA.Core.Sha.pending_length),
+      (``ISA.Core.Sha.Buffered.extend, ``ISA.Core.Sha.extend),
+      (``ISA.Core.Sha.Buffered.extend, ``ISA.Core.Sha.Buffered.pendingBytes),
+      (``ISA.Core.Sha.Buffered.extend, ``ISA.Core.Sha.rounds_extend),
+      (``ISA.Core.Sha.Buffered.extend, ``ISA.Core.Sha.pending_append),
+      (``ISA.Core.Sha.Buffered.finish_extend, ``ISA.Core.Sha.Buffered.extend),
+      (``ISA.Core.Sha.Buffered.finish_extend, ``ISA.Core.Sha.Buffered.finish),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.chaining),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.complete),
       (``ISA.Core.Sha.write, ``ISA.Core.Sha.pending),

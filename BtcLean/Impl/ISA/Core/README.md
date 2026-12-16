@@ -18,6 +18,13 @@ Checked claims:
   [Legacy.BodyAt.finality](LegacyFinality.lean) recovers the heap
   used by both finality proofs. The same caller bytes can therefore
   supply the input sequence to finality and legacy signature hashing.
+* [Legacy.HeaderAt.version_copy](LegacyVersion.lean) recovers the
+  first four bytes of the legacy preimage from the version word.
+  [Sha.rounds_extend](ShaAppend.lean) splits the complete blocks at
+  a write boundary. [Sha.Buffered.extend](ShaExtend.lean) uses the
+  old words, count and pending bytes to represent the concatenated
+  message when the total length fits in 64 bits. Finalizing this
+  receiver gives the SHA-256 state for the entire message.
 * [Legacy.Readback.readBody](LegacyReadback.lean) recovers the original
   stripped transaction from memory and its header address. The
   [record reader](LegacyReadbackRecord.lean) handles both inline and

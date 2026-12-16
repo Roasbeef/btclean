@@ -3792,6 +3792,9 @@ import BtcLean.Impl.ISA.Core.ShaPadding
 import BtcLean.Impl.ISA.Core.ShaChaining
 import BtcLean.Impl.ISA.Core.ShaBuffer
 import BtcLean.Impl.ISA.Core.ShaWrite
+import BtcLean.Impl.ISA.Core.LegacyVersion
+import BtcLean.Impl.ISA.Core.ShaAppend
+import BtcLean.Impl.ISA.Core.ShaExtend
 import BtcLean.Impl.ISA.Core.ShaFinalize
 import BtcLean.Impl.ISA.Digest
 import BtcLean.Impl.ISA.Spend.KeyShape
