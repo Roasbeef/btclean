@@ -2410,6 +2410,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyInputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputCountX86.lean)
+After the version write, the x86-64 body tests the nil error and
+the saved base encoding, records a zero local byte and skips the
+optional witness marker. It passes the length in the edited input
+header to WriteVarIntBuf. This agrees with the signed vector even
+when ANYONECANPAY selects one record. The +325 link, writer pair,
+scratch slice and version prefix survive at entry. The result
+stops before the helper encodes that count.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputCountX86`.
+
 [Spend.KeyHashFixture.xLegacyVersionWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionWrittenX86.lean)
 The SHA Write model accepts the first x86-64 dispatch under the
 checked pointer, method, link, slice, guard and memory permissions.

@@ -1453,6 +1453,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamGrant
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamVersion
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningStreamWritten
+import BtcLean.Impl.ISA.X86.ExecuteSerializerBase
+import BtcLean.Impl.ISA.X86.ExecuteSerializerMarker
+import BtcLean.Impl.ISA.X86.ExecuteSerializerInputCount
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningCountValue
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningCountSkip
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningCountCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningCountAt
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputCountX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyX86
@@ -8771,6 +8779,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyInputCount_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyVersionWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyVersion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyBody_of_weight,
@@ -18741,6 +18750,79 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyInputCount_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyInputCount_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyInputCount,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyInputCount, [
+            ``ISA.Spend.KeyHashFixture.xLegacyVersionWritten,
+            ``ISA.Spend.KeyHashFixture.XBodyThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.countAt,
+            ``ISA.X86.EngineWitness.KeyHash.inputCount_eq,
+            ``ISA.X86.EngineWitness.KeyHash.InputCountCall.count,
+            ``ISA.X86.EngineWitness.KeyHash.InputCountAt.stream,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.countEncoder]),
+          (``ISA.X86.EngineWitness.KeyHash.inputCount_eq, [
+            ``ISA.Spend.LegacyInputs.signing_single,
+            ``ISA.Spend.LegacyInputs.patched_eq]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionWritten.countAt, [
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.countCall,
+            ``ISA.X86.EngineWitness.KeyHash.inputCount_bounds,
+            ``ISA.X86.EngineWitness.KeyHash.InputCountCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.VersionFrame.active,
+            ``ISA.X86.EngineWitness.KeyHash.VersionFrame.slots,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.stream,
+            ``ISA.ShaStream.At.after]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionWritten.countCall, [
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.skip,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.inputLength,
+            ``ISA.X86.EngineWitness.KeyHash.BodySlots.noWitness,
+            ``ISA.X86.EngineWitness.KeyHash.noWitness_frame,
+            ``ISA.X86.Execute.serializerInputCount,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionWritten.inputLength, [
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.serializerHeader,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.frame,
+            ``ISA.X86.EngineWitness.KeyHash.SigningBody.length]),
+          (``ISA.X86.EngineWitness.KeyHash.VersionWritten.skip, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.bodyEncoder,
+            ``ISA.X86.Execute.serializerBase,
+            ``ISA.X86.Execute.serializerMarker,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.result,
+            ``ISA.X86.EngineWitness.KeyHash.VersionWritten.saved]),
+          (``ISA.X86.Execute.serializerBase, [
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerMarker, [
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+            ``ISA.X86.checked_arrives_block,
+            ``Btcd.RiscV.storeLE]),
+          (``ISA.X86.Execute.serializerInputCount, [
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+            ``ISA.SpendImages.btcdAMD64WriteVarIntBufBase,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyVersionWritten,
+          ``ISA.X86.EngineWitness.KeyHash.VersionAt.written,
+          ``ISA.X86.EngineWitness.KeyHash.ShaWriteRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.VersionWritten.skip,
+          ``ISA.X86.EngineWitness.KeyHash.VersionWritten.inputLength,
+          ``ISA.X86.EngineWitness.KeyHash.VersionWritten.countAt,
+          ``ISA.X86.EngineWitness.KeyHash.SerializerAt.versionCall,
+          ``ISA.X86.Execute.serializerBase,
+          ``ISA.X86.Execute.serializerMarker,
+          ``ISA.X86.Execute.serializerInputCount,
+          ``ISA.ShaStream.At.write,
+          ``ISA.ShaStream.At.after,
+          ``ISA.Spend.LegacyInputs.signing_single,
+          ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+          ``ISA.SpendImages.btcdAMD64WriteVarIntBufBase,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyVersionWritten_of_weight then
       for (caller, parts) in [
