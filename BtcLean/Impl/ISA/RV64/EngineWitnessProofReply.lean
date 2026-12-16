@@ -60,12 +60,20 @@ def proofReply (scratch : Memory) (g : State) : Option State :=
 
 /-- The measured request meets the response preconditions regardless
 of the Boolean value or the choice of private scratch. -/
-theorem ProofRequest.accept (request : ProofRequest signature key g) (scratch : Memory) :
+theorem ProofRequest.acceptOf {msgBytes : List UInt8}
+    (request : ProofRequest signature key g msgBytes) (scratch : Memory) :
     proofReply scratch g =
       some (resume g (parseBit (proofVerdict g)) (proofEffect scratch g)) := by
   unfold proofReply
   exact ite_eq_left ⟨request.pc, request.link, request.caller.1, request.caller.2,
     request.guard, request.bounds⟩
+
+/-- The measured request meets the response preconditions regardless
+of the Boolean value or the choice of private scratch. -/
+theorem ProofRequest.accept (request : ProofRequest signature key g) (scratch : Memory) :
+    proofReply scratch g =
+      some (resume g (parseBit (proofVerdict g)) (proofEffect scratch g)) :=
+  request.acceptOf scratch
 
 /-- Only the seven words inside the caller's outgoing arguments are spilled. -/
 theorem proofSpills_frame (sp : g.regs 2 = cryptoSP) :

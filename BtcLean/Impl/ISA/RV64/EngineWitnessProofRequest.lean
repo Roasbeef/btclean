@@ -40,7 +40,8 @@ def proofSizes (g : State) : Prop :=
 
 /-- The modeled primitive applies only at the linked call under the
 actual stack guard, with readable slices and writable private storage. -/
-structure ProofRequest (signature key : Script.Token) (g : State) : Prop where
+structure ProofRequest (signature key : Script.Token) (g : State)
+    (msgBytes : List UInt8 := Script.Sighash.one.bytes) : Prop where
   /-- The linked method starts here. -/
   pc : g.pc = btcdRV64ECDSAVerifyBase
   /-- The code in the image is present. -/
@@ -64,12 +65,14 @@ structure ProofRequest (signature key : Script.Token) (g : State) : Prop where
   keyBytes : ShaReply.argument g.mem (g.regs 10) (g.regs 11) = key.data
   /-- The DER slice is the actual prefix of the signature push. -/
   derBytes : ShaReply.argument g.mem (g.regs 13) (g.regs 14) = signature.data.dropLast
-  /-- The remaining slice contains the exceptional digest. -/
-  digest : ShaReply.argument g.mem (g.regs 16) (g.regs 17) = Script.Sighash.one.bytes
+  /-- The remaining slice contains the returned digest. -/
+  digest : ShaReply.argument g.mem (g.regs 16) (g.regs 17) = msgBytes
 
-/-- The actual parser operands and exceptional digest result yield a valid request. -/
-theorem ProofAt.request (state : ProofAt j c g) (ret : SingleReturned u b c)
-    (origin : ProofOrigin m i signature key method a t j) : ProofRequest signature key g := by
+/-- The actual parser operands and measured digest result yield a valid request. -/
+theorem ProofAt.requestOf {msgBytes : List UInt8} (state : ProofAt j c g)
+    (ret : VerifierDigest u c msgBytes)
+    (origin : ProofOrigin m i signature key method a t j) :
+    ProofRequest signature key g msgBytes := by
   obtain ⟨_, _, _, _, invoke⟩ := state.path
   obtain ⟨kp, kl, kc, dp, dl, dc, hp, hl, hc⟩ := state.arguments origin
   obtain ⟨pub, der⟩ := state.payloads origin
@@ -81,7 +84,7 @@ theorem ProofAt.request (state : ProofAt j c g) (ret : SingleReturned u b c)
     rw [origin.sig.lastOffset.1, List.length_dropLast, word, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega)]
   refine ⟨invoke.pc, state.code, invoke.link, invoke.caller, ?_, ?_, ?_, ?_,
-    pub, der, (state.digest ret).trans ret.digest⟩
+    pub, der, (state.digestOf ret).trans ret.digest⟩
   · rw [invoke.caller.2, state.guard, invoke.caller.1]
     decide
   · rw [proofSizes, kl, kc, dl, dc, hl, hc, ret.slice.2.1, ret.slice.2.2]
@@ -93,5 +96,10 @@ theorem ProofAt.request (state : ProofAt j c g) (ret : SingleReturned u b c)
     simpa using origin.sig.2.1.access.field 0 (signature.data.length - 1) (by omega)
   rw [invoke.caller.1]
   exact ⟨by decide, writable (by decide) (by decide), writable (by decide) (by decide)⟩
+
+/-- On missing-output SINGLE, the measured operands yield a valid request. -/
+theorem ProofAt.request (state : ProofAt j c g) (ret : SingleReturned u b c)
+    (origin : ProofOrigin m i signature key method a t j) : ProofRequest signature key g :=
+  state.requestOf ret.verifier origin
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -47,7 +47,7 @@ structure ProofDispatch (c e : State) : Prop where
 
 /-- The engine's actual zero cache reaches the two-argument dispatcher
 after the verifier loads the key, both DER headers and the digest. -/
-theorem SingleReturned.dispatch (result : SingleReturned u b c)
+theorem VerifierDigest.dispatch {msgBytes : List UInt8} (result : VerifierDigest u c msgBytes)
     (code : Loaded live old c.mem btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify
       (TextAccess permissions btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify.size))
     (saved : readLE c.mem (removalSP + 168) 8 = proofReceiver)
@@ -64,5 +64,16 @@ theorem SingleReturned.dispatch (result : SingleReturned u b c)
   rw [frame _ _ (separate (by decide) (by decide) (by decide)), cache] at arg
   exact ⟨e, path.trans step, target, link, ⟨top.trans sp, thread.trans g⟩,
     ⟨arg, dst.trans obj⟩, heap.trans mem⟩
+
+/-- On missing-output SINGLE, the engine's actual zero cache reaches the two-argument dispatcher
+after the verifier loads the key, both DER headers and the digest. -/
+theorem SingleReturned.dispatch (result : SingleReturned u b c)
+    (code : Loaded live old c.mem btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify
+      (TextAccess permissions btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify.size))
+    (saved : readLE c.mem (removalSP + 168) 8 = proofReceiver)
+    (vm : readLE c.mem proofReceiver 8 = window 0)
+    (cache : readLE c.mem (window 0 + 88) 8 = 0) :
+    ∃ e, ProofDispatch c e :=
+  result.verifier.dispatch code saved vm cache
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

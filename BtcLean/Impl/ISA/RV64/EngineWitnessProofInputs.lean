@@ -45,7 +45,8 @@ theorem ProofAt.arguments (state : ProofAt j c g)
   exact ⟨k.trans kp, l.trans kl, n.trans kc, d.trans dp, h.trans dl, z.trans dc, digest⟩
 
 /-- The crypto helper reads all 32 bytes of the same digest returned at +76. -/
-theorem ProofAt.digest (state : ProofAt j c g) (ret : SingleReturned u b c) :
+theorem ProofAt.digestOf {msgBytes : List UInt8} (state : ProofAt j c g)
+    (ret : VerifierDigest u c msgBytes) :
     ShaReply.argument g.mem (g.regs 16) (g.regs 17) =
       ShaReply.argument c.mem (c.regs 10) (c.regs 11) := by
   obtain ⟨e, f, dispatch, route, invoke⟩ := state.path
@@ -58,6 +59,12 @@ theorem ProofAt.digest (state : ProofAt j c g) (ret : SingleReturned u b c) :
   apply congrArg List.ofFn
   funext i
   rw [frame.byte gap i.isLt]
+
+/-- On missing-output SINGLE, the helper reads all 32 returned bytes. -/
+theorem ProofAt.digest (state : ProofAt j c g) (ret : SingleReturned u b c) :
+    ShaReply.argument g.mem (g.regs 16) (g.regs 17) =
+      ShaReply.argument c.mem (c.regs 10) (c.regs 11) :=
+  state.digestOf ret.verifier
 
 /-- The actual public key and DER prefix agree with the two selected pushes. -/
 theorem ProofAt.payloads (state : ProofAt j c g)
@@ -84,8 +91,10 @@ def proofVerdict (g : State) : Bool :=
 
 /-- The primitive on the reached arguments agrees with the independent
 verification check on the earlier receiver and digest. -/
-theorem ProofAt.agrees {verdict : Bool} (state : ProofAt j c g)
-    (origin : ProofOrigin m i signature key method a t j) (ret : SingleReturned u b c)
+theorem ProofAt.agreesWith {verdict : Bool} (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j)
+    (forward : ShaReply.argument g.mem (g.regs 16) (g.regs 17) =
+      ShaReply.argument c.mem (c.regs 10) (c.regs 11))
     (actual : LegacyVerifier.At x.mem (x.regs 10 - 8) body i h signature.data key.data method)
     (digest : ShaReply.argument c.mem (c.regs 10) (c.regs 11) =
       (LegacyVerifier.digest x.mem (x.regs 10 - 8)).bytes)
@@ -94,9 +103,21 @@ theorem ProofAt.agrees {verdict : Bool} (state : ProofAt j c g)
     proofVerdict g = verdict := by
   obtain ⟨pub, der⟩ := state.payloads origin
   refine ScriptCrypto.verify_agrees (pub.trans actual.key.symm) (der.trans actual.encoding.symm)
-    ((state.digest ret).trans digest) ?_
+    (forward.trans digest) ?_
   rw [show x.regs 10 - 8 + 64 = x.regs 10 + 56 by bv_decide,
     show x.regs 10 - 8 + 40 = x.regs 10 + 32 by bv_decide]
   exact expected
+
+/-- On missing-output SINGLE, the primitive on the reached arguments agrees with the independent
+verification check on the earlier receiver and digest. -/
+theorem ProofAt.agrees {verdict : Bool} (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j) (ret : SingleReturned u b c)
+    (actual : LegacyVerifier.At x.mem (x.regs 10 - 8) body i h signature.data key.data method)
+    (digest : ShaReply.argument c.mem (c.regs 10) (c.regs 11) =
+      (LegacyVerifier.digest x.mem (x.regs 10 - 8)).bytes)
+    (expected : verdict = Secp256k1.Ecdsa.verifyEncoded false (TxRead.slice x.mem (x.regs 10 + 56))
+      (TxRead.slice x.mem (x.regs 10 + 32)) (LegacyVerifier.digest x.mem (x.regs 10 - 8)).bytes) :
+    proofVerdict g = verdict :=
+  state.agreesWith origin (state.digest ret) actual digest expected
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

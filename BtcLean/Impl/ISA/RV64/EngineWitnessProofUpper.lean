@@ -36,7 +36,7 @@ def ProofUpper (m heap : Memory) : Prop :=
     readLE heap a n = readLE m a n
 
 /-- The digest and removal continuations preserve the same upper stack. -/
-theorem SingleReturned.top (ret : SingleReturned u b c)
+theorem VerifierDigest.top {msgBytes : List UInt8} (ret : VerifierDigest u c msgBytes)
     (entry : LegacyHashAt m body i h code method j t u) : ProofUpper j.mem c.mem := by
   intro a n lo hi
   have start : removalSP.toNat ≤ a.toNat := le_trans (by decide) lo
@@ -44,6 +44,11 @@ theorem SingleReturned.top (ret : SingleReturned u b c)
   rw [ret.upper a n start stop, entry.upper a n start hi]
   · exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
   exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
+
+/-- On missing-output SINGLE, the digest and removal continuations preserve the same upper stack. -/
+theorem SingleReturned.top (ret : SingleReturned u b c)
+    (entry : LegacyHashAt m body i h code method j t u) : ProofUpper j.mem c.mem :=
+  ret.verifier.top entry
 
 /-- The checker record is the only write before the first helper call. -/
 theorem ProofDispatch.frame (dispatch : ProofDispatch c e) : Framed c.mem e.mem proofRecord 104 :=

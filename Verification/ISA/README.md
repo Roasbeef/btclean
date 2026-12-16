@@ -4125,6 +4125,11 @@ helper calls reach ECDSAVerify with the measured public key, DER
 prefix and all 32 digest bytes. Evaluating the independent rule
 on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
+The shared `VerifierDigest` interface retains the actual return
+site, stack, slice and original signing memory. The checker reads
+the key and signature from that caller and all digest bytes from
+the returned slice. `SingleReturned.verifier` supplies these
+facts on the missing-output branch.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
 [KeyHashFixture.rvLegacySigner_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySignerRV64.lean)

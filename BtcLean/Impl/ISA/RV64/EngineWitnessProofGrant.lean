@@ -50,16 +50,25 @@ private theorem resumeMem (s : State) (x : Word) (m : Memory) : (resume s x m).m
 
 /-- Every admitted lower stack yields the same observed return and
 retains the next return address. -/
-theorem ProofRequest.grant (request : ProofRequest signature key g) (scratch : Memory) :
+theorem ProofRequest.grantOf {msgBytes : List UInt8}
+    (request : ProofRequest signature key g msgBytes) (scratch : Memory)
+    (accepted : proofReply scratch g =
+      some (resume g (parseBit (proofVerdict g)) (proofEffect scratch g))) :
     ∃ s, ProofGrant scratch g s := by
   obtain ⟨saved, frame⟩ := proofEffect_frame scratch request.caller.1
-  refine ⟨_, request.accept scratch, request.link, request.caller, ?_, ?_, ?_⟩
+  refine ⟨_, accepted, request.link, request.caller, ?_, ?_, ?_⟩
   · generalize parseBit (proofVerdict g) = bit
     rfl
   · rw [resumeMem]
     exact saved
   rw [resumeMem]
   exact frame
+
+/-- Every admitted lower stack yields the same observed return and
+retains the next return address. -/
+theorem ProofRequest.grant (request : ProofRequest signature key g) (scratch : Memory) :
+    ∃ s, ProofGrant scratch g s :=
+  request.grantOf scratch (request.accept scratch)
 
 /-- All protected code, arguments and script storage survive the response. -/
 theorem ProofGrant.kept (grant : ProofGrant scratch g s) :

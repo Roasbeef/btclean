@@ -31,8 +31,9 @@ variable {d e f g k : State}
 
 /-- The original caller's readable region excludes every signature
 scratch area and both later backing arrays. -/
-theorem ProofAt.retained (state : ProofAt j c g)
-    (ret : SingleReturned u b c) (entry : LegacyHashAt m body i h code method j t u)
+theorem ProofAt.retainedOf {msgBytes : List UInt8} (state : ProofAt j c g)
+    (ret : VerifierDigest u c msgBytes)
+    (entry : LegacyHashAt m body i h code method j t u)
     (rem : RemovalResult h code j s t) : SigRetained j.mem g.mem := by
   obtain ⟨_, _, dispatch, route, invoke⟩ := state.path
   have locals := SigLocals.frame (invoke.frame dispatch route) (by decide) (by decide)
@@ -68,6 +69,13 @@ theorem ProofAt.retained (state : ProofAt j c g)
     apply state.upper
     · exact le_trans pos (by change _ ≤ x.toNat - 0x7000 at bottom; omega)
     exact le_trans (by omega) (by decide : (window 2).toNat ≤ patternPtr.toNat)
+
+/-- On missing-output SINGLE, the original caller's readable region excludes every signature
+scratch area and both later backing arrays. -/
+theorem ProofAt.retained (state : ProofAt j c g)
+    (ret : SingleReturned u b c) (entry : LegacyHashAt m body i h code method j t u)
+    (rem : RemovalResult h code j s t) : SigRetained j.mem g.mem :=
+  state.retainedOf ret.verifier entry rem
 
 /-- Caller storage above the verification frames retains both script
 headers, dispatch and engine fields. -/

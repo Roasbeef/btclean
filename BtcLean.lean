@@ -3001,6 +3001,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteProofInvoke
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofRecord
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofWords
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofImages
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierDigest
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofBuild
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofRoute

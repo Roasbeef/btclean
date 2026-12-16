@@ -73,15 +73,17 @@ theorem ProofReturned.saved (done : ProofReturned s y) (grant : ProofGrant scrat
 
 /-- Every private scratch choice reaches the same active CHECKSIG engine
 with the computed decision and its two caller-owned words intact. -/
-theorem ProofReturned.handler (done : ProofReturned s y) (grant : ProofGrant scratch g s)
+theorem ProofReturned.handlerOf {msgBytes : List UInt8}
+    (done : ProofReturned s y) (grant : ProofGrant scratch g s)
     (state : ProofAt j c g) (rem : RemovalCall m h signature t x j) (base : LegacyMethod r x)
     (call : SigVerifierCall z r) (origin : ProofOrigin m i signature key method a t j)
-    (ret : SingleReturned u b c) (entry : LegacyHashAt m body i h signature.data method j t1 u)
+    (ret : VerifierDigest u c msgBytes)
+    (entry : LegacyHashAt m body i h signature.data method j t1 u)
     (removal : RemovalResult h signature.data j s1 t1)
     (original : readLE z.mem (checkSigSP + 1096) 8 = window 0 ∧
       readLE z.mem (checkSigSP + 360) 8 = word signature.data.length)
     (agrees : proofVerdict g = verdict) : ProofHandler a y signature verdict := by
-  have held := state.retained ret entry removal
+  have held := state.retainedOf ret entry removal
   have locals := SigLocals.frame grant.frame (by decide) (by decide)
   have keep : SigRetained j.mem y.mem := done.mem.symm ▸ held.trans locals.retained
   refine ⟨done.pc, done.caller, ?_, origin.outer.afterProof keep, ?_,
@@ -89,5 +91,17 @@ theorem ProofReturned.handler (done : ProofReturned s y) (grant : ProofGrant scr
   · rw [done.bit, grant.bit, agrees]
   rw [done.mem]
   exact (grant.links state rem).2.2.2.2
+
+/-- On missing-output SINGLE, every private scratch choice reaches the same active CHECKSIG engine
+with the computed decision and its two caller-owned words intact. -/
+theorem ProofReturned.handler (done : ProofReturned s y) (grant : ProofGrant scratch g s)
+    (state : ProofAt j c g) (rem : RemovalCall m h signature t x j) (base : LegacyMethod r x)
+    (call : SigVerifierCall z r) (origin : ProofOrigin m i signature key method a t j)
+    (ret : SingleReturned u b c) (entry : LegacyHashAt m body i h signature.data method j t1 u)
+    (removal : RemovalResult h signature.data j s1 t1)
+    (original : readLE z.mem (checkSigSP + 1096) 8 = window 0 ∧
+      readLE z.mem (checkSigSP + 360) 8 = word signature.data.length)
+    (agrees : proofVerdict g = verdict) : ProofHandler a y signature verdict :=
+  done.handlerOf grant state rem base call origin ret.verifier entry removal original agrees
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

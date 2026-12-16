@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierDigest
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofWords
 
 /-!
@@ -32,7 +33,7 @@ variable {d e f g k : State}
 
 /-- The measured digest return resumes the base method, which clears its
 local record and loads all four headers from the caller's actual values. -/
-theorem SingleReturned.prepare (result : SingleReturned u b c)
+theorem VerifierDigest.prepare {msgBytes : List UInt8} (result : VerifierDigest u c msgBytes)
     (code : Loaded live old c.mem btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify
       (TextAccess permissions btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify.size))
     (saved : readLE c.mem (removalSP + 168) 8 = proofReceiver) :
@@ -80,5 +81,16 @@ theorem SingleReturned.prepare (result : SingleReturned u b c)
   unfold proofPrepared proofHash
   rw [h2, l2, cap2, h1, l1, cap1, h, l, cap, p, n, k]
   rfl
+
+/-- On missing-output SINGLE, the measured digest return resumes the base method, which clears its
+local record and loads all four headers from the caller's actual values. -/
+theorem SingleReturned.prepare (result : SingleReturned u b c)
+    (code : Loaded live old c.mem btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify
+      (TextAccess permissions btcdRV64BaseSigVerifierVerifyBase btcdRV64BaseSigVerifierVerify.size))
+    (saved : readLE c.mem (removalSP + 168) 8 = proofReceiver) :
+    ∃ d, CheckedTrace permissions c d ∧ d.pc = btcdRV64BaseSigVerifierVerifyBase + 196 ∧
+      d.regs 2 = removalSP ∧ d.regs 27 = 0x6000 ∧ d.regs 5 = proofRecord ∧
+      d.regs 6 = proofReceiver ∧ d.mem = proofPrepared c.mem c.regs :=
+  result.verifier.prepare code saved
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

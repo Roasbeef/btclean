@@ -53,7 +53,8 @@ theorem proofGuard (held : Core.Heap.Preserved live old 296 m heap)
   (held _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans guard
 
 /-- The measured signatures, engine and three calls reach the exact ECDSA entry. -/
-theorem SingleReturned.present {parsed : State} (ret : SingleReturned u b c)
+theorem VerifierDigest.present {msgBytes : List UInt8} {parsed : State}
+    (ret : VerifierDigest u c msgBytes)
     (entry : LegacyHashAt m body i h signature.data method j t u)
     (result : RemovalResult h signature.data j s t)
     (origin : ProofOrigin m i signature key method a parsed j)
@@ -81,5 +82,14 @@ theorem SingleReturned.present {parsed : State} (ret : SingleReturned u b c)
     ret.upper _ _ (by decide) (by decide) (separate (by decide) (by decide) (by decide)),
     entry.mem, result.wrapper]
   all_goals exact separate (by decide) (by decide) (by decide)
+
+/-- On missing-output SINGLE, three checked calls reach the actual ECDSA entry. -/
+theorem SingleReturned.present {parsed : State} (ret : SingleReturned u b c)
+    (entry : LegacyHashAt m body i h signature.data method j t u)
+    (result : RemovalResult h signature.data j s t)
+    (origin : ProofOrigin m i signature key method a parsed j)
+    (rem : RemovalCall m h signature parsed x j) (images : Segment.Installed m proofImages) :
+    ∃ g, ProofAt j c g :=
+  ret.verifier.present entry result origin rem images
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
