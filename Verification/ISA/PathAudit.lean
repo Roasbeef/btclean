@@ -1390,6 +1390,16 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyTableX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningPoolImages
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningPoolMethods
+import BtcLean.Impl.ISA.X86.ExecuteSerializerStart
+import BtcLean.Impl.ISA.X86.ExecuteSerializerSave
+import BtcLean.Impl.ISA.X86.ExecuteSerializerClear
+import BtcLean.Impl.ISA.X86.ExecuteSerializerReceive
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveStack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveSlots
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveCode
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveState
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
@@ -8349,6 +8359,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyPool_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyEncoder_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
@@ -18097,6 +18108,88 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyReceive,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyReceive, [
+            ``ISA.Spend.KeyHashFixture.xLegacyPool,
+            ``ISA.Spend.KeyHashFixture.XCallbackThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.SigningEncoder.request,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.code,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.state,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.slots,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.write,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.empty,
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.selectRecv,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.locals]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningEncoder.request, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.encoder,
+            ``ISA.X86.EngineWitness.KeyHash.serializerStart_frame,
+            ``ISA.X86.EngineWitness.KeyHash.serializerSaved_frame,
+            ``ISA.X86.EngineWitness.KeyHash.serializerReady_frame,
+            ``ISA.X86.Execute.serializerStart,
+            ``ISA.X86.Execute.serializerSave,
+            ``ISA.X86.Execute.serializerClear,
+            ``ISA.X86.Execute.serializerReceive,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.state, [
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.slots,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.locals,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.kept,
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.after,
+            ``ISA.SerializerChannel.empty]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_words,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.mem]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.code, [
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.kept,
+            ``ISA.X86.EngineWitness.KeyHash.verifierInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.legacyInstalled,
+            ``ISA.X86.EngineWitness.KeyHash.legacyCode,
+            ``ISA.X86.EngineWitness.DigestLayout.typesIn,
+            ``ISA.X86.EngineWitness.DigestLayout.codeIn,
+            ``ISA.DigestInfo.amd64]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveCall.frame, [
+            ``ISA.X86.EngineWitness.KeyHash.receiveStack_frame]),
+          (``ISA.X86.Execute.serializerStart, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerStartMem,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerSave, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerArguments,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerClear, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.X86.Execute.serializerLocals,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.serializerReceive, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.SpendImages.btcdAMD64SelectRecvBase,
+            ``ISA.SpendImages.btcdAMD64BinarySerializer,
+            ``ISA.X86.Execute.serializerReceiveMem,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyEncoder,
+          ``ISA.Spend.KeyHashFixture.xLegacyCallback,
+          ``ISA.X86.EngineWitness.KeyHash.poolPlaced,
+          ``ISA.X86.EngineWitness.KeyHash.channelImages,
+          ``ISA.X86.EngineWitness.KeyHash.receiveStack_frame,
+          ``ISA.X86.Execute.serializerReceive,
+          ``ISA.X86.Execute.encodeCall,
+          ``ISA.SerializerChannel.channel,
+          ``ISA.SerializerChannel.empty,
+          ``ISA.SpendImages.btcdAMD64SelectRecv,
+          ``ISA.SpendImages.btcdAMD64BinarySerializer,
+          ``ISA.SpendImages.btcdAMD64MakeSlice,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyPool_of_weight then
       for (caller, parts) in [

@@ -2355,6 +2355,13 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyReceive_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReceiveX86.lean)
+The checked x86-64 prologue preserves the transaction, method and writer
+and reads the initialized channel. The reached receive has its +120
+continuation and an empty 24-byte destination. The empty-channel relation
+applies to that memory. This claim stops before the runtime response.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveX86`.
+
 [Spend.KeyHashFixture.xLegacyPool_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPoolX86.lean)
 The x86-64 fixture loads three linked routines and two read-only records.
 The startup word models a channel already initialized by Go. This nonzero
