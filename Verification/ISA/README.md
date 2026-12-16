@@ -3700,6 +3700,15 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyInputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputCountRV64.lean)
+The checked RV64 encoder reads the base encoding selector and skips
+the witness marker. At the linked CompactSize entry, the count in x13
+is the actual slice length and the length of the independent signing
+input list, including the single selected input for ANYONECANPAY.
+The receiver still holds the version prefix. The count bytes have
+yet to be emitted.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputCountRV64`.
+
 [KeyHashFixture.rvLegacyVersionWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionWrittenRV64.lean)
 The first RV64 SHA write reads the actual version slice, prior
 state and receiver counts. The scoped SHA service appends just

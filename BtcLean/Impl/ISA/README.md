@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyInputCount_of_weight](Spend/KeyHashLegacyInputCountRV64.lean)
+  follows the nil version-write return into the CompactSize call,
+  using the input count in the edited transaction.
 * [KeyHashFixture.rvLegacyVersionWritten_of_weight](Spend/KeyHashLegacyVersionWrittenRV64.lean)
   returns to the transaction encoder after the first modeled SHA
   write. Its two counters agree with the four version bytes read
