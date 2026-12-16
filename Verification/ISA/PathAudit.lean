@@ -9581,7 +9581,7 @@ private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``I
 -- the same compiler heartbeat limit.
 set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
-private def forEachCheckedPath
+private def forEachClassifiedPath
     (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
     Lean.Elab.Command.CommandElabM Unit := do
   let env ← getEnv
@@ -17958,6 +17958,17 @@ private def forEachCheckedPath
       for part in [``ISA.RV64.EngineWitness.Push.accepted,
           ``ISA.RV64.Execute.executePushSequence] do
         unless used.contains part do throwError "{n} does not include {part}"
+    check env n used
+
+-- Keep the x86-64 and cross-client checks in their own compiled function.
+-- Every path uses the dependency set computed in the first pass.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+private def forEachCheckedPath
+    (check : Environment → Name → Std.HashSet Name → Lean.Elab.Command.CommandElabM Unit) :
+    Lean.Elab.Command.CommandElabM Unit :=
+  forEachClassifiedPath fun env n used => do
+    let deps := fun n => ((visit env n).run ({}, {})).2.1
     if n == ``ISA.X86.EngineWitness.SequenceWit.agrees ||
         n == ``ISA.X86.EngineWitness.SequenceWit.agreesLimit then
       for part in [``ISA.X86.EngineWitness.SequenceWit.machineAbsent,
@@ -26188,12 +26199,12 @@ private def forEachCheckedPath
           ``ISA.X86.Eval.Copy.NopSite.loop, ``ISA.RV64.checked_of_decodeAt,
           ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} does not include {part}"
-    if n == zeroAgreement then
+    if n == ``ISA.Spend.agree_zero then
       for part in [``ISA.RV64.Execute.returns_zero, ``ISA.X86.Execute.returns_zero,
           ``ISA.RV64.Verify.returns_zero, ``ISA.X86.Verify.returns_zero,
           ``ISA.Spend.scriptCheck_zero] do
         unless used.contains part do throwError "{n} does not include {part}"
-    if n == agreement then
+    if n == ``ISA.Spend.agree_empty then
       for part in [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty,
           ``ISA.RV64.Verify.returns_empty, ``ISA.X86.Verify.returns_empty,
           ``ISA.Spend.scriptCheck_empty] do
