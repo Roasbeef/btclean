@@ -2380,8 +2380,13 @@ Checked claims:
   Both values must fit the scalar range. The checked DER parser copies
   the two fields, calls the compact parser with those 64 bytes and returns
   one to the verifier. The key and signature objects remain in the two
-  local slots for every admitted parser reply. The ordinary digest,
-  normalization, ECDSA call and public success return remain open.
+  local slots for every admitted parser reply.
+* [X86.Verify.SequencePool.KeyHash.reachVerifiedPair_of_weight](X86/VerifyUnlockSecpSigned.lean)
+  follows the successful parse through in-place normalization and ECDSA
+  verification. The checked verifier returns the same one-byte result
+  as the independent Script rule to the checker. This includes a signed
+  example with a true result. The ordinary digest and public success
+  return remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

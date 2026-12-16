@@ -8643,9 +8643,24 @@ reply for the two in-range fields. The [checked DER return](../../BtcLean/Impl/I
 reaches verifier offset 165 with one in RAX, both local objects intact
 and the digest pointer restored. The SEC1 and compact contracts assume
 a faithful representation. The independent Script rule accepts the
-example. The ordinary digest, normalization, verification and linked
-public success return remain open.
+example.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDerSigned`.
+
+The [x86-64 signature services](../../BtcLean/Impl/ISA/X86/VerifyUnlockSecpTrace.lean)
+resume the verifier at offsets 187 and 208. Normalization updates the
+second scalar in place in the 64-byte signature object. Verification
+reads the original key, normalized signature and 32 bytes returned by
+the linked hash routine. The caller proves the actual entries, operands,
+permissions, nonvolatile registers and service frames. The common
+mathematical contracts specify the primitives. Each request has a reply,
+and every permitted response leads to the same Boolean verdict.
+
+The [checker return](../../BtcLean/Impl/ISA/X86/VerifyUnlockSecpSigned.lean)
+reaches offset 432 with the original caller registers, stack and result
+in AL. The signed input returns one and its independent Script verdict
+is true. This proof ends before checker cleanup and the public success
+return. It still requires the missing-output SINGLE branch.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockSecpSigned`.
 
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
