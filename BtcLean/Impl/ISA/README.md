@@ -2677,6 +2677,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
+  executes the RV64 Core hash prologue and selects the constant
+  exactly for SINGLE without an output at the selected input index.
 * [RV64.VerifySplitFixture.KeyHash.reachSelected_of_weight](RV64/VerifyKeyHashSelectedReach.lean)
   loads the selected RV64 Core transaction, follows the checker to
   SignatureHash and equates the test on its operands to Script with

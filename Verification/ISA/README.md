@@ -5062,6 +5062,20 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
+starts at the selected checker call. The input vector has a 104-byte
+stride and the output vector has a 40-byte stride. The proof recovers
+both lengths from the actual endpoints, the signed shifts and the two
+linked inverse words. The input bound follows from the selected input.
+The mode uses the low five bits for the SINGLE test. The frame preserves
+the original unsigned byte, including ANYONECANPAY.
+
+An absent SINGLE output selects the copy at +1278. A present output and
+all other base modes select the hash writer at +166. The guard, original
+result pointer and every saved register are in their checked slots at
+either destination. The caller data and script lie outside the callee
+frame.
+
 The [RV64 selected call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSelectedReach.lean) uses
 the same transaction as the x86-64 checker. A caller supplies the
 checker fields and the bounded transaction image. The loader installs
