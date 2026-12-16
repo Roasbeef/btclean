@@ -1492,6 +1492,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyAssertion_of_weight](Spend/KeyHashLegacyAssertionX86.lean)
   checks the x86-64 driver's empty writer-cache lookup and the
   linked runtime.typeAssert call with both argument descriptors.
+* [Spend.KeyHashFixture.xLegacyTable_of_weight](Spend/KeyHashLegacyTableX86.lean)
+  models the x86-64 writer lookup response, retaining the digest
+  and linked Write slot under arbitrary private stack use.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

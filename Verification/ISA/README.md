@@ -2291,6 +2291,17 @@ linked runtime.typeAssert. Both actual arguments and the +140
 link are read back at entry, before any runtime response.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyAssertionX86`.
 
+[Spend.KeyHashFixture.xLegacyTable_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTableX86.lean)
+At the reached miss the scoped runtime.typeAssert service models a
+successful lookup that leaves the startup cache unchanged. Runtime
+metadata is opaque. The response spills both arguments, permits
+independent lower stack contents and supplies one fresh 32-byte
+writer table. The interface and method come from the linked assertion
+and hash table. The +140 continuation retains the actual closure,
+initial digest and code for Write. No hash or Script result comes
+from the service. The callback has yet to run.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTableX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)
