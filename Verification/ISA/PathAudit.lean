@@ -1965,6 +1965,7 @@ import BtcLean.Impl.ISA.Core.LegacyCount
 import BtcLean.Impl.ISA.Core.LegacyOutpoint
 import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
+import BtcLean.Impl.ISA.Core.LegacyOutputStream
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
@@ -9682,6 +9683,10 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.recordPoint_take,
     ``ISA.Core.Legacy.recordTxid_take,
     ``ISA.Core.Legacy.records_length,
+    ``ISA.Core.Legacy.outputs_start,
+    ``ISA.Core.Legacy.outputs_step,
+    ``ISA.Core.Legacy.outputs_complete,
+    ``ISA.Core.Legacy.outputs_take,
     ``ISA.Core.Legacy.separated,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
@@ -10211,6 +10216,27 @@ private def forEachCheckedPath
           ``ISA.Spend.keyHashCode_length, ``ISA.Spend.SerializerInputs.bytes] do
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
       for part in [``ISA.Spend.SerializerInputs.step, ``ISA.Spend.SerializerInputs.fields,
+          ``BtcLean.CompactSize.encode] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.outputs_start then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Core.Legacy.inputCount_eq, ``ISA.Spend.SerializerInputs.bytes,
+          ``ISA.Spend.SerializerOutputs.start] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.outputs_step then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.SerializerOutputs.step, ``ISA.Spend.SerializerOutputs.fields] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.outputs_complete then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.SerializerOutputs.complete, ``ISA.Spend.LegacySigning.preimage,
+          ``ISA.Spend.LegacyInputs.keyHash_encoded] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.outputs_take then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      unless direct.contains ``ISA.Core.Legacy.outputs_complete do
+        throwError "{n} omits the finished output stream"
+      for part in [``ISA.Spend.SerializerOutputs.step, ``ISA.Spend.LegacySigning.preimage,
           ``BtcLean.CompactSize.encode] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.recordPoint_step then

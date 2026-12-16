@@ -12012,6 +12012,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.recordPoint_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.recordTxid_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.records_length
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputs_start
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputs_step
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputs_complete
+#assert_axioms BtcLean.Impl.ISA.Core.Legacy.outputs_take
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.bodyAt
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.inRegion
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.kept

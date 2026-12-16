@@ -656,6 +656,11 @@ The processed P2PKH script adds four or 25 bytes once its own
 record is complete. This is a serialization identity. Each linked
 writer must separately reach that prefix.
 
+The [SIGHASH_ALL output stream](../../BtcLean/Impl/ISA/Core/LegacyOutputStream.lean)
+keeps the original amount and script of every output. Its count follows
+the last modified input, even when there are no outputs. These byte
+identities specify the target for each linked writer.
+
 [Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
 takes only memory and a header address. It counts the records from the
 vector endpoints and reads each script from its prevector. For any
