@@ -48,6 +48,8 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker can still read the two original vectors, the active
 script, the checker pointer, version and initialized caller output. -/
 structure CheckerData (hash signature key : List UInt8) (array ptr address : Word)
@@ -114,6 +116,7 @@ theorem CheckerData.after (h : CheckerData hash signature key array ptr address 
   · rw [bounded _ _ (separate (by decide) (by decide) (by decide))]
     exact h.initial
 
+omit supplied in
 /-- The new link and the caller's local success byte are both readable. -/
 theorem CheckerCall.words (h : CheckerCall array result entry) :
     readLE entry.mem (helperSP - 8) 8 = coreAMD64EvalCheckSigBase + 716 ∧

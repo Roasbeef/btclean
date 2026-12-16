@@ -84,6 +84,8 @@ structure BeforePayload (signature : List UInt8) (array : Word) (first last : St
   /-- The direction flag stays clear. -/
   direction : last.directionFlag = false
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The retained operands give the measured signature bounds, count
 one and the thread base required for both length encodings. -/
 theorem SignatureMarker.bounds

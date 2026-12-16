@@ -51,6 +51,8 @@ def ReleasePath (array ptr address : Word) (signature key : List UInt8) (s t : S
     signatureFree stub = some back ∧ GetOp.Resumes (fun _ => True) stub back ∧
     CheckedTrace permissions back t
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The branch for the signature's actual length either skips free or
 releases its live allocation. The same deletion count reaches +563. -/
 theorem AtFindReturn.drop

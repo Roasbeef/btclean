@@ -76,6 +76,8 @@ theorem zeroCopy (call : State) (pc : call.pc = move) (len : call.regs 2 = 0) :
   · rw [same]
     exact fun _ _ => rfl
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The matched execution takes the actual stub to the concrete
 service and returns with the input memory unchanged. -/
 theorem SignatureInsert.emptyShift

@@ -72,6 +72,8 @@ theorem FalseControl.depth (h : FalseControl t.mem)
   exact ⟨next, path, point, tls, ⟨(keep 4 (by decide)).trans regs.1,
     (keep 5 (by decide)).trans regs.2.1, (keep 12 (by decide)).trans regs.2.2⟩, mem⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The interpreter has finished the CHECKSIG operation and passed
 its stack limit with a single empty vector. -/
 structure AtFalse (hash signature key : List UInt8) (ptr address array : Word)

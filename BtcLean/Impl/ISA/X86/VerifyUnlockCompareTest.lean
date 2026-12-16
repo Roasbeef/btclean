@@ -87,6 +87,8 @@ structure Compared (hash signature key : List UInt8) (ptr address array fresh : 
   /-- Memory outside the link and library scratch is unchanged. -/
   frame : Framed target.mem out.mem (scratchAt (sp - 8)) 4104
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The zero flag from the actual return register determines R13B
 while both argument regions and the unread suffix are live. -/
 theorem AtCompare.test

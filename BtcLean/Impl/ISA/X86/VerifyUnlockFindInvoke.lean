@@ -45,6 +45,8 @@ variable {i : Nat}
 
 open BtcLean.Impl.ISA.TokenizerImages
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked call and return produce the independent read result,
 preserve the live registers and change only the reader's footprint. -/
 theorem FindReady.invoke

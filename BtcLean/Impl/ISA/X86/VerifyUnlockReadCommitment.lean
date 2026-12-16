@@ -39,6 +39,8 @@ open Eval.Payload.Sequence (occupied)
 variable {array fresh : Word} {last ctor back call done ripemd fin result ended : State}
   {scratch heap : Memory} {r : Nat → Word} {a : Word} {n : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original interpreter, hash calls and reader return preserve
 the three existing slots and both pending opcodes at +533. -/
 def ReadCommitment (hash signature key : List UInt8) (ptr address array fresh : Word)

@@ -56,6 +56,8 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 open BtcLean.Script (scriptCheck)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every admitted comparison and hash reply leads through the
 locking interpreter RET to a verifier decision with error 2.
 The final stack traversal releases the array. The earlier two

@@ -50,6 +50,8 @@ structure InsertReturn (n : Nat) (z out : State) : Prop where
   /-- The direction flag stays clear. -/
   direction : out.directionFlag = false
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked epilogue succeeds on the measured original frame and
 returns to the actual CScript builder for every allowed prefix width. -/
 theorem SignatureInsert.resume

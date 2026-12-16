@@ -56,6 +56,8 @@ structure FindCall (last first : State) : Prop where
   /-- The direction flag is clear on entry. -/
   direction : first.directionFlag = false
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- On the actual matched path, EvalChecksig passes the original
 locking script and the complete canonical push to FindAndDelete. -/
 theorem AtPush.callFind
@@ -74,6 +76,7 @@ theorem AtPush.callFind
     (executable (by decide) (by decide +kernel)), mem, ⟨rsp, fs.trans tls⟩, ⟨a, b⟩,
     kept, steps.direction.trans df⟩
 
+omit supplied in
 /-- The call and six register saves touch no bytes outside the
 callee's 184-byte frame and its eight-byte return word. -/
 theorem FindCall.savedFrame (h : FindCall last first) :

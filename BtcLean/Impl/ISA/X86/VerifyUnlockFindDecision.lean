@@ -43,6 +43,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Testing the nonempty pattern at a token start or at the end of
 the script increments the deletion count precisely for an equal
 signature at offset two. It otherwise keeps both inputs. -/

@@ -43,6 +43,8 @@ open Core.StackItems (withRegion)
 
 variable {u t entry pop : State} {r : Nat → Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The SHA-256 entry inherits the delete target from OP_DUP and
 the allocator target from the twenty-byte vector request. -/
 theorem Writing.heapText

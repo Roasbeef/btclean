@@ -66,6 +66,8 @@ theorem External.text (ex : UserSpan permissions.executable a n)
     fun _ => Eval.Payload.textAway ?_ ex⟩, Eval.Payload.textAway ?_ ex⟩
   all_goals exact writable (by decide) (by decide)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original locking CALL and its reads supply the script, guard
 and text still present after both opcode handlers. -/
 theorem Writing.external

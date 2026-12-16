@@ -82,6 +82,8 @@ private theorem push {a : Word} (h : InitialAt m (sp + 1488#64)) :
     (same 96#64 (by decide)).read_store]
   exact h
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The constructor's actual return state supplies all inputs to
 the checked CALL, including the two bounds of the selected slot. -/
 theorem ShaCall.writeAt

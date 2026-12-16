@@ -90,6 +90,8 @@ structure ReleasedOperands (hash signature key : List UInt8) (ptr address array 
   /-- OP_CHECKSIG is still unread. -/
   rest : Core.ScriptRange u.mem (data + 24) (data + 25) [172]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For either comparison result, deleting the commitment and
 digest restores the two input items without releasing the reader. -/
 theorem Compared.released (h : Compared hash signature key ptr address array fresh v back out)

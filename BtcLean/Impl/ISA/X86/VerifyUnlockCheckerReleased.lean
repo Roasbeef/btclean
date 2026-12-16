@@ -50,6 +50,8 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The sized reader delete returns to the success epilogue,
 leaving the published null header and both callers live. -/
 structure FalseReleased (hash : List UInt8) (array : Word) (next back : State) : Prop where

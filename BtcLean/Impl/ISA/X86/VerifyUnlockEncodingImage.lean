@@ -45,6 +45,8 @@ variable {i : Nat}
 
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked deallocation image and its bound jump slot come from
 the same original loader as the signature builder. -/
 theorem Source.freeCode (start : Source hash m) (size : hash.length = 20) :
@@ -52,10 +54,11 @@ theorem Source.freeCode (start : Source hash m) (size : hash.length = 20) :
       readLE m coreAMD64FreeSlot 8 = freePC := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have ok := ordered small
-  refine ⟨start.loaded (Segment.mapped (i := imageIndex coreAMD64FreePLTBase) ok rfl)
+  refine ⟨start.loaded (Segment.mappedWith (i := imageIndex coreAMD64FreePLTBase) ok rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide), ?_⟩
   obtain ⟨sig, _, _, _, _, _, _, lock, keep⟩ := start
-  have image := Segment.readField (i := imageIndex coreAMD64FreeSlot)
+  have image := Segment.readFieldWith (fallback := supplied.bytes)
+    (i := imageIndex coreAMD64FreeSlot)
     (base := coreAMD64FreeSlot) (value := freePC) ok rfl
   have init := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
   have slot : External coreAMD64FreeSlot 8 :=

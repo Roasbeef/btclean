@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader receives exactly the unconsumed suffix and both
 original script objects at the common branch target. -/
 structure FindReady (hash signature : List UInt8) (buffer : Word) (r : Nat → Word)

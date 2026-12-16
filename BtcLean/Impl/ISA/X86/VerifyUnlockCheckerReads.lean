@@ -67,14 +67,16 @@ theorem InputRelease.reads (release : InputRelease v finish ptr ret n saved t) :
   simpa only [word, BitVec.ofNat_toNat, BitVec.setWidth_eq] using
     release.readAt (lo.field off.toNat k hk) (hi.field off.toNat k hk)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both EvalScript and sized delete are mapped at their linked addresses. -/
 theorem Source.inputCode (src : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64EvalScriptBase coreAMD64EvalScript m ∧
     Mapped coreAMD64SizedDeleteBase coreAMD64SizedDelete m := by
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
-  exact ⟨src.loaded (Segment.mapped (i := imageIndex coreAMD64EvalScriptBase) ok rfl)
+  exact ⟨src.loaded (Segment.mappedWith (i := imageIndex coreAMD64EvalScriptBase) ok rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide),
-    src.loaded (Segment.mapped (i := imageIndex coreAMD64SizedDeleteBase) ok rfl)
+    src.loaded (Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase) ok rfl)
       (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

@@ -86,7 +86,8 @@ structure Transferred (signature key : List UInt8) (ptr address array fresh : Wo
   /-- Copying leaves the allocation counter unchanged. -/
   supply : Supply copied.mem 3
 
-private theorem afterMove {n : Nat} {link stack src : Word} {keep : Word → Prop}
+/-- Returning from the resolved copy service clears the direction flag. -/
+theorem afterMove {n : Nat} {link stack src : Word} {keep : Word → Prop}
     (via : Memmove.Via permissions keep respond move link stack src fresh n stub copied) :
     copied.directionFlag = false := by
   obtain ⟨s, _, ⟨pc, _⟩, _, _, _, _, reply, _⟩ := via

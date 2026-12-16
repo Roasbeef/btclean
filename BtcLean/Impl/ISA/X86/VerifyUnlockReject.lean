@@ -38,6 +38,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {checked next start entry w u out req alloc : State} {yes : Bool}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every admitted service execution returns the specified Boolean and
 status 11 after both interpreter calls and destruction of the main stack. -/
 def Rejects (sig hash signature key : List UInt8) (verdict : Bool) : Prop :=

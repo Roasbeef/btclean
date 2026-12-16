@@ -37,6 +37,8 @@ variable {checked next start entry w u out req alloc : State} {yes : Bool}
 
 variable {t : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The resumed matching branch uses the returned stack address and
 both null alternate bounds. The checked depth test reaches the
 position increment with the caller's live state intact. -/

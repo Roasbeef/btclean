@@ -62,6 +62,8 @@ structure Encoded (pc link slot : Word) (s entry t : State) : Prop where
   /-- The restored registers retain the original inputs. -/
   kept : ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → t.regs j = s.regs j
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- On the flags-clear execution with a nonempty signature the
 actual encoding helper returns one to EvalChecksig +662. -/
 theorem AtEncoding.checkedSignature

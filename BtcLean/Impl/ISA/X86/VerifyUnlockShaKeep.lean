@@ -80,6 +80,8 @@ theorem ShaFrame.stack (h : ShaFrame m heap)
   intro a n gap
   exact h _ _ (gap _ _ (held (by decide))) (gap _ _ (held (by decide)))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- R13 still selects the copied key, held in a readable allocation. -/
 theorem ShaCall.input
     (h : ShaCall sig hash signature key array ptr address fresh last ctor)

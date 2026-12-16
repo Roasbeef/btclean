@@ -34,6 +34,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The direct marker needs no further length bytes or transfers. -/
 theorem SignatureMarker.short
     (h : SignatureMarker hash signature key array ptr address v u entry s t z out)
@@ -54,6 +56,7 @@ def wideLength (m : Memory) (n : Nat) : Memory :=
   withLength (storeLE 8 m (builderSP - 8) (coreAMD64BuildSignatureScriptBase + 677))
     pushObject n
 
+omit supplied in
 /-- The three stores preserve reads outside the builder scratch
 and the direct script. -/
 theorem wideLength_frame (m : Memory) (n : Nat) : HeaderReads m (wideLength m n) := by
@@ -63,10 +66,12 @@ theorem wideLength_frame (m : Memory) (n : Nat) : HeaderReads m (wideLength m n)
   have count : DisjointRead (pushObject + 28) 4 a k := obj.storeField 28 4 (by decide)
   rw [wideLength, withLength, field.read_store, count.read_store, slot.read_store]
 
+omit supplied in
 private theorem lowLength (n : Nat) : (word n).truncate 8 = (UInt8.ofNat n).toBitVec := by
   rw [word, BitVec.truncate, BitVec.setWidth_ofNat_of_le (by decide)]
   rfl
 
+omit supplied in
 private theorem highLength (n : Nat) (bound : n ≤ 520) :
     (word n >>> 8).truncate 8 = (UInt8.ofNat (n / 256)).toBitVec := by
   have div : word n >>> 8 = word (n / 256) := by

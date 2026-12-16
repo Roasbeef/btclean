@@ -45,6 +45,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The real dispatch reaches the loaded ECDSA method, with the input
 vectors, script code, saved registers and link in the same state. -/
 structure AtChecker (hash signature key : List UInt8) (ptr address array : Word)

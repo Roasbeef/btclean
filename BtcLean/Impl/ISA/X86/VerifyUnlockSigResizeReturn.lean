@@ -60,6 +60,8 @@ structure Grew (signature : List UInt8) (ptr : Word) (y returned back : State) :
   /-- Both the local script and its new reservation are excluded from the protected reads. -/
   reads : BodyReads y.mem back.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked growth routine returns with the new external script
 containing the canonical header of the original signature. -/
 theorem Allocated.grown

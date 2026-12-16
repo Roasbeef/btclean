@@ -30,6 +30,8 @@ open Eval.Payload Eval.Payload.Sequence
 
 set_option maxRecDepth 32768
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 variable {bytes : List UInt8} (small : bytes.length ≤ 10000)
 
 include small
@@ -45,10 +47,10 @@ theorem resources : Eval.Copy.Resources permissions live (memory bytes)
   frame := held (by decide)
   code := ⟨held (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel),
-    Segment.mapped (i := imageIndex coreAMD64StackCopyBase) (ordered small) rfl⟩
+    Segment.mappedWith (i := imageIndex coreAMD64StackCopyBase) (ordered small) rfl⟩
   alloc := ⟨held (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel),
-    Segment.mapped (i := imageIndex coreAMD64OperatorNewBase) (ordered small) rfl⟩
+    Segment.mappedWith (i := imageIndex coreAMD64OperatorNewBase) (ordered small) rfl⟩
   exec := executable (by decide) (by decide +kernel)
   entry := executable (by decide) (by decide +kernel)
   key := ⟨held (by decide), readable (by decide), (caller small).1,
@@ -69,15 +71,16 @@ theorem suffix (witness : List (List UInt8)) :
     rw [Verify.verdictCode_eq]
     exact region_mapped (verifier small) 0 2080
   image := held (by decide +kernel)
-  p2sh := ⟨⟨Segment.mapped (i := imageIndex coreAMD64IsPayToScriptHashBase) (ordered small) rfl,
+  p2sh := ⟨⟨Segment.mappedWith (i := imageIndex coreAMD64IsPayToScriptHashBase) (ordered small) rfl,
     executable (by decide) (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel)⟩,
     held (by decide +kernel)⟩
-  program := ⟨⟨Segment.mapped (i := imageIndex coreAMD64IsWitnessProgramBase) (ordered small) rfl,
+  program := ⟨⟨Segment.mappedWith (i := imageIndex coreAMD64IsWitnessProgramBase)
+    (ordered small) rfl,
     executable (by decide) (by decide +kernel),
     separate (by decide) (by decide +kernel) (by decide +kernel)⟩,
     held (by decide +kernel)⟩
-  release := ⟨Segment.mapped (i := imageIndex coreAMD64SizedDeleteBase) (ordered small) rfl,
+  release := ⟨Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase) (ordered small) rfl,
     executable (by decide) (by decide +kernel),
     held (by decide +kernel)⟩
   frame := held (by decide)

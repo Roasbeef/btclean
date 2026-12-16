@@ -30,6 +30,8 @@ set_option maxRecDepth 65536
 variable {sig pk hash tail signature key : List UInt8} {tokens : List Script.Token}
   {m : Memory} {items : Items} {old stop ptr address : Word} {count : Nat} {v : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original caller reaches the handler with both operations
 charged, three live payloads and an unread digest push. -/
 def AtHash (sig hash signature key : List UInt8) : Prop :=

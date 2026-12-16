@@ -86,6 +86,8 @@ structure Selected (yes : Bool) (array : Word) (u w : State) : Prop where
   /-- The linked stack helper is available for the matching path. -/
   helper : Mapped coreAMD64PopStackBase coreAMD64PopStack w.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two-item prefix takes the checked spare-capacity path,
 selecting the true vector precisely for the matching key hash. -/
 theorem ReleasedOperands.select

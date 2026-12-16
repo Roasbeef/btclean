@@ -47,6 +47,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked interpreter has read OP_EQUALVERIFY and has yet to
 charge it. The same reader allocation and all four operands are live. -/
 structure EqualReady (hash : List UInt8) (array : Word) (items : Items)

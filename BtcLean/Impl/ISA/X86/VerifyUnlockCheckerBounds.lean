@@ -60,6 +60,8 @@ structure AtKeyByte (address array : Word) (key : List UInt8) (entry t : State) 
   /-- The signature, receiver, script and base version remain accessible. -/
   args : t.regs 12 = array ∧ t.regs 7 = 0x4800 ∧ t.regs 1 = scriptCode ∧ t.regs 8 = 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual pushes, guard store and vector loads put the original
 public key bounds in RSI and RAX at +54. -/
 theorem AtChecker.load

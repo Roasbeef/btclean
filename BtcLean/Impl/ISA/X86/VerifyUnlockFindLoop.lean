@@ -38,6 +38,8 @@ variable {buffer : Word} {last first middle after : State}
 
 variable {heap heap' : Memory} {r : Nat → Word} {cursor : Word} {bytes : List UInt8}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the direct copy loop the two pointers delimit the next input
 fragment, and ESI contains the length of the retained output. -/
 structure FindLoop (hash signature : List UInt8) (buffer : Word) (r : Nat → Word)

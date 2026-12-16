@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At +1025 the source has four bytes and the original script is
 still the destination. The caller values identify both real objects. -/
 structure FindSealed (hash signature : List UInt8) (buffer : Word) (r : Nat → Word)

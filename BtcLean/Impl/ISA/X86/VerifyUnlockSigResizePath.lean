@@ -60,6 +60,8 @@ structure PublishedHeader (signature : List UInt8) (ptr : Word) (returned last :
   /-- The linked instructions of the epilogue remain mapped. -/
   code : Mapped coreAMD64PrevectorChangeBase coreAMD64PrevectorChange last.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual reply determines the point where the linked helper
 publishes the fresh header and enters the common epilogue. -/
 theorem Allocated.publish

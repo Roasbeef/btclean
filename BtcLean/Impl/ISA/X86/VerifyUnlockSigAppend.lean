@@ -37,6 +37,8 @@ variable {y x : State} {n : Nat} {link slot src dst : Word}
 def secondField (x : State) : Memory :=
   placed (shifted x.mem insertSP x.regs x.fsBase) pushObject (builderSP + 5) 1
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The second checked insertion reaches the canary check through the
 resolved zero shift and the two stores at count one. -/
 theorem SignatureMarker.append

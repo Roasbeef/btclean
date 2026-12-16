@@ -41,6 +41,8 @@ def BuilderReads (before after : Memory) : Prop :=
   ∀ a k, DisjointRead (insertSP - 8) 152 a k → DisjointRead pushObject 32 a k →
     DisjointRead signatureBuffer 784 a k → readLE after a k = readLE before a k
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The prologue and every header route compose with the later
 payload writes, preserving reads outside all three regions. -/
 theorem SignatureHeader.reads

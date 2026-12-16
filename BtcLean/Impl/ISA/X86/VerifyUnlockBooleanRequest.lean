@@ -65,6 +65,8 @@ structure BooleanRequest (yes : Bool) (array : Word) (w req : State) : Prop wher
     UserSpan permissions.executable coreAMD64OperatorNewBase coreAMD64OperatorNew.size ∧
     LibraryEntry req (coreAMD64EvalScriptBase + 17952)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Checking the selected header and free slot gives the one-byte
 request on a match and the direct empty arm on a mismatch. -/
 theorem Selected.request (h : Selected yes array u w)
@@ -95,7 +97,7 @@ theorem Selected.request (h : Selected yes array u w)
     executable (by decide) (by decide +kernel)
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
   have loaded := source.loaded (code := coreAMD64OperatorNew)
-    (Segment.mapped (i := imageIndex coreAMD64OperatorNewBase) ok rfl) exec
+    (Segment.mappedWith (i := imageIndex coreAMD64OperatorNewBase) ok rfl) exec
     (held (by decide +kernel)) (by decide)
   refine ⟨Eval.preserve path loaded exec, exec, libraryEntry top (path.direction.trans h.direction)
     ?_ (by decide)⟩

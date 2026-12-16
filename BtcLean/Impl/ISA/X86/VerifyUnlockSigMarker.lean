@@ -35,6 +35,8 @@ open Eval.InlineInsert
 
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- An actual insertion from a matching key-hash call through the
 first return to the CScript signature builder. -/
 structure SignatureMarker (hash signature key : List UInt8) (array ptr address : Word)

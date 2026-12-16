@@ -39,6 +39,8 @@ def DirectShift (signature : List UInt8) (stub back : State) : Prop :=
   BuilderShift (builderSP - 8) (coreAMD64BuildSignatureScriptBase + 150)
     (pushObject + 1) (pushObject + 1 + word signature.length) stub back
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original direct path reaches memmove, checks its resolved
 target and receives the concrete response at the +150 return. -/
 theorem PayloadCall.inlineShift

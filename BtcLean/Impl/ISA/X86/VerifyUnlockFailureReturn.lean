@@ -39,6 +39,8 @@ variable {checked next start entry w u out req alloc : State} {yes : Bool}
 
 variable {t endAt : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The null third header survives the interpreter's failed
 return. VerifyScript skips its payload release and returns zero
 after freeing both older payloads and the four-slot array. -/

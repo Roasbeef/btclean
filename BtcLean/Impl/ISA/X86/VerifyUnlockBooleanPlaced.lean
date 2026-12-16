@@ -56,6 +56,8 @@ structure BooleanPlaced (hash signature key : List UInt8) (array ptr address : W
   /-- The vector stores and end updates are the only changes. -/
   mem : t.mem = placedBoolean alloc.mem array (decide (Hash160.hash160 key = hash))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The operation is EQUALVERIFY because the checked reader
 already wrote 136. The two copied forms reach the same test. -/
 theorem AtBoolean.place (start : AtBoolean hash signature key array ptr address u alloc)

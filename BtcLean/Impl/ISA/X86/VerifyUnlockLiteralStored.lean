@@ -62,6 +62,8 @@ theorem LiteralPush.kept
   exact h.stack.effects _ _ (held.mono fun _ h => .inl h) (low.storeField 16 8 (by decide))
     spill (main.storeField 8 8 (by decide)) ((slots.apart span).storeField 72 24 (by decide))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Four items now occupy the same header array. All four payloads
 remain separate from the reader and the interpreter frame. -/
 theorem LiteralPush.stored

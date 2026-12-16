@@ -50,6 +50,8 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked helper success leads to a first delete with the
 full key capacity and the actual public key pointer. -/
 theorem CheckerExit.popKey (h : CheckerExit hash signature key ptr address array v u done)

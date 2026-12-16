@@ -63,6 +63,8 @@ structure BuilderPath (s t : State) : Prop where
   regs : t.regs 5 = s.regs 7 ∧ t.regs 12 = s.regs 6 ∧ t.regs 13 = 0 ∧
     t.regs 14 = registers 9 ∧ t.regs 15 = sp + 178 ∧ t.regs 3 = 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original call supplies the arguments, script extent, writable
 frame and guard needed by the checked base-version builder path. -/
 theorem BoundSigCall.build {s : State}

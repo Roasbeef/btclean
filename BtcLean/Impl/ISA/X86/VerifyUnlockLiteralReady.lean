@@ -38,6 +38,8 @@ open Eval.Payload.Sequence (occupied)
 variable {array fresh : Word} {last ctor back call done ripemd fin result ended : State}
   {scratch heap : Memory} {r : Nat → Word} {a : Word} {n : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 private theorem minimal
     (h : Writing sig hash signature key array ptr address fresh last ctor back call)
     (sha : RipemdAt key call done ripemd)

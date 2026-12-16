@@ -69,6 +69,8 @@ structure PassedEqual (hash signature key : List UInt8) (array ptr address : Wor
   /-- The only remaining opcode is OP_CHECKSIG. -/
   rest : Core.ScriptRange checked.mem (data + 24) (data + 25) [172]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching hash removes the true result and preserves the original
 signature and public key at +723 under every admitted comparison reply. -/
 theorem passComparison {input : TxIn} {coin : Coin} {signature key : Script.Token}

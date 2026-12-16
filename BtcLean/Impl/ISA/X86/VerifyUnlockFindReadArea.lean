@@ -48,6 +48,8 @@ open BtcLean.Impl.ISA.TokenizerImages
 /-- The two reference arguments and the child frame for GetScriptOp. -/
 def findArea : Core.Area := ⟨findScratch, findSP + 72, findSP + 68⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader entry covers the actual unconsumed suffix, including
 the empty suffix. Neither reference overlaps its code or input bytes. -/
 theorem FindObjects.reader (input : FindObjects hash signature buffer m)
@@ -71,6 +73,7 @@ theorem FindObjects.reader (input : FindObjects hash signature buffer m)
     separate (by omega) (by omega) (Or.inl (by omega))
   exact ⟨clear _ _ (by decide), clear _ _ (by decide), clear _ _ (by decide)⟩
 
+omit supplied in
 /-- The whole suffix and the reader frame have the widths required
 by the checked token parser and its return. -/
 theorem findAccess (limit : i + n ≤ 25) :

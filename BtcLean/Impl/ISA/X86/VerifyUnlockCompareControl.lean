@@ -58,6 +58,8 @@ variable {volatile : Nat → Word} {out first second pop : State}
 
 variable {u : State} {finish link : Word} {saved : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Executable text from the locking fixture is still mapped.
 The unlocking script page does not overlap executable text. -/
 theorem Source.loaded {base : Word} {code : Array (BitVec 8)}
@@ -77,6 +79,7 @@ def ComparedReads (before after : Memory) : Prop :=
     ∀ (off : Word) n, off.toNat + n ≤ 1856 →
       readLE after (sp + off) n = readLE before (sp + off) n
 
+omit supplied in
 /-- The checked caller and the scratch response keep the same reads. -/
 theorem Compared.reads
     (h : Compared hash signature key ptr address array fresh v back out) :
@@ -86,6 +89,7 @@ theorem Compared.reads
     separate (by decide) (by decide) (by decide)
   simpa only [word, BitVec.ofNat_toNat, BitVec.setWidth_eq] using frame.field off.toNat n hn
 
+omit supplied in
 /-- Both sized deletes preserve the same reads. -/
 theorem ComparedReads.after (keep : ComparedReads m v.mem)
     (h : OperandRelease v finish ptr link saved u) :
@@ -113,7 +117,7 @@ theorem EqualAt.loaded (h : EqualAt hash array items next entry v)
   have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
   refine ⟨info, externalCode kept h.read.frame.image (executable (by decide) (by decide +kernel))
     (held (by decide +kernel)),
-    info.loaded (Segment.mapped (i := imageIndex coreAMD64SizedDeleteBase) ok rfl)
+    info.loaded (Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase) ok rfl)
       (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide), ?_⟩
   have away : DisjointRead (sp + 100#64) 4 (sp + 160#64) 8 :=
     separate (by decide) (by decide) (by decide)

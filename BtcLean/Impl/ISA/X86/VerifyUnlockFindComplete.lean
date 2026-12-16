@@ -44,6 +44,8 @@ variable {i : Nat}
 
 open BtcLean.Script (payToPubKeyHashScript findAndDelete pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 private theorem appendPrefix (walk : FindWalk hash signature buffer r i
     ((payToPubKeyHashScript hash).take i) 0 s t)
     (size : hash.length = 20) (bound : signature.length ≤ 520)

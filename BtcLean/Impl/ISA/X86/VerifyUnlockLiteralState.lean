@@ -40,6 +40,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {loop ready : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The direct push has a separate 20-byte buffer. The original
 stack and interpreter control fields are ready for dispatch. -/
 structure LiteralReady (hash : List UInt8) (array : Word) (items : Items)

@@ -40,6 +40,8 @@ variable {heap heap' : Memory} {r : Nat → Word} {cursor : Word} {bytes : List 
 
 variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Under the checked loop bounds both copy cases reach the pattern
 test with the new prefix and the original deletion state. -/
 theorem FindShift.copy {i : Nat}

@@ -33,6 +33,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The builder returned the script, preserving the original stack,
 the copied locking program and the enclosing helper's own frame. -/
 structure AtPush (hash signature key : List UInt8) (ptr address array data : Word)

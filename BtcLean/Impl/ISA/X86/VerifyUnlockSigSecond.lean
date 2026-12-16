@@ -55,6 +55,8 @@ structure SecondSite (n : Nat) (array : Word) (out x : State) : Prop where
   /-- The direct count is still one. -/
   count : readLE x.mem (pushObject + 28) 4 = 1
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two middle bounds select and execute the call at +358 from
 the measured first insertion return. -/
 theorem SignatureMarker.second

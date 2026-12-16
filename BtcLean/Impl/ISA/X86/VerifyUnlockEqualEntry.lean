@@ -49,6 +49,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked loop enters OP_EQUALVERIFY after the same push.
 The digest is in slot two and the commitment is in slot three. -/
 def AtEqualVerify (hash signature key : List UInt8) (ptr address array fresh : Word)

@@ -37,6 +37,8 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment interval)
 
 variable {array fresh : Word} {last ctor back : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 private theorem valuesAt (h : ShaCall sig hash signature key array ptr address fresh last ctor)
     (size : hash.length = 20) {a : Word} {code : Array (BitVec 8)} {idx : Nat}
     (atIndex : (parts (Script.payToPubKeyHashScript hash))[idx]? =
@@ -48,7 +50,7 @@ private theorem valuesAt (h : ShaCall sig hash signature key array ptr address f
     have same := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
     apply same.mapped
     · exact Core.SplitScript.apart (by omega)
-    exact Segment.mapped (ordered ((Spend.keyHashLength size).le.trans (by decide))) atIndex
+    exact Segment.mappedWith (ordered ((Spend.keyHashLength size).le.trans (by decide))) atIndex
   have fixed : Span (fun x => ¬permissions.writable x) a code.size := by
     apply interval (by omega)
     intro x lo hi

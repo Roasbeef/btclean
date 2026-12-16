@@ -55,6 +55,8 @@ theorem CheckerInputs.after (h : CheckerInputs m)
     CheckerInputs heap := by
   simpa (disch := decide) only [CheckerInputs, same] using h
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both the live OP_DUP prefix and the four reached hash calls
 preserve the original locking interpreter's four arguments. -/
 theorem Writing.inputs
@@ -81,6 +83,7 @@ theorem Writing.inputs
     (ripemd := ripemd) (result := result) sha.effects ripe.effects
   exact reached.after fun off n _ _ _ => fx.slot off n (by omega) (.inl (by omega))
 
+omit supplied in
 /-- Releasing the duplicate and publishing its digest keep all
 four fields of the same interpreter invocation available. -/
 theorem HashComplete.inputs

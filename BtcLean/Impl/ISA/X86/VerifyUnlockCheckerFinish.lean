@@ -50,6 +50,8 @@ variable {ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The status at the false branch survives the one array release
 and the checked caller return with RAX equal to zero. -/
 theorem FalseEval.finish (h : FalseEval hash signature key ptr address array v u t)

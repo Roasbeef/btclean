@@ -78,6 +78,8 @@ structure Removed (hash signature key : List UInt8) (ptr address array fresh : W
   control : ∃ r, returned.regs 12 = r 6 ∧
     Control r (readLE call.mem (sp + 108#64) 4) returned.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For the two selected pushes and the actual key-hash script,
 each complete hash path retires the duplicate and leaves the original
 pair in the same array, alongside a separate live digest vector. -/

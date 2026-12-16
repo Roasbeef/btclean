@@ -48,6 +48,8 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original script stack still owns the two vectors and the
 full array at the return from the public-key encoding test. -/
 theorem BothChecks.stack

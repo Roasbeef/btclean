@@ -27,6 +27,8 @@ set_option maxRecDepth 65536
 
 variable {sig pk hash : List UInt8} {tokens : List Script.Token}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Any push sequence that fits the scriptSig page can use
 the same concrete linked caller and fixed allocator. -/
 theorem entry (seq : Spend.PushSequence sig tokens) (short : sig.length ≤ 3840)

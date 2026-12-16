@@ -43,13 +43,15 @@ variable {t point sent target before s z : State}
 
 open Eval.Signature
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same installation supplies the prevector helper reached
 by all three signature lengths. -/
 theorem Source.insertCode (start : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64PrevectorInsertBase coreAMD64PrevectorInsert m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact start.loaded
-    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64PrevectorInsertBase)
+    (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64PrevectorInsertBase)
       (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
 

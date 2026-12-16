@@ -45,6 +45,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A key of the wrong shape fails the independent parser and all
 earlier response chains reach the successful helper return with
 the signature result byte set to zero. -/

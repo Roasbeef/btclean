@@ -25,6 +25,8 @@ set_option maxRecDepth 65536
 
 variable {sig pk hash : List UInt8} {tokens : List Script.Token}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- This is the exact concrete verifier run to the first handler
 of P2PKH, with both item vectors and the unread 24 bytes. -/
 def Arrived (sig hash signature key : List UInt8) : Prop :=

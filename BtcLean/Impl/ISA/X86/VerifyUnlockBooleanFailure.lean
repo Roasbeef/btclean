@@ -62,12 +62,15 @@ saved registers and the backup stack in place. -/
 theorem Caller.failed (c : Caller m) : Caller (failedMemory m) :=
   c.after fun _ _ _ low _ _ status => failedRead m (low.storeField 4096 8 (by decide)) status
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- External bytes, including the guard and public return address,
 are outside both writes. -/
 theorem Source.failed (source : Source hash m) : Source hash (failedMemory m) :=
   source.after fun _ _ h => failedRead m (h.2.storeField 4096 8 (by decide))
     (h.1.2.2.2 (by decide))
 
+omit supplied in
 /-- The active prefix remains allocated, ordered and unchanged. -/
 theorem failedStack (stack : Eval.Payload.Appended permissions live m array 4 items)
     (fits : items.length ≤ 4) :

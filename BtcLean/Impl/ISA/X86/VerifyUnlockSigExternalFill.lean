@@ -40,6 +40,8 @@ variable {atPLT returned last : State}
 
 variable {after : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked loop appends every signature byte, including the hash
 type, and preserves the allocation fields and the rest of the frame. -/
 theorem ExternalMove.fill (move : ExternalMove signature ptr back stub after)

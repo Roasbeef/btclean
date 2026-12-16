@@ -42,6 +42,8 @@ variable {t point sent target before : State}
 
 open Eval.Payload (SecondCall ReadKeeps)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader call receives the original lock script's one-byte
 suffix and the entire existing vector. -/
 theorem SigLoop.invoke (h : SigLoop hash array items checked next)

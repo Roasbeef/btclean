@@ -31,6 +31,8 @@ variable {hash signature key : List UInt8} {m : Memory} {ptr address array : Wor
 
 open Eval.InlineInsert
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original argument byte is outside all helper spills and both
 stores install its value with a direct count of one. -/
 theorem SignatureInsert.installed

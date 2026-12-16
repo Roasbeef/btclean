@@ -42,13 +42,15 @@ variable {t point sent target before : State}
 
 variable {s : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same source of the script and interpreter images supplies
 the pinned CScript signature builder. -/
 theorem Source.builderCode (start : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64BuildSignatureScriptBase coreAMD64BuildSignatureScript m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact start.loaded
-    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64BuildSignatureScriptBase)
+    (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64BuildSignatureScriptBase)
       (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
 

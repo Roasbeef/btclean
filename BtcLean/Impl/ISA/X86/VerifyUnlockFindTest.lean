@@ -53,6 +53,8 @@ theorem FindCopied.reads (copied : FindCopied data h n s t) (room : h + n ≤ 25
   obtain ⟨_, _, handled, _, prefixBytes⟩ := copied
   exact handled.reads prefixBytes room
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At +265 the cursor is ready for the next pattern comparison.
 The result holds all bytes retained up to that position. -/
 structure FindTest (hash signature : List UInt8) (buffer : Word) (r : Nat → Word)

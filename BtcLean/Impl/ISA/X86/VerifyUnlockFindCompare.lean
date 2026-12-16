@@ -43,6 +43,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The direct pattern test consumes the exact selected input range
 and the complete signature encoding. Only the saved size is written. -/
 theorem FindSlots.compare (slots : FindSlots i deleted s)

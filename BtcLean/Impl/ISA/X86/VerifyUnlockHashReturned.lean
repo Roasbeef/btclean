@@ -92,6 +92,8 @@ theorem RipemdFinished.hashed (h : RipemdFinished key scratch ripemd fin result)
     refine DisjointRead.field (base := sp) (n := 960) ?_ i n bound
     exact separate (by decide) (by decide) (by decide)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Each of the four method entries precedes its own choice of scratch.
 The continuation receives the original SHA Write entry and the result
 on the same path. -/

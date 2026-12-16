@@ -49,6 +49,8 @@ and all the earlier item allocations outside the two spill words. -/
 abbrev pushLive (items : Items) : Word → Prop :=
   spareKept (inserting live (reader 20) 20 items) sp
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual commitment buffer is separate from the old array
 and all of the payloads already represented on the stack. -/
 theorem LiteralReady.space (h : LiteralReady hash array items loop ready)

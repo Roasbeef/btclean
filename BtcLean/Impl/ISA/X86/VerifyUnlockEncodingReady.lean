@@ -43,6 +43,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The measured release branch preserves the original loaded
 images and resolved import slot for subsequent calls. -/
 theorem EncodingReads.source (keep : EncodingReads m heap) (start : Source hash m) :

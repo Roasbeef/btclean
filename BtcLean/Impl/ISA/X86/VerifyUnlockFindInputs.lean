@@ -49,15 +49,18 @@ def scriptCode : Word := helperSP + 48
 stores the count plus 29 in the same four bytes. -/
 def physicalCount (n : Nat) : Nat := if n ≤ 28 then n else n + 29
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The preserved image includes the linked deletion routine. -/
 theorem Source.findCode (src : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64FindAndDeleteBase coreAMD64FindAndDelete m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact src.loaded
-    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64FindAndDeleteBase)
+    (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64FindAndDeleteBase)
       (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
 
+omit supplied in
 private theorem selfAddress {a : Word} (eq : readLE m a 8 = a) :
     m a = a.truncate 8 := by
   have low : (readLE m a 8).truncate 8 = m a := by

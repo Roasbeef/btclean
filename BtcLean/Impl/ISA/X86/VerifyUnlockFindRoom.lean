@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Testing both representations reaches the comparison or the reader
 according to the remaining space. On the comparing path the object
 pointer and both size registers are those of the direct script. -/

@@ -39,6 +39,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked final read and dispatch preserve the precise call
 frame outside the reader, opcode, cursor and two counter writes. -/
 theorem SigAt.carry (h : SigAt hash array items next entry target)

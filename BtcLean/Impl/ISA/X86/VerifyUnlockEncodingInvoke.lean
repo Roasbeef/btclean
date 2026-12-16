@@ -60,6 +60,8 @@ structure EncodingCall (entryPC returnPC slot : Word) (s t : State) : Prop where
   /-- The six saved registers still equal the caller's. -/
   saved : ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → t.regs j = s.regs j
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked signature call supplies the signature slot and
 status pointer and reaches the linked image. -/
 theorem AtEncoding.invoke
@@ -83,6 +85,7 @@ theorem AtEncoding.invoke
     status.trans ((h.saved 14 (by decide)).trans r.outputs.1),
     Eval.preserve trace (src.encoding size).1 (executable (by decide) (by decide +kernel))⟩
 
+omit supplied in
 /-- The link and six signature-helper saves stay below the caller's
 first local word. -/
 theorem EncodingCall.savedFrame

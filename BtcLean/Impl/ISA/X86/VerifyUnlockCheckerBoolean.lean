@@ -44,6 +44,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original script or its four-byte deletion result has a
 direct count at +76, so neither needs a release. -/
 theorem CheckerData.direct (h : CheckerData hash signature key array ptr address m)

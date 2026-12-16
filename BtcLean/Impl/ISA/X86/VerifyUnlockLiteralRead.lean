@@ -41,6 +41,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {loop ready : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The three occupied payloads in the deterministic heap precede
 the next available payload address. -/
 theorem Writing.earlier {first second : Script.Token}
@@ -51,6 +53,7 @@ theorem Writing.earlier {first second : Script.Token}
   exact ⟨slots, prior.append (by simp) ((Hash160.hash160_length second.data).le.trans
     (by decide))⟩
 
+omit supplied in
 /-- The released temporary can serve a new reader allocation
 without overlapping any live item or its array. -/
 theorem literalRuntime (earlier : Earlier live items) (depth : items.length = 3)

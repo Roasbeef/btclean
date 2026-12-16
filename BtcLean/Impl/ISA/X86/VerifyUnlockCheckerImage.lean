@@ -57,6 +57,8 @@ theorem checkerTargets :
     coreAMD64TransactionCheckerRelocations[7] = 0x831710 ∧
     coreAMD64TransactionCheckerTarget = coreAMD64CheckECDSASignatureBase := by decide +kernel
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked caller retains the original word at a protected
 field of the loader at or above the locking-script object. -/
 theorem Source.checkerField {a value : Word} (source : Source hash m)
@@ -65,7 +67,8 @@ theorem Source.checkerField {a value : Word} (source : Source hash m)
     (field : (parts (Script.payToPubKeyHashScript hash))[imageIndex a]? =
       some (.field a value)) : readLE m a 8 = value := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have original := Segment.readField (ordered small) field
+  have original := Segment.readFieldWith (fallback := supplied.bytes)
+    (ordered small) field
   obtain ⟨sig, _, _, _, _, _, _, lock, keep⟩ := source
   have init := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
   exact (keep _ _ safe).trans ((lock.frame.1 _ _ safe.1).trans
@@ -85,7 +88,7 @@ theorem Source.checker (source : Source hash m) (size : hash.length = 20) :
     CheckerImage m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have image : Mapped coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature m :=
-    source.loaded (Segment.mapped (i := imageIndex coreAMD64CheckECDSASignatureBase)
+    source.loaded (Segment.mappedWith (i := imageIndex coreAMD64CheckECDSASignatureBase)
       (ordered small) rfl) (executable (by decide) (by decide +kernel))
       (held (by decide +kernel)) (by decide)
   refine ⟨source.checkerField size (by decide) ?_ rfl,

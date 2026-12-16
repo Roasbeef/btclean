@@ -35,6 +35,8 @@ variable {y x : State} {n : Nat} {link slot src dst : Word}
 
 open Core.SequencePool (signatureBuffer Earlier headers reader)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A long signature reaches the same linked return as an inline push,
 with the actual allocated capacity, full encoding and intact inputs. -/
 theorem GrownPath.returned

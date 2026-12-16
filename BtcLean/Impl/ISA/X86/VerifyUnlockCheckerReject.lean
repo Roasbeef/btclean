@@ -46,6 +46,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every earlier admissible response reaches the linked shape test
 with both input vectors and the independently derived active script. -/
 theorem reachKeyShape {input : TxIn} {coin : Coin} {signature key : Script.Token}

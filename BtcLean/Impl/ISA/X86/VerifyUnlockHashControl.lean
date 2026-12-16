@@ -79,6 +79,8 @@ theorem Control.after {pos : Word} (ctrl : Control r pos m)
   simp (disch := decide) only [Core.Output.Header, BitVec.add_assoc, BitVec.reduceAdd, same]
   simpa only [Core.Output.Header, BitVec.add_assoc, BitVec.reduceAdd] using empty
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached locking call supplies the original register pointer
 and checked loop state after all four service responses. -/
 theorem Writing.control

@@ -44,6 +44,8 @@ variable {i : Nat}
 
 open BtcLean.Impl.ISA.TokenizerImages
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader's return and Boolean test preserve the deletion count,
 the original script objects and the retained prefix. The new iterator
 comes from the Script read of the current suffix. -/

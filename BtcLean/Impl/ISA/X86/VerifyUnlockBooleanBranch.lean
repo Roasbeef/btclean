@@ -61,6 +61,8 @@ theorem BooleanResult.choose
   rw [show coreAMD64EvalScriptBase + 18043#64 + 0 = t.pc from path.pc.symm] at branch
   simpa using branch.2
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual script error is written at the nonnull caller
 pointer. Both bounds of the empty alternate stack are reloaded. -/
 theorem BooleanResult.mismatch

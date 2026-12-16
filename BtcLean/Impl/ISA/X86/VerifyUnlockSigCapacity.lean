@@ -60,6 +60,8 @@ structure AtCapacity (signature : List UInt8) (ptr : Word) (y x : State) : Prop 
   /-- End insertion moves no existing bytes. -/
   count : x.regs 2 = 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original signature bounds and the actual completed header
 select the inline or external continuation without changing memory. -/
 theorem SignatureHeader.capacity

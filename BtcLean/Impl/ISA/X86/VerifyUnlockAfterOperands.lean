@@ -57,6 +57,8 @@ open Scan (Framed)
 
 variable {volatile : Nat → Word} {out first second pop : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual hash and comparison calls, all admissible responses,
 and the two linked operand releases precede the stated continuation. -/
 def ComparedThrough (sig hash signature key : List UInt8)

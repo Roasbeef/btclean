@@ -41,6 +41,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching P2PKH input reaches the linked helper with the
 original full script range, zero flags, execution-data record,
 checker pointer and both unlocking arguments. -/

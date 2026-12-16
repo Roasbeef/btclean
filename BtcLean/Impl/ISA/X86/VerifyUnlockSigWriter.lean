@@ -48,6 +48,8 @@ structure PayloadWriter (signature : List UInt8) (ptr data : Word) (back : State
   source : back.regs 12 = ptr ∧ back.regs 14 = word signature.length ∧
     back.regs 15 = ptr + word signature.length
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The concrete stack allocation supplies a readable, nonwrapping
 source vector containing all bytes of the selected signature. -/
 theorem SignatureHeader.input
@@ -65,6 +67,7 @@ theorem SignatureHeader.input
     Nat.mod_eq_of_lt (by omega : signature.length < 2 ^ 64),
     Nat.mod_eq_of_lt stop]
 
+omit supplied in
 /-- The actual zero-count response on the direct branch restores
 the builder frame and the complete signature payload arguments. -/
 theorem DirectShift.writer

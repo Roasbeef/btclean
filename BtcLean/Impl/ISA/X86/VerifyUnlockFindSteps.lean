@@ -73,6 +73,8 @@ theorem lockAt_token (size : hash.length = 20) (live : i ∈ [0, 1, 2, 23, 24])
   rw [show 24 = 23 + 1 from rfl, ← List.drop_drop, Spend.keyHashTail size]
   exact ⟨_, _, Script.Interpreter.Token.read_of_lt (by decide) _, rfl⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A checked reader result and the next copy iteration append the
 whole token at i while preserving both scripts and the caller. -/
 theorem FindReady.copy (ready : FindReady hash signature buffer r i bytes deleted s)

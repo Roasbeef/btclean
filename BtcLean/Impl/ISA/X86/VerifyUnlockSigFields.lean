@@ -56,6 +56,8 @@ structure SigFields (m : Memory) : Prop where
   /-- The alternate stack remains empty. -/
   alt : readLE m (sp + 320#64) 8 = 0 ∧ readLE m (sp + 328#64) 8 = 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The comparison charge and the Boolean preparation, test and
 removal preserve the control words for the next token. -/
 theorem PassedEqual.fields
@@ -72,6 +74,7 @@ theorem PassedEqual.fields
   exacts [start.refs, start.last, handler.read.active, start.version, start.main, start.status,
     start.alt]
 
+omit supplied in
 /-- The position increment, reader and counted opcode leave these
 control fields intact. -/
 theorem SigFields.after (h : SigFields m) (keep : SigReads m heap) : SigFields heap := by

@@ -77,6 +77,8 @@ structure Finalizing (key : List UInt8) (call out fin : State) : Prop where
   /-- All other reads survive the Write reply and checked CALL. -/
   effects : ShaEffects call.mem fin.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The handler observes the actual vector length 20 before calling
 Finalize with the receiver and intermediate buffer. -/
 theorem Writing.finalizing

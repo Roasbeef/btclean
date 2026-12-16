@@ -50,6 +50,8 @@ def signatureSaves (s t : State) : Memory :=
   storeLE 8 (Eval.CheckSig.prologue t.mem findSP t.regs) (findSP + 120)
     (readLE s.mem (0x6000 + 40) 8)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The measured input takes the nonempty branch and tests the
 disabled flags. It reaches the success block with all saves in place. -/
 theorem AtEncoding.flags

@@ -49,6 +49,8 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A malformed key matching the commitment fails the independent
 parser and leaves exactly one false item after the linked CHECKSIG
 depth check, for all preceding service choices. -/

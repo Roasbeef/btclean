@@ -47,20 +47,23 @@ structure HashText (m : Memory) : Prop where
   /-- The RIPEMD finalizer is present. -/
   ripemdFinish : Mapped coreAMD64Ripemd160FinalizeBase coreAMD64Ripemd160Finalize m
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The loader installs all six hash methods before either
 interpreter invocation. -/
 theorem HashText.initial (sig : List UInt8) (small : pk.length ≤ 10000) :
     HashText (Split.memory sig pk) := by
   have ok := ordered small
   have same := Core.SplitScript.frame (memory pk) sig
-  refine ⟨same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Sha256CtorBase) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Sha256WriteBase) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Sha256FinalizeBase) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Ripemd160CtorBase) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Ripemd160WriteBase) ok rfl),
-    same.mapped ?_ (Segment.mapped (i := imageIndex coreAMD64Ripemd160FinalizeBase) ok rfl)⟩
+  refine ⟨same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Sha256CtorBase) ok rfl),
+    same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Sha256WriteBase) ok rfl),
+    same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Sha256FinalizeBase) ok rfl),
+    same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Ripemd160CtorBase) ok rfl),
+    same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Ripemd160WriteBase) ok rfl),
+    same.mapped ?_ (Segment.mappedWith (i := imageIndex coreAMD64Ripemd160FinalizeBase) ok rfl)⟩
   all_goals exact Core.SplitScript.apart (by decide +kernel)
 
+omit supplied in
 /-- A path protecting live executable ranges preserves the methods. -/
 theorem HashText.after {out : Memory} (h : HashText m)
     (keep : ∀ {a : Word} {code : Array (BitVec 8)}, Mapped a code m →
@@ -71,6 +74,7 @@ theorem HashText.after {out : Memory} (h : HashText m)
   all_goals
     first | exact held (by decide +kernel) | exact executable (by decide) (by decide +kernel)
 
+omit supplied in
 /-- A checked execution step cannot overwrite the linked hash routines. -/
 theorem HashText.path {s t : State} (h : HashText s.mem) (run : CheckedTrace permissions s t) :
     HashText t.mem :=

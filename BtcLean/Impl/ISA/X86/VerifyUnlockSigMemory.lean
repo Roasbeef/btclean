@@ -50,6 +50,8 @@ theorem sigCallReads (m : Memory) (array : Word) : CallerReads m (atCall m sp ar
   exact atCallRead m array (args.storeField 4064 40 (by decide))
     (frame.storeField 56 8 (by decide)) (frame.storeField 178 1 (by decide))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The script and all static images survive the checked call setup. -/
 theorem Source.sigCall (start : Source hash m) (array : Word) :
     Source hash (atCall m sp array) := by
@@ -59,6 +61,7 @@ theorem Source.sigCall (start : Source hash m) (array : Word) :
   exact atCallRead m array (safe.2.storeField 4064 40 (by decide))
     (body.storeField 56 8 (by decide)) (body.storeField 178 1 (by decide))
 
+omit supplied in
 /-- The verifier's main vector and both live allocations survive the
 setup even as it copies the occupied end into the interpreter frame. -/
 theorem sigCallStack (stack : MainStack permissions live m sp array 4 items) :
@@ -82,7 +85,7 @@ theorem Source.checkSigCode (start : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact start.loaded
-    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64EvalCheckSigBase)
+    (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64EvalCheckSigBase)
       (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
 

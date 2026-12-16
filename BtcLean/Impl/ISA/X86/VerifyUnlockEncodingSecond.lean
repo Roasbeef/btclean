@@ -44,6 +44,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Under the caller's live-set guarantee, an encoding routine's
 frame does not intersect the original text or relocation cells. -/
 theorem Encoded.source (ok : Encoded target link slot s entry t)

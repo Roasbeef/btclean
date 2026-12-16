@@ -29,6 +29,8 @@ open Eval.Payload Eval.Payload.Sequence
 
 set_option maxRecDepth 32768
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 variable {s t u : State} {m : Memory} {buf old ptr stop : Word} {n : Nat}
   {sig pk bytes : List UInt8} {token : Script.Token}
 

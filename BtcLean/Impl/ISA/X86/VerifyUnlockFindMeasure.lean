@@ -64,6 +64,8 @@ structure FindMeasured (n : Nat) (last first after : State) : Prop where
   /-- The flags record the unsigned comparison with the inline limit. -/
   flags : after.flags = Flags.compare false (word (physicalCount n)) 28
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The measured size test uses the actual current count of the
 signature push and saves its guard from the undisturbed TLS slot. -/
 theorem BuiltPush.measure
@@ -99,6 +101,7 @@ theorem BuiltPush.measure
   exact ⟨first, after, call, steps.trans path, stop, mem, ⟨top, keep.trans tls⟩,
     ⟨obj, push⟩, raw, sub, flags⟩
 
+omit supplied in
 /-- Reads outside the call frame agree with the builder's final memory. -/
 theorem FindMeasured.kept (h : FindMeasured n last first after) :
     Scan.Framed last.mem after.mem findSP 192 := by

@@ -52,6 +52,8 @@ structure AtPayloadEnd (signature : List UInt8) (data : Word) (back done : State
   bytes : Core.ScriptRange done.mem data (data + word (Script.pushEncoding signature).length)
     (Script.pushEncoding signature)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The direct branch writes the full signature push inside the
 local script object and keeps every other read outside the link. -/
 theorem DirectShift.fill

@@ -72,6 +72,8 @@ structure RipemdAt (key : List UInt8) (call done ripemd : State) : Prop where
   /-- All other reads since the SHA-256 Write are framed. -/
   effects : ShaEffects call.mem ripemd.mem
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The instructions following Finalize pass a fresh receiver to the
 linked constructor without changing the intermediate digest. -/
 theorem Writing.ripemdAt

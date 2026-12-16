@@ -46,6 +46,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached state after both calls retains the original vectors,
 the actual script code and the saved checker address. -/
 def CheckedEncodings (hash signature key : List UInt8) (array ptr address : Word)

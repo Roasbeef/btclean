@@ -50,6 +50,8 @@ def Reserved (array ptr address : Word) (signature key : List UInt8) (m : Memory
     readLE m pushObject 8 = returned.regs 0 ∧
     readLE m (pushObject + 8) 4 = atPLT.regs 7
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Above the direct limit the buffer pointer and saved capacity
 survive the scan and match the real prior allocator response. -/
 theorem AtFindReturn.reserved

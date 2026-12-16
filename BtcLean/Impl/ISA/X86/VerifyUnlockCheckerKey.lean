@@ -28,6 +28,8 @@ set_option maxRecDepth 65536
 variable {hash signature key : List UInt8} {m : Memory} {ptr address array : Word}
   {v u entry s t z back done out : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checker has copied and retested the input key and is ready
 to read the signature in the first occupied slot. -/
 structure CopiedKey (hash signature key : List UInt8) (ptr address array : Word)

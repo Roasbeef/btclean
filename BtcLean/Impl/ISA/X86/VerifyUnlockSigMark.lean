@@ -46,6 +46,8 @@ open Eval.Signature
 /-- The builder reserves 72 bytes below its own return link. -/
 def builderSP : Word := helperSP - 80
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked blank stores force the inline case of CScript storage. -/
 theorem AtSignatureBuilder.emptySize
     (h : AtSignatureBuilder hash signature key array ptr address v u entry s t) :

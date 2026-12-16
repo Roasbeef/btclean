@@ -51,6 +51,8 @@ structure ResizeEntry (signature : List UInt8) (stub atPLT : State) : Prop where
     readLE atPLT.mem (atPLT.regs 4) 8 = coreAMD64PrevectorChangeBase + 128 ∧
     (coreAMD64PrevectorChangeBase + 128).toNat < 2 ^ 47
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A signature longer than 27 bytes requests the exact growth capacity
 after preserving the old size, guard and the original arguments. -/
 theorem PayloadCall.requestMalloc

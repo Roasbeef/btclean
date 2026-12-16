@@ -98,6 +98,8 @@ theorem CopyPath.complete
   rw [checked.2.2.1]
   exact del.supply
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Given the two complete nonempty pushes and the selected legacy
 key-hash program, the linked OP_HASH160 finishes with signature,
 key and HASH160 of the key, for all four service scratch choices. -/

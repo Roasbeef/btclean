@@ -62,6 +62,8 @@ structure FindShift (data : Word) (h n : Nat) (s stub back : State) : Prop where
   /-- The scan state survives the call. -/
   kept : back.regs 13 = s.regs 13 ∧ back.regs 14 = s.regs 14 ∧ back.regs 15 = s.regs 15
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The measured interval and both current pointers supply the actual
 stub arguments. Returning from that service changes no bytes. -/
 theorem FindLoop.shift (loop : FindLoop hash signature buffer r data (data + word n)

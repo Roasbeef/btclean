@@ -43,6 +43,8 @@ open StackCopy (DataAllocation)
 
 variable {loop ready copied placed : State} {dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The fourth item was inserted at the checked spare slot and
 the next interpreter iteration can reuse the existing reader. -/
 structure LiteralPlaced (hash : List UInt8) (array : Word) (items : Items)

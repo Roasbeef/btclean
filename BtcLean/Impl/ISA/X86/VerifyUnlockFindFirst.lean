@@ -40,6 +40,8 @@ variable {heap heap' : Memory} {r : Nat → Word} {cursor : Word} {bytes : List 
 
 variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first iteration leaves both input cursors at offset zero
 and the temporary script empty. -/
 theorem AtFindLoop.start

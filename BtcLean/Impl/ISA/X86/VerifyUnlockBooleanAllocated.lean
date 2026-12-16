@@ -57,6 +57,8 @@ structure AtBoolean (hash signature key : List UInt8) (array ptr address : Word)
   /-- The original script suffix is unconsumed. -/
   rest : Core.ScriptRange alloc.mem (data + 24) (data + 25) [172]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both branches have the actual allocation result at +17955.
 The fixed slot is available for one byte after retiring the digest. -/
 theorem prepareBoolean {input : TxIn} {coin : Coin} {signature key : Script.Token}

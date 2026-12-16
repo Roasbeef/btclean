@@ -51,6 +51,8 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable {fresh : Word} {call : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both carried words used on successful interpreter exit come from
 the real EQUALVERIFY frame, before the final opcode was read. -/
 theorem AtCheckSig.exitFields

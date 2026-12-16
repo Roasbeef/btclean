@@ -45,6 +45,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The ECDSA method has returned false along the measured key path. -/
 structure KeyReturned (hash signature key : List UInt8) (ptr address array : Word)
     (v u entry back : State) : Prop where

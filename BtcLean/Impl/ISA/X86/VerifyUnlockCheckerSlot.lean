@@ -58,6 +58,8 @@ theorem falseRead (m : Memory) {a : Word} {k : Nat}
   rw [falseMemory, Eval.Equal.published, endPtr.read_store, endData.read_store,
     initializedFrame _ _ _ _ slot]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The main header has one occupied entry and retains capacity
 four. That entry is the canonical empty vector for false. -/
 theorem ConsumedInputs.falseSlot

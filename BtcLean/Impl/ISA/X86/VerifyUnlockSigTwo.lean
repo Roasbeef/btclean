@@ -60,6 +60,8 @@ theorem SecondSite.stored (site : SecondSite n array out x) (st : AtShift insert
     rfl
   simpa [BitVec.zeroExtend, BitVec.truncate] using low
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For lengths 76 through 255 the completed inline script consists of
 OP_PUSHDATA1 followed by the unsigned signature length. -/
 theorem SignatureMarker.mediumBytes

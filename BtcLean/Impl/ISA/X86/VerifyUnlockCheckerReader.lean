@@ -52,6 +52,8 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The end-of-script code advances the ordinal, reports zero
 and releases the retained reader at its full capacity. -/
 theorem AtFalse.freeReader (h : AtFalse hash signature key ptr address array v u next)

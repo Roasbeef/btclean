@@ -42,6 +42,8 @@ variable {checked next start entry w u out req alloc : State} {yes : Bool}
 
 variable {t endAt : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 private theorem outsideUnlock (source : Source hash m)
     (safe : External a n) (lo : 0x3000 ≤ a.toNat) :
     readLE m a n = readLE (memory (Script.payToPubKeyHashScript hash)) a n := by
@@ -74,7 +76,7 @@ theorem Source.cleanup (source : Source hash m) (saved : Caller m)
       fun _ => separate (by decide) (by decide) (by decide)⟩,
       separate (by decide) (by decide) (by decide)⟩
   have del := source.loaded
-    (RV64.EngineWitness.Segment.mapped (i := imageIndex coreAMD64SizedDeleteBase)
+    (RV64.EngineWitness.Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase)
       (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
   exact ⟨⟨⟨prefixMap, executable (by decide) (by decide +kernel), held (by decide +kernel)⟩,
@@ -85,6 +87,7 @@ theorem Source.cleanup (source : Source hash m) (saved : Caller m)
     saved.1, readable (by decide), externalGuard.1.2.2, held (by decide),
     (outsideUnlock source externalGuard (by decide)).trans initial.1⟩, tail, tex⟩
 
+omit supplied in
 /-- An equality failure returns with three occupied slots. The
 last pointer is null, so only the first two payloads need deletion. -/
 theorem BooleanResult.emptyTop

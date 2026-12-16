@@ -49,6 +49,8 @@ theorem outsideSignature {keep : Word → Prop} {a : Word}
     (span : Span keep a n) : DisjointRead signatureBuffer 784 a n :=
   (Core.SequencePool.signatureFresh (total := 523) access (by decide) (by decide) low).apart span
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The three write regions preserve the protected script, loader and
 both enclosing call frames. -/
 theorem BodyReads.inputs (reads : BodyReads m heap) (source : Source hash m) :
@@ -61,6 +63,7 @@ theorem BodyReads.inputs (reads : BodyReads m heap) (source : Source hash m) :
       reads a n (gap.storeField 3728 80 (by decide)) (gap.storeField 3960 32 (by decide))
         (outsideSignature low span)⟩
 
+omit supplied in
 /-- The two input items and their four-slot allocation are disjoint
 from all three write regions and keep their exact contents. -/
 theorem BodyReads.stack (reads : BodyReads m heap)

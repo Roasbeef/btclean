@@ -33,6 +33,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The literal insertion and both reads keep the saved interpreter
 and verifier registers from the call that reached HASH160. -/
 theorem AtEqualVerify.caller

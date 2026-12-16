@@ -34,6 +34,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A match and a signature of at most twenty-seven bytes reach
 EvalChecksig +539 with the exact inline push for all earlier service choices. -/
 theorem reachSignatureInline {input : TxIn} {coin : Coin} {signature key : Script.Token}

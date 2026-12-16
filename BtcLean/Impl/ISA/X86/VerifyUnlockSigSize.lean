@@ -33,6 +33,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Encoded pushes larger than the inline object call the capacity
 helper on that same object with the exact half-growth request. -/
 theorem AtCapacity.grow

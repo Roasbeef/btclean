@@ -36,6 +36,8 @@ variable {y x : State} {n : Nat} {link slot src dst : Word}
 open Core.SequencePool (signatureBuffer)
 variable {buffer : Word} {last first middle after : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching key reaches the measured FindAndDelete size comparison
 on the same checked path as the complete canonical push. -/
 theorem reachFindMeasure {input : TxIn} {coin : Coin} {signature key : Script.Token}

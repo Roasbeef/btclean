@@ -43,6 +43,8 @@ variable {t point sent target before : State}
 
 variable {s : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The builder receives the same readable signature allocation.
 The public key remains separately owned and readable as well. -/
 theorem AtSignatureBuilder.operands

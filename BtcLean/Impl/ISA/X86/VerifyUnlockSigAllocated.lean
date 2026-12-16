@@ -39,6 +39,8 @@ open Core.StackItems (withRegion withItems)
 open GetOp (UserPermit)
 variable {atPLT returned last : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All earlier service choices reach the first successful malloc for
 a signature that does not fit inline. The actual two saved payloads,
 array, caller and reader are separate from the returned buffer. -/

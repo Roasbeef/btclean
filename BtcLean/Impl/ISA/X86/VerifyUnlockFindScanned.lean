@@ -43,6 +43,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same built push and linked scan reach the count test with
 the full caller frame and both original objects still available. -/
 structure AtFindScan (hash signature key : List UInt8) (ptr address array buffer : Word)

@@ -71,6 +71,8 @@ structure AfterWrite (key : List UInt8) (scratch : Memory) (call out : State) : 
   frame : ∀ a n, DisjointRead (scratchAt (sp - 8)) 4096 a n →
     DisjointRead (sp + 1488#64) 104 a n → readLE out.mem a n = readLE call.mem a n
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual x86-64 call satisfies the modeled Write contract for
 any contents of the private scratch region. -/
 theorem Writing.returned
@@ -99,6 +101,7 @@ theorem Writing.returned
     exact separate (by decide) (by decide) (by decide)
   exact fun a n low ctx => (frame a n low).trans (kept a n ctx)
 
+omit supplied in
 /-- The Write response respects the full handler frame. -/
 theorem AfterWrite.effects (h : AfterWrite key scratch call out) : ShaEffects call.mem out.mem := by
   intro a n low ctx _

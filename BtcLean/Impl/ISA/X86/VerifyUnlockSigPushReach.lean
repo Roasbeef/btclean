@@ -38,6 +38,8 @@ open Core.StackItems (withRegion withItems)
 open GetOp (UserPermit)
 variable {atPLT returned last : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The matching signature call reaches its builder, chooses storage
 according to the measured length and returns the full canonical push. -/
 structure BuiltPush (hash signature key : List UInt8) (ptr address array data : Word)

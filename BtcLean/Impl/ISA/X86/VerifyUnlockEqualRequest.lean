@@ -81,6 +81,8 @@ structure CompareCall (array fresh : Word) (target invoked : State) : Prop where
   mem : invoked.mem = Btcd.RiscV.storeLE 8 target.mem (sp - 8)
     (coreAMD64EvalScriptBase + 18118)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The four-item handler reaches the resolved import through the
 loaded table, passing the actual bounds of the last two items. -/
 theorem AtEqualVerify.request

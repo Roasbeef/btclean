@@ -49,6 +49,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reader call receives the original lock script's two-byte
 suffix and the entire existing vector. -/
 theorem EqualLoop.invoke (h : EqualLoop hash array items checked next)

@@ -39,6 +39,8 @@ variable {array fresh : Word} {last ctor back : State}
 
 variable {dst : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The returned constructor and the CALL to Write preserve the
 allocated result vector, the script cursor and the RIPEMD constants. -/
 theorem ShaCall.kept

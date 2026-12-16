@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For the supplied unlocking pair and matching spent output, each
 admitted earlier reply reaches the encoding checks with the independent
 deletion result, freeing the long signature temporary exactly once. -/

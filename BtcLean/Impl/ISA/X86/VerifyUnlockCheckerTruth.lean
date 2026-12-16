@@ -52,6 +52,8 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The single empty header produces the false branch at +592
 from the reached interpreter return, without reading address zero. -/
 theorem FalseEval.test (h : FalseEval hash signature key ptr address array v u t)

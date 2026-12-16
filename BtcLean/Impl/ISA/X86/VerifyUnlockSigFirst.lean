@@ -43,6 +43,8 @@ variable {t point sent target before s z : State}
 
 open Eval.Signature
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The builder calls the mapped insert routine with an empty script,
 its start as the insertion point and a readable marker reference. -/
 theorem SignatureInsert.arguments

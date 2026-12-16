@@ -37,6 +37,8 @@ open BtcLean.Impl.ISA.RV64 (Span)
 
 variable {array fresh : Word} {t u call out last ctor : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The constructor receives the zeroed workspace while the
 handler retains the copied key, digest allocation and cursor. -/
 structure ShaCall (sig hash signature key : List UInt8) (array ptr address fresh : Word)

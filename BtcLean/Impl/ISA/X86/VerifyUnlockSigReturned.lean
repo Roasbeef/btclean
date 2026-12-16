@@ -63,6 +63,8 @@ structure SignatureReturned (signature : List UInt8) (array data : Word)
   bytes : Core.ScriptRange last.mem data (data + word (Script.pushEncoding signature).length)
     (Script.pushEncoding signature)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The linked RET recovers the original signature and key arguments
 on the same execution as the payload writes. -/
 theorem AtPayloadEnd.finish {buf : Word}

@@ -68,6 +68,8 @@ structure FindPrepared (r : Nat → Word) (bytes : List UInt8) (deleted : Nat)
   /-- Every live byte in the destination is the intended result. -/
   script : Core.ScriptRange s.mem scriptCode (scriptCode + word bytes.length) bytes
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original program remains the result on the zero-match branch,
 including the skip of the conditional deallocation. -/
 theorem FindRead.noChange (read : FindRead hash signature buffer r 25 0

@@ -40,6 +40,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The external program bytes at the helper still encode the same
 25-byte locking script presented to the interpreter. -/
 theorem Source.program (src : Source hash m) (size : hash.length = 20) :

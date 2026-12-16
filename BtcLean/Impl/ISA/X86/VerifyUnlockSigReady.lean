@@ -38,6 +38,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The last GetScriptOp returned with OP_CHECKSIG and the prior two
 nonempty items. Its byte cursor points to the end of the script. -/
 structure SigReady (hash : List UInt8) (array : Word) (items : Items)

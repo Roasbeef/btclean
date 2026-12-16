@@ -62,6 +62,8 @@ theorem externalRoom (large : 27 < signature.length) (limit : signature.length â
     (Spend.signatureTotal limit)).2.2
   rwa [Spend.signaturePush limit, List.length_append] at room âŠ¢
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The code reached after growth calls the resolved move with count
 zero and comes back to the payload loop with a live external pointer. -/
 theorem Grew.move (g : Grew signature ptr y returned back)

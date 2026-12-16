@@ -51,6 +51,8 @@ private theorem suffix {buf : Word} {s t : State}
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original verifier reaches the SHA workspace with a live
 copied key and the zero-filled 20-byte result allocation. -/
 def ShaPrefix (sig hash signature key : List UInt8)

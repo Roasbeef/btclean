@@ -33,6 +33,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The saves and backup at the second CALL survive OP_DUP, the
 next opcode read and all four hash method responses. -/
 theorem Writing.caller
@@ -68,6 +70,7 @@ theorem Writing.caller
   exact reached.after fun _ _ span gap frame _ _ =>
     fx _ _ gap (frame.storeField 960 784 (by decide)) (bufferAway space span)
 
+omit supplied in
 /-- Both deletes and publication of the new digest leave the
 interpreter's own saves and the incoming verifier saves intact. -/
 theorem HashComplete.callerReads

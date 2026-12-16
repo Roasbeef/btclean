@@ -46,6 +46,8 @@ variable {t : State}
 def failedMemory (m : Memory) : Memory :=
   storeLE 8 (storeLE 4 m (registers 9) 11) (sp - 8) (coreAMD64EvalScriptBase + 1438)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The mismatch arm deletes the allocated reader at capacity.
 The actual responder returns to the guard check with R14 zero. -/
 theorem BooleanResult.release

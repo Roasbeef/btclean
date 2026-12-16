@@ -57,6 +57,8 @@ def CopyPath (hash signature key : List UInt8) (ptr address array fresh : Word)
     AtTransfer array fresh alloc stub ∧
     Transferred signature key ptr address array fresh stub copied
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- With two nonempty unlocking pushes and the key-hash script,
 each choice of method scratch reaches the actual memmove return.
 Its destination contains all 20 bytes of HASH160 of the second push. -/

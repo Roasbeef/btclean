@@ -50,6 +50,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 variable {checked next start entry : State}
 
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The text and slot in the current script source still identify the
 same linked stub and resolved comparison service. -/
 theorem Source.comparison (source : Source hash m) (size : hash.length = 20) :

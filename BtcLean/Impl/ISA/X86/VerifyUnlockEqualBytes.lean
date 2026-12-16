@@ -77,6 +77,8 @@ private theorem compareInput {bytes : List UInt8} {vec : Word}
   refine Eq.trans ?_ (data.2 i hi)
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The arguments at the resolved import point to the hash of
 the original key and the distinct literal buffer, respectively. -/
 theorem AtEqualVerify.operands
@@ -94,6 +96,7 @@ theorem AtEqualVerify.operands
 def CompareReply (invoked : State) (ret : Word) : Prop :=
   Core.Memcmp.Response invoked.mem (invoked.regs 7) (invoked.regs 6) (invoked.regs 2).toNat ret
 
+omit supplied in
 /-- Every permitted reply to this reached call has low 32 bits zero
 precisely when the key hash agrees with the locking script. -/
 theorem CompareReply.zero (h : CompareReply invoked ret) (size : hash.length = 20)

@@ -43,6 +43,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The helper has iterated from its initial copy to a pattern test
 with the stated cursor, temporary script and deletion count. -/
 structure FindWalk (hash signature : List UInt8) (buffer : Word) (r : Nat → Word)

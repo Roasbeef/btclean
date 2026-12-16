@@ -63,6 +63,8 @@ structure RipemdLive (hash signature key : List UInt8) (array ptr address fresh 
   /-- The remaining heap and loader state survive both services. -/
   supply : Supply m 3
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller's data, code and RIPEMD constants remain intact
 outside the stack scratch, receiver and digest. -/
 theorem Writing.liveAt

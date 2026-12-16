@@ -38,6 +38,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked dispatcher has selected the signature handler. -/
 structure SigAt (hash : List UInt8) (array : Word) (items : Items)
     (next entry target : State) : Prop where

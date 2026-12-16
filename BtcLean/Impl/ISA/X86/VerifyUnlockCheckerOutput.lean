@@ -45,6 +45,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- After the checker returns false, the original output byte
 changes to zero and the helper reaches its ordinary success epilogue. -/
 theorem KeyReturned.output
@@ -76,6 +78,7 @@ theorem KeyReturned.output
   exact ⟨t, trace.trans steps, next, same.trans mem, seg.trans (tls.trans h.frame.2.1),
     (congrFun regs 4).trans top, (congrFun regs 0).trans one⟩
 
+omit supplied in
 /-- Writing the Boolean slot preserves both saved guard words,
 the six registers and the original link at +13704. -/
 theorem checkerOutputSaved (saved : HelperSaved m r)

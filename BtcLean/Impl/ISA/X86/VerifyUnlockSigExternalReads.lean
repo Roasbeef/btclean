@@ -64,6 +64,8 @@ theorem ExternalMove.storage (move : ExternalMove signature ptr back stub after)
   exact move.frame.byte (show DisjointRead (builderSP - 8) 8 signatureBuffer 3 from
     separate (by decide) (by decide) (by decide)) (hi.trans_le few)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original signature remains the byte source of the payload copy.
 The heap reservation is strictly above its allocation. -/
 theorem BodyReads.payload (reads : BodyReads y.mem heap)

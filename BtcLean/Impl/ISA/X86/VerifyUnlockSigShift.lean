@@ -38,6 +38,8 @@ open Eval.InlineInsert
 immediately below the nested link from the signature builder. -/
 def insertSP : Word := builderSP - 64
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original loader still identifies the same concrete memmove
 jump after the two script executions and the hash operations. -/
 theorem Source.memmove (source : Source hash m) (size : hash.length = 20) :
@@ -58,6 +60,7 @@ theorem Source.memmove (source : Source hash m) (size : hash.length = 20) :
       ex (held (by decide)), ex, access,
     (kept _ _ gap).trans ((same _ _ (Core.SplitScript.apart (by decide))).trans slot), low⟩
 
+omit supplied in
 /-- The reached prevector helper keeps its writes below the incoming
 return link and the caller's marker. -/
 theorem AtShift.frame {n : Nat} (h : AtShift insertSP n z stub) :

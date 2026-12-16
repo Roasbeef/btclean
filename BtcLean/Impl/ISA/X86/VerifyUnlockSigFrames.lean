@@ -58,18 +58,22 @@ theorem BuilderPath.frame (path : BuilderPath s t) :
     copy _ _ (localGap.storeField 48 25 (by decide)), mem]
   exact Eval.CheckSig.localFrame _ _ _ _ _ _ _ localGap
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original input and static script and helper images survive
 the frame setup and the nested call. -/
 theorem BuilderPath.source (path : BuilderPath s t) (src : Source hash s.mem) :
     Source hash t.mem :=
   src.after fun a n external => path.frame _ _ (external.2.storeField 3872 192 (by decide))
 
+omit supplied in
 /-- Both callers still have their guard slots, register saves and
 return links. -/
 theorem BuilderPath.caller (path : BuilderPath s t) (saved : Caller s.mem) :
     Caller t.mem :=
   saved.after fun a n _ gap _ _ _ => path.frame _ _ (gap.storeField 3872 192 (by decide))
 
+omit supplied in
 /-- Both payloads, their headers and the actual four-slot allocation
 survive the argument setup. -/
 theorem BuilderPath.stack (path : BuilderPath s t)
@@ -84,6 +88,7 @@ theorem BuilderPath.stack (path : BuilderPath s t)
   intro a n away
   exact path.frame _ _ (away _ _ (held (by decide)))
 
+omit supplied in
 /-- The nested CALL saves the point after the signature insertion,
 and the original EvalChecksig return still targets EvalScript +13704. -/
 theorem BuilderPath.links (path : BuilderPath s t)

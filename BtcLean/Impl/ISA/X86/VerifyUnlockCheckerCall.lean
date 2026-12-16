@@ -64,6 +64,8 @@ structure CheckerCall (array : Word) (result entry : State) : Prop where
   /-- The callee-save set is unchanged at entry. -/
   saved : ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → entry.regs j = result.regs j
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The measured caller loads both pointers and reaches the checked
 method with the original signature and key header addresses. -/
 theorem CheckedEncodings.call
@@ -107,6 +109,7 @@ theorem CheckedEncodings.call
     ⟨obj, sig.trans ((saved 5 (by decide)).trans r.vectors.1),
       key.trans ((saved 12 (by decide)).trans r.vectors.2), script, ver⟩, live⟩
 
+omit supplied in
 /-- The checked link and spill are the only possible effects of the call. -/
 theorem CheckerCall.reads (call : CheckerCall array result entry) :
     EncodingReads result.mem entry.mem := by

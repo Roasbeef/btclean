@@ -55,6 +55,8 @@ open Core.StackItems (prior)
 
 variable {invoked : State} {ret : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For every legal two-push unlock and twenty-byte commitment,
 the actual comparison entry satisfies its ABI and every permitted
 reply reaches the linked equality decision with both inputs intact. -/

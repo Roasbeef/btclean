@@ -46,6 +46,8 @@ def GrownPath (array ptr address : Word) (signature key : List UInt8) (y x back 
     Allocated array ptr address signature key atPLT returned ∧
     Grew signature ptr y returned back
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All service choices for the matching key and a long signature
 reach the builder with the relocated header and original input bounds. -/
 theorem reachSignatureGrowth {input : TxIn} {coin : Coin} {signature key : Script.Token}

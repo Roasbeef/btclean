@@ -47,6 +47,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The depth check continued to the reader with the two remaining
 opcodes and an allocated buffer already available. -/
 structure EqualLoop (hash : List UInt8) (array : Word) (items : Items)

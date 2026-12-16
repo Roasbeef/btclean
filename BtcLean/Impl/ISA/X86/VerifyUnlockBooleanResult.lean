@@ -59,6 +59,8 @@ structure BooleanResult (hash signature key : List UInt8) (array ptr address : W
   /-- The next opcode is still pending. -/
   rest : Core.ScriptRange t.mem (data + 24) (data + 25) [172]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every legal comparison reaches the R13B test at +18043 with
 the canonical Boolean and both unlocking payloads still in memory. -/
 theorem placeBoolean {input : TxIn} {coin : Coin} {signature key : Script.Token}

@@ -29,6 +29,8 @@ open Eval.Payload Eval.Payload.Sequence
 
 set_option maxRecDepth 32768
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 variable {s t u : State} {m : Memory} {buf old ptr stop : Word} {n : Nat}
   {sig pk bytes : List UInt8} {token : Script.Token}
 
@@ -95,7 +97,7 @@ theorem caller :
     h.subset, ⟨same.mapped (apart (by decide +kernel)) h.release.1, h.release.2⟩,
     h.frame, h.active, h.key.1, h.status⟩, text, h.image⟩
 
-omit small in
+omit small supplied in
 /-- All four guard bytes are live and outside the helper scratch space. -/
 theorem guards : SavedGuards live 0 low := by
   rintro a (rfl | rfl | rfl | rfl)

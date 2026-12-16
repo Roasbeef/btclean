@@ -54,6 +54,8 @@ def EqualFailure (array ptr address : Word) (signature key : List UInt8)
   endAt.regs 0 = 0 ∧ endAt.mem = failedMemory t.mem ∧
   (readLE endAt.mem (registers 9) 4).truncate 32 = 11
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The mismatching key returns to VerifyScript with the
 EQUALVERIFY error, via the reader cleanup and checked RET. -/
 theorem BooleanResult.fail

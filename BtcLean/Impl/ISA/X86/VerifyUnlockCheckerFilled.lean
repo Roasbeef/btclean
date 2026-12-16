@@ -51,6 +51,8 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The opcode field remains 172 through the dispatch, checker
 call and checked helper return. -/
 theorem CheckerExit.opcode (h : CheckerExit hash signature key ptr address array v u done) :

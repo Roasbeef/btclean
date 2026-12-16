@@ -85,6 +85,8 @@ theorem BuilderShift.ofResolved
     ⟨source, target, read, write⟩, len, saved, df,
     reply, moved, same, clear⟩
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked route starting at the first marker preserves the resolved
 slot and reaches the exact zero-count response at the given link. -/
 theorem SignatureMarker.shift
@@ -103,6 +105,7 @@ theorem SignatureMarker.shift
   exact BuilderShift.ofResolved load (path.direction.trans h.returned.direction)
     pc top align access saved low source target read write len
 
+omit supplied in
 /-- The response resumes at the original continuation with the
 stack pointer restored and all required registers intact. -/
 theorem BuilderShift.resumed (h : BuilderShift slot link src dst stub back) :

@@ -56,6 +56,8 @@ open Core.StackItems (prior)
 
 variable {invoked : State} {ret : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The completed commitment push finishes with DF clear, derived
 from the actual transfer reply and subsequent checked instructions. -/
 theorem PushedCommitment.direction

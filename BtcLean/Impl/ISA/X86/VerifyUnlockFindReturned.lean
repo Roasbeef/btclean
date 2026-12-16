@@ -44,6 +44,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For the matched two-push key-hash spend, every admitted previous
 response continues through the real deletion RET. The updated inline
 script and deletion count agree with the independent Script functions. -/

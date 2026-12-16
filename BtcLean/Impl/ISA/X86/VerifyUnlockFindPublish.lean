@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual vector stores publish the retained four-byte script
 without altering the helper frame, return link or deletion count. -/
 theorem FindSealed.publish (active : FindSealed hash signature buffer r bytes s)

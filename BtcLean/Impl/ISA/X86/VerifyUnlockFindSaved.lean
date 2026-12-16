@@ -46,6 +46,8 @@ def FindSaved (r : Nat → Word) (m : Memory) : Prop :=
   readLE m (findSP + 168) 8 = r 14 ∧ readLE m (findSP + 176) 8 = r 15 ∧
   readLE m (findSP + 184) 8 = coreAMD64EvalCheckSigBase + 552
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The frame excluding its return word is wholly below both local
 script objects and the static loader region. -/
 theorem FindMeasured.inputs
@@ -55,6 +57,7 @@ theorem FindMeasured.inputs
   intro a k gap
   exact h.kept _ _ (gap.storeField 96 192 (by decide))
 
+omit supplied in
 /-- At the measured comparison the actual spills agree with the caller
 and the untouched guard, and the link points to EvalChecksig +552. -/
 theorem FindMeasured.saved (h : FindMeasured n last first after) :

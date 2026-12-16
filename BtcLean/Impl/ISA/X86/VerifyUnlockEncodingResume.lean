@@ -65,6 +65,8 @@ theorem FreeEntry.read (call : FreeEntry array ptr address signature key s stub)
   have link : DisjointRead (helperSP - 8) 8 a k := child.storeField 280 8 (by decide)
   rw [call.mem, link.read_store, count.read_store]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- For the admitted deletion count, the real return link and the
 preserved four-byte spill give the exact value tested at +563. -/
 theorem FreeEntry.resume (call : FreeEntry array ptr address signature key s stub)

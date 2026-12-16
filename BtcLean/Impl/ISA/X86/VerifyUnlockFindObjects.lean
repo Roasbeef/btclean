@@ -39,6 +39,8 @@ variable {buffer : Word} {last first middle after : State}
 /-- This area starts at the bottom of the token reader's nested frame. -/
 def findScratch : Word := findSP - 96
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The helper scans the 25-byte program against the original canonical
 push in its active storage, with the physical count in the local object. -/
 structure FindObjects (hash signature : List UInt8) (buffer : Word) (m : Memory) : Prop where

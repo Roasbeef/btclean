@@ -34,6 +34,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The common site starts with the exact direct count and contiguous
 bytes of the independently encoded header and both original vectors. -/
 theorem SignatureHeader.payload

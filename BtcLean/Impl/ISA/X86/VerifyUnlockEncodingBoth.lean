@@ -44,6 +44,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both linked encoding calls run in order for the same original
 matching key and the complete signature, including its hash type. -/
 structure BothChecks (hash signature key : List UInt8) (ptr address array buffer : Word)

@@ -38,6 +38,8 @@ open Eval.Payload.Sequence (occupied)
 variable {array fresh : Word} {last ctor back call done ripemd fin result ended : State}
   {scratch heap : Memory} {r : Nat → Word} {a : Word} {n : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- External fields and images still come from this locking interpreter. -/
 def Source (hash : List UInt8) (m : Memory) : Prop :=
   ∃ sig signature key ptr address old s, LockStack permissions live 0 sp low 0x6000 0xc0ffee
@@ -53,6 +55,7 @@ theorem Source.after (source : Source hash m)
   exact ⟨sig, signature, key, ptr, address, old, s, lock, fun a n gap =>
     (keep a n gap).trans (before a n gap)⟩
 
+omit supplied in
 /-- Preserving external reads keeps every live executable image. -/
 theorem externalCode (keep : ∀ a n, External a n → readLE heap a n = readLE m a n)
     {code : Array (BitVec 8)} (image : Mapped a code m)
@@ -64,6 +67,7 @@ theorem externalCode (keep : ∀ a n, External a n → readLE heap a n = readLE 
   apply Eq.trans _ (image i hi)
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
+omit supplied in
 /-- The saved guard lies outside the frames and all four scratch regions. -/
 theorem externalGuard : External (0x6000 + 40) 8 :=
   ⟨⟨held (by decide), separate (by decide) (by decide) (by decide),
@@ -104,6 +108,7 @@ theorem Source.inputs {off : Nat} (source : Source hash m) (size : hash.length =
   erw [same, len]
   exact layout
 
+omit supplied in
 /-- The direct push consumes the commitment and leaves exactly
 OP_EQUALVERIFY and OP_CHECKSIG. -/
 theorem literalRead (size : hash.length = 20) :

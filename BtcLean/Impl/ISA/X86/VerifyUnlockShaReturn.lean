@@ -52,6 +52,8 @@ def Constructed (ctor back : State) : Prop :=
     back.mem = initialized ctor.mem (sp + 1488#64) (sp - 24) 0x6028 ∧
     InitialAt back.mem (sp + 1488#64)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The constructor has the readable constants, writable workspace
 and stack guard needed to execute through its return instruction. -/
 theorem ShaCall.construct
@@ -84,6 +86,7 @@ theorem ShaCall.construct
   rw [mem]
   exact Eval.Hash.initialAt ..
 
+omit supplied in
 /-- The constructor and its RET form a single checked trace. -/
 theorem Constructed.trace (h : Constructed ctor back) : CheckedTrace permissions ctor back := by
   obtain ⟨⟨_, path, _, ret⟩, _⟩ := h

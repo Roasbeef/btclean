@@ -36,12 +36,14 @@ variable {y x : State} {n : Nat} {link slot src dst : Word}
 
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original caller still supplies the linked capacity helper. -/
 theorem Source.resizeCode (start : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64PrevectorChangeBase coreAMD64PrevectorChange m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   exact start.loaded
-    (Segment.mapped (i := imageIndex coreAMD64PrevectorChangeBase) (ordered small) rfl)
+    (Segment.mappedWith (i := imageIndex coreAMD64PrevectorChangeBase) (ordered small) rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)
 
 /-- The original loader supplies both the malloc stub and the concrete
@@ -51,10 +53,11 @@ theorem Source.malloc (start : Source hash m) (size : hash.length = 20) :
       readLE m coreAMD64MallocSlot 8 = mallocPC := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have ok := ordered small
-  refine ⟨start.loaded (Segment.mapped (i := imageIndex coreAMD64MallocPLTBase) ok rfl)
+  refine ⟨start.loaded (Segment.mappedWith (i := imageIndex coreAMD64MallocPLTBase) ok rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide), ?_⟩
   obtain ⟨sig, _, _, _, _, _, _, lock, keep⟩ := start
-  have image := Segment.readField (i := imageIndex coreAMD64MallocSlot)
+  have image := Segment.readFieldWith (fallback := supplied.bytes)
+    (i := imageIndex coreAMD64MallocSlot)
     (base := coreAMD64MallocSlot) (value := mallocPC) ok rfl
   have init := Core.SplitScript.frame (memory (Script.payToPubKeyHashScript hash)) sig
   have slot : External coreAMD64MallocSlot 8 :=

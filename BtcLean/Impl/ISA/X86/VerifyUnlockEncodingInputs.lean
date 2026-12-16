@@ -47,6 +47,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The caller still owns the two original vectors in order and their
 four-slot allocation after the temporary release. -/
 theorem AtEncoding.stack
@@ -74,10 +76,10 @@ theorem Source.encoding (src : Source hash m) (size : hash.length = 20) :
     Mapped coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding m := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   have ok := ordered small
-  exact ⟨src.loaded (RV64.EngineWitness.Segment.mapped
+  exact ⟨src.loaded (RV64.EngineWitness.Segment.mappedWith
       (i := imageIndex coreAMD64CheckSignatureEncodingBase) ok rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide),
-    src.loaded (RV64.EngineWitness.Segment.mapped
+    src.loaded (RV64.EngineWitness.Segment.mappedWith
       (i := imageIndex coreAMD64CheckPubKeyEncodingBase) ok rfl)
     (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide)⟩
 

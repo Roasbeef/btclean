@@ -45,6 +45,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- EvalChecksig has completed normally and stored a false Boolean
 on the same matched-key path. The interpreter still owns both inputs. -/
 structure CheckerExit (hash signature key : List UInt8) (ptr address array : Word)

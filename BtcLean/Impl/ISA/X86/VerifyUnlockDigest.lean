@@ -35,6 +35,8 @@ open Core.SequencePool (reader)
 open Core.StackItems (withRegion)
 open BtcLean.Impl.ISA.TokenizerImages
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked invocation and response preserve the three original
 payloads and the locking suffix. The new buffer has its own storage. -/
 def WithBuffer (sig hash signature key : List UInt8) : Prop :=

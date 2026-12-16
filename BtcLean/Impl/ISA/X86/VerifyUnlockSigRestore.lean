@@ -58,6 +58,8 @@ theorem inserted_saved (z : State) :
     [inserted, placed, shifted, Eval.InlineInsert.prologue, DisjointRead.read_store,
       Scan.read_eight, true_and]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The canary agrees with the reloaded thread guard. The original
 nested link is unchanged and is canonical for all three prefixes. -/
 theorem SignatureInsert.links

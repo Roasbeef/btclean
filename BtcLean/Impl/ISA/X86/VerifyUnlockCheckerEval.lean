@@ -51,6 +51,8 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching malformed key fails the parser and returns an
 empty vector to the verifier on every admitted response path. -/
 theorem rejectKeyEval {input : TxIn} {coin : Coin} {signature key : Script.Token}

@@ -59,6 +59,8 @@ structure BooleanRelease (signature key : List UInt8) (array ptr address : Word)
   /-- The response resumes with forward string direction. -/
   direction : back.directionFlag = false
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- On equality the reached popstack helper tail-calls the concrete delete
 responder, which returns directly to the interpreter after the CALL. -/
 theorem BooleanResult.pop

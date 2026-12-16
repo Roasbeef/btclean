@@ -40,6 +40,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {loop : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The two charged handlers have finished. The next interpreter
 iteration sees the commitment, equality check and signature check. -/
 structure AtCommitment (hash signature key : List UInt8) (ptr address array fresh : Word)

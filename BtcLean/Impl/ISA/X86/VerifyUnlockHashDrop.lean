@@ -84,6 +84,8 @@ structure Dropped (signature key : List UInt8) (ptr address array fresh : Word)
   /-- The allocator state still reflects the three prior pushes. -/
   supply : Supply returned.mem 3
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The reached delete passes the actual length and pointer from
 the header. The allocated bytes do not overlap any surviving object. -/
 theorem Writing.drop {first second : Script.Token}

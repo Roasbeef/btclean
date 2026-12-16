@@ -41,6 +41,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The real EvalChecksig entry, with the stack arguments read back
 at their actual addresses above the incoming return link. -/
 structure AtSigCall (hash signature key : List UInt8) (array ptr address : Word)

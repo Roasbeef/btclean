@@ -44,6 +44,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The tag and length test has used the original second slot.
 The first possible copy is at +122 and failure starts at +91. -/
 structure KeyChecked (hash signature key : List UInt8) (ptr address array : Word)

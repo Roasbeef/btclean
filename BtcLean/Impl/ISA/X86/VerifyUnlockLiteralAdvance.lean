@@ -40,6 +40,8 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {s t : State} {cursor : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The interpreter has returned to the reader through the linked
 position update, with the same script, cursor and control words. -/
 structure Looped (hash : List UInt8) (cursor : Word) (s t : State) : Prop where

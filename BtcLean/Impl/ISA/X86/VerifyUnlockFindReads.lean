@@ -51,6 +51,8 @@ theorem FindReads.trans (a : FindReads m heap) (b : FindReads heap heap') :
     FindReads m heap' :=
   fun p k lo hi => (b p k lo hi).trans (a p k lo hi)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both scripts and all linked images are outside the helper scratch. -/
 theorem FindReads.inputs (h : FindReads m heap) (input : FindObjects hash signature buffer m)
     (size : hash.length = 20) : FindObjects hash signature buffer heap := by
@@ -58,6 +60,7 @@ theorem FindReads.inputs (h : FindReads m heap) (input : FindObjects hash signat
   intro a k apart
   exact h _ _ (apart.storeField 0 112 (by decide)) (apart.storeField 120 96 (by decide))
 
+omit supplied in
 /-- The saved input, guard, caller registers and return word are outside
 the nested frame and the two local write regions. -/
 theorem FindReads.saved (h : FindReads m heap) (saved : FindSaved r m) : FindSaved r heap := by
@@ -65,6 +68,7 @@ theorem FindReads.saved (h : FindReads m heap) (saved : FindSaved r m) : FindSav
   unfold FindReads at h
   simpa (disch := apply separate <;> decide) only [h] using saved
 
+omit supplied in
 /-- The aligned result, initial cursor, spilled count and current
 destination are all inside the permitted frame. -/
 theorem FindReads.start (m : Memory) :

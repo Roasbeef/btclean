@@ -46,6 +46,8 @@ variable {loop ready copied placed : State} {dst : Word}
 
 variable {checked : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The same hash calls, publication, script read and checked
 insertion lead to the depth-four continuation. -/
 def PushedCommitment (hash signature key : List UInt8) (ptr address array fresh : Word)

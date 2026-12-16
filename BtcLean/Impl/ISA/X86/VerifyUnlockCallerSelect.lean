@@ -49,6 +49,8 @@ theorem ReleasedOperands.caller
   have endAt : DisjointRead (sp + 1992#64) 8 a n := obj.storeField 8 8 (by decide)
   rw [second.readAt link endAt, first.readAt link endAt, tested.frame _ _ gap]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every existing comparison continuation can recover the save
 areas directly from the same reached states and response choices. -/
 theorem ComparedThrough.caller

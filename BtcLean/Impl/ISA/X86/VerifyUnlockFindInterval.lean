@@ -53,6 +53,8 @@ def lockSlice (hash : List UInt8) (i n : Nat) : List UInt8 :=
 theorem lockAt_add (i n : Nat) : lockAt (i + n) = lockAt i + word n := by
   rw [lockAt, lockAt, word, BitVec.ofNat_add, BitVec.add_assoc]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Every in-bounds interval contains the exact requested bytes
 and has the requested length. -/
 theorem FindObjects.slice (input : FindObjects hash signature buffer m)

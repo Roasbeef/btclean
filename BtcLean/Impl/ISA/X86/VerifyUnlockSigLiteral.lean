@@ -49,6 +49,8 @@ private theorem kept (old : CheckerInputs m)
   simpa (disch := first | exact held (by decide) |
     exact separate (by decide) (by decide) (by decide)) only [CheckerInputs, keep] using old
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Reading the literal, inserting its bytes and reading EQUALVERIFY
 leave the checker, execution data, script start and flags unchanged. -/
 theorem AtEqualVerify.inputs

@@ -45,6 +45,8 @@ variable {i : Nat}
 
 open BtcLean.Script (payToPubKeyHashScript findAndDelete pushEncoding)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The scan, publication and RET are consecutive phases of the
 same original two-push caller. -/
 structure AtFindReturn (hash signature key : List UInt8) (ptr address array buffer : Word)

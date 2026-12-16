@@ -33,16 +33,22 @@ variable {s t u : State} {m : Memory} {buf old ptr : Word} {n : Nat}
 
 open Core.SplitScript (src apart)
 
+section
+
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Installing either script leaves the OP_DUP dispatch table
 and its selected entry in the protected live region. -/
 theorem tableFor (size : bytes.length ≤ 10000) :
     DupTable permissions live (Split.memory sig bytes) 0 sp low (registers 9) := by
   have loaded : Mapped coreAMD64EvalDispatchBase coreAMD64EvalDispatch (memory bytes) :=
-    Segment.mapped (i := imageIndex coreAMD64EvalDispatchBase) (ordered size) rfl
+    Segment.mappedWith (i := imageIndex coreAMD64EvalDispatchBase) (ordered size) rfl
   have same := Core.SplitScript.frame (memory bytes) sig
   refine ⟨same.mapped (apart (by decide +kernel)) loaded, ⟨held (by decide +kernel), ?_,
     ?_, fun _ => ?_⟩, readable (by decide)⟩
   all_goals exact separate (by decide) (by decide +kernel) (by decide +kernel)
+
+end
 
 /-- The two-script layout includes the linked dispatch table and
 the OP_DUP entry is readable through both interpreter calls. -/

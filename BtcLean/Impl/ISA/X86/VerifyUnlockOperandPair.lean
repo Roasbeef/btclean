@@ -61,6 +61,8 @@ reader's capacity, all preceding items and the entire stack array. -/
 def releaseLive (array : Word) (items : Items) : Word → Prop :=
   withRegion (withItems (withRegion live (reader 20) 20) items) array 96
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The first release passes the fourth item, whose 20-byte
 allocation is distinct from the reader, header array and prefix. -/
 theorem Compared.popLiteral (h : Compared hash signature key ptr address array fresh v back out)

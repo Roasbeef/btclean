@@ -36,6 +36,8 @@ open Eval.InlineInsert
 def inserted (z : State) : Memory :=
   placed (shifted z.mem insertSP z.regs z.fsBase) (helperSP + 80) (z.regs 2) 0
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked move, its reply and the two stores leave five words
 ready to restore and R15 unchanged. -/
 theorem SignatureInsert.store

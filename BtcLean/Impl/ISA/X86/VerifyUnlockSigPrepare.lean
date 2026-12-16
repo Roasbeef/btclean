@@ -65,6 +65,8 @@ structure PayloadCall (signature : List UInt8) (ptr : Word) (x stub : State) : P
       stub.regs 7 = pushObject ∧
       stub.regs 6 = word (Spend.signatureCapacity (Script.pushEncoding signature).length)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- With at most 27 signature bytes the linked call requests an
 empty shift from the first free byte to the new end. -/
 theorem AtCapacity.direct

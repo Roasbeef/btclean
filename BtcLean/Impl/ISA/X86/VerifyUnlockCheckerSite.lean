@@ -46,6 +46,8 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original loaded text, checker object pointer and two
 method addresses survive both encoding returns. -/
 theorem CheckedEncodings.checker

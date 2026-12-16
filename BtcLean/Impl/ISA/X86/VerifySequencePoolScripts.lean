@@ -28,6 +28,8 @@ open Eval.Payload Eval.Payload.Sequence
 
 set_option maxRecDepth 32768
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 variable {bytes : List UInt8} {a : Word} {n : Nat}
 
 open BtcLean.Impl.Btcd.RiscV (readByte)
@@ -38,13 +40,13 @@ include small
 
 /-- The entire linked VerifyScript symbol is mapped at bias zero. -/
 theorem verifier : Mapped coreAMD64VerifyScriptBase coreAMD64VerifyScript (memory bytes) :=
-  Segment.mapped (i := imageIndex coreAMD64VerifyScriptBase) (ordered small) rfl
+  Segment.mappedWith (i := imageIndex coreAMD64VerifyScriptBase) (ordered small) rfl
 
 private theorem guard {i : Nat} (idx : (parts bytes)[i]? = some (.field a 1))
     (start : 0x9000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
     Verify.Guard permissions (memory bytes) sp (registers 9) a := by
   have first : (memory bytes) (a + 0#64) = 1 :=
-    Segment.installed (ordered small) (Segment.listed idx) 0 (by decide : 0 < 8)
+    Segment.installedWith (ordered small) (Segment.listed idx) 0 (by decide : 0 < 8)
   rw [BitVec.add_zero] at first
   refine ⟨readable (by omega), ⟨?_, fun _ => ?_⟩, ?_⟩
   · exact separate (by decide) (by omega) (.inl (le_trans (by decide) start))
@@ -69,7 +71,7 @@ theorem context : Verify.Context permissions (memory bytes) 0 sp 0x6000 (registe
   away := ⟨separate (by decide) (by decide) (by decide),
     fun _ => separate (by decide) (by decide) (by decide)⟩
   value := (caller small).1
-  interp := Segment.mapped (i := imageIndex coreAMD64EvalScriptBase) (ordered small) rfl
+  interp := Segment.mappedWith (i := imageIndex coreAMD64EvalScriptBase) (ordered small) rfl
   fetch := executable (by decide) (by decide +kernel)
   apart := separate (by decide) (by decide +kernel) (by decide +kernel)
   zero := guard small (i := imageIndex coreAMD64ZeroGuard) rfl (by decide) (by decide)
@@ -94,7 +96,7 @@ theorem empty : Verify.EmptyScript permissions (memory bytes) sp (registers 9) (
     separate (by decide) (by decide) (by decide),
     fun _ => separate (by decide) (by decide) (by decide)⟩
 
-omit small in
+omit small supplied in
 private theorem clear (fit : a.toNat + n ≤ 2 ^ 64)
     (away : a.toNat + n ≤ 0x7000 ∨ 0x9000 ≤ a.toNat) :
     (Eval.slots sp).Clear 96 a n := by
@@ -106,7 +108,7 @@ private theorem clear (fit : a.toNat + n ≤ 2 ^ 64)
 
 private theorem readerInput : Eval.Reader permissions (memory bytes) coreAMD64EvalScriptBase
     sp 0x6000 data bytes.length where
-  code := Segment.mapped (i := imageIndex coreAMD64GetOpBase) (ordered small) rfl
+  code := Segment.mappedWith (i := imageIndex coreAMD64GetOpBase) (ordered small) rfl
   exec := executable (by decide) (by decide +kernel)
   safe := clear (by decide +kernel) (by decide +kernel)
   script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inr (by decide))

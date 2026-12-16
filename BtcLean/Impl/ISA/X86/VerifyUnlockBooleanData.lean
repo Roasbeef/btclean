@@ -66,19 +66,22 @@ def BooleanData (m : Memory) : Prop :=
   Core.Output.Holds m coreAMD64TrueVector truthByte (truthByte + 1) [1] ∧
   Core.Output.Holds m coreAMD64FalseVector 0 0 []
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- Both the initialized globals and the pinned popstack body
 are present in the original ordered locking-script image. -/
 theorem booleanData (small : pk.length ≤ 10000) :
     BooleanData (memory pk) ∧ Mapped coreAMD64PopStackBase coreAMD64PopStack (memory pk) := by
   have ok := ordered small
-  have byte : Mapped truthByte #[1] (memory pk) := Segment.mapped (i := imageIndex truthByte) ok rfl
-  refine ⟨⟨⟨⟨Segment.readField (i := imageIndex coreAMD64TrueVector) ok rfl,
-    Segment.readField (i := imageIndex (coreAMD64TrueVector + 8)) ok rfl,
-    Segment.readField (i := imageIndex (coreAMD64TrueVector + 16)) ok rfl⟩, ?_⟩,
-    ⟨⟨Segment.readField (i := imageIndex coreAMD64FalseVector) ok rfl,
-    Segment.readField (i := imageIndex (coreAMD64FalseVector + 8)) ok rfl,
-    Segment.readField (i := imageIndex (coreAMD64FalseVector + 16)) ok rfl⟩,
-    by simp⟩⟩, Segment.mapped (i := imageIndex coreAMD64PopStackBase) ok rfl⟩
+  have byte : Mapped truthByte #[1] (memory pk) :=
+    Segment.mappedWith (i := imageIndex truthByte) ok rfl
+  refine ⟨⟨⟨⟨Segment.readFieldWith (i := imageIndex coreAMD64TrueVector) ok rfl,
+    Segment.readFieldWith (i := imageIndex (coreAMD64TrueVector + 8)) ok rfl,
+    Segment.readFieldWith (i := imageIndex (coreAMD64TrueVector + 16)) ok rfl⟩, ?_⟩,
+    ⟨⟨Segment.readFieldWith (i := imageIndex coreAMD64FalseVector) ok rfl,
+    Segment.readFieldWith (i := imageIndex (coreAMD64FalseVector + 8)) ok rfl,
+    Segment.readFieldWith (i := imageIndex (coreAMD64FalseVector + 16)) ok rfl⟩,
+    by simp⟩⟩, Segment.mappedWith (i := imageIndex coreAMD64PopStackBase) ok rfl⟩
   intro i hi
   have : i = 0 := by simpa using hi
   subst i

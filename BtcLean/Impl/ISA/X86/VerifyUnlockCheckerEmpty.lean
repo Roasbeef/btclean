@@ -71,6 +71,8 @@ theorem InputRelease.caller (release : InputRelease v finish ptr ret n saved t)
   before.after fun _ _ _ scratch _ stack _ =>
     release.readAt (scratch.storeField 4096 8 (by decide)) (stack.storeField 8 8 (by decide))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The public key was deleted before the signature. The empty stack
 and false result are ready for the next branch in EvalScript. -/
 structure ConsumedInputs (hash signature key : List UInt8) (ptr address array : Word)

@@ -63,6 +63,8 @@ structure LiteralPush (hash : List UInt8) (array : Word) (items : Items)
   /-- The same service has advanced the payload counter to four. -/
   supply : Supply placed.mem 4
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The selected push enters the actual spare-slot path, which
 allocates a fourth payload and copies the read commitment to it. -/
 theorem LiteralReady.push (h : LiteralReady hash array items loop ready)

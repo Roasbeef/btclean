@@ -54,6 +54,8 @@ open Core.StackItems (prior)
 
 variable {invoked : State} {ret : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The import request carries readable arguments from this same
 interpreter run and determines the zero test for any comparison reply. -/
 structure AtCompare (hash signature key : List UInt8) (ptr address array fresh : Word)

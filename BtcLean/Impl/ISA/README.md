@@ -2222,6 +2222,13 @@ Checked claims:
   reads the last signature byte at +315, shortens the vector and
   reaches SignatureHash with the checker fields. A represented
   checker supplies the selected transaction, input and amount.
+* [X86.Verify.SequencePool.KeyHash.reachLegacyHash](X86/VerifyUnlockLegacyReach.lean)
+  carries the supplied transaction through both scripts and the
+  checked key and signature copies to SignatureHash. The functional
+  check on the shortened vector, local key and full method byte
+  agrees with the selected clear-flags Script input in a block
+  within the weight limit. Execution inside SignatureHash and the
+  signature verdict remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

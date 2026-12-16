@@ -50,6 +50,8 @@ theorem direction (req : Eval.Hash.Requested permissions 0 sp 0x6000 array u cal
   rw [ready.extra]
   exact (VerifyWitness.resume_direction _ _).1
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked prefix can clear the context and call the linked
 SHA-256 constructor, preserving the code of both hash objects. -/
 theorem ShaPrefix.invoke

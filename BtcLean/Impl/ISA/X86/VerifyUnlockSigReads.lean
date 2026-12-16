@@ -77,6 +77,8 @@ theorem SigReads.caller (keep : SigReads m heap) (call : Caller m) : Caller heap
     (body.storeField 180 4 (by decide)) (body.storeField 184 8 (by decide))
     (body.storeField 288 24 (by decide))
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The complete external locking-script view survives each step. -/
 theorem SigReads.source (keep : SigReads m heap) (start : Source hash m) : Source hash heap := by
   apply start.after
@@ -86,6 +88,7 @@ theorem SigReads.source (keep : SigReads m heap) (start : Source hash m) : Sourc
     (body.storeField 108 4 (by decide)) (body.storeField 180 4 (by decide))
     (body.storeField 184 8 (by decide)) (body.storeField 288 24 (by decide))
 
+omit supplied in
 /-- The disjoint words in the interpreter frame remain unchanged. -/
 theorem SigReads.slot (keep : SigReads m heap) (off : Word) (j : Nat)
     (fit : off.toNat + j ≤ 1856)

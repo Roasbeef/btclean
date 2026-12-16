@@ -86,6 +86,8 @@ structure CompareBack (array ret : Word) (target back : State) : Prop where
   /-- Only the link and scratch may have changed in memory. -/
   frame : Framed target.mem back.mem (scratchAt (sp - 8)) 4104
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The modeled service restores the actual caller state independently
 of its choice of scratch contents, result and volatile registers. -/
 theorem AtCompare.returned

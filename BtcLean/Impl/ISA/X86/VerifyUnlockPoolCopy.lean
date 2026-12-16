@@ -29,6 +29,8 @@ set_option maxRecDepth 65536
 variable {sig pk hash tail signature key : List UInt8} {tokens : List Script.Token}
   {m : Memory} {items : Items} {old stop ptr address : Word} {count : Nat} {v : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The concrete verifier reaches the first locking position increment
 after duplicating the key, preserving both earlier items in order. -/
 def Duplicated (sig hash signature key : List UInt8) : Prop :=

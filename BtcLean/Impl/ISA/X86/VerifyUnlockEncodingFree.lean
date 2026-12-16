@@ -69,6 +69,8 @@ structure FreeEntry (array ptr address : Word) (signature key : List UInt8)
   mem : stub.mem = storeLE 8 (storeLE 4 s.mem (helperSP + 8) (s.regs 0))
     (helperSP - 8) (coreAMD64EvalCheckSigBase + 846)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The checked release path reads the original allocated pointer,
 saves the count and jumps through the resolved free PLT slot. -/
 theorem Reserved.call (reserved : Reserved array ptr address signature key s.mem)

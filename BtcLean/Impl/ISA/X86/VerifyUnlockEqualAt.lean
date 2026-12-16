@@ -49,6 +49,8 @@ open Eval.Payload (SecondCall SecondPath ReadKeeps)
 
 variable {checked next start entry : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The original dispatch table remains readable at the comparison
 entry, including the signed word at byte offset 228. -/
 theorem Source.equalTable (source : Source hash m) (size : hash.length = 20) :

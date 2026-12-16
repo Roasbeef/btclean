@@ -66,6 +66,8 @@ theorem checkerGuardFrame (entry : State) :
     Scan.Framed entry.mem (checkerSaves entry) checkerSP 216 :=
   Scan.Framed.write (by decide) (checkerFrame entry)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All original caller data remain readable across a checker-local update. -/
 theorem CheckerData.retain (h : CheckerData hash signature key array ptr address m)
     (frame : Scan.Framed m heap checkerSP 216) (size : hash.length = 20)
@@ -73,6 +75,7 @@ theorem CheckerData.retain (h : CheckerData hash signature key array ptr address
     CheckerData hash signature key array ptr address heap :=
   h.after (fun a n low _ => frame a n (low.storeField 64 216 (by decide))) size limit
 
+omit supplied in
 /-- Both caller words above the six spills survive, and the guard
 at +152 agrees with the actual TLS word. -/
 theorem CheckerCall.savedWords (h : CheckerCall array result entry) :
@@ -87,6 +90,7 @@ theorem CheckerCall.savedWords (h : CheckerCall array result entry) :
     keep (0x6000 + 40) 8 (separate (by decide) (by decide) (by decide))]
   exact ⟨h.words.1, h.words.2, Scan.read_eight ..⟩
 
+omit supplied in
 /-- The six saved words retain the incoming caller registers. -/
 theorem checkerSaved (entry : State) :
     let m := checkerSaves entry

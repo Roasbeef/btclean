@@ -62,6 +62,8 @@ structure BooleanPop (t pop : State) : Prop where
   /-- The link push is the only memory update. -/
   mem : pop.mem = storeLE 8 t.mem (sp - 8) (coreAMD64EvalScriptBase + 12725)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A matching key hash takes the linked call with both the stack
 argument and the saved register pointing at the main vector. -/
 theorem BooleanResult.invokePop

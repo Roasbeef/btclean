@@ -70,6 +70,8 @@ private theorem slot (h : LiteralPush hash array items ready placed)
     omega
   simpa using hi.field off.toNat j fits
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The interpreter retains the same control words, position, script
 and cursor through the allocator, copy and four publication stores. -/
 theorem LiteralPush.updated

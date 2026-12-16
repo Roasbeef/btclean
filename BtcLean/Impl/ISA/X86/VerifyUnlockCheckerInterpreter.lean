@@ -50,6 +50,8 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- EvalScript returns success with status zero and a single
 empty byte vector, retaining its allocation and both call frames. -/
 structure FalseEval (hash signature key : List UInt8) (ptr address array : Word)

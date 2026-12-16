@@ -34,6 +34,8 @@ open Eval.InlineInsert
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 variable {y x : State} {n : Nat} {link slot src dst : Word}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The adjacent 25-byte program and its header are disjoint from
 the new scratch and output writes. -/
 theorem SignatureMarker.keepLocking

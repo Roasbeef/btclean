@@ -43,6 +43,8 @@ def BuilderSaved (m : Memory) (r : Nat → Word) : Prop :=
   readLE m (builderSP + 56) 8 = r 14 ∧ readLE m (builderSP + 64) 8 = r 15 ∧
   readLE m (builderSP + 72) 8 = coreAMD64EvalCheckSigBase + 539
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- All eight words survive the three marker branches at +90. -/
 theorem SignatureHeader.saved
     (h : SignatureHeader hash signature key array ptr address v u entry s t z out y) :

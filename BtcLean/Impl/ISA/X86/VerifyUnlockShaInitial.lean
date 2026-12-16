@@ -62,6 +62,8 @@ namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The actual RDI receiver at Write holds the shared initial state. -/
 theorem Writing.initial {sig hash signature key : List UInt8} {array ptr address fresh : Word}
     {last ctor back dst : State}

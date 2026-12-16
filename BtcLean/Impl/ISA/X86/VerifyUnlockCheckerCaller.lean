@@ -53,6 +53,8 @@ def CheckerReads (m heap : Memory) : Prop :=
     DisjointRead (sp + 56) 8 a k → DisjointRead (sp + 178) 1 a k →
     readLE heap a k = readLE m a k
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The stores after the signature builder fit below the caller's
 saved guard and all six callee-save words. -/
 theorem KeyReturned.progress

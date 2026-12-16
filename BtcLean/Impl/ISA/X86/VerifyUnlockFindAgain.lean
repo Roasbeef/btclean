@@ -42,6 +42,8 @@ variable {frag : List UInt8} {h deleted : Nat} {data : Word}
 
 variable {i : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- A successful token read of width n returns to the copy loop
 with both endpoint addresses and the retained bytes intact. -/
 theorem FindReady.again

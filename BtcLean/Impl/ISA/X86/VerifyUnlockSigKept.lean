@@ -39,6 +39,8 @@ theorem InsertReturn.frame {n : Nat} (h : InsertReturn n z out) (a : Word) (k : 
   obtain ⟨_, _, _, st, _⟩ := h.via
   rw [h.mem, inserted_kept st _ _ stack script]
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- The 25-byte locking program is still stored in the preceding
 inline object when the signature builder regains control. -/
 theorem SignatureInsert.locking

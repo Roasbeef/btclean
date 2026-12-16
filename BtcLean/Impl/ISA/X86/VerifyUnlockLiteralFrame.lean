@@ -38,6 +38,8 @@ open Eval.Payload.Sequence (occupied)
 variable {array fresh : Word} {last ctor back call done ripemd fin result ended : State}
   {scratch heap : Memory} {r : Nat → Word} {a : Word} {n : Nat}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- These interpreter fields are independent of the mutable push
 vector, cursor, opcode position and active-branch spill. -/
 structure LiteralFrame (hash : List UInt8) (m : Memory) : Prop where

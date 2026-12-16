@@ -41,6 +41,8 @@ open Eval.Payload.Sequence (occupied)
 open BtcLean.Impl.Btcd.RiscV (storeLE)
 variable {t point sent target before : State}
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- At the helper entry both actual argument vectors and their
 represented bytes are readable, and their payloads are separate. -/
 theorem AtSigCall.operands (h : AtSigCall hash signature key array ptr address v u entry t) :

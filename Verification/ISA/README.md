@@ -7977,6 +7977,27 @@ spent amount. The stack holds a null cache and a link to +393. The
 callee's access, return, digest and signature verdict remain open.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalCheckerHashEntry`.
 
+The [selected x86-64 caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyReach.lean)
+supplies the transaction, input index and coin before VerifyScript.
+The empty caller still loads the same ordered segment table over zero
+bytes. The signature allocation requires the linked operator new
+address, return link to +229 and the actual length in 1 through 520.
+It supplies a distinct buffer. The one-byte path stores directly.
+The longer path calls the linked memmove import. Both leave the same
+local key, shortened signature and full hash-type byte at the mapped
+SignatureHash entry. The functional ECDSA test on those local bytes
+equals the selected clear-flags Script verdict under the block weight
+bound and ordered coin hypotheses. The proof stops before the first
+hash instruction. The hash computation, ECDSA call and successful
+return still need execution proofs.
+
+The [shared examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyExample.lean)
+select input two, whose transaction has one output. A singleton 0x83
+signature leaves an empty vector and selects the special value one.
+A 520-byte push ending in 0x81 leaves 519 signature bytes and selects
+an ordinary preimage. Both receive the same 64-bit amount.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLegacyExample`.
+
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input
 pair reaches the tag and length decision. A key with the wrong

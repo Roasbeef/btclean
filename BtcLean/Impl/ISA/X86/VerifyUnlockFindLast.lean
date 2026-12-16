@@ -57,6 +57,8 @@ structure FindLastMove (s stub back : State) : Prop where
   /-- The restored registers still name the input end and count. -/
   registers : back.regs 3 = back.regs 15 ∧ back.regs 5 = 0 ∧ back.regs 13 = 1
 
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
 /-- On the exhausted matching path the final shift receives a
 zero suffix and returns through the actual loader response. -/
 theorem FindRead.lastMove
