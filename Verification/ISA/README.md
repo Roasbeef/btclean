@@ -2542,6 +2542,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyTagCall_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagCallX86.lean)
+follows the actual nil callback arm through the uint32
+argument copy. The two interface pairs and the uint32 type and
+pointer reach BinaryWrite with a +118 link. Four bytes at that
+pointer agree with the independent codec. The little-endian table
+has the measured PutUint32 entry. The callback's successful
+epilogue is separately checked. No method bytes have entered
+the hash at this call boundary.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagCallX86`.
+
 [Spend.KeyHashFixture.xLegacyReleased_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReleasedX86.lean)
 uses the non-growing private channel service at the
 reached send. Each choice of lower stack bytes admits the same

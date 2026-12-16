@@ -1632,6 +1632,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyTagCall_of_weight](Spend/KeyHashLegacyTagCallX86.lean)
+  checks the x86-64 binary writer entry with the actual
+  signing method, live SHA receiver and linked byte-order slot.
 * [Spend.KeyHashFixture.xLegacyReleased_of_weight](Spend/KeyHashLegacyReleasedX86.lean)
   returns the original buffer on the private x86-64 pool path
   and checks both frame returns through callback +60.
