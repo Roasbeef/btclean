@@ -540,6 +540,9 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvLegacySecond_of_weight](Spend/KeyHashLegacySecondRV64.lean)
+  reads the independent ordinary digest from the RV64 driver's
+  stack after the measured second SHA call.
 * [KeyHashFixture.rvLegacySum_of_weight](Spend/KeyHashLegacySumRV64.lean)
   follows the RV64 first digest from the accumulated SHA receiver
   into the one-shot SHA call through the actual returned slice.

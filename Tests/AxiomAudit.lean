@@ -4892,6 +4892,15 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.sumSpills_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WireSumGrant.read
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WireSumGrant.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondCall.grant
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondGrant.read
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondGrant.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondGrant.held
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondGrant.byte
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SecondGrant.digest
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVSumThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacySecond
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacySecond_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WireSumGrant.argument
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WireSumGrant.held
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.WireSumGrant.send

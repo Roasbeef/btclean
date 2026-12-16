@@ -4051,6 +4051,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacySecond_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySecondRV64.lean)
+The RV64 one-shot SHA service reuses the original HASH160
+primitive's output and three argument stores. The actual +192
+link, caller stack, goroutine, guard and 32-byte input all
+come from the preceding calls. The service takes arbitrary
+private stack bytes below the driver and assumes no stack
+growth. The driver sees the exact independent legacy digest at
+SP+8. The link at SP still points into the signing routine.
+This result precedes the driver's two copy loops.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64`.
+
 [KeyHashFixture.rvLegacySum_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySumRV64.lean)
 The RV64 driver reloads the receiver and calls Sum with a nil
 prefix. Its explicit SHA service reads the stream, finalizes it

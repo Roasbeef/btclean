@@ -3222,6 +3222,10 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSumGrant
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSumFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireLiveSum
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSecondCall
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSecondReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSecondFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireSecondBytes
+import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySumRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagWriterRV64

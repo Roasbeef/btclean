@@ -1570,6 +1570,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySumRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagWriterRV64
@@ -11569,6 +11570,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacySecond_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySum_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyMessage_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyTagWriter_of_weight,
@@ -13677,6 +13679,71 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacySecond_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacySecond, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacySecond, [
+            ``ISA.Spend.KeyHashFixture.rvLegacySum,
+            ``ISA.Spend.KeyHashFixture.RVSumThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondCall.grant,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.digest,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.driver]),
+          (``ISA.Spend.KeyHashFixture.RVSumThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.RVMessageThrough.advance]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondCall.grant, [
+            ``ISA.RV64.EngineWitness.KeyHash.SecondCall.held,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.guard,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondCall.slice,
+            ``ISA.RV64.EngineWitness.KeyHash.shaArgs,
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate]),
+          (``ISA.RV64.EngineWitness.KeyHash.secondReply, [
+            ``ISA.SpendImages.btcdRV64Sha256Base, ``ISA.SpendImages.btcdRV64DoubleHashRawBase,
+            ``ISA.RV64.EngineWitness.KeyHash.sumPtr, ``ISA.RV64.EngineWitness.KeyHash.shaArgs,
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.read, [
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate_frame,
+            ``ISA.RV64.EngineWitness.KeyHash.shaArgs_framed, ``ISA.ShaReply.framed]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.kept, [
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.read]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held, [
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.read,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.driver,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.signer,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.result]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.byte, [
+            ``ISA.RV64.EngineWitness.KeyHash.streamPrivate_frame,
+            ``ISA.RV64.EngineWitness.KeyHash.shaArgs_framed, ``ISA.ShaReply.digest,
+            ``ISA.RV64.EngineWitness.KeyHash.SecondCall.argument]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.digest, [
+            ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.byte, ``ISA.ShaReply.reads,
+            ``BtcLean.Script.Sighash.legacy_eq_digest])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacySum,
+          ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.argument,
+          ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.send,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.TagWriter.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.MessageReady.sum, ``ISA.RV64.Execute.wireSum,
+          ``ISA.RV64.Execute.wireSecond, ``ISA.RV64.EngineWitness.KeyHash.SecondCall.grant,
+          ``ISA.RV64.EngineWitness.KeyHash.secondReply,
+          ``ISA.RV64.EngineWitness.KeyHash.shaArgs, ``ISA.RV64.EngineWitness.KeyHash.shaOutput,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.read,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.byte,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.digest, ``ISA.ShaReply.write,
+          ``ISA.ShaReply.digest, ``ISA.ShaStream.At.finish, ``ISA.ShaStream.At.sum_byte,
+          ``ISA.Spend.LegacySigning.preimage, ``BtcLean.Script.Sighash.legacy_eq_digest,
+          ``ISA.SpendImages.btcdRV64Sha256Base, ``ISA.SpendImages.btcdRV64Sha256Trampoline,
+          ``ISA.SpendImages.btcdRV64ShaSumTrampoline, ``ISA.SpendImages.btcdRV64DoubleHashRaw] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacySum_of_weight then
       for (caller, parts) in [
