@@ -5986,6 +5986,8 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequencePool.excess
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceScript.readSize
 #assert_axioms BtcLean.Impl.ISA.Core.SequenceScript.script
+#assert_axioms BtcLean.Impl.ISA.Core.SequenceScript.readSizeWith
+#assert_axioms BtcLean.Impl.ISA.Core.SequenceScript.scriptWith
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.bounded
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.ordered
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySequenceFixture.kept

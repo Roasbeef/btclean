@@ -3651,6 +3651,7 @@ import BtcLean.Impl.ISA.Core.ScriptRange
 import BtcLean.Impl.ISA.Core.Area
 import BtcLean.Impl.ISA.Core.ReaderFrame
 import BtcLean.Impl.ISA.Core.Count
+import BtcLean.Impl.ISA.Core.CallerMemory
 import BtcLean.Impl.ISA.Core.CheckerFields
 import BtcLean.Impl.ISA.Core.LegacyField
 import BtcLean.Impl.ISA.Core.LegacyChecker

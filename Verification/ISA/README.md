@@ -539,6 +539,11 @@ execution, access safety and the implementation of the cryptographic
 calls remain separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyReadbackExample BtcLean.Impl.ISA.Core.LegacyEncodedAgreement`.
 
+[Caller memory](../../BtcLean/Impl/ISA/Core/CallerMemory.lean) is a
+byte function indexed by address. A proof can quantify over that
+function and instantiate it with the image of one selected transaction.
+The original fixtures use the default zero at unassigned addresses.
+
 The [RV64](../../BtcLean/Impl/ISA/RV64/VerifyLegacyLoader.lean) and
 [x86-64](../../BtcLean/Impl/ISA/X86/VerifyLegacyLoader.lean) split callers
 load their original segment tables over an explicit fallback before

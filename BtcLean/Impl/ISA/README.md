@@ -2340,6 +2340,10 @@ Checked claims:
   receiver's script, signature, key and hash type to the legacy
   signature digest and the independent Script verdict for a matching
   key hash under clear flags.
+* [Core.CallerMemory](Core/CallerMemory.lean) supplies the initial
+  bytes outside the fixed loader segments. The default supplies zero.
+  [SequenceScript.readSizeWith and scriptWith](Core/SequenceScript.lean)
+  recover the listed length and script for every caller image.
 * [Core.Legacy.fields_of_weight](Core/LegacyImage.lean)
   recovers the checker arguments and the transaction's legacy fields
   from preserved caller bytes. Both targets use the same layout.
