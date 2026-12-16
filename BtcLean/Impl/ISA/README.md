@@ -504,6 +504,9 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [KeyHashFixture.rvLegacyInputSlice_of_weight](Spend/KeyHashLegacyInputSliceRV64.lean)
+  checks the RV64 ANYONECANPAY decision and both unsigned bounds.
+  Both edited slices reach the digest allocation path at +460.
 * [KeyHashFixture.rvLegacySequences_of_weight](Spend/KeyHashLegacySequencesRV64.lean)
   checks both RV64 sequence loops. Only NONE and SINGLE clear
   the sequences of inputs other than the selected one.

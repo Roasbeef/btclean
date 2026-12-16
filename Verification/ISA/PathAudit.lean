@@ -1110,6 +1110,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCloneRows
 import BtcLean.Impl.ISA.RV64.ExecuteCloneLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCloneAfter
 import BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySequencesRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBlankedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyModeRV64
@@ -6724,6 +6725,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.rvReject_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CloneAt.beginInputs,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.finish,
+    ``ISA.Spend.KeyHashFixture.rvLegacyInputSlice_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySequences_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBlanked_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyMode_of_weight,
@@ -8186,6 +8188,67 @@ private def forEachCheckedPath
           ``ISA.RV64.EngineWitness.KeyHash.CloneArray.returned,
           ``ISA.RV64.EngineWitness.KeyHash.CloneReply.localFields,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyInputSlice_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyInputSlice, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyInputSlice, [
+            ``ISA.Spend.KeyHashFixture.rvLegacySequences,
+            ``ISA.Spend.KeyHashFixture.RVSequencesThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningState.ready,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningView.inputs,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningView.outputs]),
+          (``ISA.Spend.KeyHashFixture.RVSequencesThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.RVBlankedThrough.advance]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningState.ready, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningState.slice,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningState.same,
+            ``ISA.RV64.EngineWitness.KeyHash.signingWholeMethod,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningFrame.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeader.full,
+            ``ISA.RV64.Execute.signingAnyone]),
+          (``ISA.RV64.EngineWitness.KeyHash.SigningState.slice, [
+            ``ISA.RV64.Execute.signingAnyoneBounds, ``ISA.RV64.Execute.signingAnyoneStore,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningHeader.one,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningData.lower,
+            ``ISA.RV64.EngineWitness.KeyHash.signingOne_kept,
+            ``ISA.RV64.Execute.signingOne_frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.signingOne_kept, [
+            ``ISA.RV64.Execute.signingOne_frame]),
+          (``ISA.RV64.Execute.signingAnyone, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.Spend.rvSlot]),
+          (``ISA.RV64.Execute.signingAnyoneBounds, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.Spend.rvSlot]),
+          (``ISA.RV64.Execute.signingAnyoneStore, [
+            ``ISA.RV64.checked_arrives_block, ``ISA.SpendImages.btcdRV64CalcSignatureHash,
+            ``ISA.Spend.rvSlot])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacySequences,
+          ``ISA.Spend.KeyHashFixture.rvLegacyBlanked, ``ISA.Spend.KeyHashFixture.rvLegacyMode,
+          ``ISA.Spend.KeyHashFixture.rvLegacyScripts,
+          ``ISA.Spend.KeyHashFixture.rvLegacyCopied,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneInput.complete,
+          ``ISA.RV64.EngineWitness.KeyHash.CloneOutput.complete,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningCursor.complete,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.blanks,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.sequence,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.sequences,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.slice,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningState.ready,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningHeader.one,
+          ``ISA.RV64.EngineWitness.KeyHash.signingWholeMethod,
+          ``ISA.RV64.Execute.signingAnyone, ``ISA.RV64.Execute.signingAnyoneBounds,
+          ``ISA.RV64.Execute.signingAnyoneStore, ``ISA.Spend.TxCopy.InputPass.setScript,
+          ``ISA.Spend.TxCopy.InputPass.zeroSequence, ``ISA.Spend.TxCopy.InputPass.skipSelected,
+          ``ISA.Spend.TxCopy.OutputPass.next, ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacySequences_of_weight then
       for (caller, parts) in [

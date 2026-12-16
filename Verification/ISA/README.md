@@ -3240,6 +3240,14 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyInputSlice_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputSliceRV64.lean)
+The RV64 test at +414 reloads the complete saved method. With
+ANYONECANPAY set, the caller checks both ends of the singleton,
+adjusts the pointer to the selected input slot, and stores one
+as the length and the remaining capacity. The three writes leave
+the edited outputs intact. Both paths reach +460 before allocation.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputSliceRV64`.
+
 [KeyHashFixture.rvLegacySequences_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySequencesRV64.lean)
 The RV64 tests at +702 and +754 visit the complete input table.
 The selected position skips the write. Each other position checks
