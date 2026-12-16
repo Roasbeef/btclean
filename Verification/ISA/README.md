@@ -2330,6 +2330,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyEncoder_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyEncoderX86.lean)
+The x86-64 callback saves both writer words, loads the edited
+transaction and hash type through DX and pushes the +60 return
+address. At BtcEncode, AX supplies the transaction and BX and CX
+supply the initialized writer. DI and SI select protocol version
+zero and base encoding. Applying the Lean codec to this receiver
+and the saved four-byte method gives the signing preimage. The
+proof stops at encoder entry, before the first byte is written.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86`.
+
 [X86.EngineWitness.KeyHash.dispatch](../../BtcLean/Impl/ISA/X86/EngineWitnessHashCall.lean)
 continues the P2PKH caller from the Step after OP_DUP. The
 [checked read and dispatch](../../BtcLean/Impl/ISA/X86/ExecuteHashStep.lean)

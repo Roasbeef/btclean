@@ -1339,6 +1339,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyResetX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyAssertionX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTableX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
@@ -7925,6 +7926,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyEncoder_of_weight,
     ``ISA.X86.EngineWitness.KeyHash.dispatch,
     ``ISA.X86.EngineWitness.KeyHash.selected,
     ``ISA.X86.Execute.returns_splitPush,
@@ -17251,6 +17253,73 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyEncoder_of_weight then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.KeyHashFixture.xLegacyEncoder, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyEncoder, [``ISA.Spend.KeyHashFixture.xLegacyCallback,
+            ``ISA.Spend.KeyHashFixture.XCallbackThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.encoder,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.writer,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.slots,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.encoder,
+            ``ISA.Spend.TxCopy.body_preimage]),
+          (``ISA.Spend.KeyHashFixture.XCallbackThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XHashStateThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningCallback.encoder, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.encode,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.closure,
+            ``ISA.X86.EngineWitness.KeyHash.SigningInvocation.arg,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.push,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.frame,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.after,
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.after,
+            ``ISA.X86.EngineWitness.KeyHash.HashFrame.signingBody]),
+          (``ISA.X86.EngineWitness.KeyHash.SigningCallback.encode, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.callback,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.guard,
+            ``ISA.X86.EngineWitness.KeyHash.CallbackCall.args,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.capture, ``ISA.X86.Execute.encodeSave,
+            ``ISA.X86.Execute.encodeCall, ``ISA.X86.EngineWitness.KeyHash.callbackSpills_frame,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.Execute.encodeSave, [``ISA.X86.Execute.encodeSpills,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc, ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.encodeCall, [``ISA.X86.Execute.encodeCallMemory,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBase, ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodeCall.slots, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.mem,
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_words,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.links]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodeCall.writer, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.args,
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.push,
+            ``ISA.X86.EngineWitness.KeyHash.WriterFrame.digest,
+            ``ISA.X86.EngineWitness.KeyHash.SigningCallback.table,
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodeCall.push, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodeCall.mem,
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.callbackStack_frame, [
+            ``ISA.X86.EngineWitness.KeyHash.callbackSpills_frame,
+            ``ISA.X86.Execute.encodeCallMemory]),
+          (``ISA.X86.EngineWitness.KeyHash.callbackStack, [``ISA.X86.Execute.encodeCallMemory,
+            ``ISA.X86.EngineWitness.KeyHash.callbackSpills]),
+          (``ISA.X86.EngineWitness.KeyHash.callbackSpills, [``ISA.X86.Execute.encodeSpills]),
+          (``ISA.X86.EngineWitness.KeyHash.callbackStack_words, [
+            ``ISA.X86.EngineWitness.KeyHash.callbackStack, ``Btcd.RiscV.readLE_store32,
+            ``Btcd.RiscV.readLE_store64])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.xLegacyCallback,
+          ``ISA.Spend.KeyHashFixture.xLegacyTable, ``ISA.X86.Execute.driverCallback,
+          ``ISA.X86.Instruction.callRcx, ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace, ``ISA.HashInitial.of_pairs,
+          ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_preimage,
+          ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
+          ``ISA.SpendImages.btcdAMD64TxEncode, ``ISA.X86.Execute.encodeSave,
+          ``ISA.X86.Execute.encodeCall] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.EngineWitness.KeyHash.dispatch then
       for (caller, parts) in [

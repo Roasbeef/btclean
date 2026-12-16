@@ -1501,6 +1501,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyEncoder_of_weight](Spend/KeyHashLegacyEncoderX86.lean)
+  checks the x86-64 callback’s BtcEncode call with the edited
+  receiver, live writer, protocol version zero and base encoding.
 * [X86.EngineWitness.KeyHash.dispatch](X86/EngineWitnessHashCall.lean)
   checks the next Step through the call to opcodeHash160. The
   signature and both key slots still refer to the unlocking script.

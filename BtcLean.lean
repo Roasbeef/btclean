@@ -3170,6 +3170,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningCallbackBody
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningCallbackMessage
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningCallback
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86
+import BtcLean.Impl.ISA.X86.ExecuteSigningEncodeSave
+import BtcLean.Impl.ISA.X86.ExecuteSigningEncodeCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeStack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncodeFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningEncoder
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86
 import BtcLean.Impl.ISA.X86.EngineWitnessHashCall
 import BtcLean.Impl.ISA.X86.EngineWitnessKeyHash
 import BtcLean.Impl.ISA.X86.EngineWitnessDup
