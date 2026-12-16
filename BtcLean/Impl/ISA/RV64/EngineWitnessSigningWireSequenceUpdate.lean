@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,21 +38,22 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The last update checks the sequence stores, the actual method call
 and its exact response, then the input epilogue. -/
-def InputSequenceUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def InputSequenceUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (scratch : Memory) (v z : State) : Prop :=
-  ∃ port : InputPort tx i h sig method ptr n prior 116 v,
+  ∃ port : InputPort baseMem tx i h sig method ptr n prior 116 v,
     let data := Codec.encode port.held.item.sequence
     let link := btcdRV64WriteTxInBufBase + 180
     ∃ u t, CheckedTrace port.held.ctx.space.outputs.grant v u ∧
-      SequenceCall tx i h sig method ptr n prior u ∧ ShaWriteRequest link prior data u ∧
+      SequenceCall baseMem tx i h sig method ptr n prior u ∧ ShaWriteRequest link prior data u ∧
       ShaWriteGrant scratch link prior data u t ∧ CheckedTrace permissions t z
 
 /-- The sequence of any active input fits after the measured script.
 The caller resumes with the exact four bytes appended. -/
-theorem InputPort.transmitSequence (port : InputPort tx i h sig method ptr n prior 116 v)
+theorem InputPort.transmitSequence (port : InputPort baseMem tx i h sig method ptr n prior 116 v)
     (room : prior.length + 4 < 2 ^ 64) (scratch : Memory) :
-    ∃ z, InputSequenceUpdate tx i h sig method ptr n prior scratch v z ∧
-      InputReturned tx i h sig method ptr n (prior ++ Codec.encode port.held.item.sequence) z := by
+    ∃ z, InputSequenceUpdate baseMem tx i h sig method ptr n prior scratch v z ∧
+      InputReturned baseMem tx i h sig method ptr n
+        (prior ++ Codec.encode port.held.item.sequence) z := by
   obtain ⟨u, trace, res⟩ := port.sequenceCall
   have req := res.call.request res.ready (by decide) (by decide) (by decide) room
   obtain ⟨t, grant⟩ := req.grant scratch

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,9 +37,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The reached method and the empty prefix give a fresh 32-byte result. -/
-structure WireSumGrant (scratch : Memory) (prior : List UInt8) (s t : State) : Prop where
+structure WireSumGrant (baseMem : Memory) (scratch : Memory) (prior : List UInt8)
+    (s t : State) : Prop where
   /-- The call is the same request with the actual stream. -/
-  req : WireSumRequest prior s
+  req : WireSumRequest baseMem prior s
   /-- The linked Sum body is executable. -/
   code : Loaded live old s.mem btcdRV64ShaSumBase btcdRV64ShaSum
     (TextAccess permissions btcdRV64ShaSumBase btcdRV64ShaSum.size)
@@ -57,8 +60,8 @@ structure WireSumGrant (scratch : Memory) (prior : List UInt8) (s t : State) : P
   slice : t.regs 10 = sumPtr ∧ t.regs 11 = 32 ∧ t.regs 12 = 32
 
 /-- Each lower private stack admits this specific fresh 32-byte allocation. -/
-theorem WireSumRequest.grant (req : WireSumRequest prior s) (scratch : Memory) :
-    ∃ t, WireSumGrant scratch prior s t := by
+theorem WireSumRequest.grant (req : WireSumRequest baseMem prior s) (scratch : Memory) :
+    ∃ t, WireSumGrant baseMem scratch prior s t := by
   exact ⟨sumResult scratch s, req, req.ready.methods.shaSum, req.accept scratch,
     bufferSpace (by decide) (by decide) (by decide) (by decide),
     by decide, by rw [sumResult], req.link, req.caller,

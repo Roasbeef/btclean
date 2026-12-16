@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,15 +38,16 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- A count transmission retains the live script record, updates the
 stream with that CompactSize and preserves both callers. -/
-theorem OutputVariableLive.counted (live : OutputVariableLive tx i h sig method ptr n prior u.mem)
+theorem OutputVariableLive.counted (live : OutputVariableLive baseMem tx i h sig method ptr
+    n prior u.mem)
     (update : WireCountUpdate scratch prior wireLengthSP (btcdRV64WriteVarBytesBufBase + 86)
       live.held.item.scriptPubKey.code.val.length u v) :
-    OutputVariableLive tx i h sig method ptr n
+    OutputVariableLive baseMem tx i h sig method ptr n
       (prior ++ CompactSize.encode (UInt64.ofNat live.held.item.scriptPubKey.code.val.length))
       v.mem := by
   have above : WireAbove u.mem v.mem (wireLengthSP.toNat + 88) := update.above
   have data := update.data live.held.ctx.space.bounds live.held.ctx.source live.held.ctx.data
-  have held := live.held.after (heap := v.mem)
+  have held := live.held.after (heap := v.mem) update.kept
     (fun lo hi => above (le_trans (by decide) lo) hi) (above (by decide) (by decide)) data
   refine ⟨held, update.writer, ?_, ?_⟩
   · unfold OutputSlots
@@ -60,7 +63,7 @@ theorem OutputVariableLive.counted (live : OutputVariableLive tx i h sig method 
 
 /-- All the preceding input and output bytes and the current amount
 fit the SHA counter with room for a five-byte script length. -/
-theorem OutputHeld.prefixRoom (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.prefixRoom (held : OutputHeld baseMem tx i h sig method ptr n m) :
     (SerializerOutputs.bytes held.ctx.effective n ++ Codec.encode held.item.value).length + 5 <
       2 ^ 64 := by
   have len : (Codec.encode held.item.value).length = 8 := encodeBitVecLE_length _ _

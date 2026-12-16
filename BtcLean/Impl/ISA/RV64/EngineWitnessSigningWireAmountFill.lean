@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The writer has reached its interface lookup with precisely the
 current output amount in the entire scratch slice. -/
-structure AmountFilled (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure AmountFilled (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (t : State) : Prop where
   /-- The cursor, prefix and current output remain live. -/
-  live : OutputLive tx i h sig method ptr n prior t.mem
+  live : OutputLive baseMem tx i h sig method ptr n prior t.mem
   /-- The writer is about to read its method pointer. -/
   pc : t.pc = btcdRV64WriteTxOutBufBase + 152
   /-- The current stack and goroutine identify the same writer. -/
@@ -53,9 +55,9 @@ structure AmountFilled (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The granted row and prior stack pass the caller checks. The
 eight stores fill the scratch space in little-endian order. -/
-theorem OutputStarted.fill (v : OutputStarted tx i h sig method ptr n prior t) :
+theorem OutputStarted.fill (v : OutputStarted baseMem tx i h sig method ptr n prior t) :
     ∃ u, CheckedTrace v.held.ctx.space.outputs.grant t u ∧
-      AmountFilled tx i h sig method ptr n prior u := by
+      AmountFilled baseMem tx i h sig method ptr n prior u := by
   obtain ⟨s, path, live, pc, sp, g, tab, obj, row, buf, len, cap⟩ := v.save
   have img := SigningSerial.outputMethod live.ready.linked
   have access := CloneOutput.prior v.held.ctx.space

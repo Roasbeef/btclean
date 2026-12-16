@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,7 +38,7 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- Each edited input script has at most the original 25 locking bytes. -/
-theorem InputHeld.scriptBound (held : InputHeld tx i h sig method ptr n m) :
+theorem InputHeld.scriptBound (held : InputHeld baseMem tx i h sig method ptr n m) :
     held.item.scriptSig.code.val.length ≤ 25 :=
   SerializerInputs.script (body := tx.body) (sig := sig) (i := i)
     (method := method.toUInt32) held.ctx.size held.active
@@ -51,10 +53,11 @@ def wireScriptCapacity (i n : Nat) (method : UInt8) : Word :=
 
 /-- The input writer reaches the counted-byte helper with the edited script,
 the original eight-byte scratch and the same SHA prefix. -/
-structure ScriptInvocation (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure ScriptInvocation (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (s : State) : Prop where
   /-- The copied input and signing data are live. -/
-  held : InputHeld tx i h sig method ptr n s.mem
+  held : InputHeld baseMem tx i h sig method ptr n s.mem
   /-- The digest holds the specified previous writes. -/
   ready : WireWriter s.mem prior
   /-- The caller still retains this row. -/
@@ -76,9 +79,9 @@ structure ScriptInvocation (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UI
 
 /-- The actual nil result at +80 leads to the measured effective
 script and both reloaded slices in the counted-byte writer. -/
-theorem InputPort.scriptCall (port : InputPort tx i h sig method ptr n prior 80 w) :
+theorem InputPort.scriptCall (port : InputPort baseMem tx i h sig method ptr n prior 80 w) :
     ∃ s, CheckedTrace port.held.ctx.space.outputs.grant w s ∧
-      ScriptInvocation tx i h sig method ptr n prior s := by
+      ScriptInvocation baseMem tx i h sig method ptr n prior s := by
   have img := SigningSerial.inputMethod port.ready.linked
   have lift := CloneOutput.prior port.held.ctx.space
   have entry := port.held.ctx.indexed port.held.active

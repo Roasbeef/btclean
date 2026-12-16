@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -33,7 +35,7 @@ open BtcLean.Impl.ISA.SerializerChannel (buffer)
 open BtcLean.Serialize
 
 /-- The body resumes with the original arguments and the four-byte stream. -/
-structure VersionWritten (method : UInt8) (v : UInt32) (t u : State) : Prop where
+structure VersionWritten (baseMem : Memory) (method : UInt8) (v : UInt32) (t u : State) : Prop where
   /-- Control returns immediately after the dynamic call. -/
   pc : u.pc = btcdRV64TxEncodeBodyBase + 136
   /-- Both caller registers survive. -/
@@ -55,7 +57,7 @@ structure VersionWritten (method : UInt8) (v : UInt32) (t u : State) : Prop wher
   /-- The original channel and its linked helpers remain installed. -/
   pool : PoolImages u.mem
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport u.mem
+  support : WriterSupport baseMem u.mem
   /-- The goroutine guard remains intact. -/
   guard : readLE u.mem (0x6000 + 16) 8 = 0x7000
   /-- The method pointer is still installed. -/
@@ -67,9 +69,9 @@ structure VersionWritten (method : UInt8) (v : UInt32) (t u : State) : Prop wher
 
 /-- Every private scratch choice for this writer invocation gives
 the same initial prefix of the serialized transaction. -/
-theorem VersionAt.written {v : UInt32} (state : VersionAt method v d t) (scratch : Memory) :
+theorem VersionAt.written {v : UInt32} (state : VersionAt baseMem method v d t) (scratch : Memory) :
     ∃ u, ShaWriteGrant scratch (btcdRV64TxEncodeBodyBase + 136) [] (Codec.encode v) t u ∧
-      VersionWritten method v t u := by
+      VersionWritten baseMem method v t u := by
   obtain ⟨u, grant⟩ := state.request.grant scratch
   obtain ⟨sp, g⟩ := state.call.caller
   obtain ⟨receiver, src, count, _⟩ := state.call.args
@@ -80,7 +82,7 @@ theorem VersionAt.written {v : UInt32} (state : VersionAt method v d t) (scratch
   refine ⟨u, grant, grant.pc, ⟨grant.caller.1.trans sp, grant.caller.2.trans g⟩,
     ⟨grant.result.1.trans count, grant.result.2⟩, held, held.saved state.saved,
     held.slots state.slots, held.active state.active, SigningSerial.after state.linked kept,
-    state.methods.after kept, state.pool.after kept, state.support.after ?_, ?_, ?_, ?_, ?_⟩
+    state.methods.after kept, state.pool.after kept, state.support.after kept ?_, ?_, ?_, ?_, ?_⟩
   · intro x n lo hi
     have bound := hi.trans hashPtr.isLt.le
     exact held _ _ (separate (by decide) bound (.inl (le_trans (by decide) lo)))

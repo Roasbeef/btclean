@@ -33,7 +33,7 @@ theorem RVInputsWrittenThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVInputsWrittenThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u : State},
-      InputsComplete tx i hash signature.data method ptr u →
+      InputsComplete x.mem tx i hash signature.data method ptr u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVInputsWrittenThrough tx i input hash signature key method verdict Q := by
   unfold RVInputsWrittenThrough at path ⊢
@@ -50,7 +50,7 @@ def RVOutputCountThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVInputsWrittenThrough tx i input hash signature key method verdict fun ptr w b x d u =>
-    ∀ scratch, ∃ v, OutputCountSent tx i hash signature.data method ptr scratch u v ∧
+    ∀ scratch, ∃ v, OutputCountSent x.mem tx i hash signature.data method ptr scratch u v ∧
       next ptr w b x d v
 
 /-- On return to the body encoder at +384 the running SHA state contains

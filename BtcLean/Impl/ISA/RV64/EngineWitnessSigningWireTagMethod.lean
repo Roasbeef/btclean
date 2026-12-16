@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,9 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The checked indirect call carries four writable bytes and the
 measured signing method with both outer links retained. -/
-structure TagMethod (method : UInt8) (prior : List UInt8) (k : State) : Prop where
+structure TagMethod (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (k : State) : Prop where
   /-- The caller holds the original stream and the allocation. -/
-  live : FastLive method prior k.mem
+  live : FastLive baseMem method prior k.mem
   /-- The indirect call enters the actual little-endian encoder. -/
   pc : k.pc = btcdRV64PutUint32Base
   /-- The measured return address is in the fast encoder. -/
@@ -54,12 +57,12 @@ structure TagMethod (method : UInt8) (prior : List UInt8) (k : State) : Prop whe
 
 /-- The original table supplies the checked indirect target. The
 actual source load still reads the full four-byte signing method. -/
-theorem FastLive.dispatch (now : FastLive method prior t.mem)
+theorem FastLive.dispatch (now : FastLive baseMem method prior t.mem)
     (pc : t.pc = btcdRV64BinaryFastBase + 82)
     (top : t.regs 2 = fastSP) (thread : t.regs 27 = 0x6000) (args : FastArgs t.regs) :
-    ∃ k, CheckedTrace permissions t k ∧ TagMethod method prior k := by
+    ∃ k, CheckedTrace permissions t k ∧ TagMethod baseMem method prior k := by
   obtain ⟨u, path, loc, sp, gor, ptr, len, cap, table, order, src, mem⟩ := now.choose pc args
-  have live : FastLive method prior u.mem := mem.symm ▸ now
+  have live : FastLive baseMem method prior u.mem := mem.symm ▸ now
   have code := live.held.ready.pool.binaryFast
   obtain ⟨k, methodCall, addr, link, stack, g, obj, p, n, c, tag, eq⟩ :=
     wireTagMethod (r := u.regs) code.1 code.2.1
@@ -76,8 +79,8 @@ theorem FastLive.dispatch (now : FastLive method prior t.mem)
 
 /-- The actual allocation continuation leads through the complete
 fast-dispatch path and ends at the linked PutUint32 method. -/
-theorem TagReady.invoke (entry : TagReady method prior b) :
-    ∃ k, CheckedTrace permissions b k ∧ TagMethod method prior k := by
+theorem TagReady.invoke (entry : TagReady baseMem method prior b) :
+    ∃ k, CheckedTrace permissions b k ∧ TagMethod baseMem method prior k := by
   obtain ⟨s, call, held, pc, link, top, thread, args⟩ := entry.fast
   obtain ⟨t, start, live, loc, sp, gor, arg⟩ := held.activate pc link top thread args
   obtain ⟨k, steps, req⟩ := live.dispatch loc sp gor arg

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The checked fifth field reaches the same writer method with the
 sequence of the current edited input and its original caller link. -/
-structure SequenceCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure SequenceCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (u : State) : Prop where
   /-- The selected row is still current. -/
-  held : InputHeld tx i h sig method ptr n u.mem
+  held : InputHeld baseMem tx i h sig method ptr n u.mem
   /-- The digest includes the script count and payload. -/
   ready : WireWriter u.mem prior
   /-- The input helper retains its link and measured arguments. -/
@@ -49,9 +51,9 @@ structure SequenceCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The successful counted-byte return allows the caller to load and
 send the sequence from the same record under its actual row grant. -/
-theorem InputPort.sequenceCall (res : InputPort tx i h sig method ptr n prior 116 v) :
+theorem InputPort.sequenceCall (res : InputPort baseMem tx i h sig method ptr n prior 116 v) :
     ∃ u, CheckedTrace res.held.ctx.space.outputs.grant v u ∧
-      SequenceCall tx i h sig method ptr n prior u := by
+      SequenceCall baseMem tx i h sig method ptr n prior u := by
   have img := SigningSerial.inputMethod res.ready.linked
   have lift := CloneOutput.prior res.held.ctx.space
   obtain ⟨read, _, _, align⟩ := res.held.row
@@ -79,7 +81,7 @@ theorem InputPort.sequenceCall (res : InputPort tx i h sig method ptr n prior 11
       ⟨by decide, readable (by decide)⟩ ready.table sp input.2.1
   change b.pc = btcdRV64WriteTxInBufBase + 164 at site
   rw [← site] at trace
-  have held : InputHeld tx i h sig method ptr n u.mem :=
+  have held : InputHeld baseMem tx i h sig method ptr n u.mem :=
     kept.symm ▸ res.held.buffered frame
   refine ⟨u, start.trans ((step.mono lift).trans (trace.mono lift)), held, kept.symm ▸ ready,
     kept.symm ▸ input, loc, link, ⟨stack, gor.trans g⟩, ⟨obj.trans input.2.2.1,

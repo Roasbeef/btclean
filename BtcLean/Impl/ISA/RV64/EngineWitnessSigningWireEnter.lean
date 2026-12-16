@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,9 +38,9 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The input writer sets up its frame, dereferences the current
 grant and calls the outpoint writer at the start of that same row. -/
-theorem InputInvocation.enter (inv : InputInvocation tx i h sig method ptr n t) :
+theorem InputInvocation.enter (inv : InputInvocation baseMem tx i h sig method ptr n t) :
     ∃ u, CheckedTrace inv.held.ctx.space.outputs.grant t u ∧
-      PointInvocation tx i h sig method ptr n u := by
+      PointInvocation baseMem tx i h sig method ptr n u := by
   have img := SigningSerial.inputMethod inv.ready.linked
   have caller : t.regs 2 = wireInputSP + 80 := inv.caller.1
   have safe : DisjointRead wireInputSP 144 btcdRV64WriteTxInBufBase btcdRV64WriteTxInBuf.size :=

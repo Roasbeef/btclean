@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,15 +38,16 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The preceding output bytes followed by the present amount and
 the measured script length. -/
-def OutputHeld.counted (held : OutputHeld tx i h sig method ptr n m) : List UInt8 :=
+def OutputHeld.counted (held : OutputHeld baseMem tx i h sig method ptr n m) : List UInt8 :=
   SerializerOutputs.bytes held.ctx.effective n ++ Codec.encode held.item.value ++
     CompactSize.encode (UInt64.ofNat held.item.scriptPubKey.code.val.length)
 
 /-- A payload write uses the three saved operands after the prefix was sent. -/
-structure OutputPayloadCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputPayloadCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (u : State) : Prop where
   /-- The script length has already reached the same receiver. -/
-  live : OutputVariableLive tx i h sig method ptr n prior u.mem
+  live : OutputVariableLive baseMem tx i h sig method ptr n prior u.mem
   /-- The method table supplies the SHA entry and return link. -/
   pc : u.pc = btcdRV64ShaWriteBase
   /-- The checked invocation links to the counted helper's epilogue. -/
@@ -58,9 +61,9 @@ structure OutputPayloadCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : U
 
 /-- The successful length call reloads the measured payload and calls
 the SHA method before examining any script bytes. -/
-theorem OutputCounted.send (state : OutputCounted tx i h sig method ptr n v) :
+theorem OutputCounted.send (state : OutputCounted baseMem tx i h sig method ptr n v) :
     ∃ u, CheckedTrace permissions v u ∧
-      OutputPayloadCall tx i h sig method ptr n
+      OutputPayloadCall baseMem tx i h sig method ptr n
         state.held.counted
         u := by
   have code := SigningSerial.variableMethod state.live.ready.linked
@@ -69,7 +72,7 @@ theorem OutputCounted.send (state : OutputCounted tx i h sig method ptr n v) :
     variablePayload code.1 code.2.1 (readable (by decide)) (by decide)
       ⟨by decide, readable (by decide)⟩ state.live.ready.table state.caller.1 state.returned.2.1 tab
   rw [← state.returned.1] at trace
-  have live : OutputVariableLive tx i h sig method ptr n
+  have live : OutputVariableLive baseMem tx i h sig method ptr n
       state.held.counted
       u.mem := by rw [mem]; exact state.live
   exact ⟨u, trace, live, loc, link, ⟨top, g.trans state.caller.2⟩,

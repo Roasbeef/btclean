@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -53,7 +55,8 @@ structure InputCountCall (n : Nat) (u v : State) : Prop where
 
 /-- The nil response and saved base encoding lead to a zero witness flag.
 The linked call carries all seven reloaded arguments. -/
-theorem VersionWritten.countCall {script : Script} (state : VersionWritten method body.version t u)
+theorem VersionWritten.countCall {script : Script}
+    (state : VersionWritten baseMem method body.version t u)
     (data : SerializerData body i method ptr script u.mem) :
     ∃ v, InputCountCall (inputCount body method) u v := by
   have img := SigningSerial.bodyMethod state.linked

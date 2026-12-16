@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -57,7 +59,7 @@ def Sent (scratch : Memory) (s t : State) : Prop :=
 
 /-- The actual measured request admits the successful channel response
 with arbitrary lower private stack contents. -/
-theorem ReleaseRequest.answer (req : ReleaseRequest method prior s) (scratch : Memory) :
+theorem ReleaseRequest.answer (req : ReleaseRequest baseMem method prior s) (scratch : Memory) :
     ∃ t, Sent scratch s t := by
   refine ⟨resume s 1 (streamPrivate releaseSP scratch s.mem), req.ready.pool.selectSend,
     req.data.2, writable (by decide) (by decide), 1, req.put, ?_⟩

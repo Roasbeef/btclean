@@ -32,7 +32,7 @@ theorem RVSecondThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVSecondThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u v : State} {scratch : Memory},
-      SecondGrant scratch (Sighash.legacyPreimage (keyHashCode hash signature.data)
+      SecondGrant x.mem scratch (Sighash.legacyPreimage (keyHashCode hash signature.data)
         tx.body i method.toUInt32) u v →
       P ptr w b x d v → Q ptr w b x d v) :
     RVSecondThrough tx i input hash signature key method verdict Q := by
@@ -48,7 +48,7 @@ def RVDriverThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVSecondThrough tx i input hash signature key method verdict fun ptr w b x d v =>
-    ∃ z, DriverReturned v z ∧ next ptr w b x d z
+    ∃ z, DriverReturned x.mem v z ∧ next ptr w b x d z
 
 /-- The signing caller at +502 regains the 32-byte digest at SP+8,
 its original result pointer and the link to the base verifier. -/

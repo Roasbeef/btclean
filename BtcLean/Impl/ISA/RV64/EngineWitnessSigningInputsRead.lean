@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,14 +37,14 @@ open BtcLean.Serialize
 variable {prior : List UInt8} {n : Nat}
 
 /-- The actual input writer is mapped at the reached PC. -/
-theorem InputInvocation.loaded (inv : InputInvocation tx i h sig method ptr n t) :
+theorem InputInvocation.loaded (inv : InputInvocation baseMem tx i h sig method ptr n t) :
     Text.Mapped t.pc btcdRV64WriteTxInBuf t.mem := by
   rw [inv.pc]
   exact (SigningSerial.inputMethod inv.ready.linked).1
 
 /-- The row in x14 yields the independently specified record, including
 the counted script read through the pointer and length in that same row. -/
-theorem InputInvocation.fields (inv : InputInvocation tx i h sig method ptr n t) :
+theorem InputInvocation.fields (inv : InputInvocation baseMem tx i h sig method ptr n t) :
     let src := t.regs 14
     let item := inv.held.ctx.effective.inputs.val[n]'inv.held.active
     ShaReply.argument t.mem src 32 = item.prevout.txid.val ∧

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -69,7 +71,7 @@ structure TagGrant (scratch : Memory) (a b : State) : Prop where
   stack : Span permissions.writable 0x7000 (tagSP.toNat - 0x7000)
 
 /-- Every private stack choice admits the requested four-byte object. -/
-theorem TagRequest.grant (call : TagRequest method prior a) (scratch : Memory) :
+theorem TagRequest.grant (call : TagRequest baseMem method prior a) (scratch : Memory) :
     ∃ b, TagGrant scratch a b := by
   have space : Allocated permissions (bufferLive tagSP tagPtr) tagSP tagPtr 4 :=
     bufferSpace (by decide) (by decide) (by decide) (by decide)

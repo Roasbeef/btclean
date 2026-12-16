@@ -2969,6 +2969,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodyFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodyData
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodySlots
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodyWriter
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningOuter
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWriterSupport
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningBodyEntry
 import BtcLean.Impl.ISA.RV64.ExecuteSerializerVersionStart

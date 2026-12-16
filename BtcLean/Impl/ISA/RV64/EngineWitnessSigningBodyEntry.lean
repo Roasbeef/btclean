@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -40,7 +42,8 @@ theorem SigningSerial.bodyMethod (images : SigningSerial m) :
 /-- After the actual linked invocation the encoder presents its
 edited transaction, initialized writer and allocated scratch area
 in one state. Its release code is armed for the same channel. -/
-structure SerializerBody (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure SerializerBody (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (b d : State) : Prop where
   /-- All instructions after the allocator response ran. -/
   call : BodyCall b d
@@ -51,7 +54,7 @@ structure SerializerBody (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt
   /-- The explicit pool entry and its runtime methods remain installed. -/
   pool : PoolImages d.mem
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport d.mem
+  support : WriterSupport baseMem d.mem
   /-- The thread's stack guard remains available. -/
   guard : readLE d.mem (0x6000 + 16) 8 = 0x7000
   /-- The callback slots and actual method are available to the caller. -/
@@ -81,7 +84,7 @@ theorem ScratchAt.enter (state : ScratchAt method k b)
     (enc : EncoderAt tx i h sig method ptr x f g) (ask : ReceiveAt method g k)
     (space : TxCopy.Buffers permissions tx.body)
     (store : ptr = (if sig = h then deletionPtr else 0x9000)) :
-    ∃ d, SerializerBody tx i h sig method ptr b d := by
+    ∃ d, SerializerBody x.mem tx i h sig method ptr b d := by
   obtain ⟨d, call⟩ := state.invoke
   have frame := call.fromEncoder ask.call state
   have data := frame.transaction space.bounds enc.size store enc.data

@@ -33,7 +33,7 @@ def RVInputWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVInputWriterThrough tx i input hash signature key method verdict fun ptr w b x d s =>
-    ∀ privateStack, ∃ z, InputWritten tx i hash signature.data method ptr 0 privateStack s z ∧
+    ∀ privateStack, ∃ z, InputWritten x.mem tx i hash signature.data method ptr 0 privateStack s z ∧
       next ptr w b x d z
 
 /-- The actual input writer returns to the body with both error words

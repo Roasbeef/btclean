@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,13 +37,13 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- Only the four newly allocated bytes change. All active caller
 and receiver fields precede the allocation. -/
-theorem FastLive.tagged (live : FastLive method prior m) (frame : Framed m heap tagPtr 4) :
-    FastLive method prior heap := by
+theorem FastLive.tagged (live : FastLive baseMem method prior m) (frame : Framed m heap tagPtr 4) :
+    FastLive baseMem method prior heap := by
   have read {a : Word} {k : Nat} (hi : a.toNat + k ≤ tagPtr.toNat) :
       readLE heap a k = readLE m a k :=
     frame _ _ (separate (by decide) (hi.trans (by decide)) (.inr hi))
   have held := live.held
-  refine ⟨⟨held.ready.tagged frame, held.support.after ?_, ?_, held.fresh,
+  refine ⟨⟨held.ready.tagged frame, held.support.after (tagKept frame) ?_, ?_, held.fresh,
     (read (by decide)).trans held.count, (read (by decide)).trans held.ptr⟩,
     (read (by decide)).trans live.link⟩
   · intro a k _ hi

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The nil error from the transaction ID leads to the index
 write through the same measured method, with the live outpoint slots. -/
-theorem HashWritten.send (res : HashWritten tx i h sig method ptr n v) :
+theorem HashWritten.send (res : HashWritten baseMem tx i h sig method ptr n v) :
     ∃ u, CheckedTrace res.held.ctx.space.outputs.grant v u ∧
       WireWordCall wirePointSP (btcdRV64WriteOutPointBufBase + 156)
         res.held.item.prevout.vout u ∧
-      PointLive tx i h sig method ptr n
+      PointLive baseMem tx i h sig method ptr n
         (SerializerInputs.bytes res.held.ctx.effective n ++ res.held.item.prevout.txid.val)
         u.mem := by
   have img := SigningSerial.pointMethod res.state.ready.linked

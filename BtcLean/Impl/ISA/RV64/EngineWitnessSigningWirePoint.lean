@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -41,16 +43,17 @@ theorem SigningSerial.pointMethod (images : SigningSerial m) :
   images 7 rfl
 
 /-- The first byte read follows from the actual complete row grant. -/
-theorem InputHeld.firstByte (held : InputHeld tx i h sig method ptr n m) :
+theorem InputHeld.firstByte (held : InputHeld baseMem tx i h sig method ptr n m) :
     DataAccess held.ctx.space.outputs.grant.readable
       (TxCopy.row (TxCopy.position i n method.toUInt32)) 1 :=
   ⟨Nat.mod_one _, by simpa using held.row.1.field 0 1 (by decide)⟩
 
 /-- The outpoint is written in place, beginning at the effective row. -/
-structure PointInvocation (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure PointInvocation (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (t : State) : Prop where
   /-- The effective input and caller slots are still present. -/
-  held : InputHeld tx i h sig method ptr n t.mem
+  held : InputHeld baseMem tx i h sig method ptr n t.mem
   /-- The stream prefix precedes this input. -/
   ready : WireWriter t.mem (SerializerInputs.bytes held.ctx.effective n)
   /-- The input writer retained its own arguments and link. -/

@@ -21,6 +21,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -52,7 +54,7 @@ def TagSlots (method : UInt8) (m : Memory) : Prop :=
 
 /-- The seven stores preserve the callback's link and signing
 method while recording both words of each interface. -/
-theorem TagEntry.save (entry : TagEntry method prior s) :
+theorem TagEntry.save (entry : TagEntry baseMem method prior s) :
     TagSlots method (tagSaved s.mem tagSP s.regs) := by
   obtain ⟨typ, ptr, value⟩ := entry.value
   rw [ptr] at value

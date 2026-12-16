@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -41,10 +43,10 @@ def outputCount (body : TxBody) (i : Nat) (method : UInt8) : Nat :=
   TxCopy.outputCount i body.outputs.val.length method.toUInt32
 
 /-- The live loop state immediately before the signed bound test. -/
-structure OutputCursor (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputCursor (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (t : State) : Prop where
   /-- The upper caller and every edited field are still available. -/
-  ctx : WireBody tx i h sig method ptr t.mem
+  ctx : WireBody baseMem tx i h sig method ptr t.mem
   /-- The live receiver contains the full input vector, output count and first n rows. -/
   ready : WireWriter t.mem (SerializerOutputs.bytes ctx.effective n)
   /-- The next instruction checks the signed count before dereferencing. -/

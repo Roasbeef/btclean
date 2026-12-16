@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,12 +38,12 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The amount has been written and the output frame still holds
 the current row and the original interface. -/
-structure AmountWritten (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure AmountWritten (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (v : State) : Prop where
   /-- The current row still belongs to the same effective vector. -/
-  held : OutputHeld tx i h sig method ptr n v.mem
+  held : OutputHeld baseMem tx i h sig method ptr n v.mem
   /-- The stream now includes the measured amount at this index. -/
-  live : OutputLive tx i h sig method ptr n
+  live : OutputLive baseMem tx i h sig method ptr n
     (SerializerOutputs.bytes held.ctx.effective n ++ Codec.encode held.item.value) v.mem
   /-- The SHA service returns to the checked amount call site. -/
   pc : v.pc = btcdRV64WriteTxOutBufBase + 168
@@ -52,11 +54,11 @@ structure AmountWritten (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8
 
 /-- The reached output writer sends its eight measured bytes through
 a guarded SHA write under the chosen private scratch. -/
-def AmountUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def AmountUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (scratch : Memory) (s v : State) : Prop :=
-  ∃ inv : OutputInvocation tx i h sig method ptr n s,
+  ∃ inv : OutputInvocation baseMem tx i h sig method ptr n s,
     ∃ t, CheckedTrace inv.held.ctx.space.outputs.grant s t ∧
-      ∃ call : AmountCall tx i h sig method ptr n t,
+      ∃ call : AmountCall baseMem tx i h sig method ptr n t,
         ShaWriteRequest (btcdRV64WriteTxOutBufBase + 168)
           (SerializerOutputs.bytes call.held.ctx.effective n)
             (Codec.encode call.held.item.value) t ∧
@@ -66,14 +68,14 @@ def AmountUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- Any active output contributes exactly its own amount before the
 caller tests the returned error and reads the script. -/
-theorem OutputInvocation.transmitAmount (inv : OutputInvocation tx i h sig method ptr n s)
+theorem OutputInvocation.transmitAmount (inv : OutputInvocation baseMem tx i h sig method ptr n s)
     (scratch : Memory) :
-    ∃ v, AmountUpdate tx i h sig method ptr n scratch s v ∧
-      AmountWritten tx i h sig method ptr n v := by
+    ∃ v, AmountUpdate baseMem tx i h sig method ptr n scratch s v ∧
+      AmountWritten baseMem tx i h sig method ptr n v := by
   obtain ⟨t, path, call⟩ := inv.send
   have ask := call.request
   obtain ⟨v, reply⟩ := ask.grant scratch
-  have live : OutputLive tx i h sig method ptr n
+  have live : OutputLive baseMem tx i h sig method ptr n
       (SerializerOutputs.bytes call.held.ctx.effective n) t.mem :=
     ⟨call.held, call.ready, call.slots⟩
   have done := live.written reply call.caller.1 call.args.1

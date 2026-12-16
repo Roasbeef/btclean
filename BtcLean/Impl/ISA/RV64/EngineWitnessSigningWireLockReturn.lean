@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The base transaction writer has restored its caller with the
 entire body in the stream and the deferred release still active. -/
-structure BodyReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure BodyReturned (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (v : State) : Prop where
   /-- The working signing data and incoming links remain available. -/
-  ctx : WireBody tx i h sig method ptr v.mem
+  ctx : WireBody baseMem tx i h sig method ptr v.mem
   /-- The receiver holds the full independent transaction body encoding. -/
   ready : WireWriter v.mem (Codec.encode ctx.effective)
   /-- The restored link leads back to the serializer after the body call. -/
@@ -51,11 +53,11 @@ structure BodyReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The last SHA reply and checked body epilogue recover the caller
 with a complete version, inputs, outputs and lock time. -/
-theorem LockCall.finish (state : LockCall tx i h sig method ptr u)
+theorem LockCall.finish (state : LockCall baseMem tx i h sig method ptr u)
     (reply : ShaWriteGrant scratch (btcdRV64TxEncodeBodyBase + 548)
       (SerializerOutputs.bytes state.ctx.effective state.ctx.effective.outputs.val.length)
       (Codec.encode tx.body.lockTime) u t) :
-    ∃ v, CheckedTrace permissions t v ∧ BodyReturned tx i h sig method ptr v := by
+    ∃ v, CheckedTrace permissions t v ∧ BodyReturned baseMem tx i h sig method ptr v := by
   have sp := state.call.caller.1
   have obj := state.call.args.1
   have ctx := state.ctx.written reply sp obj

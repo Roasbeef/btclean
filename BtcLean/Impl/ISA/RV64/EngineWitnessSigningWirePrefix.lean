@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,15 +38,15 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- A count transmission retains the live script record, updates the
 stream with that CompactSize and preserves both callers. -/
-theorem VariableLive.counted (live : VariableLive tx i h sig method ptr n prior u.mem)
+theorem VariableLive.counted (live : VariableLive baseMem tx i h sig method ptr n prior u.mem)
     (update : CompactUpdate scratch prior wireLengthSP (btcdRV64WriteVarBytesBufBase + 86)
       live.held.item.scriptSig.code.val.length u v) :
-    VariableLive tx i h sig method ptr n
+    VariableLive baseMem tx i h sig method ptr n
       (prior ++ CompactSize.encode (UInt64.ofNat live.held.item.scriptSig.code.val.length))
       v.mem := by
   have above : WireAbove u.mem v.mem (wireLengthSP.toNat + 88) := update.above
   have data := update.data live.held.ctx.space.bounds live.held.ctx.source live.held.ctx.data
-  have held := live.held.after (heap := v.mem)
+  have held := live.held.after (heap := v.mem) update.kept
     (fun lo hi => above (le_trans (by decide) lo) hi) (above (by decide) (by decide)) data
   refine ⟨held, update.writer, ?_, ?_⟩
   · unfold WireInputSlots
@@ -60,7 +62,7 @@ theorem VariableLive.counted (live : VariableLive tx i h sig method ptr n prior 
 
 /-- A compact count for the measured script fits after any outpoint
 prefix and consumes at most the three bytes supported by this caller. -/
-theorem InputHeld.prefixRoom (held : InputHeld tx i h sig method ptr n m) :
+theorem InputHeld.prefixRoom (held : InputHeld baseMem tx i h sig method ptr n m) :
     held.outpoint.length + 3 < 2 ^ 64 := by
   have len : (Codec.encode held.item.prevout.vout).length = 4 := encodeBitVecLE_length _ _
   rw [InputHeld.outpoint, List.length_append, List.length_append, len,

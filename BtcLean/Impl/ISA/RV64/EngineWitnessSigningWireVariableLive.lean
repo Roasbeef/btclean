@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -34,10 +36,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The two helpers keep the active input, actual script words and stream. -/
-structure VariableLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure VariableLive (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (m : Memory) : Prop where
   /-- The original signing input remains current. -/
-  held : InputHeld tx i h sig method ptr n m
+  held : InputHeld baseMem tx i h sig method ptr n m
   /-- The prior stream and table are available. -/
   ready : WireWriter m prior
   /-- The earlier caller retains its original input. -/
@@ -48,9 +50,10 @@ structure VariableLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- A successful script call sets up the measured count and saves the
 payload, preserving the effective input and its complete prior prefix. -/
-theorem ScriptInvocation.prefixCall (call : ScriptInvocation tx i h sig method ptr n prior s) :
+theorem ScriptInvocation.prefixCall (call : ScriptInvocation baseMem tx i h sig method ptr
+    n prior s) :
     ∃ u, CheckedTrace permissions s u ∧
-      VariableLive tx i h sig method ptr n prior u.mem ∧
+      VariableLive baseMem tx i h sig method ptr n prior u.mem ∧
       CompactEntry wireLengthSP (btcdRV64WriteVarBytesBufBase + 86)
         call.held.item.scriptSig.code.val.length u := by
   have img := SigningSerial.variableMethod call.ready.linked
@@ -66,7 +69,8 @@ theorem ScriptInvocation.prefixCall (call : ScriptInvocation tx i h sig method p
   obtain ⟨u, step, loc, ret, sp, gor, a, b, c, d, e, f, hcap, same⟩ :=
     variableLength (r := t.regs) code.1 code.2.1
   rw [← pc] at step
-  have live : VariableLive tx i h sig method ptr n prior t.mem := ⟨held, ready, input, saved⟩
+  have live : VariableLive baseMem tx i h sig method ptr n prior t.mem := ⟨held, ready, input,
+    saved⟩
   exact ⟨u, run.trans step, same.symm ▸ live, loc, ⟨ret, by decide⟩,
     ⟨sp.trans stack, gor.trans (g.trans call.caller.2)⟩,
     ⟨a.trans (tab.trans call.writer.1), b.trans (obj.trans call.writer.2.1)⟩,

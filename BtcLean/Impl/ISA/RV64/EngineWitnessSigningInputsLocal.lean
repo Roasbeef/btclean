@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -37,16 +39,16 @@ variable {prior : List UInt8} {n : Nat}
 
 /-- Stores in the final 32 bytes of the serializer body preserve the live
 transaction and caller whenever they also preserve the witness marker. -/
-theorem WireBody.localEdit (ctx : WireBody tx i h sig method ptr m)
+theorem WireBody.localEdit (ctx : WireBody baseMem tx i h sig method ptr m)
     (step : Framed m heap (bodySP + 80) 32)
     (flag : readLE heap (bodySP + 96) 8 = readLE m (bodySP + 96) 8) :
-    WireBody tx i h sig method ptr heap := by
+    WireBody baseMem tx i h sig method ptr heap := by
   have frame : BodyFrame m heap := by
     intro a k stack _
     apply step
     have held := stack.storeField ((bodySP + 80).toNat - 0x7000) 32 (by decide)
     exact held
-  refine ctx.restore ?_ (step _ _ (separate (by decide) (by decide) (by decide))) flag
+  refine ctx.restore frame.kept ?_ (step _ _ (separate (by decide) (by decide) (by decide))) flag
     (frame.transaction ctx.space.bounds ctx.size ctx.source ctx.data)
   intro a k lo hi
   exact step a k (separate (by decide) (hi.trans hashPtr.isLt.le)

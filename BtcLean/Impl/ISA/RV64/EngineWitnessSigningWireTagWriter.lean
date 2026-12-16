@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,9 +37,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The checked method write retains the earlier body stream and
 the four-byte allocation made for the final signing method. -/
-structure TagWriter (method : UInt8) (prior : List UInt8) (t : State) : Prop where
+structure TagWriter (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (t : State) : Prop where
   /-- Earlier caller frames and the measured writer remain in place. -/
-  held : TagHeld method prior t.mem
+  held : TagHeld baseMem method prior t.mem
   /-- The entered method is the SHA writer. -/
   pc : t.pc = btcdRV64ShaWriteBase
   /-- The checked call names its original binary writer continuation. -/
@@ -53,8 +56,8 @@ structure TagWriter (method : UInt8) (prior : List UInt8) (t : State) : Prop whe
 
 /-- The binary writer dispatches the measured four-byte argument
 using the actual writer slot after both byte-order returns. -/
-theorem TagMethod.emit (call : TagMethod method prior k) :
-    ∃ t, CheckedTrace permissions k t ∧ TagWriter method prior t := by
+theorem TagMethod.emit (call : TagMethod baseMem method prior k) :
+    ∃ t, CheckedTrace permissions k t ∧ TagWriter baseMem method prior t := by
   obtain ⟨s, path, held, pc, sp, gor, bytes⟩ := call.returned
   have code := held.ready.pool.binaryWrite
   obtain ⟨_, _, tab, receiver, _⟩ := held.slots

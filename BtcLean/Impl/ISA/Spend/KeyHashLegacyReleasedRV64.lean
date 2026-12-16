@@ -35,7 +35,7 @@ theorem RVDeferThrough.advance
     (more : ∀ {ptr : Word} {w b x d s : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      ReleaseRequest method (Codec.encode body) s →
+      ReleaseRequest x.mem method (Codec.encode body) s →
       P ptr w b x d s → Q ptr w b x d s) :
     RVDeferThrough tx i input hash signature key method verdict Q := by
   unfold RVDeferThrough at path ⊢
@@ -54,7 +54,7 @@ def RVReleasedThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
       ∃ size : hash.length = 20,
         let body := LegacySigning.modified tx.body i
           (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-        EncoderReturned method (Codec.encode body) u ∧ next ptr w b x d u
+        EncoderReturned x.mem method (Codec.encode body) u ∧ next ptr w b x d u
 
 /-- The callback sees the original method in its own frame, the exact
 body stream and the encoder's nil interface in the return registers. -/

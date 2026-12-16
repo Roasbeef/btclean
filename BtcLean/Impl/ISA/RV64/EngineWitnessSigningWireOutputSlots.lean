@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -46,7 +48,7 @@ def OutputVariableSlots (m : Memory) (src len : Word) : Prop :=
 
 /-- The reached writer saves the three exact script fields while leaving
 the output link between its own 64-byte frame and its argument area. -/
-theorem OutputScriptCall.saved (call : OutputScriptCall tx i h sig method ptr n prior s) :
+theorem OutputScriptCall.saved (call : OutputScriptCall baseMem tx i h sig method ptr n prior s) :
     let out := variableSaved s.mem wireVariableSP s.regs
     OutputVariableSlots out (outputSource tx.body i n method)
       (word call.held.item.scriptPubKey.code.val.length) ∧
@@ -60,9 +62,9 @@ theorem OutputScriptCall.saved (call : OutputScriptCall tx i h sig method ptr n 
 
 /-- The new 128-byte extent stops before all output spills. The saved
 link at offset 64 survives separately within the occupied extent. -/
-theorem OutputScriptCall.spill (call : OutputScriptCall tx i h sig method ptr n prior s)
+theorem OutputScriptCall.spill (call : OutputScriptCall baseMem tx i h sig method ptr n prior s)
     (mem : heap = variableSaved s.mem wireVariableSP s.regs) :
-    OutputHeld tx i h sig method ptr n heap ∧ WireWriter heap prior ∧
+    OutputHeld baseMem tx i h sig method ptr n heap ∧ WireWriter heap prior ∧
       OutputSlots heap (TxCopy.outputRow n) ∧
       OutputVariableSlots heap (outputSource tx.body i n method)
         (word call.held.item.scriptPubKey.code.val.length) := by

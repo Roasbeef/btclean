@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ open BtcLean.Serialize
 variable {prior : List UInt8} {n : Nat}
 
 /-- The count and two saved cursors remain live during the input call. -/
-structure InputHeld (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure InputHeld (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (m : Memory) : Prop where
   /-- All caller data and edited inputs remain available. -/
-  ctx : WireBody tx i h sig method ptr m
+  ctx : WireBody baseMem tx i h sig method ptr m
   /-- The original cursor points to a real input. -/
   active : n < ctx.effective.inputs.val.length
   /-- The lowest local holds the index before the call. -/
@@ -50,16 +52,17 @@ structure InputHeld (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- Each nested call may change the outgoing argument area beneath the
 three words, provided it preserves the actual caller link and edited data. -/
-theorem InputHeld.after (held : InputHeld tx i h sig method ptr n m)
+theorem InputHeld.after (held : InputHeld baseMem tx i h sig method ptr n m)
+    (keep : Core.Heap.Preserved live old 296 m heap)
     (above : WireAbove m heap (bodySP + 80).toNat)
     (saved : readLE heap bodySP 8 = readLE m bodySP 8)
     (data : SerializerData tx.body i method ptr
       (LegacyInputs.keyHashScript h sig held.ctx.size) heap) :
-    InputHeld tx i h sig method ptr n heap := by
+    InputHeld baseMem tx i h sig method ptr n heap := by
   have upper : WireAbove m heap serializerSP.toNat := by
     intro a k lo hi
     exact above ((by decide : (bodySP + 80).toNat ≤ serializerSP.toNat).trans lo) hi
-  have ctx := held.ctx.restore upper saved (above (by decide) (by decide)) data
+  have ctx := held.ctx.restore keep upper saved (above (by decide) (by decide)) data
   refine ⟨ctx, ?_, ?_, ?_, ?_⟩
   · exact held.active
   all_goals simp (disch := decide) only [above.read]

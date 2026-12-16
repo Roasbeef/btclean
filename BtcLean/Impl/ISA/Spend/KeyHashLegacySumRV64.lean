@@ -33,7 +33,7 @@ theorem RVMessageThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVMessageThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d v : State},
-      MessageReady (Sighash.legacyPreimage (keyHashCode hash signature.data)
+      MessageReady x.mem (Sighash.legacyPreimage (keyHashCode hash signature.data)
         tx.body i method.toUInt32) v →
       P ptr w b x d v → Q ptr w b x d v) :
     RVMessageThrough tx i input hash signature key method verdict Q := by
@@ -54,9 +54,9 @@ def RVSumThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
   RVMessageThrough tx i input hash signature key method verdict fun ptr w b x d v =>
     let prior := Sighash.legacyPreimage (keyHashCode hash signature.data)
       tx.body i method.toUInt32
-    ∃ s, CheckedTrace permissions v s ∧ WireSumRequest prior s ∧ s.mem = v.mem ∧
-      ∀ scratch, ∃ t u, WireSumGrant scratch prior s t ∧
-        CheckedTrace permissions t u ∧ SecondCall prior u ∧ u.mem = t.mem ∧
+    ∃ s, CheckedTrace permissions v s ∧ WireSumRequest x.mem prior s ∧ s.mem = v.mem ∧
+      ∀ scratch, ∃ t u, WireSumGrant x.mem scratch prior s t ∧
+        CheckedTrace permissions t u ∧ SecondCall x.mem prior u ∧ u.mem = t.mem ∧
         next ptr w b x d u
 
 /-- The one-shot SHA call receives the measured digest in a 32-byte

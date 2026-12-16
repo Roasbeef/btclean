@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -49,7 +51,7 @@ theorem sumSpills_frame (s : State) (m : Memory) :
 
 /-- All reads outside lower scratch, the four argument words and
 the fresh output slice agree with their pre-call values. -/
-theorem WireSumGrant.read (grant : WireSumGrant scratch prior s t) {p : Word} {k : Nat}
+theorem WireSumGrant.read (grant : WireSumGrant baseMem scratch prior s t) {p : Word} {k : Nat}
     (lower : DisjointRead 0x7000 (driverSP.toNat - 0x7000) p k)
     (args : DisjointRead (driverSP + 8) 32 p k)
     (fresh : DisjointRead sumPtr 32 p k) :
@@ -59,7 +61,7 @@ theorem WireSumGrant.read (grant : WireSumGrant scratch prior s t) {p : Word} {k
     sumSpills_frame _ _ _ _ args, ShaStream.sum_frame _ _ _ _ _ fresh]
 
 /-- All originally protected reads remain intact after the operation. -/
-theorem WireSumGrant.kept (grant : WireSumGrant scratch prior s t) :
+theorem WireSumGrant.kept (grant : WireSumGrant baseMem scratch prior s t) :
     Core.Heap.Preserved live old 296 s.mem t.mem := by
   intro a k access safe
   apply grant.read (outside (by decide) (by decide) access safe)
@@ -73,7 +75,7 @@ theorem WireSumGrant.kept (grant : WireSumGrant scratch prior s t) :
 
 /-- Reading the three returned words as a slice yields precisely the
 first digest. The spill words and private scratch cannot change a byte. -/
-theorem WireSumGrant.argument (grant : WireSumGrant scratch prior s t) :
+theorem WireSumGrant.argument (grant : WireSumGrant baseMem scratch prior s t) :
     ShaReply.argument t.mem (t.regs 10) (t.regs 11) = Sha256.sha256 prior := by
   rw [grant.slice.1, grant.slice.2.1, grant.mem, sumMemory]
   apply ShaReply.reads (by rw [Sha256.sha256_length]; rfl)

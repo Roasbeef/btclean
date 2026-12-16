@@ -21,6 +21,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -38,7 +40,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The exhausted input cursor calls the CompactSize writer with the
 actual output count. NONE follows the same path with a zero length. -/
-theorem InputsComplete.countCall (done : InputsComplete tx i h sig method ptr u) :
+theorem InputsComplete.countCall (done : InputsComplete baseMem tx i h sig method ptr u) :
     ∃ s, CheckedTrace permissions u s ∧ s.mem = u.mem ∧
       WireCountEntry inputCountSP (btcdRV64TxEncodeBodyBase + 384)
         done.ctx.effective.outputs.val.length s := by

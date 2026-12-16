@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The output loop ends at the witness check with the entire counted
 output list already supplied to the running SHA state. -/
-structure OutputsComplete (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputsComplete (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (u : State) : Prop where
   /-- The caller still supplies both arrays, version and lock time. -/
-  ctx : WireBody tx i h sig method ptr u.mem
+  ctx : WireBody baseMem tx i h sig method ptr u.mem
   /-- The SHA state includes all inputs and outputs in order. -/
   ready : WireWriter u.mem
     (SerializerOutputs.bytes ctx.effective ctx.effective.outputs.val.length)
@@ -54,13 +57,13 @@ structure OutputsComplete (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UIn
 
 /-- At the measured count, the signed comparison bypasses every row
 read and reaches the witness check with the full output prefix. -/
-theorem OutputCursor.exit (cursor : OutputCursor tx i h sig method ptr n t)
+theorem OutputCursor.exit (cursor : OutputCursor baseMem tx i h sig method ptr n t)
     (done : n = outputCount tx.body i method) :
     ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
-      OutputsComplete tx i h sig method ptr u := by
+      OutputsComplete baseMem tx i h sig method ptr u := by
   obtain ⟨u, run, loc, regs, mem⟩ := cursor.test done.le
   rw [ite_eq_right (not_lt_of_ge done.ge)] at loc
-  have ctx : WireBody tx i h sig method ptr u.mem := mem.symm ▸ cursor.ctx
+  have ctx : WireBody baseMem tx i h sig method ptr u.mem := mem.symm ▸ cursor.ctx
   have size : ctx.effective.outputs.val.length = n := ctx.outputLength.1.trans done.symm
   refine ⟨u, run, ctx, ?_, loc, ?_, ?_, ?_⟩
   · rw [size]

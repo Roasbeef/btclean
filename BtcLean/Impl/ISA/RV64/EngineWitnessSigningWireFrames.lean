@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,7 +38,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The outpoint save uses its own 40-byte frame and the input
 writer's outgoing argument slots. Neither older link is touched. -/
-theorem PointInvocation.saved (inv : PointInvocation tx i h sig method ptr n t) :
+theorem PointInvocation.saved (inv : PointInvocation baseMem tx i h sig method ptr n t) :
     let out := outpointSaved t.mem wirePointSP t.regs
     WirePointSlots out (t.regs 14) ∧ WireInputSlots out (t.regs 14) ∧
       readLE out bodySP 8 = readLE t.mem bodySP 8 := by

@@ -33,7 +33,7 @@ theorem RVOutputsWrittenThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVOutputsWrittenThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u : State},
-      OutputsComplete tx i hash signature.data method ptr u →
+      OutputsComplete x.mem tx i hash signature.data method ptr u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVOutputsWrittenThrough tx i input hash signature key method verdict Q := by
   unfold RVOutputsWrittenThrough at path ⊢
@@ -48,8 +48,8 @@ def RVBodyWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVOutputsWrittenThrough tx i input hash signature key method verdict fun ptr w b x d s =>
-    ∀ scratch, ∃ v, BodyUpdate tx i hash signature.data method ptr scratch s v ∧
-      BodyReturned tx i hash signature.data method ptr v ∧ next ptr w b x d v
+    ∀ scratch, ∃ v, BodyUpdate x.mem tx i hash signature.data method ptr scratch s v ∧
+      BodyReturned x.mem tx i hash signature.data method ptr v ∧ next ptr w b x d v
 
 /-- At the real return PC the digest holds the whole independently
 encoded signing body, and the two error words are both nil. -/

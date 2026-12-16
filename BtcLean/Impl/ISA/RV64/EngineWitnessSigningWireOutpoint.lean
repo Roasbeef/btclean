@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,9 +38,9 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- An index transmission checks the four stores, measured service
 arguments, exact SHA response, and return to the input helper. -/
-def InputIndexUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def InputIndexUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (scratch : Memory) (v w : State) : Prop :=
-  ∃ res : HashWritten tx i h sig method ptr n v,
+  ∃ res : HashWritten baseMem tx i h sig method ptr n v,
     let prior := SerializerInputs.bytes res.held.ctx.effective n ++ res.held.item.prevout.txid.val
     let value := res.held.item.prevout.vout
     let link := btcdRV64WriteOutPointBufBase + 156
@@ -48,10 +50,10 @@ def InputIndexUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- Writing the measured index after a successful hash write reaches
 the input writer with the entire outpoint in the digest receiver. -/
-theorem HashWritten.transmitIndex (res : HashWritten tx i h sig method ptr n v)
+theorem HashWritten.transmitIndex (res : HashWritten baseMem tx i h sig method ptr n v)
     (scratch : Memory) :
-    ∃ w, InputIndexUpdate tx i h sig method ptr n scratch v w ∧
-      InputPort tx i h sig method ptr n res.held.outpoint 80 w := by
+    ∃ w, InputIndexUpdate baseMem tx i h sig method ptr n scratch v w ∧
+      InputPort baseMem tx i h sig method ptr n res.held.outpoint 80 w := by
   obtain ⟨u, trace, call, live⟩ := res.send
   have req := call.request live.ready (by decide) (by decide) (by decide) (by
     rw [List.length_append, res.held.item.prevout.txid.property]

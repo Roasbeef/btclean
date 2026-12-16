@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The return to the encoder leaves the nil pair, original cursor
 and updated SHA receiver intact. -/
-structure OutputReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputReturned (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (v : State) : Prop where
   /-- The earlier row and caller words survive. -/
-  held : OutputHeld tx i h sig method ptr n v.mem
+  held : OutputHeld baseMem tx i h sig method ptr n v.mem
   /-- The measured script has reached the same stream. -/
   ready : WireWriter v.mem prior
   /-- The actual saved link belongs to the serializer's output loop. -/
@@ -50,8 +53,8 @@ structure OutputReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt
   result : v.regs 10 = 0 ∧ v.regs 11 = 0
 
 /-- The output epilogue restores its real link and both nil error words. -/
-theorem OutputPort.finish (port : OutputPort tx i h sig method ptr n prior z) :
-    ∃ v, CheckedTrace permissions z v ∧ OutputReturned tx i h sig method ptr n prior v := by
+theorem OutputPort.finish (port : OutputPort baseMem tx i h sig method ptr n prior z) :
+    ∃ v, CheckedTrace permissions z v ∧ OutputReturned baseMem tx i h sig method ptr n prior v := by
   have img := SigningSerial.outputMethod port.ready.linked
   obtain ⟨v, trace, pc, top, gor, ok, result, mem⟩ :=
     outputReturn (r := z.regs) (btcdRV64TxEncodeBodyBase + 464) img.1 img.2.1

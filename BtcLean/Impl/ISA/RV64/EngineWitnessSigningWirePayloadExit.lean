@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 /-- The actual SHA reply appends this payload and leaves both links
 live. The counted-byte return then reaches the input writer's second
 error test under the same edited input. -/
-theorem PayloadCall.exit (call : PayloadCall tx i h sig method ptr n prior u)
+theorem PayloadCall.exit (call : PayloadCall baseMem tx i h sig method ptr n prior u)
     (grant : ShaWriteGrant scratch (btcdRV64WriteVarBytesBufBase + 116)
       prior call.live.held.item.scriptSig.code.val u t) :
     ∃ z, CheckedTrace permissions t z ∧
-      InputPort tx i h sig method ptr n
+      InputPort baseMem tx i h sig method ptr n
         (prior ++ call.live.held.item.scriptSig.code.val) 116 z := by
   have obj := call.args.1
   have stack := call.caller.1

@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The method update returns to the binary writer. The active
 header and two callers remain available around its four spill words. -/
-theorem TagWriter.kept (writer : TagWriter method prior t)
+theorem TagWriter.kept (writer : TagWriter baseMem method prior t)
     (reply : ShaWriteGrant scratch (btcdRV64BinaryWriteBase + 134) prior
       (Codec.encode method.toUInt32) t u) :
-    WireWriter u.mem (prior ++ Codec.encode method.toUInt32) ∧ WriterSupport u.mem ∧
+    WireWriter u.mem (prior ++ Codec.encode method.toUInt32) ∧ WriterSupport baseMem u.mem ∧
       readLE u.mem tagSP 8 = btcdRV64CalcSignatureHashFuncBase + 104 ∧
       readLE u.mem encoderSP 8 = btcdRV64DoubleHashRawBase + 176 := by
   have sp := writer.caller.1
@@ -47,7 +49,8 @@ theorem TagWriter.kept (writer : TagWriter method prior t)
     reply.above sp obj (by decide) (by decide)
   have link := reply.savedLink sp obj (by decide) (by decide)
   refine ⟨writer.held.ready.afterWrite reply sp obj (by decide) (by decide),
-    writer.held.support.after ?_, link.trans writer.held.slots.1,
+    writer.held.support.after (reply.driver sp obj (by decide) (by decide)).kept ?_,
+      link.trans writer.held.slots.1,
     (upper (by decide) (by decide)).trans writer.held.slots.2.1⟩
   intro a k lo hi
   exact upper (le_trans (by decide) lo) hi

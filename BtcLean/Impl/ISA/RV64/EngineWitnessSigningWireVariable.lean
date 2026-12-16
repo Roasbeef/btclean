@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -57,7 +59,7 @@ def VariableSlots (m : Memory) (src len cap : Word) : Prop :=
 
 /-- The reached writer saves the three exact script fields while leaving
 the input link between its own 64-byte frame and its argument area. -/
-theorem ScriptInvocation.saved (call : ScriptInvocation tx i h sig method ptr n prior s) :
+theorem ScriptInvocation.saved (call : ScriptInvocation baseMem tx i h sig method ptr n prior s) :
     let out := variableSaved s.mem wireVariableSP s.regs
     VariableSlots out (wireScriptAddress i n method ptr)
       (word call.held.item.scriptSig.code.val.length) (wireScriptCapacity i n method) ∧

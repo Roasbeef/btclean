@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,11 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The two helpers keep the active output, actual script words and stream. -/
-structure OutputVariableLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputVariableLive (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (m : Memory) : Prop where
   /-- The original signing output remains current. -/
-  held : OutputHeld tx i h sig method ptr n m
+  held : OutputHeld baseMem tx i h sig method ptr n m
   /-- The prior stream and table are available. -/
   ready : WireWriter m prior
   /-- The earlier caller retains its original output. -/
@@ -49,9 +52,10 @@ structure OutputVariableLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : 
 
 /-- A successful script call sets up the measured count and saves the
 payload, preserving the effective output and its complete prior prefix. -/
-theorem OutputScriptCall.prefixCall (call : OutputScriptCall tx i h sig method ptr n prior s) :
+theorem OutputScriptCall.prefixCall (call : OutputScriptCall baseMem tx i h sig method ptr
+    n prior s) :
     ∃ u, CheckedTrace permissions s u ∧
-      OutputVariableLive tx i h sig method ptr n prior u.mem ∧
+      OutputVariableLive baseMem tx i h sig method ptr n prior u.mem ∧
       WireCountEntry wireLengthSP (btcdRV64WriteVarBytesBufBase + 86)
         call.held.item.scriptPubKey.code.val.length u := by
   have img := SigningSerial.variableMethod call.ready.linked
@@ -67,7 +71,8 @@ theorem OutputScriptCall.prefixCall (call : OutputScriptCall tx i h sig method p
   obtain ⟨u, step, loc, ret, sp, gor, a, b, c, d, e, f, hcap, same⟩ :=
     variableLength (r := t.regs) code.1 code.2.1
   rw [← pc] at step
-  have live : OutputVariableLive tx i h sig method ptr n prior t.mem := ⟨held, ready, output, saved⟩
+  have live : OutputVariableLive baseMem tx i h sig method ptr n prior t.mem := ⟨held, ready,
+    output, saved⟩
   exact ⟨u, run.trans step, same.symm ▸ live, loc, ⟨ret, by decide⟩,
     ⟨sp.trans stack, gor.trans (g.trans call.caller.2)⟩,
     ⟨a.trans (tab.trans call.writer.1), b.trans (obj.trans call.writer.2.1)⟩,

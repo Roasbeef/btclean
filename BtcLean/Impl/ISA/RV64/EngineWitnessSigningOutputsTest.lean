@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ variable {prior : List UInt8} {n : Nat}
 
 /-- The live index is signed-smaller than the measured count exactly
 on active iterations. The branch leaves the whole state except PC intact. -/
-theorem OutputCursor.test (cursor : OutputCursor tx i h sig method ptr n t)
+theorem OutputCursor.test (cursor : OutputCursor baseMem tx i h sig method ptr n t)
     (le : n ≤ outputCount tx.body i method) :
     ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
       u.pc = btcdRV64TxEncodeBodyBase +

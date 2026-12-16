@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -42,7 +44,7 @@ private theorem sliceBytes {len : Word} (actual : ShaReply.argument m ptr len = 
 
 /-- Every byte of the actual caller's result is the corresponding
 byte of double SHA-256 on the accumulated message. -/
-theorem SecondGrant.byte (grant : SecondGrant scratch prior u v)
+theorem SecondGrant.byte (grant : SecondGrant baseMem scratch prior u v)
     (j : Nat) (hj : j < (Sha256.sha256d prior).length) :
     v.mem (driverSP + 8 + word j) = (Sha256.sha256d prior)[j].toBitVec := by
   have short : j < 32 := hj.trans_le (Sha256.sha256_length _).le
@@ -59,7 +61,7 @@ theorem SecondGrant.byte (grant : SecondGrant scratch prior u v)
 gives the independent signing digest for the selected input. -/
 theorem SecondGrant.digest {tag : UInt32} (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle tag ∧ tx.body.outputs.val.length ≤ i))
-    (grant : SecondGrant scratch (legacyPreimage code tx.body i tag) u v) :
+    (grant : SecondGrant baseMem scratch (legacyPreimage code tx.body i tag) u v) :
     ShaReply.argument v.mem (v.regs 2 + 8) 32 = (legacy code tx i tag).val := by
   rw [grant.caller.1, legacy_eq_digest _ _ valid
     (fun single => Nat.lt_of_not_ge fun h => regular ⟨single, h⟩)]

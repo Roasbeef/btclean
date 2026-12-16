@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -82,12 +84,23 @@ theorem WireCountUpdate.data (run : WireCountUpdate scratch prior sp link n s v)
   exact reply.driver sent.caller.1 sent.args.1 (by omega) (by omega) a k stack
     (body.storeField 0 _ (by decide))
 
+/-- Both count-writing stages preserve every protected read,
+including the guard and each earlier instruction image. -/
+theorem WireCountUpdate.kept (run : WireCountUpdate scratch prior sp link n s v) :
+    Core.Heap.Preserved live old 296 s.mem v.mem := by
+  obtain ⟨t, u, sent, _, reply, exit⟩ := run.path
+  have lo := run.entry.room.1
+  have hi := run.entry.room.2.1
+  rw [exit.mem]
+  exact (sent.bodyFrame run.entry).kept.trans
+    (reply.driver sent.caller.1 sent.args.1 (by omega) (by omega)).kept
+
 /-- A count sent from the body encoder leaves its original control
 word, live arguments and complete edited arrays intact. -/
 theorem WireCountUpdate.restore (run : WireCountUpdate scratch prior inputCountSP link n s v)
-    (ctx : WireBody tx i h sig method ptr s.mem) (limits : TxLimits tx.body) :
-    WireBody tx i h sig method ptr v.mem := by
-  apply ctx.restore _ _ _ (run.data limits ctx.source ctx.data)
+    (ctx : WireBody baseMem tx i h sig method ptr s.mem) (limits : TxLimits tx.body) :
+    WireBody baseMem tx i h sig method ptr v.mem := by
+  apply ctx.restore run.kept _ _ _ (run.data limits ctx.source ctx.data)
   · intro a k lo hi
     exact run.above ((by decide : inputCountSP.toNat + 88 ≤ serializerSP.toNat).trans lo) hi
   · exact run.links.2

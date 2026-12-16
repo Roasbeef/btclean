@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -41,7 +43,7 @@ def countStream (body : TxBody) (method : UInt8) : List UInt8 :=
 /-- The measured invocation supplies all no-growth and threshold
 hypotheses from the selected body's original input bound. -/
 theorem InputCountCall.entry (call : InputCountCall (inputCount tx.body method) s t)
-    (ctx : WireBody tx i h sig method ptr t.mem) (limits : TxLimits tx.body) :
+    (ctx : WireBody baseMem tx i h sig method ptr t.mem) (limits : TxLimits tx.body) :
     CompactEntry inputCountSP (btcdRV64TxEncodeBodyBase + 258) (inputCount tx.body method) t := by
   have bound := (inputCount_bounds (method := method) ctx.data.valid limits).2
   exact ⟨call.pc, ⟨call.link, by decide⟩, call.caller, call.writer,
@@ -50,11 +52,12 @@ theorem InputCountCall.entry (call : InputCountCall (inputCount tx.body method) 
 /-- The measured call returns nil with the exact count prefix in the
 stream. All future input fields are retained for each private reply. -/
 theorem InputCountCall.transmit (call : InputCountCall (inputCount tx.body method) s t)
-    (ctx : WireBody tx i h sig method ptr t.mem) (limits : TxLimits tx.body)
+    (ctx : WireBody baseMem tx i h sig method ptr t.mem) (limits : TxLimits tx.body)
     (ready : WireWriter t.mem (Codec.encode tx.body.version)) (scratch : Memory) :
     ∃ v, CompactUpdate scratch (Codec.encode tx.body.version) inputCountSP
         (btcdRV64TxEncodeBodyBase + 258) (inputCount tx.body method) t v ∧
-      WireBody tx i h sig method ptr v.mem ∧ WireWriter v.mem (countStream tx.body method) := by
+      WireBody baseMem tx i h sig method ptr v.mem ∧ WireWriter v.mem
+        (countStream tx.body method) := by
   have len : (Codec.encode tx.body.version).length = 4 := encodeBitVecLE_length _ _
   obtain ⟨v, run⟩ := (call.entry ctx limits).transmit ready (by rw [len]; decide) scratch
   exact ⟨v, run, run.restore ctx limits, run.writer⟩

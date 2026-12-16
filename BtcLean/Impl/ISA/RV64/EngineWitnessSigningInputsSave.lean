@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,11 @@ variable {prior : List UInt8} {n : Nat}
 
 /-- The checked active branch preserves the full stream and the edited
 records while saving the current index and slot for the next iteration. -/
-theorem InputCursor.save (cursor : InputCursor tx i h sig method ptr n t)
+theorem InputCursor.save (cursor : InputCursor baseMem tx i h sig method ptr n t)
     (lt : n < inputCount tx.body method) :
     ∃ v, CheckedTrace cursor.ctx.space.outputs.grant t v ∧
       v.pc = btcdRV64TxEncodeBodyBase + 324 ∧ v.regs = t.regs ∧
-      InputHeld tx i h sig method ptr n v.mem ∧
+      InputHeld baseMem tx i h sig method ptr n v.mem ∧
       WireWriter v.mem (SerializerInputs.bytes cursor.ctx.effective n) ∧
       v.regs 6 = readLE v.mem (signingSP + 80) 8 + word (8 * n) := by
   obtain ⟨u, test, loc, regs, mem⟩ := cursor.test lt.le

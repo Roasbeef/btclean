@@ -33,7 +33,7 @@ theorem RVBodyWrittenThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVBodyWrittenThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d v : State},
-      BodyReturned tx i hash signature.data method ptr v →
+      BodyReturned x.mem tx i hash signature.data method ptr v →
       P ptr w b x d v → Q ptr w b x d v) :
     RVBodyWrittenThrough tx i input hash signature key method verdict Q := by
   unfold RVBodyWrittenThrough at path ⊢
@@ -51,7 +51,7 @@ def RVDeferThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∃ s, CheckedTrace permissions v s ∧ ∃ size : hash.length = 20,
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      ReleaseRequest method (Codec.encode body) s ∧ next ptr w b x d s
+      ReleaseRequest x.mem method (Codec.encode body) s ∧ next ptr w b x d s
 
 /-- The nonblocking send entry retains both the complete encoded body
 and the measured slice in its own sender argument. -/

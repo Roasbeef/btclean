@@ -34,7 +34,7 @@ theorem RVOutputCountThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVOutputCountThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u v : State} {scratch : Memory},
-      OutputCountSent tx i hash signature.data method ptr scratch u v →
+      OutputCountSent x.mem tx i hash signature.data method ptr scratch u v →
       P ptr w b x d v → Q ptr w b x d v) :
     RVOutputCountThrough tx i input hash signature key method verdict Q := by
   unfold RVOutputCountThrough at path ⊢
@@ -49,19 +49,19 @@ def RVOutputWriterThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVOutputCountThrough tx i input hash signature key method verdict fun ptr w b x d v =>
     ∃ t, CheckedTrace permissions v t ∧
-      OutputCursor tx i hash signature.data method ptr 0 t ∧ next ptr w b x d t
+      OutputCursor x.mem tx i hash signature.data method ptr 0 t ∧ next ptr w b x d t
 
 /-- The first comparison reaches either the empty-vector exit or the
 first call with the actual amount and script header in the selected row. -/
 def RVLegacyOutputWriter (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool) : Prop :=
-  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ _ _ t =>
-    ∃ cursor : OutputCursor tx i hash signature.data method ptr 0 t,
+  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ x _ t =>
+    ∃ cursor : OutputCursor x.mem tx i hash signature.data method ptr 0 t,
       ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
         ((outputCount tx.body i method = 0 ∧
-          OutputsComplete tx i hash signature.data method ptr u) ∨
+          OutputsComplete x.mem tx i hash signature.data method ptr u) ∨
         (0 < outputCount tx.body i method ∧
-          ∃ call : OutputInvocation tx i hash signature.data method ptr 0 u,
+          ∃ call : OutputInvocation x.mem tx i hash signature.data method ptr 0 u,
             Text.Mapped u.pc btcdRV64WriteTxOutBuf u.mem ∧
             u.regs 1 = btcdRV64TxEncodeBodyBase + 464 ∧
             let item := call.held.ctx.effective.outputs.val[0]'call.held.active

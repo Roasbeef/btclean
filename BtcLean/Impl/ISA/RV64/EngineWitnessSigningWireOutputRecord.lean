@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,23 +38,23 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The three consecutive SHA updates belong to one checked call of
 the output writer with independent private scratch at each write. -/
-structure OutputWritten (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputWritten (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (privateStack : Fin 3 → Memory) (s z : State) : Prop where
   /-- The effective row is identified at the original output call. -/
-  start : OutputInvocation tx i h sig method ptr n s
+  start : OutputInvocation baseMem tx i h sig method ptr n s
   /-- The amount, script length and payload use consecutive reached states. -/
-  path : ∃ a b, AmountUpdate tx i h sig method ptr n (privateStack 0) s a ∧
-    OutputLengthUpdate tx i h sig method ptr n (privateStack 1) a b ∧
-    OutputScriptUpdate tx i h sig method ptr n (privateStack 2) b z
+  path : ∃ a b, AmountUpdate baseMem tx i h sig method ptr n (privateStack 0) s a ∧
+    OutputLengthUpdate baseMem tx i h sig method ptr n (privateStack 1) a b ∧
+    OutputScriptUpdate baseMem tx i h sig method ptr n (privateStack 2) b z
   /-- The receiver holds the entire prefix through the current output. -/
-  returned : OutputReturned tx i h sig method ptr n
+  returned : OutputReturned baseMem tx i h sig method ptr n
     (SerializerOutputs.bytes start.held.ctx.effective (n + 1)) z
 
 /-- The real output call returns to the encoder with a nil pair
 and the complete current output added to the stream. -/
-theorem OutputInvocation.write (inv : OutputInvocation tx i h sig method ptr n s)
+theorem OutputInvocation.write (inv : OutputInvocation baseMem tx i h sig method ptr n s)
     (privateStack : Fin 3 → Memory) :
-    ∃ z, OutputWritten tx i h sig method ptr n privateStack s z := by
+    ∃ z, OutputWritten baseMem tx i h sig method ptr n privateStack s z := by
   obtain ⟨a, amount, first⟩ := inv.transmitAmount (privateStack 0)
   obtain ⟨b, count, second⟩ := first.transmitLength (privateStack 1)
   obtain ⟨z, update, done⟩ := second.transmit (privateStack 2)
@@ -61,8 +63,8 @@ theorem OutputInvocation.write (inv : OutputInvocation tx i h sig method ptr n s
 /-- The successful output return establishes the next comparison
 with the incremented index and the next measured slot. -/
 theorem OutputWritten.resume {privateStack : Fin 3 → Memory}
-    (done : OutputWritten tx i h sig method ptr n privateStack s z) :
-    ∃ v, CheckedTrace permissions z v ∧ OutputCursor tx i h sig method ptr (n + 1) v :=
+    (done : OutputWritten baseMem tx i h sig method ptr n privateStack s z) :
+    ∃ v, CheckedTrace permissions z v ∧ OutputCursor baseMem tx i h sig method ptr (n + 1) v :=
   done.returned.held.resume done.returned.ready done.returned.pc done.returned.caller
     done.returned.result.1
 

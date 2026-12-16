@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -79,8 +81,9 @@ theorem SerializerData.afterWriter {size : h.length = 20}
 
 /-- Following the version prologue and SHA response, the serializer
 can still read the same modified transaction from memory. -/
-theorem VersionWritten.data (state : VersionWritten method tx.body.version t u)
-    (body : SerializerBody tx i h sig method ptr b d) (call : VersionAt method tx.body.version d t)
+theorem VersionWritten.data (state : VersionWritten baseMem method tx.body.version t u)
+    (body : SerializerBody baseMem tx i h sig method ptr b d)
+    (call : VersionAt baseMem method tx.body.version d t)
     (limits : TxLimits tx.body) :
     SerializerData tx.body i method ptr (LegacyInputs.keyHashScript h sig body.size) u.mem := by
   have previous := call.call.frame.encoder.transaction limits body.size body.source body.data

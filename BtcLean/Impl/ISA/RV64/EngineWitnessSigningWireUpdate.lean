@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,13 +38,13 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- One identifier transmission includes both checked calls, the actual
 permission of the measured slice, and the matching SHA reply. -/
-def InputHashUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def InputHashUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (scratch : Memory) (s v : State) : Prop :=
-  ∃ inv : InputInvocation tx i h sig method ptr n s,
+  ∃ inv : InputInvocation baseMem tx i h sig method ptr n s,
     ∃ t u, CheckedTrace inv.held.ctx.space.outputs.grant s t ∧
-      ∃ point : PointInvocation tx i h sig method ptr n t,
+      ∃ point : PointInvocation baseMem tx i h sig method ptr n t,
         CheckedTrace point.held.ctx.space.outputs.grant t u ∧
-        ∃ call : WireHashCall tx i h sig method ptr n u,
+        ∃ call : WireHashCall baseMem tx i h sig method ptr n u,
           ShaWriteRequest (btcdRV64WriteOutPointBufBase + 92)
             (SerializerInputs.bytes call.held.ctx.effective n) call.held.item.prevout.txid.val u
             call.held.ctx.space.outputs.grant ∧
@@ -51,10 +53,10 @@ def InputHashUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The first 32 bytes of any active input reach the actual SHA
 service and leave the receiver ready for the outpoint index. -/
-theorem InputInvocation.transmitHash (inv : InputInvocation tx i h sig method ptr n s)
+theorem InputInvocation.transmitHash (inv : InputInvocation baseMem tx i h sig method ptr n s)
     (scratch : Memory) :
-    ∃ v, InputHashUpdate tx i h sig method ptr n scratch s v ∧
-      HashWritten tx i h sig method ptr n v := by
+    ∃ v, InputHashUpdate baseMem tx i h sig method ptr n scratch s v ∧
+      HashWritten baseMem tx i h sig method ptr n v := by
   obtain ⟨t, start, point⟩ := inv.enter
   obtain ⟨u, forward, call⟩ := point.hashCall
   obtain ⟨v, reply, result⟩ := call.write scratch

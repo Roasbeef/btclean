@@ -34,7 +34,7 @@ theorem RVCountWrittenThrough.advance
     (more : ∀ {ptr : Word} {w b x d t v : State} {scratch : Memory},
       CompactUpdate scratch (Codec.encode tx.body.version) inputCountSP
         (btcdRV64TxEncodeBodyBase + 258) (inputCount tx.body method) t v →
-      WireBody tx i hash signature.data method ptr v.mem →
+      WireBody x.mem tx i hash signature.data method ptr v.mem →
       WireWriter v.mem (countStream tx.body method) →
       P ptr w b x d v → Q ptr w b x d v) :
     RVCountWrittenThrough tx i input hash signature key method verdict Q := by
@@ -51,9 +51,9 @@ def RVInputWriterThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVCountWrittenThrough tx i input hash signature key method verdict fun ptr w b x d v =>
     ∃ t u, CheckedTrace permissions v t ∧
-      ∃ cursor : InputCursor tx i hash signature.data method ptr 0 t,
+      ∃ cursor : InputCursor x.mem tx i hash signature.data method ptr 0 t,
         CheckedTrace cursor.ctx.space.outputs.grant t u ∧
-        InputInvocation tx i hash signature.data method ptr 0 u ∧ next ptr w b x d u
+        InputInvocation x.mem tx i hash signature.data method ptr 0 u ∧ next ptr w b x d u
 
 /-- The row in x14 holds the first independent signing input. Its
 previous hash and actual measured script bytes agree at the call. -/

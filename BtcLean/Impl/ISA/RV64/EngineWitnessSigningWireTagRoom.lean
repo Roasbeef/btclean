@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -50,7 +52,7 @@ theorem signingMethodRoom (bounds : TxLimits body) (size : h.length = 20) :
 
 /-- The actual granted four-byte source is readable and separate
 from the active SHA receiver and every allowed service spill. -/
-theorem TagWriter.request (writer : TagWriter method prior t)
+theorem TagWriter.request (writer : TagWriter baseMem method prior t)
     (fits : prior.length + (Codec.encode method.toUInt32).length < 2 ^ 64) :
     ShaWriteRequest (btcdRV64BinaryWriteBase + 134) prior (Codec.encode method.toUInt32) t := by
   obtain ⟨ptr, len, cap⟩ := writer.slice

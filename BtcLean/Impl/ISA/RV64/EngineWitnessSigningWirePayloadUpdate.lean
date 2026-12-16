@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,24 +38,24 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The complete payload step checks both instruction traces and the
 actual writer response, even if the incoming script is empty. -/
-def InputScriptUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def InputScriptUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (scratch : Memory) (v z : State) : Prop :=
-  ∃ state : CountedScript tx i h sig method ptr n prior v,
+  ∃ state : CountedScript baseMem tx i h sig method ptr n prior v,
     let script := state.held.item.scriptSig.code.val
     let counted := prior ++ CompactSize.encode (UInt64.ofNat script.length)
     let link := btcdRV64WriteVarBytesBufBase + 116
-    ∃ u t, CheckedTrace permissions v u ∧ PayloadCall tx i h sig method ptr n counted u ∧
+    ∃ u t, CheckedTrace permissions v u ∧ PayloadCall baseMem tx i h sig method ptr n counted u ∧
       ShaWriteRequest link counted script u ∧ ShaWriteGrant scratch link counted script u t ∧
       CheckedTrace permissions t z
 
 /-- Sending the saved script after its count reaches the sequence check
 with that exact payload in the SHA stream under every private stack. -/
-theorem CountedScript.transmit (state : CountedScript tx i h sig method ptr n prior v)
+theorem CountedScript.transmit (state : CountedScript baseMem tx i h sig method ptr n prior v)
     (scratch : Memory) (room : (prior ++ CompactSize.encode
       (UInt64.ofNat state.held.item.scriptSig.code.val.length)).length +
         state.held.item.scriptSig.code.val.length < 2 ^ 64) :
-    ∃ z, InputScriptUpdate tx i h sig method ptr n prior scratch v z ∧
-      InputPort tx i h sig method ptr n
+    ∃ z, InputScriptUpdate baseMem tx i h sig method ptr n prior scratch v z ∧
+      InputPort baseMem tx i h sig method ptr n
         (prior ++ CompactSize.encode (UInt64.ofNat state.held.item.scriptSig.code.val.length) ++
           state.held.item.scriptSig.code.val) 116 z := by
   obtain ⟨u, trace, call⟩ := state.send
@@ -63,7 +65,7 @@ theorem CountedScript.transmit (state : CountedScript tx i h sig method ptr n pr
   exact ⟨z, ⟨state, u, t, trace, call, req, reply, run⟩, port⟩
 
 /-- The complete signing input prefix before the sequence word. -/
-def InputHeld.scriptBytes (held : InputHeld tx i h sig method ptr n m) : List UInt8 :=
+def InputHeld.scriptBytes (held : InputHeld baseMem tx i h sig method ptr n m) : List UInt8 :=
   held.counted ++ held.item.scriptSig.code.val
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

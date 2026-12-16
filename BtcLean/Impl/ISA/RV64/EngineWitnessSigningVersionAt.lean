@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -34,7 +36,7 @@ open BtcLean.Impl.ISA.SerializerChannel (buffer)
 open BtcLean.Serialize
 
 /-- The first dynamic writer call and its live caller context. -/
-structure VersionAt (method : UInt8) (v : UInt32) (d t : State) : Prop where
+structure VersionAt (baseMem : Memory) (method : UInt8) (v : UInt32) (d t : State) : Prop where
   /-- The actual body entered the SHA writer through its method table. -/
   call : VersionCall v d t
   /-- The body arguments and return address are saved. -/
@@ -50,7 +52,7 @@ structure VersionAt (method : UInt8) (v : UInt32) (d t : State) : Prop where
   /-- The original channel and its linked helpers remain installed. -/
   pool : PoolImages t.mem
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport t.mem
+  support : WriterSupport baseMem t.mem
   /-- The goroutine guard survives the prologue. -/
   guard : readLE t.mem (0x6000 + 16) 8 = 0x7000
   /-- The dynamic writer still holds this method. -/
@@ -62,15 +64,15 @@ structure VersionAt (method : UInt8) (v : UInt32) (d t : State) : Prop where
 
 /-- The reached prologue and linked writer use the earlier scratch grant and
 the initialized receiver from the same serializer call. -/
-theorem SerializerBody.version (state : SerializerBody tx i h sig method ptr b d)
+theorem SerializerBody.version (state : SerializerBody baseMem tx i h sig method ptr b d)
     (fresh : ScratchGrant scratch a b) :
-    ∃ t, VersionAt method tx.body.version d t := by
+    ∃ t, VersionAt baseMem method tx.body.version d t := by
   obtain ⟨t, call⟩ := state.versionCall fresh
   have frame := call.frame
   have kept := frame.kept
   refine ⟨t, call, call.saved, call.slots state.slots, frame.active state.active,
     SigningSerial.after state.linked kept, state.methods.after kept, state.pool.after kept,
-    state.support.after (fun lo hi => frame.encoder.read (le_trans (by decide) lo)
+    state.support.after kept (fun lo hi => frame.encoder.read (le_trans (by decide) lo)
       (hi.trans (by decide))),
     (frame _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))).trans state.guard,

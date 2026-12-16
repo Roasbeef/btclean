@@ -32,7 +32,7 @@ theorem RVInputWriterThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVInputWriterThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u : State},
-      InputInvocation tx i hash signature.data method ptr 0 u →
+      InputInvocation x.mem tx i hash signature.data method ptr 0 u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVInputWriterThrough tx i input hash signature key method verdict Q := by
   unfold RVInputWriterThrough at path ⊢
@@ -46,8 +46,8 @@ def RVInputHashThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVInputWriterThrough tx i input hash signature key method verdict fun ptr w b x d u =>
-    ∀ scratch, ∃ v, InputHashUpdate tx i hash signature.data method ptr 0 scratch u v ∧
-      HashWritten tx i hash signature.data method ptr 0 v ∧ next ptr w b x d v
+    ∀ scratch, ∃ v, InputHashUpdate x.mem tx i hash signature.data method ptr 0 scratch u v ∧
+      HashWritten x.mem tx i hash signature.data method ptr 0 v ∧ next ptr w b x d v
 
 /-- The receiver holds the version, effective count and first previous
 hash immediately after the return to the outpoint writer. -/

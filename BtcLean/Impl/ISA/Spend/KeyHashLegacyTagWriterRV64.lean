@@ -35,7 +35,7 @@ theorem RVTagMethodThrough.advance
     (more : ∀ {ptr : Word} {w b x d k : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagMethod method (Codec.encode body) k →
+      TagMethod x.mem method (Codec.encode body) k →
       P ptr w b x d k → Q ptr w b x d k) :
     RVTagMethodThrough tx i input hash signature key method verdict Q := by
   unfold RVTagMethodThrough at path ⊢
@@ -53,7 +53,7 @@ def RVTagWriterThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∃ t, CheckedTrace permissions k t ∧ ∃ size : hash.length = 20,
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagWriter method (Codec.encode body) t ∧ next ptr w b x d t
+      TagWriter x.mem method (Codec.encode body) t ∧ next ptr w b x d t
 
 /-- The measured SHA call supplies the little-endian signing method
 to the receiver holding the complete serialized body. -/

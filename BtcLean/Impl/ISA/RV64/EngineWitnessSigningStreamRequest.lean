@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -88,7 +90,7 @@ structure ShaWriteRequest (link : Word) (prior payload : List UInt8) (s : State)
 
 /-- The version dispatch satisfies the real writer preconditions
 with a four-byte payload and the initialized empty stream. -/
-theorem VersionAt.request {v : UInt32} (state : VersionAt method v d t) :
+theorem VersionAt.request {v : UInt32} (state : VersionAt baseMem method v d t) :
     ShaWriteRequest (btcdRV64TxEncodeBodyBase + 136) [] (Codec.encode v) t := by
   obtain ⟨sp, g⟩ := state.call.caller
   obtain ⟨receiver, src, count, cap⟩ := state.call.args

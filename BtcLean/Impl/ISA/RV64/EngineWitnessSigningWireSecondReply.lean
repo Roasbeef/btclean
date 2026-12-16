@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -47,9 +49,10 @@ def secondReply (scratch : Memory) (u : State) : Option State :=
 
 /-- The actual slice determines the one-shot result. The service
 writes at SP+8 and uses its three spill slots at SP+40, +48 and +56. -/
-structure SecondGrant (scratch : Memory) (prior : List UInt8) (u v : State) : Prop where
+structure SecondGrant (baseMem : Memory) (scratch : Memory) (prior : List UInt8)
+    (u v : State) : Prop where
   /-- The reached one-shot call supplies the actual first digest. -/
-  call : SecondCall prior u
+  call : SecondCall baseMem prior u
   /-- The original goroutine guard is readable. -/
   guard : DataAccess permissions.readable (u.regs 27 + 16) 8
   /-- The full callee frame fits above the guard. -/
@@ -65,8 +68,8 @@ structure SecondGrant (scratch : Memory) (prior : List UInt8) (u v : State) : Pr
 
 /-- For every choice of lower stack bytes the reached call admits
 the scoped SHA response and recovers the same caller. -/
-theorem SecondCall.grant (call : SecondCall prior u) (scratch : Memory) :
-    ∃ v, SecondGrant scratch prior u v := by
+theorem SecondCall.grant (call : SecondCall baseMem prior u) (scratch : Memory) :
+    ∃ v, SecondGrant baseMem scratch prior u v := by
   refine ⟨resume u 0xdead (streamPrivate (u.regs 2) scratch (shaArgs u)),
     call, ?_, by rw [call.caller.1]; decide, ?_, by rw [resume], call.link, call.caller⟩
   · rw [call.caller.2]; exact ⟨by decide, readable (by decide)⟩

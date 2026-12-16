@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,12 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The measured size leads to a four-element allocation using the
 actual byte type and original stack guard. -/
-structure TagRequest (method : UInt8) (prior : List UInt8) (a : State) : Prop where
+structure TagRequest (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (a : State) : Prop where
   /-- The digest and writer remain live. -/
   ready : WireWriter a.mem prior
   /-- The caller supplies the installed allocator and type. -/
-  support : WriterSupport a.mem
+  support : WriterSupport baseMem a.mem
   /-- The binary writer's slots survive the count store. -/
   slots : TagSlots method a.mem
   /-- The allocation count is available for the next interface call. -/
@@ -57,7 +60,7 @@ structure TagRequest (method : UInt8) (prior : List UInt8) (a : State) : Prop wh
   count : a.regs 11 = 4 ∧ a.regs 12 = 4
 
 /-- The actual type pointer names a pointer-free one-byte element. -/
-theorem TagRequest.descriptor (req : TagRequest method prior a) :
+theorem TagRequest.descriptor (req : TagRequest baseMem method prior a) :
     readLE a.mem (a.regs 10) 8 = 1 ∧ readLE a.mem (a.regs 10 + 8) 8 = 0 := by
   rw [req.ptr]
   have elem := req.support.byte.1
@@ -67,8 +70,8 @@ theorem TagRequest.descriptor (req : TagRequest method prior a) :
 
 /-- BinaryWrite receives the actual four-byte result, saves the size
 and requests the same length and capacity from makeslice. -/
-theorem TagMeasured.request (size : TagMeasured method prior u) :
-    ∃ a, CheckedTrace permissions u a ∧ TagRequest method prior a := by
+theorem TagMeasured.request (size : TagMeasured baseMem method prior u) :
+    ∃ a, CheckedTrace permissions u a ∧ TagRequest baseMem method prior a := by
   have code := size.ready.pool.binaryWrite
   obtain ⟨a, steps, pc, link, sp, gor, typ, len, cap, mem⟩ :=
     wireTagAllocate code.1 code.2.1 (separate (by decide) (by decide +kernel) (by decide))
@@ -79,13 +82,13 @@ theorem TagMeasured.request (size : TagMeasured method prior u) :
     rw [mem]
     exact fun _ _ gap => gap.read_store _ _
   exact ⟨a, steps, size.ready.caller frame (by decide) (by decide),
-    size.support.stack frame (by decide), size.slots.keep frame (by decide) (by decide),
+    size.support.stack frame (by decide) (by decide), size.slots.keep frame (by decide) (by decide),
     by rw [mem, readLE_store64], pc, link, ⟨sp, gor.trans size.caller.2⟩, typ, len, cap⟩
 
 /-- The same size query, checked return and allocation request
 refer to the descriptor's measured size in the original writer. -/
-theorem TagEntry.request (entry : TagEntry method prior s) :
-    ∃ a, CheckedTrace permissions s a ∧ TagRequest method prior a ∧
+theorem TagEntry.request (entry : TagEntry baseMem method prior s) :
+    ∃ a, CheckedTrace permissions s a ∧ TagRequest baseMem method prior a ∧
       a.regs 11 = readLE s.mem (s.regs 14) 8 := by
   obtain ⟨t, enter, query⟩ := entry.query
   obtain ⟨u, ret, size, eq⟩ := query.measure

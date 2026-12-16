@@ -62,6 +62,9 @@ structure EncoderAt (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   message : EncoderMessage tx i h sig method g
   /-- The original signing caller still owns the allocated result. -/
   output : readLE g.mem (signingSP + 232) 8 = singlePtr
+  /-- The signing routine remains installed across the transaction edits and callback. -/
+  signer : Loaded live old g.mem btcdRV64CalcSignatureHashBase btcdRV64CalcSignatureHash
+    (TextAccess permissions btcdRV64CalcSignatureHashBase btcdRV64CalcSignatureHash.size)
 
 /-- The actual arguments and spill read back the independent preimage
 and its digest. This does not assume a client serialization result. -/
@@ -94,7 +97,8 @@ theorem CallbackAt.encoder (start : CallbackAt tx i h signature.data method (u.r
   have data := now.frame.transaction writer.held site cut exit entry copied ready selected script
     unlock size regular
   refine ⟨g, call, now, size, data, call.writerWords start, call.initial start,
-    call.message data, ?_⟩
+    call.message data, ?_, site.code.after ((ready.kept entry copied exit cut).trans
+      (writer.held.kept.trans now.frame.kept))⟩
   rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), start.output]
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

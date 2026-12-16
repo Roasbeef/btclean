@@ -13903,6 +13903,56 @@ private def forEachClassifiedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyDriver_of_weight then
       for (caller, parts) in [
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.outer, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.signer,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.fromEncoder,
+            ``ISA.RV64.EngineWitness.KeyHash.TableFrame.read]),
+          (``ISA.RV64.EngineWitness.KeyHash.CallbackAt.encoder, [
+            ``ISA.RV64.EngineWitness.KeyHash.LegacyHashAt.code,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningReady.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.support, [
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.outer]),
+          (``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.outer,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.code,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.upper]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireBody.restore, [
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after,
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.support]),
+          (``ISA.RV64.EngineWitness.KeyHash.CompactUpdate.restore, [
+            ``ISA.RV64.EngineWitness.KeyHash.CompactUpdate.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.restore, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.CompactUpdate.kept, [
+            ``ISA.RV64.EngineWitness.KeyHash.CompactSend.bodyFrame,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.driver]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.kept, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireCountSend.bodyFrame,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.ShaWriteGrant.driver]),
+          (``ISA.RV64.EngineWitness.KeyHash.InputHeld.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.restore]),
+          (``ISA.RV64.EngineWitness.KeyHash.OutputHeld.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireBody.restore]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagGrant.resumeAt, [
+            ``ISA.RV64.EngineWitness.KeyHash.TagGrant.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.FastLive.tagged, [
+            ``ISA.RV64.EngineWitness.KeyHash.tagKept,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after]),
+          (``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.held, [
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.outer]),
+          (``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held, [
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after,
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.outer]),
+          (``ISA.RV64.EngineWitness.KeyHash.DriverHeld.transfer, [
+            ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.outer,
+            ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after]),
           (n, [
             ``ISA.Spend.KeyHashFixture.rvLegacyDriver, ``ISA.Spend.TxLimits.of_weight]),
           (``ISA.Spend.KeyHashFixture.rvLegacyDriver, [
@@ -13969,6 +14019,23 @@ private def forEachClassifiedPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.BodyCall.outer,
+          ``ISA.RV64.EngineWitness.KeyHash.CallbackAt.encoder,
+          ``ISA.RV64.EngineWitness.KeyHash.BodyCall.support,
+          ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.after,
+          ``ISA.RV64.EngineWitness.KeyHash.SignerSaved.after,
+          ``ISA.RV64.EngineWitness.KeyHash.WireBody.restore,
+          ``ISA.RV64.EngineWitness.KeyHash.CompactUpdate.restore,
+          ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.restore,
+          ``ISA.RV64.EngineWitness.KeyHash.CompactUpdate.kept,
+          ``ISA.RV64.EngineWitness.KeyHash.WireCountUpdate.kept,
+          ``ISA.RV64.EngineWitness.KeyHash.InputHeld.after,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputHeld.after,
+          ``ISA.RV64.EngineWitness.KeyHash.TagGrant.resumeAt,
+          ``ISA.RV64.EngineWitness.KeyHash.FastLive.tagged,
+          ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.held,
+          ``ISA.RV64.EngineWitness.KeyHash.SecondGrant.held,
+          ``ISA.RV64.EngineWitness.KeyHash.DriverHeld.transfer,
           ``ISA.Spend.KeyHashFixture.rvLegacySecond,
           ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.argument,
           ``ISA.RV64.EngineWitness.KeyHash.WireSumGrant.send,

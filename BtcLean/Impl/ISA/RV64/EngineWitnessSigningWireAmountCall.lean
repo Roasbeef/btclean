@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The interface call reached through both sets of saves and the
 eight measured stores, before any SHA effect. -/
-structure AmountCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure AmountCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (t : State) : Prop where
   /-- The same edited row, caller and earlier bytes remain live. -/
-  held : OutputHeld tx i h sig method ptr n t.mem
+  held : OutputHeld baseMem tx i h sig method ptr n t.mem
   /-- The stream includes all and only the earlier records. -/
   ready : WireWriter t.mem (SerializerOutputs.bytes held.ctx.effective n)
   /-- The live output fields follow the same caller. -/
@@ -56,9 +58,9 @@ structure AmountCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   value : readLE t.mem buffer 8 = held.item.value.toBitVec
 
 /-- Each active output supplies exactly its own amount to the linked SHA method. -/
-theorem OutputInvocation.send (inv : OutputInvocation tx i h sig method ptr n t) :
+theorem OutputInvocation.send (inv : OutputInvocation baseMem tx i h sig method ptr n t) :
     ∃ u, CheckedTrace inv.held.ctx.space.outputs.grant t u ∧
-      AmountCall tx i h sig method ptr n u := by
+      AmountCall baseMem tx i h sig method ptr n u := by
   obtain ⟨v, start, frame⟩ := inv.start
   obtain ⟨s, steps, filled⟩ := frame.fill
   have img := SigningSerial.outputMethod filled.live.ready.linked

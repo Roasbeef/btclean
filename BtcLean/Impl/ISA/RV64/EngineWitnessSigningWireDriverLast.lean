@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The two actual loops use distinct destinations, leaving the
 driver at +356 with its link, signing caller and final digest intact. -/
-theorem SecondGrant.moved (grant : SecondGrant scratch prior u v) :
+theorem SecondGrant.moved (grant : SecondGrant baseMem scratch prior u v) :
     ∃ t y, CheckedTrace permissions v t ∧ CheckedTrace permissions t y ∧
       y.pc = btcdRV64DoubleHashRawBase + 356 ∧
-      (y.regs 2 = driverSP ∧ y.regs 27 = 0x6000) ∧ DriverHeld y.mem ∧
+      (y.regs 2 = driverSP ∧ y.regs 27 = 0x6000) ∧ DriverHeld baseMem y.mem ∧
       Core.Copy.Prefix v.mem t.mem (driverSP + 8) (driverSP + 64) 32 32 ∧
       Core.Copy.Prefix t.mem y.mem (driverSP + 64) (driverSP + 112) 32 32 := by
   obtain ⟨t, first, pos, caller, held, one⟩ := grant.first

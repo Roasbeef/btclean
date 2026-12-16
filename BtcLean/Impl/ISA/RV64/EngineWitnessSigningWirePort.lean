@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The active input and saved words at a successful input helper return. -/
-structure InputPort (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure InputPort (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (site : Word) (s : State) : Prop where
   /-- The effective record remains active. -/
-  held : InputHeld tx i h sig method ptr n s.mem
+  held : InputHeld baseMem tx i h sig method ptr n s.mem
   /-- The live stream includes all earlier writes. -/
   ready : WireWriter s.mem prior
   /-- The input writer's original arguments and link survive. -/
@@ -51,7 +53,7 @@ structure InputPort (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   result : s.regs 10 = 0 ∧ s.regs 11 = 0
 
 /-- The receiver prefix after the previous hash and its little-endian index. -/
-def InputHeld.outpoint (held : InputHeld tx i h sig method ptr n m) : List UInt8 :=
+def InputHeld.outpoint (held : InputHeld baseMem tx i h sig method ptr n m) : List UInt8 :=
   SerializerInputs.bytes held.ctx.effective n ++ held.item.prevout.txid.val ++
     Codec.encode held.item.prevout.vout
 

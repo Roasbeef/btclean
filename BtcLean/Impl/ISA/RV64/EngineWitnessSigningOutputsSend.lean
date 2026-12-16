@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior : List UInt8} {n : Nat}
 
 /-- At every active position the checked call loads the slot that the
 signing pass edited, with all eight arguments from the same state. -/
-theorem OutputCursor.invoke (cursor : OutputCursor tx i h sig method ptr n t)
+theorem OutputCursor.invoke (cursor : OutputCursor baseMem tx i h sig method ptr n t)
     (lt : n < outputCount tx.body i method) :
     ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
-      OutputInvocation tx i h sig method ptr n u := by
+      OutputInvocation baseMem tx i h sig method ptr n u := by
   obtain ⟨v, before, pc, regs, held, ready, addr⟩ := cursor.save lt
   have indexed := held.ctx.outputIndexed held.active
   have image := SigningSerial.bodyMethod ready.linked

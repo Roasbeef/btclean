@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,8 +37,8 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The entered method uses the four writable bytes obtained at the
 linked allocation. The saved method and fast encoder links remain intact. -/
-theorem TagMethod.write (call : TagMethod method prior k) :
-    ∃ t, CheckedTrace permissions k t ∧ FastLive method prior t.mem ∧
+theorem TagMethod.write (call : TagMethod baseMem method prior k) :
+    ∃ t, CheckedTrace permissions k t ∧ FastLive baseMem method prior t.mem ∧
       readLE t.mem (putSP + 0) 8 = btcdRV64BinaryFastBase + 1288 ∧
       t.pc = btcdRV64PutUint32Base + 86 ∧ t.regs 2 = putSP ∧ t.regs 27 = 0x6000 ∧
       ShaReply.argument t.mem tagPtr 4 = Codec.encode method.toUInt32 := by

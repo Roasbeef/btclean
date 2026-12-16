@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,12 +37,12 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The input that corresponds to the serializer's current position. -/
-def InputHeld.item (held : InputHeld tx i h sig method ptr n m) : TxIn :=
+def InputHeld.item (held : InputHeld baseMem tx i h sig method ptr n m) : TxIn :=
   held.ctx.effective.inputs.val[n]'held.active
 
 /-- Even after any earlier complete records, the stream and one more
 bounded field fit in the receiver's 64-bit byte counter. -/
-theorem InputHeld.room (held : InputHeld tx i h sig method ptr n m) :
+theorem InputHeld.room (held : InputHeld baseMem tx i h sig method ptr n m) :
     (SerializerInputs.bytes held.ctx.effective n).length + 74 < 2 ^ 64 :=
   lt_of_le_of_lt (Nat.add_le_add_right (SerializerInputs.bound (i := i)
     (sig := sig) (method := method.toUInt32) held.ctx.space.bounds held.ctx.size n) 74)
@@ -48,7 +50,7 @@ theorem InputHeld.room (held : InputHeld tx i h sig method ptr n m) :
 
 /-- A copied input is above the serializer's original data area.
 Its first 32 bytes are readable through the particular input grant. -/
-theorem WireHashCall.request (call : WireHashCall tx i h sig method ptr n u) :
+theorem WireHashCall.request (call : WireHashCall baseMem tx i h sig method ptr n u) :
     ShaWriteRequest (btcdRV64WriteOutPointBufBase + 92)
       (SerializerInputs.bytes call.held.ctx.effective n) call.held.item.prevout.txid.val u
       call.held.ctx.space.outputs.grant := by

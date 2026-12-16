@@ -33,7 +33,7 @@ theorem RVOutputWriterThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVOutputWriterThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d t : State},
-      OutputCursor tx i hash signature.data method ptr 0 t →
+      OutputCursor x.mem tx i hash signature.data method ptr 0 t →
       P ptr w b x d t → Q ptr w b x d t) :
     RVOutputWriterThrough tx i input hash signature key method verdict Q := by
   unfold RVOutputWriterThrough at path ⊢
@@ -46,14 +46,14 @@ theorem RVOutputWriterThrough.advance
 the active row supplies its actual value to the measured SHA update. -/
 def RVLegacyOutputAmount (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool) : Prop :=
-  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ _ _ t =>
-    ∃ cursor : OutputCursor tx i hash signature.data method ptr 0 t,
+  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ x _ t =>
+    ∃ cursor : OutputCursor x.mem tx i hash signature.data method ptr 0 t,
       ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
         ((outputCount tx.body i method = 0 ∧
-          OutputsComplete tx i hash signature.data method ptr u) ∨
+          OutputsComplete x.mem tx i hash signature.data method ptr u) ∨
         (0 < outputCount tx.body i method ∧
-          ∀ scratch, ∃ v, AmountUpdate tx i hash signature.data method ptr 0 scratch u v ∧
-            ∃ sent : AmountWritten tx i hash signature.data method ptr 0 v,
+          ∀ scratch, ∃ v, AmountUpdate x.mem tx i hash signature.data method ptr 0 scratch u v ∧
+            ∃ sent : AmountWritten x.mem tx i hash signature.data method ptr 0 v,
               v.pc = btcdRV64WriteTxOutBufBase + 168 ∧
               ShaStream.At v.mem hashPtr
                 (SerializerOutputs.bytes sent.held.ctx.effective 0 ++

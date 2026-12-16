@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -52,13 +54,14 @@ theorem ReleaseData.put (held : ReleaseData m ptr)
 
 /-- The nonblocking send request reaches the linked runtime method
 with the original channel and a freshly populated stack element. -/
-structure ReleaseRequest (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure ReleaseRequest (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (s : State) : Prop where
   /-- The two nil errors, method and caller links remain available. -/
   slots : DeferSlots method s.mem
   /-- The SHA and channel resources come from the loaded transaction. -/
   ready : WireWriter s.mem prior
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport s.mem
+  support : WriterSupport baseMem s.mem
   /-- The linked nonblocking send is the actual target. -/
   pc : s.pc = btcdRV64SelectSendBase
   /-- The original release stack and thread survive. -/
@@ -75,8 +78,8 @@ structure ReleaseRequest (method : UInt8) (prior : List UInt8) (s : State) : Pro
 
 /-- The release helper reads all closure fields and invokes the
 actual trampoline with the copied stack triple and the same channel. -/
-theorem ReleaseStack.request (state : ReleaseStack method prior s) :
-    ∃ t, CheckedTrace permissions s t ∧ ReleaseRequest method prior t := by
+theorem ReleaseStack.request (state : ReleaseStack baseMem method prior s) :
+    ∃ t, CheckedTrace permissions s t ∧ ReleaseRequest baseMem method prior t := by
   have code := SigningSerial.release state.ready.linked
   have jump := state.ready.pool.selectSendTrampoline
   obtain ⟨ptr, data⟩ := state.closure
@@ -91,7 +94,7 @@ theorem ReleaseStack.request (state : ReleaseStack method prior s) :
     mem.symm ▸ sendElement_frame _ _ _
   have ready := state.ready.stack frame (by decide) (by decide)
   refine ⟨t, path, state.slots.keep frame (by decide), ready,
-    state.support.stack frame (by decide), pc,
+    state.support.stack frame (by decide) (by decide), pc,
     ⟨sp, g.trans state.caller.2⟩, ret, ?_, ⟨elt, ?_⟩, ?_⟩
   · rw [frame _ _ (separate (by decide) (by decide) (by decide)), state.link]
   · rw [elt]; exact readable (by decide)

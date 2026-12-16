@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ open BtcLean.Serialize
 
 /-- The serializer supplies each input and every stack check needed
 to reach the first transaction load with its measured receiver and slice. -/
-theorem SerializerBody.saveVersion (state : SerializerBody tx i h sig method ptr b d) :
+theorem SerializerBody.saveVersion (state : SerializerBody baseMem tx i h sig method ptr b d) :
     ∃ v, CheckedTrace permissions d v ∧ v.pc = btcdRV64TxEncodeBodyBase + 88 ∧
       v.regs 2 = bodySP ∧ v.regs 27 = 0x6000 ∧ v.regs 10 = signingSP + 72 ∧
       v.regs 11 = writerPtr ∧ v.regs 12 = hashPtr ∧ v.regs 15 = buffer ∧

@@ -34,7 +34,7 @@ theorem RVInputCountThrough.advance
     (path : RVInputCountThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u v : State},
       InputCountCall (inputCount tx.body method) u v →
-      WireBody tx i hash signature.data method ptr v.mem →
+      WireBody x.mem tx i hash signature.data method ptr v.mem →
       WireWriter v.mem (Codec.encode tx.body.version) →
       P ptr w b x d v → Q ptr w b x d v) :
     RVInputCountThrough tx i input hash signature key method verdict Q := by
@@ -51,7 +51,7 @@ def RVCountWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
   RVInputCountThrough tx i input hash signature key method verdict fun ptr w b x d t =>
     ∀ scratch, ∃ v, CompactUpdate scratch (Codec.encode tx.body.version) inputCountSP
         (btcdRV64TxEncodeBodyBase + 258) (inputCount tx.body method) t v ∧
-      WireBody tx i hash signature.data method ptr v.mem ∧
+      WireBody x.mem tx i hash signature.data method ptr v.mem ∧
       WireWriter v.mem (countStream tx.body method) ∧ next ptr w b x d v
 
 /-- The input count has been appended to the version in the same

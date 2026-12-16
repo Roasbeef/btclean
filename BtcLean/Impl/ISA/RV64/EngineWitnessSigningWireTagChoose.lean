@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,7 +38,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The pinned argument read selects the same UInt32 candidate
 and the original pointer selects the measured method dispatch. -/
-theorem FastLive.choose (now : FastLive method prior t.mem)
+theorem FastLive.choose (now : FastLive baseMem method prior t.mem)
     (pc : t.pc = btcdRV64BinaryFastBase + 82) (args : FastArgs t.regs) :
     ∃ u, CheckedTrace permissions t u ∧ u.pc = btcdRV64BinaryFastBase + 1266 ∧
       u.regs 2 = t.regs 2 ∧ u.regs 27 = t.regs 27 ∧ u.regs 10 = tagPtr ∧

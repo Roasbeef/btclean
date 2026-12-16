@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The actual output exit, checked call, independent SHA effect
 and checked caller return describe the final transaction update. -/
-def BodyUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def BodyUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (scratch : Memory) (s v : State) : Prop :=
-  OutputsComplete tx i h sig method ptr s ∧
-    ∃ u t, CheckedTrace permissions s u ∧ ∃ state : LockCall tx i h sig method ptr u,
+  OutputsComplete baseMem tx i h sig method ptr s ∧
+    ∃ u t, CheckedTrace permissions s u ∧ ∃ state : LockCall baseMem tx i h sig method ptr u,
       let bytes :=
         SerializerOutputs.bytes state.ctx.effective state.ctx.effective.outputs.val.length
       let link := btcdRV64TxEncodeBodyBase + 548
@@ -49,9 +51,10 @@ def BodyUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- Once both counted vectors are complete, the actual lock time
 closes the independently encoded body on every private stack. -/
-theorem OutputsComplete.transmit (done : OutputsComplete tx i h sig method ptr s)
+theorem OutputsComplete.transmit (done : OutputsComplete baseMem tx i h sig method ptr s)
     (scratch : Memory) :
-    ∃ v, BodyUpdate tx i h sig method ptr scratch s v ∧ BodyReturned tx i h sig method ptr v := by
+    ∃ v, BodyUpdate baseMem tx i h sig method ptr scratch s v
+      ∧ BodyReturned baseMem tx i h sig method ptr v := by
   obtain ⟨u, trace, state⟩ := done.lockCall
   have req := state.call.request state.ready (by decide) (by decide) (by decide) state.ctx.lockRoom
   obtain ⟨t, reply⟩ := req.grant scratch

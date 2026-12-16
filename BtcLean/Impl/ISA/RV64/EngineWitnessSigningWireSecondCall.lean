@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,9 +37,9 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The one-shot routine receives the actual finalized 32-byte slice. -/
-structure SecondCall (prior : List UInt8) (u : State) : Prop where
+structure SecondCall (baseMem : Memory) (prior : List UInt8) (u : State) : Prop where
   /-- The actual caller stack and code remain live. -/
-  held : DriverHeld u.mem
+  held : DriverHeld baseMem u.mem
   /-- The selected code is the one-shot SHA-256 function. -/
   pc : u.pc = btcdRV64Sha256Base
   /-- The trampoline preserves the measured driver link. -/
@@ -63,8 +65,8 @@ structure SecondCall (prior : List UInt8) (u : State) : Prop where
 
 /-- The reached driver executes the second call. Its measured slice,
 without any further write, supplies exactly the first digest. -/
-theorem WireSumGrant.send (grant : WireSumGrant scratch prior s t) :
-    ∃ u, CheckedTrace permissions t u ∧ SecondCall prior u ∧ u.mem = t.mem := by
+theorem WireSumGrant.send (grant : WireSumGrant baseMem scratch prior s t) :
+    ∃ u, CheckedTrace permissions t u ∧ SecondCall baseMem prior u ∧ u.mem = t.mem := by
   have held := grant.held
   have jump := grant.req.ready.pool.sha256Jump.after grant.kept
   obtain ⟨u, trace, pc, link, top, gor, dst, len, cap, mem⟩ :=
@@ -87,7 +89,7 @@ theorem WireSumGrant.send (grant : WireSumGrant scratch prior s t) :
 legacy digest for this input and method. -/
 theorem SecondCall.digest {tag : UInt32} (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle tag ∧ tx.body.outputs.val.length ≤ i))
-    (call : SecondCall (legacyPreimage code tx.body i tag) u) :
+    (call : SecondCall baseMem (legacyPreimage code tx.body i tag) u) :
     Sha256.sha256 (ShaReply.argument u.mem (u.regs 10) (u.regs 11)) =
       (legacy code tx i tag).val := by
   rw [call.argument, legacy_eq_digest _ _ valid

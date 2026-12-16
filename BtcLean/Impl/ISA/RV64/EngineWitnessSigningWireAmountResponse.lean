@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,14 +38,14 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- When the service spills end before the body link, every live cursor
 word and the working transaction survive the update. -/
-theorem OutputHeld.written (held : OutputHeld tx i h sig method ptr n s.mem)
+theorem OutputHeld.written (held : OutputHeld baseMem tx i h sig method ptr n s.mem)
     (reply : ShaWriteGrant scratch link prior payload s t)
     (top : s.regs 2 = sp) (obj : s.regs 10 = hashPtr)
     (lo : 0x7000 ≤ sp.toNat) (hi : sp.toNat + 40 ≤ bodySP.toNat) :
-    OutputHeld tx i h sig method ptr n t.mem := by
+    OutputHeld baseMem tx i h sig method ptr n t.mem := by
   have bound := hi.trans (by decide : bodySP.toNat ≤ serializerSP.toNat)
   have upper : WireAbove s.mem t.mem (sp.toNat + 40) := reply.above top obj lo bound
-  refine held.after ?_ (upper hi (by decide)) ?_
+  refine held.after (reply.driver top obj lo bound).kept ?_ (upper hi (by decide)) ?_
   · intro a k start endAt
     exact upper (hi.trans ((by decide : bodySP.toNat ≤ (bodySP + 80).toNat).trans start)) endAt
   apply held.ctx.data.afterWriter held.ctx.space.bounds held.ctx.source
@@ -52,10 +54,10 @@ theorem OutputHeld.written (held : OutputHeld tx i h sig method ptr n s.mem)
 
 /-- The SHA reply appends exactly the transmitted bytes and retains
 the saved links to the serializer body and its own caller. -/
-theorem OutputLive.written (live : OutputLive tx i h sig method ptr n prior s.mem)
+theorem OutputLive.written (live : OutputLive baseMem tx i h sig method ptr n prior s.mem)
     (reply : ShaWriteGrant scratch link prior payload s t)
     (top : s.regs 2 = wireOutputSP) (obj : s.regs 10 = hashPtr) :
-    OutputLive tx i h sig method ptr n (prior ++ payload) t.mem := by
+    OutputLive baseMem tx i h sig method ptr n (prior ++ payload) t.mem := by
   have above : WireAbove s.mem t.mem (wireOutputSP.toNat + 40) :=
     reply.above top obj (by decide) (by decide)
   have saved := reply.savedLink top obj (by decide) (by decide)

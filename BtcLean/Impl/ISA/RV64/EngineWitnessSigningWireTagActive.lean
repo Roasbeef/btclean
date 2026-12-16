@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,19 +38,20 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The fast encoder can return to its caller and the outer
 binary writer still has the original transaction writer and method. -/
-structure FastLive (method : UInt8) (prior : List UInt8) (m : Memory) : Prop where
+structure FastLive (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (m : Memory) : Prop where
   /-- The original writer and its slots are intact. -/
-  held : TagHeld method prior m
+  held : TagHeld baseMem method prior m
   /-- The new link points back to the real writer continuation. -/
   link : readLE m (fastSP + 0) 8 = btcdRV64BinaryWriteBase + 116
 
 /-- The original transaction writer and both saved links survive
 the guarded frame and second series of checked stores. -/
-theorem TagHeld.activate (held : TagHeld method prior s.mem)
+theorem TagHeld.activate (held : TagHeld baseMem method prior s.mem)
     (start : s.pc = btcdRV64BinaryFastBase)
     (link : s.regs 1 = btcdRV64BinaryWriteBase + 116)
     (top : s.regs 2 = tagSP) (gor : s.regs 27 = 0x6000) (args : FastArgs s.regs) :
-    ∃ t, CheckedTrace permissions s t ∧ FastLive method prior t.mem ∧
+    ∃ t, CheckedTrace permissions s t ∧ FastLive baseMem method prior t.mem ∧
       t.pc = btcdRV64BinaryFastBase + 82 ∧ t.regs 2 = fastSP ∧ t.regs 27 = 0x6000 ∧
       FastArgs t.regs := by
   have code := held.ready.pool.binaryFast

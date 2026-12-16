@@ -542,7 +542,8 @@ Checked claims:
   through stack, scratch and SHA updates.
 * [KeyHashFixture.rvLegacyDriver_of_weight](Spend/KeyHashLegacyDriverRV64.lean)
   follows the two measured RV64 digest transfers and driver return
-  to the signer's actual SP+8 slot.
+  to the signer's actual SP+8 slot. All verifier reads above the
+  signing arguments and below the result buffer survive.
 * [KeyHashFixture.rvLegacySecond_of_weight](Spend/KeyHashLegacySecondRV64.lean)
   reads the independent ordinary digest from the RV64 driver's
   stack after the measured second SHA call.

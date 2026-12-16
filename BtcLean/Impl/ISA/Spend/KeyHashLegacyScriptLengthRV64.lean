@@ -33,8 +33,8 @@ theorem RVOutpointThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVOutpointThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d v z : State}
-      (res : HashWritten tx i hash signature.data method ptr 0 v),
-      InputPort tx i hash signature.data method ptr 0 res.held.outpoint 80 z →
+      (res : HashWritten x.mem tx i hash signature.data method ptr 0 v),
+      InputPort x.mem tx i hash signature.data method ptr 0 res.held.outpoint 80 z →
       P ptr w b x d z → Q ptr w b x d z) :
     RVOutpointThrough tx i input hash signature key method verdict Q := by
   unfold RVOutpointThrough at path ⊢
@@ -49,10 +49,10 @@ def RVScriptLengthThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVOutpointThrough tx i input hash signature key method verdict fun ptr w b x d z =>
-    ∃ held : InputHeld tx i hash signature.data method ptr 0 z.mem,
-      ∀ scratch, ∃ t, InputLengthUpdate tx i hash signature.data method ptr 0
+    ∃ held : InputHeld x.mem tx i hash signature.data method ptr 0 z.mem,
+      ∀ scratch, ∃ t, InputLengthUpdate x.mem tx i hash signature.data method ptr 0
         held.outpoint scratch z t ∧
-        CountedScript tx i hash signature.data method ptr 0 held.outpoint t ∧
+        CountedScript x.mem tx i hash signature.data method ptr 0 held.outpoint t ∧
         next ptr w b x d t
 
 /-- The encoder reaches the actual payload test with both error

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -43,7 +45,7 @@ theorem digestRead (copy : Core.Copy.Prefix m heap ptr dst 32 32) :
 
 /-- The driver copies the complete result through its temporary
 and returns through the caller's real saved link. -/
-structure DriverReturned (v z : State) : Prop where
+structure DriverReturned (baseMem : Memory) (v z : State) : Prop where
   /-- The checked transfer and both write intervals precede the RET. -/
   moves : ∃ t y, CheckedTrace permissions v t ∧ CheckedTrace permissions t y ∧
     Returns permissions y (· = z) ∧ z.mem = y.mem ∧
@@ -54,14 +56,14 @@ structure DriverReturned (v z : State) : Prop where
   /-- The restored stack and goroutine belong to the signer. -/
   caller : z.regs 2 = signingSP ∧ z.regs 27 = 0x6000
   /-- The original caller slots and guard remain live. -/
-  held : DriverHeld z.mem
+  held : DriverHeld baseMem z.mem
   /-- The caller sees exactly the one-shot output, with no permutation. -/
   data : ShaReply.argument z.mem (z.regs 2 + 8) 32 = ShaReply.argument v.mem (v.regs 2 + 8) 32
 
 /-- The real driver return at +502 preserves the one-shot digest
 under all preceding service choices, including private stack use. -/
-theorem SecondGrant.returned (grant : SecondGrant scratch prior u v) :
-    ∃ z, DriverReturned v z := by
+theorem SecondGrant.returned (grant : SecondGrant baseMem scratch prior u v) :
+    ∃ z, DriverReturned baseMem v z := by
   obtain ⟨t, y, first, last, pc, caller, held, one, two⟩ := grant.moved
   obtain ⟨a, z, path, fetch, step, pos, mem, top, gor⟩ :=
     driverExit (r := y.regs) held.code.1 held.code.2.1

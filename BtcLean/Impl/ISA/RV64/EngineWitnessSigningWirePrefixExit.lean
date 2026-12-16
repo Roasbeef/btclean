@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,22 +37,22 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- Both linked calls precede the actual measured CompactSize update. -/
-def InputLengthUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def InputLengthUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (scratch : Memory) (w v : State) : Prop :=
-  ∃ port : InputPort tx i h sig method ptr n prior 80 w,
+  ∃ port : InputPort baseMem tx i h sig method ptr n prior 80 w,
     ∃ s u, CheckedTrace port.held.ctx.space.outputs.grant w s ∧
-      ScriptInvocation tx i h sig method ptr n prior s ∧ CheckedTrace permissions s u ∧
+      ScriptInvocation baseMem tx i h sig method ptr n prior s ∧ CheckedTrace permissions s u ∧
       CompactUpdate scratch prior wireLengthSP (btcdRV64WriteVarBytesBufBase + 86)
         port.held.item.scriptSig.code.val.length u v
 
 /-- The reached point after writing the script length and before
 testing the nil result for the payload write. -/
-structure CountedScript (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure CountedScript (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (v : State) : Prop where
   /-- The effective row remains available. -/
-  held : InputHeld tx i h sig method ptr n v.mem
+  held : InputHeld baseMem tx i h sig method ptr n v.mem
   /-- The SHA stream includes all prior fields and the measured length. -/
-  live : VariableLive tx i h sig method ptr n
+  live : VariableLive baseMem tx i h sig method ptr n
     (prior ++ CompactSize.encode (UInt64.ofNat held.item.scriptSig.code.val.length)) v.mem
   /-- The compact writer restored the original frame and thread. -/
   caller : v.regs 2 = wireVariableSP ∧ v.regs 27 = 0x6000
@@ -59,10 +61,10 @@ structure CountedScript (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8
 
 /-- Every successful outpoint with room for the script count reaches
 the actual script length return with the count added to the stream. -/
-theorem InputPort.transmitLength (port : InputPort tx i h sig method ptr n prior 80 w)
+theorem InputPort.transmitLength (port : InputPort baseMem tx i h sig method ptr n prior 80 w)
     (room : prior.length + 3 < 2 ^ 64) (scratch : Memory) :
-    ∃ v, InputLengthUpdate tx i h sig method ptr n prior scratch w v ∧
-      CountedScript tx i h sig method ptr n prior v := by
+    ∃ v, InputLengthUpdate baseMem tx i h sig method ptr n prior scratch w v ∧
+      CountedScript baseMem tx i h sig method ptr n prior v := by
   obtain ⟨s, call, inv⟩ := port.scriptCall
   obtain ⟨u, jump, live, entry⟩ := inv.prefixCall
   obtain ⟨v, run⟩ := entry.transmit live.ready room scratch

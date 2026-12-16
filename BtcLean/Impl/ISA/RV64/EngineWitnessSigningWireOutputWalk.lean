@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,38 +38,38 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- Consecutive calls in the output loop share their actual states.
 Each active row has its own three private SHA scratch choices. -/
-inductive OutputTrace (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+inductive OutputTrace (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (choices : Nat → Fin 3 → Memory) : Nat → State → State → Type where
   /-- The last comparison exits at equality without a table dereference. -/
   | stop {t u : State}
-      (cursor : OutputCursor tx i h sig method ptr (outputCount tx.body i method) t)
+      (cursor : OutputCursor baseMem tx i h sig method ptr (outputCount tx.body i method) t)
       (exit : CheckedTrace cursor.ctx.space.outputs.grant t u)
-      (done : OutputsComplete tx i h sig method ptr u) :
-      OutputTrace tx i h sig method ptr choices (outputCount tx.body i method) t u
+      (done : OutputsComplete baseMem tx i h sig method ptr u) :
+      OutputTrace baseMem tx i h sig method ptr choices (outputCount tx.body i method) t u
   /-- The measured active slot reaches the output helper, completes all
   three fields and returns to the comparison before continuing. -/
-  | more {n : Nat} {t s z v u : State} (cursor : OutputCursor tx i h sig method ptr n t)
+  | more {n : Nat} {t s z v u : State} (cursor : OutputCursor baseMem tx i h sig method ptr n t)
       (active : n < outputCount tx.body i method)
       (call : CheckedTrace cursor.ctx.space.outputs.grant t s)
-      (written : OutputWritten tx i h sig method ptr n (choices n) s z)
+      (written : OutputWritten baseMem tx i h sig method ptr n (choices n) s z)
       (resume : CheckedTrace permissions z v)
-      (rest : OutputTrace tx i h sig method ptr choices (n + 1) v u) :
-      OutputTrace tx i h sig method ptr choices n t u
+      (rest : OutputTrace baseMem tx i h sig method ptr choices (n + 1) v u) :
+      OutputTrace baseMem tx i h sig method ptr choices n t u
 
 /-- A finite trace connects the current row to the loop exit
 with the given private scratch choices for every row. -/
-def OutputWalk (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def OutputWalk (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (choices : Nat → Fin 3 → Memory) (n : Nat) (t u : State) : Prop :=
-  Nonempty (OutputTrace tx i h sig method ptr choices n t u)
+  Nonempty (OutputTrace baseMem tx i h sig method ptr choices n t u)
 
 /-- For any earlier prefix, the number of remaining outputs decreases
 on each back edge. At exhaustion the actual receiver holds the version,
 all edited inputs and the counted vector of edited outputs in order. -/
 theorem OutputCursor.walk {n : Nat} {t : State}
-    (cursor : OutputCursor tx i h sig method ptr n t)
+    (cursor : OutputCursor baseMem tx i h sig method ptr n t)
     (bound : n ≤ outputCount tx.body i method) (choices : Nat → Fin 3 → Memory) :
-    ∃ u, OutputWalk tx i h sig method ptr choices n t u ∧
-      OutputsComplete tx i h sig method ptr u := by
+    ∃ u, OutputWalk baseMem tx i h sig method ptr choices n t u ∧
+      OutputsComplete baseMem tx i h sig method ptr u := by
   by_cases done : n = outputCount tx.body i method
   · subst n
     obtain ⟨u, run, full⟩ := cursor.exit rfl

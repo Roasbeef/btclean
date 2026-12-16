@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,14 +37,14 @@ open BtcLean.Serialize
 variable {prior : List UInt8} {n : Nat}
 
 /-- The callee maps the measured output writer. -/
-theorem OutputInvocation.loaded (inv : OutputInvocation tx i h sig method ptr n t) :
+theorem OutputInvocation.loaded (inv : OutputInvocation baseMem tx i h sig method ptr n t) :
     Text.Mapped t.pc btcdRV64WriteTxOutBuf t.mem := by
   rw [inv.pc]
   exact (SigningSerial.outputMethod inv.ready.linked).1
 
 /-- The actual row supplies the amount, script and capacity. Even
 the blank case has a checked length and an empty payload. -/
-theorem OutputInvocation.fields (inv : OutputInvocation tx i h sig method ptr n t) :
+theorem OutputInvocation.fields (inv : OutputInvocation baseMem tx i h sig method ptr n t) :
     let src := t.regs 14
     let item := inv.held.ctx.effective.outputs.val[n]'inv.held.active
     readLE t.mem src 8 = item.value.toBitVec ∧

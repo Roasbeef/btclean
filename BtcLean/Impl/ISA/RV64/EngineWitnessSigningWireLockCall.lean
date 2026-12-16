@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- At the last call from the body writer all preceding fields are
 already present, and the argument encodes the actual lock time. -/
-structure LockCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure LockCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (u : State) : Prop where
   /-- The measured working header and both counted arrays remain live. -/
-  ctx : WireBody tx i h sig method ptr u.mem
+  ctx : WireBody baseMem tx i h sig method ptr u.mem
   /-- The accumulated stream holds all fields through the final output. -/
   ready : WireWriter u.mem
     (SerializerOutputs.bytes ctx.effective ctx.effective.outputs.val.length)
@@ -48,8 +50,8 @@ structure LockCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The retained zero marker skips witness serialization. The actual
 four stores and original method slot reach the SHA method. -/
-theorem OutputsComplete.lockCall (done : OutputsComplete tx i h sig method ptr t) :
-    ∃ u, CheckedTrace permissions t u ∧ LockCall tx i h sig method ptr u := by
+theorem OutputsComplete.lockCall (done : OutputsComplete baseMem tx i h sig method ptr t) :
+    ∃ u, CheckedTrace permissions t u ∧ LockCall baseMem tx i h sig method ptr u := by
   have img := SigningSerial.bodyMethod done.ready.linked
   obtain ⟨_, _, _, _, _, _, buf, _, _⟩ := done.ctx.saved
   obtain ⟨s, trace, pc, top, gor, adr, mem⟩ :=

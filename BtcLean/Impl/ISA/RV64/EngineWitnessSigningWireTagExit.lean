@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,11 +37,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The original hashing driver now has the entire selected message,
 its saved digest receiver and its actual return links. -/
-structure MessageReady (bytes : List UInt8) (v : State) : Prop where
+structure MessageReady (baseMem : Memory) (bytes : List UInt8) (v : State) : Prop where
   /-- The digest contains the body followed by its method bytes. -/
   ready : WireWriter v.mem bytes
   /-- The driver, signer and destination remain live. -/
-  support : WriterSupport v.mem
+  support : WriterSupport baseMem v.mem
   /-- The return is to the original driver's continuation. -/
   pc : v.pc = btcdRV64DoubleHashRawBase + 176
   /-- Both checked returns have restored the driver frame and thread. -/
@@ -49,11 +51,11 @@ structure MessageReady (bytes : List UInt8) (v : State) : Prop where
 
 /-- The writer passes the two error words to the callback. The
 actual nil result selects the successful return to the driver. -/
-theorem TagWriter.finish (writer : TagWriter method prior t)
+theorem TagWriter.finish (writer : TagWriter baseMem method prior t)
     (reply : ShaWriteGrant scratch (btcdRV64BinaryWriteBase + 134) prior
       (Codec.encode method.toUInt32) t u) :
     ∃ v, CheckedTrace permissions u v ∧
-      MessageReady (prior ++ Codec.encode method.toUInt32) v := by
+      MessageReady baseMem (prior ++ Codec.encode method.toUInt32) v := by
   obtain ⟨ready, support, link, outer⟩ := writer.kept reply
   have top := reply.caller.1.trans writer.caller.1
   have img := ready.pool.binaryWrite

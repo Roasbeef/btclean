@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,11 +37,12 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The value and nil slice returned by the linked size helper. -/
-structure TagMeasured (method : UInt8) (prior : List UInt8) (t : State) : Prop where
+structure TagMeasured (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (t : State) : Prop where
   /-- The original stream survives the helper's two spills. -/
   ready : WireWriter t.mem prior
   /-- The caller still has its original allocation method. -/
-  support : WriterSupport t.mem
+  support : WriterSupport baseMem t.mem
   /-- The measured arguments survive the helper. -/
   slots : TagSlots method t.mem
   /-- The size branch is reached at +72. -/
@@ -51,8 +54,8 @@ structure TagMeasured (method : UInt8) (prior : List UInt8) (t : State) : Prop w
 
 /-- The linked helper identifies its actual argument by hash and
 descriptor identity. It reports the same size as the installed header. -/
-theorem TagSize.measure (call : TagSize method prior t) :
-    ∃ u, CheckedTrace permissions t u ∧ TagMeasured method prior u ∧
+theorem TagSize.measure (call : TagSize baseMem method prior t) :
+    ∃ u, CheckedTrace permissions t u ∧ TagMeasured baseMem method prior u ∧
       u.regs 10 = readLE t.mem (t.regs 10) 8 := by
   have code := call.ready.pool.binaryDataSize
   obtain ⟨v, start, pc, link, sp, thread, mem⟩ :=
@@ -68,7 +71,7 @@ theorem TagSize.measure (call : TagSize method prior t) :
     wireTagResult image.1 image.2.1 (link.trans call.link)
   rw [← pc] at ret
   exact ⟨u, start.trans ret, ⟨eq.symm ▸ ready,
-    eq.symm ▸ call.support.stack frame (by decide),
+    eq.symm ▸ call.support.stack frame (by decide) (by decide),
     eq.symm ▸ call.slots.keep frame (by decide) (by decide), addr,
     ⟨top.trans sp, gor.trans (thread.trans call.caller.2)⟩, size, ptr, len, cap⟩,
     by rw [size, call.arg.1, call.ready.pool.uint32.1]⟩

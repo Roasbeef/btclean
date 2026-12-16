@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- At the incoming input continuation, the serializer retains its
 effective record and the stated byte prefix. -/
-structure InputReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure InputReturned (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (bytes : List UInt8) (v : State) : Prop where
   /-- The table and cursor remain available to advance the loop. -/
-  held : InputHeld tx i h sig method ptr n v.mem
+  held : InputHeld baseMem tx i h sig method ptr n v.mem
   /-- All transmitted fields are in the digest. -/
   ready : WireWriter v.mem bytes
   /-- The actual return address identifies the body error test. -/
@@ -51,11 +53,12 @@ structure InputReturned (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8
 
 /-- The sequence writer's live response supplies both forwarded
 return words and the bytes at the checked input continuation. -/
-theorem SequenceCall.exit (res : SequenceCall tx i h sig method ptr n prior u)
+theorem SequenceCall.exit (res : SequenceCall baseMem tx i h sig method ptr n prior u)
     (grant : ShaWriteGrant scratch (btcdRV64WriteTxInBufBase + 180)
       prior (Codec.encode res.held.item.sequence) u t) :
     ∃ z, CheckedTrace permissions t z ∧
-      InputReturned tx i h sig method ptr n (prior ++ Codec.encode res.held.item.sequence) z := by
+      InputReturned baseMem tx i h sig method ptr n
+        (prior ++ Codec.encode res.held.item.sequence) z := by
   have obj := res.call.args.1
   have stack := res.call.caller.1
   have link := grant.savedLink stack obj (by decide) (by decide)

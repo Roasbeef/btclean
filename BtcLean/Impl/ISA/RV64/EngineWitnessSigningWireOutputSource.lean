@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -60,7 +62,7 @@ theorem outputScriptExtent (limits : TxLimits body) (j : Nat) (hj : j < body.out
 
 /-- The live length equals zero on a blank row or the exact retained
 length of the original script at this position. -/
-theorem OutputHeld.scriptLength (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.scriptLength (held : OutputHeld baseMem tx i h sig method ptr n m) :
     let valid := (held.ctx.outputIndexed held.active).valid
     word held.item.scriptPubKey.code.val.length =
       if n < TxCopy.blankCount i method.toUInt32 then 0

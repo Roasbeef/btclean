@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,7 +38,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- All reads outside the private stack and the adjacent output and
 argument area are unchanged. This includes the saved link between them. -/
-theorem SecondGrant.read (grant : SecondGrant scratch prior u v) {p : Word} {k : Nat}
+theorem SecondGrant.read (grant : SecondGrant baseMem scratch prior u v) {p : Word} {k : Nat}
     (lower : DisjointRead 0x7000 (driverSP.toNat - 0x7000) p k)
     (upper : DisjointRead (driverSP + 8) 56 p k) :
     readLE v.mem p k = readLE u.mem p k := by
@@ -50,14 +52,15 @@ theorem SecondGrant.read (grant : SecondGrant scratch prior u v) {p : Word} {k :
   exact ShaReply.framed _ _ _ _ _ _ output
 
 /-- Every protected read is disjoint from both permitted regions. -/
-theorem SecondGrant.kept (grant : SecondGrant scratch prior u v) :
+theorem SecondGrant.kept (grant : SecondGrant baseMem scratch prior u v) :
     Core.Heap.Preserved live old 296 u.mem v.mem :=
   fun _ _ access safe => grant.read (outside (by decide) (by decide) access safe)
     (outside (by decide) (by decide) access safe)
 
 /-- Neither the first output byte nor any spill reaches the link
 at SP. The enclosing signing link and result pointer also survive. -/
-theorem SecondGrant.held (grant : SecondGrant scratch prior u v) : DriverHeld v.mem := by
+theorem SecondGrant.held (grant : SecondGrant baseMem scratch prior u v) : DriverHeld
+    baseMem v.mem := by
   have held := grant.call.held
   have low {p : Word} (lo : p.toNat + 8 ≤ 0x7000 ∨ driverSP.toNat ≤ p.toNat)
       (mid : (driverSP + 8).toNat + 56 ≤ p.toNat ∨ p.toNat + 8 ≤ (driverSP + 8).toNat)
@@ -67,10 +70,13 @@ theorem SecondGrant.held (grant : SecondGrant scratch prior u v) : DriverHeld v.
     rcases lo with lt | gt
     · exact .inr lt
     · exact .inl (le_trans (by decide) gt)
-  exact ⟨held.code.after grant.kept,
+  refine ⟨held.code.after grant.kept,
     (low (by decide) (by decide) (by decide)).trans held.guard,
     (low (by decide) (by decide) (by decide)).trans held.driver,
     (low (by decide) (by decide) (by decide)).trans held.signer,
-    (low (by decide) (by decide) (by decide)).trans held.result⟩
+    (low (by decide) (by decide) (by decide)).trans held.result, held.outer.after grant.kept ?_⟩
+  intro a k lo hi
+  exact grant.read (separate (by decide) (hi.trans (by decide)) (.inl (le_trans (by decide) lo)))
+    (separate (by decide) (hi.trans (by decide)) (.inl (le_trans (by decide) lo)))
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

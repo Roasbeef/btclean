@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,11 +37,11 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The writer can continue with the new slice and all three interfaces. -/
-structure TagReady (method : UInt8) (prior : List UInt8) (b : State) : Prop where
+structure TagReady (baseMem : Memory) (method : UInt8) (prior : List UInt8) (b : State) : Prop where
   /-- All earlier writer and SHA fields survive. -/
   ready : WireWriter b.mem prior
   /-- The caller and its support remain live. -/
-  support : WriterSupport b.mem
+  support : WriterSupport baseMem b.mem
   /-- All interface pairs and both prior links are retained. -/
   slots : TagSlots method b.mem
   /-- The returned allocation is accessible. -/
@@ -54,9 +56,10 @@ structure TagReady (method : UInt8) (prior : List UInt8) (b : State) : Prop wher
   ptr : b.regs 10 = tagPtr
 
 /-- The actual grant restores the caller with its size and interface values. -/
-theorem TagGrant.resumeAt (grant : TagGrant scratch a b) (call : TagRequest method prior a) :
-    TagReady method prior b := by
-  refine ⟨grant.writer call.ready, call.support.after ?_, grant.slots call.slots,
+theorem TagGrant.resumeAt (grant : TagGrant scratch a b)
+    (call : TagRequest baseMem method prior a) :
+    TagReady baseMem method prior b := by
+  refine ⟨grant.writer call.ready, call.support.after grant.kept ?_, grant.slots call.slots,
     grant.fresh, ?_, grant.caller.1.trans call.link,
     ⟨grant.caller.2.1.trans call.caller.1, grant.caller.2.2.1.trans call.caller.2⟩, grant.ptr⟩
   · intro p k lo hi

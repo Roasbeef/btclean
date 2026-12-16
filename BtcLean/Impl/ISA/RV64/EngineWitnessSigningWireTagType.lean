@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -60,11 +62,11 @@ theorem PoolImages.uint32 (images : PoolImages m) :
     (by decide +kernel)
 
 /-- The actual call to intDataSize receives the UInt32 method value. -/
-structure TagSize (method : UInt8) (prior : List UInt8) (t : State) : Prop where
+structure TagSize (baseMem : Memory) (method : UInt8) (prior : List UInt8) (t : State) : Prop where
   /-- The original digest and images remain installed. -/
   ready : WireWriter t.mem prior
   /-- The outer caller and runtime type are available. -/
-  support : WriterSupport t.mem
+  support : WriterSupport baseMem t.mem
   /-- The saved arguments and two links are intact. -/
   slots : TagSlots method t.mem
   /-- The size query is about to begin. -/
@@ -78,8 +80,8 @@ structure TagSize (method : UInt8) (prior : List UInt8) (t : State) : Prop where
 
 /-- The original link and stack guard select the binary writer's
 normal prologue and the measured size call. -/
-theorem TagEntry.query (entry : TagEntry method prior s) :
-    ∃ t, CheckedTrace permissions s t ∧ TagSize method prior t := by
+theorem TagEntry.query (entry : TagEntry baseMem method prior s) :
+    ∃ t, CheckedTrace permissions s t ∧ TagSize baseMem method prior t := by
   have code := entry.ready.pool.binaryWrite
   obtain ⟨top, gor⟩ := entry.caller
   obtain ⟨t, run, pc, link, sp, thread, typ, ptr, mem⟩ :=
@@ -91,7 +93,7 @@ theorem TagEntry.query (entry : TagEntry method prior s) :
   rw [← entry.pc] at run
   have frame : Framed s.mem t.mem tagSP 264 := mem.symm ▸ tagSaved_frame
   exact ⟨t, run, entry.ready.caller frame (by decide) (by decide),
-    entry.support.stack frame (by decide), mem.symm ▸ entry.save, pc,
+    entry.support.stack frame (by decide) (by decide), mem.symm ▸ entry.save, pc,
     ⟨sp, thread.trans gor⟩, link, typ.trans entry.value.1, ptr.trans entry.value.2.1⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

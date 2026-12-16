@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,8 +38,8 @@ variable {prior : List UInt8} {n : Nat}
 
 /-- The count writer returns to the measured output loop. Even a
 zero count takes the first signed test before any table read. -/
-theorem OutputCountSent.start (sent : OutputCountSent tx i h sig method ptr scratch u v) :
-    ∃ t, CheckedTrace permissions v t ∧ OutputCursor tx i h sig method ptr 0 t := by
+theorem OutputCountSent.start (sent : OutputCountSent baseMem tx i h sig method ptr scratch u v) :
+    ∃ t, CheckedTrace permissions v t ∧ OutputCursor baseMem tx i h sig method ptr 0 t := by
   obtain ⟨pc, top, g, ok, _⟩ := sent.returned
   have img := SigningSerial.bodyMethod sent.ready.linked
   have hdr := sent.ctx.saved.2.1

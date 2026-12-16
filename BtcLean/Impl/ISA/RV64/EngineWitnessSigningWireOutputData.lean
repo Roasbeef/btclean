@@ -21,6 +21,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -38,7 +40,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The effective length agrees with the mode-specific count and fits
 in the original allocation of at most 131072 rows. -/
-theorem WireBody.outputLength (ctx : WireBody tx i h sig method ptr m) :
+theorem WireBody.outputLength (ctx : WireBody baseMem tx i h sig method ptr m) :
     ctx.effective.outputs.val.length =
       TxCopy.outputCount i tx.body.outputs.val.length method.toUInt32 ∧
     ctx.effective.outputs.val.length ≤ 2 ^ 17 := by
@@ -47,7 +49,7 @@ theorem WireBody.outputLength (ctx : WireBody tx i h sig method ptr m) :
 
 /-- The active output has the amount, script, capacity and pointer
 of the actual edited record at the same position. -/
-theorem WireBody.outputIndexed (ctx : WireBody tx i h sig method ptr m)
+theorem WireBody.outputIndexed (ctx : WireBody baseMem tx i h sig method ptr m)
     (active : n < ctx.effective.outputs.val.length) :
     TxCopy.OutputIndexed m (signingSP + 104) tx.body i n method.toUInt32
       ctx.effective.outputs.val[n] :=
@@ -55,7 +57,7 @@ theorem WireBody.outputIndexed (ctx : WireBody tx i h sig method ptr m)
     ctx.data.regular ctx.data.fields.outputs ctx.data.outputs active
 
 /-- The SHA stream after all inputs fits within four MiB. -/
-theorem WireBody.inputSize (ctx : WireBody tx i h sig method ptr m) :
+theorem WireBody.inputSize (ctx : WireBody baseMem tx i h sig method ptr m) :
     (Codec.encode tx.body.version ++ Codec.encode ctx.effective.inputs).length ≤ 2 ^ 22 := by
   have before := SerializerInputs.bound (i := i) (sig := sig) (method := method.toUInt32)
     ctx.space.bounds ctx.size ctx.effective.inputs.val.length

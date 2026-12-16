@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -38,13 +40,14 @@ def releaseSP : Word := serializerSP - 48
 
 /-- The release frame contains the actual encoder return link and the
 incoming closure still supplies the full eight-byte buffer. -/
-structure ReleaseStack (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure ReleaseStack (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (s : State) : Prop where
   /-- The encoder and both earlier return links are intact. -/
   slots : DeferSlots method s.mem
   /-- The complete body stream remains available to the signing caller. -/
   ready : WireWriter s.mem prior
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport s.mem
+  support : WriterSupport baseMem s.mem
   /-- The release reached the first closure load. -/
   pc : s.pc = btcdRV64TxEncodeDeferBase + 24
   /-- The actual adjusted stack and thread are live. -/
@@ -56,8 +59,8 @@ structure ReleaseStack (method : UInt8) (prior : List UInt8) (s : State) : Prop 
 
 /-- The live stack guard selects the non-growing prologue and
 both actual stores save the same incoming release link. -/
-theorem ReleaseEntry.enter (call : ReleaseEntry method prior s) :
-    ∃ t, CheckedTrace permissions s t ∧ ReleaseStack method prior t := by
+theorem ReleaseEntry.enter (call : ReleaseEntry baseMem method prior s) :
+    ∃ t, CheckedTrace permissions s t ∧ ReleaseStack baseMem method prior t := by
   have code := SigningSerial.release call.ready.linked
   obtain ⟨top, gor⟩ := call.caller
   obtain ⟨t, step, pc, sp, g, ptr, mem⟩ :=
@@ -71,7 +74,7 @@ theorem ReleaseEntry.enter (call : ReleaseEntry method prior s) :
   have frame : Framed s.mem t.mem releaseSP 8 := by
     rw [mem]; exact fun _ _ gap => gap.read_store _ _
   refine ⟨t, step, call.slots.keep frame (by decide), call.ready.stack frame (by decide)
-    (by decide), call.support.stack frame (by decide), pc, ⟨sp, g.trans gor⟩,
+    (by decide), call.support.stack frame (by decide) (by decide), pc, ⟨sp, g.trans gor⟩,
     ?_, ptr.trans call.closure.1, ?_⟩
   · rw [mem, readLE_store64]
   have data := call.closure.2

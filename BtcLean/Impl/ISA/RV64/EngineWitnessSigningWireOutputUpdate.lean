@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,22 +38,22 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- An output script transmission traverses the actual method call,
 its guarded update, and both checked returns. -/
-def OutputScriptUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def OutputScriptUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (scratch : Memory) (v z : State) : Prop :=
-  ∃ state : OutputCounted tx i h sig method ptr n v,
+  ∃ state : OutputCounted baseMem tx i h sig method ptr n v,
     let script := state.held.item.scriptPubKey.code.val
     let link := btcdRV64WriteVarBytesBufBase + 116
     ∃ u t w, CheckedTrace permissions v u ∧
-      OutputPayloadCall tx i h sig method ptr n state.held.counted u ∧
+      OutputPayloadCall baseMem tx i h sig method ptr n state.held.counted u ∧
       ShaWriteRequest link state.held.counted script u ∧
       ShaWriteGrant scratch link state.held.counted script u t ∧
       CheckedTrace permissions t w ∧
-      OutputPort tx i h sig method ptr n (state.held.counted ++ script) w ∧
+      OutputPort baseMem tx i h sig method ptr n (state.held.counted ++ script) w ∧
       CheckedTrace permissions w z
 
 /-- The amount, CompactSize length and payload contribute precisely
 one effective output in order. -/
-theorem OutputHeld.encoded (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.encoded (held : OutputHeld baseMem tx i h sig method ptr n m) :
     held.counted ++ held.item.scriptPubKey.code.val =
       SerializerOutputs.bytes held.ctx.effective (n + 1) := by
   rw [SerializerOutputs.step held.active, SerializerOutputs.fields]
@@ -59,10 +61,10 @@ theorem OutputHeld.encoded (held : OutputHeld tx i h sig method ptr n m) :
 
 /-- Even an empty script reaches the writer. The sender comes back to
 the loop with the next complete independent output prefix. -/
-theorem OutputCounted.transmit (state : OutputCounted tx i h sig method ptr n v)
+theorem OutputCounted.transmit (state : OutputCounted baseMem tx i h sig method ptr n v)
     (scratch : Memory) :
-    ∃ z, OutputScriptUpdate tx i h sig method ptr n scratch v z ∧
-      OutputReturned tx i h sig method ptr n
+    ∃ z, OutputScriptUpdate baseMem tx i h sig method ptr n scratch v z ∧
+      OutputReturned baseMem tx i h sig method ptr n
         (SerializerOutputs.bytes state.held.ctx.effective (n + 1)) z := by
   obtain ⟨u, trace, call⟩ := state.send
   have req := call.request state.held.scriptRoom

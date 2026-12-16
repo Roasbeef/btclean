@@ -4113,6 +4113,10 @@ source pointer with the end. The driver reloads the original
 link and restores 104 stack bytes. At +502 in the signing
 routine, the actual SP+8 contains the selected legacy digest.
 The original result pointer and verifier link are still present.
+The signing image and the original memory at hash-driver entry
+follow the same encoder through both transaction loops and all
+runtime choices. Each stage preserves the protected reads and the
+verifier's caller frame up to the start of its result allocation.
 The signer's own transfer and epilogue are checked separately
 as local instruction blocks.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64`.

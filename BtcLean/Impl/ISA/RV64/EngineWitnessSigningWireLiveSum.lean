@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The driver and both links required to publish the digest. -/
-structure DriverHeld (m : Memory) : Prop where
+structure DriverHeld (baseMem : Memory) (m : Memory) : Prop where
   /-- The actual double-hash code remains executable. -/
   code : Loaded live old m btcdRV64DoubleHashRawBase btcdRV64DoubleHashRaw
     (TextAccess permissions btcdRV64DoubleHashRawBase btcdRV64DoubleHashRaw.size)
@@ -47,11 +49,13 @@ structure DriverHeld (m : Memory) : Prop where
   signer : readLE m signingSP 8 = btcdRV64BaseSigVerifierVerifyBase + 76
   /-- The original result buffer remains in the signing frame. -/
   result : readLE m (signingSP + 232) 8 = singlePtr
+  /-- The hash driver keeps the caller's earlier verifier frame. -/
+  outer : SignerSaved baseMem m
 
 /-- The fresh allocation and all modeled scratch preserve both return
 links, the driver text and the preallocated destination. -/
-theorem WireSumGrant.held (grant : WireSumGrant scratch prior s t) :
-    DriverHeld t.mem := by
+theorem WireSumGrant.held (grant : WireSumGrant baseMem scratch prior s t) :
+    DriverHeld baseMem t.mem := by
   have held := grant.req.support
   have low {p : Word} (lo : p.toNat + 8 ≤ 0x7000 ∨ driverSP.toNat ≤ p.toNat)
       (mid : p.toNat + 8 ≤ (driverSP + 8).toNat ∨ (driverSP + 8).toNat + 32 ≤ p.toNat)
@@ -64,10 +68,14 @@ theorem WireSumGrant.held (grant : WireSumGrant scratch prior s t) :
     · exact separate (by decide) (hi.trans (by decide)) mid.symm
     exact separate (by decide) (hi.trans (by decide)) (.inr hi)
   refine ⟨(SigningSerial.driver grant.req.ready.linked).after grant.kept,
-    ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, held.outer.after grant.kept ?_⟩
   · exact (low (by decide) (by decide) (by decide)).trans grant.req.ready.guard
   · exact (low (by decide) (by decide) (by decide)).trans held.driver
   · exact (low (by decide) (by decide) (by decide)).trans held.signer
-  exact (low (by decide) (by decide) (by decide)).trans held.result
+  · exact (low (by decide) (by decide) (by decide)).trans held.result
+  intro a k lo hi
+  exact grant.read (separate (by decide) (hi.trans (by decide)) (.inl (le_trans (by decide) lo)))
+    (separate (by decide) (hi.trans (by decide)) (.inl (le_trans (by decide) lo)))
+    (separate (by decide) (hi.trans (by decide)) (.inr (hi.trans (by decide))))
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

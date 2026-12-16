@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The writer is ready to read a granted output row and has kept
 its first group of stores and all original arguments. -/
-structure OutputStarted (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputStarted (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (t : State) : Prop where
   /-- The body cursor and all data are live. -/
-  held : OutputHeld tx i h sig method ptr n t.mem
+  held : OutputHeld baseMem tx i h sig method ptr n t.mem
   /-- The writer still carries the prefix preceding the active output. -/
   ready : WireWriter t.mem prior
   /-- The next instruction checks the output pointer. -/
@@ -56,9 +58,9 @@ structure OutputStarted (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8
   slice : t.regs 15 = buffer ∧ t.regs 16 = 8 ∧ t.regs 17 = 8
 
 /-- The incoming link and the older caller word survive the guarded saves. -/
-theorem OutputInvocation.start (inv : OutputInvocation tx i h sig method ptr n t) :
+theorem OutputInvocation.start (inv : OutputInvocation baseMem tx i h sig method ptr n t) :
     ∃ v, CheckedTrace permissions t v ∧
-      OutputStarted tx i h sig method ptr n
+      OutputStarted baseMem tx i h sig method ptr n
         (SerializerOutputs.bytes inv.held.ctx.effective n) v := by
   have img := SigningSerial.outputMethod inv.ready.linked
   have caller : t.regs 2 = wireOutputSP + 80 := inv.caller.1

@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -53,7 +55,7 @@ structure VersionCall (v : UInt32) (d t : State) : Prop where
 
 /-- The body at this caller dispatches through the original method
 table with the measured scratch slice and digest receiver. -/
-theorem SerializerBody.versionCall (state : SerializerBody tx i h sig method ptr b d)
+theorem SerializerBody.versionCall (state : SerializerBody baseMem tx i h sig method ptr b d)
     (fresh : ScratchGrant scratch a b) :
     ∃ t, VersionCall tx.body.version d t := by
   obtain ⟨z, fill, site, sp, gor, tag, obj, dst, full, out⟩ := state.fillVersion fresh

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -41,10 +43,11 @@ theorem SigningSerial.inputMethod (images : SigningSerial m) :
   images 8 rfl
 
 /-- The particular input writer entry reached by an active serializer cursor. -/
-structure InputInvocation (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure InputInvocation (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (t : State) : Prop where
   /-- The saved index and all earlier fields are live in the callee. -/
-  held : InputHeld tx i h sig method ptr n t.mem
+  held : InputHeld baseMem tx i h sig method ptr n t.mem
   /-- The current receiver carries the complete prefix before input n. -/
   ready : WireWriter t.mem (SerializerInputs.bytes held.ctx.effective n)
   /-- The input helper was selected by the measured JAL. -/

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The caller slots, active input and received byte prefix in the outpoint helper. -/
-structure PointLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure PointLive (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (m : Memory) : Prop where
   /-- The measured row is current. -/
-  held : InputHeld tx i h sig method ptr n m
+  held : InputHeld baseMem tx i h sig method ptr n m
   /-- The specified prefix is present in the digest receiver. -/
   ready : WireWriter m prior
   /-- The outpoint frame contains the same row and both interface words. -/
@@ -48,10 +50,10 @@ structure PointLive (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The SHA reply appends exactly the transmitted bytes and retains
 the saved links to the input writer and the original serializer body. -/
-theorem PointLive.written (live : PointLive tx i h sig method ptr n prior s.mem)
+theorem PointLive.written (live : PointLive baseMem tx i h sig method ptr n prior s.mem)
     (reply : ShaWriteGrant scratch link prior payload s t)
     (top : s.regs 2 = wirePointSP) (obj : s.regs 10 = hashPtr) :
-    PointLive tx i h sig method ptr n (prior ++ payload) t.mem := by
+    PointLive baseMem tx i h sig method ptr n (prior ++ payload) t.mem := by
   have above : WireAbove s.mem t.mem (wirePointSP.toNat + 40) :=
     reply.above top obj (by decide) (by decide)
   have saved := reply.savedLink top obj (by decide) (by decide)

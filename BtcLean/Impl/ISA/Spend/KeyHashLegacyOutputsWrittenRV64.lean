@@ -33,8 +33,8 @@ def RVOutputsWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVOutputWriterThrough tx i input hash signature key method verdict fun ptr w b x d t =>
-    ∀ choices, ∃ u, OutputWalk tx i hash signature.data method ptr choices 0 t u ∧
-      OutputsComplete tx i hash signature.data method ptr u ∧ next ptr w b x d u
+    ∀ choices, ∃ u, OutputWalk x.mem tx i hash signature.data method ptr choices 0 t u ∧
+      OutputsComplete x.mem tx i hash signature.data method ptr u ∧ next ptr w b x d u
 
 /-- The witness check receives the version and complete, individually
 counted input and output vectors under all preceding choices. -/

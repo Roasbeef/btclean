@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -33,7 +35,7 @@ open BtcLean.Impl.ISA.SerializerChannel (buffer)
 open BtcLean.Serialize
 
 /-- All encoder fields needed after the count are live in this memory. -/
-structure WireBody (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure WireBody (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (m : Memory) : Prop where
   /-- The link and all eight incoming arguments retain their original values. -/
   saved : BodySlots m
@@ -52,19 +54,19 @@ structure WireBody (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   /-- The same transaction still holds the signing edits. -/
   data : SerializerData tx.body i method ptr (LegacyInputs.keyHashScript h sig size) m
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport m
+  support : WriterSupport baseMem m
 
 /-- The witness flag store preserves the serializer's higher fields and
 the original working data. The new state holds exactly the base flag. -/
 theorem InputCountCall.context {n : Nat} (call : InputCountCall n u v)
-    (state : VersionWritten method tx.body.version t u)
-    (entry : SerializerBody tx i h sig method ptr b d) (limits : TxLimits tx.body)
+    (state : VersionWritten baseMem method tx.body.version t u)
+    (entry : SerializerBody baseMem tx i h sig method ptr b d) (limits : TxLimits tx.body)
     (data : SerializerData tx.body i method ptr
       (LegacyInputs.keyHashScript h sig entry.size) u.mem) :
-    WireBody tx i h sig method ptr v.mem := by
+    WireBody baseMem tx i h sig method ptr v.mem := by
   refine ⟨?_, ?_, call.version.active state.active, ?_, entry.size, entry.source, entry.space,
     call.version.encoder.transaction limits entry.size entry.source data,
-    state.support.stack call.frame (by decide)⟩
+    state.support.stack call.frame (by decide) (by decide)⟩
   · rw [call.mem]
     unfold BodySlots
     simp (disch := decide) only [DisjointRead.read_field]

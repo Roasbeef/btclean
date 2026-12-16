@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -37,10 +39,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- A change within the scratch slice leaves the effective input,
 outgoing cursor and earlier signing data intact. -/
-theorem InputHeld.buffered (held : InputHeld tx i h sig method ptr n m)
-    (frame : Framed m heap buffer 8) : InputHeld tx i h sig method ptr n heap := by
+theorem InputHeld.buffered (held : InputHeld baseMem tx i h sig method ptr n m)
+    (frame : Framed m heap buffer 8) : InputHeld baseMem tx i h sig method ptr n heap := by
   have data : BodyFrame m heap := fun a k _ safe => frame a k safe
-  refine held.after ?_ (frame _ _ (separate (by decide) (by decide) (by decide)))
+  refine held.after data.kept ?_ (frame _ _ (separate (by decide) (by decide) (by decide)))
     (data.transaction held.ctx.space.bounds held.ctx.size held.ctx.source held.ctx.data)
   intro a k _ hi
   exact frame _ _ (separate (by decide) (hi.trans hashPtr.isLt.le)
@@ -62,8 +64,8 @@ theorem wireInput_buffered (saved : WireInputSlots m dst)
 
 /-- Both outpoint links and the prior digest remain available
 after the scratch buffer has received the four index bytes. -/
-theorem PointLive.buffered (live : PointLive tx i h sig method ptr n prior m)
-    (frame : Framed m heap buffer 8) : PointLive tx i h sig method ptr n prior heap := by
+theorem PointLive.buffered (live : PointLive baseMem tx i h sig method ptr n prior m)
+    (frame : Framed m heap buffer 8) : PointLive baseMem tx i h sig method ptr n prior heap := by
   refine ⟨live.held.buffered frame, live.ready.buffered frame, ?_,
     wireInput_buffered live.input frame⟩
   unfold WirePointSlots

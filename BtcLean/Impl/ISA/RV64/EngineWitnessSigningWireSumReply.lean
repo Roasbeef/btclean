@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -74,7 +76,7 @@ def wireSumReply (scratch : Memory) (s : State) : Option State :=
   else none
 
 /-- The actual request and preserved receiver satisfy every guard. -/
-theorem WireSumRequest.accept (req : WireSumRequest prior s) (scratch : Memory) :
+theorem WireSumRequest.accept (req : WireSumRequest baseMem prior s) (scratch : Memory) :
     wireSumReply scratch s = some (sumResult scratch s) := by
   refine ite_eq_left ⟨req.pc, req.link, req.caller.1, req.caller.2, req.room.1, req.ptr,
     by rw [req.ptr]; exact req.ready.stream.variant, ?_, req.empty⟩

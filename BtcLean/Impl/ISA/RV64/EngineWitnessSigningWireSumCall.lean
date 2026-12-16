@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,11 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- An empty-prefix request on the selected signing digest. -/
-structure WireSumRequest (bytes : List UInt8) (s : State) : Prop where
+structure WireSumRequest (baseMem : Memory) (bytes : List UInt8) (s : State) : Prop where
   /-- The driver and digest code and caller slots remain live. -/
   ready : WireWriter s.mem bytes
   /-- The return links and result pointer survive. -/
-  support : WriterSupport s.mem
+  support : WriterSupport baseMem s.mem
   /-- The selected method is the linked incremental Sum. -/
   pc : s.pc = btcdRV64ShaSumBase
   /-- Its continuation is the next SHA call. -/
@@ -64,8 +66,8 @@ structure WireSumRequest (bytes : List UInt8) (s : State) : Prop where
 
 /-- The actual callback return reaches Sum with all 120 bytes of the
 earlier receiver, a zero-length prefix and the reached +188 link. -/
-theorem MessageReady.sum (state : MessageReady prior v) :
-    ∃ s, CheckedTrace permissions v s ∧ WireSumRequest prior s ∧ s.mem = v.mem := by
+theorem MessageReady.sum (state : MessageReady baseMem prior v) :
+    ∃ s, CheckedTrace permissions v s ∧ WireSumRequest baseMem prior s ∧ s.mem = v.mem := by
   have img := SigningSerial.driver state.ready.linked
   have jump := state.ready.methods.shaSumTrampoline
   obtain ⟨s, call, pc, link, sp, thread, addr, obj, len, cap, mem⟩ :=

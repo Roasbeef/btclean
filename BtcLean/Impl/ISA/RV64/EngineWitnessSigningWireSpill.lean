@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,9 +38,9 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The new 128-byte extent stops before all input spills. The saved
 link at offset 64 survives separately within the occupied extent. -/
-theorem ScriptInvocation.spill (call : ScriptInvocation tx i h sig method ptr n prior s)
+theorem ScriptInvocation.spill (call : ScriptInvocation baseMem tx i h sig method ptr n prior s)
     (mem : heap = variableSaved s.mem wireVariableSP s.regs) :
-    InputHeld tx i h sig method ptr n heap ∧ WireWriter heap prior ∧
+    InputHeld baseMem tx i h sig method ptr n heap ∧ WireWriter heap prior ∧
       WireInputSlots heap (TxCopy.row (TxCopy.position i n method.toUInt32)) ∧
       VariableSlots heap (wireScriptAddress i n method ptr)
         (word call.held.item.scriptSig.code.val.length) (wireScriptCapacity i n method) := by

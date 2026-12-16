@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- All argument slots hold the actual words from the checked caller. -/
-theorem OutputStarted.slots (v : OutputStarted tx i h sig method ptr n prior t) :
+theorem OutputStarted.slots (v : OutputStarted baseMem tx i h sig method ptr n prior t) :
     let out := outputSpills t.mem wireOutputSP t.regs
     OutputSlots out (TxCopy.outputRow n) ∧ readLE out bodySP 8 = readLE t.mem bodySP 8 := by
   have link : ∀ m : Memory, readLE m bodySP 8 = readLE m (wireOutputSP + 80) 8 := fun _ => rfl
@@ -47,9 +49,9 @@ theorem OutputStarted.slots (v : OutputStarted tx i h sig method ptr n prior t) 
   rfl
 
 /-- The checked length guard and row touch lead to the actual amount load. -/
-theorem OutputStarted.save (v : OutputStarted tx i h sig method ptr n prior t) :
+theorem OutputStarted.save (v : OutputStarted baseMem tx i h sig method ptr n prior t) :
     ∃ s, CheckedTrace v.held.ctx.space.outputs.grant t s ∧
-      OutputLive tx i h sig method ptr n prior s.mem ∧
+      OutputLive baseMem tx i h sig method ptr n prior s.mem ∧
       s.pc = btcdRV64WriteTxOutBufBase + 88 ∧ s.regs 2 = wireOutputSP ∧ s.regs 27 = 0x6000 ∧
       s.regs 10 = writerPtr ∧ s.regs 11 = hashPtr ∧ s.regs 14 = TxCopy.outputRow n ∧
       s.regs 15 = buffer ∧ s.regs 16 = 8 ∧ s.regs 17 = 8 := by

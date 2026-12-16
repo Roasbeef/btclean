@@ -31,7 +31,7 @@ open BtcLean.Serialize
 theorem RVBodyThrough.advance {P Q : Word → State → State → State → State → Prop}
     (path : RVBodyThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x a r d : State} {second : Memory},
-      ScratchGrant second a r → SerializerBody tx i hash signature.data method ptr r d →
+      ScratchGrant second a r → SerializerBody x.mem tx i hash signature.data method ptr r d →
       P ptr w b x d → Q ptr w b x d) :
     RVBodyThrough tx i input hash signature key method verdict Q := by
   unfold RVBodyThrough at path ⊢
@@ -44,7 +44,7 @@ def RVVersionThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVBodyThrough tx i input hash signature key method verdict fun ptr w b x d =>
-    ∃ t, VersionAt method tx.body.version d t ∧ next ptr w b x d t
+    ∃ t, VersionAt x.mem method tx.body.version d t ∧ next ptr w b x d t
 
 /-- The indirect SHA-256 call presents the exact version slice and
 the initialized receiver, before any writer response. -/

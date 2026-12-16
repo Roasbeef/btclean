@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -38,14 +40,14 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 for the original transaction's preimage, including both deletion cases. -/
 theorem TagWriter.message (size : h.length = 20) (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
-    (writer : TagWriter method (Codec.encode (LegacySigning.modified tx.body i
+    (writer : TagWriter baseMem method (Codec.encode (LegacySigning.modified tx.body i
       (LegacyInputs.keyHashScript h sig size) method.toUInt32)) t)
     (reply : ShaWriteGrant scratch (btcdRV64BinaryWriteBase + 134)
       (Codec.encode (LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript h sig size) method.toUInt32))
       (Codec.encode method.toUInt32) t u) :
     ∃ v, CheckedTrace permissions u v ∧
-      MessageReady (legacyPreimage (keyHashCode h sig) tx.body i method.toUInt32) v := by
+      MessageReady baseMem (legacyPreimage (keyHashCode h sig) tx.body i method.toUInt32) v := by
   obtain ⟨v, path, state⟩ := TagWriter.finish writer reply
   have eq := LegacySigning.preimage (code := LegacyInputs.keyHashScript h sig size)
     (hashType := method.toUInt32) valid regular (LegacyInputs.keyHash_encoded (sig := sig) size)
@@ -57,7 +59,7 @@ its recorded words and hashing that result mathematically gives the
 legacy digest. This statement does not execute either hash call. -/
 theorem MessageReady.digest {tag : UInt32} (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle tag ∧ tx.body.outputs.val.length ≤ i))
-    (state : MessageReady (legacyPreimage code tx.body i tag) v) :
+    (state : MessageReady baseMem (legacyPreimage code tx.body i tag) v) :
     let ptr := readLE v.mem (driverSP + 96) 8
     ShaStream.At v.mem ptr (legacyPreimage code tx.body i tag) ∧
       Sha256.sha256 (ShaStream.finish v.mem ptr) = (legacy code tx i tag).val := by

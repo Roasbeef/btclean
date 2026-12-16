@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -48,7 +50,7 @@ def OutputSlots (m : Memory) (p : Word) : Prop :=
   readLE m (wireOutputSP + 136) 8 = 8
 
 /-- The original allocation still grants the whole output row. -/
-theorem OutputHeld.row (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.row (held : OutputHeld baseMem tx i h sig method ptr n m) :
     Span held.ctx.space.outputs.grant.readable (TxCopy.outputRow n) 32 ∧
       CloneSpan (TxCopy.outputRow n) 32 := by
   have valid := (held.ctx.outputIndexed held.active).valid
@@ -59,11 +61,11 @@ theorem OutputHeld.row (held : OutputHeld tx i h sig method ptr n m) :
 /-- A helper's own stack stores cannot change the output array,
 the current row or live serializer locals. The caller separately
 supplies preservation of the body link inside the spill area. -/
-theorem OutputHeld.stack (held : OutputHeld tx i h sig method ptr n m)
+theorem OutputHeld.stack (held : OutputHeld baseMem tx i h sig method ptr n m)
     (step : Framed m heap sp extent)
     (lo : 0x7000 ≤ sp.toNat) (hi : sp.toNat + extent ≤ (bodySP + 80).toNat)
     (saved : readLE heap bodySP 8 = readLE m bodySP 8) :
-    OutputHeld tx i h sig method ptr n heap := by
+    OutputHeld baseMem tx i h sig method ptr n heap := by
   have bound := hi.trans (by decide : (bodySP + 80).toNat ≤ serializerSP.toNat)
   have localFrame : BodyFrame m heap := by
     intro a k stack _
@@ -75,7 +77,7 @@ theorem OutputHeld.stack (held : OutputHeld tx i h sig method ptr n m)
       rfl
     rw [eq] at sub
     exact step a k sub
-  refine held.after ?_ saved (localFrame.transaction held.ctx.space.bounds
+  refine held.after localFrame.kept ?_ saved (localFrame.transaction held.ctx.space.bounds
     held.ctx.size held.ctx.source held.ctx.data)
   intro a k start endAt
   exact step a k (separate (by omega) (endAt.trans hashPtr.isLt.le)
@@ -83,10 +85,10 @@ theorem OutputHeld.stack (held : OutputHeld tx i h sig method ptr n m)
 
 /-- A change within the scratch slice leaves the effective output,
 outgoing cursor and earlier signing data intact. -/
-theorem OutputHeld.buffered (held : OutputHeld tx i h sig method ptr n m)
-    (frame : Framed m heap buffer 8) : OutputHeld tx i h sig method ptr n heap := by
+theorem OutputHeld.buffered (held : OutputHeld baseMem tx i h sig method ptr n m)
+    (frame : Framed m heap buffer 8) : OutputHeld baseMem tx i h sig method ptr n heap := by
   have data : BodyFrame m heap := fun a k _ safe => frame a k safe
-  refine held.after ?_ (frame _ _ (separate (by decide) (by decide) (by decide)))
+  refine held.after data.kept ?_ (frame _ _ (separate (by decide) (by decide) (by decide)))
     (data.transaction held.ctx.space.bounds held.ctx.size held.ctx.source held.ctx.data)
   intro a k _ hi
   exact frame _ _ (separate (by decide) (hi.trans hashPtr.isLt.le)

@@ -33,7 +33,7 @@ theorem RVSumThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVSumThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d u : State},
-      SecondCall (Sighash.legacyPreimage (keyHashCode hash signature.data)
+      SecondCall x.mem (Sighash.legacyPreimage (keyHashCode hash signature.data)
         tx.body i method.toUInt32) u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVSumThrough tx i input hash signature key method verdict Q := by
@@ -52,9 +52,9 @@ def RVSecondThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVSumThrough tx i input hash signature key method verdict fun ptr w b x d u =>
-    ∀ scratch, ∃ v, SecondGrant scratch
+    ∀ scratch, ∃ v, SecondGrant x.mem scratch
       (Sighash.legacyPreimage (keyHashCode hash signature.data)
-        tx.body i method.toUInt32) u v ∧ DriverHeld v.mem ∧ next ptr w b x d v
+        tx.body i method.toUInt32) u v ∧ DriverHeld x.mem v.mem ∧ next ptr w b x d v
 
 /-- The actual 32-byte result on the driver's stack is the selected
 signing digest before the driver's copy loops start. -/

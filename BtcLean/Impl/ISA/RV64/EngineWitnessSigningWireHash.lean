@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The live hash request and both saved frames at the first Write. -/
-structure WireHashCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure WireHashCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (u : State) : Prop where
   /-- The transaction and saved cursors are still current. -/
-  held : InputHeld tx i h sig method ptr n u.mem
+  held : InputHeld baseMem tx i h sig method ptr n u.mem
   /-- The receiver already contains the prefix before this input. -/
   ready : WireWriter u.mem (SerializerInputs.bytes held.ctx.effective n)
   /-- The outpoint writer retains its arguments and caller link. -/
@@ -57,9 +59,9 @@ structure WireHashCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The actual outpoint helper saves its frame and passes the first
 32 bytes of the effective record through the original writer interface. -/
-theorem PointInvocation.hashCall (inv : PointInvocation tx i h sig method ptr n t) :
+theorem PointInvocation.hashCall (inv : PointInvocation baseMem tx i h sig method ptr n t) :
     ∃ u, CheckedTrace inv.held.ctx.space.outputs.grant t u ∧
-      WireHashCall tx i h sig method ptr n u := by
+      WireHashCall baseMem tx i h sig method ptr n u := by
   have img := SigningSerial.pointMethod inv.ready.linked
   have caller : t.regs 2 = wirePointSP + 40 := inv.caller.1
   have safe : DisjointRead wirePointSP 104 btcdRV64WriteOutPointBufBase

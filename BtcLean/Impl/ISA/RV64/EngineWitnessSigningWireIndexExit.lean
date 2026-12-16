@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,12 +38,13 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The reply to the measured four-byte call appends the index.
 The checked return then restores the caller with that same stream. -/
-theorem PointLive.exit {value : UInt32} (live : PointLive tx i h sig method ptr n prior u.mem)
+theorem PointLive.exit {value : UInt32} (live : PointLive baseMem tx i h sig method ptr n
+    prior u.mem)
     (call : WireWordCall wirePointSP (btcdRV64WriteOutPointBufBase + 156) value u)
     (reply : ShaWriteGrant scratch (btcdRV64WriteOutPointBufBase + 156)
       prior (Codec.encode value) u t) :
     ∃ w, CheckedTrace permissions t w ∧
-      InputPort tx i h sig method ptr n (prior ++ Codec.encode value) 80 w := by
+      InputPort baseMem tx i h sig method ptr n (prior ++ Codec.encode value) 80 w := by
   have done := live.written reply call.caller.1 call.args.1
   have img := SigningSerial.pointMethod done.ready.linked
   have sp := reply.caller.1.trans call.caller.1

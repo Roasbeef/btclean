@@ -34,7 +34,7 @@ theorem RVTagCallThrough.advance
     (more : ∀ {ptr : Word} {w b x d s : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagEntry method (Codec.encode body) s →
+      TagEntry x.mem method (Codec.encode body) s →
       P ptr w b x d s → Q ptr w b x d s) :
     RVTagCallThrough tx i input hash signature key method verdict Q := by
   unfold RVTagCallThrough at path ⊢
@@ -53,8 +53,8 @@ def RVTagBufferThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
       ∃ size : hash.length = 20,
         let body := LegacySigning.modified tx.body i
           (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-        TagRequest method (Codec.encode body) a ∧ ∀ scratch, ∃ t, TagGrant scratch a t ∧
-          TagReady method (Codec.encode body) t ∧ next ptr w b x d t
+        TagRequest x.mem method (Codec.encode body) a ∧ ∀ scratch, ∃ t, TagGrant scratch a t ∧
+          TagReady x.mem method (Codec.encode body) t ∧ next ptr w b x d t
 
 /-- BinaryWrite has a fresh zeroed four-byte slice at the original
 return address, with the entire edited body still in the receiver. -/

@@ -35,7 +35,7 @@ def RVVersionWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt
     ShaWriteRequest (btcdRV64TxEncodeBodyBase + 136) [] (Codec.encode tx.body.version) t ∧
     ∀ scratch, ∃ u,
       ShaWriteGrant scratch (btcdRV64TxEncodeBodyBase + 136) [] (Codec.encode tx.body.version) t u ∧
-      VersionWritten method tx.body.version t u ∧ next ptr w b x d u
+      VersionWritten x.mem method tx.body.version t u ∧ next ptr w b x d u
 
 /-- The caller sees four bytes and a nil error. Finalizing the
 receiver here would give the hash of just the version bytes. -/

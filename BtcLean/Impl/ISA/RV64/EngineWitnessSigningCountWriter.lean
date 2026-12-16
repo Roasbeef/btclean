@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -66,7 +68,7 @@ theorem InputCountCall.version (call : InputCountCall n u v) :
 /-- The count call observes the original linked methods, buffer
 and SHA stream after the first version write. -/
 theorem InputCountCall.ready {value : UInt32} (call : InputCountCall n u v)
-    (state : VersionWritten method value t u) (fresh : ScratchGrant scratch a b) :
+    (state : VersionWritten baseMem method value t u) (fresh : ScratchGrant scratch a b) :
     WireWriter v.mem (Codec.encode value) := by
   have kept := call.version.kept
   refine ⟨SigningSerial.after state.linked kept, state.methods.after kept, state.pool.after kept,

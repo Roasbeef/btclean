@@ -33,7 +33,7 @@ theorem RVInputHashThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVInputHashThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d v : State},
-      HashWritten tx i hash signature.data method ptr 0 v →
+      HashWritten x.mem tx i hash signature.data method ptr 0 v →
       P ptr w b x d v → Q ptr w b x d v) :
     RVInputHashThrough tx i input hash signature key method verdict Q := by
   unfold RVInputHashThrough at path ⊢
@@ -48,9 +48,9 @@ def RVOutpointThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVInputHashThrough tx i input hash signature key method verdict fun ptr w b x d v =>
-    ∀ scratch, ∃ z, InputIndexUpdate tx i hash signature.data method ptr 0 scratch v z ∧
-      ∃ res : HashWritten tx i hash signature.data method ptr 0 v,
-        InputPort tx i hash signature.data method ptr 0 res.held.outpoint 80 z ∧
+    ∀ scratch, ∃ z, InputIndexUpdate x.mem tx i hash signature.data method ptr 0 scratch v z ∧
+      ∃ res : HashWritten x.mem tx i hash signature.data method ptr 0 v,
+        InputPort x.mem tx i hash signature.data method ptr 0 res.held.outpoint 80 z ∧
         next ptr w b x d z
 
 /-- After the outpoint return, the live digest contains the version,

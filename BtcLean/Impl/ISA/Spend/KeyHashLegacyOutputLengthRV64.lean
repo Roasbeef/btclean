@@ -31,15 +31,16 @@ open BtcLean.Serialize BtcLean.Impl.ISA.RV64
 independent SHA scratch for the amount and length calls. -/
 def RVLegacyOutputLength (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool) : Prop :=
-  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ _ _ t =>
-    ∃ cursor : OutputCursor tx i hash signature.data method ptr 0 t,
+  RVOutputWriterThrough tx i input hash signature key method verdict fun ptr _ _ x _ t =>
+    ∃ cursor : OutputCursor x.mem tx i hash signature.data method ptr 0 t,
       ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
         ((outputCount tx.body i method = 0 ∧
-          OutputsComplete tx i hash signature.data method ptr u) ∨
+          OutputsComplete x.mem tx i hash signature.data method ptr u) ∨
         (0 < outputCount tx.body i method ∧
-          ∀ first second, ∃ v z, AmountUpdate tx i hash signature.data method ptr 0 first u v ∧
-            OutputLengthUpdate tx i hash signature.data method ptr 0 second v z ∧
-            ∃ sent : OutputCounted tx i hash signature.data method ptr 0 z,
+          ∀ first second, ∃ v z, AmountUpdate x.mem tx i hash signature.data method ptr 0
+            first u v ∧
+            OutputLengthUpdate x.mem tx i hash signature.data method ptr 0 second v z ∧
+            ∃ sent : OutputCounted x.mem tx i hash signature.data method ptr 0 z,
               z.pc = btcdRV64WriteVarBytesBufBase + 86 ∧
               ShaStream.At z.mem hashPtr
                 (SerializerOutputs.bytes sent.held.ctx.effective 0 ++

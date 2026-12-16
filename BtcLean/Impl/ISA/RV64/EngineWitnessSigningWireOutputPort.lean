@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,10 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The output writer has its own frame again, with the script
 payload appended and a nil result from the counted-byte helper. -/
-structure OutputPort (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputPort (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (z : State) : Prop where
   /-- The original output array and caller remain live. -/
-  held : OutputHeld tx i h sig method ptr n z.mem
+  held : OutputHeld baseMem tx i h sig method ptr n z.mem
   /-- The stream now includes the script payload. -/
   ready : WireWriter z.mem prior
   /-- All saved interface words and links remain live. -/
@@ -53,11 +55,11 @@ structure OutputPort (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The actual SHA reply appends this payload and leaves both links
 live. The counted-byte return then reaches the output writer's epilogue. -/
-theorem OutputPayloadCall.exit (call : OutputPayloadCall tx i h sig method ptr n prior u)
+theorem OutputPayloadCall.exit (call : OutputPayloadCall baseMem tx i h sig method ptr n prior u)
     (grant : ShaWriteGrant scratch (btcdRV64WriteVarBytesBufBase + 116)
       prior call.live.held.item.scriptPubKey.code.val u t) :
     ∃ z, CheckedTrace permissions t z ∧
-      OutputPort tx i h sig method ptr n
+      OutputPort baseMem tx i h sig method ptr n
         (prior ++ call.live.held.item.scriptPubKey.code.val) z := by
   have obj := call.args.1
   have stack := call.caller.1

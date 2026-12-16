@@ -56,7 +56,7 @@ def RVBodyThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (signature key : Token) (method : UInt8) (verdict : Bool)
     (next : Word → State → State → State → State → Prop) : Prop :=
   RVScratchThrough tx i input hash signature key method verdict fun ptr w b x r =>
-    ∃ d, SerializerBody tx i hash signature.data method ptr r d ∧ next ptr w b x d
+    ∃ d, SerializerBody x.mem tx i hash signature.data method ptr r d ∧ next ptr w b x d
 
 /-- The real body call supplies the initial SHA state, writer method,
 scratch buffer, deferred release and independently encoded preimage. -/

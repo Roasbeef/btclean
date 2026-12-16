@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The measured prefix and entire script fit the SHA counter. -/
-theorem OutputHeld.scriptRoom (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.scriptRoom (held : OutputHeld baseMem tx i h sig method ptr n m) :
     held.counted.length + held.item.scriptPubKey.code.val.length < 2 ^ 64 := by
   have len : (Codec.encode held.item.value).length = 8 := encodeBitVecLE_length _ _
   have bound := held.scriptBound
@@ -51,7 +53,7 @@ private theorem emptyOutputSource (a : Word) (k : Nat) : DisjointRead a k 0 0 :=
 /-- The triggered write uses the actual script bytes. A nil slice
 demands no source byte, while the original slice is separately proved
 readable and disjoint from the receiver and the two scratch areas. -/
-theorem OutputPayloadCall.request (call : OutputPayloadCall tx i h sig method ptr n prior u)
+theorem OutputPayloadCall.request (call : OutputPayloadCall baseMem tx i h sig method ptr n prior u)
     (room : prior.length + call.live.held.item.scriptPubKey.code.val.length < 2 ^ 64) :
     ShaWriteRequest (btcdRV64WriteVarBytesBufBase + 116) prior
       call.live.held.item.scriptPubKey.code.val u := by

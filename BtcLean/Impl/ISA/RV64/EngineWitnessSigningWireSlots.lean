@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -60,7 +62,7 @@ def WirePointSlots (m : Memory) (p : Word) : Prop :=
 
 /-- The actual input spills assign the expected live fields without
 overwriting the serializer body's own return address. -/
-theorem InputInvocation.saved (inv : InputInvocation tx i h sig method ptr n t) :
+theorem InputInvocation.saved (inv : InputInvocation baseMem tx i h sig method ptr n t) :
     let out := inputSaved t.mem wireInputSP t.regs
     WireInputSlots out (t.regs 14) ∧ readLE out bodySP 8 = readLE t.mem bodySP 8 := by
   have link : ∀ m : Memory, readLE m bodySP 8 = readLE m (wireInputSP + 80) 8 := fun _ => rfl

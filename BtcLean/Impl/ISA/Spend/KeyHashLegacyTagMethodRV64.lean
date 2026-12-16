@@ -34,7 +34,7 @@ theorem RVTagBufferThrough.advance
     (more : ∀ {ptr : Word} {w b x d t : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagReady method (Codec.encode body) t →
+      TagReady x.mem method (Codec.encode body) t →
       P ptr w b x d t → Q ptr w b x d t) :
     RVTagBufferThrough tx i input hash signature key method verdict Q := by
   unfold RVTagBufferThrough at path ⊢
@@ -55,7 +55,7 @@ def RVTagMethodThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∃ k, CheckedTrace permissions t k ∧ ∃ size : hash.length = 20,
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagMethod method (Codec.encode body) k ∧ next ptr w b x d k
+      TagMethod x.mem method (Codec.encode body) k ∧ next ptr w b x d k
 
 /-- The checked call supplies the method word, linked entry and
 allocated four-byte slice under the complete earlier body stream. -/

@@ -33,8 +33,8 @@ theorem RVVersionWrittenThrough.advance
     {P Q : Word → State → State → State → State → State → Prop}
     (path : RVVersionWrittenThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w b x d a r t u : State} {second : Memory},
-      ScratchGrant second a r → SerializerBody tx i hash signature.data method ptr r d →
-      VersionAt method tx.body.version d t → VersionWritten method tx.body.version t u →
+      ScratchGrant second a r → SerializerBody x.mem tx i hash signature.data method ptr r d →
+      VersionAt x.mem method tx.body.version d t → VersionWritten x.mem method tx.body.version t u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVVersionWrittenThrough tx i input hash signature key method verdict Q := by
   unfold RVVersionWrittenThrough RVVersionThrough at path ⊢
@@ -50,7 +50,7 @@ def RVInputCountThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVVersionWrittenThrough tx i input hash signature key method verdict fun ptr w b x d u =>
     ∃ v, InputCountCall (inputCount tx.body method) u v ∧
-      WireBody tx i hash signature.data method ptr v.mem ∧
+      WireBody x.mem tx i hash signature.data method ptr v.mem ∧
       WireWriter v.mem (Codec.encode tx.body.version) ∧ next ptr w b x d v
 
 /-- The input count call identifies the effective inputs in the

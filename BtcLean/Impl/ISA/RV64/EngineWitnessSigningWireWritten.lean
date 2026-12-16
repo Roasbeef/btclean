@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,12 +37,12 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The outpoint frame after sending its transaction ID. -/
-structure HashWritten (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure HashWritten (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (v : State) : Prop where
   /-- The body still identifies the same effective record. -/
-  held : InputHeld tx i h sig method ptr n v.mem
+  held : InputHeld baseMem tx i h sig method ptr n v.mem
   /-- The live digest includes this record's measured transaction ID. -/
-  state : PointLive tx i h sig method ptr n
+  state : PointLive baseMem tx i h sig method ptr n
     (SerializerInputs.bytes held.ctx.effective n ++ held.item.prevout.txid.val) v.mem
   /-- The actual writer returns to the outpoint error test. -/
   pc : v.pc = btcdRV64WriteOutPointBufBase + 92
@@ -51,14 +53,14 @@ structure HashWritten (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The reached Write accepts only the slice in its live arguments.
 Each independent scratch choice produces the same 32-byte update. -/
-theorem WireHashCall.write (call : WireHashCall tx i h sig method ptr n u)
+theorem WireHashCall.write (call : WireHashCall baseMem tx i h sig method ptr n u)
     (scratch : Memory) :
     ∃ v, ShaWriteGrant scratch (btcdRV64WriteOutPointBufBase + 92)
       (SerializerInputs.bytes call.held.ctx.effective n) call.held.item.prevout.txid.val u v ∧
-      HashWritten tx i h sig method ptr n v := by
+      HashWritten baseMem tx i h sig method ptr n v := by
   obtain ⟨v, reply⟩ := call.request.grant scratch
   obtain ⟨obj, row, len, _⟩ := call.args
-  have live : PointLive tx i h sig method ptr n
+  have live : PointLive baseMem tx i h sig method ptr n
       (SerializerInputs.bytes call.held.ctx.effective n) u.mem :=
     ⟨call.held, call.ready, row ▸ call.point, row ▸ call.input⟩
   have after := live.written reply call.caller.1 obj

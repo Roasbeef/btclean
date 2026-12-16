@@ -35,9 +35,9 @@ def RVInputsWrittenThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8
     (next : Word → State → State → State → State → State → Prop) : Prop :=
   RVCountWrittenThrough tx i input hash signature key method verdict fun ptr w b x d v =>
     ∃ t, CheckedTrace permissions v t ∧
-      InputCursor tx i hash signature.data method ptr 0 t ∧
-      ∀ choices, ∃ u, InputWalk tx i hash signature.data method ptr choices 0 t u ∧
-        InputsComplete tx i hash signature.data method ptr u ∧ next ptr w b x d u
+      InputCursor x.mem tx i hash signature.data method ptr 0 t ∧
+      ∀ choices, ∃ u, InputWalk x.mem tx i hash signature.data method ptr choices 0 t u ∧
+        InputsComplete x.mem tx i hash signature.data method ptr u ∧ next ptr w b x d u
 
 /-- At the actual output branch the running SHA receiver holds the
 version and all effective inputs, including their count and scripts. -/

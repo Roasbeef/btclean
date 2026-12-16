@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,11 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The sender follows the checked output script call with the checked
 counted-byte prologue and the actual CompactSize write and return. -/
-def OutputLengthUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+def OutputLengthUpdate (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (scratch : Memory) (w v : State) : Prop :=
-  ∃ port : AmountWritten tx i h sig method ptr n w,
+  ∃ port : AmountWritten baseMem tx i h sig method ptr n w,
     ∃ s u, CheckedTrace port.held.ctx.space.outputs.grant w s ∧
-      OutputScriptCall tx i h sig method ptr n
+      OutputScriptCall baseMem tx i h sig method ptr n
         (SerializerOutputs.bytes port.held.ctx.effective n ++ Codec.encode port.held.item.value) s ∧
       CheckedTrace permissions s u ∧
       WireCountUpdate scratch
@@ -50,12 +52,12 @@ def OutputLengthUpdate (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The output-script prefix has reached the stream. The actual
 length return retains the saved script and all earlier links. -/
-structure OutputCounted (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputCounted (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (v : State) : Prop where
   /-- The effective row is still active. -/
-  held : OutputHeld tx i h sig method ptr n v.mem
+  held : OutputHeld baseMem tx i h sig method ptr n v.mem
   /-- The actual amount and original script length follow the output prefix. -/
-  live : OutputVariableLive tx i h sig method ptr n
+  live : OutputVariableLive baseMem tx i h sig method ptr n
     (SerializerOutputs.bytes held.ctx.effective n ++ Codec.encode held.item.value ++
       CompactSize.encode (UInt64.ofNat held.item.scriptPubKey.code.val.length)) v.mem
   /-- The counted-byte frame and thread survive. -/
@@ -65,10 +67,10 @@ structure OutputCounted (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8
 
 /-- The measured script count follows this output's amount in the same
 stream for every private scratch choice. -/
-theorem AmountWritten.transmitLength (port : AmountWritten tx i h sig method ptr n w)
+theorem AmountWritten.transmitLength (port : AmountWritten baseMem tx i h sig method ptr n w)
     (scratch : Memory) :
-    ∃ v, OutputLengthUpdate tx i h sig method ptr n scratch w v ∧
-      OutputCounted tx i h sig method ptr n v := by
+    ∃ v, OutputLengthUpdate baseMem tx i h sig method ptr n scratch w v ∧
+      OutputCounted baseMem tx i h sig method ptr n v := by
   obtain ⟨s, call, inv⟩ := port.scriptCall
   obtain ⟨u, jump, live, entry⟩ := inv.prefixCall
   obtain ⟨v, run⟩ := entry.transmit live.ready port.held.prefixRoom scratch

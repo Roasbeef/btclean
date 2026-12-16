@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,8 +37,8 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The method and fast encoder consume the two links saved by the
 nested prologues and preserve the measured slice through both returns. -/
-theorem TagMethod.returned (call : TagMethod method prior k) :
-    ∃ t, CheckedTrace permissions k t ∧ TagHeld method prior t.mem ∧
+theorem TagMethod.returned (call : TagMethod baseMem method prior k) :
+    ∃ t, CheckedTrace permissions k t ∧ TagHeld baseMem method prior t.mem ∧
       t.pc = btcdRV64BinaryWriteBase + 116 ∧ t.regs 2 = tagSP ∧ t.regs 27 = 0x6000 ∧
       ShaReply.argument t.mem tagPtr 4 = Codec.encode method.toUInt32 := by
   obtain ⟨s, stores, live, link, pc, sp, gor, bytes⟩ := call.write
@@ -46,7 +48,7 @@ theorem TagMethod.returned (call : TagMethod method prior k) :
       (by rw [sp]; exact ⟨by decide, readable (by decide)⟩)
       (by rw [sp]; exact link)
   rw [← pc] at back
-  have now : FastLive method prior u.mem := mem.symm ▸ live
+  have now : FastLive baseMem method prior u.mem := mem.symm ▸ live
   have caller : u.regs 2 = fastSP := by rw [top, sp]; rfl
   have image := now.held.ready.pool.binaryFast
   obtain ⟨t, restore, loc, stack, g, out⟩ :=

@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,7 +37,7 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The version and count, earlier records, hash, index, script count,
 script and sequence are exactly the prefix ending after this input. -/
-theorem InputHeld.encoded (held : InputHeld tx i h sig method ptr n m) :
+theorem InputHeld.encoded (held : InputHeld baseMem tx i h sig method ptr n m) :
     held.scriptBytes ++ Codec.encode held.item.sequence =
       SerializerInputs.bytes held.ctx.effective (n + 1) := by
   rw [SerializerInputs.step held.active, SerializerInputs.fields]
@@ -44,12 +46,12 @@ theorem InputHeld.encoded (held : InputHeld tx i h sig method ptr n m) :
 
 /-- The two remaining transmissions for an input use independent
 private stacks and leave the caller with precisely one more record. -/
-theorem CountedScript.finish (origin : InputHeld tx i h sig method ptr n m)
-    (state : CountedScript tx i h sig method ptr n origin.outpoint v)
+theorem CountedScript.finish (origin : InputHeld baseMem tx i h sig method ptr n m)
+    (state : CountedScript baseMem tx i h sig method ptr n origin.outpoint v)
     (script sequence : Memory) :
-    ∃ t z, InputScriptUpdate tx i h sig method ptr n origin.outpoint script v t ∧
-      InputSequenceUpdate tx i h sig method ptr n origin.scriptBytes sequence t z ∧
-      InputReturned tx i h sig method ptr n
+    ∃ t z, InputScriptUpdate baseMem tx i h sig method ptr n origin.outpoint script v t ∧
+      InputSequenceUpdate baseMem tx i h sig method ptr n origin.scriptBytes sequence t z ∧
+      InputReturned baseMem tx i h sig method ptr n
         (SerializerInputs.bytes origin.ctx.effective (n + 1)) z := by
   have room := origin.scriptRoom
   obtain ⟨t, payload, port⟩ := state.transmit script

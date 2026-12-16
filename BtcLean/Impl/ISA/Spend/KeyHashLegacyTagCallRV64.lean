@@ -35,7 +35,7 @@ theorem RVReleasedThrough.advance
     (more : ∀ {ptr : Word} {w b x d u : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      EncoderReturned method (Codec.encode body) u →
+      EncoderReturned x.mem method (Codec.encode body) u →
       P ptr w b x d u → Q ptr w b x d u) :
     RVReleasedThrough tx i input hash signature key method verdict Q := by
   unfold RVReleasedThrough at path ⊢
@@ -53,7 +53,7 @@ def RVTagCallThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∃ s, CheckedTrace permissions u s ∧ ∃ size : hash.length = 20,
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagEntry method (Codec.encode body) s ∧ next ptr w b x d s
+      TagEntry x.mem method (Codec.encode body) s ∧ next ptr w b x d s
 
 /-- The callee sees the complete earlier stream, measured writer,
 type, little-endian method slot and actual four-byte payload. -/

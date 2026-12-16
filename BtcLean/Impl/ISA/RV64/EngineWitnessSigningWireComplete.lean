@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,10 +38,11 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The body encoder reaches the output path with an intact caller,
 the edited transaction and the exact independent input encoding. -/
-structure InputsComplete (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure InputsComplete (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (u : State) : Prop where
   /-- The original input and output records still supply all fields. -/
-  ctx : WireBody tx i h sig method ptr u.mem
+  ctx : WireBody baseMem tx i h sig method ptr u.mem
   /-- The running hash includes the version, count and every input in order. -/
   ready : WireWriter u.mem (Codec.encode tx.body.version ++ Codec.encode ctx.effective.inputs)
   /-- The reached PC starts the output branch. -/
@@ -54,11 +57,11 @@ structure InputsComplete (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt
 /-- A cursor exactly at the measured count takes the real exit with
 all transaction data, the original receiver and no further row access. -/
 theorem InputCursor.exit
-    (cursor : InputCursor tx i h sig method ptr (inputCount tx.body method) t) :
+    (cursor : InputCursor baseMem tx i h sig method ptr (inputCount tx.body method) t) :
     ∃ u, CheckedTrace cursor.ctx.space.outputs.grant t u ∧
-      InputsComplete tx i h sig method ptr u := by
+      InputsComplete baseMem tx i h sig method ptr u := by
   obtain ⟨u, step, loc, regs, mem, ready⟩ := cursor.finish
-  have ctx : WireBody tx i h sig method ptr u.mem := mem.symm ▸ cursor.ctx
+  have ctx : WireBody baseMem tx i h sig method ptr u.mem := mem.symm ▸ cursor.ctx
   refine ⟨u, step, ctx, ready, loc, ?_, ?_, ?_⟩
   · rw [regs]; exact cursor.caller
   · rw [regs]; exact cursor.source

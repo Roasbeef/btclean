@@ -18,6 +18,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,13 +37,14 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The deferred function receives the measured closure while both
 earlier links, the complete digest state and saved nil pair remain live. -/
-structure ReleaseEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure ReleaseEntry (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (s : State) : Prop where
   /-- Both original links, the flag and body result survive. -/
   slots : DeferSlots method s.mem
   /-- The original digest and linked helpers survive. -/
   ready : WireWriter s.mem prior
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport s.mem
+  support : WriterSupport baseMem s.mem
   /-- Control enters the linked release method. -/
   pc : s.pc = btcdRV64TxEncodeDeferBase
   /-- The call links to the measured continuation. -/
@@ -53,9 +56,9 @@ structure ReleaseEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop 
 
 /-- The original body return invokes its own deferred closure with
 the actual allocation and the same completed transaction stream. -/
-theorem BodyReturned.release (done : BodyReturned tx i h sig method ptr v) :
+theorem BodyReturned.release (done : BodyReturned baseMem tx i h sig method ptr v) :
     ∃ s, CheckedTrace permissions v s ∧
-      ReleaseEntry method (Codec.encode done.ctx.effective) s := by
+      ReleaseEntry baseMem method (Codec.encode done.ctx.effective) s := by
   have code := SigningSerial.encode done.ready.linked
   obtain ⟨_, fn, _, _, _, _, _, _, _, slot⟩ := done.ctx.active
   obtain ⟨s, path, pc, ret, sp, gor, addr, mem⟩ :=
@@ -68,7 +71,7 @@ theorem BodyReturned.release (done : BodyReturned tx i h sig method ptr v) :
   · rw [mem]
     exact done.ready.caller (deferSaved_frame _ _ _ _) (by decide) (by decide)
   · rw [mem]
-    exact done.ctx.support.stack (deferSaved_frame _ _ _ _) (by decide)
+    exact done.ctx.support.stack (deferSaved_frame _ _ _ _) (by decide) (by decide)
   rw [addr, mem]
   exact done.ctx.active.release
 

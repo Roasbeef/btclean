@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -35,10 +37,10 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- A payload write uses the three saved operands after the prefix was sent. -/
-structure PayloadCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure PayloadCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (u : State) : Prop where
   /-- The script length has already reached the same receiver. -/
-  live : VariableLive tx i h sig method ptr n prior u.mem
+  live : VariableLive baseMem tx i h sig method ptr n prior u.mem
   /-- The method table supplies the SHA entry and return link. -/
   pc : u.pc = btcdRV64ShaWriteBase
   /-- The checked invocation links to the counted helper's epilogue. -/
@@ -52,9 +54,9 @@ structure PayloadCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
 
 /-- The successful length call reloads the measured payload and calls
 the SHA method before examining any script bytes. -/
-theorem CountedScript.send (state : CountedScript tx i h sig method ptr n prior v) :
+theorem CountedScript.send (state : CountedScript baseMem tx i h sig method ptr n prior v) :
     ∃ u, CheckedTrace permissions v u ∧
-      PayloadCall tx i h sig method ptr n
+      PayloadCall baseMem tx i h sig method ptr n
         (prior ++ CompactSize.encode (UInt64.ofNat state.held.item.scriptSig.code.val.length))
         u := by
   have code := SigningSerial.variableMethod state.live.ready.linked
@@ -63,7 +65,7 @@ theorem CountedScript.send (state : CountedScript tx i h sig method ptr n prior 
     variablePayload code.1 code.2.1 (readable (by decide)) (by decide)
       ⟨by decide, readable (by decide)⟩ state.live.ready.table state.caller.1 state.returned.2.1 tab
   rw [← state.returned.1] at trace
-  have live : VariableLive tx i h sig method ptr n
+  have live : VariableLive baseMem tx i h sig method ptr n
       (prior ++ CompactSize.encode (UInt64.ofNat state.held.item.scriptSig.code.val.length))
       u.mem := by rw [mem]; exact state.live
   exact ⟨u, trace, live, loc, link, ⟨top, g.trans state.caller.2⟩,

@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -39,9 +41,9 @@ table address and the version and count already in the receiver. -/
 theorem CompactUpdate.startInputs
     (run : CompactUpdate scratch prior inputCountSP (btcdRV64TxEncodeBodyBase + 258)
       (inputCount tx.body method) s v)
-    (ctx : WireBody tx i h sig method ptr v.mem)
+    (ctx : WireBody baseMem tx i h sig method ptr v.mem)
     (ready : WireWriter v.mem (countStream tx.body method)) :
-    ∃ t, CheckedTrace permissions v t ∧ InputCursor tx i h sig method ptr 0 t := by
+    ∃ t, CheckedTrace permissions v t ∧ InputCursor baseMem tx i h sig method ptr 0 t := by
   obtain ⟨pc, top, g, ok, _⟩ := run.returned
   have img := SigningSerial.bodyMethod ready.linked
   have hdr := ctx.saved.2.1

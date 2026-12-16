@@ -34,7 +34,7 @@ theorem RVTagWriterThrough.advance
     (more : ∀ {ptr : Word} {w b x d t : State} {size : hash.length = 20},
       let body := LegacySigning.modified tx.body i
         (LegacyInputs.keyHashScript hash signature.data size) method.toUInt32
-      TagWriter method (Codec.encode body) t →
+      TagWriter x.mem method (Codec.encode body) t →
       P ptr w b x d t → Q ptr w b x d t) :
     RVTagWriterThrough tx i input hash signature key method verdict Q := by
   unfold RVTagWriterThrough at path ⊢
@@ -57,7 +57,7 @@ def RVMessageThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
       ∀ scratch, ∃ u v,
         ShaWriteGrant scratch link (Codec.encode body) (Codec.encode method.toUInt32) t u ∧
         CheckedTrace permissions u v ∧
-        MessageReady (Sighash.legacyPreimage (keyHashCode hash signature.data)
+        MessageReady x.mem (Sighash.legacyPreimage (keyHashCode hash signature.data)
           tx.body i method.toUInt32) v ∧ next ptr w b x d v
 
 /-- The checked callback returns nil to the original double-hash driver.

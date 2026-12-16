@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,7 +38,7 @@ open BtcLean.Serialize
 variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The output script, including a blank replacement, fits within the original pool. -/
-theorem OutputHeld.scriptBound (held : OutputHeld tx i h sig method ptr n m) :
+theorem OutputHeld.scriptBound (held : OutputHeld baseMem tx i h sig method ptr n m) :
     held.item.scriptPubKey.code.val.length ≤ 2 ^ 20 :=
   SerializerOutputs.script (body := tx.body) (sig := sig) (i := i)
     (method := method.toUInt32) held.ctx.space.bounds held.ctx.size held.active
@@ -48,10 +50,11 @@ def outputSource (body : TxBody) (i n : Nat) (method : UInt8) : Word :=
 
 /-- The output writer reaches the counted-byte helper with the edited script,
 the original eight-byte scratch and the same SHA prefix. -/
-structure OutputScriptCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
+structure OutputScriptCall (baseMem : Memory) (tx : Tx) (i : Nat) (h sig : List UInt8)
+    (method : UInt8)
     (ptr : Word) (n : Nat) (prior : List UInt8) (s : State) : Prop where
   /-- The copied output and signing data are live. -/
-  held : OutputHeld tx i h sig method ptr n s.mem
+  held : OutputHeld baseMem tx i h sig method ptr n s.mem
   /-- The digest holds the specified previous writes. -/
   ready : WireWriter s.mem prior
   /-- The caller still retains this row. -/
@@ -73,9 +76,9 @@ structure OutputScriptCall (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UI
 
 /-- The actual nil result at +168 leads to the measured effective
 script and both reloaded slices in the counted-byte writer. -/
-theorem AmountWritten.scriptCall (port : AmountWritten tx i h sig method ptr n w) :
+theorem AmountWritten.scriptCall (port : AmountWritten baseMem tx i h sig method ptr n w) :
     ∃ s, CheckedTrace port.held.ctx.space.outputs.grant w s ∧
-      OutputScriptCall tx i h sig method ptr n
+      OutputScriptCall baseMem tx i h sig method ptr n
         (SerializerOutputs.bytes port.held.ctx.effective n ++
           Codec.encode port.held.item.value) s := by
   have img := SigningSerial.outputMethod port.live.ready.linked

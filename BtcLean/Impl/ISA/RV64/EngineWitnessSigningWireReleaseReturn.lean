@@ -19,6 +19,8 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
+variable {baseMem : Memory}
+
 variable {m heap scratch : Memory} {t c a b u v : State}
   {body : TxBody} {i : Nat} {method : UInt8} {ptr : Word} {code : List UInt8}
 
@@ -36,13 +38,14 @@ variable {prior payload : List UInt8} {n extent : Nat} {sp link dst : Word}
 
 /-- The callback regains control with the transaction body
 encoded and the method word waiting in its original slot. -/
-structure EncoderReturned (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure EncoderReturned (baseMem : Memory) (method : UInt8) (prior : List UInt8)
+    (s : State) : Prop where
   /-- The original driver link, writer and signing method are still in place. -/
   slots : SerializerSlots method s.mem
   /-- The receiver holds the entire serialized body. -/
   ready : WireWriter s.mem prior
   /-- The signing caller links and later allocation images survive. -/
-  support : WriterSupport s.mem
+  support : WriterSupport baseMem s.mem
   /-- The original callback reached its post-encoding error test. -/
   pc : s.pc = btcdRV64CalcSignatureHashFuncBase + 60
   /-- The callback stack and thread have been restored. -/
@@ -52,8 +55,8 @@ structure EncoderReturned (method : UInt8) (prior : List UInt8) (s : State) : Pr
 
 /-- The serializer reloads its original incoming link and two saved
 nil error words before returning to the hash callback. -/
-theorem Released.finish (state : Released method prior s) :
-    ∃ t, CheckedTrace permissions s t ∧ EncoderReturned method prior t := by
+theorem Released.finish (state : Released baseMem method prior s) :
+    ∃ t, CheckedTrace permissions s t ∧ EncoderReturned baseMem method prior t := by
   have code := SigningSerial.encode state.ready.linked
   obtain ⟨slots, _, ok, err⟩ := state.slots
   obtain ⟨t, run, pc, sp, gor, nil, obj, mem⟩ :=
@@ -66,8 +69,9 @@ theorem Released.finish (state : Released method prior s) :
 
 /-- The release response uses independent lower stack contents before
 the two linked returns to the callback. -/
-theorem ReleaseRequest.finish (req : ReleaseRequest method prior s) (scratch : Memory) :
-    ∃ t u, Sent scratch s t ∧ CheckedTrace permissions t u ∧ EncoderReturned method prior u := by
+theorem ReleaseRequest.finish (req : ReleaseRequest baseMem method prior s) (scratch : Memory) :
+    ∃ t u, Sent scratch s t ∧ CheckedTrace permissions t u
+      ∧ EncoderReturned baseMem method prior u := by
   obtain ⟨t, sent⟩ := req.answer scratch
   obtain ⟨v, back, done⟩ := req.back sent
   obtain ⟨u, ret, result⟩ := done.finish
