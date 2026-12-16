@@ -3640,6 +3640,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.removalSetup_frame
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.callRemoval
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingScript_frame
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningReady.kept
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningReady.program
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningReady.outputBytes
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.SigningReady.preimage
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVInputSliceThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyPreimage
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyPreimage_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingAnyone
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingAnyoneBounds
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.signingOne_frame

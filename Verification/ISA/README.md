@@ -3249,6 +3249,16 @@ claims leave the initial type-size mapping and the loop body separate.
 They establish neither a complete transaction copy nor a signing digest.
 Replay with `lake build BtcLean.Impl.ISA.RV64.EngineWitnessClonePublish`.
 
+[KeyHashFixture.rvLegacyPreimage_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPreimageRV64.lean)
+At +460 both RV64 signing slices refer to the measured script
+bytes. The independent codec reads the working transaction at
+stack offset 72 and the full method at offset 272. The resulting
+preimage and digest agree with the original selected input for
+both script forms and all nonexceptional modes. This checks the
+contents of the reached memory. The client serializer and digest
+driver have yet to run.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPreimageRV64`.
+
 [KeyHashFixture.rvLegacyInputSlice_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputSliceRV64.lean)
 The RV64 test at +414 reloads the complete saved method. With
 ANYONECANPAY set, the caller checks both ends of the singleton,
