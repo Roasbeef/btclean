@@ -15242,6 +15242,7 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.message]),
           (``ISA.RV64.EngineWitness.KeyHash.EncoderAt.images, [
             ``ISA.RV64.EngineWitness.KeyHash.poolPlaced,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierInstalled,
             ``ISA.RV64.EngineWitness.KeyHash.verifierFits,
             ``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial,
             ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after,
@@ -15267,8 +15268,12 @@ private def forEachRV64Path
             ``ISA.SpendImages.btcdRV64BinaryWriteTrampoline,
             ``ISA.SpendImages.btcdRV64Uint32Type, ``ISA.SpendImages.btcdRV64LittleEndianITab,
             ``ISA.SpendImages.btcdRV64BinarySerializer, ``ISA.SerializerChannel.channel]),
+          (``ISA.RV64.EngineWitness.KeyHash.PoolImages.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.sha256Jump,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.sha256]),
           (``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial, [
             ``ISA.RV64.EngineWitness.Segment.Installed.mapped,
+            ``ISA.RV64.EngineWitness.DigestLayout.codeIn,
             ``ISA.RV64.EngineWitness.Segment.Installed.readField]),
           (``ISA.RV64.EngineWitness.KeyHash.PoolImages.initialized, [
             ``ISA.RV64.EngineWitness.KeyHash.PoolImages.channel,

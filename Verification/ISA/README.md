@@ -4328,12 +4328,13 @@ empty. Execution here ends at the runtime call.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveRV64`.
 
 [KeyHashFixture.rvLegacyPool_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPoolRV64.lean)
-The RV64 serializer fixture adds six callable helpers and two
+The RV64 serializer fixture adds nine callable helpers and two
 read-only records at their linked addresses. It models the nonzero
-channel word after Go initialization. All eight images and the
-handle remain readable through the same transaction edits and
-writer invocation. The receive target and trampoline have execute
-access under the existing permissions. The result still stops at
+channel word after Go initialization. The original HASH160 fixture
+supplies the one-shot SHA-256 method and its trampoline. The eleven
+serializer images, both SHA ranges and the channel handle survive
+the same transaction edits and writer invocation. Both the receive
+target and trampoline are executable. The result stops at
 encoder entry, before any runtime channel operation.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64`.
 

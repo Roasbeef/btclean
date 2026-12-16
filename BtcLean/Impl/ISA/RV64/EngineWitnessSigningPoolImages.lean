@@ -6,7 +6,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierLayout
 
   Checked claims:
   * The ordered layout installs the callable helpers and the pool handle.
-  * Driver and encoder writes retain the same channel word.
+  * Driver and encoder writes retain the channel and the second SHA routine.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
@@ -62,11 +62,21 @@ structure PoolImages (m : Memory) : Prop where
     Loaded live old m base bytes (Span permissions.readable base bytes.size)
   /-- The fixture models a channel initialized by the Go startup code. -/
   channel : readLE m btcdRV64BinarySerializer 8 = SerializerChannel.channel
+  /-- The original SHA trampoline will route the second hash call. -/
+  sha256Jump : Loaded live old m btcdRV64Sha256TrampolineBase btcdRV64Sha256Trampoline
+    (TextAccess permissions btcdRV64Sha256TrampolineBase btcdRV64Sha256Trampoline.size)
+  /-- The same one-shot SHA function used by HASH160 remains executable. -/
+  sha256 : Loaded live old m btcdRV64Sha256Base btcdRV64Sha256
+    (TextAccess permissions btcdRV64Sha256Base btcdRV64Sha256.size)
 
 /-- The pool's installed segments supply the nonzero channel handle
-and every byte of the eleven images. -/
-theorem PoolImages.initial (ok : Segment.Installed m channelImages) : PoolImages m := by
-  refine ⟨?_, ok.readField (i := 11) rfl⟩
+and eleven images. The original layout supplies both SHA ranges. -/
+theorem PoolImages.initial (ok : Segment.Installed m channelImages)
+    {count : Nat} {pk : List UInt8}
+    (source : Segment.Installed m (DigestLayout.parts i count sig pk)) : PoolImages m := by
+  refine ⟨?_, ok.readField (i := 11) rfl,
+    DigestLayout.codeIn source 19 rfl (by decide +kernel),
+    DigestLayout.codeIn source 15 rfl (by decide +kernel)⟩
   intro a data j idx
   have all : channelImages.all (fun s => decide (0x10000 ≤ s.start.toNat ∧
       s.start.toNat + s.size ≤ 0x1000000)) = true := by decide +kernel
@@ -80,7 +90,8 @@ theorem PoolImages.initial (ok : Segment.Installed m channelImages) : PoolImages
 theorem PoolImages.after (images : PoolImages m)
     (keep : Core.Heap.Preserved live old 296 m heap) : PoolImages heap :=
   ⟨fun j idx => (images.symbol j idx).after keep, (keep _ _ (high (by decide) (by decide))
-    (separate (by decide) (by decide) (by decide))).trans images.channel⟩
+    (separate (by decide) (by decide) (by decide))).trans images.channel,
+    images.sha256Jump.after keep, images.sha256.after keep⟩
 
 /-- The channel is read from the same selected entry that supplies
 the working transaction, through the actual encoder invocation. -/
@@ -96,6 +107,7 @@ theorem EncoderAt.images (enc : EncoderAt tx i h signature.data method (u.regs 1
     PoolImages g.mem := by
   have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
   have images := PoolImages.initial (poolPlaced entry.tx.valid fit unlock size input verifierFits)
+    (verifierInstalled entry.tx.valid fit unlock size input).1
   have keep := (ready.kept entry copied exit cut).trans writer.held.kept
   exact images.after (site.kept.trans (keep.trans enc.state.frame.kept))
 

@@ -623,8 +623,8 @@ Checked claims:
   reaches the linked RV64 nonblocking receive with all three
   destination words zero and the actual initialized channel.
 * [KeyHashFixture.rvLegacyPool_of_weight](Spend/KeyHashLegacyPoolRV64.lean)
-  retains the initialized RV64 pool handle and the linked channel
-  methods at the same encoder entry. Go initialization is assumed.
+  retains the initialized RV64 pool handle, channel methods and
+  existing SHA-256 entry and trampoline. Go initialization is assumed.
 * [KeyHashFixture.rvLegacyEncoder_of_weight](Spend/KeyHashLegacyEncoderRV64.lean)
   follows the checked RV64 callback to the linked protocol-zero
   base encoder with the edited body and measured signing method.
