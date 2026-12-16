@@ -2894,6 +2894,9 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
+  proves both x86-64 script traversals with distinct original and
+  effective input indices. The earlier scan uses equal indices.
 * [KeyHash.reachModePoint_of_weight](X86/VerifyUnlockModePointReach.lean)
   writes the first effective outpoint for each regular signing method.
   The [0x81 example](X86/VerifyUnlockModePointExample.lean) records

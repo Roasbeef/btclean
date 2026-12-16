@@ -1988,6 +1988,7 @@ import BtcLean.Impl.ISA.X86.EvalLegacyScanPayload
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanCode
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanArea
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockIndexedScan
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanAt
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanRead
 import BtcLean.Impl.ISA.X86.VerifyUnlockScanStep

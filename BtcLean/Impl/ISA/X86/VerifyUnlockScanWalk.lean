@@ -46,6 +46,26 @@ theorem ScanPass.prepend (pass : ScanPass i counting n y out) (path : CheckedTra
 
 /-- A complete separator-free parse yields a checked traversal of this
 suffix all the way to the exhausted reader call and its exit. -/
+theorem IndexedScan.walk (h : IndexedScan body i j coin hash signature counting pos s)
+    (tokens : Spend.SeparatorFree (Spend.keyHashCode hash signature) pos) :
+    ∃ out, ScanPass j counting (Spend.keyHashCode hash signature).length s out := by
+  obtain ⟨steps⟩ := tokens
+  induction steps generalizing s with
+  | done => exact h.finish (h.read (fun {_} mem => h.entry mem))
+  | next lt read skip _ ih =>
+    obtain ⟨y, path, frame, tls, again⟩ :=
+      h.step (h.read (fun {_} mem => h.entry mem)) lt read skip
+    obtain ⟨out, tail⟩ := ih again
+    exact ⟨out, tail.prepend path frame tls⟩
+
+/-- Both passes over the initial P2PKH script run to completion,
+including the case where FindAndDelete removed the hash push. -/
+theorem IndexedScan.complete (h : IndexedScan body i j coin hash signature counting 0 s) :
+    ∃ out, ScanPass j counting (Spend.keyHashCode hash signature).length s out :=
+  h.walk h.source.inlineCode.2.2
+
+/-- A complete separator-free parse yields a checked traversal of this
+suffix all the way to the exhausted reader call and its exit. -/
 theorem ScanAt.walk (h : ScanAt body i coin hash signature counting pos s)
     (tokens : Spend.SeparatorFree (Spend.keyHashCode hash signature) pos) :
     ∃ out, ScanPass i counting (Spend.keyHashCode hash signature).length s out := by

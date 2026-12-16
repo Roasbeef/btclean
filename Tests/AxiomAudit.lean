@@ -11873,6 +11873,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.CountWritten.writeInputs
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.scanAccess
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.InputSource.scanEntry
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.entry
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ScanAt.indexed
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.equal
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.read
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.step
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.walk
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.IndexedScan.complete
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ScanAt.entry
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.InputSource.inlineCode
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ScanAt.finish

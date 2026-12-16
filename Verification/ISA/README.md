@@ -740,6 +740,13 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+The [x86-64 indexed script scan](../../BtcLean/Impl/ISA/X86/VerifyUnlockIndexedScan.lean)
+carries the original checker index independently of R14. Both
+[checked passes](../../BtcLean/Impl/ISA/X86/VerifyUnlockScanWalk.lean)
+read every token and check the empty suffix. The earlier caller uses
+the equal-index special case. This result starts at the scanner head.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
+
 [The x86-64 first outpoint](../../BtcLean/Impl/ISA/X86/VerifyUnlockModePointReach.lean)
 uses the original table and the 104-byte stride on either branch. The
 [isolated 0x81 example](../../BtcLean/Impl/ISA/X86/VerifyUnlockModePointExample.lean)

@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.X86.EvalLegacyScanCall
-import BtcLean.Impl.ISA.X86.VerifyUnlockScanFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockIndexedScan
 
 /-!
   # A live selected script pass
@@ -57,6 +56,17 @@ structure ScanAt (body : TxBody) (i : Nat) (coin : Coin) (hash signature : List 
   /-- The counting loop kept the writer in the local slot. -/
   spill : counting = true → readLE s.mem (hashSP + 56) 8 = writerContext
 
+/-- When source and loop positions agree, the same fields give
+the general scan with equal indices. -/
+theorem ScanAt.indexed (h : ScanAt body i coin hash signature counting pos s) :
+    IndexedScan body i i coin hash signature counting pos s :=
+  ⟨h.source, h.site, h.regs, h.tls, h.bound, h.cursor, h.size, h.spill⟩
+
+/-- Equal indices recover every original scan field. -/
+theorem IndexedScan.equal (h : IndexedScan body i i coin hash signature counting pos s) :
+    ScanAt body i coin hash signature counting pos s :=
+  ⟨h.source, h.site, h.regs, h.tls, h.bound, h.cursor, h.size, h.spill⟩
+
 /-- After the caller pushes its return address both the reader entry
 and its access evidence refer to the same suffix of the original script. -/
 theorem ScanAt.entry (h : ScanAt body i coin hash signature counting pos s)
@@ -67,18 +77,7 @@ theorem ScanAt.entry (h : ScanAt body i coin hash signature counting pos s)
       (scriptCode + word code.length) (code.drop pos) ∧
     UserSpan permissions.readable scanArea.sp 96 ∧
     UserSpan permissions.writable scanArea.sp 88 ∧
-    GetOp.ParseAccess permissions scanArea (lockAt pos) (code.drop pos).length := by
-  intro code
-  have frame : Scan.Framed s.mem call.mem (scratchAt compactLink) 4896 := by
-    intro a k gap
-    rw [mem]
-    exact (gap.storeField 4160 8 (by decide)).read_store _ _
-  have current := h.source.after frame
-  refine ⟨current.scanEntry h.bound ?_, scanAccess ?_⟩
-  · rw [mem, DisjointRead.read_store (separate (by decide) (by decide) (by decide)), h.cursor]
-  have len : code.length = 4 ∨ code.length = 25 := h.source.inlineCode.2.1
-  have bound : pos ≤ code.length := h.bound
-  rw [List.length_drop]
-  omega
+    GetOp.ParseAccess permissions scanArea (lockAt pos) (code.drop pos).length :=
+  h.indexed.entry mem
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

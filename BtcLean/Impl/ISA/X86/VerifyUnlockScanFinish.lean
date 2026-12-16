@@ -56,10 +56,13 @@ structure ScanPass (i : Nat) (counting : Bool) (n : Nat) (s out : State) : Prop 
 
 /-- The empty suffix terminates either scan. The first returns a zero
 separator count, and the second leaves the exact end cursor. -/
-theorem ScanAt.finish
-    (h : ScanAt body i coin hash signature counting (Spend.keyHashCode hash signature).length s) :
-    ∃ out, ScanPass i counting (Spend.keyHashCode hash signature).length s out := by
-  obtain ⟨back, last⟩ := h.read
+theorem IndexedScan.finish
+    (h : IndexedScan body i j coin hash signature counting
+      (Spend.keyHashCode hash signature).length s)
+    (reader : ∃ out, ScanRead j counting (Spend.keyHashCode hash signature)
+      (Spend.keyHashCode hash signature).length s out) :
+    ∃ out, ScanPass j counting (Spend.keyHashCode hash signature).length s out := by
+  obtain ⟨back, last⟩ := reader
   have result := last.result
   rw [List.drop_length, Core.ReadResult, Scan.read] at result
   obtain ⟨empty, _, cursor⟩ := result
@@ -71,5 +74,12 @@ theorem ScanAt.finish
   refine ⟨out, last.path.trans path, pc, fs.trans last.tls, regs,
     by rw [mem]; exact last.frame, ?_, count⟩
   rw [mem, cursor, show word (Core.failedAdvance []) = 0 from rfl, VectorFrame.addZero]
+
+/-- The empty suffix terminates either scan. The first returns a zero
+separator count, and the second leaves the exact end cursor. -/
+theorem ScanAt.finish
+    (h : ScanAt body i coin hash signature counting (Spend.keyHashCode hash signature).length s) :
+    ∃ out, ScanPass i counting (Spend.keyHashCode hash signature).length s out :=
+  h.indexed.finish h.read
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

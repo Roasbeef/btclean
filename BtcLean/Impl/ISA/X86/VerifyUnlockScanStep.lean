@@ -38,16 +38,17 @@ variable {pos : Nat} {counting : Bool}
 
 /-- Both passes read the next complete nonseparator token and advance
 by its actual size. The saved receiver survives the same read. -/
-theorem ScanAt.step {tok : Script.Token} {rest : List UInt8}
-    (h : ScanAt body i coin hash signature counting pos s)
+theorem IndexedScan.step {tok : Script.Token} {rest : List UInt8}
+    (h : IndexedScan body i j coin hash signature counting pos s)
+    (reader : ∃ out, ScanRead j counting (Spend.keyHashCode hash signature) pos s out)
     (lt : pos < (Spend.keyHashCode hash signature).length)
     (read : Script.Token.read (Spend.keyHashCode hash signature)[pos]
       ((Spend.keyHashCode hash signature).drop (pos + 1)) = some (tok, rest))
     (skip : tok.opcode ≠ 171) :
     ∃ y, CheckedTrace permissions s y ∧ ScanFrame s.mem y.mem ∧ y.fsBase = s.fsBase ∧
-      ScanAt body i coin hash signature counting
+      IndexedScan body i j coin hash signature counting
         ((Spend.keyHashCode hash signature).length - rest.length) y := by
-  obtain ⟨out, step⟩ := h.read
+  obtain ⟨out, step⟩ := reader
   have result := step.result
   rw [List.drop_eq_getElem_cons lt, Core.ReadResult, Scan.read, read] at result
   obtain ⟨ok, opcode, cursor⟩ := result
@@ -63,5 +64,19 @@ theorem ScanAt.step {tok : Script.Token} {rest : List UInt8}
     regs, seg.trans h.tls, Nat.sub_le _ _, ?_, count, fun pass => ?_⟩
   · rw [mem, cursor, (Spend.tokenCursor lt read).1, lockAt_add]
   rw [frame.slots.2.2, h.spill pass]
+
+/-- Both passes read the next complete nonseparator token and advance
+by its actual size. The saved receiver survives the same read. -/
+theorem ScanAt.step {tok : Script.Token} {rest : List UInt8}
+    (h : ScanAt body i coin hash signature counting pos s)
+    (lt : pos < (Spend.keyHashCode hash signature).length)
+    (read : Script.Token.read (Spend.keyHashCode hash signature)[pos]
+      ((Spend.keyHashCode hash signature).drop (pos + 1)) = some (tok, rest))
+    (skip : tok.opcode ≠ 171) :
+    ∃ y, CheckedTrace permissions s y ∧ ScanFrame s.mem y.mem ∧ y.fsBase = s.fsBase ∧
+      ScanAt body i coin hash signature counting
+        ((Spend.keyHashCode hash signature).length - rest.length) y := by
+  obtain ⟨y, path, frame, fs, next⟩ := h.indexed.step h.read lt read skip
+  exact ⟨y, path, frame, fs, next.equal⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

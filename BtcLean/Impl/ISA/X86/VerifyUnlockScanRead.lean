@@ -55,8 +55,16 @@ structure ScanRead (i : Nat) (counting : Bool) (code : List UInt8)
 
 /-- The exact call and null-vector GetScriptOp return expose the same
 script suffix's status, consumed cursor and opcode to the caller. -/
-theorem ScanAt.read (h : ScanAt body i coin hash signature counting pos s) :
-    ∃ out, ScanRead i counting (Spend.keyHashCode hash signature) pos s out := by
+theorem IndexedScan.read (h : IndexedScan body i j coin hash signature counting pos s)
+    (ready : ∀ {call : State}, call.mem = storeLE 8 s.mem (hashSP - 8)
+        (coreAMD64SignatureHashBase + scanLink counting) →
+      let code := Spend.keyHashCode hash signature
+      scanArea.Entry 88 coreAMD64GetOpBase coreAMD64GetOp call.mem (lockAt pos)
+        (scriptCode + word code.length) (code.drop pos) ∧
+      UserSpan permissions.readable scanArea.sp 96 ∧
+      UserSpan permissions.writable scanArea.sp 88 ∧
+      GetOp.ParseAccess permissions scanArea (lockAt pos) (code.drop pos).length) :
+    ∃ out, ScanRead j counting (Spend.keyHashCode hash signature) pos s out := by
   obtain ⟨len, small, _⟩ := h.source.inlineCode
   obtain ⟨_, call, path, pc, fs, mem, rsp, it, dst, stop, null, bx, bp, a, b, c, d⟩ :=
     scanCall (f := s.flags) (fs := s.fsBase) h.source.text.1 h.source.text.2 h.regs small len
@@ -67,7 +75,7 @@ theorem ScanAt.read (h : ScanAt body i coin hash signature counting pos s) :
     unfold GetOp.area
     rw [rsp, it, dst]
     rfl
-  obtain ⟨entry, read, write, parse⟩ := h.entry mem
+  obtain ⟨entry, read, write, parse⟩ := ready mem
   rw [← area, ← stop] at entry
   have link : readLE call.mem (call.regs 4) 8 = coreAMD64SignatureHashBase + scanLink counting := by
     rw [rsp, mem, Scan.read_eight]
@@ -99,5 +107,11 @@ theorem ScanAt.read (h : ScanAt body i coin hash signature counting pos s) :
     ⟨top, rbp.trans (bp.trans opcode), r12.trans (a.trans cursor), r14.trans (c.trans index),
       r15.trans (d.trans txPtr), rbx.trans (bx.trans low), r13.trans (b.trans high)⟩,
     ScanFrame.ofPreserved same, result⟩
+
+/-- The exact call and null-vector GetScriptOp return expose the same
+script suffix's status, consumed cursor and opcode to the caller. -/
+theorem ScanAt.read (h : ScanAt body i coin hash signature counting pos s) :
+    ∃ out, ScanRead i counting (Spend.keyHashCode hash signature) pos s out :=
+  h.indexed.read (fun {_} mem => h.entry mem)
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
