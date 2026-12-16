@@ -7139,6 +7139,19 @@ memory. The proof isolates the result update to reuse the existing
 caller lemmas. A separate frame proof transfers those reads back
 to the actual state, which can also contain private stack writes.
 
+For a weighted two-push spend with a matching key hash and
+a successfully parsed key of a recognized shape, the
+[regular digest](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxRegular.lean)
+and [missing-output SINGLE](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxSingle.lean)
+paths both reach the lax verifier under the existing object
+representation and service contracts. Each uses the actual last
+signature byte and an accepted lax layout of the remaining bytes.
+Every admitted reply leads to the clear-flags Script verdict.
+The [return witnesses](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxPublic.lean)
+retain the same checker, supplied digest and cleanup through the
+ABI return at 0x6200 with the Boolean in x10 and status zero or two.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxSingle`.
+
 The [RV64 lax parser](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxStage.lean)
 discards leading zeros and checks both significant widths before
 placing the two integers in the compact record. An absent second

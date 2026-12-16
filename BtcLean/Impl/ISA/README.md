@@ -3475,6 +3475,11 @@ Checked claims:
   requests, the linked Reset, the intervening Write and the
   signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
   read the same 32 digest bytes at the returned pointer.
+* [Lax.existsRegular_of_weight](RV64/VerifyKeyHashLaxRegularReturn.lean)
+  and [Lax.existsSingle_of_weight](RV64/VerifyKeyHashLaxSingle.lean)
+  witness the public caller, result and status after the actual
+  regular or missing-output digest and the measured lax verifier.
+  The corresponding reachability rules cover every admitted reply.
 * [Lax.verify](RV64/VerifyKeyHashLaxVerified.lean) proves the
   post-hash verifier bit for each response on an accepted lax DER
   layout, including empty and oversized integers. A concrete run

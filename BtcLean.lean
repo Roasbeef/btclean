@@ -916,6 +916,10 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxThrough
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxParse
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxVerify
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxVerified
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxPublic
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxRegular
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxRegularReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxSingle
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashStrictRegularExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicWitness
