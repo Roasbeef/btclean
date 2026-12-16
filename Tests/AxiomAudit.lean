@@ -7877,6 +7877,16 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.TrueDepth.advance
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.TrueDepth.exit
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtResult.accept
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.TrueOutput.main
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.TrueOutput.test
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.finishTrueStack
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.TrueOutput.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.AtResult.publicExit
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VerifiedSingle.toPublic
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.PublicSingle.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.reachPublicPair_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.signedAccepted
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.invalidRejected
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.invalidPublicReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.signedVerified
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.signedPair

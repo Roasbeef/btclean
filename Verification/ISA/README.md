@@ -5523,6 +5523,28 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 public examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubExamples.lean)
+instantiate the same theorem twice. Both runs reach the five crypto
+calls. Both return to 0x6200, with the caller's nonvolatile registers
+restored. The signed input yields x10 one and status zero. The other
+input yields x10 zero and status two after successful parsing. Replay
+with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubExamples`.
+
+The [RV64 public verdict](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubOutcome.lean)
+joins the checked hash and signature results to the final return.
+The scriptSig has two pushes and the locking script commits to the
+matching key. The key parses, and both in-range DER fields occupy
+32 bytes with nonzero leading bytes. The selected SINGLE output is
+missing and all verification flags are clear.
+
+With a true item the caller reads the linked byte, uses its original
+P2SH selector and clears the status. With an empty item it reports
+error two. The destructor frees exactly the live payloads and the
+four-slot array on either path. `PublicSingle.witness` instantiates
+the admitted crypto replies and returns the original caller's x10
+and error word together with the restored register frame. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubOutcome`.
+
 The [RV64 true result](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashTrueExit.lean)
 starts with the byte in the interpreter frame. The two operand
 deletions leave a four-slot array. With the comparison byte already

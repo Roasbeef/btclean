@@ -2874,6 +2874,12 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.signedAccepted](RV64/VerifyKeyHashPubExamples.lean)
+  gives a public RV64 success for the signed third input.
+  `invalidRejected` proves error two for the same key and a bad signature.
+* [RV64.VerifySplitFixture.KeyHash.reachPublicPair_of_weight](RV64/VerifyKeyHashPubOutcome.lean)
+  returns the independent Script verdict from RV64 VerifyScript
+  for a matching key, two in-range 32-byte fields and a missing SINGLE output.
 * [RV64.VerifySplitFixture.KeyHash.AtResult.accept](RV64/VerifyKeyHashTrueExit.lean)
   follows a true RV64 CHECKSIG byte through the result allocation,
   stack update and locking interpreter return.
