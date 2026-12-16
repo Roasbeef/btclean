@@ -3946,6 +3946,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyDefer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDeferRV64.lean)
+The encoder stores its two nil results, disarms the defer byte
+and invokes the closure originally installed before the body
+call. The checked 48-byte release frame loads the same channel
+and copies the original eight-byte slice into its send element.
+The trampoline reaches the nonblocking send with link +52.
+The arguments satisfy the private empty-channel send relation.
+This proof stops at entry. The return blocks for both links are
+also checked separately.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferRV64`.
+
 [KeyHashFixture.rvLegacyBodyWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyWrittenRV64.lean)
 After both counted vectors, the saved base-encoding flag sends
 the RV64 body directly to the lock-time load. The four stores
