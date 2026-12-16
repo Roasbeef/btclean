@@ -9126,6 +9126,12 @@ The cache push reads the original word at RBX +32 before writing
 below RSP.
 Replay with `lake build BtcLean.Impl.ISA.X86.CheckerInstructions`.
 
+Core's [R12D multiplication](../../BtcLean/Impl/ISA/X86/ImulR12d.lean)
+at SignatureHash +1911 reads the four-byte multiplier from the linked
+instruction. The checked step multiplies modulo 2^32 and zero-extends
+the result. It accesses no data and leaves the flags unknown. The
+decoder rejects other operands, a changed width and inexact slices.
+
 The [writer transfer](../../BtcLean/Impl/ISA/X86/CallRdx.lean)
 takes the target from RDX and pushes the two-byte continuation.
 The proof checks fifteen offsets across the transaction body, outpoint,

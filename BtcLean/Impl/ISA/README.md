@@ -2445,6 +2445,9 @@ Checked claims:
   checks the ECX shift, forward word copy, cache push and comparison
   against tag 4 in the ECDSA method. The copy checks both spans and
   preserves every byte outside its destination.
+* [X86.imulR12d_checked](X86/ImulR12d.lean) checks the immediate
+  multiplication at Core's output count. The low 32 bits give the
+  new R12D and the high half of R12 clears.
 * [X86.callRdx_execute](X86/CallRdx.lean) checks the writer call through
   RDX at fifteen linked offsets. [X86.decodeExact_preserved](X86/Decode.lean)
   retains the restricted answer on every other exact slice.

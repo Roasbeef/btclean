@@ -1212,6 +1212,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
+import BtcLean.Impl.ISA.X86.ImulR12d
 import BtcLean.Impl.ISA.X86.CallRdx
 import BtcLean.Impl.ISA.X86.CallR11
 import BtcLean.Impl.ISA.X86.CallRcx
@@ -7480,6 +7481,19 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.selected),
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.args),
       (``ISA.X86.Eval.Checker.AtHash.fields, ``ISA.X86.Eval.Checker.AtHash.stack),
+      (``ISA.X86.imulR12d_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.imulR12d_decode, ``ISA.EvalImages.coreAMD64SignatureHash),
+      (``ISA.X86.imulR12d_decode, ``ISA.X86.Instruction.imulR12d),
+      (``ISA.X86.imulR12d_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.imulR12d_forms, ``ISA.X86.Instruction.imulR12d),
+      (``ISA.X86.imulR12d_execute, ``ISA.X86.execute),
+      (``ISA.X86.imulR12d_execute, ``ISA.X86.Instruction.imulR12d),
+      (``ISA.X86.imulR12d_execute, ``ISA.X86.put),
+      (``ISA.X86.imulR12d_execute, ``ISA.X86.Flags.unknown),
+      (``ISA.X86.imulR12d_checked, ``ISA.X86.imulR12d_decode),
+      (``ISA.X86.imulR12d_checked, ``ISA.X86.imulR12d_execute),
+      (``ISA.X86.imulR12d_checked, ``ISA.X86.CheckedStep),
+      (``ISA.X86.imulR12d_checked, ``ISA.X86.checked_of_decodeAt),
       (``ISA.X86.movqStack_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.movqStack_decode, ``ISA.SpendImages.btcdAMD64TxEncode),
       (``ISA.X86.movqStack_decode, ``ISA.X86.Instruction.movqStack),

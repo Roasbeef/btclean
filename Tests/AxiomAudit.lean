@@ -11173,6 +11173,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.shortened_frame
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.enterHash
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.AtHash.fields
+#assert_axioms BtcLean.Impl.ISA.X86.imulR12d_decode
+#assert_axioms BtcLean.Impl.ISA.X86.imulR12d_forms
+#assert_axioms BtcLean.Impl.ISA.X86.imulR12d_execute
+#assert_axioms BtcLean.Impl.ISA.X86.imulR12d_checked
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_decode
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_exit
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_forms

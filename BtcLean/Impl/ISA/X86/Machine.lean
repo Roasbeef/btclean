@@ -286,6 +286,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     return { s with pc := if take then next + BitVec.ofInt 64 disp else next }
   | .imul d a =>
     some { discarded with regs := put s.regs d (s.regs d * s.regs a) }
+  | .imulR12d imm =>
+    let product := (s.regs 12).truncate 32 * imm
+    some { discarded with regs := put s.regs 12 (product.zeroExtend 64) }
   | .jmpMem (.mem f b i k v) =>
     some { s with pc := readLE s.mem (addressOf s f b i k v) 8 }
   | .jmpMem (.rip d) => some { s with pc := readLE s.mem (next + d) 8 }

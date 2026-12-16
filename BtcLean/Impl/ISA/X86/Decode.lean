@@ -291,6 +291,12 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
 
 private def parse : Parser Instruction := do
   let first ← byte
+  -- The output count uses the low 32 bits of R12D times an immediate.
+  if first == 0x45 then
+    if (← get).take 2 == [0x69, 0xe4] then
+      let _ ← byte
+      let _ ← byte
+      return .imulR12d (BitVec.ofNat 32 (← little 4))
   -- The checker divides the key length by eight before copying whole words.
   if first == 0xc1 then
     if (← get).take 2 == [0xe9, 0x03] then

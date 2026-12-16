@@ -79,6 +79,7 @@ inductive Instruction where
   | callRcx
   | callReg (target : Nat)
   | movqStack (src : Nat) (disp : BitVec 64)
+  | imulR12d (imm : BitVec 32)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86
