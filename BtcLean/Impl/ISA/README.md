@@ -504,6 +504,9 @@ Checked claims:
   ordered prefix from a complete row copy and pointer store.
   [CloneInput.finish](RV64/EngineWitnessClonePublish.lean) separately
   proves that an exhausted input prefix survives the output allocation.
+* [KeyHashFixture.rvLegacyBlanked_of_weight](Spend/KeyHashLegacyBlankedRV64.lean)
+  checks that RV64 SINGLE blanks exactly the copied outputs before
+  the selected index, preserving every completed input script.
 * [KeyHashFixture.rvLegacyMode_of_weight](Spend/KeyHashLegacyModeRV64.lean)
   connects the RV64 caller’s masked method to the legacy output
   count and the next loop for each ordinary branch.
