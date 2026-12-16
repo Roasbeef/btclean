@@ -1649,6 +1649,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacySum_of_weight](Spend/KeyHashLegacySumX86.lean)
+  follows the x86-64 driver from its live SHA stream into the
+  one-shot SHA call with the first digest as its input.
 * [Spend.KeyHashFixture.xLegacyMessage_of_weight](Spend/KeyHashLegacyMessageX86.lean)
   returns the x86-64 serializer to its driver with the exact
   ordinary legacy preimage in the SHA receiver.
