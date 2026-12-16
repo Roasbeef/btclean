@@ -75,6 +75,8 @@ structure SerializerAt (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : UIn
   data : SerializerData tx i hash sig method ptr q.mem
   /-- The caller and the fresh objects bound the total memory effect. -/
   frame : HashFrame x.mem q.mem 392
+  /-- The original allocator and byte descriptor remain available for the method suffix. -/
+  code : PatternCode q.mem
 
 /-- The checked call and measured caller supply the link, code and
 digest in the same memory as the working transaction. -/
@@ -95,7 +97,7 @@ theorem BodyCall.state (call : BodyCall r q) (scratch : ScratchAt method k r)
     enc.methods.after (ask.call.kept.trans (scratch.frame.kept.trans keep)),
     (keep _ _ (RV64.EngineWitness.low (by decide))
       (separate (by decide) (by decide) (by decide))).trans scratch.guard,
-    ?_, ?_, ?_, data, held.total enc.frame⟩
+    ?_, ?_, ?_, data, held.total enc.frame, ask.code.after (scratch.frame.kept.trans keep)⟩
   · rw [call.caller.1, call.mem, serializerStack, Scan.read_eight]
   · rw [call.mem]
     exact scratch.slots.pushed

@@ -2538,6 +2538,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyDefer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDeferX86.lean)
+checks the closure pointer and R11 call after the body
+return. The reached closure loads the initialized handle and all
+three slice words, then calls the linked send routine with +55
+on the stack. The same stream contains the full edited body.
+The two checked epilogues are separate claims at this point.
+The original linked allocator and byte descriptor survive for the
+later method suffix.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferX86`.
+
 [Spend.KeyHashFixture.xLegacyBodyWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyWrittenX86.lean)
 checks the x86-64 no-witness branch and the lock time read
 from the retained working header at offset 56. The measured SHA
