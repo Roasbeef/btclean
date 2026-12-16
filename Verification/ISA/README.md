@@ -9429,6 +9429,18 @@ The output records, lock time, method, digest and returned verdict
 lie beyond this exit.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockInputsExamples`.
 
+At `SignatureHash +960` the [output selector](../../BtcLean/Impl/ISA/X86/EvalLegacyOutputCount.lean)
+reads the saved method and both original output pointers. The shift and
+32-bit product put the complete vector length in R12 and RSI. The
+[linked call](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputCount.lean)
+writes its CompactSize encoding for any count through 131072 and
+returns to +1929. The same selected checker and transaction supply
+the measured fields and the independent preimage.
+[Both signatures](../../BtcLean/Impl/ISA/X86/VerifyUnlockOutputCountExamples.lean)
+reach a count of one and a 154-byte prefix. The output writer and
+both final SHA passes are still to follow.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockOutputCountExamples`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the

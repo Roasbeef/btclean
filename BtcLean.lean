@@ -1866,6 +1866,14 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockInputsResult
 import BtcLean.Impl.ISA.X86.VerifyUnlockInputsReach
 import BtcLean.Impl.ISA.X86.VerifyUnlockInputsWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockInputsExamples
+import BtcLean.Impl.ISA.X86.EvalLegacyOutputCount
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputImages
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputSource
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputCursor
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputCount
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputCountWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockOutputCountExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionExample
 import BtcLean.Impl.ISA.X86.EvalLegacyOne
 import BtcLean.Impl.ISA.X86.EvalLegacyConstant

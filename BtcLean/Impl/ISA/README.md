@@ -2539,6 +2539,10 @@ Checked claims:
   remaining unselected inputs. At the first output branch,
   [both examples](X86/VerifyUnlockInputsExamples.lean) have the
   same 153 bytes of their signing preimage buffered.
+* [X86.Verify.SequencePool.KeyHash.existsOutputCount_of_weight](X86/VerifyUnlockOutputCountWitness.lean)
+  recovers the output count from the original 40-byte rows, follows
+  the linked CompactSize call and returns to `SignatureHash +1929`.
+  The receiver contains the exact signing prefix through this count.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.
