@@ -308,6 +308,20 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .shrEcx3
+  -- The two short integer copies mask DL or REX-prefixed SIL.
+  if first == 0x80 && (← get).take 2 == [0xe2, 4] then
+    let _ ← byte
+    let _ ← byte
+    return .andByte4 false
+  if first == 0x40 && (← get).take 3 == [0x80, 0xe6, 4] then
+    let _ ← byte
+    let _ ← byte
+    let _ ← byte
+    return .andByte4 true
+  -- After the first byte the parser tests the two-byte bit in AL.
+  if first == 0xa8 && (← get).head? == some 2 then
+    let _ ← byte
+    return .testRegMask 0 false 2
   -- The uncompressed tag check compares AL with a byte immediate.
   if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
   -- The checker pushes its cache pointer using RBX and a signed disp8.

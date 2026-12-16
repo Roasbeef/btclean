@@ -2147,6 +2147,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
+import BtcLean.Impl.ISA.X86.EvalPubKeyByteMasks
 import BtcLean.Impl.ISA.X86.ImulR12d
 import BtcLean.Impl.ISA.X86.CallRdx
 import BtcLean.Impl.ISA.X86.BinaryDispatch

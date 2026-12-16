@@ -81,6 +81,8 @@ inductive Instruction where
   | movqStack (src : Nat) (disp : BitVec 64)
   | imulR12d (imm : BitVec 32)
   | shrEdx19
+  -- The two compact integer copies mask DL and SIL respectively.
+  | andByte4 (sil : Bool)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

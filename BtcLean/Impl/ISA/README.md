@@ -2542,6 +2542,9 @@ Checked claims:
 * [X86.imulR12d_checked](X86/ImulR12d.lean) checks the immediate
   multiplication at Core's output count. The low 32 bits give the
   new R12D and the high half of R12 clears.
+* [X86.derMask_checked](X86/EvalPubKeyByteMasks.lean) checks both
+  one-byte masks and both accumulator tests in the short INTEGER copies.
+  The low-byte masks preserve all 56 upper register bits.
 * [X86.callRdx_execute](X86/CallRdx.lean) checks the writer call through
   RDX at fifteen linked offsets. [X86.decodeExact_preserved](X86/Decode.lean)
   retains the restricted answer on every other exact slice.

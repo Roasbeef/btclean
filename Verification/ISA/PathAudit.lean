@@ -1383,6 +1383,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
+import BtcLean.Impl.ISA.X86.EvalPubKeyByteMasks
 import BtcLean.Impl.ISA.X86.ImulR12d
 import BtcLean.Impl.ISA.X86.CallRdx
 import BtcLean.Impl.ISA.X86.BinaryDispatch
@@ -8911,6 +8912,22 @@ run_cmd checkDirectEdges [
       (``ISA.X86.imulR12d_checked, ``ISA.X86.imulR12d_execute),
       (``ISA.X86.imulR12d_checked, ``ISA.X86.CheckedStep),
       (``ISA.X86.imulR12d_checked, ``ISA.X86.checked_of_decodeAt),
+      (``ISA.X86.derMask_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.derMask_decode, ``ISA.EvalImages.coreAMD64ParseDerLax),
+      (``ISA.X86.derMask_decode, ``ISA.X86.Instruction.andByte4),
+      (``ISA.X86.derMask_decode, ``ISA.X86.Instruction.testRegMask),
+      (``ISA.X86.derMask_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.derMask_forms, ``ISA.X86.Instruction.andByte4),
+      (``ISA.X86.derMask_forms, ``ISA.X86.Instruction.testRegMask),
+      (``ISA.X86.derMask_execute, ``ISA.X86.execute),
+      (``ISA.X86.derMask_execute, ``ISA.X86.Instruction.andByte4),
+      (``ISA.X86.derMask_execute, ``ISA.X86.Instruction.testRegMask),
+      (``ISA.X86.derMask_execute, ``ISA.X86.put),
+      (``ISA.X86.derMask_execute, ``ISA.X86.Flags.logic),
+      (``ISA.X86.derMask_checked, ``ISA.X86.derMask_decode),
+      (``ISA.X86.derMask_checked, ``ISA.X86.derMask_execute),
+      (``ISA.X86.derMask_checked, ``ISA.X86.CheckedStep),
+      (``ISA.X86.derMask_checked, ``ISA.X86.checked_of_decodeAt),
       (``ISA.X86.movqStack_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.movqStack_decode, ``ISA.SpendImages.btcdAMD64TxEncode),
       (``ISA.X86.movqStack_decode, ``ISA.X86.Instruction.movqStack),

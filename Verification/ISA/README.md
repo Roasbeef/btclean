@@ -9693,6 +9693,14 @@ instruction. The checked step multiplies modulo 2^32 and zero-extends
 the result. It accesses no data and leaves the flags unknown. The
 decoder rejects other operands, a changed width and inexact slices.
 
+Core's [short INTEGER masks](../../BtcLean/Impl/ISA/X86/EvalPubKeyByteMasks.lean)
+select the four-byte stores with AND DL,4 and AND SIL,4. The REX
+prefix distinguishes SIL from the legacy high byte. Both copies test
+AL with immediate two before their final two-byte stores. These four
+sites have register-only effects with no data permission required.
+The decoder checks reject the adjacent unsupported operands, modified
+immediates, truncation and trailing bytes.
+
 The [writer transfer](../../BtcLean/Impl/ISA/X86/CallRdx.lean)
 takes the target from RDX and pushes the two-byte continuation.
 The proof checks fifteen offsets across the transaction body, outpoint,

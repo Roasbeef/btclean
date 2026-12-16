@@ -211,6 +211,12 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .cmpByteReg a r =>
     let byte := byteSource fall a
     some { fall with flags := .compare true (byte <<< 56) (s.regs r <<< 56) }
+  | .andByte4 sil =>
+    let r := if sil then 6 else 2
+    let bit := s.regs r &&& 4
+    some { fall with
+      regs := put s.regs r ((s.regs r &&& -256) ||| bit)
+      flags := .logic false bit }
   | .testRegMask r high mask =>
     let v := if high then s.regs r >>> 8 else s.regs r
     let bits := v.truncate 8 &&& mask

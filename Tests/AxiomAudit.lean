@@ -11969,6 +11969,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.imulR12d_forms
 #assert_axioms BtcLean.Impl.ISA.X86.imulR12d_execute
 #assert_axioms BtcLean.Impl.ISA.X86.imulR12d_checked
+#assert_axioms BtcLean.Impl.ISA.X86.derMask_decode
+#assert_axioms BtcLean.Impl.ISA.X86.derMask_forms
+#assert_axioms BtcLean.Impl.ISA.X86.derMask_bytes
+#assert_axioms BtcLean.Impl.ISA.X86.derMask_execute
+#assert_axioms BtcLean.Impl.ISA.X86.derMask_checked
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_decode
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_exit
 #assert_axioms BtcLean.Impl.ISA.X86.movqStack_forms
