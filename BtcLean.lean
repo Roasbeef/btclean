@@ -1992,6 +1992,10 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyPreserved
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionTest
 import BtcLean.Impl.ISA.X86.VerifyUnlockLegacyDecisionReach
 import BtcLean.Impl.ISA.X86.EvalLegacyAllCall
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxSequenceLong
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxSequence
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxContents
+import BtcLean.Impl.ISA.X86.EvalPubKeyLaxHeaders
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxSuffix
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLongStart
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxTrimmed

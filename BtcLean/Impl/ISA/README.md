@@ -2910,6 +2910,9 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [PubKey.pairedHeaders and rejectHeaders](X86/EvalPubKeyLaxHeaders.lean)
+  prove both x86-64 field locations at +271 for a lax syntax layout
+  and the zero result at +416 when the independent parser fails.
 * [PubKey.laxInteger](X86/EvalPubKeyLaxInteger.lean) proves that
   either x86-64 INTEGER reader reaches its measured content and
   suffix or the failure epilogue as specified by `Der.readInteger`.

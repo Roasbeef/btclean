@@ -11834,6 +11834,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.LaxSaved.trans
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.SequenceAt.before
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.sequenceLong
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.laxSequence
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.parseLax_eq_contents
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.laxContents_eq
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.laxHeaders
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.rejectHeaders
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.pairedHeaders
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.LaxSuffix.split
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.LaxSuffix.next
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.LaxSuffix.access
