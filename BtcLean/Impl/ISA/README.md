@@ -2415,6 +2415,14 @@ Checked claims:
   Only missing-output SINGLE reaches +2143. All other methods and
   available outputs reach +171. Both paths still expose the original
   selection, operands, full method and spent amount.
+* [X86.Verify.SequencePool.KeyHash.existsVersion_of_weight](X86/VerifyUnlockWriterWitness.lean)
+  reaches the ordinary legacy hash after the first SHA write on a
+  matching method-one P2PKH spend. The transaction header supplies the
+  four version bytes. The writer retains the selected transaction and
+  checker, the locking script, the shorter signature and the saved words.
+  [The response proof](X86/VerifyUnlockAllWritten.lean) covers all
+  admitted first writes and exhibits one for any scratch contents.
+  The count, the rest of the preimage and the digest are subsequent steps.
 * [X86.Verify.SequencePool.KeyHash.existsLegacySingle_of_weight](X86/VerifyUnlockLegacySingleReach.lean)
   follows the missing-output SINGLE through the linked constant
   loads, stores, guard comparison, register restores and return.

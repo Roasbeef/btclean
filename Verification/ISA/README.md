@@ -8878,6 +8878,22 @@ reads the saved checker, public key and signature pointers, current
 script and full local method. It agrees with the selected Script
 verdict with flags clear.
 
+For [ordinary method one](../../BtcLean/Impl/ISA/X86/VerifyUnlockWriterReach.lean)
+on x86-64, a matching P2PKH key with a recognized shape and two
+unlocking pushes reaches the selected ordinary branch. The checked
+instructions clear the workspace, run the SHA constructor and load the
+version from the same transaction at offset 48. The actual first SHA
+write reads four bytes from the caller's temporary and resumes at
+`SignatureHash +262`. Its input equals the first four bytes of the
+independent signing preimage. The first-write and incremental service
+responses coincide on this initialized receiver. Each permits the full
+4 KiB scratch region. The [witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockWriterWitness.lean)
+preserves the transaction and checker fields, the saved words,
+the locking script and the shortened signature. The Script comparison
+here concerns the functional signing test. The machine has yet to write
+the input count, complete the hash or verify the signature.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockWriterWitness`.
+
 For [missing-output SINGLE](../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacySingleReach.lean)
 the two pinned loads and stores copy all thirty-two special digest
 bytes. A matching guard permits the shared epilogue to restore the
