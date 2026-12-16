@@ -2647,6 +2647,16 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessProofOrigin
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofUpper
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofAt
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofInputs
+import BtcLean.Impl.ISA.RV64.ExecuteProofLeave
+import BtcLean.Impl.ISA.RV64.ExecuteProofReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofRequest
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofGrant
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofExit
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofKept
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessProofHandler
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionWrittenRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionRV64

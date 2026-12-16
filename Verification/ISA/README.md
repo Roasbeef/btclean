@@ -3588,6 +3588,17 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyVerdict_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVerdictRV64.lean)
+At RV64 ECDSAVerify the three incoming slices meet the measured
+lengths, capacities and access checks. The explicit primitive
+uses the independent verification rule on those memory bytes.
+Its no-growth response allows arbitrary lower stack contents and
+records the seven argument spills. Four checked returns deliver
+its bit at opcodeCheckSig+2048. The original caller still has
+an empty stack with its prior capacity. Stack publication and
+the outer Execute return are subsequent steps.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64`.
+
 [KeyHashFixture.rvLegacyCrypto_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCryptoRV64.lean)
 After the exceptional SINGLE digest, RV64 btcd fills the 104-byte
 checker record from the actual verifier and the returned digest.
