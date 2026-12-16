@@ -1617,6 +1617,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyOutputAmount_of_weight](Spend/KeyHashLegacyOutputAmountX86.lean)
+  follows the first active x86-64 output amount from its
+  record through the eight-byte SHA reply.
 * [Spend.KeyHashFixture.xLegacyOutputWriter_of_weight](Spend/KeyHashLegacyOutputWriterX86.lean)
   checks the x86-64 output loop's first comparison. An active
   slot supplies its actual amount and script to WriteTxOutBuf.
