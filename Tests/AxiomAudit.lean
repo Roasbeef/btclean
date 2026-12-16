@@ -11834,6 +11834,17 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtCompact.laxChoice
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChoice.direct
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChoice.wide
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.laxLast
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.laxLastReset
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChoice.invoke
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.parseLaxFields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.VerifyRequest.laxVerdict
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.afterLaxFields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxChecked.verified
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LaxTrace.result
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.significant
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.laxScan
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.PubKey.firstEmpty

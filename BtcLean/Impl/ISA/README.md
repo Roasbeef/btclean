@@ -2913,6 +2913,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.LegacyHashReturn.parseLaxFields](X86/VerifyUnlockLaxTrace.lean)
+  checks the x86-64 compact calls on each valid lax layout.
+  [The verifier](X86/VerifyUnlockLaxResult.lean) agrees with the
+  independent test on the supplied signature and digest.
 * [PubKey.laxFill](X86/EvalPubKeyLaxFill.lean) follows both x86-64
   scalar scans, including wholly empty fields. Fitting fields occupy
   the two initialized slots. A separate [call check](X86/EvalPubKeyLaxCall.lean)

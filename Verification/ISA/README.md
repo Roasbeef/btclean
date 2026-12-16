@@ -938,6 +938,17 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 lax parser](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxTrace.lean)
+reaches the two measured slots under every admitted initialization
+reply. An oversized field selects the reset branch. An out-of-range
+value in a fitting field reaches reset after a failed compact call.
+The [verifier return](../../BtcLean/Impl/ISA/X86/VerifyUnlockLaxVerified.lean)
+uses the original key and digest, normalization and verification
+responses under the existing representation contract. The witness
+includes the actual compact calls and their replies. The claims
+end at the checker.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockLaxVerified BtcLean.Impl.ISA.X86.VerifyUnlockLaxResult`.
+
 [The x86-64 scalar scans](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxFill.lean)
 start at +83 and use the two measured INTEGER offsets. Both loops
 remove every leading zero. A field with at most 32 significant
