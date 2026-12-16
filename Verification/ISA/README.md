@@ -922,6 +922,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 INTEGER readers](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxInteger.lean)
+use the original checked cursor at +131 or +204. Both reject a
+missing or incorrect tag, a missing length, a truncated length or
+an invalid payload span. Both preserve the original caller and
+allow empty content. The second reader also preserves the first
+field's offset and size. The claims start after the sequence header.
+Replay with `lake build BtcLean.Impl.ISA.X86.EvalPubKeyLaxInteger`.
+
 [The x86-64 lax length scans](../../BtcLean/Impl/ISA/X86/EvalPubKeyLaxLengthParsed.lean)
 start at the checked comparisons of a nonempty length field.
 Each scan consumes leading zeros within the signature. If no

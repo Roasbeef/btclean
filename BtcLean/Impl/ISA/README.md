@@ -2910,6 +2910,9 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [PubKey.laxInteger](X86/EvalPubKeyLaxInteger.lean) proves that
+  either x86-64 INTEGER reader reaches its measured content and
+  suffix or the failure epilogue as specified by `Der.readInteger`.
 * [PubKey.lengthParsed](X86/EvalPubKeyLaxLengthParsed.lean)
   checks both x86-64 long INTEGER length scans. After leading
   zeros, at most three digits feed the big-endian fold. Oversized
