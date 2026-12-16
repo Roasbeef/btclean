@@ -516,6 +516,10 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyBody_of_weight](Spend/KeyHashLegacyBodyRV64.lean)
+  reaches the RV64 transaction-body method with all eight
+  arguments and the measured release closure. The edited
+  transaction and saved method still give the legacy preimage.
 * [KeyHashFixture.rvLegacyScratch_of_weight](Spend/KeyHashLegacyScratchRV64.lean)
   resumes the RV64 encoder with eight zero bytes after a
   private empty receive and a checked byte allocation request.

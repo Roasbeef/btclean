@@ -3450,6 +3450,17 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyBody_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyRV64.lean)
+After the empty receive and allocation, the RV64 encoder saves
+the slice and reloads the pool handle. Its armed release has the
+same buffer, length and capacity as the linked transaction-body
+call. At entry the real +202 link, five original arguments and
+writer method survive. All eight SHA-256 words still have their
+initial values. Reading the effective transaction through x10
+and the saved tag through the stack pointer gives the independent
+legacy preimage. The body has yet to serialize its first byte.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyRV64`.
+
 [KeyHashFixture.rvLegacyScratch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScratchRV64.lean)
 The private pool starts empty. The receive service uses the actual
 channel and nil destination and returns the failed receive flag.

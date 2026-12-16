@@ -1214,6 +1214,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSigningLookup
 import BtcLean.Impl.ISA.RV64.ExecuteSigningAssert
 import BtcLean.Impl.ISA.RV64.ExecuteSigningRequest
 import BtcLean.Impl.ISA.RV64.ExecuteSigningCallback
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64
@@ -7880,6 +7881,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.enterEncoder,
     ``ISA.RV64.Execute.driverRequest,
     ``ISA.RV64.Execute.driverCallback,
+    ``ISA.Spend.KeyHashFixture.rvLegacyBody_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyScratch_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyReceive_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyPool_of_weight,
@@ -9496,6 +9498,78 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
           ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyBody_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyBody, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyBody, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyScratch,
+            ``ISA.Spend.KeyHashFixture.RVScratchThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.ScratchAt.enter,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.bodyMethod,
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.message,
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.initial,
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerBody.active]),
+          (``ISA.Spend.KeyHashFixture.RVScratchThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.RVTableThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.CloneAt.space,
+            ``ISA.RV64.EngineWitness.KeyHash.LegacyHashAt.extent]),
+          (``ISA.RV64.EngineWitness.KeyHash.ScratchAt.enter, [
+            ``ISA.RV64.EngineWitness.KeyHash.ScratchAt.invoke,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.fromEncoder,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.transaction,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.active,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.zero,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.writerWords,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.initial,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.message]),
+          (``ISA.RV64.EngineWitness.KeyHash.ScratchAt.invoke, [
+            ``ISA.RV64.Execute.serializerInstall, ``ISA.RV64.Execute.serializerSlice_frame,
+            ``ISA.RV64.Execute.serializerArm, ``ISA.RV64.Execute.serializerArmed_frame,
+            ``ISA.RV64.Execute.serializerBody, ``ISA.RV64.Execute.serializerWord,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.channel]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.fromEncoder, [
+            ``ISA.RV64.EngineWitness.KeyHash.BodyCall.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.ScratchAt.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.active, [
+            ``ISA.RV64.Execute.serializerArmed_fields]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyFrame.transaction, [
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.header,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.low,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.output,
+            ``ISA.RV64.EngineWitness.KeyHash.BodyFrame.byte,
+            ``ISA.RV64.EngineWitness.KeyHash.SigningData.lower, ``ISA.Spend.keyHashCode_length]),
+          (``ISA.RV64.EngineWitness.KeyHash.BodyCall.message, [
+            ``ISA.RV64.EngineWitness.KeyHash.SerializerData.readBody,
+            ``ISA.Spend.TxCopy.body_preimage, ``ISA.Spend.TxCopy.body_digest]),
+          (``ISA.RV64.Execute.serializerInstall, [
+            ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.RV64.Execute.serializerSlice,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.serializerArm, [
+            ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.RV64.Execute.serializerDeferred,
+            ``ISA.SpendImages.btcdRV64BinarySerializer, ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.serializerBody, [
+            ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.SpendImages.btcdRV64TxEncodeBodyBase,
+            ``ISA.RV64.checked_arrives_block])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyScratch,
+          ``ISA.Spend.KeyHashFixture.rvLegacyReceive,
+          ``ISA.Spend.KeyHashFixture.rvLegacyEncoder,
+          ``ISA.RV64.EngineWitness.KeyHash.channelImages,
+          ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.allocate,
+          ``ISA.RV64.EngineWitness.KeyHash.ScratchGrant.frame,
+          ``ISA.RV64.Execute.serializerArm, ``ISA.RV64.Execute.serializerBody,
+          ``ISA.SpendImages.btcdRV64TxEncodeDefer, ``ISA.SpendImages.btcdRV64TxEncodeBody,
+          ``ISA.SpendImages.btcdRV64BinarySerializer,
+          ``ISA.RV64.EngineWitness.KeyHash.SerializerData.readBody,
+          ``ISA.Spend.TxCopy.body_signing, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyScratch_of_weight then
       for (caller, parts) in [
