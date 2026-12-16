@@ -11736,6 +11736,17 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeTrailerWritten.serializer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.SerializerFrame.modeIV
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.digested
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeTrailerWritten.firstPass
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.secondPass
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeTrailerWritten.doubleHash
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeDigestWritten.leave
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.LegacyRegularReturn.fields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeWritten.returnRegular
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyRegular_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.serializer
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.submit
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputsWritten.trailer

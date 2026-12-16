@@ -888,6 +888,15 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 regular return](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeDigestReach.lean)
+uses the original result slot for Finalize, the linked Reset, a
+32-byte Write of the first digest and a second Finalize. Every
+writer retains independent scratch. The actual +1107 guard and RET
+restore the caller at +393 with the original key, shortened signature
+and independent digest. The theorem compares the computed test with
+Script before resuming signature verification.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeDigestReach`.
+
 [The x86-64 signing trailer](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeTrailerWritten.lean)
 copies the lock time and original four-byte method from the measured
 transaction and caller. The two checked calls restore their caller at
