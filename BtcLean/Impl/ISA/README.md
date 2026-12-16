@@ -2731,6 +2731,12 @@ Checked claims:
   the signature has no bytes before the hash method.
   [Both examples](Spend/LegacyHashRejectedFour.lean) include the
   returned error observations.
+* [Two ordinary P2PKH spends](Spend/LegacyHashAll.lean) change one
+  unlocking byte. The three inputs and one output give the same
+  172-byte signing preimage and double SHA-256. Both signatures
+  [parse](Spend/LegacyHashAllFields.lean), and the independent
+  [Script checks](Spend/LegacyHashAllVerdict.lean) give opposite
+  results with SIGHASH_ALL and clear flags.
 * [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
   proves that all four callers and `scriptCheck` reject a matching
   P2PKH key whose length disagrees with its tag. It assumes clear

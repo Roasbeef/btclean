@@ -2876,6 +2876,17 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_fields
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_fields32
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.all_scripts
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.all_preimages
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.all_digest
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_signed
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_verify
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.verdict
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_accepts
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.mixed_bad_shape
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashBoundary.maximum_bad_shape

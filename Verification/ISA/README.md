@@ -430,6 +430,17 @@ digest at verification. The representation must distinguish points on
 the curve and in-range scalar pairs, and encode the zero pair as zeros.
 The contracts concern the crypto calls only. Callers must still prove
 the object bytes, digest, permissions and control flow at those calls.
+[The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
+spend the third input with method one. The two unlocking scripts
+differ at byte 70. The kernel checks the 172-byte preimage and its
+double SHA-256 once. [Both signatures](../../BtcLean/Impl/ISA/Spend/LegacyHashAllFields.lean)
+have strict DER encodings and two unpadded 32-byte fields.
+[The independent checker](../../BtcLean/Impl/ISA/Spend/LegacyHashAllVerdict.lean)
+accepts the signed input and rejects the changed scalar. Its Jacobian
+calculation uses the proved equality to affine multiplication.
+The machine proofs must supply their own writer paths and returns.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict`.
+
 The [rejection example](../../BtcLean/Impl/ISA/Spend/LegacyHashInvalidPair.lean)
 keeps the same key and hash type. Both DER integers equal the digest
 as a big-endian integer. Both parses succeed, but the signature fails

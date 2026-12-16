@@ -1754,6 +1754,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
 import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
 import BtcLean.Impl.ISA.Spend.LegacyHashSignedPair
+import BtcLean.Impl.ISA.Spend.LegacyHashAll
+import BtcLean.Impl.ISA.Spend.LegacyHashAllFields
+import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
@@ -8383,6 +8386,17 @@ private def forEachCheckedPath
     ``ISA.Spend.LegacyHashExample.signedSingle_fields32,
     ``ISA.Spend.LegacyHashExample.signedSingle_paired,
     ``ISA.Spend.LegacyHashExample.signedSingle_verified,
+    ``ISA.Spend.LegacyHashExample.all_scripts,
+    ``ISA.Spend.LegacyHashExample.all_preimages,
+    ``ISA.Spend.LegacyHashExample.all_digest,
+    ``ISA.Spend.LegacyHashExample.signedAll_fields,
+    ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+    ``ISA.Spend.LegacyHashExample.signedAll_signed,
+    ``ISA.Spend.LegacyHashExample.signedAll_verify,
+    ``ISA.Spend.LegacyHashExample.invalidAll_verify,
+    ``ISA.Spend.LegacyHashExample.AllFields.verdict,
+    ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+    ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
     ``ISA.Spend.LegacyHashExample.signedSingle_responses,
     ``ISA.Spend.LegacyHashExample.invalidSingle_member,
     ``ISA.Spend.LegacyHashExample.invalidSingle_fields,
@@ -8669,6 +8683,47 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_accepts then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.AllFields.verdict,
+            ``ISA.Spend.LegacyHashExample.signedAll_verify]),
+          (``ISA.Spend.LegacyHashExample.invalidAll_rejects, [
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.AllFields.verdict,
+            ``ISA.Spend.LegacyHashExample.invalidAll_verify]),
+          (``ISA.Spend.LegacyHashExample.AllFields.verdict, [
+            ``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_code]),
+          (``ISA.Spend.LegacyHashExample.signedAll_verify, [
+            ``ISA.Spend.LegacyHashExample.signedAll_signed,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_encode_sign_of_parseSec1]),
+          (``ISA.Spend.LegacyHashExample.invalidAll_verify, [
+            ``BtcLean.Secp256k1.Point.smul_eq_smulFast,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Spend.LegacyHashExample.all_digest, [
+            ``ISA.Spend.LegacyHashExample.allPreimage, ``BtcLean.Script.Sighash.digest,
+            ``ISA.Spend.LegacyHashExample.allDigest]),
+          (``ISA.Spend.LegacyHashExample.all_scripts, [
+            ``ISA.Spend.LegacyHashExample.signedAll, ``ISA.Spend.LegacyHashExample.invalidAll]),
+          (``ISA.Spend.LegacyHashExample.all_preimages, [
+            ``ISA.Spend.LegacyHashExample.allPreimage,
+            ``BtcLean.Script.Sighash.legacyPreimage, ``ISA.Spend.LegacyHashExample.invalidAll,
+            ``ISA.Spend.LegacyHashExample.signedAll]),
+          (``ISA.Spend.LegacyHashExample.AllFields, [
+            ``ISA.Core.SecpParse.Pair32, ``BtcLean.Secp256k1.Der.isStrict,
+            ``ISA.Spend.signatureParses, ``ISA.Spend.keyParses,
+            ``BtcLean.Script.Sighash.legacy])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.invalidAll_rejects then
+      for part in [``ISA.Spend.KeyHashFixture.parsedFields,
+          ``BtcLean.Script.Sighash.legacy_eq_digest, ``BtcLean.Sha256.sha256d,
+          ``ISA.Spend.LegacyHashExample.all_digest,
+          ``ISA.Spend.LegacyHashExample.AllFields.verdict] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.invalidSingle_rejects then
       for (caller, parts) in [
           (n, [
