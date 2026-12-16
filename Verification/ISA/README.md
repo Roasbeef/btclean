@@ -3441,6 +3441,17 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyScratch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScratchRV64.lean)
+The private pool starts empty. The receive service uses the actual
+channel and nil destination and returns the failed receive flag.
+The pinned RV64 encoder then calls makeslice through the measured
+trampoline with the byte descriptor and length and capacity eight.
+The modeled allocation returns eight fresh zero bytes at +124.
+Both no-growth services may independently overwrite the private
+stack below the caller link. The argument slots, method and links
+remain intact. This result precedes the first transaction write.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchRV64`.
+
 [KeyHashFixture.rvLegacyReceive_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReceiveRV64.lean)
 The RV64 encoder saves the five transaction arguments in the caller
 area and clears a local slice. Its linked receive call uses that

@@ -2499,6 +2499,13 @@ import BtcLean.Impl.ISA.RV64.ExecuteSerializerFields
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningReceiveCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningReceiveSlots
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningReceiveState
+import BtcLean.Impl.ISA.RV64.ExecuteSerializerAllocate
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningReceiveReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningScratchCall
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningScratchGrant
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningScratchFrame
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningScratchState
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderRV64
