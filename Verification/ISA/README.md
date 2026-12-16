@@ -2504,6 +2504,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyOutputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputCountX86.lean)
+loads the edited output length from offset 40 and uses the
+original writer and scratch slice. The measured count call returns
+at +539 with a nil error pair. The SHA prefix includes every input
+and the CompactSize output count, including zero. Separate readback
+lemmas recover the amount and script of any active output.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputCountX86`.
+
 [Spend.KeyHashFixture.xLegacyInputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsWrittenX86.lean)
 iterates over every effective input on x86-64. Each row sends
 five fields using independent private stacks. The checked back

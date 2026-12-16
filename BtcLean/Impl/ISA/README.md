@@ -1608,6 +1608,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyOutputCount_of_weight](Spend/KeyHashLegacyOutputCountX86.lean)
+  sends the edited output count after the full input vector
+  through the x86-64 CompactSize writer.
 * [Spend.KeyHashFixture.xLegacyInputsWritten_of_weight](Spend/KeyHashLegacyInputsWrittenX86.lean)
   checks the x86-64 input loop through the output branch and
   recovers the full counted input vector from the hash stream.
