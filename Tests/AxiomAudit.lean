@@ -3257,6 +3257,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_agree_four
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parsedPair_examples
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_all_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parserAll_examples
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.AllRejections.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.RejectFields.rejectFour
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_single_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.SingleRejections.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.parsedSingleton_rejects_four

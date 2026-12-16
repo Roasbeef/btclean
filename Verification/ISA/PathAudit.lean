@@ -2300,6 +2300,8 @@ import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashPairFour
+import BtcLean.Impl.ISA.Spend.KeyHashAllRejections
+import BtcLean.Impl.ISA.Spend.LegacyHashAllRejectedFour
 import BtcLean.Impl.ISA.Spend.KeyHashSingleRejections
 import BtcLean.Impl.ISA.Spend.LegacyHashRejectedFour
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86
@@ -13117,6 +13119,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.LegacyHashExample.signedSingle_agree_four,
     ``ISA.Spend.LegacyHashExample.invalidSingle_agree_four,
     ``ISA.Spend.LegacyHashExample.parsedPair_examples,
+    ``ISA.Spend.KeyHashFixture.reject_all_four_of_weight,
+    ``ISA.Spend.LegacyHashExample.parserAll_examples,
     ``ISA.Spend.KeyHashFixture.reject_single_four_of_weight,
     ``ISA.Spend.LegacyHashExample.parsedSingleton_rejects_four,
     ``ISA.Spend.LegacyHashExample.failedKey_rejects_four,
@@ -29042,6 +29046,81 @@ private def forEachSpendPath
           ``ISA.X86.Verify.SequencePool.KeyHash.reachPublicPair_of_weight,
           ``ISA.Spend.scriptCheck_keyHash, ``ISA.Core.SecpParse.Faithful.composed,
           ``BtcLean.Script.Sighash.legacy_single_bug] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reject_all_four_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvParseReject_of_weight,
+            ``ISA.Spend.KeyHashFixture.xParseReject_of_weight,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.rejectAll_of_weight,
+            ``ISA.X86.Verify.SequencePool.KeyHash.rejectAll_of_weight,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.KeyHashFixture.AllRejections, [
+            ``ISA.Spend.KeyHashFixture.RVParseRejects,
+            ``ISA.Spend.KeyHashFixture.XParseRejects,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.RejectsAll,
+            ``ISA.X86.Verify.SequencePool.KeyHash.RejectsAll]),
+          (``ISA.Spend.KeyHashFixture.AllRejections.witness, [
+            ``ISA.Spend.KeyHashFixture.RVParseRejects.witness,
+            ``ISA.Spend.KeyHashFixture.XParseRejects.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.RejectsAll.witness,
+            ``ISA.X86.Verify.SequencePool.KeyHash.RejectsAll.witness,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AllRejection.restored,
+            ``ISA.X86.Verify.SequencePool.KeyHash.AllRejection.restored,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AllRejection.result,
+            ``ISA.X86.Verify.SequencePool.KeyHash.AllRejection.result]),
+          (``ISA.Spend.KeyHashFixture.AllRejectReadbacks, [
+            ``ISA.Spend.KeyHashFixture.RVParseExit, ``ISA.Spend.KeyHashFixture.XParseExit,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AllRejection,
+            ``ISA.X86.Verify.SequencePool.KeyHash.AllRejection, ``ISA.RV64.GetOp.Restored,
+            ``ISA.X86.GetOp.Restored, ``BtcLean.Impl.Btcd.RiscV.readLE]),
+          (``ISA.Spend.LegacyHashExample.AllRejectedFour, [
+            ``BtcLean.Script.scriptCheck, ``ISA.Spend.KeyHashFixture.AllRejections,
+            ``ISA.Spend.KeyHashFixture.AllRejectReadbacks]),
+          (``ISA.Spend.LegacyHashExample.RejectFields.rejectFour, [
+            ``ISA.Spend.KeyHashFixture.reject_all_four_of_weight,
+            ``ISA.Spend.KeyHashFixture.AllRejections.witness]),
+          (``ISA.Spend.LegacyHashExample.parserAll_examples, [
+            ``ISA.Spend.LegacyHashExample.emptyAll_fields,
+            ``ISA.Spend.LegacyHashExample.failedKeyAll_fields,
+            ``ISA.Spend.LegacyHashExample.RejectFields.rejectFour,
+            ``ISA.Core.SecpParse.pointBytes,
+            ``ISA.X86.Verify.SequencePool.KeyHash.LegacyScratch.inhabited])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.KeyHashFixture.reject_all_four_of_weight ||
+        n == ``ISA.Spend.LegacyHashExample.parserAll_examples then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.KeyHashFixture.rvParseReject_of_weight,
+          ``ISA.Spend.KeyHashFixture.xParseReject_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.rejectAll_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectAll_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachHash_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed.rejectParse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtResult.publicExit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyAllReturn.resume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.rejectParser,
+          ``ISA.X86.Verify.SequencePool.KeyHash.PublicAfter,
+          ``ISA.Spend.scriptCheck_failedParse] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.parserAll_examples then
+      for part in [
+          ``ISA.Spend.KeyHashFixture.reject_all_four_of_weight,
+          ``ISA.Spend.KeyHashFixture.RVParseRejects.witness,
+          ``ISA.Spend.KeyHashFixture.XParseRejects.witness,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.RejectsAll.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.RejectsAll.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.VerifyFailed.falseResult,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AllRejection,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AllRejection,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AllRejection.restored] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.reject_single_four_of_weight then
       for (caller, parts) in [

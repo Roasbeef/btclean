@@ -498,6 +498,20 @@ signature passes ECDSA. The concrete encoding witnesses the service
 laws and leaves the library internals outside this proof.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashPairFour`.
 
+The [ordinary parser failures](../../BtcLean/Impl/ISA/Spend/KeyHashAllRejections.lean)
+use a matching key of recognized shape, method one and clear flags.
+The two btcd paths take the parser error branch before hashing.
+Both Core paths serialize the transaction and return its digest
+before rejecting. The theorem relates all four public results to
+the same input and the same independent Script verdict.
+
+In [one example](../../BtcLean/Impl/ISA/Spend/LegacyHashAllRejectedFour.lean)
+the generator key parses but the signature has only the method
+byte. In the other the signature body parses but the key fails.
+The Go callers receive non-nil errors. The Core callers recover
+their saved registers, a zero result and error two. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashAllRejectedFour`.
+
 The [four parser-failure returns](../../BtcLean/Impl/ISA/Spend/KeyHashSingleRejections.lean)
 use a key of recognized shape that matches the locking commitment. The
 selected SINGLE input has no corresponding output. Either the key

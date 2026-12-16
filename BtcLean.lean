@@ -4444,6 +4444,8 @@ import BtcLean.Impl.ISA.Spend.KeyHashAllCoreAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashAllCore
 import BtcLean.Impl.ISA.Spend.KeyHashPairAgreement
 import BtcLean.Impl.ISA.Spend.LegacyHashPairFour
+import BtcLean.Impl.ISA.Spend.KeyHashAllRejections
+import BtcLean.Impl.ISA.Spend.LegacyHashAllRejectedFour
 import BtcLean.Impl.ISA.Spend.KeyHashSingleRejections
 import BtcLean.Impl.ISA.Spend.LegacyHashRejectedFour
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86

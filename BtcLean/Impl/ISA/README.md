@@ -2962,6 +2962,11 @@ Checked claims:
   the [returned registers and errors](Spend/KeyHashPairReadbacks.lean)
   agree for either verdict. [Two spends](Spend/LegacyHashPairFour.lean)
   exhibit both outcomes with the same key hash.
+* [KeyHashFixture.reject_all_four_of_weight](Spend/KeyHashAllRejections.lean)
+  proves the four public rejections for a matching recognized key
+  that fails SEC1 parsing or a method-one push with no DER body.
+  [Both examples](Spend/LegacyHashAllRejectedFour.lean) report
+  non-nil Go errors and zero Core results with status two.
 * [KeyHashFixture.reject_single_four_of_weight](Spend/KeyHashSingleRejections.lean)
   proves four public rejections for a matching key of recognized
   shape and a missing SINGLE output. The key fails SEC1 parsing or
