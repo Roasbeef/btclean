@@ -2666,6 +2666,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.LegacyHashModeFour
 import BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchRV64
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchX86
@@ -15056,6 +15057,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.bothGo_of_weight,
     ``ISA.Spend.KeyHashFixture.agree_all_encoded_four_of_weight,
     ``ISA.Spend.KeyHashFixture.agree_single_encoded_four_of_weight,
+    ``ISA.Spend.LegacyHashExample.mode_returns,
+    ``ISA.Spend.LegacyHashExample.zeroIsolated_returns,
     ``ISA.Spend.LegacyHashExample.encodedAll_examples,
     ``ISA.Spend.KeyHashFixture.agree_two_push_go_of_weight,
     ``ISA.Spend.KeyHashFixture.twoPushPaths_of_weight,
@@ -31842,6 +31845,54 @@ private def forEachSpendPath
           ``ISA.Spend.KeyHashFixture.XLegacyExecute.witness,
           ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachSingle_of_weight,
           ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.mode_returns then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.mode_returns, [
+            ``ISA.Spend.LegacyHashExample.ModeFields.accepted,
+            ``ISA.Spend.LegacyHashExample.modeFallback_accepts,
+            ``ISA.Spend.LegacyHashExample.modeStandard_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOmit_accepts,
+            ``ISA.Spend.LegacyHashExample.modeSelected_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInput_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts,
+            ``ISA.Spend.LegacyHashExample.modeHighBits_accepts]),
+          (``ISA.Spend.LegacyHashExample.ModeFields.accepted, [
+            ``ISA.Spend.LegacyHashExample.ModeObserved,
+            ``ISA.Spend.LegacyHashExample.modeTx_selected,
+            ``ISA.Spend.LegacyHashExample.ModeFields]),
+          (``ISA.Spend.LegacyHashExample.ModeObserved, [
+            ``ISA.Spend.KeyHashFixture.TwoPushPaths,
+            ``ISA.Spend.KeyHashFixture.CheckedKeyPaths,
+            ``ISA.Spend.KeyHashFixture.FourObserved, ``ISA.Core.SecpParse.pointBytes,
+            ``ISA.Core.SecpParse.pairBytes, ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.zeroIsolated_returns, [
+            ``ISA.Spend.LegacyHashExample.zeroIsolated_fields,
+            ``ISA.Spend.LegacyHashExample.zeroIsolated_rejects,
+            ``ISA.Spend.LegacyHashExample.ModeObserved])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.mode_returns ||
+        n == ``ISA.Spend.LegacyHashExample.zeroIsolated_returns then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.KeyHashFixture.agree_two_push_four_of_weight,
+          ``ISA.Spend.KeyHashFixture.agree_regular_two_push_four_of_weight,
+          ``ISA.Spend.KeyHashFixture.agree_single_two_push_four_of_weight,
+          ``ISA.Spend.KeyHashFixture.FourObserved.mk,
+          ``ISA.Core.SecpParse.faithful_example,
+          ``BtcLean.Script.scriptCheck] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.mode_returns then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+          ``ISA.Spend.LegacyHashExample.modeDigest,
+          ``ISA.Spend.LegacyHashExample.modeBlock] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.encodedAll_examples then
       for part in [

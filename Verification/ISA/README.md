@@ -619,6 +619,13 @@ and excessive width in either position give four parser rejections
 in btcd and the same four public rejections in Core. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
 
+[Eight signed examples](../../BtcLean/Impl/ISA/Spend/LegacyHashModeFour.lean)
+reach successful returns on the four binaries with clear flags.
+The final bytes are 0, 1, 2, 3, 0x81, 0x82, 0x83 and 0xff. Each
+example selects input two with four outputs present. With a zero
+scalar and byte 0x83, the same four callers reject. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashModeFour`.
+
 [The two-push btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushGo.lean)
 allows any twenty-byte P2PKH commitment. When the pushed key hashes
 to a different value, both callers return a non-nil error with code

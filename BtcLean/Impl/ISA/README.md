@@ -3098,6 +3098,10 @@ Checked claims:
   cover a matching parsed key and every strict DER encoding,
   including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
   distinguish the btcd parser result from the four public verdicts.
+* [LegacyHashExample.mode_returns](Spend/LegacyHashModeFour.lean)
+  checks all four successful public returns on eight signed methods.
+  A zero scalar with method 0x83 gives four rejections at the
+  same selected index.
 * [KeyHashFixture.agree_two_push_go_of_weight](Spend/KeyHashTwoPushGo.lean)
   covers both btcd callers for every twenty-byte P2PKH commitment
   and two nonempty data pushes, including mismatches at EQUALVERIFY.
