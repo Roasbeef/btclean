@@ -3298,6 +3298,10 @@ Checked claims:
   writes any interval of unselected inputs in RV64 Core.
   [Both examples](RV64/VerifyKeyHashWriterSelectedExamples.lean)
   reach the selected script after 123 bytes of the same preimage.
+* [Modes.reachIsolated_of_weight](RV64/VerifyKeyHashWriterModeIsolated.lean)
+  writes the single selected RV64 Core input under ANYONECANPAY.
+  Its [71-byte example](RV64/VerifyKeyHashWriterModeIsolatedExample.lean)
+  reaches the output test at +690.
 * [LegacyWriter.reachInputs_of_weight](RV64/VerifyKeyHashWriterInputsReach.lean)
   follows RV64 Core through both linked scans of the selected script
   and every input of a method-one spend. [Both examples](RV64/VerifyKeyHashWriterInputsExamples.lean)

@@ -6620,6 +6620,16 @@ the 520-byte fixture reaches +358 with 41 bytes in the receiver and
 end before the corresponding script writes.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeExample`.
 
+The [RV64 selected record](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeChosen.lean)
+carries its original position through both GetOp passes and the
+script count and payload. The [sequence](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeReturn.lean)
+uses the saved original offset. The comparison uses the effective count.
+Every [regular ANYONECANPAY path](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeIsolated.lean)
+then exits at +690 without a second record read. Method 0x81 on input two
+has the first 71 bytes of the signing message at this point. The output
+count has yet to be written.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeIsolatedExample`.
+
 On SIGHASH_ALL, the [RV64 input loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterInputCursor.lean)
 keeps the selected index separate from the current position and
 its 104-byte stride. The [two outpoint writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPointPath.lean)
