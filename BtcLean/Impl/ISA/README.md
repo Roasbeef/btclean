@@ -1548,6 +1548,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyDispatch_of_weight](Spend/KeyHashLegacyDispatchX86.lean)
+  follows the exceptional digest through the four local slices
+  to the nil-cache checker call in x86-64 btcd.
 * [Spend.KeyHashFixture.xLegacyInputCount_of_weight](Spend/KeyHashLegacyInputCountX86.lean)
   reaches the x86-64 CompactSize helper with the actual input
   count and the transaction version in the same SHA stream.

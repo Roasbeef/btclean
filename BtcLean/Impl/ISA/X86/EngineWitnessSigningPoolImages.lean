@@ -46,7 +46,7 @@ theorem poolPlaced (valid : i < body.inputs.val.length)
   intro seg mem
   have seen : seg ∈ verifierSegments := by
     rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl (List.mem_append_left _ mem)
+    exact Or.inl (List.mem_append_left _ (List.mem_append_left _ mem))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
 /-- Five file-backed symbols and a separate startup field occupy the

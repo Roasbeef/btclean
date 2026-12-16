@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.X86.EngineWitnessBaseVerifier
 import BtcLean.Impl.ISA.Spend.TxBodyAt
 import BtcLean.Impl.ISA.Spend.TxSubset
@@ -130,10 +131,16 @@ def channelImages : List Segment :=
    .image btcdAMD64LittleEndianITabBase btcdAMD64LittleEndianITab,
    .field btcdAMD64BinarySerializer SerializerChannel.channel]
 
+/-- The clear-cache dispatcher and the ECDSA verification primitive
+occupy the two measured ranges in address order. -/
+def checkImages : List Segment :=
+  [.image btcdAMD64ECDSAVerifyBase btcdAMD64ECDSAVerify,
+   .image btcdAMD64VerifySigCheckBase btcdAMD64VerifySigCheck]
+
 /-- Merge the new images into the existing mapping without moving any symbol. -/
 def verifierSegments : List Segment :=
   List.insertionSort (fun a b => a.start.toNat ≤ b.start.toNat)
-    ((channelImages ++ DigestLayout.images) ++ ((verifierImages ++
+    (((channelImages ++ checkImages) ++ DigestLayout.images) ++ ((verifierImages ++
       (verifierExtras ++ (legacyImages ++ (signingImages ++
         (serializerImages ++ driverImages))))) ++ verifierData))
 

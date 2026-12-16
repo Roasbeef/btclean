@@ -2426,6 +2426,13 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyDispatch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDispatchX86.lean)
+tracks the key, both DER copies and returned digest in the local
+record. The original engine supplies a nil signature cache.
+The +269 link and both mapped verifier methods are present at
+the call. This claim stops before the signature check.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDispatchX86`.
+
 [Spend.KeyHashFixture.xLegacyInputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputCountX86.lean)
 After the version write, the x86-64 body tests the nil error and
 the saved base encoding, records a zero local byte and skips the
