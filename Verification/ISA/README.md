@@ -3434,6 +3434,15 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyReceive_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReceiveRV64.lean)
+The RV64 encoder saves the five transaction arguments in the caller
+area and clears a local slice. Its linked receive call uses that
+writable destination and the installed channel word. Both callback
+links and the saved signing method survive through the real +92 call
+link. The empty receive relation assumes a private pool that starts
+empty. Execution here ends at the runtime call.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveRV64`.
+
 [KeyHashFixture.rvLegacyPool_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyPoolRV64.lean)
 The RV64 serializer fixture adds six callable helpers and two
 read-only records at their linked addresses. It models the nonzero

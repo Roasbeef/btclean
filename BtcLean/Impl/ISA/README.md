@@ -516,6 +516,9 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyReceive_of_weight](Spend/KeyHashLegacyReceiveRV64.lean)
+  reaches the linked RV64 nonblocking receive with all three
+  destination words zero and the actual initialized channel.
 * [KeyHashFixture.rvLegacyPool_of_weight](Spend/KeyHashLegacyPoolRV64.lean)
   retains the initialized RV64 pool handle and the linked channel
   methods at the same encoder entry. Go initialization is assumed.

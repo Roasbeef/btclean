@@ -1202,6 +1202,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSigningLookup
 import BtcLean.Impl.ISA.RV64.ExecuteSigningAssert
 import BtcLean.Impl.ISA.RV64.ExecuteSigningRequest
 import BtcLean.Impl.ISA.RV64.ExecuteSigningCallback
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackRV64
@@ -7663,6 +7664,7 @@ private def forEachCheckedPath
     ``ISA.RV64.Execute.enterEncoder,
     ``ISA.RV64.Execute.driverRequest,
     ``ISA.RV64.Execute.driverCallback,
+    ``ISA.Spend.KeyHashFixture.rvLegacyReceive_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyPool_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyEncoder_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCallback_of_weight,
@@ -9270,6 +9272,57 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
           ``ISA.RV64.checked_of_decodeAt, ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyReceive_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyReceive, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyReceive, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyPool,
+            ``ISA.Spend.KeyHashFixture.RVTableThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderAt.request,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.state,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.empty,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveAt.write]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncoderAt.request, [
+            ``ISA.RV64.Execute.serializerStart, ``ISA.RV64.Execute.serializerReceive,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.selectRecvTrampoline,
+            ``ISA.RV64.Execute.serializerSaved_frame]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.state, [
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.slots,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.locals,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.after, ``ISA.SerializerChannel.empty]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.slots, [
+            ``ISA.RV64.Execute.serializerHeap_fields,
+            ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderCall.tag]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.locals, [
+            ``ISA.RV64.Execute.serializerHeap_fields, ``ISA.RV64.Execute.emptyElement_fields]),
+          (``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.frame, [
+            ``ISA.RV64.Execute.serializerHeap_frame]),
+          (``ISA.RV64.Execute.serializerStart, [
+            ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.RV64.Execute.serializerSaved,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.serializerReceive, [
+            ``ISA.SpendImages.btcdRV64TxEncode, ``ISA.SpendImages.btcdRV64SelectRecvTrampoline,
+            ``ISA.SpendImages.btcdRV64BinarySerializer, ``ISA.RV64.Execute.emptyElement,
+            ``ISA.RV64.checked_arrives_block])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyPool, ``ISA.Spend.KeyHashFixture.rvLegacyEncoder,
+          ``ISA.RV64.EngineWitness.KeyHash.poolPlaced,
+          ``ISA.RV64.EngineWitness.KeyHash.channelImages,
+          ``ISA.RV64.EngineWitness.KeyHash.EncoderCall.state,
+          ``ISA.RV64.EngineWitness.KeyHash.ReceiveCall.frame,
+          ``ISA.RV64.Execute.serializerStart, ``ISA.RV64.Execute.serializerReceive,
+          ``ISA.SpendImages.btcdRV64BinarySerializer, ``ISA.SpendImages.btcdRV64SelectRecv,
+          ``ISA.SpendImages.btcdRV64SelectRecvTrampoline, ``ISA.SerializerChannel.channel,
+          ``ISA.SerializerChannel.empty, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyPool_of_weight then
       for (caller, parts) in [
