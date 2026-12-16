@@ -3354,6 +3354,10 @@ Checked claims:
   follows the loaded RV64 output addresses through the multiply
   and CompactSize call. [Both spends](RV64/VerifyKeyHashWriterOutputExamples.lean)
   return with the same 154 signing bytes and one output to write.
+* [Modes.reachOutputs_of_weight](RV64/VerifyKeyHashWriterModeOutputsReach.lean)
+  follows each regular RV64 output path up to lock time.
+  The [two examples](RV64/VerifyKeyHashWriterModeOutputsExamples.lean)
+  reach the same load after 154 bytes for NONE and 182 for in-range SINGLE.
 * [LegacyWriter.reachOutputs_of_weight](RV64/VerifyKeyHashWriterOutputsReach.lean)
   follows every original output through the RV64 Core writer and
   back to the loop. [Both examples](RV64/VerifyKeyHashWriterOutputsExamples.lean)

@@ -6807,6 +6807,18 @@ It reloads the length and submits the stored payload only for a
 nonempty script. Both paths compare the guard and restore the
 cursors before returning to +1168.
 
+The [RV64 output loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeOutputRows.lean)
+writes each original row for ALL and exits after the count for NONE.
+In-range SINGLE constructs [blank rows](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeBlankStep.lean)
+before the selected position. Each blank contributes eight all-ones
+bytes and a zero length. The two inline tag reads both observe zero.
+The selected row uses the original amount and script. At +710 every
+admitted SHA response sequence has produced the independent signing
+prefix through the last effective output. A [witness](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeOutputsWitness.lean)
+also supplies a response path and the measured count. This includes
+ANYONECANPAY and ends before the lock-time and method writes.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeOutputsExamples`.
+
 At [the lock-time load](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterOutputsWitness.lean)
 the receiver contains all but the last eight signing bytes. The
 two examples both reach +710 after 164 bytes. This claim stops
