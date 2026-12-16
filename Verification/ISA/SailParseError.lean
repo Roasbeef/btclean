@@ -1,4 +1,5 @@
 import SailError
+import BtcLean.Impl.ISA.RV64.ParseRejected
 
 /-!
   # A malformed RV64 version-zero parser return in Sail

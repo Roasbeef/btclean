@@ -10695,6 +10695,11 @@ with four Lean threads on the test host. Warm probes took 1.55 s for MachCSL,
 under 1 ms translating each listing after disassembly. The probes do different
 work. These numbers describe replay cost on one host.
 
+The Sail replay builds [the full axiom audit](../../Tests/AxiomAudit.lean)
+first. Each Sail file imports the [same check](../../Tests/AxiomCommand.lean)
+through the decoder and loads the proof modules it uses. This keeps
+unrelated proof environments out of the per-file memory budget.
+
 [sail.sh](sail.sh) extracts a fresh archive of the pinned model. It qualifies
 Sail's `assert` under Lean 4.34 and gives a dependent choice an explicit Nat
 type. [SailCheck.lean](SailCheck.lean) checks fourteen RV64 instruction streams

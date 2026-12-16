@@ -1,4 +1,5 @@
 import SailTrace
+import BtcLean.Impl.ISA.RV64.SigOps
 
 /-!
   # Core's RV64 signature operation counter in lockstep with Sail

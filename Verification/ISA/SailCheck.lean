@@ -1,4 +1,11 @@
-import Tests.AxiomAudit
+import Tests.AxiomCommand
+import BtcLean.Impl.ISA.TokenizerImages
+import BtcLean.Impl.ISA.Region
+import BtcLean.Impl.ISA.RV64.Window
+import BtcLean.Impl.ISA.SpendImages
+import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.EvalImages
+import BtcLean.Impl.ISA.RV64.EvalDispatch
 import SailAcquireDecode
 
 /-!

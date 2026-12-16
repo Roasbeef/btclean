@@ -1,4 +1,5 @@
 import SailTrace
+import BtcLean.Impl.ISA.RV64.NextFailureAccess
 
 /-!
   # Paired RV64 execution around Go error responses

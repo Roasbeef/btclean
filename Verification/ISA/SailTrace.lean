@@ -1,4 +1,5 @@
 import SailCheck
+import BtcLean.Impl.ISA.RV64.Block
 
 /-!
   # Paired RV64 traces on a mapped image

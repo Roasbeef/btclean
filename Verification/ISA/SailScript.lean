@@ -1,4 +1,6 @@
 import SailTrace
+import BtcLean.Impl.ISA.RV64.GetOpVector
+import BtcLean.Impl.ISA.RV64.ParseComplete
 
 /-!
   # Linked Script token readers in lockstep with RV64 Sail

@@ -1,4 +1,6 @@
 import SailTrace
+import BtcLean.Impl.ISA.RV64.Finality
+import BtcLean.Impl.ISA.RV64.CoreFinality
 
 /-!
   # Finality returns in lockstep with RV64 Sail

@@ -1,4 +1,6 @@
 import SailScript
+import BtcLean.Impl.ISA.RV64.EngineWitnessSetup
+import BtcLean.Impl.ISA.RV64.EngineParseInput
 
 /-!
   # Ordinary RAM for the linked btcd parser
