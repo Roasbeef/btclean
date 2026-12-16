@@ -50,12 +50,12 @@ variable {i : Nat}
 variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The two original payloads are safe to delete in last-in order,
 leaving the full reader and physical stack allocations live. -/
 theorem CheckerExit.resources
-    (h : CheckerExit hash signature key ptr address array v u done) :
+    (h : CheckerExit hash signature key ptr address array v u done copy) :
     DataAllocation (releaseLive array [(ptr, signature)]) permissions address key.length ∧
     DataAllocation (releaseLive array []) permissions ptr signature.length ∧
     DataAllocation (withRegion live array 96) permissions (reader 20) 20 ∧
@@ -86,10 +86,10 @@ theorem CheckerExit.resources
 /-- The saved main stack address still names the interpreter stack
 after the transaction checker and the helper's normal return. -/
 theorem CheckerExit.main
-    (h : CheckerExit hash signature key ptr address array v u done) :
+    (h : CheckerExit hash signature key ptr address array v u done copy) :
     readLE done.mem (sp + 160#64) 8 = sp + 1984#64 := by
   obtain ⟨_, _, bound, keep, _⟩ := h.preserved
-  rw [keep _ _ (separate (by decide) (by decide) (by decide))
+  rw [keep.read _ _ (held (by decide)) (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide)), bound.start.fields.main]

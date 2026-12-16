@@ -69,7 +69,7 @@ theorem LegacyDecision.returnOne
       (by rw [tls]; exact separate (by decide) (by decide) (by decide))
   rw [output] at mem
   have frame : Scan.Framed d.mem y.mem (checkerSP + 48) 32 := mem.symm ▸ oneStore_frame _ _
-  refine ⟨y, h, ret, data.belowHelper
+  refine ⟨y, h, ret, frame, data.belowHelper
     (fun _ _ gap => frame _ _ (gap.storeField 3704 32 (by decide))) size bound, ?_, ?_, ?_⟩
   · rw [ret.kept.2.2.2.1, call.call.saved.2.2.2.2.1]
     have header : DisjointRead (checkerSP + 48) 32 (checkerSP + 16) 24 :=

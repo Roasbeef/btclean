@@ -8399,9 +8399,37 @@ and check their own guards. The verifier returns zero to checker +432.
 
 [Empty signature rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockDerReach.lean)
 covers both key outcomes for every matching parser response on this
-missing-output SINGLE path. The ordinary hash writer, nonempty DER
-inputs and checker cleanup remain open.
+missing-output SINGLE path.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDerExample`.
+
+The [checker cleanup](../../BtcLean/Impl/ISA/X86/VerifyUnlockDisposeReturn.lean)
+reads the returned vector base and capacity. Sized delete receives
+the same allocation and the full original byte count, even when the
+shortened signature is empty. The saved result byte survives the
+response. The linked checker restores its original frame and returns
+zero to EvalChecksig +716. Both rejection paths reuse the checked
+helper and interpreter returns. The early shape failure keeps the
+original exact memory equality. The copy path protects the live
+reads outside the extra scratch below the checker guard.
+
+[Public rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockDisposeReach.lean)
+covers a key with a matching hash and recognized shape under clear
+flags, with no matching output at the SINGLE index. Either the key
+fails SEC1 or the signature contains just the method byte. For every
+admitted earlier response and parser reply, CHECKSIG leaves one
+empty item and VerifyScript returns zero with error 2. The
+[return witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockDisposeWitness.lean)
+also gives an actual public RET and the same independent Script
+rejection. The SEC1 and zero-input compact parser contracts and
+the existing runtime services remain assumptions.
+
+The [two examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockDisposeExample.lean)
+use the third input, one output and method 0x83. A valid generator
+key forces the empty DER branch. The malformed compressed key
+rejects a nonempty signature whose DER pair parses successfully.
+The ordinary digest and execution of the nonempty DER branch after
+a successful key parse remain open.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockDisposeExample`.
 
 The [x86-64 checker rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockCheckerReject.lean)
 uses the key at the second vector position. Every matched input

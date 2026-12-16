@@ -58,12 +58,12 @@ theorem falseRead (m : Memory) {a : Word} {k : Nat}
   rw [falseMemory, Eval.Equal.published, endPtr.read_store, endData.read_store,
     initializedFrame _ _ _ _ slot]
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The main header has one occupied entry and retains capacity
 four. That entry is the canonical empty vector for false. -/
 theorem ConsumedInputs.falseSlot
-    (h : ConsumedInputs hash signature key ptr address array v u done t) :
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy) :
     Core.Output.Header (falseMemory t.mem array) (sp + 1984#64) array
       (array + 24) (array + 96#64) ∧
     Core.Output.Header (falseMemory t.mem array) array 0 0 0 := by
@@ -80,7 +80,7 @@ theorem ConsumedInputs.falseSlot
 
 /-- The original caller saves and return links survive publication. -/
 theorem ConsumedInputs.callerAfter
-    (h : ConsumedInputs hash signature key ptr address array v u done t) :
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy) :
     Caller (falseMemory t.mem array) :=
   h.caller.after fun _ _ area _ _ main _ =>
     falseRead _ (h.apart area) (main.storeField 8 8 (by decide))
@@ -88,7 +88,7 @@ theorem ConsumedInputs.callerAfter
 /-- The loop state and external reads retain their values from
 the moment the signature helper returned. -/
 theorem ConsumedInputs.readAfter
-    (h : ConsumedInputs hash signature key ptr address array v u done t) :
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy) :
     ComparedReads done.mem (falseMemory t.mem array) := by
   refine ⟨fun _ _ safe => (falseRead _ (h.apart safe.1.1)
     (safe.1.2.2.1.storeField 1992 8 (by decide))).trans (h.reads.1 _ _ safe), ?_⟩

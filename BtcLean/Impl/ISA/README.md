@@ -2329,8 +2329,14 @@ Checked claims:
   proves the same return and Script rejection for a missing-output
   SINGLE whose signature shortens to the empty vector. A key that
   passes SEC1 reaches the linked lax DER parser. Its compact initializer
-  has a separate contract restricted to 64 zero bytes. The ordinary
-  hash writer, nonempty DER inputs and checker cleanup remain open.
+  has a separate contract restricted to 64 zero bytes.
+* [X86.Verify.SequencePool.KeyHash.rejectSingle_of_weight](X86/VerifyUnlockDisposeReach.lean)
+  proves a public rejection for a matching P2PKH key with a recognized
+  shape, clear flags and no output at the SINGLE index when the key
+  fails SEC1 or the signature contains only its method byte. The
+  checker releases the full allocation. CHECKSIG consumes the two
+  inputs and publishes false. VerifyScript returns zero and error 2.
+  The ordinary digest and the nonempty DER path remain open.
 * [X86.Verify.SequencePool.KeyHash.rejectKeyShape](X86/VerifyUnlockCheckerReject.lean)
   proves that a matching key hash with an inconsistent key
   tag or length gives an independent parse failure and an

@@ -50,7 +50,7 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The sized reader delete returns to the success epilogue,
 leaving the published null header and both callers live. -/
@@ -76,7 +76,7 @@ structure FalseReleased (hash : List UInt8) (array : Word) (next back : State) :
 /-- The reader release is separate from the retained main array.
 The only writes to the protected state are the opcode position,
 success status and release link. -/
-theorem AtFalse.released (h : AtFalse hash signature key ptr address array v u next)
+theorem AtFalse.released (h : AtFalse hash signature key ptr address array v u next copy)
     (size : hash.length = 20) :
     ∃ back, FalseReleased hash array next back := by
   obtain ⟨back, via, loc, tls, top, bp, yes, keep⟩ := h.freeReader size

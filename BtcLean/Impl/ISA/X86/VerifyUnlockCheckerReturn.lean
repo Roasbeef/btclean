@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerShape
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerScope
 
 /-!
   # Returning false to EvalChecksig for a malformed key
@@ -49,16 +49,17 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The ECDSA method has returned false along the measured key path. -/
 structure KeyReturned (hash signature key : List UInt8) (ptr address array : Word)
-    (v u entry back : State) : Prop where
+    (v u entry back : State) (copy : CheckerCopy := none) : Prop where
   /-- The virtual call on the original two input vectors is on this path. -/
   start : AtChecker hash signature key ptr address array v u entry
-  /-- The shape test and physical RET are on the same execution. -/
-  path : ∃ t, KeyChecked hash signature key ptr address array entry t ∧
-    Returns permissions t (· = back)
+  /-- The early branch returns from the shape test. The copying
+  branch records the intervening calls in its explicit relation. -/
+  path : copy.getD (fun x y => ∃ t,
+    KeyChecked hash signature key ptr address array x t ∧ Returns permissions t (· = y)) entry back
   /-- The link belongs to the reached CALL and EAX is false. -/
   result : back.pc = coreAMD64EvalCheckSigBase + 716 ∧ back.regs 0 = 0
-  /-- The callee's only writes were its saved registers and TLS guard. -/
-  mem : back.mem = checkerSaves entry
+  /-- The early path only saves registers and TLS. A copy has a larger scratch area. -/
+  mem : CheckerChanges copy entry back.mem
   /-- The helper's stack, TLS and direction are restored. -/
   frame : back.regs 4 = helperSP ∧ back.fsBase = 0x6000 ∧ back.directionFlag = false
   /-- All six saved registers resume at their incoming values. -/

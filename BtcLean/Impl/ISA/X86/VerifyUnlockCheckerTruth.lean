@@ -52,11 +52,11 @@ variable {finish ret : Word} {saved : Nat} {items : Items} {pop : State}
 variable {next : State} {a : Word}
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The single empty header produces the false branch at +592
 from the reached interpreter return, without reading address zero. -/
-theorem FalseEval.test (h : FalseEval hash signature key ptr address array v u t)
+theorem FalseEval.test (h : FalseEval hash signature key ptr address array v u t copy)
     (size : hash.length = 20) :
     CheckedArrives permissions t
       (TopChoice coreAMD64VerifyScriptBase sp 0x6000 (registers 9) array
@@ -97,7 +97,7 @@ theorem FalseEval.test (h : FalseEval hash signature key ptr address array v u t
 
 /-- The actual verifier sets the false-evaluation code and starts
 destruction with one occupied header in the original allocation. -/
-theorem FalseEval.route (h : FalseEval hash signature key ptr address array v u t)
+theorem FalseEval.route (h : FalseEval hash signature key ptr address array v u t copy)
     (size : hash.length = 20) :
     CheckedArrives permissions t (fun s => s.pc = coreAMD64VerifyScriptBase + 750 ∧
       s.fsBase = 0x6000 ∧ Leaving sp array (array + 24) false s.regs ∧

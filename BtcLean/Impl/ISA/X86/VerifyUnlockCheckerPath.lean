@@ -31,6 +31,17 @@ variable {hash signature key : List UInt8} {ptr address array : Word} {m heap : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+/-- Keeping the checker entry explicit identifies the saved registers
+that this same invocation must restore after it releases the copy. -/
+def CopiedHashCall (hash signature key : List UInt8) (ptr address array : Word)
+    (method : UInt8) (v u entry t : State) : Prop :=
+  ∃ z request alloc setup s,
+    CopiedKey hash signature key ptr address array v u entry z ∧
+    SignatureAllocated hash signature key ptr address array z request alloc ∧
+    SignatureSetup hash signature key ptr address array z alloc setup ∧
+    SignatureTransfer signature key ptr address array setup s ∧
+    CalledHash hash signature key ptr address array method z s t
+
 /-- Each stage starts at the exact state reached by the previous
 one, from the virtual checker call through the hash function entry. -/
 structure SignatureHashPath (hash signature key : List UInt8) (ptr address array : Word)
@@ -38,12 +49,7 @@ structure SignatureHashPath (hash signature key : List UInt8) (ptr address array
   /-- The method byte is the final signature byte. -/
   last : signature.getLast? = some method
   /-- The allocation and transfer belong to the same checker invocation. -/
-  path : ∃ entry z request alloc setup s,
-    CopiedKey hash signature key ptr address array v u entry z ∧
-    SignatureAllocated hash signature key ptr address array z request alloc ∧
-    SignatureSetup hash signature key ptr address array z alloc setup ∧
-    SignatureTransfer signature key ptr address array setup s ∧
-    CalledHash hash signature key ptr address array method z s t
+  path : ∃ entry, CopiedHashCall hash signature key ptr address array method v u entry t
   /-- The local key pointer still names the second unlocking push. -/
   localKey : ∀ i, ∀ hi : i < key.length, t.mem (t.regs 15 + word i) = key[i].toBitVec
 

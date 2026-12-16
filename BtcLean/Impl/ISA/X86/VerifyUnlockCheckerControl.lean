@@ -51,7 +51,7 @@ variable {start signed sigEntry keyEntry result : State} {target : Word}
 
 variable {fresh : Word} {call : State}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- Both carried words used on successful interpreter exit come from
 the real EQUALVERIFY frame, before the final opcode was read. -/
@@ -92,7 +92,7 @@ structure FalseControl (m : Memory) : Prop where
 /-- Both helper calls and all result writes leave the exit fields
 from the reached signature handler available for the final depth test. -/
 theorem ConsumedInputs.control
-    (h : ConsumedInputs hash signature key ptr address array v u done t)
+    (h : ConsumedInputs hash signature key ptr address array v u done t copy)
     (equal : AtEqualVerify hash signature key ptr address array fresh call result v) :
     FalseControl (falseMemory t.mem array) := by
   obtain ⟨origin, _, bound, keep, _⟩ := h.start.preserved
@@ -104,7 +104,8 @@ theorem ConsumedInputs.control
       (c : DisjointRead (sp + 56) 8 (sp + off) k)
       (d : DisjointRead (sp + 178) 1 (sp + off) k) :
       readLE (falseMemory t.mem array) (sp + off) k = readLE origin.mem (sp + off) k :=
-    (h.readAfter.2 _ _ fit).trans (keep _ _ a b c d)
+    (h.readAfter.2 _ _ fit).trans (keep.read _ _ (by
+      simpa [word] using (held (a := sp) (n := 1856) (by decide)).field off.toNat k fit) a b c d)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     all_goals simp (disch := first | decide | exact separate (by decide) (by decide) (by decide))

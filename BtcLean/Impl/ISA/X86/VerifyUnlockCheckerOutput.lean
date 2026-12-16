@@ -45,12 +45,12 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- After the checker returns false, the original output byte
 changes to zero and the helper reaches its ordinary success epilogue. -/
 theorem KeyReturned.output
-    (h : KeyReturned hash signature key ptr address array v u entry back)
+    (h : KeyReturned hash signature key ptr address array v u entry back copy)
     (size : hash.length = 20) :
     ∃ t, CheckedTrace permissions back t ∧ t.pc = coreAMD64EvalCheckSigBase + 605 ∧
       t.mem = storeLE 1 back.mem (sp + 178) 0 ∧ t.fsBase = 0x6000 ∧

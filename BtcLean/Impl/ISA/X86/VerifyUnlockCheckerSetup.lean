@@ -52,6 +52,8 @@ structure SignatureSetup (hash signature key : List UInt8) (ptr address array : 
     (z alloc setup : State) : Prop where
   /-- The first block runs from the allocator's return. -/
   path : CheckedTrace permissions alloc setup
+  /-- Only the vector header and nearby temporary slots have changed. -/
+  writes : Scan.Framed alloc.mem setup.mem checkerSP 40
   /-- The checker next selects the byte or memmove path. -/
   pc : setup.pc = coreAMD64CheckECDSASignatureBase + 281
   /-- The stack and TLS pointers are unchanged and DF is clear. -/
@@ -101,7 +103,7 @@ theorem SignatureAllocated.prepare
   rw [← mem] at header frame
   have child : Scan.Framed alloc.mem u.mem findScratch 288 :=
     fun a k away => frame a k (away.storeField 64 40 (by decide))
-  refine ⟨u, step, next, ⟨rsp.trans top, rbp, seg.trans fs, step.direction.trans df⟩,
+  refine ⟨u, step, frame, next, ⟨rsp.trans top, rbp, seg.trans fs, step.direction.trans df⟩,
     ⟨bx.trans obj, code.trans script, ver.trans version, localKey.trans keyAt⟩,
     ⟨dst, src, n, stop⟩, ?_, header, h.space, h.memory.child child size bound⟩
   intro i hi

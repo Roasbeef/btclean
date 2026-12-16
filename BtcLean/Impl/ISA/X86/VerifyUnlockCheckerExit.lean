@@ -45,18 +45,18 @@ variable {i : Nat}
 
 variable {start signed sigEntry keyEntry result : State} {target : Word}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- EvalChecksig has completed normally and stored a false Boolean
 on the same matched-key path. The interpreter still owns both inputs. -/
 structure CheckerExit (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done : State) : Prop where
+    (v u done : State) (copy : CheckerCopy := none) : Prop where
   /-- A zero method result leads to the actual helper RET. -/
-  path : ∃ entry back, KeyReturned hash signature key ptr address array v u entry back ∧
+  path : ∃ entry back, KeyReturned hash signature key ptr address array v u entry back copy ∧
     Returns permissions back (· = done)
   /-- The saved registers and frame reads agree with the real caller. -/
   preserved : ∃ target s, BoundSigCall hash signature key array ptr address v u target s ∧
-    CheckerReads target.mem done.mem ∧
+    CheckerReadsAfter copy target.mem done.mem ∧
     ∀ j, j ∈ [3, 5, 12, 13, 14, 15] → done.regs j = s.regs j
   /-- The helper returned through the link pushed by the opcode. -/
   pc : done.pc = coreAMD64EvalScriptBase + 13704
@@ -75,9 +75,9 @@ structure CheckerExit (hash signature key : List UInt8) (ptr address array : Wor
 /-- The checked helper restores its six caller registers and returns
 one in EAX with zero in the original signature result slot. -/
 theorem KeyReturned.leave
-    (h : KeyReturned hash signature key ptr address array v u entry back)
+    (h : KeyReturned hash signature key ptr address array v u entry back copy)
     (size : hash.length = 20) :
-    ∃ done, CheckerExit hash signature key ptr address array v u done := by
+    ∃ done, CheckerExit hash signature key ptr address array v u done copy := by
   obtain ⟨target, s, old, saved, caller, guard, link, reads⟩ := h.caller
   obtain ⟨t, trace, pc, mem, tls, top, one⟩ := h.output size
   obtain ⟨restored, same, pushed⟩ := checkerOutputSaved saved guard link
@@ -107,8 +107,7 @@ theorem KeyReturned.leave
     ⟨rsp, seg.trans tls, suffixPath.direction.trans (trace.direction.trans h.frame.2.2),
       (kept 5 (by decide)).trans old.frame.1, (kept 12 (by decide)).trans old.frame.2⟩,
     keep.symm ▸ stored, keep.symm ▸ outer, keep.symm ▸ code⟩
-  intro addr n scratch buf endPtr slot
-  rw [keep, mem, slot.read_store]
-  exact reads addr n scratch buf endPtr slot
+  rw [keep, mem]
+  exact reads.output
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

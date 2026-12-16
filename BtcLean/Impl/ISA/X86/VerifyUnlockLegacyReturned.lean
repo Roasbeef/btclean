@@ -53,6 +53,8 @@ structure LegacyHashReturn (tx : Tx) (i : Nat) (coin : Coin) (hash signature key
   decision : LegacyDecision tx i coin hash signature key ptr address array method v u t d
   /-- A checked return from that choice restores the incoming ABI. -/
   restored : Restored permissions t d y
+  /-- The checked suffix writes only the checker's result buffer. -/
+  writes : Scan.Framed d.mem y.mem (checkerSP + 48) 32
   /-- The original checker, stack and processed script survive. -/
   memory : letI := Core.Legacy.caller tx i coin
            CheckerData hash signature key array ptr address y.mem

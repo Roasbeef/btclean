@@ -1655,6 +1655,17 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockDerReturn
 import BtcLean.Impl.ISA.X86.VerifyUnlockDerResult
 import BtcLean.Impl.ISA.X86.VerifyUnlockDerReach
 import BtcLean.Impl.ISA.X86.VerifyUnlockDerExample
+import BtcLean.Impl.ISA.X86.EvalCheckerDispose
+import BtcLean.Impl.ISA.X86.EvalCheckerDisposed
+import BtcLean.Impl.ISA.X86.VerifyUnlockCheckerScope
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockDispose
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeSaved
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeReturn
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeFinish
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeReach
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeWitness
+import BtcLean.Impl.ISA.X86.VerifyUnlockDisposeExample
 import BtcLean.Impl.ISA.X86.EvalCheckerSigRequest
 import BtcLean.Impl.ISA.X86.EvalCheckerSigHeader
 import BtcLean.Impl.ISA.X86.EvalCheckerSigTransfer

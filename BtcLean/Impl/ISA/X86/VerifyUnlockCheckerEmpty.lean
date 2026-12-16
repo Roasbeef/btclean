@@ -71,14 +71,14 @@ theorem InputRelease.caller (release : InputRelease v finish ptr ret n saved t)
   before.after fun _ _ _ scratch _ stack _ =>
     release.readAt (scratch.storeField 4096 8 (by decide)) (stack.storeField 8 8 (by decide))
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {copy : CheckerCopy}
 
 /-- The public key was deleted before the signature. The empty stack
 and false result are ready for the next branch in EvalScript. -/
 structure ConsumedInputs (hash signature key : List UInt8) (ptr address array : Word)
-    (v u done t : State) : Prop where
+    (v u done t : State) (copy : CheckerCopy := none) : Prop where
   /-- These are the same operands supplied to the original checker. -/
-  start : CheckerExit hash signature key ptr address array v u done
+  start : CheckerExit hash signature key ptr address array v u done copy
   /-- Both exact release paths are present in their actual order. -/
   via : ∃ first,
     InputRelease done (array + 24) address (coreAMD64EvalScriptBase + 13778) key.length 3 first ∧
@@ -92,9 +92,9 @@ structure ConsumedInputs (hash signature key : List UInt8) (ptr address array : 
 
 /-- The checked helper success with a false result reaches the
 second release return with the active array empty. -/
-theorem CheckerExit.consume (h : CheckerExit hash signature key ptr address array v u done)
+theorem CheckerExit.consume (h : CheckerExit hash signature key ptr address array v u done copy)
     (size : hash.length = 20) :
-    ∃ t, ConsumedInputs hash signature key ptr address array v u done t := by
+    ∃ t, ConsumedInputs hash signature key ptr address array v u done t copy := by
   obtain ⟨first, one⟩ := h.popKey size
   obtain ⟨t, two⟩ := h.popSignature size one
   exact ⟨t, h, ⟨first, one, two⟩, two.header (one.header h.stack.header),
