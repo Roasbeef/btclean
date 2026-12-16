@@ -5242,6 +5242,17 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 public key verifier entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubEnter.lean)
+saves the caller in a 192-byte frame and reads the leading byte
+from the local key. Its three comparisons choose length 33 for
+tags 2 and 3, and 65 for tags 4, 6 and 7. The linked context loads
+then give the same static object used by the checker. At the SEC1
+call the key pointer still selects the second push, the destination
+is the local 64-byte object, and the saved return address is +124.
+This claim stops at parser entry.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashPubEnter`.
+
 At the [RV64 checker continuation](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubDispatch.lean)
 the instruction sequence at +316 reads the object and vtable slot
 at offset 48. The installed method matches the comparison, so the

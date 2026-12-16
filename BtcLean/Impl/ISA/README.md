@@ -2753,6 +2753,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.CheckerResumed.parse](RV64/VerifyKeyHashPubEnter.lean)
+  checks the RV64 verifier prologue and follows all five key tags
+  to the SEC1 parser with the exact bytes from the second push.
 * [RV64.VerifySplitFixture.KeyHash.CheckerResumed.dispatch](RV64/VerifyKeyHashPubDispatch.lean)
   follows the post-hash checker to the RV64 public key verifier.
   Its three argument pointers give the same expected test.

@@ -29,6 +29,10 @@ inductive Images : Word → Array (BitVec 8) → Prop where
   | keyEncoding : Images coreRV64CheckPubKeyEncodingBase coreRV64CheckPubKeyEncoding
   | pubKeyVerify : Images coreRV64PubKeyVerifyBase coreRV64PubKeyVerify
   | parseDerLax : Images coreRV64ParseDerLaxBase coreRV64ParseDerLax
+  | secpPubKeyParse : Images coreRV64SecpPubKeyParseBase coreRV64SecpPubKeyParse
+  | secpParseCompact : Images coreRV64SecpParseCompactBase coreRV64SecpParseCompact
+  | secpNormalize : Images coreRV64SecpSignatureNormalizeBase coreRV64SecpSignatureNormalize
+  | secpVerify : Images coreRV64SecpVerifyBase coreRV64SecpVerify
   | signatureHash : Images coreRV64SignatureHashBase coreRV64SignatureHash
   | checkECDSA : Images coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature
   | checkSig : Images coreRV64EvalCheckSigBase coreRV64EvalCheckSig
