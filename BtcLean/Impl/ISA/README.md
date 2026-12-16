@@ -3312,6 +3312,10 @@ Checked claims:
   writes the single selected RV64 Core input under ANYONECANPAY.
   Its [71-byte example](RV64/VerifyKeyHashWriterModeIsolatedExample.lean)
   reaches the output test at +690.
+* [Modes.reachInputs_of_weight](RV64/VerifyKeyHashWriterModeInputs.lean)
+  follows all effective RV64 input rows for regular signing methods.
+  The [SIGHASH_NONE example](RV64/VerifyKeyHashWriterModeInputsExamples.lean)
+  retains 153 bytes at the output decision.
 * [LegacyWriter.reachInputs_of_weight](RV64/VerifyKeyHashWriterInputsReach.lean)
   follows RV64 Core through both linked scans of the selected script
   and every input of a method-one spend. [Both examples](RV64/VerifyKeyHashWriterInputsExamples.lean)

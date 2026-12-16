@@ -6665,6 +6665,18 @@ has the first 71 bytes of the signing message at this point. The output
 count has yet to be written.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeIsolatedExample`.
 
+The [RV64 sequence test](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeSkip.lean)
+sends nonselected NONE and SINGLE inputs to the checked zero store.
+Other nonselected rows retain their original sequences. The
+[effective vector](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeInputs.lean)
+reaches +690 for every permitted SHA response, with the selected
+script and its original sequence emitted once. A
+[concrete execution](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterModeInputsWitness.lean)
+recovers the exact measured prefix for each regular method.
+The SIGHASH_NONE example has 153 bytes at this point, before the
+output count and the final two words.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeInputsExamples`.
+
 On SIGHASH_ALL, the [RV64 input loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterInputCursor.lean)
 keeps the selected index separate from the current position and
 its 104-byte stride. The [two outpoint writes](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPointPath.lean)
