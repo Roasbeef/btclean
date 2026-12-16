@@ -6451,6 +6451,31 @@ determines the independent digest. Both examples supply the same
 calls. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterMessageExamples`.
 
+At +740 [the RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterDigestClear.lean)
+loads the saved result pointer and calls the resolved memset stub.
+The existing fill service clears 32 bytes there. Each
+[Finalize call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterFinalRequest.lean)
+uses the linked symbol, a measured receiver and a disjoint output.
+The crypto contract computes from the receiver's actual chaining
+words, pending bytes and count. It permits arbitrary scratch below
+the signing frame and changes to volatile registers.
+
+Between the two calls [Reset](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterReset.lean)
+executes the linked guard, eight initialization stores, count store
+and return. [Write](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterRehash.lean)
+takes the first 32-byte digest from the result area. The final
+store replaces those bytes with their hash. All permitted replies
+lead through the checked epilogue to +316 in the checker, with the
+result pointer in x10 and the original caller restored. This
+return covers the private stack below the checker and its result.
+The earlier constant SINGLE path retains its tighter frame.
+
+[Both ordinary examples](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterHashExamples.lean)
+read the same 32 bytes at x10. The SHA Write and Finalize bodies
+remain explicit crypto services. This return precedes ECDSA
+verification. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterHashExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

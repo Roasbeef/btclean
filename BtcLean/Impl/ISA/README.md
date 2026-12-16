@@ -3213,6 +3213,11 @@ Checked claims:
   [Both examples](RV64/VerifyKeyHashWriterMessageExamples.lean)
   reach the same 172-byte message. Finishing either receiver
   mathematically gives the expected legacy digest.
+* [LegacyWriter.reachHash_of_weight](RV64/VerifyKeyHashWriterHashReach.lean)
+  follows Core RV64 through the resolved zero fill, two Finalize
+  requests, the linked Reset, the intervening Write and the
+  signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
+  read the same 32 digest bytes at the returned pointer.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
