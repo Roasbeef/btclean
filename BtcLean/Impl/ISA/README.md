@@ -1556,6 +1556,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [LegacyHashExample.signedSingle_verdict](Spend/LegacySignedVerdictX86.lean)
+  gives the signed x86-64 input a true return to CHECKSIG
+  under an explicit ECDSA service and four checked returns.
 * [LegacyHashExample.signedSingle_crypto](Spend/LegacySignedCryptoX86.lean)
   reaches the actual x86-64 ECDSA primitive on the signed input
   with all three slices and a true mathematical result.

@@ -2426,6 +2426,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_verdict](../../BtcLean/Impl/ISA/Spend/LegacySignedVerdictX86.lean)
+uses the measured ECDSA routine as a primitive with a successful
+no-growth reply. It verifies the actual slices, saves seven words
+and allows arbitrary private stack below the link. Each such reply
+has a witness. Four linked returns restore their callers and deliver
+one in AX at CHECKSIG +2331. This result precedes the stack push.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedVerdictX86`.
+
 [LegacyHashExample.signedSingle_crypto](../../BtcLean/Impl/ISA/Spend/LegacySignedCryptoX86.lean)
 follows the two checked nil-cache and record-tag branches.
 All nine incoming argument words follow the selected slices.
