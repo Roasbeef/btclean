@@ -1500,6 +1500,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagCallRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenRV64
@@ -10894,6 +10895,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacyTagCall_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyDefer_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyBodyWritten_of_weight,
@@ -12972,6 +12974,49 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64VerifySigCheck, ``ISA.SpendImages.btcdRV64CheckSignature,
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
+          ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyTagCall_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyTagCall, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyTagCall, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyReleased,
+            ``ISA.Spend.KeyHashFixture.RVReleasedThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.EncoderReturned.tag,
+            ``ISA.RV64.EngineWitness.KeyHash.TagEntry.slot,
+            ``ISA.RV64.EngineWitness.KeyHash.TagEntry.argument]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncoderReturned.tag, [
+            ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.callback,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryWriteTrampoline,
+            ``ISA.RV64.Execute.wireTagCall, ``ISA.RV64.EngineWitness.KeyHash.WireWriter.caller,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagEntry.slot, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32Slot]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagEntry.argument, [
+            ``ISA.SerializerWord.read32])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyReleased,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputsComplete.transmit,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.EncoderReturned.tag,
+          ``ISA.RV64.EngineWitness.KeyHash.TagEntry.slot,
+          ``ISA.RV64.EngineWitness.KeyHash.TagEntry.argument,
+          ``ISA.RV64.EngineWitness.KeyHash.BodyCall.support,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32Slot,
+          ``ISA.RV64.EngineWitness.KeyHash.SigningSerial.callback,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryWriteTrampoline,
+          ``ISA.RV64.Execute.wireTagCall, ``ISA.SerializerWord.read32,
+          ``ISA.SpendImages.btcdRV64CalcSignatureHashFunc,
+          ``ISA.SpendImages.btcdRV64BinaryWriteTrampoline,
+          ``ISA.SpendImages.btcdRV64LittleEndianITab, ``ISA.SpendImages.btcdRV64Uint32Type,
           ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight then

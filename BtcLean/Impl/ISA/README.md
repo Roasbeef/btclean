@@ -540,6 +540,9 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvLegacyTagCall_of_weight](Spend/KeyHashLegacyTagCallRV64.lean)
+  reaches the RV64 binary writer with the original writer and signing method.
+  The callee sees the four method bytes beside the completed transaction stream.
 * [KeyHashFixture.rvLegacyReleased_of_weight](Spend/KeyHashLegacyReleasedRV64.lean)
   follows the scoped private-channel send through both RV64 returns.
   The callback retains the whole signing body and original signing method.

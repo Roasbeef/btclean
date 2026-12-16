@@ -3975,6 +3975,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyTagCall_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagCallRV64.lean)
+The RV64 callback tests the returned interface, loads the selected
+method and copies its four bytes into a local word. It reloads both
+original writer words, builds the little-endian and UInt32 interfaces
+and reaches BinaryWrite through the measured trampoline with link +104.
+The actual little-endian table names PutUint32. The receiver still holds
+the encoded signing body. A separate return lemma checks the callback
+epilogue on a nil response. The entry proof stops before the method is
+appended to that stream.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagCallRV64`.
+
 [KeyHashFixture.rvLegacyReleased_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReleasedRV64.lean)
 The RV64 send uses the linked entry and the measured slice.
 The external nonblocking channel service accepts the original

@@ -3103,6 +3103,10 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireDeferSent
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireReleaseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireReleaseBack
 import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireReleaseReturn
+import BtcLean.Impl.ISA.RV64.ExecuteWireTagCall
+import BtcLean.Impl.ISA.RV64.ExecuteWireTagReturn
+import BtcLean.Impl.ISA.RV64.EngineWitnessSigningWireTagEntry
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagCallRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDeferRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenRV64

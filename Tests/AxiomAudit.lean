@@ -4797,6 +4797,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVDeferThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireTagCall
+#assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireTagReturn
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncoderReturned.tag
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagEntry.argument
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.TagEntry.slot
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVReleasedThrough.advance
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTagCall
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyTagCall_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferCall
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferReturn
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.wireDeferStart
