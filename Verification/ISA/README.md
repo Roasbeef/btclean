@@ -3802,6 +3802,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutpoint_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutpointRV64.lean)
+On RV64, the outpoint helper reads the 32-bit output index
+from the same copied row as the previous hash. Its checked stores
+fill four of the eight scratch bytes. The live SHA method receives
+exactly those four bytes, and each independent private stack choice
+returns the full prefix to the input helper at +80. This covers the
+first effective outpoint, including singleton selection. The low-level
+word proof also covers the matching sequence store site. The input
+script and sequence still follow this return.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutpointRV64`.
+
 [KeyHashFixture.rvLegacyInputHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputHashRV64.lean)
 On RV64, the input writer enters the outpoint helper and reads
 the SHA method from the live interface. All 32 previous-hash bytes

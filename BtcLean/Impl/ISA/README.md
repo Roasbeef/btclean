@@ -537,6 +537,9 @@ Checked claims:
   follows the exceptional digest and the original verifier through
   the nil-cache branch to the RV64 ECDSA verification primitive.
   Its three measured operands give the independent Script verdict.
+* [KeyHashFixture.rvLegacyOutpoint_of_weight](Spend/KeyHashLegacyOutpointRV64.lean)
+  checks the index load, four scratch stores and writer call that
+  finish the first outpoint before the input script.
 * [KeyHashFixture.rvLegacyInputHash_of_weight](Spend/KeyHashLegacyInputHashRV64.lean)
   appends the first previous transaction ID directly from its copied
   row and reaches the outpoint writer's nil return test.
