@@ -2874,6 +2874,9 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.AtResult.accept](RV64/VerifyKeyHashTrueExit.lean)
+  follows a true RV64 CHECKSIG byte through the result allocation,
+  stack update and locking interpreter return.
 * [RV64.VerifySplitFixture.KeyHash.invalidVerified](RV64/VerifyKeyHashPubInvalid.lean)
   follows the parsed but invalid signature to a public RV64 rejection.
   `invalidPublicReturn` supplies the five replies and the final return.

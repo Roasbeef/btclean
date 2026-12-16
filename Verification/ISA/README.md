@@ -5523,6 +5523,19 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 true result](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashTrueExit.lean)
+starts with the byte in the interpreter frame. The two operand
+deletions leave a four-slot array. With the comparison byte already
+released, the interpreter can reuse its address for the one-byte
+allocation. The service accepts only length one at the linked return
+address +7526. The copy reads the linked true vector and stores one
+in the resulting buffer.
+
+The depth check sees one item and the cursor is at the end of the
+locking script. The interpreter releases the reader, clears the error
+word and returns to VerifyScript at +328. The true byte and its header
+are still live at this point. Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashTrueExit`.
+
 The [RV64 rejection after verification](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashPubInvalid.lean)
 uses the same key as the signed input. Both parsers succeed. The
 verification bit is zero and the signature checker releases its copy.
