@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreCompactImages
+import BtcLean.Impl.ISA.CoreWriterImages
 import BtcLean.Impl.ISA.RV64.VerifyPairExampleMemory
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
 
@@ -35,6 +36,8 @@ inductive Images : Word → Array (BitVec 8) → Prop where
   | secpNormalize : Images coreRV64SecpSignatureNormalizeBase coreRV64SecpSignatureNormalize
   | secpVerify : Images coreRV64SecpVerifyBase coreRV64SecpVerify
   | writeCompactSize : Images coreRV64WriteCompactSizeBase coreRV64WriteCompactSize
+  | outputWriter : Images coreRV64OutputWriterBase coreRV64OutputWriter
+  | sha256Reset : Images coreRV64Sha256ResetBase coreRV64Sha256Reset
   | signatureHash : Images coreRV64SignatureHashBase coreRV64SignatureHash
   | checkECDSA : Images coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature
   | checkSig : Images coreRV64EvalCheckSigBase coreRV64EvalCheckSig

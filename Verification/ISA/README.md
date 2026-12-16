@@ -1114,6 +1114,14 @@ on x86-64 (277 bytes). Each linked caller must reach that entry and
 supply the receiver and count.
 Replay with `lake build BtcLean.Impl.ISA.CoreCompactImages`.
 
+[CoreWriterImages](../../BtcLean/Impl/ISA/CoreWriterImages.lean)
+binds the two linked output serializers and the SHA-256 reset
+routines. The RV64 entries are 0x64eab2 (130 bytes) and 0x66ee4e
+(126 bytes). Their x86-64 counterparts are 0x831440 (138 bytes)
+and 0x84bc50 (84 bytes). The serializers take an amount and the
+address of its locking script. Replay the bindings with
+`lake build BtcLean.Impl.ISA.CoreWriterImages`.
+
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript

@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Core.CallerMemory
 import BtcLean.Impl.ISA.CoreCompactImages
+import BtcLean.Impl.ISA.CoreWriterImages
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CoreStackImages
@@ -82,7 +83,8 @@ private def images : List Segment :=
      .image coreAMD64CheckSignatureEncodingBase coreAMD64CheckSignatureEncoding,
      .image coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig] ++
     (VerifyWitness.parts.drop 9).take 3 ++
-    [.image coreAMD64SignatureHashBase coreAMD64SignatureHash,
+    [.image coreAMD64OutputWriterBase coreAMD64OutputWriter,
+     .image coreAMD64SignatureHashBase coreAMD64SignatureHash,
      .image coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature] ++
     (VerifyWitness.parts.drop 12).take 3 ++
     [.image coreAMD64Ripemd160CtorBase coreAMD64Ripemd160Ctor,
@@ -91,6 +93,7 @@ private def images : List Segment :=
      .image coreAMD64Sha256CtorBase coreAMD64Sha256Ctor,
      .image coreAMD64Sha256WriteBase coreAMD64Sha256Write,
      .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize,
+     .image coreAMD64Sha256ResetBase coreAMD64Sha256Reset,
      .image coreAMD64SecpPubKeyParseBase coreAMD64SecpPubKeyParse,
      .image coreAMD64SecpParseCompactBase coreAMD64SecpParseCompact,
      .image coreAMD64SecpSignatureNormalizeBase coreAMD64SecpSignatureNormalize,

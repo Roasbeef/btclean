@@ -61,7 +61,8 @@ def images : List Segment :=
    .image coreRV64CheckSignatureEncodingBase coreRV64CheckSignatureEncoding,
    .image coreRV64EvalCheckSigBase coreRV64EvalCheckSig] ++
   (VerifyWitness.parts.drop 10).take 3 ++
-  [.image coreRV64SignatureHashBase coreRV64SignatureHash,
+  [.image coreRV64OutputWriterBase coreRV64OutputWriter,
+   .image coreRV64SignatureHashBase coreRV64SignatureHash,
    .image coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature] ++
   (VerifyWitness.parts.drop 13).take 3 ++
   [.image coreRV64Ripemd160CtorBase coreRV64Ripemd160Ctor,
@@ -69,7 +70,8 @@ def images : List Segment :=
    .image coreRV64Ripemd160FinalizeBase coreRV64Ripemd160Finalize,
    .image coreRV64Sha256CtorBase coreRV64Sha256Ctor,
    .image coreRV64Sha256WriteBase coreRV64Sha256Write,
-   .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize] ++
+   .image coreRV64Sha256FinalizeBase coreRV64Sha256Finalize,
+   .image coreRV64Sha256ResetBase coreRV64Sha256Reset] ++
   [.image coreRV64SecpPubKeyParseBase coreRV64SecpPubKeyParse,
    .image coreRV64SecpParseCompactBase coreRV64SecpParseCompact,
    .image coreRV64SecpSignatureNormalizeBase coreRV64SecpSignatureNormalize,
