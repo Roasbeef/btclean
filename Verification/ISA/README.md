@@ -2504,6 +2504,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyInputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputsWrittenX86.lean)
+iterates over every effective input on x86-64. Each row sends
+five fields using independent private stacks. The checked back
+edge reloads the cursor, table and count after each successful
+return. At equality the encoder reaches +483 with the version
+and complete counted input encoding in SHA. The output count is
+the next field.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsWrittenX86`.
+
 [Spend.KeyHashFixture.xLegacyInputWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWrittenX86.lean)
 appends the first effective input to the version and count.
 Five independent SHA replies consume the actual transaction ID, index,
