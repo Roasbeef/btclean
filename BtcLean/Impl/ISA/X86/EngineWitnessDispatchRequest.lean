@@ -59,13 +59,12 @@ structure CryptoRequest (f : State) : Prop where
   writes : UserSpan permissions.writable (f.regs 4 + 8) 72 ∧
     UserSpan permissions.writable 0x7000 (shaScratch (f.regs 4))
 
-/-- The original handler and bounded immutable inputs meet every
-premise of the ECDSA request. -/
-theorem CryptoAt.request (crypto : CryptoAt d e f) (route : SelectorAt d e)
+/-- The measured dispatcher and protected selector suffice for any
+two pushed elements satisfying the Script bounds. -/
+theorem CryptoAt.requestWithin (crypto : CryptoAt d e f) (frame : Framed d.mem f.mem ecdsaSP 120)
     (reached : DispatchAt j y d) (access : CryptoAccess f)
-    (keySize : (f.regs 3).toNat = 65) (derSize : (f.regs 6).toNat = 70) :
-    CryptoRequest f := by
-  have frame := crypto.frame route
+    (keySize : 0 < (f.regs 3).toNat ∧ (f.regs 3).toNat ≤ 520)
+    (derSize : (f.regs 6).toNat < 520) : CryptoRequest f := by
   have kept : Core.Heap.Preserved live old 296 d.mem f.mem :=
     fun _ _ held gap => frame _ _ (outside (by decide) (by decide) held gap)
   obtain ⟨sp, _, thread, _⟩ := crypto.caller
@@ -80,5 +79,13 @@ theorem CryptoAt.request (crypto : CryptoAt d e f) (route : SelectorAt d e)
     exact ⟨readable (by decide), readable (by decide)⟩
   rw [sp]
   exact ⟨writable (by decide) (by decide), writable (by decide) (by decide)⟩
+
+/-- The original handler and bounded immutable inputs meet every
+premise of the ECDSA request. -/
+theorem CryptoAt.request (crypto : CryptoAt d e f) (route : SelectorAt d e)
+    (reached : DispatchAt j y d) (access : CryptoAccess f)
+    (keySize : (f.regs 3).toNat = 65) (derSize : (f.regs 6).toNat = 70) :
+    CryptoRequest f :=
+  crypto.requestWithin (crypto.frame route) reached access (by omega) (by omega)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

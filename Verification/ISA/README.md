@@ -2429,6 +2429,25 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.invalidSingle_publicX86](../../BtcLean/Impl/ISA/Spend/LegacyInvalidPublicX86.lean)
+uses the same key commitment, method and missing output as
+the signed example. The key and DER prefix both parse. The
+ECDSA equation fails and the actual nil item reaches a public
+RET with error ten and zero remaining stack depth. The witness
+chooses zero private scratch after the universal execution.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86`.
+
+[KeyHashFixture.xLegacyExecute_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyExecuteX86.lean)
+covers matching key hashes, two successful parses and a missing SINGLE
+output with Script flags clear. The push bounds supply both measured
+operand lengths. The scoped ECDSA service computes the independent
+equation on the three actual byte strings. After the checked returns,
+false pushes nil directly and true writes one in a fresh object.
+The final pop and public RET expose error ten or a nil interface at
+depth zero. `XLegacyExecute.witness` chooses zeroed private scratch
+and keeps the digest, actual checker arguments and reached caller.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyPublicX86`.
+
 [LegacyHashExample.signedSingle_publicX86](../../BtcLean/Impl/ISA/Spend/LegacySignedPublicX86.lean)
 follows the checked conversion, true pop and nil returns to
 the original caller with depth zero and byte one. The

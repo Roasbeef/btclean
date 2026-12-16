@@ -3587,6 +3587,14 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDispatchCondition
 import BtcLean.Impl.ISA.X86.EngineWitnessDispatchAccept
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPathX86
 import BtcLean.Impl.ISA.Spend.LegacySignedExecuteX86
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchInputs
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictX86
+import BtcLean.Impl.ISA.X86.ExecuteDispatchReload
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchNegative
+import BtcLean.Impl.ISA.X86.EngineWitnessDispatchOutcome
+import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyPublicX86
 import BtcLean.Impl.ISA.Spend.LegacySignedPublicX86
 import BtcLean.Impl.ISA.Spend.LegacySignedPlacedX86
 import BtcLean.Impl.ISA.Spend.LegacySignedHandlerX86

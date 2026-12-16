@@ -1569,6 +1569,12 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [LegacyHashExample.invalidSingle_publicX86](Spend/LegacyInvalidPublicX86.lean)
+  witnesses the checked public error-ten return for a signature
+  that parses correctly but fails its verification equation.
+* [KeyHashFixture.xLegacyExecute_of_weight](Spend/KeyHashLegacyExecuteX86.lean)
+  follows either ECDSA verdict through the public x86-64 return
+  when both parses succeed and SINGLE has no matching output.
 * [LegacyHashExample.signedSingle_publicX86](Spend/LegacySignedPublicX86.lean)
   witnesses the nil public return and empty stack on the
   signed third input. Its checked pop preserves the verified byte.
