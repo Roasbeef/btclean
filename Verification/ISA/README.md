@@ -10646,6 +10646,12 @@ method-one route the significant fields are fixed before any
 writer scratch choices.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockTinyWitness`.
 
+[The shared x86-64 compact return](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictParsed.lean)
+uses the two retained compact words. A direct success restores
+the verifier from +782. A successful reset restores it from +408.
+Strict framing supplies these words through its original theorem.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockStrictParsed`.
+
 [Strict DER](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictTrace.lean)
 on x86-64 also includes zero and out-of-range values. The checked
 [zero scan](../../BtcLean/Impl/ISA/X86/EvalPubKeyStrictZero.lean)

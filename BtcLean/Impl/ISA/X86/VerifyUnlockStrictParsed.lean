@@ -33,18 +33,19 @@ variable {hash signature key left right input output : List UInt8} {m : Memory} 
 
 /-- Both compact continuations restore the DER caller and retain
 the parsed key and the final in-range signature object. -/
-theorem StrictRequest.success [supplied : Core.CallerMemory (BitVec 64)]
+theorem StrictRequest.successFor [supplied : Core.CallerMemory (BitVec 64)]
     (h : StrictRequest reset
       (compactField (keptDigits left right) ++ compactField (keptDigits right left)) b e t s)
     (entry : AtDerEntry signature y b e)
     (source : Source hash y.mem deep)
     (size : hash.length = 20)
-    (pair : StrictFields signature.dropLast left right x z)
+    (pair : Pair32 (compactBody (keptDigits left right) (keptDigits right left))
+      (compactField (keptDigits left right)) (compactField (keptDigits right left)))
     (reply : PairReply sig s u) :
     ∃ out, ParsedDer sig (compactField (keptDigits left right))
       (compactField (keptDigits right left)) y b e u out := by
   obtain ⟨live, pc, top, status, rax, result⟩ := h.resume reply
-  have eq := ((pair.compactPair.compact (retained_bound left right)
+  have eq := ((pair.compact (retained_bound left right)
     (retained_bound right left)).mp result).1
   subst status
   have kept := nestedFrame entry.frame live.frame
@@ -89,5 +90,19 @@ theorem StrictRequest.success [supplied : Core.CallerMemory (BitVec 64)]
     exact live.key
   rw [mem]
   exact result
+
+/-- A strict layout supplies the same retained compact pair after
+the direct call or the reset call. -/
+theorem StrictRequest.success [supplied : Core.CallerMemory (BitVec 64)]
+    (h : StrictRequest reset
+      (compactField (keptDigits left right) ++ compactField (keptDigits right left)) b e t s)
+    (entry : AtDerEntry signature y b e)
+    (source : Source hash y.mem deep)
+    (size : hash.length = 20)
+    (pair : StrictFields signature.dropLast left right x z)
+    (reply : PairReply sig s u) :
+    ∃ out, ParsedDer sig (compactField (keptDigits left right))
+      (compactField (keptDigits right left)) y b e u out :=
+  h.successFor entry source size pair.compactPair reply
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

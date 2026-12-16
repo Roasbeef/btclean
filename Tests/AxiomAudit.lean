@@ -12434,6 +12434,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictFrame.resetPoint
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.last
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.lastReset
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.successFor
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.success
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.resume
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.StrictRequest.failed

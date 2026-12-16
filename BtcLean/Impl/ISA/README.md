@@ -2637,6 +2637,9 @@ Checked claims:
 * [X86.Verify.SequencePool.KeyHash.existsTrailer_of_weight](X86/VerifyUnlockTrailerWitness.lean)
   follows the lock-time and method calls to `SignatureHash +1045`.
   The receiver contains the complete independent signing preimage.
+* [StrictRequest.successFor](X86/VerifyUnlockStrictParsed.lean)
+  restores the x86-64 caller with the retained compact signature
+  after the direct or reset call.
 * [Strict DER on x86-64](X86/VerifyUnlockStrictAll.lean) covers
   the public checker on ordinary method one and
   [missing-output SINGLE](X86/VerifyUnlockStrictSingle.lean)
