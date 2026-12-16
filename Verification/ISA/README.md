@@ -669,6 +669,11 @@ keeps the original amount and script of every output. Its count follows
 the last modified input, even when there are no outputs. These byte
 identities specify the target for each linked writer.
 
+The [last two arguments](../../BtcLean/Impl/ISA/Core/LegacyTrailer.lean)
+may occupy different memories. Reading the copied lock time and
+the full method word after the outputs completes the independent
+method-one preimage. The caller proofs must provide both reads.
+
 [Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
 takes only memory and a header address. It counts the records from the
 vector endpoints and reads each script from its prevector. For any

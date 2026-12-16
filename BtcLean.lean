@@ -4962,6 +4962,7 @@ import BtcLean.Impl.ISA.Core.LegacyOutpoint
 import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
 import BtcLean.Impl.ISA.Core.LegacyOutputStream
+import BtcLean.Impl.ISA.Core.LegacyTrailer
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality

@@ -2069,6 +2069,7 @@ import BtcLean.Impl.ISA.Core.LegacyOutpoint
 import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
 import BtcLean.Impl.ISA.Core.LegacyOutputStream
+import BtcLean.Impl.ISA.Core.LegacyTrailer
 import BtcLean.Impl.ISA.Core.LegacyBody
 import BtcLean.Impl.ISA.Core.LegacyImage
 import BtcLean.Impl.ISA.Core.LegacyFinality
@@ -10157,6 +10158,9 @@ private def forEachClassifiedPath
     ``ISA.Core.Legacy.outputs_step,
     ``ISA.Core.Legacy.outputs_complete,
     ``ISA.Core.Legacy.outputs_take,
+    ``ISA.Core.Legacy.HeaderAt.lockTime_copy,
+    ``ISA.Core.Legacy.method_copy,
+    ``ISA.Core.Legacy.HeaderAt.finish,
     ``ISA.Core.Legacy.separated,
     ``ISA.Spend.TxLimits.of_weight,
     ``ISA.Spend.TxRecord.inputsAt,
@@ -10687,6 +10691,19 @@ private def forEachClassifiedPath
         unless direct.contains part do throwError "{n} missing direct edge to {part}"
       for part in [``ISA.Spend.SerializerInputs.step, ``ISA.Spend.SerializerInputs.fields,
           ``BtcLean.CompactSize.encode] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.HeaderAt.lockTime_copy ||
+        n == ``ISA.Core.Legacy.method_copy then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.ShaReply.argument, ``ISA.SerializerWord.read32] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.HeaderAt.finish then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Core.Legacy.HeaderAt.lockTime_copy, ``ISA.Core.Legacy.method_copy,
+          ``ISA.Core.Legacy.outputs_complete, ``BtcLean.Script.Sighash.legacyPreimage] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Core.Legacy.HeaderAt.lockTime, ``ISA.SerializerWord.read32,
+          ``ISA.Spend.SerializerOutputs.complete, ``ISA.Spend.LegacySigning.preimage] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.outputs_start then
       let direct := (env.find? n).get!.getUsedConstantsAsSet
