@@ -119,6 +119,11 @@ preimage and digest. These statements concern the Lean codec.
 Each client proof must supply the memory and check serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.TxCopyBody`.
 
+[SerializerWord.read64](../../BtcLean/Impl/ISA/SerializerAmount.lean)
+relates the eight-byte SHA argument to the independently encoded
+amount. The result applies to any stored word, including the all-ones
+value in an earlier blank output under SINGLE.
+
 [TxCopy.OutputPass.indexed](../../BtcLean/Impl/ISA/Spend/TxCopyOutputIndexed.lean)
 recovers each amount, script length, capacity and payload from
 the edited output table. SINGLE can shorten the output vector

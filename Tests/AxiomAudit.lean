@@ -878,6 +878,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_signing
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_preimage
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.body_digest
+#assert_axioms BtcLean.Impl.ISA.SerializerWord.read64
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.OutputPass.measured
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.OutputPass.indexed
 #assert_axioms BtcLean.Impl.ISA.Spend.TxCopy.OutputIndexed.fields

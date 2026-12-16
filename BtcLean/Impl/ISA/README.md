@@ -2662,6 +2662,8 @@ Checked claims:
   signing transaction from both edited tables and the two four-byte
   fields. Encoding that transaction and the saved method gives the
   legacy preimage outside the SINGLE exception.
+* [SerializerWord.read64](SerializerAmount.lean) recovers the
+  little-endian amount from eight bytes at any address.
 * [TxCopy.OutputPass.indexed](Spend/TxCopyOutputIndexed.lean)
   identifies the row behind each active output slot. Only blank
   rows have their original script address replaced with nil.

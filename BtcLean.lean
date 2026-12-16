@@ -2239,6 +2239,7 @@ import BtcLean.Impl.ISA.Spend.TxCopyOutputMemory
 import BtcLean.Impl.ISA.Spend.TxCopyScripts
 import BtcLean.Impl.ISA.Spend.TxCopyEdit
 import BtcLean.Impl.ISA.Spend.TxCopyBody
+import BtcLean.Impl.ISA.SerializerAmount
 import BtcLean.Impl.ISA.Spend.TxCopyOutputIndexed
 import BtcLean.Impl.ISA.Spend.TxCopyIndexed
 import BtcLean.Impl.ISA.Spend.TxCopySigning
