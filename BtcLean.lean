@@ -3856,6 +3856,7 @@ import BtcLean.Impl.ISA.Scan
 import BtcLean.Impl.ISA.BlockTactic
 import BtcLean.Impl.ISA.RV64.Fetch
 import BtcLean.Impl.ISA.RV64.Access
+import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.Need
 import BtcLean.Impl.ISA.RV64.Call
 import BtcLean.Impl.ISA.RV64.FinalityDecode

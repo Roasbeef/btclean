@@ -8736,6 +8736,18 @@ on the initialized guard path, three in the resolved memset stub and two
 word shifts in the Script number serializer. The Sail effects proof covers
 all three immediate word shifts for arbitrary input registers. They use
 five shift bits and sign-extend the 32-bit result.
+
+The [acquire decoder](SailAcquireDecode.lean) checks all 1,024 source
+and destination pairs against Sail. At opcode 0x2f the local decoder
+accepts only LR.D.AQ. The ordinary replay gate still rejects this form.
+On its non-reservable platform, Sail raises a load access fault even
+for an aligned address. In the separate reservable profile,
+[acquire_agrees](SailCheck.lean) checks the acquire read on one hart
+with the same memory snapshot, protection entries and physical bounds.
+`writer_load` specializes it to the four linked bytes at DoubleHashRaw
++108. The pinned Sail model's reservation hook returns unit without
+changing state. There is no store-conditional or multi-hart claim.
+
 The interpreter adds 34 more instructions from offsets 342 to 372,
 432 to 460 and 1322 to 1362, each excluding the endpoint. Sail expands
 the compressed AND immediate and checks the arithmetic register shift

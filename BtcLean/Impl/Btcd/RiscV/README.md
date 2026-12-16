@@ -6,6 +6,9 @@ byte-addressed memory. [Architecture and ABI](../../../../Verification/Btcd/Risc
 
 Checked claims:
 
+- [decode32_atomic](Instruction.lean) admits only LR.D.AQ at opcode
+  0x2f. [execute](Machine.lean) reads one doubleword in a single-hart
+  memory snapshot. No supported instruction tests a reservation.
 - [decode_mask_tests](Instruction.lean) distinguishes arithmetic and
   logical register shifts and checks the signed compressed AND
   immediate. [execute](Machine.lean) uses the low six bits of the

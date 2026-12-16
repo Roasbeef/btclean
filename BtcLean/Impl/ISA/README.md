@@ -10,6 +10,11 @@ Checked claims:
 
 * [Fetch](RV64/Fetch.lean) proves in `step_of_decodeAt` that a decode within a
   mapped symbol gives a step fetching from the same memory as data loads.
+* [Acquire](RV64/Acquire.lean) identifies the writer cache load
+  at +108. `atomic_only` excludes every other atomic operation and
+  `acquire_effect` retains the naturally aligned eight-byte read check.
+  The [Sail check](../../../Verification/ISA/SailCheck.lean) requires
+  reservable RAM and a single-hart memory snapshot.
 * [Access](RV64/Access.lean) proves in `checked_of_decodeAt` that an aligned
   in-bounds decode from executable bytes and a permitted data access give
   a checked step. `CheckedTrace.frame` preserves each non-writable byte.

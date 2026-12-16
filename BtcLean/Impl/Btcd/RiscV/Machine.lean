@@ -116,6 +116,9 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .sraiw d a n => set d ((((r a).truncate 32).sshiftRight n).signExtend 64)
   | .srl d a b => set d (r a >>> ((r b) &&& 63).toNat)
   | .sra d a b => set d ((r a).sshiftRight ((r b) &&& 63).toNat)
+  -- One hart observes the acquired RAM value. No supported instruction can
+  -- inspect a reservation, and the model has no concurrent memory actions.
+  | .lrDaq d a => set d (readLE s.mem (r a) 8)
   | .load d a n v => set d (readLE s.mem (r a + v) n)
   | .lw d a v => set d (((readLE s.mem (r a + v) 4).truncate 32).signExtend 64)
   | .sb a b v => { s with pc := next, mem := storeLE 1 s.mem (r a + v) (r b) }

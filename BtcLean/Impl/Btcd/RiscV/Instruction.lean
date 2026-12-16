@@ -13,7 +13,7 @@ namespace BtcLean.Impl.Btcd.RiscV
 /-- A register or virtual address on RV64. -/
 abbrev Word := BitVec 64
 
-/-- Operations in the RV64IMC fragment emitted for the proved functions. -/
+/-- Operations in the sequential RV64 fragment emitted for the proved functions. -/
 inductive Instruction where
   | addi (rd rs : Nat) (imm : Word)
   | addiw (rd rs : Nat) (imm : Word)
@@ -56,6 +56,7 @@ inductive Instruction where
   | bgeu (rs rt : Nat) (disp : Word)
   | jal (rd : Nat) (disp : Word)
   | jalr (rd rs : Nat) (imm : Word)
+  | lrDaq (rd rs : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 private def bits (w lo n : Nat) : Nat := (w / 2^lo) % 2^n
@@ -73,6 +74,9 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
   let branch := sx 13 (bits w 31 1 * 4096 + bits w 7 1 * 2048 +
     bits w 25 6 * 32 + bits w 8 4 * 2)
   match bits w 0 7 with
+  -- The only atomic encoding is LR.D with acquire ordering and no release bit.
+  -- The high bits include the zero second source and exclude overwide words.
+  | 0x2f => return if w / 2^20 = 0x140 ∧ f = 3 then some (.lrDaq rd a) else none
   | 0x0f => return if w = 0x0ff0000f then some .fence else none
   | 0x17 => return some (.auipc rd (sx 32 (bits w 12 20 * 4096)))
   | 0x37 => return some (.lui rd (sx 32 (bits w 12 20 * 4096)))
@@ -251,6 +255,16 @@ theorem decode16_word_group :
       decode16 w = some (.subw dst dst src) ∧
       decode16 (w + 32) = some (.addw dst dst src) ∧
       decode16 (w + 64) = none ∧ decode16 (w + 96) = none := by decide +kernel
+
+/-- Opcode 0x2f admits only a doubleword load-reserved with acquire
+ordering, zero release bit and zero second source. In particular there
+are no store-conditional or read-modify-write effects. -/
+theorem decode32_atomic (w : Nat) (opcode : w % 128 = 0x2f) :
+    decode32 w = if w / 2^20 = 0x140 ∧ w / 4096 % 8 = 3 then
+      some (.lrDaq (w / 128 % 32) (w / 32768 % 32)) else none := by
+  have head : bits w 0 7 = 0x2f := by simpa [bits] using opcode
+  simp only [decode32, head]
+  rfl
 
 /-- Core's Script number serializer shifts left then arithmetically right by
 24 bits. Immediate word shifts accept 31 and reject the reserved high bit. -/

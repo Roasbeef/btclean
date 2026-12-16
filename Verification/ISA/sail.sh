@@ -42,6 +42,8 @@ sail="$work/vendor/lean-sail"
 (cd "$model" && lake "+$toolchain" build LeanRV64D)
 lake build Tests.AxiomAudit
 export LEAN_PATH="$work:$model/.lake/build/lib/lean:$sail/.lake/build/lib/lean"
+lake env lean -j1 -M3500 -R Verification/ISA -o "$work/SailAcquireDecode.olean" \
+    Verification/ISA/SailAcquireDecode.lean
 lake env lean -R Verification/ISA -o "$work/SailCheck.olean" Verification/ISA/SailCheck.lean
 lake env lean -R Verification/ISA -o "$work/SailTrace.olean" Verification/ISA/SailTrace.lean
 # The dispatcher certificate checks all decodable halfwords in the linked symbol.

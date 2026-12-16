@@ -1,5 +1,5 @@
 import Tests.AxiomAudit
-import LeanRV64D
+import SailAcquireDecode
 
 /-!
   # Comparing decoded RV64 operations with Sail
@@ -15,6 +15,9 @@ import LeanRV64D
   * Core's growth call includes the compressed ADDW in its five instructions.
   * On the four linker trampolines the PC and register effects agree at
     both boundaries.
+  * Every LR.D.AQ register pair has the exact pinned encoding and
+    register effect on one hart with an unchanged snapshot of reservable
+    RAM. Ordinary RAM rejects the same load at the physical access check.
   * Every register and control operation agrees with Sail for arbitrary
     register contents with a halfword-aligned successor.
   * At each agreed boundary a permission-checked instruction on flat
@@ -33,21 +36,6 @@ namespace BtcLean.Impl.ISA.RV64.SailCheck
 open BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.SpendImages
 open Sail Sail.ConcurrencyInterfaceV1 LeanRV64D LeanRV64D.Functions
 open BtcLean.Impl.Btcd.RiscV BtcLean.Impl.ISA.FinalityImages
-
-private def config : (r : Register) → Option (RegisterType r)
-  | .misa => some 0x800000000014112D#64
-  | .cur_privilege => some Privilege.User
-  | .menvcfg => some 0xA000000000000000#64
-  | .senvcfg => some 0#64
-  | _ => none
-
-private noncomputable def readOnly {α : Type} : SailM α → Option α
-  | .pure x => some x
-  | .impure (.ok (.regRead r)) k =>
-    match config r with
-    | some x => readOnly (k x)
-    | none => none
-  | _ => none
 
 private def regNo : regidx → Nat
   | .Regidx r => r.toNat
@@ -450,7 +438,7 @@ same PC, integer register file and user-mode decoder configuration.
 The first NAPOT entry allows the low 56 bits of address space. The
 permission proof excludes the interrupt controller and address wrap. -/
 
-private def ram : PMA_Region :=
+private def ramProfile (policy : Reservability) : PMA_Region :=
   { base := 0
     size := 0x100000000000000
     include_in_device_tree := true
@@ -465,7 +453,7 @@ private def ram : PMA_Region :=
       write_idempotent := true
       misaligned_exceptions := ⟨none, none, .AlignmentException⟩
       atomic_support := .AMONone
-      reservability := .RsrvNone
+      reservability := policy
       supports_cbo_zero := false
       supports_pte_read := true
       supports_pte_write := true
@@ -490,37 +478,39 @@ theorem ram_programmable :
     ramAddresses[0] = ramAddress ∧ ramConfigs[0] = ramConfig := by
   exact ⟨rfl, rfl, rfl, rfl⟩
 
-private def platform : (r : Register) → Option (RegisterType r)
+private def platform (policy : Reservability) : (r : Register) → Option (RegisterType r)
   | .mstatus => some 0xA00000000#64
   | .satp => some 0#64
-  | .pma_regions => some [ram]
+  | .pma_regions => some [ramProfile policy]
   | .pmpcfg_n => some ramConfigs
   | .pmpaddr_n => some ramAddresses
   | .htif_tohost_base => some none
   | _ => none
 
-private def observeWith (memory : Bool) (pc : Word) (s : State) (r : Register) :
+private def observeWith (policy : Reservability) (memory : Bool)
+    (pc : Word) (s : State) (r : Register) :
     Option (RegisterType r) :=
   match observe pc s r with
   | some v => some v
-  | none => if memory then platform r else none
+  | none => if memory then platform policy r else none
 
-private noncomputable def interpret {α : Type} (memory : Bool) (pc : Word) (s : State) :
+private noncomputable def interpret {α : Type} (policy : Reservability) (memory : Bool)
+    (pc : Word) (s : State) :
     SailM α → Option (α × State)
   | .pure x => some (x, s)
   | .impure (.ok (.regRead r)) k =>
-    match observeWith memory pc s r with
-    | some x => interpret memory pc s (k x)
+    match observeWith policy memory pc s r with
+    | some x => interpret policy memory pc s (k x)
     | none => none
   | .impure (.ok (.regWrite r x)) k =>
     match update s r x with
-    | some t => interpret memory pc t (k ⟨⟩)
+    | some t => interpret policy memory pc t (k ⟨⟩)
     | none => none
   -- In a single-threaded execution on ordinary RAM the full barrier has no data effect.
-  | .impure (.ok (.barrier .Barrier_RISCV_rw_rw)) k => interpret memory pc s (k ())
+  | .impure (.ok (.barrier .Barrier_RISCV_rw_rw)) k => interpret policy memory pc s (k ())
   | .impure (.ok (.memRead n _ req)) k =>
     if memory then
-      interpret memory pc s (k (.Ok ((readLE s.mem req.pa n).truncate (8 * n), none)))
+      interpret policy memory pc s (k (.Ok ((readLE s.mem req.pa n).truncate (8 * n), none)))
     else none
   | .impure (.ok (.memWrite n _ req)) k =>
     if !memory then none else
@@ -528,23 +518,25 @@ private noncomputable def interpret {α : Type} (memory : Bool) (pc : Word) (s :
       | none => none
       | some v =>
         let t := { s with mem := storeLE n s.mem req.pa (v.zeroExtend 64) }
-        interpret memory pc t (k (.Ok (some true)))
+        interpret policy memory pc t (k (.Ok (some true)))
   | _ => none
 
-private theorem walk_pure {α : Type} (memory : Bool) (pc : Word) (s : State) (x : α) :
-    interpret memory pc s (pure x) = some (x, s) := rfl
+private theorem walk_pure {policy : Reservability} {α : Type} (memory : Bool)
+    (pc : Word) (s : State) (x : α) :
+    interpret policy memory pc s (pure x) = some (x, s) := rfl
 
-private theorem walk_bind {α β : Type} (memory : Bool) (pc : Word) (s : State) (m : SailM α)
+private theorem walk_bind {policy : Reservability} {α β : Type} (memory : Bool)
+    (pc : Word) (s : State) (m : SailM α)
     (k : α → SailM β) :
-    interpret memory pc s (m >>= k) =
-      (interpret memory pc s m).bind (fun u => interpret memory pc u.2 (k u.1)) := by
+    interpret policy memory pc s (m >>= k) =
+      (interpret policy memory pc s m).bind (fun u => interpret policy memory pc u.2 (k u.1)) := by
   induction m generalizing s with
   | pure x => rfl
   | impure request cont ih =>
     cases request with
     | error => rfl
     | ok effect =>
-      change interpret memory pc s (.impure (.ok effect) (fun x => cont x >>= k)) = _
+      change interpret policy memory pc s (.impure (.ok effect) (fun x => cont x >>= k)) = _
       cases effect
       case barrier b => cases b <;> first | rfl | exact ih () s
       all_goals
@@ -564,8 +556,9 @@ private theorem cases5 (i : BitVec 5) :
   revert i
   decide +kernel
 
-private theorem walk_read (memory : Bool) (pc : Word) (s : State) (a : regidx) :
-    interpret memory pc s (rX_bits a) = some (reg s.regs (regNo a), s) := by
+private theorem walk_read {policy : Reservability} (memory : Bool)
+    (pc : Word) (s : State) (a : regidx) :
+    interpret policy memory pc s (rX_bits a) = some (reg s.regs (regNo a), s) := by
   cases a with
   | Regidx i =>
     rcases cases5 i with
@@ -574,8 +567,10 @@ private theorem walk_read (memory : Bool) (pc : Word) (s : State) (a : regidx) :
       | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-private theorem walk_write (memory : Bool) (pc : Word) (s : State) (d : regidx) (v : Word) :
-    interpret memory pc s (wX_bits d v) = some ((), { s with regs := put s.regs (regNo d) v }) := by
+private theorem walk_write {policy : Reservability} (memory : Bool)
+    (pc : Word) (s : State) (d : regidx) (v : Word) :
+    interpret policy memory pc s (wX_bits d v)
+    = some ((), { s with regs := put s.regs (regNo d) v }) := by
   cases d with
   | Regidx i =>
     rcases cases5 i with
@@ -584,8 +579,8 @@ private theorem walk_write (memory : Bool) (pc : Word) (s : State) (d : regidx) 
       | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-local notation "walk" => interpret false
-local notation "ramWalk" => interpret true
+local notation "walk" => interpret Reservability.RsrvNone false
+local notation "ramWalk" => interpret Reservability.RsrvNone true
 
 private theorem enable_ram {α : Type} {pc : Word} {s t : State} {m : SailM α} {x : α}
     (h : walk pc s m = some (x, t)) : ramWalk pc s m = some (x, t) := by
@@ -840,8 +835,9 @@ private theorem walk_zca (pc : Word) (s : State) :
 private theorem walk_noLP (pc : Word) (s : State) :
     walk pc s (currentlyEnabled .Ext_Zicfilp) = some (false, s) := by with_unfolding_all rfl
 
-private theorem walk_assert (memory : Bool) (pc : Word) (s : State) (msg : String) :
-    interpret memory pc s (LeanRV64D.assert true msg) = some ((), s) := rfl
+private theorem walk_assert {policy : Reservability} (memory : Bool)
+    (pc : Word) (s : State) (msg : String) :
+    interpret policy memory pc s (LeanRV64D.assert true msg) = some ((), s) := rfl
 
 private theorem walk_jump (pc : Word) (s : State) (target : Word)
     (low : BitVec.access target 0 = 0#1) :
@@ -856,7 +852,7 @@ private theorem walk_elp (pc : Word) (s : State) (a : regidx) :
   rfl
 
 private theorem walk_arch (pc : Word) (s : State) :
-    interpret (α := Word) false pc s (readReg .PC) = some (pc, s) := rfl
+    interpret (α := Word) .RsrvNone false pc s (readReg .PC) = some (pc, s) := rfl
 
 private theorem jumpAddress (w : Word) :
     BitVec.update w 0 0#1 = w &&& ~~~1 := by
@@ -1048,8 +1044,8 @@ private theorem width_bits (w : Nat) : to_bits (l := 64) w = BitVec.ofNat 64 w :
   apply BitVec.eq_of_toNat_eq
   simp [to_bits, get_slice_int, BitVec.ofInt_natCast]
 
-private theorem ram_match {a : Word} {w : Nat} (h : Ordinary a w) :
-    matching_pma_region [ram] (.Physaddr a) w = some ram := by
+private theorem ram_match {policy : Reservability} {a : Word} {w : Nat} (h : Ordinary a w) :
+    matching_pma_region [ramProfile policy] (.Physaddr a) w = some (ramProfile policy) := by
   have small : w ≤ 8 := by rcases h.width with rfl | rfl | rfl | rfl <;> decide
   have range : range_subset a (BitVec.ofNat 64 w) 0 0x100000000000000 = true := by
     simp [range_subset, zopz0zIzJ_u, Sail.BitVec.toNatInt, BitVec.toNat_add]
@@ -1062,7 +1058,7 @@ private theorem ram_match {a : Word} {w : Nat} (h : Ordinary a w) :
     simp
   rw [addr, matching_pma_region_bits_range]
   change (if range_subset a (BitVec.ofNat 64 w) 0 0x100000000000000 then
-    some ram else _) = _
+    some (ramProfile policy) else _) = _
   rw [range]
   rfl
 
@@ -1086,11 +1082,13 @@ private theorem pmp_match {a : Word} {w : Nat} (h : Ordinary a w) :
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show w < 2^64 by omega)]
   have := h.fits
   unfold pmpRangeMatch
-  simp
+  simp only [Nat.cast_zero, Nat.reducePow, Bool.or_eq_true, decide_eq_true_eq, zero_le,
+    decide_true, Nat.cast_ofNat, Bool.true_and]
   split_ifs <;> first | rfl | omega
 
-private theorem mmio_read_off (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
-    ramWalk pc s (within_mmio_readable (.Physaddr a) w) = some (false, s) := by
+private theorem mmio_read_off {policy : Reservability}
+    (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    interpret policy true pc s (within_mmio_readable (.Physaddr a) w) = some (false, s) := by
   unfold within_mmio_readable
   rw [no_clint h]
   with_unfolding_all rfl
@@ -1109,14 +1107,14 @@ private theorem runLift {α β : Type} (m : SailM α) :
 private theorem runOk {ε α β : Type} (k : α → ExceptT ε SailM β) (x : α) :
     ExceptT.bindCont k (.ok x) = ExceptT.run (k x) := rfl
 
-private theorem read_pma (pc : Word) (s : State) :
-    ramWalk pc s (readReg .pma_regions) = some ([ram], s) := by rfl
+private theorem read_pma {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (readReg .pma_regions) = some ([ramProfile policy], s) := by rfl
 
-private theorem read_pmp (pc : Word) (s : State) :
-    ramWalk pc s (readReg .pmpcfg_n) = some (ramConfigs, s) := by rfl
+private theorem read_pmp {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (readReg .pmpcfg_n) = some (ramConfigs, s) := by rfl
 
-private theorem pmp_base (pc : Word) (s : State) :
-    ramWalk pc s (pmpReadAddrReg 0) = some (ramAddress, s) := by rfl
+private theorem pmp_base {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (pmpReadAddrReg 0) = some (ramAddress, s) := by rfl
 
 local macro "sail_simp" : tactic =>
   `(tactic| simp only [SailME.run, PreSail.PreSailME.run, ExceptT.run_bind, ExceptT.run_pure,
@@ -1136,8 +1134,8 @@ private theorem pm_check (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordin
   erw [read_pma, Option.bind_some, ram_match h]
   rcases kind with rfl | rfl <;> sail_simp <;>
     simp only [walk_assert, Option.bind_some, show
-      (override_PMA ram.attributes .PBMT_PMA).readable = true from rfl, show
-      (override_PMA ram.attributes .PBMT_PMA).writable = true from rfl,
+      (override_PMA (ramProfile .RsrvNone).attributes .PBMT_PMA).readable = true from rfl, show
+      (override_PMA (ramProfile .RsrvNone).attributes .PBMT_PMA).writable = true from rfl,
       Bool.not_true, Bool.false_eq_true, ↓reduceIte, mag_pma_check, alignedP h,
       Bool.true_or] <;> with_unfolding_all rfl
 
@@ -1207,14 +1205,15 @@ private theorem checked_write (pc : Word) (s : State) {a : Word} {w : Nat} (h : 
   rcases h.width with rfl | rfl | rfl | rfl <;>
     simp [Sail.BitVec.extractLsb, BitVec.extractLsb]
 
-private theorem walk_status (pc : Word) (s : State) :
-    ramWalk pc s (readReg .mstatus) = some (0xA00000000#64, s) := by rfl
+private theorem walk_status {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (readReg .mstatus) = some (0xA00000000#64, s) := by rfl
 
-private theorem walk_user (pc : Word) (s : State) :
-    ramWalk pc s (readReg .cur_privilege) = some (.User, s) := by rfl
+private theorem walk_user {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (readReg .cur_privilege) = some (.User, s) := by rfl
 
-private theorem walk_priv (pc : Word) (s : State) (op : MemoryAccessType mem_payload) :
-    ramWalk pc s (effectivePrivilege op 0xA00000000#64 .User) = some (.User, s) := by
+private theorem walk_priv {policy : Reservability}
+    (pc : Word) (s : State) (op : MemoryAccessType mem_payload) :
+    interpret policy true pc s (effectivePrivilege op 0xA00000000#64 .User) = some (.User, s) := by
   cases op <;> with_unfolding_all rfl
 
 local macro "walk_as_user" : tactic =>
@@ -1278,8 +1277,9 @@ private theorem translate_read (pc : Word) (s : State) {a : Word} {w : Nat} (h :
   erw [walk_bind, flat_load, Option.bind_some]
   simp only [walk_bind, load_mem _ _ h, Option.bind_some, walk_pure]
 
-private theorem bare (pc : Word) (s : State) :
-    ramWalk pc s (translationMode .User) = some (.Bare, s) := by with_unfolding_all rfl
+private theorem bare {policy : Reservability} (pc : Word) (s : State) :
+    interpret policy true pc s (translationMode .User)
+    = some (.Bare, s) := by with_unfolding_all rfl
 
 private theorem read_addr (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
     ramWalk pc s (vmem_read_addr (.Virtaddr a) w (.Load .Data) false false false) =
@@ -1290,7 +1290,8 @@ private theorem read_addr (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordi
   walk_as_user
   erw [bare, Option.bind_some]
   sail_simp
-  simp
+  simp only [gt_iff_lt, lt_self_iff_false, decide_false, Bool.and_false, Bool.false_eq_true,
+    ↓dreduceIte, Int.toNat_natCast, Nat.sub_zero, BitVec.truncate_eq_setWidth]
   erw [translate_read pc s h, Option.bind_some]
   sail_simp
   rcases h.width with rfl | rfl | rfl | rfl <;>
@@ -1463,6 +1464,213 @@ theorem execute_effects (raw : instruction) (op : Instruction) (n : Nat) (s : St
         intro v
         change (v.truncate 64).signExtend 64 = v
         bv_decide]
+
+/-! ## The single-hart, reservable RAM profile -/
+
+local notation "reserveWalk" => interpret Reservability.RsrvEventual true
+
+private def reservedAccess : MemoryAccessType mem_payload :=
+  .LoadReserved (true, false, .Data)
+
+private theorem acquire_flat_load (pc : Word) (s : State) (a : Word) :
+    reserveWalk pc s (translateAddr (.Virtaddr a) reservedAccess) =
+      some (.Ok (.Physaddr a, .PBMT_PMA, ()), s) := by with_unfolding_all rfl
+
+private theorem acquire_pm_load (pc : Word) (s : State) (a : Word) :
+    reserveWalk pc s (transform_effective_address (.Virtaddr a) reservedAccess) =
+      some (.Virtaddr a, s) := by
+  conv => rhs; rw [← pa_zero a]
+  with_unfolding_all rfl
+
+private theorem acquire_pm_check (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (check_pma_with_pmp_priority reservedAccess .PBMT_PMA
+      .User (.Physaddr a) w true) =
+      some (.Ok ⟨.CannotSplit, 0⟩, s) := by
+  unfold reservedAccess check_pma_with_pmp_priority pmaCheck
+  sail_simp
+  erw [read_pma, Option.bind_some, ram_match h]
+  sail_simp
+  simp only [walk_assert, Option.bind_some, show
+      (override_PMA (ramProfile .RsrvEventual).attributes .PBMT_PMA).readable = true from rfl, show
+      (bne (override_PMA (ramProfile .RsrvEventual).attributes .PBMT_PMA).reservability
+        Reservability.RsrvNone) = true from rfl, Bool.true_and,
+      Bool.not_true, Bool.false_eq_true, ↓reduceIte, mag_pma_check, alignedP h,
+      Bool.true_or]
+  with_unfolding_all rfl
+
+private theorem acquire_pp_check (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (pmpCheck (.Physaddr a) w reservedAccess .User) =
+      some (none, s) := by
+  unfold reservedAccess pmpCheck
+  simp only [show (sys_pmp_count == 0) = false from rfl, Bool.false_eq_true, ↓reduceIte,
+    forIn, forIn', IntRange.forIn']
+  rw [IntRange.forIn'.loop]
+  rw [dite_eq_left (by decide)]
+  sail_simp
+  erw [read_pmp, Option.bind_some]
+  sail_simp
+  erw [pmp_match h, walk_pure, Option.bind_some]
+  with_unfolding_all rfl
+
+private theorem reservedRead : read_kind_of_flags true false true =
+    pure .Read_RISCV_reserved_acquire := rfl
+
+private theorem acquire_checked_read
+    (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (checked_mem_read reservedAccess .PBMT_PMA .User (.Physaddr a) w
+      true false true false) = some (.Ok ((readLE s.mem a w).truncate (8 * w), ()), s) := by
+  unfold checked_mem_read
+  sail_simp
+  erw [acquire_pm_check pc s h, Option.bind_some]
+  unfold reservedAccess
+  one_chunk a reservedRead
+  erw [acquire_pp_check pc s h, Option.bind_some]
+  sail_simp
+  erw [mmio_read_off pc s h, Option.bind_some]
+  sail_simp
+  rcases h.width with rfl | rfl | rfl | rfl <;>
+    simp [Sail.BitVec.updateSubrange, Sail.BitVec.updateSubrange', zeros,
+      default_meta, BitVec.truncate]
+
+private theorem acquire_load_mem (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (mem_read reservedAccess .PBMT_PMA (.Physaddr a) w true false true) =
+      some (.Ok ((readLE s.mem a w).truncate (8 * w)), s) := by
+  unfold mem_read mem_read_priv mem_read_priv_meta
+  sail_simp
+  walk_as_user
+  erw [acquire_checked_read pc s h, Option.bind_some]
+  rfl
+
+private theorem acquire_translate_read
+    (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (translate_and_read_value (.Virtaddr a) w reservedAccess true false true) =
+      some (.Ok (.Physaddr a, (readLE s.mem a w).truncate (8 * w)), s) := by
+  unfold translate_and_read_value
+  erw [walk_bind, acquire_flat_load, Option.bind_some]
+  simp only [walk_bind, acquire_load_mem _ _ h, Option.bind_some, walk_pure]
+private theorem acquire_read_addr (pc : Word) (s : State) {a : Word} {w : Nat} (h : Ordinary a w) :
+    reserveWalk pc s (vmem_read_addr (.Virtaddr a) w reservedAccess true false true) =
+      some (.Ok ((readLE s.mem a w).truncate (8 * w)), s) := by
+  unfold vmem_read_addr
+  simp only [alignedV h, bits_of_virtaddr, page a w h]
+  sail_simp
+  walk_as_user
+  erw [bare, Option.bind_some]
+  sail_simp
+  simp only [gt_iff_lt, lt_self_iff_false, decide_false, Bool.and_false, Bool.false_eq_true,
+    ↓dreduceIte, Int.toNat_natCast, Nat.sub_zero, BitVec.truncate_eq_setWidth]
+  erw [acquire_translate_read pc s h, Option.bind_some]
+  sail_simp
+  rcases h.width with rfl | rfl | rfl | rfl <;>
+    simp [Sail.BitVec.updateSubrange, Sail.BitVec.updateSubrange', zeros, BitVec.truncate,
+      walk_assert, Functions.load_reservation, walk_pure]
+
+private theorem acquire_data_addr (pc : Word) (s : State) (a : regidx) (off : Word) (w : Nat) :
+    reserveWalk pc s (get_transformed_data_addr a off reservedAccess w) =
+      some (.Ext_DataAddr_OK (.Virtaddr (reg s.regs (regNo a) + off)), s) := by
+  unfold get_transformed_data_addr ext_data_get_addr
+  simp only [walk_bind, walk_read, Option.bind_some, walk_pure, acquire_pm_load]
+
+private theorem acquire_read_vmem (pc : Word) (s : State) (a : regidx) (off : Word) (w : Nat)
+    (h : Ordinary (reg s.regs (regNo a) + off) w) :
+    reserveWalk pc s (vmem_read a off w reservedAccess true false true) =
+      some (.Ok ((readLE s.mem (reg s.regs (regNo a) + off) w).truncate (8 * w)), s) := by
+  unfold vmem_read
+  sail_simp
+  erw [acquire_data_addr pc s a off w, Option.bind_some]
+  sail_simp
+  erw [acquire_read_addr pc s h, Option.bind_some]
+  rfl
+
+
+/-- In this pinned Sail target the LR hook has no data effect or
+hidden reservation state. No store-conditional is admitted. -/
+theorem reservation_hook (addr : Word) :
+    Functions.load_reservation addr 8 = pure () := rfl
+
+private theorem acquired (pc : Word) (s : State) (a d : regidx)
+    (h : Ordinary (reg s.regs (regNo a)) 8) :
+    reserveWalk pc s (execute_LOADRES true false a 8 d) =
+      some (RETIRE_SUCCESS, { s with
+        regs := put s.regs (regNo d) (readLE s.mem (reg s.regs (regNo a)) 8) }) := by
+  unfold execute_LOADRES
+  simp only [fitsWidth h, walk_bind, walk_assert, Option.bind_some, Bool.true_and]
+  have fit : Ordinary (reg s.regs (regNo a) + zeros (n := 64)) 8 := by simpa [zeros] using h
+  erw [acquire_read_vmem pc s a _ 8 fit, Option.bind_some]
+  simp only [walk_bind, walk_write, Option.bind_some, walk_pure, zeros]
+  erw [show BitVec.zero 64 = 0 from rfl, BitVec.add_zero]
+  rw [show ∀ v : Word, sign_extend (m := 64) (v.truncate (8 * 8)) = v from by
+    intro v
+    change (v.truncate 64).signExtend 64 = v
+    bv_decide]
+
+/-- On the ordinary replay platform the identical LR access fails the
+physical memory attributes check, even at an aligned RAM address. -/
+theorem ordinary_rejects_lr (pc : Word) (s : State) {a : Word} (h : Ordinary a 8) :
+    ramWalk pc s (pmaCheck (.Physaddr a) 8 (.LoadReserved (true, false, .Data))
+      .PBMT_PMA true) = some (.Err (.E_Load_Access_Fault ()), s) := by
+  unfold pmaCheck
+  sail_simp
+  erw [read_pma, Option.bind_some, ram_match h]
+  sail_simp
+  with_unfolding_all rfl
+
+/-- The ordinary gate never promotes a reserved access to an ordinary
+load or to a register-only operation. -/
+theorem isolated (a d : regidx) :
+    normalize (.LOADRES (true, false, a, 8, d)) = none ∧
+    registerOnly (.lrDaq (regNo d) (regNo a)) = false := ⟨rfl, rfl⟩
+
+/-- This separate walk checks the complete Sail decode and executes
+only LR.D.AQ. It sees a single memory snapshot with no other hart. -/
+noncomputable def acquireStep (policy : Reservability) (observed : Memory)
+    (w : Nat) (s : State) : Option (ExecutionResult × State) := do
+  let raw ← readOnly (ext_decode (BitVec.ofNat 32 w))
+  match raw with
+  | .LOADRES (true, false, _, 8, _) =>
+    interpret policy true s.pc { s with mem := observed, pc := s.pc + 4 }
+      (LeanRV64D.Functions.execute raw)
+  | _ => none
+
+/-- For every admitted atomic opcode, Sail retires the exact acquire
+instruction with the same PC, integer register file and memory on
+reservable RAM when the executing hart alone owns the snapshot. -/
+theorem acquire_agrees {p : Permissions} {policy : Reservability}
+    {observed : Memory} {w : Nat} {op : Instruction} (s : State)
+    (ramOK : UserRAM p) (reservable : policy = .RsrvEventual)
+    (singleHart : observed = s.mem)
+    (opcode : w % 128 = 0x2f) (dec : decode32 w = some op)
+    (access : Allowed p s.regs op) :
+    acquireStep policy observed w s =
+      some (RETIRE_SUCCESS, BtcLean.Impl.Btcd.RiscV.execute op 4 s) := by
+  obtain ⟨rs, rd, src, dst, rfl, rfl⟩ := atomic_only opcode dec
+  subst policy observed
+  have data : Ordinary (reg s.regs rs) 8 :=
+    ordinary_access ramOK access (Or.inl rfl) (by decide)
+  unfold acquireStep
+  rw [decodeAcquire _ _ src dst]
+  have source : regNo (.Regidx (BitVec.ofNat 5 rs)) = rs := by
+    simp [regNo, src]
+  have target : regNo (.Regidx (BitVec.ofNat 5 rd)) = rd := by
+    simp [regNo, dst]
+  rw [← source] at data
+  have effect := acquired s.pc { s with pc := s.pc + 4 }
+    (.Regidx (BitVec.ofNat 5 rs)) (.Regidx (BitVec.ofNat 5 rd)) data
+  rw [source, target] at effect
+  exact effect
+
+/-- The measured four bytes at the cache access produce precisely
+the checked x10 to x5 state transition under the reservable profile. -/
+theorem writer_load {p : Permissions} {policy : Reservability}
+    {observed : Memory} (s : State)
+    (ramOK : UserRAM p) (reservable : policy = .RsrvEventual)
+    (singleHart : observed = s.mem) (access : DataAccess p.readable (reg s.regs 10) 8) :
+    acquireStep policy observed (imageWord SpendImages.btcdRV64DoubleHashRaw 108 4) s =
+      some (RETIRE_SUCCESS, { s with
+        pc := s.pc + 4, regs := put s.regs 5 (readLE s.mem (reg s.regs 10) 8) }) := by
+  rw [writer_acquire.1]
+  exact acquire_agrees s ramOK reservable singleHart (by decide)
+    (decode_acquire 10 5 (by decide) (by decide)) access
 
 /-! ## Agreement at each instruction boundary -/
 
@@ -1658,6 +1866,12 @@ theorem register_counts :
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.checker_dispatch_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.signature_growth_agrees
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.eval_dispatch_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.decodeAcquire
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.reservation_hook
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ordinary_rejects_lr
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.isolated
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.acquire_agrees
+#assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.writer_load
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.ram_programmable
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.execute_effects
 #assert_axioms BtcLean.Impl.ISA.RV64.SailCheck.sailStep_agrees

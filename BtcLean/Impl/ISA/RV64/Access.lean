@@ -41,6 +41,7 @@ def DataAccess (permit : Word → Prop) (a : Word) (n : Nat) : Prop :=
 def Allowed (p : Permissions) (regs : Nat → Word) : Instruction → Prop
   | .lb _ a v => DataAccess p.readable (reg regs a + v) 1
   | .lw _ a v => DataAccess p.readable (reg regs a + v) 4
+  | .lrDaq _ a => DataAccess p.readable (reg regs a) 8
   | .load _ a n v => DataAccess p.readable (reg regs a + v) n
   | .sb a _ v => DataAccess p.writable (reg regs a + v) 1
   | .sh a _ v => DataAccess p.writable (reg regs a + v) 2

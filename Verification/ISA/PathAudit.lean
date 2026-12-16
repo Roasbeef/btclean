@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
@@ -1835,6 +1836,15 @@ run_cmd checkDirectEdges [
       (``ISA.Spend.PushSequence.signatureSpace, ``ISA.Spend.PushSequence.pairLength),
       (``ISA.Spend.PushSequence.signatureSpace, ``ISA.Tokenizer.sliceCapacity),
       (``ISA.Spend.PushSequence.signaturePrefix, ``ISA.Spend.PushSequence.signatureSpace),
+      (``ISA.RV64.decode_acquire, ``decode32_atomic),
+      (``ISA.RV64.atomic_only, ``decode32_atomic),
+      (``ISA.RV64.atomic_only, ``Instruction.lrDaq),
+      (``ISA.RV64.writer_acquire, ``ISA.SpendImages.btcdRV64DoubleHashRaw),
+      (``ISA.RV64.writer_acquire, ``ISA.RV64.decodeAt),
+      (``ISA.RV64.writer_acquire, ``ISA.RV64.acquireWord),
+      (``ISA.RV64.acquire_effect, ``ISA.RV64.DataAccess),
+      (``ISA.RV64.acquire_effect, ``Instruction.lrDaq),
+      (``ISA.RV64.acquire_effect, ``Btcd.RiscV.execute),
       (``ISA.DigestEqual.agrees, ``BtcLean.Hash160.hash160_length),
       (``ISA.DigestEqual.agrees, ``List.ext_getElem),
       (``ISA.Ripemd.Buffered.digest, ``ISA.ShaReply.reads),
