@@ -888,6 +888,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 regular rejection](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularRejection.lean)
+uses the original checker and actual key parser reply. A matching
+key of the recognized shape that fails parsing returns directly.
+A parsed key with just a method byte takes the empty DER branch.
+Both checked paths reach the original caller at `0x5000` with the
+same rejection as Script.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection`.
+
 [The x86-64 strict regular verdict](../../BtcLean/Impl/ISA/X86/VerifyUnlockStrictRegularWitness.lean)
 passes the real digest at +393 to the two field scans and the
 existing compact and ECDSA services. The measured public return
