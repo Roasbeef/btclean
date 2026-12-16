@@ -2682,6 +2682,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxVerdicts
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxGo
 import BtcLean.Impl.ISA.Spend.LegacyHashModeFour
 import BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchRV64
@@ -11968,6 +11971,7 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
     ``ISA.Spend.LegacyHashExample.orderAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
+    ``ISA.Spend.LegacyHashExample.lax_flags,
     ``ISA.Core.SecpParse.laxFields_of_parse,
     ``ISA.Core.SecpParse.LaxFields.parse,
     ``ISA.Core.SecpParse.Faithful.composedLax,
@@ -12460,6 +12464,56 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Core.SecpParse.kept_width_of_head,
           ``ISA.Core.SecpParse.Pair32.scalars,
           ``ISA.Core.SecpParse.retained_bound] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.lax_flags then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.lax_flags, [
+            ``ISA.Spend.LegacyHashExample.lax_examples,
+            ``ISA.Spend.LegacyHashExample.LaxExample.flags, ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.LaxExample.flags, [
+            ``ISA.Spend.scriptCheck_keyHashFlags, ``ISA.Spend.LegacyHashExample.LaxExample]),
+          (``ISA.Spend.LegacyHashExample.lax_examples, [
+            ``ISA.Spend.LegacyHashExample.laxAll_accepts,
+            ``ISA.Spend.LegacyHashExample.laxSingle_accepts,
+            ``ISA.Spend.LegacyHashExample.lax_parses,
+            ``ISA.Spend.LegacyHashExample.LaxExample]),
+          (``ISA.Spend.LegacyHashExample.LaxExample, [
+            ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses,
+            ``BtcLean.Secp256k1.Der.isStrict, ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.laxAll_accepts, [
+            ``ISA.Spend.LegacyHashExample.lax_parses,
+            ``ISA.Spend.LegacyHashExample.laxAll_preimage,
+            ``ISA.Spend.LegacyHashExample.all_digest,
+            ``ISA.Spend.LegacyHashExample.signedAll_verify, ``ISA.Spend.keyHashSignature_code,
+            ``BtcLean.Script.Sighash.legacy_eq_digest]),
+          (``ISA.Spend.LegacyHashExample.laxSingle_accepts, [
+            ``ISA.Spend.LegacyHashExample.lax_parses,
+            ``ISA.Spend.LegacyHashExample.signedSingle_accepts,
+            ``ISA.Spend.keyHashSignature_code, ``BtcLean.Script.Sighash.legacy_single_bug]),
+          (``ISA.Spend.LegacyHashExample.lax_parses, [
+            ``BtcLean.Secp256k1.Der.parseLax, ``ISA.Spend.LegacyHashExample.laxAll,
+            ``ISA.Spend.LegacyHashExample.laxSingle, ``ISA.Spend.LegacyHashExample.laxOrder,
+            ``ISA.Spend.LegacyHashExample.laxMalformed,
+            ``ISA.Spend.LegacyHashExample.signedSingle,
+            ``ISA.Spend.LegacyHashExample.signedAll])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.lax_parses,
+          ``ISA.Spend.LegacyHashExample.all_digest,
+          ``ISA.Spend.LegacyHashExample.signedSingle_accepts,
+          ``ISA.Spend.LegacyHashExample.signedAll_verify,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``ISA.Spend.scriptCheck_failedParse,
+          ``ISA.Spend.signatureParses,
+          ``BtcLean.Secp256k1.Der.parseLax,
+          ``BtcLean.Secp256k1.Der.readIntegerLength,
+          ``BtcLean.Secp256k1.Der.skipSequenceLength,
+          ``BtcLean.Secp256k1.Der.isStrict,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.Spend.LegacyHashExample.LaxExample.flags] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.SecpParse.strictFields_of_strict then
       for part in [``BtcLean.Secp256k1.Der.isStrict,
@@ -15075,6 +15129,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.bothGo_of_weight,
     ``ISA.Spend.KeyHashFixture.agree_all_encoded_four_of_weight,
     ``ISA.Spend.KeyHashFixture.agree_single_encoded_four_of_weight,
+    ``ISA.Spend.LegacyHashExample.lax_go_returns,
     ``ISA.Spend.LegacyHashExample.mode_returns,
     ``ISA.Spend.LegacyHashExample.zeroIsolated_returns,
     ``ISA.Spend.LegacyHashExample.encodedAll_examples,
@@ -15398,6 +15453,45 @@ private def forEachSigningPath
           ``ISA.Spend.KeyHashFixture.SingleEncodedRuns.witness,
           ``ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachSingle_of_weight,
           ``ISA.X86.Verify.SequencePool.KeyHash.reachFieldsSingle_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.lax_go_returns then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.lax_go_returns, [
+            ``ISA.Spend.LegacyHashExample.LaxGo, ``ISA.Spend.LegacyHashExample.LaxExample.go,
+            ``ISA.Spend.LegacyHashExample.lax_examples]),
+          (``ISA.Spend.LegacyHashExample.LaxGo, [
+            ``ISA.Spend.KeyHashFixture.GoResult, ``ISA.Spend.KeyHashFixture.RVParseExit,
+            ``ISA.Spend.KeyHashFixture.XParseExit, ``ISA.Spend.KeyHashFixture.RVOrdinaryPath,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryPath,
+            ``ISA.Spend.KeyHashFixture.RVExecutePath, ``ISA.Spend.KeyHashFixture.XExecutePath,
+            ``ISA.Spend.LegacyHashExample.LaxExample]),
+          (``ISA.Spend.LegacyHashExample.LaxExample.go, [
+            ``ISA.Spend.KeyHashFixture.agree_matched_go_of_weight,
+            ``ISA.Spend.KeyHashFixture.GoResult.paths, ``ISA.Spend.KeyHashFixture.GoPaths,
+            ``ISA.Spend.LegacyHashExample.LaxGo])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.lax_parses,
+          ``ISA.Spend.LegacyHashExample.all_digest,
+          ``ISA.Spend.LegacyHashExample.signedSingle_accepts,
+          ``ISA.Spend.LegacyHashExample.signedAll_verify,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``ISA.Spend.scriptCheck_failedParse,
+          ``ISA.Spend.signatureParses,
+          ``BtcLean.Secp256k1.Der.parseLax,
+          ``BtcLean.Secp256k1.Der.readIntegerLength,
+          ``BtcLean.Secp256k1.Der.skipSequenceLength,
+          ``BtcLean.Secp256k1.Der.isStrict,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.KeyHashFixture.agree_matched_go_of_weight,
+          ``ISA.Spend.KeyHashFixture.BothGo.witness,
+          ``ISA.Spend.KeyHashFixture.GoPaths,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.agree_zeroOverLimit then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

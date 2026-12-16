@@ -3105,6 +3105,10 @@ Checked claims:
   cover a matching parsed key and every strict DER encoding,
   including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
   distinguish the btcd parser result from the four public verdicts.
+* [LegacyHashExample.lax_go_returns](Spend/LegacyHashLaxGo.lean)
+  checks the two btcd returns with four 520-byte signatures.
+  The independent [flag rule](Spend/LegacyHashLaxVerdicts.lean)
+  rejects both otherwise valid signatures when DERSIG is set.
 * [LegacyHashExample.mode_returns](Spend/LegacyHashModeFour.lean)
   checks all four successful public returns on eight signed methods.
   A zero scalar with method 0x83 gives four rejections at the

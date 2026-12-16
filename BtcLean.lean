@@ -4825,6 +4825,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxVerdicts
+import BtcLean.Impl.ISA.Spend.LegacyHashLaxGo
 import BtcLean.Impl.ISA.Spend.LegacyHashModeFour
 import BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour
 import BtcLean.Impl.ISA.Spend.KeyHashMismatchRV64

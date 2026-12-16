@@ -619,6 +619,22 @@ and excessive width in either position give four parser rejections
 in btcd and the same four public rejections in Core. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
 
+[Four signatures fill a 520-byte push](../../BtcLean/Impl/ISA/Spend/LegacyHashLaxSource.lean).
+Two preserve the signed ALL and missing-output SINGLE scalars.
+Their long length fields have 127 bytes after the first byte.
+The sequence length value is ignored. Both INTEGER lengths have
+126 initial zeros, both payloads include 32 padding bytes, and
+four trailing bytes remain after the second INTEGER. A third
+example encodes the group order. A fourth has four significant
+length digits and fails to parse.
+
+[The Script verdicts](../../BtcLean/Impl/ISA/Spend/LegacyHashLaxVerdicts.lean)
+on the first two are exactly the negation of DERSIG. The other
+two always fail. [Both btcd calls](../../BtcLean/Impl/ISA/Spend/LegacyHashLaxGo.lean)
+reach their corresponding signature and parser exits with clear
+flags, under the explicit parse and crypto contracts.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashLaxGo`.
+
 [Eight signed examples](../../BtcLean/Impl/ISA/Spend/LegacyHashModeFour.lean)
 reach successful returns on the four binaries with clear flags.
 The final bytes are 0, 1, 2, 3, 0x81, 0x82, 0x83 and 0xff. Each

@@ -3285,6 +3285,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.badScalar_parse
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ShortAllFields.encodedFour
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.BadScalarFields.encodedFour
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.lax_parses
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.laxAll_preimage
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.laxAll_accepts
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.laxSingle_accepts
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.lax_examples
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.LaxExample.flags
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.lax_flags
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.LaxExample.go
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.lax_go_returns
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ModeFields.accepted
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.mode_returns
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.zeroIsolated_returns
