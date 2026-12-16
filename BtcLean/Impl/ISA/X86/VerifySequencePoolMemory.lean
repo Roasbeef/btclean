@@ -90,7 +90,9 @@ private def images : List Segment :=
      .image coreAMD64Sha256WriteBase coreAMD64Sha256Write,
      .image coreAMD64Sha256FinalizeBase coreAMD64Sha256Finalize,
      .image coreAMD64SecpPubKeyParseBase coreAMD64SecpPubKeyParse,
-     .image coreAMD64SecpParseCompactBase coreAMD64SecpParseCompact] ++
+     .image coreAMD64SecpParseCompactBase coreAMD64SecpParseCompact,
+     .image coreAMD64SecpSignatureNormalizeBase coreAMD64SecpSignatureNormalize,
+     .image coreAMD64SecpVerifyBase coreAMD64SecpVerify] ++
     (VerifyWitness.parts.drop 15).take 3 ++
     [.image coreAMD64LegacyOneBase coreAMD64LegacyOne,
      .image coreAMD64Ripemd160IVBase coreAMD64Ripemd160IV,
