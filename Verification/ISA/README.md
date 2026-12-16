@@ -3748,6 +3748,17 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyCountWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCountWrittenRV64.lean)
+On RV64, the ordinary btcd encoder reaches the +258 continuation
+of the transaction body method. The version and CompactSize count of
+the effective signing inputs occupy the same SHA stream, including
+the ANYONECANPAY case. The one-byte and FD encodings follow actual
+stores to the eight-byte buffer. Both paths call the loaded writer
+and use the existing SHA service with independent scratch. The caller
+recovers the edited transaction and a nil error before the first
+input record. The helper covers counts below 65536.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCountWrittenRV64`.
+
 [KeyHashFixture.rvLegacyInputCount_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputCountRV64.lean)
 The checked RV64 encoder reads the base encoding selector and skips
 the witness marker. At the linked CompactSize entry, the count in x13
