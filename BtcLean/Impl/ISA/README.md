@@ -1620,6 +1620,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyBodyWritten_of_weight](Spend/KeyHashLegacyBodyWrittenX86.lean)
+  checks the x86-64 transaction body return with the edited
+  transaction encoding in SHA and the release still armed.
 * [Spend.KeyHashFixture.xLegacyOutputsWritten_of_weight](Spend/KeyHashLegacyOutputsWrittenX86.lean)
   follows all x86-64 output records through their actual returns.
   SHA contains the version and both complete counted vectors.

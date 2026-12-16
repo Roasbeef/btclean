@@ -2531,6 +2531,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyBodyWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyWrittenX86.lean)
+checks the x86-64 no-witness branch and the lock time read
+from the retained working header at offset 56. The measured SHA
+call consumes its four bytes with link +771. The actual body
+return reaches TxEncode +319 with both errors nil. The stream
+matches the entire edited transaction codec. The same original
+entry supplies the pool handle and the active release. This
+precedes the deferred send, method suffix and final digest.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyWrittenX86`.
+
 [Spend.KeyHashFixture.xLegacyOutputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputsWrittenX86.lean)
 checks each x86-64 output in order. Each amount, script length
 and payload has an independent private SHA stack. The source is
