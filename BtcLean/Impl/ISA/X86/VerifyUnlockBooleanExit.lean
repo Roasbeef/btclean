@@ -75,7 +75,7 @@ theorem BooleanResult.fail
   have code := region_mapped kept 0 2048
   have run := region_span ex (by decide +kernel : 0 + 2048 ≤ coreAMD64EvalScript.size)
   rw [BitVec.add_zero, ← Eval.body_eq] at code run
-  obtain ⟨s, start, retained⟩ := h.caller.failed.2.2
+  obtain ⟨s, start, retained, _⟩ := h.caller.failed.2.2
   rw [← mem] at retained
   have ret := Eval.retireAfter (f := back.flags) (regs := back.regs) false code
     (readable (by decide)) start.2.2.1 retained bp no run

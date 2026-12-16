@@ -89,7 +89,7 @@ theorem AtFalse.exit (h : AtFalse hash signature key ptr address array v u next 
   obtain ⟨back, ready⟩ := h.released size
   obtain ⟨_, _, old, _⟩ := h.via
   have slots := old.start.resources.2.2.2
-  obtain ⟨_, _, s, call, saved⟩ := id ready.caller
+  obtain ⟨_, _, s, call, saved, _⟩ := id ready.caller
   have code := region_mapped (ready.source.inputCode size).1 0 2048
   have exec : UserSpan permissions.executable coreAMD64EvalScriptBase coreAMD64EvalScript.size :=
     executable (by decide) (by decide +kernel)

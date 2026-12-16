@@ -4,12 +4,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockCaller
   # Actual caller saves from the locking call through HASH160
 
   The inherited stack changes twice during OP_DUP and HASH160.
-  The caller's two save areas and empty backup are separate from
+  The caller's two save areas, template inputs and empty backup are separate from
   the main header, hash scratch, reader and released objects.
 
   Checked claims:
   * Both interpreter and verifier register saves survive the
     actual locking call, both hash services and hash publication.
+  * The template inputs still come from the original locking caller.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
@@ -60,11 +61,13 @@ theorem Writing.caller
     exact Eval.pending_read _ ⟨record.storeField 36 4 (by decide),
       record.storeField 33 1 (by decide), fun _ => status⟩
   have reached : Caller u.mem := by
-    refine ⟨?_, ?_, caller, setup.call, exit.kept⟩
+    refine ⟨?_, ?_, caller, setup.call, exit.kept, ?_⟩
     all_goals simp (disch := first | exact held (by decide) |
-      exact separate (by decide) (by decide) (by decide)) only [Saved, Backup, before]
+      exact separate (by decide) (by decide) (by decide)) only [Saved, Backup, ChoiceFields, before]
     · exact lock.saved.2.2.1
-    exact lock.backup
+    · exact lock.backup
+    have input := lock.saved.2.2.2.1
+    exact ⟨lock.bit, input.2.2.2.1, input.2.1, lock.saved.2.2.2.2.1⟩
   have fx := (digestFrame request mem ready h.prior.path h.frame).extend
     (ripemd := ripemd) (result := result) sha.effects ripe.effects
   exact reached.after fun _ _ span gap frame _ _ =>

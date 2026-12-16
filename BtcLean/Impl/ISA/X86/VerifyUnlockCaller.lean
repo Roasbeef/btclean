@@ -5,11 +5,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockAfterOperands
 
   The interpreter keeps its caller's registers near the end of
   its local frame. The verifier's own register saves and empty backup
-  lie above it. The main header and error pointer can change.
+  lie above it with the saved P2SH bit and saved template inputs.
+  The main header and error pointer can change.
 
   Checked claims:
   * Preserving the two save areas preserves both sets of registers
     with the return address of the actual second interpreter call.
+  * All four template fields survive the same writes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
@@ -33,12 +35,21 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 
 variable {checked next start entry : State}
 
+/-- The original locking-script and witness pointers, P2SH bit and full
+flag word are the inputs of the verifier's final template dispatch. -/
+def ChoiceFields (m : Memory) : Prop :=
+  (readLE m (sp + 1896#64) 4).truncate 32 = 0 ∧
+  (readLE m (sp + 1960#64) 4).truncate 32 = (registers 1).truncate 32 ∧
+  readLE m (sp + 1928#64) 8 = registers 6 ∧
+  readLE m (sp + 1952#64) 8 = witness coreAMD64VerifyScriptBase (registers 2)
+
 /-- The interpreter can restore its actual caller, and the verifier
-retains its incoming register saves and empty secondary stack. -/
+retains its register saves, empty backup and original template inputs. -/
 def Caller (m : Memory) : Prop :=
   Saved m sp 0xc0ffee registers ∧ Backup m sp ∧
   ∃ s, EvalCall coreAMD64VerifyScriptBase sp 0x6000 registers 523 (registers 6) 2304 s ∧
-    Eval.Retained permissions m sp 0x6000 (coreAMD64VerifyScriptBase + 523) s.regs
+    Eval.Retained permissions m sp 0x6000 (coreAMD64VerifyScriptBase + 523) s.regs ∧
+    ChoiceFields m
 
 /-- These reads exclude the callee scratch, mutable interpreter
 locals, the main stack header and the error result. -/
@@ -47,17 +58,23 @@ def CallerReads (m heap : Memory) : Prop :=
     DisjointRead sp 1784 a n → DisjointRead (sp + 1984#64) 24 a n →
     DisjointRead (registers 9) 4 a n → readLE heap a n = readLE m a n
 
-/-- Both return frames and the empty backup survive every
+/-- Both return frames, template inputs and empty backup survive every
 update limited to the mutable parts of the active frames. -/
 theorem Caller.after (h : Caller m) (reads : CallerReads m heap) : Caller heap := by
-  obtain ⟨saved, backup, s, call, retained⟩ := h
+  obtain ⟨saved, backup, s, call, retained, flags⟩ := h
   unfold CallerReads at reads
-  refine ⟨?_, ?_, s, call, ?_⟩
+  refine ⟨?_, ?_, s, call, ?_, ?_⟩
   all_goals simp (disch := first | exact held (by decide) |
     exact separate (by decide) (by decide) (by decide)) only
-    [Eval.Retained, Saved, Backup, reads]
+    [Eval.Retained, Saved, Backup, ChoiceFields, reads]
   · exact saved
   · exact backup
-  exact retained
+  · exact retained
+  exact flags
+
+/-- The verifier's saved template arguments remain in the caller frame. -/
+theorem Caller.choices (h : Caller m) : ChoiceFields m := by
+  obtain ⟨_, _, _, _, _, fields⟩ := h
+  exact fields
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

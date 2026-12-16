@@ -9468,6 +9468,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ReleasedOperands.select
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.selectBoolean
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Caller.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Caller.choices
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Writing.caller
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.HashComplete.callerReads
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.AtEqualVerify.caller
