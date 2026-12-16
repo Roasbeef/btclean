@@ -2355,6 +2355,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyScratch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyScratchX86.lean)
+The x86-64 receive service models an empty private channel. Its reply
+forces the checked branch to request eight bytes from makeslice. The
+allocator service checks the actual byte type, length, capacity and
+link. It returns a zeroed buffer at +159. Both private stack areas
+may vary independently. All five saved arguments, the signing method
+and the original link survive. No data has been serialized at this point.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchX86`.
+
 [Spend.KeyHashFixture.xLegacyReceive_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyReceiveX86.lean)
 The checked x86-64 prologue preserves the transaction, method and writer
 and reads the initialized channel. The reached receive has its +120

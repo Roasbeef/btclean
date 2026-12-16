@@ -1411,6 +1411,13 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveCall
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveSlots
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveCode
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveState
+import BtcLean.Impl.ISA.X86.ExecuteSerializerAllocate
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveReply
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceivePoolCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveGrant
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningReceiveReady
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPoolX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderX86
@@ -8558,6 +8565,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyScratch_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyPool_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyEncoder_of_weight,
@@ -18376,6 +18384,83 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyScratch_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyScratch_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyScratch,
+            ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.xLegacyScratch, [
+            ``ISA.Spend.KeyHashFixture.xLegacyReceive,
+            ``ISA.Spend.KeyHashFixture.XCallbackThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.allocate,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchAt.clear,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchAt.slots,
+            ``ISA.X86.EngineWitness.KeyHash.PoolImages.channel]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveAt.allocate, [
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.answer,
+            ``ISA.X86.EngineWitness.KeyHash.Received.request,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchCall.grant,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.state]),
+          (``ISA.X86.EngineWitness.KeyHash.ReceiveAt.answer, [
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveAt.empty,
+            ``ISA.X86.EngineWitness.KeyHash.receiveReply,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.locals]),
+          (``ISA.X86.EngineWitness.KeyHash.Received.failed, [
+            ``ISA.SerializerChannel.Receive.miss,
+            ``ISA.X86.EngineWitness.KeyHash.receiveReply]),
+          (``ISA.X86.EngineWitness.KeyHash.Received.request, [
+            ``ISA.X86.EngineWitness.KeyHash.Received.failed,
+            ``ISA.X86.EngineWitness.KeyHash.Received.kept,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.encoder,
+            ``ISA.X86.Execute.serializerAllocate,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.Execute.serializerAllocate, [
+            ``ISA.SpendImages.btcdAMD64TxEncode,
+            ``ISA.SpendImages.btcdAMD64ByteTypeBase,
+            ``ISA.SpendImages.btcdAMD64MakeSliceBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchCall.grant, [
+            ``ISA.X86.EngineWitness.KeyHash.scratchReply,
+            ``ISA.X86.EngineWitness.KeyHash.scratchSpace,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchCall.link,
+            ``ISA.DigestInfo.byteSize,
+            ``ISA.DigestInfo.bytePtrs,
+            ``ISA.LegacyBuffer.clear_byte]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchGrant.frame, [
+            ``ISA.X86.EngineWitness.KeyHash.Received.frame,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchCall.mem,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.mem,
+            ``ISA.X86.EngineWitness.KeyHash.clobber_frame,
+            ``ISA.LegacyBuffer.clear_frame]),
+          (``ISA.X86.EngineWitness.KeyHash.ScratchGrant.state, [
+            ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.frame,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.zero,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchFrame.slots,
+            ``ISA.X86.EngineWitness.KeyHash.ScratchFrame.kept,
+            ``ISA.X86.EngineWitness.KeyHash.ReceiveCall.inactive])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyReceive,
+          ``ISA.Spend.KeyHashFixture.xLegacyPool,
+          ``ISA.X86.EngineWitness.KeyHash.SigningEncoder.request,
+          ``ISA.X86.EngineWitness.KeyHash.poolPlaced,
+          ``ISA.X86.EngineWitness.KeyHash.channelImages,
+          ``ISA.X86.Execute.serializerReceive,
+          ``ISA.X86.Execute.serializerAllocate,
+          ``ISA.X86.EngineWitness.KeyHash.scratchReply,
+          ``ISA.X86.EngineWitness.KeyHash.receiveReply,
+          ``ISA.X86.EngineWitness.KeyHash.ScratchFrame.read,
+          ``ISA.X86.EngineWitness.KeyHash.ScratchGrant.frame,
+          ``ISA.SerializerChannel.empty,
+          ``ISA.SerializerChannel.Receive.miss,
+          ``ISA.SpendImages.btcdAMD64SelectRecv,
+          ``ISA.SpendImages.btcdAMD64BinarySerializer,
+          ``ISA.SpendImages.btcdAMD64MakeSlice,
+          ``ISA.SpendImages.btcdAMD64ByteType,
+          ``ISA.X86.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyReceive_of_weight then
       for (caller, parts) in [

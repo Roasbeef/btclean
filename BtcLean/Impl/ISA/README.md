@@ -1528,6 +1528,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyScratch_of_weight](Spend/KeyHashLegacyScratchX86.lean)
+  follows the x86-64 empty receive through the checked allocator
+  call and returns to the encoder with a zeroed eight-byte buffer.
 * [Spend.KeyHashFixture.xLegacyReceive_of_weight](Spend/KeyHashLegacyReceiveX86.lean)
   reaches the x86-64 nonblocking receive with its loaded
   channel, five saved encoder arguments and a writable nil slice.
