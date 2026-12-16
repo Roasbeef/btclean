@@ -640,6 +640,14 @@ also covers each prefix through the last input serialized so far. The
 machine proofs must still show which bytes reach each writer call.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyCount`.
 
+The [output field reads](../../BtcLean/Impl/ISA/Core/LegacyOutputBytes.lean)
+connect an eight-byte amount copy and a measured script argument
+to the original output. The output array and script pool occupy
+separate regions. Even an empty script therefore uses the external
+prevector representation with a size field equal to its length plus
+29. Each caller must still establish the actual copy and pointer.
+Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutputBytes`.
+
 The [outpoint prefixes](../../BtcLean/Impl/ISA/Core/LegacyRecordPoint.lean)
 use the original input position in method one. The signing projection
 retains each outpoint and sequence, inserts the processed script at

@@ -2745,6 +2745,9 @@ Checked claims:
   transaction version and CompactSize input count at the head of the
   independent preimage. `records_take` extends that equality through
   every completed input of the ordinary P2PKH projection.
+* [Core.Legacy.outputBounds](Core/LegacyOutputBytes.lean) separates each
+  40-byte output record from its script allocation. The eight-byte
+  amount copy and the original script slice give the exact wire bytes.
 * [Core.Legacy.recordPoint_take](Core/LegacyRecordPoint.lean) identifies
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar

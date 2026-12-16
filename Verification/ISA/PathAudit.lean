@@ -1967,6 +1967,7 @@ import BtcLean.Impl.ISA.Core.LegacyRead
 import BtcLean.Impl.ISA.Core.LegacyLayout
 import BtcLean.Impl.ISA.Core.LegacyHeader
 import BtcLean.Impl.ISA.Core.LegacyCount
+import BtcLean.Impl.ISA.Core.LegacyOutputBytes
 import BtcLean.Impl.ISA.Core.LegacyOutpoint
 import BtcLean.Impl.ISA.Core.LegacyRecordPoint
 import BtcLean.Impl.ISA.Core.LegacyRecordLength
@@ -9681,6 +9682,11 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.inputPrefix_all,
     ``ISA.Core.Legacy.inputPrefix_bound,
     ``ISA.Core.Legacy.records_take,
+    ``ISA.Core.Legacy.OutputAt.amount_copy,
+    ``ISA.Core.Legacy.outputPayload,
+    ``ISA.Core.Legacy.outputAddress,
+    ``ISA.Core.Legacy.outputBounds,
+    ``ISA.Core.Legacy.OutputAt.storage,
     ``ISA.Core.Legacy.InputAt.txid,
     ``ISA.Core.Legacy.InputAt.vout_copy,
     ``ISA.Core.Legacy.InputAt.sequence_copy,
@@ -10243,6 +10249,29 @@ private def forEachCheckedPath
         throwError "{n} omits the finished output stream"
       for part in [``ISA.Spend.SerializerOutputs.step, ``ISA.Spend.LegacySigning.preimage,
           ``BtcLean.CompactSize.encode] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.Legacy.OutputAt.amount_copy then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Core.Legacy.OutputAt, ``ISA.SerializerWord.read64]),
+          (``ISA.Core.Legacy.outputPayload, [
+            ``ISA.Core.ScriptRange, ``ISA.ShaReply.reads]),
+          (``ISA.Core.Legacy.outputAddress, [
+            ``ISA.Core.Legacy.entry]),
+          (``ISA.Core.Legacy.outputBounds, [
+            ``ISA.Core.Legacy.lockingFits, ``ISA.Core.Legacy.outputAddress,
+            ``ISA.Core.Legacy.reserve_spec, ``ISA.Core.Legacy.dataAt]),
+          (``ISA.Core.Legacy.OutputAt.storage, [
+            ``ISA.Core.Legacy.OutputAt])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.Legacy.outputBounds then
+      for part in [
+          ``ISA.Core.Legacy.buffers_length,
+          ``ISA.Core.Legacy.locking,
+          ``ISA.Core.Legacy.reserve,
+          ``ISA.Core.Legacy.buffers] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.recordPoint_step then
       for (caller, parts) in [
