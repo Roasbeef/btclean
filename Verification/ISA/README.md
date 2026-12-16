@@ -3898,6 +3898,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyOutputsWritten_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputsWrittenRV64.lean)
+The RV64 loop serializes every effective output in order. At
+each active index the writer receives the actual amount, CompactSize
+script length and script bytes, with three independent private
+stack choices. A blanked SINGLE row uses a nil slice of length
+zero. Each original script fits the retained transaction pool.
+The checked returns reach +216 and +464 before the cursor advances.
+At equality the body reaches +476 with the transaction version
+and both complete counted vectors in the SHA state, including
+for an empty output list. This result stops at the witness test.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputsWrittenRV64`.
+
 [KeyHashFixture.rvLegacyOutputLength_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutputLengthRV64.lean)
 The nil result at WriteTxOutBuf +168 leads to a reload of the
 original output slot and its script header. The linked counted-byte
