@@ -10105,6 +10105,13 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.readLocalKey
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.checkLocal_eq
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.resultTest_eq
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.keyResult
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.failed
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.parsed
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.keyOutput_length
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.KeyResult.zero_iff
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.zeroResult
+#assert_axioms BtcLean.Impl.ISA.Core.SecpParse.ZeroResult.scalars
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameInputs
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameDigest
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.Readback.sameSignatureTest

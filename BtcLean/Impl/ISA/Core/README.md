@@ -35,6 +35,13 @@ Checked claims:
 * [Legacy.caller_kept](LegacyCaller.lean) shows that before installing
   the unlocking script, both targets can load their own linked images
   over the same transaction without changing its bytes or checker fields.
+* [SecpParse](SecpParse.lean) specifies the two parser replies used
+  before lax DER parsing. `failed` and `parsed` fix the code and all
+  64 output bytes for each SEC1 input and opaque point representation.
+  `ZeroResult.scalars` restricts compact initialization to two zero
+  scalars, a successful return and an all-zero output object. These
+  are functional contracts. The caller must check the linked entry,
+  context, input, output, permissions and return frame separately.
 * [Legacy.Readback.resultTest_eq](LegacyResult.lean) reads the key,
   shortened signature and 32 bytes at the returned digest pointer
   from one memory. Given the exact legacy digest bytes, the functional

@@ -1381,6 +1381,7 @@ import BtcLean.Impl.ISA.Core.LegacyEncoded
 import BtcLean.Impl.ISA.Core.LegacyEncodedKeyHash
 import BtcLean.Impl.ISA.Core.LegacyLocal
 import BtcLean.Impl.ISA.Core.LegacyResult
+import BtcLean.Impl.ISA.Core.SecpParse
 import BtcLean.Impl.ISA.Core.LegacyEncodedAgreement
 import BtcLean.Impl.ISA.Core.LegacyReadbackExample
 import BtcLean.Impl.ISA.Core.LegacyLoader
@@ -6547,6 +6548,13 @@ private def forEachCheckedPath
     ``ISA.Core.Legacy.Readback.agrees_of_weight,
     ``ISA.Core.Legacy.Readback.checkLocal_eq,
     ``ISA.Core.Legacy.Readback.resultTest_eq,
+    ``ISA.Core.SecpParse.keyResult,
+    ``ISA.Core.SecpParse.failed,
+    ``ISA.Core.SecpParse.parsed,
+    ``ISA.Core.SecpParse.keyOutput_length,
+    ``ISA.Core.SecpParse.KeyResult.zero_iff,
+    ``ISA.Core.SecpParse.zeroResult,
+    ``ISA.Core.SecpParse.ZeroResult.scalars,
     ``ISA.Core.Legacy.Readback.sameInputs,
     ``ISA.Core.Legacy.Readback.sameSignatureTest,
     ``ISA.Core.Legacy.Readback.Example.emptyVectors,
@@ -6712,6 +6720,22 @@ private def forEachCheckedPath
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.SecpParse.KeyResult.zero_iff then
+      for (caller, parts) in [
+          (n, [``ISA.Core.SecpParse.KeyResult, ``BtcLean.Secp256k1.parseSec1]),
+          (``ISA.Core.SecpParse.KeyResult, [``ISA.Core.SecpParse.keyOutput,
+            ``ISA.Core.SecpParse.keyCode]),
+          (``ISA.Core.SecpParse.keyOutput, [``ISA.Core.SecpParse.zero,
+            ``BtcLean.Secp256k1.parseSec1]),
+          (``ISA.Core.SecpParse.keyCode, [``ISA.Spend.keyParses])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.SecpParse.ZeroResult.scalars then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Core.SecpParse.ZeroResult, ``BtcLean.Secp256k1.natOfBytes] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      unless used.contains ``ISA.Core.SecpParse.zero do throwError "{n} omits the zero object"
     if n == ``ISA.Core.Legacy.Readback.resultTest_eq then
       for (caller, parts) in [
           (n, [``ISA.Core.Legacy.Readback.resultTest, ``ISA.Core.Legacy.Readback.readItem,
