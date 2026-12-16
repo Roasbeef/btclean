@@ -3108,6 +3108,10 @@ Checked claims:
   [independent Script check](Spend/LegacyHashShortVerdict.lean)
   accepts the high-S partner with flags clear and rejects the
   pair of ones after both fields parse.
+* [Eight legacy signatures](Spend/LegacyHashModeFields.lean) spend
+  input two of the same four-output template. The independent Script
+  check accepts ALL, NONE and SINGLE, each with and without
+  ANYONECANPAY, plus method bytes 0x00 and 0xff.
 * [Two ordinary P2PKH spends](Spend/LegacyHashAll.lean) change one
   unlocking byte. The three inputs and one output give the same
   172-byte signing preimage and double SHA-256. Both signatures

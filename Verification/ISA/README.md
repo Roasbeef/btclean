@@ -485,6 +485,26 @@ are false in all four cases. These are independent spend results
 before invoking either linked parser.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict`.
 
+[The signed transaction template](../../BtcLean/Impl/ISA/Spend/LegacyHashModeSource.lean)
+has three inputs and four outputs. Its public test key and nonce
+are both one. The selected index is two, so SINGLE has two blank
+outputs, the selected amount and script, and no fourth output.
+[The signing proof](../../BtcLean/Impl/ISA/Spend/LegacyHashModeFields.lean)
+checks each encoded signature against the actual transaction. These
+are independent Script results before the binary proofs.
+
+| Last byte | Message bytes | Checked signatures |
+| --- | ---: | --- |
+| 0x00, 0x01 | 202, 202 | [Fallback and ALL](../../BtcLean/Impl/ISA/Spend/LegacyHashModeBase.lean) |
+| 0x02, 0x03 | 162, 190 | [NONE and SINGLE](../../BtcLean/Impl/ISA/Spend/LegacyHashModeSelected.lean) |
+| 0x81, 0x82 | 120, 80 | [ALL and NONE with ANYONECANPAY](../../BtcLean/Impl/ISA/Spend/LegacyHashModeIsolated.lean) |
+| 0x83, 0xff | 108, 120 | [SINGLE and fallback with ANYONECANPAY](../../BtcLean/Impl/ISA/Spend/LegacyHashModeHigh.lean) |
+
+[The block proof](../../BtcLean/Impl/ISA/Spend/LegacyHashModeBlocks.lean)
+uses the SHA-256 append law at each 64-byte boundary. Lean checks
+every initial state, next state and final hash by reduction. Replay
+with `lake build BtcLean.Impl.ISA.Spend.LegacyHashMode{Base,Selected,Isolated,High}`.
+
 [The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
 spend the third input with method one. The two unlocking scripts
 differ at byte 70. The kernel checks the 172-byte preimage and its

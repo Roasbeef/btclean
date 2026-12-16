@@ -4835,6 +4835,13 @@ import BtcLean.Impl.ISA.Spend.LegacyHashBadFields
 import BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashPresent
 import BtcLean.Impl.ISA.Spend.LegacyHashIsolated
+import BtcLean.Impl.ISA.Spend.LegacyHashModeSource
+import BtcLean.Impl.ISA.Spend.LegacyHashModeBlocks
+import BtcLean.Impl.ISA.Spend.LegacyHashModeFields
+import BtcLean.Impl.ISA.Spend.LegacyHashModeBase
+import BtcLean.Impl.ISA.Spend.LegacyHashModeSelected
+import BtcLean.Impl.ISA.Spend.LegacyHashModeIsolated
+import BtcLean.Impl.ISA.Spend.LegacyHashModeHigh
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashFailedParse

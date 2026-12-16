@@ -2687,6 +2687,13 @@ import BtcLean.Impl.ISA.Spend.LegacyHashBadFields
 import BtcLean.Impl.ISA.Spend.LegacyHashBadVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashPresent
 import BtcLean.Impl.ISA.Spend.LegacyHashIsolated
+import BtcLean.Impl.ISA.Spend.LegacyHashModeSource
+import BtcLean.Impl.ISA.Spend.LegacyHashModeBlocks
+import BtcLean.Impl.ISA.Spend.LegacyHashModeFields
+import BtcLean.Impl.ISA.Spend.LegacyHashModeBase
+import BtcLean.Impl.ISA.Spend.LegacyHashModeSelected
+import BtcLean.Impl.ISA.Spend.LegacyHashModeIsolated
+import BtcLean.Impl.ISA.Spend.LegacyHashModeHigh
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
@@ -11951,6 +11958,14 @@ private def forEachClassifiedPath
     ``ISA.Spend.LegacyHashExample.AllFields.verdict,
     ``ISA.Spend.LegacyHashExample.paddedAll_accepts,
     ``ISA.Spend.LegacyHashExample.tinyAll_rejects,
+    ``ISA.Spend.LegacyHashExample.modeFallback_accepts,
+    ``ISA.Spend.LegacyHashExample.modeStandard_accepts,
+    ``ISA.Spend.LegacyHashExample.modeOmit_accepts,
+    ``ISA.Spend.LegacyHashExample.modeSelected_accepts,
+    ``ISA.Spend.LegacyHashExample.modeOneInput_accepts,
+    ``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts,
+    ``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts,
+    ``ISA.Spend.LegacyHashExample.modeHighBits_accepts,
     ``ISA.Spend.LegacyHashExample.signedAll_accepts,
     ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
     ``ISA.Spend.LegacyHashExample.signedSingle_responses,
@@ -12474,6 +12489,98 @@ private def forEachClassifiedPath
     if n == ``ISA.Spend.LegacyHashExample.tinyAll_rejects then
       for part in [
           ``ISA.Spend.LegacyHashExample.tinyAll_shape] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.modeFallback_accepts then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.modeBlock, [
+            ``BtcLean.Sha256.absorb_append]),
+          (``ISA.Spend.LegacyHashExample.modeDigest, [
+            ``BtcLean.Sha256.sha256State_eq_absorb, ``BtcLean.Script.Sighash.digest]),
+          (``ISA.Spend.LegacyHashExample.modeSource, [
+            ``ISA.Spend.LegacyHashExample.modeFirst, ``BtcLean.Secp256k1.Der.encode,
+            ``BtcLean.Script.Token.mk]),
+          (``ISA.Spend.LegacyHashExample.modeSource_accepts, [
+            ``ISA.Spend.LegacyHashExample.ModeFields,
+            ``ISA.Spend.LegacyHashExample.modeSource_preimage,
+            ``ISA.Spend.LegacyHashExample.modeTx_selected, ``BtcLean.Secp256k1.Ecdsa.sign_lt,
+            ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_encode_sign_of_parseSec1,
+            ``BtcLean.Secp256k1.Der.parseLax_encode, ``BtcLean.Secp256k1.Der.isStrict_encode,
+            ``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_code,
+            ``BtcLean.Script.Sighash.legacy_eq_digest]),
+          (``ISA.Spend.LegacyHashExample.modeFallback_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeFallback,
+            ``ISA.Spend.LegacyHashExample.modeFallbackDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeStandard_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeStandard,
+            ``ISA.Spend.LegacyHashExample.modeStandardDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeOmit_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOmit,
+            ``ISA.Spend.LegacyHashExample.modeOmitDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeSelected_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeSelected,
+            ``ISA.Spend.LegacyHashExample.modeSelectedDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeOneInput_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInput,
+            ``ISA.Spend.LegacyHashExample.modeOneInputDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputOmit,
+            ``ISA.Spend.LegacyHashExample.modeOneInputOmitDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputSelected,
+            ``ISA.Spend.LegacyHashExample.modeOneInputSelectedDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck]),
+          (``ISA.Spend.LegacyHashExample.modeHighBits_accepts, [
+            ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+            ``ISA.Spend.LegacyHashExample.modeHighBits,
+            ``ISA.Spend.LegacyHashExample.modeHighBitsDigest,
+            ``ISA.Spend.LegacyHashExample.modeMessage, ``ISA.Spend.LegacyHashExample.modeTx,
+            ``BtcLean.Script.scriptCheck])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.modeFallback_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeStandard_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeOmit_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeSelected_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeOneInput_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts ||
+        n == ``ISA.Spend.LegacyHashExample.modeHighBits_accepts then
+      for part in [
+          ``BtcLean.Script.Token.read_pushEncoding,
+          ``BtcLean.Secp256k1.Der.length_le_of_isStrict,
+          ``BtcLean.Secp256k1.Der.isStrict_encode,
+          ``ISA.Spend.LegacyHashExample.modeSource,
+          ``ISA.Spend.LegacyHashExample.modeMessage,
+          ``ISA.Spend.LegacyHashExample.modeBlock,
+          ``ISA.Spend.LegacyHashExample.modeDigest,
+          ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+          ``ISA.Spend.LegacyHashExample.present,
+          ``BtcLean.Script.Sighash.legacyPreimage,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Sha256.absorb_append,
+          ``BtcLean.Sha256.sha256State_eq_absorb,
+          ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_encode_sign_of_parseSec1] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.signedAll_accepts then
       for (caller, parts) in [
