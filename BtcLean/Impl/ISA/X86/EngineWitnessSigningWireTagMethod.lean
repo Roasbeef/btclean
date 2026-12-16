@@ -34,14 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The measured little-endian method receives the live writer,
 the allocated slice and the complete uint32 method argument. -/
-structure TagMethod (p : Permissions) (method : UInt8) (prior : List UInt8)
+structure TagMethod (origin : Memory) (p : Permissions) (method : UInt8) (prior : List UInt8)
     (k : State) : Prop where
   /-- Both outer callers can resume with the actual stream and arguments. -/
-  live : FastLive p method prior k.mem
+  live : FastLive origin p method prior k.mem
   /-- The measured indirect target is the little-endian entry. -/
   pc : k.pc = btcdAMD64PutUint32Base
   /-- The pushed address resumes the fast encoder. -/
@@ -59,15 +59,16 @@ structure TagMethod (p : Permissions) (method : UInt8) (prior : List UInt8)
 /-- The actual method pointer is loaded from the original table.
 The caller's four-byte copy supplies the checked argument in SI. -/
 theorem FastLive.dispatch (space : TxCopy.Buffers permissions body)
-    (now : FastLive (hashAccess space.outputs.grant) method prior t.mem)
+    (now : FastLive origin (hashAccess space.outputs.grant) method prior t.mem)
     (pc : t.pc = btcdAMD64BinaryFastBase + 115)
     (sp : t.regs 4 = fastSP) (base : t.regs 5 = fastSP + 192) (gor : t.regs 14 = 0x6000)
     (low : t.regs 46 = 0) (high : t.regs 47 = 0) (args : FastArgs t.regs) :
     let access := hashAccess space.outputs.grant
-    ∃ k, CheckedTrace access t k ∧ TagMethod access method prior k ∧ k.fsBase = t.fsBase := by
+    ∃ k, CheckedTrace access t k ∧ TagMethod origin access method prior k
+      ∧ k.fsBase = t.fsBase := by
   obtain ⟨u, jump, addr, top, bp, thread, seg, lo, hi, actual, eq⟩ := now.choose space pc args
   have prev := wirePrior space
-  have live : FastLive (hashAccess space.outputs.grant) method prior u.mem := eq.symm ▸ now
+  have live : FastLive origin (hashAccess space.outputs.grant) method prior u.mem := eq.symm ▸ now
   have img := wireLoaded space live.held.data.pool.binaryFast
   obtain ⟨p, n, c, tab, recv, desc, arg⟩ := actual
   have stack := top.trans sp
@@ -96,9 +97,10 @@ theorem FastLive.dispatch (space : TxCopy.Buffers permissions body)
 /-- The actual grant and associated caller reach the little-endian
 call with the same receiver and allocated four-byte destination. -/
 theorem TagReady.invoke (space : TxCopy.Buffers permissions body)
-    (entry : TagReady (hashAccess space.outputs.grant) method prior b) :
+    (entry : TagReady origin (hashAccess space.outputs.grant) method prior b) :
     let access := hashAccess space.outputs.grant
-    ∃ k, CheckedTrace access b k ∧ TagMethod access method prior k ∧ k.fsBase = b.fsBase := by
+    ∃ k, CheckedTrace access b k ∧ TagMethod origin access method prior k
+      ∧ k.fsBase = b.fsBase := by
   obtain ⟨s, fast, held, entryPC, link, sp, base, gor, fs, low, high, args⟩ := entry.fast space
   obtain ⟨t, start, live, addr, top, bp, g, segment, lo, hi, actual⟩ :=
     held.activate space entryPC link sp base gor low high args

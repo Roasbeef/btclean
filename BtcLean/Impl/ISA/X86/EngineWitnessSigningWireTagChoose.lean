@@ -33,12 +33,12 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The active descriptor supplies both the hash read and the pointer
 used next by the selected branch. The actual table contents set the PC. -/
 theorem FastLive.choose (space : TxCopy.Buffers permissions body)
-    (now : FastLive (hashAccess space.outputs.grant) method prior t.mem)
+    (now : FastLive origin (hashAccess space.outputs.grant) method prior t.mem)
     (pc : t.pc = btcdAMD64BinaryFastBase + 115) (args : FastArgs t.regs) :
     ∃ u, CheckedTrace (hashAccess space.outputs.grant) t u ∧
       u.pc = btcdAMD64BinaryFastBase + 1145 ∧ u.regs 4 = t.regs 4 ∧

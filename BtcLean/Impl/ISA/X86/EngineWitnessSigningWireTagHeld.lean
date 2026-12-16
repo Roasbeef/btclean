@@ -34,16 +34,17 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The fast encoder uses 200 bytes below the pushed +177 link. -/
 def fastSP : Word := tagSP - 208
 
 /-- The outer binary writer now holds both the size and the
 fresh pointer required by the later SHA call. -/
-structure TagHeld (p : Permissions) (method : UInt8) (prior : List UInt8) (m : Memory) : Prop where
+structure TagHeld (origin : Memory) (p : Permissions) (method : UInt8)
+    (prior : List UInt8) (m : Memory) : Prop where
   /-- All methods and the complete transaction stream are available. -/
-  data : ReleaseData m prior
+  data : ReleaseData origin m prior
   /-- The outer two callers retain their original fields. -/
   upper : CallbackSlots m
   /-- The tag pointer is still backed by the four granted bytes. -/
@@ -57,9 +58,9 @@ structure TagHeld (p : Permissions) (method : UInt8) (prior : List UInt8) (m : M
 
 /-- A lower frame does not overlap the measured size, pointer or
 any of the higher caller words. -/
-theorem TagHeld.stack (state : TagHeld p method prior m) (frame : Framed m heap sp n)
+theorem TagHeld.stack (state : TagHeld origin p method prior m) (frame : Framed m heap sp n)
     (lo : 0x7000 ≤ sp.toNat) (hi : sp.toNat + n ≤ (tagSP + 80).toNat) :
-    TagHeld p method prior heap := by
+    TagHeld origin p method prior heap := by
   have keep {a : Word} (start : (tagSP + 80).toNat ≤ a.toNat)
       (bound : a.toNat + 8 ≤ 2 ^ 64) : readLE heap a 8 = readLE m a 8 :=
     frame _ _ (separate (hi.trans (by decide)) bound (.inl (hi.trans start)))

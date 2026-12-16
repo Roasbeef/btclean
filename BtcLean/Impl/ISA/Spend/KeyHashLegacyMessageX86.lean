@@ -35,7 +35,7 @@ theorem XTagWriterThrough.advance {verdict : Bool}
     (path : XTagWriterThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z t : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      TagWriter (hashAccess done.ctx.space.outputs.grant) method
+      TagWriter q.mem (hashAccess done.ctx.space.outputs.grant) method
         (Codec.encode done.ctx.effective) t →
       P ptr w g x q z done t → Q ptr w g x q z done t) :
     XTagWriterThrough tx i input hash signature key method verdict Q := by
@@ -59,7 +59,7 @@ def XMessageThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∀ scratch, ∃ u s v,
       ShaWriteGrant scratch link prior (Codec.encode method.toUInt32) t u ∧
       X86.Returns access u (· = s) ∧ X86.Returns access s (· = v) ∧
-      MessageReady (Sighash.legacyPreimage (keyHashCode hash signature.data)
+      MessageReady q.mem (Sighash.legacyPreimage (keyHashCode hash signature.data)
         tx.body i method.toUInt32) v ∧ v.fsBase = t.fsBase ∧ next ptr w g x q z done v
 
 /-- The driver regains control with nil error and the exact signing preimage.

@@ -34,7 +34,7 @@ theorem XTagCallThrough.advance {verdict : Bool}
     (path : XTagCallThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z s : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      TagEntry method (Codec.encode done.ctx.effective) s →
+      TagEntry q.mem method (Codec.encode done.ctx.effective) s →
       P ptr w g x q z done s → Q ptr w g x q z done s) :
     XTagCallThrough tx i input hash signature key method verdict Q := by
   unfold XTagCallThrough at path ⊢
@@ -52,10 +52,11 @@ def XTagBufferThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
   XTagCallThrough tx i input hash signature key method verdict fun ptr w g x q z done s =>
     let access := hashAccess done.ctx.space.outputs.grant
     let prior := Codec.encode done.ctx.effective
-    ∃ a u v k, X86.CheckedTrace access s a ∧ TagSize method prior a ∧
-      X86.CheckedTrace access a u ∧ X86.Returns access u (· = v) ∧ TagMeasured method prior v ∧
-      X86.CheckedTrace access v k ∧ TagRequest method prior k ∧ k.fsBase = s.fsBase ∧
-      ∀ scratch, ∃ b, TagGrant access scratch k b ∧ TagReady access method prior b ∧
+    ∃ a u v k, X86.CheckedTrace access s a ∧ TagSize q.mem method prior a ∧
+      X86.CheckedTrace access a u ∧ X86.Returns access u (· = v)
+      ∧ TagMeasured q.mem method prior v ∧
+      X86.CheckedTrace access v k ∧ TagRequest q.mem method prior k ∧ k.fsBase = s.fsBase ∧
+      ∀ scratch, ∃ b, TagGrant access scratch k b ∧ TagReady q.mem access method prior b ∧
         b.fsBase = k.fsBase ∧ next ptr w g x q z done b
 
 /-- The selected transaction supplies the original hash prefix at

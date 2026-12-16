@@ -34,7 +34,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The four copy grants preserve the earlier service method's
 mapped code and every byte of its executable interval. -/
@@ -73,7 +73,7 @@ def Sent (p : Permissions) (scratch : Memory) (k t : State) : Prop :=
 
 /-- Every private stack choice admits a response through the actual
 link with the buffer from the measured closure. -/
-theorem ReleaseRequest.answer (req : ReleaseRequest method prior k)
+theorem ReleaseRequest.answer (req : ReleaseRequest origin method prior k)
     (space : TxCopy.Buffers permissions body) (scratch : Memory) :
     ∃ t, Sent (hashAccess space.outputs.grant) scratch k t := by
   obtain ⟨top, _, thread, _⟩ := req.caller

@@ -35,7 +35,7 @@ theorem XTagBufferThrough.advance {verdict : Bool}
     (path : XTagBufferThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z b : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      TagReady (hashAccess done.ctx.space.outputs.grant) method
+      TagReady q.mem (hashAccess done.ctx.space.outputs.grant) method
         (Codec.encode done.ctx.effective) b →
       P ptr w g x q z done b → Q ptr w g x q z done b) :
     XTagBufferThrough tx i input hash signature key method verdict Q := by
@@ -57,7 +57,7 @@ def XTagMethodThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
   XTagBufferThrough tx i input hash signature key method verdict fun ptr w g x q z done b =>
     let access := hashAccess done.ctx.space.outputs.grant
     ∃ k, X86.CheckedTrace access b k ∧
-      TagMethod access method (Codec.encode done.ctx.effective) k ∧ k.fsBase = b.fsBase ∧
+      TagMethod q.mem access method (Codec.encode done.ctx.effective) k ∧ k.fsBase = b.fsBase ∧
       next ptr w g x q z done k
 
 /-- The actual method entry receives the four-byte destination

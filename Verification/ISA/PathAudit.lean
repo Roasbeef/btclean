@@ -24675,6 +24675,16 @@ private def forEachSpendPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight then
       for (caller, parts) in [
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseData.extendHistory, [
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseData.history]),
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseData.stack, [
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseData.extendHistory]),
+          (``ISA.X86.EngineWitness.KeyHash.TagWriter.transmit, [
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseData.extendHistory]),
+          (``ISA.X86.EngineWitness.KeyHash.ReleaseData.methodBytes, [
+            ``ISA.X86.EngineWitness.KeyHash.ReleaseData.history]),
+          (``ISA.X86.EngineWitness.KeyHash.BodyReturned.resources, [
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.frame]),
           (``ISA.Spend.KeyHashFixture.xLegacyDriver, [
             ``ISA.Spend.KeyHashFixture.xLegacySecond,
             ``ISA.Spend.KeyHashFixture.XSecondThrough.advance,
@@ -24756,6 +24766,13 @@ private def forEachSpendPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseData.extendHistory,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseData.stack,
+          ``ISA.X86.EngineWitness.KeyHash.TagWriter.transmit,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseData.methodBytes,
+          ``ISA.X86.EngineWitness.KeyHash.BodyReturned.resources,
+          ``ISA.X86.EngineWitness.KeyHash.ReleaseData.history,
+          ``ISA.X86.EngineWitness.KeyHash.WireBody.frame,
           ``ISA.Spend.KeyHashFixture.xLegacySecond,
           ``ISA.Spend.KeyHashFixture.XSecondThrough.advance,
           ``ISA.X86.EngineWitness.KeyHash.WireSumRequest.grant,

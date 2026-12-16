@@ -66,8 +66,8 @@ def XDeferThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     ∃ done : BodyReturned tx i hash signature.data method ptr q z, ∃ s k,
       let access := hashAccess done.ctx.space.outputs.grant
       let prior := Codec.encode done.ctx.effective
-      X86.CheckedTrace access z s ∧ ReleaseEntry method prior s ∧
-      X86.CheckedTrace access s k ∧ ReleaseRequest method prior k ∧
+      X86.CheckedTrace access z s ∧ ReleaseEntry q.mem method prior s ∧
+      X86.CheckedTrace access s k ∧ ReleaseRequest q.mem method prior k ∧
       k.fsBase = z.fsBase ∧ next ptr w g x q z done k
 
 /-- The private empty channel can receive the exact observed element

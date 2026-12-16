@@ -34,7 +34,7 @@ theorem XMessageThrough.advance {verdict : Bool}
     (path : XMessageThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z v : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      MessageReady (Sighash.legacyPreimage (keyHashCode hash signature.data)
+      MessageReady q.mem (Sighash.legacyPreimage (keyHashCode hash signature.data)
         tx.body i method.toUInt32) v →
       P ptr w g x q z done v → Q ptr w g x q z done v) :
     XMessageThrough tx i input hash signature key method verdict Q := by

@@ -33,12 +33,13 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The caller has received size four and a nil pre-encoded slice. -/
-structure TagMeasured (method : UInt8) (prior : List UInt8) (v : State) : Prop where
+structure TagMeasured (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (v : State) : Prop where
   /-- The original writer and channel code remain available. -/
-  data : ReleaseData v.mem prior
+  data : ReleaseData origin v.mem prior
   /-- The actual two older callers remain available. -/
   upper : CallbackSlots v.mem
   /-- The writer's original live pairs and continuation survive. -/
@@ -53,11 +54,11 @@ structure TagMeasured (method : UInt8) (prior : List UInt8) (v : State) : Prop w
 
 /-- The actual uint32 hash selects the table slot and the checked
 pointer comparison returns the size through the original link. -/
-theorem TagSize.measure (query : TagSize method prior a)
+theorem TagSize.measure (query : TagSize origin method prior a)
     (space : TxCopy.Buffers permissions body) :
     let access := hashAccess space.outputs.grant
     ∃ u v, CheckedTrace access a u ∧ Returns access u (· = v) ∧
-      TagMeasured method prior v ∧ v.fsBase = a.fsBase := by
+      TagMeasured origin method prior v ∧ v.fsBase = a.fsBase := by
   have prev := wirePrior space
   have img := wireLoaded space query.data.pool.binaryDataSize
   obtain ⟨sp, bp, gor, low, high⟩ := query.caller
@@ -84,7 +85,7 @@ theorem TagSize.measure (query : TagSize method prior a)
       (by rw [regs, query.args.1]) data.pool.uint32Hash data.pool.sizeUint32Slot
   rw [← addr] at jump
   rw [regs] at stack base g l h ax
-  have current : ReleaseData u.mem prior := out.symm ▸ data
+  have current : ReleaseData origin u.mem prior := out.symm ▸ data
   obtain ⟨before, v, body, fetch, step, pos, top, saved, thr, segment, lo, hi,
       unchanged, size, ptr, len, cap⟩ :=
     wireTagResult (p := hashAccess space.outputs.grant) (r := u.regs) (f := u.flags)

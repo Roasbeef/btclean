@@ -33,7 +33,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- Seven argument words identify the selected slice, receiver,
 uint32 type and the signing method copied by the original callback. -/
@@ -44,9 +44,9 @@ def FastArgs (r : Nat → Word) : Prop :=
 /-- The writer saves the fresh pointer and calls the fast encoder
 using both measured bounds and the original two interfaces. -/
 theorem TagReady.fast (space : TxCopy.Buffers permissions body)
-    (entry : TagReady (hashAccess space.outputs.grant) method prior b) :
+    (entry : TagReady origin (hashAccess space.outputs.grant) method prior b) :
     let access := hashAccess space.outputs.grant
-    ∃ s, CheckedTrace access b s ∧ TagHeld access method prior s.mem ∧
+    ∃ s, CheckedTrace access b s ∧ TagHeld origin access method prior s.mem ∧
       s.pc = btcdAMD64BinaryFastBase ∧
       readLE s.mem (tagSP - 8) 8 = btcdAMD64BinaryWriteBase + 177 ∧
       s.regs 4 = tagSP - 8 ∧ s.regs 5 = tagSP + 200 ∧ s.regs 14 = 0x6000 ∧
@@ -62,7 +62,7 @@ theorem TagReady.fast (space : TxCopy.Buffers permissions body)
   rw [← entry.pc] at call
   have saved : Framed b.mem (storeLE 8 b.mem (tagSP + 192) (b.regs 0)) (tagSP + 192) 8 :=
     fun _ _ gap => gap.read_store _ _
-  have held : TagHeld (hashAccess space.outputs.grant) method prior
+  have held : TagHeld origin (hashAccess space.outputs.grant) method prior
       (storeLE 8 b.mem (tagSP + 192) (b.regs 0)) :=
     ⟨entry.data.stack saved (by decide) (by decide), entry.upper.keep saved (by decide),
       entry.fresh, entry.slots.keep saved (by decide), (saved _ _

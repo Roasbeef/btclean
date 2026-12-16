@@ -35,7 +35,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The earlier grants and hash methods retain every original permission. -/
 theorem wirePrior (space : TxCopy.Buffers permissions body) :
@@ -45,25 +45,34 @@ theorem wirePrior (space : TxCopy.Buffers permissions body) :
 
 /-- The transaction writer keeps its active digest, its pool and the
 original linked byte allocator in the same memory. -/
-structure ReleaseData (m : Memory) (prior : List UInt8) : Prop where
+structure ReleaseData (origin : Memory) (m : Memory) (prior : List UInt8) : Prop where
   /-- The actual writer contains the complete transmitted prefix. -/
   ready : WireWriter m prior
   /-- The pool and the method suffix code have the original mappings. -/
   pool : PoolImages m
   /-- The original selection supplies the allocator and element type. -/
   code : PatternCode m
+  /-- The caller and original engine survive the body and all later writes. -/
+  history : HashFrame origin m 452
+
+/-- Later stores extend the original frame without reloading any caller state. -/
+theorem ReleaseData.extendHistory (data : ReleaseData origin m prior)
+    (frame : HashFrame m heap 392) : HashFrame origin heap 452 :=
+  fun a k stack ptr => (frame a k stack (ptr.storeField 0 392 (by decide))).trans
+    (data.history a k stack ptr)
 
 /-- The serializer's own checked body entry supplies the allocator
 through the same frame as the output and lock-time writes. -/
 theorem BodyReturned.resources (done : BodyReturned tx i hash sig method ptr q z)
-    (code : PatternCode q.mem) : ReleaseData z.mem (Codec.encode done.ctx.effective) :=
-  ⟨done.ready, done.pool, code.after (done.ctx.frame.kept (by decide))⟩
+    (code : PatternCode q.mem) : ReleaseData q.mem z.mem (Codec.encode done.ctx.effective) :=
+  ⟨done.ready, done.pool, code.after (done.ctx.frame.kept (by decide)),
+    fun a k stack ptr => done.ctx.frame a k stack (ptr.storeField 0 392 (by decide))⟩
 
 /-- Writes confined to the active driver stack preserve the writer,
 its current hash state and the installed methods and descriptors. -/
-theorem ReleaseData.stack (data : ReleaseData m prior) (frame : Framed m heap sp n)
+theorem ReleaseData.stack (data : ReleaseData origin m prior) (frame : Framed m heap sp n)
     (lo : 0x7000 ≤ sp.toNat) (hi : sp.toNat + n ≤ (signingSP + 48).toNat) :
-    ReleaseData heap prior := by
+    ReleaseData origin heap prior := by
   have effect : HashFrame m heap 392 := by
     intro a k stack _
     have bound : (signingSP + 48).toNat = 0x7000 + (shaScratch driverSP + 160) := by decide
@@ -76,7 +85,8 @@ theorem ReleaseData.stack (data : ReleaseData m prior) (frame : Framed m heap sp
     rw [eq] at field
     exact frame _ _ field
   have kept := effect.kept (by decide)
-  refine ⟨data.ready.after effect ?_ ?_, data.pool.after kept, data.code.after kept⟩
+  refine ⟨data.ready.after effect ?_ ?_, data.pool.after kept, data.code.after kept,
+    data.extendHistory effect⟩
   · exact frame _ _ (separate (by omega) (by decide) (.inl (hi.trans (by decide))))
   exact data.ready.stream.after frame
     (separate (by omega) (by decide) (.inl (hi.trans (by decide))))

@@ -34,7 +34,7 @@ theorem XReleasedThrough.advance {verdict : Bool}
     (path : XReleasedThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z v : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      EncoderReturned method (Codec.encode done.ctx.effective) v →
+      EncoderReturned q.mem method (Codec.encode done.ctx.effective) v →
       P ptr w g x q z done v → Q ptr w g x q z done v) :
     XReleasedThrough tx i input hash signature key method verdict Q := by
   unfold XReleasedThrough at path ⊢
@@ -51,7 +51,7 @@ def XTagCallThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
       BodyReturned tx i hash signature.data method ptr q z → X86.State → Prop) : Prop :=
   XReleasedThrough tx i input hash signature key method verdict fun ptr w g x q z done v =>
     ∃ s, X86.CheckedTrace (hashAccess done.ctx.space.outputs.grant) v s ∧
-      TagEntry method (Codec.encode done.ctx.effective) s ∧ s.fsBase = v.fsBase ∧
+      TagEntry q.mem method (Codec.encode done.ctx.effective) s ∧ s.fsBase = v.fsBase ∧
       next ptr w g x q z done s
 
 /-- The actual arguments select the measured little-endian method and

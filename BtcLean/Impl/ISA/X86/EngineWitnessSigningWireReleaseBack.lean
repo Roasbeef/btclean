@@ -34,12 +34,12 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The release has restored the outer serializer's frame. -/
-structure Released (method : UInt8) (prior : List UInt8) (u : State) : Prop where
+structure Released (origin : Memory) (method : UInt8) (prior : List UInt8) (u : State) : Prop where
   /-- The complete body, channel and allocator remain available. -/
-  data : ReleaseData u.mem prior
+  data : ReleaseData origin u.mem prior
   /-- The saved result and caller slots are unchanged. -/
   slots : ReleaseSlots method u.mem
   /-- The checked release RET reached the original +348 continuation. -/
@@ -50,9 +50,10 @@ structure Released (method : UInt8) (prior : List UInt8) (u : State) : Prop wher
 
 /-- Every admitted send takes the measured link back to the
 release epilogue, whose RET reaches the saved encoder frame. -/
-theorem ReleaseRequest.back (req : ReleaseRequest method prior k) (prev : permissions.Within p)
+theorem ReleaseRequest.back (req : ReleaseRequest origin method prior k)
+    (prev : permissions.Within p)
     (sent : Sent p scratch k t) :
-    ∃ u, Returns p t (· = u) ∧ Released method prior u ∧ u.fsBase = k.fsBase := by
+    ∃ u, Returns p t (· = u) ∧ Released origin method prior u ∧ u.fsBase = k.fsBase := by
   have frame := sent.frame
   have data := req.data.stack frame (by decide) (by decide)
   have slots := req.slots.keep frame (by decide)

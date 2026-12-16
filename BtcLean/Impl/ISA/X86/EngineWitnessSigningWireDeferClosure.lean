@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The release entry has all four channel and buffer words from the
 original active defer and the actual return address. -/
-structure ReleaseEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure ReleaseEntry (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (s : State) : Prop where
   /-- The writer, code and pool remain available. -/
-  data : ReleaseData s.mem prior
+  data : ReleaseData origin s.mem prior
   /-- Both saved nil words and all outer links survive. -/
   slots : ReleaseSlots method s.mem
   /-- The indirect call uses the closure's code word. -/
@@ -61,7 +62,7 @@ closure words intact. The actual loaded R11 yields the linked call. -/
 theorem BodyReturned.enter (done : BodyReturned tx i hash sig method ptr q z)
     (code : PatternCode q.mem) :
     ∃ s, CheckedTrace (hashAccess done.ctx.space.outputs.grant) z s ∧
-      ReleaseEntry method (Codec.encode done.ctx.effective) s ∧ s.fsBase = z.fsBase := by
+      ReleaseEntry q.mem method (Codec.encode done.ctx.effective) s ∧ s.fsBase = z.fsBase := by
   have prev := wirePrior done.ctx.space
   have img := SigningSerial.encoder done.ready.linked
   have ex : UserSpan (hashAccess done.ctx.space.outputs.grant).executable btcdAMD64TxEncodeBase

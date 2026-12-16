@@ -34,13 +34,13 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- After submitting the method, the measured writer can return
 with both error words zero and the complete preimage in the receiver. -/
-structure TagWritten (message : List UInt8) (u : State) : Prop where
+structure TagWritten (origin : Memory) (message : List UInt8) (u : State) : Prop where
   /-- The receiver and loaded methods survive the update. -/
-  data : ReleaseData u.mem message
+  data : ReleaseData origin u.mem message
   /-- The two outer links and the result slot remain available. -/
   upper : CallbackSlots u.mem
   /-- The caller BP and link are above the SHA spill area. -/
@@ -55,10 +55,10 @@ structure TagWritten (message : List UInt8) (u : State) : Prop where
 
 /-- The SHA response consumes the actual granted tag bytes.
 All three outer callers lie beyond its permitted spills. -/
-theorem TagWriter.transmit (call : TagWriter p method prior t)
+theorem TagWriter.transmit (call : TagWriter origin p method prior t)
     (reply : ShaWriteGrant scratch (btcdAMD64BinaryWriteBase + 215)
       prior (Codec.encode method.toUInt32) t u) :
-    TagWritten (prior ++ Codec.encode method.toUInt32) u ∧ u.fsBase = t.fsBase := by
+    TagWritten origin (prior ++ Codec.encode method.toUInt32) u ∧ u.fsBase = t.fsBase := by
   obtain ⟨top, _, thread, low, high⟩ := call.caller
   obtain ⟨sp, _, g, fs, lo, hi⟩ := reply.caller
   have frame := wireKept (reply.effect top call.args.1) (by decide) (by decide)
@@ -66,7 +66,8 @@ theorem TagWriter.transmit (call : TagWriter p method prior t)
   have keep := frame.driver.kept (by decide)
   rw [top, BitVec.sub_add_cancel] at sp
   refine ⟨⟨⟨call.held.data.ready.append reply top call.args.1 (by decide) (by decide),
-    call.held.data.pool.after keep, call.held.data.code.after keep⟩, ?_,
+    call.held.data.pool.after keep, call.held.data.code.after keep,
+    call.held.data.extendHistory frame.driver⟩, ?_,
     ⟨(frame.upper le_rfl (by decide)).trans call.held.slots.1,
       (frame.upper (by decide) (by decide)).trans call.held.slots.2.1⟩, reply.pc,
     ⟨sp, g.trans thread, lo.trans low, hi.trans high⟩, reply.result.2⟩, fs⟩

@@ -34,7 +34,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The method's own frame lies below the fast encoder. -/
 def putSP : Word := fastSP - 16
@@ -42,9 +42,9 @@ def putSP : Word := fastSP - 16
 /-- The actual method entry reaches the four-byte store with SI unchanged,
 preserving both higher callers, the saved BP and its incoming link. -/
 theorem TagMethod.start (space : TxCopy.Buffers permissions body)
-    (entry : TagMethod (hashAccess space.outputs.grant) method prior k) :
+    (entry : TagMethod origin (hashAccess space.outputs.grant) method prior k) :
     let access := hashAccess space.outputs.grant
-    ∃ t, CheckedTrace access k t ∧ FastLive access method prior t.mem ∧
+    ∃ t, CheckedTrace access k t ∧ FastLive origin access method prior t.mem ∧
       t.pc = btcdAMD64PutUint32Base + 20 ∧
       readLE t.mem (putSP + 0) 8 = fastSP + 192 ∧
       readLE t.mem (putSP + 8) 8 = btcdAMD64BinaryFastBase + 1187 ∧

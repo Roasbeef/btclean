@@ -34,7 +34,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 open BtcLean.Script.Sighash
 
@@ -43,27 +43,27 @@ and original method. These bytes are the independent signing preimage. -/
 theorem TagWriter.message (done : BodyReturned tx i hash sig method ptr q z)
     (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
-    (call : TagWriter (hashAccess done.ctx.space.outputs.grant) method
+    (call : TagWriter origin (hashAccess done.ctx.space.outputs.grant) method
       (Codec.encode done.ctx.effective) t)
     (reply : ShaWriteGrant scratch (btcdAMD64BinaryWriteBase + 215)
       (Codec.encode done.ctx.effective) (Codec.encode method.toUInt32) t u) :
     let access := hashAccess done.ctx.space.outputs.grant
     ∃ s v, Returns access u (· = s) ∧ Returns access s (· = v) ∧
-      MessageReady (legacyPreimage (keyHashCode hash sig) tx.body i method.toUInt32) v ∧
+      MessageReady origin (legacyPreimage (keyHashCode hash sig) tx.body i method.toUInt32) v ∧
       v.fsBase = t.fsBase := by
   obtain ⟨sent, fs⟩ := call.transmit reply
   obtain ⟨s, v, back, ret, state, seg⟩ := sent.exit done.ctx.space
   have eq := LegacySigning.preimage (code := LegacyInputs.keyHashScript hash sig done.ctx.size)
     (hashType := method.toUInt32) valid regular
     (LegacyInputs.keyHash_encoded (sig := sig) done.ctx.size)
-  exact ⟨s, v, back, ret, (congrArg (MessageReady · v) eq).mp state, seg.trans fs⟩
+  exact ⟨s, v, back, ret, (congrArg (MessageReady origin · v) eq).mp state, seg.trans fs⟩
 
 /-- The receiver at the actual driver slot holds the entire preimage.
 Finishing the state and applying SHA-256 again gives the selected legacy
 digest. This equality is independent of the subsequent hash calls. -/
 theorem MessageReady.digest {tag : UInt32} (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle tag ∧ tx.body.outputs.val.length ≤ i))
-    (state : MessageReady (legacyPreimage code tx.body i tag) v) :
+    (state : MessageReady origin (legacyPreimage code tx.body i tag) v) :
     let ptr := readLE v.mem (v.regs 4 + 88) 8
     ShaStream.At v.mem ptr (legacyPreimage code tx.body i tag) ∧
       Sha256.sha256 (ShaStream.finish v.mem ptr) = (legacy code tx i tag).val := by

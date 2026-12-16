@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The request carries the measured tag size, allocator arguments,
 saved interfaces and actual caller. -/
-structure TagRequest (method : UInt8) (prior : List UInt8) (k : State) : Prop where
+structure TagRequest (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (k : State) : Prop where
   /-- The previous stream, byte type and all relevant code remain live. -/
-  data : ReleaseData k.mem prior
+  data : ReleaseData origin k.mem prior
   /-- The caller's saved links and prior hash pointer remain live. -/
   upper : CallbackSlots k.mem
   /-- The earlier check of the interface arguments is still valid. -/
@@ -59,10 +60,10 @@ structure TagRequest (method : UInt8) (prior : List UInt8) (k : State) : Prop wh
 
 /-- The returned length and nil slice lead to a checked request for
 four bytes. The pushed link is separate from all saved caller words. -/
-theorem TagMeasured.request (state : TagMeasured method prior v)
+theorem TagMeasured.request (state : TagMeasured origin method prior v)
     (space : TxCopy.Buffers permissions body) :
     ∃ k, CheckedTrace (hashAccess space.outputs.grant) v k ∧
-      TagRequest method prior k ∧ k.fsBase = v.fsBase := by
+      TagRequest origin method prior k ∧ k.fsBase = v.fsBase := by
   have prev := wirePrior space
   have img := wireLoaded space state.data.pool.binaryWrite
   obtain ⟨sp, bp, gor, low, high⟩ := state.caller

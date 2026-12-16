@@ -34,14 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The two nil words from the transaction return select the
 four-byte method copy, reload the original writer, and dispatch
 through the actual linked call with return address +118. -/
-theorem EncoderReturned.tagCall (state : EncoderReturned method prior v)
+theorem EncoderReturned.tagCall (state : EncoderReturned origin method prior v)
     (prev : permissions.Within p) :
-    ∃ s, CheckedTrace p v s ∧ TagEntry method prior s ∧ s.fsBase = v.fsBase := by
+    ∃ s, CheckedTrace p v s ∧ TagEntry origin method prior s ∧ s.fsBase = v.fsBase := by
   have img := SigningSerial.callback state.data.ready.linked
   have ex : UserSpan p.executable btcdAMD64CalcSignatureHashFuncBase
       btcdAMD64CalcSignatureHashFunc.size :=

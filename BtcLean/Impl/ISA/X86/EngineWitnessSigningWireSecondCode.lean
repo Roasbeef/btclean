@@ -33,7 +33,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The first digest and its private caller words stay outside all
 image ranges retained from the original selected transaction. -/
@@ -55,7 +55,7 @@ theorem SecondGrant.kept (grant : SecondGrant p scratch prior u v) :
 /-- Both pushes and the interim SHA response retain the original
 signing routine, without another image installation premise. -/
 theorem WireSumGrant.retained (grant : WireSumGrant p scratch prior s t)
-    (state : MessageReady prior z)
+    (state : MessageReady origin prior z)
     (one : Framed z.mem s.mem driverSP 8) (two : Framed t.mem u.mem driverSP 8) :
     PatternCode u.mem := by
   have kept {m heap : Memory} (push : Framed m heap driverSP 8) :

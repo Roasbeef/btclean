@@ -33,7 +33,7 @@ theorem XTagMethodThrough.advance {verdict : Bool}
     (path : XTagMethodThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z k : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      TagMethod (hashAccess done.ctx.space.outputs.grant) method
+      TagMethod q.mem (hashAccess done.ctx.space.outputs.grant) method
         (Codec.encode done.ctx.effective) k →
       P ptr w g x q z done k → Q ptr w g x q z done k) :
     XTagMethodThrough tx i input hash signature key method verdict Q := by
@@ -53,7 +53,7 @@ def XTagWriterThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
     let access := hashAccess done.ctx.space.outputs.grant
     ∃ s u v t, X86.CheckedTrace access k s ∧ X86.Returns access s (· = u) ∧
       X86.Returns access u (· = v) ∧ X86.CheckedTrace access v t ∧
-      TagWriter access method (Codec.encode done.ctx.effective) t ∧
+      TagWriter q.mem access method (Codec.encode done.ctx.effective) t ∧
       t.fsBase = k.fsBase ∧ next ptr w g x q z done t
 
 /-- The submitted SHA slice is the encoding of the original method.

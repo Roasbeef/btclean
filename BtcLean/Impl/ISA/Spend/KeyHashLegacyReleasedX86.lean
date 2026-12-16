@@ -35,7 +35,7 @@ theorem XDeferThrough.advance {verdict : Bool}
     (path : XDeferThrough tx i input hash signature key method verdict P)
     (more : ∀ {ptr : Word} {w g x q z k : X86.State}
       {done : BodyReturned tx i hash signature.data method ptr q z},
-      ReleaseRequest method (Codec.encode done.ctx.effective) k →
+      ReleaseRequest q.mem method (Codec.encode done.ctx.effective) k →
       P ptr w g x q z done k → Q ptr w g x q z done k) :
     XDeferThrough tx i input hash signature key method verdict Q := by
   unfold XDeferThrough at path ⊢
@@ -52,7 +52,8 @@ def XReleasedThrough (tx : Tx) (i : Nat) (input : TxIn) (hash : List UInt8)
   XDeferThrough tx i input hash signature key method verdict fun ptr w g x q z done k =>
     let access := hashAccess done.ctx.space.outputs.grant
     ∀ scratch, ∃ t u v, Sent access scratch k t ∧ X86.Returns access t (· = u) ∧
-      X86.Returns access u (· = v) ∧ EncoderReturned method (Codec.encode done.ctx.effective) v ∧
+      X86.Returns access u (· = v)
+      ∧ EncoderReturned q.mem method (Codec.encode done.ctx.effective) v ∧
       v.fsBase = k.fsBase ∧ next ptr w g x q z done v
 
 /-- The callback reached after the release has its original method and

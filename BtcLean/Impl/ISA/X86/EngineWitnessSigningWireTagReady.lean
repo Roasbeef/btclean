@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- All inputs for the real fast encoder follow from the nested
 size computation and the reached allocator response. -/
-structure TagReady (p : Permissions) (method : UInt8) (prior : List UInt8) (b : State) : Prop where
+structure TagReady (origin : Memory) (p : Permissions) (method : UInt8)
+    (prior : List UInt8) (b : State) : Prop where
   /-- The running digest and its linked methods are still live. -/
-  data : ReleaseData b.mem prior
+  data : ReleaseData origin b.mem prior
   /-- The earlier driver frame has not changed. -/
   upper : CallbackSlots b.mem
   /-- All writer arguments and the method remain live. -/
@@ -60,7 +61,8 @@ structure TagReady (p : Permissions) (method : UInt8) (prior : List UInt8) (b : 
 /-- Each admitted grant preserves the measured caller and its original
 inputs. The upper method word survives both allowed memory changes. -/
 theorem TagGrant.resumeAt (grant : TagGrant p scratch k b)
-    (req : TagRequest method prior k) : TagReady p method prior b ∧ b.fsBase = k.fsBase := by
+    (req : TagRequest origin method prior k)
+      : TagReady origin p method prior b ∧ b.fsBase = k.fsBase := by
   obtain ⟨top, base, gor, l, h⟩ := req.caller
   obtain ⟨_, sp, bp, thread, fs, lo, hi, _⟩ := grant.caller
   have stack := clobber_frame k.mem scratch (tagSP - 8)

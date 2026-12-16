@@ -2558,7 +2558,11 @@ checks two 32-byte copies in the x86-64
 double-hash driver. The first goes to a temporary and the second
 to the signing routine's result slot. The return restores the
 measured caller at +668. Its stack pointer addresses the complete
-legacy digest for each prior service choice. Separate checked blocks
+legacy digest for each prior service choice. The actual transaction
+body entry supplies the initial memory for the release, the binary
+writer and its method submission. Every later update in this interval
+preserves reads outside the driver stack and its measured objects.
+Separate checked blocks
 cover the signer's result-pointer load, final copy and return under
 their register, memory and link premises.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86`.

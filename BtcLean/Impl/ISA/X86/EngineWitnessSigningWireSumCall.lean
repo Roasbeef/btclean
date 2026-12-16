@@ -33,7 +33,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The driver submits its current SHA-256 receiver with an empty prefix. -/
 structure WireSumRequest (p : Permissions) (bytes : List UInt8) (s : State) : Prop where
@@ -68,7 +68,7 @@ structure WireSumRequest (p : Permissions) (bytes : List UInt8) (s : State) : Pr
 /-- The actual +165 driver continuation reloads the SHA receiver and
 calls Sum with a nil prefix. The RET link does not alias the driver slots. -/
 theorem MessageReady.sum (space : TxCopy.Buffers permissions body)
-    (state : MessageReady prior v) :
+    (state : MessageReady origin prior v) :
     let access := hashAccess space.outputs.grant
     ∃ s, CheckedTrace access v s ∧ WireSumRequest access prior s ∧
       s.fsBase = v.fsBase ∧ Framed v.mem s.mem driverSP 8 := by

@@ -33,12 +33,12 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- An update to the method buffer leaves the original stream state,
 the selected writer and all the loaded code and descriptors intact. -/
-theorem ReleaseData.methodBytes (data : ReleaseData m prior)
-    (effect : Framed m heap tagPtr 4) : ReleaseData heap prior := by
+theorem ReleaseData.methodBytes (data : ReleaseData origin m prior)
+    (effect : Framed m heap tagPtr 4) : ReleaseData origin heap prior := by
   have frame : HashFrame m heap 452 :=
     fun a k _ gap => effect a k (gap.storeField 448 4 (by decide))
   have kept := frame.kept (by decide)
@@ -46,7 +46,8 @@ theorem ReleaseData.methodBytes (data : ReleaseData m prior)
     (effect _ _ (separate (by decide) (by decide) (by decide))).trans data.ready.guard,
     (effect _ _ (separate (by decide) (by decide) (by decide))).trans data.ready.table,
     data.ready.stream.after effect (separate (by decide) (by decide) (by decide))⟩,
-    data.pool.after kept, data.code.after kept⟩
+    data.pool.after kept, data.code.after kept,
+    fun a k stack ptr => (frame a k stack ptr).trans (data.history a k stack ptr)⟩
 
 /-- Slots in either caller end below the newly allocated method bytes. -/
 theorem methodBytes_slots (effect : Framed m heap tagPtr 4)

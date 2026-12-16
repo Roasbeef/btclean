@@ -33,15 +33,15 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The two linked RETs restore the actual binary writer with both
 the tag buffer and the complete transaction stream unchanged. -/
 theorem TagMethod.restore (space : TxCopy.Buffers permissions body)
-    (entry : TagMethod (hashAccess space.outputs.grant) method prior k) :
+    (entry : TagMethod origin (hashAccess space.outputs.grant) method prior k) :
     let access := hashAccess space.outputs.grant
     ∃ s u v, CheckedTrace access k s ∧ Returns access s (· = u) ∧
-      Returns access u (· = v) ∧ TagHeld access method prior v.mem ∧
+      Returns access u (· = v) ∧ TagHeld origin access method prior v.mem ∧
       v.pc = btcdAMD64BinaryWriteBase + 177 ∧ v.regs 4 = tagSP ∧ v.regs 5 = tagSP + 200 ∧
       v.regs 14 = 0x6000 ∧ v.fsBase = k.fsBase ∧ v.regs 46 = 0 ∧ v.regs 47 = 0 ∧
       (readLE v.mem tagPtr 4).truncate 32 = method.toUInt32.toBitVec := by
@@ -53,7 +53,7 @@ theorem TagMethod.restore (space : TxCopy.Buffers permissions body)
       (f := s.flags) (fs := s.fsBase) (btcdAMD64BinaryFastBase + 1187)
       img.1 img.2.1 (cloneRead prev (by decide)) sp link (by decide)
   rw [← pc] at back
-  have live : FastLive (hashAccess space.outputs.grant) method prior u.mem := mem.symm ▸ now
+  have live : FastLive origin (hashAccess space.outputs.grant) method prior u.mem := mem.symm ▸ now
   have fast := wireLoaded space live.held.data.pool.binaryFast
   obtain ⟨d, v, ret, fetch', step', addr, top', bp, thread, seg, low, high, eq⟩ :=
     wireTagRestore (p := hashAccess space.outputs.grant) (sp := fastSP) (r := u.regs)

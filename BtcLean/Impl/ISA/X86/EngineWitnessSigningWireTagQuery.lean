@@ -33,12 +33,12 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The actual arguments and continuation at the size helper. -/
-structure TagSize (method : UInt8) (prior : List UInt8) (a : State) : Prop where
+structure TagSize (origin : Memory) (method : UInt8) (prior : List UInt8) (a : State) : Prop where
   /-- The installed methods and live receiver persist. -/
-  data : ReleaseData a.mem prior
+  data : ReleaseData origin a.mem prior
   /-- The earlier caller links remain intact. -/
   upper : CallbackSlots a.mem
   /-- The outer binary writer has saved the actual arguments. -/
@@ -55,10 +55,10 @@ structure TagSize (method : UInt8) (prior : List UInt8) (a : State) : Prop where
 
 /-- The binary writer takes the checked guard and reaches its
 measured size call with the actual type and method pointer. -/
-theorem TagEntry.query (entry : TagEntry method prior s)
+theorem TagEntry.query (entry : TagEntry origin method prior s)
     (space : TxCopy.Buffers permissions body) :
     ∃ a, CheckedTrace (hashAccess space.outputs.grant) s a ∧
-      TagSize method prior a ∧ a.fsBase = s.fsBase := by
+      TagSize origin method prior a ∧ a.fsBase = s.fsBase := by
   have prev := wirePrior space
   have img := wireLoaded space entry.data.pool.binaryWrite
   obtain ⟨sp, _, gor, low, high⟩ := entry.caller

@@ -33,13 +33,13 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The actual SHA-256 writer receives the last four bytes of the preimage. -/
-structure TagWriter (p : Permissions) (method : UInt8) (prior : List UInt8)
+structure TagWriter (origin : Memory) (p : Permissions) (method : UInt8) (prior : List UInt8)
     (t : State) : Prop where
   /-- The previous transaction bytes still occupy the measured stream. -/
-  held : TagHeld p method prior t.mem
+  held : TagHeld origin p method prior t.mem
   /-- The selected target is the writer method. -/
   pc : t.pc = btcdAMD64ShaWriteBase
   /-- The caller has pushed its actual +215 link. -/
@@ -55,11 +55,11 @@ structure TagWriter (p : Permissions) (method : UInt8) (prior : List UInt8)
 /-- The checked store, two returns and linked writer call present the
 original method bytes to the receiver holding the complete transaction. -/
 theorem TagMethod.write (space : TxCopy.Buffers permissions body)
-    (entry : TagMethod (hashAccess space.outputs.grant) method prior k) :
+    (entry : TagMethod origin (hashAccess space.outputs.grant) method prior k) :
     let access := hashAccess space.outputs.grant
     ∃ s u v t, CheckedTrace access k s ∧ Returns access s (· = u) ∧
       Returns access u (· = v) ∧ CheckedTrace access v t ∧
-      TagWriter access method prior t ∧ t.fsBase = k.fsBase := by
+      TagWriter origin access method prior t ∧ t.fsBase = k.fsBase := by
   obtain ⟨s, u, v, run, ret, back, held, pc, top, base, gor, segment, lo, hi, val⟩ :=
     entry.restore space
   have prev := wirePrior space

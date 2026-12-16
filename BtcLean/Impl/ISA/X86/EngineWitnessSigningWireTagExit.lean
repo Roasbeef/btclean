@@ -33,13 +33,13 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The serializer has returned to the double-hash driver.
 The complete stream and the two saved result pointers are live. -/
-structure MessageReady (message : List UInt8) (v : State) : Prop where
+structure MessageReady (origin : Memory) (message : List UInt8) (v : State) : Prop where
   /-- The original receiver now contains the full preimage. -/
-  data : ReleaseData v.mem message
+  data : ReleaseData origin v.mem message
   /-- The driver and the signing caller retain the measured slots. -/
   upper : CallbackSlots v.mem
   /-- The serializer returned to the actual indirect-call link. -/
@@ -53,10 +53,10 @@ structure MessageReady (message : List UInt8) (v : State) : Prop where
 /-- The writer pops its actual +118 address. Its nil error selects
 the checked callback epilogue, which returns to the +165 driver link. -/
 theorem TagWritten.exit (space : TxCopy.Buffers permissions body)
-    (writer : TagWritten prior u) :
+    (writer : TagWritten origin prior u) :
     let access := hashAccess space.outputs.grant
     ∃ s v, Returns access u (· = s) ∧ Returns access s (· = v) ∧
-      MessageReady prior v ∧ v.fsBase = u.fsBase := by
+      MessageReady origin prior v ∧ v.fsBase = u.fsBase := by
   obtain ⟨sp, gor, low, high⟩ := writer.caller
   have prev := wirePrior space
   have img := wireLoaded space writer.data.pool.binaryWrite
@@ -65,7 +65,7 @@ theorem TagWritten.exit (space : TxCopy.Buffers permissions body)
       (f := u.flags) (fs := u.fsBase) (btcdAMD64CalcSignatureHashFuncBase + 118)
       img.1 img.2.1 (cloneRead prev (by decide)) sp writer.saved.2 (by decide)
   rw [← writer.pc] at path
-  have ready : ReleaseData s.mem prior := mem.symm ▸ writer.data
+  have ready : ReleaseData origin s.mem prior := mem.symm ▸ writer.data
   have cb := SigningSerial.callback ready.ready.linked
   have upper : CallbackSlots s.mem := mem.symm ▸ writer.upper
   obtain ⟨b, v, back, fetch', step', addr, stack, bp, g, seg, l, h, eq, nil, err⟩ :=

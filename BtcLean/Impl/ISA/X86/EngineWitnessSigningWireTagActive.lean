@@ -33,12 +33,13 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- Both nested caller frames can be restored from these words. -/
-structure FastLive (p : Permissions) (method : UInt8) (prior : List UInt8) (m : Memory) : Prop where
+structure FastLive (origin : Memory) (p : Permissions) (method : UInt8)
+    (prior : List UInt8) (m : Memory) : Prop where
   /-- The binary writer retains its own measured state. -/
-  held : TagHeld p method prior m
+  held : TagHeld origin p method prior m
   /-- The fast encoder saves the binary writer's actual frame pointer. -/
   bp : readLE m (fastSP + 192) 8 = tagSP + 200
   /-- The original pushed +177 link survives. -/
@@ -47,13 +48,13 @@ structure FastLive (p : Permissions) (method : UInt8) (prior : List UInt8) (m : 
 /-- The guard, initial saves and non-nil branch use the reached
 frame and preserve the arguments that determine the uint32 switch. -/
 theorem TagHeld.activate (space : TxCopy.Buffers permissions body)
-    (held : TagHeld (hashAccess space.outputs.grant) method prior s.mem)
+    (held : TagHeld origin (hashAccess space.outputs.grant) method prior s.mem)
     (entry : s.pc = btcdAMD64BinaryFastBase)
     (link : readLE s.mem (tagSP - 8) 8 = btcdAMD64BinaryWriteBase + 177)
     (sp : s.regs 4 = tagSP - 8) (base : s.regs 5 = tagSP + 200) (gor : s.regs 14 = 0x6000)
     (low : s.regs 46 = 0) (high : s.regs 47 = 0) (args : FastArgs s.regs) :
     let access := hashAccess space.outputs.grant
-    ∃ t, CheckedTrace access s t ∧ FastLive access method prior t.mem ∧
+    ∃ t, CheckedTrace access s t ∧ FastLive origin access method prior t.mem ∧
       t.pc = btcdAMD64BinaryFastBase + 115 ∧ t.regs 4 = fastSP ∧
       t.regs 5 = fastSP + 192 ∧ t.regs 14 = 0x6000 ∧ t.fsBase = s.fsBase ∧
       t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ FastArgs t.regs := by

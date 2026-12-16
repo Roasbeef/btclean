@@ -34,7 +34,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The method allocation follows the returned channel buffer. -/
 def tagPtr : Word := window 6 + 1728
@@ -101,7 +101,7 @@ structure TagGrant (p : Permissions) (scratch : Memory) (k b : State) : Prop whe
 
 /-- Every lower-stack choice admits the requested fresh grant.
 The byte size and pointer prefix come from the actual descriptor. -/
-theorem TagRequest.grant (req : TagRequest method prior k) (prev : permissions.Within p)
+theorem TagRequest.grant (req : TagRequest origin method prior k) (prev : permissions.Within p)
     (scratch : Memory) : ∃ b, TagGrant p scratch k b := by
   obtain ⟨sp, _, gor, _⟩ := req.caller
   obtain ⟨typ, len, cap⟩ := req.args

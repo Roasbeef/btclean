@@ -35,7 +35,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The two hash calls still have the original return address,
 saved BP, result buffer, entry bytes and goroutine guard. -/
@@ -56,7 +56,7 @@ structure DriverHeld (m : Memory) : Prop where
   result : readLE m (signingSP + 232) 8 = singlePtr
 
 /-- Earlier checked returns already supply all the needed driver resources. -/
-theorem MessageReady.held (state : MessageReady prior v) : DriverHeld v.mem :=
+theorem MessageReady.held (state : MessageReady origin prior v) : DriverHeld v.mem :=
   ⟨SigningSerial.driver state.data.ready.linked, state.data.code.sha256, state.data.ready.guard,
     state.upper.2.2.2.2.2.1, state.upper.2.2.2.2.2.2.1, state.upper.2.2.2.2.2.2.2⟩
 

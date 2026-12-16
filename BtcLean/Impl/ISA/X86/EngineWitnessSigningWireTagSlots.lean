@@ -35,7 +35,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The binary writer saves BP above its 200-byte working area. -/
 def tagSP : Word := encodeSP - 208
@@ -54,7 +54,7 @@ def TagSlots (method : UInt8) (m : Memory) : Prop :=
 
 /-- The seven checked saves preserve both the pushed +118 return
 and the entire method copied by the callback. -/
-theorem TagEntry.saved (entry : TagEntry method prior s) :
+theorem TagEntry.saved (entry : TagEntry origin method prior s) :
     TagSlots method (tagSaved s.mem tagSP s.regs) := by
   have link : readLE s.mem (tagSP + 208) 8 = btcdAMD64CalcSignatureHashFuncBase + 118 :=
     entry.link

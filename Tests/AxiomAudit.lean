@@ -3087,6 +3087,7 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.delivered_kept
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.transfer
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DriverReturned.digest
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ReleaseData.extendHistory
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SecondGrant.restore
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XSecondThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDriver

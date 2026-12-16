@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The reached callback has both nil error words, the whole body
 in its running SHA state and the saved method and writer. -/
-structure EncoderReturned (method : UInt8) (prior : List UInt8) (v : State) : Prop where
+structure EncoderReturned (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (v : State) : Prop where
   /-- The live service code and receiver still represent the transmitted bytes. -/
-  data : ReleaseData v.mem prior
+  data : ReleaseData origin v.mem prior
   /-- The actual transaction encoder link leads to the callback continuation. -/
   pc : v.pc = btcdAMD64CalcSignatureHashFuncBase + 60
   /-- Both error words from transaction encoding are nil. -/
@@ -55,8 +56,8 @@ structure EncoderReturned (method : UInt8) (prior : List UInt8) (v : State) : Pr
 
 /-- The measured return actually reloads both errors and restores
 the signing callback with its tag and live interface. -/
-theorem Released.finish (state : Released method prior u) (prev : permissions.Within p) :
-    ∃ v, Returns p u (· = v) ∧ EncoderReturned method prior v ∧ v.fsBase = u.fsBase := by
+theorem Released.finish (state : Released origin method prior u) (prev : permissions.Within p) :
+    ∃ v, Returns p u (· = v) ∧ EncoderReturned origin method prior v ∧ v.fsBase = u.fsBase := by
   have img := SigningSerial.encoder state.data.ready.linked
   obtain ⟨sp, _, gor, low, high⟩ := state.caller
   obtain ⟨slots, _, nil, err⟩ := state.slots
@@ -72,11 +73,11 @@ theorem Released.finish (state : Released method prior u) (prev : permissions.Wi
 
 /-- Every private send response has both checked returns on its actual
 incoming frames, with the same permission set and segment base. -/
-theorem ReleaseRequest.finish (req : ReleaseRequest method prior k)
+theorem ReleaseRequest.finish (req : ReleaseRequest origin method prior k)
     (space : TxCopy.Buffers permissions body) (scratch : Memory) :
     let access := hashAccess space.outputs.grant
     ∃ t u v, Sent access scratch k t ∧ Returns access t (· = u) ∧
-      Returns access u (· = v) ∧ EncoderReturned method prior v ∧ v.fsBase = k.fsBase := by
+      Returns access u (· = v) ∧ EncoderReturned origin method prior v ∧ v.fsBase = k.fsBase := by
   have prev := wirePrior space
   obtain ⟨t, sent⟩ := req.answer space scratch
   obtain ⟨u, back, released, seg⟩ := req.back prev sent

@@ -34,7 +34,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The effective vector bound leaves room for lock time and the
 four-byte signing method at the end of the preimage. -/
@@ -51,7 +51,7 @@ theorem BodyReturned.methodRoom (done : BodyReturned tx i hash sig method ptr q 
 /-- The checked method arguments, measured bytes and admitted extents
 meet the SHA writer's contract at the original +215 link. -/
 theorem TagWriter.request (space : TxCopy.Buffers permissions body)
-    (call : TagWriter (hashAccess space.outputs.grant) method prior t)
+    (call : TagWriter origin (hashAccess space.outputs.grant) method prior t)
     (fits : prior.length + (Codec.encode method.toUInt32).length < 2 ^ 64) :
     ShaWriteRequest (hashAccess space.outputs.grant) (btcdAMD64BinaryWriteBase + 215)
       prior (Codec.encode method.toUInt32) t := by

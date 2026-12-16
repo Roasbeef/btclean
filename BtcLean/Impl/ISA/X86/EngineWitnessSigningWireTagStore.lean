@@ -33,14 +33,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The allocated four-byte destination receives exactly the measured method.
 The write conserves the three enclosing callers and the earlier SHA stream. -/
 theorem TagMethod.store (space : TxCopy.Buffers permissions body)
-    (entry : TagMethod (hashAccess space.outputs.grant) method prior k) :
+    (entry : TagMethod origin (hashAccess space.outputs.grant) method prior k) :
     let access := hashAccess space.outputs.grant
-    ∃ s, CheckedTrace access k s ∧ FastLive access method prior s.mem ∧
+    ∃ s, CheckedTrace access k s ∧ FastLive origin access method prior s.mem ∧
       s.pc = btcdAMD64PutUint32Base + 22 ∧
       readLE s.mem (putSP + 0) 8 = fastSP + 192 ∧
       readLE s.mem (putSP + 8) 8 = btcdAMD64BinaryFastBase + 1187 ∧

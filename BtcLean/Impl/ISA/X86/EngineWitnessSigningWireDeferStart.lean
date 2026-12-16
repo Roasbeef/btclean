@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The active deferred routine has saved BP and copied the pointer
 from the real captured slice before storing either bound. -/
-structure ReleaseStart (method : UInt8) (prior : List UInt8) (a : State) : Prop where
+structure ReleaseStart (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (a : State) : Prop where
   /-- The same writer and methods remain live. -/
-  data : ReleaseData a.mem prior
+  data : ReleaseData origin a.mem prior
   /-- The saved caller words are unchanged. -/
   slots : ReleaseSlots method a.mem
   /-- The next store writes the length. -/
@@ -58,8 +59,9 @@ structure ReleaseStart (method : UInt8) (prior : List UInt8) (a : State) : Prop 
 
 /-- The original guard admits the no-growth release. Its BP save
 cannot change the submitted channel or any argument byte. -/
-theorem ReleaseEntry.start (entry : ReleaseEntry method prior s) (prev : permissions.Within p) :
-    ∃ a, CheckedTrace p s a ∧ ReleaseStart method prior a ∧ a.fsBase = s.fsBase := by
+theorem ReleaseEntry.start (entry : ReleaseEntry origin method prior s)
+    (prev : permissions.Within p) :
+    ∃ a, CheckedTrace p s a ∧ ReleaseStart origin method prior a ∧ a.fsBase = s.fsBase := by
   have img := SigningSerial.release entry.data.ready.linked
   obtain ⟨sp, bp, gor, low, high⟩ := entry.caller
   obtain ⟨dx, channel, head, len, cap⟩ := entry.args

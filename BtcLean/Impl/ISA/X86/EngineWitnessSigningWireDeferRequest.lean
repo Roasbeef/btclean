@@ -34,13 +34,14 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The release passes the original 8/8 element to the nonblocking
 send routine at its checked link and keeps both caller frames. -/
-structure ReleaseRequest (method : UInt8) (prior : List UInt8) (k : State) : Prop where
+structure ReleaseRequest (origin : Memory) (method : UInt8)
+    (prior : List UInt8) (k : State) : Prop where
   /-- The same hash, pool and allocation methods remain live. -/
-  data : ReleaseData k.mem prior
+  data : ReleaseData origin k.mem prior
   /-- The outer encoder still has both original errors and its caller. -/
   slots : ReleaseSlots method k.mem
   /-- The call reaches the linked nonblocking send. -/
@@ -61,8 +62,9 @@ structure ReleaseRequest (method : UInt8) (prior : List UInt8) (k : State) : Pro
 
 /-- The two length stores and nested return link leave the first
 word intact. All three readbacks justify the scoped send. -/
-theorem ReleaseStart.request (entry : ReleaseStart method prior a) (prev : permissions.Within p) :
-    ∃ k, CheckedTrace p a k ∧ ReleaseRequest method prior k ∧ k.fsBase = a.fsBase := by
+theorem ReleaseStart.request (entry : ReleaseStart origin method prior a)
+    (prev : permissions.Within p) :
+    ∃ k, CheckedTrace p a k ∧ ReleaseRequest origin method prior k ∧ k.fsBase = a.fsBase := by
   have img := SigningSerial.release entry.data.ready.linked
   obtain ⟨sp, bp, gor, low, high⟩ := entry.caller
   obtain ⟨ax, si, di⟩ := entry.args

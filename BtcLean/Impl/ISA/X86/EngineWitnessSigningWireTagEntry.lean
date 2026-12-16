@@ -35,7 +35,7 @@ open BtcLean.Serialize
 
 variable {q r : State} {link : Word} {prior payload : List UInt8}
 
-variable {sp : Word}
+variable {sp : Word} {origin : Memory}
 
 /-- The callback and driver words remain above any lower frame or
 the four-byte method copy. -/
@@ -51,9 +51,9 @@ theorem CallbackSlots.keep (slots : CallbackSlots m) (frame : Framed m heap sp n
 
 /-- The actual binary writer receives the uint32 method, little-endian
 byte order and the same live SHA writer that encoded the transaction. -/
-structure TagEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop where
+structure TagEntry (origin : Memory) (method : UInt8) (prior : List UInt8) (s : State) : Prop where
   /-- The hash still contains the encoded body and all service code remains mapped. -/
-  data : ReleaseData s.mem prior
+  data : ReleaseData origin s.mem prior
   /-- Both earlier links, writer words and destination survive the call. -/
   upper : CallbackSlots s.mem
   /-- The linked call reaches encoding/binary.Write. -/
@@ -72,13 +72,13 @@ structure TagEntry (method : UInt8) (prior : List UInt8) (s : State) : Prop wher
     (readLE s.mem (s.regs 8) 4).truncate 32 = method.toUInt32.toBitVec
 
 /-- The measured argument points to the four encoded method bytes. -/
-theorem TagEntry.argument (entry : TagEntry method prior s) :
+theorem TagEntry.argument (entry : TagEntry origin method prior s) :
     ShaReply.argument s.mem (s.regs 8) 4 = Codec.encode method.toUInt32 :=
   SerializerWord.read32 entry.value.2.2
 
 /-- The linked byte-order table dispatches the uint32 operation
 through the original PutUint32 entry. -/
-theorem TagEntry.slot (entry : TagEntry method prior s) :
+theorem TagEntry.slot (entry : TagEntry origin method prior s) :
     readLE s.mem (s.regs 1 + 32) 8 = btcdAMD64PutUint32Base := by
   rw [entry.order.1]
   exact entry.data.pool.putUint32Slot
