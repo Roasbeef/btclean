@@ -35,6 +35,8 @@ var targets = []target{
 }
 
 const script = "github.com/btcsuite/btcd/txscript/v2."
+const wire = "github.com/btcsuite/btcd/wire/v2."
+const doubleHashRaw = "github.com/btcsuite/btcd/chainhash/v2.DoubleHashRaw"
 const scriptCrypto = "github.com/btcsuite/btcd/txscript/v2/internal/scriptcrypto."
 const ripemdDigest = "golang.org/x/crypto/ripemd160.(*digest)."
 const errorITab = "go:itab." + script + "Error,error"
@@ -64,6 +66,11 @@ var btcdSymbols = []string{
 	script + "findAndDelete", script + "scriptOpEnd",
 	script + "calcSignatureHash", script + "checkSignature", "runtime.memmove",
 	script + "removeOpcodeRaw", script + "shallowCopyTx",
+	script + "calcSignatureHash.func1", doubleHashRaw,
+	wire + "(*MsgTx).BtcEncode", wire + "(*MsgTx).BtcEncode.deferwrap1",
+	wire + "(*MsgTx).btcEncode", wire + "binaryFreeList.Return",
+	wire + "writeOutPointBuf", wire + "writeTxInBuf", wire + "WriteTxOutBuf",
+	wire + "WriteVarIntBuf", wire + "WriteVarBytesBuf",
 	errECDSAParse, errorStringITab, "errors.As",
 	"runtime.memequal", "runtime.concatstring2",
 	script + "opcodeHash160", scriptCrypto + "Hash160", scriptCrypto + "Ripemd160",
@@ -79,6 +86,7 @@ var btcdSymbols = []string{
 // The Go entry points reach these RV64 trampolines on runtime and hash calls.
 var rv64Trampolines = []string{
 	"crypto/sha256.Sum256-tramp0", "errors.As-tramp0",
+	doubleHashRaw + "-tramp0", wire + "(*MsgTx).BtcEncode-tramp0",
 	"runtime.memequal-tramp1", "runtime.concatstring2-tramp1",
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
@@ -483,7 +491,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, move, coreHash, coreStack, coreSignature *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -601,6 +609,32 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = legacy, symbol
 	case script + "calcSignatureHash":
 		dst, suffix = legacy, "CalcSignatureHash"
+	case script + "calcSignatureHash.func1":
+		dst, suffix = serializer, "CalcSignatureHashFunc"
+	case doubleHashRaw:
+		dst, suffix = serializer, "DoubleHashRaw"
+	case doubleHashRaw + "-tramp0":
+		dst, suffix = serializer, "DoubleHashRawTrampoline"
+	case wire + "(*MsgTx).BtcEncode":
+		dst, suffix = serializer, "TxEncode"
+	case wire + "(*MsgTx).BtcEncode-tramp0":
+		dst, suffix = serializer, "TxEncodeTrampoline"
+	case wire + "(*MsgTx).BtcEncode.deferwrap1":
+		dst, suffix = serializer, "TxEncodeDefer"
+	case wire + "(*MsgTx).btcEncode":
+		dst, suffix = serializer, "TxEncodeBody"
+	case wire + "binaryFreeList.Return":
+		dst, suffix = serializer, "ReturnBuffer"
+	case wire + "writeOutPointBuf":
+		dst, suffix = serializer, "WriteOutPointBuf"
+	case wire + "writeTxInBuf":
+		dst, suffix = serializer, "WriteTxInBuf"
+	case wire + "WriteTxOutBuf":
+		dst, suffix = serializer, "WriteTxOutBuf"
+	case wire + "WriteVarIntBuf":
+		dst, suffix = serializer, "WriteVarIntBuf"
+	case wire + "WriteVarBytesBuf":
+		dst, suffix = serializer, "WriteVarBytesBuf"
 	case script + "checkSignature":
 		dst, suffix = legacy, "CheckSignature"
 	case "runtime.memmove":
@@ -864,7 +898,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, move, coreHash, coreStack, coreSignature *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -981,7 +1015,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, move, coreHash, coreStack, coreSignature, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, coreHash, coreStack, coreSignature, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -994,7 +1028,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, move, hash, coreStack, coreSignature bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, serializer, move, hash, coreStack, coreSignature bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1072,6 +1106,17 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	serializer.WriteString(`/-!
+  # Linked btcd legacy serialization helpers
+
+  The callback passed to DoubleHashRaw writes the modified transaction
+  and the four-byte hash type. These images bind its code, the hash
+  driver and the wire writers in each pinned executable. They include
+  the RV64 linker trampolines for DoubleHashRaw and BtcEncode.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	legacy.WriteString(`/-!
   # Linked btcd legacy verification helpers
 
@@ -1139,7 +1184,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &move, &hash, &coreStack, &coreSignature)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &serializer, &move, &hash, &coreStack, &coreSignature)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1148,6 +1193,7 @@ set_option maxRecDepth 65536
 	stack.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	signature.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	legacy.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	serializer.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	move.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
@@ -1155,16 +1201,17 @@ set_option maxRecDepth 65536
 	coreSignature.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
-		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean": coreSignature.Bytes(),
-		"../../BtcLean/Impl/ISA/CoreStackImages.lean":     coreStack.Bytes(),
-		"../../BtcLean/Impl/ISA/CoreHashImages.lean":      hash.Bytes(),
-		"../../BtcLean/Impl/ISA/EvalImages.lean":          interpreter.Bytes(),
-		"../../BtcLean/Impl/ISA/PushOnlyImages.lean":      pushOnly.Bytes(),
-		"../../BtcLean/Impl/ISA/WitnessImages.lean":       witness.Bytes(),
-		"../../BtcLean/Impl/ISA/LegacyImages.lean":        legacy.Bytes(),
-		"../../BtcLean/Impl/ISA/SignatureImages.lean":     signature.Bytes(),
-		"../../BtcLean/Impl/ISA/StackImages.lean":         stack.Bytes(),
-		"../../BtcLean/Impl/ISA/MemmoveImage.lean":        move.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean":    coreSignature.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreStackImages.lean":        coreStack.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreHashImages.lean":         hash.Bytes(),
+		"../../BtcLean/Impl/ISA/EvalImages.lean":             interpreter.Bytes(),
+		"../../BtcLean/Impl/ISA/PushOnlyImages.lean":         pushOnly.Bytes(),
+		"../../BtcLean/Impl/ISA/WitnessImages.lean":          witness.Bytes(),
+		"../../BtcLean/Impl/ISA/LegacySerializerImages.lean": serializer.Bytes(),
+		"../../BtcLean/Impl/ISA/LegacyImages.lean":           legacy.Bytes(),
+		"../../BtcLean/Impl/ISA/SignatureImages.lean":        signature.Bytes(),
+		"../../BtcLean/Impl/ISA/StackImages.lean":            stack.Bytes(),
+		"../../BtcLean/Impl/ISA/MemmoveImage.lean":           move.Bytes(),
 		"symbols.tsv":  inventory.Bytes(),
 		"segments.tsv": segments.Bytes(),
 		"../../BtcLean/Impl/ISA/FinalityImages.lean":  images.Bytes(),
