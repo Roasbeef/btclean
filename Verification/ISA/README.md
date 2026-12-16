@@ -949,6 +949,13 @@ sequence. Its 162-byte preimage includes a zero output count and
 the full method word. This tests signing bytes only.
 Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashNone`.
 
+The [strict zero-scalar example](../../BtcLean/Impl/ISA/Spend/LegacyHashIsolated.lean)
+combines ANYONECANPAY and in-range SINGLE. The only signed input
+is the original input two. The message ends with the selected third
+output, lock time zero and the full four-byte method. Its strict
+signature has a zero first scalar, so the independent check fails.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashIsolated`.
+
 The [in-range SINGLE example](../../BtcLean/Impl/ISA/Spend/LegacyHashPresent.lean)
 selects input two and signs three of four output positions. Its
 190-byte message includes two blank amounts and empty scripts,

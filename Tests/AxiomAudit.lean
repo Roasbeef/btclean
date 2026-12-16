@@ -13430,6 +13430,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.present_fields
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.present_body
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.present_message
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.zeroIsolated_fields
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.zeroIsolated_body
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.zeroIsolated_message
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.zeroIsolated_rejects
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_step
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_complete
 #assert_axioms BtcLean.Impl.ISA.Core.Legacy.output_take

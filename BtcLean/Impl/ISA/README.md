@@ -2964,6 +2964,10 @@ Checked claims:
 * [LegacyHashExample.noOutputs_message](Spend/LegacyHashNone.lean)
   counts 162 bytes for SIGHASH_NONE. The first two input sequences
   become zero and the selected one stays maximal.
+* [LegacyHashExample.zeroIsolated_message](Spend/LegacyHashIsolated.lean)
+  isolates input two, includes two blanks and the corresponding output
+  and retains method 0x83 in a 108-byte message. The signature uses
+  strict DER but has a zero first scalar.
 * [LegacyHashExample.present_message](Spend/LegacyHashPresent.lean)
   counts 190 bytes for in-range SINGLE. Two blank outputs precede
   the selected 64-bit amount and one-byte locking script.
