@@ -2114,6 +2114,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondReply
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondBytes
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondCode
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestStart
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestFirst
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestLast
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestSigner
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverFirst
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverLast
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverReturn
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySumX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageX86
@@ -12378,6 +12387,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacySecond_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacySum_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyMessage_of_weight,
@@ -24656,6 +24666,122 @@ private def forEachSpendPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.KeyHashFixture.xLegacyDriver, [
+            ``ISA.Spend.KeyHashFixture.xLegacySecond,
+            ``ISA.Spend.KeyHashFixture.XSecondThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.restore,
+            ``ISA.X86.EngineWitness.KeyHash.delivered_kept,
+            ``ISA.X86.EngineWitness.KeyHash.DriverReturned.digest,
+            ``ISA.X86.EngineWitness.KeyHash.DriverReturned.result,
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.digest,
+            ``ISA.X86.EngineWitness.KeyHash.PatternCode.after]),
+          (``ISA.Spend.KeyHashFixture.XSecondThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XSumThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.SecondGrant.restore, [
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.transfer,
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.held,
+            ``ISA.X86.EngineWitness.KeyHash.delivered_read,
+            ``ISA.X86.EngineWitness.KeyHash.delivered_kept,
+            ``ISA.X86.EngineWitness.KeyHash.DriverHeld.base,
+            ``ISA.X86.EngineWitness.KeyHash.DriverHeld.link,
+            ``ISA.X86.EngineWitness.KeyHash.DriverHeld.result,
+            ``ISA.X86.Execute.wireDriverExit]),
+          (``ISA.X86.EngineWitness.KeyHash.SecondGrant.transfer, [
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.temporary,
+            ``ISA.X86.Execute.wireDriverLast,
+            ``ISA.X86.Execute.wireDigestLast,
+            ``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.EngineWitness.KeyHash.SecondGrant.temporary, [
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.held,
+            ``ISA.X86.EngineWitness.KeyHash.SecondGrant.caller,
+            ``ISA.X86.Execute.wireDriverFirst,
+            ``ISA.X86.Execute.wireDigestFirst]),
+          (``ISA.X86.EngineWitness.KeyHash.delivered_read, [
+            ``ISA.X86.Execute.copyFields_span]),
+          (``ISA.X86.EngineWitness.KeyHash.delivered_kept, [
+            ``ISA.X86.EngineWitness.KeyHash.delivered_read]),
+          (``ISA.X86.EngineWitness.KeyHash.DriverReturned.digest, [
+            ``ISA.X86.EngineWitness.KeyHash.delivered_argument,
+            ``ISA.X86.EngineWitness.KeyHash.DriverReturned.mem]),
+          (``ISA.X86.EngineWitness.KeyHash.delivered_argument, [
+            ``ISA.X86.EngineWitness.KeyHash.driverCopyArgument]),
+          (``ISA.X86.EngineWitness.KeyHash.driverCopyArgument, [
+            ``ISA.X86.Execute.cloneByte,
+            ``ISA.ShaReply.argument]),
+          (``ISA.X86.Execute.wireDriverFirst, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64DoubleHashRaw]),
+          (``ISA.X86.Execute.wireDriverLast, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64DoubleHashRaw]),
+          (``ISA.X86.Execute.wireDriverExit, [
+            ``ISA.X86.returns_block,
+            ``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHashBase]),
+          (``ISA.X86.Execute.wireSignerStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHash]),
+          (``ISA.X86.Execute.wireSignerExit, [
+            ``ISA.X86.returns_block,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHash,
+            ``ISA.SpendImages.btcdAMD64BaseSigVerifierVerifyBase]),
+          (``ISA.X86.Execute.wireDigestFirst, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Execute.copyRangeStep,
+            ``ISA.X86.Execute.copyFields_span,
+            ``ISA.SpendImages.btcdAMD64DoubleHashRaw]),
+          (``ISA.X86.Execute.wireDigestLast, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Execute.copyRangeStep,
+            ``ISA.X86.Execute.copyFields_span,
+            ``ISA.SpendImages.btcdAMD64DoubleHashRaw]),
+          (``ISA.X86.Execute.wireDigestSigner, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Execute.copyRangeStep,
+            ``ISA.X86.Execute.copyFields_span,
+            ``ISA.SpendImages.btcdAMD64CalcSignatureHash]),
+          (``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyDriver,
+            ``ISA.Spend.TxLimits.of_weight])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacySecond,
+          ``ISA.Spend.KeyHashFixture.XSecondThrough.advance,
+          ``ISA.X86.EngineWitness.KeyHash.WireSumRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.WireSumGrant.submit,
+          ``ISA.X86.EngineWitness.KeyHash.WireSumGrant.argument,
+          ``ISA.X86.EngineWitness.KeyHash.SecondCall.grant,
+          ``ISA.X86.EngineWitness.KeyHash.secondReply,
+          ``ISA.X86.EngineWitness.KeyHash.shaEffect,
+          ``ISA.X86.EngineWitness.KeyHash.SecondGrant.digest,
+          ``ISA.X86.EngineWitness.KeyHash.SecondGrant.temporary,
+          ``ISA.X86.EngineWitness.KeyHash.SecondGrant.transfer,
+          ``ISA.X86.EngineWitness.KeyHash.SecondGrant.restore,
+          ``ISA.X86.EngineWitness.KeyHash.DriverReturned.digest,
+          ``ISA.X86.EngineWitness.KeyHash.driverCopyArgument,
+          ``ISA.X86.EngineWitness.KeyHash.delivered_read,
+          ``ISA.X86.EngineWitness.KeyHash.delivered_kept,
+          ``ISA.X86.Execute.wireDriverFirst,
+          ``ISA.X86.Execute.wireDigestFirst,
+          ``ISA.X86.Execute.wireDriverLast,
+          ``ISA.X86.Execute.wireDigestLast,
+          ``ISA.X86.Execute.wireDriverExit,
+          ``ISA.X86.Execute.copyRangeStep,
+          ``ISA.X86.Execute.cloneByte,
+          ``ISA.X86.Execute.shaResult_digest,
+          ``ISA.ShaReply.write,
+          ``ISA.ShaStream.At.finish,
+          ``ISA.Spend.LegacySigning.preimage,
+          ``BtcLean.Script.Sighash.legacy_eq_digest,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.SpendImages.btcdAMD64DoubleHashRaw,
+          ``ISA.SpendImages.btcdAMD64Sha256] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacySecond_of_weight then
       for (caller, parts) in [

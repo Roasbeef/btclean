@@ -4344,6 +4344,15 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondReply
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondBytes
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSecondCode
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestStart
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestFirst
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestLast
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestSigner
+import BtcLean.Impl.ISA.X86.ExecuteWireDigestReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverFirst
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverLast
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireDriverReturn
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySumX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyMessageX86

@@ -2553,6 +2553,16 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyDriver_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDriverX86.lean)
+checks two 32-byte copies in the x86-64
+double-hash driver. The first goes to a temporary and the second
+to the signing routine's result slot. The return restores the
+measured caller at +668. Its stack pointer addresses the complete
+legacy digest for each prior service choice. Separate checked blocks
+cover the signer's result-pointer load, final copy and return under
+their register, memory and link premises.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86`.
+
 [Spend.KeyHashFixture.xLegacySecond_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySecondX86.lean)
 uses the original x86-64 Sum256 effect and
 ABI under the second call's measured entry, stack guard, receiver
