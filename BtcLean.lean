@@ -3310,6 +3310,19 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyData
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyInputs
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyState
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningBodyMessage
+import BtcLean.Impl.ISA.X86.ExecuteSerializerStartVersion
+import BtcLean.Impl.ISA.X86.ExecuteSerializerVersionArgs
+import BtcLean.Impl.ISA.X86.ExecuteSerializerVersionSlice
+import BtcLean.Impl.ISA.X86.ExecuteSerializerVersionBytes
+import BtcLean.Impl.ISA.X86.ExecuteSerializerVersionCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionStack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionFill
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionBuffer
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionSlots
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningVersionAt
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyBodyX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyScratchX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReceiveX86
@@ -3490,6 +3503,7 @@ import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
+import BtcLean.Impl.ISA.SerializerWord
 import BtcLean.Impl.ISA.SerializerChannel
 import BtcLean.Impl.ISA.TxTypeInfo
 import BtcLean.Impl.ISA.TrueInfo

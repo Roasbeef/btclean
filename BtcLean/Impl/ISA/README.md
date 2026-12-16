@@ -882,6 +882,8 @@ Checked claims:
   [modeled writer table](WriterTable.lean) changes only its four words.
 * [HashInitial.of_pairs](HashInitial.lean) recovers all eight
   SHA-256 initial words from the digest object's four packed reads.
+* [SerializerWord.read32](SerializerWord.lean) identifies the four
+  input bytes of a writer call with an unsigned word's wire encoding.
 * [SerializerChannel](SerializerChannel.lean) models the empty
   receive and the return of the measured eight-byte scratch slice.
 * [TxTypeInfo](TxTypeInfo.lean) checks the input and output record sizes
@@ -1532,6 +1534,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyVersion_of_weight](Spend/KeyHashLegacyVersionX86.lean)
+  follows the first x86-64 writer dispatch with the actual four
+  bytes of the transaction version and the initialized SHA receiver.
 * [Spend.KeyHashFixture.xLegacyBody_of_weight](Spend/KeyHashLegacyBodyX86.lean)
   reaches the x86-64 base transaction encoder with its initialized
   SHA writer, scratch slice and active release closure.

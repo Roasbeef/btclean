@@ -956,6 +956,13 @@ This identifies an initial state. It leaves compression and the
 message bytes to separate proofs.
 Replay with `lake build BtcLean.Impl.ISA.HashInitial`.
 
+The [four-byte readback](../../BtcLean/Impl/ISA/SerializerWord.lean)
+identifies a measured 32-bit field with the exact bytes at the
+writer's pointer in address order. It uses the independent
+little-endian codec and assumes no alignment.
+
+Replay with `lake build BtcLean.Impl.ISA.SerializerWord`.
+
 The [serializer channel](../../BtcLean/Impl/ISA/SerializerChannel.lean)
 models one open buffered channel with no concurrent activity, empty
 at the first nonblocking receive. The scratch slice has length and
@@ -2364,6 +2371,16 @@ method and the initialized digest. Reading those captures gives
 the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
+
+[Spend.KeyHashFixture.xLegacyVersion_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyVersionX86.lean)
+The x86-64 body prologue saves the writer pair and checks the
+scratch capacity before copying the version. The first indirect
+call reads the method slot of that same table and reaches SHA
+Write with a +139 link. The actual source and length give exactly
+the four version bytes in wire order. The receiver, both stack
+frames and the armed release remain intact. This claim ends at
+method entry, before the hash state consumes those bytes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyVersionX86`.
 
 [Spend.KeyHashFixture.xLegacyBody_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyBodyX86.lean)
 The x86-64 encoder installs the allocated slice and arms a deferred
