@@ -6510,6 +6510,28 @@ remain explicit crypto services. This return precedes ECDSA
 verification. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterHashExamples`.
 
+The [RV64 checker](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterResumed.lean)
+reads the key, shortened signature and digest from the returned
+memory. The proof isolates the result update to reuse the existing
+caller lemmas. A separate frame proof transfers those reads back
+to the actual state, which can also contain private stack writes.
+
+[The public theorem](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPublicAll.lean)
+keeps the original call, the two measured hash requests and the
+verifier replies together. It applies with flags clear, an ordered
+coin list, a selected input in a weight-bounded transaction, two
+unlocking pushes, a matching recognized key that parses, method
+one, and two 32-byte signature fields below the group order with
+nonzero leading bytes. It uses the existing faithful encoding of
+the opaque key and signature objects and the measured crypto
+services. The verifier result follows from its actual operands.
+
+[The signed and changed signatures](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterPublicExamples.lean)
+return to 0x6200 with the caller restored. The signed input returns
+one in x10 and status zero. The changed signature still parses and
+returns zero in x10 and status two. Replay both with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPublicExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

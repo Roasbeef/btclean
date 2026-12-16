@@ -3227,6 +3227,11 @@ Checked claims:
   requests, the linked Reset, the intervening Write and the
   signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
   read the same 32 digest bytes at the returned pointer.
+* [LegacyWriter.reachPublicAll_of_weight](RV64/VerifyKeyHashWriterPublicAll.lean)
+  follows the ordinary RV64 hash return through the signature check
+  and VerifyScript for a matching parsed key and two full-width
+  in-range fields with nonzero leading bytes. The [two examples](RV64/VerifyKeyHashWriterPublicExamples.lean)
+  return opposite Booleans and the corresponding status words.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.
