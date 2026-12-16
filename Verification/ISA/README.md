@@ -729,6 +729,14 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+[The x86-64 regular caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeReach.lean)
+uses the final signature byte, excludes only missing-output SINGLE
+and reaches the linked constructor. Its [first Write](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeWritten.lean)
+admits all four KiB scratch choices and buffers the independent
+preimage's four version bytes. The saved mode, transaction and
+selected script survive at SignatureHash +262, before the count.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeReach`.
+
 The [x86-64 writer setup](../../BtcLean/Impl/ISA/X86/EvalLegacyModeSetup.lean)
 saves the base type minus two and the ANYONECANPAY bit from the actual
 arguments. Its [constructor call](../../BtcLean/Impl/ISA/X86/EvalLegacyModeCall.lean)

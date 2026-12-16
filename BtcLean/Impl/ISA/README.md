@@ -2887,6 +2887,9 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [KeyHash.reachModeVersion_of_weight](X86/VerifyUnlockModeReach.lean)
+  reaches Core's first x86-64 writer return under every regular
+  legacy method. The selected transaction supplies all four bytes.
 * [LegacyHash.modeSetup](X86/EvalLegacyModeSetup.lean) derives the
   mode and ANYONECANPAY flag from the two saved words. The checked
   [isolated count](X86/EvalLegacyIsolatedCount.lean) passes one and
