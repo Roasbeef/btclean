@@ -890,6 +890,8 @@ Checked claims:
   writes to that receiver. `ShaStream.At.finish` gives the hash of the stream.
 * [HashInitial.of_pairs](HashInitial.lean) recovers all eight
   SHA-256 initial words from the digest object's four packed reads.
+* [SerializerCompact](SerializerCompact.lean) reads one-, three-
+  and five-byte CompactSize fields in the writer's memory.
 * [SerializerWord.read32](SerializerWord.lean) identifies the four
   input bytes of a writer call with an unsigned word's wire encoding.
 * [SerializerChannel](SerializerChannel.lean) models the empty

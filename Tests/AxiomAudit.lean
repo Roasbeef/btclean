@@ -3085,6 +3085,10 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.WriterTable.frame
 #assert_axioms BtcLean.Impl.ISA.WriterTable.fields
 #assert_axioms BtcLean.Impl.ISA.HashInitial.of_pairs
+#assert_axioms BtcLean.Impl.ISA.SerializerCompact.read16
+#assert_axioms BtcLean.Impl.ISA.SerializerCompact.short
+#assert_axioms BtcLean.Impl.ISA.SerializerCompact.medium
+#assert_axioms BtcLean.Impl.ISA.SerializerCompact.wide
 #assert_axioms BtcLean.Impl.ISA.SerializerWord.read32
 #assert_axioms BtcLean.Impl.ISA.ShaStream.At.of_initial
 #assert_axioms BtcLean.Impl.ISA.ShaStream.At.after

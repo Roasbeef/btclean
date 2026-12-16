@@ -968,6 +968,14 @@ This identifies an initial state. It leaves compression and the
 message bytes to separate proofs.
 Replay with `lake build BtcLean.Impl.ISA.HashInitial`.
 
+The [CompactSize writer fields](../../BtcLean/Impl/ISA/SerializerCompact.lean)
+match the independent codec for every count below 2^32. For counts
+starting at 253 and 65536 the corresponding marker and the two-
+or four-byte little-endian payload are separate memory premises.
+Callers must still establish the selected width and stores.
+
+Replay with `lake build BtcLean.Impl.ISA.SerializerCompact`.
+
 The [four-byte readback](../../BtcLean/Impl/ISA/SerializerWord.lean)
 identifies a measured 32-bit field with the exact bytes at the
 writer's pointer in address order. It uses the independent

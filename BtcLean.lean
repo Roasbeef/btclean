@@ -3523,6 +3523,7 @@ import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
+import BtcLean.Impl.ISA.SerializerCompact
 import BtcLean.Impl.ISA.SerializerWord
 import BtcLean.Impl.ISA.ShaStream
 import BtcLean.Impl.ISA.ShaStreamStore

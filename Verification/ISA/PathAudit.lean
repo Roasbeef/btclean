@@ -1548,6 +1548,7 @@ import BtcLean.Impl.ISA.ShaTypeInfo
 import BtcLean.Impl.ISA.WriterInfo
 import BtcLean.Impl.ISA.WriterTable
 import BtcLean.Impl.ISA.HashInitial
+import BtcLean.Impl.ISA.SerializerCompact
 import BtcLean.Impl.ISA.SerializerWord
 import BtcLean.Impl.ISA.ShaStream
 import BtcLean.Impl.ISA.ShaStreamStore
@@ -2146,6 +2147,17 @@ run_cmd checkDirectEdges [
       (``ISA.HashInitial.of_pairs, ``ISA.HashInitial),
       (``ISA.HashInitial, ``BtcLean.Sha256.initialHash),
       (``ISA.HashInitial, ``Btcd.RiscV.readLE),
+      (``ISA.SerializerCompact.read16, ``ISA.ShaReply.argument),
+      (``ISA.SerializerCompact.read16, ``Btcd.RiscV.readLE),
+      (``ISA.SerializerCompact.read16, ``BtcLean.Serialize.Codec.encode),
+      (``ISA.SerializerCompact.short, ``ISA.ShaReply.argument),
+      (``ISA.SerializerCompact.short, ``BtcLean.CompactSize.encode),
+      (``ISA.SerializerCompact.medium, ``ISA.ShaReply.argument),
+      (``ISA.SerializerCompact.medium, ``BtcLean.CompactSize.encode),
+      (``ISA.SerializerCompact.medium, ``ISA.SerializerCompact.read16),
+      (``ISA.SerializerCompact.wide, ``ISA.ShaReply.argument),
+      (``ISA.SerializerCompact.wide, ``BtcLean.CompactSize.encode),
+      (``ISA.SerializerCompact.wide, ``ISA.SerializerWord.read32),
       (``ISA.SerializerWord.read32, ``ISA.ShaReply.argument),
       (``ISA.SerializerWord.read32, ``Btcd.RiscV.readLE),
       (``ISA.SerializerWord.read32, ``BtcLean.Serialize.Codec.encode),
