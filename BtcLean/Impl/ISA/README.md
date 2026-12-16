@@ -3475,6 +3475,10 @@ Checked claims:
   requests, the linked Reset, the intervening Write and the
   signing return. [Both examples](RV64/VerifyKeyHashWriterHashExamples.lean)
   read the same 32 digest bytes at the returned pointer.
+* [Lax.verify](RV64/VerifyKeyHashLaxVerified.lean) proves the
+  post-hash verifier bit for each response on an accepted lax DER
+  layout, including empty and oversized integers. A concrete run
+  witnesses the same scalar and verifier requests.
 * [Lax.rejectRegular_of_weight](RV64/VerifyKeyHashLaxRefusal.lean)
   and `Lax.rejectSingle_of_weight` prove rejection on a failed key parse
   or malformed signature under every signing method.

@@ -7139,6 +7139,19 @@ memory. The proof isolates the result update to reuse the existing
 caller lemmas. A separate frame proof transfers those reads back
 to the actual state, which can also contain private stack writes.
 
+The [RV64 lax parser](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxStage.lean)
+discards leading zeros and checks both significant widths before
+placing the two integers in the compact record. An absent second
+payload skips the copy. Excessive width or a failed compact parse
+routes through the reset that maps overflow to the zero pair.
+The [verifier](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxVerified.lean)
+uses that reached record, the parsed key and the original digest.
+Under the existing representation and service contracts, every
+admitted response agrees with the independent test. A witness
+includes both measured transfers or their checked bypasses. This
+claim ends at the checker after the verifier returns.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashLaxVerified`.
+
 A [failed key or signature parse](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLaxRefusal.lean)
 forces the independent clear-flags result to false for the selected
 two-push input with a matching key hash and a recognized key shape.
