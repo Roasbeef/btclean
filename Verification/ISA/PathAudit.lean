@@ -1836,6 +1836,21 @@ import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputCount
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireOutputData
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireOutputCount
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireOutputSent
+import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputsStart
+import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputsTest
+import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputsBack
+import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputsSave
+import BtcLean.Impl.ISA.X86.ExecuteSerializerOutputsCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsCursor
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsStart
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsHeld
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsSave
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsAccess
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsCall
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsRead
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningOutputsResume
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireOutputEnd
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputWriterX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyOutputCountX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputsWrittenX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWrittenX86
@@ -11017,6 +11032,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyOutputWriter_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyOutputCount_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyInputsWritten_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyInputWritten_of_weight,
@@ -22340,6 +22356,104 @@ private def forEachCheckedPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyOutputWriter_of_weight then
+      for (caller, parts) in [
+          (``ISA.X86.Execute.serializerOutputsStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
+          (``ISA.X86.Execute.serializerOutputsTest, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
+          (``ISA.X86.Execute.serializerOutputsBack, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
+          (``ISA.X86.Execute.serializerOutputsSave, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
+          (``ISA.X86.Execute.serializerOutputsCall, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64TxEncodeBody]),
+          (``ISA.Spend.KeyHashFixture.xLegacyOutputWriter, [
+            ``ISA.Spend.KeyHashFixture.xLegacyOutputCount,
+            ``ISA.Spend.KeyHashFixture.XOutputCountThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.OutputCountSent.beginOutputs,
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.exit,
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.send,
+            ``ISA.X86.EngineWitness.KeyHash.OutputInvocation.fields,
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.outputMethod]),
+          (``ISA.Spend.KeyHashFixture.XOutputCountThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XInputsWrittenThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCountSent.beginOutputs, [
+            ``ISA.X86.EngineWitness.KeyHash.OutputCountSent.returned,
+            ``ISA.X86.Execute.serializerOutputsStart,
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.stack,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.stack,
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.firstOutput,
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.outputCount,
+            ``ISA.X86.EngineWitness.KeyHash.outputsHeader_frame,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCursor.exit, [
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.test,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCursor.test, [
+            ``ISA.X86.Execute.serializerOutputsTest,
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.outputLength]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCursor.send, [
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.save,
+            ``ISA.X86.EngineWitness.KeyHash.OutputSite.invoke,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCursor.save, [
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.test,
+            ``ISA.X86.Execute.serializerOutputsSave,
+            ``ISA.X86.EngineWitness.KeyHash.OutputCursor.held]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputCursor.held, [
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.stack,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.stack]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputSite.slot, [
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.outputIndexed,
+            ``ISA.X86.EngineWitness.KeyHash.blankAccess]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputSite.invoke, [
+            ``ISA.X86.EngineWitness.KeyHash.OutputSite.slot,
+            ``ISA.X86.EngineWitness.KeyHash.OutputSite.version,
+            ``ISA.X86.Execute.serializerOutputsCall,
+            ``ISA.X86.EngineWitness.KeyHash.OutputHeld.after,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.stack,
+            ``ISA.X86.EngineWitness.KeyHash.CloneOutput.prior]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputInvocation.fields, [
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.outputIndexed,
+            ``ISA.Spend.TxCopy.OutputIndexed.fields,
+            ``ISA.Spend.SerializerOutputs.script]),
+          (``ISA.X86.EngineWitness.KeyHash.OutputHeld.resume, [
+            ``ISA.X86.Execute.serializerOutputsBack,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace,
+            ``ISA.X86.EngineWitness.KeyHash.CloneOutput.prior]),
+          (``ISA.Spend.KeyHashFixture.xLegacyOutputWriter_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyOutputWriter,
+            ``ISA.Spend.TxLimits.of_weight])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyOutputCount,
+          ``ISA.X86.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.X86.Execute.serializerOutputsStart,
+          ``ISA.X86.Execute.serializerOutputsTest,
+          ``ISA.X86.Execute.serializerOutputsSave,
+          ``ISA.X86.Execute.serializerOutputsCall,
+          ``ISA.X86.EngineWitness.KeyHash.OutputCursor.send,
+          ``ISA.X86.EngineWitness.KeyHash.OutputCursor.exit,
+          ``ISA.X86.EngineWitness.KeyHash.OutputSite.slot,
+          ``ISA.X86.EngineWitness.KeyHash.blankAccess,
+          ``ISA.X86.EngineWitness.KeyHash.OutputSite.invoke,
+          ``ISA.X86.EngineWitness.KeyHash.OutputInvocation.fields,
+          ``ISA.Spend.TxCopy.OutputIndexed.fields,
+          ``ISA.Spend.TxCopy.OutputPass.indexed,
+          ``ISA.Spend.SerializerOutputs.script,
+          ``ISA.X86.EngineWitness.KeyHash.SigningSerial.outputMethod,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.SpendImages.btcdAMD64TxEncodeBody,
+          ``ISA.SpendImages.btcdAMD64WriteTxOutBuf] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyOutputCount_of_weight then
       for (caller, parts) in [
