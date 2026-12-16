@@ -1548,6 +1548,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [LegacyHashExample.signedSingle_x86](Spend/LegacySignedDispatchX86.lean)
+  proves that evaluating the three slices in the signed input's
+  x86-64 checker record agrees with Script and yields true.
 * [Spend.KeyHashFixture.xLegacyDispatch_of_weight](Spend/KeyHashLegacyDispatchX86.lean)
   follows the exceptional digest through the four local slices
   to the nil-cache checker call in x86-64 btcd.

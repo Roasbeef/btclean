@@ -2426,6 +2426,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[LegacyHashExample.signedSingle_x86](../../BtcLean/Impl/ISA/Spend/LegacySignedDispatchX86.lean)
+reads the public key, DER prefix and digest one through the
+second argument at the checked x86-64 signature checker entry.
+For the signed third input the pure ECDSA rule on those bytes
+agrees with Script and yields true. The claim stops at checker
+entry. It does not cover the callee or the public Execute return.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacySignedDispatchX86`.
+
 [Spend.KeyHashFixture.xLegacyDispatch_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyDispatchX86.lean)
 tracks the key, both DER copies and returned digest in the local
 record. The original engine supplies a nil signature cache.

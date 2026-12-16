@@ -2616,6 +2616,14 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.RemovalEntry.noCache
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.SingleReturned.submit
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XLegacyThrough.withCache
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.words
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchCall.digest
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParserEntry.held
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.DispatchAt.payloads
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_ecdsa
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_record
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_dispatch
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_x86
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDispatch
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyDispatch_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xLegacyInputCount
