@@ -441,6 +441,17 @@ digest at verification. The representation must distinguish points on
 the curve and in-range scalar pairs, and encode the zero pair as zeros.
 The contracts concern the crypto calls only. Callers must still prove
 the object bytes, digest, permissions and control flow at those calls.
+
+[Short-form encoding](../../BtcLean/Impl/ISA/Core/SecpShortPair.lean)
+separates the leading zeros in each INTEGER from its significant
+bytes. Right alignment in a 32-byte slot preserves the value.
+[The coverage proof](../../BtcLean/Impl/ISA/Spend/KeyHashShortFields.lean)
+derives those bounds for every strict signature that passes the
+independent parser. The compact objects determine the verification
+result on the [original bytes](../../BtcLean/Impl/ISA/Core/SecpShortReadback.lean).
+These are independent byte and object facts. Each linked parser
+still needs to establish its reads, copies and call arguments.
+
 [The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
 spend the third input with method one. The two unlocking scripts
 differ at byte 70. The kernel checks the 172-byte preimage and its

@@ -49,6 +49,12 @@ Checked claims:
   scalars, a successful return and an all-zero output object. These
   are functional contracts. The caller must check the linked entry,
   context, input, output, permissions and return frame separately.
+* [SecpParse.ShortPair](SecpShortPair.lean) records the significant
+  bytes and leading zero count of each short-form DER integer.
+  [The framing proof](../Spend/KeyHashShortFields.lean) covers every
+  strict signature that passes the independent parser. Each significant
+  part has 1 through 32 bytes. [The object proof](SecpShortReadback.lean)
+  transfers the measured compact replies to the original DER bytes.
 * [SecpParse.Faithful.composed](SecpReadback.lean) connects the parser
   outputs to normalization and ECDSA. The two [32-byte fields](SecpPair.lean)
   give the compact input. With a [faithful object representation](SecpObjects.lean),
