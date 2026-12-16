@@ -2694,6 +2694,9 @@ import BtcLean.Impl.ISA.Spend.LegacyHashModeBase
 import BtcLean.Impl.ISA.Spend.LegacyHashModeSelected
 import BtcLean.Impl.ISA.Spend.LegacyHashModeIsolated
 import BtcLean.Impl.ISA.Spend.LegacyHashModeHigh
+import BtcLean.Impl.ISA.Spend.KeyHashEncodingError
+import BtcLean.Impl.ISA.Spend.KeyHashFlags
+import BtcLean.Impl.ISA.Spend.LegacyHashModeFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashAllVerdict
 import BtcLean.Impl.ISA.Spend.LegacyHashInvalidPair
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
@@ -11978,6 +11981,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
     ``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts,
     ``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts,
     ``ISA.Spend.LegacyHashExample.modeHighBits_accepts,
+    ``ISA.Spend.scriptCheck_keyHashFlags,
+    ``ISA.Spend.LegacyHashExample.mode_examples_flags,
     ``ISA.Spend.LegacyHashExample.signedAll_accepts,
     ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
     ``ISA.Spend.LegacyHashExample.signedSingle_responses,
@@ -12593,6 +12598,61 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``BtcLean.Sha256.absorb_append,
           ``BtcLean.Sha256.sha256State_eq_absorb,
           ``BtcLean.Secp256k1.Ecdsa.verifyEncoded_encode_sign_of_parseSec1] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.scriptCheck_keyHashFlags then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.verifyScript_keyHashFlags,
+            ``ISA.Spend.verifyScript_keyHashReject, ``BtcLean.Script.scriptCheck_eq,
+            ``BtcLean.Script.scriptCheck, ``BtcLean.Secp256k1.Der.isStrict,
+            ``BtcLean.Script.Flags.derSig, ``BtcLean.Script.Flags.witness]),
+          (``ISA.Spend.verifyScript_keyHashFlags, [
+            ``ISA.Spend.keyHash_encoding, ``ISA.Spend.eval_keyHashEncodingError,
+            ``ISA.Spend.eval_pushSequence, ``BtcLean.Script.eval_keyHashScript,
+            ``BtcLean.Script.witnessProgram?_keyHashScript,
+            ``BtcLean.Script.isPayToScriptHash_keyHashScript]),
+          (``ISA.Spend.keyHash_encoding, [
+            ``BtcLean.Script.isValidSignatureEncoding_eq_der,
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding_append_singleton]),
+          (``ISA.Spend.scriptCheck_keyHashFlags_strict, [
+            ``ISA.Spend.scriptCheck_keyHashFlags]),
+          (``ISA.Spend.scriptCheck_keyHashFlags_reject, [
+            ``ISA.Spend.scriptCheck_keyHashFlags]),
+          (``ISA.Spend.scriptCheck_keyHashFlags_unexpected, [
+            ``ISA.Spend.scriptCheck_keyHashFlags]),
+          (``ISA.Spend.LegacyHashExample.mode_examples_flags, [
+            ``ISA.Spend.LegacyHashExample.ModeFields.accepts_flags,
+            ``ISA.Spend.LegacyHashExample.modeFallback_accepts,
+            ``ISA.Spend.LegacyHashExample.modeStandard_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOmit_accepts,
+            ``ISA.Spend.LegacyHashExample.modeSelected_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInput_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts,
+            ``ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts,
+            ``ISA.Spend.LegacyHashExample.modeHighBits_accepts]),
+          (``ISA.Spend.LegacyHashExample.ModeFields.accepts_flags, [
+            ``ISA.Spend.scriptCheck_keyHashFlags_strict,
+            ``ISA.Spend.LegacyHashExample.modeTx_selected])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.scriptCheck_keyHashFlags ||
+        n == ``ISA.Spend.LegacyHashExample.mode_examples_flags then
+      for part in [
+          ``ISA.Spend.eval_keyHashEncodingError,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.Spend.verifyScript_keyHashReject,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+          ``BtcLean.Script.verifyScript,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Secp256k1.Der.isStrict] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.mode_examples_flags then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.modeSource_accepts,
+          ``ISA.Spend.LegacyHashExample.modeDigest,
+          ``ISA.Spend.LegacyHashExample.modeBlock] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.signedAll_accepts then
       for (caller, parts) in [

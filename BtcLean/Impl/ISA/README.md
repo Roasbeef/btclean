@@ -3119,6 +3119,9 @@ Checked claims:
   input two of the same four-output template. The independent Script
   check accepts ALL, NONE and SINGLE, each with and without
   ANYONECANPAY, plus method bytes 0x00 and 0xff.
+* [Spend.scriptCheck_keyHashFlags](Spend/KeyHashFlags.lean)
+  reduces the independent two-push P2PKH check to its clear-flags
+  result, strict DER when required, and an empty witness when required.
 * [Two ordinary P2PKH spends](Spend/LegacyHashAll.lean) change one
   unlocking byte. The three inputs and one output give the same
   172-byte signing preimage and double SHA-256. Both signatures

@@ -3381,6 +3381,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.modeOneInputOmit_accepts
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.modeOneInputSelected_accepts
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.modeHighBits_accepts
+#assert_axioms BtcLean.Impl.ISA.Spend.keyHash_encoding
+#assert_axioms BtcLean.Impl.ISA.Spend.eval_keyHashEncodingError
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashFlags
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashFlags
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashFlags_reject
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashFlags_strict
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashFlags_unexpected
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.ModeFields.accepts_flags
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.mode_examples_flags
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_accepts
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_rejects
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_rejects

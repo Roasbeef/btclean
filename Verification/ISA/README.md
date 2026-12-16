@@ -505,6 +505,21 @@ uses the SHA-256 append law at each 64-byte boundary. Lean checks
 every initial state, next state and final hash by reduction. Replay
 with `lake build BtcLean.Impl.ISA.Spend.LegacyHashMode{Base,Selected,Isolated,High}`.
 
+[The P2PKH flag rule](../../BtcLean/Impl/ISA/Spend/KeyHashFlags.lean)
+holds for every flag record on the independent Script side. With
+two complete nonempty data pushes and an ordered spent coin list,
+a mismatching key fails before the signature is examined. When
+the key matches, [DERSIG](../../BtcLean/Impl/ISA/Spend/KeyHashEncodingError.lean)
+tests the body before verification. If WITNESS is set, any
+unexpected witness also makes the input fail. A failure with
+flags clear cannot become an acceptance. A strict body and no
+witness preserve the original result. All [eight signed
+examples](../../BtcLean/Impl/ISA/Spend/LegacyHashModeFlags.lean)
+therefore pass under every flag setting. This rule states the
+target for the machine proofs. Those proofs still need to follow
+the flag word through each linked caller. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashModeFlags`.
+
 [The ordinary examples](../../BtcLean/Impl/ISA/Spend/LegacyHashAll.lean)
 spend the third input with method one. The two unlocking scripts
 differ at byte 70. The kernel checks the 172-byte preimage and its
