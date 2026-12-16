@@ -4384,6 +4384,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryVerdictX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryExecuteX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryWitnessX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPathX86
+import BtcLean.Impl.ISA.Spend.LegacyHashAllX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86

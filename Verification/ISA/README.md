@@ -2596,6 +2596,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.LegacyHashExample.signedAll_publicX86](../../BtcLean/Impl/ISA/Spend/LegacyHashAllX86.lean)
+and its invalid-signature counterpart
+apply the regular signing path to the third input of two weighted
+SIGHASH_ALL transactions. Both public keys and signatures parse.
+The signed transaction returns nil and keeps the true byte. The
+changed scalar gives error ten through the mapped interface. Both
+restore the actual caller with depth zero.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashAllX86`.
+
 [Spend.KeyHashFixture.xOrdinaryExecute_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashOrdinaryPublicX86.lean)
 uses the actual ordinary x86-64
 signing return to recover the verifier's key, signature prefix

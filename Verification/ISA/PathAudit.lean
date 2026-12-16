@@ -2150,6 +2150,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryVerdictX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryExecuteX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryWitnessX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPathX86
+import BtcLean.Impl.ISA.Spend.LegacyHashAllX86
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverX86
@@ -12729,6 +12730,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.LegacyHashExample.signedAll_publicX86,
+    ``ISA.Spend.LegacyHashExample.invalidAll_publicX86,
     ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacySigner_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyDriver_of_weight,
@@ -25180,6 +25183,104 @@ private def forEachSpendPath
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_publicX86 ||
+        n == ``ISA.Spend.LegacyHashExample.invalidAll_publicX86 then
+      for (caller, parts) in [
+          (``ISA.Spend.LegacyHashExample.AllFields.executeX86, [
+            ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight]),
+          (``ISA.Spend.LegacyHashExample.signedAll_executeX86, [
+            ``ISA.Spend.LegacyHashExample.AllFields.executeX86,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts]),
+          (``ISA.Spend.LegacyHashExample.signedAll_publicX86, [
+            ``ISA.Spend.LegacyHashExample.signedAll_executeX86,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryPath]),
+          (``ISA.Spend.LegacyHashExample.invalidAll_executeX86, [
+            ``ISA.Spend.LegacyHashExample.AllFields.executeX86,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects]),
+          (``ISA.Spend.LegacyHashExample.invalidAll_publicX86, [
+            ``ISA.Spend.LegacyHashExample.invalidAll_executeX86,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+            ``ISA.Spend.KeyHashFixture.XOrdinaryPath])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_publicX86 then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.signedAll_verify,
+          ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+          ``ISA.Spend.LegacyHashExample.signedAll_fields,
+          ``ISA.Spend.LegacyHashExample.signedAll_executeX86,
+          ``ISA.Spend.LegacyHashExample.AllFields.executeX86,
+          ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight,
+          ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.XSignerThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XBodyThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XBodyWrittenThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XHashThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XLegacySigner.reply,
+          ``ISA.Spend.KeyHashFixture.xLegacySigner,
+          ``ISA.X86.EngineWitness.KeyHash.DriverReturned.finish,
+          ``ISA.Spend.KeyHashFixture.XOrdinaryPath,
+          ``ISA.Spend.KeyHashFixture.XSignerPath,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields,
+          ``ISA.Spend.ScriptCrypto.verify_reads,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.returns,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoReturned.handler,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish,
+          ``ISA.X86.EngineWitness.KeyHash.SigStep.reject,
+          ``ISA.X86.EngineWitness.KeyHash.TrueStep.accept,
+          ``ISA.X86.Execute.wireSignerExit,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.ShaStream.At.finish,
+          ``ISA.Spend.LegacySigning.preimage,
+          ``BtcLean.Script.Sighash.legacy_eq_digest] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.invalidAll_publicX86 then
+      for part in [
+          ``ISA.Spend.LegacyHashExample.invalidAll_verify,
+          ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+          ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+          ``ISA.Spend.LegacyHashExample.invalidAll_executeX86,
+          ``ISA.Spend.LegacyHashExample.AllFields.executeX86,
+          ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight,
+          ``ISA.Spend.KeyHashFixture.XOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.XSignerThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XBodyThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XBodyWrittenThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XHashThrough.witness,
+          ``ISA.Spend.KeyHashFixture.XLegacySigner.reply,
+          ``ISA.Spend.KeyHashFixture.xLegacySigner,
+          ``ISA.X86.EngineWitness.KeyHash.DriverReturned.finish,
+          ``ISA.Spend.KeyHashFixture.XOrdinaryPath,
+          ``ISA.Spend.KeyHashFixture.XSignerPath,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchAt.operandsFor,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchCall.digestSlice,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoAt.requestFields,
+          ``ISA.Spend.ScriptCrypto.verify_reads,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoGrant.returns,
+          ``ISA.X86.EngineWitness.KeyHash.CryptoReturned.handler,
+          ``ISA.X86.EngineWitness.KeyHash.DispatchHandler.finish,
+          ``ISA.X86.EngineWitness.KeyHash.SigStep.reject,
+          ``ISA.X86.EngineWitness.KeyHash.TrueStep.accept,
+          ``ISA.X86.Execute.wireSignerExit,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.ShaStream.At.finish,
+          ``ISA.Spend.LegacySigning.preimage,
+          ``BtcLean.Script.Sighash.legacy_eq_digest] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight then
       for (caller, parts) in [

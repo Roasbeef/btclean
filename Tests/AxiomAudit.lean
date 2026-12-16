@@ -3091,6 +3091,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.submitOrdinary
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XLegacySigner.reply
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xOrdinaryExecute
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.executeX86
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_executeX86
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_executeX86
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_publicX86
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_publicX86
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.xOrdinaryExecute_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XInputSliceThrough.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.XBodyThrough.witness
