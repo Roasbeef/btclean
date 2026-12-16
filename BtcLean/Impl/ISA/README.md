@@ -3088,6 +3088,11 @@ Checked claims:
   covers both btcd targets for a matching P2PKH hash and two
   nonempty pushes with flags clear, for every final signature byte
   and either parser outcome.
+* [SecpParse.laxFields_of_parse](Core/SecpLaxFields.lean) identifies
+  both INTEGER payloads and the ignored bytes of any successful
+  lax DER parse. [Faithful.composedLax](Core/SecpLaxReadback.lean)
+  recovers the signature test from replies on the retained bytes.
+  Either overflowing scalar clears both compact fields.
 * [KeyHashFixture.agree_all_encoded_four_of_weight](Spend/KeyHashEncodedAllAgreement.lean)
   and [the missing-output SINGLE theorem](Spend/KeyHashEncodedSingleAgreement.lean)
   cover a matching parsed key and every strict DER encoding,

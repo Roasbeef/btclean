@@ -442,6 +442,18 @@ the curve and in-range scalar pairs, and encode the zero pair as zeros.
 The contracts concern the crypto calls only. Callers must still prove
 the object bytes, digest, permissions and control flow at those calls.
 
+[The lax parser](../../BtcLean/Impl/ISA/Core/SecpLaxFields.lean)
+recovers the exact sequence length bytes, INTEGER lengths, zero
+padding and ignored suffix from a successful `Der.parseLax`.
+Both significant parts can be empty. A length in long form can
+carry up to three significant digits. [The compact fields](../../BtcLean/Impl/ISA/Core/SecpLaxResult.lean)
+represent the same scalars even when overflow clears both fields.
+[The service result](../../BtcLean/Impl/ISA/Core/SecpLaxReadback.lean)
+agrees with the original encoding under faithful key and signature
+objects. Failed parsing always rejects. This shared result leaves
+the measured parser branches to the two Core instruction proofs.
+Replay with `lake build BtcLean.Impl.ISA.Core.SecpLaxReadback`.
+
 [Every strict DER encoding](../../BtcLean/Impl/ISA/Core/SecpStrictFields.lean)
 supplies its two payloads without a scalar-validity premise. An
 integer exceeding 32 significant bytes necessarily exceeds the

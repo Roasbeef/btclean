@@ -2577,6 +2577,11 @@ import BtcLean.Impl.ISA.Core.LegacyResult
 import BtcLean.Impl.ISA.Core.SecpParse
 import BtcLean.Impl.ISA.Core.SecpShortPair
 import BtcLean.Impl.ISA.Core.SecpShortReadback
+import BtcLean.Impl.ISA.Core.SecpLaxLength
+import BtcLean.Impl.ISA.Core.SecpLaxInteger
+import BtcLean.Impl.ISA.Core.SecpLaxFields
+import BtcLean.Impl.ISA.Core.SecpLaxResult
+import BtcLean.Impl.ISA.Core.SecpLaxReadback
 import BtcLean.Impl.ISA.Core.SecpStrictFields
 import BtcLean.Impl.ISA.Core.SecpStrictResult
 import BtcLean.Impl.ISA.Core.SecpStrictReadback
@@ -11941,6 +11946,10 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
     ``ISA.Spend.LegacyHashExample.orderAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
+    ``ISA.Core.SecpParse.laxFields_of_parse,
+    ``ISA.Core.SecpParse.LaxFields.parse,
+    ``ISA.Core.SecpParse.Faithful.composedLax,
+    ``ISA.Core.SecpParse.reject_of_lax_failure,
     ``ISA.Core.SecpParse.strictFields_of_strict,
     ``ISA.Core.SecpParse.StrictFields.length,
     ``ISA.Core.SecpParse.StrictFields.parse,
@@ -12347,6 +12356,88 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
         n == ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects then
       for part in [``ISA.Core.SecpParse.StrictPart.long,
           ``BtcLean.Secp256k1.Der.le_natOfBytes_cons] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.laxFields_of_parse then
+      for (caller, parts) in [
+          (``ISA.Core.SecpParse.laxFields_of_parse, [
+            ``BtcLean.Secp256k1.Der.parseLax, ``ISA.Core.SecpParse.LaxFields.mk,
+            ``ISA.Core.SecpParse.sequenceLength_of_skip, ``ISA.Core.SecpParse.integer_of_read,
+            ``ISA.Core.SecpParse.splitLaxDigits]),
+          (``ISA.Core.SecpParse.sequenceLength_of_skip, [
+            ``ISA.Core.SecpParse.SequenceLength, ``BtcLean.Secp256k1.Der.skipSequenceLength]),
+          (``ISA.Core.SecpParse.integerLength_of_read, [
+            ``BtcLean.Secp256k1.Der.readIntegerLength, ``ISA.Core.SecpParse.IntegerLength,
+            ``ISA.Core.SecpParse.splitLaxDigits]),
+          (``ISA.Core.SecpParse.integer_of_read, [
+            ``ISA.Core.SecpParse.integerLength_of_read, ``BtcLean.Secp256k1.Der.readInteger]),
+          (``ISA.Core.SecpParse.LaxFields.values, [
+            ``ISA.Core.SecpParse.LaxFields.layout, ``ISA.Core.SecpParse.SequenceLength.skip,
+            ``ISA.Core.SecpParse.IntegerLength.integer, ``BtcLean.Secp256k1.Der.parseLax,
+            ``BtcLean.Secp256k1.Der.laxValues]),
+          (``ISA.Core.SecpParse.IntegerLength.integer, [
+            ``ISA.Core.SecpParse.IntegerLength.read, ``BtcLean.Secp256k1.Der.readInteger]),
+          (``ISA.Core.SecpParse.IntegerLength.read, [
+            ``BtcLean.Secp256k1.Der.readIntegerLength, ``ISA.Core.SecpParse.drop_shortContent]),
+          (``ISA.Core.SecpParse.SequenceLength.skip, [
+            ``BtcLean.Secp256k1.Der.skipSequenceLength]),
+          (``ISA.Core.SecpParse.kept_width_of_head, [
+            ``ISA.Core.SecpParse.StrictPart.kept_width]),
+          (``ISA.Core.SecpParse.LaxFields.compactPair, [
+            ``ISA.Core.SecpParse.kept_width_of_head, ``ISA.Core.SecpParse.compactField_length]),
+          (``ISA.Core.SecpParse.LaxFields.parse, [
+            ``ISA.Core.SecpParse.LaxFields.values, ``ISA.Core.SecpParse.compactField_value,
+            ``BtcLean.Secp256k1.Der.laxScalar_eq, ``ISA.Core.SecpParse.shortContent_value,
+            ``ISA.Core.SecpParse.keptDigits]),
+          (``ISA.Core.SecpParse.LaxFields.sameParse, [
+            ``ISA.Core.SecpParse.LaxFields.parse, ``ISA.Core.SecpParse.LaxFields.compactPair,
+            ``ISA.Core.SecpParse.Pair32.scalars, ``ISA.Core.SecpParse.retained_bound]),
+          (``ISA.Core.SecpParse.LaxFields.sameTest, [
+            ``ISA.Core.SecpParse.LaxFields.sameParse, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded]),
+          (``ISA.Core.SecpParse.Faithful.composedLax, [
+            ``ISA.Core.SecpParse.LaxFields.sameTest,
+            ``ISA.Core.SecpParse.LaxFields.compactPair,
+            ``ISA.Core.SecpParse.Faithful.composed]),
+          (``ISA.Core.SecpParse.reject_of_lax_failure, [
+            ``BtcLean.Secp256k1.Der.parseLax, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Core.SecpParse.laxFields_of_parse ||
+        n == ``ISA.Core.SecpParse.LaxFields.parse ||
+        n == ``ISA.Core.SecpParse.Faithful.composedLax ||
+        n == ``ISA.Core.SecpParse.reject_of_lax_failure then
+      for part in [
+          ``BtcLean.Secp256k1.Der.parseLax,
+          ``BtcLean.Secp256k1.Der.readInteger,
+          ``BtcLean.Secp256k1.Der.skipSequenceLength,
+          ``BtcLean.Secp256k1.Der.readIntegerLength] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.laxFields_of_parse then
+      for part in [
+          ``ISA.Core.SecpParse.SequenceLength,
+          ``ISA.Core.SecpParse.IntegerLength,
+          ``ISA.Core.SecpParse.splitLaxDigits,
+          ``ISA.Core.SecpParse.integerLength_of_read,
+          ``ISA.Core.SecpParse.LaxFields.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.LaxFields.parse ||
+        n == ``ISA.Core.SecpParse.Faithful.composedLax then
+      for part in [
+          ``ISA.Core.SecpParse.LaxFields.values,
+          ``ISA.Core.SecpParse.IntegerLength.read,
+          ``ISA.Core.SecpParse.SequenceLength.skip,
+          ``ISA.Core.SecpParse.keptDigits,
+          ``BtcLean.Secp256k1.Der.laxScalar_eq,
+          ``ISA.Core.SecpParse.shortContent_value,
+          ``ISA.Core.SecpParse.compactField_value] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Core.SecpParse.Faithful.composedLax then
+      for part in [
+          ``ISA.Core.SecpParse.Faithful.composed,
+          ``ISA.Core.SecpParse.LaxFields.sameTest,
+          ``ISA.Core.SecpParse.kept_width_of_head,
+          ``ISA.Core.SecpParse.Pair32.scalars,
+          ``ISA.Core.SecpParse.retained_bound] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.SecpParse.strictFields_of_strict then
       for part in [``BtcLean.Secp256k1.Der.isStrict,
