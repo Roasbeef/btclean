@@ -1698,6 +1698,21 @@ import BtcLean.Impl.ISA.X86.EngineWitnessSigningInputsAccess
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningInputsCall
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningInputsRead
 import BtcLean.Impl.ISA.X86.EngineWitnessSigningInputsResume
+import BtcLean.Impl.ISA.X86.ExecuteWireInput
+import BtcLean.Impl.ISA.X86.ExecuteWirePoint
+import BtcLean.Impl.ISA.X86.ExecuteWireForward
+import BtcLean.Impl.ISA.X86.ExecuteWireHash
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireSlots
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireStack
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWirePoint
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireEnter
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireFrames
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireHash
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireAccess
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireRequest
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireWritten
+import BtcLean.Impl.ISA.X86.EngineWitnessSigningWireUpdate
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputHashX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyInputWriterX86
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCountWrittenX86
 import BtcLean.Impl.ISA.X86.ExecuteCompactDispatch
@@ -10481,6 +10496,7 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.xLegacyAssertion_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyTable_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCallback_of_weight,
+    ``ISA.Spend.KeyHashFixture.xLegacyInputHash_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyInputWriter_of_weight,
     ``ISA.Spend.KeyHashFixture.xLegacyCountWritten_of_weight,
     ``ISA.X86.Execute.compactDispatch,
@@ -21372,6 +21388,116 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace, ``ISA.HashInitial.of_pairs,
           ``ISA.Spend.TxCopy.body_signing, ``ISA.Spend.TxCopy.body_digest,
           ``ISA.WriterTable.fields, ``ISA.SpendImages.btcdAMD64CalcSignatureHashFunc,
+          ``ISA.SpendImages.btcdAMD64ShaWrite] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.xLegacyInputHash_of_weight then
+      for (caller, parts) in [
+          (``ISA.X86.Execute.wireInputStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteTxInBuf]),
+          (``ISA.X86.Execute.wirePointStart, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteOutPointBuf]),
+          (``ISA.X86.Execute.wireOutpoint, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteTxInBuf]),
+          (``ISA.X86.Execute.wireHash, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.SpendImages.btcdAMD64WriteOutPointBuf]),
+          (``ISA.Spend.KeyHashFixture.xLegacyInputHash, [
+            ``ISA.Spend.KeyHashFixture.xLegacyInputWriter,
+            ``ISA.Spend.KeyHashFixture.XInputWriterThrough.advance,
+            ``ISA.X86.EngineWitness.KeyHash.InputInvocation.transmitHash]),
+          (``ISA.Spend.KeyHashFixture.XInputWriterThrough.advance, [
+            ``ISA.Spend.KeyHashFixture.XCountWrittenThrough.advance]),
+          (``ISA.X86.EngineWitness.KeyHash.InputInvocation.transmitHash, [
+            ``ISA.X86.EngineWitness.KeyHash.InputInvocation.enter,
+            ``ISA.X86.EngineWitness.KeyHash.PointInvocation.hashCall,
+            ``ISA.X86.EngineWitness.KeyHash.WireHashCall.request,
+            ``ISA.X86.EngineWitness.KeyHash.WireHashCall.write]),
+          (``ISA.X86.EngineWitness.KeyHash.InputInvocation.enter, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.inputMethod,
+            ``ISA.X86.Execute.wireInputStart,
+            ``ISA.X86.Execute.inputSaved_frame,
+            ``ISA.X86.EngineWitness.KeyHash.InputInvocation.saved,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.stack,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.stack,
+            ``ISA.X86.Execute.wireOutpoint,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.firstByte,
+            ``ISA.X86.EngineWitness.KeyHash.WireInputSlots.keep,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.PointInvocation.hashCall, [
+            ``ISA.X86.EngineWitness.KeyHash.SigningSerial.pointMethod,
+            ``ISA.X86.Execute.wirePointStart,
+            ``ISA.X86.EngineWitness.KeyHash.PointInvocation.live,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.firstByte,
+            ``ISA.X86.Execute.wireHash,
+            ``ISA.X86.EngineWitness.KeyHash.WirePointSlots.keep,
+            ``ISA.X86.EngineWitness.KeyHash.WireInputSlots.keep,
+            ``ISA.X86.EngineWitness.KeyHash.hashAccess_trace]),
+          (``ISA.X86.EngineWitness.KeyHash.PointInvocation.live, [
+            ``ISA.X86.Execute.pointSaved_frame,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.stack,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.stack,
+            ``ISA.X86.EngineWitness.KeyHash.PointInvocation.saved,
+            ``ISA.X86.EngineWitness.KeyHash.WireInputSlots.keep]),
+          (``ISA.X86.EngineWitness.KeyHash.InputHeld.row, [
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.indexed,
+            ``ISA.X86.EngineWitness.KeyHash.CloneInput.fresh,
+            ``ISA.Spend.TxCopy.Allocation.read]),
+          (``ISA.X86.EngineWitness.KeyHash.WireWriter.shaMethod, [
+            ``ISA.X86.EngineWitness.KeyHash.DriverImages.shaWrite,
+            ``ISA.X86.EngineWitness.KeyHash.hashAfterCopies,
+            ``ISA.X86.EngineWitness.KeyHash.DigestReadOnly.exactAccess]),
+          (``ISA.X86.EngineWitness.KeyHash.WireWriter.request, [
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.shaMethod,
+            ``ISA.X86.EngineWitness.KeyHash.CloneOutput.prior,
+            ``ISA.X86.EngineWitness.KeyHash.wireSeparate,
+            ``ISA.X86.EngineWitness.KeyHash.wireWritable,
+            ``ISA.X86.EngineWitness.KeyHash.hashSpace]),
+          (``ISA.X86.EngineWitness.KeyHash.WireHashCall.request, [
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.request,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.row,
+            ``ISA.X86.EngineWitness.KeyHash.WireBody.indexed,
+            ``ISA.Spend.TxCopy.Indexed.fields,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.room]),
+          (``ISA.X86.EngineWitness.KeyHash.InputHeld.room, [
+            ``ISA.Spend.SerializerInputs.bound]),
+          (``ISA.X86.EngineWitness.KeyHash.WireHashCall.write, [
+            ``ISA.X86.EngineWitness.KeyHash.WireHashCall.request,
+            ``ISA.X86.EngineWitness.KeyHash.ShaWriteRequest.grant,
+            ``ISA.X86.EngineWitness.KeyHash.PointLive.written]),
+          (``ISA.X86.EngineWitness.KeyHash.PointLive.written, [
+            ``ISA.X86.EngineWitness.KeyHash.wireKept,
+            ``ISA.X86.EngineWitness.KeyHash.ShaWriteGrant.effect,
+            ``ISA.X86.EngineWitness.KeyHash.InputHeld.after,
+            ``ISA.X86.EngineWitness.KeyHash.WireWriter.append,
+            ``ISA.X86.EngineWitness.KeyHash.WirePointSlots.keep,
+            ``ISA.X86.EngineWitness.KeyHash.WireInputSlots.keep]),
+          (``ISA.Spend.KeyHashFixture.xLegacyInputHash_of_weight, [
+            ``ISA.Spend.KeyHashFixture.xLegacyInputHash,
+            ``ISA.Spend.TxLimits.of_weight])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.xLegacyInputWriter,
+          ``ISA.X86.Execute.wireInputStart,
+          ``ISA.X86.Execute.wireOutpoint,
+          ``ISA.X86.Execute.wirePointStart,
+          ``ISA.X86.Execute.wireHash,
+          ``ISA.X86.EngineWitness.KeyHash.PointInvocation.hashCall,
+          ``ISA.X86.EngineWitness.KeyHash.WireHashCall.request,
+          ``ISA.X86.EngineWitness.KeyHash.WireWriter.request,
+          ``ISA.X86.EngineWitness.KeyHash.InputHeld.row,
+          ``ISA.X86.EngineWitness.KeyHash.hashAfterCopies,
+          ``ISA.X86.EngineWitness.KeyHash.ShaWriteRequest.grant,
+          ``ISA.X86.EngineWitness.KeyHash.streamReply,
+          ``ISA.ShaStream.At.write,
+          ``ISA.Spend.TxCopy.Indexed.fields,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.SpendImages.btcdAMD64WriteTxInBuf,
+          ``ISA.SpendImages.btcdAMD64WriteOutPointBuf,
           ``ISA.SpendImages.btcdAMD64ShaWrite] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.xLegacyInputWriter_of_weight then

@@ -2493,6 +2493,14 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyInputHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputHashX86.lean)
+appends the first previous transaction ID to the x86-64
+version and count stream. The +69 outpoint call and +66 SHA Write
+use the measured input row. The same grants bound the 32-byte
+read. Every private SHA stack preserves the saved BP and links.
+The next outpoint field is the index.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyInputHashX86`.
+
 [Spend.KeyHashFixture.xLegacyInputWriter_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputWriterX86.lean)
 follows the count return through the signed cursor test and
 measured table read. The linked x86-64 input helper receives the
