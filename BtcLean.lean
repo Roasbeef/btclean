@@ -724,6 +724,16 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterInputVout
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPointPath
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPointReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPointExamples
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSkipCall
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSkipBack
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSkipPath
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSequenceCall
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSequencePath
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOtherRow
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterRows
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSelectedPath
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSelectedWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSelectedExamples
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyReached
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubImage
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashPubDispatch

@@ -3076,6 +3076,10 @@ Checked claims:
   writes the previous transaction ID and output number from one
   RV64 Core input. [Both examples](RV64/VerifyKeyHashWriterPointExamples.lean)
   reach the first script test with the same 41 signing bytes.
+* [LegacyWriter.AtRow.walk](RV64/VerifyKeyHashWriterRows.lean)
+  writes any interval of unselected inputs in RV64 Core.
+  [Both examples](RV64/VerifyKeyHashWriterSelectedExamples.lean)
+  reach the selected script after 123 bytes of the same preimage.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.

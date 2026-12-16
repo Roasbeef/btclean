@@ -6080,6 +6080,22 @@ selected. The receiver holds 41 bytes of their common preimage. The
 two verdicts here come from the independent checker operands.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterPointExamples`.
 
+The [RV64 nonselected branch](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterSkipPath.lean)
+clears a temporary script, passes zero to WriteCompactSize and
+reloads the zero length before bypassing the payload. The
+[sequence write](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterSequencePath.lean)
+reads the original sequence at offset 72 of that same input.
+Returning from SHA advances both the row number and byte offset.
+An [interval](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterRows.lean)
+can be empty and can occur before or after the selected row.
+
+The [selected script test](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashWriterSelectedPath.lean)
+follows the version, input count, 41 bytes for every earlier input
+and 36 bytes for the selected outpoint. Both examples have index two,
+offset 208 and a 123-byte prefix. The check stops before reading
+the selected script. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterSelectedExamples`.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers
