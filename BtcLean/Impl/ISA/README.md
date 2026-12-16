@@ -1598,6 +1598,9 @@ Checked claims:
 * [Spend.KeyHashFixture.xLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackX86.lean)
   checks the x86-64 signing callback call with the captured message,
   initialized digest and linked writer method.
+* [Spend.KeyHashFixture.xLegacyOutpoint_of_weight](Spend/KeyHashLegacyOutpointX86.lean)
+  follows the first x86-64 outpoint through the checked index
+  write and return to its input writer. SHA now holds both fields.
 * [Spend.KeyHashFixture.xLegacyInputHash_of_weight](Spend/KeyHashLegacyInputHashX86.lean)
   follows the nested x86-64 outpoint call and sends the first
   effective input’s transaction ID from the copied row to SHA Write.

@@ -2493,6 +2493,15 @@ the independent signing preimage. The claim stops before the first
 callback instruction and does not establish machine serialization.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackX86`.
 
+[Spend.KeyHashFixture.xLegacyOutpoint_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyOutpointX86.lean)
+returns to the x86-64 input writer at +69 with both error words nil.
+The effective row supplies the 32-byte previous transaction ID and
+the little-endian index at offset 32. The second writer call returns
+to +118 under its own private SHA stack choice. The same four-byte
+writer proof also covers the separate +190 sequence site given its
+own caller state. The first script and sequence still remain to send.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyOutpointX86`.
+
 [Spend.KeyHashFixture.xLegacyInputHash_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyInputHashX86.lean)
 appends the first previous transaction ID to the x86-64
 version and count stream. The +69 outpoint call and +66 SHA Write
