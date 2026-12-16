@@ -11892,6 +11892,20 @@ byte yields zero at the same site, for every choice of hash
 scratch. [The dependency check](SailExecuteKeyCompareAudit.lean)
 stops before publishing the result on the script stack.
 
+[The paired Boolean return](SailExecuteKeyBooleanThrough.lean)
+uses the comparison bit to choose a nil slice or the [checked
+single-byte allocation](SailExecuteKeyBooleanGrant.lean).
+The [stack write](SailExecuteKeyBooleanStore.lean) and
+[PopBool](SailExecuteKeyBooleanPop.lean) share the measured
+header and payload. At abstractVerify +54, x10 contains the bit,
+x11 and x12 are zero, and both original unlocking items remain.
+
+[The signed examples](SailExecuteKeyBooleanExamples.lean) give
+one for the original commitment and zero for the changed byte.
+Each hash scratch assignment has a [connected witness](SailExecuteKeyBooleanWitness.lean).
+The [dependency check](SailExecuteKeyBooleanAudit.lean) stops
+before the success and error exits from abstractVerify.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
