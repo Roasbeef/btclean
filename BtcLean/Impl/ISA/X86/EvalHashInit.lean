@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EvalHashInitMemory
 
   Checked claims:
   * An actual RET resumes the caller with the initialized context.
+  * The callee-saved registers include the input index and transaction pointer.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.Hash
@@ -54,7 +55,8 @@ theorem returns_ctor (mapped : Mapped coreAMD64Sha256CtorBase coreAMD64Sha256Cto
     (b : DisjointRead (sp - 16) 8 coreAMD64Sha256IVBase 32) :
     Returns p ⟨coreAMD64Sha256CtorBase + 0, r, f, m, fs⟩ (fun t =>
       t.pc = ret ∧ t.fsBase = fs ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = r 5 ∧
-      t.regs 3 = r 3 ∧ t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧ t.regs 48 = r 48 ∧
+      t.regs 3 = r 3 ∧ t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧
+      t.regs 14 = r 14 ∧ t.regs 15 = r 15 ∧ t.regs 48 = r 48 ∧
       t.mem = initialized m ctx (sp - 16) (fs + 40)) := by
   change RunToRet (some p) _ _
   have ex : Need (some p) (fun p => UserSpan p.executable coreAMD64Sha256CtorBase

@@ -75,7 +75,8 @@ theorem ShaCall.construct
     (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))
   rw [← pc] at run
-  obtain ⟨before, back, path, ret, endAt, link, tls, top, bp, saved, obj, slot, df, mem⟩ := run
+  obtain ⟨before, back, path, ret, endAt, link, tls, top, bp, saved, obj, slot, _, _, df,
+    mem⟩ := run
   rw [h.tls] at mem
   refine ⟨back, ⟨before, path, ret, endAt⟩, link, tls.trans h.tls,
     top.trans (BitVec.sub_add_cancel ..), bp.trans step.regs.1, saved.trans step.saved,
