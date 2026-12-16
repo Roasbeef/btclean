@@ -2732,6 +2732,9 @@ Checked claims:
   the signing prefixes after each transaction ID and output number in
   method one. [InputAt.txid](Core/LegacyOutpoint.lean) and the scalar
   copy lemmas give the corresponding bytes from each Core record.
+* [Core.Legacy.records_length](Core/LegacyRecordLength.lean)
+  counts the method-one input bytes. Every record contributes
+  41 bytes. The selected record adds the processed script length.
 * [Core.Legacy.Readback.readBody](Core/LegacyReadback.lean) reconstructs
   the complete stripped transaction from Core's two vector headers and
   records. The [two functional readers](Core/LegacyEncodedAgreement.lean)

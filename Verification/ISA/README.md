@@ -650,6 +650,12 @@ number and sequence give their wire encodings. The linked callers must
 establish the pointer, actual copies and buffer updates separately.
 Replay with `lake build BtcLean.Impl.ISA.Core.LegacyOutpoint BtcLean.Impl.ISA.Core.LegacyRecordPoint`.
 
+The [method-one prefix length](../../BtcLean/Impl/ISA/Core/LegacyRecordLength.lean)
+includes 41 bytes per complete input after the version and count.
+The processed P2PKH script adds four or 25 bytes once its own
+record is complete. This is a serialization identity. Each linked
+writer must separately reach that prefix.
+
 [Core's transaction reader](../../BtcLean/Impl/ISA/Core/LegacyReadback.lean)
 takes only memory and a header address. It counts the records from the
 vector endpoints and reads each script from its prevector. For any
