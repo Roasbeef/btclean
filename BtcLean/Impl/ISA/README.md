@@ -546,6 +546,10 @@ Checked claims:
   follows a matching RV64 key and two successful parses through
   ordinary signing, verification and the public return. It covers
   every admitted stack response and gives an explicit witness.
+* [LegacyHashExample.signedAll_publicRV64](Spend/LegacyHashAllRV64.lean)
+  returns nil after checking the signed ALL transaction.
+  The companion with a changed second scalar returns error ten.
+  Both restore the same caller at depth zero.
 * [KeyHashFixture.rvLegacySigner_of_weight](Spend/KeyHashLegacySignerRV64.lean)
   checks the final RV64 signing digest copy and return to
   the base verifier.

@@ -3286,6 +3286,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryWitnessRV64
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicRV64
+import BtcLean.Impl.ISA.Spend.LegacyHashAllRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64

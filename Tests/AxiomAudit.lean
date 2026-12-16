@@ -5014,6 +5014,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVSignerThrough.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.AllFields.publicRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_executeRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedAll_publicRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_executeRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidAll_publicRV64
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.DriverReturned.signer
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVDriverThrough.advance

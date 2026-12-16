@@ -4182,6 +4182,16 @@ execution includes each admitted response. A separate witness
 chooses zero for every private stack, including each record write.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicRV64`.
 
+[LegacyHashExample.signedAll_publicRV64](../../BtcLean/Impl/ISA/Spend/LegacyHashAllRV64.lean)
+Both RV64 fixtures spend input two using method one, with
+successful key and signature parses. The signed example returns a
+nil interface and keeps the one-byte true value. Changing the
+second scalar by one returns the mapped error-ten interface after
+verification. Both witnesses return at 0x5000 with depth zero.
+The two corresponding universal claims cover every admitted
+private stack choice.
+Replay with `lake build BtcLean.Impl.ISA.Spend.LegacyHashAllRV64`.
+
 [KeyHashFixture.rvLegacySigner_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySignerRV64.lean)
 The RV64 signer reloads the result pointer at SP+232 and
 copies the driver's 32 bytes to it in four groups of eight

@@ -1607,6 +1607,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
 import BtcLean.Impl.ISA.Spend.KeyHashOrdinaryPublicRV64
+import BtcLean.Impl.ISA.Spend.LegacyHashAllRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySignerRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyDriverRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacySecondRV64
@@ -11959,6 +11960,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.LegacyHashExample.signedAll_publicRV64,
+    ``ISA.Spend.LegacyHashExample.invalidAll_publicRV64,
     ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight,
     ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacySigner_of_weight,
@@ -14146,6 +14149,82 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_publicRV64 then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.signedAll_executeRV64,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness]),
+          (``ISA.Spend.LegacyHashExample.signedAll_executeRV64, [
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.AllFields.publicRV64]),
+          (``ISA.Spend.LegacyHashExample.AllFields.publicRV64, [
+            ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.signedAll_executeRV64,
+          ``ISA.Spend.LegacyHashExample.signedAll_fields,
+          ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+          ``ISA.Spend.LegacyHashExample.signedAll_verify,
+          ``ISA.Spend.LegacyHashExample.AllFields.publicRV64,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute,
+          ``ISA.Spend.KeyHashFixture.RVLegacySigner.reply,
+          ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.RVSignerThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVOutputThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVHashThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVLegacyThrough.witness,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofStep.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.publish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofGrant.returns] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.invalidAll_publicRV64 then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.LegacyHashExample.invalidAll_executeRV64,
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+            ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness]),
+          (``ISA.Spend.LegacyHashExample.invalidAll_executeRV64, [
+            ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+            ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+            ``ISA.Spend.LegacyHashExample.AllFields.publicRV64]),
+          (``ISA.Spend.LegacyHashExample.AllFields.publicRV64, [
+            ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.LegacyHashExample.invalidAll_executeRV64,
+          ``ISA.Spend.LegacyHashExample.invalidAll_fields,
+          ``ISA.Spend.LegacyHashExample.invalidAll_rejects,
+          ``ISA.Spend.LegacyHashExample.invalidAll_verify,
+          ``ISA.Spend.LegacyHashExample.AllFields.publicRV64,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute_of_weight,
+          ``ISA.Spend.KeyHashFixture.rvOrdinaryExecute,
+          ``ISA.Spend.KeyHashFixture.RVLegacySigner.reply,
+          ``ISA.Spend.KeyHashFixture.RVOrdinaryExecute.witness,
+          ``ISA.Spend.KeyHashFixture.RVSignerThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyWrittenThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVBodyThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVOutputThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVHashThrough.witness,
+          ``ISA.Spend.KeyHashFixture.RVLegacyThrough.witness,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofStep.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofHandler.publish,
+          ``ISA.RV64.EngineWitness.KeyHash.ProofGrant.returns] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvOrdinaryPublic_of_weight then
       for (caller, parts) in [
