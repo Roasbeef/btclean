@@ -1501,6 +1501,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagMethodRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagBufferRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyTagCallRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyReleasedRV64
@@ -10932,6 +10933,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.KeyHashFixture.rvLegacyPlaced_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyVerdict_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyCrypto_of_weight,
+    ``ISA.Spend.KeyHashFixture.rvLegacyTagMethod_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyTagBuffer_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyTagCall_of_weight,
     ``ISA.Spend.KeyHashFixture.rvLegacyReleased_of_weight,
@@ -13015,6 +13017,72 @@ private def forEachClassifiedPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify, ``ISA.Spend.ScriptCrypto.verify,
           ``ISA.Spend.ScriptCrypto.verify_reads, ``BtcLean.Secp256k1.Ecdsa.verifyEncoded,
           ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.rvLegacyTagMethod_of_weight then
+      for (caller, parts) in [
+          (n, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyTagMethod, ``ISA.Spend.TxLimits.of_weight]),
+          (``ISA.Spend.KeyHashFixture.rvLegacyTagMethod, [
+            ``ISA.Spend.KeyHashFixture.rvLegacyTagBuffer,
+            ``ISA.Spend.KeyHashFixture.RVTagBufferThrough.advance,
+            ``ISA.RV64.EngineWitness.KeyHash.TagReady.invoke]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagReady.invoke, [
+            ``ISA.RV64.EngineWitness.KeyHash.TagReady.fast,
+            ``ISA.RV64.EngineWitness.KeyHash.TagHeld.activate,
+            ``ISA.RV64.EngineWitness.KeyHash.FastLive.dispatch]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagReady.fast, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryWrite,
+            ``ISA.RV64.Execute.wireTagFast, ``ISA.RV64.EngineWitness.KeyHash.TagSlots.keep,
+            ``ISA.RV64.EngineWitness.KeyHash.WireWriter.caller,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagHeld.activate, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryFast,
+            ``ISA.RV64.Execute.wireTagPrologue, ``ISA.RV64.Execute.wireTagInspect,
+            ``ISA.RV64.Execute.fastSaved_frame, ``ISA.RV64.Execute.fastSpills_frame,
+            ``ISA.RV64.EngineWitness.KeyHash.TagHeld.stack]),
+          (``ISA.RV64.EngineWitness.KeyHash.FastLive.choose, [
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.uint32Hash,
+            ``ISA.RV64.Execute.wireTagSelect, ``ISA.RV64.Execute.wireTagRange,
+            ``ISA.RV64.Execute.wireTagPointer]),
+          (``ISA.RV64.EngineWitness.KeyHash.FastLive.dispatch, [
+            ``ISA.RV64.EngineWitness.KeyHash.FastLive.choose,
+            ``ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32Slot,
+            ``ISA.RV64.Execute.wireTagMethod, ``ISA.RV64.EngineWitness.KeyHash.TagHeld.slots]),
+          (``ISA.RV64.EngineWitness.KeyHash.TagHeld.stack, [
+            ``ISA.RV64.EngineWitness.KeyHash.WireWriter.caller,
+            ``ISA.RV64.EngineWitness.KeyHash.WriterSupport.stack]),
+          (``ISA.RV64.Execute.wireTagPut, [
+            ``ISA.SpendImages.btcdRV64PutUint32, ``ISA.RV64.checked_arrives_block])
+        ] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.KeyHashFixture.rvLegacyTagBuffer,
+          ``ISA.RV64.EngineWitness.KeyHash.InputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputCursor.walk,
+          ``ISA.RV64.EngineWitness.KeyHash.OutputsComplete.transmit,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.initial,
+          ``ISA.RV64.EngineWitness.KeyHash.ReleaseRequest.finish,
+          ``ISA.RV64.EngineWitness.KeyHash.TagEntry.query,
+          ``ISA.RV64.EngineWitness.KeyHash.TagSize.measure,
+          ``ISA.RV64.EngineWitness.KeyHash.TagMeasured.request,
+          ``ISA.RV64.EngineWitness.KeyHash.TagGrant.resumeAt,
+          ``ISA.RV64.EngineWitness.KeyHash.TagReady.invoke,
+          ``ISA.RV64.EngineWitness.KeyHash.TagHeld.activate,
+          ``ISA.RV64.EngineWitness.KeyHash.FastLive.choose,
+          ``ISA.RV64.EngineWitness.KeyHash.FastLive.dispatch,
+          ``ISA.RV64.EngineWitness.KeyHash.TagHeld.stack,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.binaryFast,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.uint32Hash,
+          ``ISA.RV64.EngineWitness.KeyHash.PoolImages.putUint32Slot,
+          ``ISA.RV64.Execute.wireTagCall, ``ISA.RV64.Execute.wireTagFast,
+          ``ISA.RV64.Execute.wireTagPrologue, ``ISA.RV64.Execute.wireTagInspect,
+          ``ISA.RV64.Execute.wireTagSelect, ``ISA.RV64.Execute.wireTagRange,
+          ``ISA.RV64.Execute.wireTagPointer, ``ISA.RV64.Execute.wireTagMethod,
+          ``ISA.SpendImages.btcdRV64BinaryWrite, ``ISA.SpendImages.btcdRV64BinaryFast,
+          ``ISA.SpendImages.btcdRV64Uint32Type, ``ISA.SpendImages.btcdRV64LittleEndianITab,
+          ``ISA.SpendImages.btcdRV64PutUint32Base, ``ISA.RV64.checked_arrives_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.rvLegacyTagBuffer_of_weight then
       for (caller, parts) in [

@@ -3997,6 +3997,18 @@ on these three slices agrees with Script. This result stops at
 primitive entry, before any service response or caller return.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCryptoRV64`.
 
+[KeyHashFixture.rvLegacyTagMethod_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagMethodRV64.lean)
+The RV64 binary writer reloads the four-byte allocation and the two
+interface pairs before entering the fast encoder. Its 184-byte
+frame preserves the previous link. The actual type hash and
+UInt32 pointer select the method load through the original
+little-endian table at +32. The call to PutUint32 passes the
+allocated slice, the value word and the measured return link
+at +1288. The digest still holds the earlier transaction body.
+A separate prologue lemma checks the receiver and length before
+the first method store.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyTagMethodRV64`.
+
 [KeyHashFixture.rvLegacyTagBuffer_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTagBufferRV64.lean)
 The RV64 binary writer saves six interface arguments. The linked
 size helper reads the type hash and checks the UInt32 pointer,

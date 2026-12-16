@@ -540,6 +540,9 @@ Checked claims:
 * [WriterSupport.after](RV64/EngineWitnessSigningWriterSupport.lean)
   retains the original RV64 caller words and allocation images
   through stack, scratch and SHA updates.
+* [KeyHashFixture.rvLegacyTagMethod_of_weight](Spend/KeyHashLegacyTagMethodRV64.lean)
+  follows the RV64 fast encoder through the actual little-endian PutUint32 call.
+  Its value word, slice and saved links come from the measured callback.
 * [KeyHashFixture.rvLegacyTagBuffer_of_weight](Spend/KeyHashLegacyTagBufferRV64.lean)
   checks the actual UInt32 size and four-byte allocation request on RV64.
   The scoped allocator supplies the method buffer at the checked return link.
