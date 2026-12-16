@@ -2680,6 +2680,10 @@ Checked claims:
   carries a nonempty unlocking item through the second interpreter
   call and checks the locking payload, both releases and the return
   with flags clear.
+* [RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight](RV64/VerifyKeyHashLegacyReached.lean)
+  follows RV64 Core through the linked missing-output SINGLE return.
+  The three returned operands give the expected clear-flags test.
+  The subsequent signature verification still has to execute.
 * [RV64.VerifySplitFixture.KeyHash.AtSignatureHash.choose](RV64/VerifyKeyHashLegacyChoice.lean)
   executes the RV64 Core hash prologue and selects the constant
   exactly for SINGLE without an output at the selected input index.

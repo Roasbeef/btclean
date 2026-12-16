@@ -5071,6 +5071,25 @@ post-initialization condition the true object owns one byte containing
 1 at `0x13000`, and the false object is empty. Static initialization
 itself remains outside the checked call.
 
+The [RV64 missing-output return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyReached.lean)
+uses the selected checker state all the way through SignatureHash.
+The branch at +1278 reads the checked relocation for uint256::ONE.
+The linked memcpy stub reaches a service that accepts this request
+only at its own return link, with the stack-relative destination,
+the pinned source pointer and a count of 32. The service copies a
+snapshot. Its permission and separation checks justify every byte.
+
+The shared epilogue compares the guard, restores the saved registers
+and returns to the checker at +316. The private frame and result
+buffer are separate. The local signature header between them survives,
+as do both key copies, the script and the interpreter stack. Reading
+the returned digest and local operands gives the clear-flags Script
+verdict for the selected input with a matching commitment and a
+recognized key shape. The [0x83 example](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyExample.lean)
+returns the constant, retains an empty signature and gives a false
+local test. This establishes the expected test immediately before
+the checker dispatches to signature verification.
+
 The [RV64 hash decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLegacyChoice.lean)
 starts at the selected checker call. The input vector has a 104-byte
 stride and the output vector has a 40-byte stride. The proof recovers

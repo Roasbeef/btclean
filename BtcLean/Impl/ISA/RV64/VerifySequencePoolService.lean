@@ -107,7 +107,7 @@ def move (s : State) : State :=
 
 /-- The linked allocation and sized-delete entries share a service
 with the resolved fill, move, signature growth, header copy, signature release
-and checker key copy calls. -/
+checker key copy and the missing-output digest copy calls. -/
 def respond (s : State) : Option State :=
   if s.pc = 0x5300 then some (move s)
   else if s.pc = fill ∧ s.regs 11 = 0 ∧ (s.regs 12 = 32 ∨ s.regs 12 = 19) then
@@ -125,6 +125,9 @@ def respond (s : State) : Option State :=
     some ⟨s.regs 1, s.regs, s.mem⟩
   else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64CheckECDSASignatureBase + 162 ∧
       s.regs 10 = s.regs 2 + 64 ∧ (s.regs 12 = 33 ∨ s.regs 12 = 65) then
+    some (move s)
+  else if s.pc = 0x5700 ∧ s.regs 1 = coreRV64SignatureHashBase + 1298 ∧
+      s.regs 10 = s.regs 2 + 864 ∧ s.regs 11 = coreRV64LegacyOneBase ∧ s.regs 12 = 32 then
     some (move s)
   else none
 
