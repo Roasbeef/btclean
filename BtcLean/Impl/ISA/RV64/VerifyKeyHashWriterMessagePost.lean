@@ -34,7 +34,7 @@ open VerifySequencePool (respond)
 open VerifyWitness (fill)
 
 
-/-- The method-one return gives the original caller its registers,
+/-- The signing return gives the original caller its registers,
 actual digest pointer and each byte of the double hash. -/
 structure MessagePost (s t : State) (digest : Hash256) : Prop where
   /-- The linked return targets the signature checker. -/
@@ -57,12 +57,12 @@ theorem MessagePost.digest {d : Hash256} (h : MessagePost s t d) :
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- From the second Finalize return, the loaded epilogue checks
+/-- After the second Finalize for any method, the loaded epilogue checks
 the guard and returns the exact double hash to the original checker. -/
-theorem DigestFrame.finish (h : DigestFrame entry s)
+theorem DigestFrame.finishAt {method : UInt8} (h : DigestFrame entry s)
     (image : ImageAt hash entry.mem) (size : hash.length = 20)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (args : HashArgs 1 entry.mem entry.regs)
+    (args : HashArgs method entry.mem entry.regs)
     (pc : s.pc = coreRV64SignatureHashBase + 788)
     (result : Core.ScriptRange s.mem hashResult (hashResult + 32) (sha256 (sha256 bytes))) :
     Returns permissions s fun out => MessagePost entry out (Script.Sighash.digest bytes) := by
@@ -75,5 +75,16 @@ theorem DigestFrame.finish (h : DigestFrame entry s)
   obtain ⟨before, out, ran, ret, step, link, restored, addr, same⟩ := back
   exact ⟨before, out, ran, ret, step, link.trans args.1, restored,
     addr.trans args.2.2.1, by rw [same]; exact h.writes, by rw [same]; exact result⟩
+
+/-- From the second Finalize return, the loaded epilogue checks
+the guard and returns the exact double hash to the original checker. -/
+theorem DigestFrame.finish (h : DigestFrame entry s)
+    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
+    (args : HashArgs 1 entry.mem entry.regs)
+    (pc : s.pc = coreRV64SignatureHashBase + 788)
+    (result : Core.ScriptRange s.mem hashResult (hashResult + 32) (sha256 (sha256 bytes))) :
+    Returns permissions s fun out => MessagePost entry out (Script.Sighash.digest bytes) :=
+  h.finishAt image size guard args pc result
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

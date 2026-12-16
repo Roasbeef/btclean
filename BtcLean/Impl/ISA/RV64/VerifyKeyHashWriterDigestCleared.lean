@@ -40,20 +40,30 @@ def ClearPath (s t : State) : Prop :=
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit supplied in
+/-- Any measured fill request from this caller clears its result
+without changing a byte of its running message. -/
+theorem OutputLive.clearResultAt (live : Core.Sha.Buffered s.mem context bytes)
+    (reach : CheckedArrives permissions s fun t =>
+      ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem) :
+    ∃ t, ClearPath s t ∧ t.pc = coreRV64SignatureHashBase + 758 ∧ DigestFrame entry t ∧
+      Core.Sha.Buffered t.mem context bytes := by
+  obtain ⟨call, run, request, frame, mem⟩ := reach
+  let t : State := ⟨coreRV64SignatureHashBase + 758, call.regs, storeLE 32 call.mem hashResult 0⟩
+  have copied : Framed call.mem t.mem hashResult 32 :=
+    fun _ _ gap => gap.read_store _ _
+  have after : DigestChanges call.mem t.mem := fun a n _ _ high => copied a n high
+  have stream : Core.Sha.Buffered call.mem context bytes := by rw [mem]; exact live
+  exact ⟨t, ⟨call, run, request, request.cleared⟩, rfl, frame.advance (fun _ _ => rfl) after,
+    stream.after copied (away (by decide))⟩
+
 /-- Clearing the result leaves the complete signing message intact
 and reaches the setup of the first Finalize call. -/
 theorem OutputLive.clearResult (h : OutputLive entry body bytes s)
     (image : ImageAt hash entry.mem) (size : hash.length = 20)
     (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
     ∃ t, ClearPath s t ∧ t.pc = coreRV64SignatureHashBase + 758 ∧ DigestFrame entry t ∧
-      Core.Sha.Buffered t.mem context bytes := by
-  obtain ⟨call, run, request, frame, mem⟩ := h.fillCall image size pc dest
-  let t : State := ⟨coreRV64SignatureHashBase + 758, call.regs, storeLE 32 call.mem hashResult 0⟩
-  have copied : Framed call.mem t.mem hashResult 32 :=
-    fun _ _ gap => gap.read_store _ _
-  have after : DigestChanges call.mem t.mem := fun a n _ _ high => copied a n high
-  have stream : Core.Sha.Buffered call.mem context bytes := by rw [mem]; exact h.stream
-  exact ⟨t, ⟨call, run, request, request.cleared⟩, rfl, frame.advance (fun _ _ => rfl) after,
-    stream.after copied (away (by decide))⟩
+      Core.Sha.Buffered t.mem context bytes :=
+  OutputLive.clearResultAt h.stream (h.fillCall image size pc dest)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

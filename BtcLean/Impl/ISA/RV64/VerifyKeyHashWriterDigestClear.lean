@@ -53,21 +53,25 @@ theorem ClearRequest.cleared (h : ClearRequest s) :
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The linked caller and import stub reach the resolved fill entry
-with the saved result address in both x8 and x10. -/
-theorem OutputLive.fillCall (h : OutputLive entry body bytes s)
+/-- A signing frame with the original saves and receiver reaches
+the measured fill request for its supplied result pointer. -/
+theorem OutputLive.fillCallAt
+    (base : s.regs 2 = hashFrame ∧ s.regs 3 = entry.regs 3 ∧ s.regs 4 = entry.regs 4)
+    (ctx : s.regs 20 = context) (slots : HashSaved entry.regs s.mem)
+    (writes : PubWrites entry.mem s.mem)
     (image : ImageAt hash entry.mem) (size : hash.length = 20)
     (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
     CheckedArrives permissions s fun t =>
       ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem := by
-  have current := h.writes.image image
+  have current := writes.image image
   obtain ⟨mapped, ex⟩ := current.signatureHash size
   have text : Text.Mapped coreRV64MemsetPLTBase coreRV64MemsetPLT s.mem :=
     current.mapped size (imageIndex coreRV64MemsetPLTBase) rfl (by decide +kernel)
   have exec := executable .memset (by decide +kernel)
   have cell : readLE s.mem coreRV64MemsetSlot 8 = fill := current.field size rfl (by decide)
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, slot, _⟩ := h.saved
-  have top := h.base.1
+  have stored := slots
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, slot, _⟩ := stored
+  have top := base.1
   conv => lhs; rw [show s = ⟨coreRV64SignatureHashBase + 740, s.regs, s.mem⟩ by rw [← pc]]
   rv_window mapped ex
   rw [top, slot, dest]
@@ -77,7 +81,7 @@ theorem OutputLive.fillCall (h : OutputLive entry body bytes s)
       r 8 = hashResult → r 10 = hashResult → r 11 = 0 → r 12 = 32 → r 20 = context →
       CheckedArrives permissions ⟨coreRV64MemsetPLTBase, r, s.mem⟩ (fun t =>
         ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem) by
-    exact arrive _ rfl top h.base.2.1 h.base.2.2 rfl rfl rfl rfl h.args.2.1
+    exact arrive _ rfl top base.2.1 base.2.2 rfl rfl rfl rfl ctx
   intro r link stack gp tp dst arg zero width receiver
   obtain ⟨t, run, target, _, _, mem, keep⟩ := Memset.arrives (r := r) (bias := 0) text
     (access (by decide)) cell (by decide) exec
@@ -91,8 +95,17 @@ theorem OutputLive.fillCall (h : OutputLive entry body bytes s)
     ⟨⟨base, (keep 3 (by decide) (by decide)).trans gp, (keep 4 (by decide) (by decide)).trans tp⟩,
       ⟨(keep 8 (by decide) (by decide)).trans dst,
         (keep 20 (by decide) (by decide)).trans receiver⟩,
-      by rw [mem]; exact h.saved, ?_⟩, mem⟩
+      by rw [mem]; exact slots, ?_⟩, mem⟩
   rw [mem]
-  exact fun a n low _ => h.writes a n low
+  exact fun a n low _ => writes a n low
+
+/-- The linked caller and import stub reach the resolved fill entry
+with the saved result address in both x8 and x10. -/
+theorem OutputLive.fillCall (h : OutputLive entry body bytes s)
+    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
+    CheckedArrives permissions s fun t =>
+      ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem :=
+  OutputLive.fillCallAt h.base h.args.2.1 h.saved h.writes image size pc dest
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter

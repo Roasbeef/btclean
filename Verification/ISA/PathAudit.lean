@@ -36002,21 +36002,27 @@ private def forEachVerifierPath
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.message_fits, [
             ``ISA.Core.Legacy.outputs_complete, ``ISA.Spend.SerializerOutputs.bound]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHash, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHashAt,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResult,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finish]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHashAt, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.firstCall,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.FinalRequest.returned,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.rehash,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.WriteThrough.extend,
-            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.lastCall,
-            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finish]),
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.lastCall]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResult, [
-            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCall,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResultAt,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCall]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResultAt, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ClearRequest.cleared,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.advance,
             ``ISA.Core.Sha.Buffered.after]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ClearRequest.cleared, [
             ``ISA.RV64.VerifySequencePool.respond, ``BtcLean.Impl.Btcd.RiscV.storeLE]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCall, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCallAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCallAt, [
             ``ISA.RV64.checkedWindow, ``ISA.RV64.Memset.arrives,
             ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped,
             ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.field,
@@ -36080,6 +36086,8 @@ private def forEachVerifierPath
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.resetChanges, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.shaWords_frame]),
           (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finishAt]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finishAt, [
             ``ISA.RV64.VerifySplitFixture.KeyHash.hashReturn,
             ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.signatureHash,
             ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ResultWrites.image,
@@ -36140,6 +36148,10 @@ private def forEachVerifierPath
       for part in [
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResult,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCall,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHashAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResultAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCallAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finishAt,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ClearRequest.cleared,
           ``ISA.RV64.Memset.arrives,
           ``ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.firstCall,
