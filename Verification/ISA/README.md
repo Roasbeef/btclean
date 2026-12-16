@@ -389,6 +389,23 @@ include keys of length one and 520 on the third input. Both hash correctly
 and have invalid SEC1 lengths.
 Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashBoundary`.
 
+The [four legacy digest returns](../../BtcLean/Impl/ISA/Spend/KeyHashLegacySingleFour.lean)
+use the same selected input, spent coin, two pushes and hash type.
+With clear flags, a matching key, successful SEC1 and signature parses,
+and no matching output at the SINGLE index, both btcd signing calls and
+both Core hash calls reach their callers. `SingleDigests.one` exhibits the
+checked calls and reads byte 1 followed by 31 zero bytes from both Go
+slices and both Core result buffers. The two expected Core signature
+checks read the returned digest and the original operands.
+
+The [signed example](../../BtcLean/Impl/ISA/Spend/LegacyHashParsedSignature.lean)
+uses the third input of a transaction with one output, the public test
+scalar and nonce one, and hash type `0x83`. The block supplies the weight
+bound only. The independent signing rule proves that `scriptCheck` accepts.
+The linked proofs stop at the digest returns, before either client gives
+its final signature result. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature`.
+
 The [four malformed-key rejections](../../BtcLean/Impl/ISA/Spend/KeyHashBadShape.lean)
 start with a matching HASH160 commitment, two nonempty unlocking
 pushes, ordered coins and clear flags. The selected input belongs to

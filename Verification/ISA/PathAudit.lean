@@ -1477,6 +1477,10 @@ import BtcLean.Impl.ISA.TrueInfo
 import BtcLean.Impl.ISA.Spend.KeyHashComparisons
 import BtcLean.Impl.ISA.Spend.KeyHashRejections
 import BtcLean.Impl.ISA.Spend.KeyHashBadShape
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessX86
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyWitnessRV64
+import BtcLean.Impl.ISA.Spend.KeyHashLegacySingleFour
+import BtcLean.Impl.ISA.Spend.LegacyHashParsedSignature
 import BtcLean.Impl.ISA.Spend.KeyHashVerdict
 import BtcLean.Impl.ISA.Spend.KeyHashSignatures
 import BtcLean.Impl.ISA.Spend.KeyHashBoundary
@@ -8728,6 +8732,9 @@ private def forEachCheckedPath
     ``ISA.Spend.KeyHashFixture.reject_four_of_weight,
     ``ISA.Spend.KeyHashFixture.reject_bad_shape_four,
     ``ISA.Spend.KeyHashFixture.reject_bad_shape_four_of_weight,
+    ``ISA.Spend.KeyHashFixture.single_digests_four_of_weight,
+    ``ISA.Spend.LegacyHashExample.signedSingle_digests,
+    ``ISA.Spend.LegacyHashExample.signedSingle_readbacks,
     ``ISA.Spend.KeyHashBoundary.mixed_bad_shape,
     ``ISA.Spend.KeyHashBoundary.maximum_bad_shape,
     ``ISA.Spend.KeyHashBoundary.short_uncompressed,
@@ -18276,6 +18283,62 @@ private def forEachCheckedPath
       for part in [``ISA.Spend.KeyHashFixture.signatures_four_invalid,
           ``ISA.Spend.SplitBoundary.tx, ``ISA.Spend.SplitBoundary.coins,
           ``BtcLean.Script.parseSec1_length, ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.KeyHashFixture.single_digests_four_of_weight then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.keyParses_of_bad_shape,
+          ``ISA.Spend.KeyHashFixture.rvLegacySingle_of_weight,
+          ``ISA.Spend.KeyHashFixture.xLegacySingle_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reachSingle_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacySingle_of_weight] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.EngineWitness.KeyHash.SingleGrant.returned,
+          ``ISA.X86.EngineWitness.KeyHash.SingleGrant.returned,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.AtSignatureHash.single,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.agrees,
+          ``ISA.Spend.TxLimits.of_weight, ``ISA.Core.Legacy.Readback.resultTest_eq,
+          ``BtcLean.Script.Sighash.legacy_single_bug] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedSingle_digests then
+      let direct := (env.find? n).get!.getUsedConstantsAsSet
+      for part in [``ISA.Spend.KeyHashFixture.single_digests_four_of_weight,
+          ``ISA.Spend.LegacyHashExample.signedSingle_fields,
+          ``ISA.Spend.LegacyHashExample.signedSingle_accepts] do
+        unless direct.contains part do throwError "{n} missing direct edge to {part}"
+      for part in [``ISA.Spend.scriptCheck_keyHash, ``ISA.Spend.keyHashSignature_signed,
+          ``BtcLean.Secp256k1.Ecdsa.sign, ``BtcLean.Secp256k1.Der.parseLax] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedSingle_readbacks then
+      for (caller, parts) in [
+          (n, [``ISA.Spend.LegacyHashExample.signedSingle_digests,
+            ``ISA.Spend.KeyHashFixture.SingleDigests.one]),
+          (``ISA.Spend.KeyHashFixture.SingleDigests.one,
+            [``ISA.Spend.KeyHashFixture.SingleDigests.witness,
+             ``BtcLean.Script.Sighash.legacy_single_bug]),
+          (``ISA.Spend.KeyHashFixture.SingleDigests.witness,
+            [``ISA.Spend.KeyHashFixture.RVLegacySingle.witness,
+             ``ISA.Spend.KeyHashFixture.XLegacySingle.witness,
+             ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSigThrough.witness,
+             ``ISA.X86.Verify.SequencePool.KeyHash.ComparedThrough.witness,
+             ``ISA.RV64.VerifySplitFixture.KeyHash.HashPost.digest,
+             ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn.digest]),
+          (``ISA.Spend.KeyHashFixture.RVLegacySingle.witness,
+            [``ISA.Spend.KeyHashFixture.RVHashThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.XLegacySingle.witness,
+            [``ISA.Spend.KeyHashFixture.XHashThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.RVHashThrough.witness,
+            [``ISA.Spend.KeyHashFixture.RVLegacyThrough.witness]),
+          (``ISA.Spend.KeyHashFixture.XHashThrough.witness,
+            [``ISA.Spend.KeyHashFixture.XLegacyThrough.witness])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [``ISA.Spend.KeyHashFixture.RVSinglePath,
+          ``ISA.Spend.KeyHashFixture.XSinglePath, ``ISA.ShaReply.argument,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.CheckerResumed,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashReturn,
+          ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.KeyHashFixture.reject_bad_shape_four then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

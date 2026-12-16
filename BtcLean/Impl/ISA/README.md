@@ -2550,6 +2550,12 @@ Checked claims:
 * [KeyHashFixture.signatures_four_of_weight](Spend/KeyHashSignatures.lean)
   reaches both btcd signature parsers and both Core EvalChecksig calls
   on a matching key, and identifies the required legacy ECDSA verdict.
+* [KeyHashFixture.single_digests_four_of_weight](Spend/KeyHashLegacySingleFour.lean)
+  gives the same legacy digest on all four paths for matching P2PKH
+  inputs with parseable operands and no output at the SINGLE index.
+  [A signed third input](Spend/LegacyHashParsedSignature.lean) passes
+  `scriptCheck` and reaches four returns with the digest one. The
+  linked signature checks and public success returns remain open.
 * [KeyHashFixture.reject_bad_shape_four_of_weight](Spend/KeyHashBadShape.lean)
   proves that all four callers and `scriptCheck` reject a matching
   P2PKH key whose length disagrees with its tag. It assumes clear
