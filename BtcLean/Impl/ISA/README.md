@@ -516,6 +516,12 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [KeyHashFixture.rvLegacyEncoder_of_weight](Spend/KeyHashLegacyEncoderRV64.lean)
+  follows the checked RV64 callback to the linked protocol-zero
+  base encoder with the edited body and measured signing method.
+* [KeyHashFixture.rvLegacyCallback_of_weight](Spend/KeyHashLegacyCallbackRV64.lean)
+  reaches the linked RV64 serialization callback with the actual
+  digest, writer method and independently encoded signing message.
 * [KeyHashFixture.rvLegacyTable_of_weight](Spend/KeyHashLegacyTableRV64.lean)
   follows the actual RV64 cold probe from Reset and preserves the
   initial digest and links through the scoped writer table response.

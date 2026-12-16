@@ -3409,6 +3409,25 @@ checks the indirect callback and +176 link given the loaded closure.
 These blocks do not provide a type assertion response.
 Replay with `lake build BtcLean.Impl.ISA.RV64.ExecuteSigningRequest BtcLean.Impl.ISA.RV64.ExecuteSigningCallback`.
 
+[KeyHashFixture.rvLegacyEncoder_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyEncoderRV64.lean)
+The selected RV64 callback saves both writer words and loads the
+transaction and method from its closure. It calls the linked encoder
+at protocol zero with base encoding and link +60. Reading the incoming
+transaction and the four-byte method spill yields the independent
+legacy signing preimage and digest under the Lean codec. The writer
+method, empty digest, caller links and guard remain in that memory.
+The client has yet to write the transaction bytes.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyEncoderRV64`.
+
+[KeyHashFixture.rvLegacyCallback_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyCallbackRV64.lean)
+The RV64 driver calls the loaded function through the closure pointer
+and links at +176. The callback receives the dynamic writer and the
+initialized SHA-256 state. Its captured addresses read the same
+edited input and output arrays, effective scripts and signing method.
+Encoding those data with the independent Lean codec gives the legacy
+signing preimage. This claim stops before the callback runs.
+Replay with `lake build BtcLean.Impl.ISA.Spend.KeyHashLegacyCallbackRV64`.
+
 [KeyHashFixture.rvLegacyTable_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashLegacyTableRV64.lean)
 The selected RV64 driver reaches the checked assertion call through
 the aligned cache pointer. The runtime contract models successful
