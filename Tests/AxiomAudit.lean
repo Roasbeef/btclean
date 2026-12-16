@@ -4194,6 +4194,11 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ProofStep.finish
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVPlacedThrough.advance
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyExecute
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RVLegacyExecute.witness
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_executeRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_executeRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.signedSingle_publicRV64
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.invalidSingle_publicRV64
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.rvLegacyExecute_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.proofReload
 #assert_axioms BtcLean.Impl.ISA.RV64.Execute.proofBranch

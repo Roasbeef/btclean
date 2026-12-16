@@ -2681,6 +2681,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessProofPublished
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofDrop
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofAccept
 import BtcLean.Impl.ISA.RV64.EngineWitnessProofOutcome
+import BtcLean.Impl.ISA.Spend.KeyHashLegacyPublicRV64
+import BtcLean.Impl.ISA.Spend.LegacySignedPublicRV64
+import BtcLean.Impl.ISA.Spend.LegacyInvalidPublicRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyExecuteRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyPlacedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashLegacyVerdictRV64

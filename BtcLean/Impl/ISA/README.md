@@ -516,6 +516,10 @@ Checked claims:
 * [RV64.Execute.driverRequest](RV64/ExecuteSigningRequest.lean)
   checks the RV64 driver's aligned LR.D.AQ, empty writer cache and
   type assertion call. The callback block starts from its return site.
+* [LegacyHashExample.signedSingle_publicRV64](Spend/LegacySignedPublicRV64.lean)
+  and [LegacyHashExample.invalidSingle_publicRV64](Spend/LegacyInvalidPublicRV64.lean)
+  exhibit a checked public acceptance and rejection on the same
+  missing-output method and key commitment. Both signatures parse.
 * [KeyHashFixture.rvLegacyExecute_of_weight](Spend/KeyHashLegacyExecuteRV64.lean)
   proves the public RV64 Execute nil test equals the independent
   Script verdict for the missing-output SINGLE case with a matching
