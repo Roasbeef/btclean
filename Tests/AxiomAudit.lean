@@ -11713,6 +11713,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.existsLegacyDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.allCall
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.serializer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputSource.submit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeOutputsWritten.trailer
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachModeMessage
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.reachModeMessage_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.ModeMessageThrough.witness
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.modeMessageExample
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.modeMessages
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.RowWriter.blankLength
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.RowWriter.blankPayload
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.LegacyHash.blankNext

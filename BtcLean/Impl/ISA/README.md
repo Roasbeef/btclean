@@ -2903,6 +2903,10 @@ Checked claims:
 * [KeyHash.IndexedScan.complete](X86/VerifyUnlockScanWalk.lean)
   proves both x86-64 script traversals with distinct original and
   effective input indices. The earlier scan uses equal indices.
+* [KeyHash.reachModeMessage_of_weight](X86/VerifyUnlockModeMessageReach.lean)
+  reaches the first x86-64 Finalize setup with the complete preimage.
+  [Examples](X86/VerifyUnlockModeMessageExamples.lean) cover a selected
+  input alone, NONE and present SINGLE.
 * [KeyHash.reachModeOutputs_of_weight](X86/VerifyUnlockModeOutputsReach.lean)
   writes the effective vector through the x86-64 lock-time entry.
   [Two examples](X86/VerifyUnlockModeOutputsExamples.lean) omit the

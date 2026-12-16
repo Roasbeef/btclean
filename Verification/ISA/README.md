@@ -853,6 +853,14 @@ read every token and check the empty suffix. The earlier caller uses
 the equal-index special case. This result starts at the scanner head.
 Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockScanWalk`.
 
+[The x86-64 signing trailer](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeTrailerWritten.lean)
+copies the lock time and original four-byte method from the measured
+transaction and caller. The two checked calls restore their caller at
++1013 and +1045. The [examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeMessageExamples.lean)
+observe 90, 162 and 190 bytes for methods 0x81, 2 and 3. The claim
+ends before either Finalize response.
+Replay with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockModeMessageExamples`.
+
 [The x86-64 output loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockModeOutputWalk.lean)
 uses each actual amount, CompactSize and script write. A blank
 takes the inline zero-size branch and skips payload and cleanup.
