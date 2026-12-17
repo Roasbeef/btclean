@@ -7,6 +7,7 @@ import BtcLean.Script.Pq.Checker
 import BtcLean.Script.Pq.LeafStep
 import BtcLean.Script.Pq.Spend
 import BtcLean.Script.Pq.Properties
+import BtcLean.Script.Pq.Cost
 
 /-!
   # A post-quantum base layer
@@ -31,4 +32,6 @@ import BtcLean.Script.Pq.Properties
     rule as a soft fork of the consensus rule;
   * `Properties`: what the definitions give, including the effect of
     disabling ECC leaves.
+  * `Cost`: what signature checks should cost in validation budget, and the
+    slowest block each choice allows.
 -/
