@@ -35,12 +35,16 @@ price per check, a limit on what may be duplicated, or both.
 | Raising prices only makes scripts fail, so it is a soft fork of the leaf | `pricedRun_mono` |
 | A grant no larger than an input's non-witness weight keeps a block's charges within its weight | `charge_le_weight` |
 | Prices that cover every fragment bound every block made of them | `time_le_of_certifies` |
-| Opening a merkle-root output is worth under a thirtieth of its own bytes, plus three units | `openCompressions_self_funding` |
-| At 300 units for P-521, the unified budget allows no block as slow as one BIP342 allows today, at the measured times | `Tests.ValidationCost.unified_le_today` |
+| Opening a merkle-root output is worth at most a thirtieth of its own bytes, plus three units | `openCompressions_self_funding` |
+| At 300 units for P-521, the unified budget allows no block of the listed fragments as slow as one BIP342 allows today, at the measured times | `Tests.ValidationCost.unified_le_today` |
 
-`worst` and `prices` are searches with no theorem about them. For every
-table printed, a `#guard` checks that the bound and the block found agree to
-a thousandth.
+`worst` and `prices` are searches with no theorem about them. For every worst
+block printed, a `#guard` checks that it is under the certified bound and
+within a thousandth of it.
+
+The comparison at 300 units is close: 0.98 of today's worst block, and the
+two are equal at about 296. That is inside the error of the timings, so read
+it as no worse than today, and not as faster.
 
 ## The merkle-root output
 
@@ -58,8 +62,19 @@ charge for it. A merkle-root output has no internal key and saves it.
 
 - **The list of fragments** (`attackOps`). A fragment that is not in the
   list is not bounded. It has the repeated checks, hashing at the largest
-  element that may be duplicated, truth tests, small copies, `OP_ROLL` on a
-  full stack and inputs that only open an output.
+  element that may be duplicated, truth tests, moves, small copies,
+  `OP_ROLL` on a full stack and inputs that only open an output.
+- **Element limits.** A witness may bring 6,000 bytes, as CHECKSIGMUX has
+  it. Opcodes that duplicate, and `OP_IFDUP` whether or not its operand is
+  true, fail above 520. `OP_IFDUP` on a false element reads all of it for
+  one byte of script, so a limit that only stops the duplication is not
+  enough: without it, and with hashing uncharged, the worst block is 2.9
+  times today's. `Pq/Spend.lean` has neither limit. It accepts any size of
+  initial element, so no table here describes it as it stands.
+- **The unified rates** are 4,000 units per 64-byte block hashed, 3 per byte
+  of each element an opcode writes or tests for truth, and 48 per entry
+  `OP_ROLL` moves. These are not BIP440's, which charges less for hashing
+  and for tests.
 - **Additive time.** A block takes the sum of its fragments' times on one
   core. Block structure around the script (41-byte inputs, the transaction
   header) is left out, which favours the attacker.

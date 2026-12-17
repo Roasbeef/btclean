@@ -202,9 +202,9 @@ theorem leafStep_ok {ctx : Context} (hts : ctx.sigVersion = .tapscript) {t : Tok
           obtain ⟨b, s₁⟩ := p
           simp only [hc] at hx₁
           have hrun : ∀ v w, checkKeyedSignature ctx (withWeight v s) sig key =
-              .ok (b, withWeight w s) → (∀ u, s₁ = withWeight u s ∨ True) →
+              .ok (b, withWeight w s) →
               checkSigOp ctx verify (withWeight v s) = .ok (withWeight w x) := by
-            intro v w hv _
+            intro v w hv
             have hst' : (withWeight v s).stack = key :: sig :: r := hst
             simp only [checkSigOp, hst', hv]
             rcases checkKeyed_ok hc with ⟨-, rfl, -⟩ | ⟨-, rfl, -⟩ <;>
@@ -214,13 +214,13 @@ theorem leafStep_ok {ctx : Context} (hts : ctx.sigVersion = .tapscript) {t : Tok
           rcases checkKeyed_ok hc with ⟨he, rfl, hv⟩ | ⟨he, rfl, hnn, hok, hv⟩
           · have hnil : checksOf t s₁ = [] := by simp [checksOf, hx, hop, hst, he]
             refine ⟨by simp [hnil, hw, hxw], by simp [hnil], by simp [hnil], fun v _ => ?_⟩
-            rw [hgoal, hrun v v (hv v) (fun _ => .inr trivial)]
+            rw [hgoal, hrun v v (hv v)]
             simp [hnil, bind, Except.bind, hcs]
           · have hone : checksOf t s = [(sig, key)] := by simp [checksOf, hx, hop, hst, he]
             refine ⟨by simp [hone, hw, hxw, withWeight], fun _ => by rw [hw, hxw]; exact hnn,
               by simpa [hone] using hok, fun v h50 => ?_⟩
             have h50 := h50 (by simp [hone])
-            rw [hgoal, hrun v (v - 50) (hv v h50) (fun _ => .inr trivial)]
+            rw [hgoal, hrun v (v - 50) (hv v h50)]
             simp [hone, bind, Except.bind, hcs]
     case checkSigAdd =>
       simp only [leafStep, hx, and_self, ite_true, hop] at h

@@ -59,7 +59,7 @@ def statelessCompressions : Nat :=
 message, the grinding hash, the chains, whose steps sum to a constant, their
 compression and the authentication path. -/
 def statefulCompressions (depth : Nat) : Nat :=
-  messageCompressions + 1 + (wotsTwChecksumMax - wotsCConstantSum)
+  messageCompressions + 1 + (15 * wotsCChainCount - wotsCConstantSum)
     + sha256Blocks (22 + wotsCChainsSize) + depth
 
 theorem statelessCompressions_eq : statelessCompressions = 2792 := by decide

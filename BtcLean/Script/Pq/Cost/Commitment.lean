@@ -21,7 +21,7 @@ import Mathlib.Tactic.Linarith
 
   Checked claims:
   * `openCompressions_self_funding`: at BIP342's rate the work of opening an
-    output is worth less than a thirtieth of the witness bytes that carry
+    output is worth at most a thirtieth of the witness bytes that carry
     the script and the proof, plus three units, at every script size and
     depth. Those bytes are part of the budget, so a deeper tree gives a
     spender more budget than it uses.

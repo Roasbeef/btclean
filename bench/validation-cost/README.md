@@ -9,8 +9,10 @@ cc -O2 -I$S/include -I$O/include -L$S/lib -L$O/lib bench.c -lsecp256k1 -lcrypto 
 cc -O2 -I$S/include -L$S/lib tweak.c -lsecp256k1 -o tweak
 c++ -O2 -std=c++20 ops.cc -o ops
 c++ -O2 -std=c++20 roll.cc -o roll
+c++ -O2 -std=c++20 moves.cc -o moves
 ```
 
 `bench` times BIP340, SHA-256, RIPEMD-160 and the P-521 group equation,
 `tweak` the Taproot output key check, `ops` element copies and truth tests,
-and `roll` `OP_ROLL` on 998 elements.
+`roll` `OP_ROLL` on 998 elements, and `moves` the opcodes that copy or test an
+element and leave the stack as it was.

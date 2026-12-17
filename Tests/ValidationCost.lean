@@ -11,7 +11,8 @@ import BtcLean.Script.Pq.Cost
   The timings were taken on 16 December 2026 on one core of an Apple M4 Max
   (macOS 27.2): libsecp256k1 0.7.1 for BIP340 and for SHA-256 in portable C,
   OpenSSL 4.1.0 for SHA-256 with the CPU's SHA instructions, RIPEMD-160 and
-  the P-521 group equation with point decompression, and libp521 at
+  the P-521 group equation with point decompression, Bitcoin Core's
+  statements for the stack opcodes, and libp521 at
   `848ce8e` for P-521 in Go. Each is the median of 15 batches. They are one
   machine's, and the host was not idle.
 -/
@@ -32,7 +33,7 @@ def m4 : Platform where
   ripemd160 := 132_000
   copyBase := 17_500
   copyKilobyte := 12_000
-  scanBase := 59_000
+  scanBase := 20_000
   scanKilobyte := 256_000
   roll := 700_000
 
@@ -53,7 +54,9 @@ def today : Rules where
   p521 := none
   stateful := none
   stateless := none
+  maxElement := 520
   copyLimit := 520
+  testLimit := 520
   signatureCache := false
   hashBlock := 0
   touchByte := 0
@@ -61,11 +64,18 @@ def today : Rules where
 
 /-- Every check 50 units, and large elements may be duplicated. -/
 def naive : Rules :=
-  { today with name := "flat 50, 6000-byte DUP", p521 := some 50, stateful := some fun _ => 50
-               stateless := some 50, copyLimit := 6000 }
+  { today with
+    name := "flat 50, 6000-byte DUP"
+    p521 := some 50
+    stateful := some fun _ => 50
+    stateless := some 50
+    maxElement := 6000
+    copyLimit := 6000
+    testLimit := 6000 }
 
 /-- Every check 50 units, duplication capped at 520 bytes. -/
-def flat : Rules := { naive with name := "flat 50, 520-byte DUP", copyLimit := 520 }
+def flat : Rules :=
+  { naive with name := "flat 50, 520-byte DUP", copyLimit := 520, testLimit := 520 }
 
 /-- `flat` with a cache of verified signatures. -/
 def flatCache : Rules := { flat with name := "flat 50, 520-byte DUP, sig cache"
@@ -79,19 +89,15 @@ def priced (p521 : Nat) : Rules :=
 
 /-- `priced` with hashing, copying, scanning and rolling charged to the same
 budget: 4,000 units per 64-byte block, which is one SHA-256 compression at
-`workCharge`'s rate, and BIP440's 3 units per byte copied and 48 per stack
-entry rolled. -/
-def unified (p521 : Nat) : Rules where
-  name := s!"unified, P-521 at {p521}"
-  schnorr := 50
-  p521 := some p521
-  stateful := (priced p521).stateful
-  stateless := (priced p521).stateless
-  copyLimit := 520
-  signatureCache := false
-  hashBlock := 4000
-  touchByte := 3
-  rollEntry := 48
+`workCharge`'s rate, 3 units per byte of each element an opcode writes or
+tests for truth, and 48 per stack entry rolled. BIP440 has the last two rates
+for copying and rolling. It charges less for hashing and for tests. -/
+def unified (p521 : Nat) : Rules :=
+  { priced p521 with
+    name := s!"unified, P-521 at {p521}"
+    hashBlock := 4000
+    touchByte := 3
+    rollEntry := 48 }
 
 /-- The prices the model gives SHRINCS. -/
 example : workCharge statelessCompressions = 1100 ∧ workCharge (statefulCompressions 1) = 101 ∧
@@ -106,10 +112,15 @@ theorem stateful_self_funding : ∀ d < 256, 5 * workCharge (statefulCompression
 theorem stateless_self_funding : 5 * workCharge statelessCompressions ≤
     BtcLean.Shrincs.shrincsSlSignatureSize := by decide
 
+/-- The P-521 prices compared under `unified`. -/
+def p521Prices : List Nat := [100, 150, 200, 250, 300, 317, 350, 400, 500, 731]
+
 /-- Every rule set whose worst block the report prints. -/
 def ruleSets : List Rules :=
   [today, naive, flat, flatCache, priced 100, priced 300, { priced 300 with
     name := "work-priced, P-521 at 300, sig cache", signatureCache := true },
+   { priced 300 with name := "work-priced, P-521 at 300, IFDUP tests 6000 bytes"
+                     testLimit := 6000 },
    priced 731, unified 300, unified 731]
 
 /-- The spends the report prices. A 2-of-3 leaf is three keys with
@@ -146,23 +157,27 @@ def bound (r : Rules) (p : Platform) : Option Nat :=
 def tight (r : Rules) (p : Platform) : Bool :=
   match bound r p with
   | none => false
-  | some b => (b : Rat) ≤ (worst (attackOps r p)).rate * blockWeight * (1001 / 1000)
+  | some b =>
+    let found := (worst (attackOps r p)).rate * blockWeight
+    found ≤ b ∧ b ≤ found * (1001 / 1000)
 
 -- In every table the block found is the slowest one, to a thousandth.
-#guard [m4, m4Portable, m4Target].all fun p => ruleSets.all fun r => tight r p
+#guard [m4, m4Portable, m4Target].all fun p =>
+  (ruleSets ++ p521Prices.map unified).all fun r => tight r p
 
-/-- A block of today's two fragments, within both limits. -/
+/-- A block of today's two slowest fragments. It leaves 1,300 weight units, in
+weight and in budget, for the block's header and the transaction around them. -/
 def todayBlock : List Op :=
-  List.replicate 80_000 (checkOp today m4Portable "BIP340 check" 65 50 m4Portable.schnorr)
-    ++ List.replicate 548_571 (hashOp today m4Portable "RIPEMD160 of 520 bytes" 132_000)
+  List.replicate 79_970 (checkOp today m4Portable "BIP340 check" 65 50 m4Portable.schnorr)
+    ++ List.replicate 548_390 (hashOp today m4Portable "RIPEMD160 of 520 bytes" 132_000)
 
 /-- The unified budget with a P-521 check at 300 units is no slower than
 BIP342 is today, with the P-521 code that was measured: there is a block
 BIP342 allows that takes longer than every block of the model's fragments
 the new rules allow. -/
 theorem unified_le_today :
-    ((todayBlock.map Op.weight).sum ≤ blockWeight ∧
-      (todayBlock.map Op.charge).sum ≤ blockWeight * unitsPerWeight ∧
+    ((todayBlock.map Op.weight).sum ≤ blockWeight - 1300 ∧
+      (todayBlock.map Op.charge).sum ≤ (blockWeight - 1300) * unitsPerWeight ∧
       ∀ o ∈ todayBlock, o ∈ attackOps today m4Portable) ∧
     ∀ block : List Op, (∀ o ∈ block, o ∈ attackOps (unified 300) m4Portable) →
       (block.map Op.weight).sum ≤ blockWeight →
@@ -178,7 +193,7 @@ theorem unified_le_today :
   · intro o ho
     rcases List.mem_append.mp ho with h | h <;> rw [List.eq_of_mem_replicate h] <;>
       decide +kernel
-  · have hcert : certifies (attackOps (unified 300) m4Portable) 28_176 751_346 = true := by
+  · have hcert : certifies (attackOps (unified 300) m4Portable) 61_947 751_121 = true := by
       decide +kernel
     refine (time_le_of_certifies hcert hmem hw hc).trans_lt ?_
     simp only [todayBlock, List.map_append, List.sum_append, List.map_replicate,
@@ -218,7 +233,7 @@ def reportPrice : IO Unit := do
     "pad at grant 50: 1-of-1 | 2-of-3 | 3-of-5 | pad at grant 164: 1-of-1 | 2-of-3 | 3-of-5 |")
   IO.println "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
   let base := (worst (attackOps today m4Portable)).rate
-  for c in [100, 150, 200, 250, 300, 350, 400, 500, 731] do
+  for c in p521Prices do
     let a := (worst (attackOps (unified c) m4Portable)).rate
     let b := (worst (attackOps (unified c) m4Target)).rate
     let pads := [50, 164].flatMap fun g => (shapes.take 3).map fun s => toString (s.padding c g)
@@ -235,7 +250,7 @@ def reportOpen (p : Platform) : IO Unit := do
   IO.println "|---:|---:|---:|---:|---:|---:|---:|---:|"
   for d in [0, 1, 2, 8, 20, 128] do
     let n := openCompressions 51 d
-    let weight := 164 + 1 + 52 + Shape.itemSize (1 + 32 * d)
+    let weight := inputBase + 1 + 52 + Shape.itemSize (1 + 32 * d)
     let t : Rat := n * p.sha256
     let tr : Rat := (n + sha256Blocks 64) * p.sha256 + p.tweak
     IO.println (s!"| {d} | {1 + 32 * d} | {n} | {workCharge n} | {show2 (t / 1_000_000)} | " ++

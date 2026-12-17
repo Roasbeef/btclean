@@ -38,9 +38,6 @@ def itemSize (n : Nat) : Nat := (if n < 253 then 1 else 3) + n
 def witness (s : Shape) : Nat :=
   1 + (s.items.map itemSize).sum + itemSize s.script + itemSize (1 + 32 * s.depth)
 
-/-- The weight of an input's 41 non-witness bytes. -/
-def inputBase : Nat := 164
-
 /-- The weight of a transaction with this one input and two outputs of 43
 bytes. -/
 def paymentWeight (s : Shape) : Nat := 550 + s.witness

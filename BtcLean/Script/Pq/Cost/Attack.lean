@@ -24,6 +24,9 @@ namespace BtcLean.Script.Pq.Cost
 /-- The weight limit of a block. -/
 def blockWeight : Nat := 4_000_000
 
+/-- The weight of an input's 41 non-witness bytes. -/
+def inputBase : Nat := 164
+
 /-- The bytes of the length prefix of a witness item. -/
 def prefixSize (n : Nat) : Nat := if n < 253 then 1 else 3
 
@@ -41,20 +44,41 @@ def checkOp (r : Rules) (p : Platform) (name : String) (signature price time : N
 /-- The time to copy an element of `n` bytes and drop it. -/
 def Platform.copy (p : Platform) (n : Nat) : Nat := p.copyBase + p.copyKilobyte * n / 1000
 
+/-- The time to test an element of `n` bytes for truth. -/
+def Platform.scan (p : Platform) (n : Nat) : Nat := p.scanBase + p.scanKilobyte * n / 1000
+
+/-- `IFDUP` on a false element: one copy and one scan, and the stack is left
+as it was. -/
+def testOp (r : Rules) (p : Platform) : Op where
+  name := s!"IFDUP of false, {r.testLimit} bytes"
+  weight := 1
+  charge := 2 * r.testLimit * r.touchByte
+  time := p.copy r.testLimit + p.scan r.testLimit
+
+/-- `2ROT`, which writes two elements back to the stack it took them from.
+Bitcoin Core copies each twice. No other opcode that moves elements copies
+as much for its one byte. -/
+def moveOp (r : Rules) (p : Platform) (n : Nat) : Op where
+  name := s!"2ROT of {n} bytes"
+  weight := 1
+  charge := 2 * n * r.touchByte
+  time := 4 * p.copy n
+
 /-- `3DUP` and three times hash and drop, seven bytes for three hashes of
-the largest element that may be duplicated. -/
+the largest element that may be duplicated. Bitcoin Core makes two copies of
+an element it duplicates, one to read it and one to push it. -/
 def hashOp (r : Rules) (p : Platform) (name : String) (compression : Nat) : Op where
   name := name
   weight := 7
   charge := 3 * (sha256Blocks r.copyLimit * r.hashBlock + r.copyLimit * r.touchByte)
-  time := 3 * (sha256Blocks r.copyLimit * compression + p.copy r.copyLimit)
+  time := 3 * (sha256Blocks r.copyLimit * compression + 2 * p.copy r.copyLimit)
 
 /-- An input that only opens a merkle-root output: 164 units outside the
 witness, the item count, a one-byte script and a proof. Nothing is charged
 for it. -/
 def openOp (p : Platform) (depth : Nat) : Op where
   name := s!"merkle-root input, depth {depth}"
-  weight := 164 + 1 + 2 + prefixSize (1 + 32 * depth) + (1 + 32 * depth)
+  weight := inputBase + 1 + 2 + prefixSize (1 + 32 * depth) + (1 + 32 * depth)
   charge := 0
   time := openCompressions 1 depth * p.sha256
 
@@ -73,9 +97,10 @@ def attackOps (r : Rules) (p : Platform) : List Op :=
     { name := s!"IFDUP VERIFY of {r.copyLimit} bytes"
       weight := 2
       charge := 3 * r.copyLimit * r.touchByte
-      time := 2 * (p.scanBase + p.scanKilobyte * r.copyLimit / 1000) + p.copy r.copyLimit },
-    { name := "DUP DROP", weight := 2, charge := 20 * r.touchByte, time := p.copy 20 },
-    { name := "ROLL of 998 elements", weight := 4, charge := 997 * r.rollEntry, time := p.roll },
+      time := 2 * p.scan r.copyLimit + 2 * p.copy r.copyLimit },
+    { name := "DUP DROP", weight := 2, charge := 20 * r.touchByte, time := 2 * p.copy 20 },
+    testOp r p, moveOp r p 20, moveOp r p r.maxElement,
+    { name := "ROLL of 998 elements", weight := 3, charge := 997 * r.rollEntry, time := p.roll },
     openOp p 0, openOp p 128]
 
 /-- The slowest block: the best fragment alone, or the best pair that uses
