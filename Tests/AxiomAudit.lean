@@ -1,6 +1,7 @@
 import BtcLean
 import LeanScript
 import Tests.CollisionScope
+import Tests.ValidationCost
 import Lean
 /-!
   # Axiom audit
@@ -1560,6 +1561,26 @@ elab "#assert_axioms " id:ident : command => do
 #assert_axioms BtcLean.Script.Pq.verifyScript_consensus
 #assert_axioms BtcLean.Script.Pq.witnessProgram?_scriptPubKey
 #assert_axioms BtcLean.Script.Pq.verifyScript_scriptPubKey_iff
+#assert_axioms BtcLean.Script.Pq.Cost.leafStep_ok
+#assert_axioms BtcLean.Script.Pq.Cost.pricedStep_flat
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_flat
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_ok
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_weight
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_ledger_le
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_verified
+#assert_axioms BtcLean.Script.Pq.Cost.pricedRun_mono
+#assert_axioms BtcLean.Script.Pq.Cost.time_le_of_prices
+#assert_axioms BtcLean.Script.Pq.Cost.charge_le_weight
+#assert_axioms BtcLean.Script.Pq.Cost.time_le_of_certifies
+#assert_axioms BtcLean.Script.Pq.Cost.wotsTwSteps_le
+#assert_axioms BtcLean.Script.Pq.Cost.statelessCompressions_eq
+#assert_axioms BtcLean.Script.Pq.Cost.statefulCompressions_min
+#assert_axioms BtcLean.Script.Pq.Cost.statefulCompressions_max
+#assert_axioms BtcLean.Script.Pq.Cost.openCompressions_self_funding
+#assert_axioms BtcLean.Script.Pq.Cost.sighashCompressions_eq
+#assert_axioms Tests.ValidationCost.stateful_self_funding
+#assert_axioms Tests.ValidationCost.stateless_self_funding
+#assert_axioms Tests.ValidationCost.unified_le_today
 
 /-! ## LeanScript: base-layer leaves and outputs -/
 

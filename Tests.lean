@@ -43,6 +43,7 @@ import Tests.LeanScriptSurface
 import Tests.PqBase
 import Tests.PqSurface
 import Tests.PqBook
+import Tests.ValidationCost
 import Tests.LeanScriptMachineSurface
 import Tests.LeanScriptScalar
 import Tests.ExtInterpreter

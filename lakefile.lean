@@ -86,6 +86,8 @@ lean_exe tests where
 lean_exe «module-audit» where
   root := `ModuleAuditMain
   supportInterpreter := true
+lean_exe «validation-cost» where
+  root := `ValidationCostMain
 lean_exe bench where
   root := `BenchMain
 
