@@ -132,8 +132,6 @@ run_cmd do
       ``Perennial.ShrincsGo.sint_nat_W64_nat,
       ``Perennial.ShrincsGo.uint_mul16,
       ``Perennial.ShrincsGo.uint_succ_mul16,
-      ``Perennial.ShrincsGo.uint_two_add_mul16,
-      ``Perennial.ShrincsGo.uint_two_add_succ_mul16,
       ``Perennial.ShrincsGo.subslice_ofU8,
       ``Perennial.ShrincsGo.tips_step,
       ``Perennial.ShrincsGo.wotsTwMessageToIndexes_length,

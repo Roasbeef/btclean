@@ -111,20 +111,6 @@ theorem lastWith_none {st : Nat → Nat} {b s : Nat} (h : lastWith st b s = none
     · exact ih h c h4
     · subst h4; exact hb
 
-/-- When the linked chain index plus one fits a byte, the link byte is zero
-exactly when there is no chain. -/
-theorem link_eq_zero {o : Option Nat} (h : ∀ c, o = some c → c + 1 < 256) :
-    chainLink o = 0 ↔ o = none := by
-  cases o with
-  | none => simp [chainLink]
-  | some c =>
-    have := h c rfl
-    simp only [chainLink, reduceCtorEq, iff_false]
-    intro h'
-    have := congrArg BitVec.toNat h'
-    simp at this
-    omega
-
 /-- Setting bucket `st b` of `firsts st b` to the link to chain `b` gives
 `firsts st (b + 1)`. -/
 theorem firsts_succ (st : Nat → Nat) (b : Nat) :

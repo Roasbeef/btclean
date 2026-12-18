@@ -65,25 +65,6 @@ theorem uint_succ_mul16 (r : w32) (h : r.toNat < 2 ^ 27) :
   rw [Nat.mod_eq_of_lt (by omega : r.toNat + 1 < 2 ^ 32), Nat.mod_eq_of_lt (by omega)]
   push_cast; ring
 
-/-- The `uint32` sum `2 + r * 16` has value `2 + 16 * r` when `r` is below
-`2 ^ 27`. -/
-theorem uint_two_add_mul16 (r : w32) (h : r.toNat < 2 ^ 27) :
-    uint.Z (W32 2 + r * W32 16) = ((2 + 16 * r.toNat : Nat) : Int) := by
-  simp only [uint.Z, BitVec.toNat_add, BitVec.toNat_mul, show (W32 16 : w32).toNat = 16 from rfl,
-    show (W32 2 : w32).toNat = 2 from rfl]
-  rw [Nat.mod_eq_of_lt (by omega : r.toNat * 16 < 2 ^ 32), Nat.mod_eq_of_lt (by omega)]
-  push_cast; ring
-
-/-- The `uint32` sum `2 + (r + 1) * 16` has value `2 + 16 * r + 16` when `r`
-is below `2 ^ 27`. -/
-theorem uint_two_add_succ_mul16 (r : w32) (h : r.toNat < 2 ^ 27) :
-    uint.Z (W32 2 + (r + W32 1) * W32 16) = ((2 + 16 * r.toNat + 16 : Nat) : Int) := by
-  simp only [uint.Z, BitVec.toNat_add, BitVec.toNat_mul, show (W32 16 : w32).toNat = 16 from rfl,
-    show (W32 2 : w32).toNat = 2 from rfl, show (W32 1 : w32).toNat = 1 from rfl]
-  rw [Nat.mod_eq_of_lt (by omega : r.toNat + 1 < 2 ^ 32),
-    Nat.mod_eq_of_lt (by omega : (r.toNat + 1) * 16 < 2 ^ 32), Nat.mod_eq_of_lt (by omega)]
-  push_cast; ring
-
 /-- WOTS-TW produces 35 chain indexes. -/
 theorem wotsTwMessageToIndexes_length (m : List UInt8) :
     (BtcLean.Shrincs.wotsTwMessageToIndexes m).length = 35 := by
