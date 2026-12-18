@@ -12248,6 +12248,56 @@ The [audit](SailExecuteKeyReplyAudit.lean) checks the paired
 client through +134. SEC1 and signature parsing remain services.
 This return precedes signing and ECDSA verification.
 
+The paired [parser branch](SailExecuteKeyBuildSelect.lean)
+uses that error tag. Both arms clear the record. Only a successful
+parse [fills it](SailExecuteKeyBuildRecord.lean). The enclosing
+[constructor](SailExecuteKeyBuildReturn.lean) clears 288 bytes
+and on success publishes the tag, engine and
+[four slices](SailExecuteKeyBuildPayload.lean). These hold the
+original signature, shortened signature, key and locking script.
+
+At CHECKSIG +1728 the [weighted result](SailExecuteKeyBuildThrough.lean)
+keeps both saved links and the original transaction. The
+[handler view](SailExecuteKeyBuildView.lean) distinguishes those
+live fields from the error pair and cleared object. Either
+parser failure precludes ECDSA acceptance for any digest. The
+[witness](SailExecuteKeyBuildWitness.lean) keeps all seven scratch
+choices. The [four inputs](SailExecuteKeyBuildExamples.lean) and
+[audit](SailExecuteKeyBuildAudit.lean) stop at that same return.
+A successful parse leaves the ECDSA verdict open.
+
+The paired [CHECKSIG handler](SailExecuteKeyRouteCopy.lean)
+copies the 36 words twice and tests the original error
+interface. With a nil tag it calls the verifier with link
++2048. The [receiver](SailExecuteKeyRouteReceiver.lean) at x10
+holds the original engine, four measured slices and method.
+A non-nil tag [saves both error words](SailExecuteKeyRouteView.lean)
+and reaches the 24-byte allocation request with link +1996.
+
+The [weighted proof](SailExecuteKeyRouteThrough.lean) and
+[witness](SailExecuteKeyRouteWitness.lean) use the same seven
+scratch choices. The [examples](SailExecuteKeyRouteExamples.lean)
+and [audit](SailExecuteKeyRouteAudit.lean) check both call sites
+and arguments. Neither call has returned at this point.
+
+On either failed parse the [classifier call](SailExecuteKeyIssueCall.lean)
+uses the typed allocation and the original saved error pair.
+The two pinned types differ. The [returned zero](SailExecuteKeyIssueSkip.lean)
+takes CHECKSIG to its result test at +2054 with the original engine,
+signature length and dispatcher link. Both service contracts keep
+their [actual response functions](SailExecuteKeyIssueReplies.lean).
+
+The [paired proof](SailExecuteKeyIssueThrough.lean) retains
+the verifier entry on success. On failure the
+[witness](SailExecuteKeyIssueWitness.lean) carries all nine scratch
+choices. The [agreement theorem](SailExecuteKeyIssueAgreement.lean)
+compares the measured zero at the result test with the independent
+clear-flags Script rejection on ordered coins. The
+[examples](SailExecuteKeyIssueExamples.lean) and
+[audit](SailExecuteKeyIssueAudit.lean) cover a failed key and
+a method-only signature. The handler still has to publish the
+Boolean and return to the dispatcher.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.

@@ -105,7 +105,17 @@ for name in SailExecuteText SailExecuteLayout SailExecuteLoaded SailExecuteCalls
     SailExecuteKeyParseThrough SailExecuteKeyParseExamples \
     SailExecuteKeyReplyBranch SailExecuteKeyReplySplit SailExecuteKeyReplyReturn \
     SailExecuteKeyReplyResume SailExecuteKeyReplyView SailExecuteKeyReplyThrough \
-    SailExecuteKeyReplyWitness SailExecuteKeyReplyWords SailExecuteKeyReplyExamples; do
+    SailExecuteKeyReplyWitness SailExecuteKeyReplyWords SailExecuteKeyReplyExamples \
+    SailExecuteKeyBuildSelect SailExecuteKeyBuildRecord SailExecuteKeyBuildClear \
+    SailExecuteKeyBuildPublish SailExecuteKeyBuildReturn SailExecuteKeyBuildPath \
+    SailExecuteKeyBuildPayload SailExecuteKeyBuildView SailExecuteKeyBuildThrough \
+    SailExecuteKeyBuildWitness SailExecuteKeyBuildExamples \
+    SailExecuteKeyRouteText SailExecuteKeyRouteCopy SailExecuteKeyRouteSend \
+    SailExecuteKeyRoutePath SailExecuteKeyRouteReceiver SailExecuteKeyRouteView \
+    SailExecuteKeyRouteThrough SailExecuteKeyRouteWitness SailExecuteKeyRouteExamples \
+    SailExecuteKeyIssueCall SailExecuteKeyIssueSkip SailExecuteKeyIssuePath \
+    SailExecuteKeyIssueReplies SailExecuteKeyIssueThrough SailExecuteKeyIssueWitness \
+    SailExecuteKeyIssueAgreement SailExecuteKeyIssueExamples; do
     lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
         "Verification/ISA/$name.lean"
 done
@@ -124,6 +134,9 @@ lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyChec
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyOperandAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyParseAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyReplyAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyBuildAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyRouteAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyIssueAudit.lean
 for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
     SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
     SailVerifySequence SailVerifySequenceJoint SailVerifySplitCalls SailVerifySplit \
