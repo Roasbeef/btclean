@@ -11987,6 +11987,31 @@ Each hash scratch assignment has a [connected witness](SailExecuteKeyBooleanWitn
 The [dependency check](SailExecuteKeyBooleanAudit.lean) stops
 before the success and error exits from abstractVerify.
 
+[The paired equality check](SailExecuteKeyVerifyThrough.lean)
+returns to Step +214. A match leaves a nil error. A mismatch uses
+the [two measured string arguments](SailExecuteKeyVerifyConcat.lean)
+and the [typed error copy](SailExecuteKeyVerifyCopy.lean).
+Each call has a [response](SailExecuteKeyVerifyReplies.lean), and
+the conclusion holds for every admitted response.
+
+[The mismatch proof](SailExecuteKeyVerifyPublic.lean) follows the
+actual Step, loop and Execute returns to the public caller. The
+[returned state](SailExecuteKeyVerifyRun.lean) preserves the selected
+transaction and the two original pushes. Its nonnil error agrees
+with the independent Script rejection under clear flags.
+
+[The agreement theorem](SailExecuteKeyVerifyAgreement.lean)
+compares this transaction layout with the earlier checked caller
+that installs only the scripts. The [readback](SailExecuteKeyVerifyReadback.lean)
+uses each returned x11 to read code 21 and the pointer and length
+of `OP_EQUALVERIFY failed`. Both callers agree on these fields, the
+message, PC, SP, thread, error table and verdict. The
+[two examples](SailExecuteKeyVerifyExamples.lean) change just the
+first commitment byte on the signed and invalid payments. The
+[audit](SailExecuteKeyVerifyAudit.lean) checks that the paired
+rejection is independent of the earlier rejection theorem.
+The matching path still needs its CHECKSIG continuation.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
