@@ -1725,7 +1725,8 @@ address of its locking script. Replay the bindings with
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 binds the linked EvalChecksig helpers at 0x648b40 on RV64 (772 bytes)
 and 0x828f10 on x86-64 (1,029 bytes). The same pins cover the CScript
-push operator, FindAndDelete, both encoding checks and
+push operator, FindAndDelete, both encoding checks, the 248-byte
+IsValidSignatureEncoding helper at 0x6477a6 and 0x8276c0, and
 `GenericTransactionSignatureChecker<CTransaction>::CheckECDSASignature`.
 The 80-byte virtual table records the unrelocated bytes. The generator
 checks the nine relative relocation addends against the dynamic tables.

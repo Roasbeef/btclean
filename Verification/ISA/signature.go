@@ -17,6 +17,7 @@ const (
 	buildSignatureScript       = "_ZN7CScriptlsERKSt6vectorIhSaIhEE"
 	findAndDelete              = "_Z13FindAndDeleteR7CScriptRKS_"
 	checkSignatureEncoding     = "_Z22CheckSignatureEncodingRKSt6vectorIhSaIhEEjP13ScriptError_t"
+	isValidSignatureEncoding   = "_ZL24IsValidSignatureEncodingRKSt6vectorIhSaIhEE.isra.0"
 	checkPubKeyEncoding        = "_ZL19CheckPubKeyEncodingRKSt6vectorIhSaIhEEjRK10SigVersionP13ScriptError_t"
 	transactionChecker         = "34GenericTransactionSignatureCheckerI12CTransactionE"
 	transactionCheckerVTable   = "_ZTV" + transactionChecker

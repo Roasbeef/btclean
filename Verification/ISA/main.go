@@ -327,7 +327,8 @@ var coreSymbols = []string{
 	operatorNew, sizedDelete, acquire, release, emptyWitness, witnessGuard,
 	zeroGuard, oneGuard, falseGuard, trueGuard,
 	popStack, falseVector, trueVector, evalCheckSig,
-	buildSignatureScript, findAndDelete, checkSignatureEncoding, checkPubKeyEncoding,
+	buildSignatureScript, findAndDelete, checkSignatureEncoding, isValidSignatureEncoding,
+	checkPubKeyEncoding,
 	checkECDSASignature, transactionCheckerVTable, prevectorInsert, prevectorChange,
 	coreSignatureHash, coreVerifyECDSASignature, corePubKeyVerify, coreParseDerLax,
 	coreSecpPubKeyParse, coreSecpParseCompact, coreSecpSignatureNormalize, coreSecpVerify,
@@ -829,6 +830,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreSignature, "FindAndDelete"
 	case checkSignatureEncoding:
 		dst, suffix = coreSignature, "CheckSignatureEncoding"
+	case isValidSignatureEncoding:
+		dst, suffix = coreSignature, "IsValidSignatureEncoding"
 	case checkPubKeyEncoding:
 		dst, suffix = coreSignature, "CheckPubKeyEncoding"
 	case checkECDSASignature:
