@@ -16,16 +16,25 @@ import Shrincs.VerifyStateful
     key, split into its three branches.
   - `wpVerify`: `Verify` returns `shrincsVerify`.
   - `wpVerify_of`: the same, with `UnmarshalContract` discharged, so it rests
-    on the code assumptions, the Script proofs' SHA-256 hypotheses and the
-    three semantics hypotheses `SliceU32Semantics`, `SliceToNodeContract` and
-    `ArrayEqSemantics`.
+    on the code assumptions, the Script proofs' SHA-256 hypotheses, the
+    three semantics hypotheses `SliceU32Semantics`, `SliceToNodeContract`
+    and `ArrayEqSemantics`, and the three conversion contracts
+    `SliceToNodePtrContract`, `SliceToBytesContract 560` and
+    `SliceToBytesContract 512`.
 
   The three semantics hypotheses are consistent with `go.Semantics`:
   `semanticsHypotheses_consistent` (in `SemanticsConsistent.lean`) builds,
   from any model of `go.Semantics` and the code assumptions with an
   idempotent underlying-type function, one in which they and the code
-  assumptions all hold.
+  assumptions all hold. The three conversion contracts state Go's
+  slice-to-array and slice-to-array-pointer conversions, which the pinned
+  Perennial has no step for, and have no such consistency proof yet.
   `RecordApprovedSpec` is outside that result.
+
+  Both triples hold `chainEndsState` in their precondition: the package
+  variable `chainEnds` holds 35 fifteens, read-only. The package `init` that
+  fills it is translated but has no proof here, so a caller that has run it
+  supplies the fact, as with `sha256Pkg`.
 -/
 
 namespace Perennial
@@ -76,15 +85,18 @@ variable [sem : go.Semantics]
 
 /-- **`Verify` is the spec's SHRINCS verification.** For a message, signature
 and context slice holding `m`, `s` and `c`, and a public key whose fields hold
-16-byte `pkSeed`, `slRoot` and `sfRoot`, `Verify(msg, sig, ctx, pk)` returns
-`shrincsVerify m s c (pkSeed ++ slRoot ++ sfRoot)` and gives every input back.
-The message, context and key are held at one valid fraction `dq`. -/
+16-byte `pkSeed`, `slRoot` and `sfRoot`, with `chainEnds` holding 35
+fifteens, `Verify(msg, sig, ctx, pk)` returns `shrincsVerify m s c (pkSeed ++
+slRoot ++ sfRoot)` and gives every input back. The message, context and key
+are held at one valid fraction `dq`. -/
 theorem wpVerify (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)
+    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
+    (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 560)
+    (HB : SliceToBytesContract (GF := GF) 512) (HE : ArrayEqSemantics)
     (msg sig ctx : GoSlice) (m s c : List UInt8) (ds dq : DFrac) (hdq : ✓ dq) (pk : Loc)
     (pkSeed slRoot sfRoot : List UInt8) (hps : pkSeed.length = 16) (hsl : slRoot.length = 16)
     (hsf : sfRoot.length = 16) :
-    {{ (sha256Pkg ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
+    {{ (sha256Pkg ∗ chainEndsState ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot : IProp GF) }}
       (App (App (App (App (Val (@! Verify)) (Val #msg)) (Val #sig)) (Val #ctx)) (Val #pk))
     {{ RET #(BtcLean.Shrincs.shrincsVerify m s c (pkSeed ++ slRoot ++ sfRoot));
@@ -93,7 +105,7 @@ theorem wpVerify (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalC
   have K := H.code
   have := K.Verify_unfold
   rw [shrincsVerify_publicKeyOf m s c pkSeed slRoot sfRoot hps hsl hsf]
-  wp_start as ⟨Hm, Hs, Hc, Hpk⟩
+  wp_start as ⟨#Hce, Hm, Hs, Hc, Hpk⟩
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   ihave %Hcl := ownSlice_len $$ Hc
@@ -151,17 +163,17 @@ theorem wpVerify (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalC
     rw [hrest] at hsplit
     icases hsplit.1 $$ Hs with ⟨G1, G2, G3⟩
     wp_auto
-    wp_apply wpVerifyStateless H M HS HC HE msg _ ctx m rest c ds dq hdq pk pkSeed slRoot sfRoot
-      hsf $$ [Hpkg Hm G2 Hc Hpk] as ⟨Hm, G2, Hc, Hpk⟩
-    · iframe
+    wp_apply wpVerifyStateless H M HS HC HP HA HE msg _ ctx m rest c ds dq hdq pk pkSeed slRoot
+      sfRoot hsf $$ [Hpkg Hm G2 Hc Hpk] as ⟨Hm, G2, Hc, Hpk⟩
+    · iframe; iexact Hce
     ihave Hs := hsplit.2 $$ [G1 G2 G3]
     · iframe
     iapply HΦ; iframe
   simp only [hbit, hb, decide_false, ↓reduceIte]
   wp_auto
-  wp_apply wpVerifyStateful H M HS HC HE msg sig ctx m (b :: rest) c ds dq hdq pk pkSeed slRoot
-    sfRoot hsl $$ [Hpkg Hm Hs Hc Hpk] as ⟨Hm, Hs, Hc, Hpk⟩
-  · iframe
+  wp_apply wpVerifyStateful H M HC HP HB HE msg sig ctx m (b :: rest) c ds dq hdq pk pkSeed
+    slRoot sfRoot hsl $$ [Hpkg Hm Hs Hc Hpk] as ⟨Hm, Hs, Hc, Hpk⟩
+  · iframe; iexact Hce
   rw [List.headD_cons]
   iapply HΦ; iframe
 
@@ -172,21 +184,23 @@ assumptions, and `UnmarshalContract` discharged by `unmarshalContract_of`:
 `Verify(msg, sig, ctx, pk)` returns `shrincsVerify m s c (pkSeed ++ slRoot ++
 sfRoot)` and gives every input back. The triple is partial correctness, a nil
 `pk` is outside it (the precondition owns its fields, and Go panics on a nil
-key), and the precondition includes `sha256Pkg`. -/
+key), and the precondition includes `sha256Pkg` and `chainEndsState`. -/
 theorem wpVerify_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     (hR : RecordApprovedSpec (GF := GF) (hG := hG)) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)
+    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF))
+    (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 560)
+    (HB : SliceToBytesContract (GF := GF) 512) (HE : ArrayEqSemantics)
     (msg sig ctx : GoSlice) (m s c : List UInt8) (ds dq : DFrac) (hdq : ✓ dq) (pk : Loc)
     (pkSeed slRoot sfRoot : List UInt8) (hps : pkSeed.length = 16) (hsl : slRoot.length = 16)
     (hsf : sfRoot.length = 16) :
-    {{ (sha256Pkg ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
+    {{ (sha256Pkg ∗ chainEndsState ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot : IProp GF) }}
       (App (App (App (App (Val (@! Verify)) (Val #msg)) (Val #sig)) (Val #ctx)) (Val #pk))
     {{ RET #(BtcLean.Shrincs.shrincsVerify m s c (pkSeed ++ slRoot ++ sfRoot));
         msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot }} :=
   wpVerify ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
-      M HS HC HE msg sig ctx m s c ds dq hdq pk
+      M HS HC HP HA HB HE msg sig ctx m s c ds dq hdq pk
     pkSeed slRoot sfRoot hps hsl hsf
 
 end

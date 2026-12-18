@@ -49,7 +49,7 @@ open github_com.btcsuite.btcd.shrincs
 namespace ShrincsGo
 
 /-- A 16-byte array whose contents are `L` is `array.mk 16 L`. -/
-private theorem node_ext [GooseExts] (x : GoArray w8 16) (L : List w8) (h : x.arr = L) :
+private theorem node_ext (x : GoArray w8 16) (L : List w8) (h : x.arr = L) :
     x = array.mk 16 L := by
   cases x; simp_all
 

@@ -15,7 +15,11 @@ import Shrincs.StdBigEndian
   hashes the bound message `[0, len(ctx)] ‖ ctx ‖ pk.slRoot ‖ msg`, recovers
   the FXMSS root and compares it with `pk.sfRoot`. This module proves it
   returns the spec's `shrincsVerifyStateful` at the height in byte 0, on any
-  signature slice.
+  signature slice. It passes the FXMSS recovery's hypotheses
+  (`SliceToNodeContract`, `SliceToNodePtrContract`, `SliceToBytesContract
+  512`) and `chainEndsState` through; with the WOTS+C chains now run by
+  `chains`, no slice on this path has a `uint32` bound, so it no longer takes
+  `SliceU32Semantics`.
 
   Checked claims:
   - `fromBytesBE_zeros_append`: leading zero bytes do not change a big-endian
@@ -118,17 +122,18 @@ variable [sem : go.Semantics]
 
 /-- **`verifyStateful` is the spec's stateful SHRINCS verification.** For a
 message, signature and context slice holding `m`, `s` and `c`, and a public key
-whose fields hold `pkSeed`, a 16-byte `slRoot` and `sfRoot`,
-`verifyStateful(msg, sig, ctx, pk)` returns `shrincsVerifyStateful m s c pkSeed
-slRoot sfRoot` at the height in the signature's first byte (`0` for an empty
-signature) and gives every input back. The message, context and key are held at
-one valid fraction `dq`, which the four-slice message the hash reads is built
-at. -/
+whose fields hold `pkSeed`, a 16-byte `slRoot` and `sfRoot`, with `chainEnds`
+holding 35 fifteens, `verifyStateful(msg, sig, ctx, pk)` returns
+`shrincsVerifyStateful m s c pkSeed slRoot sfRoot` at the height in the
+signature's first byte (`0` for an empty signature) and gives every input back.
+The message, context and key are held at one valid fraction `dq`, which the
+four-slice message the hash reads is built at. -/
 theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256MarshalCode)
-    (HS : SliceU32Semantics) (HC : SliceToNodeContract (GF := GF)) (HE : ArrayEqSemantics)
+    (HC : SliceToNodeContract (GF := GF)) (HP : SliceToNodePtrContract (GF := GF))
+    (HA : SliceToBytesContract (GF := GF) 512) (HE : ArrayEqSemantics)
     (msg sig ctx : GoSlice) (m s c : List UInt8) (ds dq : DFrac) (hdq : ✓ dq) (pk : Loc)
     (pkSeed slRoot sfRoot : List UInt8) (hsl : slRoot.length = 16) :
-    {{ (sha256Pkg ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
+    {{ (sha256Pkg ∗ chainEndsState ∗ msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot : IProp GF) }}
       (App (App (App (App (Val (@! verifyStateful)) (Val #msg)) (Val #sig)) (Val #ctx))
         (Val #pk))
@@ -139,8 +144,7 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type; have := K.publicKey_type
   have := K.verifyStateful_unfold; have := K.bigEndian_type
-  have := HS.low; have := HS.high
-  wp_start as ⟨Hm, Hs, Hc, Hpk⟩
+  wp_start as ⟨#Hce, Hm, Hs, Hc, Hpk⟩
   ihave %Hsl := ownSlice_len $$ Hs
   ihave %Hsw := ownSlice_wf $$ Hs
   wp_auto
@@ -419,10 +423,10 @@ theorem wpVerifyStateful (H : HasherHyps (GF := GF) marshaledSha256) (M : Sha256
     have hDGl : DG.length = 32 := by
       simp [hDG, BtcLean.Shrincs.hMsgSf, BtcLean.Sha256.sha256_length]
     have hht : height.toNat = b.toNat := rfl
-    wp_apply wpFxmssRootFromSig marshaledSha256 H HS HC t pkSeed (BitVec.ofNat 64 IDX) height _ FS
-      ds digest_ptr DG (DFrac.own 1) (by rw [hht]; omega) hDGl $$ [Hpkg Hr G2 digest]
+    wp_apply wpFxmssRootFromSig marshaledSha256 H HC HP HA t pkSeed (BitVec.ofNat 64 IDX) height _
+      FS ds digest_ptr DG (DFrac.own 1) (by rw [hht]; omega) hDGl $$ [Hpkg Hr G2 digest]
       as ⟨Hr, G2, digest⟩
-    · iframe
+    · iframe; iexact Hce
     have hE := HE
     unfold ArrayEqSemantics at hE
     ihave Hs := hsplitF.2 $$ [G1 G2 G3]

@@ -14,8 +14,9 @@ import Shrincs.SliceFacts
 
   The chains run to the ends in the package variable `chainEnds`, which the
   package's `init` fills with 35 fifteens. Package initialization has no
-  proof here, so both triples take `globalAddr chainEnds ↦□` 35 fifteens as a
-  precondition: a caller that has run `init` holds it, read-only, for good.
+  proof here, so both triples take `chainEndsState`, `globalAddr chainEnds ↦□`
+  35 fifteens, as a precondition: a caller that has run `init` holds it,
+  read-only, for good.
 
   Copying the signature is Go's slice-to-array conversion `[n]byte(sig)`,
   for which the pinned Perennial semantics has no step, so the triples take
@@ -141,6 +142,11 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 
+/-- **The package variable `chainEnds` as `init` leaves it**: it holds 35
+fifteens, read-only. -/
+noncomputable abbrev chainEndsState : IProp GF :=
+  globalAddr chainEnds ↦□ (array.mk 35 (List.replicate 35 (W32 15)) : GoArray w32 35)
+
 /-- **`wotsTWCompress` is `T_sl`.** On a hasher keyed to `pkSeed`,
 `t.wotsTWCompress(&tips, layer, tree, keypair)` for a 560-byte array `tips`
 holding `tb` returns `tSl pkSeed (wotsTwPk layer tree keypair) tb`, and gives
@@ -222,7 +228,7 @@ theorem wpWotsTWPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
     (sig : GoSlice) (s : List UInt8) (ds : DFrac) (msg : Loc) (m : List UInt8) (dm : DFrac)
     (layer : w8) (tree : w64) (keypair : w32) (hs : s.length = 560) (hm : m.length = 16) :
     {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗
-        globalAddr chainEnds ↦□ (array.mk 35 (List.replicate 35 (W32 15)) : GoArray w32 35) ∗
+        chainEndsState ∗
         sig ↦*{ds} ofU8 s ∗
         msg ↦{dm} (array.mk 16 (ofU8 m) : GoArray w8 16) : IProp GF) }}
       (App (App (App (App (App
@@ -347,7 +353,7 @@ theorem wpWotsCPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
     (sig : GoSlice) (s : List UInt8) (ds : DFrac) (digest : Loc) (dg : List UInt8) (dd : DFrac)
     (height : w8) (index : w64) (hs : s.length = 514) (hdg : dg.length = 32) :
     {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗
-        globalAddr chainEnds ↦□ (array.mk 35 (List.replicate 35 (W32 15)) : GoArray w32 35) ∗
+        chainEndsState ∗
         sig ↦*{ds} ofU8 s ∗
         digest ↦{dd} (array.mk 32 (ofU8 dg) : GoArray w8 32) : IProp GF) }}
       (App (App (App (App
