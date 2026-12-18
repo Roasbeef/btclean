@@ -19,8 +19,11 @@ import ScriptAudit
 import Shrincs.Address
 import Shrincs.Audit
 import Shrincs.Base2b
+import Shrincs.Chains
 import Shrincs.Code
+import Shrincs.Compress
 import Shrincs.Fors
+import Shrincs.ForsLanes
 import Shrincs.Fxmss
 import Shrincs.FxmssSign
 import Shrincs.GenerateKey
@@ -30,6 +33,8 @@ import Shrincs.Hasher
 import Shrincs.HasherRep
 import Shrincs.Hmac
 import Shrincs.Hypertree
+import Shrincs.Keys
+import Shrincs.Lanes
 import Shrincs.LeafSelect
 import Shrincs.MessageHash
 import Shrincs.NewHasher
@@ -41,6 +46,8 @@ import Shrincs.Sha256Marshal
 import Shrincs.Sign
 import Shrincs.SignStateful
 import Shrincs.SignStateless
+import Shrincs.SignVerify
+import Shrincs.SliceFacts
 import Shrincs.Std
 import Shrincs.StdBigEndian
 import Shrincs.TreeKeygen
@@ -50,7 +57,6 @@ import Shrincs.VerifyParts
 import Shrincs.VerifyStateful
 import Shrincs.VerifyStateless
 import Shrincs.WotsCMap
-import Shrincs.WotsChain
 import Shrincs.WotsIndexes
 import Shrincs.WotsKeygen
 import Shrincs.WotsPubKey
