@@ -53,8 +53,8 @@ import Shrincs.Hasher
   drops the lane in place. The order of the lanes decides only which slot a
   chain runs in, never what it computes, and the theorem below holds for
   every order of `todo`, so the longest-first sort affects speed and not the
-  result. The model has no slots, so the copies of a moved lane's tail and
-  output in Go's swap-remove are left to a proof of the Go code.
+  result. The model has no slots; `Chains.lean` proves Go's swap-remove,
+  which copies a moved lane's tail and output, against the Go code.
 
   Checked claims:
   - `laneOut_seedState`: one lane compression from the `pk_seed` state is

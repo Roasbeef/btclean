@@ -18,7 +18,7 @@ into a temporary directory and compares;
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
 replays, where the third argument is a checkout of the btcd branch `shrincs`.
 Goose translates every declaration of the
-package except two statements it refuses at this commit:
+package's `purego` build except two statements it refuses at this commit:
 `roots[j] = rows[0][0]` in `newBalancedCache` and `sk.pub.sfRoot = c.root` in
 `generateKey`. The generator expects exactly those refusals (`REFUSED`) and
 drops the two bodies. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
@@ -61,7 +61,8 @@ but have no consistency proof yet. Their preconditions also hold
 `chainEndsState`, the package variable `chainEnds` as the unproved package
 initialiser leaves it.
 
-[Audit.lean](Audit.lean) checks that every theorem below depends only on
+[Audit.lean](Audit.lean), when it builds (see Not proved yet), checks that
+every theorem below depends only on
 `propext`, `Classical.choice` and `Quot.sound`, plus the natively checked
 `bv_decide` certificate that `Hasher.lean`'s `andNot63` records.
 
@@ -638,7 +639,8 @@ assumed. The code assumptions are carried over by the same procedure, field
 by field, so every field of `ShrincsCode` (the signing fields included) and of
 `HmacCode` (with the `crypto.internal.fips140only.Assumptions` bundle it holds)
 is covered, and a field it cannot carry fails the build.
-[SemanticsGuard.lean](SemanticsGuard.lean) pins each hypothesis to its present
+[SemanticsGuard.lean](SemanticsGuard.lean), when it builds (see Not proved
+yet), pins each hypothesis to its present
 statement and checks that the model supplies every argument of `wpVerify_of`
 and `wpGenerateKey_of` except `RecordApprovedSpec`, and every argument of
 `wpSign_of` and of the composed `wpGenerateSignVerify` except

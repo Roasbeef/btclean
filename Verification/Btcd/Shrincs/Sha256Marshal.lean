@@ -5,7 +5,7 @@ import Txscript.Crypto.Hash.Sha256MarshalGoose
   # Go's SHA-256 state marshalling, and `UnmarshalContract` proved
 
   The SHRINCS hasher saves the SHA-256 state after the padded `pk_seed` block
-  with `MarshalBinary` and restores it before every hash with
+  with `AppendBinary` and restores it before every hash with
   `UnmarshalBinary`. `Hasher.lean` takes the restore step as the hypothesis
   `UnmarshalContract marshaled`, for an abstract relation `marshaled`. This
   file proves both methods from Goose's translation of Go's

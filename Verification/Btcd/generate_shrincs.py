@@ -9,7 +9,8 @@ generators pin.
 Translated:
 * every top-level declaration of `github.com/btcsuite/btcd/shrincs` (`params.go`,
   `hash.go`, `wots.go`, `trees.go`, `tree.go`, `huffman.go`, `mode.go`,
-  `cache.go`, `parallel.go`, `shrincs.go`; `doc.go` declares nothing), but for
+  `cache.go`, `parallel.go`, `shrincs.go`, and under `-tags purego` `lanes.go`
+  and `lanes_noasm.go`; `doc.go` declares nothing), but for
   the bodies Goose refuses (below);
 * every top-level declaration of the standard library's `encoding`, whose
   interface types `BinaryUnmarshaler` and `BinaryAppender` the hasher asserts
