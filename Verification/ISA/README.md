@@ -619,6 +619,28 @@ and excessive width in either position give four parser rejections
 in btcd and the same four public rejections in Core. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
 
+[The native P2PKH comparison](p2pkh/run.sh) rebuilds the pinned
+clients for the host from two local Git repositories. It needs the
+Core v28.0 build prerequisites, Go 1.26.11 and a new output directory.
+It leaves both source checkouts untouched and saves the archives'
+contents, build logs, executables and three TSV files in the output
+directory. From the btclean root, run
+
+```sh
+bash Verification/ISA/p2pkh/run.sh /path/to/btcd /path/to/bitcoin /tmp/p2pkh-results
+```
+
+[Lean](p2pkh/P2PKH.lean) writes 25 transactions and coin lists
+under the 96 valid flag combinations. Each client reads the same
+bytes, checks its own flag constants and verifies input 2 against
+the independent verdict. The [frozen hashes](p2pkh/SHA256SUMS)
+cover every row, including each btcd error stage and Core status.
+Both clients accept 1,248 rows and reject 1,152. On 16 rows with
+a long signature and an unexpected witness, btcd rejects the
+witness in the constructor and Core reports a DER error. Agreement
+concerns the Boolean result. These finite host runs complement the
+linked proofs for the pinned Linux targets.
+
 [The consensus words](../../BtcLean/Impl/ISA/Spend/ConsensusFlags.lean)
 encode the same seven switches in the two clients. The full masks
 are `0x1105b` in btcd and `0x20e15` in Core. The remaining bits
