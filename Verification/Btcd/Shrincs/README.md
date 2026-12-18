@@ -129,9 +129,11 @@ triple.
 ## The hasher: `finish`, `tweak`, `f`, `h2`, `prf`
 
 [Hasher.lean](Hasher.lean): `(*hasher).finish(size)` restores the saved
-SHA-256 state, absorbs `buf[:size]` and returns the first 16 bytes of the
-digest. `Write` and `Sum` are the Script proofs' proved SHA-256 triples, so
-the result is BtcLean's `Sha256.sha256`. The restore step is stated as the
+SHA-256 state, absorbs the padded `buf[:size]` and returns the first 16
+bytes of the chaining words, which `AppendBinary` serializes into `t.state`
+after the magic. `Write` is the Script proofs' proved SHA-256 triple and
+`AppendBinary` is the hypothesis `AppendContract`, so the result is BtcLean's
+`Sha256.sha256`. The restore step is stated as the
 hypothesis `UnmarshalContract`, which says that unmarshaling bytes `ms` with
 `marshaled pre ms`, for a relation `marshaled`, into a SHA-256 digest returns
 `nil` and leaves a digest that has absorbed `pre`; `unmarshalContract_of`
@@ -139,8 +141,8 @@ below proves it for `marshaledSha256`.
 
 Checked claims:
 - `wpFinish`: `finish(size)`, for `0 ≤ size ≤ 582`, returns the first 16
-  bytes of `SHA-256(pre ++ buf[:size])`, leaves the digest having absorbed
-  `pre ++ buf[:size]` and changes no field of the hasher but `sum`.
+  bytes of `SHA-256(pre ++ buf[:size])` and changes no field of the hasher
+  but `buf` past `size` and `state`; the digest is left in some state.
 - `wpSumIntoWindow`: `h.Sum(a[lo:lo])` writes the 32-byte digest into
   `a[lo:lo+32]`.
 - `wpFChain`: `fChain(adrs, x, from, to)` applies `f` at steps `from` to
@@ -160,11 +162,11 @@ root triples above this layer reduce to these.
 ## A hasher keyed to `pk_seed`
 
 [HasherRep.lean](HasherRep.lean): `hasherRep marshaled t pkSeed` packs the
-hasher's fields into one predicate: `t.h` is a SHA-256 digest in some state
-and `t.midstate` holds bytes `ms` with `marshaled (pkSeed ++ 0^48) ms`.
-`HasherHyps` bundles the five hypotheses every hash call needs:
-`ShrincsCode`, the two SHA-256 code facts, the approved-record spec and
-`UnmarshalContract`. The callers above this layer then thread one predicate
+hasher's fields into one predicate: `t.w`, `t.restore` and `t.save` are one
+SHA-256 digest in some state and `t.midstate` holds bytes `ms` with
+`marshaled (pkSeed ++ 0^48) ms`. `HasherHyps` bundles the six hypotheses
+every hash call needs: `ShrincsCode`, the two SHA-256 code facts, the
+approved-record spec, `UnmarshalContract` and `AppendContract`. The callers above this layer then thread one predicate
 through every hash call instead of four fields.
 
 Checked claims:
@@ -385,28 +387,35 @@ Checked claims:
 
 ## Four-lane chains (btcd PR 44)
 
-[Lanes.lean](Lanes.lean): the proof side of Roasbeef/btcd PR 44, which hashes
-four WOTS chains at once with an arm64 `compress4`. The branch is not in the
-pinned snapshot, so the scheduler is a model, and the assembly is the
-hypothesis `Compress4Contract`: four SHA-256 compressions from one chaining
-state, over blocks that share their first 16 bytes, each keeping the first
-16 digest bytes. [The design note](../../../wiki/aarch64-sha2.md) compares
-ways to discharge it.
+[Lanes.lean](Lanes.lean): the proof side of Roasbeef/btcd PR 44, merged into
+`shrincs` at 4f113e9, which hashes four WOTS chains at once with an assembly
+`compress4`: SHA256H/H2/SU0/SU1 on arm64 and SHA-NI on amd64. The pinned
+snapshot predates it, so the scheduler is a model, and both kernels are the
+one hypothesis `Compress4Contract`: four SHA-256 compressions from one
+chaining state, over blocks that share their first 16 bytes, each keeping
+the first 16 digest bytes. [The design note](../../../wiki/aarch64-sha2.md)
+compares ways to discharge it and lists what an ISA-level proof owes beyond
+it.
 
 Checked claims:
-- `compress4_lane`: under `Compress4Contract`, lane `i` is one compression
-  of the shared head and tail `i`.
+- `compress4_hashF`: under `Compress4Contract`, from the `pk_seed` chaining
+  words, with the first 16 bytes of a chain's address as the head and the
+  tails `lanes.set` writes, the four outputs are the spec's `hashF` at the
+  four lanes' addresses and nodes.
 - `laneOut_seedState`: one lane from the `pk_seed` state on a padded 38-byte
-  message is the spec's `hashF`.
-- `laneTail_head`: the shared head and the tail `lanes.set` writes are the
-  address and node `hashF` hashes.
+  message is `hashF`.
+- `laneTail_pack`, `laneTail_head`, `laneTail_length`: the shared head and a
+  lane's tail are the address and node `hashF` hashes, for any address type
+  and chain index below `2^16`, and a tail is 48 bytes.
+- `steps_eq_chainSteps`: the scheduler's chain function is the spec's
+  `chainSteps`.
 - `schedule_eq_serial`: with at least one lane, distinct chains of positive
   length and enough rounds, the scheduler leaves every chain at its serial
   value and every other chain unchanged, for any order of the work list.
 
 Why it matters: verification spends most of its time in WOTS chains, and this
-fixes what the arm64 assembly must prove for the faster path to stay a
-`Verify` the spec accepts.
+fixes what the assembly must prove for the faster path to stay a `Verify`
+the spec accepts.
 
 ## Verification
 
@@ -918,7 +927,10 @@ excluded by a precondition.
   `TreeKeygen`, `GenerateKey`, `WotsSign`, `TreeSign`, `FxmssSign`,
   `SignStateless`, `SignStateful`, `Sign`, `Keys`, `SignVerify`,
   `SemanticsGuard` and `Audit` are blocked behind it, and whatever breaks in
-  them past that point is not yet known.
+  them past that point is not yet known. Because `Audit` does not build, the
+  axioms of the theorems this re-pin added were checked with
+  `#print axioms` by hand; all are within `propext`, `Classical.choice` and
+  `Quot.sound`.
 - The concurrent and cached paths the re-pinned package adds have no proofs:
   `parLeaves`, which builds leaves on goroutines; `nodeCache` and
   `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose

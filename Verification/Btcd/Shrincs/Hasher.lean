@@ -7,10 +7,11 @@ import Txscript.Sighash.Writer
 
   Every tweakable hash and PRF of the Go package goes through
   `(*hasher).finish`: it restores the SHA-256 state saved after the padded
-  `pk_seed` block (`UnmarshalBinary` on the `midstate` bytes), absorbs
-  `buf[:size]`, sums into the 32-byte `sum` field and returns its first 16
-  bytes. The SHA-256 `Write` and `Sum` steps are the Script proofs' proved
-  `digestWriteSpec` and `wpDigestSum`, so `finish` computes BtcLean's
+  `pk_seed` block (`UnmarshalBinary` on the `midstate` bytes), absorbs the
+  padded `buf[:size]`, serializes the digest with `AppendBinary` into the
+  `state` field and returns the first 16 bytes after the magic, which are
+  the first four chaining words. The SHA-256 `Write` step is the Script
+  proofs' proved `digestWriteSpec`, so `finish` computes BtcLean's
   `Sha256.sha256`.
 
   The restore step is the hypothesis `UnmarshalContract`, a contract on
@@ -66,8 +67,7 @@ theorem bytes64_eq (n : Nat) (h : n < 2 ^ 64) :
   simp only [crypto.sha1.bytes64, BtcLean.Shrincs.toBytesBE, ofU8, List.map_cons,
     List.map_nil, List.range_succ, List.range_zero, List.nil_append,
     List.cons_append, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
-  simp only [List.map_append, List.map_cons, List.map_nil, List.nil_append, List.cons_append,
-    Nat.div_div_eq_div_mul, List.cons.injEq, and_true]
+  simp only [Nat.div_div_eq_div_mul, List.cons.injEq, and_true]
   norm_num
   repeat (first | exact rfl | constructor)
 
@@ -81,14 +81,23 @@ theorem pad_eq (pre msg : List w8) (hpre : pre.length = 64) (hmsg : msg.length <
     show (BitVec.ofNat 8 0 : w8) = W8 0 from rfl, Nat.add_comm 64 msg.length]
   simp
 
+/-- The padding tail of a `size`-byte message is `paddedLen size - size`
+bytes. -/
 theorem padTail_length (size : Nat) : (padTail size).length = paddedLen size - size := by
   simp [padTail, paddedLen]; omega
 
+/-- The Go-shaped SHA-256 of the Go bytes of `m` is the Go bytes of BtcLean's
+SHA-256 of `m`. -/
 theorem sha256_go (m : List UInt8) :
-    TxscriptHash.S256.sha256 (ofU8 m) = ofU8 (BtcLean.Sha256.sha256 m) := (TxscriptHash.Sha256Bridge.sha256_bv m).symm
+    TxscriptHash.S256.sha256 (ofU8 m) = ofU8 (BtcLean.Sha256.sha256 m) :=
+  (TxscriptHash.Sha256Bridge.sha256_bv m).symm
 
-theorem digest_padded (pre msg : List w8) (hpre : pre.length = 64) (hmsg : msg.length < 2 ^ 50) :
-    TxscriptHash.S256.digestBytes (TxscriptHash.S256.compressAll TxscriptHash.S256.init (pre ++ msg ++ padTail msg.length)) =
+/-- After a 64-byte prefix, compressing a message with its padding tail from
+the initial state gives the digest bytes of SHA-256 of prefix and message. -/
+theorem digest_padded (pre msg : List w8) (hpre : pre.length = 64)
+    (hmsg : msg.length < 2 ^ 50) :
+    TxscriptHash.S256.digestBytes (TxscriptHash.S256.compressAll TxscriptHash.S256.init
+        (pre ++ msg ++ padTail msg.length)) =
       TxscriptHash.S256.sha256 (pre ++ msg) := by
   rw [TxscriptHash.S256.sha256, pad_eq pre msg hpre hmsg]
 
@@ -315,6 +324,7 @@ theorem emptySlice_array (l : Loc) (n : Int) (hn : 0 < n ∧ n < 2 ^ 63) :
   · iexists a
     iexact Ha
 
+omit [GooseExts] [GooseSemantics] [GooseInterp] in
 /-- Clearing the low six bits of a 64-bit word rounds it down to a multiple of
 64. -/
 theorem andNot63 (x : w64) : x &&& ~~~63#64 = (x / 64#64) * 64#64 := by bv_decide
@@ -364,7 +374,8 @@ theorem wpPad (K : ShrincsCode) (t : Loc) (v : hasher) (size : Nat) (hsize : siz
   · iexact buf
   have e1 : (W64 (size : Int) + W64 1 : w64) = W64 ((size + 1 : Nat) : Int) := by
     simp only [W64, Nat.cast_add, Nat.cast_one, BitVec.ofInt_add]
-  have e2 : (W64 (paddedLen size : Int) - W64 8 : w64) = W64 ((paddedLen size - 8 : Nat) : Int) := by
+  have e2 : (W64 (paddedLen size : Int) - W64 8 : w64) =
+      W64 ((paddedLen size - 8 : Nat) : Int) := by
     have : ((paddedLen size : Nat) : Int) < 2 ^ 63 := by omega
     have h8 : 8 ≤ paddedLen size := by omega
     apply BitVec.eq_of_toNat_eq

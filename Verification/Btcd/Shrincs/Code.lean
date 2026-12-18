@@ -12,8 +12,9 @@ import Shrincs.StdBigEndian
   type. A `TypeAssumptions` class states a type's underlying type and method
   sets and, for a struct, that reading or replacing each field is a single
   pure Goose step with the expected result. No field states what a SHRINCS
-  function returns; the triples prove that. `bigEndian_nonnull` says the package variable `binary.BigEndian` has
-  an address, from which `bigEndian_global` gives its points-to.
+  function returns; the triples prove that. `bigEndian_nonnull` says the
+  package variable `binary.BigEndian` has an address, from which
+  `bigEndian_global` gives its points-to.
 -/
 
 namespace Perennial
