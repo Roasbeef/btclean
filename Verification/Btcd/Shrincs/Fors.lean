@@ -1,5 +1,6 @@
 import Shrincs.ForsLanes
 import Shrincs.GoSemantics
+import Shrincs.SliceFacts
 import Shrincs.Address
 import Shrincs.Base2b
 
@@ -25,8 +26,9 @@ import Shrincs.Base2b
   `f << 13 + idx[f]` cannot wrap, since `f < 10` and `idx[f] < 2 ^ 13`.
 
   Go's `(*node)(sig[f*224:])` converts a slice to an array pointer, a step
-  Perennial does not model; `SliceToNodePtrContract` states it as a
-  hypothesis, the way `SliceToNodeContract` states the by-value conversion.
+  Perennial does not model; `SliceToNodePtrContract` (`GoSemantics.lean`)
+  states it as a hypothesis, the way `SliceToNodeContract` states the
+  by-value conversion.
 
   Checked claims:
   - `wpForsPubKeyFromSig`: for a 2240-byte signature, `forsPubKeyFromSig`
@@ -45,124 +47,6 @@ open crypto.internal.fips140.sha256
 open github_com.btcsuite.btcd.shrincs
 
 namespace ShrincsGo
-
-/-! ## Stopgaps
-
-  The declarations in this section are private copies of lemmas that live in
-  modules above this one (`WotsPubKey.lean`, `Xmss.lean`,
-  `SemanticsConsistent.lean`), which FORS no longer imports. They belong in a
-  module below both FORS and WOTS, such as `GoSemantics.lean`; once they move
-  there, these copies go. -/
-
-/-- An `int` built from a natural number below `2 ^ 63` has that value. -/
-private theorem sint_W64_nat (k : Nat) (h : k < 2 ^ 63) : sint.Z (W64 (k : Int)) = k := by
-  simp only [sint.Z, W64, BitVec.toInt_ofInt]; apply Int.bmod_eq_of_le <;> omega
-
-/-- The `int` index of a natural number below `2 ^ 63` is that number. -/
-private theorem sint_nat_W64_nat (k : Nat) (h : k < 2 ^ 63) : sint.nat (W64 (k : Int)) = k := by
-  simp only [sint.nat, sint_W64_nat k h]; omega
-
-/-- Go's `bs[a:b]` of the bytes of `s` is the bytes of the spec's
-`slice s a b`. -/
-private theorem subslice_ofU8 (s : List UInt8) (a b : Nat) :
-    subslice a b (ofU8 s) = ofU8 (BtcLean.Shrincs.slice s a b) := by
-  simp only [subslice, ofU8, BtcLean.Shrincs.slice, List.map_drop, List.map_take]
-  rw [List.drop_take]
-
-/-- In an `n`-byte buffer that holds the `r` 16-byte nodes `P` followed by
-zeros, replacing the 16 bytes at offset `16 * r` with `x`, when they fit,
-gives the nodes `P ++ [x]` followed by zeros. -/
-private theorem tips_step (n : Nat) (P : List (List UInt8)) (hP : ∀ p ∈ P, p.length = 16)
-    (x : List UInt8) (r : Nat) (hr : 16 * r + 16 ≤ n) (hPr : P.length = r) :
-    (ofU8 (BtcLean.Shrincs.concat P) ++ List.replicate (n - 16 * r) (W8 0)).take (16 * r) ++
-        ofU8 x ++
-        (ofU8 (BtcLean.Shrincs.concat P) ++ List.replicate (n - 16 * r) (W8 0)).drop
-          (16 * r + 16) =
-      ofU8 (BtcLean.Shrincs.concat (P ++ [x])) ++
-        List.replicate (n - 16 * (r + 1)) (W8 0) := by
-  have hlen : (ofU8 (BtcLean.Shrincs.concat P)).length = 16 * r := by
-    simp only [ofU8, List.length_map, BtcLean.Shrincs.concat_length_of_forall hP, hPr]
-    ring
-  set A := ofU8 (BtcLean.Shrincs.concat P) with hA
-  have h1 : (A ++ List.replicate (n - 16 * r) (W8 0)).take (16 * r) = A := by
-    rw [← hlen, List.take_left]
-  have h2 : (A ++ List.replicate (n - 16 * r) (W8 0)).drop (16 * r + 16) =
-      List.replicate (n - 16 * (r + 1)) (W8 0) := by
-    rw [show 16 * r + 16 = A.length + 16 by omega, List.drop_append, List.drop_replicate,
-      List.drop_of_length_le (by omega), List.nil_append]
-    congr 1
-    omega
-  rw [h1, h2, hA]
-  simp only [BtcLean.Shrincs.concat, List.flatten_append, List.flatten_cons, List.flatten_nil,
-    List.append_nil, ofU8, List.map_append]
-
-/-- Climbing `k + 1` levels of an authentication path is climbing `k` levels
-and then hashing in the sibling at level `k`, on the left when bit `k` of
-the leaf index is set. -/
-private theorem merkleAuthRoot_succ (pkSeed : List UInt8)
-    (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) :
-    BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node (k + 1) =
-      if (leafIndex >>> k) % 2 = 1 then
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16) ++
-            BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k)
-      else
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k ++
-            BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16)) := by
-  simp only [BtcLean.Shrincs.merkleAuthRoot, List.range_succ, List.foldl_append,
-    List.foldl_cons, List.foldl_nil]
-
-/-- Climbing an authentication path from a 16-byte node gives a 16-byte
-node. -/
-private theorem merkleAuthRoot_length (pkSeed : List UInt8)
-    (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) (h : node.length = 16) :
-    (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k).length = 16 := by
-  induction k with
-  | zero => simpa [BtcLean.Shrincs.merkleAuthRoot] using h
-  | succ k ih =>
-    rw [merkleAuthRoot_succ]
-    split <;> exact BtcLean.Shrincs.hashH_length ..
-
-/-- Go's `(x >> k) & 1 == 1` on a `uint32` is the spec's `(x >>> k) % 2 = 1`. -/
-private theorem bit_u32 (x : w32) (k : w64) :
-    ((x >>> k) &&& W32 1 = W32 1) ↔ (x.toNat >>> k.toNat) % 2 = 1 := by
-  have h1 : (W32 1 : w32).toNat = 2 ^ 1 - 1 := rfl
-  constructor
-  · intro h
-    have := congrArg BitVec.toNat h
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight] at this
-    simpa using this
-  · intro h
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight]
-    simpa using h
-
-section
-variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
-variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
-variable [sem : go.Semantics]
-
-/-- A slice that owns a non-empty list `bs` owns the array of `bs` at its
-base pointer, and gets back its slice ownership when given that array. -/
-private theorem ownSlice_array_acc (s : GoSlice) (bs : List w8) (dq : DFrac) (h : bs ≠ []) :
-    (s ↦*{dq} bs : IProp GF) ⊢
-      typedPointsto s.ptr (array.mk (sint.Z s.len) bs) dq ∗
-      (typedPointsto s.ptr (array.mk (sint.Z s.len) bs) dq -∗ s ↦*{dq} bs) := by
-  rw [ownSlice_unseal]; unfold ownSliceDef
-  iintro (%H | ⟨H, %Hc⟩)
-  · exact absurd H.2 h
-  · iframe
-    iintro H
-    iright
-    iframe
-    ipureintro; exact Hc
-
-end
 
 /-- A 16-byte array whose contents are `L` is `array.mk 16 L`. -/
 private theorem node_ext [GooseExts] (x : GoArray w8 16) (L : List w8) (h : x.arr = L) :
@@ -215,26 +99,6 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-
-/-- Go's `[16]byte(s)` on a byte slice holding the 16 bytes `bs` returns the
-array of `bs` and keeps the slice. A private copy of `WotsPubKey`'s
-`SliceToNodeContract`, which should move below both modules. -/
-private def SliceToNodeContract : Prop :=
-  ∀ (s : GoSlice) (bs : List w8) (dq : DFrac), bs.length = 16 →
-    {{ (s ↦*{dq} bs : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte) node.ty))) (Val #s))
-    {{ RET #(array.mk 16 bs : GoArray w8 16); s ↦*{dq} bs }}
-
-/-- Go's `(*node)(s)` on a byte slice of length at least 16 returns the slice's
-base pointer and needs no ownership: the conversion only checks the length.
-Perennial has no step for converting a slice to an array pointer, so callers
-assume this contract. -/
-def SliceToNodePtrContract : Prop :=
-  ∀ (s : GoSlice), 16 ≤ sint.Z s.len →
-    {{ (emp : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte)
-        (go.GoType.PointerType node.ty)))) (Val #s))
-    {{ RET #s.ptr; emp }}
 
 /-- Go's `min(4, 10 - b)` for a batch start `b = 4 * k < 10` returns the batch
 size `min 4 (10 - 4 * k)`. -/
@@ -452,8 +316,6 @@ theorem wpForsPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
       wp_apply HP (slice.slice sig w8 (W64 ((224 * fN : Nat) : Int)) sig.len) (by
         simp only [slice.slice]; rw [show sint.Z (sig.len - W64 ((224 * fN : Nat) : Int)) =
           sint.Z sig.len - sint.Z (W64 ((224 * fN : Nat) : Int)) by word, hlo]; omega)
-      iintro -
-      wp_auto
       have hhi := sint_W64_nat (224 * fN + 16) (by omega)
       have hsplit := ownSlice_slice (GF := GF) (V := w8) (W64 ((224 * fN : Nat) : Int))
         (W64 ((224 * fN + 16 : Nat) : Int)) sig ds (ofU8 s) ⟨by omega, by omega, by omega⟩

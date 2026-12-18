@@ -1,6 +1,7 @@
 import Shrincs.Chains
 import Shrincs.WotsCMap
 import Shrincs.GoSemantics
+import Shrincs.SliceFacts
 
 /-!
   # WOTS public keys from signatures
@@ -18,12 +19,10 @@ import Shrincs.GoSemantics
 
   Copying the signature is Go's slice-to-array conversion `[n]byte(sig)`,
   for which the pinned Perennial semantics has no step, so the triples take
-  `SliceToBytesContract n` (converting an `n`-element byte slice to `[n]byte`
-  returns the array of its bytes and leaves the slice as it was, Go's rule
-  when the lengths match). They also carry `wpChains`'s assumption
-  `SliceToNodePtrContract`. `SliceToNodeContract` stays here for the modules
-  that still use it; `SemanticsConsistent.lean` proves it from Go's
-  conversion step in a model of `go.Semantics`.
+  `SliceToBytesContract n` (`GoSemantics.lean`): converting an `n`-element
+  byte slice to `[n]byte` returns the array of its bytes and leaves the slice
+  as it was, Go's rule when the lengths match. They also carry `wpChains`'s
+  assumption `SliceToNodePtrContract`.
 
   Checked claims:
   - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is the
@@ -37,8 +36,8 @@ import Shrincs.GoSemantics
     counter's digits, as the Go code computes it.
   - `be16_toNat`, `wotsC_counter`: Go's `uint16(sig[0])<<8 | uint16(sig[1])`
     is the spec's big-endian counter.
-  - `tips_step`, `subslice_ofU8`, `uint_mul16` and the other index lemmas:
-    buffer and index arithmetic shared with the other SHRINCS modules.
+  - `uint_mul16` and the other `uint32` index lemmas: offset arithmetic
+    shared with the other SHRINCS modules.
 -/
 
 namespace Perennial
@@ -49,14 +48,6 @@ open crypto.internal.fips140.sha256
 open github_com.btcsuite.btcd.shrincs
 
 namespace ShrincsGo
-
-/-- An `int` built from a natural number below `2 ^ 63` has that value. -/
-theorem sint_W64_nat (k : Nat) (h : k < 2 ^ 63) : sint.Z (W64 (k : Int)) = k := by
-  simp only [sint.Z, W64, BitVec.toInt_ofInt]; apply Int.bmod_eq_of_le <;> omega
-
-/-- The `int` index of a natural number below `2 ^ 63` is that number. -/
-theorem sint_nat_W64_nat (k : Nat) (h : k < 2 ^ 63) : sint.nat (W64 (k : Int)) = k := by
-  simp only [sint.nat, sint_W64_nat k h]; omega
 
 /-- The `uint32` product `r * 16` has value `16 * r` when `r` is below `2 ^ 28`. -/
 theorem uint_mul16 (r : w32) (h : r.toNat < 2 ^ 28) :
@@ -91,40 +82,6 @@ theorem uint_two_add_succ_mul16 (r : w32) (h : r.toNat < 2 ^ 27) :
   rw [Nat.mod_eq_of_lt (by omega : r.toNat + 1 < 2 ^ 32),
     Nat.mod_eq_of_lt (by omega : (r.toNat + 1) * 16 < 2 ^ 32), Nat.mod_eq_of_lt (by omega)]
   push_cast; ring
-
-/-- Go's `bs[a:b]` of the bytes of `s` is the bytes of the spec's
-`slice s a b`. -/
-theorem subslice_ofU8 (s : List UInt8) (a b : Nat) :
-    subslice a b (ofU8 s) = ofU8 (BtcLean.Shrincs.slice s a b) := by
-  simp only [subslice, ofU8, BtcLean.Shrincs.slice, List.map_drop, List.map_take]
-  rw [List.drop_take]
-
-/-- In an `n`-byte buffer that holds the `r` 16-byte tips `P` followed by
-zeros, replacing the 16 bytes at offset `16 * r` with `x`, when they fit,
-gives the tips `P ++ [x]` followed by zeros. -/
-theorem tips_step (n : Nat) (P : List (List UInt8)) (hP : ∀ p ∈ P, p.length = 16)
-    (x : List UInt8) (r : Nat) (hr : 16 * r + 16 ≤ n) (hPr : P.length = r) :
-    (ofU8 (BtcLean.Shrincs.concat P) ++ List.replicate (n - 16 * r) (W8 0)).take (16 * r) ++
-        ofU8 x ++
-        (ofU8 (BtcLean.Shrincs.concat P) ++ List.replicate (n - 16 * r) (W8 0)).drop
-          (16 * r + 16) =
-      ofU8 (BtcLean.Shrincs.concat (P ++ [x])) ++
-        List.replicate (n - 16 * (r + 1)) (W8 0) := by
-  have hlen : (ofU8 (BtcLean.Shrincs.concat P)).length = 16 * r := by
-    simp only [ofU8, List.length_map, BtcLean.Shrincs.concat_length_of_forall hP, hPr]
-    ring
-  set A := ofU8 (BtcLean.Shrincs.concat P) with hA
-  have h1 : (A ++ List.replicate (n - 16 * r) (W8 0)).take (16 * r) = A := by
-    rw [← hlen, List.take_left]
-  have h2 : (A ++ List.replicate (n - 16 * r) (W8 0)).drop (16 * r + 16) =
-      List.replicate (n - 16 * (r + 1)) (W8 0) := by
-    rw [show 16 * r + 16 = A.length + 16 by omega, List.drop_append, List.drop_replicate,
-      List.drop_of_length_le (by omega), List.nil_append]
-    congr 1
-    omega
-  rw [h1, h2, hA]
-  simp only [BtcLean.Shrincs.concat, List.flatten_append, List.flatten_cons, List.flatten_nil,
-    List.append_nil, ofU8, List.map_append]
 
 /-- WOTS-TW produces 35 chain indexes. -/
 theorem wotsTwMessageToIndexes_length (m : List UInt8) :
@@ -183,15 +140,6 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-
-/-- **Go's slice-to-array conversion `node(s)`.** Converting a byte slice of
-exactly 16 elements `bs` to `node` returns the 16-byte array of `bs` and
-leaves the slice as it was. -/
-def SliceToNodeContract : Prop :=
-  ∀ (s : GoSlice) (bs : List w8) (dq : DFrac), bs.length = 16 →
-    {{ (s ↦*{dq} bs : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte) node.ty))) (Val #s))
-    {{ RET #(array.mk 16 bs : GoArray w8 16); s ↦*{dq} bs }}
 
 /-- **`wotsTWCompress` is `T_sl`.** On a hasher keyed to `pkSeed`,
 `t.wotsTWCompress(&tips, layer, tree, keypair)` for a 560-byte array `tips`
@@ -260,16 +208,6 @@ theorem wpWotsCCompress (marshaled : List w8 → List w8 → Prop)
   · iframe
   iapply HΦ
   iframe
-
-/-- **Go's slice-to-array conversion `[n]byte(s)`.** Converting a byte slice
-of exactly `n` elements `bs` to `[n]byte` returns the `n`-byte array of `bs`
-and leaves the slice as it was. -/
-def SliceToBytesContract (n : Nat) : Prop :=
-  ∀ (s : GoSlice) (bs : List w8) (dq : DFrac), bs.length = n →
-    {{ (s ↦*{dq} bs : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte)
-        (go.GoType.ArrayType n go.byte)))) (Val #s))
-    {{ RET #(array.mk n bs : GoArray w8 n); s ↦*{dq} bs }}
 
 /-- **`wotsTWPubKeyFromSig` is the spec's WOTS-TW key recovery.** On a
 hasher keyed to `pkSeed`, with `chainEnds` holding 35 fifteens,

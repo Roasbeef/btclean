@@ -9,8 +9,6 @@ import Shrincs.WotsPubKey
   This module proves it returns the spec's `xmssPubkeyFromSig`.
 
   Checked claims:
-  - `merkleAuthRoot_succ`: one more level of the climb applies the step at
-    level `k`.
   - `wpXmssRootFromSig`: for a 704-byte signature, `xmssRootFromSig` returns
     `xmssPubkeyFromSig keypair sig msg pkSeed layer tree`.
 -/
@@ -23,50 +21,6 @@ open crypto.internal.fips140.sha256
 open github_com.btcsuite.btcd.shrincs
 
 namespace ShrincsGo
-
-/-- Climbing `k + 1` levels of an authentication path is climbing `k` levels
-and then hashing in the sibling at level `k`, on the left when bit `k` of
-the leaf index is set. -/
-theorem merkleAuthRoot_succ (pkSeed : List UInt8) (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) :
-    BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node (k + 1) =
-      if (leafIndex >>> k) % 2 = 1 then
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16) ++
-            BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k)
-      else
-        BtcLean.Shrincs.hashH pkSeed (parent (k + 1) (leafIndex >>> (k + 1)))
-          (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k ++
-            BtcLean.Shrincs.slice auth (k * 16) ((k + 1) * 16)) := by
-  simp only [BtcLean.Shrincs.merkleAuthRoot, List.range_succ, List.foldl_append,
-    List.foldl_cons, List.foldl_nil]
-
-/-- Climbing an authentication path from a 16-byte node gives a 16-byte
-node. -/
-theorem merkleAuthRoot_length (pkSeed : List UInt8) (parent : Nat → Nat → BtcLean.Shrincs.Address)
-    (leafIndex : Nat) (auth node : List UInt8) (k : Nat) (h : node.length = 16) :
-    (BtcLean.Shrincs.merkleAuthRoot pkSeed parent leafIndex auth node k).length = 16 := by
-  induction k with
-  | zero => simpa [BtcLean.Shrincs.merkleAuthRoot] using h
-  | succ k ih =>
-    rw [merkleAuthRoot_succ]
-    split <;> exact BtcLean.Shrincs.hashH_length ..
-
-/-- Go's `(x >> k) & 1 == 1` on a `uint32` is the spec's `(x >>> k) % 2 = 1`. -/
-theorem bit_u32 (x : w32) (k : w64) :
-    ((x >>> k) &&& W32 1 = W32 1) ↔ (x.toNat >>> k.toNat) % 2 = 1 := by
-  have h1 : (W32 1 : w32).toNat = 2 ^ 1 - 1 := rfl
-  constructor
-  · intro h
-    have := congrArg BitVec.toNat h
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight] at this
-    simpa using this
-  · intro h
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_and, h1, Nat.and_two_pow_sub_one_eq_mod, BitVec.ushiftRight_eq',
-      BitVec.toNat_ushiftRight]
-    simpa using h
 
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]

@@ -199,21 +199,6 @@ abbrev heapCtx (hG : HeapGS hlc GF) : GoLocalContext :=
 
 variable [hG : HeapGS hlc GF] [sem : go.Semantics]
 
-/-- A slice that owns a non-empty list `bs` owns the array of `bs` at its
-base pointer, and gets back its slice ownership when given that array. -/
-theorem ownSlice_array_acc (s : GoSlice) (bs : List w8) (dq : DFrac) (h : bs ≠ []) :
-    (s ↦*{dq} bs : IProp GF) ⊢
-      typedPointsto s.ptr (array.mk (sint.Z s.len) bs) dq ∗
-      (typedPointsto s.ptr (array.mk (sint.Z s.len) bs) dq -∗ s ↦*{dq} bs) := by
-  rw [ownSlice_unseal]; unfold ownSliceDef
-  iintro (%H | ⟨H, %Hc⟩)
-  · exact absurd H.2 h
-  · iframe
-    iintro H
-    iright
-    iframe
-    ipureintro; exact Hc
-
 /-- **`SliceToNodeContract` from a conversion step.** If converting any slice
 from `[]byte` to `node` steps to `nodeOfSlice s`, then `node(s)` of a slice
 owning 16 bytes returns those bytes as a `node` and gives the slice back. -/

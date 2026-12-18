@@ -1,5 +1,6 @@
 import Shrincs.Compress
 import Shrincs.Address
+import Shrincs.GoSemantics
 
 /-!
   # `(*hasher).chains`
@@ -24,11 +25,12 @@ import Shrincs.Address
   and `swap`. `LanesOK` ties the slots to the `running` array and the lane
   tails.
 
-  Beyond `HasherHyps`, `wpChains` assumes `SliceToNodePtrContract`: Go's
-  conversion `(*node)(x[16c:])` returns the slice's pointer. The Perennial
-  semantics in this snapshot has no step for a slice-to-array-pointer
-  conversion, so it is a hypothesis. The `lane` struct's points-to instances
-  come from the generated proof file, under `ShrincsCode.lane_type`.
+  Beyond `HasherHyps`, `wpChains` assumes `SliceToNodePtrContract`
+  (`GoSemantics.lean`): Go's conversion `(*node)(x[16c:])` returns the
+  slice's pointer. The Perennial semantics in this snapshot has no step for
+  a slice-to-array-pointer conversion, so it is a hypothesis. The `lane`
+  struct's points-to instances come from the generated proof file, under
+  `ShrincsCode.lane_type`.
 
   Checked claims:
   - `wpChains`: `chains(adrs, x, from, to)` leaves chunk `c < k` of `x` at
@@ -569,16 +571,6 @@ section Helpers
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-
-/-- **Go's slice-to-array-pointer conversion `(*node)(s)`.** Converting a byte
-slice of at least 16 elements to `*node` returns the slice's pointer, Go's rule
-when the slice is long enough. -/
-def SliceToNodePtrContract : Prop :=
-  ∀ (s : GoSlice), 16 ≤ sint.Z s.len →
-    {{ (True : IProp GF) }}
-      (App (Val (GoInstruction (Convert (go.GoType.SliceType go.byte)
-        (go.GoType.PointerType node.ty)))) (Val #s))
-    {{ RET #s.ptr; True }}
 
 /-- The running array `rs`, the lane tails `tl` and the outputs `ol` agree
 with the slots: each list has four entries, and slot `p < a` holds the lane
