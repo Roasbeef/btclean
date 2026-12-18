@@ -3315,6 +3315,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_regular_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.RegularRejections.returned
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_regular_two_push_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.reject_lax_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_lax_parsed_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_p2pkh_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.LaxExample.observed
+#assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.lax_returns
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_two_push_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_all_two_push_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.KeyHashFixture.agree_single_two_push_four_of_weight

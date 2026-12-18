@@ -3142,6 +3142,12 @@ Checked claims:
 * [KeyHashFixture.twoPushPaths_of_weight](Spend/KeyHashTwoPushPaths.lean)
   handles both early key failures for all four targets. A signing proof
   only needs to handle matching keys with a recognized tag and length.
+* [KeyHashFixture.agree_p2pkh_four_of_weight](Spend/KeyHashLaxFour.lean)
+  covers two complete nonempty pushes and any twenty-byte P2PKH
+  commitment with clear flags. All four caller states report the
+  selected input's Script verdict, including malformed encodings.
+  [Four 520-byte signatures](Spend/LegacyHashLaxFour.lean) exercise
+  both signing branches and two distinct failures.
 * [KeyHashFixture.agree_two_push_four_of_weight](Spend/KeyHashTwoPushFour.lean)
   covers all legacy hash bytes on two nonempty pushes with clear
   flags. A matching parsed key and nonempty signature body require

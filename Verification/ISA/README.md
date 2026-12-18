@@ -670,6 +670,33 @@ the actual signing or parser path and deliver all four public
 returns for the same selected input. Replay with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashTwoPushPaths`.
 
+[The two-push theorem](../../BtcLean/Impl/ISA/Spend/KeyHashLaxFour.lean)
+accepts arbitrary bytes in each of two complete data pushes
+of 1 to 520 bytes, with any twenty-byte P2PKH commitment. It
+uses clear flags, a transaction in a block within the weight
+limit, the ordered spent coins, a selected input and its coin,
+and faithful representations of the crypto objects. It retains
+the existing runtime and crypto contracts. It requires no key,
+DER, scalar or hash-type validity premise.
+
+The actual last byte and output count choose the signing rule.
+[Parser failures](../../BtcLean/Impl/ISA/Spend/KeyHashLaxRejections.lean)
+can return from btcd before hashing. Core computes the digest
+before checking the key, then parses the signature if the key
+succeeds. [Successful parses](../../BtcLean/Impl/ISA/Spend/KeyHashLaxParsed.lean)
+use both measured fields, even on scalar errors. In each case
+the same four states witness the returned booleans and caller
+results for every x86-64 Core writer scratch assignment. Core reports status 11 on a hash mismatch, 2 on a false
+signature result and 0 on success.
+
+[Four full-size examples](../../BtcLean/Impl/ISA/Spend/LegacyHashLaxFour.lean)
+use a regular ALL signature, a missing-output SINGLE signature,
+the group order and a malformed length. The first two pass,
+and the last two fail. Replay with
+`lake build BtcLean.Impl.ISA.Spend.LegacyHashLaxFour`. This
+theorem leaves other unlocking programs, nonzero machine flags
+and the remaining RV64 Sail comparisons open.
+
 [The four-caller theorem](../../BtcLean/Impl/ISA/Spend/KeyHashTwoPushFour.lean)
 uses the actual last signature byte. The method and input index
 select either the missing-output SINGLE rule or the regular
