@@ -8,7 +8,9 @@ generators pin.
 
 Translated:
 * every top-level declaration of `github.com/btcsuite/btcd/shrincs` (`params.go`,
-  `hash.go`, `wots.go`, `trees.go`, `shrincs.go`; `doc.go` declares nothing);
+  `hash.go`, `wots.go`, `trees.go`, `tree.go`, `huffman.go`, `mode.go`,
+  `cache.go`, `parallel.go`, `shrincs.go`; `doc.go` declares nothing), but for
+  the bodies Goose refuses (below);
 * every top-level declaration of the standard library's `encoding`, whose
   interface types `BinaryMarshaler` and `BinaryUnmarshaler` the hasher asserts
   its `hash.Hash` to. Perennial has no `encoding` module.
@@ -18,6 +20,17 @@ call, is modelled by `Txscript/Crypto/Hash/HmacGoose.lean`
 (`generate_hmac.py`): Goose's translation of `hmac.New` and the code it runs,
 without the packages' initialisers and `Assumptions` classes. The import of
 Perennial's absent `crypto/hmac` module becomes the import of that one.
+
+Refused: Goose's model check refuses a whole copy of a struct or array between
+two memory places, because gc's Move and the semantics disagree when the two
+sides partially overlap (Perennial `docs/design/unsafe-memory.md`, R4). Two
+statements at the pinned commit are such copies, though neither can overlap:
+`sk.pub.sfRoot = c.root` in `generateKey` and `roots[j] = rows[0][0]` in
+`newBalancedCache`. Goose runs with `-ignore-errors`, which leaves out the
+`.impl` of each function holding a refused statement. REFUSED lists the
+refusals expected, and the generator fails unless Goose reports exactly those
+and omits exactly those bodies. `Dropped.txt` lists the two functions. Copying
+through a local variable in btcd would let Goose translate both.
 
 Dropped: a declaration is dropped when it names a declaration of a package
 that has no Lean model here (`crypto/hmac`'s `initialize'` and `Assumptions`),
@@ -60,12 +73,18 @@ from generate import PERENNIAL, run
 from generate_sha256 import GO, namespace_body, paragraphs, strip_doc
 
 HERE = Path(__file__).resolve().parent
-SHRINCS_COMMIT = "fb1633bf72b1aa63337054b5d981214f05a3a090"
+SHRINCS_COMMIT = "27f4a685157d5ce21ac0224634873dd1749ed817"
 SHRINCS = "github.com/btcsuite/btcd/shrincs"
 SHRINCS_NS = "github_com.btcsuite.btcd.shrincs"
 ENCODING = "encoding"
 # Declarations without a Lean model here: a declaration naming one is dropped.
 UNMODELLED = ["crypto.hmac.initialize'", "crypto.hmac.Assumptions"]
+# The statements Goose's model check refuses (R4), as (file, line) -> (the Go
+# function holding it, the statement). Goose omits each such function's body.
+REFUSED = {
+    ("cache.go", 187): ("newBalancedCache", "roots[j] = rows[0][0]"),
+    ("shrincs.go", 136): ("generateKey", "sk.pub.sfRoot = c.root"),
+}
 # Perennial modules absent from the pinned checkout, and the modules that
 # translate them here.
 TRANSLATED_IMPORTS = {
@@ -75,11 +94,22 @@ TRANSLATED_IMPORTS = {
 # The type assumptions each struct's proofgen instances are stated under: the
 # struct's own and those of its fields' named types.
 PROOF_TYPES = {
-    "hasher": ["_root_.Perennial.hash.Hash", "hasher"],
+    "hasher": ["_root_.Perennial.hash.Hash", "_root_.Perennial.encoding.BinaryUnmarshaler",
+               "_root_.Perennial.encoding.BinaryAppender", "hasher"],
     "Structure": ["Shape", "Structure"],
     "PublicKey": ["node", "PublicKey"],
-    "PrivateKey": ["node", "PublicKey", "Shape", "Structure", "PrivateKey"],
+    "Tree": ["treeKind", "Tree"],
+    "leafSecret": ["node", "Shape", "Structure", "leafSecret"],
+    "Leaf": ["Leaf"],
+    "PrivateKey": ["node", "PublicKey", "Shape", "Structure", "treeKind", "Tree", "leafSecret",
+                   "nodeCache", "PrivateKey"],
     "signOptions": ["node", "signOptions"],
+}
+# Further instance arguments of a struct's proofgen instances. Perennial
+# states `sync.Once`'s points-to instances under `sync.Assumptions`, the
+# unfoldings of Perennial's translation of `sync`.
+PROOF_EXTRA = {
+    "PrivateKey": "[_root_.Perennial.sync.Assumptions]",
 }
 OUT_DIR = "ShrincsGoose"
 
@@ -103,6 +133,7 @@ noncomputable section
 """
 
 PROOF_HEADER = """import ShrincsGoose.Shrincs
+import Perennial.GeneratedProof.sync
 import Perennial.Proof.ProofPrelude
 import Perennial.Golang.Theory
 
@@ -113,7 +144,9 @@ import Perennial.Golang.Theory
   package and commit as `ShrincsGoose/Shrincs.lean`. The points-to and
   field-access instances, verbatim; proofgen states them under the package's
   `Assumptions`, which the translation drops, and this file states each
-  struct's instances under the type assumptions of the struct and its fields.
+  struct's instances under the type assumptions of the struct and its fields,
+  and `PrivateKey`'s also under `sync.Assumptions`, which Perennial's
+  `sync.Once` instances take.
 -/
 
 set_option linter.all false
@@ -197,7 +230,8 @@ def proof_module(source):
         inner = inner[inner.index("section def_\n") + len("section def_\n"):
                       inner.index("end def_")]
         kept = [p for p in paragraphs(inner) if p.startswith("noncomputable instance ")]
-        variables = " ".join(f"[{t}.TypeAssumptions]" for t in types)
+        variables = " ".join([f"[{t}.TypeAssumptions]" for t in types]
+                             + ([PROOF_EXTRA[struct]] if struct in PROOF_EXTRA else []))
         parts.append(f"\nnamespace {struct}\nsection\n"
                      "variable [GooseExts] [GooseSemantics] [GooseInterp] "
                      "[go_gctx : GoGlobalContext]\n"
@@ -239,13 +273,29 @@ def main():
         module = work / "shrincs"
         run(["go", "mod", "verify"], module, env)
         (work / "config").mkdir()
-        run([str(goose), "-tags", "purego", "-dir", str(module), "-out", str(work / "generated"),
-             SHRINCS, ENCODING], module, env)
+        refused = subprocess.run(
+            [str(goose), "-ignore-errors", "-tags", "purego", "-dir", str(module), "-out",
+             str(work / "generated"), SHRINCS, ENCODING],
+            cwd=module, env=env, check=True, capture_output=True, text=True).stderr
+        found = {(Path(f).name, int(line)) for f, line in
+                 re.findall(r"^\s*src: (\S+\.go):(\d+):\d+$", refused, flags=re.MULTILINE)}
+        statements = re.findall(r"modelcheck: copy of \S+ between two memory places \((.*?)\);",
+                                refused)
+        if found != set(REFUSED) or sorted(statements) != sorted(s for _, s in REFUSED.values()):
+            raise SystemExit("Goose refused other statements than REFUSED lists:\n" + refused)
         run([str(proofgen), "-tags", "purego", "-dir", str(module), "-configdir",
              str(work / "config"), "-out", str(work / "proof"), SHRINCS], module, env)
         shrincs_src = (work / "generated" / "github_com/btcsuite/btcd/shrincs.lean").read_text()
         encoding_src = (work / "generated" / "encoding.lean").read_text()
         proof_src = (work / "proof" / "github_com/btcsuite/btcd/shrincs.lean").read_text()
+    for fn, _ in REFUSED.values():
+        if re.search(rf"^noncomputable def {fn}\.impl\b", shrincs_src, flags=re.MULTILINE):
+            raise SystemExit(f"Goose translated the body of {fn}, which REFUSED lists")
+    impls = set(re.findall(r"^noncomputable def (\S+)\.impl\b", shrincs_src, flags=re.MULTILINE))
+    unfolded = set(re.findall(r"Unfold \S+(?: \S+)*? (\S+)\.impl$", shrincs_src, flags=re.MULTILINE))
+    if unfolded - impls != {fn for fn, _ in REFUSED.values()}:
+        raise SystemExit("Goose omitted other bodies than REFUSED lists: "
+                         + ", ".join(sorted(unfolded - impls)))
     shrincs_text, dropped = code_module(
         shrincs_src, SHRINCS_NS, "btcd's SHRINCS package",
         f"`{SHRINCS}` at btcd commit `{SHRINCS_COMMIT[:7]}`",
@@ -258,9 +308,12 @@ def main():
     if not dropped:
         raise SystemExit("expected the crypto/hmac initialiser and Assumptions to be dropped")
     listing = (f"# Goose declarations dropped from the SHRINCS snapshot at {SHRINCS_COMMIT}\n"
-               "# Each names a declaration without a Lean model here, or a dropped declaration.\n"
+               "# Each names a declaration without a Lean model here, a dropped declaration,\n"
+               "# or a body Goose refused to translate.\n"
                + "".join(f"{SHRINCS_NS}: {name} (needs {cause})\n"
-                         for name, cause in dropped.items()))
+                         for name, cause in dropped.items())
+               + "".join(f"{SHRINCS_NS}: {fn}.impl (Goose refused `{stmt}` at {f}:{line}, R4)\n"
+                         for (f, line), (fn, stmt) in sorted(REFUSED.items())))
     results = {
         f"{OUT_DIR}/Encoding.lean": encoding_text,
         f"{OUT_DIR}/Shrincs.lean": shrincs_text,

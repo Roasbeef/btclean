@@ -1,4 +1,5 @@
 import ShrincsGoose.Shrincs
+import Perennial.GeneratedProof.sync
 import Perennial.Proof.ProofPrelude
 import Perennial.Golang.Theory
 
@@ -9,7 +10,9 @@ import Perennial.Golang.Theory
   package and commit as `ShrincsGoose/Shrincs.lean`. The points-to and
   field-access instances, verbatim; proofgen states them under the package's
   `Assumptions`, which the translation drops, and this file states each
-  struct's instances under the type assumptions of the struct and its fields.
+  struct's instances under the type assumptions of the struct and its fields,
+  and `PrivateKey`'s also under `sync.Assumptions`, which Perennial's
+  `sync.Once` instances take.
 -/
 
 set_option linter.all false
@@ -24,15 +27,17 @@ section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [_root_.Perennial.hash.Hash.TypeAssumptions] [hasher.TypeAssumptions]
+variable [_root_.Perennial.hash.Hash.TypeAssumptions] [_root_.Perennial.encoding.BinaryUnmarshaler.TypeAssumptions] [_root_.Perennial.encoding.BinaryAppender.TypeAssumptions] [hasher.TypeAssumptions]
 
 noncomputable instance hasher_typed_pointsto :
     TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.hasher where
   typedPointstoDef l v dq := iprop(
-    "h" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"h" l) v.h' dq ∗
+    "w" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"w" l) v.w' dq ∗
+    "restore" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"restore" l) v.restore' dq ∗
+    "save" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"save" l) v.save' dq ∗
     "midstate" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"midstate" l) v.midstate' dq ∗
     "buf" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"buf" l) v.buf' dq ∗
-    "sum" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"sum" l) v.sum' dq ∗
+    "state" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' dq ∗
     "_" ∷ True)
   typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
   typedPointstoDef_timeless := by solve_typed_pointsto_timeless
@@ -42,19 +47,51 @@ noncomputable instance hasher_into_val_typed :
     IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.hasher github_com.btcsuite.btcd.shrincs.hasher.underlying := by
   solve_into_val_typed_struct
 
-noncomputable instance hasher_access_load_h (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+noncomputable instance hasher_access_load_w (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"h" l) v.h' dq)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"h" l) v.h' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"w" l) v.w' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"w" l) v.w' dq)
       (typedPointsto l v dq) (typedPointsto l v dq) :=
  by
   solve_pointsto_access_struct
 
-noncomputable instance hasher_access_store_h (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (h' : _root_.Perennial.hash.Hash) :
+noncomputable instance hasher_access_store_w (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (w' : _root_.Perennial.hash.Hash) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"h" l) v.h' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"h" l) h' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with h' := h' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"w" l) v.w' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"w" l) w' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with w' := w' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_load_restore (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"restore" l) v.restore' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"restore" l) v.restore' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_store_restore (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (restore' : _root_.Perennial.encoding.BinaryUnmarshaler) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"restore" l) v.restore' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"restore" l) restore' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with restore' := restore' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_load_save (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"save" l) v.save' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"save" l) v.save' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_store_save (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (save' : _root_.Perennial.encoding.BinaryAppender) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"save" l) v.save' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"save" l) save' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with save' := save' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
  by
   solve_pointsto_access_struct
 
@@ -66,7 +103,7 @@ noncomputable instance hasher_access_load_midstate (l : Loc) (v : github_com.btc
  by
   solve_pointsto_access_struct
 
-noncomputable instance hasher_access_store_midstate (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (midstate' : GoSlice) :
+noncomputable instance hasher_access_store_midstate (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (midstate' : (GoArray w8 108)) :
     AccessStrict (PROP := IProp GF)
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"midstate" l) v.midstate' (DFrac.own 1))
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"midstate" l) midstate' (DFrac.own 1))
@@ -82,7 +119,7 @@ noncomputable instance hasher_access_load_buf (l : Loc) (v : github_com.btcsuite
  by
   solve_pointsto_access_struct
 
-noncomputable instance hasher_access_store_buf (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (buf' : (GoArray w8 582)) :
+noncomputable instance hasher_access_store_buf (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (buf' : (GoArray w8 640)) :
     AccessStrict (PROP := IProp GF)
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"buf" l) v.buf' (DFrac.own 1))
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"buf" l) buf' (DFrac.own 1))
@@ -90,19 +127,19 @@ noncomputable instance hasher_access_store_buf (l : Loc) (v : github_com.btcsuit
  by
   solve_pointsto_access_struct
 
-noncomputable instance hasher_access_load_sum (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+noncomputable instance hasher_access_load_state (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"sum" l) v.sum' dq)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"sum" l) v.sum' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' dq)
       (typedPointsto l v dq) (typedPointsto l v dq) :=
  by
   solve_pointsto_access_struct
 
-noncomputable instance hasher_access_store_sum (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (sum' : (GoArray w8 32)) :
+noncomputable instance hasher_access_store_state (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (state' : (GoArray w8 108)) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"sum" l) v.sum' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"sum" l) sum' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with sum' := sum' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) state' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with state' := state' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
  by
   solve_pointsto_access_struct
 
@@ -238,12 +275,248 @@ noncomputable instance PublicKey_access_store_sfRoot (l : Loc) (v : github_com.b
 end
 end PublicKey
 
+namespace Tree
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [treeKind.TypeAssumptions] [Tree.TypeAssumptions]
+
+noncomputable instance Tree_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.Tree where
+  typedPointstoDef l v dq := iprop(
+    "kind" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"kind" l) v.kind' dq ∗
+    "depth" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"depth" l) v.depth' dq ∗
+    "size" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"size" l) v.size' dq ∗
+    "last" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"last" l) v.last' dq ∗
+    "left" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"left" l) v.left' dq ∗
+    "right" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"right" l) v.right' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance Tree_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.Tree github_com.btcsuite.btcd.shrincs.Tree.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance Tree_access_load_kind (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"kind" l) v.kind' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"kind" l) v.kind' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_kind (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (kind' : github_com.btcsuite.btcd.shrincs.treeKind) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"kind" l) v.kind' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"kind" l) kind' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with kind' := kind' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_load_depth (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"depth" l) v.depth' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"depth" l) v.depth' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_depth (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (depth' : w8) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"depth" l) v.depth' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"depth" l) depth' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with depth' := depth' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_load_size (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"size" l) v.size' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"size" l) v.size' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_size (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (size' : w16) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"size" l) v.size' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"size" l) size' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with size' := size' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_load_last (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"last" l) v.last' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"last" l) v.last' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_last (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (last' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"last" l) v.last' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"last" l) last' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with last' := last' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_load_left (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"left" l) v.left' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"left" l) v.left' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_left (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (left' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"left" l) v.left' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"left" l) left' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with left' := left' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_load_right (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"right" l) v.right' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"right" l) v.right' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Tree_access_store_right (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Tree) (right' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"right" l) v.right' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Tree go!"right" l) right' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with right' := right' } : github_com.btcsuite.btcd.shrincs.Tree) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end
+end Tree
+
+namespace leafSecret
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [node.TypeAssumptions] [Shape.TypeAssumptions] [Structure.TypeAssumptions] [leafSecret.TypeAssumptions]
+
+noncomputable instance leafSecret_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.leafSecret where
+  typedPointstoDef l v dq := iprop(
+    "seed" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"seed" l) v.seed' dq ∗
+    "structure'" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"structure" l) v.structure' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance leafSecret_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.leafSecret github_com.btcsuite.btcd.shrincs.leafSecret.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance leafSecret_access_load_seed (l : Loc) (v : github_com.btcsuite.btcd.shrincs.leafSecret) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"seed" l) v.seed' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"seed" l) v.seed' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance leafSecret_access_store_seed (l : Loc) (v : github_com.btcsuite.btcd.shrincs.leafSecret) (seed' : github_com.btcsuite.btcd.shrincs.node) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"seed" l) v.seed' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"seed" l) seed' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with seed' := seed' } : github_com.btcsuite.btcd.shrincs.leafSecret) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance leafSecret_access_load_structure (l : Loc) (v : github_com.btcsuite.btcd.shrincs.leafSecret) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"structure" l) v.structure' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"structure" l) v.structure' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance leafSecret_access_store_structure (l : Loc) (v : github_com.btcsuite.btcd.shrincs.leafSecret) (structure' : github_com.btcsuite.btcd.shrincs.Structure) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"structure" l) v.structure' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.leafSecret go!"structure" l) structure' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with structure' := structure' } : github_com.btcsuite.btcd.shrincs.leafSecret) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end
+end leafSecret
+
+namespace Leaf
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [Leaf.TypeAssumptions]
+
+noncomputable instance Leaf_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.Leaf where
+  typedPointstoDef l v dq := iprop(
+    "index" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"index" l) v.index' dq ∗
+    "depth" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"depth" l) v.depth' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance Leaf_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.Leaf github_com.btcsuite.btcd.shrincs.Leaf.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance Leaf_access_load_index (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Leaf) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"index" l) v.index' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"index" l) v.index' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Leaf_access_store_index (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Leaf) (index' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"index" l) v.index' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"index" l) index' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with index' := index' } : github_com.btcsuite.btcd.shrincs.Leaf) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Leaf_access_load_depth (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Leaf) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"depth" l) v.depth' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"depth" l) v.depth' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Leaf_access_store_depth (l : Loc) (v : github_com.btcsuite.btcd.shrincs.Leaf) (depth' : w8) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"depth" l) v.depth' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.Leaf go!"depth" l) depth' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with depth' := depth' } : github_com.btcsuite.btcd.shrincs.Leaf) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end
+end Leaf
+
 namespace PrivateKey
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [node.TypeAssumptions] [PublicKey.TypeAssumptions] [Shape.TypeAssumptions] [Structure.TypeAssumptions] [PrivateKey.TypeAssumptions]
+variable [node.TypeAssumptions] [PublicKey.TypeAssumptions] [Shape.TypeAssumptions] [Structure.TypeAssumptions] [treeKind.TypeAssumptions] [Tree.TypeAssumptions] [leafSecret.TypeAssumptions] [nodeCache.TypeAssumptions] [PrivateKey.TypeAssumptions] [_root_.Perennial.sync.Assumptions]
 
 noncomputable instance PrivateKey_typed_pointsto :
     TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.PrivateKey where
@@ -251,7 +524,11 @@ noncomputable instance PrivateKey_typed_pointsto :
     "skSeed" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"skSeed" l) v.skSeed' dq ∗
     "skPRF" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"skPRF" l) v.skPRF' dq ∗
     "pub" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"pub" l) v.pub' dq ∗
-    "structure'" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"structure" l) v.structure' dq ∗
+    "tree" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"tree" l) v.tree' dq ∗
+    "leaf" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"leaf" l) v.leaf' dq ∗
+    "cache" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"cache" l) v.cache' dq ∗
+    "topOnce" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topOnce" l) v.topOnce' dq ∗
+    "topLeaves" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topLeaves" l) v.topLeaves' dq ∗
     "_" ∷ True)
   typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
   typedPointstoDef_timeless := by solve_typed_pointsto_timeless
@@ -309,19 +586,83 @@ noncomputable instance PrivateKey_access_store_pub (l : Loc) (v : github_com.btc
  by
   solve_pointsto_access_struct
 
-noncomputable instance PrivateKey_access_load_structure (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
+noncomputable instance PrivateKey_access_load_tree (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"structure" l) v.structure' dq)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"structure" l) v.structure' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"tree" l) v.tree' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"tree" l) v.tree' dq)
       (typedPointsto l v dq) (typedPointsto l v dq) :=
  by
   solve_pointsto_access_struct
 
-noncomputable instance PrivateKey_access_store_structure (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (structure' : github_com.btcsuite.btcd.shrincs.Structure) :
+noncomputable instance PrivateKey_access_store_tree (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (tree' : github_com.btcsuite.btcd.shrincs.Tree) :
     AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"structure" l) v.structure' (DFrac.own 1))
-      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"structure" l) structure' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with structure' := structure' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"tree" l) v.tree' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"tree" l) tree' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with tree' := tree' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_load_leaf (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"leaf" l) v.leaf' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"leaf" l) v.leaf' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_store_leaf (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (leaf' : github_com.btcsuite.btcd.shrincs.leafSecret) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"leaf" l) v.leaf' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"leaf" l) leaf' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with leaf' := leaf' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_load_cache (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"cache" l) v.cache' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"cache" l) v.cache' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_store_cache (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (cache' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"cache" l) v.cache' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"cache" l) cache' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with cache' := cache' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_load_topOnce (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topOnce" l) v.topOnce' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topOnce" l) v.topOnce' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_store_topOnce (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (topOnce' : _root_.Perennial.sync.Once) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topOnce" l) v.topOnce' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topOnce" l) topOnce' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with topOnce' := topOnce' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_load_topLeaves (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topLeaves" l) v.topLeaves' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topLeaves" l) v.topLeaves' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance PrivateKey_access_store_topLeaves (l : Loc) (v : github_com.btcsuite.btcd.shrincs.PrivateKey) (topLeaves' : GoSlice) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topLeaves" l) v.topLeaves' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.PrivateKey go!"topLeaves" l) topLeaves' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with topLeaves' := topLeaves' } : github_com.btcsuite.btcd.shrincs.PrivateKey) (DFrac.own 1)) :=
  by
   solve_pointsto_access_struct
 
