@@ -193,6 +193,22 @@ for name in SailVerifyKeyHashCopy SailVerifyKeyHashHashSite SailVerifyKeyHashSel
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashSingleAudit.lean
 echo "Paired the RV64 checker through the missing-output SINGLE return."
+for name in SailVerifyKeyHashParserFrame SailVerifyKeyHashScalars SailVerifyKeyHashPublicKey \
+    SailVerifyKeyHashParsePair SailVerifyKeyHashNormalize SailVerifyKeyHashVerified \
+    SailVerifyKeyHashPublish SailVerifyKeyHashThroughResult SailVerifyKeyHashResultTrace \
+    SailVerifyKeyHashResultCall; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashResultAudit.lean
+echo "Paired the RV64 verifier through the CHECKSIG result byte."
+for name in SailVerifyKeyHashDepth SailVerifyKeyHashExit SailVerifyKeyHashPublic \
+    SailVerifyKeyHashWitness SailVerifyKeyHashPublicCases SailVerifyKeyHashPublicExample; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashPublicAudit.lean
+echo "Paired both RV64 SINGLE signature results through the public return."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean

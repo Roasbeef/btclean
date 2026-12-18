@@ -13258,6 +13258,37 @@ the checked copy and final return resume the same checker at +316.
 method 0x83 and read the same 32 bytes through x10. Their expected
 signature tests differ. The [audit](SailVerifyKeyHashSingleAudit.lean)
 stops before the client invokes the key parser.
+
+On this missing-output SINGLE path, a parseable key
+and [two full-width scalars](SailVerifyKeyHashParsePair.lean)
+in range with nonzero first bytes allow the [verifier](SailVerifyKeyHashVerified.lean)
+to return the signature bit at +342. The two later returns reach
+EvalScript +7352, where x10 reports helper success and the stack
+byte at +202 holds that bit. The [weighted proof](SailVerifyKeyHashResultCall.lean)
+pairs the client for each allowed SEC1, compact initialization,
+compact parse, normalization and verification reply under a faithful
+object representation. These five routines remain services. Their
+writable spans preserve all linked client code. The
+[witness](SailVerifyKeyHashResultTrace.lean) and
+[audit](SailVerifyKeyHashResultAudit.lean) cover the same caller
+and selected input through publication of the byte.
+
+The [paired public proof](SailVerifyKeyHashPublic.lean) follows
+both CHECKSIG outcomes to the original caller. Both branches release
+the input vectors. Only true allocates a one-byte result. The
+[interpreter and public returns](SailVerifyKeyHashExit.lean) retire
+in both models, restore the callee-saved registers and report the
+decision in x10 and the status at 0x4000. The scope is a weighted
+matching two-push input under clear flags, a parseable key, two
+unpadded 32-byte in-range signature fields and missing-output SINGLE.
+
+[Both inputs](SailVerifyKeyHashPublicCases.lean) exercise method
+0x83 on input 2 under every faithful object representation. With
+the [concrete representation](SailVerifyKeyHashPublicExample.lean)
+the signed input returns one and status zero. The changed scalars
+return zero and status two. The [public audit](SailVerifyKeyHashPublicAudit.lean)
+checks both paths back to the paired client instructions and
+the original service contracts.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
