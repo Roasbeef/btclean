@@ -558,7 +558,8 @@ theorem wpSign_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed
   obtain ⟨hv, -, skSeed, skPrf, pkSeed, slRoot, sfRoot, h0, h1, h2, h3, h4, hsec, hpk⟩ :=
     shrincsKeygen_ok sd hsd st hk
   rw [hpk, hsec]
-  exact wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS⟩ M HS HC P HM hoff msg ctx m c dq hdq sk
+  exact wpSign ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
+      M HS HC P HM hoff msg ctx m c dq hdq sk
     skSeed skPrf pkSeed slRoot sfRoot st h0 h1 h2 h3 h4 hv opts ps dop eCtx eG heG
 
 end

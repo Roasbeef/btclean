@@ -165,6 +165,8 @@ run_cmd do
       ``Perennial.ShrincsGo.wpBEAppendUint32,
       ``Perennial.ShrincsGo.wpBEAppendUint64,
       ``Perennial.ShrincsGo.wpAppendBinary,
+      ``Perennial.ShrincsGo.wp_slice_append_undo_at,
+      ``Perennial.ShrincsGo.slice_at_step,
       ``Perennial.ShrincsGo.wpMarshalBinary,
       ``Perennial.ShrincsGo.wpUnmarshalBinary,
       ``Perennial.ShrincsGo.unmarshalContract_of,

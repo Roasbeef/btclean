@@ -185,7 +185,8 @@ theorem wpVerify_of (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Execut
     {{ RET #(BtcLean.Shrincs.shrincsVerify m s c (pkSeed ++ slRoot ++ sfRoot));
         msg ↦*{dq} ofU8 m ∗ sig ↦*{ds} ofU8 s ∗ ctx ↦*{dq} ofU8 c ∗
         pk ↦{dq} publicKeyOf pkSeed slRoot sfRoot }} :=
-  wpVerify ⟨K, KS, E, hR, unmarshalContract_of M KS⟩ M HS HC HE msg sig ctx m s c ds dq hdq pk
+  wpVerify ⟨K, KS, E, hR, unmarshalContract_of M KS, appendContract_of M KS⟩
+      M HS HC HE msg sig ctx m s c ds dq hdq pk
     pkSeed slRoot sfRoot hps hsl hsf
 
 end
