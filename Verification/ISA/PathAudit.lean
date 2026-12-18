@@ -194,6 +194,17 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashDecisionFrame
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFailureEval
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashReject
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckSig
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Input
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Arithmetic
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Padding
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Second
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66FirstPadding
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66First
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Lengths
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Header
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Return
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Entry
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Result
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashSignature
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashBound
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashBuilderReach
@@ -208,7 +219,27 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteTestReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteScanReach
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteReturned
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Image
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Flags
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Select
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Resume
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Epilogue
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Frame
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Nested
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Run
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Answer
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Preserved
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Check
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Arguments
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Called
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEncodingSite
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Key
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66KeyCall
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Accepted
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Failure
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Rejected
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Dispatch
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Outcome
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerEntry
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashBadKey
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFalseResult
@@ -14209,6 +14240,8 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.failComparison,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reject,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachCheckSig,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_strict,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachBoundSigCall,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachSignatureBuilder,
@@ -14223,7 +14256,13 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteTest,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleteScan,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachDeleted,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.check,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachEncodingSite,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.checkOrReturn,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.enter,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.reject,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachChecker,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachBadKey,
     ``ISA.RV64.VerifySplitFixture.KeyHash.reachFalseResult,
@@ -39610,6 +39649,94 @@ private def forEachVerifierPath
             ``ISA.EvalImages.coreRV64TransactionCheckerRelocations,
             ``ISA.EvalImages.coreRV64EvalCheckSig] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.checkOrReturn then
+      for (caller, parts) in [
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.checkOrReturn, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.enter,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.reject,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.allowed,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.enter, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.EnteredChecker,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.accept,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.dispatch,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.checker,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped,
+            ``ISA.RV64.VerifySequencePool.Images.checkECDSA]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.EnteredChecker.mk, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Accepted, ``ISA.RV64.CheckedTrace,
+            ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Inputs,
+            ``ISA.EvalImages.coreRV64CheckECDSASignature,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.accept, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Accepted,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.callKey,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keyReturned,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.deleteFrames]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Accepted.mk, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called, ``ISA.RV64.Returns,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments, ``ISA.RV64.CheckedTrace,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.dispatch, [
+            ``ISA.RV64.checkedWindow, ``ISA.EvalImages.coreRV64CheckECDSASignatureBase,
+            ``ISA.EvalImages.coreRV64TransactionCheckerVTableBase,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Inputs]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.callKey, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keyReturned, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keyEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.returnKeyEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.keySpills_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments.restored]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keyEncoding, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.masks,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.policies]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.reject, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Rejected,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rejectEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result,
+            ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+            ``ISA.Spend.keyHashCode_length]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Rejected.mk, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called, ``ISA.RV64.Returns,
+            ``ISA.RV64.GetOp.Restored, ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rejectEncoding, [
+            ``ISA.RV64.returnsC_block, ``ISA.RV64.VerifySplitFixture.KeyHash.CheckSaved,
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.Returns.prepend])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.checkOrReturn ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.enter ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.reject then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.Spend.coreFlagWord,
+          ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.checkOrReturn then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.failed,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.observe,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rejectEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keyEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.returnKeyEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.dispatch,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.checker] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachChecker then
       for (caller, parts) in [
           (n, [``ISA.RV64.VerifySplitFixture.KeyHash.reachEncodingSite,
@@ -39657,6 +39784,119 @@ private def forEachVerifierPath
             ``ISA.EvalImages.coreRV64CheckECDSASignature,
             ``ISA.EvalImages.coreRV64TransactionCheckerRelocations,
             ``ISA.EvalImages.coreRV64EvalCheckSig] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding then
+      for (caller, parts) in [
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.call,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.check,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments.restored,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped, ``ISA.RV64.Returns]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Called.mk, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Answer,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.report,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory, ``ISA.RV64.Returns,
+            ``ISA.RV64.GetOp.Restored]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.call, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Arguments,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.check, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.loaded,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.header,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.payloadInput,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.preserved]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.initial, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.loaded,
+            ``ISA.RV64.VerifySequenceFixture.memory]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.loaded, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.mapped,
+            ``ISA.RV64.VerifySequenceFixture.executable,
+            ``ISA.RV64.VerifySequencePool.Images.strict,
+            ``ISA.RV64.VerifySequencePool.Images.signatureEncoding]),
+          (``ISA.RV64.VerifySequenceFixture.images, [
+            ``ISA.EvalImages.coreRV64IsValidSignatureEncoding,
+            ``ISA.EvalImages.coreRV64IsValidSignatureEncodingBase]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.preserved, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.afterStatus,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.after]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.run,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.reported,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.epilogue,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.observe,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Returned]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Returned, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Answer,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.report, ``ISA.RV64.GetOp.Restored]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Answer, [
+            ``BtcLean.Script.Interpreter.checkSignatureEncoding]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.observe, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result,
+            ``BtcLean.Impl.Btcd.RiscV.readLE_store32]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result, [
+            ``BtcLean.Script.isValidSignatureEncoding_eq_der,
+            ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.allowed]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument, [
+            ``ISA.Spend.coreFlagWord]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.run, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.select,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.retained,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.nested,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.signatureSpills_words,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.signatureSpills_frame]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.select, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.masks,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Selected]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.nested, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.restored,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.resume,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.inside,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.keepSaved]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.resume, [
+            ``ISA.RV64.checkedWindow, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.masks,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.resumeStore,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.report]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.epilogue, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.failed,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.returnSignatureEncoding]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.failed, [
+            ``ISA.RV64.returnsC_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.check ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.EvalImages.coreRV64IsValidSignatureEncoding,
+          ``ISA.EvalImages.coreRV64CheckSignatureEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule_result,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.select,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.nested,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.resume,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.epilogue,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.failed,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_encoding,
+          ``ISA.Spend.coreFlagWord,
+          ``BtcLean.Script.Interpreter.checkSignatureEncoding] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.invoke then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.loaded,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.afterStatus,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.CodeMemory.header,
+          ``ISA.RV64.VerifySequenceFixture.images,
+          ``ISA.RV64.VerifySequencePool.Images.strict] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachEncodingSite then
       for (caller, parts) in [
@@ -40301,6 +40541,83 @@ private def forEachVerifierPath
             ``ISA.RV64.VerifySplitFixture.KeyHash.Active.sigFrame,
             ``ISA.RV64.VerifySequencePool.respond, ``ISA.RV64.Memcmp.Reply.zero,
             ``ISA.EvalImages.coreRV64EvalCheckSig] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns then
+      for (caller, parts) in [
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Linked,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.inspect,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.finish, ``ISA.RV64.Returns.prepend,
+            ``ISA.RV64.GetOp.Restored, ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.spills,
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_strict, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding_append_singleton,
+            ``BtcLean.Secp256k1.Der.isStrict]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Linked, [
+            ``ISA.EvalImages.coreRV64IsValidSignatureEncoding,
+            ``ISA.EvalImages.coreRV64IsValidSignatureEncodingBase]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.inspect, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.input,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.spills_frame,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Linked,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.Decision,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.sizeTest,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.header, ``ISA.RV64.checkedWindow,
+            ``ISA.Core.ScriptRange.distance]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.finish, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.saved,
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.spills_frame,
+            ``ISA.RV64.returnsC_block]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.headerOk,
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.header, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.lengths, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.lengths, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.total, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.total, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.fields, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.fields, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.firstSign, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.firstSign, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.firstPadding,
+            ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.firstPadding, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.secondField, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.secondField, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.secondSign, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.secondSign, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.padding, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.padding, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.lastByte, ``ISA.RV64.checkedWindow]),
+          (``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.lastByte, [
+            ``ISA.RV64.checkedWindow])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns ||
+        n == ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns_strict then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.Returns.prepend,
+          ``ISA.EvalImages.coreRV64IsValidSignatureEncoding,
+          ``ISA.EvalImages.coreRV64IsValidSignatureEncodingBase,
+          ``BtcLean.Secp256k1.Der.isValidSignatureEncoding,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.input,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.rule,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.header,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.inspect,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.finish,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.spills_frame,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.returns,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.negative,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.plusWord,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.lowWord,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.sizeTest] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reachSigCall then
       for (caller, parts) in [

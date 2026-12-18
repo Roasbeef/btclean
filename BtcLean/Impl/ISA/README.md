@@ -3627,9 +3627,16 @@ Checked claims:
 * [RV64.VerifySplitFixture.KeyHash.reachBadKey](RV64/VerifyKeyHashBadKey.lean)
   follows CheckECDSASignature through its actual false return for
   any matching key with an unsupported tag or inconsistent length.
+* [Bip66.checkOrReturn](RV64/VerifyKeyHashBip66Outcome.lean)
+  follows the RV64 encoding decision through the ECDSA call
+  or the complete CHECKSIG failure return with error 23.
 * [RV64.VerifySplitFixture.KeyHash.reachChecker](RV64/VerifyKeyHashCheckerEntry.lean)
   checks both RV64 encoding returns and the indirect transaction checker
   call with the original signature, key and script code.
+* [Bip66.invoke](RV64/VerifyKeyHashBip66Called.lean) checks the
+  RV64 encoding call from EvalChecksig for all consensus flags.
+  Its [return](RV64/VerifyKeyHashBip66Answer.lean) keeps the prior
+  status on success or writes SIG_DER (23) and returns zero.
 * [RV64.VerifySplitFixture.KeyHash.reachEncodingSite](RV64/VerifyKeyHashEncodingSite.lean)
   checks cleanup of the signature object on RV64 and recovers both
   relocated methods at the first encoding call.
@@ -3673,6 +3680,10 @@ Checked claims:
   recovers the full script range, clear flags, base version, execution
   record and checker pointer from the RV64 verifier. The comparison
   and hash contracts also admit a concrete call.
+* [Bip66.returns](RV64/VerifyKeyHashBip66Result.lean) proves that
+  Core's RV64 strict encoding helper returns the BIP66 bit for
+  every readable signature vector in its input range. On nonempty
+  vectors, `returns_strict` tests every byte preceding the method.
 * [RV64.VerifySplitFixture.KeyHash.reachSigCall](RV64/VerifyKeyHashSignature.lean)
   checks the RV64 Core EvalChecksig call, including both vector
   readbacks, the register and stack arguments and return link.

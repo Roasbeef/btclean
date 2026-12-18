@@ -7578,6 +7578,22 @@ Neither branch assumes the signature verdict. Publishing the result
 and returning from VerifyScript are separate obligations.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBadKey`.
 
+[The RV64 encoding decision](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Outcome.lean)
+continues from EvalChecksig +484 for all consensus flags.
+[Encoding failure](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Rejected.lean)
+returns through the caller's saved, even link in x1 with zero in
+x10 and SIG_DER in the error field. This path skips the public
+key checks and leaves the signature result byte untouched.
+
+[Encoding success](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Accepted.lean)
+leaves the actual flags in x9. Both policy tests in the public
+key encoder are clear. Its checked return leads to the indirect
+call through the linked checker object. The original vectors,
+base version and script code reach CheckECDSASignature. This
+theorem ends at that method's entry on success and assumes the
+two live items and saved caller state at +484. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Outcome`.
+
 The [RV64 transaction checker entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashCheckerEntry.lean)
 binds the two encoding loads and both real RETs before the checked
 indirect call. With flags clear, these two encoding routines return
@@ -7586,6 +7602,29 @@ one. The loaded checker and its first virtual slot select
 and independently derived script code. The method's signature decision
 and transaction binding remain open. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerEntry`.
+
+[EvalChecksig's signature encoding call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Called.lean)
+starts at +484 with two owned entries, base version and the
+consensus word in x9. [The fixture](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Image.lean)
+loads the pinned helper immediately before CheckPubKeyEncoding
+and supplies executable permissions for both encoder entry points.
+
+[CheckSignatureEncoding](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Answer.lean)
+accepts vectors up to 520 bytes as inputs. It skips the strict call
+when DERSIG is clear or the vector is empty. Otherwise the two
+header words supply the exact pointer range to the nested call.
+Both returns restore the registers and follow the saved link.
+[The checked call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Called.lean)
+sets that link to EvalChecksig +494.
+Success preserves the prior status. Failure returns zero and
+writes SIG_DER (23) at 0x4000. The two live stack entries and
+the script code survive both outcomes.
+
+The two-entry call uses nonempty data from the interpreter stack.
+The empty case belongs to the encoder theorem. Neither theorem
+assumes the ECDSA result or establishes the path from VerifyScript
+to +484 with nonzero flags. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Called`.
 
 The [RV64 encoding site](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashEncodingSite.lean)
 retains both input vectors and the independent script in the caller.
@@ -7720,6 +7759,21 @@ execution record at verifier SP + 344 and the checker pointer at
 `0x4800`. `existsBoundSigCall` supplies a run for every matching
 input. The pointer still needs a checker object and a transaction.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBound`.
+
+The [RV64 strict encoding helper](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Result.lean)
+returns the independent BIP66 bit. A readable, nonwrapping vector
+shorter than 2³¹ bytes must lie outside the 32-byte frame. The
+[entry](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Entry.lean)
+rejects lengths outside 9 through 73 before loading signature
+data. The remaining blocks check the outer tag and length, the two
+INTEGER lengths, signs and padding. Every load has a proved bound.
+
+Both outcomes use the same [guard and return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashBip66Return.lean).
+Only the guard and link spill slots change. For nonempty inputs
+the bit equals `Der.isStrict` on the body for every method byte.
+This helper alone makes no claim about the caller's flags or
+the outcome of signature verification. Replay with
+`lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashBip66Result`.
 
 The [RV64 signature call](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashSignature.lean)
 reaches `EvalChecksig` at `0x648b40` with link `EvalScript+7352`.

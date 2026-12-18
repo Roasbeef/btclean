@@ -54,6 +54,7 @@ def images : List Segment :=
    .image coreRV64StackCopyBase coreRV64StackCopy,
    .image coreRV64ParseDerLaxBase coreRV64ParseDerLax,
    .image coreRV64PubKeyVerifyBase coreRV64PubKeyVerify,
+   .image coreRV64IsValidSignatureEncodingBase coreRV64IsValidSignatureEncoding,
    .image coreRV64CheckPubKeyEncodingBase coreRV64CheckPubKeyEncoding,
    .image coreRV64StackMoveBase coreRV64StackMove,
    .image coreRV64PopStackBase coreRV64PopStack,
