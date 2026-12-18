@@ -1,8 +1,8 @@
-# Goose declarations dropped from the SHRINCS snapshot at 27f4a685157d5ce21ac0224634873dd1749ed817
+# Goose declarations dropped from the SHRINCS snapshot at d9681dc004b46e1e959136a6adc5630b62b5000f
 # Each names a declaration without a Lean model here, a dropped declaration,
 # or a body Goose refused to translate.
 github_com.btcsuite.btcd.shrincs: initialize' (needs crypto.hmac.initialize')
 github_com.btcsuite.btcd.shrincs: Assumptions (needs crypto.hmac.Assumptions)
 github_com.btcsuite.btcd.shrincs: attribute [instance] Assumptions.KeyOption_instance (needs Assumptions)
-github_com.btcsuite.btcd.shrincs: newBalancedCache.impl (Goose refused `roots[j] = rows[0][0]` at cache.go:187, R4)
+github_com.btcsuite.btcd.shrincs: newBalancedCache.impl (Goose refused `roots[j] = rows[0][0]` at cache.go:202, R4)
 github_com.btcsuite.btcd.shrincs: generateKey.impl (Goose refused `sk.pub.sfRoot = c.root` at shrincs.go:136, R4)

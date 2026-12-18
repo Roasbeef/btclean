@@ -22,12 +22,85 @@ open Iris Iris.BI
 noncomputable section
 namespace github_com.btcsuite.btcd.shrincs
 
+namespace lanes
+section
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [node.TypeAssumptions] [lanes.TypeAssumptions]
+
+noncomputable instance lanes_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.lanes where
+  typedPointstoDef l v dq := iprop(
+    "head" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"head" l) v.head' dq ∗
+    "tail" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"tail" l) v.tail' dq ∗
+    "out" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"out" l) v.out' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance lanes_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.btcsuite.btcd.shrincs.lanes github_com.btcsuite.btcd.shrincs.lanes.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance lanes_access_load_head (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"head" l) v.head' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"head" l) v.head' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance lanes_access_store_head (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (head' : (GoArray w8 16)) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"head" l) v.head' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"head" l) head' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with head' := head' } : github_com.btcsuite.btcd.shrincs.lanes) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance lanes_access_load_tail (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"tail" l) v.tail' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"tail" l) v.tail' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance lanes_access_store_tail (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (tail' : (GoArray (GoArray w8 48) 4)) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"tail" l) v.tail' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"tail" l) tail' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with tail' := tail' } : github_com.btcsuite.btcd.shrincs.lanes) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance lanes_access_load_out (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"out" l) v.out' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"out" l) v.out' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance lanes_access_store_out (l : Loc) (v : github_com.btcsuite.btcd.shrincs.lanes) (out' : (GoArray github_com.btcsuite.btcd.shrincs.node 4)) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"out" l) v.out' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.lanes go!"out" l) out' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with out' := out' } : github_com.btcsuite.btcd.shrincs.lanes) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end
+end lanes
+
 namespace hasher
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
-variable [_root_.Perennial.hash.Hash.TypeAssumptions] [_root_.Perennial.encoding.BinaryUnmarshaler.TypeAssumptions] [_root_.Perennial.encoding.BinaryAppender.TypeAssumptions] [hasher.TypeAssumptions]
+variable [_root_.Perennial.hash.Hash.TypeAssumptions] [_root_.Perennial.encoding.BinaryUnmarshaler.TypeAssumptions] [_root_.Perennial.encoding.BinaryAppender.TypeAssumptions] [node.TypeAssumptions] [lanes.TypeAssumptions] [hasher.TypeAssumptions]
 
 noncomputable instance hasher_typed_pointsto :
     TypedPointsto (GF := GF) github_com.btcsuite.btcd.shrincs.hasher where
@@ -38,6 +111,8 @@ noncomputable instance hasher_typed_pointsto :
     "midstate" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"midstate" l) v.midstate' dq ∗
     "buf" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"buf" l) v.buf' dq ∗
     "state" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' dq ∗
+    "chaining" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"chaining" l) v.chaining' dq ∗
+    "lanes" ∷ typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"lanes" l) v.lanes' dq ∗
     "_" ∷ True)
   typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
   typedPointstoDef_timeless := by solve_typed_pointsto_timeless
@@ -140,6 +215,38 @@ noncomputable instance hasher_access_store_state (l : Loc) (v : github_com.btcsu
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) v.state' (DFrac.own 1))
       (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"state" l) state' (DFrac.own 1))
       (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with state' := state' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_load_chaining (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"chaining" l) v.chaining' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"chaining" l) v.chaining' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_store_chaining (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (chaining' : (GoArray w32 8)) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"chaining" l) v.chaining' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"chaining" l) chaining' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with chaining' := chaining' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_load_lanes (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"lanes" l) v.lanes' dq)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"lanes" l) v.lanes' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance hasher_access_store_lanes (l : Loc) (v : github_com.btcsuite.btcd.shrincs.hasher) (lanes' : github_com.btcsuite.btcd.shrincs.lanes) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"lanes" l) v.lanes' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.btcsuite.btcd.shrincs.hasher go!"lanes" l) lanes' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lanes' := lanes' } : github_com.btcsuite.btcd.shrincs.hasher) (DFrac.own 1)) :=
  by
   solve_pointsto_access_struct
 

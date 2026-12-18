@@ -12,7 +12,7 @@ Translated:
   `cache.go`, `parallel.go`, `shrincs.go`; `doc.go` declares nothing), but for
   the bodies Goose refuses (below);
 * every top-level declaration of the standard library's `encoding`, whose
-  interface types `BinaryMarshaler` and `BinaryUnmarshaler` the hasher asserts
+  interface types `BinaryUnmarshaler` and `BinaryAppender` the hasher asserts
   its `hash.Hash` to. Perennial has no `encoding` module.
 
 `crypto/hmac`, which only the signer's randomizers `prfMsgSL` and `prfMsgSF`
@@ -73,7 +73,7 @@ from generate import PERENNIAL, run
 from generate_sha256 import GO, namespace_body, paragraphs, strip_doc
 
 HERE = Path(__file__).resolve().parent
-SHRINCS_COMMIT = "27f4a685157d5ce21ac0224634873dd1749ed817"
+SHRINCS_COMMIT = "d9681dc004b46e1e959136a6adc5630b62b5000f"
 SHRINCS = "github.com/btcsuite/btcd/shrincs"
 SHRINCS_NS = "github_com.btcsuite.btcd.shrincs"
 ENCODING = "encoding"
@@ -82,7 +82,7 @@ UNMODELLED = ["crypto.hmac.initialize'", "crypto.hmac.Assumptions"]
 # The statements Goose's model check refuses (R4), as (file, line) -> (the Go
 # function holding it, the statement). Goose omits each such function's body.
 REFUSED = {
-    ("cache.go", 187): ("newBalancedCache", "roots[j] = rows[0][0]"),
+    ("cache.go", 202): ("newBalancedCache", "roots[j] = rows[0][0]"),
     ("shrincs.go", 136): ("generateKey", "sk.pub.sfRoot = c.root"),
 }
 # Perennial modules absent from the pinned checkout, and the modules that
@@ -94,8 +94,9 @@ TRANSLATED_IMPORTS = {
 # The type assumptions each struct's proofgen instances are stated under: the
 # struct's own and those of its fields' named types.
 PROOF_TYPES = {
+    "lanes": ["node", "lanes"],
     "hasher": ["_root_.Perennial.hash.Hash", "_root_.Perennial.encoding.BinaryUnmarshaler",
-               "_root_.Perennial.encoding.BinaryAppender", "hasher"],
+               "_root_.Perennial.encoding.BinaryAppender", "node", "lanes", "hasher"],
     "Structure": ["Shape", "Structure"],
     "PublicKey": ["node", "PublicKey"],
     "Tree": ["treeKind", "Tree"],
