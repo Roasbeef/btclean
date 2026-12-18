@@ -13289,6 +13289,54 @@ the signed input returns one and status zero. The changed scalars
 return zero and status two. The [public audit](SailVerifyKeyHashPublicAudit.lean)
 checks both paths back to the paired client instructions and
 the original service contracts.
+
+On the regular signing path, the [paired signer](SailVerifyKeyHashWriterEnter.lean)
+uses the same selected entry and measured method. Client instructions
+retire in both models. The [service edges](SailVerifyKeyHashWriterService.lean)
+retain the original SHA writes, finalizers and result fill. All
+methods except missing-output SINGLE reach the output test at +690
+with the version and [ordered input prefix](SailVerifyKeyHashWriterPrefix.lean).
+The input proof needs a key of the checked shape and matching hash.
+Parsing comes later. The [witness](SailVerifyKeyHashWriterWitness.lean)
+and [audit](SailVerifyKeyHashWriterInputAudit.lean) cover the source
+index, both CompactSize forms and the sequence choice.
+
+The [effective outputs](SailVerifyKeyHashWriterOutputs.lean)
+continue from that same input prefix. NONE has no rows. In-range
+SINGLE uses an all-ones amount and an empty script for each
+earlier output. The [regular writer](SailVerifyKeyHashWriterMessage.lean)
+then appends the original lock time and all four bytes of the method
+word. At +740 the SHA receiver records the independent signing
+preimage. The [witness](SailVerifyKeyHashWriterMessageWitness.lean)
+and [audit](SailVerifyKeyHashWriterOutputAudit.lean) connect the
+selected caller to this point before finalization.
+
+The [digest path](SailVerifyKeyHashWriterDigest.lean) retains
+the original clear request, both SHA finalizers and the write
+between them. The [checked return](SailVerifyKeyHashWriterHash.lean)
+pairs the final client segment through RET. All 32 bytes at the
+returned x10 pointer agree with the selected regular legacy digest.
+The [witness](SailVerifyKeyHashWriterHashWitness.lean) and
+[audit](SailVerifyKeyHashWriterHashAudit.lean) link the full
+writer and both finalizers to the same checker at +316. The
+comparison with the independent Script test here uses the
+measured arguments before the parser runs.
+
+For a parseable key and two unpadded, in-range 32-byte scalars,
+the [regular caller](SailVerifyKeyHashWriterPublic.lean) continues
+through the same parser, normalizer and ECDSA services used by the
+missing-output SINGLE proof. The paired client instructions take
+every admitted response through both checker returns and the
+public status under clear flags and a faithful representation.
+
+The [two ALL fixtures](SailVerifyKeyHashWriterCases.lean) spend
+the same coin. One signature byte differs. In each
+[paired execution](SailVerifyKeyHashWriterExamples.lean) the
+receiver carries the same 172-byte preimage. Reading the 32 bytes
+at the returned x10 gives the same digest. VerifyScript returns
+one with status zero for the signed transaction and zero with
+status two for the changed signature. The [audit](SailVerifyKeyHashWriterPublicAudit.lean)
+checks the universal response path and its two concrete witnesses.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.

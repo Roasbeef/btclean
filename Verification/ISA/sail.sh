@@ -209,6 +209,41 @@ for name in SailVerifyKeyHashDepth SailVerifyKeyHashExit SailVerifyKeyHashPublic
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashPublicAudit.lean
 echo "Paired both RV64 SINGLE signature results through the public return."
+for name in SailVerifyKeyHashWriterImages SailVerifyKeyHashWriterService \
+    SailVerifyKeyHashWriterPath SailVerifyKeyHashWriterThrough SailVerifyKeyHashWriterCompact \
+    SailVerifyKeyHashWriterChosen SailVerifyKeyHashWriterOther SailVerifyKeyHashWriterInputs \
+    SailVerifyKeyHashWriterPrefix SailVerifyKeyHashWriterStart SailVerifyKeyHashWriterOrigin \
+    SailVerifyKeyHashWriterEnter SailVerifyKeyHashWriterWitness; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashWriterInputAudit.lean
+echo "Paired the RV64 regular writer through the effective input vector."
+for name in SailVerifyKeyHashWriterOutput SailVerifyKeyHashWriterBlank \
+    SailVerifyKeyHashWriterOutputRows SailVerifyKeyHashWriterOutputs \
+    SailVerifyKeyHashWriterTrailer SailVerifyKeyHashWriterMessage \
+    SailVerifyKeyHashWriterMessageWitness; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashWriterOutputAudit.lean
+echo "Paired the RV64 regular writer through both vectors and the method."
+for name in SailVerifyKeyHashWriterDigest SailVerifyKeyHashWriterHash \
+    SailVerifyKeyHashWriterHashWitness; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashWriterHashAudit.lean
+echo "Paired the RV64 regular signing digest through the checker resume."
+for name in SailVerifyKeyHashWriterPublish SailVerifyKeyHashWriterResume \
+    SailVerifyKeyHashWriterPublic SailVerifyKeyHashWriterArrival \
+    SailVerifyKeyHashWriterPublicWitness SailVerifyKeyHashWriterCases \
+    SailVerifyKeyHashWriterExamples; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashWriterPublicAudit.lean
+echo "Paired the RV64 regular signature results through the public return."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean
