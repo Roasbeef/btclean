@@ -2102,6 +2102,17 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRelease
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRetained
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagExit
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagEither
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagCaller
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagUnlock
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagStack
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBranch
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagCopy
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSelect
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSpace
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagGrant
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagFirst
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagAllocate
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection

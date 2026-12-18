@@ -1,0 +1,85 @@
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBranch
+
+/-!
+  # The P2SH backup allocation for two stack items
+
+  The checked 48-byte allocation follows the saved P2SH bit.
+  The active vector contains the two headers returned by the
+  interpreter, independently of the two payload lengths.
+
+  Checked claims:
+  * The original pair supplies the source vector bounds and the caller link at +1302.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64.EngineWitness (separate)
+open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Secp256k1
+open Eval.Consensus (argument)
+open VerifyWitness (sp)
+
+set_option maxRecDepth 65536
+
+variable {s t u v w first entry middle signed result : State}
+  {flags : Script.Flags} {signature key : List UInt8} {m : Memory}
+  {array ptr address slot pc link : Word} {ok : Bool}
+
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open Core.SequencePool (headers)
+open BtcLean.Impl.ISA.Scan (Framed)
+variable {sig pk : List UInt8} {empty : Bool}
+
+/-- When P2SH is enabled the verifier requests a separate pair
+of vector slots, leaving the original arguments intact. -/
+structure SavedPairRequest (t u : State) : Prop where
+  /-- The verifier consumes the interpreter return. -/
+  path : CheckedTrace permissions t u
+  /-- The actual call requests exactly two complete headers. -/
+  call : CopyCall permissions coreAMD64VerifyScriptBase sp 1302 48 u
+  /-- The thread base remains live. -/
+  tls : u.fsBase = 0x6000
+  /-- The caller, status and input vector remain in registers. -/
+  saved : u.regs 5 = sp + 2624 ∧ u.regs 15 = registers 9 ∧ u.regs 3 = headers 2
+  /-- The measured source end, byte count and branch are saved above the link. -/
+  bounds : readLE u.mem (sp + 1904#64) 8 = headers 2 + 48 ∧
+    readLE u.mem (sp + 1912#64) 8 = 48 ∧ (readLE u.mem (sp + 1896#64) 4).truncate 32 = 1
+  /-- Both caller vectors are above the store region. -/
+  writes : Framed t.mem u.mem sp 1920
+
+/-- The reached two-slot caller invokes the linked allocator with
+length 48 under the same P2SH bit loaded from its own frame. -/
+theorem FlagStack.copy
+    (h : FlagStack flags signature key ptr address (flagMemory m empty sig pk) t)
+    (small : pk.length ≤ 10000) (onFlag : flags.p2sh = true) :
+    ∃ u, SavedPairRequest t u := by
+  let supplied : Core.CallerMemory (BitVec 64) := ⟨Core.SequenceWitness.install m empty⟩
+  obtain ⟨_, ⟨image, ex, safe⟩, span⟩ := Split.caller (sig := sig) small
+  have code : Mapped coreAMD64VerifyScriptBase verdictCode t.mem := h.frame.2 image ex span
+  have bit := h.selected
+  rw [onFlag] at bit
+  have run := requestStackCopy (f := t.flags) (fs := t.fsBase) (depth := 2) code
+    (stackPrefix safe (by decide)) (readable (by decide)) (writable (by decide) (by decide))
+    h.regs.1 h.regs.2 h.ok bit (by decide) (by decide) h.main.header.1 h.main.header.2.1
+    (by decide) ex
+  rw [← h.pc] at run
+  obtain ⟨_, u, path, target, thread, stack, bp, err, old, arg, link, slot,
+    bound, size, flag, kept⟩ := run
+  have alloc : Mapped coreAMD64OperatorNewBase coreAMD64OperatorNew (flagMemory m empty sig pk) :=
+    Core.Legacy.Loader.mapped (i := imageIndex coreAMD64OperatorNewBase) (ordered small)
+      rfl (Core.SplitScript.apart (by decide +kernel))
+  have exNew := executable (a := coreAMD64OperatorNewBase) (n := coreAMD64OperatorNew.size)
+    (by decide) (by decide +kernel)
+  have trace : CheckedTrace permissions t u := path
+  refine ⟨u, trace, ⟨target, ?_, ?_, stack, by rw [stack]; decide, slot, link, arg⟩,
+    thread.trans h.args.1, ⟨bp, err.trans h.args.2.1, old⟩, ⟨bound, size, flag⟩, kept⟩
+  · rw [target]
+    exact Eval.preserve trace (h.frame.2 alloc exNew (held (by decide +kernel))) exNew
+  rw [target]
+  exact exNew
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

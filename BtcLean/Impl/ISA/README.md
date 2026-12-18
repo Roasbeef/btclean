@@ -2977,6 +2977,25 @@ Checked claims:
   with status 23 on the DER failure arm. A successful encoding
   reaches the next CHECKSIG block at +685.
 
+* [flagMemory.entry](X86/VerifyUnlockFlagCaller.lean)
+  preserves the two x86-64 script arguments, checker and transaction
+  when the loader installs the witness header. `flagMemory.arguments`
+  relates the witness cursors to the empty test.
+  [flagMemory.strict](X86/VerifyUnlockFlagLoader.lean) establishes
+  the executable mapping for the strict DER helper.
+
+* [flagMemory.unlock](X86/VerifyUnlockFlagUnlock.lean)
+  reaches the first checked interpreter return with the original
+  signature and key slots for every x86-64 consensus flag word.
+
+* [flagMemory.select](X86/VerifyUnlockFlagSelect.lean)
+  follows the saved P2SH bit to the 48-byte backup allocation
+  request or the direct +408 continuation with both live operands.
+
+* [flagMemory.allocate](X86/VerifyUnlockFlagAllocate.lean)
+  reaches the header and signature allocation replies on disjoint
+  slots under the enabled P2SH branch.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

@@ -1338,6 +1338,17 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRelease
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRetained
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagExit
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagEither
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagCaller
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagUnlock
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagStack
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBranch
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagCopy
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSelect
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSpace
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagGrant
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagFirst
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagAllocate
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -12254,6 +12265,9 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
     ``ISA.Core.Legacy.inputPrefix_take,
     ``ISA.Core.Legacy.inputPrefix_all,
     ``ISA.Core.Legacy.inputPrefix_bound,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.arguments,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.strict,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry,
     ``ISA.Core.Legacy.records_take,
     ``ISA.Core.Legacy.OutputAt.amount_copy,
     ``ISA.Core.Legacy.outputPayload,
@@ -13595,6 +13609,63 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
       for part in [``ISA.Core.Legacy.recordPoint_step, ``ISA.Core.Legacy.records_take,
           ``ISA.Spend.LegacySigning.preimage, ``ISA.Spend.SerializerInputs.bytes,
           ``BtcLean.Script.Sighash.legacyPreimage] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.arguments then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters, [
+            ``ISA.Spend.coreFlagWord,
+            ``ISA.X86.Verify.SequencePool.registers]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory, [
+            ``ISA.X86.Verify.SequencePool.Split.memoryWith,
+            ``ISA.Core.SequenceWitness.install]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.cursors, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.room,
+            ``ISA.RV64.EngineWitness.Segment.outsideReadWith,
+            ``ISA.Core.SequenceWitness.cursors,
+            ``ISA.Core.SplitScript.frame]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.arguments, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.cursors])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Core.SequenceWitness.cursors,
+          ``ISA.RV64.EngineWitness.Segment.outsideReadWith] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.strict then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.strict, [
+            ``ISA.Core.Legacy.Loader.mapped,
+            ``ISA.X86.Verify.SequencePool.ordered,
+            ``ISA.X86.Verify.SequencePool.imageIndex,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.Verify.SequencePool.executable])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.RV64.EngineWitness.Segment.mappedWith,
+          ``ISA.X86.Verify.SequencePool.parts] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry, [
+            ``ISA.X86.Verify.SequencePool.Split.legacyEntry,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+            ``ISA.Core.SequenceWitness.frame,
+            ``ISA.Core.Legacy.Loader.Entry])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.Core.Legacy.Loader.entry,
+          ``ISA.Core.Legacy.Loader.keeps,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.ordered] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Core.Legacy.records_take then
       for (caller, parts) in [
@@ -15121,6 +15192,9 @@ private def forEachClassifiedPath
     ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn,
     ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth,
     ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlock,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.select,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.allocate,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -46464,6 +46538,159 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.deleteAt,
           ``ISA.X86.VerifyWitness.resume_abi,
           ``ISA.X86.Eval.retireAfter] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlock then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.Zero.unlockInputs, [
+            ``ISA.X86.Verify.Zero.unlockAdmitted]),
+          (``ISA.X86.Verify.Zero.unlockAdmitted, [
+            ``ISA.X86.Verify.Locking.forCall,
+            ``ISA.X86.Eval.preserve,
+            ``ISA.X86.Eval.Payload.Inputs]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters.push, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.resources, [
+            ``ISA.X86.Verify.SequencePool.Split.caller,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+            ``ISA.Core.SequenceWitness.install]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlock, [
+            ``ISA.X86.Verify.reachUnlocking,
+            ``ISA.X86.Verify.Zero.unlockAdmitted,
+            ``ISA.X86.Eval.Payload.returns_sequence,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.resources,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters.push,
+            ``ISA.X86.Verify.SequencePool.KeyHash.entry,
+            ``ISA.X86.Verify.SequencePool.interpreterAt,
+            ``ISA.X86.Verify.SequencePool.Split.supply,
+            ``ISA.X86.Verify.UnlockedSequence,
+            ``ISA.Spend.PushSequence.pairLength])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Verify.reachUnlocking,
+          ``ISA.X86.Verify.firstSaved,
+          ``ISA.X86.Verify.UnlockingCall,
+          ``ISA.X86.Eval.Payload.returns_sequence,
+          ``ISA.X86.Eval.Payload.Sequence.Reached,
+          ``ISA.X86.Verify.SequencePool.respond,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.select then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.skipBackup, [
+            ``ISA.X86.Verify.skipBackupBit]),
+          (``ISA.X86.Verify.DupPrefix.capacity, [
+            ``ISA.X86.Verify.UnlockedSequence.pairCapacity]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.pair, [
+            ``ISA.X86.Verify.UnlockedSequence.pairCapacity,
+            ``ISA.X86.Verify.SequencePool.history,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.resources,
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.selected, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters.push,
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.args]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.skip, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.selected,
+            ``ISA.X86.Verify.skipBackupBit,
+            ``ISA.X86.Verify.SequencePool.Split.context]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.copy, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.selected,
+            ``ISA.X86.Verify.requestStackCopy,
+            ``ISA.X86.Eval.preserve,
+            ``ISA.Core.Legacy.Loader.mapped,
+            ``ISA.X86.Verify.SequencePool.KeyHash.SavedPairRequest]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.select, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlock,
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.pair,
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.copy,
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.skip,
+            ``ISA.X86.Verify.SequencePool.KeyHash.SavedPairRequest,
+            ``ISA.X86.Verify.UnlockedSequence])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Verify.skipBackupBit,
+          ``ISA.X86.Verify.requestStackCopy,
+          ``ISA.X86.Verify.CopyCall,
+          ``ISA.X86.Eval.Payload.returns_sequence,
+          ``ISA.X86.Verify.SequencePool.respond,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.allocate then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.before, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.earlier,
+            ``ISA.Core.SequencePool.region]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.afterVector, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.vector,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.buffer,
+            ``ISA.Core.SequencePool.region]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.afterFirst, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.buffer,
+            ``ISA.Core.SequencePool.region]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.answer, [
+            ``ISA.X86.VerifyWitness.resume,
+            ``ISA.X86.Verify.SequencePool.respond,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.cursor,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.buffer,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.vector]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.Granted.mk, [
+            ``ISA.X86.Eval.Numeric.ViaNew,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Fresh,
+            ``ISA.X86.Verify.CopyCall,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.answer,
+            ``ISA.X86.GetOp.Resumes]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.headers, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.vectorFresh,
+            ``ISA.X86.Verify.SequencePool.KeyHash.SavedPairRequest.call]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.payload, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.bufferFresh,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.cursor]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.transfer, [
+            ``ISA.X86.Verify.SequencePool.library]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.Backup.firstCall, [
+            ``ISA.X86.Verify.requestCopyPayload,
+            ``ISA.X86.Verify.copyCleared,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Pending,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Granted,
+            ``ISA.X86.Verify.SequencePool.KeyHash.FlagStack.main,
+            ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.allocate, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.select,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.headers,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.firstCall,
+            ``ISA.X86.Verify.SequencePool.KeyHash.Backup.payload,
+            ``ISA.Spend.PushSequence.bounds,
+            ``ISA.X86.Verify.SequencePool.KeyHash.SavedPairRequest,
+            ``ISA.X86.Verify.UnlockedSequence])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Verify.requestStackCopy,
+          ``ISA.X86.Verify.requestCopyPayload,
+          ``ISA.X86.Verify.CopyCall,
+          ``ISA.X86.VerifyWitness.resume_abi,
+          ``ISA.X86.Eval.Numeric.ViaNew,
+          ``ISA.Core.SequencePool.space,
+          ``ISA.X86.Verify.SequencePool.access,
+          ``ISA.Spend.coreFlagWord] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86 then
       for (caller, parts) in [

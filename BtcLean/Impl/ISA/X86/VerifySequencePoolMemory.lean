@@ -76,6 +76,7 @@ private def images : List Segment :=
     (VerifyWitness.parts.drop 7).take 1 ++
     [.image coreAMD64ParseDerLaxBase coreAMD64ParseDerLax,
      .image coreAMD64PubKeyVerifyBase coreAMD64PubKeyVerify,
+     .image coreAMD64IsValidSignatureEncodingBase coreAMD64IsValidSignatureEncoding,
      .image coreAMD64CheckPubKeyEncodingBase coreAMD64CheckPubKeyEncoding] ++
     (VerifyWitness.parts.drop 8).take 1 ++
     [.image coreAMD64PopStackBase coreAMD64PopStack,

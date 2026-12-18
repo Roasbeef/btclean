@@ -45,10 +45,11 @@ theorem PushLibrary.unlocking {n : Nat}
   exact outside_outputs safe (.inl rfl)
 
 /-- The checked unlocking call exposes the original program and
-empty stack to the reader and the insertion helper. -/
-theorem Zero.unlockInputs
+empty stack whenever the minimal-data policy bit is clear. -/
+theorem Zero.unlockAdmitted
     (h : Zero p live remaining s.mem bias sp low fs canary r)
-    (ctx : Context p s.mem bias sp fs (r 9) canary) (off : r 1 = 0)
+    (ctx : Context p s.mem bias sp fs (r 9) canary)
+    (off : (r 1).truncate 32 &&& 64 = 0)
     (unlock : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 7) data stop bytes)
     (span : Span live data bytes.length) (gap : DisjointRead low 136 data bytes.length)
     (read : UserSpan p.readable data bytes.length)
@@ -86,7 +87,27 @@ theorem Zero.unlockInputs
       apply DisjointRead.atOffsets
       decide
   · rw [bits, off]
-    rfl
   rw [← pc, ← tls]
+
+/-- The checked unlocking call exposes the original program and
+empty stack to the reader and the insertion helper. -/
+theorem Zero.unlockInputs
+    (h : Zero p live remaining s.mem bias sp low fs canary r)
+    (ctx : Context p s.mem bias sp fs (r 9) canary) (off : r 1 = 0)
+    (unlock : Locking p s.mem (bias + coreAMD64EvalScriptBase) sp (r 9) fs (r 7) data stop bytes)
+    (span : Span live data bytes.length) (gap : DisjointRead low 136 data bytes.length)
+    (read : UserSpan p.readable data bytes.length)
+    (reader : Span live (bias + coreAMD64EvalScriptBase + 0xd3b0)
+      TokenizerImages.coreAMD64GetOp.size)
+    (path : CheckedTrace p s t)
+    (start : UnlockingCall (bias + coreAMD64VerifyScriptBase) sp fs canary r s.mem t) :
+    Eval.Program p t.mem (bias + coreAMD64EvalScriptBase) sp fs (r 9) canary
+      (bias + coreAMD64VerifyScriptBase + 324) t.regs data stop bytes ∧
+    Eval.Payload.Inputs p live t.mem t.regs (bias + coreAMD64EvalScriptBase) sp low fs
+      (r 9) canary data bytes.length ∧
+    Output.Header t.mem (t.regs 7) 0 0 0 ∧ Eval.Outside (r 9) (t.regs 9) (t.regs 7) 24 ∧
+    (t.regs 2).truncate 32 &&& 64 = 0 ∧
+    (⟨bias + coreAMD64EvalScriptBase, t.regs, t.flags, t.mem, fs⟩ : State) = t :=
+  h.unlockAdmitted ctx (by rw [off]; rfl) unlock span gap read reader path start
 
 end BtcLean.Impl.ISA.X86.Verify

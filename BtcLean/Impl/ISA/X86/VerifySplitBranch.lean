@@ -35,11 +35,11 @@ open BtcLean.Impl.Btcd.RiscV (readLE_store32)
 
 /-- With P2SH disabled a successful first return leads directly to
 the second call setup, regardless of the occupied stack depth. -/
-theorem skipBackup (mapped : Mapped base part m)
+theorem skipBackupBit (mapped : Mapped base part m)
     (safe : DisjointRead sp 1920 base part.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (top : r 4 = sp + 1856) (bp : r 5 = sp + 2624) (yes : r 0 = 1)
-    (off : (readLE m (sp + 1960#64) 4).truncate 32 = 0)
+    (off : (readLE m (sp + 1960#64) 4).truncate 32 &&& 1 = 0)
     (ex : UserSpan p.executable base part.size) :
     CheckedArrives p ⟨base + 324, r, f, m, fs⟩ (fun t =>
       t.pc = base + 408 ∧ t.fsBase = fs ∧ Live sp (r 15) t.regs ∧
@@ -52,12 +52,31 @@ theorem skipBackup (mapped : Mapped base part m)
   x86_block mapped
   x86_frame bp
   refine ⟨Spend.xSlot access (by decide), ?_⟩
-  rw [off]
+  have low (v : BitVec 32) :
+      (((v.zeroExtend 64 &&& 1).truncate 32).zeroExtend 64) = (v &&& 1).zeroExtend 64 := by
+    unfold BitVec.truncate BitVec.zeroExtend
+    rw [BitVec.setWidth_and, BitVec.setWidth_setWidth_of_le _ (by decide), BitVec.setWidth_eq]
+    rfl
+  rw [low, off]
   x86_save mapped safe top write
+  rw [low, off]
   rename_i _ kept
   refine ⟨(ex.2 408 (by decide +kernel)).1, _, .refl, rfl, rfl, ⟨rfl, bp, rfl⟩, kept, ?_⟩
   dsimp only
   rw [readLE_store32]
   rfl
+
+/-- With all flags clear a successful first return leads directly to
+the second call setup, regardless of the occupied stack depth. -/
+theorem skipBackup (mapped : Mapped base part m)
+    (safe : DisjointRead sp 1920 base part.size)
+    (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
+    (top : r 4 = sp + 1856) (bp : r 5 = sp + 2624) (yes : r 0 = 1)
+    (off : (readLE m (sp + 1960#64) 4).truncate 32 = 0)
+    (ex : UserSpan p.executable base part.size) :
+    CheckedArrives p ⟨base + 324, r, f, m, fs⟩ (fun t =>
+      t.pc = base + 408 ∧ t.fsBase = fs ∧ Live sp (r 15) t.regs ∧
+      Framed m t.mem sp 1920 ∧ (readLE t.mem (sp + 1896#64) 4).truncate 32 = 0) :=
+  skipBackupBit mapped safe access write top bp yes (by rw [off]; rfl) ex
 
 end BtcLean.Impl.ISA.X86.Verify

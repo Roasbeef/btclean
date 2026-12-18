@@ -1151,6 +1151,33 @@ and restores the caller at VerifyScript +523 with status 23. Both
 main-stack slots remain live. Verifier cleanup and the virtual
 checker call on the successful branch remain separate.
 
+The [x86-64 consensus caller](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagCaller.lean)
+places the full flag word in RCX and the witness header at RDX.
+The [ordered loader](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagLoader.lean)
+maps the strict DER image and preserves both header cursors. They
+encode witness emptiness only. These checks cover the initial layout
+before VerifyScript executes.
+
+[The consensus unlocking call](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagUnlock.lean)
+starts with the checked script page and witness header. Only the
+SIGPUSHONLY and MINIMALDATA masks must be clear to reach the
+original two-push execution. The first RET returns to +324 with
+the same payloads. The P2SH backup decision follows separately.
+
+[The first x86-64 P2SH branch](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagSelect.lean)
+uses the consensus mask saved by VerifyScript. The measured
+first return retains both live operands in a full two-slot
+array. The disabled path reaches +408 directly. The enabled
+path reaches the allocator with a +1302 link and a 48-byte
+request. Allocation and the subsequent copies are separate.
+
+[The x86-64 saved stack allocations](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagAllocate.lean)
+use the +1302 and +1342 links with the actual sizes. The first
+response reserves both headers. The second reserves storage for
+the original signature after its header is cleared. The same
+payload site uses the destination cursor to distinguish the two
+slots, even at equal lengths. No payload copy is asserted yet.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

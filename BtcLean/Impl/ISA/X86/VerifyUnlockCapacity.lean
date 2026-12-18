@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockPrefix
   and doubles the array.
 
   Checked claims:
+  * The first return with two items owns exactly two slots.
   * The interpreter has exactly two slots on entry to the locking
     OP_DUP when the unlocking stack contains two items.
 -/
@@ -46,14 +47,23 @@ private theorem early {h : Mark}
     have := insert.1
     omega
 
+/-- At the first interpreter return a pair of successful pushes
+occupies all of its two-slot allocation. -/
+theorem UnlockedSequence.pairCapacity
+    (path : UnlockedSequence p live response bias move sp low fs canary src endSig r f m
+      program array count items t) (size : items.length = 2) :
+    count = 2 := by
+  obtain ⟨_, _, _, _, _, ⟨h, history, _, _, cap, order, _⟩, _⟩ := path
+  have two : h.items.length = 2 := order ▸ size
+  exact cap.symm.trans ((early history).2 two.le |>.trans two)
+
 /-- The checked scriptSig history forces a full two-slot array
 at the locking OP_DUP handler when exactly two items survive. -/
 theorem DupPrefix.capacity
     (path : DupPrefix p live response bias move sp low fs canary src endSig data stop r f m
       program tail array count items v) (size : items.length = 2) :
     count = 2 := by
-  obtain ⟨_, _, ⟨_, _, _, _, _, ⟨h, history, _, _, cap, order, _⟩, _⟩, _⟩ := path
-  have two : h.items.length = 2 := order ▸ size
-  exact cap.symm.trans ((early history).2 two.le |>.trans two)
+  obtain ⟨_, _, run, _⟩ := path
+  exact run.pairCapacity size
 
 end BtcLean.Impl.ISA.X86.Verify
