@@ -70,6 +70,8 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
   /-- The `encoding.BinaryMarshaler` interface type's facts. -/
   binaryMarshaler_type : encoding.BinaryMarshaler.TypeAssumptions
+  /-- The `encoding.BinaryAppender` interface type's facts. -/
+  binaryAppender_type : encoding.BinaryAppender.TypeAssumptions
   /-- `newHasher` unfolds to its body. -/
   newHasher_unfold : FuncUnfold newHasher [] newHasher.impl
   /-- `writeAll` unfolds to its body. -/
