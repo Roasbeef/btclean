@@ -2,7 +2,7 @@
 
 btcd PR 2707 adds `shrincs`, a Go implementation of the SHRINCS hash-based
 signature scheme (Roasbeef/btcd branch `shrincs`, commit
-`27f4a685157d5ce21ac0224634873dd1749ed817`). The Lean spec is
+`d9681dc004b46e1e959136a6adc5630b62b5000f`). The Lean spec is
 [`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
 proves, with Goose and Perennial, that pieces of the Go package compute what
 the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
@@ -27,7 +27,11 @@ drops the two bodies. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
 ([`HmacGoose.lean`](../Txscript/Crypto/Hash/HmacGoose.lean)). The generator
 drops the package initialiser and the package `Assumptions` class, which name
 `crypto/hmac`'s own initialiser and `Assumptions`
-([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). Neither is on a proved path.
+([`Dropped.txt`](../ShrincsGoose/Dropped.txt)). The package's `init`, which
+fills `chainEnds`, is translated, but the dropped initialiser is what runs
+it, so the WOTS key recovery and everything above it take the filled
+`chainEnds` as a precondition, `chainEndsState` (see [Not proved
+yet](#not-proved-yet)).
 
 ## Assumptions
 
@@ -48,10 +52,18 @@ keys on, the theorems also take up to three hypotheses about Go steps the
 pinned Perennial semantics leaves open (`SliceU32Semantics`,
 `SliceToNodeContract`, `ArrayEqSemantics`); they do not follow from
 `go.Semantics` but are consistent with it, as [Consistency of the semantics
-hypotheses](#consistency-of-the-semantics-hypotheses) states exactly.
+hypotheses](#consistency-of-the-semantics-hypotheses) states exactly. They
+also take up to three contracts for Go conversions that have no Perennial
+step: `SliceToNodePtrContract` for `(*node)(s)`, and `SliceToBytesContract
+560` and `SliceToBytesContract 512` for `[n]byte(s)`
+([GoSemantics.lean](GoSemantics.lean)). These are Go's documented behavior
+but have no consistency proof yet. Their preconditions also hold
+`chainEndsState`, the package variable `chainEnds` as the unproved package
+initialiser leaves it.
 
 [Audit.lean](Audit.lean) checks that every theorem below depends only on
-`propext`, `Classical.choice` and `Quot.sound`.
+`propext`, `Classical.choice` and `Quot.sound`, plus the natively checked
+`bv_decide` certificate that `Hasher.lean`'s `andNot63` records.
 
 ## Big-endian encoding
 
@@ -153,9 +165,11 @@ Checked claims:
   `h2(adrs, left, right)` returns `hashH pkSeed adrs (left ++ right)` and
   `prf(adrs, skSeed)` returns `prf pkSeed skSeed adrs`.
 
-Why it matters: the WOTS chains, FORS leaves and secret derivations call
-`f` and `prf`, the Merkle trees call `h2`, and `T_sl`, `T_sf` and `T_k` call `tweak`, so the chain and
-root triples above this layer reduce to these.
+Why it matters: FORS signing calls `f` for its leaves, the secret
+derivations call `prf`, the XMSS and FXMSS climbs call `h2`, and `T_sl`,
+`T_sf` and `T_k` call `tweak`, so the root triples above this layer reduce to
+these. The WOTS chains and FORS verification instead run through the lanes
+of [Compress.lean](Compress.lean), which reuse `finish`'s contracts.
 
 ## A hasher keyed to `pk_seed`
 
@@ -196,45 +210,74 @@ spec.
 
 ## WOTS chains
 
-[WotsChain.lean](WotsChain.lean): `wotsTWChain` and `wotsCChain` apply `f`
-under the chain's hash address for each `uint32` step `j` from `start` up to
-`stop`.
+[Chains.lean](Chains.lean): `(*hasher).chains(adrs, x, from, to)`
+(`lanes.go`) runs every chain of one WOTS key through the hasher's four
+lanes. Chain `c` starts from `x[16c:16c+16]` at step `from[c]` and takes
+`to[c] - from[c]` `hashF` steps, step `j` under the chain's hash address
+with chain `c` and step `j`. A bucket sort queues the chains longest first;
+up to four start with `lanes.set`; each round `compress`es the active lanes,
+and every lane then either advances one step in place, or finishes, copies
+its node back into `x` and starts the next queued chain in its slot or, with
+the queue empty, takes the last active lane's slot. Under `-tags purego`,
+`compress` is the portable loop of [Compress.lean](Compress.lean).
+
+The loop invariants are stated over a pure model, `ChainsModel`: `cval` is a
+chain's value after `s` steps, `xbytes` is the content of `x` in a given
+state, and `SlotsOK` is the slot invariant, with one lemma per transition,
+so the separation-logic proof only lines the Go state up with the model.
+
+Beside `HasherHyps`, `wpChains` takes `SliceToNodePtrContract`
+([GoSemantics.lean](GoSemantics.lean)): Go's `(*node)(x[16c:])` returns the
+slice's pointer, a conversion the pinned Perennial semantics has no step
+for. The `lane` struct's points-to instances come from the generated proof
+file, under `ShrincsCode.lane_type`.
 
 Checked claims:
-- `wpWotsTWChain`: `wotsTWChain` returns the spec's `wotsTwChainIter`.
-- `wpWotsCChain`: `wotsCChain` returns the spec's `wotsCChainIter`.
-- `chainSteps_succ`: one more chain step applies the step function at
-  `start + k`.
+- `wpChains`: for `k ≤ 35` 16-byte chunks and step slices with
+  `from[c] ≤ to[c] ≤ 15`, `chains` leaves chunk `c` of `x` at
+  `chainSteps (hashF pkSeed (adr c ·)) chunk from[c] (to[c] - from[c])`, and
+  gives back the hasher, the address and both step slices.
+- `compressOuts_slots`: after `compress`, lane `p`'s output is its chain one
+  step further.
+- `SlotsOK.fill`, `SlotsOK.advance`, `SlotsOK.restart`, `SlotsOK.swap`: the
+  slot invariant across each transition.
+- `xbytes_update`, `xbytes_chunk`: `x` changes only in a finished chain's
+  chunk.
+- `firsts_succ`, `nexts_succ`, `lastWith_some`, `lastWith_none`: the bucket
+  sort's arrays after each chain.
+- `chainSteps_succ` ([Hasher.lean](Hasher.lean)): one more chain step applies
+  the step function at `start + k`.
 
-Both hold for every `start` and `stop`: when `start ≥ stop` the Go loop runs
-no step and the spec's `stop - start` is zero.
+Every chain ends at the spec's serial value, whatever order the scheduler
+runs them in. [Lanes.lean](Lanes.lean)'s `schedule_eq_serial` shows the same
+of an abstract scheduler; `wpChains` shows it of the Go code.
 
 Why it matters: public-key recovery for both WOTS variants runs these chains
-from the signature's nodes to the chain tips.
+from the signature's nodes to the chain tips, and verification spends most
+of its time here.
 
 ## WOTS public keys from signatures
 
 [WotsPubKey.lean](WotsPubKey.lean): `wotsTWPubKeyFromSig` and
-`wotsCPubKeyFromSig` read each chain's start node out of the signature with
-`node(sig[a:b])`, run the chain to its tip, copy the tips into a byte array
-and compress them with `tweak`.
+`wotsCPubKeyFromSig` copy the signature's chain nodes into a byte array with
+`[n]byte(sig)` (560 bytes for WOTS-TW; for WOTS+C, the 512 bytes after the
+two counter bytes), take each chain's start step from the message's indexes
+or the counter's digits, run every chain to the end in `chainEnds` with
+`chains`, and compress the tips with `tweak`.
 
-Two Go operations here have no step in the pinned Perennial semantics, so
-these triples take them as hypotheses (see
-[GoSemantics.lean](GoSemantics.lean)):
-- `SliceU32Semantics`: a slice expression with `uint32` bounds, which Goose
-  emits unconverted (it converts array indexes, not slice bounds), slices at
-  the `int` of the same value. It is stated only for the unnamed shapes
-  `[]elem` and `[n]elem`; a named type's slice step comes from Perennial's
-  lift of the underlying type's.
-- `SliceToNodeContract`: converting a 16-element byte slice to `node`
-  returns the array of its bytes.
+The triples take three things beyond the hasher hypotheses:
+- `SliceToBytesContract n` ([GoSemantics.lean](GoSemantics.lean)):
+  converting an `n`-element byte slice to `[n]byte` returns the array of its
+  bytes and leaves the slice as it was, Go's rule when the lengths match.
+  Perennial has no step for a slice-to-array conversion.
+- `SliceToNodePtrContract`, which `wpChains` takes.
+- `chainEndsState`, in the precondition: `globalAddr chainEnds ↦□` 35
+  fifteens, read-only. The package `init` fills `chainEnds` so, but the
+  initialiser that runs it is dropped from the snapshot, so a caller that
+  has run it supplies the fact.
 
-Both are Go's documented behavior. `SliceU32Semantics` is stated for unnamed
-types only; `SliceToNodeContract` is a triple on a conversion Perennial gives
-no step for. Neither follows from `go.Semantics`, but both are consistent
-with it; see [Consistency of the semantics
-hypotheses](#consistency-of-the-semantics-hypotheses).
+The per-chain loops with `uint32` slice bounds are gone, so these triples no
+longer take `SliceU32Semantics` or `SliceToNodeContract`.
 
 Checked claims:
 - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is `T_sl` and
@@ -263,11 +306,26 @@ Checked claims:
 - `wpHypertreeRoot`: for a 3520-byte signature, the result is the spec's
   `hypertreeVerifyLoop s pkSeed 0 5 msg tree leaf`, the root
   `hypertreeVerify` compares with the public key's.
-- `merkleAuthRoot_succ`, `merkleAuthRoot_length`, `bit_u32`: one level of
-  the climb, its node length, and Go's `(x >> k) & 1 == 1` on a `uint32`.
+- `merkleAuthRoot_succ`, `merkleAuthRoot_length`, `bit_u32`
+  ([SliceFacts.lean](SliceFacts.lean)): one level of the climb, its node
+  length, and Go's `(x >> k) & 1 == 1` on a `uint32`.
 
-These take the same `SliceU32Semantics` and `SliceToNodeContract`
-hypotheses as the WOTS key recovery.
+The sibling `node(auth[k*n:(k+1)*n])` uses two Go operations that have no
+step in the pinned Perennial semantics, so these triples take them as
+hypotheses (see [GoSemantics.lean](GoSemantics.lean)):
+- `SliceU32Semantics`: a slice expression with `uint32` bounds, which Goose
+  emits unconverted (it converts array indexes, not slice bounds), slices at
+  the `int` of the same value. It is stated only for the unnamed shapes
+  `[]elem` and `[n]elem`; a named type's slice step comes from Perennial's
+  lift of the underlying type's.
+- `SliceToNodeContract`: converting a 16-element byte slice to `node`
+  returns the array of its bytes.
+
+Both are Go's documented behavior. Neither follows from `go.Semantics`, but
+both are consistent with it; see [Consistency of the semantics
+hypotheses](#consistency-of-the-semantics-hypotheses). The triples also pass
+the WOTS-TW recovery's `SliceToNodePtrContract`, `SliceToBytesContract 560`
+and `chainEndsState` through.
 
 ## FXMSS
 
@@ -286,7 +344,11 @@ Checked claims:
   shift count, and `x & 1 == 0` says `x` is even.
 
 The length precondition is the caller's: `verifyStateful` checks it before
-the call, as the spec's `shrincsVerify` does.
+the call, as the spec's `shrincsVerify` does. The sibling
+`node(auth[int(level)*n:][:n])` takes `SliceToNodeContract`, and the triple
+passes the WOTS+C recovery's `SliceToNodePtrContract`, `SliceToBytesContract
+512` and `chainEndsState` through. Its slice bounds are all `int`, so it does
+not take `SliceU32Semantics`.
 
 ## FORS
 
@@ -307,8 +369,9 @@ wrap.
 
 The Go conversion `(*node)(sig[f*224:])` has no step in the pinned
 Perennial semantics, so the triple takes the hypothesis
-`SliceToNodePtrContract`: converting a byte slice of at least 16 bytes to a
-`*node` returns the slice's pointer.
+`SliceToNodePtrContract` ([GoSemantics.lean](GoSemantics.lean)): converting
+a byte slice of at least 16 bytes to a `*node` returns the slice's pointer.
+It also takes `SliceToNodeContract`.
 
 Checked claims:
 - `wpForsPubKeyFromSig`: for a 2240-byte signature and any digest slice,
@@ -481,8 +544,8 @@ also states a third semantics hypothesis:
 - `ArrayEqSemantics`: `==` on two `[16]byte` values is their equality.
   Perennial's array semantics has a `CheckComparable` step for arrays but no
   `GoEquals` step, so the final comparison of a recovered root with the
-  public key's cannot be evaluated without it. Like the two above, it is
-  Go's documented behavior, is stated for an unnamed type only, and is
+  public key's cannot be evaluated without it. Like `SliceU32Semantics` and
+  `SliceToNodeContract`, it is Go's documented behavior, is stated for an unnamed type only, and is
   consistent with `go.Semantics` in the sense of the next section.
 
 [VerifyStateless.lean](VerifyStateless.lean): `verifyStateless` checks for
@@ -518,15 +581,22 @@ Checked claims:
   slice and every key whose three fields hold 16 bytes each.
 - `wpVerify_of`: the same with `UnmarshalContract` discharged by
   `unmarshalContract_of`; it rests on `ShrincsCode`, `Sha256MarshalCode`, the
-  Script proofs' SHA-256 hypotheses and the three semantics hypotheses
-  `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics`.
+  Script proofs' SHA-256 hypotheses, the three semantics hypotheses
+  `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics`, and the
+  three conversion contracts `SliceToNodePtrContract`,
+  `SliceToBytesContract 560` and `SliceToBytesContract 512`.
+  `verifyStateless` needs all but `SliceToBytesContract 512`;
+  `verifyStateful` needs neither `SliceU32Semantics` nor
+  `SliceToBytesContract 560`.
 - `slhDsaVerify_eq`, `shrincsVerifyStateful_eq`, `shrincsVerify_publicKeyOf`:
   the spec functions unfolded into the order Go checks them.
 
 These triples are partial correctness: they say what `Verify` returns if it
 returns, not that it terminates. A nil `pk` is outside them, since the
 precondition owns `pk`'s fields and Go panics on a nil key. The precondition
-also includes `sha256Pkg`, the initialised `crypto/sha256` package.
+also includes `sha256Pkg`, the initialised `crypto/sha256` package, and
+`chainEndsState`, the package variable `chainEnds` as the package's `init`
+fills it.
 
 The message, context and public key are held at one fraction `dq` in these
 triples, because `hMsgSL` and `hMsgSF` read the four message slices at one
@@ -534,8 +604,9 @@ fraction; the signature has its own. This is a choice of ownership in the
 statement, not a restriction on the inputs' values.
 
 Why it matters: the Go verifier that btcd would run accepts exactly the
-signatures the Lean spec accepts, under the stated code and semantics
-hypotheses, with no restriction on the signature, message or context bytes.
+signatures the Lean spec accepts, under the stated code, semantics and
+conversion hypotheses and the filled `chainEnds`, with no restriction on the
+signature, message or context bytes.
 
 ## Consistency of the semantics hypotheses
 
@@ -616,6 +687,12 @@ the key triples of [Keys.lean](Keys.lean) take `ShrincsCode` alone (its two
 parser fields are carried over by the same transport), and `wpSign_parsed`
 takes exactly the code and semantics hypotheses of `wpSign_of`, so
 `signHypotheses_consistent` covers it, though no guard pins it.
+
+The conversion contracts `wpVerify_of` takes since the d9681dc re-pin,
+`SliceToNodePtrContract` and `SliceToBytesContract` at 560 and 512, are
+outside this result: the extension adds no step for `(*node)(s)` or
+`[n]byte(s)`. `SemanticsGuard.lean` still pins `wpVerify_of`'s older
+statement, which it will have to drop or cover when signing builds again.
 
 Why it matters: a contradictory hypothesis would make a headline vacuous.
 This shows that the semantics hypotheses of the three headlines, together
@@ -967,11 +1044,22 @@ excluded by a precondition.
   against the generator's output. The triples would still hold the globals' points-to in their
   preconditions; what the initializer proof would remove is the parameters
   and the non-nil hypotheses.
+- `chainEnds` comes from the same dropped initializer. Goose translates the
+  package's `init` (`init.«0».impl`), which fills `chainEnds` with 35
+  fifteens, but nothing runs it without `initialize'`, so the triples from
+  the WOTS key recovery up to `wpVerify_of` hold `chainEndsState` in their
+  precondition instead of deriving it.
+- `SliceToNodePtrContract` and `SliceToBytesContract` have no consistency
+  proof. Unlike `SliceToNodeContract`, they are not derived from a
+  conversion step in the model of
+  [Consistency of the semantics hypotheses](#consistency-of-the-semantics-hypotheses);
+  extending `SemanticsModel.lean` with steps for `(*node)(s)` and `[n]byte(s)`
+  would cover them.
 - The composition `wpGenerateSignVerify` is a statement in the logic, not a
   triple for a translated Go function, and all triples are partial
   correctness.
 - Signing and key generation do not build against the snapshot at
-  `27f4a68`. Verification does: `lake build Shrincs.Verify` succeeds, as do
+  `d9681dc`. Verification does: `lake build Shrincs.Verify` succeeds, as do
   `Hmac`, `PrfMsg` and `SemanticsConsistent`. The first failure is
   [LeafSelect.lean](LeafSelect.lean): `Structure.balanced`,
   `Structure.leafSelect` and `Structure.MaxStateCounter` are gone, and leaf
@@ -982,8 +1070,8 @@ excluded by a precondition.
   `SemanticsGuard` and `Audit` are blocked behind it, and whatever breaks in
   them past that point is not yet known. Because `Audit` does not build, the
   axioms of the theorems this re-pin added were checked with
-  `#print axioms` by hand; all are within `propext`, `Classical.choice` and
-  `Quot.sound`.
+  `#print axioms` by hand; all are within `propext`, `Classical.choice`,
+  `Quot.sound` and `andNot63`'s `bv_decide` certificate.
 - The concurrent and cached paths the re-pinned package adds have no proofs:
   `parLeaves`, which builds leaves on goroutines; `nodeCache` and
   `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose
