@@ -12896,6 +12896,16 @@ first commitment byte with one-byte pushes and with two 520-byte
 pushes. Each gives a connected return witness. The
 [return audit](SailVerifyKeyHashRejectAudit.lean) follows both
 examples and the selected clear-flags rejection rule.
+
+For a [matching commitment](SailVerifyKeyHashPositive.lean), the
+RV64 interpreter pops the one-byte result, reads the last token and
+reaches the CHECKSIG handler. The [paired call](SailVerifyKeyHashSignature.lean)
+takes the original two readable vectors, base signature version,
+clear flags and the actual +7352 link. The earlier hash scratch
+choices and admitted comparison replies stay universally quantified.
+[Both ALL examples](SailVerifyKeyHashSignatureExample.lean) supply
+their own third input and coin. The [audit](SailVerifyKeyHashSignatureAudit.lean)
+checks each witness through helper entry, before script construction.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
