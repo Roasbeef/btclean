@@ -21,8 +21,8 @@ import Txscript.Sighash.Writer
   (`unmarshalContract_of`).
 
   Checked claims:
-  - `wpSumIntoArray`: `h.Sum(a[:0])` on a 32-byte array writes the digest
-    into `a`, through `append`'s in-capacity path.
+  - `wpSumIntoWindow`: `h.Sum(a[lo:lo])` writes the digest into
+    `a[lo:lo+32]`, through `append`'s in-capacity path.
   - `wpFinish`: `finish(size)` returns the first 16 bytes of
     `SHA-256(pre ++ buf[:size])`, assuming `UnmarshalContract`.
   - `wpTweak`: `tweak(adrs, m)` returns the first 16 bytes of
@@ -30,6 +30,8 @@ import Txscript.Sighash.Writer
   - `wpF`, `wpH2`, `wpPrf`: with `pre = pk_seed ++ 0^48`, `f`, `h2` and
     `prf` return the spec's `hashF`, `hashH` and `prf` of the address and
     nodes they are given.
+  - `wpFChain`: `fChain(adrs, x, from, to)` returns the spec's `chainSteps`
+    of `hashF` over steps `from` to `to - 1`.
   - `wpCopyArrayInto`: copying a whole byte array into a window of another
     overwrites exactly that window.
 -/

@@ -2,7 +2,7 @@
 
 btcd PR 2707 adds `shrincs`, a Go implementation of the SHRINCS hash-based
 signature scheme (Roasbeef/btcd branch `shrincs`, commit
-`fb1633bf72b1aa63337054b5d981214f05a3a090`). The Lean spec is
+`27f4a685157d5ce21ac0224634873dd1749ed817`). The Lean spec is
 [`BtcLean/Crypto/Shrincs`](../../../BtcLean/Crypto/Shrincs). This directory
 proves, with Goose and Perennial, that pieces of the Go package compute what
 the spec computes, bottom-up to the exported `GenerateKey`, `Sign` and
@@ -18,7 +18,10 @@ into a temporary directory and compares;
 `check.sh <perennial> <btcd> <btcd-shrincs>` runs it alongside the other
 replays, where the third argument is a checkout of the btcd branch `shrincs`.
 Goose translates every declaration of the
-package. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
+package except two statements it refuses at this commit:
+`roots[j] = rows[0][0]` in `newBalancedCache` and `sk.pub.sfRoot = c.root` in
+`generateKey`. The generator expects exactly those refusals (`REFUSED`) and
+drops the two bodies. `prfMsgSL` and `prfMsgSF` call `crypto/hmac`, which
 [`generate_hmac.py`](../generate_hmac.py) translates on the path
 `hmac.New(sha256.New, key)` takes
 ([`HmacGoose.lean`](../Txscript/Crypto/Hash/HmacGoose.lean)). The generator
@@ -138,7 +141,11 @@ Checked claims:
 - `wpFinish`: `finish(size)`, for `0 ≤ size ≤ 582`, returns the first 16
   bytes of `SHA-256(pre ++ buf[:size])`, leaves the digest having absorbed
   `pre ++ buf[:size]` and changes no field of the hasher but `sum`.
-- `wpSumIntoArray`: `h.Sum(a[:0])` writes the 32-byte digest into `a`.
+- `wpSumIntoWindow`: `h.Sum(a[lo:lo])` writes the 32-byte digest into
+  `a[lo:lo+32]`.
+- `wpFChain`: `fChain(adrs, x, from, to)` applies `f` at steps `from` to
+  `to - 1`, rewriting the last address word each step, and returns the
+  spec's `chainSteps`.
 - `wpTweak`: `tweak(adrs, m)`, for a message of at most 560 bytes, returns
   the first 16 bytes of `SHA-256(pre ++ adrs ++ m)`.
 - `wpF`, `wpH2`, `wpPrf`: when the midstate holds `pk_seed ++ 0^48`,
@@ -344,7 +351,11 @@ digest, so `UnmarshalContract` requires a SHA-256 receiver.
 
 Checked claims:
 - `wpMarshalBinary`, `wpAppendBinary`: on a SHA-256 digest `d`, each
-  returns `marshalDigest d` and a `nil` error.
+  returns `marshalDigest d` and a `nil` error. When the destination has room
+  for the 108 bytes, `AppendBinary` returns `b[0:len(b)+108]`, so the bytes
+  land in `b`'s own array.
+- `appendContract_of`: `AppendContract`, the hypothesis the hasher takes for
+  `t.save.AppendBinary`.
 - `wpUnmarshalBinary`: on the magic, eight words, 64 buffer bytes and a
   length, it returns `nil` and restores the words, buffer and length, with
   the buffered count the length modulo 64.
@@ -358,21 +369,44 @@ carried.
 
 ## `newHasher`
 
-[NewHasher.lean](NewHasher.lean): `newHasher(pkSeed)` hashes
-`pk_seed ‖ 0^48`, saves the SHA-256 state with
-`h.(encoding.BinaryMarshaler).MarshalBinary()` and returns a hasher holding
-the digest and the saved state. The type assertion always succeeds and
-`MarshalBinary` returns a `nil` error, so the `panic` branch is unreachable.
-It rests on `ShrincsCode`, `Sha256MarshalCode` and the SHA-256 hypotheses.
+[NewHasher.lean](NewHasher.lean): `newHasher(pkSeed)` type-asserts one
+SHA-256 digest to `BinaryUnmarshaler` and `BinaryAppender`, copies `pk_seed`
+into `t.buf`, writes `pk_seed ‖ 0^48`, clears the seed and appends the
+digest's state into `t.midstate[:0]`. The strengthened `wpAppendBinary`
+shows that the append fills `t.midstate` itself, so the length and magic
+checks pass and the `panic` branch is unreachable. It rests on
+`ShrincsCode`, `Sha256MarshalCode` and the SHA-256 hypotheses.
 
 Checked claims:
-- `wpNewHasher`: the returned hasher's `h` is a SHA-256 digest and its
-  `midstate` holds `ms` with `marshaledSha256 (pk_seed ‖ 0^48) ms`, the
-  precondition `wpFinish` and the hash triples above need, with
-  `unmarshalContract_of` for their `UnmarshalContract`.
+- `wpNewHasher`: `newHasher(pk)` returns `t` with
+  `hasherRep marshaledSha256 t pkSeed`: `w`, `restore` and `save` are one
+  SHA-256 digest and `midstate` holds the marshaled state of a digest that
+  has absorbed `pk_seed ‖ 0^48`, the precondition the hash triples take.
 
-Why it matters: verification builds one hasher per public key, so the hash
-triples apply to the hasher `Verify` actually uses.
+## Four-lane chains (btcd PR 44)
+
+[Lanes.lean](Lanes.lean): the proof side of Roasbeef/btcd PR 44, which hashes
+four WOTS chains at once with an arm64 `compress4`. The branch is not in the
+pinned snapshot, so the scheduler is a model, and the assembly is the
+hypothesis `Compress4Contract`: four SHA-256 compressions from one chaining
+state, over blocks that share their first 16 bytes, each keeping the first
+16 digest bytes. [The design note](../../../wiki/aarch64-sha2.md) compares
+ways to discharge it.
+
+Checked claims:
+- `compress4_lane`: under `Compress4Contract`, lane `i` is one compression
+  of the shared head and tail `i`.
+- `laneOut_seedState`: one lane from the `pk_seed` state on a padded 38-byte
+  message is the spec's `hashF`.
+- `laneTail_head`: the shared head and the tail `lanes.set` writes are the
+  address and node `hashF` hashes.
+- `schedule_eq_serial`: with at least one lane, distinct chains of positive
+  length and enough rounds, the scheduler leaves every chain at its serial
+  value and every other chain unchanged, for any order of the work list.
+
+Why it matters: verification spends most of its time in WOTS chains, and this
+fixes what the arm64 assembly must prove for the faster path to stay a
+`Verify` the spec accepts.
 
 ## Verification
 
@@ -874,3 +908,20 @@ excluded by a precondition.
 - The composition `wpGenerateSignVerify` is a statement in the logic, not a
   triple for a translated Go function, and all triples are partial
   correctness.
+- Signing and key generation do not build against the snapshot at
+  `27f4a68`. Verification does: `lake build Shrincs.Verify` succeeds, as do
+  `Hmac`, `PrfMsg` and `SemanticsConsistent`. The first failure is
+  [LeafSelect.lean](LeafSelect.lean): `Structure.balanced`,
+  `Structure.leafSelect` and `Structure.MaxStateCounter` are gone, and leaf
+  selection now lives on `Tree` (`Tree.Leaf`, `Tree.MaxStateCounter`). Every
+  other signing and key-generation module imports it, so `WotsKeygen`,
+  `TreeKeygen`, `GenerateKey`, `WotsSign`, `TreeSign`, `FxmssSign`,
+  `SignStateless`, `SignStateful`, `Sign`, `Keys`, `SignVerify`,
+  `SemanticsGuard` and `Audit` are blocked behind it, and whatever breaks in
+  them past that point is not yet known.
+- The concurrent and cached paths the re-pinned package adds have no proofs:
+  `parLeaves`, which builds leaves on goroutines; `nodeCache` and
+  `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose
+  refuses; and `PrivateKey.topOnce`, a `sync.Once`. `generateKey`'s body is
+  also refused, so key generation needs a btcd change (copying through a
+  local) or a Goose fix before it can be proved.
