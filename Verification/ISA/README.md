@@ -619,6 +619,20 @@ and excessive width in either position give four parser rejections
 in btcd and the same four public rejections in Core. Replay with
 `lake build BtcLean.Impl.ISA.Spend.LegacyHashEncodedFour`.
 
+[The consensus words](../../BtcLean/Impl/ISA/Spend/ConsensusFlags.lean)
+encode the same seven switches in the two clients. The full masks
+are `0x1105b` in btcd and `0x20e15` in Core. The remaining bits
+are zero. With policy off, Core's flag precondition requires P2SH
+when witness verification is enabled. There are 96 combinations.
+
+[Changing only the witness](../../BtcLean/Impl/ISA/Spend/LegacyHashUnexpected.lean)
+preserves the clear-flags signing result. One empty item on the
+selected input makes its witness stack nonempty. With a strict
+ALL signature the input passes exactly when witness enforcement
+is off. With the long ALL signature both witness enforcement and
+DERSIG must be off. These are independent Script results. Passing
+the words through the linked callers is a separate proof.
+
 [Four signatures fill a 520-byte push](../../BtcLean/Impl/ISA/Spend/LegacyHashLaxSource.lean).
 Two preserve the signed ALL and missing-output SINGLE scalars.
 Their long length fields have 127 bytes after the first byte.

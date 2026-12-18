@@ -2754,6 +2754,8 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.ConsensusFlags
+import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxVerdicts
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxGo
@@ -12049,6 +12051,11 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
     ``ISA.Spend.LegacyHashExample.orderAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideFirstAll_rejects,
     ``ISA.Spend.LegacyHashExample.wideSecondAll_rejects,
+    ``ISA.Spend.btcdFlagWord_masks,
+    ``ISA.Spend.coreFlagWord_masks,
+    ``ISA.Spend.valid_coreFlagWord,
+    ``ISA.Spend.LegacyHashExample.signedAll_unexpected,
+    ``ISA.Spend.LegacyHashExample.laxAll_unexpected,
     ``ISA.Spend.LegacyHashExample.lax_flags,
     ``ISA.Core.SecpParse.laxFields_of_parse,
     ``ISA.Core.SecpParse.LaxFields.parse,
@@ -12542,6 +12549,50 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Core.SecpParse.kept_width_of_head,
           ``ISA.Core.SecpParse.Pair32.scalars,
           ``ISA.Core.SecpParse.retained_bound] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.btcdFlagWord_masks then
+      for (caller, parts) in [
+          (``ISA.Spend.btcdFlagWord_masks, [
+            ``ISA.Spend.btcdFlagWord, ``BtcLean.Script.Flags.derSig,
+            ``BtcLean.Script.Flags.witness]),
+          (``ISA.Spend.coreFlagWord_masks, [
+            ``ISA.Spend.coreFlagWord, ``BtcLean.Script.Flags.derSig,
+            ``BtcLean.Script.Flags.witness]),
+          (``ISA.Spend.coreFlagWord_read, [
+            ``ISA.Spend.coreFlagWord, ``BtcLean.Script.VerifyFlags.ofWord_toWord,
+            ``BtcLean.Script.VerifyFlags.ofConsensus]),
+          (``ISA.Spend.btcdFlagWord, [
+            ``BtcLean.Script.VerifyFlags.ofBits, ``BtcLean.Script.Flags.witness,
+            ``BtcLean.Script.Flags.taproot]),
+          (``ISA.Spend.coreFlagWord, [
+            ``BtcLean.Script.VerifyFlags.ofConsensus, ``BtcLean.Script.VerifyFlags.toWord]),
+          (``ISA.Spend.valid_coreFlagWord, [
+            ``ISA.Spend.coreFlagWord_read, ``BtcLean.Script.VerifyFlags.ValidCombination]),
+          (``ISA.Spend.LegacyHashExample.flags_of_same_body, [
+            ``ISA.Spend.scriptCheck_keyHashFlags, ``ISA.Spend.scriptCheck_keyHash,
+            ``BtcLean.Script.Sighash.legacy, ``BtcLean.Script.scriptCheck,
+            ``BtcLean.Tx.inputWitness, ``BtcLean.Secp256k1.Der.isStrict]),
+          (``ISA.Spend.LegacyHashExample.signedAll_unexpected, [
+            ``ISA.Spend.LegacyHashExample.flags_of_same_body,
+            ``ISA.Spend.LegacyHashExample.signedAll_accepts,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.unexpected]),
+          (``ISA.Spend.LegacyHashExample.laxAll_unexpected, [
+            ``ISA.Spend.LegacyHashExample.flags_of_same_body,
+            ``ISA.Spend.LegacyHashExample.lax_examples,
+            ``ISA.Spend.LegacyHashExample.unexpected])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.LegacyHashExample.signedAll_unexpected ||
+        n == ``ISA.Spend.LegacyHashExample.laxAll_unexpected then
+      for part in [
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Tx.inputWitness,
+          ``BtcLean.Secp256k1.Der.isStrict,
+          ``ISA.Spend.LegacyHashExample.signedAll_verify] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.LegacyHashExample.lax_flags then
       for (caller, parts) in [

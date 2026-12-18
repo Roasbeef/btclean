@@ -3128,6 +3128,10 @@ Checked claims:
   cover a matching parsed key and every strict DER encoding,
   including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
   distinguish the btcd parser result from the four public verdicts.
+* [Consensus flag words](Spend/ConsensusFlags.lean) give the
+  separate btcd and Core masks for the seven switches. The
+  [one-item witness examples](Spend/LegacyHashUnexpected.lean)
+  prove the Script verdict with and without strict DER.
 * [LegacyHashExample.lax_go_returns](Spend/LegacyHashLaxGo.lean)
   checks the two btcd returns with four 520-byte signatures.
   The independent [flag rule](Spend/LegacyHashLaxVerdicts.lean)
