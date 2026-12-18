@@ -12178,6 +12178,76 @@ first commitment byte on the signed and invalid payments. The
 rejection is independent of the earlier rejection theorem.
 The matching path still needs its CHECKSIG continuation.
 
+On a match, the [paired return to Step](SailExecuteKeyCheckReady.lean)
+leaves the cursor at 24. The [last locking byte](SailExecuteKeyCheckDispatch.lean)
+dispatches CHECKSIG with return link +2760. The charge is four
+and the stack depth is two. [Reading both slices](SailExecuteKeyCheckView.lean)
+through the engine's stack pointer recovers the selected
+signature and public key, in that order.
+
+[The weighted entry proof](SailExecuteKeyCheckThrough.lean)
+uses the same transaction and the original two pushes. The
+[signed and invalid inputs](SailExecuteKeyCheckExamples.lean)
+both have [connected paths](SailExecuteKeyCheckWitness.lean)
+for every earlier scratch assignment. The
+[audit](SailExecuteKeyCheckAudit.lean) stops before CHECKSIG
+pops either operand or verifies the signature.
+
+The [CHECKSIG image](SailExecuteKeyOperandText.lean) has
+1,289 halfword starts. The fetch proof checks 256 starts at a
+time, keeping the following bytes available for instructions
+across a boundary. Both [stack calls](SailExecuteKeyOperandPop.lean)
+use the same certified nipN image. The key returns to +72, then
+the signature to +94. The stack is empty after the second return.
+
+The [legacy branch](SailExecuteKeyOperandLegacy.lean) reads the
+engine fields and clears two verifier objects before the
+[constructor call](SailExecuteKeyOperandCall.lean). The paired
+[argument readback](SailExecuteKeyOperandView.lean) reads the
+key through x10 and x11, the signature through x13 and x14,
+and the selected transaction through x16. The
+[weighted proof](SailExecuteKeyOperandThrough.lean) and
+[two examples](SailExecuteKeyOperandExamples.lean) cover all
+earlier scratch assignments. The
+[audit](SailExecuteKeyOperandAudit.lean) follows these arguments
+to the +1728 link, before verifier construction.
+
+The [paired parser calls](SailExecuteKeyParseCalls.lean)
+follow the verifier through both prologues to the routine that
+[reads the method byte](SailExecuteKeyParseEncoding.lean).
+Clear flags yield two nil [encoding returns](SailExecuteKeyParsePolicy.lean)
+at +222 and +238. At the public-key parser the
+[measured arguments](SailExecuteKeyParseView.lean) supply the full
+key in x10 and x11. The parser frame retains the signature pointer,
+shortened length, method word and original engine. The
+[weighted proof](SailExecuteKeyParseThrough.lean) and
+[audit](SailExecuteKeyParseAudit.lean) connect these reads to the
+same selected transaction and caller under every earlier response.
+[Four inputs](SailExecuteKeyParseExamples.lean) include a method
+byte alone and a key that fails SEC1 parsing. These checks stop
+at the key request with return link +252, before the service replies.
+
+The [key response](SailExecuteKeyReplyBranch.lean) uses the
+measured SEC1 bytes. A failed key sends the paired client to
++320. Otherwise the client reloads the shortened signature
+and the [second service](SailExecuteKeyReplySplit.lean) returns
+to +270. Both [service choices](SailExecuteKeyReplyResume.lean)
+use the original response functions and independent scratch.
+The [linked RET](SailExecuteKeyReplyReturn.lean) reaches +134,
+where the caller still has the original key, full signature
+and selected transaction. The
+[returned words](SailExecuteKeyReplyWords.lean) distinguish
+the actual signing method from the parser error interface.
+
+The [weighted proof](SailExecuteKeyReplyThrough.lean) and
+[response witnesses](SailExecuteKeyReplyWitness.lean) keep
+both parser branches. [Four inputs](SailExecuteKeyReplyExamples.lean)
+exercise the identical successful parsing of two full signatures
+and the two different exits for a failed key and an empty prefix.
+The [audit](SailExecuteKeyReplyAudit.lean) checks the paired
+client through +134. SEC1 and signature parsing remain services.
+This return precedes signing and ECDSA verification.
+
 ## Core finality
 
 Run `lake build BtcLean.Impl.ISA.RV64.CoreFinality BtcLean.Impl.ISA.X86.CoreFinality`.
