@@ -2,6 +2,57 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md)
 
+## ISA proof checkpoint on December 17, 2026 (UTC)
+
+The `isa-binary-proofs` branch contains the paused ISA work through
+`e410e941`. The next milestone is **P2PKH acceptance and rejection with
+consensus flags enabled** on btcd and Bitcoin Core, each on Linux RV64
+and x86-64.
+
+### What Lean checks today
+
+[`KeyHashFixture.agree_p2pkh_four_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashLaxFour.lean)
+relates the four observed Boolean returns to `scriptCheck .none coins i tx`.
+The locking script is P2PKH with any 20-byte commitment. The unlocking
+script consists of exactly two complete data pushes, each 1 to 520 bytes.
+The bytes are arbitrary. The theorem covers every legacy hash-type byte,
+malformed signatures, invalid keys and hash mismatches as well as success.
+It requires a transaction in a block within the weight limit, a selected
+input and corresponding spent coin, one coin per input in order, and a
+faithful representation. The binary paths retain explicit runtime and
+cryptographic contracts. The [artifact pins](../Verification/ISA/README.md)
+are btcd `4024e569` and unchanged Bitcoin Core v28.0 `11018374`.
+
+[`scriptCheck_keyHashFlags`](../BtcLean/Impl/ISA/Spend/KeyHashFlags.lean)
+proves how flags change this verdict in the independent Lean rule. Start
+with the clear-flags result, require strict DER when DERSIG is on, and
+require an empty witness when WITNESS is on. The missing proof follows
+the actual flags through all four binaries to their public returns.
+Full Script agreement, including arbitrary legacy scripts, P2SH, SegWit
+and Taproot, remains open.
+
+### Evidence and restart order
+
+1. Recheck `e410e941` before applying pending work. The saved log
+   reports successful main and GoProof builds (8,474 and 4,343 jobs),
+   clean module audits and a checked-path audit for the theorem above.
+   The final shell exit status was lost. Repeat the full checks and run
+   the paired RV64 Sail and [native fixture](../Verification/ISA/p2pkh/run.sh)
+   replays. The earlier 2,400 matching native comparisons are finite evidence.
+2. The next 27 flag and Sail patches remain in the original worktree's
+   local archive. They apply together but still need a combined Lean
+   build. The local handoff in `.notes/next.md` records the replay order
+   and later drafts. A fresh checkout contains the proofs through
+   `e410e941` and the [replay instructions](../Verification/ISA/README.md#reproduce-the-inputs).
+3. Start with Core's conditional backup of the two stack entries after
+   the unlocking script. P2SH can trigger this copy even for a P2PKH
+   output. Connect both branches to the locking script, strict signature
+   checks, cleanup and witness handling. Carry the flags through btcd's
+   constructor and execution paths, then prove four-way agreement against
+   the flag-dependent rule. Check success and each rejection path.
+
+## December 8 snapshot
+
 Updated December 8, 2026. This edition describes the tree at `49ff853` (the last code commit; this document's commit follows it) which is pushed: `origin/master` carries it, followed by commits that edit only this document. The section [Status on December 7](#status-on-december-7-2026) is current, and its first part, [Start here](#start-here), is the short version for a new session. It adds the SHRINCS work and two batches of five units each on top, and it supersedes the open lists but not the rest of the Script and consensus account of [Status on December 6](#status-on-december-6-2026), which still describes that work at `1ac6b3a`. Where the older material below disagrees with a newer section, the newer one wins. The plan is a [ladder](../wiki/verification-ladder.md): an independent Lean rule, then a Go-source proof that a btcd fork returns the same verdict, then binary proofs against the same rule. The earlier route, an instruction-level proof of the unchanged btcd ELF, led into the Go runtime and is now a later rung. Its checked leaves remain and are listed below.
 
 Rung 1 is complete as a specification of Script, and since this batch it also states block acceptance. The independent Lean `ScriptCheck` is built from script numbers, SHA-1, RIPEMD-160 and HASH160, secp256k1 with key parsing and BIP340 verification, ECDSA with strict (BIP66) and lax DER parsing, the legacy, BIP143 and BIP341 signature hashes with the BIP342 extension and the Taproot script-path commitment, the interpreter core, and the spend modes with `scriptCheck (flags : Flags) : ScriptCheck`. The complete rule agrees with Bitcoin Core v28.0 data: 1,207 of 1,207 rows of `script_tests.json` (verdict and error name, the 457 policy-flag rows included), 120 of 120 rows of `tx_valid.json` (with Core's maximal- and minimal-flags checks), 84 of 84 script-decided rows of `tx_invalid.json`, and 4,252 of 4,252 checks over all 2,244 entries of `script_assets_test.json`. The build keeps a 22-entry asset sample; the full asset run is manual and was last done on December 2, 2026. The 9 `BADTX` rows of `tx_invalid.json` fail `CheckTransaction`, which is now a rule in the tree (`Consensus/CheckTransaction.lean`). Every Core v28.0 JSON vector file that concerns scripts or signatures runs from the tree ([Tests README](../Tests/README.md#core-vector-files)); the opcode table is compared on all 256 bytes with Core's source (`CoreOpcodeCheck`); three dumps of `feature_taproot.py --dumptests` and seventeen recorded mainnet spends agree; Core's `DoTest` flag-subset re-check is run deterministically (38,624 derived flag sets, none disagree) ([Differential runs](../Tests/README.md#differential-runs-against-bitcoin-core)). In `BtcLean`, `p` and `n` are proved prime and the secp256k1 group law, closure of `add`, the order of the generator and the cofactor fact are proved ([curve proofs](../BtcLean/Crypto/README.md)). The 36 spends whose expected error names had come from reading `interpreter.cpp` are now measured with Core v28.0's own `VerifyScript`, and Core's random `sighash_test` runs as 50,000 seeded draws against a transcribed `SignatureHashOld`; all agree. The block rule is described under [What landed](#what-landed-in-a5f0872784ad4b). An audit of [issue #20](https://github.com/Roasbeef/btclean/issues/20) found eleven of its twelve open boxes already done in the tree (now ticked); [issue #5](https://github.com/Roasbeef/btclean/issues/5) tracks the cryptographic boundary as a whole.
