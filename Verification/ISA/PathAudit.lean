@@ -1291,6 +1291,22 @@ import BtcLean.Impl.ISA.X86.EvalStrictDecision
 import BtcLean.Impl.ISA.X86.EvalStrictIntegers
 import BtcLean.Impl.ISA.X86.EvalStrictContents
 import BtcLean.Impl.ISA.X86.EvalStrictPredicate
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagEncoding
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagInvocation
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagGate
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagStrict
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagDecision
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSaves
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSignature
+import BtcLean.Impl.ISA.X86.EvalStrictFailure
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagKey
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagFailed
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagAlternate
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagChecked
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRelease
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagRetained
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagExit
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagEither
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -15063,6 +15079,9 @@ private def forEachClassifiedPath
     ``ISA.X86.Eval.Consensus.signatureFlags,
     ``ISA.X86.Eval.Strict.lastSign,
     ``ISA.X86.Eval.Strict.predicate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn,
+    ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth,
+    ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -45908,6 +45927,226 @@ run_cmd
           ``ISA.X86.Eval.Strict.encoding,
           ``ISA.X86.Eval.Strict.leadingBit,
           ``BtcLean.Secp256k1.Der.isValidSignatureEncoding] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.mk, [
+            ``ISA.X86.Eval.Consensus.argument,
+            ``ISA.X86.Verify.MainStack,
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.bytes, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput,
+            ``ISA.X86.Eval.Strict.Bytes,
+            ``ISA.Core.StackItems.Owned.head]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.invoke, [
+            ``ISA.X86.Eval.Consensus.signatureCall,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation.saves, [
+            ``ISA.X86.Eval.CheckSig.saveFrame,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.gate, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.bytes,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.invoke,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation.saves,
+            ``ISA.X86.Eval.Encoding.signatureSaveStatus,
+            ``ISA.X86.Eval.Consensus.signatureFlags]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.strictReturn, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.bytes,
+            ``ISA.X86.Eval.Consensus.strictCall,
+            ``ISA.X86.Eval.Strict.predicate,
+            ``ISA.X86.Eval.Strict.derPrefix,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingNested]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.encodingAccepted, [
+            ``BtcLean.Secp256k1.Der.isStrict]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.agrees, [
+            ``ISA.Spend.keyHash_encoding,
+            ``ISA.X86.Verify.SequencePool.KeyHash.encodingAccepted]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingNested.trace, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingNested.path]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.decide, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.strictReturn,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingNested.trace,
+            ``ISA.X86.Eval.Consensus.strictPass,
+            ``ISA.X86.Eval.Consensus.strictFail,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingDecision]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.words, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation.saves,
+            ``ISA.X86.Verify.SequencePool.KeyHash.signatureSaves,
+            ``Btcd.RiscV.DisjointRead.read_store]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingDecision.leave, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.words,
+            ``ISA.X86.Eval.Encoding.signatureReturn,
+            ``ISA.X86.Eval.Consensus.failedReturn]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.gate,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.decide,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingDecision.leave,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.agrees,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.X86.Eval.Strict.Bytes.atIndex,
+          ``ISA.X86.Eval.Strict.firstSign,
+          ``ISA.X86.Eval.Strict.lastSign,
+          ``ISA.X86.Eval.Strict.firstTag,
+          ``ISA.X86.Eval.Strict.secondTag,
+          ``ISA.X86.Eval.Strict.header,
+          ``ISA.X86.Eval.Strict.counts,
+          ``ISA.X86.Eval.Strict.encoding,
+          ``ISA.X86.Eval.Strict.leadingBit,
+          ``BtcLean.Secp256k1.Der.isValidSignatureEncoding,
+          ``BtcLean.Secp256k1.Der.isValidSignatureEncoding_append_singleton,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.signatureFlags,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Consensus.strictPass,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Eval.Consensus.failedReturn,
+          ``ISA.X86.Eval.Encoding.signatureReturn,
+          ``ISA.X86.Eval.Encoding.signatureSaveStatus] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.Strict.failEncoding, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig]),
+          (``ISA.X86.Eval.Strict.failCall, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.Checker.keyCode,
+            ``ISA.EvalImages.coreAMD64EvalScriptBase]),
+          (``ISA.X86.Eval.Strict.failReload, [
+            ``ISA.X86.checked_arrives_block,
+            ``ISA.X86.Eval.Strict.reloadCode,
+            ``ISA.EvalImages.coreAMD64EvalScriptBase]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.callKey, [
+            ``ISA.X86.Eval.Consensus.publicKeyCall,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInvocation,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.kept]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.checkKey, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.callKey,
+            ``ISA.X86.Eval.Consensus.keyFlags,
+            ``ISA.X86.Eval.Encoding.keyReturn,
+            ``ISA.X86.Verify.SequencePool.KeyHash.KeyEncoded]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.saved, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.reads,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFrame]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.fail, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.saved,
+            ``ISA.X86.Eval.Strict.failEncoding,
+            ``ISA.X86.Eval.Checker.leave,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.error]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.cleanup, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.fail,
+            ``ISA.X86.Eval.Strict.failCall,
+            ``ISA.X86.Eval.Strict.failReload,
+            ``ISA.X86.Eval.Strict.reload_eq,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure,
+            ``ISA.X86.Verify.MainStack.after]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.cleanup,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.checkKey,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.agrees,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingSuccess,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Strict.derPrefix,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Consensus.strictPass,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Eval.Consensus.failedReturn,
+          ``ISA.X86.Eval.Consensus.publicKeyCall,
+          ``ISA.X86.Eval.Consensus.keyFlags,
+          ``ISA.X86.Eval.Encoding.keyReturn,
+          ``ISA.X86.Eval.Checker.leave,
+          ``ISA.X86.Eval.Strict.failEncoding,
+          ``ISA.X86.Eval.Strict.failCall,
+          ``ISA.X86.Eval.Strict.failReload,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.decide,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.Spend.coreFlagWord] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn then
+      for (caller, parts) in [
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.release, [
+            ``ISA.X86.Eval.Payload.Excess.call,
+            ``ISA.X86.Verify.SequencePool.deleteAt,
+            ``ISA.X86.VerifyWitness.resume_abi,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.trace,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.reads,
+            ``ISA.X86.Eval.preserve]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.reads, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.reads,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.mem]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.retained, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.reads,
+            ``ISA.X86.Eval.Retained.after]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.exit, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.release,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.retained,
+            ``ISA.X86.Eval.retireAfter,
+            ``ISA.X86.Verify.MainStack.after,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.status,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingExit,
+            ``ISA.X86.Verify.SequencePool.KeyHash.externalCode]),
+          (``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn, [
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.exit,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingSuccess,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure,
+            ``ISA.X86.Verify.SequencePool.KeyHash.EncodingExit])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Strict.derPrefix,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Consensus.strictPass,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Eval.Consensus.failedReturn,
+          ``ISA.X86.Eval.Consensus.publicKeyCall,
+          ``ISA.X86.Eval.Consensus.keyFlags,
+          ``ISA.X86.Eval.Encoding.keyReturn,
+          ``ISA.X86.Eval.Checker.leave,
+          ``ISA.X86.Eval.Strict.failEncoding,
+          ``ISA.X86.Eval.Strict.failCall,
+          ``ISA.X86.Eval.Strict.failReload,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingGate.decide,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.signatureReturn,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.X86.Eval.Payload.Excess.call,
+          ``ISA.X86.Verify.SequencePool.deleteAt,
+          ``ISA.X86.VerifyWitness.resume_abi,
+          ``ISA.X86.Eval.retireAfter] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86 then
       for (caller, parts) in [

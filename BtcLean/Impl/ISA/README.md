@@ -2961,6 +2961,22 @@ Checked claims:
   decision for any measured signature push of at most 520 bytes.
   The checked RET follows the saved link after the guard check.
 
+* [EncodingInput.signatureReturn](X86/VerifyUnlockFlagSignature.lean)
+  checks the x86-64 signature encoding call from CHECKSIG +648.
+  With both stack items and consensus flags supplied, the measured
+  +662 return gives the independent encoding result, including
+  error 23 for a failed DER test.
+
+* [EncodingInput.checkBoth](X86/VerifyUnlockFlagChecked.lean)
+  checks both x86-64 encoding outcomes from CHECKSIG +648.
+  The independent signature error reaches interpreter cleanup
+  with status 23. Success returns from the key test at +685.
+
+* [EncodingInput.checkOrReturn](X86/VerifyUnlockFlagEither.lean)
+  checks the x86-64 reader release and the interpreter return
+  with status 23 on the DER failure arm. A successful encoding
+  reaches the next CHECKSIG block at +685.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

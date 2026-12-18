@@ -1125,6 +1125,32 @@ the measured range, stack space and caller link, plus separation of
 the guard spill from the signature and TLS. It stops at the helper's
 RET before the caller consumes that bit.
 
+[The x86-64 encoding return](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagSignature.lean)
+starts at CHECKSIG +648 with both nonempty pushes, loaded helper
+images and the consensus flag word. Reads of the original vector
+supply the signature range for the DERSIG branch. The checked
+nested return consumes the exact DER bytes. Either branch restores
+the six saved registers and +662 link. Failure records error 23
+at the original status address. The path to +648, further key
+checks and public return are outside this statement.
+
+[Both x86-64 encoding paths](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagChecked.lean)
+use the same two-slot input and consensus word. From +648 the
+actual failed signature encoding return skips the public-key test,
+checks the inline script length and returns to +13704. EvalScript
+recovers the empty alternate stack and enters cleanup at +1344.
+Success passes the measured second vector and flags to the key
+helper and returns to +685. Both paths keep the original main
+stack. These claims require the live saved frame and code at entry.
+They stop before public cleanup or the virtual checker call.
+
+[The checked x86-64 DER failure](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagEither.lean)
+uses the saved caller and reader bounds from the supplied +648 frame.
+A rejected encoding frees the twenty-byte reader, checks the guard
+and restores the caller at VerifyScript +523 with status 23. Both
+main-stack slots remain live. Verifier cleanup and the virtual
+checker call on the successful branch remain separate.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses
