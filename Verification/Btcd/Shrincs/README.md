@@ -1052,7 +1052,7 @@ excluded by a precondition.
   the WOTS key recovery up to `wpVerify_of` hold `chainEndsState` in their
   precondition instead of deriving it.
 - `SliceToNodePtrContract` and `SliceToBytesContract` have no consistency
-  proof. Unlike `SliceToNodeContract`, they are not derived from a
+  proof (issue #65). Unlike `SliceToNodeContract`, they are not derived from a
   conversion step in the model of
   [Consistency of the semantics hypotheses](#consistency-of-the-semantics-hypotheses);
   extending `SemanticsModel.lean` with steps for `(*node)(s)` and `[n]byte(s)`
@@ -1061,7 +1061,7 @@ excluded by a precondition.
   triple for a translated Go function, and all triples are partial
   correctness.
 - Signing and key generation do not build against the snapshot at
-  `d9681dc`. Verification does: `lake build Shrincs.Verify` succeeds, as do
+  `d9681dc` (issue #66). Verification does: `lake build Shrincs.Verify` succeeds, as do
   `Hmac`, `PrfMsg` and `SemanticsConsistent`. The first failure is
   [LeafSelect.lean](LeafSelect.lean): `Structure.balanced`,
   `Structure.leafSelect` and `Structure.MaxStateCounter` are gone, and leaf
@@ -1069,7 +1069,7 @@ excluded by a precondition.
   other signing and key-generation module imports it, so `WotsKeygen`,
   `TreeKeygen`, `GenerateKey`, `WotsSign`, `TreeSign`, `FxmssSign`,
   `SignStateless`, `SignStateful`, `Sign`, `Keys`, `SignVerify`,
-  `SemanticsGuard` and `Audit` are blocked behind it, and whatever breaks in
+  `SemanticsGuard`, `ClosedOwnershipAudit` and `Audit` are blocked behind it, and whatever breaks in
   them past that point is not yet known. Because `Audit` does not build, the
   axioms of the theorems this re-pin added were checked with
   `#print axioms` by hand; all are within `propext`, `Classical.choice`,
@@ -1079,4 +1079,5 @@ excluded by a precondition.
   `balancedCache` (`cache.go`), whose constructor `newBalancedCache` Goose
   refuses; and `PrivateKey.topOnce`, a `sync.Once`. `generateKey`'s body is
   also refused, so key generation needs a btcd change (copying through a
-  local) or a Goose fix before it can be proved.
+  local) or a Goose fix before it can be proved. Issue #66 tracks these
+  with the signing repair.
