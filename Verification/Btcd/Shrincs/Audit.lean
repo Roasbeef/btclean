@@ -30,6 +30,7 @@ import Shrincs.SignStateful
 import Shrincs.Sign
 import Shrincs.Keys
 import Shrincs.SignVerify
+import Shrincs.Lanes
 import Lean
 
 /-!
@@ -291,7 +292,12 @@ run_cmd do
       ``Perennial.ShrincsGo.wpPrivateKeySerialize_of,
       ``Perennial.ShrincsGo.wpPublicKeySerialize_bytes,
       ``Perennial.ShrincsGo.wpSign_parsed,
-      ``Perennial.ShrincsGo.wpGenerateSignVerify] do
+      ``Perennial.ShrincsGo.wpGenerateSignVerify,
+      ``Perennial.ShrincsLanes.compress4_lane,
+      ``Perennial.ShrincsLanes.laneOut_seedState,
+      ``Perennial.ShrincsLanes.laneTail_head,
+      ``Perennial.ShrincsLanes.steps_succ,
+      ``Perennial.ShrincsLanes.schedule_eq_serial] do
     let axioms ← liftCoreM (collectAxioms name)
     let extra := axioms.filter fun ax => !allowed.contains ax
     unless extra.isEmpty do
