@@ -5,15 +5,17 @@ import Shrincs.Address
   # WOTS chain iteration
 
   `(*hasher).wotsTWChain(x, start, stop, …)` and
-  `(*hasher).wotsCChain(x, start, stop, …)` apply `f` under the chain's hash
-  address for each step `j` with `start ≤ j < stop`, counting `j` in a
-  `uint32`. This module proves they compute the spec's `wotsTwChainIter` and
-  `wotsCChainIter`. When `start ≥ stop` the Go loop runs no step and the
-  spec's `stop - start` is zero, so the two agree there too; and `j + 1`
-  cannot wrap, since `j < stop` is a `uint32`.
+  `(*hasher).wotsCChain(x, start, stop, …)` build the chain's hash address
+  with hash word 0 and hand it to `fChain`, which rewrites only that last
+  word for each step `j` with `start ≤ j < stop`. `wpFChainRep` proves the
+  loop; this module supplies the address fact it needs, that the spec's
+  address for step `j` is the first 18 bytes of the step-0 address followed
+  by `j` in four big-endian bytes, and concludes that the two methods compute
+  the spec's `wotsTwChainIter` and `wotsCChainIter`.
 
   Checked claims:
-  - `chainSteps_succ`: one more chain step applies `step` at `start + k`.
+  - `pack_lastWord`: an address with last word `j` is the first 18 bytes of
+    the same address with any other last word, followed by `j`.
   - `wpWotsTWChain`: `wotsTWChain` returns `wotsTwChainIter`.
   - `wpWotsCChain`: `wotsCChain` returns `wotsCChainIter`.
 -/
@@ -27,14 +29,15 @@ open github_com.btcsuite.btcd.shrincs
 
 namespace ShrincsGo
 
-/-- Running `k + 1` chain steps from `start` is running `k` steps and then
-applying `step` at `start + k`. -/
-theorem chainSteps_succ (step : Nat → List UInt8 → List UInt8) (x : List UInt8)
-    (start k : Nat) :
-    BtcLean.Shrincs.chainSteps step x start (k + 1) =
-      step (start + k) (BtcLean.Shrincs.chainSteps step x start k) := by
-  rw [BtcLean.Shrincs.chainSteps_add]
-  rfl
+/-- An address packed with last word `j` is the first 18 bytes of the same
+address packed with any last word `w3`, followed by `j` in four big-endian
+bytes. -/
+theorem pack_lastWord (h i ty w1 w2 w3 j : Nat) :
+    BtcLean.Shrincs.Address.pack h i ty w1 w2 j =
+      (BtcLean.Shrincs.Address.pack h i ty w1 w2 w3).take 18 ++
+        BtcLean.Shrincs.toBytesBE 4 j := by
+  simp only [BtcLean.Shrincs.Address.pack]
+  rw [List.take_left' (by simp)]
 
 section
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
@@ -63,54 +66,18 @@ theorem wpWotsTWChain (marshaled : List w8 → List w8 → Prop)
   wp_method_call
   wp_call
   wp_auto
-  set step : Nat → List UInt8 → List UInt8 := fun j n =>
-    BtcLean.Shrincs.hashF pkSeed (.wotsTwHash layer.toNat tree.toNat keypair.toNat chain.toNat j) n
-    with hstep
-  have hlen : ∀ k, (BtcLean.Shrincs.chainSteps step x start.toNat k).length = 16 := fun k =>
-    BtcLean.Shrincs.chainSteps_length _ (fun _ _ _ => BtcLean.Shrincs.hashF_length ..) x hx _ _
-  ihave IH : iprop(∃ (j : w32),
-      "j" ∷ j_ptr ↦ j ∗
-      "x" ∷ x_ptr ↦ (array.mk 16 (ofU8 (BtcLean.Shrincs.chainSteps step x start.toNat
-        (j.toNat - start.toNat))) : GoArray w8 16) ∗
-      "Hr" ∷ hasherRep marshaled t pkSeed ∗
-      "%Hj" ∷ ⌜start.toNat ≤ j.toNat ∧ (j.toNat ≤ stop.toNat ∨ j = start)⌝) $$ [j x Hr]
-  · iexists start
-    iframe
-    simp only [Nat.sub_self]
-    iframe
-    ipureintro; exact ⟨le_refl _, Or.inr trivial⟩
-  wp_for IH
-  by_cases hlt : uint.Z j < uint.Z stop
-  · have hjs : j.toNat < stop.toNat := by simpa [uint.Z] using hlt
-    simp only [hlt, decide_true, ↓reduceIte]
-    wp_auto
-    wp_apply wpWotsTWHashAddr K layer tree keypair chain j
-    wp_apply wpFRep marshaled H t pkSeed adrs_ptr _ (DFrac.own 1) x_ptr _ (DFrac.own 1) (hlen _)
-      $$ [Hr adrs x] as ⟨Hr, Ha, Hx⟩
-    · iframe
-    wp_auto
-    wp_for_post
-    have hj1 : (j + W32 1).toNat = j.toNat + 1 := by
-      rw [BitVec.toNat_add, show (W32 1 : w32).toNat = 1 from rfl]
-      have := stop.isLt
-      omega
-    have hsub : (j + W32 1).toNat - start.toNat = (j.toNat - start.toNat) + 1 := by omega
-    iframe
-    iexists (j + W32 1)
-    iframe
-    rw [hsub, chainSteps_succ, show start.toNat + (j.toNat - start.toNat) = j.toNat by omega]
-    iframe
-    ipureintro; omega
-  have hjs : stop.toNat ≤ j.toNat := by simpa [uint.Z] using hlt
-  simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
-  wp_auto
-  have hfin : j.toNat - start.toNat = stop.toNat - start.toNat := by
-    rcases Hj with ⟨h1, h2 | h2⟩
-    · omega
-    · subst h2; omega
-  rw [hfin, show BtcLean.Shrincs.chainSteps step x start.toNat (stop.toNat - start.toNat) =
-    BtcLean.Shrincs.wotsTwChainIter x start.toNat stop.toNat pkSeed layer.toNat tree.toNat
-      keypair.toNat chain.toNat from rfl]
+  wp_apply wpWotsTWHashAddr K layer tree keypair chain (W32 0)
+  wp_apply wpFChainRep marshaled H t pkSeed adrs_ptr
+      (BtcLean.Shrincs.Address.wotsTwHash layer.toNat tree.toNat keypair.toNat chain.toNat (W32 0).toNat).toBytes (DFrac.own 1)
+      (fun j => BtcLean.Shrincs.Address.wotsTwHash layer.toNat tree.toNat keypair.toNat chain.toNat j)
+      (fun j _ => by
+        simp only [BtcLean.Shrincs.Address.toBytes]; exact pack_lastWord ..)
+      x start stop (BtcLean.Shrincs.Address.toBytes_length _) hx $$ [Hr adrs] as ⟨Hr, Ha⟩
+  · iframe
+  rw [show BtcLean.Shrincs.chainSteps
+      (fun j n => BtcLean.Shrincs.hashF pkSeed (BtcLean.Shrincs.Address.wotsTwHash layer.toNat tree.toNat keypair.toNat chain.toNat j) n) x start.toNat
+      (stop.toNat - start.toNat) = BtcLean.Shrincs.wotsTwChainIter x start.toNat stop.toNat pkSeed layer.toNat tree.toNat
+        keypair.toNat chain.toNat from rfl]
   iapply HΦ $$ Hr
 
 /-- **`wotsCChain` is the spec's WOTS+C chain.** On a hasher keyed to
@@ -135,54 +102,18 @@ theorem wpWotsCChain (marshaled : List w8 → List w8 → Prop)
   wp_method_call
   wp_call
   wp_auto
-  set step : Nat → List UInt8 → List UInt8 := fun j n =>
-    BtcLean.Shrincs.hashF pkSeed (.wotsCHash height.toNat index.toNat chain.toNat j) n
-    with hstep
-  have hlen : ∀ k, (BtcLean.Shrincs.chainSteps step x start.toNat k).length = 16 := fun k =>
-    BtcLean.Shrincs.chainSteps_length _ (fun _ _ _ => BtcLean.Shrincs.hashF_length ..) x hx _ _
-  ihave IH : iprop(∃ (j : w32),
-      "j" ∷ j_ptr ↦ j ∗
-      "x" ∷ x_ptr ↦ (array.mk 16 (ofU8 (BtcLean.Shrincs.chainSteps step x start.toNat
-        (j.toNat - start.toNat))) : GoArray w8 16) ∗
-      "Hr" ∷ hasherRep marshaled t pkSeed ∗
-      "%Hj" ∷ ⌜start.toNat ≤ j.toNat ∧ (j.toNat ≤ stop.toNat ∨ j = start)⌝) $$ [j x Hr]
-  · iexists start
-    iframe
-    simp only [Nat.sub_self]
-    iframe
-    ipureintro; exact ⟨le_refl _, Or.inr trivial⟩
-  wp_for IH
-  by_cases hlt : uint.Z j < uint.Z stop
-  · have hjs : j.toNat < stop.toNat := by simpa [uint.Z] using hlt
-    simp only [hlt, decide_true, ↓reduceIte]
-    wp_auto
-    wp_apply wpWotsCHashAddr K height index chain j
-    wp_apply wpFRep marshaled H t pkSeed adrs_ptr _ (DFrac.own 1) x_ptr _ (DFrac.own 1) (hlen _)
-      $$ [Hr adrs x] as ⟨Hr, Ha, Hx⟩
-    · iframe
-    wp_auto
-    wp_for_post
-    have hj1 : (j + W32 1).toNat = j.toNat + 1 := by
-      rw [BitVec.toNat_add, show (W32 1 : w32).toNat = 1 from rfl]
-      have := stop.isLt
-      omega
-    have hsub : (j + W32 1).toNat - start.toNat = (j.toNat - start.toNat) + 1 := by omega
-    iframe
-    iexists (j + W32 1)
-    iframe
-    rw [hsub, chainSteps_succ, show start.toNat + (j.toNat - start.toNat) = j.toNat by omega]
-    iframe
-    ipureintro; omega
-  have hjs : stop.toNat ≤ j.toNat := by simpa [uint.Z] using hlt
-  simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
-  wp_auto
-  have hfin : j.toNat - start.toNat = stop.toNat - start.toNat := by
-    rcases Hj with ⟨h1, h2 | h2⟩
-    · omega
-    · subst h2; omega
-  rw [hfin, show BtcLean.Shrincs.chainSteps step x start.toNat (stop.toNat - start.toNat) =
-    BtcLean.Shrincs.wotsCChainIter x start.toNat stop.toNat pkSeed height.toNat index.toNat
-      chain.toNat from rfl]
+  wp_apply wpWotsCHashAddr K height index chain (W32 0)
+  wp_apply wpFChainRep marshaled H t pkSeed adrs_ptr
+      (BtcLean.Shrincs.Address.wotsCHash height.toNat index.toNat chain.toNat (W32 0).toNat).toBytes (DFrac.own 1)
+      (fun j => BtcLean.Shrincs.Address.wotsCHash height.toNat index.toNat chain.toNat j)
+      (fun j _ => by
+        simp only [BtcLean.Shrincs.Address.toBytes]; exact pack_lastWord ..)
+      x start stop (BtcLean.Shrincs.Address.toBytes_length _) hx $$ [Hr adrs] as ⟨Hr, Ha⟩
+  · iframe
+  rw [show BtcLean.Shrincs.chainSteps
+      (fun j n => BtcLean.Shrincs.hashF pkSeed (BtcLean.Shrincs.Address.wotsCHash height.toNat index.toNat chain.toNat j) n) x start.toNat
+      (stop.toNat - start.toNat) = BtcLean.Shrincs.wotsCChainIter x start.toNat stop.toNat pkSeed height.toNat index.toNat
+        chain.toNat from rfl]
   iapply HΦ $$ Hr
 
 end

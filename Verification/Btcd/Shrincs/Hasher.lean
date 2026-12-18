@@ -110,17 +110,21 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 
-/-- `h.Sum(a[:0])` for a SHA-256 digest `h` that has absorbed `bs` and a 32-byte
-array `a` writes `SHA-256(bs)` into `a`, since the digest fits the slice's
-capacity, and leaves the digest unchanged. -/
-theorem wpSumIntoArray (KS : Sha256Code) (E : GenericSha256Executed)
+/-- `h.Sum(a[lo:lo])` for a SHA-256 digest `h` that has absorbed `bs` and an
+`n`-byte array `a` with `lo + 32 ≤ n` writes `SHA-256(bs)` into bytes `lo` to
+`lo + 32` of `a`, since the digest fits the slice's capacity, and leaves the
+digest unchanged. -/
+theorem wpSumIntoWindow (KS : Sha256Code) (E : GenericSha256Executed)
     (hR : RecordApprovedSpec (GF := GF) (hG := hG))
-    (ii : GoInterfaceOk) (bs : List w8) (a : Loc) (arr : GoArray w8 32) :
-    {{ (sha256Pkg ∗ sha256Digest ii bs ∗ a ↦ arr : IProp GF) }}
+    (ii : GoInterfaceOk) (bs : List w8) (a : Loc) (n lo : Nat) (al : List w8)
+    (hfit : lo + 32 ≤ n) (hn : n < 2 ^ 63) :
+    {{ (sha256Pkg ∗ sha256Digest ii bs ∗ a ↦ (array.mk (n : Int) al : GoArray w8 n) : IProp GF) }}
       (App (Val #(methods ii.ty go!"Sum" ii.v))
-        (Val #(slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) a) (W64 0 - W64 0) (W64 32 - W64 0))))
+        (Val #(slice.mk (arrayIndexRef w8 (sint.Z (W64 (lo : Int))) a)
+          (W64 (lo : Int) - W64 (lo : Int)) (W64 (n : Int) - W64 (lo : Int)))))
     {{ (s : GoSlice), RET #s; sha256Digest ii bs ∗
-        a ↦ (array.mk 32 (ofU8 (BtcLean.Sha256.sha256 (toU8 bs))) : GoArray w8 32) }} := by
+        a ↦ (array.mk (n : Int) (al.take lo ++ ofU8 (BtcLean.Sha256.sha256 (toU8 bs)) ++
+          al.drop (lo + 32)) : GoArray w8 n) }} := by
   iintro %Φ ⟨#Hpkg, Hdig, Ha⟩ HΦ
   iapply wpDigestSum KS E hR ii bs _ Φ
   iframe Hdig Hpkg
@@ -133,42 +137,59 @@ theorem wpSumIntoArray (KS : Sha256Code) (E : GenericSha256Executed)
     have h2 := Hhl.2
     simp only [sint.nat] at h1
     word
-  obtain ⟨al⟩ := arr
   ihave %Hal := array_len _ _ _ _ $$ Ha
-  have wa := array_window (V := w8) (GF := GF) a 32 0 32 al (DFrac.own 1) (by omega) (by omega)
-    (by norm_num)
-  simp only [Nat.cast_ofNat, Nat.cast_zero, Nat.sub_zero, List.drop_zero] at wa
+  have wa := array_window (V := w8) (GF := GF) a n lo (lo + 32) al (DFrac.own 1) (by omega)
+    hfit hn
   icases wa $$ Ha with ⟨Hwin, Hww⟩
+  have hlo : sint.Z (W64 (lo : Int)) = (lo : Int) := by
+    have : (lo : Int) < 2 ^ 63 := by omega
+    word
+  have hn' : sint.Z (W64 (n : Int) - W64 (lo : Int)) = ((n - lo : Nat) : Int) := by
+    have : (n : Int) < 2 ^ 63 := by omega
+    have : ((n - lo : Nat) : Int) = (n : Int) - (lo : Int) := by omega
+    rw [this]
+    word
   iapply wp_slice_append_fits (st := go.byte.SliceType) (t := go.byte) (V := w8)
-    (slice.mk (arrayIndexRef w8 (sint.Z (W64 0)) a) (W64 0 - W64 0) (W64 32 - W64 0)) hs _
-    ⟨(by decide : (0 : Int) ≤ sint.Z (W64 0 - W64 0)), by rw [hhs]; decide⟩
+    (slice.mk (arrayIndexRef w8 (sint.Z (W64 (lo : Int))) a) (W64 (lo : Int) - W64 (lo : Int))
+      (W64 (n : Int) - W64 (lo : Int))) hs _
+    ⟨(by simp), by rw [hhs]; decide⟩
     (by
-      change sint.Z (W64 0 - W64 0) + sint.Z hs.len ≤ sint.Z (W64 32 - W64 0)
-      rw [hhs]; decide)
-  have e0 : (W64 0 - W64 0 : w64) = W64 0 := rfl
-  have z0 : sint.Z (W64 0) = 0 := rfl
-  have hsl : slice.slice (slice.mk (arrayIndexRef w8 0 a) (W64 0) (W64 32 - W64 0)) w8 (W64 0)
-      (W64 0 + W64 32) = slice.mk (arrayIndexRef w8 0 a) (W64 32 - W64 0) (W64 32 - W64 0) := by
-    simp only [slice.slice, sliceIndexRef, z0, go.arrayIndexRef_0]
-    rfl
-  simp only [e0, z0, hhs, hsl]
-  wp_apply wp_slice_copy (V := w8) _ _ hs _ _ $$ [Hwin Hhs] as %n ⟨%Hn, Hwin, Hhs⟩
+      change sint.Z (W64 (lo : Int) - W64 (lo : Int)) + sint.Z hs.len ≤
+        sint.Z (W64 (n : Int) - W64 (lo : Int))
+      rw [show (W64 (lo : Int) - W64 (lo : Int) : w64) = W64 0 by simp, hhs, hn',
+        show sint.Z (W64 0) = 0 from rfl, show sint.Z (W64 32) = 32 from rfl]
+      omega)
+  have e0 : (W64 (lo : Int) - W64 (lo : Int) : w64) = W64 0 := by simp
+  have hsl : slice.slice (slice.mk (arrayIndexRef w8 (lo : Int) a) (W64 0)
+      (W64 (n : Int) - W64 (lo : Int))) w8 (W64 0) (W64 0 + W64 32) =
+      slice.mk (arrayIndexRef w8 (lo : Int) a) (W64 ((lo + 32 : Nat) : Int) - W64 (lo : Int))
+        (W64 (n : Int) - W64 (lo : Int)) := by
+    simp only [slice.slice, sliceIndexRef, show sint.Z (W64 0) = 0 from rfl, go.arrayIndexRef_0]
+    congr 1
+    · rw [show W64 ((lo + 32 : Nat) : Int) = W64 (lo : Int) + W64 32 by
+        simp only [W64]; push_cast; exact BitVec.ofInt_add _ _]
+      simp
+    · simp
+  simp only [e0, hlo, hhs, hsl]
+  wp_apply wp_slice_copy (V := w8) _ _ hs _ _ $$ [Hwin Hhs] as %m ⟨%Hm, Hwin, Hhs⟩
   · iframe
   isplitr
   · ipureintro; exact isPanic_intoVal _
   imodintro
-  iexists slice.mk (arrayIndexRef w8 0 a) (W64 32 - W64 0) (W64 32 - W64 0)
+  iexists slice.mk (arrayIndexRef w8 (lo : Int) a)
+    (W64 ((lo + 32 : Nat) : Int) - W64 (lo : Int)) (W64 (n : Int) - W64 (lo : Int))
   isplitr
   · ipureintro; rfl
-  have hd : List.take (List.take 32 al).length (ofU8 (BtcLean.Sha256.sha256 (toU8 bs))) ++
-      List.drop (ofU8 (BtcLean.Sha256.sha256 (toU8 bs))).length (List.take 32 al) =
+  have hd : List.take (List.take (lo + 32 - lo) (List.drop lo al)).length
+      (ofU8 (BtcLean.Sha256.sha256 (toU8 bs))) ++
+      List.drop (ofU8 (BtcLean.Sha256.sha256 (toU8 bs))).length
+        (List.take (lo + 32 - lo) (List.drop lo al)) =
       ofU8 (BtcLean.Sha256.sha256 (toU8 bs)) := by
     rw [List.take_of_length_le (by simp [BtcLean.Sha256.sha256_length]; omega),
       List.drop_of_length_le (by simp [BtcLean.Sha256.sha256_length]),
       List.append_nil]
-  have hd2 : List.drop 32 al = [] := List.drop_of_length_le (by omega)
-  simp only [hd, hd2, List.take_zero, List.nil_append, List.append_nil]
-  ihave Ha := Hww $$ %_ %h32 Hwin
+  simp only [hd]
+  ihave Ha := Hww $$ %_ %(by rw [h32]; omega) Hwin
   iapply HΦ
   iframe
 
