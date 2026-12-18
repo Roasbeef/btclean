@@ -1106,6 +1106,25 @@ These blocks require their entry registers and check both returned
 bits separately. The strict predicate and the full caller are separate
 obligations.
 
+[The x86-64 strict signature blocks](../../BtcLean/Impl/ISA/X86/EvalStrictSize.lean)
+check the size, outer header, lengths and both INTEGER tags, signs
+and padding. Each conditional load uses its actual byte address.
+The last padding test shifts DL to select the high bit of the
+second byte. At +33 the epilogue requires the matching guard and
+returns through the saved link. These block facts have separate
+entry conditions.
+
+The [signature prologue](../../BtcLean/Impl/ISA/X86/EvalEncodingSave.lean)
+preserves RDX at +18 through all six pushes. The original
+signatureSave conclusion follows by retaining the vector and flags.
+[The x86-64 strict predicate](../../BtcLean/Impl/ISA/X86/EvalStrictPredicate.lean)
+joins all size, field and sign branches on the input range. For a
+nonempty signature push the returned bit equals the independent
+strict DER rule on all bytes before the method. The proof requires
+the measured range, stack space and caller link, plus separation of
+the guard spill from the signature and TLS. It stops at the helper's
+RET before the caller consumes that bit.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

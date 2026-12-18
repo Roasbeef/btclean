@@ -1276,6 +1276,21 @@ import BtcLean.Impl.ISA.X86.EvalConsensusPolicy
 import BtcLean.Impl.ISA.X86.EvalConsensusGate
 import BtcLean.Impl.ISA.X86.EvalConsensusAfter
 import BtcLean.Impl.ISA.X86.EvalConsensusRejected
+import BtcLean.Impl.ISA.X86.EvalStrictBytes
+import BtcLean.Impl.ISA.X86.EvalStrictSize
+import BtcLean.Impl.ISA.X86.EvalStrictReturn
+import BtcLean.Impl.ISA.X86.EvalStrictHeader
+import BtcLean.Impl.ISA.X86.EvalStrictCounts
+import BtcLean.Impl.ISA.X86.EvalStrictConditions
+import BtcLean.Impl.ISA.X86.EvalStrictTag
+import BtcLean.Impl.ISA.X86.EvalStrictSecond
+import BtcLean.Impl.ISA.X86.EvalStrictPadding
+import BtcLean.Impl.ISA.X86.EvalStrictLeft
+import BtcLean.Impl.ISA.X86.EvalStrictRight
+import BtcLean.Impl.ISA.X86.EvalStrictDecision
+import BtcLean.Impl.ISA.X86.EvalStrictIntegers
+import BtcLean.Impl.ISA.X86.EvalStrictContents
+import BtcLean.Impl.ISA.X86.EvalStrictPredicate
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -5377,9 +5392,18 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Eval.Encoding.publicKeyCall, ``ISA.EvalImages.coreAMD64EvalCheckSig),
       (``ISA.X86.Eval.Encoding.publicKeyCall, ``ISA.EvalImages.coreAMD64CheckPubKeyEncodingBase),
       (``ISA.X86.Eval.Encoding.publicKeyCall, ``ISA.X86.checked_arrives_block),
-      (``ISA.X86.Eval.Encoding.signatureSave, ``ISA.EvalImages.coreAMD64CheckSignatureEncoding),
-      (``ISA.X86.Eval.Encoding.signatureSave, ``ISA.X86.Eval.CheckSig.prologue),
-      (``ISA.X86.Eval.Encoding.signatureSave, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.Encoding.signatureSave,
+        ``ISA.X86.Eval.Encoding.signatureSaveStatus),
+      (``ISA.X86.Eval.Encoding.signatureSave,
+        ``ISA.EvalImages.coreAMD64CheckSignatureEncoding),
+      (``ISA.X86.Eval.Encoding.signatureSave,
+        ``ISA.X86.Eval.CheckSig.prologue),
+      (``ISA.X86.Eval.Encoding.signatureSaveStatus,
+        ``ISA.EvalImages.coreAMD64CheckSignatureEncoding),
+      (``ISA.X86.Eval.Encoding.signatureSaveStatus,
+        ``ISA.X86.Eval.CheckSig.prologue),
+      (``ISA.X86.Eval.Encoding.signatureSaveStatus,
+        ``ISA.X86.checked_arrives_block),
       (``ISA.X86.Eval.Encoding.signatureFlags, ``ISA.EvalImages.coreAMD64CheckSignatureEncoding),
       (``ISA.X86.Eval.Encoding.signatureFlags, ``ISA.X86.checked_arrives_block),
       (``ISA.X86.Eval.Encoding.signatureReturn, ``ISA.EvalImages.coreAMD64CheckSignatureEncoding),
@@ -15037,6 +15061,8 @@ private def forEachClassifiedPath
     ``ISA.X86.Eval.PubKey.laxInteger,
     ``ISA.X86.Eval.PubKey.lengthParsed,
     ``ISA.X86.Eval.Consensus.signatureFlags,
+    ``ISA.X86.Eval.Strict.lastSign,
+    ``ISA.X86.Eval.Strict.predicate,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -45769,6 +45795,120 @@ run_cmd
           ``ISA.X86.Eval.Consensus.hashType,
           ``ISA.Spend.coreFlagWord] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Strict.lastSign then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.Strict.beginCheck, [
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``Btcd.RiscV.storeLE,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.finish, [
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``Btcd.RiscV.readLE,
+            ``ISA.X86.returns_block]),
+          (``ISA.X86.Eval.Strict.header, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.sameByte,
+            ``ISA.X86.Eval.Strict.small,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.counts, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.countAdd,
+            ``ISA.X86.Eval.Strict.small,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.firstTag, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.tagBits,
+            ``ISA.X86.Eval.Strict.small,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.secondTag, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.countAdd,
+            ``ISA.X86.Eval.Strict.tagBits,
+            ``ISA.X86.Eval.Strict.tagTest,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.firstSign, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.widen,
+            ``ISA.X86.Eval.Strict.testByte,
+            ``ISA.X86.Eval.Strict.compareByte,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Strict.lastSign, [
+            ``ISA.X86.Eval.Strict.Bytes.atIndex,
+            ``ISA.X86.Eval.Strict.widen,
+            ``ISA.X86.Eval.Strict.countAdd,
+            ``ISA.X86.Eval.Strict.compareByte,
+            ``ISA.X86.Eval.Strict.leadingBit,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+            ``ISA.X86.checked_arrives_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.X86.Eval.Strict.Bytes.atIndex,
+          ``ISA.X86.Eval.Strict.leadingBit,
+          ``Btcd.RiscV.readLE] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Strict.predicate then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.Strict.Decision.step, [
+            ``ISA.X86.Eval.Strict.Kept.trans,
+            ``ISA.X86.Eval.Strict.Decision,
+            ``ISA.X86.CheckedTrace]),
+          (``ISA.X86.Eval.Strict.encoding, [
+            ``ISA.X86.Eval.Strict.contents,
+            ``ISA.X86.Eval.Strict.integers,
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding]),
+          (``ISA.X86.Eval.Strict.checkIntegers, [
+            ``ISA.X86.Eval.Strict.firstTag,
+            ``ISA.X86.Eval.Strict.firstSign,
+            ``ISA.X86.Eval.Strict.secondTag,
+            ``ISA.X86.Eval.Strict.lastSign,
+            ``ISA.X86.Eval.Strict.Decision.step]),
+          (``ISA.X86.Eval.Strict.checkContents, [
+            ``ISA.X86.Eval.Strict.checkIntegers,
+            ``ISA.X86.Eval.Strict.header,
+            ``ISA.X86.Eval.Strict.counts,
+            ``ISA.X86.Eval.Strict.Decision.step]),
+          (``ISA.X86.Eval.Strict.decideAt, [
+            ``ISA.X86.Eval.Strict.checkContents,
+            ``ISA.X86.Eval.Strict.Decision.step,
+            ``ISA.X86.Eval.Strict.encoding]),
+          (``ISA.X86.Eval.Strict.predicate, [
+            ``ISA.X86.Eval.Strict.beginCheck,
+            ``ISA.X86.Eval.Strict.Bytes.after,
+            ``ISA.X86.Eval.Strict.decideAt,
+            ``ISA.X86.Eval.Strict.finish,
+            ``ISA.X86.Returns,
+            ``Btcd.RiscV.DisjointRead.read_store]),
+          (``ISA.X86.Eval.Strict.derPrefix, [
+            ``BtcLean.Secp256k1.Der.isValidSignatureEncoding_append_singleton])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.X86.Eval.Strict.Bytes.atIndex,
+          ``ISA.X86.Eval.Strict.firstSign,
+          ``ISA.X86.Eval.Strict.lastSign,
+          ``ISA.X86.Eval.Strict.firstTag,
+          ``ISA.X86.Eval.Strict.secondTag,
+          ``ISA.X86.Eval.Strict.header,
+          ``ISA.X86.Eval.Strict.counts,
+          ``ISA.X86.Eval.Strict.encoding,
+          ``ISA.X86.Eval.Strict.leadingBit,
+          ``BtcLean.Secp256k1.Der.isValidSignatureEncoding] do
+        unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86 then
       for (caller, parts) in [
           (``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86, [
@@ -47415,6 +47555,7 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.AtEncoding.callKey,
           ``ISA.X86.Verify.SequencePool.KeyHash.EncodingCall.checkedKey,
           ``ISA.X86.Eval.Encoding.signatureCall, ``ISA.X86.Eval.Encoding.publicKeyCall,
+          ``ISA.X86.Eval.Encoding.signatureSaveStatus,
           ``ISA.X86.Eval.Encoding.signatureSave, ``ISA.X86.Eval.Encoding.signatureFlags,
           ``ISA.X86.Eval.Encoding.signatureReturn, ``ISA.X86.Eval.Encoding.keyFlags,
           ``ISA.X86.Eval.Encoding.keyReturn,

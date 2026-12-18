@@ -2948,6 +2948,19 @@ Checked claims:
   selects a call on the complete nonempty signature range. The
   [false branch](X86/EvalConsensusAfter.lean) writes error 23.
 
+* [Strict.lastSign](X86/EvalStrictRight.lean) checks the last
+  x86-64 signature sign and padding tests. The [first sign](X86/EvalStrictLeft.lean),
+  [lengths](X86/EvalStrictCounts.lean) and [guarded return](X86/EvalStrictReturn.lean)
+  cover the other branches on a measured signature.
+
+* [Encoding.signatureSaveStatus](X86/EvalEncodingSave.lean)
+  proves that the six saves preserve the error pointer alongside
+  the signature vector and flags at +18.
+* [Strict.predicate](X86/EvalStrictPredicate.lean) proves that
+  x86-64 IsValidSignatureEncoding returns the independent BIP66
+  decision for any measured signature push of at most 520 bytes.
+  The checked RET follows the saved link after the guard check.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
