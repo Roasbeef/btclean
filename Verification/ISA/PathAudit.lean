@@ -167,6 +167,13 @@ import BtcLean.Impl.ISA.RV64.VerifySplitSpend
 import BtcLean.Impl.ISA.RV64.VerifySplitEntry
 import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagMemory
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagEntry
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSetup
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagFirst
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagPair
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagPreserved
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSelected
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
@@ -14468,6 +14475,9 @@ private def forEachClassifiedPath
     ``ISA.RV64.VerifySplitFixture.KeyHash.beginSha,
     ``ISA.RV64.VerifySplitFixture.KeyHash.acquire,
     ``ISA.RV64.VerifySplitFixture.KeyHash.enterHash,
+    ``ISA.RV64.VerifySplitFixture.Flagged.first_of_weight,
+    ``ISA.RV64.VerifySplitFixture.Flagged.pair,
+    ``ISA.RV64.VerifySplitFixture.Flagged.unlock,
     ``ISA.RV64.VerifySplitFixture.KeyHash.duplicate,
     ``ISA.RV64.VerifySplitFixture.reachDupPrefix, ``ISA.RV64.VerifySplitFixture.KeyHash.reach,
     ``ISA.RV64.Verify.MainStack.enterDup, ``ISA.RV64.Eval.Dup.enterPrefix,
@@ -41421,6 +41431,83 @@ private def forEachVerifierPath
       for part in [``ISA.RV64.Verify.setupLockingScript, ``ISA.RV64.VerifySequencePool.growAt,
           ``ISA.RV64.VerifySequencePool.dupReleases, ``ISA.RV64.Eval.Dup.Call.loop,
           ``ISA.RV64.Eval.continueLoop] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.first_of_weight then
+      for (caller, parts) in [
+          (``ISA.RV64.VerifySplitFixture.Flagged.first_of_weight, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.pair,
+            ``ISA.RV64.VerifySplitFixture.Flagged.entry,
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.observed,
+            ``ISA.RV64.VerifySplitFixture.Flagged.witness,
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.witnessView,
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.keeps,
+            ``ISA.Core.Legacy.Loader.Entry.reads, ``ISA.Core.Legacy.fields,
+            ``ISA.Core.Legacy.Readback.readChecker, ``ISA.Spend.TxLimits.of_weight,
+            ``BtcLean.Tx.inputWitness, ``ISA.Core.SequenceWitness.install]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.pair, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.unlock, ``ISA.Spend.PushSequence.pairLength]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.unlock, [
+            ``ISA.RV64.Verify.reachSigWithWitness, ``ISA.RV64.Verify.setupSequenceAt,
+            ``ISA.RV64.Eval.Payload.returns_sequence, ``ISA.RV64.Verify.unlockFrame,
+            ``ISA.RV64.Verify.sequenceStackAt, ``ISA.RV64.VerifySequencePool.runtime,
+            ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+            ``ISA.RV64.VerifySplitFixture.Flagged.masks,
+            ``ISA.RV64.VerifySplitFixture.Flagged.resources,
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked, ``ISA.Spend.eval_pushSequence]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.mk, [
+            ``ISA.RV64.Verify.EvalCall, ``ISA.RV64.Verify.UnlockFrame,
+            ``ISA.RV64.Verify.SequencePushed, ``ISA.RV64.Verify.MainStack,
+            ``BtcLean.Script.eval, ``ISA.RV64.Memset.Via]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.initial, [
+            ``ISA.RV64.VerifySplitFixture.memoryWith, ``ISA.Core.SequenceWitness.install]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.entry, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+            ``ISA.RV64.VerifySplitFixture.Flagged.initial,
+            ``ISA.RV64.VerifySplitFixture.legacyEntry, ``ISA.Core.SequenceWitness.frame]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.registers, [
+            ``ISA.RV64.VerifySplitFixture.KeyHash.Bip66.argument,
+            ``ISA.RV64.VerifySequenceFixture.regs]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.witness, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.cursors, ``ISA.RV64.Verify.WitnessView,
+            ``ISA.RV64.VerifySplitFixture.Flagged.registers]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.cursors, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.room, ``ISA.Core.SequenceWitness.cursors,
+            ``ISA.Core.SplitScript.frame, ``ISA.RV64.EngineWitness.Segment.outsideReadWith]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.observed, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.frame,
+            ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.stack, ``ISA.Spend.coreFlagWord,
+            ``ISA.Core.Output.Holds]),
+          (``ISA.RV64.VerifySplitFixture.Flagged.suffixInputs, [
+            ``ISA.RV64.VerifySplitFixture.Flagged.masks,
+            ``ISA.RV64.VerifySplitFixture.Flagged.witness,
+            ``ISA.RV64.VerifySplitFixture.suffix, ``ISA.RV64.Verify.Suffix])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.first_of_weight ||
+        n == ``ISA.RV64.VerifySplitFixture.Flagged.pair ||
+        n == ``ISA.RV64.VerifySplitFixture.Flagged.unlock then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.RV64.Verify.reachSigWithWitness,
+          ``ISA.RV64.Verify.setupSequenceAt,
+          ``ISA.RV64.Eval.Payload.returns_sequence,
+          ``ISA.RV64.VerifySequencePool.runtime] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.first_of_weight then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.initial,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.observed,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.keeps,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Unlocked.witnessView,
+          ``ISA.Core.Legacy.image,
+          ``ISA.Core.Legacy.Readback.readChecker,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Core.SequenceWitness.cursors,
+          ``BtcLean.Tx.inputWitness] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.RV64.VerifySplitFixture.KeyHash.reach then
       let direct := (env.find? n).get!.getUsedConstantsAsSet

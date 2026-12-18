@@ -8032,6 +8032,20 @@ then supplies the allocation, movement and release calls. At
 buffers are disjoint, and OP_HASH160 is still unread. Replay with
 `lake build BtcLean.Impl.ISA.RV64.VerifyKeyHashCopy`.
 
+[The flagged RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFlagSelected.lean)
+enters VerifyScript with the complete Core word in x13, the
+witness header in x12 and the checker in x14. The checked
+[first return](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFlagFirst.lean)
+preserves the word in x9 and the witness pointer in x18. The two
+cursor values encode only whether the witness is empty. No item
+count or witness data are read on this prefix.
+
+Both P2PKH pushes fit the unlocking page. At VerifyScript +224
+the main stack holds the original signature and key, and the
+checker still supplies the transaction and input index from the
+same loaded bytes. The proof stops before the P2SH copy decision.
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSelected`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its
 3,840 available bytes hold two pushes of up to 525 bytes each.

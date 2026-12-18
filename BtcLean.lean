@@ -298,6 +298,13 @@ import BtcLean.Impl.ISA.RV64.VerifyUnlockSequence
 import BtcLean.Impl.ISA.RV64.EvalDupPrefix
 import BtcLean.Impl.ISA.RV64.VerifyUnlockDup
 import BtcLean.Impl.ISA.RV64.VerifyUnlockFixture
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagMemory
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagEntry
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSetup
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagFirst
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagPair
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagPreserved
+import BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSelected
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashServices
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashContext

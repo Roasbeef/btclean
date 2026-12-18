@@ -3795,6 +3795,10 @@ Checked claims:
 * [RV64.VerifySplitFixture.KeyHash.duplicate](RV64/VerifyKeyHashCopy.lean)
   grows the two-slot array to four and reaches the next iteration
   with the signature and two keys in separate buffers.
+* [Flagged.first_of_weight](RV64/VerifyUnlockFlagSelected.lean)
+  checks the first RV64 EvalScript return for two data pushes
+  under every consensus word. The flags, selected witness
+  emptiness, transaction, input index and both items survive.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.
