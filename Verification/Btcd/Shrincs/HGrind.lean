@@ -152,7 +152,7 @@ theorem wpHGrind (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
   ihave %Hnn := typedPointsto_not_null _ _ _ $$ Ht
   iStructNamed Ht
   wp_auto
-  obtain ⟨vw, vr, vs, vm, ⟨bufl⟩, vst⟩ := v
+  obtain ⟨vw, vr, vs, vm, ⟨bufl⟩, vst, vch, vln⟩ := v
   ihave %Hbl := array_len _ _ _ _ $$ buf
   have hbl : bufl.length = 640 := by omega
   have hA : (ofU8 adr.toBytes).length = 22 := by
@@ -191,9 +191,10 @@ theorem wpHGrind (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     List.drop (50 + 2) B3 with hB4
   have hB4l : B4.length = 640 := by
     simp [hB4, hB3l]
-  wp_apply wpFinish K KS E marshaled HU HA t ⟨vw, vr, vs, vm, array.mk 640 B4, vst⟩ ii bs _ 52
+  wp_apply wpFinish K KS E marshaled HU HA t
+      ⟨vw, vr, vs, vm, array.mk 640 B4, vst, vch, vln⟩ ii bs _ 52
       hf hms (seedBlock_length pkSeed hpk) (by omega)
-      $$ [Hdig w restore save midstate buf state] as ⟨⟨%bf, %st, Ht, -⟩, Hdig⟩
+      $$ [Hdig w restore save midstate buf state chaining lanes] as ⟨⟨%bf, %st, Ht, -⟩, Hdig⟩
   · iframe
     iapply typedPointsto_combine _ _ _ Hnn
     simp only [TypedPointsto.typedPointstoDef]

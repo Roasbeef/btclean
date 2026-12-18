@@ -16,8 +16,6 @@ import Shrincs.Hasher
   - `wpTweakRep`, `wpFRep`, `wpH2Rep`, `wpPrfRep`: `tweak`, `f`, `h2` and
     `prf` on a `hasherRep` return the spec's tweaked hash, `hashF`, `hashH`
     and `prf`, and give the `hasherRep` back.
-  - `wpFChainRep`: `fChain` on a `hasherRep` returns the spec's chain of
-    `hashF` steps and gives the `hasherRep` back.
 -/
 
 namespace Perennial
@@ -165,37 +163,6 @@ theorem wpH2Rep (marshaled : List w8 → List w8 → Prop) (H : HasherHyps (GF :
   wp_apply wpH2 H.code H.sha H.generic marshaled H.unmarshal H.append t v ii bs pkSeed
       adrs adr da left right l1 r1 dl dr hf hms hpk hl1 hr1
       $$ [Ht Hdig Ha Hl Hrt] as ⟨⟨%bf, %st, Ht⟩, ⟨%bs', Hdig⟩, Ha, Hl, Hrt⟩
-  · iframe
-  iapply HΦ
-  iframe
-  iexists _, ii, bs'
-  iframe
-  ipureintro; exact ⟨hf, hms, hpk⟩
-
-/-- `fChain(adrs, x, start, stop)` on a hasher keyed to `pkSeed`, for a 22-byte
-address array `a` whose step-`j` address `adrOf j` is `a` with its last word
-set to `j` and a 16-byte node `x`, returns `stop - start` steps of
-`hashF pkSeed (adrOf j)` from `x` starting at step `start`, and gives the
-hasher and the address back. -/
-theorem wpFChainRep (marshaled : List w8 → List w8 → Prop) (H : HasherHyps (GF := GF) marshaled)
-    (t : Loc) (pkSeed : List UInt8) (adrs : Loc) (a : List UInt8) (da : DFrac)
-    (adrOf : Nat → BtcLean.Shrincs.Address)
-    (hadr : ∀ j, j < 2 ^ 32 → (adrOf j).toBytes = a.take 18 ++ BtcLean.Shrincs.toBytesBE 4 j)
-    (x : List UInt8) (start stop : w32) (ha : a.length = 22) (hx : x.length = 16) :
-    {{ (sha256Pkg ∗ hasherRep marshaled t pkSeed ∗
-        adrs ↦{da} (array.mk 22 (ofU8 a) : GoArray w8 22) : IProp GF) }}
-      (App (App (App (App (Val (t @!! go.GoType.PointerType hasher.ty @!! go!"fChain"))
-        (Val #adrs)) (Val #(array.mk 16 (ofU8 x) : GoArray w8 16))) (Val #start)) (Val #stop))
-    {{ RET #(array.mk 16 (ofU8 (BtcLean.Shrincs.chainSteps
-          (fun j n => BtcLean.Shrincs.hashF pkSeed (adrOf j) n) x start.toNat
-          (stop.toNat - start.toNat))) : GoArray w8 16);
-        hasherRep marshaled t pkSeed ∗
-        adrs ↦{da} (array.mk 22 (ofU8 a) : GoArray w8 22) }} := by
-  iintro %Φ ⟨#Hpkg, Hr, Ha⟩ HΦ
-  icases Hr with ⟨%v, %ii, %bs, Ht, %hf, Hdig, %hms, %hpk⟩
-  wp_apply wpFChain H.code H.sha H.generic marshaled H.unmarshal H.append t v ii bs pkSeed
-      adrs a da adrOf hadr x start stop hf hms hpk ha hx
-      $$ [Ht Hdig Ha] as ⟨⟨%bf, %st, Ht⟩, ⟨%bs', Hdig⟩, Ha⟩
   · iframe
   iapply HΦ
   iframe

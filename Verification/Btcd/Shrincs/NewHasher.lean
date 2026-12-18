@@ -15,7 +15,10 @@ import Shrincs.HasherRep
   `finish` restores from that array. `wpAppendBinary` gives this: when the
   slice has room for the 108 bytes, the result is `b[0:len(b)+108]`, which for
   `t.midstate[:0]` is the whole array. The result has length 108 and starts
-  with the SHA-256 magic, so the `panic` branch is not taken.
+  with the SHA-256 magic, so the `panic` branch is not taken. A loop then
+  reads the eight chaining words out of the saved state into `t.chaining`
+  with `binary.BigEndian.Uint32` (`wpUint32`); each read is a window of the
+  `midstate` array, which the loop gives back unchanged.
 
   The postcondition is `hasherRep marshaledSha256 t pkSeed`, the hasher
   representation the hash triples take. The proof rests on `ShrincsCode`,
@@ -40,10 +43,14 @@ variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 
+-- `irename` below names inaccessible Iris hypotheses; the unused-tactic
+-- linter cannot see that change and reports it as doing nothing.
+set_option linter.unusedTactic false in
 /-- `newHasher(pk)` for a 16-byte array holding `pkSeed` returns a hasher keyed
 to `pkSeed`: its `w`, `restore` and `save` are one SHA-256 digest, and its
 `midstate` holds the marshaled state of a digest that has absorbed
-`pkSeed ‖ 0^48`. The array is given back. -/
+`pkSeed ‖ 0^48`. The array is given back. The chaining words it fills in are
+left unspecified. -/
 theorem wpNewHasher (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     (M : Sha256MarshalCode)
     (pk : Loc) (pkSeed : List UInt8) (dpk : DFrac) :
@@ -53,6 +60,7 @@ theorem wpNewHasher (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Execut
         hasherRep marshaledSha256 t pkSeed }} := by
   have := KS.hash_type; have := KS.digest_type; have := K.node_type; have := K.hasher_type
   have := K.newHasher_unfold; have := K.binaryUnmarshaler_type; have := K.binaryAppender_type
+  have := K.lanes_type; have := K.bigEndian_type
   wp_start as Hpk
   ihave %Hpkl := array_len _ _ _ _ $$ Hpk
   have hpk : pkSeed.length = 16 := by simp [ofU8] at Hpkl; omega
@@ -153,24 +161,99 @@ theorem wpNewHasher (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Execut
   ihave midstate := crypto.sha1.array_of_slice_int (V := w8) L 108 ⟨by norm_num, by norm_num⟩
     (marshalDigest d) (DFrac.own 1) (W64 108) Hmn $$ Hs
   iclear Hc
-  iapply HΦ
-  iframe
-  iexists hasher.mk (interface.ok ii) (interface.ok ii) (interface.ok ii)
-    (array.mk 108 (marshalDigest d))
-    (array.mk 640 (List.take 0 B ++ List.replicate (16 - 0) (W8 0) ++ List.drop 16 B))
-    (array.mk 108 (List.replicate 108 (W8 0))), ii, [] ++ ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48)
-  isplitl [w restore save midstate buf state]
-  · iapply typedPointsto_combine _ _ _ Hnn
-    simp only [TypedPointsto.typedPointstoDef]
+  rename_i idx
+  irename : (idx ↦ (zero_val w64 : w64)) => idx
+  irename : (midstate_ptr ↦ slice.mk L (W64 108) (W64 108)) => msl
+  irename : ("_" ∷ True) => Htrue
+  iclear Htrue
+  rw [show (zeroValDef : GoArray w32 8) = array.mk 8 (List.replicate 8 (W32 0)) from rfl]
+  ihave IH : iprop(∃ (n m : w64) (cw : List w32),
+      "i" ∷ i_ptr ↦ n ∗ "idx" ∷ idx ↦ m ∗
+      "chaining" ∷ T.[hasher, go!"chaining"] ↦ (array.mk 8 cw : GoArray w32 8) ∗
+      "%Hn" ∷ ⌜0 ≤ sint.Z n ∧ sint.Z n ≤ 8 ∧ cw.length = 8⌝) $$ [i idx chaining]
+  · iexists W64 0, _, _
     iframe
-  isplitr
-  · ipureintro; exact ⟨rfl, rfl, rfl⟩
-  isplitl [Hq]
-  · iexists p, d
+    ipureintro
+    exact ⟨by decide, by decide, rfl⟩
+  ihave #Hle := bigEndian_global (zero_val _) K.bigEndian_nonnull
+  wp_for IH
+  by_cases hlt : sint.Z n < sint.Z (W64 8)
+  · simp only [hlt, _root_.decide_true, ↓reduceIte]
+    wp_auto
+    have hn8 : sint.Z n < 8 := hlt
+    set k : Nat := 4 + 4 * (sint.Z n).toNat with hk
+    have hk32 : k ≤ 32 := by omega
+    have hkw : (W64 4 + W64 4 * n : w64) = W64 (k : Int) := by
+      rw [hk]; push_cast; rw [Int.toNat_of_nonneg Hn.1]; word
+    have hkz : sint.Z (W64 (k : Int)) = (k : Int) := by
+      have : (k : Int) < 2 ^ 63 := by omega
+      word
+    rw [hkw, ite_eq_left_of_eq_true _ _ (eq_true ⟨by rw [hkz]; omega,
+      by rw [hkz, show sint.Z (W64 108) = (108 : Int) from rfl]; omega, le_refl _⟩)]
+    have hsl : slice.slice (slice.mk L (W64 108) (W64 108)) w8 (W64 (k : Int)) (W64 108) =
+        slice.mk (arrayIndexRef w8 (k : Int) L) (W64 ((108 : Nat) : Int) - W64 (k : Int))
+          (W64 ((108 : Nat) : Int) - W64 (k : Int)) := by
+      simp only [slice.slice, sliceIndexRef, hkz]
+      rfl
+    rw [hsl]
+    ihave %HMl := array_len _ _ _ _ $$ midstate
+    have hMl : (marshalDigest d).length = 108 := by omega
+    have wm := array_window (V := w8) (GF := GF) L 108 k 108 (marshalDigest d) (DFrac.own 1)
+      (by omega) le_rfl (by norm_num)
+    set X := ((marshalDigest d).drop k).take (108 - k) with hX
+    rw [← List.take_append_drop 4 X] at wm
+    icases wm $$ midstate with ⟨Hms, Hmw⟩
+    wp_auto
+    wp_method_call
+    wp_auto
+    have hXl : X.length = 108 - k := by simp only [hX, List.length_take, List.length_drop]; omega
+    wp_apply wpUint32 (GF := GF) (zero_val _) _ (X.take 4) (X.drop 4) (DFrac.own 1)
+      (by simp only [List.length_take]; omega) $$ [Hms] as Hms
+    · iframe
+    ihave midstate := Hmw $$ %(X.take 4 ++ X.drop 4)
+      %(by rw [List.take_append_drop]; exact hXl) Hms
+    have hM : List.take k (marshalDigest d) ++ (X.take 4 ++ X.drop 4) ++
+        List.drop 108 (marshalDigest d) = marshalDigest d := by
+      rw [List.take_append_drop 4 X, hX,
+        List.take_of_length_le (l := List.drop k (marshalDigest d))
+          (by simp only [List.length_drop]; omega),
+        List.drop_of_length_le (i := 108) (l := marshalDigest d) (by omega), List.append_nil,
+        List.take_append_drop]
+    rw [hM]
+    rw [ite_eq_left_of_eq_true _ _ (eq_true ⟨Hn.1, hn8⟩)]
+    wp_apply crypto.sha1.wp_store_array_elem_int (t := go.uint32) _ 8 cw (sint.Z n)
+      ⟨Hn.1, by omega⟩ _ $$ [chaining] as chaining
+    · iexact chaining
+    wp_for_post
+    have hn1 : sint.Z (n + W64 1) = sint.Z n + 1 := by word
+    ihave midstate : iprop(L ↦ (array.mk 108 (marshalDigest d) : GoArray w8 108)) $$ [midstate]
+    · iexact midstate
     iframe
-    ipureintro; exact ⟨rfl, Hd⟩
-  ipureintro
-  refine ⟨⟨d, by simpa using Hd, rfl⟩, hpk⟩
+    iexists n + W64 1, n, _
+    iframe
+    ipureintro
+    exact ⟨by omega, by omega, by simp [Hn.2.2]⟩
+  · simp only [hlt, decide_false, Bool.false_eq_true, ↓reduceIte]
+    wp_auto
+    iapply HΦ
+    iframe
+    iexists hasher.mk (interface.ok ii) (interface.ok ii) (interface.ok ii)
+      (array.mk 108 (marshalDigest d))
+      (array.mk 640 (List.take 0 B ++ List.replicate (16 - 0) (W8 0) ++ List.drop 16 B))
+      (array.mk 108 (List.replicate 108 (W8 0))) (array.mk 8 cw) zeroValDef, ii,
+      [] ++ ofU8 (pkSeed ++ BtcLean.Shrincs.zeros 48)
+    isplitl [w restore save midstate buf state chaining lanes]
+    · iapply typedPointsto_combine _ _ _ Hnn
+      simp only [TypedPointsto.typedPointstoDef]
+      iframe
+    isplitr
+    · ipureintro; exact ⟨rfl, rfl, rfl⟩
+    isplitl [Hq]
+    · iexists p, d
+      iframe
+      ipureintro; exact ⟨rfl, Hd⟩
+    ipureintro
+    exact ⟨⟨d, by simpa using Hd, rfl⟩, hpk⟩
 
 end
 end ShrincsGo

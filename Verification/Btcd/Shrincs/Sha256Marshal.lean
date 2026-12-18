@@ -90,26 +90,6 @@ local macro "idx_if" : tactic =>
       simp only [sint.nat, sint.Z, List.length_append, List.length_cons, List.length_nil] at *
       omega⟩)]))
 
-/-- The 32-bit big-endian value of `[w0, w1, w2, w3]` is
-`w3 ||| (w2 <<< 8) ||| (w1 <<< 16) ||| (w0 <<< 24)`. -/
-theorem beToU32_4 (w0 w1 w2 w3 : w8) :
-    BitVec.ofNat 32 (fromBytesBE (toU8 [w0, w1, w2, w3])) =
-      W32 (uint.Z w3) ||| W32 (uint.Z w2) <<< W64 8 ||| W32 (uint.Z w1) <<< W64 16 |||
-        W32 (uint.Z w0) <<< W64 24 := by
-  simp only [W32, W64, uint.Z, BitVec.ofInt_natCast,
-    BitVec.ofNat_toNat, BitVec.shiftLeft_eq', BitVec.toNat_ofInt, Nat.reducePow, Int.cast_ofNat_Int,
-    Int.reduceMod, Int.reduceToNat]
-  apply BitVec.eq_of_toNat_eq
-  have := w0.isLt; have := w1.isLt; have := w2.isLt; have := w3.isLt
-  have h0 : (w3.setWidth 32).toNat = w3.toNat := by simp; omega
-  have h1 := TxscriptHash.toNat_or_shl (w3.setWidth 32) w2 8 (by omega) (by omega)
-  have h2 := TxscriptHash.toNat_or_shl (w3.setWidth 32 ||| w2.setWidth 32 <<< 8) w1 16
-    (by omega) (by omega)
-  rw [TxscriptHash.toNat_or_shl _ w0 24 (by omega) (by omega), BitVec.toNat_ofNat]
-  simp only [fromBytesBE, toU8, List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil,
-    UInt8.toNat_ofBitVec]
-  omega
-
 /-- Decoding the four big-endian bytes of a 32-bit word gives the word back. -/
 theorem be32_roundtrip (w : w32) :
     BitVec.ofNat 32 (fromBytesBE (toU8 (ofU8 (toBytesBE 4 w.toNat)))) = w := by

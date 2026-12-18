@@ -67,6 +67,8 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   wotsTWIndexes_unfold : FuncUnfold wotsTWIndexes [] wotsTWIndexes.impl
   /-- The `hasher` type's facts and method bodies. -/
   hasher_type : hasher.TypeAssumptions
+  /-- The `lanes` type's facts and method bodies. -/
+  lanes_type : lanes.TypeAssumptions
   /-- The `encoding.BinaryUnmarshaler` interface type's facts. -/
   binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
   /-- The `encoding.BinaryMarshaler` interface type's facts. -/

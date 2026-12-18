@@ -47,10 +47,10 @@ of at least 64 bytes, and then `d` to byte 32, leaves the bytes
 `r1 ‖ pk1 ‖ d ‖ Z[64:]`. -/
 theorem outer_bytes (r1 pk1 d : List UInt8) (Z : List w8) (hr : r1.length = 16)
     (hp : pk1.length = 16) :
-    toU8 (List.take 32 (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ ofU8 d ++
-      List.drop (32+32) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z))) =
+    toU8 (List.take 32 (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++
+      ofU8 pk1 ++ List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ ofU8 d ++
+      List.drop (32+32) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++
+        ofU8 pk1 ++ List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z))) =
     r1 ++ pk1 ++ d ++ toU8 (List.drop 64 Z) := by
   have hr' : (ofU8 r1).length = 16 := by simp [ofU8, hr]
   have hp' : (ofU8 pk1).length = 16 := by simp [ofU8, hp]
@@ -82,13 +82,19 @@ theorem copy_prefix_bytes (r1 pk1 : List UInt8) (Z : List w8) (hr : r1.length = 
 `lf` to byte 64 of a 73-byte buffer `Z`, and then `d` to byte 32, leaves the
 bytes `r1 ‖ pk1 ‖ d ‖ lf`. -/
 theorem outer_bytes_sf (r1 pk1 d : List UInt8) (lf : List w8) (Z : List w8)
-    (hr : r1.length = 16) (hp : pk1.length = 16) (hl : lf.length = 9) (hZ : Z.length = 73) :
-    toU8 (List.take 32 (List.take 64 (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ lf ++ List.drop (64 + 9) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z))) ++ ofU8 d ++
-      List.drop (32+32) (List.take 64 (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ lf ++ List.drop (64 + 9) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
-      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)))) = r1 ++ pk1 ++ d ++ toU8 lf := by
+    (hr : r1.length = 16) (hp : pk1.length = 16) (_hl : lf.length = 9) (hZ : Z.length = 73) :
+    toU8 (List.take 32 (List.take 64 (List.take 16
+        (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
+      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ lf ++
+      List.drop (64 + 9) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++
+        ofU8 pk1 ++ List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z))) ++
+      ofU8 d ++
+      List.drop (32+32) (List.take 64 (List.take 16
+        (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++ ofU8 pk1 ++
+      List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)) ++ lf ++
+      List.drop (64 + 9) (List.take 16 (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z) ++
+        ofU8 pk1 ++ List.drop (16+16) (List.take 0 Z ++ ofU8 r1 ++ List.drop (0+16) Z)))) =
+      r1 ++ pk1 ++ d ++ toU8 lf := by
   have hr' : (ofU8 r1).length = 16 := by simp [ofU8, hr]
   have hp' : (ofU8 pk1).length = 16 := by simp [ofU8, hp]
   rw [copy_prefix_bytes r1 pk1 Z hr]
@@ -269,7 +275,8 @@ theorem wpHMsgSL (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     (by norm_num) (by norm_num)) $$ [outer Hr] as %c1 ⟨outer, Hr⟩
   · iframe
   wp_apply (wpCopyArrayInto outer_ptr 68 16
-    (List.take 0 (List.replicate 68 (W8 0)) ++ ofU8 r1 ++ List.drop (0 + 16) (List.replicate 68 (W8 0)))
+    (List.take 0 (List.replicate 68 (W8 0)) ++ ofU8 r1 ++
+      List.drop (0 + 16) (List.replicate 68 (W8 0)))
     pk 16 (ofU8 pk1) dpk (by simp [TxscriptCrypto.ofU8]; omega)
     (by simp [TxscriptCrypto.ofU8]; omega)
     (by norm_num) (by norm_num)) $$ [outer Hpk] as %c2 ⟨outer, Hpk⟩
@@ -393,7 +400,8 @@ theorem wpHMsgSF (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Executed)
     (by norm_num) (by norm_num)) $$ [outer Hr] as %c1 ⟨outer, Hr⟩
   · iframe
   wp_apply (wpCopyArrayInto outer_ptr 73 16
-    (List.take 0 (List.replicate 73 (W8 0)) ++ ofU8 r1 ++ List.drop (0 + 16) (List.replicate 73 (W8 0)))
+    (List.take 0 (List.replicate 73 (W8 0)) ++ ofU8 r1 ++
+      List.drop (0 + 16) (List.replicate 73 (W8 0)))
     pk 16 (ofU8 pk1) dpk (by simp [TxscriptCrypto.ofU8]; omega)
     (by simp [TxscriptCrypto.ofU8]; omega)
     (by norm_num) (by norm_num)) $$ [outer Hpk] as %c2 ⟨outer, Hpk⟩
@@ -594,15 +602,15 @@ theorem wpDigestMessage (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Ex
   wp_apply wpUint64 (GF := GF) (zero_val _) _ TB [] (DFrac.own 1) hTB8 $$ [Hts] as Hts
   · iframe
   wp_method_call
-  have wd := array_window (V := w8) (GF := GF) digest_ptr 32 22 32 D (DFrac.own 1) (by omega)
+  have wd := array_window (V := w8) (GF := GF) digest_ptr 32 22 24 D (DFrac.own 1) (by omega)
     (by omega) (by norm_num)
-  set LB := (D.drop 22).take (32 - 22) with hLB
-  rw [← List.take_append_drop 2 LB] at wd
+  set LB := (D.drop 22).take (24 - 22) with hLB
+  rw [← List.append_nil LB] at wd
   simp only [Nat.cast_ofNat] at wd
+  wp_auto
   rw [show sint.Z (W64 22) = ((22 : Nat) : Int) from rfl]
   icases wd $$ digest with ⟨Hds, Hdw⟩
-  wp_auto
-  wp_apply wpUint16 (GF := GF) (zero_val _) _ (LB.take 2) (LB.drop 2) (DFrac.own 1)
+  wp_apply wpUint16 (GF := GF) (zero_val _) _ LB [] (DFrac.own 1)
     (by simp [hLB, hD32]) $$ [Hds] as Hds
   · iframe
   set H := BtcLean.Shrincs.hMsgSl r1 pk1 root1 (toU8 msgs.flatten) with hH
@@ -618,9 +626,9 @@ theorem wpDigestMessage (K : ShrincsCode) (KS : Sha256Code) (E : GenericSha256Ex
       List.map_take, List.map_drop, List.map_map, List.cons_append, List.nil_append,
       List.drop_succ_cons, List.drop_nil, List.append_nil, Function.comp_def]
     exact fromBytesBE_replicate_zero 3 _
-  have hlb : toU8 (LB.take 2) = BtcLean.Shrincs.slice H 22 24 := by
-    rw [show LB.take 2 = ofU8 ((H.drop 22).take 2) by
-      simp [hLB, hD, ofU8, List.map_take, List.map_drop, List.take_take],
+  have hlb : toU8 LB = BtcLean.Shrincs.slice H 22 24 := by
+    rw [show LB = ofU8 ((H.drop 22).take 2) by
+      simp [hLB, hD, ofU8, List.map_take, List.map_drop],
       TxscriptCrypto.toU8_ofU8]
     rfl
   have hspec : BtcLean.Shrincs.slhDsaDigestMessage r1 pk1 root1 (toU8 msgs.flatten) =

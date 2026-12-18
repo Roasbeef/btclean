@@ -7,8 +7,9 @@ import BtcLean.Crypto.Shrincs.Scheme
 
   The SHRINCS code writes and reads big-endian integers through the package
   variable `binary.BigEndian`: `PutUint16`/`PutUint32`/`PutUint64` to build
-  addresses and hash inputs, and `Uint16`/`Uint64` to read the leaf index
-  from a message digest. The pointer method loads the variable and calls the
+  addresses and hash inputs, `Uint16`/`Uint64` to read the leaf index
+  from a message digest, and `Uint32` to read the chaining words of the
+  midstate. The pointer method loads the variable and calls the
   value method, whose body is Perennial's translation of `encoding/binary`,
   reached through the `MethodUnfold` instances of
   `bigEndian.TypeAssumptions`. The proofs follow
@@ -24,13 +25,13 @@ import BtcLean.Crypto.Shrincs.Scheme
   Checked claims:
   * `be8`, `be16`, `be32`, `be64`: the big-endian bytes of a Go word are the
     shifted-and-truncated bytes the Go body stores.
-  * `beToU16_2`, `beToU64_8`: the big-endian value of two (eight) bytes is
-    the shift-and-or expression the Go body computes.
+  * `beToU16_2`, `beToU32_4`, `beToU64_8`: the big-endian value of two
+    (four, eight) bytes is the shift-and-or expression the Go body computes.
   * `bigEndian_global`: a non-null address gives the variable's points-to.
   * `wpPutUint16`, `wpPutUint32`, `wpPutUint64`: each overwrites the first
     bytes of a slice with `toBytesBE` of the value.
-  * `wpUint16`, `wpUint64`: each returns `fromBytesBE` of the slice's first
-    bytes.
+  * `wpUint16`, `wpUint32`, `wpUint64`: each returns `fromBytesBE` of the
+    slice's first bytes.
   * `wpPutUint16At`, `wpPutUint32At`, `wpPutUint64At`: the same writes on a
     window `a[lo:hi]` of a byte array, stated on the array.
 -/
@@ -98,6 +99,26 @@ theorem beToU16_2 (w0 w1 : w8) :
   have h0 : (w1.setWidth 16).toNat = w1.toNat := by simp; omega
   rw [TxscriptHash.toNat_or_shl _ w0 8 (by omega) (by omega), BitVec.toNat_ofNat]
   simp [fromBytesBE, toU8]
+  omega
+
+/-- The 32-bit big-endian value of `[w0, w1, w2, w3]` is
+`w3 ||| (w2 <<< 8) ||| (w1 <<< 16) ||| (w0 <<< 24)`. -/
+theorem beToU32_4 (w0 w1 w2 w3 : w8) :
+    BitVec.ofNat 32 (fromBytesBE (toU8 [w0, w1, w2, w3])) =
+      W32 (uint.Z w3) ||| W32 (uint.Z w2) <<< W64 8 ||| W32 (uint.Z w1) <<< W64 16 |||
+        W32 (uint.Z w0) <<< W64 24 := by
+  simp only [W32, W64, uint.Z, BitVec.ofInt_natCast,
+    BitVec.ofNat_toNat, BitVec.shiftLeft_eq', BitVec.toNat_ofInt, Nat.reducePow, Int.cast_ofNat_Int,
+    Int.reduceMod, Int.reduceToNat]
+  apply BitVec.eq_of_toNat_eq
+  have := w0.isLt; have := w1.isLt; have := w2.isLt; have := w3.isLt
+  have h0 : (w3.setWidth 32).toNat = w3.toNat := by simp; omega
+  have h1 := TxscriptHash.toNat_or_shl (w3.setWidth 32) w2 8 (by omega) (by omega)
+  have h2 := TxscriptHash.toNat_or_shl (w3.setWidth 32 ||| w2.setWidth 32 <<< 8) w1 16
+    (by omega) (by omega)
+  rw [TxscriptHash.toNat_or_shl _ w0 24 (by omega) (by omega), BitVec.toNat_ofNat]
+  simp only [fromBytesBE, toU8, List.map_cons, List.map_nil, List.foldl_cons, List.foldl_nil,
+    UInt8.toNat_ofBitVec]
   omega
 
 /-- The 64-bit big-endian value of `[w0, ..., w7]` is
@@ -372,6 +393,39 @@ theorem wpUint16 (be : encoding.binary.bigEndian) (b : GoSlice) (bs rem : List w
   wp_apply wp_load_slice_index b _ _ dq w0 (by decide) $$ [Hb] with Hb
   · iframe Hb; ipureintro; rfl
   rw [beToU16_2]
+  iapply HΦ $$ Hb
+
+/-- The value method `Uint32(b)` of a `bigEndian` value, on a slice whose
+first 4 bytes are `bs`, returns their big-endian value and gives the slice
+back. -/
+theorem wpUint32 (be : encoding.binary.bigEndian) (b : GoSlice) (bs rem : List w8)
+    (dq : DFrac) (hlen : bs.length = 4) :
+    {{ (b ↦*{dq} (bs ++ rem) : IProp GF) }}
+      (App (Val #(methods encoding.binary.bigEndian.ty go!"Uint32" #be)) (Val #b))
+    {{ RET #(BitVec.ofNat 32 (fromBytesBE (toU8 bs))); b ↦*{dq} (bs ++ rem) }} := by
+  obtain ⟨w0, w1, w2, w3, rfl⟩ : ∃ w0 w1 w2 w3, bs = [w0, w1, w2, w3] := by
+    match bs, hlen with
+    | [w0, w1, w2, w3], _ => exact ⟨w0, w1, w2, w3, rfl⟩
+  wp_start as Hb
+  ihave %Hlen := ownSlice_len _ _ _ $$ Hb
+  wp_auto
+  idx_if
+  wp_apply wp_load_slice_index b _ _ dq w3 (by decide) $$ [Hb] with Hb
+  · iframe Hb; ipureintro; rfl
+  idx_if
+  wp_apply wp_load_slice_index b _ _ dq w3 (by decide) $$ [Hb] with Hb
+  · iframe Hb; ipureintro; rfl
+  idx_if
+  wp_apply wp_load_slice_index b _ _ dq w2 (by decide) $$ [Hb] with Hb
+  · iframe Hb; ipureintro; rfl
+  idx_if
+  wp_apply wp_load_slice_index b _ _ dq w1 (by decide) $$ [Hb] with Hb
+  · iframe Hb; ipureintro; rfl
+  (try wp_auto)
+  idx_if
+  wp_apply wp_load_slice_index b _ _ dq w0 (by decide) $$ [Hb] with Hb
+  · iframe Hb; ipureintro; rfl
+  rw [beToU32_4]
   iapply HΦ $$ Hb
 
 /-- The value method `Uint64(b)` of a `bigEndian` value, on a slice whose

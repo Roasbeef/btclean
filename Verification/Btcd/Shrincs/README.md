@@ -64,7 +64,8 @@ out of an array points-to, as the slice Go's `a[lo:hi]` builds.
 Checked claims:
 - `wpPutUint16`, `wpPutUint32`, `wpPutUint64`: each overwrites the first 2,
   4 or 8 bytes of a slice with `toBytesBE` of the value.
-- `wpUint16`, `wpUint64`: each returns `fromBytesBE` of the first bytes.
+- `wpUint16`, `wpUint32`, `wpUint64`: each returns `fromBytesBE` of the
+  first bytes.
 - `wpPutUint16At`, `wpPutUint32At`, `wpPutUint64At`: the same writes into a
   window of a byte array, stated on the array.
 - `array_window`: an array splits into a window slice and a wand that puts
@@ -145,9 +146,6 @@ Checked claims:
   but `buf` past `size` and `state`; the digest is left in some state.
 - `wpSumIntoWindow`: `h.Sum(a[lo:lo])` writes the 32-byte digest into
   `a[lo:lo+32]`.
-- `wpFChain`: `fChain(adrs, x, from, to)` applies `f` at steps `from` to
-  `to - 1`, rewriting the last address word each step, and returns the
-  spec's `chainSteps`.
 - `wpTweak`: `tweak(adrs, m)`, for a message of at most 560 bytes, returns
   the first 16 bytes of `SHA-256(pre ++ adrs ++ m)`.
 - `wpF`, `wpH2`, `wpPrf`: when the midstate holds `pk_seed ++ 0^48`,
@@ -376,7 +374,10 @@ SHA-256 digest to `BinaryUnmarshaler` and `BinaryAppender`, copies `pk_seed`
 into `t.buf`, writes `pk_seed ‖ 0^48`, clears the seed and appends the
 digest's state into `t.midstate[:0]`. The strengthened `wpAppendBinary`
 shows that the append fills `t.midstate` itself, so the length and magic
-checks pass and the `panic` branch is unreachable. It rests on
+checks pass and the `panic` branch is unreachable. A loop then reads the
+eight chaining words into `t.chaining` with `binary.BigEndian.Uint32`; the
+proof keeps `midstate` intact across it and leaves the words unspecified,
+since only `compress4`, which `-tags purego` leaves out, reads them. It rests on
 `ShrincsCode`, `Sha256MarshalCode` and the SHA-256 hypotheses.
 
 Checked claims:
