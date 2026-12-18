@@ -10355,6 +10355,13 @@ instruction. The checked step multiplies modulo 2^32 and zero-extends
 the result. It accesses no data and leaves the flags unknown. The
 decoder rejects other operands, a changed width and inexact slices.
 
+The [strict DER shift](../../BtcLean/Impl/ISA/X86/EvalConsensusShift.lean)
+takes the high bit of DL at +225 and advances to +228. It preserves
+the other 56 bits of RDX. The model retains only the zero flag from
+the shift. The checks exclude other counts, register and memory
+operands, prefixes and inexact slices. Reaching this site from the
+original signature requires the preceding length and padding tests.
+
 Core's [short INTEGER masks](../../BtcLean/Impl/ISA/X86/EvalPubKeyByteMasks.lean)
 select the four-byte stores with AND DL,4 and AND SIL,4. The REX
 prefix distinguishes SIL from the legacy high byte. Both copies test

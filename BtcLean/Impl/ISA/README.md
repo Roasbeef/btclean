@@ -2542,6 +2542,9 @@ Checked claims:
 * [X86.imulR12d_checked](X86/ImulR12d.lean) checks the immediate
   multiplication at Core's output count. The low 32 bits give the
   new R12D and the high half of R12 clears.
+* [X86.shrDl7_checked](X86/EvalConsensusShift.lean) checks the
+  byte shift at +225 of Core's strict DER test. The instruction puts
+  bit seven in DL and preserves the rest of RDX.
 * [X86.derMask_checked](X86/EvalPubKeyByteMasks.lean) checks both
   one-byte masks and both accumulator tests in the short INTEGER copies.
   The low-byte masks preserve all 56 upper register bits.

@@ -83,6 +83,8 @@ inductive Instruction where
   | shrEdx19
   -- The two compact integer copies mask DL and SIL respectively.
   | andByte4 (sil : Bool)
+  -- The strict signature gate extracts the top bit of DL.
+  | shrDl7
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

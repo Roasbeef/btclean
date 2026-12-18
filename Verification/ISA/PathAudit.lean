@@ -1753,6 +1753,7 @@ import BtcLean.Impl.ISA.X86.EvalCheckerHashCall
 import BtcLean.Impl.ISA.X86.EvalCheckerHashType
 import BtcLean.Impl.ISA.X86.EvalCheckerHashEntry
 import BtcLean.Impl.ISA.X86.MovqStack
+import BtcLean.Impl.ISA.X86.EvalConsensusShift
 import BtcLean.Impl.ISA.X86.EvalPubKeyByteMasks
 import BtcLean.Impl.ISA.X86.ImulR12d
 import BtcLean.Impl.ISA.X86.CallRdx
@@ -9875,6 +9876,22 @@ run_cmd checkDirectEdges [
       (``ISA.X86.imulR12d_checked, ``ISA.X86.imulR12d_execute),
       (``ISA.X86.imulR12d_checked, ``ISA.X86.CheckedStep),
       (``ISA.X86.imulR12d_checked, ``ISA.X86.checked_of_decodeAt),
+      (``ISA.X86.shrDl7_decode, ``ISA.X86.decodeAt),
+      (``ISA.X86.shrDl7_decode, ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding),
+      (``ISA.X86.shrDl7_decode, ``ISA.X86.Instruction.shrDl7),
+      (``ISA.X86.shrDl7_forms, ``ISA.X86.decodeExact),
+      (``ISA.X86.shrDl7_forms, ``ISA.X86.Instruction.shrDl7),
+      (``ISA.X86.shrDl7_forms, ``ISA.X86.Instruction.shrEdx19),
+      (``ISA.X86.shrDl7_execute, ``ISA.X86.execute),
+      (``ISA.X86.shrDl7_execute, ``ISA.X86.Instruction.shrDl7),
+      (``ISA.X86.shrDl7_execute, ``ISA.X86.put),
+      (``ISA.X86.shrDl7_execute, ``ISA.X86.Flags.shift),
+      (``ISA.X86.shrDl7_execute, ``ISA.X86.Flags.test),
+      (``ISA.X86.shrDl7_checked, ``ISA.X86.shrDl7_decode),
+      (``ISA.X86.shrDl7_checked, ``ISA.X86.shrDl7_execute),
+      (``ISA.X86.shrDl7_checked, ``ISA.X86.CheckedStep),
+      (``ISA.X86.shrDl7_checked, ``ISA.X86.checked_of_decodeAt),
+      (``ISA.X86.shrDl7_checked, ``ISA.EvalImages.coreAMD64IsValidSignatureEncodingBase),
       (``ISA.X86.derMask_decode, ``ISA.X86.decodeAt),
       (``ISA.X86.derMask_decode, ``ISA.EvalImages.coreAMD64ParseDerLax),
       (``ISA.X86.derMask_decode, ``ISA.X86.Instruction.andByte4),

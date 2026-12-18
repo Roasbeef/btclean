@@ -297,6 +297,11 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .imulR12d (BitVec.ofNat 32 (← little 4))
+  -- Strict DER checks the first significant byte after a leading zero.
+  if first == 0xc0 && (← get).take 2 == [0xea, 7] then
+    let _ ← byte
+    let _ ← byte
+    return .shrDl7
   -- The checker divides the key length by eight before copying whole words.
   if first == 0xc1 then
     -- The two uint32 type switches extract bits 19 through 25.
