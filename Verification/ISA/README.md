@@ -12914,6 +12914,19 @@ choices and admitted comparison replies stay universally quantified.
 [Both ALL examples](SailVerifyKeyHashSignatureExample.lean) supply
 their own third input and coin. The [audit](SailVerifyKeyHashSignatureAudit.lean)
 checks each witness through helper entry, before script construction.
+
+The [signature path](SailVerifyKeyHashPath.lean) pairs each client
+segment through script construction, deletion and both encoding
+tests. Zero shifts, growth, release and disjoint copies use the
+[original responder](SailVerifyKeyHashService.lean). Copies use the
+measured count and writable interval. The [growth path](SailVerifyKeyHashGrowth.lean)
+specifically copies one to three header bytes at the +134 link.
+The [checker call](SailVerifyKeyHashChecker.lean) loads the script
+object through x13, with the stored length at +28. Its contents agree
+with the independent signature deletion. The [two witnesses](SailVerifyKeyHashCheckerExample.lean)
+reach the indirect call with link +530. The
+[checker audit](SailVerifyKeyHashCheckerAudit.lean) follows these
+paths through checker entry, before hashing.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
