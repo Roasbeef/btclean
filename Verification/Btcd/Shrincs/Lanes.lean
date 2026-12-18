@@ -3,34 +3,46 @@ import Shrincs.Hasher
 /-!
   # Four SHA-256 lanes and the chain scheduler (btcd PR 44)
 
-  btcd's `shrincs-verify-opt` branch (Roasbeef/btcd PR 44) hashes four
-  WOTS chains at once. Every F, H or PRF input after the `pk_seed` block is a
-  single 64-byte block, and the blocks of one one-time key share their first
-  16 bytes. `lanes.go` keeps that shared head once and a 48-byte tail per
-  lane. On arm64, `compress4` (`lanes_arm64.s`) runs the four compressions
-  interleaved with the SHA-256 instructions and keeps the first 16 bytes of
-  each result. `(*hasher).chains` schedules the chains on the four lanes:
-  it starts them longest first, advances every running lane by one step per
-  call to `compress`, and gives a lane whose chain finished the next chain
-  that has not started.
+  btcd's `shrincs` branch (Roasbeef/btcd PR 44, merged at 4f113e9) hashes
+  four WOTS chains at once. Every F, H or PRF input after the `pk_seed` block
+  is a single 64-byte block, and the blocks of one one-time key share their
+  first 16 bytes. `lanes.go` keeps that shared head once and a 48-byte tail
+  per lane. `compress4` runs the four compressions with the CPU's SHA-256
+  instructions and keeps the first 16 bytes of each result: on arm64 with
+  SHA256H/H2/SU0/SU1 (`lanes_arm64.s`), on amd64 with SHA-NI
+  SHA256RNDS2/MSG1/MSG2, two lanes at a time (`lanes_amd64.s`). Under
+  `-tags purego` neither kernel is built and `compress` falls back to one
+  `finish`-style compression per lane. `(*hasher).chains` schedules the
+  chains on the four lanes: it starts them longest first, advances every
+  running lane by one step per call to `compress`, and gives a lane whose
+  chain finished the next chain that has not started.
 
-  This module does not reason about the Go code, which the pinned snapshot
-  does not contain. It states the hypothesis that the assembly has to
-  discharge and proves the scheduling argument against a model of `chains`.
+  This module does not reason about the Go code. It states the hypothesis
+  both assembly kernels have to discharge, composes it with the spec, and
+  proves the scheduling argument against a model of `chains`.
 
   `Compress4Contract` is the hypothesis on `compress4`. Given chaining words
   `cv`, a 16-byte head and four 48-byte tails, it returns, for each tail, the
   first 16 bytes of the digest bytes of one SHA-256 compression of
-  `head ++ tail` from `cv`. Nothing in it mentions SHRINCS; it is a statement
-  about four independent compressions that share their first 16 block bytes,
-  which is what an ISA-level proof of `lanes_arm64.s` would establish.
+  `head ++ tail` from `cv`. Nothing in it mentions SHRINCS or an
+  architecture; it is a statement about four independent compressions that
+  share their first 16 block bytes, which is what an ISA-level proof of
+  either kernel would establish. That proof also owes three facts the pure
+  function cannot state: the kernel writes only the `out` array, so the
+  head, the tails and the state survive for the next round; it reads the
+  state as eight native-endian words a to h and finds the head at offset
+  0, tail `i` at `16 + 48 i` and output `i` at `208 + 16 i` of `lanes`; and
+  the state it is passed, `t.chaining`, holds the `pk_seed` chaining words,
+  `seedState pkSeed` here, which `newHasher` reads out of the saved state.
 
-  `laneOut_seedState` connects one lane to the spec: from the chaining words
-  after `pk_seed ‖ 0^48`, compressing the block `adr ‖ x` padded as a 38-byte
-  message returns the spec's `hashF pk_seed adr x`. `laneTail_head` shows
-  that the block `lanes.set` builds for chain `c`, step `j` is that block when
-  the shared head is the first 16 bytes of the chain's address and `c` is
-  below `2^16`.
+  `compress4_hashF` composes the contract with the spec: with the first 16
+  bytes of a chain's address as the head and `lanes.set`'s tails, the four
+  outputs are the spec's `hashF` of the four lanes' addresses and nodes. It
+  rests on `laneOut_seedState`, one lane from the `pk_seed` chaining words is
+  `hashF`, and `laneTail_pack`, the head and a tail are the address and node
+  `hashF` hashes. `laneTail_pack` holds for any address type and first word,
+  so it covers the WOTS-TW and WOTS+C chain steps and the PRF lanes
+  `chainSecrets` runs.
 
   The scheduler model keeps the not-yet-started chains in a list `todo` and
   the running lanes in a list. A round advances every running lane by one
@@ -41,17 +53,21 @@ import Shrincs.Hasher
   drops the lane in place. The order of the lanes decides only which slot a
   chain runs in, never what it computes, and the theorem below holds for
   every order of `todo`, so the longest-first sort affects speed and not the
-  result.
+  result. The model has no slots, so the copies of a moved lane's tail and
+  output in Go's swap-remove are left to a proof of the Go code.
 
   Checked claims:
-  - `steps_succ`: one more chain step applies the step function at
-    `start + n`.
   - `laneOut_seedState`: one lane compression from the `pk_seed` state is
     `hashF`.
-  - `laneTail_head`: the shared head and a lane's tail form the address and
-    node `hashF` hashes.
-  - `compress4_lane`: under `Compress4Contract`, lane `i` of `compress4` is
-    `laneOut` of tail `i`.
+  - `laneTail_pack`: the first 16 bytes of `pack h i ty w1 0 0` and a lane's
+    tail form the address `pack h i ty w1 c j` and the node, for `c < 2^16`;
+    `laneTail_head` is its WOTS-TW case.
+  - `laneTail_length`: a lane tail is 48 bytes.
+  - `compress4_hashF`: under `Compress4Contract`, the four lanes of
+    `compress4` are four `hashF` calls at the lanes' addresses.
+  - `steps_succ`, `steps_eq_chainSteps`: one more chain step applies the step
+    function at `start + n`, and on byte lists `steps` is the spec's
+    `chainSteps`.
   - `schedule_eq_serial`: with at least one lane, enough rounds, and a `todo`
     list of distinct chains of positive length, the scheduler leaves every
     chain in `todo` at its serial result and every other chain unchanged.
@@ -71,24 +87,15 @@ outputs. -/
 def laneOut (cv : St) (head tail : List w8) : List w8 :=
   (digestBytes (compress cv (head ++ tail))).take 16
 
-/-- **The contract `compress4` has to meet.** For any chaining words `cv`, a
-16-byte head and four 48-byte tails, `compress4 cv head tails` is, lane by
-lane, the first 16 bytes of one SHA-256 compression of `head ++ tail` from
-`cv`. -/
+/-- **The contract `compress4` has to meet**, on arm64 and amd64 alike. For any
+chaining words `cv`, a 16-byte head and four 48-byte tails,
+`compress4 cv head tails` is, lane by lane, the first 16 bytes of one SHA-256
+compression of `head ++ tail` from `cv`. The frame, layout and state
+obligations in the module header are what an ISA-level proof adds. -/
 def Compress4Contract (compress4 : St → List w8 → List (List w8) → List (List w8)) : Prop :=
   ∀ (cv : St) (head : List w8) (tails : List (List w8)),
     head.length = 16 → tails.length = 4 → (∀ t ∈ tails, t.length = 48) →
       compress4 cv head tails = tails.map (laneOut cv head)
-
-/-- Under `Compress4Contract`, output `i` of `compress4` for `i < 4` is
-`laneOut` of tail `i`. -/
-theorem compress4_lane (compress4 : St → List w8 → List (List w8) → List (List w8))
-    (H : Compress4Contract compress4) (cv : St) (head : List w8) (tails : List (List w8))
-    (hh : head.length = 16) (ht : tails.length = 4) (hts : ∀ t ∈ tails, t.length = 48)
-    (i : Nat) (hi : i < 4) :
-    (compress4 cv head tails)[i]? = some (laneOut cv head (tails[i]'(by omega))) := by
-  rw [H cv head tails hh ht hts, List.getElem?_map, List.getElem?_eq_getElem (by omega)]
-  rfl
 
 /-! ## One lane is `hashF` -/
 
@@ -133,14 +140,14 @@ def laneTail (c j : Nat) (x : List UInt8) : List w8 :=
   ofU8 (BtcLean.Shrincs.toBytesBE 2 c ++ BtcLean.Shrincs.toBytesBE 4 j ++ x) ++
     ShrincsGo.padTail 38
 
-/-- For a chain index `c < 2^16`, the first 16 bytes of the step-0 address of
-chain 0 followed by `laneTail c j x` is the address of chain `c` at step `j`,
-then `x`, then the padding of a 38-byte message. The head is shared by every
-lane because only the low half of the chain word differs between chains. -/
-theorem laneTail_head (h i kp c j : Nat) (x : List UInt8) (hc : c < 2 ^ 16) :
-    ofU8 ((BtcLean.Shrincs.Address.wotsTwHash h i kp 0 0).toBytes.take 16) ++ laneTail c j x =
-      ofU8 ((BtcLean.Shrincs.Address.wotsTwHash h i kp c j).toBytes ++ x) ++
-        ShrincsGo.padTail 38 := by
+/-- For a chain index `c < 2^16`, the first 16 bytes of the address
+`pack h i ty w1 0 0` followed by `laneTail c j x` is the address
+`pack h i ty w1 c j`, then `x`, then the padding of a 38-byte message. The head
+is shared by every lane because only the low half of the second word differs
+between chains. -/
+theorem laneTail_pack (h i ty w1 c j : Nat) (x : List UInt8) (hc : c < 2 ^ 16) :
+    ofU8 ((BtcLean.Shrincs.Address.pack h i ty w1 0 0).take 16) ++ laneTail c j x =
+      ofU8 (BtcLean.Shrincs.Address.pack h i ty w1 c j ++ x) ++ ShrincsGo.padTail 38 := by
   have hc4 : BtcLean.Shrincs.toBytesBE 4 c =
       BtcLean.Shrincs.toBytesBE 2 0 ++ BtcLean.Shrincs.toBytesBE 2 c := by
     simp only [BtcLean.Shrincs.toBytesBE]
@@ -148,20 +155,67 @@ theorem laneTail_head (h i kp c j : Nat) (x : List UInt8) (hc : c < 2 ^ 16) :
     rfl
   have h0 : BtcLean.Shrincs.toBytesBE 4 0 =
       BtcLean.Shrincs.toBytesBE 2 0 ++ BtcLean.Shrincs.toBytesBE 2 0 := by decide
-  have key : (BtcLean.Shrincs.Address.pack h i BtcLean.Shrincs.slWotsTwHash kp 0 0).take 16 ++
+  have key : (BtcLean.Shrincs.Address.pack h i ty w1 0 0).take 16 ++
       (BtcLean.Shrincs.toBytesBE 2 c ++ BtcLean.Shrincs.toBytesBE 4 j ++ x) =
-      BtcLean.Shrincs.Address.pack h i BtcLean.Shrincs.slWotsTwHash kp c j ++ x := by
-    have e : BtcLean.Shrincs.Address.pack h i BtcLean.Shrincs.slWotsTwHash kp 0 0 =
+      BtcLean.Shrincs.Address.pack h i ty w1 c j ++ x := by
+    have e : BtcLean.Shrincs.Address.pack h i ty w1 0 0 =
         (BtcLean.Shrincs.toBytesBE 1 h ++ BtcLean.Shrincs.toBytesBE 8 i ++
-          BtcLean.Shrincs.toBytesBE 1 BtcLean.Shrincs.slWotsTwHash ++
-          BtcLean.Shrincs.toBytesBE 4 kp ++ BtcLean.Shrincs.toBytesBE 2 0) ++
+          BtcLean.Shrincs.toBytesBE 1 ty ++
+          BtcLean.Shrincs.toBytesBE 4 w1 ++ BtcLean.Shrincs.toBytesBE 2 0) ++
         (BtcLean.Shrincs.toBytesBE 2 0 ++ BtcLean.Shrincs.toBytesBE 4 0) := by
       simp only [BtcLean.Shrincs.Address.pack, h0, List.append_assoc]
     rw [e, List.take_left' (by simp)]
     simp only [BtcLean.Shrincs.Address.pack, hc4, List.append_assoc]
-  simp only [laneTail, BtcLean.Shrincs.Address.toBytes]
+  simp only [laneTail]
   rw [← List.append_assoc, show ∀ A B : List UInt8, ofU8 A ++ ofU8 B = ofU8 (A ++ B) from
     fun A B => (List.map_append ..).symm, key]
+
+/-- The WOTS-TW case of `laneTail_pack`: the head of chain 0 at step 0 and the
+tail for chain `c` at step `j` form the address of chain `c` at step `j`. -/
+theorem laneTail_head (h i kp c j : Nat) (x : List UInt8) (hc : c < 2 ^ 16) :
+    ofU8 ((BtcLean.Shrincs.Address.wotsTwHash h i kp 0 0).toBytes.take 16) ++ laneTail c j x =
+      ofU8 ((BtcLean.Shrincs.Address.wotsTwHash h i kp c j).toBytes ++ x) ++
+        ShrincsGo.padTail 38 :=
+  laneTail_pack h i _ kp c j x hc
+
+/-- A lane tail is 48 bytes. -/
+theorem laneTail_length (c j : Nat) (x : List UInt8) (hx : x.length = 16) :
+    (laneTail c j x).length = 48 := by
+  simp [laneTail, ofU8, ShrincsGo.padTail_length, hx, ShrincsGo.paddedLen]
+
+/-- **Four lanes are four `hashF` calls.** Under `Compress4Contract`, from the
+`pk_seed` chaining words, with the first 16 bytes of `pack h i ty w1 0 0` as
+the head and, for each of four lanes `(c, j, x)` with `c < 2^16` and a 16-byte
+`x`, the tail `laneTail c j x`, `compress4` returns, lane by lane,
+`hashF pkSeed (adr c j) x` for any address family `adr` whose address for
+`(c, j)` serializes as `pack h i ty w1 c j`. The WOTS-TW and WOTS+C chain
+steps (`wotsTwHash h i kp`, `wotsCHash h i`) are such families, and so are
+the PRF lanes at step 0, since `prf pkSeed sk adr` is `hashF pkSeed adr sk`. -/
+theorem compress4_hashF (compress4 : St → List w8 → List (List w8) → List (List w8))
+    (H : Compress4Contract compress4) (pkSeed : List UInt8) (hpk : pkSeed.length = 16)
+    (h i ty w1 : Nat) (adr : Nat → Nat → BtcLean.Shrincs.Address)
+    (hadr : ∀ c j, (adr c j).toBytes = BtcLean.Shrincs.Address.pack h i ty w1 c j)
+    (lanes : List (Nat × Nat × List UInt8)) (hl : lanes.length = 4)
+    (hok : ∀ l ∈ lanes, l.1 < 2 ^ 16 ∧ l.2.2.length = 16) :
+    compress4 (seedState pkSeed) (ofU8 ((BtcLean.Shrincs.Address.pack h i ty w1 0 0).take 16))
+        (lanes.map fun l => laneTail l.1 l.2.1 l.2.2) =
+      lanes.map fun l => ofU8 (BtcLean.Shrincs.hashF pkSeed (adr l.1 l.2.1) l.2.2) := by
+  rw [H _ _ _ (by simp [ofU8, BtcLean.Shrincs.Address.pack_length]) (by simp [hl])
+    (by
+      intro t ht
+      obtain ⟨l, hl', rfl⟩ := List.mem_map.mp ht
+      exact laneTail_length _ _ _ (hok l hl').2), List.map_map]
+  apply List.map_congr_left
+  intro l hl'
+  obtain ⟨hc, hx⟩ := hok l hl'
+  have e : laneOut (seedState pkSeed)
+      (ofU8 ((BtcLean.Shrincs.Address.pack h i ty w1 0 0).take 16)) (laneTail l.1 l.2.1 l.2.2) =
+      laneOut (seedState pkSeed) []
+        (ofU8 ((adr l.1 l.2.1).toBytes ++ l.2.2) ++ ShrincsGo.padTail 38) := by
+    rw [hadr, ← laneTail_pack h i ty w1 l.1 l.2.1 l.2.2 hc]
+    simp only [laneOut, List.nil_append]
+  simp only [Function.comp, e]
+  exact laneOut_seedState pkSeed _ _ hpk hx
 
 /-! ## The scheduler -/
 
@@ -186,25 +240,32 @@ theorem steps_succ (f : Nat → α → α) (v : α) (s n : Nat) :
     congr 1
     omega
 
+/-- On byte lists, `steps` is the spec's `chainSteps`. -/
+theorem steps_eq_chainSteps (f : Nat → List UInt8 → List UInt8) (v : List UInt8) (s n : Nat) :
+    steps f v s n = BtcLean.Shrincs.chainSteps f v s n := by
+  induction n generalizing v s with
+  | zero => rfl
+  | succ n ih => exact ih (f s v) (s + 1)
+
 /-- A running lane: the chain it advances, its current step, the step at
 which it stops, and the chain value at the current step. -/
 structure Lane (α : Type) where
   /-- The chain index. -/
   chain : Nat
-  /-- The next step hi compute. -/
+  /-- The next step to compute. -/
   step : Nat
   /-- The step at which the chain is done. -/
   stop : Nat
   /-- The chain value before `step`. -/
   value : α
 
-/-- The lane that starts chain `c`, from `lo c` hi `hi c`, with its current
+/-- The lane that starts chain `c`, from `lo c` to `hi c`, with its current
 value. -/
 def Lane.start (lo hi : Nat → Nat) (x : Nat → α) (c : Nat) : Lane α :=
   ⟨c, lo c, hi c, x c⟩
 
-/-- One step of a lane: `F c j` applied hi the value, and the step advanced.
-In Go this is one call hi `compress` followed by `r.step++`. -/
+/-- One step of a lane: `F c j` applied to the value, and the step advanced.
+In Go this is one call to `compress` followed by `r.step++`. -/
 def Lane.advance (F : Nat → Nat → α → α) (l : Lane α) : Lane α :=
   ⟨l.chain, l.step + 1, l.stop, F l.chain l.step l.value⟩
 
@@ -214,7 +275,7 @@ abbrev SchedState (α : Type) := List Nat × List (Lane α) × (Nat → α)
 
 /-- Settle one advanced lane, as the body of Go's inner loop does: keep it if
 it has not reached its stop; otherwise write its value back and start the
-next chain in its place, or drop it when nothing is left hi start. -/
+next chain in its place, or drop it when nothing is left to start. -/
 def settle (lo hi : Nat → Nat) (s : SchedState α) (l : Lane α) : SchedState α :=
   if l.step < l.stop then (s.1, s.2.1 ++ [l], s.2.2)
   else
@@ -243,7 +304,7 @@ and of every running lane. -/
 def work (lo hi : Nat → Nat) (s : SchedState α) : Nat :=
   (s.1.map (fun c => hi c - lo c)).sum + (s.2.1.map (fun l => l.stop - l.step)).sum
 
-/-- The scheduler's invariant between rounds, relative hi the initial values
+/-- The scheduler's invariant between rounds, relative to the initial values
 `x0` and the initial work list `T0`. -/
 structure Inv (F : Nat → Nat → α → α) (lo hi : Nat → Nat) (x0 : Nat → α) (T0 : List Nat)
     (s : SchedState α) : Prop where
