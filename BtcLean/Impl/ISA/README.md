@@ -2943,6 +2943,11 @@ Checked claims:
   checks both x86-64 long INTEGER length scans. After leading
   zeros, at most three digits feed the big-endian fold. Oversized
   lengths or truncated payloads reach the failure epilogue.
+* [Consensus.signatureFlags](X86/EvalConsensusGate.lean) checks
+  the actual Core verification masks on x86-64. The DERSIG bit
+  selects a call on the complete nonempty signature range. The
+  [false branch](X86/EvalConsensusAfter.lean) writes error 23.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

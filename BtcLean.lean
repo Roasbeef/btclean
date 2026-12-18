@@ -2034,6 +2034,12 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthBound
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthFinish
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthNumeric
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthParsed
+import BtcLean.Impl.ISA.X86.EvalConsensusMask
+import BtcLean.Impl.ISA.X86.EvalConsensusCall
+import BtcLean.Impl.ISA.X86.EvalConsensusPolicy
+import BtcLean.Impl.ISA.X86.EvalConsensusGate
+import BtcLean.Impl.ISA.X86.EvalConsensusAfter
+import BtcLean.Impl.ISA.X86.EvalConsensusRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection

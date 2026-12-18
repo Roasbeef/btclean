@@ -1270,6 +1270,12 @@ import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthBound
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthFinish
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthNumeric
 import BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthParsed
+import BtcLean.Impl.ISA.X86.EvalConsensusMask
+import BtcLean.Impl.ISA.X86.EvalConsensusCall
+import BtcLean.Impl.ISA.X86.EvalConsensusPolicy
+import BtcLean.Impl.ISA.X86.EvalConsensusGate
+import BtcLean.Impl.ISA.X86.EvalConsensusAfter
+import BtcLean.Impl.ISA.X86.EvalConsensusRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -15021,6 +15027,7 @@ private def forEachClassifiedPath
     ``ISA.X86.Eval.PubKey.rejectHeaders,
     ``ISA.X86.Eval.PubKey.laxInteger,
     ``ISA.X86.Eval.PubKey.lengthParsed,
+    ``ISA.X86.Eval.Consensus.signatureFlags,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -45591,6 +45598,69 @@ run_cmd
           ``ISA.X86.Eval.PubKey.ContentAt,
           ``ISA.X86.Eval.PubKey.LaxFailure,
           ``BtcLean.Secp256k1.natOfBytes] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Eval.Consensus.signatureFlags then
+      for (caller, parts) in [
+          (``ISA.X86.Eval.Consensus.argument, [
+            ``ISA.Spend.coreFlagWord]),
+          (``ISA.X86.Eval.Consensus.signatureCall, [
+            ``ISA.X86.Eval.Consensus.argument,
+            ``ISA.X86.Eval.Consensus.move,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig,
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncodingBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.publicKeyCall, [
+            ``ISA.X86.Eval.Consensus.argument,
+            ``ISA.X86.Eval.Consensus.move,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig,
+            ``ISA.EvalImages.coreAMD64CheckPubKeyEncodingBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.keyFlags, [
+            ``ISA.X86.Eval.Consensus.masks,
+            ``ISA.EvalImages.coreAMD64CheckPubKeyEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.deletionCount, [
+            ``ISA.X86.Eval.Consensus.masks,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.negative, [
+            ``ISA.X86.Eval.Consensus.masks,
+            ``ISA.EvalImages.coreAMD64EvalCheckSig,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.signatureFlags, [
+            ``ISA.X86.Eval.Consensus.masks,
+            ``ISA.X86.Eval.Consensus.hashType,
+            ``ISA.X86.Eval.Consensus.move,
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.strictCall, [
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``ISA.EvalImages.coreAMD64IsValidSignatureEncodingBase,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.strictPass, [
+            ``ISA.X86.Eval.Consensus.masks,
+            ``ISA.X86.Eval.Consensus.hashType,
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.strictFail, [
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``Btcd.RiscV.storeLE,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Eval.Consensus.failedReturn, [
+            ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+            ``ISA.X86.returns_block])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+          ``ISA.X86.Eval.Consensus.argument,
+          ``ISA.X86.Eval.Consensus.masks,
+          ``ISA.X86.Eval.Consensus.move,
+          ``ISA.X86.Eval.Consensus.hashType,
+          ``ISA.Spend.coreFlagWord] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86 then
       for (caller, parts) in [

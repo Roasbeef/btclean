@@ -1070,6 +1070,16 @@ Wider fields go directly to the failure epilogue. These blocks
 require the caller to have already checked the length field span.
 Replay with `lake build BtcLean.Impl.ISA.X86.EvalPubKeyLaxLengthParsed`.
 
+[The x86-64 encoding checks](../../BtcLean/Impl/ISA/X86/EvalConsensusGate.lean)
+take the zero-extended Core consensus word. Policy masks stay clear
+during deletion, both encoding calls and the false CHECKSIG result.
+With DERSIG enabled, the two measured signature pointers pass to
+IsValidSignatureEncoding through the +163 link. A false return writes
+SCRIPT_ERR_SIG_DER (23) and the guarded epilogue restores the caller.
+These blocks require their entry registers and check both returned
+bits separately. The strict predicate and the full caller are separate
+obligations.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses
