@@ -291,16 +291,38 @@ the call, as the spec's `shrincsVerify` does.
 ## FORS
 
 [Fors.lean](Fors.lean): `forsPubKeyFromSig` splits the digest into ten
-13-bit leaf indexes with `base2b`, and for each tree hashes the revealed
-preimage with `f`, climbs thirteen levels with `h2`, and copies the root
-into a 160-byte buffer that `tweak` compresses. The `uint32` leaf index
-`i << 13 + idx[i]` stays below `2 ^ 17`, so it does not wrap.
+13-bit leaf indexes with `base2b` and climbs the ten trees four at a time
+through the hasher's lanes. For each batch of up to four trees it sets one
+F lane per tree to the revealed preimage under the address
+`forsTree(layer, tree, keypair, 0, leaf)` and calls `compress`, then for
+each of the thirteen levels sets one H lane per tree to the current node and
+its sibling, in the order the leaf index's bit picks, and calls `compress`
+again. The roots go into a 160-byte buffer that `tweak` compresses. The
+`uint32` leaf index `i << 13 + idx[i]` stays below `2 ^ 17`, so it does not
+wrap.
+
+[ForsLanes.lean](ForsLanes.lean) gives the lane methods over
+`hasherLanesRep`, which is `hasherRep` with the lanes' contents visible, and
+`compressLane_hashH`, the two-node counterpart of `compressLane_hashF`.
+
+The Go conversion `(*node)(sig[f*224:])` has no step in the pinned
+Perennial semantics, so the triple takes the hypothesis
+`SliceToNodePtrContract`: converting a byte slice of at least 16 bytes to a
+`*node` returns the slice's pointer.
 
 Checked claims:
 - `wpForsPubKeyFromSig`: for a 2240-byte signature and any digest slice,
   the result is the spec's `forsPubkeyFromSig`.
 - `forsPubkeyFromSig_eq`, `slice_slice_spec`: the spec's key as `T_k` of
   the per-tree roots, and nested slices.
+- `compressLane_hashH`: with the head `setPrefix` writes and the two-node
+  tail `set` writes, a lane computes `hashH` of the lane's address and the
+  two nodes.
+- `wpSetPrefixRep`, `wpLanesSetNilRep`, `wpLanesSetRep`, `wpCompressRep`:
+  the lane methods over `hasherLanesRep`; `hasherRep_lanes`,
+  `hasherLanesRep_rep`, `hasherLanesRep_out` and `hasherLanesRep_len` move
+  between the two predicates and read the lanes.
+- `wpMinLaneCount`: Go's `min(4, 10 - 4k)` is the batch size.
 
 ## The message hashes and `digestMessage`
 

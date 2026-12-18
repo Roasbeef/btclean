@@ -32,6 +32,7 @@ import Shrincs.Keys
 import Shrincs.SignVerify
 import Shrincs.Lanes
 import Shrincs.Compress
+import Shrincs.ForsLanes
 import Lean
 
 /-!
@@ -143,6 +144,16 @@ run_cmd do
       ``Perennial.ShrincsGo.slice_slice_spec,
       ``Perennial.ShrincsGo.forsPubkeyFromSig_eq,
       ``Perennial.ShrincsGo.wpForsPubKeyFromSig,
+      ``Perennial.ShrincsGo.wpMinLaneCount,
+      ``Perennial.ShrincsGo.compressLane_hashH,
+      ``Perennial.ShrincsGo.hasherRep_lanes,
+      ``Perennial.ShrincsGo.hasherLanesRep_rep,
+      ``Perennial.ShrincsGo.hasherLanesRep_out,
+      ``Perennial.ShrincsGo.hasherLanesRep_len,
+      ``Perennial.ShrincsGo.wpSetPrefixRep,
+      ``Perennial.ShrincsGo.wpLanesSetNilRep,
+      ``Perennial.ShrincsGo.wpLanesSetRep,
+      ``Perennial.ShrincsGo.wpCompressRep,
       ``Perennial.ShrincsGo.wpWriteArray,
       ``Perennial.ShrincsGo.wpWriteAll,
       ``Perennial.ShrincsGo.wpSum256Array,
