@@ -31,6 +31,7 @@ import Shrincs.Sign
 import Shrincs.Keys
 import Shrincs.SignVerify
 import Shrincs.Lanes
+import Shrincs.Compress
 import Lean
 
 /-!
@@ -170,6 +171,15 @@ run_cmd do
       ``Perennial.ShrincsGo.wpUnmarshalBinary,
       ``Perennial.ShrincsGo.unmarshalContract_of,
       ``Perennial.ShrincsGo.wpNewHasher,
+      ``Perennial.ShrincsGo.wpSetPrefix,
+      ``Perennial.ShrincsGo.wpLanesSetNil,
+      ``Perennial.ShrincsGo.wpLanesSet,
+      ``Perennial.ShrincsGo.wpPutUint32Tail,
+      ``Perennial.ShrincsGo.wpCompress,
+      ``Perennial.ShrincsGo.compressOuts_succ,
+      ``Perennial.ShrincsGo.compressOuts_getElem,
+      ``Perennial.ShrincsGo.compressLane_seedState,
+      ``Perennial.ShrincsGo.compressLane_hashF,
       ``Perennial.ShrincsGo.sdiv_add7_8,
       ``Perennial.ShrincsGo.boundMessage_eq,
       ``Perennial.ShrincsGo.node_eq_decide,

@@ -390,9 +390,9 @@ Checked claims:
 
 [Lanes.lean](Lanes.lean): the proof side of Roasbeef/btcd PR 44, merged into
 `shrincs` at 4f113e9, which hashes four WOTS chains at once with an assembly
-`compress4`: SHA256H/H2/SU0/SU1 on arm64 and SHA-NI on amd64. The pinned
-snapshot predates it, so the scheduler is a model, and both kernels are the
-one hypothesis `Compress4Contract`: four SHA-256 compressions from one
+`compress4`: SHA256H/H2/SU0/SU1 on arm64 and SHA-NI on amd64. The scheduler
+here is a model of `chains`, and both kernels are the one hypothesis
+`Compress4Contract`: four SHA-256 compressions from one
 chaining state, over blocks that share their first 16 bytes, each keeping
 the first 16 digest bytes. [The design note](../../../wiki/aarch64-sha2.md)
 compares ways to discharge it and lists what an ISA-level proof owes beyond
@@ -417,6 +417,36 @@ Checked claims:
 Why it matters: verification spends most of its time in WOTS chains, and this
 fixes what the assembly must prove for the faster path to stay a `Verify`
 the spec accepts.
+
+## Lanes and the portable `compress`
+
+[Compress.lean](Compress.lean): the Go side of the four lanes at the pinned
+snapshot. `setPrefix` writes the shared 16-byte head from an address, `set`
+writes one lane's 48-byte tail, and `(*hasher).compress(count)` compresses
+the first `count` lanes into the `out` nodes. Under `-tags purego`
+`haveCompress4` is false, so `compress` runs its portable loop: per lane it
+copies the head and tail into `t.buf`, restores the `pk_seed` midstate,
+writes the 64-byte block and reads the chaining words back with
+`AppendBinary`. It rests on the same `UnmarshalContract` and
+`AppendContract` as `finish`.
+
+Checked claims:
+- `wpSetPrefix`: `setPrefix(adrs)` sets the head to the address's first 16
+  bytes.
+- `wpLanesSetNil`, `wpLanesSet`: `set(i, c, j, left, right)` sets tail `i`
+  to the two big-endian words, the node or nodes and the SHA-256 padding;
+  with `right` nil that is `laneTail c j x`.
+- `wpCompress`: `compress(count)` sets output `k < count` to the first 16
+  digest bytes of the chaining words after compressing
+  `pre ++ head ++ tail k`, and leaves the other outputs alone.
+- `compressLane_seedState`, `compressLane_hashF`: with `pre = pk_seed ‖
+  0^48`, a lane's output is `laneOut` from the `pk_seed` chaining words, and
+  with the head and tail `setPrefix` and `set` write it is the spec's
+  `hashF`.
+
+Why it matters: these are the calls the four-lane chain loop makes, so the
+portable build's lanes compute the same `hashF` that `Compress4Contract`
+asks of the assembly kernels.
 
 ## Verification
 
