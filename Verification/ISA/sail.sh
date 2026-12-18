@@ -145,6 +145,14 @@ for name in SailVerifyKeyHashService SailVerifyKeyHashPath SailVerifyKeyHashInse
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashCheckerAudit.lean
 echo "Paired the RV64 script builder and deletion through the ECDSA checker call."
+for name in SailVerifyKeyHashCopy SailVerifyKeyHashHashSite SailVerifyKeyHashSelected \
+    SailVerifyKeyHashEnding SailVerifyKeyHashConstant SailVerifyKeyHashSingle \
+    SailVerifyKeyHashSingleExample; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashSingleAudit.lean
+echo "Paired the RV64 checker through the missing-output SINGLE return."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean

@@ -12927,6 +12927,16 @@ with the independent signature deletion. The [two witnesses](SailVerifyKeyHashCh
 reach the indirect call with link +530. The
 [checker audit](SailVerifyKeyHashCheckerAudit.lean) follows these
 paths through checker entry, before hashing.
+
+The [selected call](SailVerifyKeyHashSelected.lean) pairs the key
+and signature copies and reaches the signing method supplied by
+the last byte. This entry claim covers every legacy method. For
+[SINGLE with no matching output](SailVerifyKeyHashSingle.lean),
+the checked copy and final return resume the same checker at +316.
+[Two weighted inputs](SailVerifyKeyHashSingleExample.lean) supply
+method 0x83 and read the same 32 bytes through x10. Their expected
+signature tests differ. The [audit](SailVerifyKeyHashSingleAudit.lean)
+stops before the client invokes the key parser.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
