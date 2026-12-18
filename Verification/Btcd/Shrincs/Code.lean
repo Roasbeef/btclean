@@ -69,6 +69,8 @@ structure ShrincsCode [GooseExts] [GoGlobalContext] [GoLocalContext]
   hasher_type : hasher.TypeAssumptions
   /-- The `lanes` type's facts and method bodies. -/
   lanes_type : lanes.TypeAssumptions
+  /-- The `lane` type's facts, for the local struct of `chains`. -/
+  lane_type : lane.TypeAssumptions
   /-- The `encoding.BinaryUnmarshaler` interface type's facts. -/
   binaryUnmarshaler_type : encoding.BinaryUnmarshaler.TypeAssumptions
   /-- The `encoding.BinaryMarshaler` interface type's facts. -/

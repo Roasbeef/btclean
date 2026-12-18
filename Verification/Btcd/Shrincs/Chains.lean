@@ -24,12 +24,11 @@ import Shrincs.Address
   and `swap`. `LanesOK` ties the slots to the `running` array and the lane
   tails.
 
-  Assumptions beyond `HasherHyps`:
-  - `SliceToNodePtrContract`: Go's conversion `(*node)(x[16c:])` returns the
-    slice's pointer. The Perennial semantics in this snapshot has no step
-    for a slice-to-array-pointer conversion, so it is a hypothesis.
-  - `[lane.TypeAssumptions]`: the generated proof file has no instances for
-    the `lane` struct; this module defines them over the assumption.
+  Beyond `HasherHyps`, `wpChains` assumes `SliceToNodePtrContract`: Go's
+  conversion `(*node)(x[16c:])` returns the slice's pointer. The Perennial
+  semantics in this snapshot has no step for a slice-to-array-pointer
+  conversion, so it is a hypothesis. The `lane` struct's points-to instances
+  come from the generated proof file, under `ShrincsCode.lane_type`.
 
   Checked claims:
   - `wpChains`: `chains(adrs, x, from, to)` leaves chunk `c < k` of `x` at
@@ -566,64 +565,6 @@ end ChainsModel
 
 open ChainsModel
 
-section LaneInstances
-variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
-variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
-variable [sem : go.Semantics]
-variable [lane.TypeAssumptions]
-
-/-- Points-to for the local `lane` struct of `chains`, field by field, as
-Goose's proofgen states it for the package's other structs. -/
-noncomputable instance instTypedPointstoLane : TypedPointsto (GF := GF) lane where
-  typedPointstoDef l v dq := iprop(
-    "chain" ∷ typedPointsto (structFieldRef lane go!"chain" l) v.chain' dq ∗
-    "step" ∷ typedPointsto (structFieldRef lane go!"step" l) v.step' dq ∗
-    "stop" ∷ typedPointsto (structFieldRef lane go!"stop" l) v.stop' dq ∗
-    "_" ∷ True)
-  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
-  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
-  typedPointsto_agree := by solve_typed_pointsto_agree
-
-/-- `lane` values are typed at `lane.underlying`. -/
-noncomputable instance instIntoValTypedUnderlyingLane :
-    IntoValTypedUnderlying (GF := GF) lane lane.underlying := by
-  solve_into_val_typed_struct
-
-/-- Loading `chain` through a `lane` points-to. -/
-noncomputable instance instAccessStrictLaneLoadChain (l : Loc) (v : lane) (dq : DFrac) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef lane go!"chain" l) v.chain' dq)
-      (typedPointsto (structFieldRef lane go!"chain" l) v.chain' dq)
-      (typedPointsto l v dq) (typedPointsto l v dq) := by
-  solve_pointsto_access_struct
-
-/-- Loading `step` through a `lane` points-to. -/
-noncomputable instance instAccessStrictLaneLoadStep (l : Loc) (v : lane) (dq : DFrac) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef lane go!"step" l) v.step' dq)
-      (typedPointsto (structFieldRef lane go!"step" l) v.step' dq)
-      (typedPointsto l v dq) (typedPointsto l v dq) := by
-  solve_pointsto_access_struct
-
-/-- Storing `step` through a `lane` points-to. -/
-noncomputable instance instAccessStrictLaneStoreStep (l : Loc) (v : lane) (step' : w32) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef lane go!"step" l) v.step' (DFrac.own 1))
-      (typedPointsto (structFieldRef lane go!"step" l) step' (DFrac.own 1))
-      (typedPointsto l v (DFrac.own 1))
-      (typedPointsto l ({ v with step' := step' } : lane) (DFrac.own 1)) := by
-  solve_pointsto_access_struct
-
-/-- Loading `stop` through a `lane` points-to. -/
-noncomputable instance instAccessStrictLaneLoadStop (l : Loc) (v : lane) (dq : DFrac) :
-    AccessStrict (PROP := IProp GF)
-      (typedPointsto (structFieldRef lane go!"stop" l) v.stop' dq)
-      (typedPointsto (structFieldRef lane go!"stop" l) v.stop' dq)
-      (typedPointsto l v dq) (typedPointsto l v dq) := by
-  solve_pointsto_access_struct
-
-end LaneInstances
-
 section Helpers
 variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
@@ -912,8 +853,7 @@ for each `c < k`, the `to[c] - from[c]` `hashF` steps from chunk `c` starting
 at step `from[c]`, step `j` keyed by `adr c j`; the hasher, the address and
 both step slices are given back. -/
 theorem wpChains (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) [lane.TypeAssumptions]
-    (HP : SliceToNodePtrContract (GF := GF))
+    (H : HasherHyps (GF := GF) marshaled) (HP : SliceToNodePtrContract (GF := GF))
     (t : Loc) (pkSeed : List UInt8) (adrs : Loc) (layer idx ty w1 : Nat) (da : DFrac)
     (adr : Nat → Nat → BtcLean.Shrincs.Address)
     (hadr : ∀ c j, (adr c j).toBytes = BtcLean.Shrincs.Address.pack layer idx ty w1 c j)
@@ -937,7 +877,7 @@ theorem wpChains (marshaled : List w8 → List w8 → Prop)
         fr ↦*{df} F ∗ tos ↦*{dt} T }} := by
   have K := H.code
   have := K.hasher_type; have := K.node_type; have := K.address_type; have := K.lanes_type
-  have := K.bigEndian_type
+  have := K.lane_type; have := K.bigEndian_type
   set st : Nat → Nat := fun c => (T.getD c 0).toNat - (F.getD c 0).toNat with hst
   have KS := H.sha
   iintro %Φ ⟨#Hpkg, ⟨%v, %ii, %bs, Hhv, %Hdf, Hdig, %Hms, %Hpk⟩, Ha, Hx, Hf, Ht⟩ HΦ

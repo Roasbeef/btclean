@@ -95,6 +95,7 @@ TRANSLATED_IMPORTS = {
 # struct's own and those of its fields' named types.
 PROOF_TYPES = {
     "lanes": ["node", "lanes"],
+    "lane": ["lane"],
     "hasher": ["_root_.Perennial.hash.Hash", "_root_.Perennial.encoding.BinaryUnmarshaler",
                "_root_.Perennial.encoding.BinaryAppender", "node", "lanes", "hasher"],
     "Structure": ["Shape", "Structure"],

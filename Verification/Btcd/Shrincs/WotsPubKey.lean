@@ -20,10 +20,10 @@ import Shrincs.GoSemantics
   for which the pinned Perennial semantics has no step, so the triples take
   `SliceToBytesContract n` (converting an `n`-element byte slice to `[n]byte`
   returns the array of its bytes and leaves the slice as it was, Go's rule
-  when the lengths match). They also carry `wpChains`'s assumptions,
-  `SliceToNodePtrContract` and `[lane.TypeAssumptions]`. `SliceToNodeContract`
-  stays here for the modules that still use it; `SemanticsConsistent.lean`
-  proves it from Go's conversion step in a model of `go.Semantics`.
+  when the lengths match). They also carry `wpChains`'s assumption
+  `SliceToNodePtrContract`. `SliceToNodeContract` stays here for the modules
+  that still use it; `SemanticsConsistent.lean` proves it from Go's
+  conversion step in a model of `go.Semantics`.
 
   Checked claims:
   - `wpWotsTWCompress`, `wpWotsCCompress`: compressing the tips is the
@@ -278,7 +278,7 @@ signature slice holding `s` and a 16-byte message `m` returns
 `wotsTwPubkeyFromSig s m pkSeed layer tree keypair`, and gives the hasher,
 the signature and the message back. -/
 theorem wpWotsTWPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) [lane.TypeAssumptions]
+    (H : HasherHyps (GF := GF) marshaled)
     (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 560)
     (t : Loc) (pkSeed : List UInt8)
     (sig : GoSlice) (s : List UInt8) (ds : DFrac) (msg : Loc) (m : List UInt8) (dm : DFrac)
@@ -403,7 +403,7 @@ keyed to `pkSeed`, `t.wotsCPubKeyFromSig(sig, &digest, height, index)` for a
 `some pk`, and `(node{}, false)` when it is `none`; it gives the hasher, the
 signature and the digest back. -/
 theorem wpWotsCPubKeyFromSig (marshaled : List w8 → List w8 → Prop)
-    (H : HasherHyps (GF := GF) marshaled) [lane.TypeAssumptions]
+    (H : HasherHyps (GF := GF) marshaled)
     (HP : SliceToNodePtrContract (GF := GF)) (HA : SliceToBytesContract (GF := GF) 512)
     (t : Loc) (pkSeed : List UInt8)
     (sig : GoSlice) (s : List UInt8) (ds : DFrac) (digest : Loc) (dg : List UInt8) (dd : DFrac)
