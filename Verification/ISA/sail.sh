@@ -244,6 +244,38 @@ for name in SailVerifyKeyHashWriterPublish SailVerifyKeyHashWriterResume \
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashWriterPublicAudit.lean
 echo "Paired the RV64 regular signature results through the public return."
+for name in SailVerifyKeyHashParserMove SailVerifyKeyHashParserRoute \
+    SailVerifyKeyHashParserSlots SailVerifyKeyHashParserCompact \
+    SailVerifyKeyHashParserCalls SailVerifyKeyHashParserParsed \
+    SailVerifyKeyHashParserVerified; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashParserCallsAudit.lean
+echo "Paired the RV64 lax DER path through the verifier return."
+for name in SailVerifyKeyHashParserReady SailVerifyKeyHashParserSingle \
+    SailVerifyKeyHashParserExceptional SailVerifyKeyHashParserBranches \
+    SailVerifyKeyHashParserBranchWitness SailVerifyKeyHashParserAccepted \
+    SailVerifyKeyHashParserPublic SailVerifyKeyHashParserPublicWitness; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashParserPublicAudit.lean
+echo "Paired the RV64 parsed signatures through the public caller."
+for name in SailVerifyKeyHashParserFailure SailVerifyKeyHashParserRejected \
+    SailVerifyKeyHashParserRejectWitness SailVerifyKeyHashParserOutcome \
+    SailVerifyKeyHashParserExecution; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashParserRejectAudit.lean
+echo "Paired both RV64 parse failures through the public caller."
+for name in SailVerifyKeyHashParserCases SailVerifyKeyHashParserExamples; do
+    lake env lean -j1 -M3500 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashParserExamplesAudit.lean
+echo "Paired the RV64 long signatures through the public caller."
 lake env lean -R Verification/ISA Verification/ISA/SailFinality.lean
 lake env lean -R Verification/ISA -o "$work/SailScript.olean" Verification/ISA/SailScript.lean
 lake env lean -R Verification/ISA Verification/ISA/SailParserExample.lean

@@ -13337,6 +13337,55 @@ at the returned x10 gives the same digest. VerifyScript returns
 one with status zero for the signed transaction and zero with
 status two for the changed signature. The [audit](SailVerifyKeyHashWriterPublicAudit.lean)
 checks the universal response path and its two concrete witnesses.
+
+For lax DER, the [variable-width moves](SailVerifyKeyHashParserMove.lean)
+use the existing transfer contract. Each resolved copy uses the
+measured source, destination and count, including zero. It agrees
+with the pool responder where that partial function supplies a
+reply. An absent upper field skips its copy. A field wider than
+32 significant bytes leads directly to a compact reset. A fitting
+field outside the group order takes the normal call first.
+
+The [paired verifier](SailVerifyKeyHashParserVerified.lean)
+retains these [response paths](SailVerifyKeyHashParserCalls.lean)
+through normalization and the verifier return at +342. The
+[audit](SailVerifyKeyHashParserCallsAudit.lean) follows each
+checked client segment and the admitted service effects.
+
+The [shared checker](SailVerifyKeyHashParserBranches.lean)
+uses the measured terminal byte on a weighted input with two
+complete pushes, a key of recognized shape and the matching P2PKH
+commitment. Only a SINGLE input without a corresponding output
+takes the exceptional path. All other methods use the regular
+writer. Both routes retain the original allocations and caller.
+
+For a parseable public key and any successful lax DER parse,
+[publicCall](SailVerifyKeyHashParserPublic.lean) proves paired
+returns for all admitted replies under a faithful representation
+and clear flags. There is no scalar width or range premise. The
+[witness](SailVerifyKeyHashParserPublicWitness.lean) and
+[audit](SailVerifyKeyHashParserPublicAudit.lean) follow the
+original x10 digest, Boolean and status through both returns.
+
+[Rejection](SailVerifyKeyHashParserRejected.lean) covers the
+early zero return on a failed public key parse and the malformed
+signature return after initialization. Under the same two-push,
+matching P2PKH and faithful representation hypotheses,
+[outcome](SailVerifyKeyHashParserOutcome.lean) selects rejection
+or verification for every method byte. The key must still have a
+recognized shape. The [witness](SailVerifyKeyHashParserExecution.lean)
+and [audit](SailVerifyKeyHashParserRejectAudit.lean) retain the
+same caller, measured digest, Boolean and status on either path.
+
+The [four long signatures](SailVerifyKeyHashParserCases.lean)
+each fill a 520-byte push. With clear flags, the signed ALL and
+missing-output SINGLE examples both return one with status zero.
+The group order as a scalar yields a zero pair and proceeds to
+verification. The malformed INTEGER length fails during parsing.
+Both [public returns](SailVerifyKeyHashParserExamples.lean) give
+zero with status two. The [audit](SailVerifyKeyHashParserExamplesAudit.lean)
+checks the distinct parser paths and the measured digest on each
+of the four executions.
 Other paths still need their own access,
 runtime and Sail proofs. Open cases include stack growth on the
 fork and the full set of interpreter paths after `GetScriptOp`.
