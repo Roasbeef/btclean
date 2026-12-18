@@ -3136,6 +3136,12 @@ Checked claims:
   cover a matching parsed key and every strict DER encoding,
   including zero and overflowing scalars. [Six examples](Spend/LegacyHashEncodedFour.lean)
   distinguish the btcd parser result from the four public verdicts.
+* [UnexpectedWitness.agree_of_weight](Spend/UnexpectedWitnessAgreement.lean)
+  checks both btcd constructors with P2SH and WITNESS enabled and
+  all other consensus bits free. Two bounded complete scripts, a
+  nonempty locking script matching neither template and a positive
+  witness count lead to error 63. [P2PKH](Spend/KeyHashUnexpected.lean)
+  includes the strict and long ALL examples.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

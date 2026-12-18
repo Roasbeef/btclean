@@ -2761,6 +2761,15 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.WitnessCaller
+import BtcLean.Impl.ISA.Spend.WitnessFlags
+import BtcLean.Impl.ISA.RV64.EngineWitnessBothScripts
+import BtcLean.Impl.ISA.X86.EngineWitnessBothScripts
+import BtcLean.Impl.ISA.RV64.EngineWitnessBothUnexpected
+import BtcLean.Impl.ISA.X86.EngineWitnessBothUnexpected
+import BtcLean.Impl.ISA.Spend.UnexpectedWitness
+import BtcLean.Impl.ISA.Spend.UnexpectedWitnessAgreement
+import BtcLean.Impl.ISA.Spend.KeyHashUnexpected
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
@@ -15358,6 +15367,9 @@ private def forEachClassifiedPath
     ``ISA.Spend.SequenceBoundary.capacity,
     ``ISA.Spend.SequenceBoundary.excess,
     ``ISA.Spend.SequenceBoundary.negativeZero,
+    ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+    ``ISA.Spend.UnexpectedWitness.agree_keyHash_of_weight,
+    ``ISA.Spend.LegacyHashExample.unexpected_go_returns,
     ``ISA.Spend.SequenceWitnessFields.agree_four,
     ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight,
     ``ISA.Spend.SequenceFixture.agree_four,
@@ -33303,6 +33315,101 @@ private def forEachSpendPath
           ``ISA.RV64.Verify.returns_sequence, ``ISA.X86.Verify.returns_sequence,
           ``ISA.RV64.Verify.returns_sequenceOverLimit, ``ISA.X86.Verify.returns_sequenceOverLimit,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.UnexpectedWitness.agree_of_weight then
+      for (caller, parts) in [
+          (``ISA.Spend.UnexpectedWitness.agree_of_weight, [
+            ``ISA.Spend.scriptCheck_ordinary_unexpected,
+            ``ISA.Spend.SequenceFixture.count_of_weight,
+            ``ISA.Spend.SequenceWitnessFields.count_of_weight,
+            ``ISA.Spend.WitnessCaller.place, ``ISA.Spend.UnexpectedWitness.reject,
+            ``ISA.Spend.UnexpectedWitness.argument, ``ISA.Spend.UnexpectedWitness.Agreement,
+            ``ISA.Spend.UnexpectedWitness.Returned.observed]),
+          (``ISA.Spend.UnexpectedWitness.agree_keyHash_of_weight, [
+            ``ISA.Spend.UnexpectedWitness.agree_of_weight, ``ISA.Spend.keyHashParses,
+            ``ISA.Spend.keyHashLength]),
+          (``ISA.Spend.scriptCheck_ordinary_unexpected, [
+            ``BtcLean.Script.scriptCheck_eq, ``BtcLean.Script.verifyScript,
+            ``BtcLean.Script.spendVerdict, ``BtcLean.Script.verifyLegacyStacks]),
+          (``ISA.Spend.WitnessCaller.place, [
+            ``ISA.Spend.WitnessCaller, ``ISA.Spend.SplitFixture.ordered,
+            ``ISA.Spend.TxFixture.gap, ``ISA.RV64.EngineWitness.Segment.readFieldWith]),
+          (``ISA.Spend.WitnessCaller.observed, [
+            ``ISA.Spend.WitnessCaller, ``ISA.Spend.SplitFixture.entryIn,
+            ``ISA.Spend.Entry.WitnessFields, ``ISA.Spend.SequenceFixture.slot]),
+          (``ISA.Spend.UnexpectedWitness.Agreement, [
+            ``ISA.Spend.btcdFlagArgument, ``BtcLean.Script.scriptCheck,
+            ``BtcLean.Tx.inputWitness, ``ISA.Spend.UnexpectedWitness.Returned,
+            ``ISA.Spend.ErrorAt]),
+          (``ISA.Spend.UnexpectedWitness.Returned, [
+            ``ISA.Spend.WitnessCaller, ``ISA.RV64.EngineWitness.WithWitness.Rejected,
+            ``ISA.X86.EngineWitness.WithWitness.Rejected, ``ISA.RV64.NewEngine.Unexpected,
+            ``ISA.X86.NewEngine.WitnessRejected]),
+          (``ISA.Spend.UnexpectedWitness.reject, [
+            ``ISA.RV64.EngineWitness.WithWitness.reject,
+            ``ISA.X86.EngineWitness.WithWitness.reject,
+            ``ISA.Spend.UnexpectedWitness.Returned]),
+          (``ISA.RV64.EngineWitness.WithWitness.reject, [
+            ``ISA.RV64.EngineWitness.WithWitness.Rejected,
+            ``ISA.RV64.EngineWitness.WithWitness.prepared,
+            ``ISA.RV64.NewEngine.returns_unexpected, ``ISA.RV64.EngineWitness.SequenceWit.box,
+            ``ISA.RV64.EngineWitness.Split.parsed, ``ISA.Spend.SplitFixture.entryIn,
+            ``ISA.Spend.SplitFixture.lockingIn, ``ISA.Spend.SplitFixture.unlockingIn,
+            ``ISA.Spend.WitnessCaller.observed, ``ISA.Spend.btcdFlagArgument_witness]),
+          (``ISA.RV64.EngineWitness.WithWitness.Rejected, [
+            ``ISA.RV64.EngineWitness.WithWitness.registers, ``ISA.RV64.NewEngine.ViaStacks,
+            ``ISA.RV64.Returns, ``ISA.RV64.BuildWitness.ViaBox,
+            ``ISA.RV64.NewEngine.Unexpected]),
+          (``ISA.RV64.EngineWitness.WithWitness.registers, [
+            ``ISA.Spend.btcdFlagArgument]),
+          (``ISA.X86.EngineWitness.WithWitness.reject, [
+            ``ISA.X86.EngineWitness.WithWitness.Rejected,
+            ``ISA.X86.EngineWitness.WithWitness.prepared,
+            ``ISA.X86.NewEngine.returns_unexpected, ``ISA.X86.EngineWitness.SequenceWit.box,
+            ``ISA.X86.EngineWitness.Split.parsed, ``ISA.Spend.SplitFixture.entryIn,
+            ``ISA.Spend.SplitFixture.lockingIn, ``ISA.Spend.SplitFixture.unlockingIn,
+            ``ISA.Spend.WitnessCaller.observed, ``ISA.Spend.btcdFlagArgument_witness]),
+          (``ISA.X86.EngineWitness.WithWitness.Rejected, [
+            ``ISA.X86.EngineWitness.WithWitness.registers, ``ISA.X86.NewEngine.ViaStacks,
+            ``ISA.X86.Returns, ``ISA.X86.BuildWitness.ViaBuild,
+            ``ISA.X86.NewEngine.WitnessRejected]),
+          (``ISA.X86.EngineWitness.WithWitness.registers, [
+            ``ISA.Spend.btcdFlagArgument]),
+          (``ISA.Spend.LegacyHashExample.unexpected_go_returns, [
+            ``ISA.Spend.LegacyHashExample.unexpected, ``ISA.Spend.LegacyHashExample.signedAll,
+            ``ISA.Spend.LegacyHashExample.laxAll,
+            ``ISA.Spend.LegacyHashExample.signedAll_fields,
+            ``ISA.Spend.LegacyHashExample.lax_examples,
+            ``ISA.Spend.UnexpectedWitness.Agreement])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.UnexpectedWitness.agree_of_weight ||
+        n == ``ISA.Spend.UnexpectedWitness.agree_keyHash_of_weight ||
+        n == ``ISA.Spend.LegacyHashExample.unexpected_go_returns then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.btcdFlagWord,
+          ``ISA.Spend.WitnessCaller.place,
+          ``ISA.Spend.WitnessCaller.observed,
+          ``ISA.Spend.UnexpectedWitness.Returned.observed,
+          ``ISA.RV64.NewEngine.returns_unexpected,
+          ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.BuildWitness.run,
+          ``ISA.X86.BuildWitness.returns_unexpected,
+          ``ISA.Spend.scriptCheck_ordinary_unexpected,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Script.verifyScript,
+          ``BtcLean.Tx.inputWitness] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.LegacyHashExample.unexpected_go_returns then
+      for part in [
+          ``ISA.Spend.UnexpectedWitness.agree_keyHash_of_weight,
+          ``ISA.Spend.LegacyHashExample.signedAll_fields,
+          ``ISA.Spend.LegacyHashExample.lax_examples] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight then
       for part in [``ISA.Spend.SequenceFixture.count_of_weight,

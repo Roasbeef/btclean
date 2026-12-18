@@ -4904,6 +4904,15 @@ import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleFour
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedAllAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashEncodedSingleAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashBadScalar
+import BtcLean.Impl.ISA.Spend.WitnessCaller
+import BtcLean.Impl.ISA.Spend.WitnessFlags
+import BtcLean.Impl.ISA.RV64.EngineWitnessBothScripts
+import BtcLean.Impl.ISA.X86.EngineWitnessBothScripts
+import BtcLean.Impl.ISA.RV64.EngineWitnessBothUnexpected
+import BtcLean.Impl.ISA.X86.EngineWitnessBothUnexpected
+import BtcLean.Impl.ISA.Spend.UnexpectedWitness
+import BtcLean.Impl.ISA.Spend.UnexpectedWitnessAgreement
+import BtcLean.Impl.ISA.Spend.KeyHashUnexpected
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource

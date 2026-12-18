@@ -641,6 +641,32 @@ witness in the constructor and Core reports a DER error. Agreement
 concerns the Boolean result. These finite host runs complement the
 linked proofs for the pinned Linux targets.
 
+[Both btcd constructors](../../BtcLean/Impl/ISA/Spend/UnexpectedWitnessAgreement.lean)
+reject an unexpected witness before Execute. The selected
+transaction belongs to a block within the weight limit. Its
+unlocking script and the selected locking script parse completely
+and each fits in 10,000 bytes. The locking script is nonempty,
+matches neither P2SH nor a witness program, and the selected
+witness contains at least one item.
+
+The original [btcd flag argument](../../BtcLean/Impl/ISA/Spend/WitnessFlags.lean)
+has P2SH and WITNESS set, with the other five consensus switches
+free and policy off. Both [initial memories](../../BtcLean/Impl/ISA/Spend/WitnessCaller.lean)
+include the selected slot, both scripts and the actual witness
+count. These paths read only the count from the witness header.
+The construction leaves witness backing bytes unconstrained.
+The existing allocation and error-conversion responder supplies
+the four objects and the copied interface value. Each measured
+return restores the caller, exposes a nil engine and reports
+error 63 regardless of the Execute continuation.
+
+[The P2PKH corollary](../../BtcLean/Impl/ISA/Spend/KeyHashUnexpected.lean)
+allows any complete bounded unlocking script. Its two signed
+examples have a witness containing one empty item. Both return
+the same error under all 32 admitted flag words, including the
+long signature with DERSIG set. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashUnexpected`.
+
 [The consensus words](../../BtcLean/Impl/ISA/Spend/ConsensusFlags.lean)
 encode the same seven switches in the two clients. The full masks
 are `0x1105b` in btcd and `0x20e15` in Core. The remaining bits
