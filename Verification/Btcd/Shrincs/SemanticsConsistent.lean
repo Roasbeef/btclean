@@ -16,6 +16,11 @@ import Shrincs.SemanticsModel
   `extendHeapGS` builds one that satisfies `go.Semantics`, the code
   assumptions and all three hypotheses.
 
+  `wpVerify_of` also takes three conversion contracts, `SliceToNodePtrContract`,
+  `SliceToBytesContract 560` and `SliceToBytesContract 512`, for Go's
+  `(*node)(s)` and `[n]byte(s)`. The extension here adds no step for those
+  conversions, so this module says nothing about them.
+
   The extension is `extend L nodeOfSlice` from `SemanticsModel.lean`, and
   `nodeOfSlice` is Go's slice-to-array conversion: a panic for a slice
   shorter than 16, and otherwise a load of a `[16]byte` from the slice's base
@@ -44,8 +49,8 @@ import Shrincs.SemanticsModel
   - `semanticsHypotheses_consistent`: in the extended ghost state, the step
     relation agrees with the original one outside the added steps, the four
     code assumptions hold, and `SliceU32Semantics`, `SliceToNodeContract` and
-    `ArrayEqSemantics` hold. This covers `wpVerify_of` and
-    `wpGenerateKey_of`.
+    `ArrayEqSemantics` hold. This covers `wpGenerateKey_of`, and
+    `wpVerify_of` except for its three conversion contracts.
   - `signHypotheses_consistent`: the same, and the HMAC and randomizer code
     assumptions also hold. This covers `wpSign_of`.
   - `sliceU32Semantics_extend`, `arrayEqSemantics_extend`,
@@ -248,11 +253,13 @@ SHA-256 and SHA-256 marshalling code assumptions hold. Replace `L` by
   `semanticsExtend`;
 - `SliceU32Semantics`, `SliceToNodeContract` and `ArrayEqSemantics` hold.
 
-So every hypothesis of `wpVerify_of` other than `RecordApprovedSpec` holds
+So every hypothesis of `wpVerify_of` other than `RecordApprovedSpec` and the
+conversion contracts `SliceToNodePtrContract` and `SliceToBytesContract` holds
 together in a model of `go.Semantics` built from any model of `go.Semantics`
 and the code assumptions with an idempotent underlying-type function. The
 theorem says nothing about `RecordApprovedSpec`, a triple for a function
-body this transport does not reach, and nothing about whether a model of
+body this transport does not reach, nothing about the conversion contracts,
+for which the extension adds no step, and nothing about whether a model of
 `go.Semantics` exists: Perennial provides none. -/
 theorem semanticsHypotheses_consistent (hU : UnderlyingIdempotent (heapCtx hG))
     (K : ShrincsCode) (KS : TxscriptHash.S256Go.Sha256Code)
