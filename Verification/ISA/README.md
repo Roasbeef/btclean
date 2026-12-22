@@ -1208,6 +1208,32 @@ OP_CHECKSIG and returning a public verdict remain outside this
 claim. [Reproduce the inputs](#reproduce-the-inputs) and replay
 with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupComparePath`.
 
+[The flagged OP_EQUALVERIFY test](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupBooleanTest.lean)
+publishes the empty vector on mismatch and a one-byte true vector
+on equality. Both cases preserve the caller's registers in memory,
+the witness pointer and the conditional P2SH copy. The original
+signature and key stay in their own slots.
+
+* [A mismatch](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupBooleanExit.lean)
+  writes error 11 and releases the empty reader at capacity 20.
+  EvalScript checks its guard, restores the locking caller and
+  returns zero at VerifyScript +523. The empty third slot has a
+  null pointer. VerifyScript still owns the live stacks.
+* [A match](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupPopMatch.lean)
+  releases the one-byte Boolean, passes the depth check and reads
+  opcode 172. [The checked call](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupSigCall.lean)
+  passes both operands, the original checker pointer, all 25 locking
+  bytes and the full consensus flag word to EvalChecksig.
+
+[Backup.verifyCommitment](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupVerifyPath.lean)
+selects this outcome directly from HASH160 under the same allocation,
+copy, sized delete, hash and comparison contracts. The theorem stops
+before signature evaluation or a public VerifyScript return.
+[The witness](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupVerifyWitness.lean)
+uses an admissible memcmp reply for the actual arguments after all
+four hash calls. Replay with
+`lake build BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyWitness`.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

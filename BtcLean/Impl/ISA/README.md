@@ -3015,6 +3015,14 @@ Checked claims:
   hash matches the commitment for every admissible memcmp reply.
   Both operands have been released. OP_CHECKSIG remains unread.
 
+* [Backup.verifyCommitment](X86/VerifyUnlockFlagBackupVerifyPath.lean)
+  follows OP_EQUALVERIFY on Core x86-64 for both P2SH settings.
+  A mismatch releases the reader and returns zero to VerifyScript
+  +523 with error 11. A match pops the true byte and calls
+  EvalChecksig with the original checker and consensus flag word.
+  [Backup.existsVerifiedCommitment](X86/VerifyUnlockFlagBackupVerifyWitness.lean)
+  supplies an execution of the selected branch.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

@@ -1463,6 +1463,24 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupEqualRead
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupEqualEntry
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCompare
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupComparePath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanPlace
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanStack
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanTest
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanBranch
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPopCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPopDelete
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPopRelease
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPopMatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSigLoop
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSigRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSigAt
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSigFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSigCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanRelease
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanExit
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -12634,6 +12652,95 @@ run_cmd checkDirectEdges [
       (``Backup.compareCommitment, ``Backup.Original.after),
       (``Backup.ThroughCompare.extend, ``Backup.ThroughHash.extend)]
 
+-- Follow both EQUALVERIFY outcomes from the actual flagged comparison.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.placeBoolean, ``ReleasedOperands.select),
+      (``Backup.placeBoolean, ``Selected.request),
+      (``Backup.placeBoolean, ``BooleanRequest.prepare),
+      (``Backup.placeBoolean, ``BooleanReady.publish),
+      (``Backup.placeBoolean, ``Source.globals),
+      (``Backup.BooleanStep.preserves, ``placedReads),
+      (``Backup.BooleanStep.preserves, ``BooleanReady.frame),
+      (``Backup.testBoolean, ``Backup.placeBoolean),
+      (``Backup.testBoolean, ``Backup.BooleanStep.preserves),
+      (``Backup.testBoolean, ``Backup.BooleanStep.pair),
+      (``Backup.testBoolean, ``Backup.BooleanStep.header),
+      (``Backup.testBoolean, ``Backup.BooleanStep.reads),
+      (``Backup.testBoolean, ``placedItem),
+      (``Backup.testBoolean, ``Backup.Original.after),
+      (``Backup.BooleanTest.choose, ``ISA.X86.Eval.Equal.branch),
+      (``Backup.BooleanTest.choose, ``Backup.BooleanStep.bit),
+      (``Backup.BooleanTest.mismatch, ``Backup.BooleanTest.choose),
+      (``Backup.BooleanTest.mismatch, ``ISA.X86.Eval.Equal.mismatch),
+      (``Backup.BooleanTest.mismatch, ``LiteralFrame.status),
+      (``Backup.BooleanTest.release, ``Backup.BooleanTest.mismatch),
+      (``Backup.BooleanTest.release, ``ISA.X86.Eval.Payload.Excess.call),
+      (``Backup.BooleanTest.release, ``ISA.X86.VerifyWitness.resume_abi),
+      (``Backup.BooleanTest.release, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``Backup.BooleanTest.fail, ``Backup.BooleanTest.release),
+      (``Backup.BooleanTest.fail, ``Backup.BooleanTest.emptyTop),
+      (``Backup.BooleanTest.fail, ``ISA.X86.Eval.retireAfter),
+      (``Backup.BooleanTest.fail, ``failedStack),
+      (``Backup.BooleanTest.fail, ``Backup.Original.after),
+      (``Backup.BooleanTest.invokePop, ``Backup.BooleanTest.choose),
+      (``Backup.BooleanTest.invokePop, ``ISA.X86.Eval.Equal.popCall),
+      (``Backup.BooleanTest.invokePop, ``Source.globals),
+      (``Backup.BooleanTest.tailCall, ``ISA.X86.Eval.Equal.popStack),
+      (``Backup.BooleanTest.tailCall, ``Backup.BooleanTest.item),
+      (``Backup.BooleanTest.tailCall, ``ISA.X86.Eval.Equal.afterPopRead),
+      (``Backup.BooleanTest.pop, ``Backup.BooleanTest.invokePop),
+      (``Backup.BooleanTest.pop, ``Backup.BooleanTest.tailCall),
+      (``Backup.BooleanTest.pop, ``ISA.X86.VerifyWitness.resume_abi),
+      (``Backup.BooleanTest.pop, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``Backup.BooleanTest.pass, ``Backup.BooleanTest.pop),
+      (``Backup.BooleanTest.pass, ``Backup.BooleanTest.main),
+      (``Backup.BooleanTest.pass, ``BooleanRelease.read),
+      (``Backup.BooleanTest.pass, ``BooleanRelease.depth),
+      (``Backup.BooleanTest.pass, ``Backup.Original.after),
+      (``Backup.Matched.advance, ``Backup.Matched.fields),
+      (``Backup.Matched.advance, ``ISA.X86.Eval.advance),
+      (``Backup.Matched.advance, ``SigReads.increment),
+      (``Backup.readCheckSig, ``SigLoop.invoke),
+      (``Backup.readCheckSig, ``ISA.X86.Eval.Payload.Sequence.readToken),
+      (``Backup.readCheckSig, ``Backup.LiteralKeeps.advance),
+      (``Backup.readCheckSig, ``Backup.LiteralKeeps.reader),
+      (``Backup.readCheckSig, ``Backup.readLive.protect),
+      (``Backup.Matched.dispatch, ``Backup.Matched.advance),
+      (``Backup.Matched.dispatch, ``Backup.readCheckSig),
+      (``Backup.Matched.dispatch, ``SigRead.preserved),
+      (``Backup.Matched.dispatch, ``SigReady.dispatch),
+      (``Backup.Matched.dispatch, ``SigAt.carry),
+      (``Backup.Matched.dispatch, ``Backup.LiteralKeeps.charge),
+      (``Backup.Matched.dispatch, ``Backup.Original.after),
+      (``Backup.Matched.dispatch, ``Backup.separatePair),
+      (``Backup.Original.sigCall, ``ISA.X86.Eval.CheckSig.atCallRead),
+      (``Backup.Original.sigCall, ``Backup.Stored.exterior),
+      (``Backup.SigDispatched.invoke, ``ISA.X86.Eval.CheckSig.request),
+      (``Backup.SigDispatched.invoke, ``ISA.X86.Eval.CheckSig.arguments),
+      (``Backup.SigDispatched.invoke, ``Source.checkSigCode),
+      (``Backup.SigDispatched.invoke, ``sigCallStack),
+      (``Backup.SigDispatched.invoke, ``Backup.Original.sigCall),
+      (``Backup.SigDispatched.invoke, ``Backup.Original.flagsWord),
+      (``Backup.SigDispatched.invoke, ``Backup.Original.inputs),
+      (``Backup.verifyCommitment, ``Backup.compareCommitment),
+      (``Backup.verifyCommitment, ``Backup.ThroughCompare.extend),
+      (``Backup.verifyCommitment, ``Backup.testBoolean),
+      (``Backup.verifyCommitment, ``Backup.BooleanTest.fail),
+      (``Backup.verifyCommitment, ``Backup.BooleanTest.pass),
+      (``Backup.verifyCommitment, ``Backup.Matched.dispatch),
+      (``Backup.verifyCommitment, ``Backup.SigDispatched.invoke),
+      (``Backup.verifyCommitment, ``Backup.Rejected.status),
+      (``Backup.verifyCommitment, ``Backup.Rejected.caller),
+      (``Backup.verifyCommitment, ``Backup.SigInvocation.mask),
+      (``Backup.verifyCommitment, ``Backup.SigInvocation.checker),
+      (``Backup.verifyCommitment, ``Backup.SigInvocation.caller),
+      (``Backup.ThroughCompare.witness, ``AtCompare.possible),
+      (``Backup.existsVerifiedCommitment, ``Backup.verifyCommitment),
+      (``Backup.existsVerifiedCommitment, ``Backup.ThroughCompare.witness)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -15663,6 +15770,22 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LiteralPath.equal,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LiteralPath.compare,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.placeBoolean,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.testBoolean,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.choose,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.mismatch,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.invokePop,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.tailCall,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.pop,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.pass,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Matched.advance,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.readCheckSig,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Matched.dispatch,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigDispatched.invoke,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.release,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.fail,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsVerifiedCommitment,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -47437,6 +47560,55 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Core.Memcmp.Response.zero,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalDispatch,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.TokenizerImages.coreAMD64SizedDelete,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.BooleanRequest.prepare,
+          ``ISA.X86.Verify.SequencePool.KeyHash.BooleanReady.publish,
+          ``ISA.X86.Eval.Equal.branch,
+          ``ISA.X86.Eval.Equal.mismatch,
+          ``ISA.X86.Eval.Payload.Excess.call,
+          ``ISA.X86.Eval.retireAfter,
+          ``ISA.EvalImages.coreAMD64PopStack,
+          ``ISA.X86.Eval.Equal.popCall,
+          ``ISA.X86.Eval.Equal.popStack,
+          ``ISA.X86.Eval.Equal.popResume,
+          ``ISA.X86.Eval.Equal.popLimit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SigLoop.invoke,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SigReady.dispatch,
+          ``ISA.X86.Eval.CheckSig.request,
+          ``ISA.X86.Eval.CheckSig.arguments,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanStep.preserves,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.emptyTop,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Matched.dispatch,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.sigCall,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Consumed,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AfterEqual] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The selected branch must carry the flagged caller through the actual comparison.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.placeBoolean,
+          ``ISA.X86.Verify.SequencePool.KeyHash.failComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.passComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment then
       for part in [
           ``ISA.X86.checked_arrives_block,
