@@ -928,6 +928,12 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The RV64 verifier](../../BtcLean/Impl/ISA/RV64/VerifyNullUnwind.lean)
+uses the saved bounds to release the P2SH copy on failure. A hash
+mismatch leaves a key payload to free. A false CHECKSIG result
+leaves only the empty Boolean. [Both cleanup paths](../../BtcLean/Impl/ISA/RV64/VerifyNullMainReturn.lean)
+release the 96-byte header array and preserve the zero verdict.
+
 [The RV64 comparison](../../BtcLean/Impl/ISA/RV64/VerifyNullDecisionThrough.lean)
 consumes the commitment and digest above the null signature and key.
 An unequal pair reports error 11, releases the reader and returns

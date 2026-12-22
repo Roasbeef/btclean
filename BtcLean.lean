@@ -1501,6 +1501,12 @@ import BtcLean.Impl.ISA.RV64.VerifyNullDecisionThrough
 import BtcLean.Impl.ISA.RV64.VerifyNullMismatch
 import BtcLean.Impl.ISA.RV64.VerifyNullRemoved
 import BtcLean.Impl.ISA.RV64.VerifyNullReturnState
+import BtcLean.Impl.ISA.RV64.VerifyNullMainFirst
+import BtcLean.Impl.ISA.RV64.VerifyNullMainReturn
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedCursors
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedFirst
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedRelease
+import BtcLean.Impl.ISA.RV64.VerifyNullUnwind
 import BtcLean.Impl.ISA.RV64.VerifyVectorActive
 import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanChoice
 import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanDecision

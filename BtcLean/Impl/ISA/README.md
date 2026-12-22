@@ -3523,6 +3523,10 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [NullReturnState.unwind](RV64/VerifyNullUnwind.lean) restores the
+  RV64 verifier after the locking interpreter reports failure.
+  [finishNullMismatch and finishNullFalse](RV64/VerifyNullMainReturn.lean)
+  release the remaining stack allocations and return false.
 * [NullHashEntry.decision](RV64/VerifyNullDecisionThrough.lean)
   follows the RV64 digest comparison for every permitted hash scratch
   value and comparison reply. [A mismatch](RV64/VerifyNullMismatch.lean)

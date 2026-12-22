@@ -8886,6 +8886,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.status
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.outer
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.returnState
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.afterInitialNull
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.finishNullMismatch
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.finishNullFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.SavedNullPair.bounds
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.AtRelease.dropNull
+#assert_axioms BtcLean.Impl.ISA.RV64.Verify.dropSavedAfterNull
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullBackup.release
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.verifier
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.unwind
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.regs
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.choose
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorBranch

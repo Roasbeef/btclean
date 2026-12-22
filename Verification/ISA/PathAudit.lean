@@ -163,6 +163,12 @@ import BtcLean.Impl.ISA.RV64.VerifyNullDecisionThrough
 import BtcLean.Impl.ISA.RV64.VerifyNullMismatch
 import BtcLean.Impl.ISA.RV64.VerifyNullRemoved
 import BtcLean.Impl.ISA.RV64.VerifyNullReturnState
+import BtcLean.Impl.ISA.RV64.VerifyNullMainFirst
+import BtcLean.Impl.ISA.RV64.VerifyNullMainReturn
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedCursors
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedFirst
+import BtcLean.Impl.ISA.RV64.VerifyNullSavedRelease
+import BtcLean.Impl.ISA.RV64.VerifyNullUnwind
 import BtcLean.Impl.ISA.RV64.VerifyVectorActive
 import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanChoice
 import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanDecision
@@ -18868,6 +18874,59 @@ run_cmd checkDirectEdges [
       (``VectorEqualSuccess.enter, ``VectorActive.enter),
       (``VectorHandlerHistory.booleanSpace, ``VectorHandlerHistory.reuse)]
 
+-- The null item has a header but no payload to delete.
+open ISA.RV64.Verify in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Pending.afterInitialNull, ``destroyFirst),
+      (``Pending.afterInitialNull, ``destroyNext),
+      (``Pending.afterInitialNull, ``skipCopy),
+      (``dropSavedAfterNull, ``dropSavedNext),
+      (``dropSavedAfterNull, ``ISA.RV64.checked_arrives_block)]
+
+-- The saved copy and main stack release only their actual allocations.
+open ISA.RV64.VerifySplitFixture.Flagged in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``AtRelease.dropNull, ``DropSavedNull),
+      (``AtRelease.dropNull, ``NullBackup.release),
+      (``AtRelease.dropNull, ``SavedNullPair),
+      (``DropSavedNull, ``SavedNullDeleted),
+      (``NullBackup.release, ``ISA.RV64.Verify.dropSavedAfterNull),
+      (``NullBackup.release, ``ISA.RV64.Verify.dropSavedArray),
+      (``NullBackup.release, ``NullBackup.entries),
+      (``NullBackup.release, ``NullBackup.slots),
+      (``NullBackup.release, ``SavedNullDeleted),
+      (``NullBackup.release, ``resumeDelete),
+      (``NullReturnState.unwind, ``ISA.RV64.Verify.failedItemWith),
+      (``NullReturnState.unwind, ``AtRelease.dropNull),
+      (``NullReturnState.unwind, ``NullReturnState.verifier),
+      (``NullReturnState.unwind, ``NullUnwind),
+      (``NullReturnState.unwind, ``SavedNullPair.bounds),
+      (``NullReturnState.verifier, ``NullReturnState.call),
+      (``NullReturnState.verifier, ``NullReturnState.key),
+      (``NullReturnState.verifier, ``NullReturnState.outer),
+      (``NullReturnState.verifier, ``ISA.RV64.VerifySplitFixture.KeyHash.verifierFrom),
+      (``NullUnwind, ``ISA.RV64.CheckedTrace),
+      (``NullUnwind, ``DropSavedNull),
+      (``SavedNullDeleted, ``ISA.RV64.Verify.ViaDelete),
+      (``SavedNullDeleted, ``backup),
+      (``SavedNullDeleted, ``buffer),
+      (``SavedNullPair.bounds, ``NullBackup.header),
+      (``SavedNullPair.bounds, ``savedEnd),
+      (``SavedNullPair.bounds, ``savedStart),
+      (``finishNullFalse, ``ISA.RV64.Verify.finishNullItemFrom),
+      (``finishNullFalse, ``ISA.RV64.VerifySequenceFixture.releases),
+      (``finishNullMismatch, ``ISA.Core.StackItems.Backed.extended),
+      (``finishNullMismatch, ``ISA.Core.StackItems.Backed.head),
+      (``finishNullMismatch, ``ISA.Core.StackItems.Backed.null),
+      (``finishNullMismatch, ``ISA.Core.StackItems.Backed.tail),
+      (``finishNullMismatch, ``ISA.RV64.Verify.Pending.afterInitialNull),
+      (``finishNullMismatch, ``ISA.RV64.Verify.Pending.finishNull),
+      (``finishNullMismatch, ``ISA.RV64.VerifySequenceFixture.releases)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -18884,6 +18943,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.VerifySplitFixture.Flagged.SavedNullPair.bounds,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.verifier,
     ``ISA.RV64.Eval.Payload.Initial.Slots.pop,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.image,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.active,
@@ -21140,6 +21201,13 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.Verify.Pending.afterInitialNull,
+    ``ISA.RV64.VerifySplitFixture.Flagged.finishNullMismatch,
+    ``ISA.RV64.VerifySplitFixture.Flagged.finishNullFalse,
+    ``ISA.RV64.VerifySplitFixture.Flagged.AtRelease.dropNull,
+    ``ISA.RV64.Verify.dropSavedAfterNull,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullBackup.release,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.unwind,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.compare,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.compare,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.decision,
@@ -44408,6 +44476,58 @@ private def forEachSpendPath
       for part in [
           ``ISA.RV64.VerifySplitFixture.KeyHash.Active.afterPop,
           ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.unwind then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Verify.failedItemWith,
+          ``ISA.RV64.Verify.dropSavedAfterNull,
+          ``ISA.RV64.Verify.dropSavedNext,
+          ``ISA.RV64.Verify.dropSavedArray,
+          ``ISA.RV64.VerifySplitFixture.Flagged.resumeDelete] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Verify.dropSavedFirst,
+          ``ISA.RV64.VerifySplitFixture.Flagged.BackupStack.release,
+          ``ISA.RV64.VerifySplitFixture.Flagged.AtRelease.drop,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ReturnState.unwind] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.finishNullMismatch then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Verify.destroyFirst,
+          ``ISA.RV64.Verify.returnArray,
+          ``ISA.RV64.Verify.retire,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.VerifySequenceFixture.releases,
+          ``ISA.RV64.Verify.destroyNext,
+          ``ISA.RV64.Verify.NullTail.skip,
+          ``ISA.RV64.Verify.releaseSelected,
+          ``ISA.RV64.Verify.Pending.finishNull] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Verify.Pending.firstFrom,
+          ``ISA.RV64.Verify.finishStackNullFrom,
+          ``ISA.RV64.Verify.finishNullItemFrom] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.finishNullFalse then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Verify.destroyFirst,
+          ``ISA.RV64.Verify.returnArray,
+          ``ISA.RV64.Verify.retire,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.VerifySequenceFixture.releases,
+          ``ISA.RV64.Verify.finishNullItemFrom] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Verify.destroyNext,
+          ``ISA.RV64.Verify.releaseSelected,
+          ``ISA.RV64.Verify.Pending.finishNull,
+          ``ISA.RV64.Verify.finishStackNullFrom] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [
