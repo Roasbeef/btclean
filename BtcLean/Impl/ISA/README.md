@@ -3524,6 +3524,11 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Backup.truncatedReturn_of_weight](X86/VerifyTruncatedPublic.lean)
+  proves Core on x86-64 returns error 15 if the first scriptSig
+  token is truncated. The caller supplies up to 3,840 bytes. The
+  [verifier path](X86/VerifyTruncated.lean) retains the checked RET,
+  frame and status word.
 * [Flagged.existsTruncatedReturn_of_weight](RV64/VerifyTruncatedOutcome.lean)
   proves Core on RV64 rejects a scriptSig whose first token is
   truncated. For a scriptSig of up to 3,840 bytes the verifier

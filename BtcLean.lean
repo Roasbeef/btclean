@@ -2889,6 +2889,14 @@ import BtcLean.Impl.ISA.X86.VerifyZeroEntry
 import BtcLean.Impl.ISA.X86.VerifyZeroHash
 import BtcLean.Impl.ISA.X86.VerifyZeroOutcome
 import BtcLean.Impl.ISA.X86.VerifyZeroPublic
+import BtcLean.Impl.ISA.X86.EvalTruncated
+import BtcLean.Impl.ISA.X86.EvalTruncatedFirst
+import BtcLean.Impl.ISA.X86.EvalTruncatedReader
+import BtcLean.Impl.ISA.X86.EvalTruncatedReturn
+import BtcLean.Impl.ISA.X86.VerifyTruncated
+import BtcLean.Impl.ISA.X86.VerifyTruncatedBranch
+import BtcLean.Impl.ISA.X86.VerifyTruncatedFrame
+import BtcLean.Impl.ISA.X86.VerifyTruncatedPublic
 import BtcLean.Impl.ISA.X86.VerifyNullFindRoom
 import BtcLean.Impl.ISA.X86.VerifyNullFindScan
 import BtcLean.Impl.ISA.X86.VerifyNullFindShift

@@ -920,6 +920,12 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifyTruncatedPublic.lean)
+also returns error 15 on a truncated first token. The caller has room
+for 3,840 bytes. The [interpreter](../../BtcLean/Impl/ISA/X86/EvalTruncated.lean)
+handles a readable script up to 10,000 bytes. The verifier returns
+to `0x5000` with `RAX` clear and the original TLS base.
+
 [Core on RV64](../../BtcLean/Impl/ISA/RV64/VerifyTruncatedOutcome.lean)
 returns error 15 if the first scriptSig token runs out of bytes.
 The caller supplies up to 3,840 scriptSig bytes. The proof loads the
