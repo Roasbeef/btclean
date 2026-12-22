@@ -3114,6 +3114,14 @@ Checked claims:
   reads this input's signing digest. The Boolean returned at +432,
   with the saved witness condition, agrees with flagged Script.
 
+* [Backup.existsVerifiedReturn_of_weight](X86/VerifySavedPairMethodPublicWeight.lean)
+  takes that same parsed pair from the checker back to the public x86-64
+  `VerifyScript` return. A false item reports EVAL_FALSE (2). For a true
+  item, the two template checks can rule out P2SH and witness programs
+  using the length and OP_DUP. An unexpected witness then reports 42.
+  Otherwise the verifier accepts with status zero. Each path releases
+  the saved copy if present and the original four-slot allocation.
+
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The
   helper restores the interpreter at +13704 with a zero result

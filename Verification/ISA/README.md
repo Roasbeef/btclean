@@ -1689,7 +1689,25 @@ existing object and service contracts.
 receives the digest of the same input at RDX. It restores the original
 checker at +432 and returns its signature result in AL. Combining AL
 with the saved witness condition gives the flagged Script verdict.
-The checker and interpreter still have to return to their callers.
+
+[The x86-64 public return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodPublicWeight.lean)
+continues that execution through EvalScript and VerifyScript. The
+transaction belongs to a weight-bounded block. The input and its coin
+select a two-push P2PKH spend with a matching, parsed key. Each DER
+integer has 32 unpadded bytes and lies below the group order. DERSIG
+requires a strict body, and WITNESS requires P2SH. The theorem uses
+the existing runtime and verification contracts and the `Faithful`
+representation of parsed objects.
+
+`reachVerifiedReturn_of_weight` covers every permitted reply.
+`existsVerifiedReturn_of_weight` exhibits one execution for each
+choice of `LegacyScratch`. Both regular digests and SINGLE without
+a corresponding output reach the same checker. A false result
+reports EVAL_FALSE (2). On a true result, the P2PKH length and
+OP_DUP rule out the two alternate templates. An unexpected witness
+reports 42. Otherwise Core accepts with status zero. The checked return at
+`0x5000` restores the callee-saved registers and thread base. RAX
+reports the selected `scriptCheck` result.
 
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus
