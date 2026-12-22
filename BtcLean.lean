@@ -2834,6 +2834,9 @@ import BtcLean.Impl.ISA.X86.VerifyNullConsumed
 import BtcLean.Impl.ISA.X86.VerifyNullPost
 import BtcLean.Impl.ISA.X86.VerifyNullPostDepth
 import BtcLean.Impl.ISA.X86.VerifyNullPostEval
+import BtcLean.Impl.ISA.X86.VerifyNullFalseReturn
+import BtcLean.Impl.ISA.X86.VerifyNullFalseRoute
+import BtcLean.Impl.ISA.X86.VerifyNullFalseTest
 import BtcLean.Impl.ISA.X86.VerifyNullPostFrame
 import BtcLean.Impl.ISA.X86.VerifyNullPostKey
 import BtcLean.Impl.ISA.X86.VerifyNullPostPush

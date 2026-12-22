@@ -14155,6 +14155,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.limit
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.exit
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.exit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.toMain
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.test
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.reservedSlots
 #assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.separateSlot

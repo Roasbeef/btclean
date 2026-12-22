@@ -2070,6 +2070,9 @@ import BtcLean.Impl.ISA.X86.VerifyNullConsumed
 import BtcLean.Impl.ISA.X86.VerifyNullPost
 import BtcLean.Impl.ISA.X86.VerifyNullPostDepth
 import BtcLean.Impl.ISA.X86.VerifyNullPostEval
+import BtcLean.Impl.ISA.X86.VerifyNullFalseReturn
+import BtcLean.Impl.ISA.X86.VerifyNullFalseRoute
+import BtcLean.Impl.ISA.X86.VerifyNullFalseTest
 import BtcLean.Impl.ISA.X86.VerifyNullPostFrame
 import BtcLean.Impl.ISA.X86.VerifyNullPostKey
 import BtcLean.Impl.ISA.X86.VerifyNullPostPush
@@ -20148,6 +20151,48 @@ run_cmd checkDirectEdges [
       (``startNullFalse, ``selectNullFalse),
       (``startNullFalse, ``select_eq)]
 
+-- The verifier returns status two after releasing only the live arrays and saved key.
+open ISA.X86.Verify in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish, ``Routed.preserved),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish, ``Routed.status),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.item),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.slots),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.toMain),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish,
+        ``SequencePool.KeyHash.Backup.NullFalseReturn),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.finish,
+        ``SequencePool.KeyHash.finishOnlyNull),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.head),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.item),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.restored),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test,
+        ``SequencePool.KeyHash.Backup.NullSource.loaded),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test, ``topItem),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.test, ``truthCode_eq),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+        ``SequencePool.KeyHash.Backup.NullFalseResult.test),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+        ``SequencePool.KeyHash.Backup.NullOriginal.cleanup),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+        ``SequencePool.KeyHash.Backup.NullStored.exterior),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+        ``SequencePool.KeyHash.Backup.ReleaseFrame.releaseNull),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+        ``SequencePool.KeyHash.Backup.routeFalseSavedPair),
+      (``SequencePool.KeyHash.Backup.NullFalseResult.toMain, ``routeFalse),
+      (``SequencePool.KeyHash.Backup.NullFalseReturn, ``ISA.X86.Returns),
+      (``SequencePool.KeyHash.Backup.NullFalseReturn, ``SequencePool.KeyHash.Backup.ToMainNull),
+      (``SequencePool.KeyHash.Backup.NullFalseReturn, ``StackDeleted)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -23776,6 +23821,9 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.finish,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.toMain,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.test,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.consume,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.limit,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.exit,
@@ -46753,6 +46801,63 @@ private def forEachSpendPath
           ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.exit,
           ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.released,
           ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.leave] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.test then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.item] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullRejected.toMain] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.toMain then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.item,
+          ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.routeFalseSavedPair,
+          ``ISA.X86.Verify.skipSavedNull,
+          ``ISA.X86.Verify.dropSavedSecond,
+          ``ISA.X86.Verify.dropSavedArray,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releaseNull] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.dropSavedFirst,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releasePair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullRejected.toMain] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.finish then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Verify.topItem,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.item,
+          ``ISA.X86.Verify.routeFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.routeFalseSavedPair,
+          ``ISA.X86.Verify.skipSavedNull,
+          ``ISA.X86.Verify.dropSavedSecond,
+          ``ISA.X86.Verify.dropSavedArray,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releaseNull,
+          ``ISA.X86.Verify.destroyFirst,
+          ``ISA.X86.Verify.dropArray,
+          ``ISA.X86.Verify.retire,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Verify.SequencePool.stackReleases] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.dropSavedFirst,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releasePair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullRejected.finish,
+          ``ISA.X86.Verify.finishMiddleNull,
+          ``ISA.X86.Verify.dropPayloadAt,
+          ``ISA.X86.Verify.finishPairNull] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

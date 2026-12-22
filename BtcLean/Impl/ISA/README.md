@@ -3572,6 +3572,10 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [NullFalseResult.finish](X86/VerifyNullFalseReturn.lean) proves that
+  the x86-64 verifier reads the empty result as false, releases the
+  active array and any backup, restores the saved registers and
+  returns zero with status 2.
 * [NullPost.exit](X86/VerifyNullPostEval.lean) takes the x86-64
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves

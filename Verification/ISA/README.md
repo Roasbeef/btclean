@@ -991,6 +991,12 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 verifier](../../BtcLean/Impl/ISA/X86/VerifyNullFalseReturn.lean)
+tests the remaining empty item before the witness check. It reports
+`EVAL_FALSE` (2), releases the optional saved stack and frees the
+active four-slot array. The empty item owns no payload. The original
+caller regains control at `0x5000` with `RAX = 0`.
+
 [The x86-64 locking interpreter](../../BtcLean/Impl/ISA/X86/VerifyNullPostEval.lean)
 resumes when the CHECKSIG helper succeeds with a false output byte.
 It releases the key, passes the empty signature without a second
