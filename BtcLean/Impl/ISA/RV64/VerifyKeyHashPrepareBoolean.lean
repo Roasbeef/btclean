@@ -66,9 +66,9 @@ def PreparedBoolean (hash signature key : List UInt8) (ptr address array : Word)
 /-- The run chooses the initialized source and, only for a match,
 obtains a fresh one-byte result buffer. It reaches the linked header
 stores with the comparison still in s0. -/
-theorem AfterPair.prepare
-    (pair : AfterPair hash signature key ptr address array s)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem AfterPair.prepareFrom {ctx : LoopFrame}
+    (pair : AfterPair hash signature key ptr address array s ctx)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
     ∃ u, PreparedBoolean hash signature key ptr address array s u := by
   have arr := (origin.reuse sa kb).1
@@ -83,6 +83,14 @@ theorem AfterPair.prepare
   · rw [mem]
     exact state.image.trace path
   rw [mem, value]
+
+/-- The original equality return prepares the same conditional value. -/
+theorem AfterPair.prepare
+    (pair : AfterPair hash signature key ptr address array s)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
+    ∃ u, PreparedBoolean hash signature key ptr address array s u :=
+  pair.prepareFrom origin.history size sa kb
 
 /-- For all hash scratch choices and every permitted comparison
 response, the selected key and the locking commitment determine

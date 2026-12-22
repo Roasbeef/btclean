@@ -66,8 +66,9 @@ def Decided (hash signature key : List UInt8) (ptr address array : Word) (s t : 
 
 /-- Core tests the same saved bit after publishing the Boolean.
 This leads either to the error block or to the linked popstack. -/
-theorem Filled.branch (run : Filled hash signature key ptr address array s v)
-    (pair : AfterPair hash signature key ptr address array s) (size : hash.length = 20) :
+theorem Filled.branch {ctx : LoopFrame}
+    (run : Filled hash signature key ptr address array s v)
+    (pair : AfterPair hash signature key ptr address array s ctx) (size : hash.length = 20) :
     ∃ t, Decided hash signature key ptr address array s t := by
   obtain ⟨last, code⟩ := run.fields pair
   have ⟨_, pc, dst, len, slot, bit, inv, kept, image, mem⟩ := run

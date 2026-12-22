@@ -56,20 +56,21 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Both unlocking items remain in the first two slots after publication
 and any single store to the live set outside those slots. -/
-theorem Decided.prefix {a : Word} {n : Nat} {value : Word}
+theorem Decided.prefixWith {ctx : LoopFrame} {a : Word} {n : Nat} {value : Word}
     (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (pair : AfterPair hash signature key ptr address array s ctx)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520) (active : Span live a n)
     (awayFrom : DisjointRead a n (headers 4) 48) :
-    Eval.Payload.Appended permissions live (storeLE n t.mem a value) array 4
+    Eval.Payload.Appended permissions ctx.reserved (storeLE n t.mem a value) array 4
       [(ptr, signature), (address, key)] := by
   have space := origin.booleanSpace sa kb
   obtain ⟨arr, _, _⟩ := origin.reuse sa kb
   subst array
   obtain ⟨_, _, _, _, _, state⟩ := pair
   obtain ⟨contents, owned, slots⟩ := state.store.contents
-  refine ⟨contents.after (Core.StackItems.headersOfReads ?_) (owned.protectedReads ?_),
+  refine ⟨contents.after (Core.StackItems.headersOfReads ?_)
+      ((owned.restrict ctx.sub).protectedReads ?_),
     owned, slots⟩
   · intro i k fit
     change i + k ≤ 48 at fit
@@ -82,14 +83,26 @@ theorem Decided.prefix {a : Word} {n : Nat} {value : Word}
       (data.field i k fit)
   intro b k held gap
   rw [(gap _ _ active).read_store]
-  exact run.read (gap _ _ (kept (by decide))) ((slots.apart held).storeField 48 24 (by decide))
+  exact run.read (gap _ _ (kept (by decide))) ((slots.apart
+    (held.mono fun _ => Core.StackItems.mono ctx.sub)).storeField 48 24 (by decide))
     (gap _ _ (kept (by decide)))
     (space.apart (held.mono fun _ h => .inl (Core.StackItems.mono (fun _ hh => .inl hh) h)))
 
+/-- The clear-flag path keeps both original items after the status store. -/
+theorem Decided.prefix {a : Word} {n : Nat} {value : Word}
+    (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520) (active : Span live a n)
+    (awayFrom : DisjointRead a n (headers 4) 48) :
+    Eval.Payload.Appended permissions live (storeLE n t.mem a value) array 4
+      [(ptr, signature), (address, key)] :=
+  run.prefixWith pair origin.history sa kb active awayFrom
+
 /-- Publication advances the outer stack end by one header while
 retaining its original start and capacity. -/
-theorem Decided.header (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s) :
+theorem Decided.header {ctx : LoopFrame} (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx) :
     Core.Output.Header t.mem (sp + 56) (headers 4) (headers 4 + 72) (headers 4 + 96) := by
   have ⟨⟨v, ⟨⟨u, ⟨arr, _⟩, _⟩, _⟩, _⟩, _, _, _, _, _, _, mem⟩ := run
   subst array

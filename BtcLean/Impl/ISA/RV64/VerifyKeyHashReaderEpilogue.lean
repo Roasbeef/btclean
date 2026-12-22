@@ -57,8 +57,14 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- With a twenty-byte reader, cleanup releases its original
 allocation and checks the guard. The interpreter restores its
 caller, returns the saved verdict and leaves the status untouched. -/
-theorem Caller.releaseReader {finish : Word}
-    (caller : Caller r s.mem) (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem releaseReaderFrom {finish : Word} {q : Nat → Word}
+    (call : ∃ u, Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 q 328 (q 11) 344 u ∧
+      u.regs = r)
+    (inner : ∃ saved, Eval.Saved saved (child sp) 0xc0ffee r ∧
+      Verify.Keeps (child sp) 1624 1744 saved s.mem)
+    (cell : readLE s.mem (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028)
+    (key : readLE s.mem 0x6028 8 = 0xc0ffee)
+    (image : ImageAt hash s.mem) (size : hash.length = 20)
     (pc : s.pc = coreRV64EvalScriptBase + 538) (top : s.regs 2 = child sp)
     (gp : s.regs 3 = r 3) (tp : s.regs 4 = r 4)
     (first : s.regs 26 = 0) (last : s.regs 25 = 0)
@@ -66,7 +72,7 @@ theorem Caller.releaseReader {finish : Word}
     ∃ back, DeleteAt (reader 20) 20 (coreRV64EvalScriptBase + 606) s back ∧
       Returns permissions back (fun u =>
         u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = s.regs 8 ∧ u.mem = s.mem) := by
-  obtain ⟨u, args, rfl⟩ := caller.call
+  obtain ⟨u, args, rfl⟩ := call
   obtain ⟨_, link, _, _, _, _, _, _, _, _, live⟩ := args
   obtain ⟨mapped, ex⟩ := image.interpreter size
   obtain ⟨code, exec⟩ := Eval.executableWindow (code := Eval.body) (off := 0) (len := 1408)
@@ -79,15 +85,28 @@ theorem Caller.releaseReader {finish : Word}
   rw [← pc] at path
   have free := image.deleteAt (length := 20) size path target ra (by decide)
     base ptr (by decide) cap
-  obtain ⟨saved, before, same⟩ := caller.inner
+  obtain ⟨saved, before, same⟩ := inner
   have stack : u.regs 2 = child sp + 1744 := live.1
   have even : u.regs 1 &&& ~~~1 = u.regs 1 := by rw [link]; decide
   have restored := Eval.retireAfter code (readable (by decide)) (by decide)
-    stack even (access (by decide)) caller.cell (access (by decide)) caller.key
+    stack even (access (by decide)) cell (access (by decide)) key
     before same base (global.trans gp) (thread.trans tp) exec
   rw [← ra, bit] at restored
   refine ⟨_, free, ?_⟩
   rw [mem]
   exact restored
+
+/-- The original clear-flag caller discharges all four return obligations. -/
+theorem Caller.releaseReader {finish : Word}
+    (caller : Caller r s.mem) (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (pc : s.pc = coreRV64EvalScriptBase + 538) (top : s.regs 2 = child sp)
+    (gp : s.regs 3 = r 3) (tp : s.regs 4 = r 4)
+    (first : s.regs 26 = 0) (last : s.regs 25 = 0)
+    (vec : Core.Output.Header s.mem (child sp + 312) (reader 20) finish (reader 20 + 20)) :
+    ∃ back, DeleteAt (reader 20) 20 (coreRV64EvalScriptBase + 606) s back ∧
+      Returns permissions back (fun u =>
+        u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = s.regs 8 ∧ u.mem = s.mem) :=
+  releaseReaderFrom caller.call caller.inner caller.cell caller.key image size pc top gp tp
+    first last vec
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

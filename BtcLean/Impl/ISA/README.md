@@ -3991,6 +3991,18 @@ Checked claims:
   comparison reply sets the equality bit in s0 for the selected
   input and preserves its flags, saved stack, witness emptiness,
   transaction body and index.
+* [Flagged.decision_of_weight](RV64/VerifyBackupSelectedDecision.lean)
+  consumes the two compared operands and installs the Boolean result.
+  The saved stack and input selected by the caller survive the updates.
+* [Flagged.rejectCommitment_of_weight](RV64/VerifyBackupRejectWeight.lean)
+  follows a mismatch through both cleanup paths. Core releases the
+  active reader and its saved stack and returns zero with error 11.
+* [FlaggedConstructors.agree_mismatch_four_of_weight](Spend/KeyHashFlagMismatchFour.lean)
+  proves that btcd and Core on RV64 and x86-64 all reject a wrong
+  public key hash. The transaction belongs to a weight-bounded block,
+  its coins are in input order, and scriptSig pushes a signature and
+  a public key. WITNESS requires P2SH. The theorem supplies a return
+  state for each binary and keeps the path for every permitted reply.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.

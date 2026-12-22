@@ -72,8 +72,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The two remaining slots still determine the stack end, and
 the saved opcode still selects EQUALVERIFY. -/
-theorem Filled.fields (run : Filled hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s) :
+theorem Filled.fields {ctx : LoopFrame}
+    (run : Filled hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx) :
     readLE t.mem (sp + 64) 8 = headers 4 + 48 ∧
     readLE t.mem (child sp + 204) 4 = 136 := by
   obtain ⟨⟨_, ready, _⟩, _, _, _, _, _, _, _, _, mem⟩ := run

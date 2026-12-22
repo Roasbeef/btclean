@@ -75,8 +75,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Neither publishing the result nor testing it changes the
 alternate stack cursors or the temporary reader. -/
-theorem Decided.fields (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s) :
+theorem Decided.fields {ctx : LoopFrame} (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx) :
     readLE t.mem (child sp + 336) 8 = 0 ∧ readLE t.mem (child sp + 344) 8 = 0 ∧
     Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) := by
   obtain ⟨_, _, _, _, vec, state⟩ := pair

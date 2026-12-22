@@ -64,7 +64,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The result of the actual digest comparison determines the
 static source, the saved length and the allocation branch. -/
-theorem AfterPair.choose (h : AfterPair hash signature key ptr address array s)
+theorem AfterPair.choose {ctx : LoopFrame}
+    (h : AfterPair hash signature key ptr address array s ctx)
     (size : hash.length = 20) (arrayEq : array = headers 4) :
     ∃ t, Choice (decide (Hash160.hash160 key = hash)) s t := by
   subst array

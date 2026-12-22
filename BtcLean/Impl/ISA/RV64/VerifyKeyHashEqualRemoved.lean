@@ -64,8 +64,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Each comparison outcome follows the same two checked release
 paths on the commitment and the digest that were compared. -/
-theorem Compared.remove
-    (seen : Compared hash signature key ptr address array s)
+theorem Compared.remove {ctx : LoopFrame}
+    (seen : Compared hash signature key ptr address array s ctx)
     (size : hash.length = 20) : ∃ t, PairRemoved array s t := by
   obtain ⟨pc, _, start, stop, _, _, _, state⟩ := seen
   obtain ⟨_, dst, _, regs⟩ := state.regs
@@ -74,7 +74,7 @@ theorem Compared.remove
   have slots := state.store.contents.2.2
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have gap : DisjointRead (sp + 64) 8 array 96 :=
-    (slots.apart (prior _ (kept (by decide)))).flip
+    (slots.apart (prior _ (ctx.span (by decide)))).flip
   obtain ⟨digest, literal⟩ := state.pair size
   obtain ⟨image, ex⟩ := state.image.interpreter size
   obtain ⟨a, firstPath, site, link, arg, len, bit, saved, mem⟩ :=

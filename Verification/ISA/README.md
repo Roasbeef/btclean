@@ -8444,10 +8444,34 @@ memcmp on two distinct ranges of exactly 20 bytes.
 admits a reply for every reached call. For every permitted reply,
 s0 at EvalScript +6194 is one exactly when HASH160 of the second
 unlocking item equals the literal. The checker and witness readback
-refer to the same input. The interpreter still has to release both
-operands and act on the result.
+refer to the same input.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBackupSelectedCompare`.
+
+[The RV64 decision](../../BtcLean/Impl/ISA/RV64/VerifyBackupSelectedDecision.lean)
+consumes the two compared items and writes the Boolean into the stack.
+On a mismatch, [the caller](../../BtcLean/Impl/ISA/RV64/VerifyBackupRejectWeight.lean)
+releases the active reader and the saved items, if any. It returns zero
+with error 11 for either setting of P2SH.
+
+[The four returns](../../BtcLean/Impl/ISA/Spend/KeyHashFlagMismatchFour.lean)
+belong to the same transaction, ordered coins, input and flags. For a
+transaction in a weight-bounded block, scriptSig must push exactly two
+items and the second item's HASH160 must differ from the 20 bytes in
+the P2PKH output. WITNESS implies P2SH. Under these hypotheses
+`agree_mismatch_four_of_weight` proves that Script rejects, retains
+the proof for every permitted service reply, and exhibits return states
+for all four clients. Both Core calls restore the saved registers and
+return zero with error 11. Both btcd calls return error 63 from
+NewEngine for an unexpected witness, or error 21 from Execute after a
+successful constructor. No signature verification result is needed.
+
+`PathAudit.lean` checks that both Core witnesses start at the selected
+caller's comparison. It rejects a proof that substitutes an isolated
+return sequence or runs the clear-flag loop. It also checks the two
+btcd paths and both ISA decoders. Replay with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashFlagMismatchFour`
+and `lake env lean Verification/ISA/PathAudit.lean`.
 
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its

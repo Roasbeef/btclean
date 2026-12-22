@@ -26,10 +26,9 @@ variable {p : Permissions} {r : Nat → Word} {live : Word → Prop}
 /-- When the main stack has a nonempty allocated prefix followed
 by a null vector, the verifier visits the extra header but only
 releases the allocated payloads and the full array. -/
-theorem finishStackNull {items : Items}
+theorem finishStackNullFrom {items : Items}
     (env : Cleanup p live base sp guard canary r s.mem)
-    (pc : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
-    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0)
+    (entry : MainEntry base s) (state : Leaving r sp guard verdict s.regs)
     (stack : Output.Header s.mem (sp + 56) array (stackEnd array items + 24)
       (array + word (24 * capacity)))
     (emptySlot : readLE s.mem (stackEnd array items) 8 = 0)
@@ -60,6 +59,26 @@ theorem finishStackNull {items : Items}
   obtain _ | ⟨⟨ptr, bytes⟩, rest⟩ := items
   · exact (nonempty rfl).elim
   exact pending.finishNull tail env ⟨stack.1, cap⟩ (restrictFresh slots (fun _ hx => .inl hx))
-    (pending.firstAt env pc state empty finish stack (pending.beforeNull tail)) runtime
+    (pending.firstFrom env entry state stack (pending.beforeNull tail)) runtime
+
+/-- With an empty saved stack the main destructor also skips the
+last null slot and releases the allocated prefix and its array. -/
+theorem finishStackNull {items : Items}
+    (env : Cleanup p live base sp guard canary r s.mem)
+    (pc : s.pc = base + 380) (state : Leaving r sp guard verdict s.regs)
+    (empty : s.regs 23 = 0) (finish : s.regs 22 = 0)
+    (stack : Output.Header s.mem (sp + 56) array (stackEnd array items + 24)
+      (array + word (24 * capacity)))
+    (emptySlot : readLE s.mem (stackEnd array items) 8 = 0)
+    (nonempty : items ≠ []) (fits : items.length < capacity)
+    (slots : Heap.Fresh (withItems live items) p.readable p.writable 0 0 array (24 * capacity))
+    (owned : Owned live p.readable p.writable items)
+    (data : Contents s.mem array items)
+    (runtime : StackReleases p live response base sp array capacity items s) :
+    ∃ back, StackDeleted p live response base sp array capacity items s back ∧
+      Returns p back (fun t => t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = verdict ∧
+        Tokenizer.Keeps live s.mem t.mem) :=
+  finishStackNullFrom env (.inl ⟨pc, empty, finish⟩) state stack emptySlot nonempty fits
+    slots owned data runtime
 
 end BtcLean.Impl.ISA.RV64.Verify

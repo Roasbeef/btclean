@@ -59,14 +59,19 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The locking return restores the verifier's live registers, saved
 frame and release code for either interpreter result. -/
-theorem Caller.verifier (caller : Caller r out.mem) (restored : GetOp.Restored r out.regs)
+theorem verifierFrom {q : Nat → Word}
+    (call : ∃ s, Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 q 328 (q 11) 344 s ∧
+      s.regs = r)
+    (frame : q 2 = sp + 720 ∧ q 1 &&& ~~~1 = q 1)
+    (outer : Verify.Saved out.mem sp 0xc0ffee q) (key : readLE out.mem 0x6028 8 = 0xc0ffee)
+    (restored : GetOp.Restored r out.regs)
     (image : ImageAt hash out.mem) (size : hash.length = 20)
     (mapped : Text.Mapped coreRV64VerifyScriptBase coreRV64VerifyScript out.mem) :
-    Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
+    Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee q out.mem ∧
     Text.Mapped coreRV64VerifyScriptBase Verify.truthCode out.mem ∧
     TextAccess permissions coreRV64VerifyScriptBase Verify.truthCode.size ∧
-    Verify.Live regs sp 0x6028 out.regs := by
-  obtain ⟨u, args, rfl⟩ := caller.call
+    Verify.Live q sp 0x6028 out.regs := by
+  obtain ⟨u, args, rfl⟩ := call
   obtain ⟨_, _, _, _, _, _, _, _, _, _, liveArgs⟩ := args
   have ex := executable .verify (by decide +kernel)
   have truth := region_mapped mapped 0 876
@@ -79,12 +84,22 @@ theorem Caller.verifier (caller : Caller r out.mem) (restored : GetOp.Restored r
   have exec : TextAccess permissions coreRV64VerifyScriptBase Verify.part.size := ⟨ex.1, body⟩
   constructor
   · refine ⟨⟨code, exec, kept (by decide +kernel)⟩, ?_, ⟨readable (by decide), kept (by decide)⟩,
-      by decide, by decide, caller.outer, access (by decide), kept (by decide), caller.key⟩
+      by decide, frame, outer, access (by decide), kept (by decide), key⟩
     exact ⟨image.mapped size (imageIndex coreRV64SizedDeleteBase) rfl (by decide),
       executable .delete (by decide), kept (by decide)⟩
   obtain ⟨_, top, gp, tp, s0, s1, _, s3, s4, _, _, s7, s8, _⟩ := restored
   refine ⟨truth, test, ?_⟩
   simpa only [Verify.Live, top, gp, tp, s0, s1, s3, s4, s7, s8] using liveArgs
+
+/-- The clear-flag locking return restores the original verifier state. -/
+theorem Caller.verifier (caller : Caller r out.mem) (restored : GetOp.Restored r out.regs)
+    (image : ImageAt hash out.mem) (size : hash.length = 20)
+    (mapped : Text.Mapped coreRV64VerifyScriptBase coreRV64VerifyScript out.mem) :
+    Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee regs out.mem ∧
+    Text.Mapped coreRV64VerifyScriptBase Verify.truthCode out.mem ∧
+    TextAccess permissions coreRV64VerifyScriptBase Verify.truthCode.size ∧
+    Verify.Live regs sp 0x6028 out.regs :=
+  verifierFrom caller.call (by decide) caller.outer caller.key restored image size mapped
 
 /-- Returning zero after the comparison failure reaches the main stack
 destructor with the saved verifier frame and the same memory. -/

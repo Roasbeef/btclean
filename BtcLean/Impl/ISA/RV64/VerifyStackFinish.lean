@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.VerifyStackLoop
 /-!
   # Returning after the RV64 main stack destructor
 
-  The saved stack is empty. The main stack has a nonempty
+  The saved stack is empty or already released. The main stack has a nonempty
   occupied prefix of an array with possibly unused slots. The
   verifier starts at the saved-stack check and reaches the actual
   caller return after the last sized delete.
@@ -27,6 +27,37 @@ variable {p : Permissions} {r : Nat → Word} {live : Word → Prop}
   {base sp guard canary verdict array slot ptr : Word} {capacity : Nat}
   {response : State → Option State} {s t : State} {rest : Items} {bytes : List UInt8}
 
+/-- After skipping or releasing the saved stack the verifier selects
+the first occupied slot and loads the stored end of the main stack. -/
+theorem Pending.firstFrom {endPtr : Word}
+    (h : Pending p (withRegion live array (24 * capacity)) s.mem
+      array ((ptr, bytes) :: rest))
+    (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : MainEntry base s) (state : Leaving r sp guard verdict s.regs)
+    (stack : Output.Header s.mem (sp + 56) array endPtr
+      (array + word (24 * capacity))) (more : array ≠ endPtr) :
+    CheckedArrives p s (SelectedPayload base sp guard verdict array
+      endPtr ptr r s.mem) := by
+  obtain ⟨loc, rs, m⟩ := s
+  dsimp only [MainEntry] at entry
+  dsimp only at state env stack h
+  have start : CheckedArrives p ⟨loc, rs, m⟩ (fun t =>
+      t.pc = base + 424 ∧ t.mem = m ∧ Leaving r sp guard verdict t.regs) := by
+    rcases entry with ⟨pc, empty, finish⟩ | pc <;> subst loc
+    · exact skipCopy env.code.1 state empty finish env.code.2.1
+    exact ⟨_, .refl, rfl, rfl, state⟩
+  obtain ⟨⟨site, regs, out⟩, trace, here, same, held⟩ := start
+  dsimp only at here same held
+  subst site out
+  have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
+  have last := stack.2.1
+  rw [BitVec.add_assoc] at last
+  obtain ⟨t, next, dest, mem, leave, cur, stop, value⟩ :=
+    destroyFirst env.code.1 env.frame.1 aligned held stack.1 last more h.access.1
+      h.entries.head.1.1 env.code.2.1
+  rw [ite_eq_right h.owned.head.2.1.1] at dest
+  exact ⟨t, trace.trans next, dest, mem, leave, cur, stop, value⟩
+
 /-- An empty saved stack leads to the first occupied slot of the
 main stack. The end register receives the stored end, which can
 include a final null slot after the allocated prefix. -/
@@ -39,22 +70,8 @@ theorem Pending.firstAt {endPtr : Word}
     (stack : Output.Header s.mem (sp + 56) array endPtr
       (array + word (24 * capacity))) (more : array ≠ endPtr) :
     CheckedArrives p s (SelectedPayload base sp guard verdict array
-      endPtr ptr r s.mem) := by
-  obtain ⟨loc, rs, m⟩ := s
-  dsimp only at pc state empty finish env stack h
-  subst loc
-  obtain ⟨⟨site, regs, out⟩, trace, here, same, held⟩ :=
-    skipCopy env.code.1 state empty finish env.code.2.1
-  dsimp only at here same held
-  subst site out
-  have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
-  have last := stack.2.1
-  rw [BitVec.add_assoc] at last
-  obtain ⟨t, next, dest, mem, leave, cur, stop, value⟩ :=
-    destroyFirst env.code.1 env.frame.1 aligned held stack.1 last more h.access.1
-      h.entries.head.1.1 env.code.2.1
-  rw [ite_eq_right h.owned.head.2.1.1] at dest
-  exact ⟨t, trace.trans next, dest, mem, leave, cur, stop, value⟩
+      endPtr ptr r s.mem) :=
+  h.firstFrom env (.inl ⟨pc, empty, finish⟩) state stack more
 
 /-- An empty saved stack leads to the first occupied slot of the
 main stack. The end register receives the end of the prefix. -/

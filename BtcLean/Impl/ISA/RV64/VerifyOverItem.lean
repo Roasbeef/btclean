@@ -25,6 +25,25 @@ variable {p : Permissions} {m : Memory} {s t : State} {r regs : Nat → Word}
   {bias base sp fn guard canary fresh buf cap : Word} {live remaining : Word → Prop}
   {response : State → Option State}
 
+/-- A false return from the locking interpreter loads the saved
+stack bounds and computes the byte capacity without changing the error. -/
+theorem failedItemWith {first last limit : Word}
+    (mapped : Text.Mapped base truthCode m)
+    (access : Span p.readable sp 720) (aligned : sp.toNat % 8 = 0)
+    (live : Live r sp guard regs) (no : regs 10 = 0)
+    (start : readLE m (sp + 80) 8 = first) (stop : readLE m (sp + 88) 8 = last)
+    (cap : readLE m (sp + 96) 8 = limit)
+    (ex : TextAccess p base truthCode.size) :
+    CheckedArrives p ⟨base + 328, regs, m⟩ (fun t =>
+      t.pc = base + 380 ∧ Cursors r sp guard 0 first last (limit - first) t.regs ∧ t.mem = m) := by
+  obtain ⟨top, gp, tp, _, _, _, _, _, key⟩ := live
+  rv_block mapped
+  rw [no, ite_eq_left (by decide)]
+  rv_block mapped
+  rw [top, start, stop, cap]
+  iterate 3 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
+  exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, key, rfl⟩, rfl, rfl, rfl⟩, rfl⟩
+
 /-- A false return from the locking interpreter loads the empty
 copy and enters the cleanup path without writing a new error. -/
 theorem failedItem (mapped : Text.Mapped base truthCode m)
@@ -33,14 +52,9 @@ theorem failedItem (mapped : Text.Mapped base truthCode m)
     (ex : TextAccess p base truthCode.size) :
     CheckedArrives p ⟨base + 328, regs, m⟩ (fun t =>
       t.pc = base + 380 ∧ Ready r sp guard 0 t.regs ∧ t.mem = m) := by
-  obtain ⟨top, gp, tp, _, _, _, _, _, key⟩ := live
-  obtain ⟨first, last, limit⟩ := copy
-  rv_block mapped
-  rw [no, ite_eq_left (by decide)]
-  rv_block mapped
-  rw [top, first, last, limit]
-  iterate 3 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, key, rfl⟩, rfl, rfl⟩, rfl⟩
+  obtain ⟨t, path, pc, cur, same⟩ :=
+    failedItemWith mapped access aligned live no copy.1 copy.2.1 copy.2.2 ex
+  exact ⟨t, path, pc, ⟨cur.1, cur.2.1, cur.2.2.1⟩, same⟩
 
 /-- The recorded return from the locking interpreter preserves the
 caller registers needed to enter the destructor with verdict zero. -/

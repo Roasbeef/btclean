@@ -71,9 +71,9 @@ def Filled (hash signature key : List UInt8) (ptr address array : Word) (s v : S
 
 /-- Either preparation path installs the allocated or null
 pointers, performs the checked short copy and reaches publication. -/
-theorem PreparedBoolean.fill
+theorem PreparedBoolean.fill {ctx : LoopFrame}
     (prepared : PreparedBoolean hash signature key ptr address array s u)
-    (pair : AfterPair hash signature key ptr address array s) (size : hash.length = 20) :
+    (pair : AfterPair hash signature key ptr address array s ctx) (size : hash.length = 20) :
     ∃ v, Filled hash signature key ptr address array s v := by
   let bit := decide (Hash160.hash160 key = hash)
   obtain ⟨_, _, inv, _, _, state⟩ := pair

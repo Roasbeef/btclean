@@ -55,13 +55,13 @@ open Tokenizer (Keeps)
 
 open VerifySequenceFixture (regs releases)
 
-/-- On a mismatch the final header in the vector still contains a
-null data pointer when the interpreter returns to VerifyScript. -/
-theorem EqualFailure.empty (failure : EqualFailure hash t out)
+/-- The false Boolean has a null data pointer after the status
+store, regardless of the verifier's flag word. -/
+theorem Decided.nullHeader [supplied : Core.CallerMemory (BitVec 64)] {heap : Memory}
     (run : Decided hash signature key ptr address array s t)
+    (mem : heap = storeLE 4 t.mem 0x4000 11)
     (different : Hash160.hash160 key ≠ hash) :
-    readLE out.mem (headers 4 + 48) 8 = 0 := by
-  obtain ⟨_, _, _, _, _, _, mem⟩ := failure
+    readLE heap (headers 4 + 48) 8 = 0 := by
   obtain ⟨_, _, _, _, _, _, _, written⟩ := run
   have err : DisjointRead 0x4000 4 (headers 4 + 48) 8 := away (by decide)
   have finish : DisjointRead (sp + 64) 8 (headers 4 + 48) 8 := away (by decide)
@@ -69,6 +69,15 @@ theorem EqualFailure.empty (failure : EqualFailure hash t out)
   rw [mem, err.read_store, written, decide_eq_false different, commitBoolean]
   erw [finish.read_store, slot.read_store]
   exact (installedBoolean_header (clearedBoolean s.mem false) false).1
+
+/-- On a mismatch the final header in the vector still contains a
+null data pointer when the interpreter returns to VerifyScript. -/
+theorem EqualFailure.empty (failure : EqualFailure hash t out)
+    (run : Decided hash signature key ptr address array s t)
+    (different : Hash160.hash160 key ≠ hash) :
+    readLE out.mem (headers 4 + 48) 8 = 0 := by
+  obtain ⟨_, _, _, _, _, _, mem⟩ := failure
+  exact run.nullHeader mem different
 
 /-- Destruction releases both allocated items and the array, skips the
 null item and returns false with the comparison error intact. -/
