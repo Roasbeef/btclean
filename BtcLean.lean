@@ -1437,6 +1437,14 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceResult
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceFinish
 import BtcLean.Impl.ISA.RV64.EvalCopySite
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceContext
+import BtcLean.Impl.ISA.RV64.EvalInitialAdvance
+import BtcLean.Impl.ISA.RV64.EvalInitialGrow
+import BtcLean.Impl.ISA.RV64.EvalInitialLayout
+import BtcLean.Impl.ISA.RV64.EvalInitialLoop
+import BtcLean.Impl.ISA.RV64.EvalInitialPublished
+import BtcLean.Impl.ISA.RV64.EvalInitialRead
+import BtcLean.Impl.ISA.RV64.EvalInitialSlots
+import BtcLean.Impl.ISA.RV64.EvalInitialZero
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequencePosition
 import BtcLean.Impl.ISA.RV64.EvalSplitRead
 import BtcLean.Impl.ISA.RV64.EvalSplitPoint

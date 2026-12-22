@@ -3523,6 +3523,11 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [AfterZero.readKey](RV64/EvalInitialRead.lean) reads the key
+  after `OP_0` in RV64 Bitcoin Core. [Loop.grow](RV64/EvalInitialGrow.lean)
+  appends it while preserving the empty slot. On a successful
+  return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
+  both the stack and the protected caller inputs.
 * [Backup.lockingNull](X86/VerifyNullLock.lean) follows x86-64
   Bitcoin Core from `VerifyScript` through `OP_0` and a nonempty
   key push to the locking `EvalScript` call. [The first interpreter](X86/EvalInitialPushed.lean)

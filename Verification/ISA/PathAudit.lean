@@ -116,6 +116,14 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceRuntime
 import BtcLean.Impl.ISA.RV64.EvalCopySite
 import BtcLean.Impl.ISA.RV64.EvalPayloadSequenceContext
+import BtcLean.Impl.ISA.RV64.EvalInitialAdvance
+import BtcLean.Impl.ISA.RV64.EvalInitialGrow
+import BtcLean.Impl.ISA.RV64.EvalInitialLayout
+import BtcLean.Impl.ISA.RV64.EvalInitialLoop
+import BtcLean.Impl.ISA.RV64.EvalInitialPublished
+import BtcLean.Impl.ISA.RV64.EvalInitialRead
+import BtcLean.Impl.ISA.RV64.EvalInitialSlots
+import BtcLean.Impl.ISA.RV64.EvalInitialZero
 import BtcLean.Impl.ISA.RV64.EvalSplitRead
 import BtcLean.Impl.ISA.RV64.EvalSplitPoint
 import BtcLean.Impl.ISA.RV64.EvalSplitRuntime
@@ -17908,6 +17916,81 @@ run_cmd checkDirectEdges [
     (``withItems_buffers, ``buffers),
     (``withItems_buffers, ``withItems)]
 
+-- The RV64 reader appends the key after the null slot and preserves both headers.
+open ISA.RV64.Eval.Payload.Initial in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``AfterZero.readKey, ``AfterZero),
+      (``AfterZero.readKey, ``KeyRead),
+      (``AfterZero.readKey, ``ISA.RV64.Eval.Payload.Sequence.Stable.afterRead),
+      (``AfterZero.readKey, ``ISA.RV64.Eval.Payload.read),
+      (``KeyRead.loop, ``ISA.Core.StackItems.Backed.zero),
+      (``KeyRead.loop, ``KeyRead),
+      (``KeyRead.loop, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``KeyRead.loop, ``withZero),
+      (``KeyRead.loop, ``ISA.RV64.Eval.Payload.Sequence.protect),
+      (``Loop.full, ``ISA.Core.StackItems.Backed.withReader),
+      (``Loop.full, ``ISA.RV64.Eval.Payload.Full.Layout.mk),
+      (``Loop.full, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.full, ``Loop.growth),
+      (``Loop.fullHeap, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.fullHeap, ``Loop.resolved),
+      (``Loop.fullHeap, ``ISA.RV64.Eval.Payload.Sequence.during),
+      (``Loop.fullHeap, ``ISA.RV64.Eval.Payload.Sequence.retainedSpan),
+      (``Loop.grow, ``ISA.Core.StackItems.Backed.withReader),
+      (``Loop.grow, ``Entries),
+      (``Loop.grow, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.grow, ``Loop.full),
+      (``Loop.grow, ``Loop.fullHeap),
+      (``Loop.grow, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``Loop.grow, ``advanceSlots),
+      (``Loop.grow, ``growEntries),
+      (``Loop.grow, ``installedSlots),
+      (``Loop.grow, ``ISA.RV64.Eval.Payload.fullLimit),
+      (``Loop.grow, ``ISA.RV64.Eval.Payload.fullPush),
+      (``Loop.growth, ``ISA.Core.StackItems.Backed.withReader),
+      (``Loop.growth, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.growth, ``ISA.RV64.Eval.Payload.Sequence.Context.growthAt),
+      (``Loop.resolved, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.resolved, ``ISA.RV64.Eval.Payload.Sequence.Context.loader),
+      (``Loop.resolved, ``ISA.RV64.Eval.pending_read),
+      (``Loop.resolved, ``ISA.RV64.Memmove.Resolved),
+      (``Loop.returned, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``Loop.returned, ``Published),
+      (``Loop.returned, ``Slots.success),
+      (``Loop.returned, ``ISA.RV64.Eval.Payload.Sequence.retained),
+      (``Published, ``Entries),
+      (``Slots.afterReads, ``ISA.Core.StackItems.Backed.protectedReads),
+      (``Slots.afterReads, ``ISA.Core.StackItems.Contents.after),
+      (``Slots.afterReads, ``ISA.Core.StackItems.headersOfReads),
+      (``Slots.afterReads, ``Entries),
+      (``Slots.afterReads, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``Slots.atReturn, ``Entries),
+      (``Slots.atReturn, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``Slots.atReturn, ``Slots.afterReads),
+      (``Slots.atReturn, ``ISA.RV64.Eval.Payload.Sequence.retained),
+      (``Slots.success, ``Entries),
+      (``Slots.success, ``Published),
+      (``Slots.success, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``Slots.success, ``Slots.atReturn),
+      (``Slots.success, ``ISA.RV64.Eval.Payload.Sequence.retainedCaller),
+      (``advanceSlots, ``ISA.RV64.Eval.Payload.Initial.Loop),
+      (``advanceSlots, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``advanceSlots, ``ISA.RV64.Eval.Payload.Sequence.Source.after),
+      (``advanceSlots, ``ISA.RV64.Eval.Payload.advancePush),
+      (``beginZero, ``ISA.RV64.Eval.Copy.beginSuffix),
+      (``beginZero, ``ISA.RV64.Eval.Numeric.ViaNew.mapped),
+      (``beginZero, ``AfterZero),
+      (``growEntries, ``ISA.Core.StackItems.Backed.appendWithArray),
+      (``growEntries, ``ISA.Core.StackItems.Backed.framed),
+      (``growEntries, ``ISA.Core.StackItems.Contents.append),
+      (``growEntries, ``Entries),
+      (``installedSlots, ``ISA.Core.StackItems.Backed.afterInsert),
+      (``installedSlots, ``Entries),
+      (``installedSlots, ``ISA.RV64.Eval.Payload.Initial.Slots),
+      (``withZero, ``ISA.Core.StackItems.withItems)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -17924,6 +18007,18 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.Eval.Payload.Initial.Loop.growth,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.full,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.resolved,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.fullHeap,
+    ``ISA.RV64.Eval.Payload.Initial.withZero,
+    ``ISA.RV64.Eval.Payload.Initial.KeyRead.loop,
+    ``ISA.RV64.Eval.Payload.Initial.Slots.afterReads,
+    ``ISA.RV64.Eval.Payload.Initial.Slots.atReturn,
+    ``ISA.RV64.Eval.Payload.Initial.Slots.success,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.returned,
+    ``ISA.RV64.Eval.Payload.Initial.growEntries,
+    ``ISA.RV64.Eval.Payload.Initial.installedSlots,
     ``ISA.X86.Eval.Payload.Initial.KeyRead.full,
     ``ISA.X86.Eval.Payload.Initial.initialArray,
     ``ISA.X86.Eval.Payload.Initial.firstAddress,
@@ -20035,6 +20130,10 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.Eval.Payload.Initial.advanceSlots,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.grow,
+    ``ISA.RV64.Eval.Payload.Initial.AfterZero.readKey,
+    ``ISA.RV64.Eval.Payload.Initial.beginZero,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.callEmpty,
     ``ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.returns,
     ``ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.store,
@@ -42784,6 +42883,53 @@ private def forEachSpendPath
           ``ISA.X86.EngineWitness.WithWitness.RemovalReached.answerDigest,
           ``ISA.X86.EngineWitness.WithWitness.OrdinaryThrough.select,
           ``ISA.X86.EngineWitness.KeyHash.Skipped.stepWith] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.beginZero then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.Eval.Copy.beginSuffix] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Eval.Payload.read,
+          ``ISA.RV64.Eval.Payload.fullPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.AfterZero.readKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.Eval.Payload.read,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checked_withRoom] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Eval.Copy.beginSuffix,
+          ``ISA.RV64.Eval.Payload.fullPush] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.advanceSlots then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.Loop.grow then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.Eval.Payload.Initial.advanceSlots,
+          ``ISA.RV64.Eval.Payload.Initial.Loop.resolved,
+          ``ISA.RV64.Eval.Payload.Initial.growEntries,
+          ``ISA.RV64.Eval.Payload.Initial.installedSlots,
+          ``ISA.RV64.Eval.Payload.fullPush,
+          ``ISA.RV64.Eval.Payload.fullLimit,
+          ``ISA.RV64.Eval.Payload.advancePush,
+          ``ISA.Core.StackItems.Backed.appendWithArray,
+          ``ISA.Core.StackItems.Backed.withReader,
+          ``ISA.Core.StackItems.Backed.afterInsert,
+          ``ISA.Core.StackItems.Backed.framed] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Eval.Payload.read,
+          ``ISA.RV64.Eval.Copy.beginSuffix] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

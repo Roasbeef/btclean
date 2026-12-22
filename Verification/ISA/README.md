@@ -928,6 +928,12 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The RV64 key reader](../../BtcLean/Impl/ISA/RV64/EvalInitialRead.lean)
+starts with a null item on the stack. The [linked growth helper](../../BtcLean/Impl/ISA/RV64/EvalInitialGrow.lean)
+appends the key and advances the cursor. Given a successful return
+and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
+can read both headers and the key payload.
+
 [The x86-64 Core entry](../../BtcLean/Impl/ISA/X86/VerifyNullLock.lean)
 follows the first interpreter return to `VerifyScript+324`.
 The initial 24-byte array reply reserves the empty slot in the
