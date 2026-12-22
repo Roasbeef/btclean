@@ -910,6 +910,24 @@ returns agree with `scriptCheck` for every permitted scratch choice.
 DERSIG is set, a strict signature body. It places no further
 restriction on the hash type, key shape or parser result.
 
+[The paired btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashGoObserved.lean)
+covers the selected signature and key without assuming which check
+will fail. The input script must consist of two complete pushes of
+one to 520 bytes each. The selected coin must pay to a 20-byte key
+hash. The block weight bound, transaction membership, one coin per
+input, the selected input and coin, and WITNESS implying P2SH
+remain explicit hypotheses. Under the existing service contracts,
+[the execution proof](../../BtcLean/Impl/ISA/Spend/KeyHashGoAgreement.lean)
+retains every permitted scratch choice on the selected branch.
+
+`agree_go_keyHash_of_weight` also supplies two final states at
+`0x5000`. For an unexpected witness, the client reports error 63
+at construction. The nil error test uses x11 on RV64 and RBX on
+x86-64. Otherwise the test uses x10 and RAX after `Execute`.
+Both tests agree with `scriptCheck` on the selected input.
+The theorem leaves the key shape, signature encoding, parser
+outcome, hash type and witness contents unrestricted.
+
 With DERSIG set, the [classifier](../../BtcLean/Impl/ISA/Spend/DerFailure.lean)
 uses the full signature, including its trailing hash type. For a
 nonempty push, it returns `none` exactly when the prefix is strict

@@ -3514,6 +3514,14 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
   selected transaction, hash type and flags through serialization,
   the digest and the reply to the signature check.
+* [FlaggedConstructors.agree_go_keyHash_of_weight](Spend/KeyHashGoObserved.lean)
+  proves that both btcd callers return the Script verdict for the
+  selected P2PKH input with two nonempty pushes. The statement
+  includes every branch from an unexpected witness through key
+  mismatch, strict DER rejection, parser failure and both signing
+  paths. [The branch proof](Spend/KeyHashGoAgreement.lean) keeps
+  every permitted scratch choice. The public witness supplies the
+  actual return address and error registers on each machine.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)
