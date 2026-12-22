@@ -1490,6 +1490,18 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanRelease
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBooleanExit
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyPath
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyWitness
+import BtcLean.Impl.ISA.X86.VerifySavedPairEntry
+import BtcLean.Impl.ISA.X86.VerifySavedPairFirst
+import BtcLean.Impl.ISA.X86.VerifySavedPairSecond
+import BtcLean.Impl.ISA.X86.VerifySavedPairArray
+import BtcLean.Impl.ISA.X86.VerifySavedPairFrame
+import BtcLean.Impl.ISA.X86.VerifySavedPairCursor
+import BtcLean.Impl.ISA.X86.VerifySavedPairRelease
+import BtcLean.Impl.ISA.X86.VerifySavedPairEnvironment
+import BtcLean.Impl.ISA.X86.VerifySavedPairRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairMismatch
+import BtcLean.Impl.ISA.X86.VerifySavedPairWitness
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -12868,6 +12880,66 @@ run_cmd checkDirectEdges [
       (``Backup.existsVerifiedCommitment, ``Backup.verifyCommitment),
       (``Backup.existsVerifiedCommitment, ``Backup.ThroughCompare.witness)]
 
+-- Follow the conditional backup releases and the actual error 11 return.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``ISA.X86.Verify.routeSavedPairFailure, ``ISA.X86.Verify.failureCode),
+      (``ISA.X86.Verify.routeSavedPairFailure, ``ISA.X86.Verify.EvalCall),
+      (``ISA.X86.Verify.routeSavedPairFailure, ``ISA.X86.Verify.Routed),
+      (``ISA.X86.Verify.dropSavedFirst, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.dropSavedFirst, ``ISA.X86.Verify.part),
+      (``ISA.X86.Verify.dropSavedFirst, ``ISA.X86.Verify.DeleteAt),
+      (``ISA.X86.Verify.dropSavedFirst, ``ISA.X86.Eval.mapStore),
+      (``ISA.X86.Verify.dropSavedSecond, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.dropSavedSecond, ``ISA.X86.Verify.part),
+      (``ISA.X86.Verify.dropSavedSecond, ``ISA.X86.Verify.DeleteAt),
+      (``ISA.X86.Verify.dropSavedArray, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.dropSavedArray, ``ISA.X86.Verify.part),
+      (``ISA.X86.Verify.dropSavedArray, ``ISA.X86.Verify.DeleteAt),
+      (``Backup.Unwinding.release, ``ISA.X86.Verify.Cleanup.request),
+      (``Backup.Unwinding.release, ``ISA.X86.Verify.Cleanup.after),
+      (``Backup.Unwinding.release, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``Backup.Unwinding.release, ``ISA.X86.VerifyWitness.resume_abi),
+      (``Backup.Unwinding.firstSaved, ``ISA.X86.Verify.dropSavedFirst),
+      (``Backup.Unwinding.firstSaved, ``Backup.Unwinding.release),
+      (``Backup.SavedCursor.secondSaved, ``ISA.X86.Verify.dropSavedSecond),
+      (``Backup.SavedCursor.secondSaved, ``Backup.Unwinding.release),
+      (``Backup.SavedCursor.finishSaved, ``ISA.X86.Verify.dropSavedArray),
+      (``Backup.SavedCursor.finishSaved, ``Backup.Unwinding.release),
+      (``Backup.SavedCursor.finishSaved, ``ISA.X86.Verify.afterSavedHeader),
+      (``Backup.Unwinding.releasePair, ``Backup.Unwinding.firstSaved),
+      (``Backup.Unwinding.releasePair, ``Backup.SavedCursor.secondSaved),
+      (``Backup.Unwinding.releasePair, ``Backup.SavedCursor.finishSaved),
+      (``Backup.Unwinding.releasePair, ``ISA.Core.Output.Header.after),
+      (``Backup.Original.cleanup, ``Source.loaded),
+      (``Backup.Original.cleanup, ``ISA.X86.Verify.failureCode_eq),
+      (``Backup.Original.cleanup, ``ISA.X86.Verify.part_eq),
+      (``Backup.Original.cleanup, ``ISA.X86.Verify.SequencePool.verifier),
+      (``Backup.Rejected.toMain, ``Backup.Original.cleanup),
+      (``Backup.Rejected.toMain, ``ISA.X86.Verify.routeFailure),
+      (``Backup.Rejected.toMain, ``ISA.X86.Verify.routeSavedPairFailure),
+      (``Backup.Rejected.toMain, ``Backup.Stored.exterior),
+      (``Backup.Rejected.toMain, ``Backup.Unwinding.releasePair),
+      (``Backup.Rejected.toMain, ``ISA.X86.Verify.Cleanup.routed),
+      (``Backup.Rejected.toMain, ``Backup.Original.saved),
+      (``Backup.Rejected.finish, ``Backup.Rejected.toMain),
+      (``Backup.Rejected.finish, ``ISA.X86.Verify.Routed.beforeNull),
+      (``Backup.Rejected.finish, ``ISA.X86.Verify.Routed.status),
+      (``Backup.Rejected.finish, ``ISA.X86.Verify.finishPairNull),
+      (``Backup.Rejected.finish, ``ISA.X86.Verify.SequencePool.stackReleases),
+      (``Backup.rejectCommitment, ``Backup.verifyCommitment),
+      (``Backup.rejectCommitment, ``Backup.Rejected.finish),
+      (``Backup.rejectCommitment, ``Backup.ThroughCompare.extend),
+      (``Backup.rejectCommitment, ``flagMemory.arguments),
+      (``Backup.rejectCommitment, ``ISA.Spend.scriptCheck_keyHashReject),
+      (``Backup.rejectCommitment, ``ISA.Spend.scriptCheck_keyHashFlags_reject),
+      (``Backup.rejectCommitment, ``ISA.Core.SequenceWitness.install),
+      (``Backup.RejectsCommitment.witness, ``Backup.ThroughCompare.witness),
+      (``Backup.existsRejectedCommitment, ``Backup.rejectCommitment),
+      (``Backup.existsRejectedCommitment, ``Backup.RejectsCommitment.witness)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -16081,6 +16153,18 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.fail,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsVerifiedCommitment,
+    ``ISA.X86.Verify.routeSavedPairFailure,
+    ``ISA.X86.Verify.dropSavedFirst,
+    ``ISA.X86.Verify.dropSavedSecond,
+    ``ISA.X86.Verify.dropSavedArray,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Unwinding.firstSaved,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCursor.secondSaved,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCursor.finishSaved,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Unwinding.releasePair,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected.toMain,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected.finish,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -48696,6 +48780,53 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.TokenizerImages.coreAMD64SizedDelete,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``BtcLean.Tx.inputWitness,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.scriptCheck_keyHashReject,
+          ``ISA.Spend.scriptCheck_keyHashFlags_reject,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.arguments,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BooleanTest.fail,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ToMain,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedReleased,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FailureReturn,
+          ``ISA.X86.Verify.routeFailure,
+          ``ISA.X86.Verify.routeSavedPairFailure,
+          ``ISA.X86.Verify.dropSavedFirst,
+          ``ISA.X86.Verify.dropSavedSecond,
+          ``ISA.X86.Verify.dropSavedArray,
+          ``ISA.X86.Verify.afterSavedHeader,
+          ``ISA.X86.Verify.SequencePool.respond,
+          ``ISA.X86.Verify.finishPairNull,
+          ``ISA.X86.Verify.Routed.status,
+          ``ISA.X86.Verify.StackDeleted,
+          ``ISA.X86.Verify.Decided,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MismatchReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.RejectsCommitment] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The older public return assumes clear flags and no saved copy.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.BooleanResult.fail,
+          ``ISA.X86.Verify.SequencePool.KeyHash.failComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EqualFailure.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reject] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment then
       for part in [
           ``ISA.X86.checked_arrives_block,

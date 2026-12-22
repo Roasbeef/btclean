@@ -3023,6 +3023,15 @@ Checked claims:
   [Backup.existsVerifiedCommitment](X86/VerifyUnlockFlagBackupVerifyWitness.lean)
   supplies an execution of the selected branch.
 
+* [Backup.rejectCommitment](X86/VerifySavedPairMismatch.lean)
+  proves public rejection on Core x86-64 for a mismatching key
+  hash under every consensus flag word. It selects both scripts
+  and witness emptiness for the same input as Script. The verifier
+  releases the optional saved pair, releases the active pair and
+  returns zero with status 11 at `0x5000`.
+  [Backup.existsRejectedCommitment](X86/VerifySavedPairWitness.lean)
+  proves that this return exists.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for

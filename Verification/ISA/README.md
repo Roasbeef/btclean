@@ -1310,6 +1310,27 @@ uses an admissible memcmp reply for the actual arguments after all
 four hash calls. Replay with
 `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupVerifyWitness`.
 
+[The flagged mismatch return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMismatch.lean)
+connects the +523 error path to the public VerifyScript RET for
+every consensus flag word. It uses the selected transaction input,
+the corresponding coin and the emptiness of that input's witness.
+With two complete nonempty pushes and the exact P2PKH script,
+a mismatching HASH160 gives `Script.scriptCheck = false` and the
+same rejection from the Core x86-64 invocation. The proof uses
+the hash and comparison contracts above. No signature check runs.
+
+[The P2SH branch](../../BtcLean/Impl/ISA/X86/VerifySavedPairRoute.lean)
+selects the saved destructor or skips the empty backup. The
+enabled branch releases the two saved payloads at their measured
+sizes, then their 48-byte header array. Both paths reach +750.
+[The main destructor](../../BtcLean/Impl/ISA/X86/VerifySavedPairReturn.lean)
+releases the two active payloads, skips the null third pointer
+and releases the 96-byte array. Each delete uses the concrete
+responder. The public RET restores the caller and returns zero
+with error 11 at `0x5000`. The caller memory is still a parameter
+of this theorem. Replay [the return witness](../../BtcLean/Impl/ISA/X86/VerifySavedPairWitness.lean)
+with `lake build BtcLean.Impl.ISA.X86.VerifySavedPairWitness`.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses
