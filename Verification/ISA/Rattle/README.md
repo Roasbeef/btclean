@@ -1,0 +1,265 @@
+# Checking the linked x86-64 code with Rattle
+
+Given a transaction and the clock used to check its lock time, what
+value does the processor return to the caller? [`btcd_finality`](RattleBtcd.lean)
+and [`core_finality`](RattleCore.lean) answer this question twice. We run
+the proof for btclean's small x86-64 machine, then show that
+[Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model)
+executes the same bytes through the first `RET`. In both models, control
+returns to the saved address, RSP advances by eight bytes, and RAX holds
+the Boolean word for `TxBody.isLockTimeSatisfied`. The proof also
+identifies the final user memory.
+
+The [P2PKH proof](#p2pkh) uses the same processor model for btcd's
+signature encoding check. It follows both returns to the parser and
+identifies which field caused a DER failure. The conversion of the
+error object uses an explicit Go runtime contract.
+
+## Replay
+
+From the btclean root, with the usual Lean toolchain and mathlib cache,
+run the following commands.
+
+```sh
+rev=3237c1496bb7566637d2bacf51c67d8c984d4e56
+archive="rattle-$rev.tar.gz"
+curl -fL "https://codeload.github.com/anthropics/rattle/tar.gz/$rev" -o "$archive"
+bash Verification/ISA/Rattle/replay.sh "$archive"
+```
+
+The [script](replay.sh) checks the archive's SHA-256 before extracting
+`x86-model/`. The Lean sources use symlinks into its XED tables. The
+script prints the temporary build directory, builds the model with
+btclean's Lean 4.34.1, and checks each proof with warnings as errors.
+The upstream checkout specifies 4.33.1. We leave the sources and both
+Lake manifests unchanged. A normal `lake build` doesn't run this replay.
+The archive hash is
+`4e5d430bc3da0ac290af65d97899923e08cb2941e95258d198666c8b752446f0`.
+A different hash requires a fresh source review.
+
+The replay checks a finite set of linked instruction intervals and
+byte changes. It also builds Lean theorems quantified over the inputs
+and machine states in their hypotheses. For each represented finality
+call the proof supplies a positive number of processor cycles. That
+count can depend on the input. It works for both tested dialects, every
+admitted memory translation and every initial arithmetic flag setting.
+
+## From an instruction to the caller
+
+1. [Decode](RattleFinality.lean) the intervals from btclean's sweep.
+   Rattle must consume each entire interval and agree on widths, operands
+   and displacements. We identify DS and SS for flat addresses and keep
+   FS separate. This covers 41 btcd instructions and 35 Core instructions.
+   Both long-mode configurations enable SSE, SSE2, CMOV and the CET IBT
+   feature. We vary the CPU vendor between Intel and AMD.
+2. [Fetch and execute](RattleCycleRAM.lean) the instruction. Rattle's
+   decoder asks for bytes at RIP. The proof answers each request from
+   the mapped image, then checks the register, flag and memory effects
+   of the decoded instruction. We require the result for every allowed
+   answer to a nondeterministic request, including undefined flags.
+3. [Compose](RattleRun.lean) the processor cycles. Each call to
+   `instructionCycle.run` starts with the registers and physical memory
+   that the preceding call produced. `Realizes` relates the instruction
+   pointer, the sixteen general registers from RAX through R15, the
+   conditions btclean's flags determine and every user byte.
+   [`PairedReturn`](RattleTrace.lean) follows the checked path through
+   its first return. [`ProcessorReturn`](RattleReturn.lean) reads the
+   result directly from Rattle's registers and RAM.
+
+The caller supplies a mapped function, readable inputs, a writable
+stack frame, the ABI representation of the arguments, and a saved return
+address outside the function. The btcd helper spills RSI at `RSP + 40`.
+Core accepts a load bias for the code, requires aligned data and saves
+the guard at `FS + 40` to `RSP - 16`. The frame and guard are disjoint, so the
+guard survives the store. The [coverage check](RattleCoreCoverage.lean)
+decodes the call to `__stack_chk_fail` at offset 119. The
+[frame proof](RattleMemoryCoreAlignment.lean) rules out that call on
+every prefix before the first return. The other 34 instructions have
+dispatch proofs.
+
+## P2PKH
+
+[`btcd_service_of_weight`](RattleEncodingServiceSelected.lean) starts
+from a selected P2PKH input in a weight-bounded block. Its scriptSig
+contains two complete pushes. The ordered list of coins supplies the
+spent output. If WITNESS is enabled, the theorem assumes P2SH too.
+The existing linked proofs handle an unexpected witness and a wrong
+key hash. For a matching key, they supply the actual parser call and
+signature check under every admitted choice of earlier scratch memory.
+
+[`btcd_encoding_service`](RattleEncodingService.lean) starts Rattle
+at the x86-64 encoding method entry. With DERSIG clear, the checker
+skips the strict byte tests. With DERSIG set, it returns nil or
+selects one of 15 error constructors.
+
+* On failure, [seven instructions](RattleSignatureBox.lean) store the
+  error code and string header, pass the type descriptor and object
+  pointer, and call `runtime.convT`. Each site pushes a distinct link.
+  [`first_call_fault`](RattleClassifiedLink.lean) proves that this link
+  identifies the exact fault selected by `DerFailure.classify` on the
+  original signature bytes.
+* To compare the two traces at their first call, the
+  [prefix proof](RattleFirstCall.lean) temporarily excludes instruction
+  fetches at the first byte of `runtime.convT`. The CALL can reach that
+  address. The checker occupies a disjoint range. Erasing the extra
+  fetch check preserves each step under the original permissions.
+* The [conversion model](RattleBoxPhysical.lean) reads the physical
+  request left by that CALL. It copies 24 bytes, spills the arguments,
+  allows arbitrary private stack scratch and reads the return address
+  from the stack. The proof assumes that service effect. It does not
+  execute the runtime's instructions.
+* On the same processor and RAM mapping, the [epilogue](RattleErrorReturn.lean)
+  takes five or six instructions through `RET`. Every choice of scratch
+  and reply arithmetic flags yields the saved parser frame, the error
+  interface and [all three words](RattleBoxReply.lean) of the heap copy.
+  [Fifteen byte changes](RattleBoxChecks.lean) exercise the constructor,
+  CALL and return checks.
+
+Only the x86-64 encoding method uses Rattle here. The earlier spend,
+the RV64 length checkpoint and the successful continuation to key parsing
+use btclean's linked proofs. A nil encoding error alone cannot establish
+that the signature verifies or that the full Script accepts the spend.
+
+### Parser call and return
+
+[`btcd_parser_encoding`](RattleEncodingObserved.lean) starts at the
+call to `(*Engine).checkSignatureEncoding` made by
+`parseBaseSigAndPubkey`. It takes the verifier call, the parser call,
+the encoding request and the original two pushes as inputs.
+[Six instructions](RattleEncodingEntry.lean) set up the frame and make
+two writes. The verification flags select the checks to perform.
+
+* Success takes either [five-instruction epilogue](RattleEncodingNil.lean)
+  through `RET`. Control returns to the parser at offset 269 with a nil
+  error interface in RAX and RBX, the saved RBP and the caller's RSP.
+* A DER failure reaches one of 15 error constructors. This intermediate
+  theorem records the arguments and frame there. The
+  [service proof](RattleEncodingService.lean) continues from that instruction.
+
+[`ParserEncoding.observe`](RattleEncodingObserved.lean) reads both
+outcomes from Rattle's registers and translated RAM. Both paths preserve
+the link and the saved hash type. [Twelve byte changes](RattleEncodingChecks.lean)
+exercise the frame, nil-return and `RET` checks. A successful encoding
+still requires signature verification.
+
+### Signature body
+
+[`btcd_signature_encoding`](RattleEncodingProcessor.lean) relates the
+processor's RIP to [`checkSignatureEncoding`](../../../BtcLean/Script/Interpreter/Signature.lean)
+for every nonempty signature, including its hash type. The linked
+checker sees a body one byte shorter. The receiver holds
+`Spend.btcdFlagArgument flags`, so DERSIG selects the strict checks
+and the LOW_S policy bit is clear.
+
+* RIP reaches offset 1313 exactly when DERSIG is clear.
+* RIP reaches offset 1323 exactly when DERSIG is set and the strict
+  encoding test passes. These are the two successful exits.
+* RIP reaches one of the [15 error sites](RattleIntegerFrame.lean)
+  exactly when Script reports `sigDer`.
+
+### How the processor reads the signature
+
+[`btcd_signature_header`](RattleSignatureReceiver.lean) starts after
+the stack setup at offset 23 of `(*Engine).checkSignatureEncoding`
+(`0x78b800`). The processor reads four bytes of verification flags
+from the aligned receiver. Bits 6, 7 and 11 select whether to read
+the signature. If all three are clear the machine reaches offset 1313
+in seven cycles without reading the signature.
+
+For each nonnegative Go length, the following table counts cycles
+from offset 47. Add one for the receiver read and two, four or six
+for the flag tests.
+
+| Body check | Next offset | Cycles | Read permission on signature |
+| --- | ---: | ---: | --- |
+| Shorter than eight bytes | 1249 | 2 | None |
+| Longer than 72 bytes | 1185 | 5 | None |
+| Wrong sequence tag | 1121 | 7 | Byte zero |
+| Wrong encoded length | 1058 | 12 | First two bytes |
+| Continue to the first integer | 105 | 12 | First two bytes |
+
+The two bytes may span pages. [Seven controls](RattleSignatureChecks.lean)
+change one byte each and check that both CPU configurations reject
+the altered instruction as a match for the original.
+
+[`btcd_signature_decision`](RattleSignatureDecision.lean) next checks
+both DER lengths and the first integer tag. The signed bounds put
+the indexed read of the second length inside the caller's slice.
+The processor reaches offset 179 in 31, 33 or 35 cycles when all
+these checks pass. [The integer checks](RattleIntegerJoin.lean)
+reject empty, negative and overpadded integers and enforce the second
+tag. [The Script proof](RattleEncodingScript.lean) connects the
+result to the predicate on the full signature.
+[Seven more controls](RattleIntegerChecks.lean) check the changed
+integer operands and destinations.
+
+### Individual comparison branches
+
+[The comparison proof](RattleDecisions.lean) uses both decoders on
+these instructions. The offsets are relative to the pinned symbol.
+Addresses use the linked image base before relocation.
+
+| Symbol | Offset | Condition for taking the branch | Destination |
+| --- | ---: | --- | --- |
+| btcd `checkSignatureEncoding` | 47 | Signed RCX < 8 | `0x78bce1` |
+| btcd `checkSignatureEncoding` | 64 | Signed RCX > 72 | `0x78bca1` |
+| Core `BuildSignatureScript` | 124 | Unsigned EAX > 28 | `0x5358b0` |
+
+The comparison theorem covers arbitrary 32-bit and 64-bit operands
+whenever btclean defines the condition. The three linked cases
+instantiate that result with the decoded register and immediate.
+In 64-bit mode, the two executions start at the specified PC with
+the 16 general registers RAX through R15 in agreement. Rattle’s R16
+through R31 are unconstrained. btclean uses the corresponding slots
+for XMM storage. btclean executes both instructions. Rattle dispatches
+them with RIP advanced past each instruction. Both select the same
+next PC. If the branch is taken, the proof checks that its destination
+is canonical for either LA57 setting and records the
+`discardRewritten` fence before the register update.
+
+These two-instruction results check dispatch on the pinned byte pairs.
+The selected btcd proof above supplies the caller, fetches and actual
+signature bytes. The isolated Core comparison still needs that link.
+Core compares the size of the encoded push. Interpreting EAX as the raw
+signature length would shift the boundary by one for a short direct push.
+
+## Controls and assumptions
+
+Truncating an immediate and adding a trailing byte both fail exact
+decoding. Reversing the first jump condition decodes as JGE and fails
+the JL check. Changing the index scale of a btcd load from eight to
+four yields a legal instruction that reads a different word. The
+[control](RattleMemoryControl.lean) checks the operand in both Rattle
+decoders. For the sample memory, btclean's machine returns 0 in RBX
+instead of 1.
+
+[`Ordinary`](RattleCycleBase.lean) specifies a flat 64-bit user-mode
+state without active shadow stacks, branch tracking, breakpoints or
+pending traps. [`entryRegs`](RattleCycleEntry.lean) supplies such a
+state, including the caller's direction flag. The correspondence checks
+FS against the user base when a proof needs TLS.
+
+[`RamRun`](RattleMemoryRun.lean) is a finite responder for Rattle's
+instruction trees. A user address `a < 2^47` translates to `bias + a`
+for one fixed multiple of 4096. This physical offset is independent
+of Core's code load bias. Fetches and loads read the current array.
+Plain stores update it before the next request. Each Boolean choice
+and every in-range numeric reply must lead to a result.
+`RamRun.result` supplies a witness. Exits and unsupported requests
+have no rule. The linked trace checks fetch and data permissions.
+Page walks, devices, concurrent writers and scheduling are outside
+this model.
+
+[`#assert_axioms`](../../../Tests/AxiomCommand.lean) checks each
+registered result's transitive dependencies. It allows `propext`,
+`Classical.choice`, `Quot.sound` and the natively checked LRAT
+certificates recorded by `bv_decide`. The btcd finality and encoding
+service theorems need only the first three. `core_finality` inherits
+two certificates from the linked Core proof. `btcd_service_of_weight`
+inherits six from CompactSize, tokenization and RV64 proofs.
+
+Finality checks a transaction's lock time. Checking an input's Script
+verdict requires the rest of the interpreter, including the calls that
+implement `OP_CHECKSIG`. The P2PKH fragments above cover only the
+stated branches. Rattle's [hardware claim](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/x86/docs/CLAIM.md)
+has its own assumptions. These results relate two Lean machines.
