@@ -991,6 +991,13 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 locking interpreter](../../BtcLean/Impl/ISA/X86/VerifyNullPostEval.lean)
+resumes when the CHECKSIG helper succeeds with a false output byte.
+It releases the key, passes the empty signature without a second
+payload release and pushes an empty result. `EvalScript` returns
+success and status zero to `VerifyScript`. The verifier still has
+to test the remaining item.
+
 [The x86-64 signature builder](../../BtcLean/Impl/ISA/X86/VerifyNullConstructed.lean)
 produces the one-byte search pattern `00` for an empty signature on
 the matching path. The checked builder writes the header and

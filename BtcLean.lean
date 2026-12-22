@@ -2830,6 +2830,16 @@ import BtcLean.Impl.ISA.X86.VerifyNullEmptyPayload
 import BtcLean.Impl.ISA.X86.VerifyNullInlineReturn
 import BtcLean.Impl.ISA.X86.VerifyNullBuiltPush
 import BtcLean.Impl.ISA.X86.VerifyNullConstructed
+import BtcLean.Impl.ISA.X86.VerifyNullConsumed
+import BtcLean.Impl.ISA.X86.VerifyNullPost
+import BtcLean.Impl.ISA.X86.VerifyNullPostDepth
+import BtcLean.Impl.ISA.X86.VerifyNullPostEval
+import BtcLean.Impl.ISA.X86.VerifyNullPostFrame
+import BtcLean.Impl.ISA.X86.VerifyNullPostKey
+import BtcLean.Impl.ISA.X86.VerifyNullPostPush
+import BtcLean.Impl.ISA.X86.VerifyNullPostReader
+import BtcLean.Impl.ISA.X86.VerifyNullSignaturePop
+import BtcLean.Impl.ISA.X86.VerifyNullSignatureSelect
 import BtcLean.Impl.ISA.X86.VerifyNullCleanup
 import BtcLean.Impl.ISA.X86.VerifyNullMainFirst
 import BtcLean.Impl.ISA.X86.VerifyNullMainRelease

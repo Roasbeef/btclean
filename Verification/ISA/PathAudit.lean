@@ -2066,6 +2066,16 @@ import BtcLean.Impl.ISA.X86.VerifyNullEmptyPayload
 import BtcLean.Impl.ISA.X86.VerifyNullInlineReturn
 import BtcLean.Impl.ISA.X86.VerifyNullBuiltPush
 import BtcLean.Impl.ISA.X86.VerifyNullConstructed
+import BtcLean.Impl.ISA.X86.VerifyNullConsumed
+import BtcLean.Impl.ISA.X86.VerifyNullPost
+import BtcLean.Impl.ISA.X86.VerifyNullPostDepth
+import BtcLean.Impl.ISA.X86.VerifyNullPostEval
+import BtcLean.Impl.ISA.X86.VerifyNullPostFrame
+import BtcLean.Impl.ISA.X86.VerifyNullPostKey
+import BtcLean.Impl.ISA.X86.VerifyNullPostPush
+import BtcLean.Impl.ISA.X86.VerifyNullPostReader
+import BtcLean.Impl.ISA.X86.VerifyNullSignaturePop
+import BtcLean.Impl.ISA.X86.VerifyNullSignatureSelect
 import BtcLean.Impl.ISA.X86.VerifyNullCleanup
 import BtcLean.Impl.ISA.X86.VerifyNullMainFirst
 import BtcLean.Impl.ISA.X86.VerifyNullMainRelease
@@ -20034,6 +20044,110 @@ run_cmd checkDirectEdges [
       (``countEmpty, ``ISA.X86.VectorFrame.zeroAdd),
       (``countEmpty, ``ISA.X86.checked_arrives_block)]
 
+-- The false result and reader release retain the null input and live key.
+open ISA.X86.Verify.SequencePool.KeyHash.Backup in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``NullFalseItem.exit, ``ISA.X86.Eval.retireAfter),
+      (``NullFalseItem.exit, ``ISA.X86.Returns),
+      (``NullFalseItem.exit, ``NullFalseItem.released),
+      (``NullFalseItem.exit, ``NullPost.resources),
+      (``NullFalseItem.exit, ``NullSource.inputCode),
+      (``NullFalseItem.freeReader, ``ISA.X86.Eval.Payload.release),
+      (``NullFalseItem.freeReader, ``ISA.X86.Eval.final_read),
+      (``NullFalseItem.freeReader, ``ISA.X86.Eval.reportBalanced),
+      (``NullFalseItem.freeReader, ``NullSource.inputCode),
+      (``NullFalseItem.freeReader, ``ISA.X86.Verify.SequencePool.readerRelease),
+      (``NullFalseItem.released, ``ISA.X86.Eval.reportSuccess),
+      (``NullFalseItem.released, ``NullFalseItem.freeReader),
+      (``NullFalseItem.released, ``NullOriginal.after),
+      (``NullFalseItem.released, ``NullPost.allocations),
+      (``NullFalseItem.released, ``NullPost.resources),
+      (``NullFalseItem.released, ``NullSource.after),
+      (``NullPost.allocations, ``ISA.Core.SequencePool.reader_fresh),
+      (``NullPost.allocations, ``ISA.Core.StackItems.extendFresh),
+      (``NullPost.allocations, ``NullPost.resources),
+      (``NullPost.consume, ``NullOriginal.after),
+      (``NullPost.consume, ``NullPost.allocations),
+      (``NullPost.consume, ``NullPost.popKey),
+      (``NullPost.consume, ``NullPost.popSignature),
+      (``NullPost.consume, ``ISA.X86.Verify.SequencePool.KeyHash.InputRelease.reads),
+      (``NullPost.exit, ``NullFalseItem.exit),
+      (``NullPost.exit, ``NullFalseResult),
+      (``NullPost.exit, ``NullPost.consume),
+      (``NullPost.exit, ``NullSignatureConsumed.limit),
+      (``NullPost.popKey, ``ISA.X86.Eval.Checker.popKey),
+      (``NullPost.popKey, ``NullPost.allocations),
+      (``NullPost.popKey, ``NullPost.frame),
+      (``NullPost.popKey, ``NullPost.resources),
+      (``NullPost.popKey, ``NullPost.result),
+      (``NullPost.popKey, ``NullSource.inputCode),
+      (``NullPost.popKey, ``ISA.X86.Verify.SequencePool.KeyHash.releaseInput),
+      (``NullPost.popSignature, ``ISA.X86.Eval.Checker.popNullSignature),
+      (``NullPost.popSignature, ``ISA.X86.Eval.Checker.signature_eq),
+      (``NullPost.popSignature, ``NullPost.pair),
+      (``NullPost.popSignature, ``NullPost.resources),
+      (``NullPost.popSignature, ``NullSource.inputCode),
+      (``NullPost.popSignature, ``ISA.X86.Verify.SequencePool.KeyHash.InputRelease.header),
+      (``NullPost.popSignature, ``ISA.X86.Verify.SequencePool.KeyHash.InputRelease.readAt),
+      (``NullPost.reservedSlots, ``ISA.Core.StackItems.extendFresh),
+      (``NullPost.reservedSlots, ``NullPost.resources),
+      (``NullPost.resources, ``ISA.Core.StackItems.Backed.extended),
+      (``NullPost.resources, ``ISA.Core.StackItems.Backed.fresh),
+      (``NullPost.resources, ``ISA.Core.StackItems.Backed.null),
+      (``NullPost.resources, ``NullPost.pair),
+      (``NullSignatureConsumed.apart, ``NullPost.resources),
+      (``NullSignatureConsumed.callerAfter, ``NullOriginal.after),
+      (``NullSignatureConsumed.callerAfter, ``NullSignatureConsumed.separateSlot),
+      (``NullSignatureConsumed.callerAfter, ``ISA.X86.Verify.SequencePool.KeyHash.falseRead),
+      (``NullSignatureConsumed.control, ``NullPost.control),
+      (``NullSignatureConsumed.control, ``NullSignatureConsumed.readAfter),
+      (``NullSignatureConsumed.control,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.balanced),
+      (``NullSignatureConsumed.control,
+        ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.buffer),
+      (``NullSignatureConsumed.falseSlot, ``ISA.X86.Eval.Checker.initializedFrame),
+      (``NullSignatureConsumed.falseSlot, ``ISA.X86.Eval.Payload.spareInitial),
+      (``NullSignatureConsumed.falseSlot, ``NullSignatureConsumed.apart),
+      (``NullSignatureConsumed.falseSlot, ``NullSignatureConsumed.head),
+      (``NullSignatureConsumed.limit, ``NullSignatureConsumed.callerAfter),
+      (``NullSignatureConsumed.limit, ``NullSignatureConsumed.control),
+      (``NullSignatureConsumed.limit, ``NullSignatureConsumed.falseSlot),
+      (``NullSignatureConsumed.limit, ``NullSignatureConsumed.push),
+      (``NullSignatureConsumed.limit, ``NullSignatureConsumed.readAfter),
+      (``NullSignatureConsumed.limit, ``NullSource.inputCode),
+      (``NullSignatureConsumed.limit, ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.depth),
+      (``NullSignatureConsumed.push, ``ISA.X86.Eval.Checker.endFalse),
+      (``NullSignatureConsumed.push, ``ISA.X86.Eval.Checker.startNullFalse),
+      (``NullSignatureConsumed.push, ``NullPost.opcode),
+      (``NullSignatureConsumed.push, ``NullPost.resources),
+      (``NullSignatureConsumed.push, ``NullPost.result),
+      (``NullSignatureConsumed.push, ``NullSignatureConsumed.apart),
+      (``NullSignatureConsumed.push, ``NullSignatureConsumed.dst),
+      (``NullSignatureConsumed.push, ``NullSource.globals),
+      (``NullSignatureConsumed.push, ``NullSource.inputCode),
+      (``NullSignatureConsumed.readAfter, ``NullSignatureConsumed.apart),
+      (``NullSignatureConsumed.readAfter, ``NullSignatureConsumed.reads),
+      (``NullSignatureConsumed.readAfter, ``ISA.X86.Verify.SequencePool.KeyHash.falseRead),
+      (``NullSignatureConsumed.separateSlot, ``NullPost.reservedSlots),
+      (``NullSource.inputCode, ``NullSource.loaded),
+      (``NullSource.inputCode, ``ISA.X86.Verify.SequencePool.ordered)]
+
+-- The null input takes the immediate false branch.
+open ISA.X86.Eval.Checker in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``popNullSignature, ``signatureCode),
+      (``popNullSignature, ``ISA.X86.checked_arrives_block),
+      (``selectNullFalse, ``selectCode),
+      (``selectNullFalse, ``ISA.X86.checked_arrives_block),
+      (``startNullFalse, ``clearFalse),
+      (``startNullFalse, ``reserve_eq),
+      (``startNullFalse, ``selectNullFalse),
+      (``startNullFalse, ``select_eq)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -20050,6 +20164,16 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.inputCode,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.reservedSlots,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.separateSlot,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.falseSlot,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.callerAfter,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.readAfter,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.control,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.resources,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.allocations,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.apart,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.vectorSavedLink,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.saved,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.operand,
@@ -23652,6 +23776,18 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.consume,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.limit,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.exit,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.exit,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.popKey,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.popSignature,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.push,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.freeReader,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.released,
+    ``ISA.X86.Eval.Checker.popNullSignature,
+    ``ISA.X86.Eval.Checker.selectNullFalse,
+    ``ISA.X86.Eval.Checker.startNullFalse,
     ``ISA.X86.Eval.Signature.countEmpty,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.startVectorInline,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.builder,
@@ -46537,6 +46673,86 @@ private def forEachSpendPath
           ``ISA.X86.Eval.Signature.growCall,
           ``ISA.X86.Eval.Signature.mallocArrives,
           ``ISA.X86.Eval.Signature.externalEnd] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.consume then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Eval.Checker.popNullSignature,
+          ``ISA.X86.Eval.Checker.popKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.releaseInput,
+          ``ISA.Core.SequencePool.reader_fresh,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullOriginal.after] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Eval.Checker.popSignature,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.consume] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.limit then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Eval.Checker.selectNullFalse,
+          ``ISA.X86.Eval.Checker.clearFalse,
+          ``ISA.X86.Eval.Checker.endFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.depth,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.globals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.result] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Eval.Checker.selectFalse,
+          ``ISA.X86.Eval.Checker.startFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.push] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.exit then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Eval.reportBalanced,
+          ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Verify.SequencePool.readerRelease,
+          ``ISA.X86.Eval.retireAfter,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.exit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.released] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.exit then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Eval.Checker.popNullSignature,
+          ``ISA.X86.Eval.Checker.popKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.releaseInput,
+          ``ISA.Core.SequencePool.reader_fresh,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullOriginal.after,
+          ``ISA.X86.Eval.Checker.selectNullFalse,
+          ``ISA.X86.Eval.Checker.clearFalse,
+          ``ISA.X86.Eval.Checker.endFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.depth,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.globals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.result,
+          ``ISA.X86.Eval.reportBalanced,
+          ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Verify.SequencePool.readerRelease,
+          ``ISA.X86.Eval.retireAfter,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.allocations,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.control,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.popSignature] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Eval.Checker.popSignature,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.consume,
+          ``ISA.X86.Eval.Checker.selectFalse,
+          ``ISA.X86.Eval.Checker.startFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.push,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.exit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.released,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.leave] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

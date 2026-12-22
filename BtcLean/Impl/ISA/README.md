@@ -3572,6 +3572,10 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [NullPost.exit](X86/VerifyNullPostEval.lean) takes the x86-64
+  CHECKSIG helper's false output through the locking interpreter's
+  return. It releases the key, skips the empty signature and leaves
+  one empty item for the verifier to inspect.
 * [Backup.existsNullPush](X86/VerifyNullConstructed.lean) follows the
   matching x86-64 OP_0 spend into CHECKSIG and through the signature
   builder. Its search pattern contains just OP_0. The original 25-byte

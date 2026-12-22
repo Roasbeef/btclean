@@ -14150,6 +14150,32 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.keeps
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.constructNullPush
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsNullPush
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.consume
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.inputCode
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.limit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.exit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.exit
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.reservedSlots
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.separateSlot
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.falseSlot
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.callerAfter
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.readAfter
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.control
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.resources
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.allocations
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.popKey
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.popSignature
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.apart
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.push
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.freeReader
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseItem.released
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.popNullSignature
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.selectNullFalse
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Checker.startNullFalse
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.CopyPath.nullSource
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.CopyPath.withNull
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.copy
