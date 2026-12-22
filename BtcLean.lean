@@ -5565,6 +5565,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagWriterSelected
 import BtcLean.Impl.ISA.Spend.KeyHashAdmittedObserved
 import BtcLean.Impl.ISA.Spend.KeyHashGoAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashGoObserved
+import BtcLean.Impl.ISA.Spend.KeyHashCoreObserved
+import BtcLean.Impl.ISA.Spend.KeyHashCoreStatus
+import BtcLean.Impl.ISA.Spend.KeyHashFlaggedFour
 import BtcLean.Impl.ISA.Spend.KeyHashSigningObservedRV64
 import BtcLean.Impl.ISA.Spend.KeyHashSigningObservedX86
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagDigestObserved

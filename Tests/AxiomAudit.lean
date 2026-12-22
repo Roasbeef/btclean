@@ -3858,6 +3858,12 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.go_keyHash_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.GoKeyHash.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_go_keyHash_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_keyHash_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.keyHashStatus_zero
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.CoreKeyHashObserved.abi
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_keyHash_four_with
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_keyHash_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourKeyHashObserved.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.SigningReachedAt.observeRV64
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.SigningReachedAt.observeX86
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DigestAnswer.observe

@@ -3514,6 +3514,15 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
   selected transaction, hash type and flags through serialization,
   the digest and the reply to the signature check.
+* [FlaggedConstructors.agree_keyHash_four_of_weight](Spend/KeyHashFlaggedFour.lean)
+  gives four public returns for the same selected P2PKH spend.
+  Both btcd and Bitcoin Core on RV64 and x86-64 agree with
+  `scriptCheck` for two nonempty pushes. `FourKeyHashObserved.readbacks`
+  identifies the caller PCs and result registers on each branch.
+  [Both Core status words](Spend/KeyHashCoreObserved.lean) agree on
+  the first failed check.
+  [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
+  that a zero status is equivalent to acceptance.
 * [FlaggedConstructors.agree_go_keyHash_of_weight](Spend/KeyHashGoObserved.lean)
   proves that both btcd callers return the Script verdict for the
   selected P2PKH input with two nonempty pushes. The statement

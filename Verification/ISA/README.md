@@ -910,6 +910,24 @@ returns agree with `scriptCheck` for every permitted scratch choice.
 DERSIG is set, a strict signature body. It places no further
 restriction on the hash type, key shape or parser result.
 
+[Four public returns](../../BtcLean/Impl/ISA/Spend/KeyHashFlaggedFour.lean)
+agree with `scriptCheck flags coins i tx` for the same input.
+`agree_keyHash_four_of_weight` requires a transaction in a
+weight-bounded block, an ordered coin per input, the selected input
+and coin, a signature and a key pushed as two nonempty items, and
+a P2PKH output with a 20-byte hash. WITNESS must imply P2SH.
+The theorem allows both outcomes of each parser and the signature
+check under the existing runtime and crypto contracts.
+
+`agree_keyHash_four_with` keeps the faithful Core representation
+and x86-64 scratch choice explicit. Both Core callers receive
+[the same status](../../BtcLean/Impl/ISA/Spend/KeyHashCoreObserved.lean).
+[The zero test](../../BtcLean/Impl/ISA/Spend/KeyHashCoreStatus.lean)
+on each four-byte word agrees with the result register. The two
+btcd callers use the nil error test for the branch actually taken.
+An unexpected witness can stop btcd at construction. Core checks
+that witness only after the locking script succeeds.
+
 [The paired btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashGoObserved.lean)
 covers the selected signature and key without assuming which check
 will fail. The input script must consist of two complete pushes of
