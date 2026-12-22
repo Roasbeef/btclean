@@ -107,6 +107,9 @@ import BtcLean.Impl.ISA.RV64.EvalPayloadSecondGrowth
 import BtcLean.Impl.ISA.RV64.EvalPayloadPairReturn
 import BtcLean.Impl.ISA.Core.StackItemsRelease
 import BtcLean.Impl.ISA.Core.StackItemsBuffer
+import BtcLean.Impl.ISA.Core.StackItemsBacked
+import BtcLean.Impl.ISA.Core.StackItemsBackedFrame
+import BtcLean.Impl.ISA.Core.StackItemsBacking
 import BtcLean.Impl.ISA.RV64.EvalPayloadSpare
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullItems
 import BtcLean.Impl.ISA.RV64.EvalPayloadFullLoop
@@ -17685,6 +17688,70 @@ run_cmd checkDirectEdges [
       (``ISA.X86.Execute.storeEmptyResult, ``ISA.X86.Block.accessPre),
       (``ISA.X86.Execute.storeEmptyResult, ``ISA.X86.checked_arrives_block)]
 
+-- Null items occupy slots in the header array. Only nonempty payloads need allocations.
+open ISA.Core.StackItems in
+run_cmd checkDirectEdges [
+    (``Backed.afterInsert, ``Backed),
+    (``Backed.afterInsert, ``Owned.afterInsert),
+    (``Backed.afterInsert, ``buffers),
+    (``Backed.afterInsert, ``withItems_buffers),
+    (``Backed.appendWithArray, ``Backed),
+    (``Backed.appendWithArray, ``Owned.appendWithArray),
+    (``Backed.appendWithArray, ``buffers),
+    (``Backed.appendWithArray, ``withItems_buffers),
+    (``Backed.extended, ``Backed),
+    (``Backed.extended, ``Backed.null),
+    (``Backed.extended, ``Owned.extended),
+    (``Backed.extended, ``buffers),
+    (``Backed.extended, ``withItems_buffers),
+    (``Backed.framed, ``Backed),
+    (``Backed.framed, ``Backed.protectedReads),
+    (``Backed.fresh, ``ISA.Core.Heap.Fresh),
+    (``Backed.fresh, ``Backed),
+    (``Backed.fresh, ``Backed.owned),
+    (``Backed.fresh, ``Owned.fresh),
+    (``Backed.fresh, ``buffers),
+    (``Backed.head, ``Backed),
+    (``Backed.head, ``Owned.head),
+    (``Backed.head, ``buffers),
+    (``Backed.head, ``withItems_buffers),
+    (``Backed.mk, ``Owned),
+    (``Backed.mk, ``buffers),
+    (``Backed.prefix, ``Backed),
+    (``Backed.prefix, ``Backed.null),
+    (``Backed.prefix, ``Owned.prefix),
+    (``Backed.prefix, ``buffers),
+    (``Backed.protectedReads, ``Backed),
+    (``Backed.protectedReads, ``Owned.protectedReads),
+    (``Backed.protectedReads, ``buffers),
+    (``Backed.protectedReads, ``withItems_buffers),
+    (``Backed.restrict, ``Backed),
+    (``Backed.restrict, ``Backed.null),
+    (``Backed.restrict, ``Owned.restrict),
+    (``Backed.restrict, ``buffers),
+    (``Backed.span, ``Backed),
+    (``Backed.span, ``Backed.null),
+    (``Backed.span, ``Owned.span),
+    (``Backed.span, ``buffers),
+    (``Backed.span, ``withItems_buffers),
+    (``Backed.tail, ``Backed),
+    (``Backed.tail, ``Backed.null),
+    (``Backed.tail, ``Owned.tail),
+    (``Backed.tail, ``buffers),
+    (``Backed.withReader, ``Backed),
+    (``Backed.withReader, ``Owned.withReader),
+    (``Backed.withReader, ``buffers),
+    (``Backed.withReader, ``withItems_buffers),
+    (``Backed.zero, ``Backed),
+    (``Backed.zero, ``Backed.mk),
+    (``Backed.zero, ``Owned.nil),
+    (``Owned.backed, ``Backed),
+    (``Owned.backed, ``Backed.mk),
+    (``Owned.backed, ``Owned),
+    (``Owned.backed, ``buffers),
+    (``withItems_buffers, ``buffers),
+    (``withItems_buffers, ``withItems)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -17701,6 +17768,21 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Core.StackItems.withItems_buffers,
+    ``ISA.Core.StackItems.Backed.zero,
+    ``ISA.Core.StackItems.Backed.fresh,
+    ``ISA.Core.StackItems.Backed.restrict,
+    ``ISA.Core.StackItems.Backed.prefix,
+    ``ISA.Core.StackItems.Owned.backed,
+    ``ISA.Core.StackItems.Backed.tail,
+    ``ISA.Core.StackItems.Backed.span,
+    ``ISA.Core.StackItems.Backed.extended,
+    ``ISA.Core.StackItems.Backed.head,
+    ``ISA.Core.StackItems.Backed.withReader,
+    ``ISA.Core.StackItems.Backed.afterInsert,
+    ``ISA.Core.StackItems.Backed.appendWithArray,
+    ``ISA.Core.StackItems.Backed.protectedReads,
+    ``ISA.Core.StackItems.Backed.framed,
     ``ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.origin,
     ``ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.held,
     ``ISA.RV64.Execute.PushItems.lastInitial,

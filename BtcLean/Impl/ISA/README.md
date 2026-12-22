@@ -3523,6 +3523,13 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [StackItems.Backed](Core/StackItemsBacked.lean) lets an empty
+  vector occupy one slot in Bitcoin Core's stack. Its data pointer
+  is null. Every nonempty vector owns a separate buffer.
+  [Backed.appendWithArray](Core/StackItemsBacking.lean) preserves
+  the empty slots when Core appends a key. [Backed.head](Core/StackItemsBackedFrame.lean)
+  proves that the first nonempty payload, when it heads the stack,
+  lies outside the remaining payloads.
 * [FlaggedConstructors.agree_go_emptySignature_of_weight](Spend/KeyHashEmptyObserved.lean)
   proves that both btcd callers reject an unlocking script consisting
   of `OP_0` and one complete nonempty key push. The independent
