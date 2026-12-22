@@ -154,6 +154,47 @@ import BtcLean.Impl.ISA.RV64.VerifyInitialUnlock
 import BtcLean.Impl.ISA.RV64.VerifyInitialWritten
 import BtcLean.Impl.ISA.RV64.VerifyNullBackup
 import BtcLean.Impl.ISA.RV64.VerifyNullCommitment
+import BtcLean.Impl.ISA.RV64.EvalInitialPop
+import BtcLean.Impl.ISA.RV64.VerifyNullActive
+import BtcLean.Impl.ISA.RV64.VerifyNullCommitFrame
+import BtcLean.Impl.ISA.RV64.VerifyNullCompare
+import BtcLean.Impl.ISA.RV64.VerifyNullDecisionFrame
+import BtcLean.Impl.ISA.RV64.VerifyNullDecisionThrough
+import BtcLean.Impl.ISA.RV64.VerifyNullMismatch
+import BtcLean.Impl.ISA.RV64.VerifyNullRemoved
+import BtcLean.Impl.ISA.RV64.VerifyNullReturnState
+import BtcLean.Impl.ISA.RV64.VerifyVectorActive
+import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanChoice
+import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanDecision
+import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanFields
+import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanFilled
+import BtcLean.Impl.ISA.RV64.VerifyVectorBooleanReady
+import BtcLean.Impl.ISA.RV64.VerifyVectorBound
+import BtcLean.Impl.ISA.RV64.VerifyVectorCharge
+import BtcLean.Impl.ISA.RV64.VerifyVectorCheckSig
+import BtcLean.Impl.ISA.RV64.VerifyVectorCompared
+import BtcLean.Impl.ISA.RV64.VerifyVectorDecisionStack
+import BtcLean.Impl.ISA.RV64.VerifyVectorDispatch
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualCall
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualEntry
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualImage
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualPair
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualPairStack
+import BtcLean.Impl.ISA.RV64.VerifyVectorEqualRemoved
+import BtcLean.Impl.ISA.RV64.VerifyVectorFailureFields
+import BtcLean.Impl.ISA.RV64.VerifyVectorFramedResult
+import BtcLean.Impl.ISA.RV64.VerifyVectorNext
+import BtcLean.Impl.ISA.RV64.VerifyVectorPass
+import BtcLean.Impl.ISA.RV64.VerifyVectorPopActive
+import BtcLean.Impl.ISA.RV64.VerifyVectorPopDepth
+import BtcLean.Impl.ISA.RV64.VerifyVectorPopStack
+import BtcLean.Impl.ISA.RV64.VerifyVectorPopTrue
+import BtcLean.Impl.ISA.RV64.VerifyVectorPrepareBoolean
+import BtcLean.Impl.ISA.RV64.VerifyVectorReadOpcode
+import BtcLean.Impl.ISA.RV64.VerifyVectorReaderStack
+import BtcLean.Impl.ISA.RV64.VerifyVectorSigCall
+import BtcLean.Impl.ISA.RV64.VerifyVectorSigFrame
+import BtcLean.Impl.ISA.RV64.VerifyVectorSigSelect
 import BtcLean.Impl.ISA.RV64.VerifyNullComplete
 import BtcLean.Impl.ISA.RV64.VerifyNullContext
 import BtcLean.Impl.ISA.RV64.VerifyNullCopied
@@ -18682,6 +18723,151 @@ run_cmd checkDirectEdges [
       (``VectorWriting.origin, ``ISA.RV64.Eval.Hash.outside),
       (``VectorWriting.origin, ``constructed_frame)]
 
+-- Both retained entries remain live after popping the digest and commitment.
+open ISA.RV64.Eval in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Payload.Initial.Slots.pop, ``ISA.Core.StackItems.Backed.prefix),
+      (``Payload.Initial.Slots.pop, ``Payload.Initial.Slots.afterReads)]
+
+-- The two reached operands determine the comparison, status and return state.
+open ISA.RV64.VerifySplitFixture.Flagged in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``LockKept.savedNull, ``ISA.Core.StackItems.regionSpan),
+      (``LockKept.savedNull, ``SavedNullPair.after),
+      (``NullCommitted.active, ``NullCommitted.image),
+      (``NullCommitted.active, ``NullCommitted.kept),
+      (``NullCommitted.compare, ``NullCommitted.active),
+      (``NullCommitted.compare, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.advance),
+      (``NullCommitted.compare, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.enter),
+      (``NullCommitted.compare, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.compare),
+      (``NullCommitted.image, ``NullCommitted.kept),
+      (``NullCommitted.kept, ``ISA.RV64.Eval.Payload.Sequence.duringSpan),
+      (``NullCommitted.kept, ``ISA.RV64.Eval.Payload.Sequence.retainedSpan),
+      (``NullCommitted.kept, ``LockKept.read),
+      (``NullDecisionThrough, ``NullDecisionThroughAt),
+      (``NullDecisionThrough.extend, ``NullDecisionThroughAt.extend),
+      (``NullDecisionThroughAt, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair),
+      (``NullDecisionThroughAt, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAtCompare),
+      (``NullDecisionThroughAt, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorCompared),
+      (``NullDecisionThroughAt.extend, ``NullDigestThrough.extend),
+      (``NullHashEntry.compare, ``NullCommitted.compare),
+      (``NullHashEntry.compare, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAtCompare.test),
+      (``NullHashEntry.decision, ``NullDigestThrough.extend),
+      (``NullHashEntry.decision, ``NullHashEntry.compare),
+      (``NullHashEntry.decision, ``NullHashEntry.history),
+      (``NullHashEntry.decision, ``decidePairNull),
+      (``NullHashEntry.decision, ``ISA.Spend.EmptySignaturePush.bounds),
+      (``NullHashEntry.mismatch, ``NullHashEntry.returnState),
+      (``NullHashEntry.mismatch, ``NullReturnState.status),
+      (``NullHashEntry.mismatch, ``decisionCallerNull),
+      (``NullHashEntry.mismatch, ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorFields),
+      (``NullHashEntry.mismatch, ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.trace),
+      (``NullHashEntry.mismatch, ``ISA.RV64.VerifySplitFixture.KeyHash.releaseReaderFrom),
+      (``NullHashEntry.mismatch, ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure),
+      (``NullHashEntry.mismatch, ``ISA.Spend.EmptySignaturePush.bounds),
+      (``NullHashEntry.outer, ``ISA.RV64.Eval.Payload.CopiedReads.field),
+      (``NullHashEntry.outer, ``ISA.RV64.Verify.Saved.after),
+      (``NullHashEntry.returnState, ``LockKept.savedNull),
+      (``NullHashEntry.returnState, ``NullHashEntry.outer),
+      (``NullHashEntry.returnState, ``ISA.Spend.EmptySignaturePush.bounds),
+      (``NullMismatch, ``NullReturnState),
+      (``NullReturnState.status, ``ISA.RV64.Verify.Saved.after),
+      (``NullReturnState.status, ``SavedNullPair.after),
+      (``decidePairNull, ``removeNull),
+      (``decidePairNull, ``ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorBranch),
+      (``decidePairNull, ``ISA.RV64.VerifySplitFixture.KeyHash.PreparedBoolean.vectorFill),
+      (``decidePairNull, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.prepareFrom),
+      (``decisionCallerNull, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.preserved),
+      (``removeNull, ``ISA.RV64.VerifySplitFixture.KeyHash.PairRemoved.afterVectors),
+      (``removeNull, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorCompared.remove)]
+
+-- A match selects CHECKSIG. A mismatch selects the equality error.
+open ISA.RV64.VerifySplitFixture.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Decided.vectorActiveWith, ``Decided.vectorControls),
+      (``Decided.vectorActiveWith, ``Decided.vectorFields),
+      (``Decided.vectorActiveWith, ``Decided.vectorStackAfterPopWith),
+      (``Decided.vectorActiveWith, ``VectorActive.preserved),
+      (``Decided.vectorControls, ``Decided.vectorFields),
+      (``Decided.vectorFields, ``Decided.read),
+      (``Decided.vectorHeader, ``Decided.read),
+      (``Decided.vectorPrefixWith, ``ISA.Core.StackItems.Backed.protectedReads),
+      (``Decided.vectorPrefixWith, ``ISA.Core.StackItems.Backed.restrict),
+      (``Decided.vectorPrefixWith, ``VectorHandlerHistory.booleanSpace),
+      (``Decided.vectorReleaseWith, ``Decided.vectorHeader),
+      (``Decided.vectorStackAfterPopWith, ``ISA.RV64.Eval.Payload.Initial.Slots.afterReads),
+      (``Decided.vectorStackAfterPopWith, ``Decided.vectorHeader),
+      (``Decided.vectorStackAfterPopWith, ``Decided.vectorPrefixWith),
+      (``Filled.vectorBranch, ``Filled.vectorFields),
+      (``Filled.vectorBranch, ``VectorActive.regs),
+      (``Filled.vectorFields, ``filledBoolean_read),
+      (``PairRemoved.afterVectors, ``ISA.RV64.Eval.Payload.Initial.Slots.pop),
+      (``PairRemoved.afterVectors, ``VectorActive.preserved),
+      (``PreparedBoolean.vectorFill, ``VectorActive.regs),
+      (``VectorActive.advance, ``ISA.RV64.Eval.Payload.advancePush),
+      (``VectorActive.advance, ``ImageAt.interpreter),
+      (``VectorActive.afterPop, ``VectorActive.preserved),
+      (``VectorActive.afterPop, ``VectorActive.regs),
+      (``VectorActive.afterPop, ``checkPair),
+      (``VectorActive.call, ``VectorActive.regs),
+      (``VectorActive.charged, ``VectorActive.chargedStore),
+      (``VectorActive.chargedStore, ``ISA.RV64.Eval.Payload.Initial.Slots.afterReads),
+      (``VectorActive.dispatch, ``VectorActive.charged),
+      (``VectorActive.dispatch, ``VectorActive.regs),
+      (``VectorActive.enter, ``VectorActive.dispatch),
+      (``VectorActive.enter, ``VectorActive.read),
+      (``VectorActive.pair, ``ISA.Core.StackItems.Backed),
+      (``VectorActive.pair, ``ISA.RV64.Eval.Payload.Initial.Slots.contents),
+      (``VectorActive.pair, ``VectorActive.store),
+      (``VectorActive.preserved, ``VectorActive.control),
+      (``VectorActive.preserved, ``VectorActive.mk),
+      (``VectorActive.preserved, ``VectorActive.store),
+      (``VectorActive.preserved, ``VectorActive.vector),
+      (``VectorActive.read, ``VectorActive.call),
+      (``VectorActive.read, ``VectorActive.stackAfterRead),
+      (``VectorActive.regs, ``LoopFrame.caller),
+      (``VectorActive.regs, ``VectorActive.caller),
+      (``VectorActive.sigFrameWith, ``ISA.RV64.Eval.Payload.Initial.Slots.afterReads),
+      (``VectorActive.sigFrameWith, ``VectorActive.preserved),
+      (``VectorActive.stackAfterRead, ``ISA.RV64.Eval.Payload.Initial.Slots.afterReads),
+      (``VectorAfterPair, ``VectorActive),
+      (``VectorAfterPair.choose, ``VectorActive.regs),
+      (``VectorAfterPair.prepareFrom, ``VectorActive.regs),
+      (``VectorAfterPair.prepareFrom, ``VectorAfterPair.choose),
+      (``VectorAfterPair.prepareFrom, ``VectorHandlerHistory.booleanSpace),
+      (``VectorAtCompare, ``VectorActive),
+      (``VectorAtCompare.test, ``VectorActive.pair),
+      (``VectorAtCompare.test, ``VectorActive.preserved),
+      (``VectorAtSigCall.bind, ``LoopFrame.flags),
+      (``VectorAtSigCall.bind, ``VectorActive.baseVersion),
+      (``VectorAtSigCall.bind, ``VectorAtSigCall.args),
+      (``VectorAtSigCall.bind, ``VectorAtSigCall.entry),
+      (``VectorCompared, ``VectorActive),
+      (``VectorCompared.remove, ``VectorActive.pair),
+      (``VectorCompared.remove, ``VectorActive.regs),
+      (``VectorEntered, ``VectorActive),
+      (``VectorEntered.compare, ``VectorActive.pair),
+      (``VectorEntered.compare, ``VectorActive.preserved),
+      (``VectorEntered.compare, ``VectorActive.regs),
+      (``VectorEntered.compare, ``VectorEntered.select),
+      (``VectorEntered.invokeWith, ``VectorActive.preserved),
+      (``VectorEntered.invokeWith, ``VectorActive.sigFrameWith),
+      (``VectorEntered.invokeWith, ``VectorEntered.selectSig),
+      (``VectorEntered.invokeWith, ``sigJump),
+      (``VectorEntered.invokeWith, ``sigSetup),
+      (``VectorEntered.select, ``VectorActive.regs),
+      (``VectorEntered.selectSig, ``VectorActive.regs),
+      (``VectorEqualSuccess, ``VectorActive),
+      (``VectorEqualSuccess.enter, ``VectorActive.advance),
+      (``VectorEqualSuccess.enter, ``VectorActive.enter),
+      (``VectorHandlerHistory.booleanSpace, ``VectorHandlerHistory.reuse)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -18698,6 +18884,34 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.Eval.Payload.Initial.Slots.pop,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.image,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.active,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.kept,
+    ``ISA.RV64.VerifySplitFixture.Flagged.LockKept.savedNull,
+    ``ISA.RV64.VerifySplitFixture.Flagged.decisionCallerNull,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullDecisionThroughAt.extend,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullDecisionThrough.extend,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.status,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.outer,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.returnState,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.regs,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorFields,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorHandlerHistory.booleanSpace,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAtSigCall.bind,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.chargedStore,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.charged,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorPrefixWith,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorHeader,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.preserved,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.pair,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.PairRemoved.afterVectors,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorFields,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorControls,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorActiveWith,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorStackAfterPopWith,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.stackAfterRead,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.sigFrameWith,
     ``ISA.RV64.Eval.Dup.VectorCall.exitReady,
     ``ISA.RV64.Eval.Dup.incomingAfter,
     ``ISA.RV64.Eval.Dup.VectorCall.stored,
@@ -20926,6 +21140,30 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.compare,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.compare,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.decision,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.mismatch,
+    ``ISA.RV64.VerifySplitFixture.Flagged.removeNull,
+    ``ISA.RV64.VerifySplitFixture.Flagged.decidePairNull,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.choose,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorBranch,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.PreparedBoolean.vectorFill,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEqualSuccess.enter,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAtCompare.test,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.dispatch,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.compare,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.enter,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.select,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorCompared.remove,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.advance,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.afterPop,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorReleaseWith,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.prepareFrom,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.read,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.call,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.invokeWith,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.selectSig,
     ``ISA.RV64.Eval.Dup.VectorCall.discard,
     ``ISA.RV64.Eval.Dup.Prefix.vectorCall,
     ``ISA.RV64.Eval.Dup.VectorCall.insert,
@@ -44058,6 +44296,118 @@ private def forEachSpendPath
           ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.stackHash,
           ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.stackHash,
           ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.digest] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.decision then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Eval.Payload.Initial.Slots.pop,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.active,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.compare,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.image,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullCommitted.kept,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.compare,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decidePairNull,
+          ``ISA.RV64.VerifySplitFixture.Flagged.removeNull,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorBranch,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Filled.vectorFields,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.PairRemoved.afterVectors,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.PreparedBoolean.vectorFill,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.advance,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.call,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.charged,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.chargedStore,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.dispatch,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.enter,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.pair,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.preserved,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.read,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.regs,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.stackAfterRead,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.choose,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAfterPair.prepareFrom,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorAtCompare.test,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorCompared.remove,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.compare,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.select,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorHandlerHistory.booleanSpace,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.stackHash,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.digest,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.push,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullDigestThrough.extend,
+          ``ISA.Core.StackItems.Backed.prefix,
+          ``ISA.Core.StackItems.Backed.afterInsert] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.stackHash,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.compare,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.push,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.mismatch] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.mismatch then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.Flagged.LockKept.savedNull,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.outer,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.returnState,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.status,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decisionCallerNull,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorFields,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.releaseReaderFrom,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.mismatch,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.returnState,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.invokeWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.sigJump] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.invokeWith then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.sigFrameWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEntered.selectSig,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.sigJump,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.sigSetup] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Entered.invokeWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Active.sigFrameWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Entered.selectSig,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.VectorEqualSuccess.enter then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Active.advance,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Active.enter,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorReleaseWith then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.vectorHeader] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Decided.releaseWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.VectorActive.afterPop then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.Active.afterPop,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.reportFailure] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

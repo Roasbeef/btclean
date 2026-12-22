@@ -3523,6 +3523,12 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [NullHashEntry.decision](RV64/VerifyNullDecisionThrough.lean)
+  follows the RV64 digest comparison for every permitted hash scratch
+  value and comparison reply. [A mismatch](RV64/VerifyNullMismatch.lean)
+  restores the locking caller with error 11. On the equality branch,
+  [VectorAtSigCall.bind](RV64/VerifyVectorBound.lean) identifies the
+  flags, base version and checker at the CHECKSIG call.
 * [lockEmpty](RV64/VerifyNullLock.lean) reaches the locking call
   in RV64 Bitcoin Core after `OP_0` and one nonempty key push.
   [NullLockCall.duplicate](RV64/VerifyNullDup.lean) preserves the
