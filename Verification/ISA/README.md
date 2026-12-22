@@ -991,6 +991,13 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 comparison](../../BtcLean/Impl/ISA/X86/VerifyNullComparePath.lean)
+reads the commitment from the original locking script. Every
+permitted comparison reply and scratch choice yields the same
+equality bit. [A concrete path](../../BtcLean/Impl/ISA/X86/VerifyNullPrefix.lean)
+releases both operands and reaches `EvalScript+17868`. At that point
+`R13B` records the comparison and CHECKSIG is still unread.
+
 [The x86-64 locking interpreter](../../BtcLean/Impl/ISA/X86/VerifyNullHashComplete.lean)
 duplicates the key and computes HASH160. For either P2SH setting
 and every permitted choice of the four hash scratch memories, the

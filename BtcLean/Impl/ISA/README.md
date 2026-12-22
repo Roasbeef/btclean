@@ -3572,6 +3572,12 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [Backup.compareNullCommitment](X86/VerifyNullComparePath.lean)
+  follows x86-64 Bitcoin Core through the 20-byte literal push and
+  EQUALVERIFY comparison for every permitted reply. The [reached
+  comparison](X86/VerifyNullPrefix.lean) records hash equality in
+  `R13B` after both operand releases, with the empty signature and
+  key still on the stack.
 * [Backup.stackHashNull](X86/VerifyNullHashComplete.lean) follows
   x86-64 Bitcoin Core through DUP and HASH160 with an empty signature.
   [NullDigested.publish](X86/VerifyNullPublish.lean) preserves the
