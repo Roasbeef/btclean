@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEncodingChecks
   # The x86-64 legacy route to ECDSA key parsing
 
   Checked claims:
+  * Clearing just the tested bits suffices for both nil returns.
   * The same input key reaches both the encoding check and the
     public-key parser after the two linked nil returns.
 -/
@@ -57,16 +58,34 @@ structure EncodingPath (out t result : State) (method : UInt8) : Prop where
   args : result.regs 0 = out.regs 0 ∧ result.regs 3 = out.regs 3 ∧ result.regs 1 = out.regs 1
 
 /-- The selected byte parser follows both checked returns into ECDSAPubKeyParses. -/
-theorem EncodingEntry.parseKey
-    (entry : EncodingEntry m body i sig h signature key s v out t method) :
+theorem EncodingEntry.parseKeyWith {bits : Word}
+    (state : EncodingState out t method)
+    (call : EncodingCall permissions valueFrame out t)
+    (link : readLE t.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 269)
+    (receiver : out.regs 9 = window 0)
+    (guard : readLE out.mem (0x6000 + 16) 8 = 0x7000)
+    (flags : readLE out.mem (out.regs 9 + 0) 4 = bits)
+    (sigSkip : EncodingSkip 1313 ((bits.truncate 32).zeroExtend 64))
+    (loaded : Loaded live old t.mem btcdAMD64CheckSignatureEncodingBase
+      btcdAMD64CheckSignatureEncoding
+      (UserSpan permissions.executable btcdAMD64CheckSignatureEncodingBase
+        btcdAMD64CheckSignatureEncoding.size))
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size))
+    (keySkip : EncodingSkip 252 ((bits.truncate 32).zeroExtend 64))
+    (keyCode : Loaded live old out.mem btcdAMD64CheckPubKeyEncodingBase
+      btcdAMD64CheckPubKeyEncoding
+      (UserSpan permissions.executable btcdAMD64CheckPubKeyEncodingBase
+        btcdAMD64CheckPubKeyEncoding.size)) :
     ∃ result, EncodingPath out t result method := by
-  obtain ⟨u, w, first, back, path, pc, top, vm, ptr, len, cap, link, ready⟩ := entry.keyCall
-  have check := entry.parser.context.call.loaded.encoding.after
-    (entry.parser.path.kept.trans ready.kept)
-  obtain ⟨y, ret, addr, rsp, nil, held⟩ := ready.check entry.parser
-    (off := 252) (.inr ⟨rfl, rfl, rfl⟩) check pc top vm link (by decide)
-  have code := (entry.parser.code (base := btcdAMD64ParseBaseSigAndPubkeyBase)
-    (bytes := btcdAMD64ParseBaseSigAndPubkey) 3 rfl).after held.kept
+  obtain ⟨u, w, first, back, path, pc, top, vm, ptr, len, cap, link, ready⟩ :=
+    EncodingEntry.keyCallWith state call link receiver guard flags sigSkip loaded base
+  have check := keyCode.after ready.kept
+  obtain ⟨y, ret, addr, rsp, nil, held⟩ := ready.checkWith (off := 252) receiver guard flags
+    keySkip (.inr ⟨rfl, rfl, rfl⟩) check pc top vm link (by decide)
+  have code := base.after held.kept
   obtain ⟨_, result, call, target, stack, bp, g, fs, lo, hi, a, b, c, mem⟩ :=
     invokeKeyParsing code.1 code.2.1 (readable (by decide))
       (writable (by decide) (by decide)) addr rsp nil
@@ -77,5 +96,15 @@ theorem EncodingEntry.parseKey
   rw [mem]
   apply Framed.write (by decide)
   exact fun _ _ _ => rfl
+
+/-- The original zero word takes the same checked path into the public-key parser. -/
+theorem EncodingEntry.parseKey
+    (entry : EncodingEntry m body i sig h signature key s v out t method) :
+    ∃ result, EncodingPath out t result method :=
+  EncodingEntry.parseKeyWith entry.state entry.call entry.link entry.parser.engine
+    entry.parser.guard entry.parser.flags ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
+    entry.loaded (entry.parser.code 3 rfl)
+    ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
+    (entry.parser.context.call.loaded.encoding.after entry.parser.path.kept)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

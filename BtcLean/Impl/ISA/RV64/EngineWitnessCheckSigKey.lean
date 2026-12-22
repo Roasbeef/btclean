@@ -37,7 +37,8 @@ theorem KeyRemoved.trace (done : KeyRemoved sig signature key a t) :
 
 /-- The reached engine and indexed slot supply the actual bytes of the
 public key through its returned header. The signature remains on the stack. -/
-theorem CheckSigCall.removeKey (call : CheckSigCall m i sig h signature key z a)
+theorem CheckSigCallFrom.removeKey {init : Nat → Word}
+    (call : CheckSigCallFrom m init sig h signature key z a)
     (code : CheckSigCode a.mem) :
     ∃ t, KeyRemoved sig signature key a t := by
   obtain ⟨_, ⟨_, ⟨_, _, stack, g, _, _, _, _, vm⟩, fields⟩, pc, link, _, _, second, _⟩ := call
@@ -66,5 +67,11 @@ theorem CheckSigCall.removeKey (call : CheckSigCall m i sig h signature key z a)
       · exact second.1
       all_goals apply separate <;> decide)
   exact ⟨t, s, enter, mem', pop⟩
+
+/-- The original clear-flags caller removes the public key first. -/
+theorem CheckSigCall.removeKey (call : CheckSigCall m i sig h signature key z a)
+    (code : CheckSigCode a.mem) :
+    ∃ t, KeyRemoved sig signature key a t :=
+  CheckSigCallFrom.removeKey call code
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

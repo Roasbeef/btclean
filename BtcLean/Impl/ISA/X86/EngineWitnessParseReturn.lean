@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.X86.ExecuteParseResult
   # The x86-64 value parser returns to the base verifier
 
   Checked claims:
+  * The linked parser returns regardless of the retained consensus word.
   * Each signature branch and the key-failure branch reach a checked
     RET, consuming the original link with the measured hash method
     or the two words of the pinned error.
@@ -56,14 +57,17 @@ structure ParseReturned (out u w : State) (method : UInt8) (signature key : Scri
 
 /-- The linked branches expose the parser result for the two measured
 argument slices. The signature branch is unreachable for a failed key. -/
-theorem ParseExit.returns (start : ParseExit out method signature key u)
-    (entry : ParserEntry m body i sig h signature key s v out)
+theorem ParseExit.returnsWith (start : ParseExit out method signature key u)
+    (kept : Core.Heap.Preserved live old 296 m out.mem)
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size))
     (loaded : Segment.Installed m verifierData) :
     ∃ w, ParseReturned out u w method signature key := by
   have held := start.1
-  have issue := parseIssue loaded (entry.kept.trans held.kept)
-  have code := (entry.code (base := btcdAMD64ParseBaseSigAndPubkeyBase)
-    (bytes := btcdAMD64ParseBaseSigAndPubkey) 3 rfl).after held.kept
+  have issue := parseIssue loaded (kept.trans held.kept)
+  have code := base.after held.kept
   obtain ⟨saved, _, _, link, _⟩ := held.saved
   have run : RunToRet (some permissions) u
       (ParseRegisters u.mem valueFrame u.fsBase u.regs
@@ -84,6 +88,13 @@ theorem ParseExit.returns (start : ParseExit out method signature key u)
   obtain ⟨before, w, path, op, step, regs⟩ := run
   have mem : w.mem = u.mem := regs.2.2.2.2.2.2.2.1
   exact ⟨w, start, mem.symm ▸ issue, ⟨before, w, path, op, step, rfl⟩, regs⟩
+
+/-- The original zero-word parser also returns at the enclosing continuation. -/
+theorem ParseExit.returns (start : ParseExit out method signature key u)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (loaded : Segment.Installed m verifierData) :
+    ∃ w, ParseReturned out u w method signature key :=
+  start.returnsWith entry.kept (entry.code 3 rfl) loaded
 
 /-- The interface word, including when the original hash method is zero,
 distinguishes a successful parse from either parsing failure. -/

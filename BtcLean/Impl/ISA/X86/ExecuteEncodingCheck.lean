@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteEncodingPath
   # The two checked x86-64 encoding returns
 
   Checked claims:
-  * With verification flags clear, the linked code returns nil and
+  * With the tested bits clear, the linked code returns nil and
     preserves the caller outside its two eight-byte stores.
 -/
 
@@ -42,20 +42,22 @@ theorem EncodingReturned.frame (ret : EncodingReturned p sp s t) :
   iterate 2 apply Framed.write (by decide)
   exact fun _ _ _ => rfl
 
-/-- Both checks follow the nil-error return path on the actual zero flags,
+/-- Both checks follow the nil-error return path with the tested bits clear,
 independently of signature and key contents. -/
-theorem EncodingSite.checked (which : EncodingSite site code off)
+theorem EncodingSite.checkedWith {bits : Word}
+    (which : EncodingSite site code off)
     (mapped : Mapped site code s.mem) (ex : UserSpan p.executable site code.size)
     (read : UserSpan p.readable sp 72) (write : UserSpan p.writable sp 72)
     (guard : UserSpan p.readable (s.regs 14 + 16) 8)
     (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < (sp + 48).toNat)
     (pc : s.pc = site) (top : s.regs 4 = sp + 48)
-    (access : UserSpan p.readable (s.regs 0) 4) (flags : readLE s.mem (s.regs 0) 4 = 0)
+    (access : UserSpan p.readable (s.regs 0) 4) (flags : readLE s.mem (s.regs 0) 4 = bits)
+    (skip : EncodingSkip off ((bits.truncate 32).zeroExtend 64))
     (apart : DisjointRead sp 72 (s.regs 0) 4)
     (user : (readLE s.mem (sp + 48) 8).toNat < 2 ^ 47) :
     ∃ t, EncodingReturned p sp s t := by
   obtain ⟨u, path, dest, rsp, g, fs, lo, hi, heap⟩ :=
-    which.path mapped ex write guard room pc top access flags apart
+    which.pathWith mapped ex write guard room pc top access flags skip apart
   obtain ⟨_, _, _, body, fetch⟩ := which.regions (Eval.preserve path mapped ex) ex
   have link : readLE u.mem (sp + 48) 8 = readLE s.mem (sp + 48) 8 := by
     simp (disch := decide) only [heap, encodingWrites, DisjointRead.read_field]
@@ -67,5 +69,19 @@ theorem EncodingSite.checked (which : EncodingSite site code off)
   rw [show site + word off + 0 = site + word off from BitVec.add_zero _, ← dest] at last
   exact ⟨t, ⟨before, t, path.trans last, op, step, rfl⟩, pc.trans link, top, bp.trans base,
     th.trans g, tls.trans fs, l.trans lo, h.trans hi, ax, bx, mem.trans heap⟩
+
+/-- The all-zero word also returns nil and restores the parser frame. -/
+theorem EncodingSite.checked (which : EncodingSite site code off)
+    (mapped : Mapped site code s.mem) (ex : UserSpan p.executable site code.size)
+    (read : UserSpan p.readable sp 72) (write : UserSpan p.writable sp 72)
+    (guard : UserSpan p.readable (s.regs 14 + 16) 8)
+    (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < (sp + 48).toNat)
+    (pc : s.pc = site) (top : s.regs 4 = sp + 48)
+    (access : UserSpan p.readable (s.regs 0) 4) (flags : readLE s.mem (s.regs 0) 4 = 0)
+    (apart : DisjointRead sp 72 (s.regs 0) 4)
+    (user : (readLE s.mem (sp + 48) 8).toNat < 2 ^ 47) :
+    ∃ t, EncodingReturned p sp s t :=
+  which.checkedWith mapped ex read write guard room pc top access flags
+    ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩ apart user
 
 end BtcLean.Impl.ISA.X86.Execute

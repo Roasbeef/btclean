@@ -55,17 +55,26 @@ structure CheckSigCode (m : Memory) : Prop where
 
 /-- The actual dispatcher call preserves the handler, stack
 helper and thread guard installed for the constructor. -/
-theorem CheckSigCall.loadedIn {initial : Memory}
+theorem CheckSigCallFrom.loadedIn {init : Nat → Word} {initial : Memory}
     (ok : Segment.Installed initial
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
-    (call : CheckSigCall initial
-      i sig h signature key z a) :
+    (call : CheckSigCallFrom initial
+      init sig h signature key z a) :
     CheckSigCode a.mem := by
   have kept := call.2.1.2.2.kept
   exact ⟨(DigestLayout.codeIn ok 36 rfl (by decide +kernel)).after kept,
     (equalCodeIn ok).nip.after kept,
     (kept _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
       (DigestLayout.guardIn ok)⟩
+
+/-- The clear-flags call reaches the loaded CHECKSIG and stack helper. -/
+theorem CheckSigCall.loadedIn {initial : Memory}
+    (ok : Segment.Installed initial
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (call : CheckSigCall initial
+      i sig h signature key z a) :
+    CheckSigCode a.mem :=
+  CheckSigCallFrom.loadedIn ok call
 
 /-- The original caller specializes this path to its initial memory. -/
 theorem CheckSigCall.loaded

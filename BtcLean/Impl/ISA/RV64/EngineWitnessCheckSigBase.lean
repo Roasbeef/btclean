@@ -64,14 +64,14 @@ theorem Prepared.keyWords (init : Prepared u v)
 
 /-- The actual reloads and direct call reach the pinned constructor.
 Neither input has been parsed or checked for cryptographic validity. -/
-theorem CheckSigPopped.invoke (pops : CheckSigPopped sig signature key a s)
-    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem)
-    (unlock : PushSequence sig [signature, key]) :
+theorem CheckSigPopped.invokeReady (pops : CheckSigPopped sig signature key a s)
+    (code : CheckSigCode a.mem)
+    (ready : LegacyReady s u)
+    (program : readLE s.mem (window 0 + 392) 8 = 0) :
     ∃ t, BaseVerifier sig signature key a t := by
-  obtain ⟨u, ready⟩ := pops.select call code unlock
   have beginAt : CheckedTrace permissions a u := pops.trace.trans ready.1
   have ex := code.handler.2.1
-  obtain ⟨v, init⟩ := ready.prepare (pops.legacy call).1
+  obtain ⟨v, init⟩ := ready.prepare program
     (beginAt.mapped code.handler.1 ex.2) ex
   obtain ⟨_, _, top, g, engine, data, len, space, _⟩ := id ready
   obtain ⟨rs, rg, vm, d, l, c⟩ := init.2.2.1
@@ -87,5 +87,13 @@ theorem CheckSigPopped.invoke (pops : CheckSigPopped sig signature key a s)
     ⟨x.trans ptr, y.trans size, z.trans cap⟩,
     sigData.trans (d.trans (data.trans base)), sigLen.trans (l.trans (len.trans n)),
     sigCap.trans (c.trans (space.trans k))⟩
+
+/-- The clear-flags caller invokes the constructor on both original slices. -/
+theorem CheckSigPopped.invoke (pops : CheckSigPopped sig signature key a s)
+    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem)
+    (unlock : PushSequence sig [signature, key]) :
+    ∃ t, BaseVerifier sig signature key a t := by
+  obtain ⟨_, ready⟩ := pops.select call code unlock
+  exact pops.invokeReady code ready (pops.legacy call).1
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

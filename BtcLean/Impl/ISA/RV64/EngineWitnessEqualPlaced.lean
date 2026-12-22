@@ -64,8 +64,8 @@ structure PlacedEqual (m : Memory) (sig h : List UInt8) (signature key : Script.
 
 /-- The slot and bytes describing each result follow from the actual
 old stack and the checked push and return. -/
-theorem Compared.place (seen : Compared h key v s)
-    (call : EqualCall m i sig h signature key w v)
+theorem Compared.placeFrom {init : Nat → Word} (seen : Compared h key v s)
+    (call : EqualCallFrom m init sig h signature key w v)
     (code : EqualCode v.mem) (setup : Setup permissions live old m) :
     ∃ out, PlacedEqual m sig h signature key v s out := by
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, entry⟩, _, _, _, items, _⟩ := call
@@ -82,6 +82,13 @@ theorem Compared.place (seen : Compared h key v s)
   exact ⟨out, seen, ⟨t, ready, stored⟩, kept, stored.links ready seen, main.1,
     items.1.first.keep both (by decide) (held.trans kept),
     items.1.second.keep both (by decide) (held.trans kept), main.2, stored.one ready⟩
+
+/-- The clear-flags path pushes the comparison result and returns. -/
+theorem Compared.place (seen : Compared h key v s)
+    (call : EqualCall m i sig h signature key w v)
+    (code : EqualCode v.mem) (setup : Setup permissions live old m) :
+    ∃ out, PlacedEqual m sig h signature key v s out :=
+  Compared.placeFrom seen call code setup
 
 /-- All admitted hash responses reach the comparison's Boolean push
 and the linked return to the wrapper at +54. -/

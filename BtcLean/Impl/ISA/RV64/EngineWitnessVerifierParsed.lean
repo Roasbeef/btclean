@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessParsePath
   # The selected RV64 parser outcomes
 
   Checked claims:
+  * The original flag word is retained across every independent response.
   * The key decision reaches the actual branch in the value parser.
   * The signature service runs only after key success and consumes
     the prefix of the same measured signature.
@@ -27,34 +28,56 @@ variable {i : Nat} {sig h : List UInt8} {signature key : Script.Token}
 
 /-- A failed key parse goes directly to its error handler. Otherwise
 the checked caller reloads the original slice with the reduced length. -/
-theorem KeyParserEntry.branch
-    (entry : KeyParserEntry m body i sig h signature key a s t u out method) :
-    Parsed t out method signature key (ParseExit t method signature key) := by
-  refine ⟨entry.request, fun scratch => ?_⟩
-  obtain ⟨v, reply⟩ := parseAnswer entry.path.held.stack (entry.answer scratch)
-  have pc := reply.pc.trans entry.path.link
-  have held := entry.path.held.answer reply
-  have code := (entry.encoding.parser.code (base := btcdRV64ParseBaseSigAndPubkeyBase)
-    (bytes := btcdRV64ParseBaseSigAndPubkey) 5 rfl).after held.kept
+theorem KeyParserEntry.branchWith {bits : Word}
+    (path : EncodingPath t u out method bits)
+    (request : ParseRequest out btcdRV64ECDSAPubKeyParsesBase btcdRV64ECDSAPubKeyParses
+      (btcdRV64ParseBaseSigAndPubkeyBase + 252) key.data)
+    (bound : 0 < key.data.length ∧ key.data.length ≤ 520)
+    (area : ParseFrame t out)
+    (sigBytes : ParserSlice m t.mem (t.regs 13) (t.regs 14) signature.data)
+    (base : Loaded live old t.mem btcdRV64ParseBaseSigAndPubkeyBase
+      btcdRV64ParseBaseSigAndPubkey
+      (TextAccess permissions btcdRV64ParseBaseSigAndPubkeyBase
+        btcdRV64ParseBaseSigAndPubkey.size))
+    (sigCode : Loaded live old t.mem btcdRV64ECDSASignatureParsesBase
+      btcdRV64ECDSASignatureParses
+      (TextAccess permissions btcdRV64ECDSASignatureParsesBase
+        btcdRV64ECDSASignatureParses.size)) :
+    ParsedWith bits t out method signature key (ParseExitWith bits t method signature key) := by
+  refine ⟨request, fun scratch => ?_⟩
+  obtain ⟨v, reply⟩ := parseAnswer path.held.stack
+    (KeyParserEntry.answerWith request.pc request.ret request.stack request.length request.input
+      bound.1 bound.2 scratch)
+  have pc := reply.pc.trans path.link
+  have held := path.held.answerWith reply
+  have code := base.after held.kept
   obtain ⟨w, run, top, thread, mem, branch⟩ :=
     branchKey (r := v.regs) code.1 code.2.1 held.stack (keyParses key.data) reply.result
       (readable (by decide)) (by decide)
   rw [← pc] at run
-  have st := held.after top thread (by rw [mem]; exact ⟨fun _ _ _ => rfl, rfl⟩)
+  have st := held.afterWith top thread (by rw [mem]; exact ⟨fun _ _ _ => rfl, rfl⟩)
   have frame : ParseFrame t w := by
     unfold ParseFrame
     rw [mem]
-    exact entry.frame.after reply
+    exact area.after reply
   refine ⟨v, w, reply, pc, run, st, ?_⟩
   by_cases ok : keyParses key.data = true
   · rw [ite_eq_left ok] at branch ⊢
     obtain ⟨target, link, ptr, len, cap⟩ := branch
     obtain ⟨_, _, _, _, _, x, n, z, _⟩ := held.saved
-    have req := st.request entry.encoding.parser target link (ptr.trans x) (len.trans n)
+    have req := st.requestWith sigBytes sigCode target link (ptr.trans x) (len.trans n)
     exact ⟨ptr.trans x, len.trans n, cap.trans z, req,
-      st.parseSignature frame ok req entry.sigBytes.2.2.2.2⟩
+      st.parseSignatureWith frame ok req sigBytes.2.2.2.2⟩
   rw [ite_eq_right ok] at branch ⊢
   exact ⟨branch, mem, st, frame, by rw [ite_eq_right ok]; exact branch⟩
+
+/-- The original zero-word caller takes the branch prescribed by the same parse answers. -/
+theorem KeyParserEntry.branch
+    (entry : KeyParserEntry m body i sig h signature key a s t u out method) :
+    Parsed t out method signature key (ParseExit t method signature key) :=
+  KeyParserEntry.branchWith entry.path entry.request entry.keyBytes.2.2.2 entry.frame
+    entry.encoding.parser.sigBytes (entry.encoding.parser.code 5 rfl)
+    (entry.encoding.parser.code 0 rfl)
 
 /-- A selected input with a matching key hash reaches the decision
 of each required parse service through the actual value parser. -/

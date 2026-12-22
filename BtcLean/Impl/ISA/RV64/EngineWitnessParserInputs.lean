@@ -61,12 +61,13 @@ def ParserSlice (m heap : Memory) (ptr len : Word) (bytes : List UInt8) : Prop :
 
 /-- At the byte parser x10 holds the key pointer and x13 the full
 signature pointer, including the byte that selects the hash type. -/
-theorem ParserPath.inputs (route : ParserPath s out) (run : BaseVerifier sig signature key a s)
-    (call : CheckSigCall m i sig h signature key z a)
+theorem ParserPath.inputsFrom {init : Nat → Word} (route : ParserPath s out)
+    (run : BaseVerifier sig signature key a s)
+    (call : CheckSigCallFrom m init sig h signature key z a)
     (unlock : PushSequence sig [signature, key]) :
     ParserSlice m out.mem (out.regs 10) (out.regs 11) key.data ∧
     ParserSlice m out.mem (out.regs 13) (out.regs 14) signature.data := by
-  have saved := (run.kept call).trans route.kept
+  have saved := (run.keptFrom call).trans route.kept
   obtain ⟨_, _, _, _, _, first, second, _⟩ := call
   obtain ⟨_, _, data, len, _, ptr, n, _⟩ := route.args
   have keySize := unlock.bounds key (by simp)
@@ -76,5 +77,13 @@ theorem ParserPath.inputs (route : ParserPath s out) (run : BaseVerifier sig sig
   rw [data, len, ptr, n, run.publicKey.1, run.signatureWords.1]
   exact ⟨⟨run.publicKey.2.1, pk, pk.after saved, keySize⟩,
     run.signatureWords.2.1, sb, sb.after saved, sigSize⟩
+
+/-- The original caller passes the same two nonempty slices to the parser. -/
+theorem ParserPath.inputs (route : ParserPath s out) (run : BaseVerifier sig signature key a s)
+    (call : CheckSigCall m i sig h signature key z a)
+    (unlock : PushSequence sig [signature, key]) :
+    ParserSlice m out.mem (out.regs 10) (out.regs 11) key.data ∧
+    ParserSlice m out.mem (out.regs 13) (out.regs 14) signature.data :=
+  route.inputsFrom run call unlock
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

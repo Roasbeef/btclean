@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessParsePath
   # The selected legacy x86-64 ECDSA parse responses
 
   Checked claims:
+  * The result uses the actual selected slices and does not require zero flags.
   * The selected key reaches the first parser and only a successful
     response calls the second parser with the signature prefix.
   * Arbitrary lower scratch at either call leaves the caller's
@@ -41,16 +42,29 @@ variable {method : UInt8}
 
 /-- Every key response goes through the checked caller before any
 signature response. Both model results use the original selected bytes. -/
-theorem KeyParserEntry.branch
-    (entry : KeyParserEntry m body i sig h signature key s v out t result method)
-    (unlock : PushSequence sig [signature, key]) :
+theorem KeyParserEntry.branchWith
+    (path : EncodingPath out t result method)
+    (request : ParseRequest result btcdAMD64ECDSAPubKeyParsesBase btcdAMD64ECDSAPubKeyParses
+      (btcdAMD64ParseBaseSigAndPubkeyBase + 331) key.data)
+    (bound : 0 < key.data.length ∧ key.data.length ≤ 520)
+    (sigBytes : ParserSlice out.mem (out.regs 7) (out.regs 6) signature.data)
+    (gap : DisjointRead 0x7000 parseExtent (out.regs 7) signature.data.length)
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size))
+    (sigCode : Loaded live old out.mem btcdAMD64ECDSASignatureParsesBase
+      btcdAMD64ECDSASignatureParses
+      (UserSpan permissions.executable btcdAMD64ECDSASignatureParsesBase
+        btcdAMD64ECDSASignatureParses.size)) :
     Parsed out result method signature key (ParseExit out method signature key) := by
-  refine ⟨entry.request, fun scratch => ?_⟩
-  obtain ⟨u, reply⟩ := parseAnswer entry.path.stack (entry.answer scratch)
-  have held := entry.path.held.parse.answer reply
-  have code := (entry.encoding.parser.code (base := btcdAMD64ParseBaseSigAndPubkeyBase)
-    (bytes := btcdAMD64ParseBaseSigAndPubkey) 3 rfl).after held.kept
-  have pc := reply.pc.trans entry.request.2.2.2.1
+  refine ⟨request, fun scratch => ?_⟩
+  obtain ⟨pc, _, _, link, _, _, _, count, _, bytes⟩ := id request
+  obtain ⟨u, reply⟩ := parseAnswer path.stack
+    (KeyParserEntry.answerWith pc link count bytes bound.1 bound.2 scratch)
+  have held := path.held.parse.answer reply
+  have code := base.after held.kept
+  have pc := reply.pc.trans request.2.2.2.1
   obtain ⟨_, w, run, bp, g, tls, lo, hi, branch⟩ :=
     branchKey u code.1 code.2.1 (readable (by decide)) (writable (by decide) (by decide))
       pc reply.stack _ reply.result
@@ -61,14 +75,24 @@ theorem KeyParserEntry.branch
     obtain ⟨target, top, ptr, len, cap, mem⟩ := branch
     obtain ⟨_, n, _, _, _, _, _, x, z, _⟩ := held.saved
     have st := more (by rw [mem]; apply Framed.write (by decide); exact fun _ _ _ => rfl)
-    have req := st.request entry.encoding.parser unlock target top
+    have req := st.requestWith sigBytes gap sigCode target top
       (by rw [mem, Scan.read_eight]) (ptr.trans x) (len.trans n)
     exact ⟨st, ptr.trans x, len.trans n, cap.trans z, req,
-      st.parseSignature ok req entry.sigBytes.2.2.2.2⟩
+      st.parseSignature ok req sigBytes.2.2.2.2⟩
   rw [ite_eq_right ok] at branch ⊢
   obtain ⟨target, top, mem⟩ := branch
   have st := more (by rw [mem]; exact fun _ _ _ => rfl)
   exact ⟨st, target, mem, st, top, by rw [ite_eq_right ok]; exact target⟩
+
+/-- The original zero-word caller takes the branch prescribed by the same parse answers. -/
+theorem KeyParserEntry.branch
+    (entry : KeyParserEntry m body i sig h signature key s v out t result method)
+    (unlock : PushSequence sig [signature, key]) :
+    Parsed out result method signature key (ParseExit out method signature key) :=
+  KeyParserEntry.branchWith entry.path entry.request entry.keyBytes.2.2.2
+    entry.encoding.parser.sigBytes
+    (entry.encoding.parser.separatedAt unlock (separate (by decide) (by decide) (by decide))).2
+    (entry.encoding.parser.code 3 rfl) (entry.encoding.parser.code 0 rfl)
 
 /-- A matching key hash reaches the two modeled parse decisions, with
 no signature request on key failure. The caller must still return. -/

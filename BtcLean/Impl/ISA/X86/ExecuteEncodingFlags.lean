@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteEncodingReturn
   # The x86-64 flags in the signature and public-key checks
 
   Checked claims:
-  * The two guards permit the same frame. Clearing the flags selects
+  * The two guards permit the same frame. Clearing the tested bits selects
     the nil-error epilogues without interpreting the payload bytes.
 -/
 
@@ -33,7 +33,7 @@ def EncodingSite (site : Word) (code : Array (BitVec 8)) (off : Nat) : Prop :=
     off = 1313) ∨ (site = btcdAMD64CheckPubKeyEncodingBase ∧
       code = btcdAMD64CheckPubKeyEncoding ∧ off = 252)
 
-/-- The guards branch to different retry PCs but both admit the same frame. -/
+/-- The guards branch to different retry PCs and use the same frame. -/
 theorem EncodingSite.enter (which : EncodingSite site code off)
     (mapped : Mapped site code m) (ex : UserSpan p.executable site code.size)
     (guard : UserSpan p.readable (r 14 + 16) 8)
@@ -48,24 +48,42 @@ theorem EncodingSite.enter (which : EncodingSite site code off)
     erw [ite_eq_right (above room)]
     exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
 
+/-- These are the bits actually tested before each nil return.
+The signature check and key check have different return offsets. -/
+def EncodingSkip (off : Nat) (bits : Word) : Prop :=
+  bits.getLsbD 11 = false ∧
+    (off = 1313 → bits.getLsbD 6 = false ∧ bits.getLsbD 7 = false) ∧
+    (off = 252 → bits.getLsbD 15 = false)
+
 /-- The signature check tests bits six, seven and eleven. The key check
 tests fifteen and eleven. Both reach the same nil-error return code. -/
+theorem EncodingSite.skip (which : EncodingSite site code off)
+    (mapped : Mapped site code m) (ex : UserSpan p.executable site code.size)
+    (skip : EncodingSkip off (r 2)) :
+    CheckedArrives p ⟨site + 25, r, f, m, fs⟩ (fun t =>
+      t.pc = site + word off ∧ t.regs = r ∧ t.fsBase = fs ∧ t.mem = m) := by
+  rcases which with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
+  · x86_block mapped
+    rw [ite_eq_right (by simpa using (skip.2.1 rfl).1)]
+    x86_block mapped
+    rw [ite_eq_right (by simpa using (skip.2.1 rfl).2)]
+    x86_block mapped
+    rw [ite_eq_left (by simpa using skip.1)]
+    exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
+  · x86_block mapped
+    rw [ite_eq_left (by simpa using skip.2.2 rfl)]
+    x86_block mapped
+    rw [ite_eq_left (by simpa using skip.1)]
+    exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
+
+/-- An all-zero receiver word skips either encoding test. -/
 theorem EncodingSite.clear (which : EncodingSite site code off)
     (mapped : Mapped site code m) (ex : UserSpan p.executable site code.size)
     (flags : r 2 = 0) :
     CheckedArrives p ⟨site + 25, r, f, m, fs⟩ (fun t =>
       t.pc = site + word off ∧ t.regs = r ∧ t.fsBase = fs ∧ t.mem = m) := by
-  rcases which with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-  · x86_block mapped
-    iterate 2
-      rw [flags, ite_eq_right (by decide)]
-      x86_block mapped
-    rw [flags, ite_eq_left (by decide)]
-    exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
-  · x86_block mapped
-    rw [flags, ite_eq_left (by decide)]
-    x86_block mapped
-    rw [flags, ite_eq_left (by decide)]
-    exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
+  apply which.skip mapped ex
+  rw [flags]
+  exact ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
 
 end BtcLean.Impl.ISA.X86.Execute

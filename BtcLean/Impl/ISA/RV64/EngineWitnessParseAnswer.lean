@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessParseReply
   # RV64 parser stack effects
 
   Checked claims:
+  * Every receiver flag word survives the pointer spill and scratch writes.
   * Either primitive restores the caller, spills the input pointer and
     preserves the saved link and all bytes outside its stack extent.
   * The transaction, parser arguments, receiver and hash type survive
@@ -76,8 +77,9 @@ theorem parseAnswer (top : u.regs 2 = encodingSP)
 
 /-- Neither the pointer spill nor the scratch region changes the live
 arguments, transaction, guard, flags or hash type. -/
-theorem EncodingState.answer (held : EncodingState t u method)
-    (answer : ParseAnswer scratch u v ok) : EncodingState t v method := by
+theorem EncodingState.answerWith {bits : Word}
+    (held : EncodingState t u method bits)
+    (answer : ParseAnswer scratch u v ok) : EncodingState t v method bits := by
   have frame := answer.frame
   have link := answer.retained
   refine ⟨answer.stack, answer.thread.trans held.thread, ?_, ?_, ?_, held.kept.trans ?_⟩
@@ -88,5 +90,10 @@ theorem EncodingState.answer (held : EncodingState t u method)
       only [EncodingSaved, link, frame]
     exact held.saved
   exact fun _ _ span gap => frame _ _ (outside (by decide) (by decide) span gap)
+
+/-- The original zero receiver word also survives every service response. -/
+theorem EncodingState.answer (held : EncodingState t u method)
+    (answer : ParseAnswer scratch u v ok) : EncodingState t v method :=
+  held.answerWith answer
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

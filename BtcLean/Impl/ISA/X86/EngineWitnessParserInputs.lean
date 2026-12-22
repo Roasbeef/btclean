@@ -59,15 +59,19 @@ def ParserSlice (m : Memory) (a n : Word) (bytes : List UInt8) : Prop :=
 
 /-- Both input pointers point inside the selected scriptSig and retain every
 payload byte through the two calls and their checked prologues. -/
-theorem ParserPath.inputs (route : ParserPath v out)
-    (ctx : VerifierContext m body i sig h signature key s v)
+theorem ParserPath.inputsFrom (route : ParserPath v out)
+    (popped : CheckSigPopped m sig signature key s t)
+    (keyPtr : v.regs 0 = sliceBase 0xc000 signature.byteSize sig.length key.opcode)
+    (keyLen : v.regs 3 = word key.data.length)
+    (sigPtr : v.regs 7 = sliceBase 0xc000 0 sig.length signature.opcode)
+    (sigLen : v.regs 6 = word signature.data.length)
+    (pk : ∀ j (hj : j < key.data.length), v.mem (v.regs 0 + word j) = key.data[j].toBitVec)
+    (bytes : ∀ j (hj : j < signature.data.length),
+      v.mem (v.regs 7 + word j) = signature.data[j].toBitVec)
     (unlock : PushSequence sig [signature, key]) :
     ParserSlice out.mem (out.regs 0) (out.regs 3) key.data ∧
     ParserSlice out.mem (out.regs 7) (out.regs 6) signature.data := by
   obtain ⟨_, _, _, _, _, a, b, _, x, y, _⟩ := route.2.1
-  obtain ⟨_, popped, _⟩ := ctx.call.path
-  obtain ⟨keyPtr, keyLen, _, sigPtr, sigLen, _⟩ := ctx.call.words
-  obtain ⟨pk, bytes⟩ := ctx.call.contents
   have keySize := unlock.bounds key (by simp)
   have sigSize := unlock.bounds signature (by simp)
   have frame : DisjointRead parserFrame 808 0xc000 sig.length := by
@@ -88,5 +92,16 @@ theorem ParserPath.inputs (route : ParserPath v out)
   have gap : DisjointRead parserFrame 808 (v.regs 7) signature.data.length :=
     (sigPtr.trans ptr).symm ▸ frame.field si _ bound
   exact (route.2.2.byte gap hj).trans (bytes j hj)
+
+/-- The original caller passes the same two nonempty slices to the parser. -/
+theorem ParserPath.inputs (route : ParserPath v out)
+    (ctx : VerifierContext m body i sig h signature key s v)
+    (unlock : PushSequence sig [signature, key]) :
+    ParserSlice out.mem (out.regs 0) (out.regs 3) key.data ∧
+    ParserSlice out.mem (out.regs 7) (out.regs 6) signature.data := by
+  obtain ⟨_, popped, _⟩ := ctx.call.path
+  obtain ⟨keyPtr, keyLen, _, sigPtr, sigLen, _⟩ := ctx.call.words
+  obtain ⟨pk, bytes⟩ := ctx.call.contents
+  exact route.inputsFrom popped keyPtr keyLen sigPtr sigLen pk bytes unlock
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

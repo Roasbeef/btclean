@@ -57,8 +57,8 @@ structure TestedEqual (m : Memory) (sig h : List UInt8) (signature key : Script.
 
 /-- The verified return from the equality handler reaches the checked
 Boolean decision while preserving both original unlocking slices. -/
-theorem PlacedEqual.test (done : PlacedEqual m sig h signature key v s out)
-    (call : EqualCall m i sig h signature key w v) (code : EqualCode v.mem)
+theorem PlacedEqual.testFrom {init : Nat → Word} (done : PlacedEqual m sig h signature key v s out)
+    (call : EqualCallFrom m init sig h signature key w v) (code : EqualCode v.mem)
     (fields : VerifyFields m) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
     ∃ u, TestedEqual m sig h signature key v s out u := by
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, entry⟩, _⟩ := call
@@ -69,6 +69,13 @@ theorem PlacedEqual.test (done : PlacedEqual m sig h signature key v s out)
   have kept := entry.2.2.kept.trans (done.kept.trans bit.kept)
   exact ⟨u, done, bit, kept, image.after bit.kept, fields.after kept, bit.header done.main,
     done.first.keep bit.slots (by decide) kept, done.second.keep bit.slots (by decide) kept⟩
+
+/-- The clear-flags path tests the Boolean above both original items. -/
+theorem PlacedEqual.test (done : PlacedEqual m sig h signature key v s out)
+    (call : EqualCall m i sig h signature key w v) (code : EqualCode v.mem)
+    (fields : VerifyFields m) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
+    ∃ u, TestedEqual m sig h signature key v s out u :=
+  PlacedEqual.testFrom done call code fields guard
 
 /-- The reached branch records the digest comparison and either the
 actual nil return or the actual failure message call. -/

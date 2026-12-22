@@ -69,9 +69,9 @@ theorem VerifiedEqual.higher
 
 /-- The dispatcher and executeOpcode reload their original links.
 The first word is handled separately from the other caller slots. -/
-theorem VerifiedEqual.links
+theorem VerifiedEqual.linksFrom {init : Nat → Word}
     (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
-    (call : EqualCall m i sig h signature key w v) :
+    (call : EqualCallFrom m init sig h signature key w v) :
     readLE y.mem (dispatchBase old) 8 = btcdRV64ExecuteOpcodeBase + 690 ∧
     readLE y.mem (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 := by
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, entry⟩, _⟩ := call
@@ -79,5 +79,13 @@ theorem VerifiedEqual.links
     (done.test.placed.saved.2.2.2.trans entry.2.2.links.1)),
     (done.higher.read _ _ (by decide) (by decide) (by decide)).trans entry.2.2.links.2⟩
   all_goals apply separate <;> decide
+
+/-- The clear-flags path preserves the two outer return links. -/
+theorem VerifiedEqual.links
+    (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
+    (call : EqualCall m i sig h signature key w v) :
+    readLE y.mem (dispatchBase old) 8 = btcdRV64ExecuteOpcodeBase + 690 ∧
+    readLE y.mem (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 :=
+  VerifiedEqual.linksFrom done call
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

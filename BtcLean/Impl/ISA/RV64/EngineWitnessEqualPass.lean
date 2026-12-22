@@ -41,9 +41,9 @@ variable {result final : State}
 
 /-- The verified match returns to Step's depth check with the same
 two-item header, ordinal three, charge three and tokenizer cursor 24. -/
-theorem EqualReturns.after (run : EqualReturns y result)
+theorem EqualReturns.afterFrom {init : Nat → Word} (run : EqualReturns y result)
     (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
-    (same : Hash160.hash160 key.data = h) (call : EqualCall m i sig h signature key w v)
+    (same : Hash160.hash160 key.data = h) (call : EqualCallFrom m init sig h signature key w v)
     (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) :
@@ -76,10 +76,21 @@ theorem EqualReturns.after (run : EqualReturns y result)
   · exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.opcode
   exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.charged
 
+/-- The clear-flags match resumes the depth check on the original two items. -/
+theorem EqualReturns.after (run : EqualReturns y result)
+    (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
+    (same : Hash160.hash160 key.data = h) (call : EqualCall m i sig h signature key w v)
+    (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) :
+    PushAfter live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 24 25 2 3 3 result :=
+  EqualReturns.afterFrom run done same call env image ctx
+
 /-- The checked nil return and next call reach Step with
 CHECKSIG next, preserving the original two scriptSig items. -/
-def CheckReady (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
-    (result z : State) : Prop :=
+def CheckReadyFrom (m : Memory) (init : Nat → Word) (sig h : List UInt8)
+    (signature key : Script.Token) (result z : State) : Prop :=
   let pk := Script.payToPubKeyHashScript h
   (∃ mid, Returns permissions result (· = mid) ∧
     mid.pc = btcdRV64ExecuteLoopBase + 40 ∧ mid.regs 10 = 0 ∧
@@ -88,21 +99,26 @@ def CheckReady (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scri
   PushItem permissions live m old (window 2) 0xc000 0 0 sig.length signature z.mem ∧
   PushItem permissions live m old (window 2) 0xc000 1 signature.byteSize sig.length key z.mem ∧
   ∃ start, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
-      (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
+      init m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem z.mem
+
+/-- The original caller resumes Step with clear flags. -/
+def CheckReady (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (result z : State) : Prop :=
+  CheckReadyFrom m (Split.regs i (Script.payToPubKeyHashScript h)) sig h signature key result z
 
 /-- A matching EQUALVERIFY writes just the next opcode index
 on the way from the Step depth test to the next Step call. -/
-theorem EqualReturns.advanceStore (run : EqualReturns y result)
+theorem EqualReturns.advanceStoreFrom {init : Nat → Word} (run : EqualReturns y result)
     (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
-    (same : Hash160.hash160 key.data = h) (call : EqualCall m i sig h signature key w v)
+    (same : Hash160.hash160 key.data = h) (call : EqualCallFrom m init sig h signature key w v)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
-    ∃ z, CheckReady m i sig h signature key result z ∧
+    ∃ z, CheckReadyFrom m init sig h signature key result z ∧
       z.mem = storeLE 8 result.mem (window 0 + 160) 4 := by
-  have after := run.after done same call env image ctx
+  have after := run.afterFrom done same call env image ctx
   obtain ⟨_, _, _, _, _, start, ret, control⟩ := id call
   have clear := (objectsClear ret apart).1
   have oldRet := ret
@@ -125,6 +141,18 @@ theorem EqualReturns.advanceStore (run : EqualReturns y result)
     (control.trans done.higher.control).trans ?_⟩
   rw [next, stored, run.2.2.2.2.1]
   exact PushControl.ordinalStore ..
+
+/-- With clear flags only the opcode index changes at the next Step. -/
+theorem EqualReturns.advanceStore (run : EqualReturns y result)
+    (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
+    (same : Hash160.hash160 key.data = h) (call : EqualCall m i sig h signature key w v)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
+    ∃ z, CheckReady m i sig h signature key result z ∧
+      z.mem = storeLE 8 result.mem (window 0 + 160) 4 :=
+  EqualReturns.advanceStoreFrom run done same call env images image ctx size
 
 /-- The depth and end tests reach the last locking opcode after
 the fourth completed operation. Only the opcode index advances. -/

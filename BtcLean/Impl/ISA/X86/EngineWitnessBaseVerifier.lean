@@ -59,6 +59,44 @@ structure BaseVerifier (m : Memory) (i : Nat) (sig h : List UInt8)
   /-- The legacy constructor is loaded at its checked entry point. -/
   loaded : CheckSigCode v.mem
 
+/-- After clearing the two temporary objects the actual argument
+registers supply the same key and signature as the two linked pops. -/
+theorem CheckSigPopped.arguments (popped : CheckSigPopped m sig signature key s t)
+    (run : BaseCall permissions checkFrame (window 0) t v)
+    (unlock : PushSequence sig [signature, key])
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig) :
+    (v.regs 0 = sliceBase 0xc000 signature.byteSize sig.length key.opcode ∧
+      v.regs 3 = word key.data.length ∧
+      v.regs 1 = sliceCapacity signature.byteSize sig.length key.opcode ∧
+      v.regs 7 = sliceBase 0xc000 0 sig.length signature.opcode ∧
+      v.regs 6 = word signature.data.length ∧
+      v.regs 8 = sliceCapacity 0 sig.length signature.opcode) ∧
+    ((∀ j (hj : j < key.data.length),
+        v.mem (v.regs 0 + word j) = key.data[j].toBitVec) ∧
+      ∀ j (hj : j < signature.data.length),
+        v.mem (v.regs 7 + word j) = signature.data[j].toBitVec) ∧
+    Core.Heap.Preserved live old 296 m v.mem := by
+  have frame := baseFrame run
+  have kept : Core.Heap.Preserved live old 296 m v.mem := by
+    intro a n live gap
+    exact (frame a n (outside (by decide) (by decide) live gap)).trans
+      (popped.kept a n live gap)
+  have first := run.signature.1.trans popped.signatureWords.1
+  have second := run.key.1.trans popped.keyWords.1
+  refine ⟨
+    ⟨second, run.key.2.1.trans popped.keyWords.2.1, run.key.2.2.trans popped.keyWords.2.2,
+      first, run.signature.2.1.trans popped.signatureWords.2.1,
+      run.signature.2.2.trans popped.signatureWords.2.2⟩, ?_, kept⟩
+  have away : DisjointRead checkFrame 1400 0xc000 sig.length :=
+    outside (by decide) (by decide) src.backing src.outside.1
+  obtain ⟨a, sa, ha⟩ := popped.first.source (unlock.bounds signature (by simp)).1
+  obtain ⟨b, sb, hb⟩ := popped.second.source (unlock.bounds key (by simp)).1
+  rw [first, second]
+  exact ⟨fun j hj => (frame.byte (sb.symm ▸ away.field b _ hb) hj).trans
+      (popped.second.contents j hj),
+    fun j hj => (frame.byte (sa.symm ▸ away.field a _ ha) hj).trans
+      (popped.first.contents j hj)⟩
+
 /-- When the digest matches, the legacy constructor receives the
 same input's key and signature, together with its original engine. -/
 theorem CheckSigCall.verifier (call : CheckSigCall m sig h signature key z s)
@@ -69,27 +107,8 @@ theorem CheckSigCall.verifier (call : CheckSigCall m sig h signature key z s)
     ∃ v, BaseVerifier m i sig h signature key s v := by
   obtain ⟨t, popped⟩ := call.popped code src
   obtain ⟨v, run, held⟩ := popped.base code fixed unlock
-  have frame := baseFrame run
-  have kept : Core.Heap.Preserved live old 296 m v.mem := by
-    intro a n live gap
-    exact (frame a n (outside (by decide) (by decide) live gap)).trans
-      (popped.kept a n live gap)
-  have first := run.signature.1.trans popped.signatureWords.1
-  have second := run.key.1.trans popped.keyWords.1
-  refine ⟨v, ⟨t, popped, run⟩,
-    ⟨second, run.key.2.1.trans popped.keyWords.2.1, run.key.2.2.trans popped.keyWords.2.2,
-      first, run.signature.2.1.trans popped.signatureWords.2.1,
-      run.signature.2.2.trans popped.signatureWords.2.2⟩, ?_, held, kept, ?_⟩
-  · have away : DisjointRead checkFrame 1400 0xc000 sig.length :=
-      outside (by decide) (by decide) src.backing src.outside.1
-    obtain ⟨a, sa, ha⟩ := popped.first.source (unlock.bounds signature (by simp)).1
-    obtain ⟨b, sb, hb⟩ := popped.second.source (unlock.bounds key (by simp)).1
-    rw [first, second]
-    exact ⟨fun j hj => (frame.byte (sb.symm ▸ away.field b _ hb) hj).trans
-        (popped.second.contents j hj),
-      fun j hj => (frame.byte (sa.symm ▸ away.field a _ ha) hj).trans
-        (popped.first.contents j hj)⟩
-  exact CheckSigCode.ofImage ok kept
+  obtain ⟨words, contents, kept⟩ := popped.arguments run unlock src
+  exact ⟨v, ⟨t, popped, run⟩, words, contents, held, kept, CheckSigCode.ofImage ok kept⟩
 
 /-- With the script and runtime images installed, every permitted hash
 service response leads to the linked legacy constructor on a match. -/

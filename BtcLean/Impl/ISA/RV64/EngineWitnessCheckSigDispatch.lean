@@ -45,8 +45,8 @@ variable {result final : State}
 
 /-- The last opcode has been read, charged and dispatched. The
 engine retains its constructor control fields and both scriptSig items. -/
-def CheckSigCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
-    (z a : State) : Prop :=
+def CheckSigCallFrom (m : Memory) (init : Nat → Word) (sig h : List UInt8)
+    (signature key : Script.Token) (z a : State) : Prop :=
   let pk := Script.payToPubKeyHashScript h
   CheckedTrace permissions z a ∧
   AtCheckSig permissions live m old (window 0) (window 2)
@@ -56,12 +56,18 @@ def CheckSigCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Sc
   PushItem permissions live m old (window 2) 0xc000 0 0 sig.length signature a.mem ∧
   PushItem permissions live m old (window 2) 0xc000 1 signature.byteSize sig.length key a.mem ∧
   ∃ start, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
-      (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
+      init m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem a.mem
+
+/-- The original CHECKSIG caller supplies clear flags. -/
+def CheckSigCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (z a : State) : Prop :=
+  CheckSigCallFrom m (Split.regs i (Script.payToPubKeyHashScript h)) sig h signature key z a
 
 /-- The next Step reads the represented final byte and passes
 the engine and opcode record to the linked CHECKSIG target. -/
-theorem CheckReady.dispatch (check : CheckReady m i sig h signature key result z)
+theorem CheckReadyFrom.dispatch {init : Nat → Word} (thread : init 27 = 0x6000)
+    (check : CheckReadyFrom m init sig h signature key result z)
     (last : z.mem (0x9000 + word 24) = 172)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
@@ -72,7 +78,7 @@ theorem CheckReady.dispatch (check : CheckReady m i sig h signature key result z
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (size : h.length = 20) :
-    ∃ a, CheckSigCall m i sig h signature key z a := by
+    ∃ a, CheckSigCallFrom m init sig h signature key z a := by
   obtain ⟨_, ready, first, second, start, ret, control⟩ := check
   have clear := (objectsClear ret apart).1
   obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
@@ -84,13 +90,32 @@ theorem CheckReady.dispatch (check : CheckReady m i sig h signature key result z
   have byte : (Script.payToPubKeyHashScript h)[24] = 172 := by
     rw [ready.kept.byte ctx.backing ctx.outside.1 inside, ctx.contents 24 inside] at last
     exact UInt8.toBitVec_inj.mp last
-  obtain ⟨a, trace, call⟩ := PushReady.checkSig (capacity := word 25) ready (.inr rfl)
+  rw [← thread] at ready image ctx
+  obtain ⟨a, trace, call⟩ := PushReady.checkSig (r := init) (capacity := word 25)
+    ready (.inr rfl)
     success env images image ctx code dispatch (readable (by decide)) clear stackClear
     frame array (by decide) (by decide) small inside byte
+  rw [thread] at call
   have saved := call.2.2
   exact ⟨a, trace, call, call.2.1.1, call.2.1.2.1, saved.charged,
     first.keep saved.previous (by decide) saved.kept,
     second.keep saved.previous (by decide) saved.kept, start, ret, control.trans saved.control⟩
+
+/-- The clear-flags caller dispatches the same final locking byte. -/
+theorem CheckReady.dispatch (check : CheckReady m i sig h signature key result z)
+    (last : z.mem (0x9000 + word 24) = 172)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (size : h.length = 20) :
+    ∃ a, CheckSigCall m i sig h signature key z a :=
+  CheckReadyFrom.dispatch (init := Split.regs i (Script.payToPubKeyHashScript h)) rfl
+    check last env images image ctx code dispatch size
 
 /-- The checked execution reaches the CHECKSIG handler before
 executing its first instruction, for all admitted scratch states. -/

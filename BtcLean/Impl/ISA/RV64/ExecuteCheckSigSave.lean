@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCheckSigEnter
   # The signature and engine at RV64 opcodeCheckSig +108
 
   Checked claims:
+  * The flag test on this path depends only on bit 20.
   * The three saved words are precisely the signature slice.
   * The handler retrieves its original engine pointer.
   * Plain execution with a nonempty signature reaches the first clear loop.
@@ -70,12 +71,14 @@ theorem saveSignature (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64Opcode
   simp (disch := decide) only [DisjointRead.read_field, saved]
   rfl
 
-/-- The zero witness-program and Taproot pointers, disabled script
-flags and nonzero signature length lead to the first clear loop. -/
-theorem selectLegacy (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+/-- With bit 20 clear and both witness pointers nil, the nonempty
+signature selects the first clear loop. -/
+theorem selectLegacyWith {bits : Word}
+    (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
     (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
     (engine : r 16 = vm) (access : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
-    (program : readLE m (vm + 392) 8 = 0) (flags : readLE m (vm + 0) 4 = 0)
+    (program : readLE m (vm + 392) 8 = 0) (flags : readLE m (vm + 0) 4 = bits)
+    (clear : bits &&& 1048576 = 0)
     (taproot : readLE m (vm + 424) 8 = 0) (nonempty : r 11 ≠ 0) :
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 108, r, m⟩ (fun t =>
       t.pc = btcdRV64OpcodeCheckSigBase + 330 ∧
@@ -91,8 +94,8 @@ theorem selectLegacy (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeC
   refine ⟨?_, ?_⟩
   · simpa using Spend.rvSlot (off := 0) (n := 4) access align (by decide) (by decide)
       (by decide)
-  have flags : readLE m vm 4 = 0 := by simpa using flags
-  rw [flags, ite_eq_left (by decide)]
+  have flags : readLE m vm 4 = bits := by simpa using flags
+  rw [flags, ite_eq_left (by rw [beq_iff_eq]; exact clear)]
   rv_block mapped
   rw [engine]
   refine ⟨Spend.rvSlot access align (by decide) (by decide) (by decide), ?_⟩
@@ -101,5 +104,18 @@ theorem selectLegacy (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeC
   rw [ite_eq_right (by rw [beq_iff_eq]; exact nonempty)]
   rv_block mapped 330
   exact ⟨_, .refl, rfl, rfl, rfl, engine, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The clear-flags caller enters the legacy branch for a nonempty signature. -/
+theorem selectLegacy (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+    (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
+    (engine : r 16 = vm) (access : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
+    (program : readLE m (vm + 392) 8 = 0) (flags : readLE m (vm + 0) 4 = 0)
+    (taproot : readLE m (vm + 424) 8 = 0) (nonempty : r 11 ≠ 0) :
+    CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 108, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpcodeCheckSigBase + 330 ∧
+      t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.regs 16 = vm ∧
+      t.regs 10 = r 10 ∧ t.regs 11 = r 11 ∧ t.regs 12 = r 12 ∧
+      t.regs 5 = r 2 + 432 ∧ t.regs 6 = r 2 + 688 ∧ t.mem = m) :=
+  selectLegacyWith mapped ex engine access align program flags rfl taproot nonempty
 
 end BtcLean.Impl.ISA.RV64.Execute

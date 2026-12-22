@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierEncoding
   # The two encoding calls on the concrete RV64 stack
 
   Checked claims:
+  * Only the selected method’s actual masks need to be clear.
   * The checker spills leave the value parser's saved link intact.
   * The zero engine flags suffice for a checked nil return at either site.
 -/
@@ -65,18 +66,19 @@ theorem CheckedPolicy.frame (run : CheckedPolicy s t) : PolicyFrame s.mem t.mem 
   rw [run.2.2.2.2.1]
   exact policyFrame_spills
 
-/-- A zero flag word on the concrete engine selects a checked nil
+/-- Clearing the tested bits on the concrete engine selects a checked nil
 return from the reached signature or key encoding helper. -/
-theorem checkedPolicy {base : Word} {bytes : Array (BitVec 8)}
+theorem checkedPolicyWith {bits : Word} {base : Word} {bytes : Array (BitVec 8)}
     (site : PolicySite base bytes) (pc : s.pc = base)
     (code : Loaded live old s.mem base bytes (TextAccess permissions base bytes.size))
     (top : s.regs 2 = encodingSP) (thread : s.regs 27 = 0x6000)
     (guard : readLE s.mem (0x6000 + 16) 8 = 0x7000)
-    (engine : s.regs 10 = window 0) (flags : readLE s.mem (s.regs 10 + 0) 4 = 0)
+    (engine : s.regs 10 = window 0) (flags : readLE s.mem (s.regs 10 + 0) 4 = bits)
+    (skip : PolicySkip base bits)
     (even : s.regs 1 &&& ~~~1 = s.regs 1) :
     ∃ t, CheckedPolicy s t := by
   obtain ⟨before, after, trace, decoded, step, back⟩ :=
-    site.returns (sp := policySP) pc code.1 code.2.1
+    site.returnsWith (bits := bits) (sp := policySP) pc code.1 code.2.1
       (outside (by decide) (by decide) code.2.2.1 code.2.2.2)
       (writable (by decide) (by decide)) (by decide) top
       (by rw [thread]; exact ⟨by decide, readable (by decide)⟩)
@@ -84,7 +86,19 @@ theorem checkedPolicy {base : Word} {bytes : Array (BitVec 8)}
       (by rw [engine]; exact ⟨by decide, readable (by decide)⟩)
       (by simpa using flags)
       (by rw [engine]; exact separate (by decide) (by decide) (by decide))
-      even ⟨by decide, readable (by decide)⟩
+      skip even ⟨by decide, readable (by decide)⟩
   exact ⟨after, ⟨before, after, trace, decoded, step, rfl⟩, back⟩
+
+/-- The zero word selects a checked nil return from either encoding method. -/
+theorem checkedPolicy {base : Word} {bytes : Array (BitVec 8)}
+    (site : PolicySite base bytes) (pc : s.pc = base)
+    (code : Loaded live old s.mem base bytes (TextAccess permissions base bytes.size))
+    (top : s.regs 2 = encodingSP) (thread : s.regs 27 = 0x6000)
+    (guard : readLE s.mem (0x6000 + 16) 8 = 0x7000)
+    (engine : s.regs 10 = window 0) (flags : readLE s.mem (s.regs 10 + 0) 4 = 0)
+    (even : s.regs 1 &&& ~~~1 = s.regs 1) :
+    ∃ t, CheckedPolicy s t :=
+  checkedPolicyWith site pc code top thread guard engine flags
+    ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩ even
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

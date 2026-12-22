@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessCheckSigLegacy
   # The x86-64 legacy signature verifier call
 
   Checked claims:
+  * With nil witness state the legacy branch checks only bit 20.
   * The second nipN return supplies the signature, nil error and caller frame.
   * The actual engine configuration selects the legacy verifier path.
   * From that return to the constructor the only writes are in the handler frame.
@@ -45,12 +46,15 @@ theorem baseFrame (run : BaseCall permissions checkFrame (window 0) t v) :
 
 /-- Both successful pops, a nonempty signature and the selected
 engine reach the linked legacy constructor without assuming its result. -/
-theorem CheckSigPopped.base (popped : CheckSigPopped m sig signature key s t)
-    (code : CheckSigCode s.mem) (held : FromConstructor m i sig h s.mem)
-    (unlock : PushSequence sig [signature, key]) :
-    ∃ v, BaseCall permissions checkFrame (window 0) t v ∧ FromConstructor m i sig h v.mem := by
-  have fields := held.taken popped.path
-  obtain ⟨program, flags, taproot⟩ := fields.legacy
+theorem CheckSigPopped.enterWith {bits : Word}
+    (popped : CheckSigPopped m sig signature key s t)
+    (code : CheckSigCode s.mem)
+    (unlock : PushSequence sig [signature, key])
+    (program : readLE t.mem (window 0 + 392) 8 = 0)
+    (flags : readLE t.mem (window 0 + 0) 4 = bits)
+    (clear : ((bits.truncate 32).zeroExtend 64).getLsbD 20 = false)
+    (taproot : readLE t.mem (window 0 + 424) 8 = 0) :
+    ∃ v, BaseCall permissions checkFrame (window 0) t v := by
   obtain ⟨_, _, _, _, _, _, _, lo, hi, _, _, top, _, _, _, low, high, _, _, _, _, ok, _⟩ :=
     popped.path
   have nonempty : t.regs 3 ≠ 0 := by
@@ -61,10 +65,19 @@ theorem CheckSigPopped.base (popped : CheckSigPopped m sig signature key s t)
     simp [word] at nz
     omega
   have image := Eval.preserve popped.path.trace code.handler.1 code.handler.2.1
-  obtain ⟨v, run⟩ := enterBase image code.handler.2.1 (writable (by decide) (by decide))
+  exact enterBaseWith image code.handler.2.1 (writable (by decide) (by decide))
     (readable (by decide)) popped.pc top ok popped.empty.1 nonempty (low.trans lo)
     (high.trans hi) (readable (by decide)) (separate (by decide) (by decide) (by decide))
-    program flags taproot
+    program flags clear taproot
+
+/-- The clear-flags caller preserves the selected constructor through the call. -/
+theorem CheckSigPopped.base (popped : CheckSigPopped m sig signature key s t)
+    (code : CheckSigCode s.mem) (held : FromConstructor m i sig h s.mem)
+    (unlock : PushSequence sig [signature, key]) :
+    ∃ v, BaseCall permissions checkFrame (window 0) t v ∧ FromConstructor m i sig h v.mem := by
+  have fields := held.taken popped.path
+  obtain ⟨program, flags, taproot⟩ := fields.legacy
+  obtain ⟨v, run⟩ := popped.enterWith code unlock program flags rfl taproot
   refine ⟨v, run, fields.after ?_⟩
   intro a n read
   exact baseFrame run _ _ (read.apart (separate (by decide) (by decide) (by decide))

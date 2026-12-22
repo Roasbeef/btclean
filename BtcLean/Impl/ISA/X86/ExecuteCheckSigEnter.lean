@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteCheckSigPrepare
   # Entering the pinned x86-64 legacy signature verifier
 
   Checked claims:
+  * The flag test on this path depends only on bit 20.
   * The handler reloads the key words and pushes its own +2010 link.
   * The same nonempty signature and the reached VM become the remaining arguments.
 -/
@@ -53,14 +54,16 @@ structure BaseCall (p : Permissions) (sp vm : Word) (s t : State) : Prop where
 
 /-- From the second pop, a nonempty signature and the legacy VM fields
 lead to newBaseSigVerifier with the two slices in the actual argument registers. -/
-theorem enterBase (mapped : Mapped btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig s.mem)
+theorem enterBaseWith {bits : Word}
+    (mapped : Mapped btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig s.mem)
     (ex : UserSpan p.executable btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig.size)
     (write : UserSpan p.writable sp 1400) (read : UserSpan p.readable sp 1400)
     (pc : s.pc = btcdAMD64OpcodeCheckSigBase + 113) (top : s.regs 4 = sp + 296)
     (ok : s.regs 7 = 0) (engine : readLE s.mem (sp + 1392) 8 = vm)
     (nonempty : s.regs 3 ≠ 0) (lo : s.regs 46 = 0) (hi : s.regs 47 = 0)
     (access : UserSpan p.readable vm 440) (away : DisjointRead sp 1400 vm 440)
-    (program : readLE s.mem (vm + 392) 8 = 0) (flags : readLE s.mem (vm + 0) 4 = 0)
+    (program : readLE s.mem (vm + 392) 8 = 0) (flags : readLE s.mem (vm + 0) 4 = bits)
+    (clear : ((bits.truncate 32).zeroExtend 64).getLsbD 20 = false)
     (taproot : readLE s.mem (vm + 424) 8 = 0) :
     ∃ t, BaseCall p sp vm s t := by
   obtain ⟨_, u, first, before, rsp, bp, thr, tls, left, right, arg, x, y, z, heap⟩ :=
@@ -71,8 +74,8 @@ theorem enterBase (mapped : Mapped btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCh
   have safe := away.storeField 648 64 (by decide)
   have nil := (save _ _ (safe.field 392 8 (by decide))).trans program
   obtain ⟨_, v, choose, site, st, prev, thread, base, a, b, recv, ax, bx, cx, ptr, n, mem⟩ :=
-    selectLegacy (r := u.regs) (f := u.flags) (fs := u.fsBase) (Eval.preserve first mapped ex)
-      ex rsp arg access nil ((save _ _ (safe.field 0 4 (by decide))).trans flags)
+    selectLegacyWith (r := u.regs) (f := u.flags) (fs := u.fsBase) (Eval.preserve first mapped ex)
+      ex rsp arg access nil ((save _ _ (safe.field 0 4 (by decide))).trans flags) clear
       ((save _ _ (safe.field 424 8 (by decide))).trans taproot) (by rw [y]; exact nonempty)
   rw [← before] at choose
   have path := first.trans choose
@@ -99,5 +102,19 @@ theorem enterBase (mapped : Mapped btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCh
     exact Btcd.RiscV.readLE_store64 ..
   rw [← heap, ← mem]
   exact frame
+
+/-- The clear-flags second pop also reaches the legacy verifier constructor. -/
+theorem enterBase (mapped : Mapped btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig s.mem)
+    (ex : UserSpan p.executable btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig.size)
+    (write : UserSpan p.writable sp 1400) (read : UserSpan p.readable sp 1400)
+    (pc : s.pc = btcdAMD64OpcodeCheckSigBase + 113) (top : s.regs 4 = sp + 296)
+    (ok : s.regs 7 = 0) (engine : readLE s.mem (sp + 1392) 8 = vm)
+    (nonempty : s.regs 3 ≠ 0) (lo : s.regs 46 = 0) (hi : s.regs 47 = 0)
+    (access : UserSpan p.readable vm 440) (away : DisjointRead sp 1400 vm 440)
+    (program : readLE s.mem (vm + 392) 8 = 0) (flags : readLE s.mem (vm + 0) 4 = 0)
+    (taproot : readLE s.mem (vm + 424) 8 = 0) :
+    ∃ t, BaseCall p sp vm s t :=
+  enterBaseWith mapped ex write read pc top ok engine nonempty lo hi access away
+    program flags rfl taproot
 
 end BtcLean.Impl.ISA.X86.Execute

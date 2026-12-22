@@ -36,8 +36,8 @@ def CheckSigPopped (sig : List UInt8) (signature key : Script.Token) (a out : St
 
 /-- The nil test after the first pop selects the path saving all
 three key words and calling nipN at index zero on the remaining signature. -/
-theorem KeyRemoved.removeSignature (done : KeyRemoved sig signature key a t)
-    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem) :
+theorem KeyRemoved.removeSignatureFrom {init : Nat → Word} (done : KeyRemoved sig signature key a t)
+    (call : CheckSigCallFrom m init sig h signature key z a) (code : CheckSigCode a.mem) :
     ∃ out, CheckSigPopped sig signature key a out := by
   obtain ⟨_, entry, _, _, _, first, _⟩ := call
   obtain ⟨_, _, frame, _, _, _, _, _, pc, top, thread, mem, data, len, cap, nil, _⟩ := id done
@@ -79,6 +79,12 @@ theorem KeyRemoved.removeSignature (done : KeyRemoved sig signature key a t)
       · exact first.1
       all_goals apply separate <;> decide)
   exact ⟨out, t, s, done, path, heap', pop⟩
+
+/-- The original caller removes the signature after the public key. -/
+theorem KeyRemoved.removeSignature (done : KeyRemoved sig signature key a t)
+    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem) :
+    ∃ out, CheckSigPopped sig signature key a out :=
+  KeyRemoved.removeSignatureFrom done call code
 
 /-- The trace from the opcode call includes both linked return instructions. -/
 theorem CheckSigPopped.trace (done : CheckSigPopped sig signature key a out) :

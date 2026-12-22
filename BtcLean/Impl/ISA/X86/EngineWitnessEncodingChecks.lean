@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessEncodingState
   # The x86-64 nil returns before ECDSA parsing
 
   Checked claims:
+  * Clearing just the selected masks suffices for each nil return.
   * Both empty error interfaces follow from the linked flag checks.
   * The intermediate call reloads the same engine and key slice.
 -/
@@ -37,7 +38,38 @@ variable {body : TxBody} {input : TxIn}
 variable {method : UInt8} {site link : Word} {code : Array (BitVec 8)} {off : Nat}
 
 /-- The linked checker returns through the actual call link on the
-original zero flags and the original stack guard. -/
+original stack guard when the selected masks are clear. -/
+theorem EncodingState.checkWith {bits : Word}
+    (held : EncodingState out t method)
+    (receiver : out.regs 9 = window 0)
+    (guard : readLE out.mem (0x6000 + 16) 8 = 0x7000)
+    (flags : readLE out.mem (out.regs 9 + 0) 4 = bits)
+    (skip : EncodingSkip off ((bits.truncate 32).zeroExtend 64))
+    (which : EncodingSite site code off)
+    (loaded : Loaded live old t.mem site code (UserSpan permissions.executable site code.size))
+    (pc : t.pc = site) (stack : t.regs 4 = valueFrame + 48)
+    (vm : t.regs 0 = out.regs 9)
+    (address : readLE t.mem (valueFrame + 48) 8 = link)
+    (user : link.toNat < 2 ^ 47) :
+    ∃ u, EncodingReturned permissions valueFrame t u ∧ u.pc = link ∧
+      u.regs 4 = valueFrame + 56 ∧ u.regs 0 = 0 ∧ EncodingState out u method := by
+  have engine := vm.trans receiver
+  have sep : DisjointRead valueFrame 200 (t.regs 0) 4 := by
+    rw [engine]
+    exact separate (by decide) (by decide) (by decide)
+  obtain ⟨u, ret⟩ := which.checkedWith (bits := bits) loaded.1 loaded.2.1
+    (readable (by decide))
+    (writable (by decide) (by decide)) (by rw [held.g]; exact readable (by decide))
+    (by rw [held.g, held.frame _ _ (separate (by decide) (by decide) (by decide)), guard]
+        decide)
+    pc stack (by rw [engine]; exact readable (by decide))
+    (by rw [held.frame _ _ sep, vm]; simpa using flags) skip
+    (by rw [engine]; exact separate (by decide) (by decide) (by decide))
+    (by rw [address]; exact user)
+  obtain ⟨_, dest, top, bp, th, tls, lo, hi, nil, _⟩ := id ret
+  exact ⟨u, ret, dest.trans address, top, nil, held.after bp th tls lo hi ret.frame⟩
+
+/-- When all flags are zero, the same helper preserves the original parser state. -/
 theorem EncodingState.check (held : EncodingState out t method)
     (entry : ParserEntry m body i sig h signature key s v out)
     (which : EncodingSite site code off)
@@ -47,26 +79,28 @@ theorem EncodingState.check (held : EncodingState out t method)
     (address : readLE t.mem (valueFrame + 48) 8 = link)
     (user : link.toNat < 2 ^ 47) :
     ∃ u, EncodingReturned permissions valueFrame t u ∧ u.pc = link ∧
-      u.regs 4 = valueFrame + 56 ∧ u.regs 0 = 0 ∧ EncodingState out u method := by
-  have engine := vm.trans entry.engine
-  have sep : DisjointRead valueFrame 200 (t.regs 0) 4 := by
-    rw [engine]
-    exact separate (by decide) (by decide) (by decide)
-  obtain ⟨u, ret⟩ := which.checked loaded.1 loaded.2.1 (readable (by decide))
-    (writable (by decide) (by decide)) (by rw [held.g]; exact readable (by decide))
-    (by rw [held.g, held.frame _ _ (separate (by decide) (by decide) (by decide)), entry.guard]
-        decide)
-    pc stack (by rw [engine]; exact readable (by decide))
-    (by rw [held.frame _ _ sep, vm]; simpa using entry.flags)
-    (by rw [engine]; exact separate (by decide) (by decide) (by decide))
-    (by rw [address]; exact user)
-  obtain ⟨_, dest, top, bp, th, tls, lo, hi, nil, _⟩ := id ret
-  exact ⟨u, ret, dest.trans address, top, nil, held.after bp th tls lo hi ret.frame⟩
+      u.regs 4 = valueFrame + 56 ∧ u.regs 0 = 0 ∧ EncodingState out u method :=
+  held.checkWith entry.engine entry.guard entry.flags
+    ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩ which loaded pc stack vm address user
 
 /-- The signature check returns nil and the next call enters the key
 encoding check, with the receiver and three input words reloaded. -/
-theorem EncodingEntry.keyCall
-    (entry : EncodingEntry m body i sig h signature key s v out t method) :
+theorem EncodingEntry.keyCallWith {bits : Word}
+    (state : EncodingState out t method)
+    (call : EncodingCall permissions valueFrame out t)
+    (link : readLE t.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 269)
+    (receiver : out.regs 9 = window 0)
+    (guard : readLE out.mem (0x6000 + 16) 8 = 0x7000)
+    (flags : readLE out.mem (out.regs 9 + 0) 4 = bits)
+    (sigSkip : EncodingSkip 1313 ((bits.truncate 32).zeroExtend 64))
+    (loaded : Loaded live old t.mem btcdAMD64CheckSignatureEncodingBase
+      btcdAMD64CheckSignatureEncoding
+      (UserSpan permissions.executable btcdAMD64CheckSignatureEncodingBase
+        btcdAMD64CheckSignatureEncoding.size))
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size)) :
     ∃ u w, EncodingReturned permissions valueFrame t u ∧
       u.pc = btcdAMD64ParseBaseSigAndPubkeyBase + 269 ∧ CheckedTrace permissions u w ∧
       w.pc = btcdAMD64CheckPubKeyEncodingBase ∧ w.regs 4 = valueFrame + 48 ∧
@@ -74,11 +108,10 @@ theorem EncodingEntry.keyCall
       w.regs 7 = out.regs 1 ∧
       readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 306 ∧
       EncodingState out w method := by
-  obtain ⟨_, pc, top, _, _, _, _, _, engine, _⟩ := entry.call
-  obtain ⟨u, ret, addr, rsp, nil, held⟩ := entry.state.check entry.parser
-    (off := 1313) (.inl ⟨rfl, rfl, rfl⟩) entry.loaded pc top engine entry.link (by decide)
-  have code := (entry.parser.code (base := btcdAMD64ParseBaseSigAndPubkeyBase)
-    (bytes := btcdAMD64ParseBaseSigAndPubkey) 3 rfl).after held.kept
+  obtain ⟨_, pc, top, _, _, _, _, _, engine, _⟩ := call
+  obtain ⟨u, ret, addr, rsp, nil, held⟩ := state.checkWith (off := 1313) receiver guard flags
+    sigSkip (.inl ⟨rfl, rfl, rfl⟩) loaded pc top engine link (by decide)
+  have code := base.after held.kept
   obtain ⟨_, w, path, target, stack, bp, g, fs, lo, hi, vm, ptr, len, cap, mem⟩ :=
     invokeKeyEncoding code.1 code.2.1 (readable (by decide))
       (writable (by decide) (by decide)) addr rsp nil
@@ -89,5 +122,19 @@ theorem EncodingEntry.keyCall
   rw [mem]
   apply Framed.write (by decide)
   exact fun _ _ _ => rfl
+
+/-- The clear-flags caller also reaches the key encoding check. -/
+theorem EncodingEntry.keyCall
+    (entry : EncodingEntry m body i sig h signature key s v out t method) :
+    ∃ u w, EncodingReturned permissions valueFrame t u ∧
+      u.pc = btcdAMD64ParseBaseSigAndPubkeyBase + 269 ∧ CheckedTrace permissions u w ∧
+      w.pc = btcdAMD64CheckPubKeyEncodingBase ∧ w.regs 4 = valueFrame + 48 ∧
+      w.regs 0 = out.regs 9 ∧ w.regs 3 = out.regs 0 ∧ w.regs 1 = out.regs 3 ∧
+      w.regs 7 = out.regs 1 ∧
+      readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 306 ∧
+      EncodingState out w method :=
+  EncodingEntry.keyCallWith entry.state entry.call entry.link entry.parser.engine
+    entry.parser.guard entry.parser.flags ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩
+    entry.loaded (entry.parser.code 3 rfl)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

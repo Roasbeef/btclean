@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSave
 
   Checked claims:
   * Absent witness state and zero flags follow from the reached engine.
+  * Only bit 20 must be clear in the more general flag word.
   * The actual signature length selects the legacy handler's clearing loop.
 -/
 
@@ -60,9 +61,13 @@ def LegacyReady (s t : State) : Prop :=
 
 /-- When both input pushes are nonempty, the signature returned by the
 second pop passes the length check on the selected legacy branch. -/
-theorem CheckSigPopped.select (pops : CheckSigPopped sig signature key a s)
-    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem)
-    (unlock : PushSequence sig [signature, key]) :
+theorem CheckSigPopped.selectWith {bits : Word}
+    (pops : CheckSigPopped sig signature key a s)
+    (code : CheckSigCode a.mem)
+    (unlock : PushSequence sig [signature, key])
+    (program : readLE s.mem (window 0 + 392) 8 = 0)
+    (flags : readLE s.mem (window 0 + 0) 4 = bits) (clear : bits &&& 1048576 = 0)
+    (taproot : readLE s.mem (window 0 + 424) 8 = 0) :
     ∃ t, LegacyReady s t := by
   obtain ⟨pc, top, g, _, _, len, _, nil, _⟩ := pops.result
   have prog := code.handler
@@ -75,7 +80,6 @@ theorem CheckSigPopped.select (pops : CheckSigPopped sig signature key a s)
   rw [← pc] at run
   have keep : Framed s.mem u.mem (checkSigSP + 360) 64 :=
     heap ▸ signatureSaved_framed _ _ _ _ _
-  obtain ⟨program, flags, taproot⟩ := pops.legacy call
   have nz : u.regs 11 ≠ 0 := by
     obtain ⟨pos, bound⟩ := unlock.bounds signature (by simp)
     rw [size, len]
@@ -85,14 +89,22 @@ theorem CheckSigPopped.select (pops : CheckSigPopped sig signature key a s)
     change _ = 0 at eq
     omega
   obtain ⟨t, choose, after, st, tg, vm, ptr, n, space, more⟩ :=
-    selectLegacy (r := u.regs) (CheckedTrace.mapped (pops.trace.trans run) prog.1 prog.2.1.2)
+    selectLegacyWith (r := u.regs) (CheckedTrace.mapped (pops.trace.trans run) prog.1 prog.2.1.2)
       prog.2.1 engine (readable (by decide)) (by decide)
       ((keep _ _ (separate (by decide) (by decide) (by decide))).trans program)
-      ((keep _ _ (separate (by decide) (by decide) (by decide))).trans flags)
+      ((keep _ _ (separate (by decide) (by decide) (by decide))).trans flags) clear
       ((keep _ _ (separate (by decide) (by decide) (by decide))).trans taproot) nz
   rw [← next] at choose
   rw [sp, heap] at more
   exact ⟨t, run.trans choose, after, st.trans sp, tg.trans (thread.trans g), vm,
     ptr.trans data, n.trans size, space.trans cap, more⟩
+
+/-- The clear-flags second pop enters the legacy branch on a nonempty signature. -/
+theorem CheckSigPopped.select (pops : CheckSigPopped sig signature key a s)
+    (call : CheckSigCall m i sig h signature key z a) (code : CheckSigCode a.mem)
+    (unlock : PushSequence sig [signature, key]) :
+    ∃ t, LegacyReady s t :=
+  CheckSigPopped.selectWith pops code unlock (pops.legacy call).1
+    (pops.legacy call).2.1 rfl (pops.legacy call).2.2
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

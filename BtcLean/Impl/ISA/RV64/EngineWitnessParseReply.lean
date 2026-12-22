@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashParses
   supplied at the reached call, including an empty signature prefix.
 
   Checked claims:
+  * The measured key slice alone determines the key response for all flag words.
   * The key and signature calls receive the independent SEC1 and lax
     DER decisions on their respective arguments.
 -/
@@ -57,17 +58,31 @@ def parseReply (scratch : Memory) (t : State) : Option State :=
 
 /-- The incoming key slice gives the SEC1 decision on the second
 unlocking push, for any service scratch. -/
+theorem KeyParserEntry.answerWith
+    (pc : out.pc = btcdRV64ECDSAPubKeyParsesBase)
+    (link : out.regs 1 = btcdRV64ParseBaseSigAndPubkeyBase + 252)
+    (stack : out.regs 2 = encodingSP)
+    (size : out.regs 11 = word key.data.length)
+    (input : ∀ j (hj : j < key.data.length),
+      out.mem (out.regs 10 + word j) = key.data[j].toBitVec)
+    (positive : 0 < key.data.length) (limit : key.data.length ≤ 520)
+    (scratch : Memory) :
+    parseReply scratch out =
+      some (resume out (parseBit (keyParses key.data)) (parseEffect scratch out)) := by
+  have len : (out.regs 11).toNat = key.data.length := by
+    rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  simp only [parseReply, ShaReply.reads size (by omega) input]
+  exact ite_eq_left ⟨pc, link, stack,
+    len.symm ▸ positive, len.symm ▸ limit⟩
+
+/-- The original key-parser entry produces this same computed response. -/
 theorem KeyParserEntry.answer
     (entry : KeyParserEntry m body i sig h signature key a s t u out method)
     (scratch : Memory) :
     parseReply scratch out =
-      some (resume out (parseBit (keyParses key.data)) (parseEffect scratch out)) := by
-  obtain ⟨size, _, input, positive, limit⟩ := entry.keyBytes
-  have len : (out.regs 11).toNat = key.data.length := by
-    rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  simp only [parseReply, ShaReply.reads size (by omega) input]
-  exact ite_eq_left ⟨entry.path.pc, entry.path.link, entry.path.held.stack,
-    len.symm ▸ positive, len.symm ▸ limit⟩
+      some (resume out (parseBit (keyParses key.data)) (parseEffect scratch out)) :=
+  KeyParserEntry.answerWith entry.path.pc entry.path.link entry.path.held.stack
+    entry.keyBytes.1 entry.keyBytes.2.2.1 entry.keyBytes.2.2.2.1 entry.keyBytes.2.2.2.2 scratch
 
 /-- The signature call returns the lax DER decision on the measured
 prefix, independently of every byte beyond its length. -/

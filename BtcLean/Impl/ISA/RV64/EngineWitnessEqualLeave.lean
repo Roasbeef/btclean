@@ -51,9 +51,9 @@ def EqualReturns (y result : State) : Prop :=
 
 /-- Either return path reaches the same Step continuation via
 both linked epilogues, with the original caller frame intact. -/
-theorem VerifiedEqual.leave
+theorem VerifiedEqual.leaveFrom {init : Nat → Word}
     (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
-    (call : EqualCall m i sig h signature key w v)
+    (call : EqualCallFrom m init sig h signature key w v)
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (method : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
@@ -61,7 +61,7 @@ theorem VerifiedEqual.leave
     ∃ result, EqualReturns y result := by
   have code := dispatch.after done.kept
   have outer := method.after done.kept
-  have links := done.links call
+  have links := done.linksFrom call
   obtain ⟨pc, sp, thread, _⟩ := done.result.returned
   obtain ⟨d, x, first, ret, step, caller, ptr, tg, same, left, right⟩ :=
     leaveEqualDispatch code.1 code.2.1 sp links.1 (by decide) ⟨by decide, readable (by decide)⟩
@@ -78,6 +78,17 @@ theorem VerifiedEqual.leave
   rw [mem, same]
   simp (disch := decide) only [SavedCalls, done.higher.read]
   exact entry.2.2.calls
+
+/-- The clear-flags path returns to Step through both linked epilogues. -/
+theorem VerifiedEqual.leave
+    (done : VerifiedEqual m sig h signature key v s out u y stringScratch boxScratch)
+    (call : EqualCall m i sig h signature key w v)
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (method : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)) :
+    ∃ result, EqualReturns y result :=
+  VerifiedEqual.leaveFrom done call dispatch method
 
 /-- A match returns a nil error. A mismatch returns a concrete
 object with the actual copied code and complete message bytes. -/

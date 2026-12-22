@@ -42,7 +42,8 @@ def EqualCall (m : Memory) (sig h : List UInt8) (signature key : Script.Token)
 
 /-- At locking offset 23 the reader and the dispatcher follow the
 two live tables to the actual OP_EQUALVERIFY handler. -/
-theorem HashOrigin.enterEqual {heap : Memory} (origin : HashOrigin m i sig h heap)
+theorem HashOriginWith.enterEqual {arg : Word} {heap : Memory}
+    (origin : HashOriginWith m i arg sig h heap)
     (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
       0x9000 1 (Script.payToPubKeyHashScript h) 23 25 4 3 2 v)
     (operands : HashOperands v.mem sig h signature key)
@@ -77,6 +78,23 @@ theorem HashOrigin.enterEqual {heap : Memory} (origin : HashOrigin m i sig h hea
       (call.engine 304 8 (by decide)).trans charged.header.2.2⟩
   rw [call.thread.1]
   exact (call.kept _ _ image.guard image.apart).trans guard
+
+/-- The clear-flags path dispatches EQUALVERIFY with both comparison operands. -/
+theorem HashOrigin.enterEqual {heap : Memory} (origin : HashOrigin m i sig h heap)
+    (ready : PushReady live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000
+      0x9000 1 (Script.payToPubKeyHashScript h) 23 25 4 3 2 v)
+    (operands : HashOperands v.mem sig h signature key)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : DispatchImages permissions live old m) (enabled : EqualCode m)
+    (guard : readLE m (0x6000 + 16) 8 = 0x7000)
+    (tail : (Script.payToPubKeyHashScript h).drop 23 = [136, 172]) (size : h.length = 20) :
+    ∃ out, EqualCall m sig h signature key v out :=
+  HashOriginWith.enterEqual origin.clear ready operands env images image src ctx
+    code enabled guard tail size
 
 /-- The actual linked dispatch follows the four-item execution
 for every preceding choice of hash primitive scratch. -/

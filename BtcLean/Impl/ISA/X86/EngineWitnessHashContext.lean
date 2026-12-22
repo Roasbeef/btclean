@@ -48,7 +48,7 @@ structure NextLock (heap : Memory) (pk : List UInt8) : Prop where
 
 /-- The original dispatch, live script and saved receiver supply the
 exact tokenizer contents and the checked access for the next Step. -/
-theorem HashOrigin.restore (origin : HashOrigin m i sig h heap)
+theorem HashOriginWith.restore {arg : Word} (origin : HashOriginWith m i arg sig h heap)
     (kept : Core.Heap.Preserved live old 296 m heap)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
@@ -79,5 +79,15 @@ theorem HashOrigin.restore (origin : HashOrigin m i sig h heap)
     simpa [BitVec.add_assoc] using input.clear
   rw [field _ _ (by decide) (by decide)]
   exact check.current
+
+/-- The clear-flags caller retains the locking cursor and Step access. -/
+theorem HashOrigin.restore (origin : HashOrigin m i sig h heap)
+    (kept : Core.Heap.Preserved live old 296 m heap)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) :
+    NextLock heap (Script.payToPubKeyHashScript h) :=
+  HashOriginWith.restore origin.clear kept env images image ctx
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

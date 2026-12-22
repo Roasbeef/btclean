@@ -43,7 +43,8 @@ def CommitmentRemoved (v t : State) : Prop :=
 
 /-- The verified dispatcher call and the fourth slice supply all
 inputs of the two guarded prologues and the first checked removal. -/
-theorem EqualCall.commitment (call : EqualCall m i sig h signature key w v)
+theorem EqualCallFrom.commitment {init : Nat → Word}
+    (call : EqualCallFrom m init sig h signature key w v)
     (code : EqualCode v.mem) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
     ∃ t, CommitmentRemoved v t := by
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, entry⟩, pc, link, _, items, _⟩ := call
@@ -84,6 +85,12 @@ theorem EqualCall.commitment (call : EqualCall m i sig h signature key w v)
       · exact ⟨value, len, capacity⟩
       all_goals apply separate <;> decide)
   exact ⟨t, z, s, enter, inner, ra, first, heap', pop⟩
+
+/-- The clear-flags caller first removes the locking commitment. -/
+theorem EqualCall.commitment (call : EqualCall m i sig h signature key w v)
+    (code : EqualCode v.mem) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
+    ∃ t, CommitmentRemoved v t :=
+  EqualCallFrom.commitment call code guard
 
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

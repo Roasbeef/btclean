@@ -667,6 +667,82 @@ the same error under all 32 admitted flag words, including the
 long signature with DERSIG set. Replay with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashUnexpected`.
 
+[FlaggedConstructors.branches_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashMatch.lean)
+covers both btcd binaries across all 96 admissible consensus flag
+words. The transaction belongs to a block within the weight limit.
+The coin list has one entry per input. At the selected index the
+spent output commits to a 20-byte key hash and the unlocking script
+contains exactly two complete pushes of 1 to 520 bytes each.
+
+* With WITNESS set, any nonempty witness stack at this input gives
+  NewEngine error 63, even if its only item is empty.
+* Otherwise both constructors succeed. If HASH160 of the second
+  push differs from the commitment,
+  [both Execute calls](../../BtcLean/Impl/ISA/Spend/KeyHashMismatchAgreement.lean)
+  return error 21 at EQUALVERIFY. The verdict agrees with `scriptCheck`
+  for every choice of scratch memory in the digest and error replies.
+* A match reaches CHECKSIG and [both linked calls to
+  parseBaseSigAndPubkey](../../BtcLean/Impl/ISA/Spend/KeyHashParser.lean).
+  Each parser sees the original key and signature bytes, flag word,
+  selected input index and stripped transaction body.
+
+[ParserReached.encoding](../../BtcLean/Impl/ISA/Spend/KeyHashEncodingRequest.lean)
+continues from these parser states to `checkSignatureEncoding`.
+Both calls save the same hash-type byte and pass the same remaining
+prefix. [Script](../../BtcLean/Impl/ISA/Spend/SignatureGate.lean)
+exempts an empty signature, which these pushes exclude. A one-byte
+signature leaves an empty prefix and fails the encoding rule exactly
+when DERSIG is set.
+
+[The flag tests](../../BtcLean/Impl/ISA/Spend/SignatureFlags.lean)
+read bit 6 for DERSIG. The other signature and key policy masks
+are clear. From the first mask test with that bit set, the
+[RV64](../../BtcLean/Impl/ISA/RV64/ExecuteSignatureLength.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/ExecuteSignatureLength.lean)
+blocks branch on prefix lengths below 8, from 8 through 72, or
+above 72. [EncodingReached.length](../../BtcLean/Impl/ISA/Spend/KeyHashEncodingLength.lean)
+connects these branches to the parser's exact prefix and retained
+transaction. The two out-of-range cases fail Script's DER rule.
+For a single hash-type byte, `LengthReached.one_byte` checks the
+zero lengths and the two short-body branch destinations. These
+destinations precede the error returns. The middle branch still
+needs the DER content checks.
+
+With DERSIG off, [both encoding checks](../../BtcLean/Impl/ISA/Spend/KeyHashKeyParser.lean)
+return nil on each target. Each call to `ECDSAPubKeyParses`
+receives every byte of the pushed key with read access. Both
+engines retain the signature, saved method and transaction records.
+[FlaggedConstructors.encoding_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashEncodingDecision.lean)
+ties both branches and both public rejections to the selected
+spend without a signature-validity premise.
+
+[KeyParserReached.answers](../../BtcLean/Impl/ISA/Spend/KeyHashParseAnswers.lean)
+continues the DERSIG-off path. Both targets test the key reply in
+linked code. Only a successful key parse requests the signature
+prefix before the saved hash type. The existing crypto contracts
+model SEC1 key parsing, lax DER parsing and scalar range checks.
+The flags and transaction records survive independent scratch
+writes at each call. `EncodingDecision.failedParse` proves that
+either parse failure forces `scriptCheck` to reject.
+
+[FlaggedConstructors.parser_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashParserDecision.lean)
+includes the two early public errors and the DERSIG length branches.
+With a matching key hash and DERSIG off it also follows the linked
+return instructions from `parseBaseSigAndPubkey` back into
+`parseBaseSigVerifier`. [The two results](../../BtcLean/Impl/ISA/Spend/KeyHashParserResult.lean)
+agree on the method word and on whether the error interface is nil.
+A zero method byte can accompany success. Each failure returns the
+linked error interface and implies independent Script rejection.
+The matching path still needs the enclosing verifier and Execute
+returns for arbitrary admissible flags.
+
+Replay from the repository root.
+
+```sh
+lake build BtcLean.Impl.ISA.Spend.KeyHashParserDecision
+lake env lean Verification/ISA/PathAudit.lean
+```
+
 [The consensus words](../../BtcLean/Impl/ISA/Spend/ConsensusFlags.lean)
 encode the same seven switches in the two clients. The full masks
 are `0x1105b` in btcd and `0x20e15` in Core. The remaining bits

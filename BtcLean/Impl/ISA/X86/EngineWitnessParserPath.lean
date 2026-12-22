@@ -46,23 +46,30 @@ def ParserPath (v out : State) : Prop :=
 
 /-- The concrete guard, all arguments and both called images follow
 from the same selected input that reached the constructor. -/
-theorem VerifierContext.invoke {body : TxBody}
-    (ctx : VerifierContext m body i sig h signature key s v) :
+theorem CheckSigPopped.invokeParser (popped : CheckSigPopped m sig signature key s t)
+    (base : BaseCall permissions checkFrame (window 0) t v) (loaded : CheckSigCode v.mem)
+    (other : Loaded live old v.mem btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigVerifierBase
+        btcdAMD64ParseBaseSigVerifier.size)) :
     ∃ out, ParserPath v out := by
-  obtain ⟨t, popped, base⟩ := ctx.call.path
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, g, _⟩ := popped.path
   have thread := base.frame.2.2.1.trans g
-  have code := ctx.call.loaded.base
-  have other := ctx.code (base := btcdAMD64ParseBaseSigVerifierBase)
-    (bytes := btcdAMD64ParseBaseSigVerifier) 4 rfl
+  have code := loaded.base
   obtain ⟨t, u, first, next, args, frame⟩ :=
     enterValueParser (sp := parserFrame) code.1 code.2.1 other.1 other.2.1
       (writable (by decide) (by decide)) (by rw [thread]; exact readable (by decide))
       (by rw [thread]; exact separate (by decide) (by decide) (by decide))
-      (by rw [thread, ctx.call.loaded.guard]; decide)
-      (by rw [thread, ctx.call.loaded.guard]; decide)
+      (by rw [thread, loaded.guard]; decide)
+      (by rw [thread, loaded.guard]; decide)
       base.pc base.frame.1 base.frame.2.2.2.2.1 base.frame.2.2.2.2.2
   exact ⟨u, ⟨t, first, next⟩, args, frame⟩
+
+/-- The original verifier context supplies both executable images and the guard. -/
+theorem VerifierContext.invoke {body : TxBody}
+    (ctx : VerifierContext m body i sig h signature key s v) :
+    ∃ out, ParserPath v out := by
+  obtain ⟨_, popped, base⟩ := ctx.call.path
+  exact popped.invokeParser base ctx.call.loaded (ctx.code 4 rfl)
 
 /-- The exact two new link words and the CHECKSIG link are all
 available at entry to the key and signature parser. -/

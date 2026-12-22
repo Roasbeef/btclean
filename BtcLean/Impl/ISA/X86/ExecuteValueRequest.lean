@@ -4,7 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteValueFrame
   # The x86-64 parser selects the legacy encoding path
 
   Checked claims:
-  * On nonempty signatures with flags clear, the checked path
+  * On nonempty signatures with bit 11 clear, the checked path
     reads the hash type and calls the encoding check.
 -/
 
@@ -27,7 +27,7 @@ variable {s t u v : State}
 
 /-- The parser's checked path presents the actual signature to the
 encoding routine, shortening the length by exactly one. -/
-theorem callEncoding
+theorem callEncodingWith {bits : Word}
     (mapped : Mapped btcdAMD64ParseBaseSigAndPubkeyBase btcdAMD64ParseBaseSigAndPubkey s.mem)
     (ex : UserSpan p.executable btcdAMD64ParseBaseSigAndPubkeyBase
       btcdAMD64ParseBaseSigAndPubkey.size)
@@ -35,7 +35,8 @@ theorem callEncoding
     (guard : UserSpan p.readable (s.regs 14 + 16) 8)
     (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < (sp + 136).toNat)
     (pc : s.pc = btcdAMD64ParseBaseSigAndPubkeyBase) (top : s.regs 4 = sp + 136)
-    (access : UserSpan p.readable (s.regs 9) 4) (flags : readLE s.mem (s.regs 9) 4 = 0)
+    (access : UserSpan p.readable (s.regs 9) 4) (flags : readLE s.mem (s.regs 9) 4 = bits)
+    (clear : ((bits.truncate 32).zeroExtend 64).getLsbD 11 = false)
     (away : DisjointRead sp 200 (s.regs 9) 4)
     (positive : 0 < (s.regs 6).toNat)
     (sig : UserSpan p.readable (s.regs 7 + (s.regs 6 + (-1))) 1)
@@ -55,9 +56,9 @@ theorem callEncoding
   have frame : Framed s.mem v.mem sp 200 := heap.symm ▸ valueFields_framed _ _ _
   have run := start.trans save
   obtain ⟨_, w, read, third, stack, base, thread, fs, lo, hi, vm, ptr, _, len, cap, store⟩ :=
-    readHashType (r := v.regs) (f := v.flags) (fs := v.fsBase)
+    readHashTypeWith (r := v.regs) (f := v.flags) (fs := v.fsBase)
       (Eval.preserve run mapped ex) ex write (by rw [regs, rsp])
-      (by rw [regs, e]; exact access) (by rw [regs, e, frame _ _ away, flags])
+      (by rw [regs, e]; exact access) (by rw [regs, e, frame _ _ away, flags]) clear
       (by rw [regs, x, y]; exact sig)
   rw [← second] at read
   have reached := run.trans read
@@ -69,5 +70,22 @@ theorem callEncoding
   rw [fp, base, th, thread, seg', fs, l', lo, h', hi, e', vm, x', ptr, y', len,
     z', cap, ret, store, regs, x, y, frame _ _ gap, heap, seg, tls, bp, g, l, h, e, n, z]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- With all flags clear the parser also reaches the encoding call. -/
+theorem callEncoding
+    (mapped : Mapped btcdAMD64ParseBaseSigAndPubkeyBase btcdAMD64ParseBaseSigAndPubkey s.mem)
+    (ex : UserSpan p.executable btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey.size)
+    (write : UserSpan p.writable sp 200)
+    (guard : UserSpan p.readable (s.regs 14 + 16) 8)
+    (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < (sp + 136).toNat)
+    (pc : s.pc = btcdAMD64ParseBaseSigAndPubkeyBase) (top : s.regs 4 = sp + 136)
+    (access : UserSpan p.readable (s.regs 9) 4) (flags : readLE s.mem (s.regs 9) 4 = 0)
+    (away : DisjointRead sp 200 (s.regs 9) 4)
+    (positive : 0 < (s.regs 6).toNat)
+    (sig : UserSpan p.readable (s.regs 7 + (s.regs 6 + (-1))) 1)
+    (gap : DisjointRead sp 200 (s.regs 7 + (s.regs 6 + (-1))) 1) :
+    ∃ t, EncodingCall p sp s t :=
+  callEncodingWith mapped ex write guard room pc top access flags rfl away positive sig gap
 
 end BtcLean.Impl.ISA.X86.Execute

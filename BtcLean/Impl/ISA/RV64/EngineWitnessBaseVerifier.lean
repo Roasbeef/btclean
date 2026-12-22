@@ -42,26 +42,40 @@ theorem BaseVerifier.read (run : BaseVerifier sig signature key a t)
     (away.storeField 496 64 (by decide))).trans (popped.read away depth)
 
 /-- All protected parts of the initial memory retain their bytes. -/
-theorem BaseVerifier.kept (run : BaseVerifier sig signature key a t)
-    (call : CheckSigCall m i sig h signature key z a) :
+theorem BaseVerifier.keptFrom {init : Nat → Word} (run : BaseVerifier sig signature key a t)
+    (call : CheckSigCallFrom m init sig h signature key z a) :
     Core.Heap.Preserved live old 296 m t.mem := by
   apply call.2.1.2.2.kept.trans
   intro x n held gap
   exact run.read (outside (by decide) (by decide) held gap)
     (((equalWindow 0 (by decide) 440 (by decide)).apart held).storeField 296 8 (by decide))
 
+/-- The clear-flags caller also retains the protected regions. -/
+theorem BaseVerifier.kept (run : BaseVerifier sig signature key a t)
+    (call : CheckSigCall m i sig h signature key z a) :
+    Core.Heap.Preserved live old 296 m t.mem :=
+  BaseVerifier.keptFrom run call
+
 /-- The bytes at the two incoming slice pointers are exactly the
 selected unlocking key and signature, in argument order. -/
-theorem BaseVerifier.contents (run : BaseVerifier sig signature key a t)
-    (call : CheckSigCall m i sig h signature key z a) :
+theorem BaseVerifier.contentsFrom {init : Nat → Word} (run : BaseVerifier sig signature key a t)
+    (call : CheckSigCallFrom m init sig h signature key z a) :
     (∀ j (hj : j < key.data.length), t.mem (t.regs 10 + word j) = key.data[j].toBitVec) ∧
     ∀ j (hj : j < signature.data.length),
       t.mem (t.regs 13 + word j) = signature.data[j].toBitVec := by
-  have saved := run.kept call
+  have saved := run.keptFrom call
   obtain ⟨_, _, _, _, _, first, second, _⟩ := call
   rw [run.publicKey.1, run.signatureWords.1]
   exact ⟨fun _ h => (second.2.2 (by omega)).after saved _ h,
     fun _ h => (first.2.2 (by omega)).after saved _ h⟩
+
+/-- The clear-flags caller passes the same two original slices. -/
+theorem BaseVerifier.contents (run : BaseVerifier sig signature key a t)
+    (call : CheckSigCall m i sig h signature key z a) :
+    (∀ j (hj : j < key.data.length), t.mem (t.regs 10 + word j) = key.data[j].toBitVec) ∧
+    ∀ j (hj : j < signature.data.length),
+      t.mem (t.regs 13 + word j) = signature.data[j].toBitVec :=
+  BaseVerifier.contentsFrom run call
 
 /-- For every represented matching input, the checked legacy path
 passes its two unlocking slices to newBaseSigVerifier. The theorem

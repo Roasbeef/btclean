@@ -42,7 +42,8 @@ variable {result final : State}
 
 /-- The last byte of the same selected locking script is the
 CHECKSIG opcode at the reached cursor. -/
-theorem CheckReady.nextByte (ready : CheckReady m i sig h signature key result z)
+theorem CheckReadyFrom.nextByte {init : Nat → Word}
+    (ready : CheckReadyFrom m init sig h signature key result z)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     z.mem (0x9000 + word 24) = 172 := by
@@ -51,6 +52,13 @@ theorem CheckReady.nextByte (ready : CheckReady m i sig h signature key result z
   simp only [keyHashEncoding size, List.getElem_cons_succ]
   rw [List.getElem_append_right (by omega)]
   simp [size]
+
+/-- The clear-flags caller also reaches the final CHECKSIG byte. -/
+theorem CheckReady.nextByte (ready : CheckReady m i sig h signature key result z)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
+    z.mem (0x9000 + word 24) = 172 :=
+  CheckReadyFrom.nextByte ready ctx size
 
 /-- Both outcomes start when executeOpcode returns to Step. Neither
 branch assumes a signature result. -/

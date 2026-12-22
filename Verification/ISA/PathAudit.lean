@@ -2975,6 +2975,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessBothUnexpected
 import BtcLean.Impl.ISA.Spend.UnexpectedWitness
 import BtcLean.Impl.ISA.Spend.UnexpectedWitnessAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashUnexpected
+import BtcLean.Impl.ISA.Spend.KeyHashEncodingDecision
+import BtcLean.Impl.ISA.Spend.KeyHashParseAnswers
+import BtcLean.Impl.ISA.Spend.KeyHashParserDecision
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
@@ -12757,6 +12760,80 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.btcdFlagArgument_withoutWitness,
+    ``ISA.Spend.btcdFlagArgument_clean,
+    ``ISA.Spend.btcdFlagArgument_stored,
+    ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+    ``ISA.Spend.ConstructorView.after,
+    ``ISA.Spend.ConstructorView.bodyAt,
+    ``ISA.Spend.ConstructorCaller.place,
+    ``ISA.Spend.ConstructorCaller.embedded,
+    ``ISA.Spend.SplitFixture.installed_extend,
+    ``ISA.RV64.EngineWitness.WithWitness.fits,
+    ``ISA.RV64.EngineWitness.WithWitness.installed,
+    ``ISA.RV64.EngineWitness.WithWitness.Constructed.view,
+    ``ISA.RV64.EngineWitness.WithWitness.Constructed.observed,
+    ``ISA.X86.EngineWitness.WithWitness.fits,
+    ``ISA.X86.EngineWitness.WithWitness.installed,
+    ``ISA.X86.EngineWitness.WithWitness.Constructed.view,
+    ``ISA.X86.EngineWitness.WithWitness.Constructed.observed,
+    ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+    ``ISA.Spend.FlaggedConstructors.Returned.observed,
+    ``ISA.RV64.EngineWitness.WithWitness.execution,
+    ``ISA.RV64.EngineWitness.WithWitness.Duplicated.view,
+    ``ISA.RV64.EngineWitness.WithWitness.Dispatched.view,
+    ``ISA.X86.EngineWitness.WithWitness.Duplicated.view,
+    ``ISA.X86.EngineWitness.WithWitness.Dispatched.view,
+    ``ISA.X86.EngineWitness.WithWitness.Dispatched.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.serve,
+    ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.links,
+    ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.returnLinks,
+    ``ISA.X86.EngineWitness.WithWitness.ReachedSha.serve,
+    ``ISA.X86.EngineWitness.WithWitness.EnteredHash.links,
+    ``ISA.X86.EngineWitness.WithWitness.ReachedSha.links,
+    ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.linksFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.afterFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.nextByte,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.loadedIn,
+    ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear,
+    ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.restore,
+    ``ISA.RV64.EngineWitness.WithWitness.ReturnedHash.context,
+    ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.operands,
+    ``ISA.RV64.EngineWitness.WithWitness.chargeFields,
+    ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.locked,
+    ``ISA.X86.EngineWitness.WithWitness.ReturnedHash.origin,
+    ``ISA.X86.EngineWitness.WithWitness.ReturnedHash.context,
+    ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.keptFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contentsFrom,
+    ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.arguments,
+    ``ISA.Spend.btcdFlagArgument_legacy,
+    ``ISA.RV64.EngineWitness.WithWitness.verifierText,
+    ``ISA.RV64.EngineWitness.KeyHash.ParserPath.inputsFrom,
+    ``ISA.X86.EngineWitness.KeyHash.ParserPath.inputsFrom,
+    ``ISA.Spend.keyHash_empty_encodings,
+    ``ISA.Spend.keyHash_push_encoding,
+    ``ISA.Spend.btcdFlagArgument_hashType,
+    ``ISA.X86.EngineWitness.WithWitness.ParserCall.separatedAt,
+    ``ISA.Spend.btcdFlagArgument_der,
+    ``ISA.Spend.btcdFlagArgument_skipSignature,
+    ``ISA.Spend.btcdFlagArgument_skipKey,
+    ``ISA.Spend.FlaggedConstructors.LengthReached.one_byte,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith,
+    ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answerWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answerWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.sliceWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.requestWith,
+    ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frameWith,
+    ``ISA.RV64.EngineWitness.KeyHash.ParsedWith.continueWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignatureWith,
+    ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answerWith,
+    ``ISA.X86.EngineWitness.KeyHash.ParseHeld.requestWith,
+    ``ISA.Spend.FlaggedConstructors.EncodingDecision.failedParse,
+    ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.acceptedWith,
+    ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejectedWith,
+    ``ISA.RV64.EngineWitness.WithWitness.parserData,
+    ``ISA.X86.EngineWitness.WithWitness.parserData,
+    ``ISA.Spend.FlaggedConstructors.EncodingDecision.parserAgreement,
     ``ISA.Spend.SerializerOutputs.bound,
     ``ISA.Spend.SerializerInputs.bound,
     ``ISA.RV64.EngineWitness.KeyHash.CloneInput.publish,
@@ -14342,6 +14419,53 @@ set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
 private def interpreter : List Name :=
   [``ISA.RV64.Verify.start, ``ISA.RV64.Verify.initialized,
+    ``ISA.RV64.EngineWitness.WithWitness.construct,
+    ``ISA.RV64.EngineWitness.WithWitness.Constructed.duplicate,
+    ``ISA.RV64.EngineWitness.WithWitness.Duplicated.dispatch,
+    ``ISA.RV64.EngineWitness.WithWitness.Dispatched.request,
+    ``ISA.RV64.EngineWitness.WithWitness.Dispatched.digest,
+    ``ISA.RV64.EngineWitness.WithWitness.EnteredHash.sha,
+    ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.finishHash,
+    ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leaveFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStoreFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.dispatch,
+    ``ISA.RV64.EngineWitness.KeyHash.EqualCallFrom.commitment,
+    ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.testFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digestFrom,
+    ``ISA.RV64.EngineWitness.KeyHash.Compared.placeFrom,
+    ``ISA.RV64.EngineWitness.WithWitness.ReturnedHash.advance,
+    ``ISA.RV64.EngineWitness.WithWitness.ReturnedHash.push,
+    ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.compare,
+    ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.leave,
+    ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.reject,
+    ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.checkSig,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invokeReady,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.removeKey,
+    ``ISA.RV64.Execute.selectLegacyWith,
+    ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith,
+    ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignatureFrom,
+    ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.invoke,
+    ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.invokeParser,
+    ``ISA.RV64.EngineWitness.WithWitness.VerifierCall.parse,
+    ``ISA.RV64.Execute.encodingLinkWith,
+    ``ISA.RV64.Execute.callEncodingWith,
+    ``ISA.RV64.EngineWitness.WithWitness.ParserCall.encoding,
+    ``ISA.RV64.Execute.policyGuardArgs,
+    ``ISA.RV64.Execute.policySpillWith,
+    ``ISA.RV64.Execute.signatureMasksWith,
+    ``ISA.RV64.Execute.keyMasksWith,
+    ``ISA.RV64.Execute.PolicySite.load,
+    ``ISA.RV64.Execute.PolicySite.returnsWith,
+    ``ISA.RV64.Execute.signatureLength,
+    ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.length,
+    ``ISA.RV64.EngineWitness.KeyHash.checkedPolicyWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+    ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branchWith,
+    ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers,
+    ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns,
+    ``ISA.RV64.EngineWitness.WithWitness.AnswerState.returns,
     ``ISA.RV64.SigOps.incrementWithAccess, ``ISA.RV64.SigOps.firstWithAccess,
     ``ISA.RV64.SigOps.nextWithAccess, ``ISA.RV64.SigOps.callWithAccess,
     ``ISA.RV64.SigOps.loopWithAccess,
@@ -15186,6 +15310,47 @@ set_option maxHeartbeats 800000 in
 set_option maxRecDepth 2048 in
 private def xInterpreter : List Name :=
   [``ISA.X86.Eval.start, ``ISA.X86.Eval.initialized,
+    ``ISA.X86.EngineWitness.WithWitness.construct,
+    ``ISA.X86.EngineWitness.WithWitness.Constructed.duplicate,
+    ``ISA.X86.EngineWitness.WithWitness.Duplicated.dispatch,
+    ``ISA.X86.EngineWitness.WithWitness.Dispatched.request,
+    ``ISA.X86.EngineWitness.WithWitness.Dispatched.invokeHash,
+    ``ISA.X86.EngineWitness.WithWitness.Dispatched.digest,
+    ``ISA.X86.EngineWitness.WithWitness.EnteredHash.sha,
+    ``ISA.X86.EngineWitness.WithWitness.ReachedSha.finishHash,
+    ``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatchWith,
+    ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.enterEqual,
+    ``ISA.X86.EngineWitness.KeyHash.EqualReturns.advanceFramedWith,
+    ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.equalReadyFramed,
+    ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.push,
+    ``ISA.X86.EngineWitness.WithWitness.ReturnedHash.compare,
+    ``ISA.X86.EngineWitness.WithWitness.ComparedHash.leave,
+    ``ISA.X86.EngineWitness.WithWitness.ComparedHash.reject,
+    ``ISA.X86.EngineWitness.WithWitness.ComparedHash.checkSig,
+    ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.enterWith,
+    ``ISA.X86.Execute.enterBaseWith,
+    ``ISA.X86.Execute.selectLegacyWith,
+    ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.invoke,
+    ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.invokeParser,
+    ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parse,
+    ``ISA.X86.Execute.readHashTypeWith,
+    ``ISA.X86.Execute.callEncodingWith,
+    ``ISA.X86.EngineWitness.WithWitness.ParserCall.encoding,
+    ``ISA.X86.Execute.encodingStartWith,
+    ``ISA.X86.Execute.EncodingSite.skip,
+    ``ISA.X86.Execute.EncodingSite.load,
+    ``ISA.X86.Execute.EncodingSite.pathWith,
+    ``ISA.X86.Execute.EncodingSite.checkedWith,
+    ``ISA.X86.Execute.signatureLength,
+    ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.length,
+    ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith,
+    ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
+    ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+    ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branchWith,
+    ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers,
+    ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith,
+    ``ISA.X86.EngineWitness.WithWitness.AnswerState.returns,
     ``ISA.X86.Opcode.jump,
     ``ISA.X86.NewEngine.selectInput, ``ISA.X86.NewEngine.requestEngine,
     ``ISA.X86.NewEngine.clearEngine,
@@ -16255,6 +16420,30 @@ private def forEachClassifiedPath
     ``ISA.Spend.SequenceBoundary.negativeZero,
     ``ISA.Spend.UnexpectedWitness.agree_of_weight,
     ``ISA.Spend.UnexpectedWitness.agree_keyHash_of_weight,
+    ``ISA.Spend.FlaggedConstructors.construct,
+    ``ISA.Spend.FlaggedConstructors.keyHash_of_weight,
+    ``ISA.Spend.FlaggedConstructors.classify_of_weight,
+    ``ISA.Spend.FlaggedConstructors.Returned.sha,
+    ``ISA.Spend.FlaggedConstructors.sha_of_weight,
+    ``ISA.Spend.FlaggedConstructors.ShaReached.digest,
+    ``ISA.Spend.FlaggedConstructors.digest_of_weight,
+    ``ISA.Spend.FlaggedConstructors.DigestReached.reject,
+    ``ISA.Spend.FlaggedConstructors.mismatch_of_weight,
+    ``ISA.Spend.FlaggedConstructors.reject_of_weight,
+    ``ISA.Spend.FlaggedConstructors.DigestReached.checkSig,
+    ``ISA.Spend.FlaggedConstructors.CheckReached.invoke,
+    ``ISA.Spend.FlaggedConstructors.VerifierReached.parse,
+    ``ISA.Spend.FlaggedConstructors.match_of_weight,
+    ``ISA.Spend.FlaggedConstructors.branches_of_weight,
+    ``ISA.Spend.FlaggedConstructors.ParserReached.encoding,
+    ``ISA.Spend.FlaggedConstructors.EncodingReached.length,
+    ``ISA.Spend.FlaggedConstructors.EncodingReached.parseKey,
+    ``ISA.Spend.FlaggedConstructors.Matched.encoding,
+    ``ISA.Spend.FlaggedConstructors.encoding_of_weight,
+    ``ISA.Spend.FlaggedConstructors.KeyParserReached.answers,
+    ``ISA.Spend.FlaggedConstructors.AnswersReached.returns,
+    ``ISA.Spend.FlaggedConstructors.EncodingDecision.returns,
+    ``ISA.Spend.FlaggedConstructors.parser_of_weight,
     ``ISA.Spend.LegacyHashExample.unexpected_go_returns,
     ``ISA.Spend.SequenceWitnessFields.agree_four,
     ``ISA.Spend.SequenceWitnessFields.agree_four_of_weight,
@@ -16278,6 +16467,16 @@ private def forEachClassifiedPath
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
+      else if n == ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leaveFrom ||
+          n == ``ISA.RV64.Execute.signatureMasksWith ||
+          n == ``ISA.RV64.Execute.keyMasksWith ||
+          n == ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns ||
+          n == ``ISA.RV64.EngineWitness.WithWitness.AnswerState.returns then
+        ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith ||
+          n == ``ISA.X86.EngineWitness.WithWitness.AnswerState.returns ||
+          n == ``ISA.Spend.FlaggedConstructors.AnswersReached.returns then
+        ``ISA.X86.returns_block
       else if n == ``ISA.RV64.Execute.DropRequest.finish then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leaveNip then ``ISA.RV64.returns_block
       else if n == ``ISA.RV64.Execute.leavePopEmpty then ``ISA.RV64.returns_block
@@ -21951,7 +22150,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22038,7 +22238,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22090,7 +22291,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22139,7 +22341,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22196,7 +22399,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22252,7 +22456,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22285,7 +22490,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.Execute.selectScript, ``ISA.RV64.Execute.recordStore, ``ISA.RV64.Execute.recordStore_words, ``ISA.RV64.Execute.clearReceiver,
@@ -22316,7 +22522,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.Spend.PushSequence.signatureSpace, ``ISA.Tokenizer.sliceCapacity,
@@ -22337,11 +22544,20 @@ private def forEachRV64Path
           (``ISA.RV64.EngineWitness.KeyHash.verifierData, [
             ``ISA.SpendImages.btcdRV64ErrECDSAParse, ``ISA.SpendImages.btcdRV64ErrorStringITab,
             ``ISA.SpendImages.btcdRV64ECDSAParseError, ``ISA.SpendImages.btcdRV64ECDSAParseText]),
-          (``ISA.RV64.EngineWitness.KeyHash.ParseExit.returns, [``ISA.RV64.EngineWitness.KeyHash.parseIssue, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.kept]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParseExit.returns, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns, [
+            ``ISA.RV64.EngineWitness.KeyHash.parseIssue,
+            ``ISA.RV64.Execute.parseError,
+            ``ISA.RV64.Execute.parseResult,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.kept]),
           (``ISA.RV64.EngineWitness.KeyHash.parseIssue, [``ISA.Core.Heap.Preserved.mapped,
             ``ISA.RV64.EngineWitness.Segment.Installed.mapped, ``Btcd.RiscV.Text.readText]),
           (``ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejected, [
-            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.accepted, ``ISA.Spend.verifyEncoded_of_failed_parse]),
+            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejectedWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejectedWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.acceptedWith,
+            ``ISA.Spend.verifyEncoded_of_failed_parse]),
           (``ISA.RV64.Execute.parseError, [``ISA.RV64.returns_block]),
           (``ISA.RV64.Execute.parseResult, [``ISA.RV64.returns_block, ``ISA.RV64.Execute.parseError])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
@@ -22351,7 +22567,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block, ``ISA.RV64.Execute.parseError, ``ISA.RV64.Execute.parseResult,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.TxFixture.Loader.inputAt,
@@ -22363,16 +22580,39 @@ private def forEachRV64Path
           (``ISA.RV64.EngineWitness.KeyHash.verifierParsed, [
             ``ISA.RV64.EngineWitness.KeyHash.verifierKey, ``ISA.RV64.EngineWitness.KeyHash.CheckSigThroughIn.continueWith, ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branch]),
           (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branch, [
-            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.request, ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frame, ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answer,
-            ``ISA.RV64.EngineWitness.KeyHash.parseAnswer, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answer, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.after,
-            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.request, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignature, ``ISA.RV64.Execute.branchKey]),
-          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.request, [``ISA.RV64.EngineWitness.KeyHash.EncodingState.slice, ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset]),
-          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frame, [``ISA.RV64.Execute.EncodingCall.frame]),
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.request,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frame,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branchWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branchWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answerWith,
+            ``ISA.RV64.EngineWitness.KeyHash.parseAnswer,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answerWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.requestWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignatureWith,
+            ``ISA.RV64.Execute.branchKey]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.request, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.requestWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.requestWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.sliceWith,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frame, [
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frameWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frameWith, [
+            ``ISA.RV64.Execute.EncodingCall.frame]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignature, [
-            ``ISA.RV64.EngineWitness.KeyHash.signatureAnswer, ``ISA.RV64.EngineWitness.KeyHash.parseAnswer, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answer, ``ISA.RV64.EngineWitness.KeyHash.ParseFrame.after]),
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignatureWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.parseSignatureWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.signatureAnswer,
+            ``ISA.RV64.EngineWitness.KeyHash.parseAnswer,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answerWith,
+            ``ISA.RV64.EngineWitness.KeyHash.ParseFrame.after]),
           (``ISA.RV64.EngineWitness.KeyHash.parseReply, [``ISA.ShaReply.argument, ``ISA.Spend.keyParses,
             ``ISA.Spend.signatureParses, ``ISA.RV64.EngineWitness.KeyHash.parseEffect, ``ISA.RV64.EngineWitness.resume]),
-          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answer, [``ISA.RV64.EngineWitness.KeyHash.parseReply, ``ISA.ShaReply.reads]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answer, [
+            ``ISA.RV64.EngineWitness.KeyHash.parseReply,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answerWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.answerWith, [``ISA.ShaReply.reads]),
           (``ISA.RV64.EngineWitness.KeyHash.signatureAnswer, [``ISA.RV64.EngineWitness.KeyHash.parseReply, ``ISA.ShaReply.reads]),
           (``ISA.RV64.Execute.branchKey, [``ISA.RV64.checked_arrives_block])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
@@ -22382,7 +22622,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses, ``ISA.ShaReply.reads,
           ``ISA.RV64.Execute.branchKey, ``ISA.RV64.checked_arrives_block,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.TxFixture.Loader.inputAt,
@@ -22396,22 +22637,46 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.afterPolicy, ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.after, ``ISA.RV64.EngineWitness.KeyHash.FromConstructor.moved,
             ``ISA.Spend.TxFixture.bodyAt]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKey, [
-            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.state, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.check, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.after,
-            ``ISA.RV64.EngineWitness.KeyHash.PolicyFrame.trans, ``ISA.RV64.Execute.policyNext, ``ISA.RV64.Execute.policyParse]),
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.state,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith,
+            ``ISA.RV64.EngineWitness.KeyHash.PolicyFrame.trans,
+            ``ISA.RV64.Execute.policyNext,
+            ``ISA.RV64.Execute.policyParse]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.state, [``ISA.RV64.Execute.EncodingCall.saved, ``ISA.RV64.EngineWitness.KeyHash.encodingKept]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingState.check, [
-            ``ISA.RV64.EngineWitness.KeyHash.checkedPolicy, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.after, ``ISA.RV64.EngineWitness.KeyHash.CheckedPolicy.frame]),
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.checkedPolicyWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckedPolicy.frame]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckedPolicy.frame, [``ISA.RV64.EngineWitness.KeyHash.policyFrame_spills]),
-          (``ISA.RV64.EngineWitness.KeyHash.checkedPolicy, [``ISA.RV64.Execute.PolicySite.returns]),
-          (``ISA.RV64.Execute.PolicySite.returns, [
-            ``ISA.RV64.Execute.PolicySite.regions, ``ISA.RV64.Execute.policyGuard, ``ISA.RV64.Execute.policySpill, ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkedPolicy, [
+            ``ISA.RV64.EngineWitness.KeyHash.checkedPolicyWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.checkedPolicyWith, [
+            ``ISA.RV64.Execute.PolicySite.returnsWith]),
+          (``ISA.RV64.Execute.PolicySite.returns, [``ISA.RV64.Execute.PolicySite.returnsWith]),
+          (``ISA.RV64.Execute.PolicySite.returnsWith, [
+            ``ISA.RV64.Execute.PolicySite.load,
+            ``ISA.RV64.Execute.signatureMasksWith,
+            ``ISA.RV64.Execute.keyMasksWith]),
+          (``ISA.RV64.Execute.PolicySite.load, [
+            ``ISA.RV64.Execute.PolicySite.regions,
+            ``ISA.RV64.Execute.policyGuardArgs,
+            ``ISA.RV64.Execute.policySpillWith]),
           (``ISA.RV64.Execute.PolicySite.regions, [
             ``ISA.RV64.Execute.signaturePolicyCode, ``ISA.RV64.Execute.keyPolicyCode, ``ISA.region_mapped,
             ``ISA.region_span, ``ISA.region_apart]),
-          (``ISA.RV64.Execute.policyGuard, [``ISA.RV64.checked_arrives_block]),
-          (``ISA.RV64.Execute.policySpill, [``ISA.RV64.checked_arrives_block]),
-          (``ISA.RV64.Execute.signatureMasks, [``ISA.RV64.returns_block]),
-          (``ISA.RV64.Execute.keyMasks, [``ISA.RV64.returns_block]),
+          (``ISA.RV64.Execute.policyGuard, [``ISA.RV64.Execute.policyGuardArgs]),
+          (``ISA.RV64.Execute.policyGuardArgs, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.policySpill, [``ISA.RV64.Execute.policySpillWith]),
+          (``ISA.RV64.Execute.policySpillWith, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.signatureMasks, [``ISA.RV64.Execute.signatureMasksWith]),
+          (``ISA.RV64.Execute.signatureMasksWith, [``ISA.RV64.returns_block]),
+          (``ISA.RV64.Execute.keyMasks, [``ISA.RV64.Execute.keyMasksWith]),
+          (``ISA.RV64.Execute.keyMasksWith, [``ISA.RV64.returns_block]),
           (``ISA.RV64.Execute.policyNext, [``ISA.RV64.checked_arrives_block]),
           (``ISA.RV64.Execute.policyParse, [``ISA.RV64.checked_arrives_block])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
@@ -22421,7 +22686,8 @@ private def forEachRV64Path
           ``ISA.RV64.Execute.executePairDupHolding, ``ISA.RV64.Execute.PushReady.hash,
           ``ISA.RV64.Execute.memEqual, ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.RV64.Execute.callBaseVerifier, ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser, ``ISA.RV64.Execute.callEncoding,
-          ``ISA.RV64.Execute.signatureMasks, ``ISA.RV64.Execute.keyMasks, ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.signatureMasksWith, ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse, ``ISA.RV64.returns_block,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.Spend.TxFixture.Loader.inputAt,
           ``ISA.Spend.TxFixture.Loader.outputAt, ``ISA.RV64.NewEngine.txCopy] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -22445,14 +22711,19 @@ private def forEachRV64Path
             ``BtcLean.Impl.Btcd.RiscV.readByte, ``List.getLast?_eq_getElem?]),
           (``ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix, [
             ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.lastOffset, ``List.getElem_dropLast]),
-          (``ISA.RV64.Execute.callEncoding, [``ISA.RV64.Execute.encodingEnter,
-            ``ISA.RV64.Execute.encodingBegin_framed, ``ISA.RV64.Execute.encodingSpill,
-            ``ISA.RV64.Execute.encodingWords_framed, ``ISA.RV64.Execute.encodingLink]),
+          (``ISA.RV64.Execute.callEncoding, [``ISA.RV64.Execute.callEncodingWith]),
+          (``ISA.RV64.Execute.callEncodingWith, [
+            ``ISA.RV64.Execute.encodingEnter,
+            ``ISA.RV64.Execute.encodingBegin_framed,
+            ``ISA.RV64.Execute.encodingSpill,
+            ``ISA.RV64.Execute.encodingWords_framed,
+            ``ISA.RV64.Execute.encodingLinkWith]),
           (``ISA.RV64.Execute.encodingEnter, [``ISA.RV64.Execute.frameStore,
             ``ISA.RV64.checked_arrives_block]),
           (``ISA.RV64.Execute.encodingSpill, [``ISA.RV64.Execute.frameStore,
             ``ISA.RV64.checked_arrives_block]),
-          (``ISA.RV64.Execute.encodingLink, [``ISA.RV64.checked_arrives_block]),
+          (``ISA.RV64.Execute.encodingLink, [``ISA.RV64.Execute.encodingLinkWith]),
+          (``ISA.RV64.Execute.encodingLinkWith, [``ISA.RV64.checked_arrives_block]),
           (``ISA.RV64.Execute.EncodingCall.frame, [``ISA.RV64.Execute.encodingWords_framed]),
           (``ISA.RV64.Execute.EncodingCall.methodWord,
             [``BtcLean.Impl.Btcd.RiscV.readLE_store32]),
@@ -22483,12 +22754,18 @@ private def forEachRV64Path
           (``ISA.RV64.EngineWitness.KeyHash.VerifierContext.invoke, [
             ``ISA.RV64.EngineWitness.KeyHash.VerifierContext.constructorImage,
             ``ISA.RV64.EngineWitness.KeyHash.VerifierContext.code,
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.invokeParser]),
+          (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.invokeParser, [
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.savedLink,
-            ``ISA.RV64.Execute.callParser, ``ISA.RV64.Execute.callValueParser]),
+            ``ISA.RV64.Execute.callParser,
+            ``ISA.RV64.Execute.callValueParser]),
           (``ISA.RV64.EngineWitness.KeyHash.ParserPath.inputs, [
-            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserPath.inputsFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParserPath.inputsFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.keptFrom,
             ``ISA.RV64.EngineWitness.KeyHash.ParserPath.kept,
-            ``ISA.Spend.PushSequence.bounds, ``ISA.RV64.Execute.PayloadView.after]),
+            ``ISA.Spend.PushSequence.bounds,
+            ``ISA.RV64.Execute.PayloadView.after]),
           (``ISA.RV64.EngineWitness.KeyHash.ParserPath.flags, [
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.read,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.legacy]),
@@ -22639,14 +22916,19 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contents]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invoke, [
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.select,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invokeReady]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invokeReady, [
             ``ISA.RV64.EngineWitness.KeyHash.LegacyReady.prepare,
             ``ISA.RV64.EngineWitness.KeyHash.Prepared.keyWords,
             ``ISA.RV64.Execute.callBaseVerifier]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.select, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.legacy,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith, [
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved,
-            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.legacy,
-            ``ISA.RV64.Execute.saveSignature, ``ISA.RV64.Execute.selectLegacy]),
+            ``ISA.RV64.Execute.saveSignature,
+            ``ISA.RV64.Execute.selectLegacyWith]),
           (``ISA.RV64.EngineWitness.KeyHash.LegacyReady.prepare, [
             ``ISA.RV64.Execute.clearObject, ``ISA.RV64.Execute.nextVerifier,
             ``ISA.RV64.Execute.SignatureRegs.trans]),
@@ -22664,9 +22946,13 @@ private def forEachRV64Path
           (``ISA.RV64.Execute.clearGroup, [``ISA.RV64.Execute.clearGroupAll]),
           (``ISA.RV64.Execute.clearGroupAll, [``ISA.RV64.Execute.frameStore]),
           (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contents, [
-            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.kept,
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contentsFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.contentsFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.keptFrom,
             ``ISA.RV64.Execute.PayloadView.after]),
           (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.kept, [
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.keptFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.keptFrom, [
             ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.read]),
           (``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.read, [
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.read,
@@ -22689,9 +22975,14 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey,
             ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignature]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.removeKey, [
-            ``ISA.RV64.Execute.enterCheckSig, ``ISA.RV64.EngineWitness.KeyHash.checkSigFramed,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.removeKey]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.removeKey, [
+            ``ISA.RV64.Execute.enterCheckSig,
+            ``ISA.RV64.EngineWitness.KeyHash.checkSigFramed,
             ``ISA.RV64.EngineWitness.KeyHash.checkSigPop]),
           (``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignature, [
+            ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignatureFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignatureFrom, [
             ``ISA.RV64.Execute.callSignaturePop,
             ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.trace,
             ``ISA.RV64.EngineWitness.KeyHash.afterKey_stack,
@@ -22732,10 +23023,13 @@ private def forEachRV64Path
             [``ISA.RV64.EngineWitness.KeyHash.checkSigDispatchIn,
             ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn]),
-          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn,
-            [``ISA.RV64.EngineWitness.DigestLayout.codeIn,
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCall.loadedIn, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.loadedIn]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.loadedIn, [
+            ``ISA.RV64.EngineWitness.DigestLayout.codeIn,
             ``ISA.RV64.EngineWitness.KeyHash.equalCodeIn,
-            ``ISA.RV64.EngineWitness.DigestLayout.guardIn, ``ISA.RV64.NewEngine.Loaded.after]),
+            ``ISA.RV64.EngineWitness.DigestLayout.guardIn,
+            ``ISA.RV64.NewEngine.Loaded.after]),
           (``ISA.RV64.EngineWitness.DigestLayout.segments,
             [``ISA.SpendImages.btcdRV64OpcodeCheckSigBase,
             ``ISA.SpendImages.btcdRV64OpcodeCheckSig])] do
@@ -22754,8 +23048,11 @@ private def forEachRV64Path
             [``ISA.RV64.EngineWitness.KeyHash.equalFinishedIn,
             ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch]),
-          (``ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch,
-            [``ISA.RV64.Execute.PushReady.checkSig, ``ISA.RV64.Execute.PushItem.keep,
+          (``ISA.RV64.EngineWitness.KeyHash.CheckReady.dispatch, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.dispatch]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.dispatch, [
+            ``ISA.RV64.Execute.PushReady.checkSig,
+            ``ISA.RV64.Execute.PushItem.keep,
             ``ISA.RV64.Execute.PushControl.trans]),
           (``ISA.RV64.Execute.PushReady.checkSig, [``ISA.RV64.Execute.PushReady.readHandler,
             ``ISA.RV64.Execute.ReadPath.chargePassing,
@@ -22780,11 +23077,16 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave,
             ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.endpoint]),
-          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave,
-            [``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.links,
-            ``ISA.RV64.Execute.leaveEqualDispatch, ``ISA.RV64.Execute.leaveOpcode]),
-          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.links,
-            [``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.higher,
+          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leave, [
+            ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leaveFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leaveFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.linksFrom,
+            ``ISA.RV64.Execute.leaveEqualDispatch,
+            ``ISA.RV64.Execute.leaveOpcode]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.links, [
+            ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.linksFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.linksFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.higher,
             ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.read,
             ``ISA.RV64.EngineWitness.KeyHash.VerifyResult.read]),
           (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.endpoint,
@@ -22793,9 +23095,12 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject]),
           (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advance,
             [``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStore]),
-          (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStore,
-            [``ISA.RV64.EngineWitness.KeyHash.EqualReturns.after,
-            ``ISA.RV64.Execute.PushAfter.nextStep, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStore, [
+            ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStoreFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.advanceStoreFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.afterFrom,
+            ``ISA.RV64.Execute.PushAfter.nextStep,
+            ``ISA.RV64.Execute.PushItem.keep]),
           (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject,
             [``ISA.RV64.EngineWitness.KeyHash.EqualReturns.value,
             ``ISA.RV64.Execute.leaveStepError, ``ISA.RV64.Execute.leaveLoopError,
@@ -22866,9 +23171,12 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.verifyFieldsIn,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
             ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.branch]),
-          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test,
-            [``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.checkBit,
-            ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.slots, ``ISA.RV64.Execute.PushItem.keep]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.test, [
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.testFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.testFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.checkBit,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckedBit.slots,
+            ``ISA.RV64.Execute.PushItem.keep]),
           (``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.checkBit,
             [``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.verify,
             ``ISA.RV64.EngineWitness.KeyHash.PlacedEqual.boolean, ``ISA.RV64.Execute.popFromStack]),
@@ -22904,13 +23212,16 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EqualThroughIn.continueWith,
             ``ISA.RV64.EngineWitness.KeyHash.Compared.place,
             ``ISA.RV64.EngineWitness.DigestLayout.setupIn]),
-          (``ISA.RV64.EngineWitness.KeyHash.Compared.place,
-            [``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
+          (``ISA.RV64.EngineWitness.KeyHash.Compared.place, [
+            ``ISA.RV64.EngineWitness.KeyHash.Compared.placeFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.Compared.placeFrom, [
+            ``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
             ``ISA.RV64.EngineWitness.KeyHash.ReadyEqual.place,
             ``ISA.RV64.EngineWitness.KeyHash.EqualStored.slots,
             ``ISA.RV64.EngineWitness.KeyHash.EqualStored.one,
             ``ISA.RV64.EngineWitness.KeyHash.EqualStored.links,
-            ``ISA.StackPush.fields, ``ISA.RV64.Execute.PushItem.keep]),
+            ``ISA.StackPush.fields,
+            ``ISA.RV64.Execute.PushItem.keep]),
           (``ISA.RV64.EngineWitness.KeyHash.Compared.ready,
             [``ISA.RV64.Execute.unequalNil, ``ISA.RV64.EngineWitness.KeyHash.Compared.one]),
           (``ISA.RV64.EngineWitness.KeyHash.Compared.one, [``ISA.RV64.Execute.equalObject,
@@ -22938,11 +23249,17 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EqualCall.commitment,
             ``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digest,
             ``ISA.RV64.EngineWitness.KeyHash.DigestRemoved.compare]),
-          (``ISA.RV64.EngineWitness.KeyHash.EqualCall.commitment,
-            [``ISA.RV64.Execute.enterEqualVerify, ``ISA.RV64.Execute.enterEqual,
+          (``ISA.RV64.EngineWitness.KeyHash.EqualCall.commitment, [
+            ``ISA.RV64.EngineWitness.KeyHash.EqualCallFrom.commitment]),
+          (``ISA.RV64.EngineWitness.KeyHash.EqualCallFrom.commitment, [
+            ``ISA.RV64.Execute.enterEqualVerify,
+            ``ISA.RV64.Execute.enterEqual,
             ``ISA.RV64.EngineWitness.KeyHash.operandPop]),
-          (``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digest,
-            [``ISA.RV64.Execute.secondNip, ``ISA.RV64.EngineWitness.KeyHash.operandPop,
+          (``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digest, [
+            ``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digestFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.CommitmentRemoved.digestFrom, [
+            ``ISA.RV64.Execute.secondNip,
+            ``ISA.RV64.EngineWitness.KeyHash.operandPop,
             ``ISA.RV64.EngineWitness.KeyHash.beforeDigestDepth]),
           (``ISA.RV64.EngineWitness.KeyHash.operandPop, [``ISA.RV64.Execute.nipTop]),
           (``ISA.RV64.EngineWitness.KeyHash.DigestRemoved.compare,
@@ -24212,7 +24529,11 @@ private def forEachCheckedPath
           (``ISA.X86.EngineWitness.KeyHash.RequestAt.origin, [
             ``ISA.X86.EngineWitness.KeyHash.publishedRead]),
           (``ISA.X86.EngineWitness.KeyHash.HashOrigin.restore, [
-            ``ISA.X86.Execute.StepAccess.ofParseInput, ``ISA.X86.Execute.PushSpace.ofReturned,
+            ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.restore,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOriginWith.restore, [
+            ``ISA.X86.Execute.StepAccess.ofParseInput,
+            ``ISA.X86.Execute.PushSpace.ofReturned,
             ``ISA.X86.Execute.AtCounted.next]),
           (``ISA.X86.EngineWitness.KeyHash.HashBack.again, [
             ``ISA.X86.EngineWitness.KeyHash.HashBack.againFramed]),
@@ -24243,8 +24564,13 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.HashOrigin.push,
             ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
             ``ISA.X86.EngineWitness.DigestLayout.dispatchCode]),
-          (``ISA.X86.EngineWitness.KeyHash.HashOrigin.push, [``ISA.X86.Execute.PushReady.push,
-            ``ISA.X86.Execute.PushedSlice.fields, ``ISA.X86.Execute.PushedSlice.frame,
+          (``ISA.X86.EngineWitness.KeyHash.HashOrigin.push, [
+            ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.push,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOriginWith.push, [
+            ``ISA.X86.Execute.PushReady.push,
+            ``ISA.X86.Execute.PushedSlice.fields,
+            ``ISA.X86.Execute.PushedSlice.frame,
             ``ISA.X86.EngineWitness.KeyHash.HashItems.keep,
             ``ISA.X86.EngineWitness.KeyHash.HashItems.operands,
             ``ISA.X86.EngineWitness.KeyHash.readHash]),
@@ -24316,10 +24642,14 @@ private def forEachCheckedPath
           (``ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReady, [
             ``ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReadyFramed]),
           (``ISA.X86.EngineWitness.KeyHash.HashOrigin.equalReadyFramed, [
+            ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.equalReadyFramed,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOriginWith.equalReadyFramed, [
             ``ISA.X86.Execute.PushedSlice.nextStepFramed,
             ``ISA.X86.EngineWitness.KeyHash.afterPushParses,
             ``ISA.X86.EngineWitness.KeyHash.HashItems.keep,
-            ``ISA.X86.EngineWitness.KeyHash.HashItems.operands, ``ISA.X86.Execute.PushItem.keep,
+            ``ISA.X86.EngineWitness.KeyHash.HashItems.operands,
+            ``ISA.X86.Execute.PushItem.keep,
             ``ISA.X86.Execute.PushFrame.again])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
@@ -24337,6 +24667,9 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.HashOrigin.enterEqual,
             ``ISA.X86.EngineWitness.KeyHash.equalCode]),
           (``ISA.X86.EngineWitness.KeyHash.HashOrigin.enterEqual, [
+            ``ISA.X86.EngineWitness.KeyHash.HashOriginWith.enterEqual,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.HashOriginWith.enterEqual, [
             ``ISA.X86.Execute.PushReady.equalVerify,
             ``ISA.X86.EngineWitness.KeyHash.HashOperands.transfer,
             ``ISA.X86.EngineWitness.KeyHash.retainedDigest,
@@ -24575,8 +24908,13 @@ private def forEachCheckedPath
           (``ISA.X86.EngineWitness.KeyHash.EqualReturns.advance, [
             ``ISA.X86.EngineWitness.KeyHash.EqualReturns.advanceFramed]),
           (``ISA.X86.EngineWitness.KeyHash.EqualReturns.advanceFramed, [
-            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned, ``ISA.X86.Execute.repeatAfter,
-            ``ISA.X86.Execute.AtRepeat.restore, ``ISA.X86.Execute.PushItem.keep]),
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.advanceFramedWith,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.EqualReturns.advanceFramedWith, [
+            ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned,
+            ``ISA.X86.Execute.repeatAfter,
+            ``ISA.X86.Execute.AtRepeat.restore,
+            ``ISA.X86.Execute.PushItem.keep]),
           (``ISA.X86.EngineWitness.KeyHash.EqualReturns.reject, [
             ``ISA.X86.EngineWitness.KeyHash.VerifyResult.returned,
             ``ISA.X86.Execute.leaveFailedStep, ``ISA.X86.Execute.leaveFailedLoop,
@@ -24595,7 +24933,11 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.HashThrough.continueWith,
             ``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatch]),
           (``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatch, [
-            ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.PushItem.keep]),
+            ``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatchWith,
+            ``ISA.X86.EngineWitness.KeyHash.HashOrigin.clear]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatchWith, [
+            ``ISA.X86.Execute.PushReady.checkSig,
+            ``ISA.X86.Execute.PushItem.keep]),
           (``ISA.X86.Execute.PushReady.checkSig, [``ISA.X86.Execute.PushReady.enterCounted,
             ``ISA.X86.Execute.AtCounted.enterHandler, ``ISA.X86.Execute.checkSigTarget,
             ``ISA.X86.Execute.callCheckSig]),
@@ -24782,8 +25124,12 @@ private def forEachCheckedPath
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.X86.Execute.enterBase then
       for (caller, parts) in [
-          (n, [``ISA.X86.Execute.saveSignature_framed, ``ISA.X86.Execute.saveCheckSig,
-            ``ISA.X86.Execute.selectLegacy, ``ISA.X86.Execute.prepareObjects,
+          (n, [``ISA.X86.Execute.enterBaseWith]),
+          (``ISA.X86.Execute.enterBaseWith, [
+            ``ISA.X86.Execute.saveSignature_framed,
+            ``ISA.X86.Execute.saveCheckSig,
+            ``ISA.X86.Execute.selectLegacyWith,
+            ``ISA.X86.Execute.prepareObjects,
             ``ISA.X86.Execute.callBaseVerifier]),
           (``ISA.X86.Execute.prepareObjects, [``ISA.X86.Execute.clearObject,
             ``ISA.X86.Execute.nextVerifier, ``ISA.X86.Execute.SignatureRegs.trans,
@@ -24849,11 +25195,17 @@ private def forEachCheckedPath
           (``ISA.X86.EngineWitness.KeyHash.CheckSigCall.verifier, [
             ``ISA.X86.EngineWitness.KeyHash.CheckSigCall.popped,
             ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.base,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.ofImage,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.arguments]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.arguments, [
             ``ISA.X86.EngineWitness.KeyHash.baseFrame,
-            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.ofImage, ``ISA.Scan.Framed.byte]),
+            ``ISA.Scan.Framed.byte]),
           (``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.base, [
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.taken,
-            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.legacy, ``ISA.X86.Execute.enterBase,
+            ``ISA.X86.EngineWitness.KeyHash.FromConstructor.legacy,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.enterWith]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.enterWith, [
+            ``ISA.X86.Execute.enterBaseWith,
             ``ISA.X86.EngineWitness.KeyHash.CheckTaken.trace]),
           (``ISA.X86.EngineWitness.KeyHash.FromConstructor.legacy, [
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.engine,
@@ -24884,7 +25236,7 @@ private def forEachCheckedPath
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
-          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacy,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacyWith,
           ``ISA.X86.Execute.prepareObjects, ``ISA.X86.Execute.callBaseVerifier,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -24930,7 +25282,7 @@ private def forEachCheckedPath
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
-          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacy,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.selectLegacyWith,
           ``ISA.X86.Execute.prepareObjects, ``ISA.X86.Execute.callBaseVerifier,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt,
           ``ISA.X86.checked_of_decodeAt, ``ISA.X86.returns_block] do
@@ -24981,12 +25333,20 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved,
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.legacy]),
           (``ISA.X86.EngineWitness.KeyHash.VerifierContext.invoke, [
-            ``ISA.X86.Execute.enterValueParser, ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.base,
-            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.guard,
-            ``ISA.X86.EngineWitness.KeyHash.VerifierContext.code]),
-          (``ISA.X86.EngineWitness.KeyHash.ParserPath.inputs, [``ISA.X86.Execute.PushItem.source,
-            ``ISA.X86.Execute.PushItem.readable, ``ISA.Spend.PushSequence.bounds,
-            ``ISA.Spend.PushSequence.pairLength, ``ISA.Scan.Framed.byte]),
+            ``ISA.X86.EngineWitness.KeyHash.VerifierContext.code,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.invokeParser]),
+          (``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.invokeParser, [
+            ``ISA.X86.Execute.enterValueParser,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.base,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigCode.guard]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.inputs, [
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.inputsFrom]),
+          (``ISA.X86.EngineWitness.KeyHash.ParserPath.inputsFrom, [
+            ``ISA.X86.Execute.PushItem.source,
+            ``ISA.X86.Execute.PushItem.readable,
+            ``ISA.Spend.PushSequence.bounds,
+            ``ISA.Spend.PushSequence.pairLength,
+            ``ISA.Scan.Framed.byte]),
           (``ISA.X86.EngineWitness.KeyHash.ParserPath.fixed, [
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.after,
             ``ISA.X86.EngineWitness.KeyHash.FixedRead.apart]),
@@ -25000,7 +25360,7 @@ private def forEachCheckedPath
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
-          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.prepareBase, ``ISA.X86.Execute.callBaseParser,
           ``ISA.X86.Execute.callValueParser, ``ISA.X86.Execute.clearRecord,
           ``ISA.X86.Execute.clearVerifierGroup, ``ISA.X86.checked_arrives_block,
@@ -25026,13 +25386,20 @@ private def forEachCheckedPath
           (``ISA.X86.EngineWitness.KeyHash.ParserSlice.last, [
             ``ISA.X86.EngineWitness.KeyHash.ParserSlice.prefix,
             ``BtcLean.Impl.Btcd.RiscV.readByte]),
-          (``ISA.X86.Execute.callEncoding, [``ISA.X86.Execute.valueStart,
-            ``ISA.X86.Execute.saveValues, ``ISA.X86.Execute.valueFields_framed,
-            ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.invokeEncoding]),
+          (``ISA.X86.Execute.callEncoding, [``ISA.X86.Execute.callEncodingWith]),
+          (``ISA.X86.Execute.callEncodingWith, [
+            ``ISA.X86.Execute.valueStart,
+            ``ISA.X86.Execute.saveValues,
+            ``ISA.X86.Execute.valueFields_framed,
+            ``ISA.X86.Execute.readHashTypeWith,
+            ``ISA.X86.Execute.invokeEncoding]),
           (``ISA.X86.Execute.valueStart, [``ISA.X86.Execute.lastOffset,
             ``ISA.X86.checked_arrives_block]),
           (``ISA.X86.Execute.saveValues, [``ISA.X86.checked_arrives_block]),
-          (``ISA.X86.Execute.readHashType, [``ISA.region_mapped, ``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.readHashType, [``ISA.X86.Execute.readHashTypeWith]),
+          (``ISA.X86.Execute.readHashTypeWith, [
+            ``ISA.region_mapped,
+            ``ISA.X86.checked_arrives_block]),
           (``ISA.X86.Execute.invokeEncoding, [``ISA.region_mapped,
             ``ISA.X86.checked_arrives_block])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
@@ -25041,7 +25408,7 @@ private def forEachCheckedPath
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
           ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.checkFirst,
-          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.checkSecond, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.TxRecord.inputsAt,
           ``ISA.Spend.TxRecord.outputsAt] do
@@ -25057,29 +25424,45 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separated, ``ISA.Spend.TxFixture.bodyAt,
             ``ISA.X86.EngineWitness.KeyHash.FromConstructor.moved]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKey, [
-            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCall,
-            ``ISA.X86.EngineWitness.KeyHash.EncodingState.check,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith,
             ``ISA.X86.Execute.invokeKeyParsing,
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.after]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCall, [
             ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.state,
-            ``ISA.X86.EngineWitness.KeyHash.EncodingState.check,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith,
             ``ISA.X86.Execute.invokeKeyEncoding,
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.after]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingState.check, [
-            ``ISA.X86.Execute.EncodingSite.checked,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith, [
+            ``ISA.X86.Execute.EncodingSite.checkedWith,
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.after,
             ``ISA.X86.Execute.EncodingReturned.frame]),
-          (``ISA.X86.Execute.EncodingSite.checked, [``ISA.X86.Execute.EncodingSite.path,
-            ``ISA.X86.Execute.EncodingSite.regions, ``ISA.X86.Execute.encodingReturn]),
+          (``ISA.X86.Execute.EncodingSite.checked, [``ISA.X86.Execute.EncodingSite.checkedWith]),
+          (``ISA.X86.Execute.EncodingSite.checkedWith, [
+            ``ISA.X86.Execute.EncodingSite.pathWith,
+            ``ISA.X86.Execute.EncodingSite.regions,
+            ``ISA.X86.Execute.encodingReturn]),
           (``ISA.X86.Execute.EncodingSite.regions, [``ISA.X86.Execute.encodingCode_eq,
             ``ISA.X86.Execute.encodingTail_eq, ``ISA.region_mapped]),
-          (``ISA.X86.Execute.EncodingSite.path, [``ISA.X86.Execute.EncodingSite.enter,
-            ``ISA.X86.Execute.EncodingSite.regions, ``ISA.X86.Execute.encodingStart,
-            ``ISA.X86.Execute.EncodingSite.clear]),
+          (``ISA.X86.Execute.EncodingSite.path, [``ISA.X86.Execute.EncodingSite.pathWith]),
+          (``ISA.X86.Execute.EncodingSite.pathWith, [
+            ``ISA.X86.Execute.EncodingSite.load,
+            ``ISA.X86.Execute.EncodingSite.skip]),
+          (``ISA.X86.Execute.EncodingSite.load, [
+            ``ISA.X86.Execute.EncodingSite.enter,
+            ``ISA.X86.Execute.EncodingSite.regions,
+            ``ISA.X86.Execute.encodingStartWith]),
           (``ISA.X86.Execute.EncodingSite.enter, [``ISA.X86.checked_arrives_block]),
-          (``ISA.X86.Execute.encodingStart, [``ISA.X86.checked_arrives_block]),
-          (``ISA.X86.Execute.EncodingSite.clear, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.encodingStart, [``ISA.X86.Execute.encodingStartWith]),
+          (``ISA.X86.Execute.encodingStartWith, [``ISA.X86.checked_arrives_block]),
+          (``ISA.X86.Execute.EncodingSite.clear, [``ISA.X86.Execute.EncodingSite.skip]),
+          (``ISA.X86.Execute.EncodingSite.skip, [``ISA.X86.checked_arrives_block]),
           (``ISA.X86.Execute.invokeKeyEncoding, [``ISA.region_mapped,
             ``ISA.X86.checked_arrives_block]),
           (``ISA.X86.Execute.invokeKeyParsing, [``ISA.region_mapped,
@@ -25090,9 +25473,9 @@ private def forEachCheckedPath
       for part in [``ISA.X86.EngineWitness.KeyHash.EqualKept.engine,
           ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -25105,21 +25488,43 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branch]),
           (``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branch, [
             ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.request,
-            ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answer,
-            ``ISA.X86.EngineWitness.KeyHash.parseAnswer, ``ISA.X86.Execute.branchKey,
+            ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branchWith,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.sigBytes,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.code,
+            ``ISA.RV64.EngineWitness.separate]),
+          (``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branchWith, [
+            ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answerWith,
+            ``ISA.X86.EngineWitness.KeyHash.parseAnswer,
+            ``ISA.X86.Execute.branchKey,
             ``ISA.X86.EngineWitness.KeyHash.ParseHeld.answer,
-            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.request,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.requestWith,
             ``ISA.X86.EngineWitness.KeyHash.ParseHeld.parseSignature]),
           (``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.request, [
             ``ISA.X86.EngineWitness.KeyHash.parseAccess]),
           (``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answer, [
-            ``ISA.X86.EngineWitness.KeyHash.parseReply, ``ISA.ShaReply.reads]),
+            ``ISA.X86.EngineWitness.KeyHash.parseReply,
+            ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answerWith]),
+          (``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.answerWith, [``ISA.ShaReply.reads]),
           (``ISA.X86.EngineWitness.KeyHash.ParseHeld.request, [
-            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.slices,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.requestWith,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.sigBytes,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.code,
+            ``ISA.RV64.EngineWitness.separate]),
+          (``ISA.X86.EngineWitness.KeyHash.ParseHeld.requestWith, [
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.frame,
+            ``ISA.Scan.Framed.byte,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.kept,
+            ``ISA.RV64.NewEngine.Loaded.after,
             ``ISA.X86.EngineWitness.KeyHash.parseAccess,
             ``ISA.X86.EngineWitness.KeyHash.ParserSlice.prefix]),
           (``ISA.X86.EngineWitness.KeyHash.ParseHeld.slices, [
-            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt]),
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.sigBytes,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.keyBytes,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.frame,
+            ``ISA.Scan.Framed.byte]),
           (``ISA.X86.EngineWitness.KeyHash.ParserEntry.separated, [
             ``ISA.X86.EngineWitness.KeyHash.ParserEntry.separatedAt]),
           (``ISA.X86.EngineWitness.KeyHash.ParseHeld.parseSignature, [
@@ -25144,9 +25549,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt,
           ``ISA.X86.Execute.invokeKeyParsing, ``ISA.Spend.keyParses,
@@ -25173,8 +25578,12 @@ private def forEachCheckedPath
             ``ISA.SpendImages.btcdAMD64ECDSAParseError,
             ``ISA.SpendImages.btcdAMD64ECDSAParseText]),
           (``ISA.X86.EngineWitness.KeyHash.ParseExit.returns, [
-            ``ISA.X86.EngineWitness.KeyHash.parseIssue, ``ISA.X86.Execute.parseError,
-            ``ISA.X86.Execute.parseResult, ``ISA.X86.EngineWitness.KeyHash.ParseHeld.kept]),
+            ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith]),
+          (``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith, [
+            ``ISA.X86.EngineWitness.KeyHash.parseIssue,
+            ``ISA.X86.Execute.parseError,
+            ``ISA.X86.Execute.parseResult,
+            ``ISA.X86.EngineWitness.KeyHash.ParseHeld.kept]),
           (``ISA.X86.EngineWitness.KeyHash.parseIssue, [``ISA.Core.Heap.Preserved.mapped,
             ``ISA.RV64.EngineWitness.Segment.Installed.mapped, ``Btcd.RiscV.Text.readText]),
           (``ISA.X86.EngineWitness.KeyHash.ParseReturned.rejected, [
@@ -25188,9 +25597,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.Spend.keyParses, ``ISA.Spend.signatureParses,
@@ -25228,9 +25637,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25331,9 +25740,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25476,9 +25885,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25588,9 +25997,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25653,9 +26062,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25731,9 +26140,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25844,9 +26253,9 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.EqualKept.afterCall,
           ``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25923,9 +26332,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -25984,8 +26393,8 @@ private def forEachCheckedPath
           ``ISA.X86.EngineWitness.KeyHash.SigStep.reject, ``ISA.X86.NewEngine.returns_unlessHash,
           ``ISA.X86.Execute.executePairDupHolding, ``ISA.X86.Execute.memEqual,
           ``ISA.X86.Execute.verifyPop, ``ISA.X86.Execute.PushReady.checkSig,
-          ``ISA.X86.Execute.enterBase, ``ISA.X86.Execute.enterValueParser,
-          ``ISA.X86.Execute.callEncoding, ``ISA.X86.Execute.readHashType,
+          ``ISA.X86.Execute.enterBaseWith, ``ISA.X86.Execute.enterValueParser,
+          ``ISA.X86.Execute.callEncoding, ``ISA.X86.Execute.readHashTypeWith,
           ``ISA.X86.Execute.encodingReturn, ``ISA.X86.checked_arrives_block,
           ``ISA.X86.checked_of_decodeAt, ``ISA.Spend.TxRecord.inputsAt,
           ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block, ``ISA.X86.Execute.branchKey,
@@ -26048,9 +26457,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26104,9 +26513,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26169,9 +26578,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26239,9 +26648,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26318,9 +26727,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26411,9 +26820,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26517,9 +26926,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26765,9 +27174,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26864,9 +27273,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -26972,9 +27381,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -27094,9 +27503,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -27206,9 +27615,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -27342,9 +27751,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -27485,9 +27894,9 @@ private def forEachCheckedPath
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
       for part in [``ISA.X86.NewEngine.returns_unlessHash, ``ISA.X86.Execute.executePairDupHolding,
           ``ISA.X86.Execute.memEqual, ``ISA.X86.Execute.verifyPop,
-          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBase,
+          ``ISA.X86.Execute.PushReady.checkSig, ``ISA.X86.Execute.enterBaseWith,
           ``ISA.X86.Execute.enterValueParser, ``ISA.X86.Execute.callEncoding,
-          ``ISA.X86.Execute.readHashType, ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.readHashTypeWith, ``ISA.X86.Execute.encodingReturn,
           ``ISA.X86.checked_arrives_block, ``ISA.X86.checked_of_decodeAt,
           ``ISA.Spend.TxRecord.inputsAt, ``ISA.Spend.TxRecord.outputsAt, ``ISA.X86.returns_block,
           ``ISA.X86.Execute.branchKey, ``ISA.X86.Execute.parseResult, ``ISA.X86.Execute.parseError,
@@ -34203,6 +34612,514 @@ private def forEachSpendPath
           ``ISA.RV64.Verify.returns_sequence, ``ISA.X86.Verify.returns_sequence,
           ``ISA.RV64.Verify.returns_sequenceOverLimit, ``ISA.X86.Verify.returns_sequenceOverLimit,
           ``ISA.RV64.checked_of_decodeAt, ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.branches_of_weight then
+      for (caller, parts) in [
+          (``ISA.RV64.EngineWitness.KeyHash.EqualReturns.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.afterFrom]),
+          (``ISA.RV64.EngineWitness.KeyHash.CheckReady.nextByte, [
+            ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.nextByte]),
+          (``ISA.RV64.Execute.selectLegacy, [``ISA.RV64.Execute.selectLegacyWith]),
+          (``ISA.X86.Execute.selectLegacy, [``ISA.X86.Execute.selectLegacyWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.after, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.answer, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.answerWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingState.slice, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingState.sliceWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.Parsed.continueWith, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParsedWith.continueWith]),
+          (``ISA.RV64.EngineWitness.KeyHash.ParseReturned.accepted, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.acceptedWith]),
+          (``ISA.Spend.ConstructorCaller.place, [
+            ``ISA.Spend.TxFixture.Loader.front,
+            ``ISA.RV64.EngineWitness.Segment.Installed.overlay]),
+          (``ISA.Spend.ConstructorCaller.embedded, [
+            ``ISA.Spend.ConstructorView.bodyAt,
+            ``ISA.Spend.TxFixture.Loader.complete]),
+          (``ISA.Spend.TxFixture.BodyAt.witnessCaller, [
+            ``ISA.Spend.TxFixture.BodyAt.input,
+            ``ISA.Spend.TxFixture.BodyAt.valid]),
+          (``ISA.Spend.FlaggedConstructors.construct, [
+            ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+            ``ISA.RV64.EngineWitness.WithWitness.construct,
+            ``ISA.X86.EngineWitness.WithWitness.construct]),
+          (``ISA.Spend.FlaggedConstructors.Returned.observed, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.RV64.EngineWitness.WithWitness.Constructed.observed,
+            ``ISA.X86.EngineWitness.WithWitness.Constructed.observed]),
+          (``ISA.Spend.FlaggedConstructors.keyHash_of_weight, [
+            ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+            ``ISA.Spend.ConstructorCaller.place,
+            ``ISA.Spend.FlaggedConstructors.construct,
+            ``ISA.Spend.FlaggedConstructors.Returned.observed,
+            ``ISA.Spend.PushSequence.parses,
+            ``ISA.Spend.TxLimits.of_weight,
+            ``ISA.Spend.scriptCheck_keyHashFlags]),
+          (``ISA.Spend.FlaggedConstructors.classify_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.keyHash_of_weight,
+            ``ISA.Spend.PushSequence.parses,
+            ``ISA.Spend.UnexpectedWitness.agree_of_weight]),
+          (``ISA.Spend.FlaggedConstructors.Returned.sha, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+            ``ISA.RV64.EngineWitness.WithWitness.Constructed.duplicate,
+            ``ISA.RV64.EngineWitness.WithWitness.Duplicated.dispatch,
+            ``ISA.RV64.EngineWitness.WithWitness.Dispatched.digest,
+            ``ISA.RV64.EngineWitness.WithWitness.EnteredHash.sha,
+            ``ISA.X86.EngineWitness.WithWitness.Constructed.duplicate,
+            ``ISA.X86.EngineWitness.WithWitness.Duplicated.dispatch,
+            ``ISA.X86.EngineWitness.WithWitness.Dispatched.digest,
+            ``ISA.X86.EngineWitness.WithWitness.EnteredHash.sha]),
+          (``ISA.Spend.FlaggedConstructors.sha_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.keyHash_of_weight,
+            ``ISA.Spend.FlaggedConstructors.Returned.sha]),
+          (``ISA.Spend.FlaggedConstructors.ShaReached.digest, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+            ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.finishHash,
+            ``ISA.X86.EngineWitness.WithWitness.ReachedSha.finishHash]),
+          (``ISA.Spend.FlaggedConstructors.digest_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.sha_of_weight,
+            ``ISA.Spend.FlaggedConstructors.ShaReached.digest]),
+          (``ISA.Spend.FlaggedConstructors.DigestReached.reject, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+            ``ISA.RV64.EngineWitness.WithWitness.ReturnedHash.push,
+            ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.compare,
+            ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.reject,
+            ``ISA.X86.EngineWitness.WithWitness.ReturnedHash.compare,
+            ``ISA.X86.EngineWitness.WithWitness.ComparedHash.reject]),
+          (``ISA.Spend.FlaggedConstructors.mismatch_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.sha_of_weight,
+            ``ISA.Spend.FlaggedConstructors.ShaReached.digest,
+            ``ISA.Spend.FlaggedConstructors.DigestReached.reject,
+            ``ISA.Spend.scriptCheck_keyHashFlags_reject,
+            ``ISA.Spend.scriptCheck_keyHashReject]),
+          (``ISA.Spend.FlaggedConstructors.reject_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.classify_of_weight,
+            ``ISA.Spend.FlaggedConstructors.mismatch_of_weight]),
+          (``ISA.Spend.FlaggedConstructors.DigestReached.checkSig, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+            ``ISA.RV64.EngineWitness.WithWitness.ReturnedHash.push,
+            ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.compare,
+            ``ISA.X86.EngineWitness.WithWitness.ReturnedHash.compare,
+            ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.checkSig,
+            ``ISA.X86.EngineWitness.WithWitness.ComparedHash.checkSig]),
+          (``ISA.Spend.FlaggedConstructors.CheckReached.invoke, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.Returned.digestImages,
+            ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.invoke,
+            ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.invoke]),
+          (``ISA.Spend.FlaggedConstructors.VerifierReached.parse, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.RV64.EngineWitness.WithWitness.VerifierCall.parse,
+            ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parse]),
+          (``ISA.Spend.FlaggedConstructors.match_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.sha_of_weight,
+            ``ISA.Spend.FlaggedConstructors.ShaReached.digest,
+            ``ISA.Spend.FlaggedConstructors.DigestReached.checkSig,
+            ``ISA.Spend.FlaggedConstructors.CheckReached.invoke,
+            ``ISA.Spend.FlaggedConstructors.VerifierReached.parse,
+            ``ISA.Spend.scriptCheck_keyHash]),
+          (``ISA.Spend.FlaggedConstructors.branches_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.classify_of_weight,
+            ``ISA.Spend.FlaggedConstructors.mismatch_of_weight,
+            ``ISA.Spend.FlaggedConstructors.match_of_weight]),
+          (``ISA.Spend.FlaggedConstructors.ParserReached.encoding, [
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.keyHash_push_encoding,
+            ``ISA.RV64.EngineWitness.WithWitness.ParserCall.encoding,
+            ``ISA.X86.EngineWitness.WithWitness.ParserCall.encoding]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKey, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.call,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.state,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.loaded,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserEntry.engine]),
+          (``ISA.RV64.EngineWitness.WithWitness.parserData, [
+            ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+            ``ISA.RV64.EngineWitness.KeyHash.verifierData]),
+          (``ISA.RV64.EngineWitness.WithWitness.AnswerState.returns, [
+            ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns,
+            ``ISA.RV64.EngineWitness.WithWitness.parserData,
+            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.acceptedWith,
+            ``ISA.RV64.EngineWitness.KeyHash.ParseReturned.rejectedWith]),
+          (``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers, [
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branchWith,
+            ``ISA.RV64.EngineWitness.WithWitness.ParserCall.sigBytes,
+            ``ISA.Spend.ConstructorView.after,
+            ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.frameWith]),
+          (``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey, [
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+            ``ISA.Spend.btcdFlagArgument_skipSignature,
+            ``ISA.Spend.btcdFlagArgument_skipKey]),
+          (``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.length, [
+            ``ISA.RV64.Execute.PolicySite.load,
+            ``ISA.Spend.btcdFlagArgument_der,
+            ``ISA.RV64.Execute.signatureLength,
+            ``ISA.Spend.ConstructorView.after]),
+          (``ISA.RV64.EngineWitness.WithWitness.construct, [
+            ``ISA.RV64.NewEngine.returns_unlessHash,
+            ``ISA.RV64.NewEngine.returns_witnessAbsent,
+            ``ISA.Spend.btcdFlagArgument_withoutWitness,
+            ``ISA.Spend.btcdFlagArgument_witness,
+            ``ISA.Spend.WitnessCaller.observed]),
+          (``ISA.RV64.EngineWitness.WithWitness.Constructed.view, [
+            ``ISA.Spend.btcdFlagArgument_stored,
+            ``ISA.RV64.NewEngine.EngineBytes.read]),
+          (``ISA.RV64.EngineWitness.WithWitness.Constructed.duplicate, [
+            ``ISA.Spend.btcdFlagArgument_clean,
+            ``ISA.RV64.Execute.executePairDupHolding]),
+          (``ISA.RV64.EngineWitness.WithWitness.ReachedSha.finishHash, [
+            ``ISA.RV64.EngineWitness.WithWitness.ReachedSha.serve,
+            ``ISA.RV64.EngineWitness.KeyHash.WriteAt.finish,
+            ``ISA.RV64.EngineWitness.KeyHash.SumAt.finish]),
+          (``ISA.RV64.EngineWitness.WithWitness.ComparedHash.reject, [
+            ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.leave,
+            ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject]),
+          (``ISA.RV64.EngineWitness.WithWitness.ComparedHash.checkSig, [
+            ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.leave,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.dispatch]),
+          (``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.invoke, [
+            ``ISA.Spend.btcdFlagArgument_legacy,
+            ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith]),
+          (``ISA.RV64.EngineWitness.WithWitness.VerifierCall.parse, [
+            ``ISA.RV64.EngineWitness.KeyHash.BaseVerifier.invokeParser,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserPath.inputsFrom]),
+          (``ISA.RV64.EngineWitness.WithWitness.ParserCall.encoding, [
+            ``ISA.Spend.btcdFlagArgument_hashType,
+            ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+            ``ISA.RV64.Execute.callEncodingWith,
+            ``ISA.RV64.EngineWitness.KeyHash.encodingKept]),
+          (``ISA.RV64.Execute.signatureLength, [
+            ``ISA.SpendImages.btcdRV64CheckSignatureEncoding,
+            ``ISA.Tokenizer.word_signed,
+            ``ISA.RV64.checked_arrives_block]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKey, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.call,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.state,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.loaded,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.engine,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.link,
+            ``ISA.X86.EngineWitness.KeyHash.ParserEntry.flags]),
+          (``ISA.X86.EngineWitness.WithWitness.parserData, [
+            ``ISA.RV64.EngineWitness.Segment.Installed.subset,
+            ``ISA.X86.EngineWitness.KeyHash.verifierData]),
+          (``ISA.X86.EngineWitness.WithWitness.AnswerState.returns, [
+            ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith,
+            ``ISA.X86.EngineWitness.WithWitness.parserData,
+            ``ISA.X86.EngineWitness.KeyHash.ParseReturned.accepted,
+            ``ISA.X86.EngineWitness.KeyHash.ParseReturned.rejected]),
+          (``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers, [
+            ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branchWith,
+            ``ISA.X86.EngineWitness.WithWitness.ParserCall.sigBytes,
+            ``ISA.Spend.ConstructorView.after,
+            ``ISA.X86.EngineWitness.WithWitness.ParserCall.separatedAt]),
+          (``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey, [
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+            ``ISA.Spend.btcdFlagArgument_skipSignature,
+            ``ISA.Spend.btcdFlagArgument_skipKey]),
+          (``ISA.X86.EngineWitness.WithWitness.EncodingRequest.length, [
+            ``ISA.X86.Execute.EncodingSite.load,
+            ``ISA.Spend.btcdFlagArgument_der,
+            ``ISA.X86.Execute.signatureLength,
+            ``ISA.Spend.ConstructorView.after]),
+          (``ISA.X86.EngineWitness.WithWitness.construct, [
+            ``ISA.X86.NewEngine.returns_unlessHash,
+            ``ISA.X86.NewEngine.returns_witnessAbsent,
+            ``ISA.Spend.btcdFlagArgument_withoutWitness,
+            ``ISA.Spend.btcdFlagArgument_witness,
+            ``ISA.Spend.WitnessCaller.observed]),
+          (``ISA.X86.EngineWitness.WithWitness.Constructed.view, [
+            ``ISA.Spend.btcdFlagArgument_stored,
+            ``ISA.RV64.NewEngine.EngineBytes.read]),
+          (``ISA.X86.EngineWitness.WithWitness.Constructed.duplicate, [
+            ``ISA.Spend.btcdFlagArgument_clean,
+            ``ISA.X86.Execute.executePairDupHolding]),
+          (``ISA.X86.EngineWitness.WithWitness.ReachedSha.finishHash, [
+            ``ISA.X86.EngineWitness.WithWitness.ReachedSha.serve,
+            ``ISA.X86.EngineWitness.KeyHash.WriteAt.finish,
+            ``ISA.X86.EngineWitness.KeyHash.SumAt.finish]),
+          (``ISA.X86.EngineWitness.WithWitness.ComparedHash.reject, [
+            ``ISA.X86.EngineWitness.WithWitness.ComparedHash.leave,
+            ``ISA.X86.EngineWitness.KeyHash.EqualReturns.reject]),
+          (``ISA.X86.EngineWitness.WithWitness.ComparedHash.checkSig, [
+            ``ISA.X86.EngineWitness.WithWitness.ComparedHash.leave,
+            ``ISA.X86.EngineWitness.KeyHash.CheckReady.dispatchWith]),
+          (``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.invoke, [
+            ``ISA.Spend.btcdFlagArgument_legacy,
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.enterWith]),
+          (``ISA.X86.EngineWitness.WithWitness.VerifierCall.parse, [
+            ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.invokeParser,
+            ``ISA.X86.EngineWitness.KeyHash.ParserPath.inputsFrom]),
+          (``ISA.X86.EngineWitness.WithWitness.ParserCall.encoding, [
+            ``ISA.Spend.btcdFlagArgument_hashType,
+            ``ISA.X86.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+            ``ISA.X86.Execute.callEncodingWith,
+            ``ISA.X86.EngineWitness.KeyHash.encodingSaved]),
+          (``ISA.X86.Execute.signatureLength, [
+            ``ISA.SpendImages.btcdAMD64CheckSignatureEncoding,
+            ``ISA.Tokenizer.word_signed,
+            ``ISA.X86.checked_arrives_block]),
+          (``ISA.Spend.FlaggedConstructors.parser_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.encoding_of_weight,
+            ``ISA.Spend.FlaggedConstructors.EncodingDecision.returns]),
+          (``ISA.Spend.FlaggedConstructors.EncodingDecision.returns, [
+            ``ISA.Spend.FlaggedConstructors.KeyParserReached.answers,
+            ``ISA.Spend.FlaggedConstructors.AnswersReached.returns,
+            ``ISA.Spend.FlaggedConstructors.EncodingDecision.failedParse]),
+          (``ISA.Spend.FlaggedConstructors.AnswersReached.returns, [
+            ``ISA.RV64.EngineWitness.WithWitness.AnswerState.returns,
+            ``ISA.X86.EngineWitness.WithWitness.AnswerState.returns,
+            ``ISA.RV64.EngineWitness.WithWitness.installed,
+            ``ISA.X86.EngineWitness.WithWitness.installed]),
+          (``ISA.Spend.FlaggedConstructors.EncodingDecision.parserAgreement, [
+            ``ISA.Spend.FlaggedConstructors.EncodingDecision.failedParse,
+            ``ISA.RV64.EngineWitness.WithWitness.ParserResult.accepted,
+            ``ISA.RV64.EngineWitness.WithWitness.ParserResult.value,
+            ``ISA.X86.EngineWitness.WithWitness.ParserResult.accepted,
+            ``ISA.X86.EngineWitness.WithWitness.ParserResult.value]),
+          (``ISA.Spend.FlaggedConstructors.KeyParserReached.answers, [
+            ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers,
+            ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers,
+            ``ISA.Spend.ConstructorView.argument,
+            ``ISA.Spend.ConstructorCaller.embedded]),
+          (``ISA.Spend.FlaggedConstructors.EncodingDecision.failedParse, [
+            ``ISA.Spend.keyHashSignature_failedParse,
+            ``ISA.Spend.keyParses,
+            ``ISA.Spend.signatureParses]),
+          (``ISA.Spend.FlaggedConstructors.encoding_of_weight, [
+            ``ISA.Spend.FlaggedConstructors.branches_of_weight,
+            ``ISA.Spend.FlaggedConstructors.Matched.encoding]),
+          (``ISA.Spend.FlaggedConstructors.Matched.encoding, [
+            ``ISA.Spend.FlaggedConstructors.ParserReached.encoding,
+            ``ISA.Spend.FlaggedConstructors.EncodingReached.length,
+            ``ISA.Spend.FlaggedConstructors.EncodingReached.parseKey]),
+          (``ISA.Spend.FlaggedConstructors.EncodingReached.parseKey, [
+            ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+            ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.EncodingReached.rule]),
+          (``ISA.Spend.FlaggedConstructors.EncodingReached.length, [
+            ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.length,
+            ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.length,
+            ``ISA.Spend.ConstructorCaller.embedded,
+            ``ISA.Spend.FlaggedConstructors.EncodingReached.rule,
+            ``BtcLean.Secp256k1.Der.le_length_of_isStrict,
+            ``BtcLean.Secp256k1.Der.length_le_of_isStrict]),
+          (``ISA.Spend.FlaggedConstructors.LengthReached.one_byte, [
+            ``ISA.Spend.FlaggedConstructors.LengthReached.invalid,
+            ``ISA.RV64.EngineWitness.WithWitness.SignatureLength.pc,
+            ``ISA.X86.EngineWitness.WithWitness.SignatureLength.pc]),
+          (``ISA.Spend.keyHash_empty_encodings, [
+            ``ISA.Spend.keyHash_encoding,
+            ``BtcLean.Script.Interpreter.checkSignatureEncoding]),
+          (``ISA.Spend.keyHash_push_encoding, [
+            ``ISA.Spend.PushSequence.bounds,
+            ``ISA.Spend.keyHash_encoding]),
+          (``ISA.Spend.btcdFlagArgument_skipSignature, [
+            ``ISA.Spend.btcdFlagArgument,
+            ``ISA.RV64.Execute.PolicySkip,
+            ``ISA.X86.Execute.EncodingSkip]),
+          (``ISA.Spend.btcdFlagArgument_skipKey, [
+            ``ISA.Spend.btcdFlagArgument,
+            ``ISA.RV64.Execute.PolicySkip,
+            ``ISA.X86.Execute.EncodingSkip])] do
+        let direct := (env.find? caller).get!.getUsedConstantsAsSet
+        for part in parts do
+          unless direct.contains part do throwError "{caller} missing direct edge to {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.branches_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.reject_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.match_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.ParserReached.encoding then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.ConstructorCaller.embedded,
+          ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt,
+          ``ISA.Spend.PushSequence.bounds] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.branches_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.reject_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.match_of_weight then
+      for part in [
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+          ``ISA.Spend.WitnessCaller.observed,
+          ``ISA.Spend.btcdFlagArgument_stored,
+          ``ISA.Spend.btcdFlagArgument_clean,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Hash160.hash160,
+          ``ISA.RV64.NewEngine.returns_unlessHash,
+          ``ISA.X86.NewEngine.returns_unlessHash,
+          ``ISA.RV64.NewEngine.returns_witnessAbsent,
+          ``ISA.X86.NewEngine.returns_witnessAbsent,
+          ``ISA.RV64.Execute.executePairDupHolding,
+          ``ISA.X86.Execute.executePairDupHolding,
+          ``ISA.RV64.EngineWitness.KeyHash.ShaAnswer.effect,
+          ``ISA.X86.EngineWitness.KeyHash.ShaAnswer.effect,
+          ``ISA.RV64.EngineWitness.KeyHash.SumAt.finish,
+          ``ISA.X86.EngineWitness.KeyHash.SumAt.finish,
+          ``ISA.RV64.Execute.memEqual,
+          ``ISA.X86.Execute.memEqual,
+          ``ISA.RV64.returns_block,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.branches_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.reject_of_weight then
+      for part in [
+          ``ISA.Spend.scriptCheck_ordinary_unexpected,
+          ``ISA.Spend.scriptCheck_keyHashFlags_reject,
+          ``ISA.RV64.NewEngine.returns_unexpected,
+          ``ISA.X86.NewEngine.returns_unexpected,
+          ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.reject,
+          ``ISA.X86.EngineWitness.KeyHash.EqualReturns.reject] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.branches_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.match_of_weight then
+      for part in [
+          ``ISA.Spend.btcdFlagArgument_legacy,
+          ``ISA.Spend.scriptCheck_keyHash,
+          ``ISA.RV64.Execute.PushReady.checkSig,
+          ``ISA.X86.Execute.PushReady.checkSig,
+          ``ISA.RV64.Execute.selectLegacyWith,
+          ``ISA.X86.Execute.selectLegacyWith,
+          ``ISA.RV64.Execute.callBaseVerifier,
+          ``ISA.X86.Execute.callBaseVerifier,
+          ``ISA.RV64.Execute.callValueParser,
+          ``ISA.X86.Execute.callValueParser,
+          ``ISA.RV64.Execute.callParser,
+          ``ISA.X86.Execute.enterValueParser] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.EncodingDecision.returns ||
+        n == ``ISA.Spend.FlaggedConstructors.AnswersReached.returns then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.X86.returns_block,
+          ``ISA.RV64.Execute.parseError,
+          ``ISA.X86.Execute.parseError,
+          ``ISA.RV64.Execute.parseResult,
+          ``ISA.X86.Execute.parseResult,
+          ``ISA.RV64.EngineWitness.KeyHash.parseIssue,
+          ``ISA.X86.EngineWitness.KeyHash.parseIssue,
+          ``ISA.RV64.EngineWitness.WithWitness.parserData,
+          ``ISA.X86.EngineWitness.WithWitness.parserData,
+          ``ISA.SpendImages.btcdRV64ErrorStringITab,
+          ``ISA.SpendImages.btcdAMD64ErrorStringITab,
+          ``ISA.SpendImages.btcdRV64ECDSAParseError,
+          ``ISA.SpendImages.btcdAMD64ECDSAParseError,
+          ``ISA.SpendImages.btcdRV64ECDSAParseText,
+          ``ISA.SpendImages.btcdAMD64ECDSAParseText,
+          ``ISA.Spend.verifyEncoded_of_failed_parse,
+          ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns,
+          ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.EncodingDecision.returns ||
+        n == ``ISA.Spend.FlaggedConstructors.KeyParserReached.answers then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.Execute.branchKey,
+          ``ISA.X86.Execute.branchKey,
+          ``ISA.RV64.EngineWitness.KeyHash.parseAnswer,
+          ``ISA.X86.EngineWitness.KeyHash.parseAnswer,
+          ``ISA.RV64.EngineWitness.KeyHash.parseReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply,
+          ``ISA.RV64.EngineWitness.KeyHash.signatureAnswer,
+          ``ISA.X86.EngineWitness.KeyHash.signatureAnswer,
+          ``ISA.Spend.ConstructorCaller.embedded,
+          ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt,
+          ``ISA.Spend.keyParses,
+          ``ISA.Spend.signatureParses,
+          ``ISA.ShaReply.argument,
+          ``ISA.ShaReply.reads,
+          ``ISA.Scan.Framed.byte,
+          ``ISA.X86.EngineWitness.WithWitness.ParserCall.separatedAt,
+          ``BtcLean.Secp256k1.parseSec1,
+          ``BtcLean.Secp256k1.Der.parseLax] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.Matched.encoding ||
+        n == ``ISA.Spend.FlaggedConstructors.EncodingReached.parseKey then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.X86.returns_block,
+          ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+          ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+          ``ISA.Spend.ConstructorCaller.embedded,
+          ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt,
+          ``ISA.Spend.btcdFlagArgument_skipSignature,
+          ``ISA.Spend.btcdFlagArgument_skipKey,
+          ``ISA.RV64.Execute.PolicySite.returnsWith,
+          ``ISA.RV64.Execute.signatureMasksWith,
+          ``ISA.RV64.Execute.keyMasksWith,
+          ``ISA.RV64.Execute.policyParse,
+          ``ISA.X86.Execute.EncodingSite.checkedWith,
+          ``ISA.X86.Execute.encodingReturn,
+          ``ISA.X86.Execute.invokeKeyParsing] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.Matched.encoding ||
+        n == ``ISA.Spend.FlaggedConstructors.EncodingReached.length then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.RV64.Execute.signatureLength,
+          ``ISA.X86.Execute.signatureLength,
+          ``ISA.Spend.ConstructorCaller.embedded,
+          ``ISA.Spend.TxFixture.Loader.inputAt,
+          ``ISA.Spend.TxFixture.Loader.outputAt,
+          ``ISA.Spend.btcdFlagArgument_der,
+          ``ISA.RV64.Execute.policyGuardArgs,
+          ``ISA.RV64.Execute.policySpillWith,
+          ``ISA.X86.Execute.EncodingSite.enter,
+          ``ISA.X86.Execute.encodingStartWith] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.parser_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.encoding_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.Matched.encoding ||
+        n == ``ISA.Spend.FlaggedConstructors.ParserReached.encoding then
+      for part in [
+          ``ISA.Spend.btcdFlagArgument_hashType,
+          ``ISA.Spend.keyHash_push_encoding,
+          ``BtcLean.Script.Interpreter.checkSignatureEncoding,
+          ``BtcLean.Secp256k1.Der.isStrict,
+          ``ISA.RV64.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+          ``ISA.X86.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+          ``ISA.RV64.Execute.callEncodingWith,
+          ``ISA.X86.Execute.callEncodingWith,
+          ``ISA.RV64.Execute.encodingLinkWith,
+          ``ISA.X86.Execute.readHashTypeWith,
+          ``ISA.X86.Execute.invokeEncoding] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.UnexpectedWitness.agree_of_weight then
       for (caller, parts) in [

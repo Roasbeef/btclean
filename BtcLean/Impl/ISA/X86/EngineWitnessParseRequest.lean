@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessParseHeld
   # The selected x86-64 key and signature parser requests
 
   Checked claims:
+  * The prefix readback depends on the actual slice and its separation from scratch.
   * The actual public-key call receives all key bytes.
   * The conditional signature call receives exactly the original
     signature without its final byte, even when that prefix is empty.
@@ -63,6 +64,31 @@ theorem ParseHeld.slices (held : ParseHeld out u method)
 
 /-- The second request uses the saved pointer and decremented length,
 which identify exactly the prefix of the same selected signature. -/
+theorem ParseHeld.requestWith
+    (held : ParseHeld out w method)
+    (sigBytes : ParserSlice out.mem (out.regs 7) (out.regs 6) signature.data)
+    (gap : DisjointRead 0x7000 parseExtent (out.regs 7) signature.data.length)
+    (code : Loaded live old out.mem btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses
+      (UserSpan permissions.executable btcdAMD64ECDSASignatureParsesBase
+        btcdAMD64ECDSASignatureParses.size))
+    (pc : w.pc = btcdAMD64ECDSASignatureParsesBase) (top : w.regs 4 = valueFrame + 48)
+    (link : readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 358)
+    (ptr : w.regs 0 = out.regs 7) (len : w.regs 3 = out.regs 6 + (-1)) :
+    ParseRequest w btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses
+      (btcdAMD64ParseBaseSigAndPubkeyBase + 358) signature.data.dropLast := by
+  have sb : ParserSlice w.mem (out.regs 7) (out.regs 6) signature.data :=
+    ⟨sigBytes.1, sigBytes.2.1, fun j hj =>
+      (held.frame.byte gap hj).trans (sigBytes.2.2.1 j hj), sigBytes.2.2.2⟩
+  obtain ⟨read, write, scratch⟩ := parseAccess top
+  refine ⟨pc, code.after held.kept, top, by rw [top, link],
+    read, write, scratch, len.trans sb.prefix, ?_, ?_⟩
+  · rw [ptr, List.length_dropLast]
+    simpa using sb.2.1.field 0 (signature.data.length - 1) (by omega)
+  intro j hj
+  rw [ptr, List.getElem_dropLast]
+  exact sb.2.2.1 j _
+
+/-- The zero-word parser entry also supplies the same shortened signature request. -/
 theorem ParseHeld.request (held : ParseHeld out w method)
     (entry : ParserEntry m body i sig h signature key s v out)
     (unlock : PushSequence sig [signature, key])
@@ -70,15 +96,9 @@ theorem ParseHeld.request (held : ParseHeld out w method)
     (link : readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 358)
     (ptr : w.regs 0 = out.regs 7) (len : w.regs 3 = out.regs 6 + (-1)) :
     ParseRequest w btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses
-      (btcdAMD64ParseBaseSigAndPubkeyBase + 358) signature.data.dropLast := by
-  have sb := (held.slices entry unlock).2
-  obtain ⟨read, write, scratch⟩ := parseAccess top
-  refine ⟨pc, (entry.code 0 rfl).after held.kept, top, by rw [top, link],
-    read, write, scratch, len.trans sb.prefix, ?_, ?_⟩
-  · rw [ptr, List.length_dropLast]
-    simpa using sb.2.1.field 0 (signature.data.length - 1) (by omega)
-  intro j hj
-  rw [ptr, List.getElem_dropLast]
-  exact sb.2.2.1 j _
+      (btcdAMD64ParseBaseSigAndPubkeyBase + 358) signature.data.dropLast :=
+  held.requestWith entry.sigBytes
+    (entry.separatedAt unlock (separate (by decide) (by decide) (by decide))).2
+    (entry.code 0 rfl) pc top link ptr len
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

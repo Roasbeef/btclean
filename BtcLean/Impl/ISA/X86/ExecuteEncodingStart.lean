@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.ExecuteValueRequest
   # The x86-64 btcd signature and public-key encoding prologues
 
   Checked claims:
+  * Both methods retain all four arguments and load the receiver flag word.
   * Both checks save the frame and data pointers with the same code.
   * The receiver supplies the actual zero flag word.
 -/
@@ -42,15 +43,18 @@ def encodingWrites (m : Memory) (sp : Word) (r : Nat → Word) : Memory :=
 
 variable {site : Word}
 
-/-- The shared prologue reads the receiver's zero flag word after both
+/-- The shared prologue reads the receiver's flag word after both
 stores, leaving its thread and argument frame intact. -/
-theorem encodingStart (code : Mapped site encodingCode m)
+theorem encodingStartWith {bits : Word}
+    (code : Mapped site encodingCode m)
     (ex : UserSpan p.executable site encodingCode.size) (user : (site + 15).toNat < 2 ^ 47)
     (write : UserSpan p.writable sp 72) (top : r 4 = sp + 48)
-    (access : UserSpan p.readable (r 0) 4) (flags : readLE m (r 0) 4 = 0)
+    (access : UserSpan p.readable (r 0) 4) (flags : readLE m (r 0) 4 = bits)
     (apart : DisjointRead sp 72 (r 0) 4) :
     CheckedArrives p ⟨site + 0, r, f, m, fs⟩ (fun t =>
-      t.pc = site + 15 ∧ t.regs 4 = sp ∧ t.regs 2 = 0 ∧
+      t.pc = site + 15 ∧ t.regs 4 = sp ∧ t.regs 2 = (bits.truncate 32).zeroExtend 64 ∧
+      t.regs 0 = r 0 ∧ t.regs 3 = r 3 ∧ t.regs 1 = r 1 ∧ t.regs 7 = r 7 ∧
+      t.regs 5 = sp + 40 ∧
       t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧
       t.regs 47 = r 47 ∧ t.mem = encodingWrites m sp r) := by
   have safe := missesText write ex
@@ -66,6 +70,21 @@ theorem encodingStart (code : Mapped site encodingCode m)
   simp only [zeroAdd]
   rw [show r 0 + 0 = r 0 from BitVec.add_zero _, (apart.storeField 64 8 (by decide)).read_store,
     (apart.storeField 40 8 (by decide)).read_store, flags]
-  exact ⟨access, user, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨access, user, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The same linked loads produce zero when the receiver flags are clear. -/
+theorem encodingStart (code : Mapped site encodingCode m)
+    (ex : UserSpan p.executable site encodingCode.size) (user : (site + 15).toNat < 2 ^ 47)
+    (write : UserSpan p.writable sp 72) (top : r 4 = sp + 48)
+    (access : UserSpan p.readable (r 0) 4) (flags : readLE m (r 0) 4 = 0)
+    (apart : DisjointRead sp 72 (r 0) 4) :
+    CheckedArrives p ⟨site + 0, r, f, m, fs⟩ (fun t =>
+      t.pc = site + 15 ∧ t.regs 4 = sp ∧ t.regs 2 = 0 ∧
+      t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧
+      t.regs 47 = r 47 ∧ t.mem = encodingWrites m sp r) := by
+  obtain ⟨entered, t, path, pc, stack, value, _, _, _, _, _, g, tls, lo, hi, heap⟩ :=
+    encodingStartWith (f := f) (fs := fs) code ex user write top access flags apart
+  exact ⟨entered, t, path, pc, stack, value, g, tls, lo, hi, heap⟩
 
 end BtcLean.Impl.ISA.X86.Execute

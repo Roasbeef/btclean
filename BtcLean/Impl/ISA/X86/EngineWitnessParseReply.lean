@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierKey
   # The x86-64 scriptcrypto parsing boundary
 
   Checked claims:
+  * The measured key slice alone determines the key response for all flag words.
   * Two distinct bounded calls select the SEC1 or lax DER check.
   * The reply reads the incoming bytes, spills the data pointer and
     allows arbitrary lower stack contents. The two primitive bodies
@@ -63,17 +64,30 @@ variable {scratch : Memory} {method : UInt8} {body : TxBody}
 
 /-- The selected key call satisfies the reply guard. Every measured
 argument byte comes from the original second unlocking push. -/
+theorem KeyParserEntry.answerWith
+    (pc : result.pc = btcdAMD64ECDSAPubKeyParsesBase)
+    (link : readLE result.mem (result.regs 4) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 331)
+    (size : result.regs 3 = word key.data.length)
+    (input : ∀ j (hj : j < key.data.length),
+      result.mem (result.regs 0 + word j) = key.data[j].toBitVec)
+    (positive : 0 < key.data.length) (limit : key.data.length ≤ 520)
+    (scratch : Memory) :
+    parseReply scratch result =
+      some (resume result (parseBit (keyParses key.data)) (parseEffect scratch result)) := by
+  have len : (result.regs 3).toNat = key.data.length := by
+    rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  simp only [parseReply, ShaReply.reads size (by omega) input]
+  exact ite_eq_left ⟨pc, link,
+    len.symm ▸ positive, len.symm ▸ limit⟩
+
+/-- The original key-parser entry produces this same computed response. -/
 theorem KeyParserEntry.answer
     (entry : KeyParserEntry m body i sig h signature key s v out t result method)
     (scratch : Memory) :
     parseReply scratch result =
-      some (resume result (parseBit (keyParses key.data)) (parseEffect scratch result)) := by
-  obtain ⟨size, _, input, positive, limit⟩ := entry.keyBytes
-  have len : (result.regs 3).toNat = key.data.length := by
-    rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  simp only [parseReply, ShaReply.reads size (by omega) input]
-  exact ite_eq_left ⟨entry.path.pc, by rw [entry.path.stack, entry.path.link],
-    len.symm ▸ positive, len.symm ▸ limit⟩
+      some (resume result (parseBit (keyParses key.data)) (parseEffect scratch result)) :=
+  KeyParserEntry.answerWith entry.path.pc (by rw [entry.path.stack, entry.path.link])
+    entry.keyBytes.1 entry.keyBytes.2.2.1 entry.keyBytes.2.2.2.1 entry.keyBytes.2.2.2.2 scratch
 
 /-- The signature call consumes exactly the reduced slice, without
 including the separately saved hash-type byte. -/

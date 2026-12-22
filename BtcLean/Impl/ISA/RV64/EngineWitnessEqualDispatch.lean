@@ -40,8 +40,8 @@ variable {a b c q z : State} {x : Word}
 
 /-- The direct hash push returns to the execution loop, which calls
 Step again and reaches the selected handler with all four items. -/
-def EqualCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
-    (w v : State) : Prop :=
+def EqualCallFrom (m : Memory) (init : Nat → Word) (sig h : List UInt8)
+    (signature key : Script.Token) (w v : State) : Prop :=
   let pk := Script.payToPubKeyHashScript h
   (∃ mid u, Returns permissions w (· = mid) ∧
     mid.pc = btcdRV64ExecuteLoopBase + 40 ∧ mid.regs 10 = 0 ∧ mid.regs 11 = 0 ∧
@@ -54,8 +54,13 @@ def EqualCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Scrip
   readLE v.mem (window 0 + 376) 8 = 3 ∧
   HashOperands m v.mem sig h signature key ∧
   ∃ start, Returned permissions live respond old (window 0) (window 1) (window 2) (window 3)
-      (Split.regs i pk) m 0xc000 (word sig.length) (word sig.length) start ∧
+      init m 0xc000 (word sig.length) (word sig.length) start ∧
     PushControl (window 0) start.mem v.mem
+
+/-- The original caller starts the equality path with clear flags. -/
+def EqualCall (m : Memory) (i : Nat) (sig h : List UInt8) (signature key : Script.Token)
+    (w v : State) : Prop :=
+  EqualCallFrom m (Split.regs i (Script.payToPubKeyHashScript h)) sig h signature key w v
 
 /-- Dispatching EQUALVERIFY keeps the switched constructor's fixed
 fields from the end of the previous push until entry to the actual handler. -/

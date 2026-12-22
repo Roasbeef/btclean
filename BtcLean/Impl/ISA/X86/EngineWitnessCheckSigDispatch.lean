@@ -53,8 +53,8 @@ def CheckSigCall (m : Memory) (sig h : List UInt8) (signature key : Script.Token
 
 /-- The active Step reads the actual final locking byte and preserves
 both unlocking slices through its charged dispatch and the direct CALL. -/
-theorem CheckReady.dispatch (check : CheckReady m sig h signature key result z)
-    (last : z.mem (0x9000 + word 24) = 172) (origin : HashOrigin m i sig h heap)
+theorem CheckReady.dispatchWith {arg : Word} (check : CheckReady m sig h signature key result z)
+    (last : z.mem (0x9000 + word 24) = 172) (origin : HashOriginWith m i arg sig h heap)
     (env : Setup permissions live old m) (images : Images permissions live old m)
     (image : ParserImage permissions live m old 0x6000)
     (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
@@ -95,6 +95,18 @@ theorem CheckReady.dispatch (check : CheckReady m sig h signature key result z)
     keep (by decide) first, keep (by decide) second⟩
   rw [show window 0 + 204 = window 0 + word 204 from rfl, call.engine 204 4 (by decide)]
   exact charged.next.view.cursor
+
+/-- The clear-flags caller dispatches CHECKSIG on the same two operands. -/
+theorem CheckReady.dispatch (check : CheckReady m sig h signature key result z)
+    (last : z.mem (0x9000 + word 24) = 172) (origin : HashOrigin m i sig h heap)
+    (env : Setup permissions live old m) (images : Images permissions live old m)
+    (image : ParserImage permissions live m old 0x6000)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h))
+    (code : DispatchImages permissions live old m) (size : h.length = 20) :
+    ∃ a, CheckSigCall m sig h signature key z a :=
+  CheckReady.dispatchWith check last origin.clear env images image src ctx code size
 
 /-- The same selected input, hash services and comparison reach the
 last opcode for each admitted scratch state. -/

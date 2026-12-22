@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessParseReply
   # RV64 parser service inputs
 
   Checked claims:
+  * The prefix readback does not require the receiver flag word to be zero.
   * Both measured calls supply the mapped executable entry, the right
     link, a readable input, a writable spill and private stack.
   * The signature parser reads exactly the original push without its
@@ -60,24 +61,34 @@ theorem KeyParserEntry.request
 
 /-- The original payload remains available wherever the preserved
 live regions agree with the value parser's input memory. -/
-theorem EncodingState.slice {ptr len : Word} {bytes : List UInt8}
-    (held : EncodingState t w method)
+theorem EncodingState.sliceWith {bits ptr len : Word} {bytes : List UInt8}
+    (held : EncodingState t w method bits)
     (arg : ParserSlice m t.mem ptr len bytes) :
     ParserSlice m w.mem ptr len bytes :=
   ⟨arg.1, arg.2.1, fun _ hj => (held.kept.byte arg.2.1.backing arg.2.1.outside hj).trans
     (arg.2.2.1 _ hj), arg.2.2.2⟩
 
+/-- The zero-word receiver preserves the same input bytes. -/
+theorem EncodingState.slice {ptr len : Word} {bytes : List UInt8}
+    (held : EncodingState t w method)
+    (arg : ParserSlice m t.mem ptr len bytes) :
+    ParserSlice m w.mem ptr len bytes :=
+  held.sliceWith arg
+
 /-- The reloaded signature pointer and shortened length name exactly
 the original bytes before the hash method, even for an empty prefix. -/
-theorem EncodingState.request (held : EncodingState t w method)
-    (entry : ParserEntry m body i sig h signature key a s t)
+theorem EncodingState.requestWith {bits : Word}
+    (held : EncodingState t w method bits)
+    (sigBytes : ParserSlice m t.mem (t.regs 13) (t.regs 14) signature.data)
+    (code : Loaded live old t.mem btcdRV64ECDSASignatureParsesBase btcdRV64ECDSASignatureParses
+      (TextAccess permissions btcdRV64ECDSASignatureParsesBase btcdRV64ECDSASignatureParses.size))
     (pc : w.pc = btcdRV64ECDSASignatureParsesBase)
     (link : w.regs 1 = btcdRV64ParseBaseSigAndPubkeyBase + 270)
     (ptr : w.regs 10 = t.regs 13) (len : w.regs 11 = t.regs 14 + -1) :
     ParseRequest w btcdRV64ECDSASignatureParsesBase btcdRV64ECDSASignatureParses
       (btcdRV64ParseBaseSigAndPubkeyBase + 270) signature.data.dropLast := by
-  have sb := held.slice entry.sigBytes
-  refine ⟨pc, (entry.code 0 rfl).after held.kept, held.stack, link,
+  have sb := held.sliceWith sigBytes
+  refine ⟨pc, code.after held.kept, held.stack, link,
     by rw [held.stack]; exact ⟨by decide, writable (by decide) (by decide)⟩,
     writable (by decide) (by decide), len.trans sb.lastOffset.1, ?_, ?_⟩
   · rw [ptr, List.length_dropLast]
@@ -85,5 +96,15 @@ theorem EncodingState.request (held : EncodingState t w method)
   intro j hj
   rw [ptr, List.getElem_dropLast]
   exact sb.2.2.1 _ _
+
+/-- The original zero-word parser makes the same checked signature request. -/
+theorem EncodingState.request (held : EncodingState t w method)
+    (entry : ParserEntry m body i sig h signature key a s t)
+    (pc : w.pc = btcdRV64ECDSASignatureParsesBase)
+    (link : w.regs 1 = btcdRV64ParseBaseSigAndPubkeyBase + 270)
+    (ptr : w.regs 10 = t.regs 13) (len : w.regs 11 = t.regs 14 + -1) :
+    ParseRequest w btcdRV64ECDSASignatureParsesBase btcdRV64ECDSASignatureParses
+      (btcdRV64ParseBaseSigAndPubkeyBase + 270) signature.data.dropLast :=
+  held.requestWith entry.sigBytes (entry.code 0 rfl) pc link ptr len
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

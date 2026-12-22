@@ -46,8 +46,8 @@ theorem CommitmentRemoved.trace (done : CommitmentRemoved v t) :
   exact (enter.trans first).trans pop.trace
 
 /-- The second pop uses exactly the third slot left by the first pop. -/
-theorem CommitmentRemoved.digest (done : CommitmentRemoved v t)
-    (call : EqualCall m i sig h signature key w v)
+theorem CommitmentRemoved.digestFrom {init : Nat → Word} (done : CommitmentRemoved v t)
+    (call : EqualCallFrom m init sig h signature key w v)
     (code : EqualCode v.mem) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
     ∃ out, DigestRemoved v out := by
   obtain ⟨⟨_, _, _, _, _, _, _, _, _, _, entry⟩, _, _, _, items, _⟩ := call
@@ -87,6 +87,13 @@ theorem CommitmentRemoved.digest (done : CommitmentRemoved v t)
       · exact items.1.third
       all_goals apply separate <;> decide)
   exact ⟨out, t, s, done, path, heap', pop⟩
+
+/-- The second pop on the clear-flags path removes the key digest. -/
+theorem CommitmentRemoved.digest (done : CommitmentRemoved v t)
+    (call : EqualCall m i sig h signature key w v)
+    (code : EqualCode v.mem) (guard : readLE v.mem (0x6000 + 16) 8 = 0x7000) :
+    ∃ out, DigestRemoved v out :=
+  CommitmentRemoved.digestFrom done call code guard
 
 /-- The linked return from the second pop belongs to the same execution. -/
 theorem DigestRemoved.trace (done : DigestRemoved v out) :

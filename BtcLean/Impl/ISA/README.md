@@ -3217,6 +3217,37 @@ Checked claims:
   nonempty locking script matching neither template and a positive
   witness count lead to error 63. [P2PKH](Spend/KeyHashUnexpected.lean)
   includes the strict and long ALL examples.
+* [FlaggedConstructors.branches_of_weight](Spend/KeyHashMatch.lean)
+  covers both btcd targets for a selected P2PKH input with two
+  complete nonempty pushes. WITNESS requires P2SH. An unexpected
+  witness gives NewEngine error 63. Otherwise a
+  [key hash mismatch](Spend/KeyHashMismatchAgreement.lean)
+  gives Execute error 21. Both errors agree with `scriptCheck`.
+  A match reaches [both legacy parsers](Spend/KeyHashParser.lean)
+  with the original flags, input index, transaction body and bytes.
+* [ParserReached.encoding](Spend/KeyHashEncodingRequest.lean)
+  separates the hash type from the exact signature bytes passed to
+  `checkSignatureEncoding`. [The Script rule](Spend/SignatureGate.lean)
+  distinguishes a single hash-type byte from an empty signature.
+* With DERSIG set, [EncodingReached.length](Spend/KeyHashEncodingLength.lean)
+  follows both checkers to the same length branch. A single hash-type
+  byte reaches the short-body path and fails Script's DER rule.
+* [FlaggedConstructors.encoding_of_weight](Spend/KeyHashEncodingDecision.lean)
+  connects both branches to the selected spend. With DERSIG off,
+  both encoding checks return nil on each machine and the
+  [public-key parser](Spend/KeyHashKeyParser.lean) receives the
+  original key.
+* [KeyParserReached.answers](Spend/KeyHashParseAnswers.lean)
+  checks the key-success branch on both targets. Only a successful
+  key parse requests a signature parse. The modeled services consume
+  the selected key and signature prefix. Either parse failure forces
+  `scriptCheck` to reject.
+* [FlaggedConstructors.parser_of_weight](Spend/KeyHashParserDecision.lean)
+  follows the DERSIG-off path through both checked returns from
+  `parseBaseSigAndPubkey`. [EncodingDecision.parserAgreement](Spend/KeyHashParserResult.lean)
+  identifies the common method word and nil-error test. A successful
+  parse still leaves signature verification and the two matching
+  Execute returns open under these flags.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

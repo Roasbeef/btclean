@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyFrame
   # The live RV64 value-parser state across both encoding tests
 
   Checked claims:
+  * Each helper returns nil when the masks it tests are clear.
   * The reached first method has the value parser's seven actual spills.
   * Both helper calls preserve the links, guard, method and saved slices.
 -/
@@ -37,17 +38,17 @@ def EncodingSaved (t : State) (heap : Memory) (method : UInt8) : Prop :=
   readLE heap (encodingSP + 136) 8 = t.regs 16 ∧
   (readLE heap (encodingSP + 44) 4).truncate 32 = method.toBitVec.zeroExtend 32
 
-/-- The same caller slots, zero flags and thread guard persist
+/-- The same caller slots, flag word and thread guard persist
 across both checked helpers and their intervening linked calls. -/
-structure EncodingState (t u : State) (method : UInt8) : Prop where
+structure EncodingState (t u : State) (method : UInt8) (bits : Word := 0) : Prop where
   /-- The method returns to the parser's stack pointer. -/
   stack : u.regs 2 = encodingSP
   /-- The original goroutine is still selected. -/
   thread : u.regs 27 = 0x6000
   /-- The guard word is the one installed by the caller. -/
   guard : readLE u.mem (0x6000 + 16) 8 = 0x7000
-  /-- The fixed engine's flag word is still clear. -/
-  flags : readLE u.mem (window 0 + 0) 4 = 0
+  /-- The engine retains the incoming flag word. -/
+  flags : readLE u.mem (window 0 + 0) 4 = bits
   /-- The parser still has both slices and the actual hash type. -/
   saved : EncodingSaved t u.mem method
   /-- The selected transaction, scripts and helper images remain in memory. -/
@@ -68,9 +69,10 @@ theorem EncodingEntry.state
 
 /-- A helper call or a pure reload step keeps the same argument
 slots and guard when it respects the two spill locations. -/
-theorem EncodingState.after (held : EncodingState t u method)
+theorem EncodingState.afterWith {bits : Word}
+    (held : EncodingState t u method bits)
     (top : v.regs 2 = encodingSP) (thread : v.regs 27 = u.regs 27)
-    (frame : PolicyFrame u.mem v.mem) : EncodingState t v method := by
+    (frame : PolicyFrame u.mem v.mem) : EncodingState t v method bits := by
   refine ⟨top, thread.trans held.thread, ?_, ?_, ?_, held.kept.trans frame.kept⟩
   · exact (frame.1 _ _ (separate (by decide) (by decide) (by decide))).trans held.guard
   · exact (frame.1 _ _ (separate (by decide) (by decide) (by decide))).trans held.flags
@@ -80,16 +82,33 @@ theorem EncodingState.after (held : EncodingState t u method)
     only [EncodingSaved, link, outside]
   exact held.saved
 
-/-- Either checked method consumes its own call, reads clear flags
+/-- The same frame preserves the original zero word and live parser slots. -/
+theorem EncodingState.after (held : EncodingState t u method)
+    (top : v.regs 2 = encodingSP) (thread : v.regs 27 = u.regs 27)
+    (frame : PolicyFrame u.mem v.mem) : EncodingState t v method :=
+  held.afterWith top thread frame
+
+/-- Either checked method consumes its own call, reads the tested bits
 from the supplied engine, and returns preserving the live parser state. -/
+theorem EncodingState.checkWith {base bits : Word} {bytes : Array (BitVec 8)}
+    (held : EncodingState t u method bits)
+    (site : PolicySite base bytes) (pc : u.pc = base)
+    (code : Loaded live old u.mem base bytes (TextAccess permissions base bytes.size))
+    (engine : u.regs 10 = window 0) (skip : PolicySkip base bits)
+    (even : u.regs 1 &&& ~~~1 = u.regs 1) :
+    ∃ v, CheckedPolicy u v ∧ EncodingState t v method bits := by
+  obtain ⟨v, run⟩ := checkedPolicyWith site pc code held.stack held.thread held.guard
+    engine
+    (by rw [engine]; exact held.flags) skip even
+  exact ⟨v, run, held.afterWith run.2.2.1 run.2.2.2.1 run.frame⟩
+
+/-- The zero receiver word suffices for both encoding methods to return nil. -/
 theorem EncodingState.check {base : Word} {bytes : Array (BitVec 8)}
     (held : EncodingState t u method)
     (site : PolicySite base bytes) (pc : u.pc = base)
     (code : Loaded live old u.mem base bytes (TextAccess permissions base bytes.size))
     (engine : u.regs 10 = window 0) (even : u.regs 1 &&& ~~~1 = u.regs 1) :
-    ∃ v, CheckedPolicy u v ∧ EncodingState t v method := by
-  obtain ⟨v, run⟩ := checkedPolicy site pc code held.stack held.thread held.guard engine
-    (by rw [engine]; exact held.flags) even
-  exact ⟨v, run, held.after run.2.2.1 run.2.2.2.1 run.frame⟩
+    ∃ v, CheckedPolicy u v ∧ EncodingState t v method :=
+  held.checkWith site pc code engine ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩ even
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

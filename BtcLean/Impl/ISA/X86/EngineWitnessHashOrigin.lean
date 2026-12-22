@@ -32,15 +32,38 @@ variable {ret post : State}
 
 /-- The last dispatch and original constructor for this execution
 still describe the engine outside its one updated depth field. -/
-def HashOrigin (m : Memory) (i : Nat) (sig h : List UInt8) (heap : Memory) : Prop :=
+def HashOriginFrom (m : Memory) (init : Nat → Word) (sig h : List UInt8)
+    (heap : Memory) : Prop :=
   let pk := Script.payToPubKeyHashScript h
   ∃ s t u w, Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
-      (Split.regs i pk) .unknown m 0xc000 (word sig.length) (word sig.length) s ∧
+      init .unknown m 0xc000 (word sig.length) (word sig.length) s ∧
     AtCounted live m old 0 (window 0) (window 2) 0x7318 0x5000 0x6000 0x9000 1 pk
       1 25 3 1 1 169 t u w ∧
     ∀ (off : Word) (n : Nat), off.toNat + n ≤ 440 →
       (∀ j : Fin n, 8 ≤ (off + word j.val - 296).toNat) →
       readLE heap (window 0 + off) n = readLE w.mem (window 0 + off) n
+
+/-- The original caller fixes the constructor flag word to zero. -/
+def HashOrigin (m : Memory) (i : Nat) (sig h : List UInt8) (heap : Memory) : Prop :=
+  HashOriginFrom m (Split.regs i (Script.payToPubKeyHashScript h)) sig h heap
+
+/-- Only the constructor's flag register differs from the original caller. -/
+def HashOriginWith (m : Memory) (i : Nat) (arg : Word) (sig h : List UInt8)
+    (heap : Memory) : Prop :=
+  let pk := Script.payToPubKeyHashScript h
+  HashOriginFrom m (fun j => if j = 8 then arg else Split.regs i pk j) sig h heap
+
+/-- Supplying zero as the explicit flag word reproduces the original registers. -/
+theorem HashOrigin.clear {heap : Memory} (origin : HashOrigin m i sig h heap) :
+    HashOriginWith m i 0 sig h heap := by
+  have same (pk : List UInt8) :
+      (fun j => if j = 8 then 0 else Split.regs i pk j) = Split.regs i pk := by
+    funext j
+    split
+    · subst j
+      rfl
+    rfl
+  simpa only [HashOriginWith, same, HashOrigin] using origin
 
 /-- The checked calls, service responses and publication preserve all
 engine reads outside the stack depth, including the live tokenizer. -/

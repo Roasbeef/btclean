@@ -69,20 +69,22 @@ theorem BaseVerifier.savedLink (run : BaseVerifier sig signature key a s) :
 
 /-- Both checked prologues and linked calls reach the byte parser on
 the selected receiver. No signature encoding has been tested yet. -/
-theorem VerifierContext.invoke (ctx : VerifierContext body i sig h signature key a s) :
+theorem BaseVerifier.invokeParser (run : BaseVerifier sig signature key a s)
+    (code : Loaded live old s.mem btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier
+      (TextAccess permissions btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size))
+    (parser : Loaded live old s.mem btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier
+      (TextAccess permissions btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier.size))
+    (initialGuard : readLE s.mem (0x6000 + 16) 8 = 0x7000) :
     ∃ out, ParserPath s out := by
-  have code := ctx.constructorImage
-  have reg := ctx.call.stack
+  have reg := run.stack
   obtain ⟨t, path, pc, link, top, ⟨g, vm, k, len, cap, sigs⟩, frame, saved, key, sig, outer⟩ :=
     callParser (r := s.regs) (sp := verifierSP) code.1 code.2.1
       (separate (by decide) (by decide) (by decide))
       (writable (by decide) (by decide)) (by decide) reg.1
       (by rw [reg.2]; exact ⟨by decide, readable (by decide)⟩)
-      (by rw [reg.2, ctx.guard]; decide)
-  rw [← ctx.call.pc] at path
-  have parser := ctx.code (base := btcdRV64ParseBaseSigVerifierBase)
-    (bytes := btcdRV64ParseBaseSigVerifier) 6 rfl
-  have guard := (frame _ _ (separate (by decide) (by decide) (by decide))).trans ctx.guard
+      (by rw [reg.2, initialGuard]; decide)
+  rw [← run.pc] at path
+  have guard := (frame _ _ (separate (by decide) (by decide) (by decide))).trans initialGuard
   have thread := g.trans reg.2
   obtain ⟨u, trace, call, next, sp, ⟨tls, e, ptr, n, c, tail⟩, keep, args, here, prev⟩ :=
     callValueParser (r := t.regs) (sp := parserSP)
@@ -93,15 +95,20 @@ theorem VerifierContext.invoke (ctx : VerifierContext body i sig h signature key
       (by rw [thread, guard]; decide)
   rw [← pc] at trace
   refine ⟨u, ⟨t, path, pc, link, trace⟩, call, ⟨next, here.trans link,
-    prev.trans (saved.trans ctx.call.link), ?_⟩, ⟨sp, tls.trans thread⟩,
+    prev.trans (saved.trans run.link), ?_⟩, ⟨sp, tls.trans thread⟩,
     ⟨tls.trans g, e.trans vm, ptr.trans k, n.trans len, c.trans cap, sigs.trans tail⟩,
     args, ⟨?_, ?_⟩, ?_⟩
   · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans
-      (outer.trans ctx.call.savedLink)
+      (outer.trans run.savedLink)
   · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans key
   · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans sig
   intro x n gap
   exact (keep _ _ (gap.storeField 0 240 (by decide))).trans
     (frame _ _ (gap.storeField 176 616 (by decide)))
+
+/-- The original verifier context supplies both executable images and the guard. -/
+theorem VerifierContext.invoke (ctx : VerifierContext body i sig h signature key a s) :
+    ∃ out, ParserPath s out :=
+  ctx.call.invokeParser ctx.constructorImage (ctx.code 6 rfl) ctx.guard
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
