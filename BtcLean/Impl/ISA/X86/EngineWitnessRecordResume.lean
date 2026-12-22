@@ -54,6 +54,28 @@ private theorem pair {tag ptr ax bx : Word}
 
 /-- The enclosing parser returns at its actual link. The interface
 tag selects the exact writes from the reached register file. -/
+theorem VerifierSelected.resumeWith {start : State}
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (path : ParserPath v out)
+    (base : BaseCall permissions checkFrame (window 0) start v)
+    (code : Loaded live old y.mem btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigVerifierBase
+        btcdAMD64ParseBaseSigVerifier.size)) :
+    ∃ b, Returns permissions y (· = b) ∧
+      b.pc = btcdAMD64NewBaseSigVerifierBase + 143 ∧
+      b.regs 4 = parserFrame + 80 ∧ b.regs 5 = parserFrame + 472 ∧
+      b.regs 14 = 0x6000 ∧ b.fsBase = out.fsBase ∧ b.regs 46 = 0 ∧ b.regs 47 = 0 ∧
+      b.mem = recordResult y.mem parserFrame y.regs (decide (y.regs 3 = 0)) ∧
+      b.regs 0 = y.regs 3 ∧ b.regs 3 = if y.regs 3 = 0 then 0 else y.regs 1 := by
+  obtain ⟨bp, link, _, _, lo, hi, thread, tls⟩ := choice.callerWith run path base
+  obtain ⟨b, ret, done, stack, frame, g, base, low, high, heap, tag, data⟩ :=
+    parseBaseResult (p := permissions) (sp := parserFrame) (s := y) (decide (y.regs 3 = 0))
+      code.1 code.2.1 choice.location choice.frame.1 resultAccess.1 resultAccess.2 lo hi link
+  exact ⟨b, ret, done, stack, frame.trans bp, g.trans thread, base.trans tls, low, high, heap,
+    pair (tag := y.regs 3) (ptr := y.regs 1) tag data⟩
+
+/-- The clear-flag parser entry supplies the links and loaded return code. -/
 theorem VerifierSelected.resume
     (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
@@ -64,12 +86,7 @@ theorem VerifierSelected.resume
       b.regs 14 = 0x6000 ∧ b.fsBase = out.fsBase ∧ b.regs 46 = 0 ∧ b.regs 47 = 0 ∧
       b.mem = recordResult y.mem parserFrame y.regs (decide (y.regs 3 = 0)) ∧
       b.regs 0 = y.regs 3 ∧ b.regs 3 = if y.regs 3 = 0 then 0 else y.regs 1 := by
-  obtain ⟨bp, link, _, _, lo, hi, thread, tls⟩ := choice.caller run entry
-  have code := choice.loaded run entry
-  obtain ⟨b, ret, done, stack, frame, g, base, low, high, heap, tag, data⟩ :=
-    parseBaseResult (p := permissions) (sp := parserFrame) (s := y) (decide (y.regs 3 = 0))
-      code.1 code.2.1 choice.location choice.frame.1 resultAccess.1 resultAccess.2 lo hi link
-  exact ⟨b, ret, done, stack, frame.trans bp, g.trans thread, base.trans tls, low, high, heap,
-    pair (tag := y.regs 3) (ptr := y.regs 1) tag data⟩
+  obtain ⟨_, _, base⟩ := entry.context.call.path
+  exact choice.resumeWith run entry.path base (choice.loaded run entry)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

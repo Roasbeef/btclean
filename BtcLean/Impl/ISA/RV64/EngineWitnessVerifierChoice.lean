@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteParseSelect
   # The selection in the enclosing RV64 signature parser
 
   Checked claims:
+  * The caller uses only its saved words, the script fields and the returned tag.
   * The returned tag selects the error preparation or a checked
     read of the active script and its zero separator.
   * The original method, pointer, length and capacity reach the
@@ -45,21 +46,25 @@ structure VerifierSelected (t w y : State) : Prop where
 
 /-- The outer parser tests the actual error and reaches the matching
 record path using the original script headers and saved arguments. -/
-theorem ParseReturned.choose (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+theorem ParseReturned.chooseWith {bits : Word}
+    (run : ParseReturned t u w method signature key bits)
+    (path : ParserPath s t) (engine : t.regs 16 = window 0)
+    (text : Loaded live old t.mem btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier
+      (TextAccess permissions btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier.size))
+    (fits : (t.regs 14 + -1).toNat ≤ (t.regs 15).toNat)
+    (hdr : SliceAt w.mem (window 0 + 128) (window 1) 2 2)
+    (current : readLE w.mem (window 0 + 152) 8 = 1)
+    (lk : SliceAt w.mem (window 1 + 24) 0x9000 25 25)
+    (sep : readLE w.mem (window 0 + 168) 8 = 0) :
     ∃ y, VerifierSelected t w y := by
   obtain ⟨pc, top, _, mem, _, tag, obj⟩ := run.regs
-  obtain ⟨fixed, current⟩ := run.fixed entry
-  obtain ⟨hdr, _, lk, sep⟩ := fixed.scripts size
-  obtain ⟨saved, links⟩ := run.caller entry.path
-  have code := (entry.code (base := btcdRV64ParseBaseSigVerifierBase)
-    (bytes := btcdRV64ParseBaseSigVerifier) 6 rfl).after run.start.1.kept
+  obtain ⟨saved, links⟩ := run.callerWith path
+  have code := text.after run.start.1.kept
   rw [← mem] at code
   have stack : w.regs 2 = parserSP := top
   obtain ⟨y, path, eq, arm⟩ := selectScript code.1 code.2.1 stack (readable (by decide))
-    (by decide) (saved.2.2.2.2.2.2.trans entry.engine) saved.2.2.2.2.1 saved.2.2.2.2.2.1
-    (entry.prefixFits unlock) (readable (by decide)) (by decide)
+    (by decide) (saved.2.2.2.2.2.2.trans engine) saved.2.2.2.2.1 saved.2.2.2.2.2.1
+    fits (readable (by decide)) (by decide)
     (pair := window 1) (readable (by decide)) (by decide) hdr.1 hdr.2.1 current sep
     lk.1 lk.2.1 lk.2.2 _ tag obj
   rw [← pc] at path
@@ -70,6 +75,17 @@ theorem ParseReturned.choose (run : ParseReturned t u w method signature key)
     cases keyParses key.data <;> cases signatureParses signature.data.dropLast <;> decide
   rw [check]
   exact arm
+
+/-- The original clear-flag entry provides all the enclosing caller words
+and the complete active script for the checked selection. -/
+theorem ParseReturned.choose (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ∃ y, VerifierSelected t w y := by
+  obtain ⟨fixed, current⟩ := run.fixed entry
+  obtain ⟨hdr, _, lk, sep⟩ := fixed.scripts size
+  exact run.chooseWith entry.path entry.engine (entry.code 6 rfl) (entry.prefixFits unlock)
+    hdr current lk sep
 
 /-- The locking-script bytes in the parser's returned state are
 the complete original 25-byte key-hash program. -/

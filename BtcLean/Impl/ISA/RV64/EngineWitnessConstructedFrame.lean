@@ -28,8 +28,9 @@ variable {y b d : State}
 
 /-- All possible scratch changes and result writes after entry to
 the value parser stay below the opcode's following spill slots. -/
-theorem Constructed.through (built : Constructed b d) (back : VerifierRecord t w y b)
-    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key) :
+theorem Constructed.throughWith {bits : Word}
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits) :
     Framed t.mem d.mem 0x7000 (parseScratch + 840) := by
   intro x n gap
   have output : DisjointRead (verifierSP + 296) 288 x n :=
@@ -42,13 +43,25 @@ theorem Constructed.through (built : Constructed b d) (back : VerifierRecord t w
     back.frame _ _ record, choice.mem, run.regs.2.2.2.1]
   exact run.start.2.1 _ _ (fun j hj => le_trans (by omega) (gap j hj))
 
+/-- The clear-flag parser follows the same bounded writes. -/
+theorem Constructed.through (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key) :
+    Framed t.mem d.mem 0x7000 (parseScratch + 840) :=
+  built.throughWith back choice run
+
 /-- Every protected program or transaction byte and every mapped
 instruction remains live on return to the opcode. -/
+theorem Constructed.keptWith {bits : Word} (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits) :
+    Core.Heap.Preserved live old 296 t.mem d.mem :=
+  fun _ _ span gap =>
+    built.throughWith back choice run _ _ (outside (by decide) (by decide) span gap)
+
+/-- The clear-flag call preserves the protected program and transaction. -/
 theorem Constructed.kept (built : Constructed b d) (back : VerifierRecord t w y b)
     (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key) :
     Core.Heap.Preserved live old 296 t.mem d.mem :=
-  fun _ _ span gap =>
-    built.through back choice run _ _ (outside (by decide) (by decide) span gap)
+  built.keptWith back choice run
 
 /-- The reached constructor fields still include the original engine
 and both script headers after the parser and constructor return. -/

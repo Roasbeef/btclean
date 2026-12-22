@@ -50,19 +50,19 @@ def VerifierFields (out : State) (heap : Memory) (base : Word) (method : Word) :
 
 /-- On the successful branch every stored word is the measured
 argument, including the original receiver and script bounds. -/
-theorem VerifierSelected.fields (choice : VerifierSelected out w y)
+theorem VerifierSelected.fieldsWith (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out)
+    (path : ParserPath v out) (engine : out.regs 9 = window 0)
     (ok : y.regs 3 = 0) :
     VerifierFields out (recordResult y.mem parserFrame y.regs true)
       (parserFrame + 80) (y.regs 0) := by
   have arm := choice.arm
   rw [ite_eq_left (choice.values.2.symm.trans ok)] at arm
   obtain ⟨_, vm, script, len, cap, n, short, room⟩ := arm
-  obtain ⟨a, b, c, d, _⟩ := choice.saved run entry
+  obtain ⟨a, b, c, d, _⟩ := choice.savedWith run path
   obtain ⟨e, p, count, size, q, reduced, capacity, pk, k, max, data, l, z, method⟩ :=
     recordWords y.mem parserFrame y.regs
-  rw [vm, ← entry.engine] at e
+  rw [vm, ← engine] at e
   rw [d] at p q
   rw [n] at count
   rw [room] at size capacity
@@ -75,5 +75,14 @@ theorem VerifierSelected.fields (choice : VerifierSelected out w y)
   rw [cap] at z
   simp only [VerifierFields, SliceAt, BitVec.add_assoc, BitVec.reduceAdd]
   exact ⟨e, ⟨p, count, size⟩, ⟨q, reduced, capacity⟩, ⟨pk, k, max⟩, ⟨data, l, z⟩, method⟩
+
+/-- The original clear-flag parser entry supplies the successful record words. -/
+theorem VerifierSelected.fields (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (ok : y.regs 3 = 0) :
+    VerifierFields out (recordResult y.mem parserFrame y.regs true)
+      (parserFrame + 80) (y.regs 0) :=
+  choice.fieldsWith run entry.path entry.engine ok
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

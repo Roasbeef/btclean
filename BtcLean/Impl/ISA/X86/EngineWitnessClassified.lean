@@ -62,12 +62,16 @@ def Classified (signature key : Script.Token) (q r : State) : Prop :=
 
 /-- The actual parser operands and non-nil error determine both
 external requests. A failed parse reaches the shared test with zero. -/
-theorem Routed.classified (route : Routed q r) (copy : Copied signature d q)
+theorem Routed.classifiedWith (route : Routed q r) (copy : Copied signature d q)
     (built : Constructed b d)
     (back : VerifierRecord out y b)
     (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out)
+    (verifier : ∃ t, CheckSigPopped m sig signature key s t ∧
+      BaseCall permissions checkFrame (window 0) t v)
+    (parser : ParserPath v out)
+    (kept : Core.Heap.Preserved live old 296 m out.mem)
+    (original : readLE out.mem (0x6000 + 16) 8 = 0x7000)
     (call : CheckSigCall m sig h signature key z s)
     (data : Segment.Installed m verifierData) : Classified signature key q r := by
   refine ⟨copy.accepted built back choice run, ?_⟩
@@ -76,16 +80,28 @@ theorem Routed.classified (route : Routed q r) (copy : Copied signature d q)
     exact (route.receiver copy built back choice run ok).1
   rename_i bad
   obtain ⟨issue, ret, tag, obj, _, _, reject⟩ :=
-    route.failure copy built back choice run entry data bad
+    route.failureWith copy built back choice run kept data bad
   have hold := ((built.kept back choice run).trans copy.kept).trans route.kept
   have guard := (hold _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
-    entry.guard
-  obtain ⟨vm, len, _, link⟩ := copy.links built back choice run entry call
+    original
+  obtain ⟨vm, len, _, link⟩ := copy.linksWith built back choice run verifier parser call
   refine ⟨issue, reject, fun scratch temp => ?_⟩
   obtain ⟨a, fresh⟩ := route.serve issue ret guard scratch
-  obtain ⟨c, site⟩ := fresh.classify route ret tag obj guard data (entry.kept.trans hold)
+  obtain ⟨c, site⟩ := fresh.classify route ret tag obj guard data (kept.trans hold)
   obtain ⟨p, answer⟩ := site.serve temp
   obtain ⟨e, skip⟩ := answer.skip site fresh issue tag link vm len
   exact ⟨a, c, p, e, fresh, site, answer, skip⟩
+
+/-- The original parser entry supplies all caller words for both checked branches. -/
+theorem Routed.classified (route : Routed q r) (copy : Copied signature d q)
+    (built : Constructed b d)
+    (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (call : CheckSigCall m sig h signature key z s)
+    (data : Segment.Installed m verifierData) : Classified signature key q r :=
+  route.classifiedWith copy built back choice run entry.context.call.path entry.path
+    entry.kept entry.guard call data
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

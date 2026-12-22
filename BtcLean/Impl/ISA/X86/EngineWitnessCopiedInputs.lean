@@ -79,6 +79,24 @@ theorem Copied.slices (copy : Copied signature d q) (built : Constructed b d)
 
 /-- The saved dispatch link, base pointer, engine and signature length
 are unchanged on both arms. -/
+theorem Copied.linksWith (copy : Copied signature d q) (built : Constructed b d)
+    (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (verifier : ∃ t, CheckSigPopped m sig signature key s t ∧
+      BaseCall permissions checkFrame (window 0) t v)
+    (parser : ParserPath v out)
+    (call : CheckSigCall m sig h signature key z s) :
+    readLE q.mem (resultSP + 1096) 8 = window 0 ∧
+    readLE q.mem (resultSP + 352) 8 = word signature.data.length ∧
+    readLE q.mem (resultSP + 1048) 8 = s.regs 5 ∧
+    readLE q.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543 := by
+  have same := copy.frame
+  unfold Framed at same
+  simp (disch := exact separate (by decide) (by decide) (by decide)) only [same]
+  exact built.savedCallerWith back choice run verifier parser call
+
+/-- The clear-flag call retains the same saved caller frame. -/
 theorem Copied.links (copy : Copied signature d q) (built : Constructed b d)
     (back : VerifierRecord out y b)
     (choice : VerifierSelected out w y)
@@ -88,10 +106,7 @@ theorem Copied.links (copy : Copied signature d q) (built : Constructed b d)
     readLE q.mem (resultSP + 1096) 8 = window 0 ∧
     readLE q.mem (resultSP + 352) 8 = word signature.data.length ∧
     readLE q.mem (resultSP + 1048) 8 = s.regs 5 ∧
-    readLE q.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543 := by
-  have same := copy.frame
-  unfold Framed at same
-  simp (disch := exact separate (by decide) (by decide) (by decide)) only [same]
-  exact built.savedCaller back choice run entry call
+    readLE q.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543 :=
+  copy.linksWith built back choice run entry.context.call.path entry.path call
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

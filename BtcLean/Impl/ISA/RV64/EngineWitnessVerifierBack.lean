@@ -71,13 +71,11 @@ theorem Emptied.returns (blank : Emptied b c) (code : ConstructorCode b.mem)
 
 /-- Both parse results reach the opcode using the original constructor
 call, protected parser frames, and the actual return instruction. -/
-theorem VerifierRecord.construct (back : VerifierRecord t w y b)
-    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t) :
+theorem VerifierRecord.constructWith (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y)
+    (initial : ConstructorCode y.mem) :
     ∃ d, Constructed b d := by
-  have initial := (entry.code (base := btcdRV64NewBaseSigVerifierBase)
-    (bytes := btcdRV64NewBaseSigVerifier) 7 rfl).after run.start.1.kept
-  rw [← run.regs.2.2.2.1, ← choice.mem] at initial
+  unfold ConstructorCode at initial
   have code := initial.after (recordKept back.frame)
   obtain ⟨pc, top, _, _, _, tag, obj⟩ := back.2
   obtain ⟨c, blank⟩ := emptyOutput code pc top
@@ -88,5 +86,16 @@ theorem VerifierRecord.construct (back : VerifierRecord t w y b)
   · exact fun _ => rfl
   intro bad
   exact (by decide : btcdRV64ErrorStringITabBase ≠ 0) bad |>.elim
+
+/-- The clear-flag parser entry retains the loaded constructor code
+at the record selection. -/
+theorem VerifierRecord.construct (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t) :
+    ∃ d, Constructed b d := by
+  have initial := (entry.code (base := btcdRV64NewBaseSigVerifierBase)
+    (bytes := btcdRV64NewBaseSigVerifier) 7 rfl).after run.start.1.kept
+  rw [← run.regs.2.2.2.1, ← choice.mem] at initial
+  exact back.constructWith choice initial
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

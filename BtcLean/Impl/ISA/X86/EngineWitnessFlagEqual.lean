@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagNext
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagSeparator
 
 /-!
   # The x86-64 flagged path compares the two HASH160 values
@@ -8,6 +9,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagNext
   EQUALVERIFY with the measured and expected bytes in adjacent slots.
 
   Checked claims:
+  * The locking script retains its zero code separator.
   * Both outcomes return to Step with the original constructor fields.
   * The checked calls reach the comparison and test its actual Boolean.
   * The original constructor fields survive the push and dispatch.
@@ -15,7 +17,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagNext
 
 namespace BtcLean.Impl.ISA.X86.EngineWitness.WithWitness
 
-open BtcLean.Impl.Btcd.RiscV (Memory)
+open BtcLean.Impl.Btcd.RiscV (Memory readLE)
 open Spend SpendImages Tokenizer
 open RV64.EngineWitness (Segment old live window separate priorSpan)
 open X86.NewEngine X86.Execute
@@ -42,6 +44,8 @@ structure ComparedHash (m : Memory) (sig hash : List UInt8) (signature key : Scr
   call : EqualCall m sig hash signature key a b
   /-- The selected transaction, scripts and flags reach the equality handler. -/
   fixed : LockFields (window 0) (window 1) s.mem b.mem
+  /-- The code separator still has the value set at script entry. -/
+  reset : readLE b.mem (window 0 + 168) 8 = 0
   /-- The verification helper tests the comparison result. -/
   test : TestedEqual m sig hash signature key b c d e
   /-- The reached branch corresponds to the specified key hash comparison. -/
@@ -75,15 +79,16 @@ theorem ReturnedHash.compare (run : ReturnedHash m sig hash signature key s u fi
     ⟨test, test.main call.2.2.2.2.2.1, test.readback call src ctx size⟩
   obtain ⟨d, placed⟩ := compared.placeIn ok call src
   obtain ⟨e, tested⟩ := placed.testIn ok src
-  refine ⟨a, b, c, d, e, ⟨v, w, trace, ready, items, pushed, via, again, operands⟩,
-    call, ?_, tested, tested.branch (equalCodeIn ok) (verifyFieldsIn ok)⟩
-  intro addr n keep
-  have fixed : FixedRead addr n := .inl keep
-  obtain ⟨slot, frame, main, index, tok, depth, _⟩ := fixed.dup
-  rw [handler.memory]
-  exact ((frame.storeField 128 8 (by decide)).read_store _ _).trans
-    ((fixed.counted read jump).trans
-      (((start.trans next) _ _ slot main index tok depth).trans (run.fixed _ _ keep)))
+  have held : ∀ addr n, FixedRead addr n → readLE b.mem addr n = readLE z.mem addr n := by
+    intro addr n fixed
+    obtain ⟨slot, frame, main, index, tok, depth, _⟩ := fixed.dup
+    rw [handler.memory]
+    exact ((frame.storeField 128 8 (by decide)).read_store _ _).trans
+      ((fixed.counted read jump).trans ((start.trans next) _ _ slot main index tok depth))
+  exact ⟨a, b, c, d, e, ⟨v, w, trace, ready, items, pushed, via, again, operands⟩,
+    call, fun addr n keep => (held _ _ (.inl keep)).trans (run.fixed addr n keep),
+    (held _ _ (.inr ⟨rfl, rfl⟩)).trans run.reset, tested,
+    tested.branch (equalCodeIn ok) (verifyFieldsIn ok)⟩
 
 /-- Both verification outcomes return to Step on the same engine.
 All fixed constructor fields survive the handler and its callees. -/

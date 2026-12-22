@@ -57,17 +57,31 @@ structure VerifierRecord (out y b : State) : Prop where
 
 /-- The measured frame, original link and checked result branch
 together supply the two possible linked returns. -/
-theorem VerifierSelected.returns (choice : VerifierSelected out w y)
+theorem VerifierSelected.returnsWith {start : State}
+    (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out) :
+    (path : ParserPath v out) (engine : out.regs 9 = window 0)
+    (base : BaseCall permissions checkFrame (window 0) start v)
+    (code : Loaded live old y.mem btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigVerifierBase
+        btcdAMD64ParseBaseSigVerifier.size)) :
     ∃ b, VerifierRecord out y b := by
-  obtain ⟨b, ret, pc, stack, bp, g, tls, lo, hi, heap, pair⟩ := choice.resume run entry
+  obtain ⟨b, ret, pc, stack, bp, g, tls, lo, hi, heap, pair⟩ :=
+    choice.resumeWith run path base code
   refine ⟨b, ret, pc, ⟨stack, bp⟩, ⟨g, tls, lo, hi⟩, pair, heap, ?_⟩
   intro ok
   have nil := pair.1.symm.trans ok
   have equal := heap.trans
     (congrArg (recordResult y.mem parserFrame y.regs) (decide_eq_true nil))
   exact Eq.mpr (congrArg₂ (fun m addr => VerifierFields out m addr (y.regs 0))
-    equal stack) (choice.fields run entry nil)
+    equal stack) (choice.fieldsWith run path engine nil)
+
+/-- The original clear-flag entry reaches the verifier record return. -/
+theorem VerifierSelected.returns (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out) :
+    ∃ b, VerifierRecord out y b := by
+  obtain ⟨_, _, base⟩ := entry.context.call.path
+  exact choice.returnsWith run entry.path entry.engine base (choice.loaded run entry)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

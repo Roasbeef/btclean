@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagPush
   digest and the script bytes that this caller selected.
 
   Checked claims:
+  * The locking script retains its zero code separator.
   * Both outcomes return to Step with the original constructor fields.
   * The checked comparison determines the verification branch.
   * The handler retains the supplied constructor fields.
@@ -36,6 +37,8 @@ structure ComparedHash (m : Memory) (flags : Script.Flags) (i : Nat)
     sig hash signature key a b
   /-- The selected transaction, scripts and flags reach the equality handler. -/
   fixed : LockFields (window 0) (window 1) s.mem b.mem
+  /-- The code separator still has the value set at script entry. -/
+  reset : readLE b.mem (window 0 + 168) 8 = 0
   /-- The verification helper tests the comparison result. -/
   test : TestedEqual m sig hash signature key b c d e
   /-- The reached branch corresponds to the specified key hash comparison. -/
@@ -95,7 +98,9 @@ theorem CommitmentPush.compare (push : CommitmentPush m sig hash signature key s
   obtain ⟨c, seen⟩ := second.compare call.2.2.2.2.1 code
   obtain ⟨d, placed⟩ := seen.placeFrom call code env
   obtain ⟨e, tested⟩ := placed.testFrom call code (verifyFieldsIn ok) guard
-  exact ⟨b, c, d, e, push, call, fixed, tested, tested.branch⟩
+  refine ⟨b, c, d, e, push, call, fixed, ?_, tested, tested.branch⟩
+  obtain ⟨⟨_, path, _, mem⟩, _⟩ := handler
+  exact (chargeRead path (same.trans stored) mem _ _ (.inr ⟨rfl, rfl⟩)).trans push.reset
 
 /-- Both verification outcomes return to Step on the same engine.
 All fixed constructor fields survive the handler and its callees. -/

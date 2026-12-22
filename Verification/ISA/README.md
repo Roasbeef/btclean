@@ -686,6 +686,14 @@ contains exactly two complete pushes of 1 to 520 bytes each.
   Each parser sees the original key and signature bytes, flag word,
   selected input index and stripped transaction body.
 
+Both engines reset the code separator when they enter the locking
+script. The [RV64 proof](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSeparator.lean)
+and [x86-64 proof](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSeparator.lean)
+track the eight-byte field at engine offset 168 through the digest
+calls, the commitment push and EQUALVERIFY. At CHECKSIG dispatch
+the offset is still zero, so the entire P2PKH locking script is
+available for legacy signing.
+
 [ParserReached.encoding](../../BtcLean/Impl/ISA/Spend/KeyHashEncodingRequest.lean)
 continues from these parser states to `checkSignatureEncoding`.
 Both calls save the same hash-type byte and pass the same remaining
@@ -733,13 +741,49 @@ return instructions from `parseBaseSigAndPubkey` back into
 agree on the method word and on whether the error interface is nil.
 A zero method byte can accompany success. Each failure returns the
 linked error interface and implies independent Script rejection.
-The matching path still needs the enclosing verifier and Execute
-returns for arbitrary admissible flags.
+
+[ResultsReached.choose](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierChoice.lean)
+then follows each error tag into the enclosing verifier. A non-nil
+tag selects the error path. A nil tag selects the signature prefix
+and [script index one](../../BtcLean/Impl/ISA/Spend/VerifierScript.lean).
+The second header has length and capacity 25. The code separator
+is still zero. Both branches preserve the flag word and transaction
+records.
+
+[ChoicesReached.build](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierRecord.lean)
+checks the returns from `parseBaseSigVerifier` and then
+`newBaseSigVerifier` to CHECKSIG. The two constructors agree on
+whether the error interface is nil. A parse error leaves all 36
+words of the 288-byte result zero and carries the linked error back
+to the opcode. On success both callers receive a base-verifier
+tag and the selected argument fields.
+
+[RecordsReached.route](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierRoute.lean)
+follows both copies of each record in CHECKSIG. The flag word and
+transaction survive. `EncodingDecision.routeAgreement` ties both
+branches to the same nil test and both successful calls to the
+linked entry of `sigVerifier.Verify` with their saved return links.
+A parse error bypasses that call. For every pair of allocation and
+classification replies the bypass supplies a false Boolean, and
+the independent ECDSA check fails for every digest. The successful
+arm still needs the verifier body. Both arms need the return
+through Execute.
+
+The [NULLFAIL mask proofs](../../BtcLean/Impl/ISA/Spend/NullFailFlags.lean)
+cover all consensus flag words. RV64 masks the engine word with
+512. x86-64 tests bit nine after a 32-bit load. Both tests find the bit clear.
+Starting with a false result at the measured branch,
+[RV64](../../BtcLean/Impl/ISA/RV64/ExecuteSigDecision.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/ExecuteSigDecision.lean)
+`sigFalseWith` select zero data and length for the result slice.
+The x86-64 entry also requires a nil Taproot context. Connecting
+the bypass to these entries with the original flags, publishing
+the slice and returning to Execute remain separate obligations.
 
 Replay from the repository root.
 
 ```sh
-lake build BtcLean.Impl.ISA.Spend.KeyHashParserDecision
+lake build BtcLean
 lake env lean Verification/ISA/PathAudit.lean
 ```
 
@@ -1337,8 +1381,10 @@ as the caller memory. Under the block weight bound and the same
 two-push and mismatch hypotheses, `Backup.loadedPair_of_weight`
 recovers the installed scripts and checker fields by reading this
 entry. `Backup.rejectCommitment_of_weight` proves rejection for
-every admitted invocation. `Backup.existsRejectedCommitment_of_weight`
-also gives a return with the callee-saved registers restored.
+every admitted invocation on this entry.
+`Backup.existsRejectedCommitment_of_weight` extracts a path from the
+comparison to a public return with the callee-saved registers restored.
+Use the universal theorem to tie that path to the loaded caller.
 The mismatch exits before the linked checker method is called.
 
 [The matching call](../../BtcLean/Impl/ISA/X86/VerifySavedPairHeaderRoute.lean)
@@ -1351,9 +1397,10 @@ use the modeled zero-length memmove reply for each empty suffix.
 
 [The saved caller](../../BtcLean/Impl/ISA/X86/VerifySavedPairCheckCaller.lean)
 retains the original reader allocation, empty alternate stack, both
-saved frames and the conditional P2SH copy. `Backup.reachHeader` and
-`Backup.existsHeader` stop at the capacity test. For at most 27
-signature bytes, execution reaches the builder at +133. For longer
+saved frames and the conditional P2SH copy. `Backup.reachHeader`
+connects the caller to the capacity test. `Backup.existsHeader` extracts
+a witness from the comparison onward. For at most 27 signature bytes,
+execution reaches the builder at +133. For longer
 signatures it reaches +480. The signature check has yet to run.
 
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)

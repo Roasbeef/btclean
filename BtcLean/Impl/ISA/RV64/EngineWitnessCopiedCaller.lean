@@ -42,33 +42,53 @@ theorem BaseVerifier.savedCaller (start : BaseVerifier sig signature key a s) :
 
 /-- Both parser replies, the constructor and the intervening copies
 leave the engine spill and signature length available. -/
+theorem Constructed.savedCallerWith {bits : Word} (built : Constructed b d)
+    (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t) :
+    readLE d.mem (checkSigSP + 1096) 8 = window 0 ∧
+    readLE d.mem (checkSigSP + 360) 8 = word signature.data.length ∧
+    d.regs 27 = 0x6000 := by
+  have keep := built.throughWith back choice run
+  have start := verifier.savedCaller
+  refine ⟨?_, ?_, ?_⟩
+  · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans
+      ((parser.frame _ _ (separate (by decide) (by decide) (by decide))).trans start.1)
+  · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans
+      ((parser.frame _ _ (separate (by decide) (by decide) (by decide))).trans start.2)
+  rw [built.2.2.2.2.1, back.2.2.2.1, choice.arm.2.1, run.regs.2.2.1, run.start.1.thread]
+
+/-- The original clear-flag entry supplies both saved caller words. -/
 theorem Constructed.savedCaller (built : Constructed b d) (back : VerifierRecord t w y b)
     (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
     (entry : ParserEntry m body i sig h signature key a s t) :
     readLE d.mem (checkSigSP + 1096) 8 = window 0 ∧
     readLE d.mem (checkSigSP + 360) 8 = word signature.data.length ∧
-    d.regs 27 = 0x6000 := by
-  have keep := built.through back choice run
-  have start := entry.receiver.context.call.savedCaller
-  refine ⟨?_, ?_, ?_⟩
-  · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans
-      ((entry.path.frame _ _ (separate (by decide) (by decide) (by decide))).trans start.1)
-  · exact (keep _ _ (separate (by decide) (by decide) (by decide))).trans
-      ((entry.path.frame _ _ (separate (by decide) (by decide) (by decide))).trans start.2)
-  rw [built.2.2.2.2.1, back.2.2.2.1, choice.arm.2.1, run.regs.2.2.1, run.start.1.thread]
+    d.regs 27 = 0x6000 :=
+  built.savedCallerWith back choice run entry.receiver.context.call entry.path
 
 /-- The constructor returns to the same linked handler that supplied
 its inputs, through all intervening parser and service frames. -/
+theorem Constructed.handlerWith {bits : Word} (built : Constructed b d)
+    (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t)
+    (code : CheckSigCode a.mem) :
+    Loaded live old d.mem btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig
+      (TextAccess permissions btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size) := by
+  apply code.handler.after
+  refine Core.Heap.Preserved.trans ?_ (parser.kept.trans (built.keptWith back choice run))
+  intro x n held gap
+  exact verifier.read (outside (by decide) (by decide) held gap)
+    (((equalWindow 0 (by decide) 440 (by decide)).apart held).storeField 296 8 (by decide))
+
+/-- The clear-flag call retains the same linked handler. -/
 theorem Constructed.handler (built : Constructed b d) (back : VerifierRecord t w y b)
     (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
     (entry : ParserEntry m body i sig h signature key a s t)
     (code : CheckSigCode a.mem) :
     Loaded live old d.mem btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig
-      (TextAccess permissions btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size) := by
-  apply code.handler.after
-  refine Core.Heap.Preserved.trans ?_ (entry.path.kept.trans (built.kept back choice run))
-  intro x n held gap
-  exact entry.receiver.context.call.read (outside (by decide) (by decide) held gap)
-    (((equalWindow 0 (by decide) 440 (by decide)).apart held).storeField 296 8 (by decide))
+      (TextAccess permissions btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size) :=
+  built.handlerWith back choice run entry.receiver.context.call entry.path code
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

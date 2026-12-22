@@ -36,7 +36,8 @@ theorem ParserEntry.prefixFits (entry : ParserEntry m body i sig h signature key
 
 /-- The enclosing parser can still read the saved receiver and both
 slices, its own return link and the constructor's link. -/
-theorem ParseReturned.caller (run : ParseReturned t u w method signature key)
+theorem ParseReturned.callerWith {bits : Word}
+    (run : ParseReturned t u w method signature key bits)
     (path : ParserPath s t) :
     ParserSaved w.mem parserSP t.regs ∧
     readLE w.mem parserSP 8 = btcdRV64NewBaseSigVerifierBase + 132 ∧
@@ -51,6 +52,15 @@ theorem ParseReturned.caller (run : ParseReturned t u w method signature key)
   · exact run.start.1.saved.2.1.trans path.links.2.1
   · exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans path.links.2.2.1
   exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans path.links.2.2.2
+
+/-- The enclosing words are preserved in particular for clear flags. -/
+theorem ParseReturned.caller (run : ParseReturned t u w method signature key)
+    (path : ParserPath s t) :
+    ParserSaved w.mem parserSP t.regs ∧
+    readLE w.mem parserSP 8 = btcdRV64NewBaseSigVerifierBase + 132 ∧
+    readLE w.mem verifierSP 8 = btcdRV64OpcodeCheckSigBase + 1728 ∧
+    readLE w.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760 :=
+  run.callerWith path
 
 /-- The selected script fields and current index belong to the same
 engine at the outer parser continuation. -/

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineWitnessFlagNext
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagSeparator
 
 /-!
   # The flagged RV64 commitment push
@@ -8,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagNext
   The remaining two bytes are EQUALVERIFY and CHECKSIG.
 
   Checked claims:
+  * The locking script retains its zero code separator.
   * Both comparison operands and both original items are live.
   * The constructor fields survive the checked push.
 -/
@@ -44,14 +46,8 @@ structure CommitmentPush (m : Memory) (sig hash : List UInt8) (signature key : S
   tail : (Script.payToPubKeyHashScript hash).drop 23 = [136, 172]
   /-- The constructor fields and both script headers survive. -/
   fixed : LockFields (window 0) (window 1) s.mem w.mem
-
-private theorem tokenFields {before after : Memory}
-    (step : ReadEffects before after (base old) (window 0)) :
-    LockFields (window 0) (window 1) before after := by
-  intro addr n read
-  have fixed : FixedRead (window 0) (window 1) addr n := .inl read
-  refine step.keep (fixed.apart ?_ ?_) (fixed.apart ?_ ?_) fixed.away.2.1
-  all_goals exact separate (by decide) (by decide) (by decide)
+  /-- The code separator still has the value set at script entry. -/
+  reset : readLE w.mem (window 0 + 168) 8 = 0
 
 /-- On the same returned engine the checked commitment push preserves
 the selected digest and reads the expected hash from the spent output. -/
@@ -78,18 +74,20 @@ theorem ReturnedHash.push (run : ReturnedHash m sig hash signature key s u first
   have next : 2 + (Script.Token.mk 20 hash).byteSize = 23 := by
     simp [Script.Token.byteSize, Script.Token.lengthFieldSize, size]
   rw [next] at done tail
-  refine ⟨w, ⟨mid, a, ret, pc, no, nil, val, loop, ready, trace⟩, done,
-    items.keep done.kept slots (items.digest.push effects after), item, tail.symm, ?_⟩
+  have digest := items.digest.push effects after
   obtain ⟨_, _, _, _, _, mem, _⟩ := after
-  rw [mem]
-  intro addr n read
-  have fixed : FixedRead (window 0) (window 1) addr n := .inl read
-  refine (afterPayload_read (fixedDispatch fixed) fixed.away.2.2.1 (fixed.apart ?_ ?_)
-    _ _ _ _).trans (((tokenFields effects) _ _ read).trans ?_)
-  · exact separate (by decide) (by decide) (by decide)
-  · exact separate (by decide) (by decide) (by decide)
-  rw [stored, read.2.2.1.read_store]
-  exact run.fixed _ _ read
+  have locked : Locked (window 0) (window 1) s.mem w.mem := by
+    rw [mem]
+    apply Locked.after (show Locked (window 0) (window 1) s.mem z.mem from ⟨run.fixed, run.reset⟩)
+    intro addr n fixed
+    refine (afterPayload_read (fixedDispatch fixed) fixed.away.2.2.1 (fixed.apart ?_ ?_)
+      _ _ _ _).trans ((tokenRead effects _ _ fixed).trans ?_)
+    · exact separate (by decide) (by decide) (by decide)
+    · exact separate (by decide) (by decide) (by decide)
+    rw [stored, fixed.away.1.read_store]
+  refine ⟨w, ⟨mid, a, ret, pc, no, nil, val, loop, ready, trace⟩, done,
+    items.keep done.kept slots digest, item, tail.symm,
+    locked.1, locked.2⟩
 
 /-- The checked ordinal update and EQUALVERIFY dispatch retain all
 four slots, so bytewise equality means equality with the key's HASH160. -/
@@ -124,15 +122,8 @@ theorem chargeFields {bytes rest : List UInt8} {pos ordinal count : Nat} {token 
     (stored : a.mem = storeLE 8 w.mem (window 0 + 160) (word ordinal))
     (mem : b.mem = hashMemory u.mem (dispatchBase old) (window 0) count) :
     LockFields (window 0) (window 1) s.mem b.mem := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, details⟩ := path
-  have effects := details.2.2.2.2.2.2.2.2.2.2
-  rw [mem]
   intro addr n read
-  have fixed : FixedRead (window 0) (window 1) addr n := .inl read
-  refine (hashMemory_read (fixedDispatch fixed) fixed.away.2.2.2 _ _).trans
-    (((tokenFields effects) _ _ read).trans ?_)
-  rw [stored, read.2.2.1.read_store]
-  exact held _ _ read
+  exact (chargeRead path stored mem _ _ (.inl read)).trans (held _ _ read)
 
 /-- Dispatching EQUALVERIFY preserves the constructor fields present
 before the commitment push. -/

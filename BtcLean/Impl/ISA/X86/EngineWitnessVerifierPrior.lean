@@ -40,9 +40,9 @@ variable {method : UInt8} {b : State}
 
 /-- The higher argument words of the enclosing parser still hold
 the engine, key and signature from the measured call. -/
-theorem VerifierSelected.saved (choice : VerifierSelected out w y)
+theorem VerifierSelected.savedWith (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out) :
+    (path : ParserPath v out) :
     readLE y.mem (parserFrame + 192) 8 = out.regs 0 ∧
     readLE y.mem (parserFrame + 200) 8 = out.regs 3 ∧
     readLE y.mem (parserFrame + 208) 8 = out.regs 1 ∧
@@ -55,9 +55,46 @@ theorem VerifierSelected.saved (choice : VerifierSelected out w y)
   unfold Framed at frame
   simp (disch := exact separate (by decide) (by decide) (by decide)) only
     [choice.mem, mem, frame]
-  exact entry.path.saved
+  exact path.saved
+
+/-- The original clear-flag parser path preserves the saved arguments. -/
+theorem VerifierSelected.saved (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out) :
+    readLE y.mem (parserFrame + 192) 8 = out.regs 0 ∧
+    readLE y.mem (parserFrame + 200) 8 = out.regs 3 ∧
+    readLE y.mem (parserFrame + 208) 8 = out.regs 1 ∧
+    readLE y.mem (parserFrame + 216) 8 = out.regs 7 ∧
+    readLE y.mem (parserFrame + 224) 8 = out.regs 6 ∧
+    readLE y.mem (parserFrame + 232) 8 = out.regs 8 ∧
+    readLE y.mem (parserFrame + 240) 8 = out.regs 9 :=
+  choice.savedWith run entry.path
 
 /-- The saved registers, links and zero vector survive both parser replies. -/
+theorem VerifierSelected.callerWith {start : State}
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (path : ParserPath v out)
+    (base : BaseCall permissions checkFrame (window 0) start v) :
+    readLE y.mem (parserFrame + 64) 8 = parserFrame + 472 ∧
+    readLE y.mem (parserFrame + 72) 8 = btcdAMD64NewBaseSigVerifierBase + 143 ∧
+    readLE y.mem (parserFrame + 472) 8 = v.regs 5 ∧
+    readLE y.mem (parserFrame + 480) 8 = btcdAMD64OpcodeCheckSigBase + 2010 ∧
+    y.regs 46 = 0 ∧ y.regs 47 = 0 ∧ y.regs 14 = 0x6000 ∧ y.fsBase = out.fsBase := by
+  obtain ⟨_, bp, link, orig, ret, _⟩ := path.links base.link
+  obtain ⟨_, _, _, thread, tls, lo, hi, mem, _⟩ := run.regs
+  obtain ⟨_, _, g, fs, low, high⟩ := choice.frame
+  obtain ⟨seg, l, h⟩ := run.start.1.abi
+  obtain ⟨_, _, vl, vh, _⟩ := path.2.1
+  have frame := run.start.1.frame
+  unfold Framed at frame
+  simp (disch := exact separate (by decide) (by decide) (by decide)) only
+    [choice.mem, mem, frame, bp, link, orig, ret, true_and]
+  exact ⟨low.trans (lo.trans (l.trans (vl.trans base.frame.2.2.2.2.1))),
+    high.trans (hi.trans (h.trans (vh.trans base.frame.2.2.2.2.2))),
+    g.trans (thread.trans run.start.1.regs.2), fs.trans (tls.trans seg)⟩
+
+/-- The original clear-flag parser entry supplies both links and the zero vector. -/
 theorem VerifierSelected.caller (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
     (entry : ParserEntry m body i sig h signature key s v out) :
@@ -67,18 +104,7 @@ theorem VerifierSelected.caller (choice : VerifierSelected out w y)
     readLE y.mem (parserFrame + 480) 8 = btcdAMD64OpcodeCheckSigBase + 2010 ∧
     y.regs 46 = 0 ∧ y.regs 47 = 0 ∧ y.regs 14 = 0x6000 ∧ y.fsBase = out.fsBase := by
   obtain ⟨_, _, base⟩ := entry.context.call.path
-  obtain ⟨_, bp, link, orig, ret, _⟩ := entry.path.links base.link
-  obtain ⟨_, _, _, thread, tls, lo, hi, mem, _⟩ := run.regs
-  obtain ⟨_, _, g, fs, low, high⟩ := choice.frame
-  obtain ⟨seg, l, h⟩ := run.start.1.abi
-  obtain ⟨_, _, vl, vh, _⟩ := entry.path.2.1
-  have frame := run.start.1.frame
-  unfold Framed at frame
-  simp (disch := exact separate (by decide) (by decide) (by decide)) only
-    [choice.mem, mem, frame, bp, link, orig, ret, true_and]
-  exact ⟨low.trans (lo.trans (l.trans (vl.trans base.frame.2.2.2.2.1))),
-    high.trans (hi.trans (h.trans (vh.trans base.frame.2.2.2.2.2))),
-    g.trans (thread.trans run.start.1.regs.2), fs.trans (tls.trans seg)⟩
+  exact choice.callerWith run entry.path base
 
 /-- On success the script pointer reads all 25 bytes from the selected
 locking program, independently of the two parser scratch regions. -/

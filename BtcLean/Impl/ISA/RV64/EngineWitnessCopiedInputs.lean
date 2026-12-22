@@ -38,18 +38,28 @@ theorem Copied.kept (copy : Copied signature d out) :
 
 /-- The dispatcher link, original receiver and signature length
 remain available for the later verifier call and its return. -/
+theorem Copied.linksWith {bits : Word} (copy : Copied signature d out) (built : Constructed b d)
+    (back : VerifierRecord t w y b) (choice : VerifierSelected t w y)
+    (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t) :
+    readLE out.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760 ∧
+    readLE out.mem (checkSigSP + 1096) 8 = window 0 ∧
+    readLE out.mem (checkSigSP + 360) 8 = word signature.data.length := by
+  refine ⟨(copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans
+    (built.links back choice).2, ?_⟩
+  obtain ⟨vm, len, _⟩ := built.savedCallerWith back choice run verifier parser
+  rw [copy.mem, (verifierMoves_saved _).1, (verifierMoves_saved _).2]
+  exact ⟨vm, len⟩
+
+/-- The clear-flag entry retains the link, engine and signature length. -/
 theorem Copied.links (copy : Copied signature d out) (built : Constructed b d)
     (back : VerifierRecord t w y b) (choice : VerifierSelected t w y)
     (run : ParseReturned t u w method signature key)
     (entry : ParserEntry m body i sig h signature key a s t) :
     readLE out.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760 ∧
     readLE out.mem (checkSigSP + 1096) 8 = window 0 ∧
-    readLE out.mem (checkSigSP + 360) 8 = word signature.data.length := by
-  refine ⟨(copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans
-    (built.links back choice).2, ?_⟩
-  obtain ⟨vm, len, _⟩ := built.savedCaller back choice run entry
-  rw [copy.mem, (verifierMoves_saved _).1, (verifierMoves_saved _).2]
-  exact ⟨vm, len⟩
+    readLE out.mem (checkSigSP + 360) 8 = word signature.data.length :=
+  copy.linksWith built back choice run entry.receiver.context.call entry.path
 
 /-- The two stack copies retain the original engine and its script
 array throughout either continuation. -/

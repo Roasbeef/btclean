@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagEqual
   dispatch preserves both original scriptSig items and the caller.
 
   Checked claims:
+  * The locking script retains its zero code separator.
   * The final opcode incurs the fourth charge and enters opcodeCheckSig.
   * Its linked code, guard and constructor fields remain available.
 -/
@@ -43,6 +44,8 @@ structure ReachedCheckSig (m : Memory) (flags : Script.Flags) (i : Nat)
   loaded : CheckSigCode final.mem
   /-- The fixed constructor fields survive the new Step and dispatch. -/
   fixed : LockFields (window 0) (window 1) s.mem final.mem
+  /-- The code separator still has the value set at script entry. -/
+  reset : readLE final.mem (window 0 + 168) 8 = 0
   /-- All live caller memory outside the allocated frame remains intact. -/
   kept : Core.Heap.Preserved live old 296 m final.mem
 
@@ -62,8 +65,14 @@ theorem ComparedHash.checkSig (test : ComparedHash m flags i sig hash signature 
     (DigestLayout.reloadIn ok 26 rfl (text 24 rfl (by decide +kernel)))
     (DigestLayout.reloadIn ok 37 rfl (text 30 rfl (by decide +kernel))) size
   refine ⟨final, ⟨a, b, c, d, e, y, result, out, test, done, back, ready, call⟩,
-    ⟨call.2.2.1, call.2.2.2.1, call.2.2.2.2.1⟩, call.loadedIn ok, ?_, call.2.1.2.2.kept⟩
+    ⟨call.2.2.1, call.2.2.2.1, call.2.2.2.2.1⟩, call.loadedIn ok, ?_, ?_, call.2.1.2.2.kept⟩
+  · obtain ⟨_, path, _, mem⟩ := call.2.1.1
+    exact chargeFields fixed path stored mem
   obtain ⟨_, path, _, mem⟩ := call.2.1.1
-  exact chargeFields fixed path stored mem
+  refine (chargeRead path stored mem _ _ (.inr ⟨rfl, rfl⟩)).trans ?_
+  rw [back.2.2.2.2.1]
+  have slot : FixedRead (window 0) (window 1) (window 0 + 168) 8 := .inr ⟨rfl, rfl⟩
+  exact (done.higher _ _ (fixedSpan slot) (separate (by decide) (by decide) (by decide))
+    slot.away.2.2.1).trans test.reset
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

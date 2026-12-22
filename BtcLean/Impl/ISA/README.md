@@ -3036,14 +3036,16 @@ Checked claims:
   installs the selected transaction and spent amount in that same
   invocation. Reading the two Script objects and the checker
   recovers both scripts, the input index, amount and transaction body.
-  `Backup.existsRejectedCommitment_of_weight` gives a public return
-  for the loaded caller.
+  `Backup.existsRejectedCommitment_of_weight` extracts a public
+  return from the comparison onward. The universal theorem links
+  the path to the loaded caller.
 
 * [Backup.reachHeader](X86/VerifySavedPairHeaderRoute.lean)
   follows a matching hash through the flagged EvalChecksig prologue
   and the three push header encodings. The exact capacity check
   chooses inline storage through 27 signature bytes and growth
-  above that bound. `Backup.existsHeader` supplies a witness.
+  above that bound. `Backup.existsHeader` extracts a witness for
+  the part of the path starting at the comparison.
 
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
@@ -3247,6 +3249,11 @@ Checked claims:
   gives Execute error 21. Both errors agree with `scriptCheck`.
   A match reaches [both legacy parsers](Spend/KeyHashParser.lean)
   with the original flags, input index, transaction body and bytes.
+* [RV64](RV64/EngineWitnessFlagSeparator.lean) and
+  [x86-64](X86/EngineWitnessFlagSeparator.lean) retain the zero
+  code separator from entry into the locking script through HASH160,
+  the commitment comparison and dispatch to CHECKSIG. The signing
+  script can therefore start at byte zero.
 * [ParserReached.encoding](Spend/KeyHashEncodingRequest.lean)
   separates the hash type from the exact signature bytes passed to
   `checkSignatureEncoding`. [The Script rule](Spend/SignatureGate.lean)
@@ -3270,6 +3277,28 @@ Checked claims:
   identifies the common method word and nil-error test. A successful
   parse still leaves signature verification and the two matching
   Execute returns open under these flags.
+* [ResultsReached.choose](Spend/KeyHashVerifierChoice.lean) follows
+  the parser's error tag to the enclosing verifier's record branch.
+  A nil error selects the [second script](Spend/VerifierScript.lean),
+  all 25 bytes of the locking program, and the signature prefix.
+  A non-nil error selects the path that will clear the record.
+* [ChoicesReached.build](Spend/KeyHashVerifierRecord.lean) follows
+  both verifier constructors back to CHECKSIG. A parse error
+  clears the 288-byte result and implies Script rejection. On
+  success CHECKSIG receives the base-verifier tag and fields.
+* [RecordsReached.route](Spend/KeyHashVerifierRoute.lean) follows
+  both copies of each verifier record. On success, both handlers
+  enter `sigVerifier.Verify` with the saved receiver. On failure,
+  the allocation and classification replies lead to a false result
+  for every choice of scratch memory.
+  Signature verification and the public Execute returns remain
+  open for arbitrary admissible flags.
+* [NullFailFlags](Spend/NullFailFlags.lean) proves the NULLFAIL
+  bit is clear in every consensus flag word. Given a false result
+  and that word in the engine, the [RV64](RV64/ExecuteSigDecision.lean)
+  and [x86-64](X86/ExecuteSigDecision.lean) `sigFalseWith` proofs
+  reach the empty result slice at the publication site. The link
+  from the parser bypass to these entry states remains open.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

@@ -57,13 +57,15 @@ theorem CheckSigPopped.links (pops : CheckSigPopped m sig signature key s t)
 
 /-- The original VM, dispatcher's saved BP and link, and the signature
 length reloaded by the handler are present at constructor entry. -/
-theorem BaseVerifier.savedCaller (base : BaseVerifier m i sig h signature key s v)
+theorem BaseVerifier.savedCallerWith
+    (verifier : ∃ t, CheckSigPopped m sig signature key s t ∧
+      BaseCall permissions checkFrame (window 0) t v)
     (call : CheckSigCall m sig h signature key z s) :
     readLE v.mem (checkFrame + 1392) 8 = window 0 ∧
     readLE v.mem (checkFrame + 648) 8 = word signature.data.length ∧
     readLE v.mem (checkFrame + 1344) 8 = s.regs 5 ∧
     readLE v.mem (checkFrame + 1352) 8 = btcdAMD64DispatchOpcodeBase + 2543 := by
-  obtain ⟨t, pops, check⟩ := base.path
+  obtain ⟨t, pops, check⟩ := verifier
   obtain ⟨heap, kept, mem⟩ := check.memory
   obtain ⟨bp, link⟩ := pops.links call
   unfold Framed at kept
@@ -73,5 +75,14 @@ theorem BaseVerifier.savedCaller (base : BaseVerifier m i sig h signature key s 
   simp (disch := exact separate (by decide) (by decide) (by decide))
     only [DisjointRead.read_store, kept, saveSignature, readLE_store64,
       orig, bp, link, len, and_self]
+
+/-- The clear-flag verifier path supplies the same saved words. -/
+theorem BaseVerifier.savedCaller (base : BaseVerifier m i sig h signature key s v)
+    (call : CheckSigCall m sig h signature key z s) :
+    readLE v.mem (checkFrame + 1392) 8 = window 0 ∧
+    readLE v.mem (checkFrame + 648) 8 = word signature.data.length ∧
+    readLE v.mem (checkFrame + 1344) 8 = s.regs 5 ∧
+    readLE v.mem (checkFrame + 1352) 8 = btcdAMD64DispatchOpcodeBase + 2543 :=
+  BaseVerifier.savedCallerWith base.path call
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -29,13 +29,11 @@ set_option maxHeartbeats 1500000 in
 -- The two branches share the clear and carry all fields through the return.
 /-- The outer parser returns the selected verifier and interface
 to its caller at the checked resumption address. -/
-theorem VerifierSelected.record (choice : VerifierSelected t w y)
-    (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t) :
+theorem VerifierSelected.recordWith (choice : VerifierSelected t w y)
+    (engine : t.regs 16 = window 0)
+    (code : Loaded live old y.mem btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier
+      (TextAccess permissions btcdRV64ParseBaseSigVerifierBase btcdRV64ParseBaseSigVerifier.size)) :
     ∃ b, VerifierRecord t w y b := by
-  have code := (entry.code (base := btcdRV64ParseBaseSigVerifierBase)
-    (bytes := btcdRV64ParseBaseSigVerifier) 6 rfl).after run.start.1.kept
-  rw [← run.regs.2.2.2.1, ← choice.mem] at code
   let ok := decide (w.regs 11 = 0)
   have arm := choice.arm.2.2
   have branch : y.pc = btcdRV64ParseBaseSigVerifierBase + (if ok then 220 else 356) := by
@@ -78,7 +76,7 @@ theorem VerifierSelected.record (choice : VerifierSelected t w y)
     exact result
   obtain ⟨_, vm, script, len, cap, sigLen, short, room, tag⟩ := arm
   have fill := recordFill clean.1 clean.2.1 safe write (by decide) read top
-    (recordSaved blank choice.saved) ((regs 5 (by decide)).trans (vm.trans entry.engine.symm))
+    (recordSaved blank choice.saved) ((regs 5 (by decide)).trans (vm.trans engine.symm))
     ((regs 6 (by decide)).trans script) ((regs 7 (by decide)).trans len)
     ((regs 24 (by decide)).trans cap) ((regs 12 (by decide)).trans sigLen)
     ((regs 25 (by decide)).trans short) ((regs 8 (by decide)).trans room)
@@ -97,5 +95,16 @@ theorem VerifierSelected.record (choice : VerifierSelected t w y)
   refine ⟨b, ⟨before, b, (path.trans filled).trans trace, op, step, rfl⟩, ?_⟩
   rw [fields, mem, (regs 10 (by decide)).trans tag] at result
   exact result
+
+/-- The original parser entry supplies the selected receiver and the
+loaded code at the record branch. -/
+theorem VerifierSelected.record (choice : VerifierSelected t w y)
+    (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t) :
+    ∃ b, VerifierRecord t w y b := by
+  have code := (entry.code (base := btcdRV64ParseBaseSigVerifierBase)
+    (bytes := btcdRV64ParseBaseSigVerifier) 6 rfl).after run.start.1.kept
+  rw [← run.regs.2.2.2.1, ← choice.mem] at code
+  exact choice.recordWith entry.engine code
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

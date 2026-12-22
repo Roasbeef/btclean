@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteEqualStore
   # The RV64 CHECKSIG result and capacity tests
 
   Checked claims:
+  * The measured NULLFAIL mask suffices without clearing other flags.
   * A zero result, no Taproot context and clear flags select the
     empty slice without allocation.
   * The linked capacity check selects the in-place stores when
@@ -60,11 +61,13 @@ theorem sigContext (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeChe
 
 /-- With clear legacy flags, a false verdict selects a zero pointer
 and a zero width for publication. -/
-theorem sigFalse (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+theorem sigFalseWith {bits : Word}
+    (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
     (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
     (read : Span p.readable vm 440) (aligned : vm.toNat % 8 = 0)
     (engine : r 16 = vm) (result : r 5 = 0)
-    (off : readLE m vm 4 = 0) :
+    (off : readLE m vm 4 = bits)
+    (mask : (bits &&& 512) = 0) :
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2078, r, m⟩ (fun t =>
       t.pc = btcdRV64OpcodeCheckSigBase + 2196 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
       t.regs 16 = vm ∧ t.regs 10 = 0 ∧ t.regs 5 = 0 ∧ t.mem = m) := by
@@ -74,11 +77,22 @@ theorem sigFalse (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheck
   rw [engine, off]
   refine ⟨?_, ?_⟩
   · simpa using Spend.rvSlot read aligned (off := 0) (n := 4) (by decide) (by decide) (by decide)
-  rw [ite_eq_left (by decide)]
+  rw [ite_eq_left (by rw [mask]; decide)]
   rv_block code
   rw [result, ite_eq_right (by decide)]
   rv_block code
   exact ⟨_, .refl, rfl, rfl, rfl, engine, rfl, rfl, rfl⟩
+
+/-- The all-clear flag word permits the same empty result slice. -/
+theorem sigFalse (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+    (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
+    (read : Span p.readable vm 440) (aligned : vm.toNat % 8 = 0)
+    (engine : r 16 = vm) (result : r 5 = 0)
+    (off : readLE m vm 4 = 0) :
+    CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2078, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpcodeCheckSigBase + 2196 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
+      t.regs 16 = vm ∧ t.regs 10 = 0 ∧ t.regs 5 = 0 ∧ t.mem = m) :=
+  sigFalseWith mapped ex read aligned engine result off (by decide)
 
 variable {main : Word} {d slots : Nat}
 

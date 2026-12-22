@@ -27,15 +27,22 @@ variable {y b d z r : State}
 
 /-- On success the actual first argument of the linked method
 addresses the measured local verifier, with all its selected fields. -/
-theorem Routed.receiver (route : Routed z r) (copy : Copied signature d z)
+theorem Routed.receiverWith {bits : Word} (route : Routed z r) (copy : Copied signature d z)
     (built : Constructed b d) (back : VerifierRecord t w y b)
-    (run : ParseReturned t u w method signature key) (ok : z.regs 13 = 0) :
+    (run : ParseReturned t u w method signature key bits) (ok : z.regs 13 = 0) :
     SigVerifierCall z r ∧ ActiveVerifier r.mem (r.regs 10) t method := by
   have call := route.arm
   rw [ite_eq_left ok] at call
   refine ⟨call, ?_⟩
   rw [call.2.2.2.2.1, call.2.2.2.2.2]
-  exact copy.fields built back run ok
+  exact copy.fieldsWith built back run ok
+
+/-- A clear-flag parser result supplies the same verifier record. -/
+theorem Routed.receiver (route : Routed z r) (copy : Copied signature d z)
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key) (ok : z.regs 13 = 0) :
+    SigVerifierCall z r ∧ ActiveVerifier r.mem (r.regs 10) t method :=
+  route.receiverWith copy built back run ok
 
 /-- The method's script pointer selects exactly the original
 locking bytes, including the terminal CHECKSIG. -/
@@ -68,6 +75,29 @@ theorem Routed.transaction (route : Routed z r) (copy : Copied signature d z)
 
 /-- A failed parse reaches the allocation request with the original
 error spilled, the exact error message, and a distinct target type. -/
+theorem Routed.failureWith {bits : Word} (route : Routed z r)
+    (copy : Copied signature d z)
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (kept : Core.Heap.Preserved live old 296 m t.mem)
+    (data : Segment.Installed m verifierData) (bad : z.regs 13 ≠ 0) :
+    IssueCall z r ∧
+    readLE r.mem (checkSigSP + 384) 8 = btcdRV64ErrorStringITabBase ∧
+    readLE r.mem (checkSigSP + 728) 8 = btcdRV64ECDSAParseErrorBase ∧
+    ParseIssue r.mem ∧
+    ScriptErrorInfo r.mem btcdRV64ScriptErrorTypeBase btcdRV64ScriptErrorPointerTypeBase
+      btcdRV64ErrorITabBase btcdRV64ErrorStringITabBase ∧
+    ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
+      false := by
+  obtain ⟨tag, obj, _, rejects⟩ := copy.rejectedWith built back run bad
+  have call := route.arm
+  rw [ite_eq_right bad] at call
+  have keep := ((kept.trans (built.keptWith back choice run)).trans copy.kept).trans route.kept
+  refine ⟨call, ?_, ?_, parseIssue data keep, route.code.info, rejects⟩
+  · rw [call.2, (savedIssue_words ..).1, tag]
+  rw [call.2, (savedIssue_words ..).2, obj]
+
+/-- The clear-flag entry preserves the error data for the allocation call. -/
 theorem Routed.failure (route : Routed z r) (copy : Copied signature d z)
     (built : Constructed b d) (back : VerifierRecord t w y b)
     (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
@@ -80,13 +110,7 @@ theorem Routed.failure (route : Routed z r) (copy : Copied signature d z)
     ScriptErrorInfo r.mem btcdRV64ScriptErrorTypeBase btcdRV64ScriptErrorPointerTypeBase
       btcdRV64ErrorITabBase btcdRV64ErrorStringITabBase ∧
     ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
-      false := by
-  obtain ⟨tag, obj, _, rejects⟩ := copy.rejected built back run bad
-  have call := route.arm
-  rw [ite_eq_right bad] at call
-  have keep := ((entry.kept.trans (built.kept back choice run)).trans copy.kept).trans route.kept
-  refine ⟨call, ?_, ?_, parseIssue data keep, route.code.info, rejects⟩
-  · rw [call.2, (savedIssue_words ..).1, tag]
-  rw [call.2, (savedIssue_words ..).2, obj]
+      false :=
+  route.failureWith copy built back choice run entry.kept data bad
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

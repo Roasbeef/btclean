@@ -38,20 +38,29 @@ def VerifierFields (t : State) (heap : Memory) (k : UInt8) : Prop :=
 
 /-- Nil at the opcode is equivalent to both selected arguments
 parsing successfully. This is independent of the method's value. -/
-theorem Constructed.accepted (built : Constructed b d) (back : VerifierRecord t w y b)
-    (run : ParseReturned t u w method signature key) :
+theorem Constructed.acceptedWith {bits : Word}
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key bits) :
     d.regs 10 = 0 ↔
       keyParses key.data = true ∧ signatureParses signature.data.dropLast = true := by
   rw [built.2.2.2.2.2.1]
-  exact back.accepted run
+  exact back.acceptedWith run
+
+/-- A clear-flag call returns nil exactly on joint success. -/
+theorem Constructed.accepted (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key) :
+    d.regs 10 = 0 ↔
+      keyParses key.data = true ∧ signatureParses signature.data.dropLast = true :=
+  built.acceptedWith back run
 
 /-- The actual successful return places all measured arguments and
 the independent hash type into the opcode's record. -/
-theorem Constructed.fields (built : Constructed b d) (back : VerifierRecord t w y b)
-    (run : ParseReturned t u w method signature key)
+theorem Constructed.fieldsWith {bits : Word}
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key bits)
     (ok : d.regs 10 = 0) : VerifierFields t d.mem method := by
-  have passed := (built.accepted back run).mp ok
-  have nil := run.accepted.mpr passed
+  have passed := (built.acceptedWith back run).mp ok
+  have nil := run.acceptedWith.mpr passed
   have value := run.regs.2.2.2.2.1
   rw [passed.1, passed.2, ite_eq_left (by decide)] at value
   have words := back.2.2.2.2.2.1
@@ -69,6 +78,12 @@ theorem Constructed.fields (built : Constructed b d) (back : VerifierRecord t w 
     ⟨(slot 10 (by decide)).trans script, (slot 11 (by decide)).trans size,
       (slot 12 (by decide)).trans space⟩,
     last.trans (BitVec.setWidth_setWidth_of_le _ (by decide : 32 ≤ 64))⟩
+
+/-- The clear-flag result identifies the same slices and hash type. -/
+theorem Constructed.fields (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key)
+    (ok : d.regs 10 = 0) : VerifierFields t d.mem method :=
+  built.fieldsWith back run ok
 
 /-- Every byte addressed by the published script header belongs to
 the selected locking program. -/

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagEqual
   over the final byte of the selected locking script.
 
   Checked claims:
+  * The locking script retains its zero code separator.
   * The fourth charge reaches opcodeCheckSig with its actual saved link.
   * Its linked code, guard and constructor fields remain available.
 -/
@@ -16,7 +17,7 @@ namespace BtcLean.Impl.ISA.X86.EngineWitness.WithWitness
 
 open BtcLean.Impl.Btcd.RiscV (Memory readLE)
 open Spend SpendImages Tokenizer
-open RV64.EngineWitness (Segment old live window)
+open RV64.EngineWitness (Segment old live window separate priorSpan)
 open X86.NewEngine X86.Execute
 open KeyHash
 
@@ -41,6 +42,8 @@ structure ReachedCheckSig (m : Memory) (sig hash : List UInt8) (signature key : 
   loaded : CheckSigCode final.mem
   /-- The fixed constructor fields survive the new Step and dispatch. -/
   fixed : LockFields (window 0) (window 1) s.mem final.mem
+  /-- The code separator still has the value set at script entry. -/
+  reset : readLE final.mem (window 0 + 168) 8 = 0
   /-- All live caller memory outside the allocated frame remains intact. -/
   kept : Core.Heap.Preserved live old 296 m final.mem
 
@@ -65,14 +68,20 @@ theorem ComparedHash.checkSig (test : ComparedHash m sig hash signature key s z 
   obtain ⟨final, call⟩ := ready.dispatchWith (ready.nextByte ctx size) origin env images image
     src ctx (DigestLayout.dispatchCodeIn ok) size
   obtain ⟨_, _, path, _, jump, _, handler⟩ := call.1
+  have held : ∀ addr n, FixedRead addr n → readLE final.mem addr n = readLE result.mem addr n := by
+    intro addr n read
+    obtain ⟨slot, stack, main, index, tok, depth, _⟩ := read.dup
+    rw [handler.memory]
+    exact ((stack.storeField 128 8 (by decide)).read_store _ _).trans
+      ((read.counted path jump).trans (frame _ _ slot main index tok depth))
   refine ⟨final, ⟨a, b, c, d, e, y, result, out, test, done, back, ready, call⟩,
-    ⟨call.2.1, call.2.2.1, call.2.2.2.1⟩, call.loadedIn ok, ?_, handler.kept⟩
-  intro addr n keep
-  have read : FixedRead addr n := .inl keep
-  obtain ⟨slot, stack, main, index, tok, depth, _⟩ := read.dup
-  rw [handler.memory]
-  exact ((stack.storeField 128 8 (by decide)).read_store _ _).trans
-    ((read.counted path jump).trans
-      ((frame _ _ slot main index tok depth).trans (fixed _ _ keep)))
+    ⟨call.2.1, call.2.2.1, call.2.2.2.1⟩, call.loadedIn ok,
+    fun addr n keep => (held _ _ (.inl keep)).trans (fixed addr n keep), ?_, handler.kept⟩
+  refine (held _ _ (.inr ⟨rfl, rfl⟩)).trans ?_
+  rw [back.memory]
+  have slot : FixedRead (window 0 + 168) 8 := .inr ⟨rfl, rfl⟩
+  exact (done.higher test.test _ _
+    (slot.held (priorSpan (by decide)) (priorSpan (by decide)))
+    (separate (by decide) (by decide) (by decide)) slot.dup.2.2.2.2.2.1).trans test.reset
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

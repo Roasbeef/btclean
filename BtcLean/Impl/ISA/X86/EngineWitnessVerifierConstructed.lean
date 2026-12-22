@@ -39,16 +39,27 @@ variable {method : UInt8} {b d : State}
 
 /-- The saved base pointer comes from the original CHECKSIG caller
 and the checked RET consumes its actual +2010 link. -/
+theorem Constructed.linksWith {start : State}
+    (done : Constructed b d) (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (path : ParserPath v out) (base : BaseCall permissions checkFrame (window 0) start v) :
+    d.regs 5 = v.regs 5 ∧
+      readLE d.mem (constructorSP + 400) 8 = btcdAMD64OpcodeCheckSigBase + 2010 := by
+  obtain ⟨_, _, bp, link, _⟩ := choice.callerWith run path base
+  rw [done.stack.2, done.mem, (constructorResult_links _ _ _).2]
+  exact ⟨(back.frame _ _ (separate (by decide) (by decide) (by decide))).trans bp,
+    (back.frame _ _ (separate (by decide) (by decide) (by decide))).trans link⟩
+
+/-- The clear-flag entry recovers the original base pointer and link. -/
 theorem Constructed.links (done : Constructed b d) (back : VerifierRecord out y b)
     (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
     (entry : ParserEntry m body i sig h signature key s v out) :
     d.regs 5 = v.regs 5 ∧
       readLE d.mem (constructorSP + 400) 8 = btcdAMD64OpcodeCheckSigBase + 2010 := by
-  obtain ⟨_, _, bp, link, _⟩ := choice.caller run entry
-  rw [done.stack.2, done.mem, (constructorResult_links _ _ _).2]
-  exact ⟨(back.frame _ _ (separate (by decide) (by decide) (by decide))).trans bp,
-    (back.frame _ _ (separate (by decide) (by decide) (by decide))).trans link⟩
+  obtain ⟨_, _, base⟩ := entry.context.call.path
+  exact done.linksWith back choice run entry.path base
 
 /-- The selected transaction and matching key hash reach the base-verifier
 constructor's actual return for every choice of primitive scratch. -/

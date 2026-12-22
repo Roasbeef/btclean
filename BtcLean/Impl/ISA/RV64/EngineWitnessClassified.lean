@@ -60,28 +60,41 @@ def Classified (signature key : Script.Token) (z r : State) : Prop :=
 
 /-- Both parser outcomes reach their own branch on the selected
 execution. The error path supplies zero without signature verification. -/
+theorem Routed.classifiedWith {bits : Word} (route : Routed z r)
+    (copy : Copied signature d z)
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t)
+    (kept : Core.Heap.Preserved live old 296 m t.mem)
+    (original : readLE t.mem (0x6000 + 16) 8 = 0x7000)
+    (data : Segment.Installed m verifierData) :
+    Classified signature key z r := by
+  refine ⟨copy.acceptedWith built back run, ?_⟩
+  split
+  · rename_i ok
+    exact (route.receiverWith copy built back run ok).1
+  rename_i bad
+  obtain ⟨issue, tag, obj, _, _, reject⟩ :=
+    route.failureWith copy built back choice run kept data bad
+  have hold := ((built.keptWith back choice run).trans copy.kept).trans route.kept
+  have guard := (hold _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
+    original
+  obtain ⟨link, vm, size⟩ := copy.linksWith built back choice run verifier parser
+  refine ⟨issue, reject, fun scratch temp => ?_⟩
+  obtain ⟨v, fresh⟩ := issue.serve guard scratch
+  obtain ⟨q, call⟩ := fresh.classify issue route.code tag obj guard data (kept.trans hold)
+  obtain ⟨p, answer⟩ := call.serve temp
+  obtain ⟨e, skip⟩ := answer.skip call fresh issue tag link vm size
+  exact ⟨v, q, p, e, fresh, call, answer, skip⟩
+
+/-- The original parser entry supplies all caller words for both checked branches. -/
 theorem Routed.classified (route : Routed z r) (copy : Copied signature d z)
     (built : Constructed b d) (back : VerifierRecord t w y b)
     (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
     (entry : ParserEntry m body i sig h signature key a s t)
     (data : Segment.Installed m verifierData) :
-    Classified signature key z r := by
-  refine ⟨copy.accepted built back run, ?_⟩
-  split
-  · rename_i ok
-    exact (route.receiver copy built back run ok).1
-  rename_i bad
-  obtain ⟨issue, tag, obj, _, _, reject⟩ :=
-    route.failure copy built back choice run entry data bad
-  have hold := ((built.kept back choice run).trans copy.kept).trans route.kept
-  have guard := (hold _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
-    entry.guard
-  obtain ⟨link, vm, size⟩ := copy.links built back choice run entry
-  refine ⟨issue, reject, fun scratch temp => ?_⟩
-  obtain ⟨v, fresh⟩ := issue.serve guard scratch
-  obtain ⟨q, call⟩ := fresh.classify issue route.code tag obj guard data (entry.kept.trans hold)
-  obtain ⟨p, answer⟩ := call.serve temp
-  obtain ⟨e, skip⟩ := answer.skip call fresh issue tag link vm size
-  exact ⟨v, q, p, e, fresh, call, answer, skip⟩
+    Classified signature key z r :=
+  route.classifiedWith copy built back choice run entry.receiver.context.call entry.path
+    entry.kept entry.guard data
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

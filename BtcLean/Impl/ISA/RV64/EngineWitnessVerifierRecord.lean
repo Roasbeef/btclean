@@ -30,23 +30,37 @@ variable {y b : State}
 
 /-- The constructor receives a nil error exactly when both encoded
 values parse, independently of the final hash-type byte. -/
-theorem VerifierRecord.accepted (back : VerifierRecord t w y b)
-    (run : ParseReturned t u w method signature key) :
+theorem VerifierRecord.acceptedWith {bits : Word} (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key bits) :
     b.regs 22 = 0 ↔ keyParses key.data = true ∧ signatureParses signature.data.dropLast = true := by
-  rw [← run.accepted, back.2.2.2.2.2.2.1]
+  rw [← run.acceptedWith, back.2.2.2.2.2.2.1]
   by_cases ok : w.regs 11 = 0
   · rw [ok]
     exact iff_of_true rfl rfl
   rw [decide_eq_false ok]
   exact iff_of_false (by decide) ok
 
+/-- The clear-flag call returns nil exactly on joint success. -/
+theorem VerifierRecord.accepted (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key) :
+    b.regs 22 = 0 ↔ keyParses key.data = true ∧ signatureParses signature.data.dropLast = true :=
+  back.acceptedWith run
+
 /-- Either error return rules out independent verification for
 every digest without specifying or assuming a signature hash. -/
+theorem VerifierRecord.rejectedWith {bits : Word} (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key bits)
+    (error : b.regs 22 ≠ 0) (digest : List UInt8) :
+    Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest = false :=
+  run.rejectedWith (fun ok => error ((back.acceptedWith run).mpr (run.acceptedWith.mp ok)))
+    digest
+
+/-- For clear flags the non-nil return likewise rules out verification. -/
 theorem VerifierRecord.rejected (back : VerifierRecord t w y b)
     (run : ParseReturned t u w method signature key)
     (error : b.regs 22 ≠ 0) (digest : List UInt8) :
     Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest = false :=
-  run.rejected (fun ok => error ((back.accepted run).mpr (run.accepted.mp ok))) digest
+  back.rejectedWith run error digest
 
 /-- The selected input reaches the enclosing parser’s return
 with its actual verifier fields and the original error pair. -/

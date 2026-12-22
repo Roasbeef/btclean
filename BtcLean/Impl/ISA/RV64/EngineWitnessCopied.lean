@@ -50,13 +50,16 @@ theorem verifierMoves_saved (m : Memory) :
 
 /-- Both returned objects take the measured copies. The reloaded
 signature length comes from the first CHECKSIG activation. -/
-theorem Constructed.resume (built : Constructed b d) (back : VerifierRecord t w y b)
-    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t)
+theorem Constructed.resumeWith {bits : Word} (built : Constructed b d)
+    (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t)
     (code : CheckSigCode a.mem) :
     ∃ out, Copied signature d out := by
-  obtain ⟨vm, n, g⟩ := built.savedCaller back choice run entry
-  obtain ⟨image, ex, span, gap⟩ := built.handler back choice run entry code
+  obtain ⟨vm, n, g⟩ :=
+    built.savedCallerWith back choice run verifier parser
+  obtain ⟨image, ex, span, gap⟩ :=
+    built.handlerWith back choice run verifier parser code
   have safe : DisjointRead checkSigSP 1104 btcdRV64OpcodeCheckSigBase
       btcdRV64OpcodeCheckSig.size := outside (by decide) (by decide) span gap
   have read : Span permissions.readable checkSigSP 1104 := readable (by decide)
@@ -80,5 +83,13 @@ theorem Constructed.resume (built : Constructed b d) (back : VerifierRecord t w 
   exact ⟨out, path.trans test, by rw [err, branch], same.trans heap,
     ⟨stack, thread.trans (saved.2.1.trans g)⟩, ⟨engine, len⟩,
     err.trans saved.2.2.2.1, data.trans saved.2.2.2.2.1⟩
+
+/-- The clear-flag entry reaches both object copies and the interface branch. -/
+theorem Constructed.resume (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t)
+    (code : CheckSigCode a.mem) :
+    ∃ out, Copied signature d out :=
+  built.resumeWith back choice run entry.receiver.context.call entry.path code
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

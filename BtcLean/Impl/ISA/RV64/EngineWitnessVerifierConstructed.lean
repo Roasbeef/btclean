@@ -28,19 +28,28 @@ variable {y b d : State}
 
 /-- On failure the two real return registers identify the linked
 parse error. The independent verifier rejects every digest. -/
-theorem Constructed.rejected (built : Constructed b d) (back : VerifierRecord t w y b)
-    (run : ParseReturned t u w method signature key) (error : d.regs 10 ≠ 0) :
+theorem Constructed.rejectedWith {bits : Word}
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key bits) (error : d.regs 10 ≠ 0) :
     d.regs 10 = btcdRV64ErrorStringITabBase ∧ d.regs 11 = btcdRV64ECDSAParseErrorBase ∧
       ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
         false := by
   rw [built.2.2.2.2.2.1] at error
   have failed : w.regs 11 ≠ 0 := fun good =>
-    error ((back.accepted run).mpr (run.accepted.mp good))
-  refine ⟨?_, ?_, back.rejected run error⟩
+    error ((back.acceptedWith run).mpr (run.acceptedWith.mp good))
+  refine ⟨?_, ?_, back.rejectedWith run error⟩
   · rw [built.2.2.2.2.2.1, back.2.2.2.2.2.2.1, decide_eq_false failed]
     rfl
   rw [built.2.2.2.2.2.2, back.2.2.2.2.2.2.2, decide_eq_false failed]
   rfl
+
+/-- The linked error pair excludes verification in the clear-flag call too. -/
+theorem Constructed.rejected (built : Constructed b d) (back : VerifierRecord t w y b)
+    (run : ParseReturned t u w method signature key) (error : d.regs 10 ≠ 0) :
+    d.regs 10 = btcdRV64ErrorStringITabBase ∧ d.regs 11 = btcdRV64ECDSAParseErrorBase ∧
+      ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
+        false :=
+  built.rejectedWith back run error
 
 /-- The error interface and all forty-four bytes of its string
 remain loaded when the constructor returns to opcodeCheckSig. -/

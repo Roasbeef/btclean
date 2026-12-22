@@ -49,6 +49,23 @@ theorem ParserEntry.prefixFits (entry : ParserEntry m body i sig h signature key
 
 variable {method : UInt8}
 
+/-- The receiver and the signature length and capacity remain in
+the enclosing frame after the parser's actual return. -/
+theorem ParseReturned.callerWith (run : ParseReturned out u w method signature key)
+    (path : ParserPath v out) (engine : out.regs 9 = window 0) :
+    readLE w.mem (parserFrame + 224) 8 = out.regs 6 ∧
+    readLE w.mem (parserFrame + 232) 8 = out.regs 8 ∧
+    readLE w.mem (parserFrame + 240) 8 = window 0 := by
+  obtain ⟨_, _, _, _, _, _, _, mem, _⟩ := run.regs
+  obtain ⟨_, _, _, _, len, cap, vm⟩ := path.saved
+  have frame := run.start.1.frame
+  rw [mem]
+  refine ⟨?_, ?_, ?_⟩
+  all_goals rw [frame _ _ (separate (by decide) (by decide) (by decide))]
+  · exact len
+  · exact cap
+  exact vm.trans engine
+
 /-- The outer argument slots stay above both parser frames. The selected
 locking script is still the original 25-byte slice starting at 0x9000. -/
 theorem ParseReturned.header (run : ParseReturned out u w method signature key)
@@ -66,15 +83,14 @@ theorem ParseReturned.header (run : ParseReturned out u w method signature key)
     (read.apart (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))))
   obtain ⟨header, _, pk, zero⟩ := fixed.scripts size
-  obtain ⟨_, _, _, _, len, cap, vm⟩ := entry.path.saved
+  obtain ⟨len, cap, vm⟩ := run.callerWith entry.path entry.engine
   have active := entry.current
-  rw [entry.engine] at active vm
-  rw [mem]
-  refine ⟨?_, ?_, ?_, header, ?_, pk, zero⟩
-  all_goals rw [frame _ _ (separate (by decide) (by decide) (by decide))]
-  · exact len
-  · exact cap
-  · exact vm
-  · exact active
+  rw [entry.engine] at active
+  refine ⟨len, cap, vm, ?_, ?_, ?_, ?_⟩
+  all_goals rw [mem]
+  · exact header
+  · exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans active
+  · exact pk
+  exact zero
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

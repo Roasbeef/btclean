@@ -97,6 +97,32 @@ theorem Routed.program (route : Routed q r) (copy : Copied signature d q) (built
 
 /-- A failed parse preserves the measured interface, the full error
 message and the distinct type needed by the classifier. -/
+theorem Routed.failureWith (route : Routed q r) (copy : Copied signature d q)
+    (built : Constructed b d)
+    (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (kept : Core.Heap.Preserved live old 296 m out.mem)
+    (data : Segment.Installed m verifierData) (bad : q.regs 7 ≠ 0) :
+    IssueCall q r ∧
+    readLE r.mem issueSP 8 = btcdAMD64OpcodeCheckSigBase + 2245 ∧
+    readLE r.mem (issueSP + 384) 8 = btcdAMD64ErrorStringITabBase ∧
+    readLE r.mem (issueSP + 728) 8 = btcdAMD64ECDSAParseErrorBase ∧
+    ParseIssue r.mem ∧
+    ScriptErrorInfo r.mem btcdAMD64ScriptErrorTypeBase btcdAMD64ScriptErrorPointerTypeBase
+      btcdAMD64ErrorITabBase btcdAMD64ErrorStringITabBase ∧
+    ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
+      false := by
+  obtain ⟨tag, obj, _, rejected⟩ := copy.rejected built back choice run bad
+  have call := route.arm
+  rw [ite_eq_right bad] at call
+  have hold := ((kept.trans (built.kept back choice run)).trans copy.kept).trans route.kept
+  refine ⟨call, ?_, ?_, ?_, parseIssue data hold, route.code.info, rejected⟩
+  all_goals
+    simp (disch := exact separate (by decide) (by decide) (by decide))
+      only [call.2.2, savedIssue, DisjointRead.read_store, readLE_store64, tag, obj]
+
+/-- The clear-flag entry preserves the error data for the allocation call. -/
 theorem Routed.failure (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
     (back : VerifierRecord out y b)
     (choice : VerifierSelected out w y)
@@ -111,14 +137,7 @@ theorem Routed.failure (route : Routed q r) (copy : Copied signature d q) (built
     ScriptErrorInfo r.mem btcdAMD64ScriptErrorTypeBase btcdAMD64ScriptErrorPointerTypeBase
       btcdAMD64ErrorITabBase btcdAMD64ErrorStringITabBase ∧
     ∀ digest, Secp256k1.Ecdsa.verifyEncoded false key.data signature.data.dropLast digest =
-      false := by
-  obtain ⟨tag, obj, _, rejected⟩ := copy.rejected built back choice run bad
-  have call := route.arm
-  rw [ite_eq_right bad] at call
-  have hold := ((entry.kept.trans (built.kept back choice run)).trans copy.kept).trans route.kept
-  refine ⟨call, ?_, ?_, ?_, parseIssue data hold, route.code.info, rejected⟩
-  all_goals
-    simp (disch := exact separate (by decide) (by decide) (by decide))
-      only [call.2.2, savedIssue, DisjointRead.read_store, readLE_store64, tag, obj]
+      false :=
+  route.failureWith copy built back choice run entry.kept data bad
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -57,20 +57,30 @@ structure Constructed (b d : State) : Prop where
   error : d.regs 0 = b.regs 0 ∧ d.regs 3 = b.regs 3
 
 /-- The same parser return feeds the actual constructor writes and RET. -/
-theorem VerifierRecord.construct (back : VerifierRecord out y b)
-    (choice : VerifierSelected out w y)
-    (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out) :
+theorem VerifierRecord.constructWith (back : VerifierRecord out y b)
+    (ret : readLE y.mem (parserFrame + 480) 8 = btcdAMD64OpcodeCheckSigBase + 2010)
+    (code : Loaded live old b.mem btcdAMD64NewBaseSigVerifierBase btcdAMD64NewBaseSigVerifier
+      (UserSpan permissions.executable btcdAMD64NewBaseSigVerifierBase
+        btcdAMD64NewBaseSigVerifier.size)) :
     ∃ d, Constructed b d := by
-  obtain ⟨_, _, _, ret, _⟩ := choice.caller run entry
   have link : readLE b.mem (constructorSP + 400) 8 = btcdAMD64OpcodeCheckSigBase + 2010 :=
     (back.frame _ _ (separate (by decide) (by decide) (by decide))).trans ret
-  have code := entry.context.call.loaded.base.after (entry.path.kept.trans (back.kept choice run))
   obtain ⟨d, path, pc, heap, stack, frame, g, base, low, high, pair⟩ :=
     constructorReturn (s := b) (sp := constructorSP) (p := permissions) code.1 code.2.1
       back.pc back.stack.1 (readable (by decide)) (writable (by decide) (by decide))
       back.abi.2.2.1 back.abi.2.2.2 link
       (fun nil => back.error.2.trans (ite_eq_left (back.error.1.symm.trans nil)))
   exact ⟨d, path, pc, heap, ⟨stack, frame⟩, ⟨g.trans back.abi.1, base, low, high⟩, pair⟩
+
+/-- The original parser entry retains the CHECKSIG link and loaded
+constructor through the record writes. -/
+theorem VerifierRecord.construct (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out) :
+    ∃ d, Constructed b d := by
+  obtain ⟨_, _, _, ret, _⟩ := choice.caller run entry
+  exact back.constructWith ret
+    (entry.context.call.loaded.base.after (entry.path.kept.trans (back.kept choice run)))
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

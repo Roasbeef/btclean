@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessVerifierHeader
   # The selected x86-64 verifier arguments
 
   Checked claims:
+  * The caller uses only its saved words, the script fields and the returned tag.
   * A parse error reaches the error return path with both interface
     words intact. Success selects all locking bytes and the signature
     prefix, preserving the hash method and the original transaction.
@@ -60,13 +61,19 @@ structure VerifierSelected (out w y : State) : Prop where
 
 /-- The checked caller reaches the actual branch for the parser's tag,
 using the same transaction and argument frame across both services. -/
-theorem ParseReturned.choose (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+theorem ParseReturned.chooseWith (run : ParseReturned out u w method signature key)
+    (caller : ParserPath v out) (engine : out.regs 9 = window 0)
+    (text : Loaded live old out.mem btcdAMD64ParseBaseSigVerifierBase btcdAMD64ParseBaseSigVerifier
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigVerifierBase
+        btcdAMD64ParseBaseSigVerifier.size))
+    (fits : (out.regs 6 + -1).toNat ≤ (out.regs 8).toNat)
+    (scripts : SliceAt w.mem (window 0 + 128) (window 1) 2 2)
+    (active : readLE w.mem (window 0 + 152) 8 = 1)
+    (script : SliceAt w.mem (window 1 + 24) 0x9000 25 25)
+    (zero : readLE w.mem (window 0 + 168) 8 = 0) :
     ∃ y, VerifierSelected out w y := by
   obtain ⟨pc, top, _, _, _, _, _, mem, _⟩ := run.regs
-  have code := (entry.code (base := btcdAMD64ParseBaseSigVerifierBase)
-    (bytes := btcdAMD64ParseBaseSigVerifier) 4 rfl).after run.start.1.kept
+  have code := text.after run.start.1.kept
   rw [← mem] at code
   obtain ⟨_, x, branch, regs, same, seg, next⟩ :=
     selectRecord (r := w.regs) (f := w.flags) (fs := w.fsBase) code.1 code.2.1
@@ -75,7 +82,7 @@ theorem ParseReturned.choose (run : ParseReturned out u w method signature key)
   have stack : x.regs 4 = parserFrame + 8 := by rw [regs]; exact top
   by_cases nil : w.regs 3 = 0
   · rw [ite_eq_left nil] at next
-    obtain ⟨count, cap, vm, scripts, active, script, zero⟩ := run.header entry size
+    obtain ⟨count, cap, vm⟩ := run.callerWith caller engine
     obtain ⟨_, y, proceed, done, rsp, bp, g, lo, hi, heap, fs, ax, bx, cx, dx,
       n, room, len, short, capacity⟩ := selectFields (f := x.flags) (fs := x.fsBase)
       (same.symm ▸ code.1) code.2.1 stack (readable (by decide))
@@ -83,7 +90,7 @@ theorem ParseReturned.choose (run : ParseReturned out u w method signature key)
       (readable (by decide)) (readable (by decide))
       (same.symm ▸ vm) (same.symm ▸ scripts) (same.symm ▸ active)
       (same.symm ▸ script) (same.symm ▸ zero) (same.symm ▸ count) (same.symm ▸ cap)
-      (entry.prefixFits unlock)
+      fits
     rw [← next] at proceed
     rw [regs] at bp g lo hi ax bx
     refine ⟨y, path.trans proceed, heap.trans same, ⟨rsp, bp, g, fs.trans seg, lo, hi⟩,
@@ -96,5 +103,15 @@ theorem ParseReturned.choose (run : ParseReturned out u w method signature key)
   · rw [regs]; exact ⟨rfl, rfl⟩
   rw [ite_eq_right nil, regs]
   exact ⟨next, rfl⟩
+
+/-- The original clear-flag entry provides all the enclosing caller words
+and the complete active script for the checked selection. -/
+theorem ParseReturned.choose (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ∃ y, VerifierSelected out w y := by
+  obtain ⟨_, _, _, scripts, active, script, zero⟩ := run.header entry size
+  exact run.chooseWith entry.path entry.engine (entry.code 4 rfl) (entry.prefixFits unlock)
+    scripts active script zero
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
