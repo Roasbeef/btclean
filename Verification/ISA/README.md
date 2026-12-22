@@ -928,6 +928,15 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The RV64 CHECKSIG helper](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashNullReturned.lean)
+starts at the call reached after a matching P2PKH comparison.
+For a null signature and a key of 1 to 520 bytes, an unsupported
+key format returns false directly. A supported length and tag
+take the key copy path. Reading the two null signature pointers
+then returns false without allocating a signature buffer or calling
+a cryptographic service. The helper stores false and reports opcode
+success. The caller still has to consume both stack items.
+
 [The RV64 key reader](../../BtcLean/Impl/ISA/RV64/EvalInitialRead.lean)
 starts with a null item on the stack. The [linked growth helper](../../BtcLean/Impl/ISA/RV64/EvalInitialGrow.lean)
 appends the key and advances the cursor. Given a successful return

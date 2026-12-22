@@ -3523,6 +3523,12 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [NullSigCall.finish](RV64/VerifyKeyHashNullReturned.lean) follows
+  RV64 Bitcoin Core from CHECKSIG entry to the helper return for an
+  empty signature. [The checker](RV64/VerifyKeyHashNullReject.lean)
+  returns false for both key shapes. [NullSigResult.published](RV64/VerifyKeyHashNullResult.lean)
+  shows that the helper reports opcode success and stores false
+  in the caller's decision byte.
 * [AfterZero.readKey](RV64/EvalInitialRead.lean) reads the key
   after `OP_0` in RV64 Bitcoin Core. [Loop.grow](RV64/EvalInitialGrow.lean)
   appends it while preserving the empty slot. On a successful
