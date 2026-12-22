@@ -910,6 +910,14 @@ returns agree with `scriptCheck` for every permitted scratch choice.
 DERSIG is set, a strict signature body. It places no further
 restriction on the hash type, key shape or parser result.
 
+[The empty signature](../../BtcLean/Impl/ISA/Spend/ZeroSignatureEncoding.lean)
+can start with `00`, `4c00`, `4d0000` or `4e00000000`.
+The reader keeps the original opcode, so the key push starts one,
+two, three or five bytes into scriptSig. For a nonempty key of at
+most 520 bytes, [Script rejects](../../BtcLean/Impl/ISA/Spend/KeyHashZeroSignature.lean)
+each of those inputs. The hash comparison decides whether execution
+reaches CHECKSIG.
+
 [The four-way P2PKH theorem](../../BtcLean/Impl/ISA/Spend/KeyHashInitialFour.lean)
 covers a nonempty signature push or OP_0, followed by one nonempty
 key push. All four callers use the same flags, transaction, selected

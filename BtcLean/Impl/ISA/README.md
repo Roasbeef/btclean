@@ -3514,6 +3514,15 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
   selected transaction, hash type and flags through serialization,
   the digest and the reply to the signature check.
+* [ZeroSignaturePush.encodings](Spend/ZeroSignatureEncoding.lean)
+  identifies all four encodings of an empty signature push.
+  [ZeroSignaturePush.readAll](Spend/ZeroSignaturePush.lean) keeps
+  its opcode and the exact key token. The key payload has 1 to 520
+  bytes and the complete scriptSig fits in 530 bytes.
+* [scriptCheck_keyHashZeroSignature](Spend/KeyHashZeroSignature.lean)
+  proves P2PKH rejects each encoding followed by a single such key
+  push for every flag word. A hash mismatch fails EQUALVERIFY.
+  A match leaves a false result on the stack.
 * [FlaggedConstructors.agree_initialKeyHash_four_of_weight](Spend/KeyHashInitialFour.lean)
   covers two nonempty pushes or OP_0 followed by a nonempty key
   push. Both btcd and Bitcoin Core on RV64 and x86-64 return the

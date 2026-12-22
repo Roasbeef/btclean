@@ -3924,6 +3924,16 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.DigestReached.emptyReject
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashEmptySignature
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashEmptySignature
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashZeroSignature
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashZeroSignature
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.encodings
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.zero_iff
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.nonempty
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.parses
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.readAll
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.bounds
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.length
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroSignaturePush.eval
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.CheckSigPopped.callEmpty
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EmptyEncodingCall.origin
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.EmptyEncodingCall.frameWrites

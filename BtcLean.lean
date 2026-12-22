@@ -6003,6 +6003,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashEmptyConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashEmptyObserved
 import BtcLean.Impl.ISA.Spend.KeyHashEmptyRejected
 import BtcLean.Impl.ISA.Spend.KeyHashEmptySignature
+import BtcLean.Impl.ISA.Spend.KeyHashZeroSignature
+import BtcLean.Impl.ISA.Spend.ZeroSignatureEncoding
+import BtcLean.Impl.ISA.Spend.ZeroSignaturePush
 import BtcLean.Impl.ISA.X86.EngineWitnessEmptyCall
 import BtcLean.Impl.ISA.X86.EngineWitnessEmptyOrigin
 import BtcLean.Impl.ISA.X86.EngineWitnessEmptyReturn
