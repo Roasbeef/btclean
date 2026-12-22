@@ -3580,6 +3580,11 @@ Checked claims:
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves
   one empty item for the verifier to inspect.
+* [nullReturn_of_weight](X86/VerifyNullPublic.lean) proves
+  rejection for OP_0 and one nonempty key push on x86-64 Core.
+  Every permitted reply ends at the original caller.
+  `existsNullReturn_of_weight` exhibits the return with RAX zero,
+  its saved registers and error 2 on a hash match or 11 otherwise.
 * [NullBuiltPush.findReturn](X86/VerifyNullFindReturn.lean)
   follows the x86-64 `FindAndDelete` call for OP_0 through its
   return. It finds no match at any of the five token boundaries,

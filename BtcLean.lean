@@ -2865,6 +2865,8 @@ import BtcLean.Impl.ISA.X86.VerifyNullFindPrepared
 import BtcLean.Impl.ISA.X86.VerifyNullFindRead
 import BtcLean.Impl.ISA.X86.VerifyNullFindReady
 import BtcLean.Impl.ISA.X86.VerifyNullFindReturn
+import BtcLean.Impl.ISA.X86.VerifyNullOutcome
+import BtcLean.Impl.ISA.X86.VerifyNullPublic
 import BtcLean.Impl.ISA.X86.VerifyNullFindRoom
 import BtcLean.Impl.ISA.X86.VerifyNullFindScan
 import BtcLean.Impl.ISA.X86.VerifyNullFindShift

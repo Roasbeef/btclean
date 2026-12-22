@@ -1004,6 +1004,17 @@ payload release and pushes an empty result. `EvalScript` returns
 success and status zero to `VerifyScript`. The verifier still has
 to test the remaining item.
 
+[Core's x86-64 public return](../../BtcLean/Impl/ISA/X86/VerifyNullPublic.lean)
+uses the selected input and spent output from the same transaction
+as `scriptCheck`. Given OP_0 and one nonempty key push, every
+permitted reply reaches a false verdict. The [execution
+witness](../../BtcLean/Impl/ISA/X86/VerifyNullOutcome.lean)
+retains the comparison and the original caller. A hash mismatch
+fails `EQUALVERIFY` with error 11. A match produces a false stack
+item and error 2. In both cases `RAX` is zero, the saved registers
+and TLS base are restored, and the error reaches the caller's own
+status word.
+
 [The x86-64 search](../../BtcLean/Impl/ISA/X86/VerifyNullFindReturn.lean)
 starts with the one-byte pattern left by the OP_0 builder.
 [The reader](../../BtcLean/Impl/ISA/X86/VerifyNullFindComplete.lean)
