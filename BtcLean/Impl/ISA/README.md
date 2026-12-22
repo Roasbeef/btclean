@@ -3524,6 +3524,13 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [FullUnlock.loaded](Core/FullUnlockEntry.lean) preserves the
+  original checker and locking script as it loads a scriptSig of up
+  to 10,000 bytes. The Core verifiers on
+  [RV64](RV64/VerifyFullTruncated.lean) and
+  [x86-64](X86/VerifyFullTruncated.lean) return error 15 if the
+  first token read fails. The locking script may also occupy all
+  10,000 bytes.
 * [FlaggedConstructors.agree_truncated_four_of_weight](Spend/KeyHashTruncatedFour.lean)
   proves both clients reject a P2PKH input if the first scriptSig
   token is truncated and scriptSig fits in 3,840 bytes. The caller

@@ -1531,6 +1531,12 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroDigest
 import BtcLean.Impl.ISA.RV64.VerifyZeroLock
 import BtcLean.Impl.ISA.RV64.VerifyZeroOutcome
 import BtcLean.Impl.ISA.RV64.VerifyTruncatedOutcome
+import BtcLean.Impl.ISA.Core.FullUnlock
+import BtcLean.Impl.ISA.Core.FullUnlockEntry
+import BtcLean.Impl.ISA.RV64.VerifyFullTruncated
+import BtcLean.Impl.ISA.RV64.VerifyFullUnlock
+import BtcLean.Impl.ISA.X86.VerifyFullTruncated
+import BtcLean.Impl.ISA.X86.VerifyFullUnlock
 import BtcLean.Impl.ISA.RV64.VerifyZeroReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSelected
 import BtcLean.Impl.ISA.RV64.VerifyZeroUnlock

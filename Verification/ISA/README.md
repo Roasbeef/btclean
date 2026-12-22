@@ -920,6 +920,15 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[The Core loader](../../BtcLean/Impl/ISA/Core/FullUnlockEntry.lean)
+keeps the scriptSig header at `0x2000` and places the script bytes
+in a [separate buffer](../../BtcLean/Impl/ISA/Core/FullUnlock.lean)
+from `0x14000` through `0x1670f`. Each script can occupy up to
+10,000 bytes. A failed first read reaches the original caller on
+[RV64](../../BtcLean/Impl/ISA/RV64/VerifyFullTruncated.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/VerifyFullTruncated.lean).
+Both verifiers return zero and store error 15.
+
 [All four callers](../../BtcLean/Impl/ISA/Spend/KeyHashTruncatedFour.lean)
 reject a P2PKH spend when the first token is truncated and scriptSig
 fits in the two Core input buffers. All four report the selected
