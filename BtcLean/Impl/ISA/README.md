@@ -3580,6 +3580,11 @@ Checked claims:
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves
   one empty item for the verifier to inspect.
+* [NullBuiltPush.findReturn](X86/VerifyNullFindReturn.lean)
+  follows the x86-64 `FindAndDelete` call for OP_0 through its
+  return. It finds no match at any of the five token boundaries,
+  retains all 25 bytes and confines writes to the search frame.
+  The key hash can contain zero bytes.
 * [NullBuiltPush.post](X86/VerifyNullHelperReturn.lean) returns
   to the x86-64 locking interpreter with a false signature result,
   `RAX = 1` and both original input slots. It starts from the

@@ -1004,6 +1004,15 @@ payload release and pushes an empty result. `EvalScript` returns
 success and status zero to `VerifyScript`. The verifier still has
 to test the remaining item.
 
+[The x86-64 search](../../BtcLean/Impl/ISA/X86/VerifyNullFindReturn.lean)
+starts with the one-byte pattern left by the OP_0 builder.
+[The reader](../../BtcLean/Impl/ISA/X86/VerifyNullFindComplete.lean)
+visits offsets 0, 1, 2, 23 and 24. The push at offset 2 consumes the
+entire 20-byte key hash, so a zero inside it cannot start an opcode.
+The search reaches offset 25, leaves the script intact and returns
+zero removals to `EvalChecksig+552`. Its frame proof supplies the
+write bound for the two encoding calls.
+
 [The x86-64 helper](../../BtcLean/Impl/ISA/X86/VerifyNullHelperReturn.lean)
 resumes at `EvalChecksig+552` given a search return with zero
 removals, the bound on its writes and a script length of 25.
