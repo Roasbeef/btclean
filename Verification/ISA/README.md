@@ -1004,6 +1004,18 @@ payload release and pushes an empty result. `EvalScript` returns
 success and status zero to `VerifyScript`. The verifier still has
 to test the remaining item.
 
+[The x86-64 checker call](../../BtcLean/Impl/ISA/X86/VerifyNullMethodCall.lean)
+uses the actual method table and both input slots preserved by the
+[encoding checks](../../BtcLean/Impl/ISA/X86/VerifyNullEncoded.lean).
+A key with the wrong tag or length takes the direct false branch.
+Otherwise [the method copies the key](../../BtcLean/Impl/ISA/X86/VerifyNullMethodCopy.lean)
+and [reads equal signature bounds](../../BtcLean/Impl/ISA/X86/VerifyNullCheckerEmpty.lean).
+[Both paths](../../BtcLean/Impl/ISA/X86/VerifyNullMethodDecision.lean)
+skip signature allocation and verification. For every key of 1 to
+520 bytes [the method returns](../../BtcLean/Impl/ISA/X86/VerifyNullMethodReturn.lean)
+to `EvalChecksig+716` with `RAX = 0`. The enclosing helper's success
+byte remains one. The caller still has to store the false result.
+
 Given the `FindAndDelete` return with zero removals and the bound on
 its writes, [the x86-64 helper](../../BtcLean/Impl/ISA/X86/VerifyNullEncodingReady.lean)
 keeps the empty signature and key in their original slots. The

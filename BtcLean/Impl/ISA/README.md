@@ -3580,6 +3580,13 @@ Checked claims:
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves
   one empty item for the verifier to inspect.
+* [NullEncodingReady.checkBoth](X86/VerifyNullEncoded.lean)
+  preserves both x86-64 stack slots through the encoding calls.
+  [NullEncoded.enterMethod](X86/VerifyNullMethodCall.lean) follows
+  the checker pointer to the linked method.
+  [NullMethod.returnFalse](X86/VerifyNullMethodReturn.lean)
+  returns zero for an empty signature and any key of 1 to 520
+  bytes. The caller's success byte remains one.
 * [NullBuiltPush.encodingReady](X86/VerifyNullEncodingReady.lean)
   takes a `FindAndDelete` return with zero removals and its memory
   bounds to the x86-64 signature encoding call.

@@ -2844,6 +2844,14 @@ import BtcLean.Impl.ISA.X86.VerifyNullEncodingReady
 import BtcLean.Impl.ISA.X86.VerifyNullHelperImage
 import BtcLean.Impl.ISA.X86.VerifyNullPushLength
 import BtcLean.Impl.ISA.X86.VerifyNullSignaturePassed
+import BtcLean.Impl.ISA.X86.VerifyNullCheckerEmpty
+import BtcLean.Impl.ISA.X86.VerifyNullEncoded
+import BtcLean.Impl.ISA.X86.VerifyNullKeyChecked
+import BtcLean.Impl.ISA.X86.VerifyNullMethodCall
+import BtcLean.Impl.ISA.X86.VerifyNullMethodCopy
+import BtcLean.Impl.ISA.X86.VerifyNullMethodDecision
+import BtcLean.Impl.ISA.X86.VerifyNullMethodKey
+import BtcLean.Impl.ISA.X86.VerifyNullMethodReturn
 import BtcLean.Impl.ISA.X86.VerifyNullPostFrame
 import BtcLean.Impl.ISA.X86.VerifyNullPostKey
 import BtcLean.Impl.ISA.X86.VerifyNullPostPush
