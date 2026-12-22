@@ -52,6 +52,7 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A word installed in the static portion of the image remains
@@ -96,9 +97,9 @@ theorem poolSpan {p : Word} {n : Nat}
 /-- Any read-only path that keeps the loop registers preserves
 the complete active interpreter state. -/
 theorem Active.preserved {items : Items} {position count : Nat} {cursor : Word}
-    (h : Active hash items array position count cursor s)
+    (h : Active hash items array position count cursor s ctx)
     (mem : t.mem = s.mem) (keep : LoopRegs s.regs t.regs) :
-    Active hash items array position count cursor t := by
+    Active hash items array position count cursor t ctx := by
   obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
     h.caller
   refine ⟨mem.symm ▸ h.image, mem.symm ▸ h.control,

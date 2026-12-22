@@ -56,7 +56,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The comparison call reads the two live 20-byte vectors in
 stack order. The indirect jump retains the actual return address,
 the stack bounds and the interpreter state. -/
-def AtCompare (hash signature key : List UInt8) (ptr address array : Word) (t : State) : Prop :=
+def AtCompare (hash signature key : List UInt8) (ptr address array : Word) (t : State)
+    (ctx : LoopFrame := plainLoop) : Prop :=
   Memcmp.Request permissions 0x5200 20 t ∧
   t.regs 1 = coreRV64EvalScriptBase + 11180 ∧
   t.regs 10 = payload 2 ∧ t.regs 11 = payload 3 ∧
@@ -64,15 +65,16 @@ def AtCompare (hash signature key : List UInt8) (ptr address array : Word) (t : 
   t.regs 20 = 0xaaaaaaaaaaaaaaab ∧
   readLE t.mem (child sp + 204) 4 = 136 ∧
   Core.Output.Header t.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
-  Active hash (hashItems ptr address signature key hash) array 3 3 (0x10000 + 24) t
+  Active hash (hashItems ptr address signature key hash) array 3 3 (0x10000 + 24) t ctx
 
 /-- The actual depth, operand sizes and linked call target lead
 to a valid memcmp request, with the original stack unchanged. -/
-theorem Entered.compare
+theorem Entered.compare {ctx : LoopFrame}
     (entry : Entered hash (hashItems ptr address signature key hash)
-      array 3 3 (0x10000 + 24) 136 1994 s)
+      array 3 3 (0x10000 + 24) 136 1994 s ctx)
     (size : hash.length = 20) (addr : array = headers 4) :
-    CheckedArrives permissions s (AtCompare hash signature key ptr address array) := by
+    CheckedArrives permissions s
+      (fun u => AtCompare hash signature key ptr address array u ctx) := by
   obtain ⟨v, path, pc, bottom, endAt, total, inv, held, same⟩ := entry.select size
   obtain ⟨_, _, _, code, empty, state⟩ := entry
   have second := state.preserved same held

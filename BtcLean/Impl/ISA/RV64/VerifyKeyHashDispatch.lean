@@ -51,11 +51,12 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A counted opcode in the enabled dispatch table transfers to its
 linked handler with a single additional operation charged. -/
-theorem Active.dispatch (state : Active hash items array position count cursor s)
+theorem Active.dispatch (state : Active hash items array position count cursor s ctx)
     (pc : s.pc = coreRV64EvalScriptBase + 400) (size : hash.length = 20)
     (ok : s.regs 10 = 1) (code : readLE s.mem (child sp + 204) 4 = word op.toNat)
     (empty : Core.Output.Header s.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20))
@@ -68,7 +69,7 @@ theorem Active.dispatch (state : Active hash items array position count cursor s
       u.regs 11 = word op.toNat ∧ u.regs 12 = word op.toNat ∧
       readLE u.mem (child sp + 204) 4 = word op.toNat ∧
       Core.Output.Header u.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
-      Active hash items array position (count + 1) cursor u) := by
+      Active hash items array position (count + 1) cursor u ctx) := by
   obtain ⟨r, _, _, regs, ver, _, active, _⟩ := state.regs
   have top := regs.1
   have noData : (readLE s.mem (child sp + 320) 8 - readLE s.mem (child sp + 312) 8).toNat

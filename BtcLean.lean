@@ -346,6 +346,15 @@ import BtcLean.Impl.ISA.RV64.VerifyBackupSelected
 import BtcLean.Impl.ISA.RV64.VerifyBackupHashSelected
 import BtcLean.Impl.ISA.RV64.VerifyBackupObserved
 import BtcLean.Impl.ISA.RV64.VerifyBackupSelectedDigest
+import BtcLean.Impl.ISA.RV64.VerifyBackupActive
+import BtcLean.Impl.ISA.RV64.VerifyBackupCallerReads
+import BtcLean.Impl.ISA.RV64.VerifyBackupCommitFrame
+import BtcLean.Impl.ISA.RV64.VerifyBackupCommitment
+import BtcLean.Impl.ISA.RV64.VerifyBackupCompare
+import BtcLean.Impl.ISA.RV64.VerifyBackupKept
+import BtcLean.Impl.ISA.RV64.VerifyBackupReader
+import BtcLean.Impl.ISA.RV64.VerifyBackupSelectedCompare
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLoopFrame
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFixture
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashServices
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashContext

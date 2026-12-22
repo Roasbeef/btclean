@@ -49,8 +49,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The prevector still gives the end of the 25-byte script and
 the guard indirection still points to the caller's canary. -/
-theorem Stacked.scriptEnd (run : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem Stacked.scriptEndFrom (run : Stacked ptr address array fresh signature key out t)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) :
     Core.EndAt t.mem 0x3000 (0x10000 + 25) ∧
       readLE t.mem (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 := by
@@ -59,28 +59,37 @@ theorem Stacked.scriptEnd (run : Stacked ptr address array fresh signature key o
   have small : pk.length ≤ 10000 := by omega
   have lay := VerifySequenceFixture.ordered small
   refine ⟨⟨0x10000, pk.length, .inr ⟨?_, ?_⟩, by omega, by rw [length]; rfl⟩, ?_⟩
-  · rw [run.constant origin (by decide)]
+  · rw [run.readFrom origin (by decide)]
     exact Core.SequenceScript.readSizeWith (i := 3) lay rfl (by omega)
-  · rw [run.constant origin (by decide)]
+  · rw [run.readFrom origin (by decide)]
     exact EngineWitness.Segment.readFieldWith (i := 1) lay rfl
-  rw [run.constant origin (by decide)]
+  rw [run.readFrom origin (by decide)]
   exact VerifySequenceFixture.cell small
+
+/-- The clear-flag stack retains the script end and stack guard address. -/
+theorem Stacked.scriptEnd (run : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    Core.EndAt t.mem 0x3000 (0x10000 + 25) ∧
+      readLE t.mem (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028 :=
+  run.scriptEndFrom origin.history size
 
 /-- The next reader and its two library entries are available
 with the existing three items protected throughout the call. -/
-theorem Stacked.inputs (run : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
-    (size : hash.length = 20) :
+theorem Stacked.inputsFrom {reserved : Word → Prop}
+    (run : Stacked ptr address array fresh signature key out t)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
+    (sub : ∀ a, live a → reserved a) (size : hash.length = 20) :
     let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
     Eval.Reader permissions t.mem coreRV64EvalScriptBase (child sp) 0x6028 (0x10000 + 2) 23 ∧
-    Eval.Payload.Inputs permissions (protect live items array 4) t.mem coreRV64EvalScriptBase
+    Eval.Payload.Inputs permissions (protect reserved items array 4) t.mem coreRV64EvalScriptBase
       (child sp) 0x6028 (0x10000 + 2) 23 := by
   obtain ⟨rd, rx⟩ := origin.code size .reader (imageIndex coreRV64GetOpBase) rfl (by decide +kernel)
   obtain ⟨alloc, ax⟩ :=
     origin.code size .allocate (imageIndex coreRV64OperatorNewBase) rfl (by decide +kernel)
   obtain ⟨del, dx⟩ :=
     origin.code size .delete (imageIndex coreRV64SizedDeleteBase) rfl (by decide +kernel)
-  have cell := (run.scriptEnd origin size).2
+  have cell := (run.scriptEndFrom origin size).2
   have loaded := run.mapped (kept (by decide +kernel)) (away (by decide +kernel))
     (away (by decide +kernel)) rd
   have newCode := run.mapped (kept (by decide +kernel)) (away (by decide +kernel))
@@ -92,9 +101,21 @@ theorem Stacked.inputs (run : Stacked ptr address array fresh signature key out 
     readable (by decide), writable (by decide) (by decide),
     ⟨access (by decide), cell, away (by decide)⟩,
     ⟨access (by decide), Eval.clearSlots (away (by decide)) (away (by decide))⟩⟩,
-    ⟨protectSpan (kept (by decide)), protectSpan (kept (by decide)), by decide,
-      protectSpan (kept (by decide)), protectSpan (kept (by decide)),
-      protectSpan (kept (by decide +kernel)), ⟨protectSpan (kept (by decide)), newCode, ax⟩,
-      ⟨protectSpan (kept (by decide)), release, dx⟩⟩⟩
+    ⟨protectSpan ((kept (by decide)).mono sub),
+      protectSpan ((kept (by decide)).mono sub), by decide,
+      protectSpan ((kept (by decide)).mono sub), protectSpan ((kept (by decide)).mono sub),
+      protectSpan ((kept (by decide +kernel)).mono sub),
+      ⟨protectSpan ((kept (by decide)).mono sub), newCode, ax⟩,
+      ⟨protectSpan ((kept (by decide)).mono sub), release, dx⟩⟩⟩
+
+/-- The original three-item stack supplies all linked reader inputs. -/
+theorem Stacked.inputs (run : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
+    Eval.Reader permissions t.mem coreRV64EvalScriptBase (child sp) 0x6028 (0x10000 + 2) 23 ∧
+    Eval.Payload.Inputs permissions (protect live items array 4) t.mem coreRV64EvalScriptBase
+      (child sp) 0x6028 (0x10000 + 2) 23 :=
+  run.inputsFrom origin.history (fun _ h => h) size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

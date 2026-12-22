@@ -64,9 +64,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At equality entry both 20-byte vector headers describe the
 live bytes of the digest and the selected locking commitment. -/
-theorem Active.pair {position count : Nat} {cursor : Word}
+theorem Active.pair {ctx : LoopFrame} {position count : Nat} {cursor : Word}
     (state : Active hash (hashItems ptr address signature key hash)
-      array position count cursor s) (size : hash.length = 20) :
+      array position count cursor s ctx) (size : hash.length = 20) :
     Core.Output.Holds s.mem (array + 48) (payload 2) (payload 2 + 20) (Hash160.hash160 key) ∧
     Core.Output.Holds s.mem (array + 72) (payload 3) (payload 3 + 20) hash := by
   have contents := state.store.contents.1
@@ -81,9 +81,9 @@ theorem Active.pair {position count : Nat} {cursor : Word}
 
 /-- The equality handler receives the caller's actual vector and
 locates its two upper slots without changing the operand bytes. -/
-theorem Entered.select
+theorem Entered.select {ctx : LoopFrame}
     (entry : Entered hash (hashItems ptr address signature key hash)
-      array 3 3 (0x10000 + 24) 136 1994 s)
+      array 3 3 (0x10000 + 24) 136 1994 s ctx)
     (size : hash.length = 20) :
     CheckedArrives permissions s (fun t =>
       t.pc = coreRV64EvalScriptBase + 6162 ∧ t.regs 25 = array ∧ t.regs 26 = array + 96 ∧

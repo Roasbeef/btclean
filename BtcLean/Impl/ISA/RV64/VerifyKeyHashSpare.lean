@@ -49,15 +49,16 @@ open Eval.Payload.Sequence (retain protect InsertHeap)
 /-- The concrete allocator meets the reader and fourth item
 requests for a commitment of twenty bytes. Any reached reader
 allocation preserves the depth and uses the separate reader pool. -/
-def Supply (ptr address array : Word) (signature key : List UInt8) (w : State) : Prop :=
+def Supply (ptr address array : Word) (signature key : List UInt8) (w : State)
+    (reserved : Word → Prop := live) : Prop :=
   let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
-  let keep := protect live items array 4
+  let keep := protect reserved items array 4
   array = headers 4 ∧ index w.mem = 3 ∧
     Eval.Payload.Runtime permissions keep respond coreRV64EvalScriptBase (child sp) w ∧
     ∀ buf read, Eval.Payload.Allocated permissions keep respond coreRV64EvalScriptBase
         (child sp) buf 20 w read →
       buf = reader 20 ∧ index read.mem = 3 ∧
-      InsertHeap permissions (retain live items buf 20) respond coreRV64EvalScriptBase
+      InsertHeap permissions (retain reserved items buf 20) respond coreRV64EvalScriptBase
         0x5300 array buf 3 4 20 read
 
 variable [supplied : Core.CallerMemory (BitVec 64)]

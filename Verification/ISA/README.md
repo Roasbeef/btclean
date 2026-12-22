@@ -8197,6 +8197,22 @@ the public verdict lie beyond this theorem.
 
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBackupSelectedDigest`.
 
+[The next push](../../BtcLean/Impl/ISA/RV64/VerifyBackupCommitment.lean)
+uses a separate temporary reader and the fourth slot of the
+active vector. [The opcode loop](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashLoopFrame.lean)
+keeps the caller's consensus word and protects the optional
+backup during the next read and charge. OP_EQUALVERIFY calls
+memcmp on two distinct ranges of exactly 20 bytes.
+
+[The selected comparison](../../BtcLean/Impl/ISA/RV64/VerifyBackupSelectedCompare.lean)
+admits a reply for every reached call. For every permitted reply,
+s0 at EvalScript +6194 is one exactly when HASH160 of the second
+unlocking item equals the literal. The checker and witness readback
+refer to the same input. The interpreter still has to release both
+operands and act on the result.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBackupSelectedCompare`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its
 3,840 available bytes hold two pushes of up to 525 bytes each.

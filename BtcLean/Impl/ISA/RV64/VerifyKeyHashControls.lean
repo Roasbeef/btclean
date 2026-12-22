@@ -52,17 +52,19 @@ variable {count : Nat} {heap : Memory}
 
 /-- The active base-version loop retains the reader references,
 enabled mask, charge, balanced conditional depth and empty alt stack. -/
-def Controls (m : Memory) (count : Nat) : Prop :=
+def Controls (m : Memory) (count : Nat) (flags : Word := 0) : Prop :=
   Eval.References m (child sp) ∧ readLE m (child sp + 64) 8 = Eval.enabledMask ∧
     readLE m (child sp + 72) 8 = word count ∧ readLE m (child sp + 96) 8 = 0 ∧
     readLE m (child sp + 112) 8 = 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
-    readLE m (child sp + 344) 8 = 0 ∧ LockSlots m
+    readLE m (child sp + 344) 8 = 0 ∧ LockSlots m flags
+
+variable {flags : Word}
 
 /-- All control fields lie outside the three reader results. -/
-theorem Controls.after (h : Controls m count)
+theorem Controls.after (h : Controls m count flags)
     (same : ∀ i : Nat, i + 8 ≤ 352 → i + 8 ≤ 204 ∨ 336 ≤ i →
       readLE heap (child sp + word i) 8 = readLE m (child sp + word i) 8) :
-    Controls heap count := by
+    Controls heap count flags := by
   obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last, slots⟩ := h
   exact ⟨⟨(same 24 (by decide) (by decide)).trans a, (same 32 (by decide) (by decide)).trans b,
       (same 40 (by decide) (by decide)).trans c⟩, (same 64 (by decide) (by decide)).trans mask,
@@ -73,9 +75,9 @@ theorem Controls.after (h : Controls m count)
       same 80 (by decide) (by decide), same 88 (by decide) (by decide)⟩⟩
 
 /-- Reading another token keeps all control fields intact. -/
-theorem Controls.read {keep : Word → Prop} (h : Controls m count)
+theorem Controls.read {keep : Word → Prop} (h : Controls m count flags)
     (frame : Span keep (child sp) 1744) (run : Kept keep (child sp) m heap) :
-    Controls heap count := by
+    Controls heap count flags := by
   apply h.after
   intro i hi outside
   have small : (word i).toNat = i := by
@@ -84,8 +86,8 @@ theorem Controls.read {keep : Word → Prop} (h : Controls m count)
 
 /-- Charging a single opcode changes only the count among
 the control fields. -/
-theorem Controls.charge (h : Controls m count) :
-    Controls (Eval.charged m (child sp) count) (count + 1) := by
+theorem Controls.charge (h : Controls m count flags) :
+    Controls (Eval.charged m (child sp) count) (count + 1) flags := by
   obtain ⟨refs, mask, _, depth, policy, first, last, slots⟩ := h
   have keep : Eval.SigKept (child sp) m (Eval.charged m (child sp) count) := by
     simp (disch := decide) only [Eval.SigKept, Eval.charged, DisjointRead.read_field, true_and]

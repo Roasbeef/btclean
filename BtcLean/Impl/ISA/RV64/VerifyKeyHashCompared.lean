@@ -56,21 +56,24 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At the first pop the equality bit describes the original
 key and commitment. Both operands still occupy their slots. -/
-def Compared (hash signature key : List UInt8) (ptr address array : Word) (u : State) : Prop :=
+def Compared (hash signature key : List UInt8) (ptr address array : Word) (u : State)
+    (ctx : LoopFrame := plainLoop) : Prop :=
   u.pc = coreRV64EvalScriptBase + 6194 ∧
   u.regs 8 = (if Hash160.hash160 key = hash then 1 else 0) ∧
   u.regs 25 = array ∧ u.regs 26 = array + 96 ∧
   u.regs 20 = 0xaaaaaaaaaaaaaaab ∧
   readLE u.mem (child sp + 204) 4 = 136 ∧
   Core.Output.Header u.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
-  Active hash (hashItems ptr address signature key hash) array 3 3 (0x10000 + 24) u
+  Active hash (hashItems ptr address signature key hash) array 3 3 (0x10000 + 24) u ctx
 
 /-- For every sign-extended comparison reply, the interpreter
 sets s0 to one exactly when the computed key digest matches the
 locking script. No caller-saved register is assumed preserved. -/
-theorem AtCompare.test (call : AtCompare hash signature key ptr address array s)
+theorem AtCompare.test {ctx : LoopFrame}
+    (call : AtCompare hash signature key ptr address array s ctx)
     (size : hash.length = 20) (reply : Memcmp.Reply 20 s t) :
-    CheckedArrives permissions t (Compared hash signature key ptr address array) := by
+    CheckedArrives permissions t
+      (fun u => Compared hash signature key ptr address array u ctx) := by
   obtain ⟨_, link, left, right, start, stop, inv, code, empty, state⟩ := call
   obtain ⟨digest, literal⟩ := state.pair size
   have zero : t.regs 10 = 0 ↔ Hash160.hash160 key = hash :=
@@ -110,7 +113,7 @@ theorem compareCommitment {input : TxIn} {coin : Coin} {signature key : Script.T
           (∃ t, Memcmp.Reply 20 call t) ∧
           ∀ t, Memcmp.Reply 20 call t →
             CheckedArrives permissions t
-              (Compared hash signature.data key.data ptr address array)) := by
+              (fun u => Compared hash signature.data key.data ptr address array u)) := by
   apply HashThrough.continueWith (equalEntry seq pk size)
   rintro ptr address array fresh _ out _ _ ⟨z, push, s, run, entered⟩
   obtain ⟨call, path, reached⟩ := entered.compare size push.array_eq

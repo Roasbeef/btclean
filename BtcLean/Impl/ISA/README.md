@@ -3867,6 +3867,12 @@ Checked claims:
   checks the third stack slot at EvalScript +372. It holds HASH160
   of the public key. The saved stack, selected witness emptiness,
   transaction body and input index survive all four hash calls.
+* [Flagged.compare_of_weight](RV64/VerifyBackupSelectedCompare.lean)
+  follows that same RV64 caller through the 20-byte push and
+  OP_EQUALVERIFY. Both operands come from its stack. Every permitted
+  comparison reply sets the equality bit in s0 for the selected
+  input and preserves its flags, saved stack, witness emptiness,
+  transaction body and index.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.

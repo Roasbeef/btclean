@@ -50,10 +50,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The duplicate grows a two-item stack. The second allocation
 uses slot two and advances the private index to three. -/
-theorem FromHandler.index
-    (origin : FromHandler sig hash signature key ptr address array fresh out) :
+theorem HandlerHistory.index
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out) :
     VerifySequencePool.index out.mem = 3 := by
-  obtain ⟨_, ⟨_, _, _, _, step, after, _⟩, _, frame⟩ := origin
+  obtain ⟨_, _, _, frame, _, _, _, _, _, _, _, _, _, step, after⟩ := origin
   obtain ⟨_, _, _, _, _, calls, ⟨_, req, reply, _⟩, tail⟩ := step
   obtain ⟨_, _, _, load, ⟨_, drop, ret, _⟩, run, _, jump⟩ := calls
   obtain ⟨_, _, ⟨_, header, data⟩, copy, relocate, _⟩ := load
@@ -66,10 +66,16 @@ theorem FromHandler.index
   have entry := (unchanged (tail.trans after)).trans ((deleted req.2.1 reply).trans next)
   exact (congrArg BitVec.toNat (frame tag 8 (away (by decide)) (away (by decide)))).trans entry
 
+/-- The original HASH160 entry also leaves three occupied payload slots. -/
+theorem FromHandler.index
+    (origin : FromHandler sig hash signature key ptr address array fresh out) :
+    VerifySequencePool.index out.mem = 3 :=
+  origin.history.index
+
 /-- Reusing a payload slot does not advance the allocator's
 private index. The complete path leaves the next slot free. -/
-theorem Stacked.index (run : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out) :
+theorem Stacked.indexFrom (run : Stacked ptr address array fresh signature key out t)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out) :
     VerifySequencePool.index t.mem = 3 := by
   obtain ⟨_, copy, back⟩ := run.1
   obtain ⟨_, _, alloc, path, _, _, move, _⟩ := copy
@@ -82,18 +88,27 @@ theorem Stacked.index (run : Stacked ptr address array fresh signature key out t
   have copy := (moved move).trans ((unchanged path).trans ((unchanged starts).trans drop))
   exact (unchanged last).trans ((deleted target reply).trans ((unchanged publish).trans copy))
 
+/-- The original digest publication keeps the fourth payload slot available. -/
+theorem Stacked.index (run : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out) :
+    VerifySequencePool.index t.mem = 3 :=
+  run.indexFrom origin.history
+
 /-- The two prior allocations and the new digest all lie before
 the allocator's next payload slot. -/
+theorem HandlerHistory.earlier
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
+    Earlier live [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] := by
+  obtain ⟨_, _, _, _, earlier, _⟩ := origin
+  exact (earlier sa kb).append (data := Hash160.hash160 key) (by simp)
+    (by rw [Hash160.hash160_length]; decide)
+
+/-- The original hash call leaves the same three allocated slots. -/
 theorem FromHandler.earlier
     (origin : FromHandler sig hash signature key ptr address array fresh out)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
-    Earlier live [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] := by
-  obtain ⟨_, ⟨_, _, _, path, _⟩, _⟩ := origin
-  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
-  have bounds : ∀ b ∈ ([(ptr, signature), (address, key)] : Core.StackItems.Items).map
-      Prod.snd, b.length ≤ 520 := by simp [sa, kb]
-  have early := (VerifySequencePool.pairLayout VerifySequenceFixture.bounded pushed rfl bounds).2.1
-  exact early.append (data := Hash160.hash160 key) (by simp)
-    (by rw [Hash160.hash160_length]; decide)
+    Earlier live [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)] :=
+  origin.history.earlier sa kb
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

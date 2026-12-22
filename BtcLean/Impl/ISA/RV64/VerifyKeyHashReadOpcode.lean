@@ -52,12 +52,13 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Reading a single opcode with no data retires the linked
 reader return, advances one byte and clears the vector length.
 The heap does not need to answer another allocation request. -/
-theorem Active.read (state : Active hash items array position count cursor s)
+theorem Active.read (state : Active hash items array position count cursor s ctx)
     (pc : s.pc = coreRV64EvalScriptBase + 372) (size : hash.length = 20)
     (view : Core.ScriptRange s.mem cursor (0x10000 + 25) (op :: tail))
     (low : 0x10000 ≤ cursor.toNat)
@@ -66,7 +67,7 @@ theorem Active.read (state : Active hash items array position count cursor s)
       u.pc = coreRV64EvalScriptBase + 400 ∧ u.regs 10 = 1 ∧
       readLE u.mem (child sp + 204) 4 = word op.toNat ∧
       Core.Output.Header u.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
-      Active hash items array position count (cursor + 1) u) := by
+      Active hash items array position count (cursor + 1) u ctx) := by
   obtain ⟨r, dst, obj, caller, regs⟩ := state.caller
   obtain ⟨finish, header⟩ := state.vector
   obtain ⟨call, run, args⟩ := state.call pc size
@@ -80,14 +81,14 @@ theorem Active.read (state : Active hash items array position count cursor s)
     away (by
       have h : (child sp).toNat = 0x7660 := by decide
       omega)
-  have frame : Span (protect live items array 4) (child sp) 1744 :=
-    protectSpan (kept (by decide))
+  have frame : Span (protect ctx.reserved items array 4) (child sp) 1744 :=
+    protectSpan (ctx.span (by decide))
   obtain ⟨before, u, path, ret, step, site, restored, same, vec, result⟩ :=
     Eval.Payload.readAgain (p := permissions) args regs.1.1 regs.2.2.2.2
       (readable (by decide)) (writable (by decide) (by decide)) (by decide) (by decide)
       (state.image.reader size ⟨low, endAt⟩) view state.current gap (away (by decide))
-      (readable (by omega)) frame (protectSpan (kept (by decide)))
-      (protectSpan (kept (by omega))) (protectSpan (kept (by decide)))
+      (readable (by omega)) frame (protectSpan (ctx.span (by decide)))
+      (protectSpan (ctx.span (by omega))) (protectSpan (ctx.span (by decide)))
       state.store.reader header (by rw [room]; decide)
   have keep := Eval.Payload.reusedFields state.store.reader same
   rw [room] at vec
@@ -108,7 +109,7 @@ theorem Active.read (state : Active hash items array position count cursor s)
   have ver := s5.trans ((args.2.2.2.2.2.2.2 21 (by decide) (by decide)).trans state.baseVersion)
   exact ⟨before, u, run.trans path, ret, step, site, ok, code, empty,
     state.image.trace pass, state.control.read frame keep, ver,
-    ⟨r, dst, obj, caller.read (fun _ h => .inl (.inl h)) keep, after⟩,
+    ⟨r, dst, obj, ctx.read caller (fun _ h => .inl (.inl h)) keep, after⟩,
     advance, ⟨_, empty⟩, state.stackAfterRead keep⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

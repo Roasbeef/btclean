@@ -51,17 +51,18 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Passing the size check and reaching a nonempty suffix advances
 the opcode position by one without touching the byte cursor,
 stack, reader or operation count. -/
-theorem Active.advance (state : Active hash items array position count cursor s)
+theorem Active.advance (state : Active hash items array position count cursor s ctx)
     (pc : s.pc = coreRV64EvalScriptBase + 508) (size : hash.length = 20)
     (small : position < 10000)
     (view : Core.ScriptRange s.mem cursor (0x10000 + 25) (op :: tail)) :
     ∃ t, CheckedTrace permissions s t ∧ t.pc = coreRV64EvalScriptBase + 372 ∧
-      t.mem = s.mem ∧ Active hash items array (position + 1) count cursor t := by
+      t.mem = s.mem ∧ Active hash items array (position + 1) count cursor t ctx := by
   obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
     state.caller
   obtain ⟨mapped, ex⟩ := state.image.interpreter size

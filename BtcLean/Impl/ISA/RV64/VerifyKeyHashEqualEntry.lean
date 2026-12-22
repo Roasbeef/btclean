@@ -51,22 +51,24 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At a counted operation the reader leaves no immediate data.
 The decoded byte is present both on the frame and in the dispatch
 registers, and the cursor already points past it. -/
 def Entered (hash : List UInt8) (items : Items) (array : Word) (position count : Nat)
-    (cursor : Word) (op : UInt8) (offset : Word) (u : State) : Prop :=
+    (cursor : Word) (op : UInt8) (offset : Word) (u : State)
+    (ctx : LoopFrame := plainLoop) : Prop :=
   u.pc = coreRV64EvalScriptBase + offset ∧
   u.regs 11 = word op.toNat ∧ u.regs 12 = word op.toNat ∧
   readLE u.mem (child sp + 204) 4 = word op.toNat ∧
   Core.Output.Header u.mem (child sp + 312) (reader 20) (reader 20) (reader 20 + 20) ∧
-  Active hash items array position count cursor u
+  Active hash items array position count cursor u ctx
 
 /-- Reading and dispatching one enabled, counted opcode preserves
 the occupied stack and transfers to the computed handler. -/
-theorem Active.enter (state : Active hash items array position count cursor s)
+theorem Active.enter (state : Active hash items array position count cursor s ctx)
     (pc : s.pc = coreRV64EvalScriptBase + 372) (size : hash.length = 20)
     (view : Core.ScriptRange s.mem cursor (0x10000 + 25) (op :: tail))
     (low : 0x10000 ≤ cursor.toNat)
@@ -75,8 +77,8 @@ theorem Active.enter (state : Active hash items array position count cursor s)
     (copy : Eval.CopiesOpcode op count) (limit : count ≤ 201)
     (rd : op.toNat - 79 ≤ 107 → DataAccess permissions.readable
       (coreRV64EvalScriptBase + 1318 + 0x365c6e#64 + word (4 * (op.toNat - 79))) 4) :
-    CheckedArrives permissions s (Entered hash items array position (count + 1)
-      (cursor + 1) op (Eval.opcodeOffset op count)) := by
+    CheckedArrives permissions s (fun u => Entered hash items array position (count + 1)
+      (cursor + 1) op (Eval.opcodeOffset op count) u ctx) := by
   obtain ⟨_, t, path, _, step, site, ok, code, empty, after⟩ :=
     state.read pc size view low parse
   obtain ⟨u, run, ready⟩ := after.dispatch site size ok code empty high normal copy limit rd
@@ -88,8 +90,8 @@ theorem PushedCommitment.equalEntry
     (run : PushedCommitment hash signature key ptr address array fresh out z)
     (origin : FromHandler sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) :
-    CheckedArrives permissions z (Entered hash (hashItems ptr address signature key hash)
-      array 3 3 (0x10000 + 24) 136 1994) := by
+    CheckedArrives permissions z (fun u => Entered hash (hashItems ptr address signature key hash)
+      array 3 3 (0x10000 + 24) 136 1994 u) := by
   obtain ⟨t, path, site, _, state⟩ := run.next origin size
   obtain ⟨u, steps, entry⟩ :=
     state.enter site size (state.image.suffix size) (by decide) rfl (by decide) (by decide)
@@ -107,9 +109,9 @@ theorem equalEntry {input : TxIn} {coin : Coin} {signature key : Script.Token}
     HashThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array fresh _ out =>
         ∃ z, PushedCommitment hash signature.data key.data ptr address array fresh out z ∧
-          CheckedArrives permissions z (Entered hash
+          CheckedArrives permissions z (fun u => Entered hash
             (hashItems ptr address signature.data key.data hash) array 3 3 (0x10000 + 24)
-            136 1994)) := by
+            136 1994 u)) := by
   apply HashThrough.continueWith (pushCommitment seq pk size)
   rintro ptr address array fresh _ out _ origin ⟨z, push⟩
   exact ⟨z, push, push.equalEntry origin size⟩

@@ -51,31 +51,29 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A charge writes only the operation count. In particular it
 leaves every occupied header and payload at its prior address. -/
-theorem Active.chargedStore (state : Active hash items array position count cursor s) :
-    Store permissions live (Eval.charged s.mem (child sp) count) (sp + 56)
+theorem Active.chargedStore (state : Active hash items array position count cursor s ctx) :
+    Store permissions ctx.reserved (Eval.charged s.mem (child sp) count) (sp + 56)
       items array 4 (reader 20) 20 := by
   have store := state.store
   refine ⟨store.pos, store.fits, store.header.after ?_, store.afterReads ?_, store.reader⟩
   · have clear : DisjointRead (child sp + 72) 8 (sp + 56) 24 := away (by decide)
     exact fun i hi => (clear.field i 8 hi).read_store _ _
-  exact fun _ _ _ gap => (gap _ _ (kept (by decide))).read_store _ _
+  exact fun _ _ _ gap => (gap _ _ (ctx.span (by decide))).read_store _ _
 
 /-- The linked operation-count store leaves the reader capacity
 and cursor intact. The dispatcher preserves all live registers. -/
-theorem Active.charged (state : Active hash items array position count cursor s)
+theorem Active.charged (state : Active hash items array position count cursor s ctx)
     (path : CheckedTrace permissions s t) (mem : t.mem = Eval.charged s.mem (child sp) count)
     (keep : ∀ j, j ∉ [8, 11, 12, 13, 14, 15] → t.regs j = s.regs j) :
-    Active hash items array position (count + 1) cursor t := by
+    Active hash items array position (count + 1) cursor t ctx := by
   obtain ⟨r, dst, obj, caller, ⟨top, gp, tp, stk, script, err⟩, ver, idx, active, last⟩ :=
     state.caller
-  have saved : Caller r (Eval.charged s.mem (child sp) count) := by
-    apply caller.change
-    intro a fit low gap
-    exact (callerAway (p := child sp + 72) (n := 8) fit low gap (by decide)).read_store ..
+  have saved := ctx.charge caller count
   obtain ⟨finish, vec⟩ := state.vector
   refine ⟨state.image.trace path, mem.symm ▸ state.control.charge,
     (keep 21 (by decide)).trans state.baseVersion, ⟨r, dst, obj, mem.symm ▸ saved,

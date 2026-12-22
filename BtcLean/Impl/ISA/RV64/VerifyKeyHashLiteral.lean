@@ -48,9 +48,9 @@ open Eval.Payload.Sequence (protect)
 /-- GetScriptOp executes the allocation at the protected depth
 and returns with the selected commitment in its result vector. -/
 def LiteralRead (ptr address array : Word) (hash signature key : List UInt8)
-    (w u : State) : Prop :=
+    (w u : State) (reserved : Word → Prop := live) : Prop :=
   let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
-  let keep := protect live items array 4
+  let keep := protect reserved items array 4
   Eval.Payload.Allocated permissions keep respond coreRV64EvalScriptBase (child sp)
     (reader 20) 20 w u ∧
   Eval.Payload.Read permissions keep coreRV64EvalScriptBase (0x10000 + 2) (reader 20)
@@ -60,19 +60,21 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- After the hash result is installed, the linked reader
 consumes the next 21 bytes, including the direct push opcode. -/
-theorem Continued.read (cont : Continued ptr address array hash signature key t w)
+theorem Continued.readFrom {reserved : Word → Prop} {flags : Word}
+    {outer : (Nat → Word) → Memory → Prop}
+    (cont : Continued ptr address array hash signature key t w flags outer)
     (run : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (done : Hashed signature key ptr address array fresh out)
-    (supply : Supply ptr address array signature key w)
-    (size : hash.length = 20) :
-    ∃ u, LiteralRead ptr address array hash signature key w u := by
+    (supply : Supply ptr address array signature key w reserved)
+    (sub : ∀ a, live a → reserved a) (size : hash.length = 20) :
+    ∃ u, LiteralRead ptr address array hash signature key w u reserved := by
   have mapped := run.mapped (kept (by decide +kernel)) (away (by decide +kernel))
     (away (by decide +kernel)) done.2.2.2.2.1
   obtain ⟨image, ex⟩ := Eval.executableWindow (code := Eval.body) (off := 0)
     (len := 1408) mapped done.2.2.2.2.2.1 rfl (by decide) (by decide) (by decide +kernel)
-  obtain ⟨rd, env⟩ := run.inputs origin size
-  have endAt := (run.scriptEnd origin size).1
+  obtain ⟨rd, env⟩ := run.inputsFrom origin sub size
+  have endAt := (run.scriptEndFrom origin size).1
   have parse : Script.Token.read 20 (hash ++ [136, 172]) = some (⟨20, hash⟩, [136, 172]) := by
     have read := Script.Token.read_pushEncoding (data := hash) (by omega) [136, 172]
     rw [size] at read
@@ -90,7 +92,7 @@ theorem Continued.read (cont : Continued ptr address array hash signature key t 
   obtain ⟨buf, u, reach, read⟩ :=
     Eval.Payload.read (r := rs) (base := coreRV64EvalScriptBase) (guard := 0x6028)
       (response := respond) (p := permissions)
-      (live := protect live [(ptr, signature), (address, key),
+      (live := protect reserved [(ptr, signature), (address, key),
         (payload 2, Hash160.hash160 key)] array 4)
       image (by rw [top]; exact readable (by decide))
       (by rw [top]; exact writable (by decide) (by decide)) (by rw [top]; decide)
@@ -105,5 +107,15 @@ theorem Continued.read (cont : Continued ptr address array hash signature key t 
   rw [top, size] at reach
   obtain ⟨rfl, _, _⟩ := place buf u reach
   exact ⟨u, reach, read⟩
+
+/-- The clear-flag continuation reads the same twenty-byte commitment. -/
+theorem Continued.read (cont : Continued ptr address array hash signature key t w)
+    (run : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (done : Hashed signature key ptr address array fresh out)
+    (supply : Supply ptr address array signature key w)
+    (size : hash.length = 20) :
+    ∃ u, LiteralRead ptr address array hash signature key w u :=
+  cont.readFrom run origin.history done supply (fun _ h => h) size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashImage
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashControls
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashLoopFrame
 
 /-!
   # State shared by the final two RV64 Core opcodes
@@ -58,15 +58,15 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 the reusable twenty-byte reader. Keep the stack depth separate
 from the number of charged operations and the byte cursor. -/
 structure Active (hash : List UInt8) (items : Items) (array : Word)
-    (position count : Nat) (cursor : Word) (s : State) : Prop where
+    (position count : Nat) (cursor : Word) (s : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- All static bytes agree with the entry image. -/
   image : ImageAt hash s.mem
   /-- The control fields have the specified charge. -/
-  control : Controls s.mem count
+  control : Controls s.mem count ctx.flags
   /-- The interpreter keeps the base version in s5. -/
   baseVersion : s.regs 21 = 0
   /-- The caller passes the same stack and script objects to each iteration. -/
-  caller : ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧ Caller r s.mem ∧
+  caller : ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧ ctx.caller r s.mem ∧
     Registers r (child sp) (0x10000 + 25) position s.regs
   /-- The cursor names the first byte of the unread suffix. -/
   current : readLE s.mem (child sp + 208) 8 = cursor
@@ -74,12 +74,12 @@ structure Active (hash : List UInt8) (items : Items) (array : Word)
   vector : ∃ finish, Core.Output.Header s.mem (child sp + 312)
     (reader 20) finish (reader 20 + word 20)
   /-- The array, occupied slots and reader have independent backing storage. -/
-  store : Store permissions live s.mem (sp + 56) items array 4 (reader 20) 20
+  store : Store permissions ctx.reserved s.mem (sp + 56) items array 4 (reader 20) 20
 
 /-- The saved caller fixes the loop registers and both argument
 addresses at the current script position. -/
-theorem Active.regs {items : Items} {position count : Nat} {cursor : Word}
-    (state : Active hash items array position count cursor s) :
+theorem Active.regs {ctx : LoopFrame} {items : Items} {position count : Nat} {cursor : Word}
+    (state : Active hash items array position count cursor s ctx) :
     ∃ r, r 10 = sp + 56 ∧ r 11 = 0x3000 ∧
       Registers r (child sp) (0x10000 + 25) position s.regs := by
   obtain ⟨r, dst, obj, _, regs⟩ := state.caller

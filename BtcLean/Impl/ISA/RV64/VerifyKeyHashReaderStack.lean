@@ -52,23 +52,24 @@ open Core.StackItems (Items)
 variable {items : Items} {position count : Nat} {cursor : Word}
   {op : UInt8} {tail : List UInt8}
 
+variable {ctx : LoopFrame}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The checked reader reuses the original buffer. Every occupied
 stack slot and the header array survive its writes. -/
 theorem Active.stackAfterRead {heap : Memory}
-    (state : Active hash items array position count cursor s)
-    (keep : Kept (protect live items array 4) (child sp) s.mem heap) :
-    Store permissions live heap (sp + 56) items array 4 (reader 20) 20 := by
+    (state : Active hash items array position count cursor s ctx)
+    (keep : Kept (protect ctx.reserved items array 4) (child sp) s.mem heap) :
+    Store permissions ctx.reserved heap (sp + 56) items array 4 (reader 20) 20 := by
   have stack := state.store
-  refine ⟨stack.pos, stack.fits, keep.header (protectSpan (kept (by decide)))
+  refine ⟨stack.pos, stack.fits, keep.header (protectSpan (ctx.span (by decide)))
     (away (by decide)) (away (by decide)) stack.header, stack.afterReads ?_, stack.reader⟩
-  exact fun _ _ span gap => keep.external span (gap _ _ (kept (by decide)))
-    (gap _ _ (kept (by decide)))
+  exact fun _ _ span gap => keep.external span (gap _ _ (ctx.span (by decide)))
+    (gap _ _ (ctx.span (by decide)))
 
 /-- The loop calls the linked reader with the original script
 end and all three addresses installed by the prologue. -/
-theorem Active.call (state : Active hash items array position count cursor s)
+theorem Active.call (state : Active hash items array position count cursor s ctx)
     (pc : s.pc = coreRV64EvalScriptBase + 372) (size : hash.length = 20) :
     CheckedArrives permissions s (Eval.ReaderCall coreRV64EvalScriptBase s.regs s.mem) := by
   obtain ⟨image, ex⟩ := state.image.interpreter size

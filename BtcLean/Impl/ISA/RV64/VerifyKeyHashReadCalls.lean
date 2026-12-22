@@ -50,14 +50,19 @@ open Eval.Payload.Sequence (during duringSpan)
 
 open Eval.Payload.Sequence (SpareNew)
 
+variable {reserved : Word → Prop} {flags : Word}
+  {outer : (Nat → Word) → Memory → Prop}
+
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The memmove call target and its linked stub survive stack
 publication and the read of the twenty commitment bytes. -/
-theorem LiteralRead.move (run : LiteralRead ptr address array hash signature key w u)
-    (cont : Continued ptr address array hash signature key t w)
+theorem LiteralRead.moveFrom
+    (run : LiteralRead ptr address array hash signature key w u reserved)
+    (cont : Continued ptr address array hash signature key t w flags outer)
     (stack : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
+    (res : Reservation reserved ptr address array signature key)
     (size : hash.length = 20) :
     Memmove.Resolved permissions 0 0x5300 u.mem := by
   obtain ⟨code, ex, read, target, bit⟩ := origin.move size
@@ -68,13 +73,47 @@ theorem LiteralRead.move (run : LiteralRead ptr address array hash signature key
   rw [← mem] at loaded same
   obtain ⟨path, _, _, keep, _⟩ := run
   rw [regs.1.1] at keep
-  refine ⟨Eval.Numeric.ViaNew.mapped path loaded ex (protectSpan (kept (by decide))),
+  refine ⟨Eval.Numeric.ViaNew.mapped path loaded ex (protectSpan (res.span (by decide))),
     ex, read, ?_, bit⟩
-  exact (Kept.external keep (protectSpan (kept (by decide))) (away (by decide))
+  exact (Kept.external keep (protectSpan (res.span (by decide))) (away (by decide))
     (away (by decide))).trans (same.trans target)
+
+/-- The clear-flag call retains the memmove target. -/
+theorem LiteralRead.move (run : LiteralRead ptr address array hash signature key w u)
+    (cont : Continued ptr address array hash signature key t w)
+    (stack : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    Memmove.Resolved permissions 0 0x5300 u.mem :=
+  run.moveFrom cont stack origin.history .original size
 
 /-- The original heap service now handles the fourth payload.
 The array stays in place and memmove copies the full commitment. -/
+theorem LiteralRead.callsFrom
+    (run : LiteralRead ptr address array hash signature key w u reserved)
+    (cont : Continued ptr address array hash signature key t w flags outer)
+    (stack : Stacked ptr address array fresh signature key out t)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
+    (supply : Supply ptr address array signature key w reserved)
+    (res : Reservation reserved ptr address array signature key)
+    (size : hash.length = 20) :
+    let items := [(ptr, signature), (address, key), (payload 2, Hash160.hash160 key)]
+    let owned := retain reserved items (reader 20) 20
+    SpareNew permissions owned respond coreRV64EvalScriptBase (child sp) array 4 hash.length u ∧
+    Eval.Payload.Spare.Library permissions (during owned (child sp))
+      respond 0 0x5300 array 4 hash.length u.mem := by
+  have resolved := run.moveFrom cont stack origin res size
+  obtain ⟨_, _, _, _, _, _, _, _, regs, _⟩ := cont
+  have top := (run.registers regs).1.1
+  obtain ⟨_, _, _, insert⟩ := supply
+  obtain ⟨_, _, req⟩ := insert (reader 20) u run.1
+  rw [Eval.Payload.Sequence.InsertHeap, ite_eq_right (by decide), top] at req
+  rw [size]
+  exact ⟨req.1, fun many => ⟨resolved,
+    duringSpan (retainedSpan (res.span (by decide))) (away (by decide)),
+    duringSpan (retainedSpan (res.span (by decide))) (away (by decide)), req.2 many⟩⟩
+
+/-- The clear-flag reader supplies both spare-slot services. -/
 theorem LiteralRead.calls (run : LiteralRead ptr address array hash signature key w u)
     (cont : Continued ptr address array hash signature key t w)
     (stack : Stacked ptr address array fresh signature key out t)
@@ -85,16 +124,7 @@ theorem LiteralRead.calls (run : LiteralRead ptr address array hash signature ke
     let owned := retain live items (reader 20) 20
     SpareNew permissions owned respond coreRV64EvalScriptBase (child sp) array 4 hash.length u ∧
     Eval.Payload.Spare.Library permissions (during owned (child sp))
-      respond 0 0x5300 array 4 hash.length u.mem := by
-  have resolved := run.move cont stack origin size
-  obtain ⟨_, _, _, _, _, _, _, _, regs, _⟩ := cont
-  have top := (run.registers regs).1.1
-  obtain ⟨_, _, _, insert⟩ := supply
-  obtain ⟨_, _, req⟩ := insert (reader 20) u run.1
-  rw [Eval.Payload.Sequence.InsertHeap, ite_eq_right (by decide), top] at req
-  rw [size]
-  exact ⟨req.1, fun many => ⟨resolved,
-    duringSpan (retainedSpan (kept (by decide))) (away (by decide)),
-    duringSpan (retainedSpan (kept (by decide))) (away (by decide)), req.2 many⟩⟩
+      respond 0 0x5300 array 4 hash.length u.mem :=
+  run.callsFrom cont stack origin.history supply .original size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash
