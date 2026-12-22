@@ -1397,6 +1397,72 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagSpace
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagGrant
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagFirst
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagAllocate
+import BtcLean.Impl.ISA.X86.VerifyBackupHeader
+import BtcLean.Impl.ISA.X86.VerifyBackupInstall
+import BtcLean.Impl.ISA.X86.VerifyBackupAgain
+import BtcLean.Impl.ISA.X86.VerifyBackupSetup
+import BtcLean.Impl.ISA.X86.VerifyBackupMove
+import BtcLean.Impl.ISA.X86.VerifyBackupByte
+import BtcLean.Impl.ISA.X86.VerifyBackupAdvance
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupArea
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupReady
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupInline
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBulk
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupAdvance
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupItem
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSource
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupSecond
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupBoth
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupStorage
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupJoin
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupEither
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLock
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDispatch
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupReserve
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDupSource
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDupAlloc
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDupRuntime
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDupSaved
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDup
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDupPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashInputs
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashLoop
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashEntry
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashImages
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashSpace
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashAllocate
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupShaCall
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupShaConstruct
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupShaWrite
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupShaServices
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupRipemd
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDigest
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDrop
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupDigestMove
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPublishFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupPublish
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashComplete
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupHashExtend
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralSource
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCommitment
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralRuntime
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralSpare
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralCalls
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralPush
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCallerFrame
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupLiteralPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCommitmentPath
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupEqualRead
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupEqualEntry
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupCompare
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupComparePath
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -12386,6 +12452,188 @@ run_cmd checkDirectEdges [
       (``ISA.Core.StackItems.Owned.release, ``ISA.Core.StackItems.Owned.extended),
       (``ISA.Core.StackItems.Contents.released, ``ISA.Core.StackItems.Contents.kept)]
 
+-- Follow both P2SH choices from the same x86-64 unlocking return through EQUALVERIFY.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``ISA.X86.Verify.backupSetup, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupSetup, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupSetup, ``ISA.X86.Verify.backupHeader_frame),
+      (``ISA.X86.Verify.backupAgain, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupAgain, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupByte, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupByte, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupMove, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupMove, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupMove, ``ISA.SpendImages.coreAMD64MemmovePLTBase),
+      (``ISA.X86.Verify.backupResume, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupResume, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupAdvance, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupAdvance, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Verify.backupInstall, ``ISA.X86.Verify.verdictCode),
+      (``ISA.X86.Verify.backupInstall, ``ISA.X86.checked_arrives_block),
+      (``Backup.Pending.ready, ``ISA.X86.Verify.backupSetup),
+      (``Backup.Pending.ready, ``ISA.X86.Verify.backupHeader_fields),
+      (``Backup.Pending.ready, ``Backup.Pending.kept),
+      (``Backup.Pending.ready, ``Backup.sourceRead),
+      (``Backup.Ready.inlineCopy, ``ISA.X86.Verify.backupByte),
+      (``Backup.Ready.inlineCopy, ``ISA.Core.Copy.Prefix.advance),
+      (``Backup.Ready.bulkCopy, ``ISA.X86.Verify.backupMove),
+      (``Backup.Ready.bulkCopy, ``ISA.X86.Memmove.invoke),
+      (``Backup.Ready.bulkCopy, ``ISA.X86.Verify.backupResume),
+      (``Backup.Ready.bulkCopy, ``Backup.transfer),
+      (``Backup.Copied.advance, ``ISA.X86.Verify.backupAdvance),
+      (``Backup.Copied.advance, ``ISA.Core.Output.Header.setFinish),
+      (``Backup.Pending.finish, ``Backup.payload),
+      (``Backup.Pending.finish, ``Backup.Pending.ready),
+      (``Backup.Pending.finish, ``Backup.Ready.inlineCopy),
+      (``Backup.Pending.finish, ``Backup.Ready.bulkCopy),
+      (``Backup.Pending.finish, ``Backup.Copied.advance),
+      (``Backup.secondCall, ``ISA.X86.Verify.backupAgain),
+      (``Backup.secondCall, ``ISA.X86.Verify.copyCleared),
+      (``Backup.both, ``Backup.headers),
+      (``Backup.both, ``Backup.firstCall),
+      (``Backup.both, ``Backup.Pending.finish),
+      (``Backup.both, ``Backup.secondCall),
+      (``Backup.both, ``Backup.Iteration.done),
+      (``Backup.both, ``Backup.activeStack),
+      (``Backup.Both.install, ``ISA.X86.Verify.backupInstall),
+      (``Backup.Both.install, ``Backup.Both.stored),
+      (``Backup.Both.install, ``Backup.Stored.after),
+      (``Backup.Both.install, ``Backup.restored),
+      (``Backup.skipped, ``FlagStack.skip),
+      (``flagMemory.join, ``flagMemory.unlock),
+      (``flagMemory.join, ``flagMemory.pair),
+      (``flagMemory.join, ``FlagStack.copy),
+      (``flagMemory.join, ``Backup.skipped),
+      (``flagMemory.join, ``Backup.both),
+      (``flagMemory.join, ``Backup.Both.install),
+      (``Backup.Joined.call, ``ISA.X86.Verify.secondWithHeaders),
+      (``Backup.Joined.call, ``Backup.Stored.after),
+      (``Backup.locking, ``flagMemory.join),
+      (``Backup.locking, ``Backup.Joined.call),
+      (``Backup.locking, ``flagMemory.resources),
+      (``Backup.locking, ``ISA.X86.Verify.Locking.forCall),
+      (``Backup.Lock.dispatch, ``ISA.X86.Verify.DupTable.atCall),
+      (``Backup.Lock.dispatch, ``ISA.X86.Eval.Dup.enterPrefix),
+      (``Backup.Lock.dispatch, ``Backup.Lock.afterRead),
+      (``Backup.Dispatched.duplicate, ``Backup.Dispatched.runtime),
+      (``Backup.Dispatched.duplicate, ``Backup.Dispatched.source),
+      (``Backup.Dispatched.duplicate, ``ISA.X86.Eval.Dup.handlerItems),
+      (``Backup.Dispatched.duplicate, ``Backup.SavedCopy.afterDup),
+      (``Backup.duplicate, ``Backup.locking),
+      (``Backup.duplicate, ``Backup.Lock.dispatch),
+      (``Backup.duplicate, ``Backup.Dispatched.duplicate),
+      (``Backup.duplicate, ``ISA.Spend.eval_pushSequence),
+      (``Backup.ThroughDup.hash, ``Backup.ThroughDup.reader),
+      (``Backup.ThroughDup.hash, ``ISA.X86.Eval.Dup.Done.readNext),
+      (``Backup.ThroughDup.hash, ``ISA.X86.Eval.Hash.enter),
+      (``Backup.ThroughDup.hash, ``Backup.SavedCopy.loop),
+      (``Backup.enterHash, ``Backup.duplicate),
+      (``Backup.enterHash, ``Backup.ThroughDup.hash),
+      (``Backup.AtHash.allocate, ``Backup.AtHash.space),
+      (``Backup.AtHash.allocate, ``ISA.X86.Eval.Hash.prepare),
+      (``Backup.AtHash.allocate, ``ISA.X86.Verify.SequencePool.digestAt),
+      (``Backup.Allocated.invoke, ``ISA.X86.Eval.Hash.Ready.constructor),
+      (``Backup.Allocated.invoke, ``digestAtConstructor),
+      (``Backup.Invoked.construct, ``ISA.X86.Eval.Hash.returns_ctor),
+      (``Backup.Invoked.construct, ``ISA.X86.Eval.Hash.initialAt),
+      (``Backup.Invoked.writeAt, ``ISA.X86.Eval.Hash.invokeWrite),
+      (``Backup.AtHash.write, ``Backup.AtHash.allocate),
+      (``Backup.AtHash.write, ``Backup.Allocated.invoke),
+      (``Backup.AtHash.write, ``Backup.Invoked.construct),
+      (``Backup.AtHash.write, ``Backup.Invoked.writeAt),
+      (``Backup.AtHash.write, ``Backup.Invoked.resultAt),
+      (``Backup.AtHash.write, ``Backup.digestStack),
+      (``Backup.Writer.returned, ``ISA.Core.Sha.written),
+      (``Backup.Writer.returned, ``ISA.Core.Sha.Buffered.after),
+      (``Backup.Writer.returned, ``LibraryEntry.resumed),
+      (``Backup.Writer.finalizing, ``ISA.X86.Eval.Hash.invokeFinalize),
+      (``Backup.Writer.ripemdAt, ``ISA.X86.Eval.Hash.invokeRipemd),
+      (``Backup.Writer.ripemdAt, ``Finalized.digest),
+      (``Backup.AtHash.digested, ``RipemdFinished.hashed),
+      (``Backup.AtHash.digested, ``Backup.SavedCopy.digest),
+      (``Backup.AtHash.digested, ``Backup.digestInputs),
+      (``Backup.Digested.drop, ``Hashed.pop),
+      (``Backup.Digested.drop, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``Backup.Digested.removed, ``Backup.Digested.drop),
+      (``Backup.Digested.removed, ``Dropped.stack),
+      (``Backup.moveDigest, ``ISA.X86.Memmove.arrives),
+      (``Backup.moveDigest, ``afterMove),
+      (``Backup.Digested.publish, ``Backup.Digested.removed),
+      (``Backup.Digested.publish, ``Removed.allocate),
+      (``Backup.Digested.publish, ``Backup.moveDigest),
+      (``Backup.Digested.publish, ``Transferred.release),
+      (``Backup.Digested.publish, ``Released.depth),
+      (``Backup.Digested.publish, ``Backup.PublishedFrame.saved),
+      (``Backup.stackHash, ``Backup.enterHash),
+      (``Backup.stackHash, ``Backup.AtHash.write),
+      (``Backup.stackHash, ``Backup.Writer.returned),
+      (``Backup.stackHash, ``Backup.Writer.finalizing),
+      (``Backup.stackHash, ``Finalizing.returned),
+      (``Backup.stackHash, ``Backup.Writer.ripemdAt),
+      (``Backup.stackHash, ``RipemdAt.construct),
+      (``Backup.stackHash, ``RipemdReady.write),
+      (``Backup.stackHash, ``RipemdWriting.returned),
+      (``Backup.stackHash, ``RipemdWritten.finalizing),
+      (``Backup.stackHash, ``RipemdFinishing.returned),
+      (``Backup.stackHash, ``Backup.AtHash.digested),
+      (``Backup.stackHash, ``Backup.Digested.publish),
+      (``Backup.stackHash, ``Backup.Published.main),
+      (``Backup.literalSource, ``reach),
+      (``Backup.literalSource, ``ISA.X86.Verify.LockStack.frame),
+      (``Backup.Published.advance, ``Backup.Published.literalFrame),
+      (``Backup.Published.advance, ``LiteralFrame.advance),
+      (``Backup.readCommitment, ``ISA.X86.Eval.Payload.read),
+      (``Backup.readCommitment, ``literalRead),
+      (``Backup.readCommitment, ``Backup.readerRuntime),
+      (``Backup.readCommitment, ``Backup.literalReadFrame),
+      (``Backup.pushLiteral, ``Backup.insertionRoom),
+      (``Backup.pushLiteral, ``Backup.insertionRuntime),
+      (``Backup.pushLiteral, ``ISA.X86.Eval.Payload.sparePush),
+      (``Backup.pushLiteral, ``Backup.insertionCalls),
+      (``Backup.pushLiteral, ``Backup.insertionStack),
+      (``Backup.Original.after, ``Backup.LiteralKeeps.inputs),
+      (``Backup.Original.after, ``Backup.LiteralKeeps.saved),
+      (``Backup.Original.after, ``Backup.LiteralKeeps.caller),
+      (``Backup.Published.literal, ``Backup.Published.advance),
+      (``Backup.Published.literal, ``Backup.readCommitment),
+      (``Backup.Published.literal, ``Backup.pushLiteral),
+      (``Backup.Published.literal, ``Backup.mainFour),
+      (``Backup.Published.literal, ``Backup.Original.after),
+      (``Backup.pushCommitment, ``Backup.stackHash),
+      (``Backup.pushCommitment, ``Backup.ThroughHash.extend),
+      (``Backup.pushCommitment, ``Backup.Published.external),
+      (``Backup.pushCommitment, ``Backup.literalSource),
+      (``Backup.pushCommitment, ``Backup.Published.caller),
+      (``Backup.pushCommitment, ``Backup.Published.literal),
+      (``Backup.pushCommitment, ``Backup.LiteralPath.pushed),
+      (``Backup.readEqual, ``ISA.X86.Eval.Payload.Sequence.readToken),
+      (``Backup.readEqual, ``Backup.LiteralKeeps.reader),
+      (``Backup.LiteralPath.equal, ``Backup.readEqual),
+      (``Backup.LiteralPath.equal, ``EqualReady.dispatch),
+      (``Backup.LiteralPath.equal, ``PushedCommitment.pair),
+      (``Backup.LiteralPath.equal, ``Backup.Original.after),
+      (``Backup.LiteralPath.compare, ``Backup.LiteralPath.equal),
+      (``Backup.LiteralPath.compare, ``AtEqualVerify.request),
+      (``Backup.LiteralPath.compare, ``AtEqualVerify.operands),
+      (``Backup.LiteralPath.compare, ``ISA.Core.Memcmp.Response.possible),
+      (``Backup.LiteralPath.compare, ``CompareReply.zero),
+      (``Backup.LiteralPath.compare, ``AtCompare.library),
+      (``Backup.comparisonKeeps, ``Compared.frame),
+      (``Backup.comparisonKeeps, ``OperandRelease.readAt),
+      (``Backup.compareCommitment, ``Backup.pushCommitment),
+      (``Backup.compareCommitment, ``Backup.ThroughHash.extend),
+      (``Backup.compareCommitment, ``Backup.LiteralPath.compare),
+      (``Backup.compareCommitment, ``AtCompare.returned),
+      (``Backup.compareCommitment, ``AtCompare.test),
+      (``Backup.compareCommitment, ``Compared.released),
+      (``Backup.compareCommitment, ``ReleasedOperands.equal),
+      (``Backup.compareCommitment, ``Backup.comparisonKeeps),
+      (``Backup.compareCommitment, ``Backup.Original.after),
+      (``Backup.ThroughCompare.extend, ``Backup.ThroughHash.extend)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -15369,6 +15617,52 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlock,
     ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.select,
     ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.allocate,
+    ``ISA.X86.Verify.backupInstall,
+    ``ISA.X86.Verify.backupAgain,
+    ``ISA.X86.Verify.backupSetup,
+    ``ISA.X86.Verify.backupMove,
+    ``ISA.X86.Verify.backupResume,
+    ``ISA.X86.Verify.backupByte,
+    ``ISA.X86.Verify.backupAdvance,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Pending.ready,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Ready.inlineCopy,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Ready.bulkCopy,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Copied.advance,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Pending.finish,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.secondCall,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.both,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Both.install,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.skipped,
+    ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Joined.call,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.locking,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Lock.dispatch,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Dispatched.duplicate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.duplicate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughDup.hash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.enterHash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtHash.allocate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Allocated.invoke,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Invoked.construct,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Invoked.writeAt,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtHash.write,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Writer.finalizing,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Writer.ripemdAt,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Digested.drop,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Digested.removed,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.moveDigest,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Digested.publish,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.stackHash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.literalSource,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Published.advance,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.readCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.pushLiteral,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Published.literal,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.pushCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.readEqual,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LiteralPath.equal,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LiteralPath.compare,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -15914,6 +16208,8 @@ private def forEachClassifiedPath
       else if n == ``ISA.X86.Execute.leaveDepthError ||
           n == ``ISA.X86.Execute.DepthCopy.finish then ``ISA.X86.returns_block
       else if n == ``ISA.X86.Execute.leaveMore then ``ISA.X86.returns_block
+      else if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Invoked.construct then
+        ``ISA.X86.returns_block
       else if n == ``ISA.X86.Verify.SequencePool.KeyHash.BuilderSaved.close ||
           n == ``ISA.X86.Eval.Signature.resizeReturn then
         ``ISA.X86.returns_block
@@ -47141,6 +47437,61 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.compareCommitment then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalDispatch,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Spend.PushSequence.bounds,
+          ``ISA.Spend.eval_pushSequence,
+          ``ISA.X86.Verify.SequencePool.respond,
+          ``ISA.X86.Verify.skipBackupBit,
+          ``ISA.X86.Verify.requestStackCopy,
+          ``ISA.X86.Verify.requestCopyPayload,
+          ``ISA.X86.Verify.backupByte,
+          ``ISA.X86.Verify.backupMove,
+          ``ISA.X86.Verify.backupResume,
+          ``ISA.X86.Verify.backupAdvance,
+          ``ISA.X86.Verify.backupInstall,
+          ``ISA.X86.Verify.secondWithHeaders,
+          ``ISA.X86.Eval.Dup.handlerItems,
+          ``ISA.X86.Eval.Hash.enter,
+          ``ISA.EvalImages.coreAMD64Sha256Ctor,
+          ``ISA.EvalImages.coreAMD64Sha256Write,
+          ``ISA.EvalImages.coreAMD64Sha256Finalize,
+          ``ISA.EvalImages.coreAMD64Ripemd160Ctor,
+          ``ISA.EvalImages.coreAMD64Ripemd160Write,
+          ``ISA.EvalImages.coreAMD64Ripemd160Finalize,
+          ``ISA.Core.Sha.Buffered.digest,
+          ``ISA.Core.Ripemd.Buffered.digest,
+          ``BtcLean.Hash160.hash160,
+          ``ISA.X86.Eval.Payload.sparePush,
+          ``ISA.SpendImages.coreAMD64MemmovePLT,
+          ``ISA.X86.Eval.Equal.request,
+          ``ISA.SpendImages.coreAMD64MemcmpPLT,
+          ``ISA.Core.Memcmp.Response.zero,
+          ``ISA.X86.Eval.Equal.test,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.duplicate,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.stackHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.pushCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LiteralPath.compare,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.comparisonKeeps] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag call supplies external reads, never the running stack or verdict.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.stackHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.pushCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.compareCommitment] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.allocate then
       for (caller, parts) in [
           (``ISA.X86.Verify.SequencePool.KeyHash.Backup.before, [

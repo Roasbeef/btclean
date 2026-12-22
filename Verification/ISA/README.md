@@ -1178,6 +1178,36 @@ the original signature after its header is cleared. The same
 payload site uses the destination cursor to distinguish the two
 slots, even at equal lengths. No payload copy is asserted yet.
 
+[The x86-64 backup loop](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupItem.lean)
+copies a one-byte push inline and uses the resolved memmove
+service for lengths 2 through 520. [Both P2SH branches](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupEither.lean)
+reach VerifyScript +408 with the original signature and key.
+The set bit saves both items even for a P2PKH locking script.
+The clear bit leaves the backup empty.
+
+[The second EvalScript call](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupHashComplete.lean)
+carries the full consensus flag word through OP_DUP and OP_HASH160.
+The linked SHA-256 and RIPEMD-160 constructors run against the
+pinned code. Each modeled Write and Finalize call has independent
+scratch. [The literal push](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupCommitmentPath.lean)
+places the 20-byte commitment above the digest. A separate call
+with clear flags supplies [equal external reads](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupLiteralSource.lean)
+of the installed scripts. The active stack, backup and saved
+frames still belong to the original caller.
+
+[Backup.compareCommitment](../../BtcLean/Impl/ISA/X86/VerifyUnlockFlagBackupComparePath.lean)
+starts at Core's x86-64 VerifyScript entry for two complete,
+nonempty scriptSig pushes and the exact P2PKH scriptPubKey.
+It allows arbitrary initial memory and either witness emptiness
+bit. With the successful allocation, copy, sized delete and hash
+contracts, every admissible memcmp result, scratch and volatile
+register choice reaches EvalScript +17868. After OP_EQUALVERIFY
+releases both operands, R13B is one exactly when HASH160 of the
+second push equals the commitment. Acting on that bit, executing
+OP_CHECKSIG and returning a public verdict remain outside this
+claim. [Reproduce the inputs](#reproduce-the-inputs) and replay
+with `lake build BtcLean.Impl.ISA.X86.VerifyUnlockFlagBackupComparePath`.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

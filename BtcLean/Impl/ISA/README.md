@@ -2996,6 +2996,25 @@ Checked claims:
   reaches the header and signature allocation replies on disjoint
   slots under the enabled P2SH branch.
 
+* [flagMemory.join](X86/VerifyUnlockFlagBackupEither.lean)
+  takes both x86-64 P2SH branches to VerifyScript +408 with the
+  original two pushes. A set bit saves a separate copy of each
+  item. A clear bit leaves the backup empty.
+
+* [Backup.stackHash](X86/VerifyUnlockFlagBackupHashComplete.lean)
+  follows the same caller through OP_DUP and OP_HASH160. The active
+  stack holds the signature, key and HASH160 of the key, disjoint
+  from the saved stack.
+
+* [Backup.pushCommitment](X86/VerifyUnlockFlagBackupCommitmentPath.lean)
+  reads the 20-byte P2PKH commitment into the fourth slot and
+  preserves the caller's flags, witness pointer and backup.
+
+* [Backup.compareCommitment](X86/VerifyUnlockFlagBackupComparePath.lean)
+  proves that R13B at EvalScript +17868 records whether the key
+  hash matches the commitment for every admissible memcmp reply.
+  Both operands have been released. OP_CHECKSIG remains unread.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
