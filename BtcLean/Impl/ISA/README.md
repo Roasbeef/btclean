@@ -3081,7 +3081,26 @@ Checked claims:
   and both encoding checks to SignatureHash. The checker receives
   the selected transaction, input and amount. Reading its arguments,
   saved flags and witness cursors gives the expected Script verdict.
-  The linked hash and signature checker still have to return.
+  This statement ends at the hash entry.
+
+* [Backup.existsMethodOne_of_weight](X86/VerifySavedPairMethodOneWeight.lean)
+  follows the same input through the linked signing decision.
+  A missing-output SINGLE returns the constant digest to the checker
+  at +393 and preserves the original caller and optional P2SH copy.
+  The expected test on the actual returned bytes agrees with Script.
+
+* [Backup.existsMethodCount_of_weight](X86/VerifySavedPairMethodCountWeight.lean)
+  follows every other signing method through the writer constructor,
+  version write and CompactSize input count. For any scratch memories
+  the same caller reaches the loop with the exact signing prefix,
+  original flags and optional P2SH backup.
+
+* [Backup.existsMethodRegular_of_weight](X86/VerifySavedPairMethodRegularWeight.lean)
+  follows a regular signing request through the complete input and
+  output loops and the linked digest return. The writer contains the
+  independent preimage, and the restored checker reads its digest
+  through the actual returned pointer. The expected test, including
+  the saved witness condition, agrees with Script.
 
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The

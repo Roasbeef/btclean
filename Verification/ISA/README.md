@@ -1578,7 +1578,42 @@ uses these arguments, the local key, the saved consensus word and
 the actual witness cursors. For a matching commitment, supported key
 shape and signature passing the selected DER rule, it equals Script
 on that input. This equality concerns the request at SignatureHash
-entry. The linked hash, signature check and public return remain open.
+entry. The next step follows the decision inside that call.
+
+[The signing decision](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodDecision.lean)
+reads the selected input and actual method. A SINGLE method also
+checks the output count. A missing output takes the constant path
+at +2143. The other branch reaches the serializer at +171.
+
+[The short return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodDigestSingle.lean)
+loads the pinned constant and stores its 32 bytes in the caller's
+buffer. The checked return resumes the checker at +393 with the
+same restored signature and key. The verifier's saved frames,
+flags, witness and P2SH backup survive. The expected test at this
+return agrees with Script. The signature verifier still has to run.
+
+[The regular branch](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodVersion.lean)
+calls the linked writer constructor and passes the selected version
+to the first write. The method byte determines whether the count
+covers all inputs or just the selected one.
+[The count return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodCountWeight.lean)
+retains the same caller and P2SH copy. For every admitted first
+reply and every choice of scratch bytes, the writer holds the exact
+preimage prefix through that count.
+
+[The input loop](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodInputs.lean)
+keeps the selected method, index and caller through all input rows.
+The output loop uses the same writer. After the lock time and full
+method word, the\n[receiver](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodMessage.lean)
+holds the complete signing preimage at SignatureHash +1045.
+
+[The digest return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodRegular.lean)
+links both Finalize replies, the intervening reset and Write, and the
+checked epilogue. All service scratch choices preserve the original
+caller, flag word and P2SH backup. At the checker return the 32 bytes
+read through RAX agree with the independent digest. The expected test
+uses those bytes and the restored operands. It still needs the linked
+signature verifier and the public return.
 
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus
