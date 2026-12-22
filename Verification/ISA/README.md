@@ -910,6 +910,28 @@ returns agree with `scriptCheck` for every permitted scratch choice.
 DERSIG is set, a strict signature body. It places no further
 restriction on the hash type, key shape or parser result.
 
+[The four-way P2PKH theorem](../../BtcLean/Impl/ISA/Spend/KeyHashInitialFour.lean)
+covers a nonempty signature push or OP_0, followed by one nonempty
+key push. All four callers use the same flags, transaction, selected
+input and spent coin. The transaction belongs to a block within its
+weight limit, the coin list follows input order and WITNESS implies
+P2SH. `agree_initialKeyHash_four_with` leaves the faithful Core
+representation and x86-64 scratch choice explicit. The result retains
+both btcd executions, both Core executions and the exact status words.
+
+[With OP_0](../../BtcLean/Impl/ISA/Spend/KeyHashEmptyFour.lean)
+all four callers reject. The first error depends on when the client
+checks for an unexpected witness. [Both Core callers](../../BtcLean/Impl/ISA/Spend/KeyHashCoreEmptyObserved.lean)
+check the hash and, on a match, the empty signature before they would
+check that witness. The x86-64 proof retains a reached return as well
+as the result for every permitted comparison reply.
+
+| Input | btcd on both ISAs | Core on both ISAs |
+| --- | --- | --- |
+| Matching hash | Execute returns error 10. | VerifyScript returns error 2. |
+| Mismatched hash | Execute returns error 21. | VerifyScript returns error 11. |
+| WITNESS enabled and a nonempty witness | Construction returns error 63 first. | The hash still selects 2 or 11. |
+
 [Four public returns](../../BtcLean/Impl/ISA/Spend/KeyHashFlaggedFour.lean)
 agree with `scriptCheck flags coins i tx` for the same input.
 `agree_keyHash_four_of_weight` requires a transaction in a

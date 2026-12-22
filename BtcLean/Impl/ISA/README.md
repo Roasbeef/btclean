@@ -3514,6 +3514,19 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
   selected transaction, hash type and flags through serialization,
   the digest and the reply to the signature check.
+* [FlaggedConstructors.agree_initialKeyHash_four_of_weight](Spend/KeyHashInitialFour.lean)
+  covers two nonempty pushes or OP_0 followed by a nonempty key
+  push. Both btcd and Bitcoin Core on RV64 and x86-64 return the
+  same `scriptCheck` verdict for the selected input.
+  `FourInitialKeyHashObserved.readbacks` identifies all four
+  caller PCs and results. `FourInitialKeyHashObserved.status`
+  gives the exact Core status word on both architectures.
+* [FlaggedConstructors.agree_emptySignature_four_of_weight](Spend/KeyHashEmptyFour.lean)
+  proves all four callers reject OP_0 and one nonempty key push.
+  [Both Core returns](Spend/KeyHashCoreEmptyObserved.lean) report
+  error 2 for a matching key or 11 for a mismatch.
+  `FourEmptySignatureObserved.errors` identifies the btcd errors
+  and the earlier constructor error for an unexpected witness.
 * [FlaggedConstructors.agree_keyHash_four_of_weight](Spend/KeyHashFlaggedFour.lean)
   gives four public returns for the same selected P2PKH spend.
   Both btcd and Bitcoin Core on RV64 and x86-64 agree with

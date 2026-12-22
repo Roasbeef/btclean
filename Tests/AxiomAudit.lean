@@ -3863,6 +3863,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.CoreKeyHashObserved.abi
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_keyHash_four_with
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_keyHash_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_emptySignature_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.CoreEmptySignatureObserved.abi
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_emptySignature_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourEmptySignatureObserved.readbacks
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourEmptySignatureObserved.errors
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_initialKeyHash_four_with
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_initialKeyHash_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourInitialKeyHashObserved.readbacks
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourInitialKeyHashObserved.status
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.callEmpty
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.origin
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EmptyEncodingCall.returns
