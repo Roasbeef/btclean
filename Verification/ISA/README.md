@@ -928,6 +928,15 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The RV64 public return](../../BtcLean/Impl/ISA/RV64/VerifyNullOutcome.lean)
+uses a transaction from a block within its weight limit and the
+corresponding spent coin for the selected P2PKH input. For
+`OP_0` and one nonempty key push, both branches restore the caller at `0x6200` with `a0 = 0`.
+The status at `0x4000` distinguishes false CHECKSIG (2) from a hash
+mismatch (11). The branch proofs [for matching](../../BtcLean/Impl/ISA/RV64/VerifyNullCheckWeight.lean)
+and [mismatched keys](../../BtcLean/Impl/ISA/RV64/VerifyNullRejectWeight.lean)
+also prove that `scriptCheck` rejects the same input.
+
 [The selected RV64 input](../../BtcLean/Impl/ISA/RV64/VerifyNullSelectedDecision.lean)
 supplies the transaction body, input index, witness emptiness and
 flag word for every permitted comparison reply. When the key

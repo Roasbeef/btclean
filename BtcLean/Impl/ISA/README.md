@@ -3523,6 +3523,12 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [existsNullReturn_of_weight](RV64/VerifyNullOutcome.lean) proves
+  that RV64 Bitcoin Core rejects the selected P2PKH spend when the
+  unlocking script is `OP_0` followed by a nonempty key push.
+  [The matching branch](RV64/VerifyNullCheckWeight.lean) agrees with
+  `scriptCheck` and reports error 2. [The mismatched branch](RV64/VerifyNullRejectWeight.lean)
+  agrees and reports error 11.
 * [nullDecision_of_weight](RV64/VerifyNullSelectedDecision.lean)
   ties both RV64 comparison outcomes to the transaction and selected
   input. With a matching key, [nullCheckSig_of_weight](RV64/VerifyNullSelectedCheckSig.lean)
