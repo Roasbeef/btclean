@@ -3340,6 +3340,25 @@ Checked claims:
   both encoding checks return nil on each machine and the
   [public-key parser](Spend/KeyHashKeyParser.lean) receives the
   original key.
+* [DerFailure.classify_none_iff_strict](Spend/DerFailure.lean)
+  proves that a nonempty signature passes all fifteen encoding
+  tests exactly when its bytes before the hash type are strict DER.
+  With DERSIG set, `SignatureLength.branch` on
+  [RV64](RV64/EngineWitnessDerBranch.lean) and
+  [x86-64](X86/EngineWitnessDerBranch.lean) reaches the branch
+  selected by that classifier. On success, `DerBranch.parseKey`
+  follows the nil return into the public-key parser on
+  [RV64](RV64/EngineWitnessDerKey.lean) and
+  [x86-64](X86/EngineWitnessDerKey.lean).
+* On failure, `DerReply.reject` returns the selected error interface
+  to the parser on [RV64](RV64/EngineWitnessDerReturn.lean) and
+  [x86-64](X86/EngineWitnessDerReturn.lean). CHECKSIG copies the
+  verifier record twice before it tests the error. The
+  [RV64](RV64/EngineWitnessDerClassify.lean) and
+  [x86-64](X86/EngineWitnessDerClassify.lean) proofs of
+  `DerClassify.bit` read the same script-error type from the source
+  and target descriptors. The [assignment contract](Spend/DerAssignment.lean)
+  copies the three words to the fresh target and preserves the source.
 * [KeyParserReached.answers](Spend/KeyHashParseAnswers.lean)
   checks the key-success branch on both targets. Only a successful
   key parse requests a signature parse. The modeled services consume

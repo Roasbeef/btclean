@@ -57,6 +57,48 @@ structure EncodingPath (out t result : State) (method : UInt8) : Prop where
   /-- The key slice contains the same three words as at the parser's entry. -/
   args : result.regs 0 = out.regs 0 ∧ result.regs 3 = out.regs 3 ∧ result.regs 1 = out.regs 1
 
+/-- The actual nil return from the signature checker leads through the
+second checker into the key primitive on the same checked trace. -/
+theorem EncodingEntry.parseKeyAfter {bits : Word}
+    (first : EncodingReturned permissions valueFrame t u)
+    (back : u.pc = btcdAMD64ParseBaseSigAndPubkeyBase + 269)
+    (path : CheckedTrace permissions u w)
+    (pc : w.pc = btcdAMD64CheckPubKeyEncodingBase) (top : w.regs 4 = valueFrame + 48)
+    (vm : w.regs 0 = out.regs 9) (ptr : w.regs 3 = out.regs 0)
+    (len : w.regs 1 = out.regs 3) (cap : w.regs 7 = out.regs 1)
+    (link : readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 306)
+    (ready : EncodingState out w method)
+    (receiver : out.regs 9 = window 0)
+    (guard : readLE out.mem (0x6000 + 16) 8 = 0x7000)
+    (flags : readLE out.mem (out.regs 9 + 0) 4 = bits)
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size))
+    (keySkip : EncodingSkip 252 ((bits.truncate 32).zeroExtend 64))
+    (keyCode : Loaded live old out.mem btcdAMD64CheckPubKeyEncodingBase
+      btcdAMD64CheckPubKeyEncoding
+      (UserSpan permissions.executable btcdAMD64CheckPubKeyEncodingBase
+        btcdAMD64CheckPubKeyEncoding.size)) :
+    ∃ result, EncodingPath out t result method ∧ CheckedTrace permissions u result := by
+  have check := keyCode.after ready.kept
+  obtain ⟨y, ret, addr, rsp, nil, held⟩ := ready.checkWith (off := 252) receiver guard flags
+    keySkip (.inr ⟨rfl, rfl, rfl⟩) check pc top vm link (by decide)
+  have code := base.after held.kept
+  obtain ⟨_, result, call, target, stack, bp, g, fs, lo, hi, a, b, c, mem⟩ :=
+    invokeKeyParsing code.1 code.2.1 (readable (by decide))
+      (writable (by decide) (by decide)) addr rsp nil
+  obtain ⟨_, _, _, _, x, n, z, _⟩ := held.saved
+  refine ⟨result, ?_, ?_⟩
+  · refine ⟨⟨u, w, y, first, back, path, pc, vm, ptr, len, cap, ret, addr, call⟩,
+      target, ?_, stack, held.after bp g fs lo hi ?_, a.trans x, b.trans n, c.trans z⟩
+    · rw [mem, Scan.read_eight]
+    rw [mem]
+    apply Framed.write (by decide)
+    exact fun _ _ _ => rfl
+  obtain ⟨pre, _, trace, _, step, rfl⟩ := ret.1
+  exact (path.trans (trace.tail step)).trans call
+
 /-- The selected byte parser follows both checked returns into ECDSAPubKeyParses. -/
 theorem EncodingEntry.parseKeyWith {bits : Word}
     (state : EncodingState out t method)
@@ -82,20 +124,9 @@ theorem EncodingEntry.parseKeyWith {bits : Word}
     ∃ result, EncodingPath out t result method := by
   obtain ⟨u, w, first, back, path, pc, top, vm, ptr, len, cap, link, ready⟩ :=
     EncodingEntry.keyCallWith state call link receiver guard flags sigSkip loaded base
-  have check := keyCode.after ready.kept
-  obtain ⟨y, ret, addr, rsp, nil, held⟩ := ready.checkWith (off := 252) receiver guard flags
-    keySkip (.inr ⟨rfl, rfl, rfl⟩) check pc top vm link (by decide)
-  have code := base.after held.kept
-  obtain ⟨_, result, call, target, stack, bp, g, fs, lo, hi, a, b, c, mem⟩ :=
-    invokeKeyParsing code.1 code.2.1 (readable (by decide))
-      (writable (by decide) (by decide)) addr rsp nil
-  obtain ⟨_, _, _, _, x, n, z, _⟩ := held.saved
-  refine ⟨result, ⟨u, w, y, first, back, path, pc, vm, ptr, len, cap, ret, addr, call⟩,
-    target, ?_, stack, held.after bp g fs lo hi ?_, a.trans x, b.trans n, c.trans z⟩
-  · rw [mem, Scan.read_eight]
-  rw [mem]
-  apply Framed.write (by decide)
-  exact fun _ _ _ => rfl
+  obtain ⟨result, final, _⟩ := EncodingEntry.parseKeyAfter first back path pc top vm ptr len cap
+    link ready receiver guard flags base keySkip keyCode
+  exact ⟨result, final⟩
 
 /-- The original zero word takes the same checked path into the public-key parser. -/
 theorem EncodingEntry.parseKey

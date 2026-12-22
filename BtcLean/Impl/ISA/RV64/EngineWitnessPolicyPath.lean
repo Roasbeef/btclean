@@ -46,6 +46,47 @@ structure EncodingPath (t u out : State) (method : UInt8) (bits : Word := 0) : P
   /-- Both checked helpers preserve the caller's live reads. -/
   frame : PolicyFrame u.mem out.mem
 
+/-- Starting at the actual nil return of the signature checker, the
+parser calls the key encoding checker and reaches the key primitive. -/
+theorem EncodingEntry.parseKeyAfter {bits : Word}
+    (sigCheck : CheckedPolicy u v) (first : EncodingState t v method bits)
+    (call : EncodingCall permissions encodingSP method t u)
+    (receiver : t.regs 16 = window 0)
+    (base : Loaded live old t.mem btcdRV64ParseBaseSigAndPubkeyBase
+      btcdRV64ParseBaseSigAndPubkey
+      (TextAccess permissions btcdRV64ParseBaseSigAndPubkeyBase
+        btcdRV64ParseBaseSigAndPubkey.size))
+    (check : Loaded live old t.mem btcdRV64CheckPubKeyEncodingBase
+      btcdRV64CheckPubKeyEncoding
+      (TextAccess permissions btcdRV64CheckPubKeyEncodingBase btcdRV64CheckPubKeyEncoding.size))
+    (keySkip : PolicySkip btcdRV64CheckPubKeyEncodingBase bits) :
+    ∃ out, EncodingPath t u out method bits ∧ CheckedTrace permissions v out := by
+  have back := sigCheck.2.1.trans call.link
+  have code := base.after first.kept
+  obtain ⟨_, _, keyPtr, keyLen, keyCap, _, _, _, vm, _⟩ := first.saved
+  obtain ⟨w, start, pc, top, thread, link, heap, engine, ptr, len, cap⟩ :=
+    policyNext (r := v.regs) code.1 code.2.1 first.stack sigCheck.2.2.2.2.2.1
+      vm keyPtr keyLen keyCap (readable (by decide)) (by decide)
+  rw [← back] at start
+  have ready := first.afterWith top thread (by rw [heap]; exact ⟨fun _ _ _ => rfl, rfl⟩)
+  obtain ⟨y, keyCheck, second⟩ := ready.checkWith (.inr ⟨rfl, rfl⟩) pc (check.after ready.kept)
+    (engine.trans receiver) keySkip (by rw [link]; decide)
+  have resume := keyCheck.2.1.trans link
+  have finalCode := base.after second.kept
+  obtain ⟨_, _, input, size, capacity, _⟩ := second.saved
+  obtain ⟨out, finish, addr, rsp, g, ret, mem, x, n, z⟩ :=
+    policyParse (r := y.regs) finalCode.1 finalCode.2.1 second.stack keyCheck.2.2.2.2.2.1
+      input size capacity (readable (by decide)) (by decide)
+  rw [← resume] at finish
+  refine ⟨out, ?_, ?_⟩
+  · refine ⟨⟨v, w, y, sigCheck, back, start, pc, engine, ptr, len, cap, keyCheck,
+      resume, finish⟩, addr, ret, second.afterWith rsp g (by
+        rw [mem]; exact ⟨fun _ _ _ => rfl, rfl⟩), ⟨x, n, z⟩, ?_⟩
+    rw [mem]
+    exact PolicyFrame.trans (by rw [heap]; exact sigCheck.frame) keyCheck.frame
+  obtain ⟨pre, _, trace, _, step, rfl⟩ := keyCheck.1
+  exact (start.trans (trace.tail step)).trans finish
+
 /-- The actual nil results select both continuation sites in turn and
 the parser reloads the complete key from the original input. -/
 theorem EncodingEntry.parseKeyWith {bits : Word}
@@ -68,28 +109,9 @@ theorem EncodingEntry.parseKeyWith {bits : Word}
     ∃ out, EncodingPath t u out method bits := by
   obtain ⟨v, sigCheck, first⟩ := state.checkWith (.inl ⟨rfl, rfl⟩) call.pc
     loaded (call.engine.trans receiver) sigSkip (by rw [call.link]; decide)
-  have back := sigCheck.2.1.trans call.link
-  have code := base.after first.kept
-  obtain ⟨_, _, keyPtr, keyLen, keyCap, _, _, _, vm, _⟩ := first.saved
-  obtain ⟨w, start, pc, top, thread, link, heap, engine, ptr, len, cap⟩ :=
-    policyNext (r := v.regs) code.1 code.2.1 first.stack sigCheck.2.2.2.2.2.1
-      vm keyPtr keyLen keyCap (readable (by decide)) (by decide)
-  rw [← back] at start
-  have ready := first.afterWith top thread (by rw [heap]; exact ⟨fun _ _ _ => rfl, rfl⟩)
-  obtain ⟨y, keyCheck, second⟩ := ready.checkWith (.inr ⟨rfl, rfl⟩) pc (check.after ready.kept)
-    (engine.trans receiver) keySkip (by rw [link]; decide)
-  have resume := keyCheck.2.1.trans link
-  have finalCode := base.after second.kept
-  obtain ⟨_, _, input, size, capacity, _⟩ := second.saved
-  obtain ⟨out, finish, addr, rsp, g, ret, mem, x, n, z⟩ :=
-    policyParse (r := y.regs) finalCode.1 finalCode.2.1 second.stack keyCheck.2.2.2.2.2.1
-      input size capacity (readable (by decide)) (by decide)
-  rw [← resume] at finish
-  refine ⟨out, ⟨v, w, y, sigCheck, back, start, pc, engine, ptr, len, cap, keyCheck,
-    resume, finish⟩, addr, ret, second.afterWith rsp g (by
-      rw [mem]; exact ⟨fun _ _ _ => rfl, rfl⟩), ⟨x, n, z⟩, ?_⟩
-  rw [mem]
-  exact PolicyFrame.trans (by rw [heap]; exact sigCheck.frame) keyCheck.frame
+  obtain ⟨out, path, _⟩ :=
+    EncodingEntry.parseKeyAfter sigCheck first call receiver base check keySkip
+  exact ⟨out, path⟩
 
 /-- The clear-flags caller reaches the same key parser through both nil returns. -/
 theorem EncodingEntry.parseKey

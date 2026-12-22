@@ -3157,6 +3157,60 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningHandler
 import BtcLean.Impl.ISA.RV64.EngineWitnessFlagSigningExecute
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningExecute
 import BtcLean.Impl.ISA.Spend.KeyHashSigningExecute
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerAnswer
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerBox
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerBranch
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerClassify
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerConstructor
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerCopied
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerErrorEntry
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerIssue
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerKey
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerParser
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerPass
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerRecord
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessDerReturn
+import BtcLean.Impl.ISA.RV64.ExecuteDerBody
+import BtcLean.Impl.ISA.RV64.ExecuteDerBox
+import BtcLean.Impl.ISA.RV64.ExecuteDerInput
+import BtcLean.Impl.ISA.RV64.ExecuteDerLeave
+import BtcLean.Impl.ISA.RV64.ExecuteDerParser
+import BtcLean.Impl.ISA.RV64.ExecuteDerR
+import BtcLean.Impl.ISA.RV64.ExecuteDerRecord
+import BtcLean.Impl.ISA.RV64.ExecuteDerReject
+import BtcLean.Impl.ISA.RV64.ExecuteDerReturn
+import BtcLean.Impl.ISA.RV64.ExecuteDerS
+import BtcLean.Impl.ISA.Spend.DerAssignment
+import BtcLean.Impl.ISA.Spend.DerEffect
+import BtcLean.Impl.ISA.Spend.DerFailure
+import BtcLean.Impl.ISA.Spend.DerFields
+import BtcLean.Impl.ISA.Spend.DerFlags
+import BtcLean.Impl.ISA.Spend.DerFrame
+import BtcLean.Impl.ISA.Spend.DerWords
+import BtcLean.Impl.ISA.X86.EngineWitnessDerAnswer
+import BtcLean.Impl.ISA.X86.EngineWitnessDerBox
+import BtcLean.Impl.ISA.X86.EngineWitnessDerBranch
+import BtcLean.Impl.ISA.X86.EngineWitnessDerClassify
+import BtcLean.Impl.ISA.X86.EngineWitnessDerConstructor
+import BtcLean.Impl.ISA.X86.EngineWitnessDerCopied
+import BtcLean.Impl.ISA.X86.EngineWitnessDerErrorEntry
+import BtcLean.Impl.ISA.X86.EngineWitnessDerIssue
+import BtcLean.Impl.ISA.X86.EngineWitnessDerKey
+import BtcLean.Impl.ISA.X86.EngineWitnessDerParser
+import BtcLean.Impl.ISA.X86.EngineWitnessDerPass
+import BtcLean.Impl.ISA.X86.EngineWitnessDerRecord
+import BtcLean.Impl.ISA.X86.EngineWitnessDerReply
+import BtcLean.Impl.ISA.X86.EngineWitnessDerReturn
+import BtcLean.Impl.ISA.X86.ExecuteDerBody
+import BtcLean.Impl.ISA.X86.ExecuteDerBox
+import BtcLean.Impl.ISA.X86.ExecuteDerInput
+import BtcLean.Impl.ISA.X86.ExecuteDerLeave
+import BtcLean.Impl.ISA.X86.ExecuteDerParser
+import BtcLean.Impl.ISA.X86.ExecuteDerR
+import BtcLean.Impl.ISA.X86.ExecuteDerReject
+import BtcLean.Impl.ISA.X86.ExecuteDerReturn
+import BtcLean.Impl.ISA.X86.ExecuteDerS
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource
@@ -14639,6 +14693,392 @@ run_cmd checkDirectEdges [
       (``Backup.FalseItem.exit, ``Backup.Original.caller),
       (``Backup.FalseItem.exit, ``Backup.ReaderDropped.ok)]
 
+-- The classifier checks the DER body and preserves the error fields across both services.
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``ISA.Spend.DerFailure.assign, ``ISA.RV64.EngineWitness.copyError),
+      (``ISA.Spend.DerFailure.assign, ``ISA.Spend.DerFailure.privateBytes),
+      (``ISA.Spend.DerFailure.assign, ``ISA.Spend.DerFailure.slots),
+      (``ISA.Spend.DerFailure.assigned, ``ISA.Spend.DerFailure.copy_frame),
+      (``ISA.Spend.DerFailure.checkR, ``ISA.Spend.DerFailure.checkS),
+      (``ISA.Spend.DerFailure.checkR, ``ISA.Spend.DerFailure.lenR),
+      (``ISA.Spend.DerFailure.checkR, ``ISA.Spend.DerFailure.padded),
+      (``ISA.Spend.DerFailure.checkR, ``ISA.Spend.DerFailure.value),
+      (``ISA.Spend.DerFailure.checkS, ``ISA.Spend.DerFailure.lenR),
+      (``ISA.Spend.DerFailure.checkS, ``ISA.Spend.DerFailure.lenS),
+      (``ISA.Spend.DerFailure.checkS, ``ISA.Spend.DerFailure.padded),
+      (``ISA.Spend.DerFailure.checkS, ``ISA.Spend.DerFailure.value),
+      (``ISA.Spend.DerFailure.classify, ``ISA.Spend.DerFailure.contents),
+      (``ISA.Spend.DerFailure.classify_none_iff,
+        ``BtcLean.Secp256k1.Der.isValidSignatureEncoding),
+      (``ISA.Spend.DerFailure.classify_none_iff, ``ISA.Spend.DerFailure.classify),
+      (``ISA.Spend.DerFailure.classify_none_iff_strict, ``BtcLean.Secp256k1.Der.isStrict),
+      (``ISA.Spend.DerFailure.classify_none_iff_strict,
+        ``BtcLean.Secp256k1.Der.isValidSignatureEncoding_append_singleton),
+      (``ISA.Spend.DerFailure.classify_none_iff_strict, ``ISA.Spend.DerFailure.classify),
+      (``ISA.Spend.DerFailure.classify_none_iff_strict, ``ISA.Spend.DerFailure.classify_none_iff),
+      (``ISA.Spend.DerFailure.contents, ``ISA.Spend.DerFailure.checkR),
+      (``ISA.Spend.DerFailure.contents, ``ISA.Spend.DerFailure.lenR),
+      (``ISA.Spend.DerFailure.contents, ``ISA.Spend.DerFailure.lenS),
+      (``ISA.Spend.DerFailure.contents, ``ISA.Spend.DerFailure.value),
+      (``ISA.Spend.DerFailure.copies_effect, ``ISA.Spend.DerFailure.effect_read),
+      (``ISA.Spend.DerFailure.effect, ``ISA.Spend.DerFailure.arguments),
+      (``ISA.Spend.DerFailure.effect, ``ISA.Spend.DerFailure.stackSize),
+      (``ISA.Spend.DerFailure.effect_read, ``ISA.Spend.DerFailure.effect_frame),
+      (``ISA.Spend.DerFailure.lengths, ``ISA.Spend.DerFailure.small),
+      (``ISA.Spend.DerFailure.localError, ``ISA.Spend.DerFailure.code),
+      (``ISA.Spend.DerFailure.localError, ``ISA.Spend.DerFailure.message),
+      (``ISA.Spend.DerFailure.offsetTest, ``ISA.Spend.DerFailure.lengths),
+      (``ISA.Spend.DerFailure.sumTest, ``ISA.Spend.DerFailure.lengths),
+      (``ISA.Spend.DerFailure.totalTest, ``ISA.Spend.DerFailure.small),
+      (``ISA.Spend.DerFrame.stack, ``ISA.Spend.DerFrame.slotGap)]
+
+-- The RV64 path retains the selected call through the checked DER returns.
+open ISA.RV64.EngineWitness.WithWitness
+  ISA.RV64.EngineWitness.KeyHash
+  ISA.RV64 in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``DerAnswer.fields, ``ISA.Spend.DerFailure.Assigned.fields),
+      (``DerAnswer.mk, ``derClassReply),
+      (``DerAnswer.mk, ``ISA.Spend.DerFailure.Assigned),
+      (``DerBoxCall.fields, ``ISA.Spend.DerFailure.localError_fields),
+      (``DerBoxCall.frame, ``ISA.Spend.DerFailure.localError_frame),
+      (``DerBoxCall.kept, ``DerBoxCall.frame),
+      (``DerBoxCall.mk, ``Execute.derLink),
+      (``DerBoxCall.mk, ``ISA.Spend.DerFailure.localError),
+      (``DerBoxCall.reply, ``DerBoxCall.kept),
+      (``DerBoxCall.reply, ``DerErrorEntry.kept),
+      (``DerBoxCall.reply, ``derService),
+      (``DerBoxCall.reply, ``Execute.DropImages.convert),
+      (``DerBoxCall.reply, ``ISA.Spend.DerFailure.copies_effect),
+      (``DerBranch.mk, ``SignatureLength),
+      (``DerBranch.mk, ``Execute.DerExit),
+      (``DerBranch.mk, ``ISA.Spend.DerFailure.classify),
+      (``DerBranch.parseKey, ``DerBranch.pass),
+      (``DerBranch.parseKey, ``DerKey),
+      (``DerBranch.parseKey, ``EncodingRequest.parseKeyAfter),
+      (``DerBranch.parseKey, ``ISA.Spend.DerFailure.classify),
+      (``DerBranch.pass, ``DerBranch.link),
+      (``DerBranch.pass, ``Execute.derReturn),
+      (``DerBranch.pass, ``ISA.Spend.btcdFlagArgument_lowS),
+      (``DerClassify.bit, ``classBit),
+      (``DerClassify.bit, ``ISA.ScriptErrorInfo.concrete),
+      (``DerClassify.bit, ``ISA.ScriptErrorInfo.element),
+      (``DerClassify.mk, ``RouteCode),
+      (``DerClassify.mk, ``ISA.Spend.ErrorAt),
+      (``DerClassify.serve, ``DerAnswer),
+      (``DerClassify.serve, ``DerClassify.bit),
+      (``DerClassify.serve, ``derClassReply),
+      (``DerClassify.serve, ``ISA.Spend.DerFailure.assigned),
+      (``DerConstructed.copies, ``DerCopied),
+      (``DerConstructed.copies, ``Execute.copyVerifier),
+      (``DerConstructed.copies, ``Execute.inspectInterface),
+      (``DerConstructed.copies, ``Execute.moveVerifier),
+      (``DerConstructed.copies, ``ISA.Spend.DerFailure.code),
+      (``DerConstructed.copies, ``ISA.Spend.DerFailure.message),
+      (``DerConstructed.copies, ``ISA.Spend.ErrorAt.after),
+      (``DerCopied.mk, ``Copied),
+      (``DerCopied.mk, ``ISA.Spend.ErrorAt),
+      (``DerCopied.request, ``Copied.route),
+      (``DerCopied.request, ``derIssueFrame),
+      (``DerCopied.request, ``Execute.savedIssue),
+      (``DerCopied.request, ``ISA.Spend.ErrorAt.after),
+      (``DerErrorEntry.request, ``DerBoxCall),
+      (``DerErrorEntry.request, ``DerErrorEntry.kept),
+      (``DerErrorEntry.request, ``Execute.derBox),
+      (``DerErrorEntry.request, ``Execute.derLink),
+      (``DerErrorEntry.request, ``ISA.Spend.DerFailure.localError),
+      (``DerIssue.allocate, ``IssueCall.serve),
+      (``DerIssue.classify, ``DerClassify),
+      (``DerIssue.classify, ``Execute.callErrorsAs),
+      (``DerIssue.mk, ``IssueCall),
+      (``DerIssue.mk, ``Routed),
+      (``DerIssue.mk, ``ISA.Spend.ErrorAt),
+      (``DerKey.mk, ``DerBranch),
+      (``DerKey.mk, ``KeyParserCall),
+      (``DerKey.mk, ``ISA.Spend.DerFailure.classify),
+      (``DerParsed.record, ``DerReturned.frame),
+      (``DerParsed.record, ``DerReturned.kept),
+      (``DerParsed.record, ``Execute.clearReceiver),
+      (``DerParsed.record, ``Execute.clearRecord),
+      (``DerParsed.record, ``Execute.derRecord),
+      (``DerParsed.record, ``Execute.derSelect),
+      (``DerRecord.construct, ``Emptied.returns),
+      (``DerRecord.construct, ``DerConstructed),
+      (``DerRecord.construct, ``DerRecord.fields),
+      (``DerRecord.construct, ``DerRecord.frame),
+      (``DerRecord.construct, ``DerRecord.kept),
+      (``DerRecord.construct, ``DerReturned.caller),
+      (``DerRecord.construct, ``DerReturned.kept),
+      (``DerRecord.construct, ``ISA.Spend.DerFailure.code),
+      (``DerRecord.construct, ``ISA.Spend.DerFailure.message),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.extend),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.stack),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.trans),
+      (``DerRecord.construct, ``ISA.Spend.ErrorAt.after),
+      (``DerRecord.fields, ``DerRecord.frame),
+      (``DerRecord.fields, ``DerReturned.fields),
+      (``DerRecord.fields, ``ISA.Spend.ErrorAt.after),
+      (``DerRecord.kept, ``DerRecord.frame),
+      (``DerReply.fields, ``DerBoxCall.fields),
+      (``DerReply.kept, ``DerReply.read),
+      (``DerReply.linkToParser, ``DerReply.read),
+      (``DerReply.mk, ``DerBoxCall),
+      (``DerReply.mk, ``derService),
+      (``DerReply.mk, ``ISA.Spend.Copies),
+      (``DerReply.read, ``ISA.Spend.DerFailure.copy_frame),
+      (``DerReply.read, ``ISA.Spend.DerFailure.effect_read),
+      (``DerReply.reject, ``DerBoxCall.kept),
+      (``DerReply.reject, ``DerErrorEntry.kept),
+      (``DerReply.reject, ``DerReply.kept),
+      (``DerReply.reject, ``DerReply.linkToParser),
+      (``DerReply.reject, ``DerReturned),
+      (``DerReply.reject, ``Execute.derLink),
+      (``DerReply.reject, ``Execute.derReject),
+      (``DerReturned.caller, ``DerReturned.frame),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.extend),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.stack),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.trans),
+      (``DerReturned.fields, ``DerReply.fields),
+      (``DerReturned.frame, ``DerBoxCall.frame),
+      (``DerReturned.frame, ``DerReply.read),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.slotGap),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.stack),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.trans),
+      (``DerReturned.kept, ``DerBoxCall.kept),
+      (``DerReturned.kept, ``DerErrorEntry.kept),
+      (``DerReturned.kept, ``DerReply.kept),
+      (``DerReturned.mk, ``DerErrorEntry),
+      (``DerReturned.mk, ``DerReply),
+      (``DerReturned.parse, ``DerBoxCall.frame),
+      (``DerReturned.parse, ``DerParsed),
+      (``DerReturned.parse, ``DerReply.read),
+      (``DerReturned.parse, ``DerReturned.kept),
+      (``DerReturned.parse, ``Execute.derParser),
+      (``EncodingRequest.parseKey, ``EncodingRequest.held),
+      (``EncodingRequest.parseKey, ``EncodingRequest.keyRequest),
+      (``EncodingRequest.parseKeyAfter, ``EncodingEntry.parseKeyAfter),
+      (``EncodingRequest.parseKeyAfter, ``EncodingRequest.held),
+      (``EncodingRequest.parseKeyAfter, ``EncodingRequest.keyRequest),
+      (``EncodingRequest.parseKeyAfter, ``ISA.Spend.btcdFlagArgument_skipKey),
+      (``SignatureLength.branch, ``DerBranch),
+      (``SignatureLength.branch, ``Execute.DerExit),
+      (``SignatureLength.branch, ``Execute.DerInput),
+      (``SignatureLength.branch, ``Execute.checkDerBody),
+      (``SignatureLength.branch, ``ISA.Spend.DerFailure.classify),
+      (``derClassReply, ``ISA.Spend.DerFailure.assign),
+      (``derService, ``ISA.Spend.DerFailure.effect),
+      (``Execute.checkDerBody, ``Execute.checkDerR),
+      (``Execute.checkDerBody, ``Execute.derTag),
+      (``Execute.checkDerBody, ``checked_arrives_block),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.offsetTest),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.sumTest),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.totalTest),
+      (``Execute.checkDerR, ``Execute.checkDerS),
+      (``Execute.checkDerR, ``Execute.derNonzero),
+      (``Execute.checkDerR, ``Execute.derSign),
+      (``Execute.checkDerR, ``Execute.derTag),
+      (``Execute.checkDerR, ``checked_arrives_block),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.emptyTest),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.lengths),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.singleTest),
+      (``Execute.checkDerS, ``Execute.derNonzero),
+      (``Execute.checkDerS, ``Execute.derSign),
+      (``Execute.checkDerS, ``Execute.derTag),
+      (``Execute.checkDerS, ``checked_arrives_block),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.beforeEnd),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.emptyTest),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.lengths),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.singleTest),
+      (``Execute.derBox, ``Execute.derLink),
+      (``Execute.derBox, ``checked_arrives_block),
+      (``Execute.derBox, ``ISA.Spend.DerFailure.localError),
+      (``Execute.derBox, ``ISA.Spend.DerFailure.localError_frame),
+      (``Execute.derBox, ``ISA.Spend.DerFailure.message),
+      (``Execute.derNonzero, ``ISA.Spend.DerFailure.emptyTest),
+      (``Execute.derNonzero, ``ISA.Spend.DerFailure.small),
+      (``Execute.derParser, ``returns_block),
+      (``Execute.derRecord, ``returns_block),
+      (``Execute.derReject, ``returns_block),
+      (``Execute.derReturn, ``returns_block),
+      (``Execute.derSelect, ``checked_arrives_block),
+      (``Execute.derTag, ``ISA.Spend.DerFailure.small),
+      (``Execute.leaveDerError, ``returns_block)]
+
+-- The x86-64 path retains the selected call through the checked DER returns.
+open ISA.X86.EngineWitness.WithWitness
+  ISA.X86.EngineWitness.KeyHash
+  ISA.X86 in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``DerAnswer.fields, ``ISA.Spend.DerFailure.Assigned.fields),
+      (``DerAnswer.mk, ``ISA.Spend.DerFailure.Assigned),
+      (``DerAnswer.mk, ``derClassReply),
+      (``DerBoxCall.fields, ``ISA.Spend.DerFailure.localError_fields),
+      (``DerBoxCall.frame, ``ISA.Spend.DerFailure.localError_frame),
+      (``DerBoxCall.kept, ``DerBoxCall.frame),
+      (``DerBoxCall.mk, ``ISA.Spend.DerFailure.localError),
+      (``DerBoxCall.mk, ``Execute.derLink),
+      (``DerBoxCall.reply, ``ISA.Spend.DerFailure.copies_effect),
+      (``DerBoxCall.reply, ``DerBoxCall.kept),
+      (``DerBoxCall.reply, ``DerErrorEntry.kept),
+      (``DerBoxCall.reply, ``derService),
+      (``DerBoxCall.reply, ``Execute.DropImages.convert),
+      (``DerBranch.mk, ``ISA.Spend.DerFailure.classify),
+      (``DerBranch.mk, ``SignatureLength),
+      (``DerBranch.mk, ``Execute.DerExit),
+      (``DerBranch.parseKey, ``ISA.Spend.DerFailure.classify),
+      (``DerBranch.parseKey, ``DerBranch.pass),
+      (``DerBranch.parseKey, ``DerKey),
+      (``DerBranch.parseKey, ``EncodingRequest.parseKeyAfter),
+      (``DerBranch.pass, ``ISA.Spend.btcdFlagArgument_lowS),
+      (``DerBranch.pass, ``DerBranch.base),
+      (``DerBranch.pass, ``Execute.derReturn),
+      (``DerClassify.bit, ``ISA.ScriptErrorInfo.concrete),
+      (``DerClassify.bit, ``ISA.ScriptErrorInfo.element),
+      (``DerClassify.bit, ``classBit),
+      (``DerClassify.mk, ``ISA.Spend.ErrorAt),
+      (``DerClassify.mk, ``RouteCode),
+      (``DerClassify.serve, ``ISA.Spend.DerFailure.assigned),
+      (``DerClassify.serve, ``DerAnswer),
+      (``DerClassify.serve, ``DerClassify.bit),
+      (``DerClassify.serve, ``derClassReply),
+      (``DerConstructed.copies, ``ISA.Spend.DerFailure.code),
+      (``DerConstructed.copies, ``ISA.Spend.DerFailure.message),
+      (``DerConstructed.copies, ``ISA.Spend.ErrorAt.after),
+      (``DerConstructed.copies, ``DerCopied),
+      (``DerConstructed.copies, ``Execute.copiedResult),
+      (``DerConstructed.copies, ``Execute.nippedWith),
+      (``DerConstructed.copies, ``Execute.verifierMoves),
+      (``DerCopied.mk, ``ISA.Spend.ErrorAt),
+      (``DerCopied.mk, ``Copied),
+      (``DerCopied.request, ``ISA.Spend.ErrorAt.after),
+      (``DerCopied.request, ``Copied.route),
+      (``DerCopied.request, ``Execute.savedIssue),
+      (``DerErrorEntry.request, ``ISA.Spend.DerFailure.localError),
+      (``DerErrorEntry.request, ``DerBoxCall),
+      (``DerErrorEntry.request, ``DerErrorEntry.kept),
+      (``DerErrorEntry.request, ``Execute.derBox),
+      (``DerErrorEntry.request, ``Execute.derLink),
+      (``DerIssue.allocate, ``Routed.serve),
+      (``DerIssue.classify, ``ISA.Spend.ErrorAt.after),
+      (``DerIssue.classify, ``DerClassify),
+      (``DerIssue.classify, ``Execute.callErrorsAs),
+      (``DerIssue.mk, ``ISA.Spend.ErrorAt),
+      (``DerIssue.mk, ``IssueCall),
+      (``DerIssue.mk, ``Routed),
+      (``DerKey.mk, ``ISA.Spend.DerFailure.classify),
+      (``DerKey.mk, ``DerBranch),
+      (``DerKey.mk, ``KeyParserCall),
+      (``DerParsed.record, ``DerReturned.caller),
+      (``DerParsed.record, ``DerReturned.kept),
+      (``DerParsed.record, ``Execute.recordResult),
+      (``DerParsed.record, ``Execute.selectRecord),
+      (``DerRecord.construct, ``ISA.Spend.DerFailure.code),
+      (``DerRecord.construct, ``ISA.Spend.DerFailure.message),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.extend),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.stack),
+      (``DerRecord.construct, ``ISA.Spend.DerFrame.trans),
+      (``DerRecord.construct, ``ISA.Spend.ErrorAt.after),
+      (``DerRecord.construct, ``DerConstructed),
+      (``DerRecord.construct, ``DerRecord.fields),
+      (``DerRecord.construct, ``DerRecord.frame),
+      (``DerRecord.construct, ``DerRecord.kept),
+      (``DerRecord.construct, ``DerReturned.caller),
+      (``DerRecord.construct, ``DerReturned.kept),
+      (``DerRecord.construct, ``Execute.constructorResult),
+      (``DerRecord.construct, ``Execute.constructorReturn),
+      (``DerRecord.fields, ``ISA.Spend.ErrorAt.after),
+      (``DerRecord.fields, ``DerRecord.frame),
+      (``DerRecord.fields, ``DerReturned.fields),
+      (``DerRecord.kept, ``DerRecord.frame),
+      (``DerReply.base, ``DerBoxCall.frame),
+      (``DerReply.base, ``DerReply.read),
+      (``DerReply.fields, ``DerBoxCall.fields),
+      (``DerReply.kept, ``DerReply.read),
+      (``DerReply.linkToParser, ``DerBoxCall.frame),
+      (``DerReply.linkToParser, ``DerReply.read),
+      (``DerReply.mk, ``ISA.Spend.Copies),
+      (``DerReply.mk, ``DerBoxCall),
+      (``DerReply.mk, ``derService),
+      (``DerReply.read, ``ISA.Spend.DerFailure.copy_frame),
+      (``DerReply.read, ``ISA.Spend.DerFailure.effect_read),
+      (``DerReply.reject, ``DerBoxCall.kept),
+      (``DerReply.reject, ``DerBoxCall.link),
+      (``DerReply.reject, ``DerErrorEntry.kept),
+      (``DerReply.reject, ``DerReply.base),
+      (``DerReply.reject, ``DerReply.kept),
+      (``DerReply.reject, ``DerReply.linkToParser),
+      (``DerReply.reject, ``DerReturned),
+      (``DerReply.reject, ``Execute.derLink),
+      (``DerReply.reject, ``Execute.derReject),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.extend),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.stack),
+      (``DerReturned.caller, ``ISA.Spend.DerFrame.trans),
+      (``DerReturned.caller, ``DerReturned.frame),
+      (``DerReturned.fields, ``DerReply.fields),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.slotGap),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.stack),
+      (``DerReturned.frame, ``ISA.Spend.DerFrame.trans),
+      (``DerReturned.frame, ``DerBoxCall.frame),
+      (``DerReturned.frame, ``DerReply.read),
+      (``DerReturned.kept, ``DerBoxCall.kept),
+      (``DerReturned.kept, ``DerErrorEntry.kept),
+      (``DerReturned.kept, ``DerReply.kept),
+      (``DerReturned.mk, ``DerErrorEntry),
+      (``DerReturned.mk, ``DerReply),
+      (``DerReturned.parse, ``DerParsed),
+      (``DerReturned.parse, ``DerReturned.frame),
+      (``DerReturned.parse, ``DerReturned.kept),
+      (``DerReturned.parse, ``Execute.derParser),
+      (``EncodingRequest.parseKey, ``EncodingRequest.keyRequest),
+      (``EncodingRequest.parseKeyAfter, ``ISA.Spend.btcdFlagArgument_skipKey),
+      (``EncodingRequest.parseKeyAfter, ``EncodingEntry.keyCallAfter),
+      (``EncodingRequest.parseKeyAfter, ``EncodingEntry.parseKeyAfter),
+      (``EncodingRequest.parseKeyAfter, ``EncodingRequest.keyRequest),
+      (``SignatureLength.branch, ``ISA.Spend.DerFailure.classify),
+      (``SignatureLength.branch, ``DerBranch),
+      (``SignatureLength.branch, ``Execute.DerExit),
+      (``SignatureLength.branch, ``Execute.DerInput),
+      (``SignatureLength.branch, ``Execute.checkDerBody),
+      (``derClassReply, ``ISA.Spend.DerFailure.assign),
+      (``derService, ``ISA.Spend.DerFailure.effect),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.offsetTest),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.sumTest),
+      (``Execute.checkDerBody, ``ISA.Spend.DerFailure.totalTest),
+      (``Execute.checkDerBody, ``Execute.checkDerR),
+      (``Execute.checkDerBody, ``Execute.derTag),
+      (``Execute.checkDerBody, ``checked_arrives_block),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.emptyTest),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.lengths),
+      (``Execute.checkDerR, ``ISA.Spend.DerFailure.singleTest),
+      (``Execute.checkDerR, ``Execute.checkDerS),
+      (``Execute.checkDerR, ``Execute.derNonzero),
+      (``Execute.checkDerR, ``Execute.derSign),
+      (``Execute.checkDerR, ``Execute.derTag),
+      (``Execute.checkDerR, ``checked_arrives_block),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.beforeEnd),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.emptyTest),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.lengths),
+      (``Execute.checkDerS, ``ISA.Spend.DerFailure.singleTest),
+      (``Execute.checkDerS, ``Execute.derNonzero),
+      (``Execute.checkDerS, ``Execute.derSign),
+      (``Execute.checkDerS, ``Execute.derTag),
+      (``Execute.checkDerS, ``checked_arrives_block),
+      (``Execute.derBox, ``ISA.Spend.DerFailure.localError),
+      (``Execute.derBox, ``ISA.Spend.DerFailure.message),
+      (``Execute.derBox, ``Execute.derLink),
+      (``Execute.derBox, ``checked_arrives_block),
+      (``Execute.derParser, ``returns_block),
+      (``Execute.derReject, ``returns_block),
+      (``Execute.derReturn, ``returns_block),
+      (``Execute.derTag, ``ISA.Spend.DerFailure.small),
+      (``Execute.leaveDerError, ``returns_block)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -14655,6 +15095,88 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.EngineWitness.WithWitness.DerClassify.serve,
+    ``ISA.RV64.EngineWitness.WithWitness.DerAnswer.fields,
+    ``ISA.RV64.EngineWitness.WithWitness.DerAnswer.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.DerErrorEntry.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBoxCall.frame,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBoxCall.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBoxCall.fields,
+    ``ISA.RV64.EngineWitness.WithWitness.DerClassify.bit,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBranch.errorEntry,
+    ``ISA.RV64.EngineWitness.WithWitness.derIssueFrame,
+    ``ISA.RV64.EngineWitness.WithWitness.DerIssue.allocate,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReturned.frame,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReturned.caller,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBranch.link,
+    ``ISA.RV64.EngineWitness.WithWitness.DerRecord.frame,
+    ``ISA.RV64.EngineWitness.WithWitness.DerRecord.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.DerRecord.fields,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBoxCall.reply,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReply.fields,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReply.read,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReply.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReply.linkToParser,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReturned.fields,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReturned.kept,
+    ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.keyRequest,
+    ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.held,
+    ``ISA.RV64.Execute.derSign,
+    ``ISA.RV64.Execute.derNonzero,
+    ``ISA.RV64.Execute.derTag,
+    ``ISA.Spend.DerFailure.assigned,
+    ``ISA.Spend.DerFailure.Assigned.fields,
+    ``ISA.Spend.DerFailure.effect_frame,
+    ``ISA.Spend.DerFailure.effect_read,
+    ``ISA.Spend.DerFailure.copy_frame,
+    ``ISA.Spend.DerFailure.copies_effect,
+    ``ISA.Spend.DerFailure.classify_none_iff,
+    ``ISA.Spend.DerFailure.classify_none_iff_strict,
+    ``ISA.Spend.DerFailure.localError_fields,
+    ``ISA.Spend.DerFailure.localError_frame,
+    ``ISA.Spend.btcdFlagArgument_lowS,
+    ``ISA.Spend.DerFrame.extend,
+    ``ISA.Spend.DerFrame.trans,
+    ``ISA.Spend.DerFrame.slotGap,
+    ``ISA.Spend.DerFrame.stack,
+    ``ISA.Spend.ErrorAt.after,
+    ``ISA.Spend.DerFailure.small,
+    ``ISA.Spend.DerFailure.lengths,
+    ``ISA.Spend.DerFailure.totalTest,
+    ``ISA.Spend.DerFailure.offsetTest,
+    ``ISA.Spend.DerFailure.sumTest,
+    ``ISA.Spend.DerFailure.emptyTest,
+    ``ISA.Spend.DerFailure.singleTest,
+    ``ISA.Spend.DerFailure.beforeEnd,
+    ``ISA.X86.EngineWitness.WithWitness.DerClassify.serve,
+    ``ISA.X86.EngineWitness.WithWitness.DerAnswer.fields,
+    ``ISA.X86.EngineWitness.WithWitness.DerAnswer.kept,
+    ``ISA.X86.EngineWitness.WithWitness.DerErrorEntry.kept,
+    ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.frame,
+    ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.kept,
+    ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.link,
+    ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.fields,
+    ``ISA.X86.EngineWitness.WithWitness.DerClassify.bit,
+    ``ISA.X86.EngineWitness.WithWitness.DerBranch.errorEntry,
+    ``ISA.X86.EngineWitness.WithWitness.DerIssue.allocate,
+    ``ISA.X86.EngineWitness.WithWitness.DerReturned.frame,
+    ``ISA.X86.EngineWitness.WithWitness.DerReturned.caller,
+    ``ISA.X86.EngineWitness.WithWitness.DerBranch.base,
+    ``ISA.X86.EngineWitness.WithWitness.DerRecord.frame,
+    ``ISA.X86.EngineWitness.WithWitness.DerRecord.kept,
+    ``ISA.X86.EngineWitness.WithWitness.DerRecord.fields,
+    ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.reply,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.fields,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.read,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.kept,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.base,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.linkToParser,
+    ``ISA.X86.EngineWitness.WithWitness.DerReturned.fields,
+    ``ISA.X86.EngineWitness.WithWitness.DerReturned.kept,
+    ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.keyRequest,
+    ``ISA.X86.Execute.derSign,
+    ``ISA.X86.Execute.derNonzero,
+    ``ISA.X86.Execute.derTag,
     ``ISA.Spend.btcdFlagArgument_withoutWitness,
     ``ISA.Spend.btcdFlagArgument_clean,
     ``ISA.Spend.btcdFlagArgument_stored,
@@ -16455,6 +16977,29 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.EngineWitness.WithWitness.DerErrorEntry.request,
+    ``ISA.RV64.EngineWitness.WithWitness.SignatureLength.branch,
+    ``ISA.RV64.EngineWitness.WithWitness.DerIssue.classify,
+    ``ISA.RV64.EngineWitness.WithWitness.DerRecord.construct,
+    ``ISA.RV64.EngineWitness.WithWitness.DerConstructed.copies,
+    ``ISA.RV64.EngineWitness.WithWitness.DerCopied.request,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBranch.parseKey,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReturned.parse,
+    ``ISA.RV64.EngineWitness.WithWitness.DerBranch.pass,
+    ``ISA.RV64.EngineWitness.WithWitness.DerParsed.record,
+    ``ISA.RV64.EngineWitness.WithWitness.DerReply.reject,
+    ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKeyAfter,
+    ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter,
+    ``ISA.RV64.Execute.checkDerBody,
+    ``ISA.RV64.Execute.derBox,
+    ``ISA.RV64.Execute.leaveDerError,
+    ``ISA.RV64.Execute.derParser,
+    ``ISA.RV64.Execute.checkDerR,
+    ``ISA.RV64.Execute.derSelect,
+    ``ISA.RV64.Execute.derRecord,
+    ``ISA.RV64.Execute.derReject,
+    ``ISA.RV64.Execute.derReturn,
+    ``ISA.RV64.Execute.checkDerS,
     ``ISA.RV64.EngineWitness.KeyHash.KeyParserEntry.branchWith,
     ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers,
     ``ISA.RV64.EngineWitness.KeyHash.ParseExitWith.returns,
@@ -17425,6 +17970,28 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.EngineWitness.WithWitness.DerErrorEntry.request,
+    ``ISA.X86.EngineWitness.WithWitness.SignatureLength.branch,
+    ``ISA.X86.EngineWitness.WithWitness.DerIssue.classify,
+    ``ISA.X86.EngineWitness.WithWitness.DerRecord.construct,
+    ``ISA.X86.EngineWitness.WithWitness.DerConstructed.copies,
+    ``ISA.X86.EngineWitness.WithWitness.DerCopied.request,
+    ``ISA.X86.EngineWitness.WithWitness.DerBranch.parseKey,
+    ``ISA.X86.EngineWitness.WithWitness.DerReturned.parse,
+    ``ISA.X86.EngineWitness.WithWitness.DerBranch.pass,
+    ``ISA.X86.EngineWitness.WithWitness.DerParsed.record,
+    ``ISA.X86.EngineWitness.WithWitness.DerReply.reject,
+    ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallAfter,
+    ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter,
+    ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKeyAfter,
+    ``ISA.X86.Execute.checkDerBody,
+    ``ISA.X86.Execute.derBox,
+    ``ISA.X86.Execute.leaveDerError,
+    ``ISA.X86.Execute.derParser,
+    ``ISA.X86.Execute.checkDerR,
+    ``ISA.X86.Execute.derReject,
+    ``ISA.X86.Execute.derReturn,
+    ``ISA.X86.Execute.checkDerS,
     ``ISA.X86.EngineWitness.KeyHash.KeyParserEntry.branchWith,
     ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers,
     ``ISA.X86.EngineWitness.KeyHash.ParseExit.returnsWith,
@@ -18733,6 +19300,23 @@ private def forEachClassifiedPath
         throwError "{n} depends on a manual proof or step rule"
     let rule :=
       if checkedRet.contains n then ``ISA.RV64.returnsC_block
+      else if n == ``ISA.RV64.EngineWitness.WithWitness.DerReturned.parse ||
+          n == ``ISA.RV64.EngineWitness.WithWitness.DerBranch.pass ||
+          n == ``ISA.RV64.EngineWitness.WithWitness.DerReply.reject ||
+          n == ``ISA.RV64.Execute.leaveDerError ||
+          n == ``ISA.RV64.Execute.derParser ||
+          n == ``ISA.RV64.Execute.derRecord ||
+          n == ``ISA.RV64.Execute.derReject ||
+          n == ``ISA.RV64.Execute.derReturn then
+        ``ISA.RV64.returns_block
+      else if n == ``ISA.X86.EngineWitness.WithWitness.DerReturned.parse ||
+          n == ``ISA.X86.EngineWitness.WithWitness.DerBranch.pass ||
+          n == ``ISA.X86.EngineWitness.WithWitness.DerReply.reject ||
+          n == ``ISA.X86.Execute.leaveDerError ||
+          n == ``ISA.X86.Execute.derParser ||
+          n == ``ISA.X86.Execute.derReject ||
+          n == ``ISA.X86.Execute.derReturn then
+        ``ISA.X86.returns_block
       else if n == ``ISA.RV64.EngineWitness.KeyHash.VerifiedEqual.leaveFrom ||
           n == ``ISA.RV64.Execute.signatureMasksWith ||
           n == ``ISA.RV64.Execute.keyMasksWith ||
@@ -25164,6 +25748,8 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith, [
             ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
+            ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter]),
+          (``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter, [
             ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith,
             ``ISA.RV64.EngineWitness.KeyHash.PolicyFrame.trans,
             ``ISA.RV64.Execute.policyNext,
@@ -27950,6 +28536,8 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith, [
             ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter, [
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith,
             ``ISA.X86.Execute.invokeKeyParsing,
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.after]),
@@ -27958,6 +28546,8 @@ private def forEachCheckedPath
             ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith, [
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.checkWith,
+            ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallAfter]),
+          (``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallAfter, [
             ``ISA.X86.Execute.invokeKeyEncoding,
             ``ISA.X86.EngineWitness.KeyHash.EncodingState.after]),
           (``ISA.X86.EngineWitness.KeyHash.EncodingState.check, [
@@ -37854,6 +38444,128 @@ private def forEachSpendPath
           ``ISA.SpendImages.btcdRV64BaseSigVerifierVerify,
           ``ISA.SpendImages.btcdRV64SigVerifierVerify,
           ``ISA.SpendImages.btcdRV64OpcodeCheckSig] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.SignatureLength.branch then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.checkDerBody,
+          ``ISA.RV64.Execute.checkDerR,
+          ``ISA.RV64.Execute.checkDerS,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.Spend.DerFailure.contents,
+          ``ISA.Spend.DerFailure.checkR,
+          ``ISA.Spend.DerFailure.checkS] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerBranch.parseKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.Execute.derReturn,
+          ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter,
+          ``ISA.RV64.Execute.policyParse,
+          ``ISA.Spend.btcdFlagArgument_skipKey] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+          ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+          ``ISA.Spend.btcdFlagArgument_skipSignature] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerErrorEntry.request then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.derBox,
+          ``ISA.Spend.DerFailure.code,
+          ``ISA.Spend.DerFailure.message] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerReply.reject then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.derReject,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.EngineWitness.WithWitness.derService] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerReturned.parse then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.derParser,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerRecord.construct then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.DerIssue.classify then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.callErrorsAs] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Execute.leaveDerError then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.SignatureLength.branch then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.checkDerBody,
+          ``ISA.X86.Execute.checkDerR,
+          ``ISA.X86.Execute.checkDerS,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.Spend.DerFailure.contents,
+          ``ISA.Spend.DerFailure.checkR,
+          ``ISA.Spend.DerFailure.checkS] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerBranch.parseKey then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.Execute.derReturn,
+          ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter,
+          ``ISA.X86.Execute.invokeKeyParsing,
+          ``ISA.Spend.btcdFlagArgument_skipKey] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+          ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
+          ``ISA.Spend.btcdFlagArgument_skipSignature] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerErrorEntry.request then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.derBox,
+          ``ISA.Spend.DerFailure.code,
+          ``ISA.Spend.DerFailure.message] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerReply.reject then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.derReject,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.EngineWitness.WithWitness.derService] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerReturned.parse then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.derParser,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerRecord.construct then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.DerIssue.classify then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.callErrorsAs] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Execute.leaveDerError then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block] do
         unless used.contains part do throwError "{n} omits {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

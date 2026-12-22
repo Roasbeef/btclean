@@ -83,6 +83,34 @@ theorem EncodingState.check (held : EncodingState out t method)
   held.checkWith entry.engine entry.guard entry.flags
     ⟨rfl, fun _ => ⟨rfl, rfl⟩, fun _ => rfl⟩ which loaded pc stack vm address user
 
+/-- The caller reloads the selected key and calls its checker after
+a nil signature result, with the actual saved method intact. -/
+theorem EncodingEntry.keyCallAfter
+    (addr : u.pc = btcdAMD64ParseBaseSigAndPubkeyBase + 269)
+    (rsp : u.regs 4 = valueFrame + 56) (nil : u.regs 0 = 0)
+    (held : EncodingState out u method)
+    (base : Loaded live old out.mem btcdAMD64ParseBaseSigAndPubkeyBase
+      btcdAMD64ParseBaseSigAndPubkey
+      (UserSpan permissions.executable btcdAMD64ParseBaseSigAndPubkeyBase
+        btcdAMD64ParseBaseSigAndPubkey.size)) :
+    ∃ w, CheckedTrace permissions u w ∧
+      w.pc = btcdAMD64CheckPubKeyEncodingBase ∧ w.regs 4 = valueFrame + 48 ∧
+      w.regs 0 = out.regs 9 ∧ w.regs 3 = out.regs 0 ∧ w.regs 1 = out.regs 3 ∧
+      w.regs 7 = out.regs 1 ∧
+      readLE w.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 306 ∧
+      EncodingState out w method := by
+  have code := base.after held.kept
+  obtain ⟨_, w, path, target, stack, bp, g, fs, lo, hi, vm, ptr, len, cap, mem⟩ :=
+    invokeKeyEncoding code.1 code.2.1 (readable (by decide))
+      (writable (by decide) (by decide)) addr rsp nil
+  obtain ⟨_, _, _, _, x, y, z, _, _, e⟩ := held.saved
+  refine ⟨w, path, target, stack, vm.trans e, ptr.trans x,
+    len.trans y, cap.trans z, ?_, held.after bp g fs lo hi ?_⟩
+  · rw [mem, Scan.read_eight]
+  rw [mem]
+  apply Framed.write (by decide)
+  exact fun _ _ _ => rfl
+
 /-- The signature check returns nil and the next call enters the key
 encoding check, with the receiver and three input words reloaded. -/
 theorem EncodingEntry.keyCallWith {bits : Word}
@@ -111,17 +139,8 @@ theorem EncodingEntry.keyCallWith {bits : Word}
   obtain ⟨_, pc, top, _, _, _, _, _, engine, _⟩ := call
   obtain ⟨u, ret, addr, rsp, nil, held⟩ := state.checkWith (off := 1313) receiver guard flags
     sigSkip (.inl ⟨rfl, rfl, rfl⟩) loaded pc top engine link (by decide)
-  have code := base.after held.kept
-  obtain ⟨_, w, path, target, stack, bp, g, fs, lo, hi, vm, ptr, len, cap, mem⟩ :=
-    invokeKeyEncoding code.1 code.2.1 (readable (by decide))
-      (writable (by decide) (by decide)) addr rsp nil
-  obtain ⟨_, _, _, _, x, y, z, _, _, e⟩ := held.saved
-  refine ⟨u, w, ret, addr, path, target, stack, vm.trans e, ptr.trans x,
-    len.trans y, cap.trans z, ?_, held.after bp g fs lo hi ?_⟩
-  · rw [mem, Scan.read_eight]
-  rw [mem]
-  apply Framed.write (by decide)
-  exact fun _ _ _ => rfl
+  obtain ⟨w, path, next⟩ := EncodingEntry.keyCallAfter addr rsp nil held base
+  exact ⟨u, w, ret, addr, path, next⟩
 
 /-- The clear-flags caller also reaches the key encoding check. -/
 theorem EncodingEntry.keyCall

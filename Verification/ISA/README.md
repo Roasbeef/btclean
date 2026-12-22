@@ -884,8 +884,33 @@ retire the public return with an empty stack. The caller observes
 These proofs use the existing runtime and ECDSA contracts.
 
 Other successful signing modes still stop at the script filter
-on the flagged path. The DERSIG-on branch retains its earlier
-encoding decision.
+on the flagged path.
+
+With DERSIG set, the [classifier](../../BtcLean/Impl/ISA/Spend/DerFailure.lean)
+uses the full signature, including its trailing hash type. For a
+nonempty push, it returns `none` exactly when the prefix is strict
+DER. Starting at the length check, the [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessDerBranch.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessDerBranch.lean)
+traces reach the selected branch. A successful check returns nil
+and passes the original key to the parser.
+
+Each of the fifteen failures supplies its own error code, message
+pointer, and message length to `runtime.convT`. The linked instructions
+return the boxed error through the parser and verifier constructor.
+CHECKSIG copies the verifier record twice and calls `errors.As`
+with a fresh target. Both [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessDerClassify.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessDerClassify.lean)
+read the two type descriptors and prove they identify the same
+script-error type.
+
+Conversion, allocation, and assignment use explicit runtime contracts.
+The [assignment](../../BtcLean/Impl/ISA/Spend/DerAssignment.lean)
+preserves the original 24 bytes and copies them to the target for
+every permitted scratch buffer. The checked [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteDerLeave.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteDerLeave.lean)
+returns take a positive response back to the dispatcher with the
+original error interface. These steps still need to be composed
+with the selected caller and the public `Execute` return.
 
 Replay from the repository root.
 
