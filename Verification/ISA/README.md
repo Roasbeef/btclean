@@ -928,6 +928,16 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The empty signature case](../../BtcLean/Impl/ISA/Spend/EmptySignaturePush.lean)
+starts with `OP_0` followed by one complete, nonempty key push.
+[Both btcd callers](../../BtcLean/Impl/ISA/Spend/KeyHashEmptyObserved.lean)
+reject this P2PKH input. An unexpected witness can still produce
+error 63 in the constructor. Otherwise [Execute](../../BtcLean/Impl/ISA/Spend/KeyHashEmptyRejected.lean)
+reports error 21 for a hash mismatch. If the hash matches, CHECKSIG
+takes the empty-signature branch, stores false and returns error 10
+without consulting the signature parser. The error interface at
+`0x5000` is the one selected by the actual call.
+
 [The paired btcd theorem](../../BtcLean/Impl/ISA/Spend/KeyHashGoObserved.lean)
 covers the selected signature and key without assuming which check
 will fail. The input script must consist of two complete pushes of

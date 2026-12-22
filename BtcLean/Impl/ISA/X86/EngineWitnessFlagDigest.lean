@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagInvoke
   and the new link pushed by CALL.
 
   Checked claims:
+  * The hash dispatch keeps the nil signature and original key.
   * The typed allocation and checked handler reach Hash160 on the key.
   * Both live items, the zeroed result and the fixed fields survive.
 -/
@@ -46,11 +47,12 @@ structure EnteredHash (m : Memory) (sig hash : List UInt8) (signature key : Scri
   /-- The script switch's reset code separator survives. -/
   reset : readLE y.mem (window 0 + 168) 8 = 0
 
-/-- The linked handler obtains a fresh result object and passes the
-selected key to Hash160 while retaining both original scriptSig items. -/
-theorem Dispatched.digest (path : Dispatched m sig hash signature key s t v)
+/-- The measured hash dispatch preserves its selected key
+and the first stack slot, including a nil signature. -/
+theorem Dispatched.digestInitial
+    (path : Dispatched m sig hash signature key s t v)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) :
+    (seq : InitialPushSequence sig [signature, key]) :
     ∃ w y, EnteredHash m sig hash signature key s t v w y := by
   obtain ⟨w, req, head⟩ := path.request ok
   obtain ⟨y, call⟩ := path.invokeHash req ok
@@ -89,5 +91,13 @@ theorem Dispatched.digest (path : Dispatched m sig hash signature key s t v)
   have gap : DisjointRead hashFrame 448 (window 4) 20 :=
     separate (by decide) (by decide) (by decide)
   exact (call.writes.byte gap hj).trans (zeroDigest_at w.mem j hj)
+
+/-- The linked handler obtains a fresh result object and passes the
+selected key to Hash160 while retaining both original scriptSig items. -/
+theorem Dispatched.digest (path : Dispatched m sig hash signature key s t v)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) :
+    ∃ w y, EnteredHash m sig hash signature key s t v w y := by
+  exact Dispatched.digestInitial path ok (.inl seq)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

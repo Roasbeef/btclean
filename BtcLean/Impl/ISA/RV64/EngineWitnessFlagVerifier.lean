@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.CheckSigFlags
   loops reach the constructor call with the original two slices.
 
   Checked claims:
+  * Both pops preserve the selected engine before the signature length test.
   * Both received pointers address exactly the selected scriptSig bytes.
   * The constructor code, thread guard and original fields remain available.
 -/
@@ -56,6 +57,22 @@ theorem verifierText {pk : List UInt8}
     exact Or.inr (List.mem_append.mpr (.inl mem))
   exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
 
+/-- The two linked pops preserve the selected engine fields before
+the handler tests the signature length. -/
+theorem ReachedCheckSig.popAndView
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
+    (seen : ConstructorView m a.mem flags i) :
+    ∃ u, CheckSigPopped sig signature key a u ∧ ConstructorView m u.mem flags i := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
+  obtain ⟨_, first⟩ := call.removeKey check.loaded
+  obtain ⟨u, pops⟩ := first.removeSignatureFrom call check.loaded
+  refine ⟨u, pops, ?_⟩
+  apply seen.after
+  intro addr n read
+  have fixed : FixedRead (window 0) (window 1) addr n := .inl read
+  exact pops.read (fixed.apart (separate (by decide) (by decide) (by decide))
+    (separate (by decide) (by decide) (by decide))) fixed.away.2.2.1
+
 /-- For every consensus word the linked pops and the checked bit test
 select the legacy constructor with both original argument slices. -/
 theorem ReachedCheckSig.invoke
@@ -66,14 +83,7 @@ theorem ReachedCheckSig.invoke
     (seq : PushSequence sig [signature, key]) :
     ∃ t, VerifierCall m flags i sig signature key a t := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
-  obtain ⟨_, first⟩ := call.removeKey check.loaded
-  obtain ⟨u, pops⟩ := first.removeSignatureFrom call check.loaded
-  have after : ConstructorView m u.mem flags i := by
-    apply seen.after
-    intro addr n read
-    have fixed : FixedRead (window 0) (window 1) addr n := .inl read
-    exact pops.read (fixed.apart (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide))) fixed.away.2.2.1
+  obtain ⟨_, pops, after⟩ := check.popAndView seen
   obtain ⟨_, ready⟩ := pops.selectWith check.loaded seq after.witness after.argument
     (btcdFlagArgument_legacy flags).1 after.taproot
   obtain ⟨t, run⟩ := pops.invokeReady check.loaded ready after.witness

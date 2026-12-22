@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagEqual
   return uses the caller's saved link.
 
   Checked claims:
+  * A mismatch after an empty signature returns error 21.
   * The original caller receives error 21 with its full message.
   * The fixed fields and live caller memory survive the entire path.
 -/
@@ -40,6 +41,22 @@ structure Mismatch (m : Memory) (sig hash : List UInt8) (signature key : Script.
   /-- The live caller memory outside the allocated frame is unchanged. -/
   kept : Core.Heap.Preserved live old 296 m final.mem
 
+/-- A mismatch returns EQUALVERIFY error 21 for any scratch image
+whether or not the first signature push was OP_0. -/
+theorem ComparedHash.rejectInitial
+    (test : ComparedHash m sig hash signature key s z a b c d e)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : InitialPushSequence sig [signature, key]) (different : Hash160.hash160 key.data ≠ hash)
+    (left right : Memory) :
+    ∃ final, Mismatch m sig hash signature key s z left right final := by
+  obtain ⟨y, result, done, back, fixed⟩ := test.leaveInitial ok seq left right
+  obtain ⟨final, rejected⟩ :=
+    back.reject done different (DigestLayout.executeCodeIn ok) (DigestLayout.dropCodeIn ok)
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, verdict, _, _, _, unchanged, kept⟩ := id rejected
+  refine ⟨final, ⟨a, b, c, d, e, y, result, test, done, back, rejected⟩, verdict, ?_, kept⟩
+  rw [unchanged]
+  exact fixed
+
 /-- A mismatch returns to the original Execute caller with error 21
 for arbitrary scratch contents in both error construction services. -/
 theorem ComparedHash.reject (test : ComparedHash m sig hash signature key s z a b c d e)
@@ -47,12 +64,6 @@ theorem ComparedHash.reject (test : ComparedHash m sig hash signature key s z a 
     (seq : PushSequence sig [signature, key]) (different : Hash160.hash160 key.data ≠ hash)
     (left right : Memory) :
     ∃ final, Mismatch m sig hash signature key s z left right final := by
-  obtain ⟨y, result, done, back, fixed⟩ := test.leave ok seq left right
-  obtain ⟨final, rejected⟩ :=
-    back.reject done different (DigestLayout.executeCodeIn ok) (DigestLayout.dropCodeIn ok)
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, verdict, _, _, _, unchanged, kept⟩ := id rejected
-  refine ⟨final, ⟨a, b, c, d, e, y, result, test, done, back, rejected⟩, verdict, ?_, kept⟩
-  rw [unchanged]
-  exact fixed
+  exact ComparedHash.rejectInitial test ok (.inl seq) different left right
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

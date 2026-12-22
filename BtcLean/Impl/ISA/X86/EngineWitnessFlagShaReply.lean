@@ -7,6 +7,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagSha
   above the pushed link. Its private stack contents are arbitrary.
 
   Checked claims:
+  * After OP_0, SHA consumes the exact second push for every scratch image.
   * The reply returns SHA-256 of the selected key to Hash160.
   * The caller's links, zeroed result and original slots survive.
 -/
@@ -26,14 +27,15 @@ variable {sig hash : List UInt8} {signature key : Script.Token}
 
 private theorem resumed (a : State) (heap : Memory) : (resume a 0xdead heap).mem = heap := rfl
 
-/-- Every allowed scratch memory yields the digest of the selected
-key and restores the caller's links and live engine fields. -/
-theorem ReachedSha.serve (run : ReachedSha m sig hash signature key s u)
+/-- The second push supplies all key bytes to SHA for either
+initial signature and any service scratch. -/
+theorem ReachedSha.serveInitial
+    (run : ReachedSha m sig hash signature key s u)
     (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
-    (seq : PushSequence sig [signature, key]) (scratch : Memory) :
+    (seq : InitialPushSequence sig [signature, key]) (scratch : Memory) :
     ∃ back, shaReply scratch u = some back ∧ AfterSha m sig signature key u back := by
   obtain ⟨_, _, _, _, _, call⟩ := run.path
-  obtain ⟨pos, bound⟩ := seq.bounds key (by simp)
+  obtain ⟨pos, bound⟩ := seq.keyBounds
   have reply : shaReply scratch u = some (resume u 0xdead (shaEffect scratch u)) := by
     apply ite_eq_left
     exact ⟨call.pc, call.link, run.length.symm ▸ pos, run.length.symm ▸ bound⟩
@@ -70,5 +72,13 @@ theorem ReachedSha.serve (run : ReachedSha m sig hash signature key s u)
     (same _ (by decide) (by decide)).trans call.spill,
     (same _ (by decide) (by decide)).trans call.result,
     fun j hj => (answer.effect.byte gap hj).trans (call.cleared j hj)⟩
+
+/-- Every allowed scratch memory yields the digest of the selected
+key and restores the caller's links and live engine fields. -/
+theorem ReachedSha.serve (run : ReachedSha m sig hash signature key s u)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig)
+    (seq : PushSequence sig [signature, key]) (scratch : Memory) :
+    ∃ back, shaReply scratch u = some back ∧ AfterSha m sig signature key u back := by
+  exact ReachedSha.serveInitial run src (.inl seq) scratch
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

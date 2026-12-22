@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagLinks
   linked wrappers publish their result above the two original slots.
 
   Checked claims:
+  * The hash of the original key reaches the stack after OP_0.
   * Every choice of the three scratch memories returns to Step with
     nil error and HASH160 of the second item in the third slot.
   * The published stack and the constructor fields remain readable.
@@ -48,15 +49,16 @@ structure ReturnedHash (m : Memory) (sig hash : List UInt8) (signature key : Scr
   /-- Both constructor objects keep their fixed fields. -/
   fixed : LockFields (window 0) (window 1) s.mem z.mem
 
-/-- On every choice of service scratch memories, the hash opcode
-returns to the original Step with nil error and the computed digest. -/
-theorem ReachedSha.finishHash (run : ReachedSha m sig hash signature key s u)
+/-- For either initial push, both hashes return the original
+key digest to the measured stack for every service scratch. -/
+theorem ReachedSha.finishHashInitial
+    (run : ReachedSha m sig hash signature key s u)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (first second third : Memory) :
+    (seq : InitialPushSequence sig [signature, key]) (first second third : Memory) :
     ∃ z, ReturnedHash m sig hash signature key s u first second third z := by
   have src := Split.parsed (data := 0xc000) (by decide) (by decide)
     (SplitFixture.unlockingIn ok) seq.parses (seq.pairLength.trans (by decide))
-  obtain ⟨back, reply, returned⟩ := run.serve src seq first
+  obtain ⟨back, reply, returned⟩ := run.serveInitial src seq first
   obtain ⟨t, call⟩ := returned.arrive src (ripemdCodeIn ok)
     (ok.readField (i := 6) rfl) (DigestLayout.parserIn ok)
   obtain ⟨w, write⟩ := call.toWrite src
@@ -89,5 +91,13 @@ theorem ReachedSha.finishHash (run : ReachedSha m sig hash signature key s u)
   refine (held _ _ range (fixed.apart ?_ ?_) fixed.dup.2.2.2.2.2.1 (fixed.apart ?_ ?_)).trans
     (run.fixed _ _ read)
   all_goals exact separate (by decide) (by decide) (by decide)
+
+/-- On every choice of service scratch memories, the hash opcode
+returns to the original Step with nil error and the computed digest. -/
+theorem ReachedSha.finishHash (run : ReachedSha m sig hash signature key s u)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (first second third : Memory) :
+    ∃ z, ReturnedHash m sig hash signature key s u first second third z := by
+  exact ReachedSha.finishHashInitial run ok (.inl seq) first second third
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

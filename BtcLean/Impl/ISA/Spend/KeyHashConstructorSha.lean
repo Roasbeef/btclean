@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagSha
   before any cryptographic service replies.
 
   Checked claims:
+  * The two hash calls retain the key following OP_0.
   * Both constructor returns and both SHA-256 requests use the same
     flag word, selected input, body and second scriptSig payload.
   * The SHA-256 entries expose all required memory permissions.
@@ -50,21 +51,21 @@ structure ShaReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : Nat)
   /-- The x86-64 engine still addresses the same stripped transaction. -/
   xBody : TxFixture.BodyAt g.mem (window 0 + 8) i body
 
-/-- The successful constructors suffice for both checked Execute prefixes
-to reach SHA-256 on the original key, before any crypto response. -/
-theorem Returned.sha
+/-- Both btcd constructors reach the checked hash call on
+the same original key even with an OP_0 signature. -/
+theorem Returned.shaInitial
     (run : Returned mr mx flags body i input sig (payToPubKeyHashScript hash) rv x)
-    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    (seq : InitialPushSequence sig [signature, key]) (size : hash.length = 20) :
     ∃ r g, ShaReached mr mx flags body i sig hash signature key rv x r g := by
   obtain ⟨ri, xi⟩ := run.digestImages
-  obtain ⟨_, rd⟩ := run.rvPath.duplicate ri seq size
-  obtain ⟨_, xd⟩ := run.xPath.duplicate xi seq size
+  obtain ⟨_, rd⟩ := run.rvPath.duplicateInitial ri seq size
+  obtain ⟨_, xd⟩ := run.xPath.duplicateInitial xi seq size
   obtain ⟨_, rc⟩ := rd.dispatch run.rvPath ri size
-  obtain ⟨_, xc⟩ := xd.dispatch run.xPath xi seq size
+  obtain ⟨_, xc⟩ := xd.dispatchInitial run.xPath xi seq size
   obtain ⟨_, _, rh⟩ := rc.digest ri
-  obtain ⟨_, _, xh⟩ := xc.digest xi seq
-  obtain ⟨r, rs⟩ := rh.sha ri seq
-  obtain ⟨g, xs⟩ := xh.sha xi seq
+  obtain ⟨_, _, xh⟩ := xc.digestInitial xi seq
+  obtain ⟨r, rs⟩ := rh.shaInitial ri seq
+  obtain ⟨g, xs⟩ := xh.shaInitial xi seq
   have rf := run.rvPath.view.after rs.fixed
   have xf := run.xPath.view.after xs.fixed
   refine ⟨r, g, rs, xs, ⟨rs.length.trans xs.length.symm, ?_⟩, rf, xf,
@@ -73,6 +74,14 @@ theorem Returned.sha
   intro j hj
   rw [rs.length] at hj
   exact (rs.input j hj).trans (xs.input j hj).symm
+
+/-- The successful constructors suffice for both checked Execute prefixes
+to reach SHA-256 on the original key, before any crypto response. -/
+theorem Returned.sha
+    (run : Returned mr mx flags body i input sig (payToPubKeyHashScript hash) rv x)
+    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    ∃ r g, ShaReached mr mx flags body i sig hash signature key rv x r g := by
+  exact Returned.shaInitial run (.inl seq) size
 
 /-- For both selected callers that pass the witness rule, the public
 constructors return live engines and Execute reaches SHA-256 on the

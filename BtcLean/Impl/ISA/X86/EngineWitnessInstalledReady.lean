@@ -1,10 +1,12 @@
 import BtcLean.Impl.ISA.X86.EngineWitnessInstalledHash
 import BtcLean.Impl.ISA.X86.EngineWitnessEqual
+import BtcLean.Impl.ISA.Spend.InitialPushSequence
 
 /-!
   # The x86-64 transaction fields and four live P2PKH operands
 
   Checked claims:
+  * Both original script slices remain readable after an initial OP_0.
   * The two renewed Step calls and the commitment push retain
     the transaction and both scripts through EQUALVERIFY readiness.
 -/
@@ -43,9 +45,10 @@ theorem FromConstructor.push (held : FromConstructor m i sig h left)
   obtain ⟨slot, _, main, index, tok, depth, _⟩ := read.dup
   exact frame a n slot main index tok depth
 
-/-- Both input slices used by the interpreter come from the same installed memory. -/
-theorem installedInputs
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+/-- Both script slices are present in the measured memory,
+including a script whose first push is OP_0. -/
+theorem installedInputsInitial
+    (unlock : InitialPushSequence sig [signature, key]) (size : h.length = 20)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
     ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig ∧
       ParseInput permissions live m old 0x6000 0x9000 (word 25)
@@ -56,6 +59,15 @@ theorem installedInputs
     (SplitFixture.lockingIn ok) (keyHashParses size) ((keyHashLength size).le.trans (by decide))
   rw [keyHashLength size] at second
   exact ⟨first, second⟩
+
+/-- Both input slices used by the interpreter come from the same installed memory. -/
+theorem installedInputs
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig ∧
+      ParseInput permissions live m old 0x6000 0x9000 (word 25)
+        (Script.payToPubKeyHashScript h) := by
+  exact installedInputsInitial (.inl unlock) size ok
 
 /-- The handler returns through the dispatcher and the direct push
 leaves all four inputs at the next Step. Neither repeat call nor

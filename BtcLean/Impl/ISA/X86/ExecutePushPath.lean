@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.ExecutePushEffects
+import BtcLean.Impl.ISA.X86.ExecuteEmptyReturn
 
 /-!
   # Checked x86-64 data pushes from the Step caller
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushEffects
   value is supplied as an execution hypothesis.
 
   Checked claims:
+  * A leading OP_0 follows its measured dispatch and stores the nil slice.
   * Linked dispatch appends the slice at the current stack depth.
   * The checked return to Step retains the new cursor, both engine
     counters, payload, and all earlier main-stack slice headers.
@@ -77,10 +79,9 @@ private theorem mainHeader
   simp (disch := decide) only [SliceAt, BitVec.add_assoc, same]
   simpa only [SliceAt, BitVec.add_assoc] using stack
 
-/-- From a successful Step read of a direct or prefixed data push,
-executeOpcode checks and dispatches the token. The linked handler
-appends its exact slice in place and returns nil to Step. -/
-theorem ReadOpcode.push
+/-- The checked read reaches the handler selected by the actual
+opcode, including OP_0 at depth zero. Both return the recorded header. -/
+theorem ReadOpcode.pushInitial
     (h : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count u)
     (access : StepAccess p sp vm (s.regs 14) data bytes) (fits : bytes.length ≤ cap)
     (images : PushImages p s.mem sp vm)
@@ -90,11 +91,18 @@ theorem ReadOpcode.push
     (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < sp.toNat)
     (tap : readLE s.mem (vm + 424) 8 = 0) (depth : readLE s.mem (vm + 360) 8 = 0)
     (minimal : readLE s.mem (vm + 312) 1 = 0)
-    (push : 1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78)
+    (push : (1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78) ∨
+      d = 0 ∧ slots = 1003 ∧ token = ⟨0, []⟩ ∧ EmptyHandler p)
     (limit : token.data.length ≤ 520) :
     Returns p u (PushedSlice p s sp vm main data bytes pos cap d slots token ordinal count u) := by
-  obtain ⟨_, v, first, call⟩ := h.dispatchPush access fits images.method images.code images.table
-    guard room tap depth minimal push limit
+  have reached : CheckedArrives p u
+      (SliceDispatch p u.mem sp s.fsBase vm (s.regs 14) data pos cap token) := by
+    rcases push with ordinary | ⟨_, _, rfl, _⟩
+    · exact h.dispatchPush access fits images.method images.code images.table guard room tap
+        depth minimal ordinary limit
+    exact h.dispatchInitial access fits images.method images.code images.table guard room tap
+      depth minimal (by decide) limit
+  obtain ⟨_, v, first, call⟩ := reached
   have path := h.trace.trans first
   have header := mainHeader h access.apart stack
   have targets := transferred h images
@@ -115,10 +123,37 @@ theorem ReadOpcode.push
   have link : readLE u.mem (sp + 120) 8 = btcdAMD64EngineStepBase + 331 := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, pushed⟩ := linked
     rw [pushed, Scan.read_eight]
-  obtain ⟨before, t, tail, ret, last, back⟩ :=
-    selected.push access space push header (Eval.preserve through images.dispatch images.ex)
-      images.ex (Eval.preserve through images.method images.code) images.code link input.disabled
+  have done : Returns p w (SliceBack u.mem sp s.fsBase vm (s.regs 14) main d slots
+      (sliceBase data pos cap token.opcode) (word token.data.length)
+      (sliceCapacity pos cap token.opcode)) := by
+    have dispatch := Eval.preserve through images.dispatch images.ex
+    have method := Eval.preserve through images.method images.code
+    rcases push with ordinary | ⟨rfl, rfl, rfl, empty⟩
+    · exact selected.push access space ordinary header dispatch images.ex method images.code
+        link input.disabled
+    exact empty selected access space header dispatch images.ex method images.code
+      link input.disabled
+  obtain ⟨before, t, tail, ret, last, back⟩ := done
   exact ⟨before, t, first.trans (branch.trans tail), ret, last, h.pushed access space fits back⟩
+
+/-- From a successful Step read of a direct or prefixed data push,
+executeOpcode checks and dispatches the token. The linked handler
+appends its exact slice in place and returns nil to Step. -/
+theorem ReadOpcode.push
+    (h : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count u)
+    (access : StepAccess p sp vm (s.regs 14) data bytes) (fits : bytes.length ≤ cap)
+    (images : PushImages p s.mem sp vm)
+    (space : PushSpace p sp vm main data bytes.length d slots)
+    (stack : SliceAt s.mem (vm + 288) main (word d) (word slots))
+    (guard : DisjointRead (vm + 176) 88 (s.regs 14 + 16) 8)
+    (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < sp.toNat)
+    (tap : readLE s.mem (vm + 424) 8 = 0) (depth : readLE s.mem (vm + 360) 8 = 0)
+    (minimal : readLE s.mem (vm + 312) 1 = 0)
+    (push : 1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78)
+    (limit : token.data.length ≤ 520) :
+    Returns p u (PushedSlice p s sp vm main data bytes pos cap d slots token ordinal count u) := by
+  exact ReadOpcode.pushInitial h access fits images space stack guard room tap depth minimal
+    (.inl push) limit
 
 variable {index : Word}
 

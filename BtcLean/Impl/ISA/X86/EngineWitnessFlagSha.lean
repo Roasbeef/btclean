@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagDigest
   the active hash handler.
 
   Checked claims:
+  * The SHA call receives the exact key even after an OP_0 signature.
   * The reached argument points to the complete second payload.
   * The SHA input and scratch regions have the required permissions.
   * The constructor fields and the two original items survive.
@@ -76,14 +77,15 @@ structure ReachedSha (m : Memory) (sig hash : List UInt8) (signature key : Scrip
   /-- The argument bytes agree pointwise with the selected payload. -/
   input : ∀ j (hj : j < key.data.length), u.mem (u.regs 0 + word j) = key.data[j].toBitVec
 
-/-- The checked call on the allocated digest and the original key has
-all permissions for the SHA-256 request and preserves the fixed fields. -/
-theorem EnteredHash.sha (run : EnteredHash m sig hash signature key s t v w y)
+/-- The measured SHA request has the complete second-push key
+for either supported form of the initial signature. -/
+theorem EnteredHash.shaInitial
+    (run : EnteredHash m sig hash signature key s t v w y)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) :
+    (seq : InitialPushSequence sig [signature, key]) :
     ∃ u, ReachedSha m sig hash signature key s u := by
   obtain ⟨u, call⟩ := enterSha run ok
-  obtain ⟨pos, bound⟩ := seq.bounds key (by simp)
+  obtain ⟨pos, bound⟩ := seq.keyBounds
   have length : (u.regs 3).toNat = key.data.length := by
     rw [call.len, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have writes : Scan.Framed y.mem u.mem hashFrame 448 := by
@@ -104,5 +106,13 @@ theorem EnteredHash.sha (run : EnteredHash m sig hash signature key s t v w y)
     exact separate (by decide) (by decide) (by decide)
   rw [call.ptr]
   exact data.second.contents
+
+/-- The checked call on the allocated digest and the original key has
+all permissions for the SHA-256 request and preserves the fixed fields. -/
+theorem EnteredHash.sha (run : EnteredHash m sig hash signature key s t v w y)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) :
+    ∃ u, ReachedSha m sig hash signature key s u := by
+  exact EnteredHash.shaInitial run ok (.inl seq)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

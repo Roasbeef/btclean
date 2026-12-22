@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessDigestStart
   every consensus combination. The other bits stay in the engine.
 
   Checked claims:
+  * DUP preserves the empty signature and duplicates the nonempty key.
   * Both unlocking pushes and OP_DUP reach the following Step with
     the signature and two copies of the second push.
   * The constructor's fixed fields and the original script headers survive.
@@ -50,13 +51,12 @@ theorem execution {pk : List UInt8}
     DigestLayout.reloadIn ok 30 rfl (text 28 rfl (by decide +kernel)),
     DigestLayout.reloadIn ok 28 rfl (text 26 rfl (by decide +kernel))⟩
 
-/-- On every consensus word, the checked Execute invocation consumes
-the unlocking script, switches to its locking script and duplicates
-the original key. The charged Step still holds the constructor fields. -/
-theorem Constructed.duplicate
+/-- The returned engine consumes the unlocking pair, then
+duplicates the same second item even if the signature was OP_0. -/
+theorem Constructed.duplicateInitial
     (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    (seq : InitialPushSequence sig [signature, key]) (size : hash.length = 20) :
     ∃ t, Duplicated m sig hash signature key s t := by
   let pk := Script.payToPubKeyHashScript hash
   let r := registers flags i pk
@@ -83,7 +83,8 @@ theorem Constructed.duplicate
   unfold Constructed at built
   obtain ⟨away, frame, array, _⟩ := Split.callsAt _ _ _ _ _ built
   obtain ⟨u, via, start, items, t, trace, next, original, top, copy, _, keep⟩ :=
-    executePairDupHolding (r := r) (ra := 0x5000) (pk := 169 :: 20 :: (hash ++ [136, 172]))
+    executeInitialPairDupHolding (r := r) (ra := 0x5000)
+      (pk := 169 :: 20 :: (hash ++ [136, 172]))
       built (DigestLayout.setupIn ok).1 (execution ok) (DigestLayout.imageIn ok) first second
       (DigestLayout.codeIn ok 26 rfl (by decide +kernel))
       (DigestLayout.codeIn ok 37 rfl (by decide +kernel))
@@ -101,6 +102,16 @@ theorem Constructed.duplicate
   rw [raw] at items original top copy
   exact ⟨t, u, via, start, items, trace, next, original, top, copy,
     keep (separate (by decide) (by decide) (by decide))⟩
+
+/-- On every consensus word, the checked Execute invocation consumes
+the unlocking script, switches to its locking script and duplicates
+the original key. The charged Step still holds the constructor fields. -/
+theorem Constructed.duplicate
+    (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    ∃ t, Duplicated m sig hash signature key s t := by
+  exact Constructed.duplicateInitial built ok (.inl seq) size
 
 /-- The same flags and copied transaction remain in the engine at
 the first OP_HASH160 Step, before the hash handler has run. -/

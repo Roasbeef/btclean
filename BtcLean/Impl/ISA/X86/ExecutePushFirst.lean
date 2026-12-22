@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushInitial
   the new cursor and a one-item main stack.
 
   Checked claims:
+  * A leading OP_0 stores a nil slice in the first stack slot.
   * A direct or prefixed push of up to 520 bytes returns nil to Step
     on the actual engine returned by NewEngine.
   * The original protected memory, saved caller slots and second word
@@ -105,6 +106,50 @@ def FirstPush (p : Permissions) (live : Word → Prop) (m : Memory)
       SavedCalls w.mem (child old) vm bp ra ∧ readLE w.mem (vm + 256) 8 = 0 ∧
       Preserved live old 296 m w.mem)
 
+/-- The initial opcode installs the exact nil or nonempty
+signature slice and returns to Step with the original caller intact. -/
+theorem firstPushInitial
+    (ret : Returned p live respond old fs vm pair main alt r f m script len sigCap s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (code : DispatchImages p live old m)
+    (stack : r 4 = old + 200) (free : StackClear live old)
+    (apart : ∀ vm pair t, ViaPair p live respond old fs vm pair r f m t →
+      Clear old vm 440 ∧ Clear old pair 48)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (ptr : (if len = 0 then r 0 else script) = data)
+    (size : (if len = 0 then r 3 else len) = word bytes.length)
+    (space : (if len = 0 then r 1 else sigCap) = capacity)
+    (nonempty : 0 < bytes.length) (bound : bytes.length ≤ 10000) (ra : Word)
+    (read : Script.Token.read bytes[0] (bytes.drop 1) = some (token, rest))
+    (push : (1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78) ∨
+      token = ⟨0, []⟩ ∧ EmptyHandler p)
+    (limit : token.data.length ≤ 520) :
+    Spend.Parses rest ∧ CheckedArrives p (invoke s ra)
+      (FirstPush p live m old fs vm main (r 5) ra (r 14) data bytes capacity.toNat
+        token rest s) := by
+  obtain ⟨first, _, actual, tail, pc, u, trace, t, start, entry, path, saved, err, kept⟩ :=
+    readFirst ret env images image ctx stack free apart ptr size space nonempty bound ra
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (actual.symm.trans read))
+  have clear := (objectsClear ret apart).1
+  obtain ⟨_, _, _, _, h⟩ := ret
+  have room := PushSpace.ofReturned h env image ctx outside
+  have access := StepAccess.ofParseInput env images image ctx (returnedFrame h).engine free clear
+  obtain ⟨text, header, guard, fits, tap, depth, minimal⟩ :=
+    entry.pushSetup h image code free clear
+  have thread := entry.2.2.2.2.1
+  rw [← thread] at access
+  have done : Returns p u (PushedSlice p t (child old) vm main data bytes 0 capacity.toNat
+      0 1003 first 0 0 u) := by
+    rcases push with ordinary | zero
+    · exact path.push access ctx.fits text room header guard fits tap depth minimal ordinary limit
+    exact path.pushInitial access ctx.fits text room header guard fits tap depth minimal
+      (.inr ⟨rfl, rfl, zero⟩) limit
+  obtain ⟨before, w, run, decode, last, result⟩ := done
+  exact ⟨tail, pc, u, trace, t, start, entry, path, before, w, run, decode, last, result,
+    result.saved h clear outside free saved err kept⟩
+
 /-- Execute consumes a first direct or prefixed push in either
 selected script. The linked dispatcher appends its data to the
 empty main stack and returns a nil error to Step. -/
@@ -127,20 +172,7 @@ theorem firstPush (ret : Returned p live respond old fs vm pair main alt r f m s
     Spend.Parses rest ∧ CheckedArrives p (invoke s ra)
       (FirstPush p live m old fs vm main (r 5) ra (r 14) data bytes capacity.toNat
         token rest s) := by
-  obtain ⟨_, _, actual, tail, pc, u, trace, t, start, entry, path, saved, err, kept⟩ :=
-    readFirst ret env images image ctx stack free apart ptr size space nonempty bound ra
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (actual.symm.trans read))
-  have clear := (objectsClear ret apart).1
-  obtain ⟨_, _, _, _, h⟩ := ret
-  have room := PushSpace.ofReturned h env image ctx outside
-  have access := StepAccess.ofParseInput env images image ctx (returnedFrame h).engine free clear
-  obtain ⟨text, header, guard, fits, tap, depth, minimal⟩ :=
-    entry.pushSetup h image code free clear
-  have thread := entry.2.2.2.2.1
-  rw [← thread] at access
-  obtain ⟨before, w, run, decode, last, result⟩ :=
-    path.push access ctx.fits text room header guard fits tap depth minimal push limit
-  exact ⟨tail, pc, u, trace, t, start, entry, path, before, w, run, decode, last, result,
-    result.saved h clear outside free saved err kept⟩
+  exact firstPushInitial ret env images image ctx code stack free apart outside ptr size space
+    nonempty bound ra read (.inl push) limit
 
 end BtcLean.Impl.ISA.X86.Execute

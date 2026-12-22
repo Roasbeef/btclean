@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.ExecutePushLoop
+import BtcLean.Impl.ISA.Spend.InitialPushSequence
 
 /-!
   # RV64 Execute through all pushes on the selected script.
@@ -8,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePushLoop
   returned engine. Each later Step starts at the checked loop call.
 
   Checked claims:
+  * An OP_0 signature still leaves the final nonempty key in its slot.
   * A first push and a sequence of data pushes on the same bytes
     determine the exact remaining reads and the entire stack.
   * On either selected script of at most 10,000 bytes, a nonempty
@@ -36,10 +38,10 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
 
 variable {prior tokens : List Script.Token}
 
-/-- At the last slot the nonempty payload has the exact original
-script offset and its Boolean value is the independent push verdict. -/
-theorem PushItems.last (items : PushItems p live m old main data n tokens heap)
-    (seq : Spend.PushSequence bytes tokens) (nonempty : 0 < bytes.length) :
+/-- The last item in either unlocking form is a nonempty bounded
+payload at its exact offset in the original script. -/
+theorem PushItems.lastInitial (items : PushItems p live m old main data n tokens heap)
+    (seq : Spend.InitialPushSequence bytes tokens) (nonempty : 0 < bytes.length) :
     ∃ token, tokens.getLast? = some token ∧ 0 < token.data.length ∧ token.data.length ≤ 520 ∧
       Spend.pushTruth tokens = Script.castToBool token.data ∧
       PushItem p live m old main data (tokens.length - 1) (bytes.length - token.byteSize)
@@ -48,11 +50,21 @@ theorem PushItems.last (items : PushItems p live m old main data n tokens heap)
   obtain ⟨prior, eq⟩ := List.getLast?_eq_some_iff.mp (List.getLast?_eq_some_getLast ne)
   generalize tokens.getLast ne = token at eq
   subst tokens
-  obtain ⟨pos, bound⟩ := seq.bounds token (by simp)
+  obtain ⟨pos, bound⟩ := seq.lastBounds (key := token) (by simp)
   have sum := seq.parses
   rw [Spend.Parses, seq.readAll, List.map_append, List.sum_append] at sum
   refine ⟨token, by simp, pos, bound, by simp [Spend.pushTruth], ?_⟩
   simpa [← sum] using items.top
+
+/-- At the last slot the nonempty payload has the exact original
+script offset and its Boolean value is the independent push verdict. -/
+theorem PushItems.last (items : PushItems p live m old main data n tokens heap)
+    (seq : Spend.PushSequence bytes tokens) (nonempty : 0 < bytes.length) :
+    ∃ token, tokens.getLast? = some token ∧ 0 < token.data.length ∧ token.data.length ≤ 520 ∧
+      Spend.pushTruth tokens = Script.castToBool token.data ∧
+      PushItem p live m old main data (tokens.length - 1) (bytes.length - token.byteSize)
+        n token heap := by
+  exact PushItems.lastInitial items (.inl seq) nonempty
 
 /-- The checked first read and the independent sequence agree on
 the suffix. Running it leaves every item on the stack at the final

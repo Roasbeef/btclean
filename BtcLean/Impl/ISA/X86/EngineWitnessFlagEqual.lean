@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagSeparator
   EQUALVERIFY with the measured and expected bytes in adjacent slots.
 
   Checked claims:
+  * The digest comparison preserves a leading nil signature.
   * The locking script retains its zero code separator.
   * Both outcomes return to Step with the original constructor fields.
   * The checked calls reach the comparison and test its actual Boolean.
@@ -51,14 +52,15 @@ structure ComparedHash (m : Memory) (sig hash : List UInt8) (signature key : Scr
   /-- The reached branch corresponds to the specified key hash comparison. -/
   branch : EqualBranch hash key e
 
-/-- Resuming the original Step produces the comparison of the key's
-HASH160 with the commitment in the selected locking script. -/
-theorem ReturnedHash.compare (run : ReturnedHash m sig hash signature key s u first second third z)
+/-- The measured digest is compared with the actual locking
+commitment while the first item remains in place. -/
+theorem ReturnedHash.compareInitial
+    (run : ReturnedHash m sig hash signature key s u first second third z)
     (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    (seq : InitialPushSequence sig [signature, key]) (size : hash.length = 20) :
     ∃ a b c d e, ComparedHash m sig hash signature key s z a b c d e := by
-  obtain ⟨src, ctx⟩ := installedInputs seq size ok
+  obtain ⟨src, ctx⟩ := installedInputsInitial seq size ok
   have env := DigestLayout.setupIn ok
   have code := DigestLayout.executeCodeIn ok
   have parser := DigestLayout.parserIn ok
@@ -90,12 +92,21 @@ theorem ReturnedHash.compare (run : ReturnedHash m sig hash signature key s u fi
     (held _ _ (.inr ⟨rfl, rfl⟩)).trans run.reset, tested,
     tested.branch (equalCodeIn ok) (verifyFieldsIn ok)⟩
 
-/-- Both verification outcomes return to Step on the same engine.
-All fixed constructor fields survive the handler and its callees. -/
-theorem ComparedHash.leave {a b c d e : State}
+/-- Resuming the original Step produces the comparison of the key's
+HASH160 with the commitment in the selected locking script. -/
+theorem ReturnedHash.compare (run : ReturnedHash m sig hash signature key s u first second third z)
+    (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    ∃ a b c d e, ComparedHash m sig hash signature key s z a b c d e := by
+  exact ReturnedHash.compareInitial run built ok (.inl seq) size
+
+/-- The two checked comparison returns preserve the original
+engine and script headers for either signature form. -/
+theorem ComparedHash.leaveInitial {a b c d e : State}
     (test : ComparedHash m sig hash signature key s z a b c d e)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (left right : Memory) :
+    (seq : InitialPushSequence sig [signature, key]) (left right : Memory) :
     ∃ y result, VerifiedEqual m sig hash signature key e y left right ∧
       EqualReturns y result ∧ LockFields (window 0) (window 1) s.mem result.mem := by
   have src := Split.parsed (data := 0xc000) (by decide) (by decide)
@@ -111,5 +122,15 @@ theorem ComparedHash.leave {a b c d e : State}
   refine (done.higher test.test _ _ (fixed.held (priorSpan (by decide)) (priorSpan (by decide)))
     (fixed.apart ?_ ?_) fixed.dup.2.2.2.2.2.1).trans (test.fixed _ _ read)
   all_goals exact separate (by decide) (by decide) (by decide)
+
+/-- Both verification outcomes return to Step on the same engine.
+All fixed constructor fields survive the handler and its callees. -/
+theorem ComparedHash.leave {a b c d e : State}
+    (test : ComparedHash m sig hash signature key s z a b c d e)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (left right : Memory) :
+    ∃ y result, VerifiedEqual m sig hash signature key e y left right ∧
+      EqualReturns y result ∧ LockFields (window 0) (window 1) s.mem result.mem := by
+  exact ComparedHash.leaveInitial test ok (.inl seq) left right
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

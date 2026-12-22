@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.ExecutePushStage
+import BtcLean.Impl.ISA.Spend.InitialPushSequence
 
 /-!
   # The last return to x86-64 Step after a sequence of pushes
@@ -8,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushStage
   this last push. No end-of-script processing has happened yet.
 
   Checked claims:
+  * A nonempty final item retains its position after an initial nil slice.
   * Through the first excess item, a completed sequence has the exact
     depth and items, exhausted cursor, zero charge and last token on top.
 -/
@@ -76,11 +78,11 @@ structure PushResult (p : Permissions) (live : Word → Prop) (m : Memory)
     PushItem p s.mem main data bytes.length (bytes.length - token.byteSize) cap
       (tokens.length - 1) token
 
-/-- The complete stack, indices and cursor are available after
-dispatch, including when the last push just exceeded the limit. -/
-theorem PushStage.resultThrough
+/-- The final token is the nonempty item in the last stack
+slot, including when the first token was a nil signature. -/
+theorem PushStage.resultInitialThrough
     (stage : PushStage p live m old fs vm main bp ra g data index bytes cap tokens [] w)
-    (seq : Spend.PushSequence bytes tokens)
+    (seq : Spend.InitialPushSequence bytes tokens)
     (space : PushSpace p (child old) vm main data bytes.length 0 1003)
     (apart : DisjointRead (child old) 440 vm 440) (depth : tokens.length ≤ 1001) :
     PushResult p live m old fs vm main bp ra g data index bytes cap tokens w := by
@@ -95,7 +97,7 @@ theorem PushStage.resultThrough
   obtain ⟨pc, stack, base, g', fs', lo, hi, nil, val, _, header, _⟩ := post.done.back
   refine ⟨⟨pc, stack, base, g'.trans thread, fs'.trans tls, lo, hi, nil, val⟩,
     post.saved, post.kept, fields, ?_, post.err, ?_, ?_, post.done.charged, ?_, items,
-    token, by simp, seq.bounds token (by simp), by simp [Spend.pushTruth], ?_⟩
+    token, by simp, seq.lastBounds (key := token) (by simp), by simp [Spend.pushTruth], ?_⟩
   · rw [← width]
     exact post.done.next
   · rw [len, Nat.add_sub_cancel, post.done.index, word, BitVec.truncate,
@@ -106,6 +108,16 @@ theorem PushStage.resultThrough
     exact header
   rw [len, Nat.add_sub_cancel, show bytes.length - token.byteSize = pushWidth prior by omega]
   exact post.item
+
+/-- The complete stack, indices and cursor are available after
+dispatch, including when the last push just exceeded the limit. -/
+theorem PushStage.resultThrough
+    (stage : PushStage p live m old fs vm main bp ra g data index bytes cap tokens [] w)
+    (seq : Spend.PushSequence bytes tokens)
+    (space : PushSpace p (child old) vm main data bytes.length 0 1003)
+    (apart : DisjointRead (child old) 440 vm 440) (depth : tokens.length ≤ 1001) :
+    PushResult p live m old fs vm main bp ra g data index bytes cap tokens w := by
+  exact PushStage.resultInitialThrough stage (.inl seq) space apart depth
 
 /-- A final return on a complete sequence has an exhausted cursor,
 all slots intact and the last push at the top of the main stack. -/

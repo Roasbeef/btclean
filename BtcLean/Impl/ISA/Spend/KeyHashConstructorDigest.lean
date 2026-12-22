@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagHashBack
   execute checked instructions and return to Step on the same engine.
 
   Checked claims:
+  * The original key supplies both digests after a leading OP_0.
   * Both third slots contain the same specified digest.
   * Both Step continuations receive a nil error with the complete
     stripped transaction and original consensus flags intact.
@@ -48,16 +49,17 @@ structure DigestReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : Na
   fields : ConstructorView mr z.mem flags i ∧ ConstructorView mx w.mem flags i ∧
     TxFixture.BodyAt z.mem (window 0 + 8) i body ∧ TxFixture.BodyAt w.mem (window 0 + 8) i body
 
-/-- The two actual SHA requests reach identical published key digests
-at the respective Step continuations for independent scratch choices. -/
-theorem ShaReached.digest (calls : ShaReached mr mx flags body i sig hash signature key rv x r g)
+/-- Both targets receive the same digest after hashing the
+original second item for arbitrary hash service scratch. -/
+theorem ShaReached.digestInitial
+    (calls : ShaReached mr mx flags body i sig hash signature key rv x r g)
     (run : Returned mr mx flags body i input sig (payToPubKeyHashScript hash) rv x)
-    (seq : PushSequence sig [signature, key]) (r₁ r₂ r₃ x₁ x₂ x₃ : Memory) :
+    (seq : InitialPushSequence sig [signature, key]) (r₁ r₂ r₃ x₁ x₂ x₃ : Memory) :
     ∃ z w, DigestReached mr mx flags body i sig hash signature key rv x r g
       r₁ r₂ r₃ x₁ x₂ x₃ z w := by
   obtain ⟨ri, xi⟩ := run.digestImages
   obtain ⟨z, hr⟩ := calls.rvSha.finishHash ri r₁ r₂ r₃
-  obtain ⟨w, hx⟩ := calls.xSha.finishHash xi seq x₁ x₂ x₃
+  obtain ⟨w, hx⟩ := calls.xSha.finishHashInitial xi seq x₁ x₂ x₃
   have rf := run.rvPath.view.after hr.fixed
   have xf := run.xPath.view.after hx.fixed
   refine ⟨z, w, hr, hx, ?_, ?_, rf, xf,
@@ -70,6 +72,15 @@ theorem ShaReached.digest (calls : ShaReached mr mx flags body i sig hash signat
   intro j hj
   have bound : j < (Hash160.hash160 key.data).length := by rw [Hash160.hash160_length]; exact hj
   exact (hr.stack.digest j bound).trans (hx.stack.digest j bound).symm
+
+/-- The two actual SHA requests reach identical published key digests
+at the respective Step continuations for independent scratch choices. -/
+theorem ShaReached.digest (calls : ShaReached mr mx flags body i sig hash signature key rv x r g)
+    (run : Returned mr mx flags body i input sig (payToPubKeyHashScript hash) rv x)
+    (seq : PushSequence sig [signature, key]) (r₁ r₂ r₃ x₁ x₂ x₃ : Memory) :
+    ∃ z w, DigestReached mr mx flags body i sig hash signature key rv x r g
+      r₁ r₂ r₃ x₁ x₂ x₃ z w := by
+  exact ShaReached.digestInitial calls run (.inl seq) r₁ r₂ r₃ x₁ x₂ x₃
 
 /-- Under the selected witness rule both engines publish the actual
 key digest for all scratch choices, leaving the commitment comparison,

@@ -3523,6 +3523,14 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [FlaggedConstructors.agree_go_emptySignature_of_weight](Spend/KeyHashEmptyObserved.lean)
+  proves that both btcd callers reject an unlocking script consisting
+  of `OP_0` and one complete nonempty key push. The independent
+  [Script decision](Spend/KeyHashEmptySignature.lean) is false for
+  every such selected P2PKH input. [EmptySignaturePush](Spend/EmptySignaturePush.lean)
+  proves why the two nonempty pushes in the earlier theorem exclude
+  this encoding. [The branch proof](Spend/KeyHashEmptyAgreement.lean)
+  keeps all permitted scratch choices.
 * [FlaggedConstructors.agree_go_keyHash_of_weight](Spend/KeyHashGoObserved.lean)
   proves that both btcd callers return the Script verdict for the
   selected P2PKH input with two nonempty pushes. The statement

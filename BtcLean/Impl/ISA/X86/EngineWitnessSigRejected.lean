@@ -1,9 +1,11 @@
 import BtcLean.Impl.ISA.X86.EngineWitnessSigObserve
+import BtcLean.Impl.ISA.X86.EngineWitnessInstalledReady
 
 /-!
   # Public x86-64 rejection after the nil CHECKSIG result
 
   Checked claims:
+  * The checked terminal conversion also covers an initial OP_0.
   * DropN and the final condition check each use their own
     reached conversion.
   * The original Execute link returns ErrEvalFalse at depth zero.
@@ -51,16 +53,17 @@ def VerifierRejected (m : Memory) (last : State) : Prop :=
     CheckedStep permissions before t ∧
     Rejected live m old 0 (window 0) 0x7318 0x5000 0x6000 false t
 
-/-- The reached nil item gives a false Boolean. The real conversion,
-condition check and enclosing returns forward error 10 to the caller. -/
-theorem SigStep.rejectWith {bits : Word}
+/-- The false result returns ErrEvalFalse for the same selected script
+after either two nonempty pushes or OP_0 followed by a key. -/
+theorem SigStep.rejectInitial {bits : Word}
     (state : SigStep m i sig h s e f last
       (sigRegisters i (Script.payToPubKeyHashScript h) bits) bits)
     (clean : ((bits.truncate 32).zeroExtend 64).getLsbD 5 = false)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    (unlock : InitialPushSequence sig [signature, key]) (size : h.length = 20) :
     VerifierRejected m last := by
-  obtain ⟨t, via, observed⟩ := state.observeWith clean ok (installedInputs unlock size ok).2 size
+  obtain ⟨t, via, observed⟩ :=
+    state.observeWith clean ok (installedInputsInitial unlock size ok).2 size
   obtain ⟨_, ret, _⟩ := state.fixed
   have clear := (objectsClear ret apart).1
   have read : UserSpan permissions.readable (child old) 440 := readable (by decide)
@@ -72,6 +75,17 @@ theorem SigStep.rejectWith {bits : Word}
   obtain ⟨before, out, path, decoded, step, final⟩ :=
     result.finish (DigestLayout.executeCodeIn ok) drop checks read (by decide)
   exact ⟨before, out, ⟨t, via, box.append path⟩, decoded, step, final⟩
+
+/-- The reached nil item gives a false Boolean. The real conversion,
+condition check and enclosing returns forward error 10 to the caller. -/
+theorem SigStep.rejectWith {bits : Word}
+    (state : SigStep m i sig h s e f last
+      (sigRegisters i (Script.payToPubKeyHashScript h) bits) bits)
+    (clean : ((bits.truncate 32).zeroExtend 64).getLsbD 5 = false)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    VerifierRejected m last := by
+  exact SigStep.rejectInitial state clean ok (.inl unlock) size
 
 /-- The original clear-flag caller receives error 10 through the public RET. -/
 theorem SigStep.reject (state : SigStep m i sig h s e f last)

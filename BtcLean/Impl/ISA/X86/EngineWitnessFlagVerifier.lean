@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.Spend.CheckSigFlags
   bit test takes the legacy path, including both clearing loops.
 
   Checked claims:
+  * Both pops preserve the selected engine before the signature length test.
   * The legacy verifier receives the selected key and signature slices.
   * The original flags and protected regions survive the checked CALL.
 -/
@@ -51,6 +52,22 @@ structure VerifierCall (m : Memory) (flags : Script.Flags) (i : Nat) (sig : List
   /-- All live caller memory outside the allocated frame remains intact. -/
   kept : Core.Heap.Preserved live old 296 m t.mem
 
+/-- The two linked pops preserve the selected engine fields before
+the handler tests the signature length. -/
+theorem ReachedCheckSig.popAndView
+    (check : ReachedCheckSig m sig hash signature key s z left right a)
+    (seen : ConstructorView m a.mem flags i)
+    (src : ParseInput permissions live m old 0x6000 0xc000 (word sig.length) sig) :
+    ∃ u, CheckSigPopped m sig signature key a u ∧ ConstructorView m u.mem flags i := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
+  obtain ⟨u, pops⟩ := call.popped check.loaded src
+  refine ⟨u, pops, ?_⟩
+  apply seen.after
+  intro addr n read
+  have fixed : FixedRead addr n := .inl read
+  exact pops.path.keep (fixed.apart (separate (by decide) (by decide) (by decide))
+    (separate (by decide) (by decide) (by decide))) fixed.dup.2.2.2.2.2.1
+
 /-- For every consensus word the linked pops and the checked bit test
 select the legacy constructor with both original argument slices. -/
 theorem ReachedCheckSig.invoke (check : ReachedCheckSig m sig hash signature key s z left right a)
@@ -59,14 +76,7 @@ theorem ReachedCheckSig.invoke (check : ReachedCheckSig m sig hash signature key
     (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
     ∃ t, VerifierCall m flags i sig signature key a t := by
   obtain ⟨src, _⟩ := installedInputs seq size ok
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
-  obtain ⟨u, pops⟩ := call.popped check.loaded src
-  have after : ConstructorView m u.mem flags i := by
-    apply seen.after
-    intro addr n read
-    have fixed : FixedRead addr n := .inl read
-    exact pops.path.keep (fixed.apart (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide))) fixed.dup.2.2.2.2.2.1
+  obtain ⟨u, pops, after⟩ := check.popAndView seen src
   obtain ⟨t, run⟩ := pops.enterWith check.loaded seq after.witness after.argument
     (btcdFlagArgument_legacy flags).2 after.taproot
   obtain ⟨words, contents, kept⟩ := pops.arguments run seq src

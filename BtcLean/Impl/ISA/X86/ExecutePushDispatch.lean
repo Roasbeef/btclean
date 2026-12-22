@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecuteContext
   MINIMALDATA off, a push of at most 520 bytes passes the opcode checks.
 
   Checked claims:
+  * The actual OP_0 byte selects the measured nil-slice handler.
   * Direct and prefixed pushes reach the dispatcher with their exact
     slice, including the pointer for an empty prefixed push.
   * The opcode checks change only the frame. Every payload byte stays
@@ -51,10 +52,9 @@ def SliceDispatch (p : Permissions) (m : Memory) (sp fs vm g data : Word) (pos c
   s.regs 6 = sliceCapacity pos cap token.opcode ∧
   s.mem = sliceStores m sp (sliceBase data pos cap token.opcode) ∧ PayloadAt p token s
 
-/-- For a direct or prefixed push within the 520-byte limit, the
-linked executeOpcode call forwards Step's payload to dispatchOpcode
-without charging the engine's non-push count. -/
-theorem ReadOpcode.dispatchPush
+/-- ExecuteOpcode reaches the linked dispatcher with the original
+slice for every bounded push opcode through PUSHDATA4. -/
+theorem ReadOpcode.dispatchInitial
     (h : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count u)
     (access : StepAccess p sp vm (s.regs 14) data bytes) (fits : bytes.length ≤ cap)
     (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode s.mem)
@@ -64,7 +64,7 @@ theorem ReadOpcode.dispatchPush
     (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < sp.toNat)
     (tap : readLE s.mem (vm + 424) 8 = 0) (depth : readLE s.mem (vm + 360) 8 = 0)
     (minimal : readLE s.mem (vm + 312) 1 = 0)
-    (push : 1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78)
+    (push : token.opcode.toNat ≤ 78)
     (limit : token.data.length ≤ 520) :
     CheckedArrives p u
       (SliceDispatch p u.mem sp s.fsBase vm (s.regs 14) data pos cap token) := by
@@ -122,5 +122,25 @@ theorem ReadOpcode.dispatchPush
   obtain ⟨address, bound⟩ := htok.bounds fits (Nat.zero_lt_of_lt hi)
   rw [dataPtr, arg, address, stable.byte (access.tables.1.field _ _ bound) hi, ← address, ← arg]
   exact body.2.2 i hi
+
+/-- For a direct or prefixed push within the 520-byte limit, the
+linked executeOpcode call forwards Step's payload to dispatchOpcode
+without charging the engine's non-push count. -/
+theorem ReadOpcode.dispatchPush
+    (h : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count u)
+    (access : StepAccess p sp vm (s.regs 14) data bytes) (fits : bytes.length ≤ cap)
+    (mapped : Mapped btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode s.mem)
+    (ex : UserSpan p.executable btcdAMD64ExecuteOpcodeBase btcdAMD64ExecuteOpcode.size)
+    (table : UserSpan p.readable btcdAMD64OpcodesBase (256 * 32))
+    (guard : DisjointRead (vm + 176) 88 (s.regs 14 + 16) 8)
+    (room : (readLE s.mem (s.regs 14 + 16) 8).toNat < sp.toNat)
+    (tap : readLE s.mem (vm + 424) 8 = 0) (depth : readLE s.mem (vm + 360) 8 = 0)
+    (minimal : readLE s.mem (vm + 312) 1 = 0)
+    (push : 1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78)
+    (limit : token.data.length ≤ 520) :
+    CheckedArrives p u
+      (SliceDispatch p u.mem sp s.fsBase vm (s.regs 14) data pos cap token) := by
+  exact ReadOpcode.dispatchInitial h access fits mapped ex table guard room tap depth minimal
+    push.2 limit
 
 end BtcLean.Impl.ISA.X86.Execute

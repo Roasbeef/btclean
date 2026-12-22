@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessDispatchControls
   # The x86-64 Step test after CHECKSIG parse failure
 
   Checked claims:
+  * Both nil-result paths resume Step through the checked dispatcher.
   * The charged last opcode leaves a single nil slice in the
     original main array.
   * Both enclosing helpers restore Step with its selected script,
@@ -70,6 +71,28 @@ structure SigStep (m : Memory) (i : Nat) (sig h : List UInt8) (s e f last : Stat
   /-- The zero-based opcode index and operation charge are both four. -/
   count : readLE last.mem (window 0 + 160) 8 = 4 ∧ readLE last.mem (window 0 + 376) 8 = 4
 
+/-- Once CHECKSIG has published the nil slice and returned through
+its dispatcher, the checked outer epilogues restore Step at depth one. -/
+theorem SigOrigin.stepStoredWith {init : Nat → Word} {bits : Word}
+    (orig : SigOrigin s e bits)
+    (stored : SigStored s e f)
+    (call : CheckSigCall m sig h signature key z s)
+    (size : h.length = 20) (fixed : SigConstructor m init sig s.mem)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h))) :
+    ∃ last, SigStep m i sig h s e f last init bits := by
+  obtain ⟨last, leave⟩ := SigStoredAt.leaveWith (addr := 0) (width := 0) stored orig call
+    (DigestLayout.dispatchCodeIn ok)
+  have held := SigStoredAt.higherWith (addr := 0) (width := 0) stored orig
+  have after := held.controlsWith (i := i) call size fixed
+  refine ⟨last, orig, stored, leave, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals rw [leave.memory]
+  · exact SigStoredAt.keptWith (addr := 0) (width := 0) stored orig call
+  · exact after.fixed
+  · exact after.context
+  · exact SigStoredAt.fieldsWith (addr := 0) (width := 0) stored orig
+  · exact after.endAt
+  exact after.count
+
 /-- The restored caller reaches the depth test with a single false
 operand, using the same receiver and constructor for all original fields. -/
 theorem Skipped.stepWith {init : Nat → Word} {bits : Word} (skip : Skipped signature p e)
@@ -82,18 +105,7 @@ theorem Skipped.stepWith {init : Nat → Word} {bits : Word} (skip : Skipped sig
   obtain ⟨_, _, _, _, _, _, entry⟩ := call.1
   obtain ⟨t, placed⟩ := skip.storeWith orig mask code ((DigestLayout.setupIn ok).after entry.kept)
   obtain ⟨f, stored⟩ := SigPlacedAt.exitWith (addr := 0) (width := 0) placed skip.link orig code
-  obtain ⟨last, leave⟩ := SigStoredAt.leaveWith (addr := 0) (width := 0) stored orig call
-    (DigestLayout.dispatchCodeIn ok)
-  have held := SigStoredAt.higherWith (addr := 0) (width := 0) stored orig
-  have after := held.controlsWith (i := i) call size fixed
-  refine ⟨f, last, orig, stored, leave, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals rw [leave.memory]
-  · exact SigStoredAt.keptWith (addr := 0) (width := 0) stored orig call
-  · exact after.fixed
-  · exact after.context
-  · exact SigStoredAt.fieldsWith (addr := 0) (width := 0) stored orig
-  · exact after.endAt
-  exact after.count
+  exact ⟨f, orig.stepStoredWith stored call size fixed ok⟩
 
 /-- The original clear-flag entry reaches the same one-item depth test. -/
 theorem Skipped.step (skip : Skipped signature p e)

@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagDup
   fields still identify the same initialized engine.
 
   Checked claims:
+  * The duplicated key following OP_0 reaches the hash handler.
   * The actual hash handler receives all three live items.
   * The handler sees the fixed fields and the original flag word.
 -/
@@ -46,12 +47,13 @@ structure Dispatched (m : Memory) (sig hash : List UInt8) (signature key : Scrip
   /-- The code separator remains at the start of the locking script. -/
   reset : readLE v.mem (window 0 + 168) 8 = 0
 
-/-- The post-DUP Step charges the next opcode and reaches the linked
-HASH160 handler with all three payloads and the same constructor fields. -/
-theorem Duplicated.dispatch (path : Duplicated m sig hash signature key s t)
+/-- After either unlocking form the measured DUP reaches
+the original hash handler on the same key. -/
+theorem Duplicated.dispatchInitial
+    (path : Duplicated m sig hash signature key s t)
     (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    (seq : InitialPushSequence sig [signature, key]) (size : hash.length = 20) :
     ∃ v, Dispatched m sig hash signature key s t v := by
   have small := seq.pairLength.trans (by decide : 1050 ≤ 10000)
   have short := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
@@ -89,6 +91,15 @@ theorem Duplicated.dispatch (path : Duplicated m sig hash signature key s t)
   exact ⟨v, path, call, move first (by decide), move top (by decide), move copy (by decide),
     fun a n read => (same a n (.inl read)).trans (fixed a n read),
     (same _ _ (.inr ⟨rfl, rfl⟩)).trans reset⟩
+
+/-- The post-DUP Step charges the next opcode and reaches the linked
+HASH160 handler with all three payloads and the same constructor fields. -/
+theorem Duplicated.dispatch (path : Duplicated m sig hash signature key s t)
+    (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    ∃ v, Dispatched m sig hash signature key s t v := by
+  exact Duplicated.dispatchInitial path built ok (.inl seq) size
 
 /-- The hash handler can read the original consensus flags and
 transaction from the receiver passed by its actual caller. -/

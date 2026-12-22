@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagEqual
   over the final byte of the selected locking script.
 
   Checked claims:
+  * An empty signature reaches CHECKSIG on a matching hash.
   * The locking script retains its zero code separator.
   * The fourth charge reaches opcodeCheckSig with its actual saved link.
   * Its linked code, guard and constructor fields remain available.
@@ -47,21 +48,22 @@ structure ReachedCheckSig (m : Memory) (sig hash : List UInt8) (signature key : 
   /-- All live caller memory outside the allocated frame remains intact. -/
   kept : Core.Heap.Preserved live old 296 m final.mem
 
-/-- Equality reaches the loaded CHECKSIG call with both stack operands
-before any signature encoding or verification result is supplied. -/
-theorem ComparedHash.checkSig (test : ComparedHash m sig hash signature key s z a b c d e)
+/-- Equality reaches the measured CHECKSIG entry with the
+original key and the nil or nonempty signature. -/
+theorem ComparedHash.checkSigInitial
+    (test : ComparedHash m sig hash signature key s z a b c d e)
     (run : ReturnedHash m sig hash signature key s u first second third z)
     (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
-    (seq : PushSequence sig [signature, key]) (size : hash.length = 20)
+    (seq : InitialPushSequence sig [signature, key]) (size : hash.length = 20)
     (same : Hash160.hash160 key.data = hash) (left right : Memory) :
     ∃ final, ReachedCheckSig m sig hash signature key s z left right final := by
-  obtain ⟨src, ctx⟩ := installedInputs seq size ok
+  obtain ⟨src, ctx⟩ := installedInputsInitial seq size ok
   have env := DigestLayout.setupIn ok
   have images := DigestLayout.executeCodeIn ok
   have image := DigestLayout.parserIn ok
   have origin := run.origin built
-  obtain ⟨y, result, done, back, fixed⟩ := test.leave ok seq left right
+  obtain ⟨y, result, done, back, fixed⟩ := test.leaveInitial ok seq left right
   have fields := back.input done test.test test.call env image ctx
   obtain ⟨out, ready, frame⟩ := back.advanceFramedWith done same fields origin env images image
     src ctx size test.call.2.1
@@ -83,5 +85,16 @@ theorem ComparedHash.checkSig (test : ComparedHash m sig hash signature key s z 
   exact (done.higher test.test _ _
     (slot.held (priorSpan (by decide)) (priorSpan (by decide)))
     (separate (by decide) (by decide) (by decide)) slot.dup.2.2.2.2.2.1).trans test.reset
+
+/-- Equality reaches the loaded CHECKSIG call with both stack operands
+before any signature encoding or verification result is supplied. -/
+theorem ComparedHash.checkSig (test : ComparedHash m sig hash signature key s z a b c d e)
+    (run : ReturnedHash m sig hash signature key s u first second third z)
+    (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : PushSequence sig [signature, key]) (size : hash.length = 20)
+    (same : Hash160.hash160 key.data = hash) (left right : Memory) :
+    ∃ final, ReachedCheckSig m sig hash signature key s z left right final := by
+  exact ComparedHash.checkSigInitial test run built ok (.inl seq) size same left right
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness
