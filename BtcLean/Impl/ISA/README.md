@@ -3524,6 +3524,12 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Malformed.agree_four_of_weight](Spend/FullTruncatedFour.lean)
+  proves four rejections when the first scriptSig read fails,
+  both scripts fit in 10,000 bytes each, and the locking script
+  length differs from 23. `agree_keyHash_four_of_weight` applies
+  this result to every P2PKH locking script. `FourObserved.readbacks`
+  reads error 27 from both btcd callers and 15 from both Core callers.
 * [FullUnlock.loaded](Core/FullUnlockEntry.lean) preserves the
   original checker and locking script as it loads a scriptSig of up
   to 10,000 bytes. The Core verifiers on

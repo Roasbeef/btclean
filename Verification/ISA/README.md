@@ -920,6 +920,14 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[All four callers](../../BtcLean/Impl/ISA/Spend/FullTruncatedFour.lean)
+reject the selected input when the first scriptSig read fails and
+each script occupies at most 10,000 bytes. This result excludes
+23-byte locking scripts, which take a separate btcd constructor
+branch. It covers every P2PKH locking script. The four return
+values and the two Core status checks all agree with `scriptCheck`.
+The btcd error objects hold 27. The Core status slots hold 15.
+
 [The Core loader](../../BtcLean/Impl/ISA/Core/FullUnlockEntry.lean)
 keeps the scriptSig header at `0x2000` and places the script bytes
 in a [separate buffer](../../BtcLean/Impl/ISA/Core/FullUnlock.lean)
