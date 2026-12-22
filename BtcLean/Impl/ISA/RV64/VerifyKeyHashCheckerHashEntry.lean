@@ -87,9 +87,9 @@ theorem SignatureFields.shorten (h : SignatureFields m n signatureBuffer) :
 
 /-- The linked checker passes the final byte of this signature and
 the same live script code to SignatureHash. -/
-theorem CheckerTransferred.callHash
+theorem CheckerTransferred.callHashWith {bits : Word}
     (h : CheckerTransferred hash signature key ptr address array r q s t)
-    (args : CheckerArgs array q) (size : hash.length = 20)
+    (args : CheckerArgsWith array q bits) (size : hash.length = 20)
     (last : signature.getLast? = some method) (pos : 0 < signature.length)
     (bound : signature.length ≤ 520) (keyBound : key.length ≤ 65) :
     ∃ out, AtSignatureHash hash signature key ptr address array r q method t out := by
@@ -101,7 +101,7 @@ theorem CheckerTransferred.callHash
     checkerTakeMode code ex h.held args.2.2.2.2.2.1 pos bound readableByte mode
   rw [← h.pc] at run
   obtain ⟨u, steps, site, inputs, keptRegs, obj, localSig, script, output, localKey, same⟩ :=
-    checkerHashCall (run.mapped code ex.2) ex args liveAt byte
+    checkerHashCallWith (run.mapped code ex.2) ex args liveAt byte
   rw [← pc] at steps
   have mem := same.trans after
   have frame : Framed t.mem u.mem (deleteFrame + 16) 8 := mem.symm ▸ takeMode_frame _ _
@@ -116,5 +116,15 @@ theorem CheckerTransferred.callHash
   have gap : DisjointRead (deleteFrame + 16) 8 signatureBuffer 520 := away (by decide)
   exact view.after fun _ hi => frame.byte gap
     (hi.trans_le (by rw [List.length_dropLast]; omega))
+
+/-- The linked checker passes the final byte of this signature and
+the same live script code to SignatureHash. -/
+theorem CheckerTransferred.callHash
+    (h : CheckerTransferred hash signature key ptr address array r q s t)
+    (args : CheckerArgs array q) (size : hash.length = 20)
+    (last : signature.getLast? = some method) (pos : 0 < signature.length)
+    (bound : signature.length ≤ 520) (keyBound : key.length ≤ 65) :
+    ∃ out, AtSignatureHash hash signature key ptr address array r q method t out := by
+  exact CheckerTransferred.callHashWith (bits := 0) h args size last pos bound keyBound
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

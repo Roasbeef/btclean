@@ -4163,6 +4163,20 @@ Checked claims:
   follows a matching key through CHECKSIG on RV64. The consensus
   flags in the original call select the DER check. The helper either
   returns SIG_DER or dispatches to the virtual ECDSA checker.
+* [Flagged.existsMethodHash_of_weight](RV64/VerifyBackupMethodWeight.lean)
+  follows the RV64 checker to the selected signature hash call with
+  the original input, transaction, flags and method byte.
+  [Flagged.reachRegularResult_of_weight](RV64/VerifyBackupRegularResult.lean)
+  covers ordinary signing modes.
+  [Flagged.reachSingleResult_of_weight](RV64/VerifyBackupSingleResult.lean)
+  covers SINGLE with no corresponding output. Both lead to the
+  interpreter's decision byte for a matching key of supported shape
+  and a signature that passes the active encoding check.
+* [Flagged.WriterReturn.trace](RV64/VerifyBackupWriterDigestTrace.lean)
+  follows the selected transaction writes through both hash rounds.
+  [Flagged.MethodReplies.witness](RV64/VerifyBackupMethodReplies.lean)
+  supplies a concrete result for either a parser failure or a
+  completed verification, with the caller's witness field intact.
 * [Flagged.derReturned_of_weight](RV64/VerifyBackupDerWitness.lean)
   proves that a non-strict signature body under DERSIG leads to a
   public zero return with error 23. It retains all service replies and

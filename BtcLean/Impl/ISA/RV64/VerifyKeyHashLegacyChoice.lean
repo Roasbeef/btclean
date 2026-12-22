@@ -76,23 +76,25 @@ theorem AtHashChoice.modes (h : AtHashChoice body i method s t)
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, orig⟩ := saved
   exact ⟨by rw [h.mem, saveMode, Scan.read_eight], orig.trans full⟩
 
-/-- From the selected call, the checked branch reaches the hash writer
-or the constant copy for the actual output count and method. -/
-theorem AtSignatureHash.choose
-    (h : AtSignatureHash (supplied := caller tx i coin) hash signature key ptr address array
-      r q method s t) (limits : Spend.TxLimits tx.body)
+/-- A protected caller region supplies the transaction used by both the
+initial hash frame and the branch on method and output count. -/
+theorem AtSignatureHash.chooseKeeping [supplied : Core.CallerMemory (BitVec 64)]
+    (h : AtSignatureHash hash signature key ptr address array
+      r q method s t)
+    (preserve : ∀ {heap}, ImageAt hash heap →
+      Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image tx.body i coin) heap)
+    (limits : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (size : hash.length = 20) :
     ∃ u, AtHashChoice tx.body i method t u := by
-  let supplied := caller tx i coin
   have valid : i < tx.body.inputs.val.length := (List.getElem?_eq_some_iff.mp selected).choose
-  have entry := h.selected limits selected size
+  have entry := h.selectedWith (preserve h.memory.inputs.image) limits selected size
   have image := h.memory.inputs.image
   obtain ⟨a, start, atTest, args, saved⟩ := hashStart entry.mapped entry.executable h.args.2.1
     entry.transaction entry.index entry.body.toHeaderAt limits valid (image.inverseThirteen size)
     (image.field size rfl (by decide)) h.memory.inputs.guard
   rw [← entry.pc] at start
   have live := image.trace start
-  have fields := Core.Legacy.fields limits selected (live.keepsCaller size)
+  have fields := Core.Legacy.fields limits selected (preserve live)
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, orig⟩ := hashSave_words t.mem t.regs
   have mode : readLE a.mem (hashFrame + 48) 8 = word method.toNat := by
     rw [saved, orig, entry.mode]
@@ -101,5 +103,15 @@ theorem AtSignatureHash.choose
     (live.inverseFive size)
   rw [← atTest] at path
   exact ⟨u, start.trans path, pc, regs, by rw [mem, saved]⟩
+
+/-- From the selected call, the checked branch reaches the hash writer
+or the constant copy for the actual output count and method. -/
+theorem AtSignatureHash.choose
+    (h : AtSignatureHash (supplied := caller tx i coin) hash signature key ptr address array
+      r q method s t) (limits : Spend.TxLimits tx.body)
+    (selected : tx.body.inputs.val[i]? = some input) (size : hash.length = 20) :
+    ∃ u, AtHashChoice tx.body i method t u := by
+  let supplied := caller tx i coin
+  exact h.chooseKeeping (fun image => image.keepsCaller size) limits selected size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

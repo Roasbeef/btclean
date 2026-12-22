@@ -8720,6 +8720,23 @@ temporary allocation. A twenty-byte signature can equal the hash in
 the locking script. The scan then removes that push. Both outcomes
 keep the caller's flag word, including the clear CONST_SCRIPTCODE bit.
 
+When the length and tag of the key agree and the encoding check
+passes, [the RV64 checker](../../BtcLean/Impl/ISA/RV64/VerifyBackupMethodWeight.lean)
+keeps the signature's actual method byte. Its transaction and
+input come from the selected spend in a weight-bounded block.
+For [ordinary signing](../../BtcLean/Impl/ISA/RV64/VerifyBackupRegularResult.lean),
+[the writer trace](../../BtcLean/Impl/ISA/RV64/VerifyBackupWriterDigestTrace.lean)
+follows both hash rounds.
+[SINGLE with no corresponding output](../../BtcLean/Impl/ISA/RV64/VerifyBackupSingleResult.lean)
+returns the constant digest. Both paths handle a failed public key
+or lax signature parse and all admitted verifier replies under the
+existing service contracts and faithful parser representation.
+
+[The RV64 result](../../BtcLean/Impl/ISA/RV64/VerifyBackupMethodResult.lean)
+keeps the decision byte at the CHECKSIG continuation, the original
+operands, saved registers and witness header. Combining that byte
+with the witness condition gives the flagged Script decision.
+
 [Both Core binaries](../../BtcLean/Impl/ISA/Spend/KeyHashFlagDerCore.lean)
 return zero with SIG_DER (23) when DERSIG is set and the body before
 the hash-type byte fails the strict rule. The theorem uses two complete

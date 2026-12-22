@@ -47,17 +47,16 @@ theorem AtSignatureHash.shortened [supplied : Core.CallerMemory (BitVec 64)]
   rw [h.liveAt.2.2.1]
   exact ⟨h.fields, h.payload.contents⟩
 
-/-- At the actual call the selected transaction, spent amount and index
-come from the caller, and the script and mode give the legacy digest. -/
-theorem AtSignatureHash.selected
-    (h : AtSignatureHash (supplied := caller tx i coin) hash signature key ptr address array
-      r q method s t) (limits : Spend.TxLimits tx.body)
+/-- The transaction, index, amount and legacy digest come from the reached
+call whenever the installed image protects the selected transaction. -/
+theorem AtSignatureHash.selectedWith [supplied : Core.CallerMemory (BitVec 64)]
+    (h : AtSignatureHash hash signature key ptr address array r q method s t)
+    (keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image tx.body i coin) t.mem)
+    (limits : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (size : hash.length = 20) :
     SelectedHash tx i coin hash signature method t := by
-  let supplied := caller tx i coin
   have loaded := h.memory.inputs.image
   obtain ⟨mapped, ex⟩ := loaded.signatureHash size
-  have keep := loaded.keepsCaller size
   obtain ⟨fields, body⟩ := Core.Legacy.fields limits selected keep
   have valid : i < tx.body.inputs.val.length := (List.getElem?_eq_some_iff.mp selected).choose
   have small : i < 2 ^ 31 := by have := limits.inputs; omega
@@ -70,5 +69,15 @@ theorem AtSignatureHash.selected
   rw [mode, method_of_word]
   exact Core.Legacy.Readback.keyHashDigest (tx := tx) checker body limits valid size
     (h.scriptStorage size) h.memory.inputs.code method.toUInt32
+
+/-- At the actual call the selected transaction, spent amount and index
+come from the caller, and the script and mode give the legacy digest. -/
+theorem AtSignatureHash.selected
+    (h : AtSignatureHash (supplied := caller tx i coin) hash signature key ptr address array
+      r q method s t) (limits : Spend.TxLimits tx.body)
+    (selected : tx.body.inputs.val[i]? = some input) (size : hash.length = 20) :
+    SelectedHash tx i coin hash signature method t := by
+  let supplied : Core.CallerMemory (BitVec 64) := caller tx i coin
+  exact h.selectedWith (h.memory.inputs.image.keepsCaller size) limits selected size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

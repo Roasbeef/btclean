@@ -34,12 +34,17 @@ open Core.SequencePool (reader)
 open Eval.Payload.Sequence (Store)
 open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
+/-- The checker receives the original flag word and all three
+operands at the mapped method entry. -/
+def CheckerArgsWith (array : Word) (q : Nat → Word) (bits : Word) : Prop :=
+  q 1 = coreRV64EvalCheckSigBase + 530 ∧ q 10 = 0x4800 ∧
+    q 11 = array ∧ q 12 = array + 24 ∧ q 13 = checkFrame + 56 ∧ q 14 = 0 ∧
+    q 24 = 1 ∧ CheckLive array q bits
+
 /-- The transaction checker receives the original object, signature
 and key vectors, the inline script code and the base version. -/
 def CheckerArgs (array : Word) (q : Nat → Word) : Prop :=
-  q 1 = coreRV64EvalCheckSigBase + 530 ∧ q 10 = 0x4800 ∧
-    q 11 = array ∧ q 12 = array + 24 ∧ q 13 = checkFrame + 56 ∧ q 14 = 0 ∧
-    q 24 = 1 ∧ CheckLive array q
+  CheckerArgsWith array q 0
 
 /-- The linked indirect call loads its function pointer through the
 actual checker and reaches CheckECDSASignature with both stack vectors. -/

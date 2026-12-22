@@ -80,9 +80,9 @@ structure CheckerTransferred (hash signature key : List UInt8) (ptr address arra
 
 /-- The two loads and all subsequent writes use the actual allocated
 vector and end with a copy of the full original signature. -/
-theorem CheckerAllocated.transfer
+theorem CheckerAllocated.transferWith {bits : Word}
     (h : CheckerAllocated hash signature key ptr address array r s t)
-    (args : CheckerArgs array s.regs) (size : hash.length = 20)
+    (args : CheckerArgsWith array s.regs bits) (size : hash.length = 20)
     (pos : 0 < signature.length) (bound : signature.length ≤ 520) (keyBound : key.length ≤ 65) :
     ∃ out, CheckerTransferred hash signature key ptr address array r s.regs t out := by
   obtain ⟨_, _, _, _, new⟩ := h.path
@@ -117,5 +117,14 @@ theorem CheckerAllocated.transfer
       Nat.mod_eq_of_lt (by omega : signature.length < 2 ^ 64), Nat.mod_eq_of_lt fit]
   intro i hi
   rw [copy.2 i hi, input.source.contents i hi]
+
+/-- The two loads and all subsequent writes use the actual allocated
+vector and end with a copy of the full original signature. -/
+theorem CheckerAllocated.transfer
+    (h : CheckerAllocated hash signature key ptr address array r s t)
+    (args : CheckerArgs array s.regs) (size : hash.length = 20)
+    (pos : 0 < signature.length) (bound : signature.length ≤ 520) (keyBound : key.length ≤ 65) :
+    ∃ out, CheckerTransferred hash signature key ptr address array r s.regs t out := by
+  exact CheckerAllocated.transferWith (bits := 0) h args size pos bound keyBound
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

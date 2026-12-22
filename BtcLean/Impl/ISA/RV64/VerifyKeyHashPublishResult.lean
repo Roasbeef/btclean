@@ -39,12 +39,12 @@ open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 def decisionMemory (m : Memory) (result : Bool) : Memory :=
   storeLE 1 m (child sp + 202) (if result then 1 else 0)
 
-/-- A false signature and a true signature both complete CHECKSIG
-when NULLFAIL is clear. The stored byte distinguishes their results. -/
-theorem publishResult (result : Bool)
+/-- The checker writes the Boolean and succeeds for either reply with NULLFAIL clear. -/
+theorem publishResultWith {bits : Word} (result : Bool)
+    (clear : bits >>> 14 &&& 1 = 0)
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (live : CheckLive array q) (one : q 24 = 1)
+    (live : CheckLive array q bits) (one : q 24 = 1)
     (value : q 10 = if result then 1 else 0) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 530, q, m⟩ (fun t =>
       t.pc = coreRV64EvalCheckSigBase + 432 ∧ t.regs 8 = 1 ∧ t.regs 2 = checkFrame ∧
@@ -57,9 +57,22 @@ theorem publishResult (result : Bool)
   cases result
   · rw [ite_eq_right (by decide)]
     rv_window written ex
-    rw [flags, ite_eq_left (by decide)]
+    rw [flags, clear, ite_eq_left (by decide)]
     exact ⟨_, .refl, rfl, one, top, guard, rfl, rfl, rfl⟩
   rw [ite_eq_left (by decide)]
   exact ⟨_, .refl, rfl, rfl, top, guard, rfl, rfl, rfl⟩
+
+/-- A false signature and a true signature both complete CHECKSIG
+when NULLFAIL is clear. The stored byte distinguishes their results. -/
+theorem publishResult (result : Bool)
+    (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
+    (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
+    (live : CheckLive array q) (one : q 24 = 1)
+    (value : q 10 = if result then 1 else 0) :
+    CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 530, q, m⟩ (fun t =>
+      t.pc = coreRV64EvalCheckSigBase + 432 ∧ t.regs 8 = 1 ∧ t.regs 2 = checkFrame ∧
+      t.regs 20 = 0x6028 ∧ t.regs 3 = q 3 ∧ t.regs 4 = q 4 ∧
+      t.mem = decisionMemory m result) := by
+  exact publishResultWith result (by decide) mapped ex live one value
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

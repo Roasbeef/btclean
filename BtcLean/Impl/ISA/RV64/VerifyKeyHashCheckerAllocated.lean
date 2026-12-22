@@ -71,13 +71,13 @@ structure CheckerAllocated (hash signature key : List UInt8) (ptr address array 
   /-- The only writes so far are in the checker frame. -/
   frame : Framed s.mem t.mem deleteFrame 224
 
-/-- A matched, well-sized key reaches the allocation return with a
-fresh signature region and the original vectors available. -/
-theorem AtChecker.allocateSignature (h : AtChecker hash signature key ptr address array s t w)
+/-- The allocation uses the original signature length and preserves both inputs. -/
+theorem CheckerReady.allocateSignature {bits : Word}
+    (h : CheckerReady hash signature key ptr address array r w bits)
     (size : hash.length = 20) (good : Spend.HasKeyShape key)
     (space : BeforeBuffer ptr address array signature key)
     (pos : 0 < signature.length) (bound : signature.length ≤ 520) :
-    ∃ out, CheckerAllocated hash signature key ptr address array t.regs w out := by
+    ∃ out, CheckerAllocated hash signature key ptr address array r w out := by
   cases key with
   | nil => simp [Spend.HasKeyShape] at good
   | cons tag rest =>
@@ -108,5 +108,14 @@ theorem AtChecker.allocateSignature (h : AtChecker hash signature key ptr addres
         Scan.read_eight, true_and]
     intro p k gap
     exact (writes p k (gap.storeField 0 64 (by decide))).trans (copied.frame p k gap)
+
+/-- A matched, well-sized key reaches the allocation return with a
+fresh signature region and the original vectors available. -/
+theorem AtChecker.allocateSignature (h : AtChecker hash signature key ptr address array s t w)
+    (size : hash.length = 20) (good : Spend.HasKeyShape key)
+    (space : BeforeBuffer ptr address array signature key)
+    (pos : 0 < signature.length) (bound : signature.length ≤ 520) :
+    ∃ out, CheckerAllocated hash signature key ptr address array t.regs w out := by
+  exact h.ready.allocateSignature size good space pos bound
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

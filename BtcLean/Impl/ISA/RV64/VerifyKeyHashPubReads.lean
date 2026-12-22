@@ -72,6 +72,20 @@ theorem AtChecker.fullReads {method : UInt8}
     prepareSignature_frame _ _ _ _ (gap.storeField 1168 32 (by decide))]
   exact granted _ _ (gap.storeField 1056 576 (by decide)) buf
 
+/-- The only writes outside the helper's two private regions are its stack
+arguments and the single decision byte. -/
+theorem HelperReturned.resultReads {ctx : LoopFrame} {result : Bool}
+    (h : HelperReturned result t u v)
+    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (before : FullReads t.mem u.mem) :
+    ∀ {a : Word} {k : Nat},
+      DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
+      DisjointRead (child sp + 202) 1 a k → DisjointRead signatureBuffer 784 a k →
+      readLE v.mem a k = readLE s.mem a k := by
+  intro a k gap top byte buf
+  rw [h.mem, decisionMemory, byte.read_store, before a k gap buf, call.mem]
+  exact sigMemory_read _ top byte
+
 /-- The actual decision byte and the rest of the interpreter state
 are available after all nested calls, including signature verification. -/
 theorem HelperReturned.resumeFull {result : Bool} (h : HelperReturned result t u v)
@@ -79,16 +93,9 @@ theorem HelperReturned.resumeFull {result : Bool} (h : HelperReturned result t u
     (before : FullReads t.mem u.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     AtResult hash signature key ptr address array result v := by
-  have read : ∀ {a : Word} {k : Nat},
-      DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
-      DisjointRead (child sp + 202) 1 a k → DisjointRead signatureBuffer 784 a k →
-      readLE v.mem a k = readLE s.mem a k := by
-    intro a k gap top byte buf
-    rw [h.mem, decisionMemory, byte.read_store, before a k gap buf, call.mem]
-    exact sigMemory_read _ top byte
-  apply h.resumeWith call read _ memory
+  apply h.resumeWith call (h.resultReads call before) _ memory
   intro a fit low stack
-  apply read
+  apply h.resultReads call before
   all_goals exact callerAway fit low stack (by decide)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

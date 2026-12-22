@@ -77,11 +77,11 @@ structure CopiedKey (hash signature key : List UInt8) (ptr address array : Word)
   /-- Every byte of the checked key matches the original vector. -/
   bytes : Core.ScriptRange t.mem checkedKey (checkedKey + word key.length) key
 
-/-- The tag and size test, linked copy call and concrete response
-install the original key, including its tag, in the local array. -/
-theorem AtChecker.copyKey (h : AtChecker hash signature key ptr address array s t w)
+/-- The checked key copy retains all inputs protected by its caller. -/
+theorem CheckerReady.copyKey {bits : Word}
+    (h : CheckerReady hash signature key ptr address array r w bits)
     (size : hash.length = 20) (good : Spend.HasKeyShape key) :
-    ∃ out, CopiedKey hash signature key ptr address array t.regs w out := by
+    ∃ out, CopiedKey hash signature key ptr address array r w out := by
   have len := keyCopyLength good
   have bound : key.length ≤ 65 := by omega
   obtain ⟨tag, rest, rfl⟩ : ∃ tag rest, key = tag :: rest := by
@@ -121,5 +121,12 @@ theorem AtChecker.copyKey (h : AtChecker hash signature key ptr address array s 
       Nat.mod_eq_of_lt (by omega)]
   intro i hi
   rw [copy.2 i hi, input.source.contents i hi]
+
+/-- The tag and size test, linked copy call and concrete response
+install the original key, including its tag, in the local array. -/
+theorem AtChecker.copyKey (h : AtChecker hash signature key ptr address array s t w)
+    (size : hash.length = 20) (good : Spend.HasKeyShape key) :
+    ∃ out, CopiedKey hash signature key ptr address array t.regs w out := by
+  exact h.ready.copyKey size good
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

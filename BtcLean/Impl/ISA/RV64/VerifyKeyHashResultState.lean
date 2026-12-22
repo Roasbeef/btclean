@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashResultFrame
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFramedResult
 
 /-!
   # The interpreter state after EvalChecksig
@@ -59,22 +59,34 @@ structure AtResult (hash signature key : List UInt8) (ptr address array : Word)
   /-- The signature and key are still the two active stack elements. -/
   active : Active hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) v
 
-/-- The interpreter resumes with its original control fields, both
-vectors, empty reader, cursor and the one new signature result. -/
-theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t)
+/-- The plain result retains every field of its original caller. -/
+theorem AtResult.framed (h : AtResult hash signature key ptr address array result v) :
+    FramedResult hash signature key ptr address array result v plainLoop :=
+  ⟨h.pc, h.success, h.byte, h.op, h.readerHeader, h.inverse, h.active⟩
+
+/-- A framed return with the original plain loop supplies the plain result. -/
+theorem FramedResult.plain
+    (h : FramedResult hash signature key ptr address array result v plainLoop) :
+    AtResult hash signature key ptr address array result v :=
+  ⟨h.pc, h.success, h.byte, h.op, h.readerHeader, h.inverse, h.active⟩
+
+/-- The original stack, flags, cursor and decision survive a change of caller
+frame when it retains the same protected region and the saved flag word. -/
+theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result t u v)
+    (call : AtSigCall hash signature key ptr address array s t ctx)
     (read : ∀ {a : Word} {k : Nat},
       DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
       DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
       readLE v.mem a k = readLE s.mem a k)
-    (callerFrame : PreservesCaller s.mem v.mem)
+    (flags : dst.flags = ctx.flags) (region : dst.reserved = ctx.reserved)
+    (carry : ∀ r, ctx.caller r s.mem → dst.caller r v.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
-    AtResult hash signature key ptr address array result v := by
+    FramedResult hash signature key ptr address array result v dst := by
   obtain ⟨_, _, _, op, header, entry⟩ := call.entry
   have keep : LoopRegs s.regs v.regs :=
     fun j hj => (h.loop j hj).trans (call.preserved j hj)
   have prior := entry.preserved (t := ⟨v.pc, v.regs, s.mem⟩) rfl keep
-  obtain ⟨r, dst, obj, caller, values⟩ := prior.caller
+  obtain ⟨r, stackArg, obj, caller, values⟩ := prior.caller
   have low : ∀ i : Nat, i + 8 ≤ 96 →
       readLE v.mem (child sp + 24 + word i) 8 =
       readLE s.mem (child sp + 24 + word i) 8 := by
@@ -97,6 +109,14 @@ theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
     obtain ⟨pre, out, trace, _, last, rfl⟩ := h.path
     exact memory.image.trace (trace.tail last)
   obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last, slots⟩ := entry.control
+  have storage : Store permissions dst.reserved v.mem (sp + 56)
+      [(ptr, signature), (address, key)] array 4 (reader 20) 20 := by
+    rw [region]
+    have old := entry.store
+    have current := h.store memory
+    exact ⟨old.pos, old.fits, current.header,
+      ⟨current.contents.1, old.contents.2⟩, old.reader⟩
+  rw [← flags] at slots
   have inv : v.regs 20 = t.regs 20 := h.preserved.2.2.2.2.2.2.2.2.1
   refine ⟨h.pc, h.success, h.resultByte, ?_, readerOk, inv.trans call.inverse,
     code, ⟨⟨(low 0 (by decide)).trans a, (low 8 (by decide)).trans b,
@@ -105,10 +125,24 @@ theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
       (low 88 (by decide)).trans policy, (high 128 (by decide)).trans first,
       (high 136 (by decide)).trans last, slots.after ⟨low 24 (by decide), low 32 (by decide),
         low 56 (by decide), low 64 (by decide)⟩⟩,
-    prior.baseVersion, ⟨r, dst, obj, caller.change callerFrame, values⟩,
-    (high 0 (by decide)).trans entry.current, ⟨_, readerOk⟩, h.store memory⟩
+    prior.baseVersion, ⟨r, stackArg, obj, carry r caller, values⟩,
+    (high 0 (by decide)).trans entry.current, ⟨_, readerOk⟩, storage⟩
   exact (read (away (by decide)) (away (by decide))
     (away (by decide)) (away (by decide))).trans op
+
+/-- The interpreter resumes with its original control fields, both
+vectors, empty reader, cursor and the one new signature result. -/
+theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
+    (call : AtSigCall hash signature key ptr address array s t)
+    (read : ∀ {a : Word} {k : Nat},
+      DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
+      DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
+      readLE v.mem a k = readLE s.mem a k)
+    (callerFrame : PreservesCaller s.mem v.mem)
+    (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
+    AtResult hash signature key ptr address array result v := by
+  exact (h.resumeAt (dst := plainLoop) call read rfl rfl
+    (fun _ caller => Caller.change caller callerFrame) memory).plain
 
 /-- A helper using only the retired scanner frame and temporary
 allocation can resume the same interpreter with its decision. -/

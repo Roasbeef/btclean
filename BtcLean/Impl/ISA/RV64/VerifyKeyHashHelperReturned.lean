@@ -54,12 +54,12 @@ structure HelperReturned (result : Bool) (t u v : State) : Prop where
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- Given the actual Boolean and caller frame, the linked helper
-publishes the decision and returns successfully to EvalScript. -/
-theorem finishHelper (result : Bool)
-    (call : AtSigCall hash signature key ptr address array s t)
+/-- If NULLFAIL is clear in the saved flag word, the actual decision reaches EvalScript. -/
+theorem finishHelperWith {ctx : LoopFrame} (result : Bool)
+    (clear : ctx.flags >>> 14 &&& 1 = 0)
+    (call : AtSigCall hash signature key ptr address array s t ctx)
     (size : hash.length = 20) (pc : u.pc = coreRV64EvalCheckSigBase + 530)
-    (live : CheckLive array u.regs) (one : u.regs 24 = 1)
+    (live : CheckLive array u.regs ctx.flags) (one : u.regs 24 = 1)
     (value : u.regs 10 = if result then 1 else 0) (fixed : GlobalRegs t.regs u.regs)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     ∃ v, HelperReturned result t u v := by
@@ -67,7 +67,7 @@ theorem finishHelper (result : Bool)
     rfl (by decide +kernel)
   have ex := executable .checkSig (by decide +kernel)
   obtain ⟨a, path, loc, ok, stack, guard, gp, tp, mem⟩ :=
-    publishResult result code ex live one value
+    publishResultWith result clear code ex live one value
   rw [← pc] at path
   obtain ⟨saved, length, cell⟩ := decisionPreserved result memory.saved memory.length memory.guard
   rw [← mem] at saved length cell
@@ -83,6 +83,17 @@ theorem finishHelper (result : Bool)
     keep, pass, ?_, same.trans mem⟩
   rw [same, mem]
   cases result <;> simp [decisionMemory, readLE, storeLE]
+
+/-- Given the actual Boolean and caller frame, the linked helper
+publishes the decision and returns successfully to EvalScript. -/
+theorem finishHelper (result : Bool)
+    (call : AtSigCall hash signature key ptr address array s t)
+    (size : hash.length = 20) (pc : u.pc = coreRV64EvalCheckSigBase + 530)
+    (live : CheckLive array u.regs) (one : u.regs 24 = 1)
+    (value : u.regs 10 = if result then 1 else 0) (fixed : GlobalRegs t.regs u.regs)
+    (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
+    ∃ v, HelperReturned result t u v := by
+  exact finishHelperWith result (by decide) call size pc live one value fixed memory
 
 /-- With a matching hash but a malformed key, EvalScript observes a
 successful helper return and a false signature bit. -/

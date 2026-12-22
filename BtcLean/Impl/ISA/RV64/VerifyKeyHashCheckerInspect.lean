@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerReady
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerShape
 
 /-!
@@ -35,10 +36,9 @@ open BtcLean.Script (findAndDelete payToPubKeyHashScript pushEncoding)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- At completion of the key test the selected branch is determined
-by the original tag and length, with the entire saved frame intact. -/
-theorem AtChecker.inspect {tag : UInt8} {rest : List UInt8}
-    (h : AtChecker hash signature (tag :: rest) ptr address array s t w)
+/-- The method reads the tag from the original key and selects the length branch. -/
+theorem CheckerReady.inspect {bits : Word} {tag : UInt8} {rest : List UInt8}
+    (h : CheckerReady hash signature (tag :: rest) ptr address array r w bits)
     (size : hash.length = 20) (bound : (tag :: rest).length ≤ 520) :
     CheckedArrives permissions w (fun u =>
       u.pc = coreRV64CheckECDSASignatureBase +
@@ -48,7 +48,7 @@ theorem AtChecker.inspect {tag : UInt8} {rest : List UInt8}
         u.regs 12 = word (tag :: rest).length ∧ u.regs 8 = w.regs 10 ∧
         u.regs 9 = w.regs 11 ∧ u.regs 19 = w.regs 13 ∧ u.regs 18 = w.regs 14) ∧
       CheckerSaved w.regs u.mem ∧ Framed w.mem u.mem deleteFrame 224 ∧
-      CodeMemory hash signature (tag :: rest) ptr address array t.regs u.mem) := by
+      CodeMemory hash signature (tag :: rest) ptr address array r u.mem) := by
   obtain ⟨_, _, _, arg, _, _, _, live⟩ := h.args
   have header := h.memory.keyHeader
   obtain ⟨a, start, pc, regs, mem⟩ :=
@@ -64,6 +64,22 @@ theorem AtChecker.inspect {tag : UInt8} {rest : List UInt8}
   rw [← pc] at steps
   exact ⟨v, start.trans steps, loc, hold, good,
     (same.trans mem).symm ▸ checkerSpills_words _ w.regs, same.symm ▸ frame, same.symm ▸ inputs⟩
+
+/-- At completion of the key test the selected branch is determined
+by the original tag and length, with the entire saved frame intact. -/
+theorem AtChecker.inspect {tag : UInt8} {rest : List UInt8}
+    (h : AtChecker hash signature (tag :: rest) ptr address array s t w)
+    (size : hash.length = 20) (bound : (tag :: rest).length ≤ 520) :
+    CheckedArrives permissions w (fun u =>
+      u.pc = coreRV64CheckECDSASignatureBase +
+        (if (tag :: rest).length = Spend.keySize tag then 146 else 106) ∧
+      CheckerLive w.regs u.regs ∧
+      (Spend.HasKeyShape (tag :: rest) → u.regs 16 = address ∧
+        u.regs 12 = word (tag :: rest).length ∧ u.regs 8 = w.regs 10 ∧
+        u.regs 9 = w.regs 11 ∧ u.regs 19 = w.regs 13 ∧ u.regs 18 = w.regs 14) ∧
+      CheckerSaved w.regs u.mem ∧ Framed w.mem u.mem deleteFrame 224 ∧
+      CodeMemory hash signature (tag :: rest) ptr address array t.regs u.mem) := by
+  exact h.ready.inspect size bound
 
 /-- Every malformed nonempty key returns zero to the real EvalChecksig
 caller, with its stack, arguments, script and registers preserved. -/

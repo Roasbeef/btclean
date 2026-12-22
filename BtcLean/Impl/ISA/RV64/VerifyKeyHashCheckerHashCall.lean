@@ -62,11 +62,12 @@ def HashArgs (method : UInt8) (m : Memory) (q : Nat → Word) : Prop :=
 
 /-- The checked argument setup and call leave memory unchanged,
 retain the local key and signature pointers and set the actual link. -/
-theorem checkerHashCall
+theorem checkerHashCallWith {bits : Word}
     (mapped : Text.Mapped coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature m)
     (ex : TextAccess permissions coreRV64CheckECDSASignatureBase
       coreRV64CheckECDSASignature.size)
-    (args : CheckerArgs array r) (held : SignatureLive r q n) (mode : q 14 = word method.toNat) :
+    (args : CheckerArgsWith array r bits) (held : SignatureLive r q n)
+    (mode : q 14 = word method.toNat) :
     CheckedArrives permissions ⟨coreRV64CheckECDSASignatureBase + 288, q, m⟩ (fun t =>
       t.pc = coreRV64SignatureHashBase ∧ HashArgs method m t.regs ∧
       CheckerLive r t.regs ∧ t.regs 8 = 0x4800 ∧ t.regs 9 = deleteFrame + 8 ∧
@@ -79,6 +80,20 @@ theorem checkerHashCall
   refine ⟨access (by decide), access (by decide), access (by decide), ?_⟩
   exact ⟨_, .refl, rfl, ⟨rfl, liveAt.1, rfl, rfl, rfl, rfl, mode, rfl, rfl, rfl⟩,
     liveAt, checker.trans obj, rfl, code.trans script, rfl, keyPtr, rfl⟩
+
+/-- The checked argument setup and call leave memory unchanged,
+retain the local key and signature pointers and set the actual link. -/
+theorem checkerHashCall
+    (mapped : Text.Mapped coreRV64CheckECDSASignatureBase coreRV64CheckECDSASignature m)
+    (ex : TextAccess permissions coreRV64CheckECDSASignatureBase
+      coreRV64CheckECDSASignature.size)
+    (args : CheckerArgs array r) (held : SignatureLive r q n) (mode : q 14 = word method.toNat) :
+    CheckedArrives permissions ⟨coreRV64CheckECDSASignatureBase + 288, q, m⟩ (fun t =>
+      t.pc = coreRV64SignatureHashBase ∧ HashArgs method m t.regs ∧
+      CheckerLive r t.regs ∧ t.regs 8 = 0x4800 ∧ t.regs 9 = deleteFrame + 8 ∧
+      t.regs 19 = checkFrame + 56 ∧ t.regs 21 = deleteFrame + 32 ∧ t.regs 22 = checkedKey ∧
+      t.mem = m) := by
+  exact checkerHashCallWith (bits := 0) mapped ex args held mode
 
 /-- Once the caller has supplied the selected checker fields, the
 callee sees the same transaction, index, amount and absent cache. -/
