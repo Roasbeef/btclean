@@ -1461,6 +1461,22 @@ a witness from the comparison onward. For at most 27 signature bytes,
 execution reaches the builder at +133. For longer
 signatures it reaches +480. The signature check has yet to run.
 
+[The matching builder return](../../BtcLean/Impl/ISA/X86/VerifySavedPairPushRoute.lean)
+loads the first stack payload and copies the entire signature,
+including its hash type. Direct storage handles up to 27 bytes.
+The grown branch resolves malloc with the actual capacity request,
+copies the old header and returns from the linked growth routine.
+[The allocation proof](../../BtcLean/Impl/ISA/X86/VerifySavedPairBodyStorage.lean)
+keeps the returned range disjoint from the reader, both active
+payloads and the entire optional P2SH backup. The modeled services
+include successful allocation and the zero-length suffix shifts.
+
+The builder returns to EvalChecksig +539 with both script objects,
+the original flags in R13, the two live vectors and the saved
+caller. `Backup.reachPush` quantifies over the earlier hash and
+comparison responses. `Backup.existsPush` produces a concrete
+return at that boundary. FindAndDelete and encoding follow it.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

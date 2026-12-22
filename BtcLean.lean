@@ -2282,6 +2282,16 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderWide
 import BtcLean.Impl.ISA.X86.VerifySavedPairHeader
 import BtcLean.Impl.ISA.X86.VerifySavedPairCheckCaller
 import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairBodyCall
+import BtcLean.Impl.ISA.X86.VerifySavedPairInline
+import BtcLean.Impl.ISA.X86.VerifySavedPairBuilderReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairInlineReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairBodyStorage
+import BtcLean.Impl.ISA.X86.VerifySavedPairBodyGrowth
+import BtcLean.Impl.ISA.X86.VerifySavedPairBodyMove
+import BtcLean.Impl.ISA.X86.VerifySavedPairBodyReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairBuiltPush
+import BtcLean.Impl.ISA.X86.VerifySavedPairPushRoute
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection

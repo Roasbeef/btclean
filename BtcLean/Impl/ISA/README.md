@@ -3047,6 +3047,12 @@ Checked claims:
   above that bound. `Backup.existsHeader` extracts a witness for
   the part of the path starting at the comparison.
 
+* [Backup.reachPush](X86/VerifySavedPairPushRoute.lean)
+  carries either capacity branch through the builder's checked RET
+  to EvalChecksig +539. The result contains the canonical push
+  of the original signature, including its hash type, and R13
+  holds the original flags. `Backup.existsPush` supplies a witness.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
