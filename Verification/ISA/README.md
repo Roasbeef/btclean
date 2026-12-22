@@ -13036,6 +13036,22 @@ from the spend using the modeled allocation and conversion
 replies. The audit follows both branches to the paired
 instruction steps and checks the transaction size bound.
 
+For the [first empty push](SailVerifyZeroFirst.lean), Sail follows
+EvalScript from entry through the first [reader return](SailVerifyZeroReader.lean)
+at offset 400. The script cursor advances by 1, 2, 3 or 5 bytes.
+The three pointers of the temporary data vector stay null.
+
+A truncated first push takes a different path. The [page-sized
+caller](SailVerifyTruncated.lean) reserves 3,840 bytes. A [separate
+allocation](SailVerifyFullTruncated.lean) raises that limit to 10,000.
+The RV64 Core result used in the four-way agreement is the final
+state of the paired trace through RET. The only service transitions
+are the two [resolved fills](SailVerifyTruncatedFills.lean) at stack
+offsets 217 and 258. The proof assumes ordinary user RAM and the
+specified fill responses. The [boundary checks](SailVerifyFullBoundary.lean)
+use three-input transactions whose third input is 3,841 or 10,000
+bytes long. Each declares one more payload byte than it contains.
+
 The [joint theorem](SailVerifySequenceJoint.lean) derives
 all four linked returns and both RV64 Sail paths from the
 same selection and weight bound under these zero flags.

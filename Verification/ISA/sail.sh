@@ -137,8 +137,9 @@ lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyRepl
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyBuildAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyRouteAudit.lean
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailExecuteKeyIssueAudit.lean
-for name in SailVerifySequenceText SailVerifySequenceReply SailVerifySequencePath \
-    SailVerifySequenceCalls SailVerifySequenceLoop SailVerifySequenceReturn \
+for name in SailVerifySequenceText SailVerifyZeroReader SailVerifyZeroFirst \
+    SailVerifySequenceReply SailVerifySequencePath \
+    SailVerifySequenceCalls SailVerifyTruncatedFills SailVerifySequenceLoop SailVerifySequenceReturn \
     SailVerifySequence SailVerifySequenceJoint SailVerifySplitCalls SailVerifySplit \
     SailVerifySplitInitial SailVerifySplitJoint SailVerifyDupCalls SailVerifyDup \
     SailVerifyDupJoint; do
@@ -154,6 +155,13 @@ for name in SailVerifyKeyHashDup SailVerifyKeyHashEnter SailVerifyKeyHashFill \
         "Verification/ISA/$name.lean"
 done
 lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyKeyHashAudit.lean
+for name in SailVerifyTruncated SailVerifyFullTruncated SailVerifyFullBoundary; do
+    lake env lean -j1 -M7650 -R Verification/ISA -o "$work/$name.olean" \
+        "Verification/ISA/$name.lean"
+done
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyTruncatedAudit.lean
+lake env lean -j1 -M3500 -R Verification/ISA Verification/ISA/SailVerifyFullTruncatedAudit.lean
+echo "Paired the selected first-read failure and checked both full-size boundary transactions."
 echo "Paired the RV64 VerifyScript caller through the copied key's SHA-256 Write request."
 for name in SailVerifyKeyHashFrame SailVerifyKeyHashMethods SailVerifyKeyHashReturned \
     SailVerifyKeyHashStack SailVerifyKeyHashCompare SailVerifyKeyHashOperands \
