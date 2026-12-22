@@ -64,35 +64,48 @@ def VerifyCycles (flags : Script.Flags) (ok : Bool) (code : Word) (back out : St
       RamRun bias post (ramImage bias back.mem) (cycles d.cpu 12 (entryRegs back f)) ∧
         ∃ ram q, post ram q
 
+/-- The epilogue computes the measured return from any processor and
+physical memory realizing the checked service response. -/
+theorem RetireRun.observeFrom (run : RetireRun flags ok back out)
+    (status : (readLE out.mem (flagRegisters flags 9) 4).truncate 32 = code.truncate 32)
+    (zero : (code.truncate 32 == 0) = ok)
+    {d : Dialect} {initial q : Regs} (cpu : Tested d) (page : bias % pageBytes = 0)
+    (concrete : Realizes true bias initial back ram q) :
+    RamRun bias (VerifyObserved flags ok code back out bias) ram (cycles d.cpu 12 q) := by
+  obtain ⟨_, _, executed, same, pc, fs, restored, value⟩ := run
+  obtain ⟨top, bx, bp, r12, r13, r14, r15⟩ := restored
+  apply (executed cpu page concrete).mono
+  intro ram q result
+  obtain ⟨bytes, _, _, rip, regs, _, thread⟩ := result
+  have answer := (regs .rax (by decide)).trans value
+  have word := (bytes.statusWord flags).trans status
+  exact ⟨rip.trans pc, (thread rfl).1.trans fs, (regs .rsp (by decide)).trans top,
+    (regs .rbx (by decide)).trans bx, (regs .rbp (by decide)).trans bp,
+    (regs .r12 (by decide)).trans r12, (regs .r13 (by decide)).trans r13,
+    (regs .r14 (by decide)).trans r14, (regs .r15 (by decide)).trans r15,
+    answer, word, by rw [answer]; cases ok <;> decide, by rw [word]; exact zero,
+    regs, same ▸ bytes⟩
+
 /-- All resolutions of the processor requests have the measured public
 RAX, status, return link, restored registers and unchanged user bytes. -/
 theorem RetireRun.observe (run : RetireRun flags ok back out)
     (status : (readLE out.mem (flagRegisters flags 9) 4).truncate 32 = code.truncate 32)
     (zero : (code.truncate 32 == 0) = ok) :
     VerifyCycles flags ok code back out := by
-  obtain ⟨ready, path, executed, same, pc, fs, restored, value⟩ := run
-  obtain ⟨top, bx, bp, r12, r13, r14, r15⟩ := restored
+  have ready := run.1
+  have path := run.2.1
   intro d bias cpu page f
   have concrete := realizes_entry (tls := true) back bias f ready.unknown path.pc
     (by intro _; rw [ready.tls]; decide)
   have observed : RamRun bias (VerifyObserved flags ok code back out bias)
       (ramImage bias back.mem) (cycles d.cpu 12 (entryRegs back f)) := by
-    apply (executed cpu page concrete).mono
-    intro ram q result
-    obtain ⟨bytes, _, _, rip, regs, _, thread⟩ := result
-    have answer := (regs .rax (by decide)).trans value
-    have word := (bytes.statusWord flags).trans status
-    exact ⟨rip.trans pc, (thread rfl).1.trans fs, (regs .rsp (by decide)).trans top,
-      (regs .rbx (by decide)).trans bx, (regs .rbp (by decide)).trans bp,
-      (regs .r12 (by decide)).trans r12, (regs .r13 (by decide)).trans r13,
-      (regs .r14 (by decide)).trans r14, (regs .r15 (by decide)).trans r15,
-      answer, word, by rw [answer]; cases ok <;> decide, by rw [word]; exact zero,
-      regs, same ▸ bytes⟩
+    exact run.observeFrom status zero cpu page concrete
   exact ⟨observed, observed.result⟩
 
 #assert_axioms Backs.statusWord
 #assert_axioms VerifyObserved
 #assert_axioms VerifyCycles
+#assert_axioms RetireRun.observeFrom
 #assert_axioms RetireRun.observe
 
 end BtcLean.Impl.ISA.X86.Rattle

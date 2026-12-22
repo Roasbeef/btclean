@@ -62,10 +62,12 @@ for name in RattleFinality RattleDecisions RattleResolves RattleMemoryBase Rattl
     RattleEncodingServiceSelected RattlePublicError RattlePublicEncoding \
     RattlePublicSelected RattlePublicChecks \
     RattleThreadReturn RattleVerifyPops RattleVerifyRetire RattleVerifyChanges \
-    RattleVerifyReady RattleVerifyDelete RattleVerifyItems RattleVerifyNull \
+    RattleVerifyReady RattleReleaseRequest RattleReleaseChain RattleReleaseService \
+    RattleVerifyDelete RattleVerifyItems RattleVerifyNull \
     RattleVerifyDecision RattleVerifyFailure RattleVerifyChecker RattleVerifyPair \
-    RattleVerifyReached RattleVerifyStatus RattleVerifyObserved RattleVerifySelected; do
+    RattleVerifyReached RattleVerifyStatus RattleVerifyObserved RattleVerifySelected \
+    RattleReleaseCycles RattleReleaseSelected; do
     lean -j1 -DwarningAsError=true -R "$here" -o "$work/$name.olean" "$here/$name.lean"
     echo "Checked $name."
 done
-echo "Checked both x86 finality returns, btcd signature encoding and the Core VerifyScript return."
+echo "Checked both x86 finality returns, btcd signature encoding and the Core sized delete and return."

@@ -14,8 +14,8 @@ The [P2PKH proofs](#p2pkh) use the same processor model for btcd's
 signature encoding check and [Core's public return](#core-verifyscript-return).
 In btcd, Rattle follows both returns to the parser. The proof identifies
 which field caused a DER failure and uses an explicit Go runtime contract
-to convert the error object. In Core, Rattle runs the last twelve
-instructions and reads both the Boolean verdict and the status word.
+to convert the error object. In Core, Rattle issues the last sized delete,
+resumes on the service reply and returns the Boolean and status word.
 
 ## Replay
 
@@ -83,7 +83,7 @@ dispatch proofs.
 
 ### Core VerifyScript return
 
-[`core_verify_of_weight`](RattleVerifySelected.lean) starts from a
+[`core_release_of_weight`](RattleReleaseSelected.lean) starts from a
 selected input in a weight-bounded block. Its scriptSig contains two
 complete pushes of 1 to 520 bytes each. The spent output commits to
 a 20-byte key hash. The coins follow the transaction's input order.
@@ -95,26 +95,45 @@ DER validity or the signature result.
 The [linked Core proof](../../../BtcLean/Impl/ISA/X86/VerifySavedPairShapePublic.lean)
 reaches the hash comparison and supplies the selected branch.
 [`retire_pair`](RattleVerifyReached.lean) reconstructs the last part
-of that path so the response from the final sized delete of the 96-byte
-array is also the initial state for Rattle. [`RetiredPair.checked`](RattleVerifyPair.lean)
+of that path. It keeps the final array request and the exact response
+used by the epilogue. [`RetiredPair.checked`](RattleVerifyPair.lean)
 projects this witness back to the linked return. The earlier interpreter
-steps use btclean's machine and the existing service contracts.
+steps and individual payload releases use btclean's machine and the
+existing service contracts.
+
+[`release_call`](RattleReleaseRequest.lean) starts at `VerifyScript+798`.
+In eleven cycles the processor advances past the last 24-byte header,
+reads the capacity pointer and subtracts the array start. The CALL
+pushes the eight-byte link to +836 and reaches the linked sized delete
+with the four-slot array in RDI and its 96-byte size in RSI.
+[`ArrayObserved`](RattleReleaseService.lean) reads the capacity and
+link from physical RAM and checks them against the actual registers.
+
+The [existing service](../../../BtcLean/Impl/ISA/X86/VerifySequencePoolService.lean)
+leaves memory unchanged, sets RAX to zero and resumes at the stack
+link. [`ArrayCall.responded`](RattleReleaseService.lean) reads the
+physical link, advances RSP and realizes that reply. The response may
+choose new arithmetic flags. The service contract accounts for the
+external call's effects. Its internal instructions are outside the proof.
 
 [`verify_retire`](RattleVerifyRetire.lean) starts at `VerifyScript+836`
 in the mapped image. It reads the saved canary, subtracts the word at
 `FS:[40]` and proves the branch to the failure handler is untaken.
 The processor restores the stack, copies R12D to EAX, pops six saved
 registers and executes `RET` at +872. The [byte checks](RattleVerifyChanges.lean)
-change one byte at a time at fifteen sites across these twelve instructions.
+change one byte at a time at thirty sites across all 23 instructions.
 Both decoder configurations reject each change as a match for the
 original instruction.
 
-[`VerifyCycles`](RattleVerifyObserved.lean) runs all twelve cycles
-for both tested CPU configurations, every initial arithmetic flag
-setting and every page-aligned translation offset. Every resolution
-of the RAM requests restores the caller's saved registers, advances
-the incoming RSP by eight and returns to 0x5000 with user memory
-unchanged from the delete response. A completion exists in each case.
+[`ReleaseCycles`](RattleReleaseCycles.lean) uses the same physical
+RAM across the two runs. It covers both tested CPU configurations,
+every page-aligned translation offset and all arithmetic flags on
+entry and on resumption. Every resolution of the RAM requests
+restores the caller's saved registers, advances the incoming RSP by
+eight and returns to 0x5000 with user memory unchanged from the delete
+response. A completion exists at each boundary. The shorter
+[`core_verify_of_weight`](RattleVerifySelected.lean) gives a separate
+execution starting at +836.
 RAX equals one exactly when `Script.scriptCheck` accepts. Reading the
 four status bytes in physical memory gives zero exactly in that case.
 
@@ -321,10 +340,11 @@ certificates recorded by `bv_decide`. The btcd finality and encoding
 service theorems need only the first three. `core_finality` inherits
 two certificates from the linked Core proof. `btcd_service_of_weight` and the
 two public DER theorems inherit the same six from CompactSize,
-tokenization and RV64 proofs. The twelve-cycle `verify_retire` proof
-and `RetireRun.observe` need only the three standard axioms.
-`core_verify_of_weight` inherits the same 24 native certificates as
-Core's linked `existsPairReturn_of_weight`.
+tokenization and RV64 proofs. The measured request, service and return
+proofs (`release_call`, `ArrayCall.responded`, `ArrayCall.execute`,
+`verify_retire` and `RetireRun.observe`) use only standard Lean axioms.
+`core_verify_of_weight` and `core_release_of_weight` inherit the same
+24 native certificates as Core's linked `existsPairReturn_of_weight`.
 
 Finality checks a transaction's lock time. Checking an input's Script
 verdict requires the rest of the interpreter, including the calls that

@@ -27,12 +27,11 @@ set_option maxRecDepth 65536
 variable {flags : Script.Flags} {ok : Bool} {array code : Word} {items : Items}
   {s main : State}
 
-/-- The response to the last array delete is the state where Rattle
-starts. Its twelve cycles end at the actual checked RET result. -/
+/-- The actual array call and its response lead into the twelve
+epilogue cycles that end at the checked RET result. -/
 def DeletedReturn (flags : Script.Flags) (ok : Bool) (array : Word)
     (items : Items) (main back out : State) : Prop :=
-  StackDeleted permissions live respond coreAMD64VerifyScriptBase sp array 4 items main back ∧
-    RetireRun flags ok back out
+  Released ok array items main back ∧ RetireRun flags ok back out
 
 /-- The status and every protected byte outside the frame survive
 both the stack releases and the guarded return. -/

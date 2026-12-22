@@ -1,5 +1,4 @@
-import RattleVerifyReady
-import BtcLean.Impl.ISA.X86.VerifyStackLoop
+import RattleReleaseChain
 
 /-!
   # The concrete array delete feeding the Core return
@@ -31,8 +30,8 @@ variable {flags : Script.Flags} {ok : Bool} {array slot : Word} {s t : State}
 last service response has the exact state needed by the guarded return. -/
 def LastStack (flags : Script.Flags) (ok : Bool) (array : Word)
     (items : Items) (s : State) : Prop :=
-  ∃ back, StackDeleted permissions live respond coreAMD64VerifyScriptBase sp array 4
-    items s back ∧ RetireReady flags ok back ∧ Verify.Retained live sp s.mem back.mem
+  ∃ back, Released ok array items s back ∧ RetireReady flags ok back ∧
+    Verify.Retained live sp s.mem back.mem
 
 /-- The last loop iteration requests a 96-byte array delete. Its
 concrete ABI response preserves the guarded frame and the Boolean. -/
@@ -46,9 +45,9 @@ theorem last_array
     (limit : readLE s.mem (sp + 2000#64) 8 = array + 96#64)
     (slots : DataAllocation live permissions array 96) :
     LastStack flags ok array [] s := by
-  obtain ⟨_, t, path, args, bp, result⟩ :=
-    dropArray (f := s.flags) (fs := s.fsBase) env.code.1 env.access env.write leave
-      (by rw [cur]) slots.1.1 limit env.target env.code.2.1
+  obtain ⟨t, path, cycles, memory, args, bp, result⟩ :=
+    release_call (f := s.flags) (fs := s.fsBase) env.code.1 env.access env.write
+      (by decide) leave (by rw [cur]) slots.1.1 limit env.target env.code.2.1
   have entry : (⟨coreAMD64VerifyScriptBase + 798, s.regs, s.flags, s.mem, s.fsBase⟩ :
       State) = s := by rw [← pc]
   rw [entry] at path
@@ -60,8 +59,9 @@ theorem last_array
   have keep := abi.2.2.2.1
   refine ⟨resume t 0, ?_, ⟨next, fs.trans thread, rfl, stack,
     (keep 5 (by decide)).trans bp, (keep 12 (by decide)).trans result, after⟩, intact⟩
-  rw [StackDeleted]
-  exact ⟨t, ask, deleteAt args.1, abi⟩
+  rw [Released]
+  exact ⟨s, t, .refl, rfl, pc, thread, env.code.1, limit, leave.2.2.1, slots, ask,
+    by rw [pc]; exact cycles, memory, result, deleteAt args.1, abi⟩
 
 /-- Skipping a null item preserves the delete request, the reply
 and the byte memory entering the epilogue. -/
@@ -69,11 +69,11 @@ theorem LastStack.beforeEmpty (h : LastStack flags ok array [] t)
     (step : CheckedTrace permissions s t) (mem : t.mem = s.mem) :
     LastStack flags ok array [] s := by
   obtain ⟨back, deleted, frame, keep⟩ := h
-  rw [StackDeleted] at deleted
-  obtain ⟨call, req, reply⟩ := deleted
+  rw [Released] at deleted
+  obtain ⟨pre, call, path, same, issued⟩ := deleted
   refine ⟨back, ?_, frame, mem ▸ keep⟩
-  rw [StackDeleted]
-  exact ⟨call, ⟨step.trans req.1, by rw [← step.fsBase, ← mem]; exact req.2.1, req.2.2⟩, reply⟩
+  rw [Released]
+  exact ⟨pre, call, step.trans path, same.trans mem, issued⟩
 
 #assert_axioms LastStack
 #assert_axioms last_array

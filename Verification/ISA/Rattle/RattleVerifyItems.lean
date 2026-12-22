@@ -41,7 +41,7 @@ theorem LastStack.prepend (h : LastStack flags ok array items t)
     LastStack flags ok array ((ptr, bytes) :: items) s := by
   obtain ⟨back, deleted, ready, same⟩ := h
   refine ⟨back, ?_, ready, fun a n span gap => (same a n span gap).trans (keep a n span gap)⟩
-  rw [StackDeleted]
+  rw [Released]
   exact ⟨t, drop, deleted⟩
 
 /-- The four-slot allocation owns the pending payloads and lies

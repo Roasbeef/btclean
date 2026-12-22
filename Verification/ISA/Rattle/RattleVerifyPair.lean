@@ -97,9 +97,11 @@ theorem RetiredPair.checked
   rcases h with ⟨shape, rfl, rfl, t, result, main, path, ⟨deleted, run⟩, decided⟩ |
     ⟨shape, method, t, d, ret, y, k, z, done, eval, last, digest, trace, result, pc, rsp, al,
       exit, frame, data, main, path, ⟨deleted, run⟩, decided⟩
-  · exact ⟨.inl ⟨shape, rfl, rfl, t, main, back, result, path, deleted, run.2.1, decided⟩, run⟩
+  · exact ⟨.inl ⟨shape, rfl, rfl, t, main, back, result, path, deleted.checked, run.2.1,
+      decided⟩, run⟩
   exact ⟨.inr ⟨shape, method, t, d, ret, y, k, z, last, digest, trace, result, pc, rsp, al,
-    done, eval, main, back, exit, frame, data, path, deleted, run.2.1, decided⟩, run⟩
+    done, eval, main, back, exit, frame, data, path, deleted.checked, run.2.1,
+      decided⟩, run⟩
 
 #assert_axioms RetiredPair
 #assert_axioms RetiredPair.checked

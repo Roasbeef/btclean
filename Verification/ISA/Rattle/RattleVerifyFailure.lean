@@ -43,7 +43,7 @@ theorem FailureEnd.checked
     Decided (flagRegisters flags) live s.mem sp 0x6000 0x5000 code false out ∧
     RetireRun flags false back out := by
   obtain ⟨main, path, site, ⟨deleted, run⟩, verdict⟩ := h
-  exact ⟨⟨main, back, path, site, deleted, run.2.1⟩, verdict, run⟩
+  exact ⟨⟨main, back, path, site, deleted.checked, run.2.1⟩, verdict, run⟩
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
