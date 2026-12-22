@@ -6007,6 +6007,9 @@ import BtcLean.Impl.ISA.Spend.KeyHashFlaggedFour
 import BtcLean.Impl.ISA.Spend.KeyHashCoreEmptyObserved
 import BtcLean.Impl.ISA.Spend.KeyHashEmptyFour
 import BtcLean.Impl.ISA.Spend.KeyHashInitialFour
+import BtcLean.Impl.ISA.Spend.KeyHashPushPair
+import BtcLean.Impl.ISA.Spend.KeyHashPushedFour
+import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyOrigin
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyReturn

@@ -920,6 +920,20 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
+agree on P2PKH inputs whose scriptSig contains exactly two complete
+data pushes. The signature may be empty. The key must be nonempty
+and each payload must fit in 520 bytes. The selected transaction,
+spent coin, block weight and flags satisfy the same bounds as in
+the nonempty case.
+
+[The independent reader](../../BtcLean/Impl/ISA/Spend/KeyHashPushPair.lean)
+can return two tokens before a truncated suffix. `Parses` checks that
+their encoded widths cover every byte. The first opcode must be at
+most 78, since OP_1 also has an empty payload but pushes the number 1.
+The theorem retains all four return PCs, both btcd error interfaces,
+both Core result registers and both Core status words.
+
 [The btcd callers](../../BtcLean/Impl/ISA/Spend/KeyHashZeroObserved.lean)
 retain the first opcode. OP_0 supplies a nil slice. PUSHDATA1,
 PUSHDATA2 and PUSHDATA4 supply a zero-length slice backed by the

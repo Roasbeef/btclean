@@ -3524,6 +3524,16 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
+  covers exactly two complete data pushes with a signature of 0 to
+  520 bytes and a key of 1 to 520 bytes. The theorem gives all four
+  caller PCs and verdicts. `FourPushedKeyHashObserved.status` gives
+  the exact Core status on each ISA.
+* [KeyHashPushes.pair_iff](Spend/KeyHashPushPair.lean) characterizes
+  the domain using the independent reader. `KeyHashPushes.zero`
+  identifies all four empty encodings. For each one,
+  [FourZeroSignatureObserved.errors](Spend/KeyHashZeroFour.lean)
+  identifies both btcd errors.
 * [FlaggedConstructors.agree_go_zeroSignature_of_weight](Spend/KeyHashZeroObserved.lean)
   proves the two btcd callers report the same false verdict for
   all four empty signatures. An unexpected witness reports error
