@@ -3130,6 +3130,16 @@ Checked claims:
   field lengths and padding, scalar resets and both digest branches.
   The caller receives the flagged Script verdict and its exact status.
 
+* [Backup.existsPairReturn_of_weight](X86/VerifySavedPairShapePublic.lean)
+  follows the selected two nonempty pushes from the loaded Core x86-64
+  caller to the public return. A hash mismatch reports 11. A malformed
+  signature with DERSIG enabled reports 23 after a match. A wrong key
+  shape or failed signature test reports 2. A successful test reports
+  42 for an unexpected witness and zero otherwise. RAX gives the
+  flagged Script decision on the same input. The proof keeps the
+  block weight bound, the witness-implies-P2SH flag constraint and
+  the existing service contracts.
+
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The
   helper restores the interpreter at +13704 with a zero result

@@ -2432,6 +2432,12 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairMethodLaxReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodLaxReject
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodLaxRejectWeight
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodLaxPublic
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapeMismatch
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapeTruth
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapeRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapeReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapeWeight
+import BtcLean.Impl.ISA.X86.VerifySavedPairShapePublic
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRejected
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodSpills

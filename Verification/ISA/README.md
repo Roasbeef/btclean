@@ -1721,6 +1721,20 @@ a scalar. For each `LegacyScratch`, `existsSignatureReturn_of_weight`
 connects the selected digest and parser result to the checker byte,
 the return value in RAX and the final status in caller memory.
 
+[The x86-64 Core return](../../BtcLean/Impl/ISA/X86/VerifySavedPairShapePublic.lean)
+combines these cases for two nonempty pushes. Given the block
+weight bound, the selected input and coin, one coin per input
+and WITNESS implying P2SH, `existsPairReturn_of_weight` loads
+the same transaction and flags for each branch. A hash mismatch
+returns status 11 before any encoding check. A DERSIG violation
+returns 23 before Core checks the public key. A wrong key length
+or tag [returns 2](../../BtcLean/Impl/ISA/X86/VerifySavedPairShapeWeight.lean)
+before the digest and parser calls. A failed signature test also
+returns 2. A successful test yields 42 for an unexpected witness
+and zero otherwise. For every `LegacyScratch` and faithful parser
+representation, RAX holds the flagged Script decision and the
+caller reads the first failure or success from the status word.
+
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus
 mask skips NULLFAIL. EvalChecksig writes zero to the result byte,
