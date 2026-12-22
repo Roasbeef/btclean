@@ -928,6 +928,15 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The RV64 unlocking interpreter](../../BtcLean/Impl/ISA/RV64/EvalInitialPushed.lean)
+returns two headers and a single key payload. [Both P2SH branches](../../BtcLean/Impl/ISA/RV64/VerifyNullLock.lean)
+reach the locking call with that same pair. DUP copies the key and
+[HASH160](../../BtcLean/Impl/ISA/RV64/VerifyNullHashThrough.lean)
+preserves the selector and saved pair through four independent
+scratch replies. [The literal push](../../BtcLean/Impl/ISA/RV64/VerifyNullCommitment.lean)
+places the script's 20-byte commitment above the digest. This
+establishes the stack that enters the comparison.
+
 [The RV64 CHECKSIG helper](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashNullReturned.lean)
 starts at the call reached after a matching P2PKH comparison.
 For a null signature and a key of 1 to 520 bytes, an unsupported
