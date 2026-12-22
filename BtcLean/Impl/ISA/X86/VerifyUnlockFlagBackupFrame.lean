@@ -33,6 +33,27 @@ open BtcLean.Impl.ISA.Scan (Framed)
 variable {flags : Script.Flags} {signature key : List UInt8} {address : Word}
   {m out heap : Memory}
 
+/-- The verifier preserves these fields from the two branches
+through the second interpreter call. -/
+structure Retained (flags : Script.Flags) (signature key : List UInt8)
+    (ptr address : Word) (m : Memory) (u : State) : Prop where
+  /-- The original caller and saved arguments survive. -/
+  args : Unlocked live coreAMD64VerifyScriptBase sp low 0x6000 0xc0ffee (flagRegisters flags) m u
+  /-- The active vector still owns exactly both unlocking payloads. -/
+  main : MainStack permissions live u.mem sp (Core.SequencePool.headers 2) 2
+    [(ptr, signature), (address, key)]
+  /-- Protected caller reads and linked images agree with the entry memory. -/
+  frame : LockFrame permissions live low sp (registers 9) m u.mem
+  /-- The service counter and bulk-copy import are unchanged. -/
+  supply : Supply u.mem 2
+  /-- The saved selector records exactly the original bit. -/
+  bit : (readLE u.mem (sp + 1896#64) 4).truncate 32 = if flags.p2sh then 1 else 0
+  /-- The backup header contains either the published bounds or three zeros. -/
+  backup : Output.Header u.mem (sp + 2016) (if flags.p2sh then vector else 0)
+    (if flags.p2sh then vector + 48 else 0) (if flags.p2sh then vector + 48 else 0)
+  /-- The enabled path owns both saved elements with their original contents. -/
+  stored : flags.p2sh = true → Stored u.mem signature key
+
 /-- The saved arguments live above the spills, outside the
 new saved header. Their values survive both sets of stores. -/
 private theorem fixed (preserve : Heap.Preserved (occupied vector) sp 1920 m heap)
