@@ -1477,6 +1477,42 @@ caller. `Backup.reachPush` quantifies over the earlier hash and
 comparison responses. `Backup.existsPush` produces a concrete
 return at that boundary. FindAndDelete and encoding follow it.
 
+[The matched encoding check](../../BtcLean/Impl/ISA/X86/VerifySavedPairEncodingRoute.lean)
+starts with the same two pushes and P2PKH commitment. FindAndDelete
+keeps the full 25-byte locking script unless the signature push
+matches the 20-byte commitment push. In that case the returned
+script contains four bytes. The direct size is read back on both
+paths. An external signature object requires a modeled free of
+the buffer from the original measured allocation.
+
+[The encoding request](../../BtcLean/Impl/ISA/X86/VerifySavedPairEncodingRequest.lean)
+retains both active vectors, the actual flags, the conditional
+backup, the reader allocation and both saved return frames. With
+DERSIG set, the measured predicate inspects the signature body
+before the hash type. A non-strict body returns to VerifyScript
++523 with error 23. The complementary branch reaches EvalChecksig
++685 after the key encoding check. Neither endpoint establishes a
+signature verdict.
+
+[The flagged DER rejection](../../BtcLean/Impl/ISA/X86/VerifySavedPairDerReject.lean)
+continues the failing encoding branch through the public VerifyScript
+return. Two complete nonempty pushes and a matching commitment reach
+the measured DER check. With DERSIG set and the signature body failing
+that check, both Script and the machine reject. No signature checker
+verdict is required. The other consensus flags and witness emptiness
+come from the same installed caller.
+
+[The two active operands](../../BtcLean/Impl/ISA/X86/VerifySavedPairFailureFinish.lean)
+survive the conditional P2SH releases. The main destructor releases
+the signature and public key in order, then the full four-slot array.
+The existing sized-delete service resumes each call at the pushed
+link. The guard and original saved ABI registers survive. Under the
+[block weight bound](../../BtcLean/Impl/ISA/X86/VerifySavedPairDerWeight.lean),
+the loader recovers the selected transaction, amount, input index
+and scripts on the same caller. The execution returns to 0x5000
+with RAX zero and status 23. A successful encoding still requires
+the signature checker and its continuation.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

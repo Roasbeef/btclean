@@ -1528,6 +1528,23 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairBodyMove
 import BtcLean.Impl.ISA.X86.VerifySavedPairBodyReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairBuiltPush
 import BtcLean.Impl.ISA.X86.VerifySavedPairPushRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairFindObjects
+import BtcLean.Impl.ISA.X86.VerifySavedPairFindMeasure
+import BtcLean.Impl.ISA.X86.VerifySavedPairFindScan
+import BtcLean.Impl.ISA.X86.VerifySavedPairFindReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairFindDrop
+import BtcLean.Impl.ISA.X86.VerifySavedPairEncodingReady
+import BtcLean.Impl.ISA.X86.VerifySavedPairEncodingFields
+import BtcLean.Impl.ISA.X86.VerifySavedPairEncodingRequest
+import BtcLean.Impl.ISA.X86.VerifySavedPairEncodingOutcome
+import BtcLean.Impl.ISA.X86.VerifySavedPairEncodingRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairReleaseFrame
+import BtcLean.Impl.ISA.X86.VerifySavedPairReleasePair
+import BtcLean.Impl.ISA.X86.VerifySavedPairFailureRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairFailureFinish
+import BtcLean.Impl.ISA.X86.VerifySavedPairDerReject
+import BtcLean.Impl.ISA.X86.VerifySavedPairDerWitness
+import BtcLean.Impl.ISA.X86.VerifySavedPairDerWeight
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -13184,6 +13201,118 @@ run_cmd checkDirectEdges [
       (``Backup.existsPush, ``Backup.ThroughCompare.witness),
       (``Backup.existsPush, ``Backup.SignatureReturned.bytes)]
 
+-- Audit the real deletion count, policy mask and both measured DER outcomes.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.BuiltPush.objects, ``Backup.AtPush.inlineCode),
+      (``Backup.BuiltPush.objects, ``Backup.BuiltPush.count),
+      (``Backup.BuiltPush.measure, ``Backup.AtPush.callFind),
+      (``Backup.BuiltPush.measure, ``Backup.BuiltPush.count),
+      (``Backup.BuiltPush.scan, ``Backup.BuiltPush.measure),
+      (``Backup.BuiltPush.scan, ``Backup.BuiltPush.objects),
+      (``Backup.FindScan.finish, ``Backup.FindScan.prepare),
+      (``Backup.FindReturn.reserved, ``Backup.BuiltPush.objects),
+      (``Backup.FindReturn.branch, ``Backup.BuiltPush.objects),
+      (``Backup.FindReturn.branch, ``Backup.FindReturn.source),
+      (``Backup.FindReturn.drop, ``Backup.FindReturn.branch),
+      (``Backup.FindReturn.drop, ``Backup.FindReturn.reserved),
+      (``Backup.FindReturn.drop, ``Backup.FindReturn.source),
+      (``Backup.FindReturn.ready, ``Backup.FindReturn.drop),
+      (``Backup.FindReturn.ready, ``Backup.FindReturn.source),
+      (``Backup.EncodingReady.keeps, ``Backup.FindReturn.keeps),
+      (``Backup.EncodingReady.input, ``Backup.EncodingReady.stack),
+      (``Backup.EncodingReady.input, ``Backup.FindReturn.source),
+      (``Backup.EncodingReady.input, ``Backup.strictText),
+      (``Backup.PushRoute.encoding, ``Backup.BuiltPush.scan),
+      (``Backup.PushRoute.encoding, ``Backup.EncodingReady.errorFrame),
+      (``Backup.PushRoute.encoding, ``Backup.EncodingReady.input),
+      (``Backup.PushRoute.encoding, ``Backup.EncodingReady.keeps),
+      (``Backup.PushRoute.encoding, ``Backup.FindReturn.ready),
+      (``Backup.PushRoute.encoding, ``Backup.FindScan.finish),
+      (``Backup.reachEncoding, ``Backup.EncodingRequest.resolve),
+      (``Backup.reachEncoding, ``Backup.PushRoute.encoding),
+      (``Backup.existsEncoding, ``Backup.reachEncoding),
+      (``Backup.AtPush.callFind, ``ISA.X86.Eval.Deletion.callFind),
+      (``Backup.AtPush.callFind, ``Source.checkSigCode),
+      (``Backup.AtPush.callFind, ``Source.findCode),
+      (``Backup.BuiltPush.measure, ``ISA.X86.Eval.Deletion.measure),
+      (``Backup.BuiltPush.measure, ``ISA.X86.Eval.Deletion.save),
+      (``Backup.BuiltPush.measure, ``FindCall.savedFrame),
+      (``Backup.BuiltPush.scan, ``FindLoop.interval),
+      (``Backup.BuiltPush.scan, ``FindMeasured.scan),
+      (``Backup.BuiltPush.scan, ``FindWalk.complete),
+      (``Backup.BuiltPush.scan, ``FindMeasured.saved),
+      (``Backup.FindScan.prepare, ``FindRead.changed),
+      (``Backup.FindScan.prepare, ``FindRead.noChange),
+      (``Backup.FindScan.prepare, ``ISA.Spend.keyHashDeletion_count),
+      (``Backup.FindScan.finish, ``FindPrepared.finish),
+      (``Backup.FindScan.finish, ``ISA.Spend.keyHashDeletion_length),
+      (``Backup.FindReturn.branch, ``ISA.X86.Eval.Encoding.temporary),
+      (``Backup.FindReturn.branch, ``ISA.Spend.signatureGrowth),
+      (``Backup.FindReturn.drop, ``FreeEntry.resume),
+      (``Backup.FindReturn.drop, ``Reserved.call),
+      (``Backup.FindReturn.drop, ``signatureFree),
+      (``Backup.FindReturn.ready, ``ISA.X86.Eval.Consensus.deletionCount),
+      (``Backup.FindReturn.ready, ``EncodingReads.source),
+      (``Backup.strictText, ``Source.loaded),
+      (``Backup.strictText, ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding),
+      (``Backup.EncodingReady.input, ``Source.encoding),
+      (``Backup.EncodingReady.input, ``Source.checkSigCode),
+      (``Backup.EncodingReady.errorFrame, ``ISA.Spend.keyHashDeletion_length),
+      (``Backup.PushRoute.encoding, ``Backup.CheckCaller.after),
+      (``Backup.EncodingRequest.resolve, ``EncodingInput.checkOrReturn),
+      (``Backup.EncodingRequest.resolve, ``EncodingFailure.reads),
+      (``Backup.EncodingRequest.resolve, ``Backup.Original.after),
+      (``Backup.EncodingRequest.resolve, ``Source.inputCode),
+      (``Backup.EncodingRequest.resolve, ``ISA.Spend.keyHash_encoding),
+      (``Backup.reachEncoding, ``Backup.ThroughCompare.extend),
+      (``Backup.reachEncoding, ``Backup.reachPush),
+      (``Backup.existsEncoding, ``Backup.ThroughCompare.witness),
+      (``Backup.existsEncoding, ``KeyEncoded.pc),
+      (``Backup.existsEncoding, ``KeyEncoded.ok)]
+
+-- Check both live slots, the saved pair and the public DER rejection.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.ReleaseFrame.releasePair, ``Backup.ReleaseFrame.release),
+      (``Backup.Original.failedToMain, ``Backup.ReleaseFrame.releasePair),
+      (``Backup.Original.failedToMain, ``Backup.reportWritten),
+      (``Backup.Original.finishFailure, ``Backup.Original.failedToMain),
+      (``Backup.rejectDer, ``Backup.Original.finishFailure),
+      (``Backup.existsRejectedDer, ``Backup.RejectsDer.witness),
+      (``Backup.existsRejectedDer, ``Backup.rejectDer),
+      (``Backup.rejectDer_of_weight, ``Backup.rejectDer),
+      (``Backup.existsRejectedDer_of_weight, ``Backup.RejectsDer.witness),
+      (``Backup.existsRejectedDer_of_weight, ``Backup.rejectDer_of_weight),
+      (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Cleanup.request),
+      (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Request.resume),
+      (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Cleanup.after),
+      (``Backup.ReleaseFrame.release, ``ISA.X86.VerifyWitness.resume_abi),
+      (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.SequencePool.deleteAt),
+      (``Backup.ReleaseFrame.releasePair, ``ISA.X86.Verify.dropSavedFirst),
+      (``Backup.ReleaseFrame.releasePair, ``ISA.X86.Verify.dropSavedSecond),
+      (``Backup.ReleaseFrame.releasePair, ``ISA.X86.Verify.dropSavedArray),
+      (``Backup.ReleaseFrame.releasePair, ``ISA.X86.Verify.afterSavedHeader),
+      (``Backup.Original.failedToMain, ``Backup.Original.cleanup),
+      (``Backup.Original.failedToMain, ``ISA.X86.Verify.routeFailure),
+      (``Backup.Original.failedToMain, ``ISA.X86.Verify.routeSavedPairFailure),
+      (``Backup.Original.failedToMain, ``Backup.Stored.exterior),
+      (``Backup.Original.failedToMain, ``ISA.X86.Verify.Cleanup.routed),
+      (``Backup.Original.finishFailure, ``ISA.X86.Verify.MainStack.routed),
+      (``Backup.Original.finishFailure, ``ISA.X86.Verify.finishStack),
+      (``Backup.Original.finishFailure, ``ISA.X86.Verify.SequencePool.stackReleases),
+      (``Backup.Original.finishFailure, ``ISA.X86.Verify.Routed.status),
+      (``Backup.rejectDer, ``Backup.ThroughCompare.extend),
+      (``Backup.rejectDer, ``Backup.reachEncoding),
+      (``Backup.rejectDer, ``ISA.Spend.scriptCheck_keyHashFlags),
+      (``Backup.rejectDer, ``flagMemory.arguments),
+      (``Backup.RejectsDer.witness, ``Backup.ThroughCompare.witness),
+      (``Backup.rejectDer_of_weight, ``Backup.loadedPair_of_weight)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -16572,6 +16701,25 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureHeader.build,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachPush,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsPush,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtPush.callFind,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BuiltPush.measure,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BuiltPush.scan,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindScan.prepare,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindScan.finish,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindReturn.branch,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindReturn.drop,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindReturn.ready,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.PushRoute.encoding,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingRequest.resolve,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsEncoding,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releasePair,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.failedToMain,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.finishFailure,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -50163,6 +50311,156 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.EvalImages.coreAMD64FindAndDelete,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.loadedPair_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Eval.CheckSig.saveFlags,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachHeader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.finishBuilder,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachPush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtPush.callFind,
+          ``ISA.X86.Eval.Deletion.measure,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.scan,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindWalk.unchanged,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindWalk.shortened,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindRead.changed,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindRead.noChange,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindPrepared.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindReturn.drop,
+          ``ISA.X86.Verify.SequencePool.KeyHash.signatureFree,
+          ``ISA.X86.Eval.Consensus.deletionCount,
+          ``ISA.X86.Eval.Consensus.masks,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.signatureFlags,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Eval.Consensus.failedReturn,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.exit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.reads,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.retained,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.locals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CheckCaller.after,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.input,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.errorFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingOutcome,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding,
+          ``ISA.X86.Verify.routeFailure,
+          ``ISA.X86.Verify.routeSavedPairFailure,
+          ``ISA.X86.Verify.dropSavedFirst,
+          ``ISA.X86.Verify.dropSavedSecond,
+          ``ISA.X86.Verify.dropSavedArray,
+          ``ISA.X86.Verify.afterSavedHeader,
+          ``ISA.X86.Verify.MainStack.routed,
+          ``ISA.X86.Verify.finishStack,
+          ``ISA.X86.Verify.Routed.status,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.cleanup,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.failedToMain,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.finishFailure,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releasePair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reportWritten,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.DerReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FailureReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachFindReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachEncoding] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsEncoding then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.EvalImages.coreAMD64FindAndDelete,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+          ``ISA.EvalImages.coreAMD64CheckPubKeyEncoding,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Eval.CheckSig.saveFlags,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachHeader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.finishBuilder,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachPush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtPush.callFind,
+          ``ISA.X86.Eval.Deletion.measure,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindMeasured.scan,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindWalk.unchanged,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindWalk.shortened,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindRead.changed,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindRead.noChange,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FindPrepared.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FindReturn.drop,
+          ``ISA.X86.Verify.SequencePool.KeyHash.signatureFree,
+          ``ISA.X86.Eval.Consensus.deletionCount,
+          ``ISA.X86.Eval.Consensus.masks,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.signatureFlags,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Eval.Consensus.strictPass,
+          ``ISA.X86.Eval.Consensus.publicKeyCall,
+          ``ISA.X86.Eval.Consensus.keyFlags,
+          ``ISA.X86.Eval.Consensus.failedReturn,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkBoth,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.exit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.reads,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingFailure.retained,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.cleanup,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.checkKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.locals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CheckCaller.after,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.input,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.errorFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingOutcome,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachSignaturePush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachFindReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachEncoding] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsPush then
       for part in [
           ``ISA.X86.checked_arrives_block,

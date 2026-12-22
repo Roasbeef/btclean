@@ -3053,6 +3053,19 @@ Checked claims:
   of the original signature, including its hash type, and R13
   holds the original flags. `Backup.existsPush` supplies a witness.
 
+* [Backup.reachEncoding](X86/VerifySavedPairEncodingRoute.lean)
+  checks the deletion walk and the measured encoding branches on
+  the original flagged call. With DERSIG set and a non-strict body,
+  the interpreter returns to VerifyScript +523 with status 23.
+  Otherwise the key encoding call succeeds at EvalChecksig +685.
+  `Backup.existsEncoding` gives an execution at the selected endpoint.
+
+* [Backup.rejectDer_of_weight](X86/VerifySavedPairDerWeight.lean)
+  proves Script and the loaded verifier reject the same matching
+  P2PKH input when DERSIG is set and the signature body is malformed.
+  `Backup.existsRejectedDer_of_weight` gives a concrete public return
+  at 0x5000 with the saved registers restored, RAX zero and status 23.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
