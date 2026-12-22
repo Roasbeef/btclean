@@ -57,8 +57,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The caller uses the checked end pointer, the owned third slot
 and the linked delete entry to release the duplicate with its
 original capacity and retain the caller's loop registers. -/
-theorem Hashed.drop (done : Hashed signature key ptr address array fresh out)
-    (handler : FromHandler sig hash signature key ptr address array fresh out)
+theorem Hashed.dropFrom (done : Hashed signature key ptr address array fresh out)
+    (handler : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) : ∃ back, Dropped array fresh key.length out back := by
   obtain ⟨pc, top, _, _, image, ex, r, dst, stack⟩ := done
   obtain ⟨contents, owned, slots⟩ := stack.contents
@@ -81,6 +81,12 @@ theorem Hashed.drop (done : Hashed signature key ptr address array fresh out)
   · rw [target]; exact path.mapped loaded access.2
   rw [target]
   exact access
+
+/-- The original caller releases the copied key after computing the digest. -/
+theorem Hashed.drop (done : Hashed signature key ptr address array fresh out)
+    (handler : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) : ∃ back, Dropped array fresh key.length out back :=
+  done.dropFrom handler.history size
 
 /-- Each choice of the four scratch areas reaches the same pop
 and a checked release of the copied key with its exact size. -/

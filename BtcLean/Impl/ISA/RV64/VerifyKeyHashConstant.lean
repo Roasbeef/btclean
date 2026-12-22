@@ -49,9 +49,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A read from the script, checker or guard cell agrees with
 the original image after all previous instructions and services. -/
-theorem Stacked.readOnly {p : Word} {n : Nat}
+theorem Stacked.readFrom {p : Word} {n : Nat}
     (run : Stacked ptr address array fresh signature key out t)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x4000000 ∧
       (p.toNat + n ≤ 0x4000 ∨ (0x4800 ≤ p.toNat ∧ p.toNat + n ≤ 0x4900) ∨
         0x8000 ≤ p.toNat)) :
@@ -69,8 +69,7 @@ theorem Stacked.readOnly {p : Word} {n : Nat}
       DisjointRead q k p n := away (by omega)
   have safe : Verify.Protected live sp low (regs 15) p n :=
     ⟨held, apart (by decide), outside (by omega)⟩
-  obtain ⟨s, ⟨_, _, _, dupPath, step, after, _⟩, _, frame⟩ := origin
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, keep, first, _⟩ := dupPath
+  obtain ⟨_, _, _, frame, _, _, _, _, _, _, sub, keep, first, step, after⟩ := origin
   have trace {a b : State} (path : CheckedTrace permissions a b) :
       readLE b.mem p n = readLE a.mem p n := by
     have same : Tokenizer.Keeps (fun x => ¬permissions.writable x) a.mem b.mem :=
@@ -78,8 +77,20 @@ theorem Stacked.readOnly {p : Word} {n : Nat}
     exact same.read ro
   rw [run.read held (apart (by decide)) (apart (by decide)),
     frame _ _ (apart (by decide)) (apart (by decide)),
-    trace after, duplicateRead step held ro (apart (by decide)), trace first, keep _ _ safe]
+    trace after, duplicateRead step (held.mono sub) ro (apart (by decide)),
+    trace first, keep _ _ safe]
   exact Core.SplitScript.frame _ sig _ _ (Core.SplitScript.apart (by omega))
+
+/-- The clear caller keeps the supplied script, checker and guard reads. -/
+theorem Stacked.readOnly {p : Word} {n : Nat}
+    (run : Stacked ptr address array fresh signature key out t)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (region : 0x3000 ≤ p.toNat ∧ p.toNat + n ≤ 0x4000000 ∧
+      (p.toNat + n ≤ 0x4000 ∨ (0x4800 ≤ p.toNat ∧ p.toNat + n ≤ 0x4900) ∨
+        0x8000 ≤ p.toNat)) :
+    readLE t.mem p n =
+      readLE (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172]))) p n :=
+  run.readFrom origin.history region
 
 /-- A read from the script object or the guard cell agrees with
 the original image after all previous instructions and services. -/

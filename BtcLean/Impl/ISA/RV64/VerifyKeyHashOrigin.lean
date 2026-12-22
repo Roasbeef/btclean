@@ -43,12 +43,12 @@ def HashFrame (m heap : Memory) : Prop :=
   ∀ a n, DisjointRead 0x7000 3224 a n → DisjointRead (reader 20) 20 a n →
     readLE heap a n = readLE m a n
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- A reached Write preserves the loop registers and all reads
 outside the temporary region and the digest allocation. -/
-theorem Writing.origin (entry : Writing sig hash signature key ptr address array fresh x) :
-    ∃ s, AtHashAt sig hash signature key ptr address array fresh s ∧
+theorem Writing.origin (entry : Writing sig hash signature key ptr address array fresh x start) :
+    ∃ s, start s ∧
       LoopRegs s.regs x.regs ∧ HashFrame s.mem x.mem := by
   obtain ⟨s, call, ret, back, prep, ctor, done, before, init, _, mem, same⟩ := entry.prior
   obtain ⟨ready, enter, _⟩ := before
@@ -71,7 +71,7 @@ theorem Writing.origin (entry : Writing sig hash signature key ptr address array
 /-- The complete path from the first SHA call through RIPEMD-160
 Finalize preserves all the loop registers. -/
 theorem RipemdFinalizing.loop (run : RipemdFinalizing sig hash signature key ptr address array
-    fresh one two three x z v w u t) (fourth : Memory) :
+    fresh one two three x z v w u t start) (fourth : Memory) :
     LoopRegs x.regs (ripemdFinalized fourth t).regs := by
   obtain ⟨write, _, _, callFin, _⟩ := run
   obtain ⟨entered, init, _, _, callWrite, _⟩ := write

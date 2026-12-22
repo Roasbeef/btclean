@@ -80,8 +80,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The resolved memmove stub and its slot are outside the
 stack end and the six stores to the newly reserved header. -/
-theorem Allocated.move (run : Allocated ptr address array fresh signature key out b)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem Allocated.moveFrom (run : Allocated ptr address array fresh signature key out b)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) :
     Memmove.Resolved permissions 0 0x5300 (reserved b.mem) := by
   obtain ⟨mapped, ex, rd, link, bit⟩ := origin.move size
@@ -94,5 +94,12 @@ theorem Allocated.move (run : Allocated ptr address array fresh signature key ou
     (poppedFrame.mapped (away (by decide)) mapped)), ex, rd, ?_, bit⟩
   rw [reservedFrame _ _ slot, clearedFrame _ _ slot, poppedFrame _ _ (away (by decide))]
   exact link
+
+/-- The original caller still has the resolved transfer after allocation. -/
+theorem Allocated.move (run : Allocated ptr address array fresh signature key out b)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    Memmove.Resolved permissions 0 0x5300 (reserved b.mem) :=
+  run.moveFrom origin.history size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -34,10 +34,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The actual Write arguments, loaded code and retained data
 at the call following the constructor. -/
 structure Writing (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (x : State) : Prop where
+    (x : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop where
   /-- The constructor and the call to Write occur on the same path. -/
   prior : ∃ t call out back u v w,
-    ConstructorAt sig hash signature key ptr address array fresh t call out back u v ∧
+    ConstructorAt sig hash signature key ptr address array fresh t call out back u v start ∧
     Initialized v w ∧ CheckedTrace permissions w x ∧ x.mem = w.mem ∧
     (∀ j, j ∉ [1, 10, 11, 12] → x.regs j = w.regs j)
   /-- The call reaches the linked method. -/
@@ -76,12 +77,14 @@ structure Writing (sig hash signature key : List UInt8) (ptr address array fresh
   /-- All six crypto symbols remain loaded and executable. -/
   helpers : HashText x.mem
 
-/-- After the constructor returns, the interpreter calls Write
-on the copied key with the independent initial SHA-256 state. -/
-theorem writeEntry {sig hash signature key : List UInt8}
-    (entry : Constructor sig hash signature key) :
-    ∃ ptr address array fresh x, Writing sig hash signature key ptr address array fresh x := by
-  obtain ⟨ptr, address, array, fresh, t, call, out, back, u, v, before⟩ := entry
+variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+  {t call out back u v : State} {start : State → Prop}
+
+/-- The constructor returns to the actual script and the interpreter
+passes the top key to the linked Write method. -/
+theorem ConstructorAt.write (before : ConstructorAt sig hash signature key ptr address array fresh
+    t call out back u v start) :
+    ∃ x, Writing sig hash signature key ptr address array fresh x start := by
   have path := before
   obtain ⟨ready, ctor, slot, cell, value, _, _, _, header, _, _, r, dst, stack⟩ := before
   obtain ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, exec⟩, _⟩ := ready
@@ -97,7 +100,7 @@ theorem writeEntry {sig hash signature key : List UInt8}
   obtain ⟨x, trace, target, link, ctx, data, length, same, unchanged⟩ :=
     writeLink image exec saved (keyPtr.trans slot) active.contents.2.2 third
   rw [← pc] at trace
-  refine ⟨ptr, address, array, fresh, x, ⟨t, call, out, back, u, v, w, path, run,
+  refine ⟨x, ⟨t, call, out, back, u, v, w, path, run,
     trace, unchanged, same⟩, target, link, (same 2 (by decide)).trans top,
     (same 8 (by decide)).trans saved, ctx, data, length, unchanged.symm ▸ initial,
     readable (by decide), writable (by decide) (by decide),
@@ -109,6 +112,14 @@ theorem writeEntry {sig hash signature key : List UInt8}
   have gap : DisjointRead receiver 104 (child sp + 816) 24 := away (by decide)
   have callee : DisjointRead (child sp + -32) 32 (child sp + 816) 24 := away (by decide)
   exact constructed_read _ (callee.field i 8 hi) (gap.field i 8 hi)
+
+/-- After the constructor returns, the interpreter calls Write
+on the copied key with the independent initial SHA-256 state. -/
+theorem writeEntry {sig hash signature key : List UInt8}
+    (entry : Constructor sig hash signature key) :
+    ∃ ptr address array fresh x, Writing sig hash signature key ptr address array fresh x := by
+  obtain ⟨ptr, address, array, fresh, t, call, out, back, u, v, before⟩ := entry
+  exact ⟨ptr, address, array, fresh, before.write⟩
 
 /-- Two nonempty pushes and a 20-byte locking hash reach Write
 with the selected key and the freshly initialized receiver. -/

@@ -34,13 +34,13 @@ variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
 open Eval.Payload.Sequence (protect protectSpan)
 open BtcLean.Impl.ISA.Core
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The whole hash computation changes no read disjoint from the
 temporary region and the 20-byte result allocation. -/
 theorem RipemdFinalizing.outside {a : Word} {n : Nat}
     (entry : RipemdFinalizing sig hash signature key ptr address array fresh one two three
-      x z v w u t) (fourth : Memory)
+      x z v w u t start) (fourth : Memory)
     (temp : DisjointRead 0x7000 3224 a n)
     (dst : DisjointRead (reader 20) 20 a n) :
     readLE (ripemdFinalized fourth t).mem a n = readLE x.mem a n :=
@@ -51,7 +51,7 @@ theorem RipemdFinalizing.outside {a : Word} {n : Nat}
 /-- All three existing stack elements survive the four method calls
 and the intervening constructor and caller instructions. -/
 theorem RipemdFinalizing.stack (entry : RipemdFinalizing sig hash signature key ptr address
-    array fresh one two three x z v w u t) (fourth : Memory) :
+    array fresh one two three x z v w u t start) (fourth : Memory) :
     ∃ r, r 10 = sp + 56 ∧
       Eval.Payload.Sequence.Inherited permissions live (ripemdFinalized fourth t).mem r
         [(ptr, signature), (address, key), (fresh, key)] array 4 := by
@@ -77,7 +77,7 @@ theorem RipemdFinalizing.stack (entry : RipemdFinalizing sig hash signature key 
 
 /-- The linked interpreter is still mapped at the return site. -/
 theorem RipemdFinalizing.image (entry : RipemdFinalizing sig hash signature key ptr address
-    array fresh one two three x z v w u t) (fourth : Memory) :
+    array fresh one two three x z v w u t start) (fourth : Memory) :
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript (ripemdFinalized fourth t).mem := by
   have low : DisjointRead 0x7000 3224 coreRV64EvalScriptBase coreRV64EvalScript.size :=
     away (by decide +kernel)

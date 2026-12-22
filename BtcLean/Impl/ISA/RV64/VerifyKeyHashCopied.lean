@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.MemmoveRestrict
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashVacant
 
 /-!
@@ -63,12 +64,17 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The linked interpreter supplies both live addresses and the
 twenty-byte length. The resolved copy returns the destination and
-places the HASH160 of the actual public key at that address. -/
-theorem Allocated.copy (run : Allocated ptr address array fresh signature key out b)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+places HASH160 of the actual key there, preserving the reservation. -/
+theorem Allocated.copyFrom {extra : Word} {n : Nat}
+    (run : Allocated ptr address array fresh signature key out b)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) (done : Hashed signature key ptr address array fresh out) :
-    ∃ u, Copied ptr address array fresh signature key out u := by
-  have loaded := run.move origin size
+    DisjointRead extra n (payload 2) 20 →
+    ∃ u, Copied ptr address array fresh signature key out u ∧
+      Tokenizer.Keeps (Core.StackItems.withRegion (retained ptr address array signature key)
+        extra n) (reserved b.mem) u.mem := by
+  intro gap
+  have loaded := run.moveFrom origin size
   have head := run.source done
   have saved := run
   obtain ⟨rfl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space, pc, dst, slot, len, loop,
@@ -82,21 +88,28 @@ theorem Allocated.copy (run : Allocated ptr address array fresh signature key ou
   have read := source.1.2.1
   have range : Span (retained ptr address (headers 4) signature key) (reader 20) 20 :=
     protectSpan (regionSpan live (by decide))
+  let prior := retained ptr address (headers 4) signature key
+  let more := Core.StackItems.withRegion prior extra n
+  have sub : ∀ a, prior a → more a := fun _ h => .inl h
+  have room := Core.StackItems.extendFresh space gap
   have even : call.regs 1 &&& ~~~1 = call.regs 1 := by rw [link]; decide
   obtain ⟨u, via, result⟩ := Memmove.invoke (r := call.regs) (n := 20)
     (effect.symm ▸ loaded) (VerifySequencePool.moves _)
     (by rw [aligned]; decide) even count (by decide) (by decide)
-    (fromPtr.symm ▸ read) (fromPtr.symm ▸ range) (toPtr.symm ▸ space.2.1)
-    (toPtr.symm ▸ space.1.2.2)
+    (fromPtr.symm ▸ read) (fromPtr.symm ▸ range.mono sub) (toPtr.symm ▸ room.2.1)
+    (toPtr.symm ▸ room.1.2.2)
   have eta : (⟨0 + coreRV64MemmovePLTBase, call.regs, call.mem⟩ : State) = call := by
     rw [← target]
   rw [eta] at via result
   rw [link, aligned, fromPtr, toPtr] at via
-  obtain ⟨back, value, bytes⟩ := result
-  refine ⟨u, b, call, saved, path, target, effect, via, back.1.trans link, value.trans toPtr,
+  have keep := result.1.2.2
+  rw [effect] at keep
+  obtain ⟨back, value, bytes⟩ := result.restrict sub
+  refine ⟨u, ⟨b, call, saved, path, target, effect, via.restrict sub range,
+    back.1.trans link, value.trans toPtr,
     (back.2.1 8 (by decide)).trans index, (back.2.1 20 (by decide)).trans width,
     (back.2.1 25 (by decide)).trans src,
-    fun j hj => (held.resume back j hj).trans (loop j hj), back.2.2, ?_⟩
+    fun j hj => (held.resume back j hj).trans (loop j hj), back.2.2, ?_⟩, keep⟩
   rw [fromPtr, toPtr, effect, mem] at bytes
   intro i hi
   have fit : i < 20 := by simpa only [Hash160.hash160_length] using hi
@@ -104,6 +117,15 @@ theorem Allocated.copy (run : Allocated ptr address array fresh signature key ou
   exact (bytes i fit).trans ((reservedFrame.byte clear fit).trans
     ((clearedFrame.byte clear fit).trans
       ((poppedFrame.byte (away (by decide)) fit).trans (digest.2 i hi))))
+
+/-- The original hash return copies the digest to the vacant slot. -/
+theorem Allocated.copy (run : Allocated ptr address array fresh signature key out b)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) (done : Hashed signature key ptr address array fresh out) :
+    ∃ u, Copied ptr address array fresh signature key out u := by
+  have gap : DisjointRead (reader 20) 20 (payload 2) 20 := away (by decide)
+  obtain ⟨u, copied, _⟩ := run.copyFrom origin.history size done gap
+  exact ⟨u, copied⟩
 
 /-- Each sequence of four crypto replies reaches the same copy
 of the digest into stack-owned memory. -/

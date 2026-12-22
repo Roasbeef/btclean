@@ -66,22 +66,21 @@ theorem HashText.after {s u : State} (before : HashText s.mem)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The actual scriptSig, copied key and zeroed digest leave all
-six constructor and method images loaded at SHA-256 setup. -/
-theorem BufferAt.helpers {u : State} (size : hash.length = 20)
-    (buffer : BufferAt sig hash signature key ptr address array fresh t call out)
+/-- Publishing the fill preserves all constructor and method images
+loaded at the supplied hash entry. -/
+theorem BufferAt.helpersFrom {start : State → Prop} {u : State} (size : hash.length = 20)
+    (buffer : BufferAt sig hash signature key ptr address array fresh t call out start)
+    (h : DigestInput hash signature key ptr address array fresh t)
     (ready : Published t out back u array) : HashText u.mem := by
-  obtain ⟨entry, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
     _, _, frame, _⟩ := buffer
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, _, _, _, _, _, maps⟩ := entry
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   have same {a image} (part : LoadedText permissions live
       (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172])))
       sp (regs 15) a image) (clear : DisjointRead 0x2000 4096 a image.size) :
       LoadedText permissions live u.mem sp (regs 15) a image := by
     refine ⟨?_, part.2⟩
-    have loaded := maps part clear
+    have loaded := h.maps part clear
     have apart := part.2.2.1.2.1.storeField 816 24 (by decide)
     obtain ⟨_, _, _, _, _, mem, _⟩ := ready
     rw [mem]
@@ -102,5 +101,12 @@ theorem BufferAt.helpers {u : State} (size : hash.length = 20)
     same (text small .sha256Finalize (imageIndex coreRV64Sha256FinalizeBase)
       rfl (by decide +kernel)) ?_⟩
   all_goals exact Core.SplitScript.apart (by decide +kernel)
+
+/-- The actual scriptSig, copied key and zeroed digest leave all
+six constructor and method images loaded at SHA-256 setup. -/
+theorem BufferAt.helpers {u : State} (size : hash.length = 20)
+    (buffer : BufferAt sig hash signature key ptr address array fresh t call out)
+    (ready : Published t out back u array) : HashText u.mem :=
+  buffer.helpersFrom size buffer.1.inputs ready
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

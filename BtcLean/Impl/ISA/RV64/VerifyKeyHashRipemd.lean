@@ -38,10 +38,10 @@ variable {first : Memory}
 /-- The RIPEMD-160 receiver occupies a separate caller temporary. -/
 def ripemdReceiver : Word := child sp + 1152
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The original guard source remains intact after the SHA constructor. -/
-theorem Writing.guard (entry : Writing sig hash signature key ptr address array fresh x) :
+theorem Writing.guard (entry : Writing sig hash signature key ptr address array fresh x start) :
     readLE x.mem 0xd04a98 8 = 0x6028 ∧ readLE x.mem 0x6028 8 = 0xc0ffee := by
   obtain ⟨_, _, _, _, _, v, w, before, init, _, mem, _⟩ := entry.prior
   obtain ⟨_, _, _, cell, value, _⟩ := before
@@ -54,8 +54,9 @@ theorem Writing.guard (entry : Writing sig hash signature key ptr address array 
 The input temporary contains the full digest and all three original
 items remain on the stack. -/
 def RipemdEntry (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (first second : Memory) (x z t : State) : Prop :=
-  Finalizing sig hash signature key ptr address array fresh first x z ∧
+    (first second : Memory) (x z t : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop :=
+  Finalizing sig hash signature key ptr address array fresh first x z start ∧
   CheckedTrace permissions (afterFinalize second z) t ∧
   t.mem = (afterFinalize second z).mem ∧
   (∀ j, j ∉ [1, 8, 10] → t.regs j = (afterFinalize second z).regs j) ∧
@@ -74,8 +75,8 @@ def RipemdEntry (sig hash signature key : List UInt8) (ptr address array fresh :
 /-- The checked caller reaches RIPEMD-160 with the full SHA-256
 result and the original stack of three items. -/
 theorem Finalizing.ripemd (entry : Finalizing sig hash signature key ptr address array fresh
-    first x z) (second : Memory) :
-    ∃ t, RipemdEntry sig hash signature key ptr address array fresh first second x z t := by
+    first x z start) (second : Memory) :
+    ∃ t, RipemdEntry sig hash signature key ptr address array fresh first second x z t start := by
   obtain ⟨y, hy⟩ : ∃ y, afterFinalize second z = y := ⟨_, rfl⟩
   obtain ⟨recent, total⟩ := entry.frames second
   have top : (afterFinalize second z).regs 2 = child sp := entry.top

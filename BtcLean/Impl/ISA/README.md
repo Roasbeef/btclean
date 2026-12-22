@@ -3799,6 +3799,16 @@ Checked claims:
   checks the first RV64 EvalScript return for two data pushes
   under every consensus word. The flags, selected witness
   emptiness, transaction, input index and both items survive.
+* [Flagged.lock_of_weight](RV64/VerifyBackupSelected.lean) follows
+  the P2SH bit into the locking call. With the bit set, the saved
+  stack owns a separate copy of both pushes. With it clear, the
+  saved stack stays empty.
+* [Flagged.hash_of_weight](RV64/VerifyBackupHashSelected.lean) runs
+  OP_DUP and dispatches OP_HASH160 with the original flag word.
+* [Flagged.digest_of_weight](RV64/VerifyBackupSelectedDigest.lean)
+  checks the third stack slot at EvalScript +372. It holds HASH160
+  of the public key. The saved stack, selected witness emptiness,
+  transaction body and input index survive all four hash calls.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.

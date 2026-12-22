@@ -45,12 +45,12 @@ theorem ripemdWriteRead {a : Word} {n : Nat} (ctx : u.regs 10 = ripemdReceiver)
   simp only [ripemdWritten, returned, ctx]
   exact (scratchFrame scratch _ a n low).trans (Core.Ripemd.writeFramed _ _ _ _ _ _ high)
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The method reads all 32 actual bytes and returns a receiver
 buffering the SHA-256 result, leaving the loaded images in place. -/
 theorem RipemdWriting.buffer (entry : RipemdWriting sig hash signature key ptr address array
-    fresh one two x z v w u) (third : Memory) :
+    fresh one two x z v w u start) (third : Memory) :
     let y := ripemdWritten third u
     Core.Ripemd.Buffered y.mem ripemdReceiver (Sha256.sha256 key) ∧
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript y.mem ∧ HashText y.mem := by
@@ -70,8 +70,9 @@ theorem RipemdWriting.buffer (entry : RipemdWriting sig hash signature key ptr a
 /-- The Finalize call uses the live receiver reference and 20-byte
 result allocation, with the SHA-256 bytes still pending. -/
 def RipemdFinalizing (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (one two three : Memory) (x z v w u t : State) : Prop :=
-  RipemdWriting sig hash signature key ptr address array fresh one two x z v w u ∧
+    (one two three : Memory) (x z v w u t : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop :=
+  RipemdWriting sig hash signature key ptr address array fresh one two x z v w u start ∧
   CheckedTrace permissions (ripemdWritten three u) t ∧ t.mem = (ripemdWritten three u).mem ∧
   (∀ j, j ∉ [1, 11] → t.regs j = (ripemdWritten three u).regs j) ∧
   t.pc = coreRV64Ripemd160FinalizeBase ∧ t.regs 1 = coreRV64EvalScriptBase + 13070 ∧
@@ -82,9 +83,9 @@ def RipemdFinalizing (sig hash signature key : List UInt8) (ptr address array fr
 /-- For any allowed scratch contents, the caller invokes Finalize
 on the reference returned by Write. -/
 theorem RipemdWriting.finalizing (entry : RipemdWriting sig hash signature key ptr address array
-    fresh one two x z v w u) (third : Memory) :
+    fresh one two x z v w u start) (third : Memory) :
     ∃ t, RipemdFinalizing sig hash signature key ptr address array fresh one two third
-      x z v w u t := by
+      x z v w u t start := by
   obtain ⟨y, hy⟩ : ∃ y, ripemdWritten third u = y := ⟨_, rfl⟩
   have buffer := entry.buffer third
   have original := entry

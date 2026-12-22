@@ -47,12 +47,12 @@ def Hashed (signature key : List UInt8) (ptr address array fresh : Word) (out : 
   ∃ r, r 10 = sp + 56 ∧ Eval.Payload.Sequence.Inherited permissions live out.mem r
     [(ptr, signature), (address, key), (fresh, key)] array 4
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- For every fourth response the caller receives the expected
 20-byte digest and can continue at the linked return site. -/
 theorem RipemdFinalizing.hashed (entry : RipemdFinalizing sig hash signature key ptr address
-    array fresh one two three x z v w u t) (fourth : Memory) :
+    array fresh one two three x z v w u t start) (fourth : Memory) :
     Hashed signature key ptr address array fresh (ripemdFinalized fourth t) := by
   have start := entry.1.1.1.writing
   have facts := entry

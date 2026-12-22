@@ -33,13 +33,14 @@ open Core.SequencePool (reader)
 variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The reached Write receives the saved SHA digest, a fresh RIPEMD
 receiver and the exact 32-byte length. The destination remains in s9. -/
 def RipemdWriting (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (one two : Memory) (x z v w u : State) : Prop :=
-  RipemdEntry sig hash signature key ptr address array fresh one two x z v ∧
+    (one two : Memory) (x z v w u : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop :=
+  RipemdEntry sig hash signature key ptr address array fresh one two x z v start ∧
   RipemdInitialized v w ∧ CheckedTrace permissions w u ∧ u.mem = w.mem ∧
   (∀ j, j ∉ [1, 10, 11, 12] → u.regs j = w.regs j) ∧
   u.pc = coreRV64Ripemd160WriteBase ∧ u.regs 1 = coreRV64EvalScriptBase + 13064 ∧
@@ -63,8 +64,9 @@ theorem constructedRipemd_digest (m : Memory) (i : Nat) (hi : i < 32) :
 /-- The checked constructor and caller reach Write with the exact
 SHA-256 temporary as the argument and a zero initial count. -/
 theorem RipemdEntry.write (entry : RipemdEntry sig hash signature key ptr address array fresh
-    one two x z v) :
-    ∃ w u, RipemdWriting sig hash signature key ptr address array fresh one two x z v w u := by
+    one two x z v start) :
+    ∃ w u, RipemdWriting sig hash signature key ptr address array fresh
+      one two x z v w u start := by
   obtain ⟨w, initialized⟩ := entry.initialize
   have original := entry
   obtain ⟨prior, _, _, _, _, _, _, _, _, temp, dst, digest, _⟩ := entry

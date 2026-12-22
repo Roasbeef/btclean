@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashEnter
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashHandler
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashAllocation
 import BtcLean.Impl.ISA.RV64.EvalHashRequest
 
@@ -34,10 +34,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 a separate buffer. Only the three pointer words of the local
 header may have changed since entering the handler. -/
 def BufferAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (t call out : State) : Prop :=
+    (t call out : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop :=
     let items := [(ptr, signature), (address, key), (fresh, key)]
     let keep := protect live items array 4
-    AtHashAt sig hash signature key ptr address array fresh t ∧
+    start t ∧
     CheckedTrace permissions t call ∧ call.pc = coreRV64OperatorNewBase ∧
     Text.Mapped call.pc coreRV64OperatorNew call.mem ∧
     TextAccess permissions call.pc coreRV64OperatorNew.size ∧ call.regs 10 = 20 ∧
@@ -61,24 +62,20 @@ def WithBuffer (sig hash signature key : List UInt8) : Prop :=
   ∃ ptr address array fresh t call out,
     BufferAt sig hash signature key ptr address array fresh t call out
 
-/-- With two unlocking pushes the linked hash handler requests
-20 bytes, receives a fresh reader-pool slot and retains the
-address of the top key. -/
-theorem acquire {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
-    (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
-    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
-    (size : hash.length = 20) :
-    WithBuffer input.scriptSig.code.val hash signature.data key.data := by
-  obtain ⟨ptr, address, array, fresh, t, entry⟩ := enterHash seq pk size
-  have before := entry
-  obtain ⟨old, v, w, path, step, _, pc, arg, _, _, _, _, _, header, _, _, _, _, code, exec,
-    opcode, lib, r, saved, dst, state, exit, _⟩ := entry
-  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
-  have bounds : ∀ b ∈ ([(ptr, signature.data), (address, key.data)] : Core.StackItems.Items).map
-      Prod.snd, b.length ≤ 520 := by
-    simp [(seq.bounds key (by simp)).2, (seq.bounds signature (by simp)).2]
-  have early := (VerifySequencePool.pairLayout bounded pushed rfl bounds).2.1
-  have space := VerifySequencePool.hashFresh early rfl (seq.bounds key (by simp)).2 step
+variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+  {t call out back u v : State} {start : State → Prop}
+
+/-- Starting at the supplied handler state, the measured allocation
+resumes at +1714 with the same three live entries and a fresh 20-byte buffer. -/
+theorem DigestInput.acquire (h : DigestInput hash signature key ptr address array fresh t)
+    (before : start t)
+    (space : Core.Heap.Fresh (protect live
+      [(ptr, signature), (address, key), (fresh, key)] array 4)
+        permissions.readable permissions.writable 0 0 (reader 20) 20) :
+    ∃ call out, BufferAt sig hash signature key ptr address array fresh t call out start := by
+  obtain ⟨pc, arg, _, _, _, code, exec, opcode, lib, ⟨r, saved, dst, state, exit, items⟩, _⟩ := h
+  have header := items.header
+  rw [dst] at header
   have top := state.1.1
   have stack := state.1.2.2.2.1.trans dst
   obtain ⟨call, path, target, link, length, slot, len, count, held, mem⟩ :=
@@ -88,12 +85,12 @@ theorem acquire {input : TxIn} {coin : Coin} {signature key : Script.Token} {has
       (by rw [stack]; exact header.1) (by rw [stack]; exact header.2.1) arg
   rw [← pc] at path
   rw [top] at mem
-  let keep := protect live [(ptr, signature.data), (address, key.data), (fresh, key.data)] array 4
+  let keep := protect live [(ptr, signature), (address, key), (fresh, key)] array 4
   have back := VerifyPairExample.allocated keep call (reader 20)
   have framed : Scan.Framed t.mem call.mem (child sp + 816) 24 := by
     rw [mem]
     exact StackCopy.clearHeader_frame _ _
-  refine ⟨ptr, address, array, fresh, t, call, allocate call (reader 20),
+  refine ⟨call, allocate call (reader 20),
     before, path, target, ?_, ?_, length, link,
     VerifySequencePool.hashReply target link length, back, link,
     (held 2 (by decide)).trans top, rfl, slot, len, count, held.resume back, space,
@@ -108,5 +105,25 @@ theorem acquire {input : TxIn} {coin : Coin} {signature key : Script.Token} {has
     simp (disch := decide) only [StackCopy.clearHeader, Core.Output.Header,
       BitVec.add_assoc, BitVec.reduceAdd, store64, DisjointRead.read_field,
       Scan.read_eight, and_true]
+
+/-- With two unlocking pushes the linked hash handler requests
+20 bytes, receives a fresh reader-pool slot and retains the
+address of the top key. -/
+theorem acquire {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
+    (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
+    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
+    (size : hash.length = 20) :
+    WithBuffer input.scriptSig.code.val hash signature.data key.data := by
+  obtain ⟨ptr, address, array, fresh, t, entry⟩ := enterHash seq pk size
+  have input := entry.inputs
+  have before := entry
+  obtain ⟨_, _, _, path, step, _⟩ := entry
+  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
+  have bounds : ∀ b ∈ ([(ptr, signature.data), (address, key.data)] : Core.StackItems.Items).map
+      Prod.snd, b.length ≤ 520 := by
+    simp [(seq.bounds key (by simp)).2, (seq.bounds signature (by simp)).2]
+  have early := (VerifySequencePool.pairLayout bounded pushed rfl bounds).2.1
+  have space := VerifySequencePool.hashFresh early rfl (seq.bounds key (by simp)).2 step
+  exact ⟨ptr, address, array, fresh, t, input.acquire before space⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

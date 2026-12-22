@@ -32,13 +32,14 @@ open Core.SequencePool (reader)
 variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x y z : State}
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The Finalize call reached from one particular Write response. -/
 structure Finalizing (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (scratch : Memory) (x z : State) : Prop where
+    (scratch : Memory) (x z : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop where
   /-- The selected input reached the first Write. -/
-  writing : Writing sig hash signature key ptr address array fresh x
+  writing : Writing sig hash signature key ptr address array fresh x start
   /-- The checked caller resumes from the actual response. -/
   trace : CheckedTrace permissions (afterWrite scratch x) z
   /-- The caller made no further stores. -/
@@ -70,9 +71,9 @@ structure Finalizing (sig hash signature key : List UInt8) (ptr address array fr
 
 /-- The checked interpreter accepts the vector size and calls
 Finalize on the actual SHA state left by Write. -/
-theorem Writing.finalizing (entry : Writing sig hash signature key ptr address array fresh x)
+theorem Writing.finalizing (entry : Writing sig hash signature key ptr address array fresh x start)
     (scratch : Memory) :
-    ∃ z, Finalizing sig hash signature key ptr address array fresh scratch x z := by
+    ∃ z, Finalizing sig hash signature key ptr address array fresh scratch x z start := by
   obtain ⟨y, hy⟩ : ∃ y, afterWrite scratch x = y := ⟨_, rfl⟩
   have buffer := entry.buffer scratch
   dsimp only at buffer

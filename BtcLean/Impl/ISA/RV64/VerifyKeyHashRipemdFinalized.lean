@@ -36,11 +36,12 @@ variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
 
 open Eval.Payload.Sequence (protect)
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The original allocation is distinct from every live item
 and every slot in the grown stack array. -/
-theorem Writing.destination (entry : Writing sig hash signature key ptr address array fresh x) :
+theorem Writing.destination
+    (entry : Writing sig hash signature key ptr address array fresh x start) :
     Core.Heap.Fresh (protect live [(ptr, signature), (address, key), (fresh, key)] array 4)
       permissions.readable permissions.writable 0 0 (reader 20) 20 := by
   obtain ⟨_, _, _, _, _, _, _, before, _⟩ := entry.prior
@@ -66,7 +67,7 @@ theorem ripemdFinalizeRead {a : Word} {n : Nat} (ctx : t.regs 10 = ripemdReceive
 /-- Finalize places the exact HASH160 of the selected key in the
 allocated result, even with arbitrary fourth-call scratch. -/
 theorem RipemdFinalizing.digest (entry : RipemdFinalizing sig hash signature key ptr address array
-    fresh one two three x z v w u t) (fourth : Memory)
+    fresh one two three x z v w u t start) (fourth : Memory)
     (i : Nat) (hi : i < (Hash160.hash160 key).length) :
     (ripemdFinalized fourth t).mem (reader 20 + word i) = (Hash160.hash160 key)[i].toBitVec := by
   obtain ⟨_, _, _, _, _, _, _, ctx, dst, state, _⟩ := entry
@@ -80,7 +81,7 @@ theorem RipemdFinalizing.digest (entry : RipemdFinalizing sig hash signature key
 the SHA-256 temporary and the output is unchanged from SHA Write. -/
 theorem RipemdFinalizing.read {a : Word} {n : Nat}
     (entry : RipemdFinalizing sig hash signature key ptr address array fresh one two three
-      x z v w u t) (fourth : Memory)
+      x z v w u t start) (fourth : Memory)
     (low : DisjointRead 0x7000 scratchSize a n)
     (sha : DisjointRead receiver 104 a n)
     (tmp : DisjointRead intermediate 32 a n)
@@ -99,7 +100,7 @@ theorem RipemdFinalizing.read {a : Word} {n : Nat}
 /-- The three header words still point at the result, so the
 actual local vector contains exactly HASH160 of the key. -/
 theorem RipemdFinalizing.holds (entry : RipemdFinalizing sig hash signature key ptr address
-    array fresh one two three x z v w u t) (fourth : Memory) :
+    array fresh one two three x z v w u t start) (fourth : Memory) :
     Core.Output.Holds (ripemdFinalized fourth t).mem (child sp + 816)
       (reader 20) (reader 20 + 20) (Hash160.hash160 key) := by
   refine ⟨?_, entry.digest fourth⟩

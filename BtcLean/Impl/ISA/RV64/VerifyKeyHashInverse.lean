@@ -60,8 +60,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The stack-depth multiplier still has its linked value after
 both unlocking pushes, the duplicate and all hash operations. -/
-theorem FromHandler.inverse
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem HandlerHistory.inverse
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) :
     Text.Mapped coreRV64InverseThreeBase coreRV64InverseThree out.mem := by
   let pk := 118 :: 169 :: 20 :: (hash ++ [136, 172])
@@ -73,21 +73,27 @@ theorem FromHandler.inverse
   have loaded := (Core.SplitScript.frame _ sig).mapped (Core.SplitScript.apart (by decide)) image
   have safe : Verify.Protected live sp low (regs 15) coreRV64InverseThreeBase
       coreRV64InverseThree.size := ⟨kept (by decide), away (by decide), outside (by decide)⟩
-  obtain ⟨s, ⟨_, _, _, dupPath, step, after, _⟩, _, frame⟩ := origin
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, keep, first, _⟩ := dupPath
+  obtain ⟨_, _, _, frame, _, _, _, _, _, _, sub, keep, first, step, after⟩ := origin
   have before := safe.mapped keep loaded
   intro i hi
   have left := (readonlyInverse.2 i hi)
   have gap : DisjointRead (child sp + -112) 112 coreRV64InverseThreeBase
       coreRV64InverseThree.size := away (by decide)
   have fit : i + 1 ≤ coreRV64InverseThree.size := hi
-  have same := duplicateRead step (safe.1.field i 1 fit)
+  have same := duplicateRead step ((safe.1.field i 1 fit).mono sub)
     (readonlyInverse.field i 1 fit) (gap.field i 1 fit)
   rw [readByte, readByte] at same
   have value := congrArg (BitVec.truncate 8) same
   simp [BitVec.zeroExtend, BitVec.truncate] at value
   exact (frame.byte (away (by decide)) (away (by decide)) hi).trans
     ((after.frame left).trans (value.trans ((first.frame left).trans (before i hi))))
+
+/-- The original two-push caller retains the multiplier image. -/
+theorem FromHandler.inverse
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    Text.Mapped coreRV64InverseThreeBase coreRV64InverseThree out.mem :=
+  origin.history.inverse size
 
 omit supplied in
 /-- A low read outside the stack-end word still has its old value

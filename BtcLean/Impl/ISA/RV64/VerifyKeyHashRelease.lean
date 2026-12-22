@@ -60,8 +60,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Every reached copy publishes the stack ends and releases
 the actual twenty-byte reader allocation before the stack check. -/
-theorem Copied.release (run : Copied ptr address array fresh signature key out u)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem Copied.releaseFrom (run : Copied ptr address array fresh signature key out u)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) (done : Hashed signature key ptr address array fresh out) :
     ∃ t, Released u t := by
   obtain ⟨loaded, ax⟩ :=
@@ -93,5 +93,12 @@ theorem Copied.release (run : Copied ptr address array fresh signature key out u
     exact ax
   rw [regs]
   exact same
+
+/-- The original hash return releases its temporary and publishes the digest. -/
+theorem Copied.release (run : Copied ptr address array fresh signature key out u)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) (done : Hashed signature key ptr address array fresh out) :
+    ∃ t, Released u t :=
+  run.releaseFrom origin.history size done
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

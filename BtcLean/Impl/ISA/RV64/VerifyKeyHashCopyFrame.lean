@@ -70,7 +70,7 @@ private theorem both {old dest : Word} {n : Nat} (held : Span keep a₀ k) :
 
 /-- Every read-only caller field beyond the helper frame
 survives the duplicate's allocations, copies and both releases. -/
-theorem duplicateRead {old : Word}
+theorem duplicateRead {old : Word} {live : Word → Prop}
     (step : Eval.Dup.Step permissions live VerifySequencePool.respond coreRV64EvalScriptBase
       0x5300 (child sp) old address array fresh [(ptr, signature), (address, key)] key v w)
     (held : Span live a₀ k) (ro : Span (fun x => ¬permissions.writable x) a₀ k)
@@ -103,19 +103,25 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The live memmove entry and its resolved target survive both
 scripts up to the handler and all four hash calls. -/
-theorem FromHandler.move (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem HandlerHistory.move
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) : Memmove.Resolved permissions 0 0x5300 out.mem := by
   obtain ⟨mapped, ex⟩ :=
     origin.code size .memmove (imageIndex coreRV64MemmovePLTBase) rfl (by decide +kernel)
-  obtain ⟨s, ⟨_, _, _, dupPath, step, after, _⟩, _, frame⟩ := origin
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, keep, first, _⟩ := dupPath
+  obtain ⟨_, _, _, frame, _, _, _, _, _, _, sub, keep, first, step, after⟩ := origin
   have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   obtain ⟨⟨_, _, read, value, bit⟩, _, _, slot, safe, _⟩ :=
     library (sig := sig) small 20 (by decide)
-  have dup := duplicateRead step (kept (by decide)) readonlyMove (away (by decide))
+  have dup := duplicateRead step ((kept (by decide)).mono sub) readonlyMove
+    (away (by decide))
   refine ⟨mapped, ex, read, ?_, bit⟩
   exact (frame coreRV64MemmoveSlot 8 (away (by decide)) (away (by decide))).trans
     ((across readonlyMove after).trans (dup.trans ((across readonlyMove first).trans
       ((keep _ _ ⟨slot, away (by decide), safe⟩).trans value))))
+
+/-- The original execution preserves the resolved memmove target. -/
+theorem FromHandler.move (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) : Memmove.Resolved permissions 0 0x5300 out.mem :=
+  origin.history.move size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

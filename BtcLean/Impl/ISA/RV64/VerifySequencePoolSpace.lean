@@ -61,6 +61,39 @@ theorem largerAddress (path : ViaNew permissions keep respond coreRV64OperatorNe
   rw [show 48 * d = 24 * (2 * d) by omega] at path
   simpa only [show 2 * d / 2 = d by omega] using headerAddress path (by omega)
 
+/-- The existing allocation service handles a doubled array with
+any caller reservation that admits both fresh allocations. -/
+theorem growReserved (small : items.length ≤ 1000)
+    (reserve : Reserved items.length (retain live items (reader cap) cap))
+    (header : Heap.Fresh (beforeMove (retain live items (reader cap) cap)
+        (headers items.length) items.length) permissions.readable permissions.writable
+      0 0 (headers (2 * items.length)) (48 * items.length))
+    (size : n ≤ 520) (sp : Word) (s : State) :
+    let held := retain live items (reader cap) cap
+    let entry := coreRV64EvalScriptBase + -0x4b752
+    let array := headers items.length
+    StackCopy.GrowRuntime permissions (beforeMove held array items.length)
+      respond entry (sp + -112) items.length s ∧
+    StackCopy.GrowDataRuntime permissions held respond entry (sp + -112)
+      array items.length n s ∧
+    StackCopy.GrowRelease permissions held respond entry 0x5300 (sp + -112)
+      array (reader cap) items.length n s := by
+  have keep := reserve.array (count := items.length) (by omega)
+  refine ⟨?_, ?_, ?_⟩
+  · intro call _ pc _ _ _ _ ra arg
+    rw [show 48 * items.length = 24 * (2 * items.length) by omega] at arg
+    exact ⟨_, headerReply pc ra arg (by omega), given_abi keep small .., header⟩
+  · intro dest first call path _ trace pc _ _ _ _ ra _ _ _
+    obtain ⟨addr, depth⟩ := largerAddress path small
+    subst dest
+    have held := keep.array (count := 2 * items.length) (by omega)
+    rw [show 24 * (2 * items.length) = 48 * items.length by omega] at held
+    have data := held.payloadFresh access small size
+    exact ⟨_, dataReply pc (.inl ra) ((unchanged trace).trans depth),
+      given_abi held small .., data⟩
+  intro _ _ _ _ _ _ _ call req
+  exact ⟨_, atDelete req.2.1, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+
 /-- A full stack can allocate a double-size array, copy the next
 payload and release the old array. The size of the reached header
 request recovers the prior depth for any calling opcode. -/
@@ -75,21 +108,8 @@ theorem growAt (early : Earlier live items) (small : items.length ≤ 1000)
       array items.length n s ∧
     StackCopy.GrowRelease permissions held respond entry 0x5300 (sp + -112)
       array (reader cap) items.length n s := by
-  have keep := (early.reserve legal).array (count := items.length) (by omega)
-  obtain ⟨header, data⟩ := early.growth access small legal size
-  refine ⟨?_, ?_, ?_⟩
-  · intro call _ pc _ _ _ _ ra arg
-    rw [show 48 * items.length = 24 * (2 * items.length) by omega] at arg
-    exact ⟨_, headerReply pc ra arg (by omega), given_abi keep small .., header⟩
-  · intro dest first call path _ trace pc _ _ _ _ ra _ _ _
-    obtain ⟨addr, depth⟩ := largerAddress path small
-    subst dest
-    have held := keep.array (count := 2 * items.length) (by omega)
-    rw [show 24 * (2 * items.length) = 48 * items.length by omega] at held
-    exact ⟨_, dataReply pc (.inl ra) ((unchanged trace).trans depth),
-      given_abi held small .., data⟩
-  intro _ _ _ _ _ _ _ call req
-  exact ⟨_, atDelete req.2.1, rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+  exact growReserved small (early.reserve legal) (early.growth access small legal size).1
+    size sp s
 
 /-- Only an insertion with spare capacity requires a prior index.
 A full array records the old depth in its doubled-size request. -/

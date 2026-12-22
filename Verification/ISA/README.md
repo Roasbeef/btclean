@@ -8046,6 +8046,25 @@ checker still supplies the transaction and input index from the
 same loaded bytes. The proof stops before the P2SH copy decision.
 Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyUnlockFlagSelected`.
 
+[The next RV64 call](../../BtcLean/Impl/ISA/RV64/VerifyBackupSelected.lean)
+takes the P2SH bit from this return. When set, the verifier copies
+both items into a reserved array. Each item follows the measured
+[single-byte or memmove path](../../BtcLean/Impl/ISA/RV64/VerifyCopySlot.lean).
+Both branches reach the locking interpreter after its two fills.
+
+[OP_DUP](../../BtcLean/Impl/ISA/RV64/VerifyBackupHashSelected.lean)
+grows the active stack. Its third slot initially holds another copy
+of the key. [OP_HASH160](../../BtcLean/Impl/ISA/RV64/VerifyBackupSelectedDigest.lean)
+replaces that copy with the digest and preserves the saved stack.
+The four [hash method calls](../../BtcLean/Impl/ISA/RV64/VerifyBackupHashThrough.lean)
+allow independent scratch space under the existing contracts.
+At EvalScript +372 the checker still names the original body and
+index. The witness emptiness and flag word agree with that same
+input. The 20-byte commitment is the next push. Comparison and
+the public verdict lie beyond this theorem.
+
+Replay with `lake build BtcLean.Impl.ISA.RV64.VerifyBackupSelectedDigest`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its
 3,840 available bytes hold two pushes of up to 525 bytes each.

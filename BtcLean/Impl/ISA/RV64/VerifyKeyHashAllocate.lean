@@ -73,11 +73,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The live header after the pop has spare capacity. The
 allocation branch reaches the linked operator new and obtains
 space separate from the two items and source digest. -/
-theorem Hashed.allocate (done : Hashed signature key ptr address array fresh out)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+theorem Hashed.allocateFrom (done : Hashed signature key ptr address array fresh out)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
     ∃ back, Allocated ptr address array fresh signature key out back := by
-  obtain ⟨pop, drop⟩ := done.drop origin size
+  obtain ⟨pop, drop⟩ := done.dropFrom origin size
   obtain ⟨arr, ptrEq, space⟩ := origin.reuse sa kb
   obtain ⟨loaded, ax⟩ :=
     origin.code size .allocate (imageIndex coreRV64OperatorNewBase) rfl (by decide +kernel)
@@ -113,6 +113,13 @@ theorem Hashed.allocate (done : Hashed signature key ptr address array fresh out
     have ne : j ≠ 10 := by simp at hj; omega
     simpa [VerifyWitness.allocate, put, ne] using (same j hj).trans (loop j hj)
   exact writes.trans (congrArg (fun m => cleared m array) heap)
+
+/-- The original hash return reaches the linked twenty-byte allocation. -/
+theorem Hashed.allocate (done : Hashed signature key ptr address array fresh out)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
+    ∃ back, Allocated ptr address array fresh signature key out back :=
+  done.allocateFrom origin.history size sa kb
 
 /-- For every choice of hash response scratch the actual caller
 allocates a separate twenty-byte destination for the digest. -/

@@ -56,11 +56,11 @@ theorem writeFrame (ctx : x.regs 10 = receiver) (scratch : Memory) :
   exact writeRead ctx scratch (by simpa using gap.storeField 0 scratchSize (by decide))
     (gap.storeField 2984 104 (by decide))
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- With any callee scratch, Write produces exactly the buffered
 key and leaves the digest vector and interpreter text intact. -/
-theorem Writing.buffer (entry : Writing sig hash signature key ptr address array fresh x)
+theorem Writing.buffer (entry : Writing sig hash signature key ptr address array fresh x start)
     (scratch : Memory) :
     let y := afterWrite scratch x
     Core.Sha.Buffered y.mem receiver key ∧

@@ -53,25 +53,28 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Twenty bytes in the third payload slot are separate from all
 surviving items even if the copied key occupied fewer bytes. -/
+theorem HandlerHistory.reuse
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
+    array = headers 4 ∧ fresh = payload 2 ∧
+    Core.Heap.Fresh (retained ptr address array signature key)
+      permissions.readable permissions.writable 0 0 (payload 2) 20 := by
+  obtain ⟨_, _, _, _, earlier, _, _, _, _, _, _, _, _, step, _⟩ := origin
+  have early := earlier sa kb
+  obtain ⟨arr, addr⟩ := VerifySequencePool.hashLayout rfl step
+  refine ⟨arr, addr, ?_⟩
+  rw [arr]
+  have space := (early.reserve (by decide : 20 ≤ 520)).array (by decide : 4 ≤ 2000)
+  exact space.payloadFresh VerifySequencePool.access (by simp) (by simp)
+
+/-- The third slot is available for the digest on the two-push path. -/
 theorem FromHandler.reuse
     (origin : FromHandler sig hash signature key ptr address array fresh out)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
     array = headers 4 ∧ fresh = payload 2 ∧
     Core.Heap.Fresh (retained ptr address array signature key)
-      permissions.readable permissions.writable 0 0 (payload 2) 20 := by
-  obtain ⟨s, ⟨_, _, _, path, step, _⟩, _⟩ := origin
-  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
-  have bounds : ∀ b ∈ ([(ptr, signature), (address, key)] : Core.StackItems.Items).map
-      Prod.snd, b.length ≤ 520 := by simp [sa, kb]
-  have early := (VerifySequencePool.pairLayout bounded pushed rfl bounds).2.1
-  obtain ⟨_, _, _, _, _, ⟨_, _, _, load, _⟩, _⟩ := step
-  obtain ⟨_, _, ⟨_, header, data⟩, _⟩ := load
-  obtain ⟨arr, depth⟩ := VerifySequencePool.largerAddress header (by simp)
-  obtain ⟨addr, _⟩ := VerifySequencePool.dataAddress data (.inl rfl) depth (by simp)
-  refine ⟨arr, addr, ?_⟩
-  rw [arr]
-  have space := (early.reserve (by decide : 20 ≤ 520)).array (by decide : 4 ≤ 2000)
-  exact space.payloadFresh VerifySequencePool.access (by simp) (by simp)
+      permissions.readable permissions.writable 0 0 (payload 2) 20 :=
+  origin.history.reuse sa kb
 
 omit supplied in
 /-- The linked copy site requests twenty bytes and receives the

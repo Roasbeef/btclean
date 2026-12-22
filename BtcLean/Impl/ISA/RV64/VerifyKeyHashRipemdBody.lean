@@ -36,13 +36,13 @@ def RipemdInitialized (v w : State) : Prop :=
     w.mem = constructedRipemd v.mem ∧ Core.Ripemd.Initial w.mem ripemdReceiver ∧
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript w.mem ∧ HashText w.mem
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- The actual constructor guard test succeeds, and the checked
 return reaches the caller with a zero count and all five IV words. -/
 theorem RipemdEntry.initialize {sig hash signature key : List UInt8}
     {src address array fresh : Word} {one two : Memory} {x z v : State}
-    (entry : RipemdEntry sig hash signature key src address array fresh one two x z v) :
+    (entry : RipemdEntry sig hash signature key src address array fresh one two x z v start) :
     ∃ w, RipemdInitialized v w := by
   obtain ⟨prior, _, _, _, pc, link, top, ctx, saved, _, _, _, _, _, _,
     cell, value, image, helpers, _⟩ := entry

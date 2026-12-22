@@ -30,10 +30,10 @@ open VerifySequenceFixture (regs live kept access)
 
 set_option maxRecDepth 65536
 
-/-- The interpreter holds the full script start, clear flags, locking execution
+/-- The interpreter holds the full script start, supplied flags, locking execution
 record and checker pointer passed by the original verifier. -/
-def LockSlots (m : Memory) : Prop :=
-  readLE m (child sp + 48) 8 = 0x10000 ∧ readLE m (child sp + 56) 8 = 0 ∧
+def LockSlots (m : Memory) (flags : Word := 0) : Prop :=
+  readLE m (child sp + 48) 8 = 0x10000 ∧ readLE m (child sp + 56) 8 = flags ∧
   readLE m (child sp + 80) 8 = sp + 344 ∧ readLE m (child sp + 88) 8 = 0x4800
 
 /-- The base-version interpreter loads all four arguments from the locking call. -/
@@ -44,9 +44,9 @@ theorem lockSlots_of_call {s : State} {m : Memory}
   exact ⟨args.1, args.2.1.trans flags, args.2.2.1.trans record, args.2.2.2.trans checker⟩
 
 /-- A memory update outside the four argument slots preserves the locking inputs. -/
-theorem LockSlots.after {m heap : Memory} (h : LockSlots m)
+theorem LockSlots.after {m heap : Memory} {flags : Word} (h : LockSlots m flags)
     (kept : Eval.SigKept (child sp) m heap) :
-    LockSlots heap :=
+    LockSlots heap flags :=
   ⟨kept.1.trans h.1, kept.2.1.trans h.2.1, kept.2.2.1.trans h.2.2.1,
     kept.2.2.2.trans h.2.2.2⟩
 

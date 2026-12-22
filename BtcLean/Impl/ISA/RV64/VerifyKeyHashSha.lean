@@ -36,9 +36,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 the hash allocation and the fill. The caller can still read the
 top key and the hash push, OP_EQUALVERIFY and OP_CHECKSIG. -/
 def ShaAt (sig hash signature key : List UInt8) (ptr address array fresh : Word)
-    (t call out back u : State) : Prop :=
+    (t call out back u : State)
+    (start : State → Prop := AtHashAt sig hash signature key ptr address array fresh) : Prop :=
     let items := [(ptr, signature), (address, key), (fresh, key)]
-    BufferAt sig hash signature key ptr address array fresh t call out ∧
+    BufferAt sig hash signature key ptr address array fresh t call out start ∧
     Tail out back ∧ Published t out back u array ∧
     readLE u.mem (child sp + 208) 8 = 0x10000 + 2 ∧
     readLE u.mem (child sp + 72) 8 = 2 ∧
@@ -52,21 +53,21 @@ def AtSha (sig hash signature key : List UInt8) : Prop :=
   ∃ ptr address array fresh t call out back u,
     ShaAt sig hash signature key ptr address array fresh t call out back u
 
-/-- The concrete caller reaches SHA-256 setup with a zeroed digest
-vector, three live stack items and the original unread suffix. -/
-theorem beginSha {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
-    (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
-    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
+variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+  {t call out back u v : State} {start : State → Prop}
+
+/-- The fill and the publication keep all three live entries
+and the remaining script for the supplied handler path. -/
+theorem BufferAt.beginSha (buffer : BufferAt sig hash signature key ptr address array fresh
+    t call out start) (h : DigestInput hash signature key ptr address array fresh t)
     (size : hash.length = 20) :
-    AtSha input.scriptSig.code.val hash signature.data key.data := by
-  obtain ⟨ptr, address, array, fresh, t, call, out, buffer⟩ := acquire seq pk size
+    ∃ back u, ShaAt sig hash signature key ptr address array fresh t call out back u start := by
   obtain ⟨back, tail⟩ := buffer.tail
   obtain ⟨u, ready⟩ := buffer.publish tail
-  refine ⟨ptr, address, array, fresh, t, call, out, back, u, buffer, tail, ready, ?_⟩
-  obtain ⟨entry, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
+  refine ⟨back, u, buffer, tail, ready, ?_⟩
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
     _, _, frame, _⟩ := buffer
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, rest, _, _, _, _, _, _, _, _, _,
-    r, _, dst, _, _, stack, _⟩ := entry
+  obtain ⟨_, _, cursor, count, rest, _, _, _, _, ⟨r, _, dst, _, _, stack⟩, _⟩ := h
   obtain ⟨_, _, _, _, _, mem, _⟩ := ready
   rw [mem]
   have liveStack := Eval.Hash.storage stack space frame (kept (by decide))
@@ -84,5 +85,15 @@ theorem beginSha {input : TxIn} {coin : Coin} {signature key : Script.Token} {ha
   have eq := retained space frame (protectSpan (held.field i 1 fits)) (gap.field i 1 fits)
   rw [readByte, readByte] at eq
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+
+/-- The concrete caller reaches SHA-256 setup with a zeroed digest
+vector, three live stack items and the original unread suffix. -/
+theorem beginSha {input : TxIn} {coin : Coin} {signature key : Script.Token} {hash : List UInt8}
+    (seq : Spend.PushSequence input.scriptSig.code.val [signature, key])
+    (pk : coin.output.scriptPubKey.code.val = Script.payToPubKeyHashScript hash)
+    (size : hash.length = 20) :
+    AtSha input.scriptSig.code.val hash signature.data key.data := by
+  obtain ⟨ptr, address, array, fresh, t, call, out, buffer⟩ := acquire seq pk size
+  exact ⟨ptr, address, array, fresh, t, call, out, buffer.beginSha buffer.1.inputs size⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

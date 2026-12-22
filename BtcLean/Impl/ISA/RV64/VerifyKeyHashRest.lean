@@ -51,15 +51,21 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The next token after the linked HASH160 handler is still the
 original 20-byte hash push followed by EQUALVERIFY and CHECKSIG. -/
-theorem FromHandler.rest (run : FromHandler sig hash signature key ptr address array fresh out)
+theorem HandlerHistory.rest
+    (run : HandlerHistory sig hash signature key ptr address array fresh out)
     (size : hash.length = 20) :
     Core.ScriptRange out.mem (0x10000 + 2) (0x10000 + 25) (20 :: (hash ++ [136, 172])) := by
-  obtain ⟨s, origin, _, frame⟩ := run
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, rest, _⟩ := origin
-  apply rest.after
+  obtain ⟨_, origin, _, frame, _⟩ := run
+  apply origin.rest.after
   intro i hi
   have bound : i < 23 := by simpa [size] using hi
   exact frame.byte (away (by decide)) (away (by decide)) bound
+
+/-- The original caller has the unchanged hash push after both hash objects. -/
+theorem FromHandler.rest (run : FromHandler sig hash signature key ptr address array fresh out)
+    (size : hash.length = 20) :
+    Core.ScriptRange out.mem (0x10000 + 2) (0x10000 + 25) (20 :: (hash ++ [136, 172])) :=
+  run.history.rest size
 
 /-- A continuation receives the actual post-Finalize state, its
 digest vector and the original handler evidence, for each sequence

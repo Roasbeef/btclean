@@ -69,21 +69,29 @@ theorem Published.constructorEntry {u : State}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The interpreter's guard address and value are the constructor's
-guard address and value at entry. -/
-theorem BufferAt.canary {u v : State}
-    (buffer : BufferAt sig hash signature key ptr address array fresh t call out)
+/-- The interpreter and constructor share the same guard for
+any supplied handler entry. -/
+theorem BufferAt.canaryFrom {start : State → Prop} {u v : State}
+    (buffer : BufferAt sig hash signature key ptr address array fresh t call out start)
+    (h : DigestInput hash signature key ptr address array fresh t)
     (ready : Published t out back u array) (ctor : AtCtor u v) :
     readLE v.mem 0xd04a98 8 = 0x6028 ∧ readLE v.mem 0x6028 8 = 0xc0ffee := by
-  obtain ⟨entry, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, space,
     _, _, frame, _⟩ := buffer
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, exit, _⟩ := entry
+  obtain ⟨_, _, _, _, exit, _⟩ := h.frame
   obtain ⟨_, _, _, _, _, mem, _⟩ := ready
   obtain ⟨_, _, _, _, _, _, _, _, _, clear, _⟩ := ctor
   obtain ⟨_, cell, _, _, _, value, _⟩ := exit.check
   rw [clear _ _ (away (by decide)), clear _ _ (away (by decide)), mem]
   exact ⟨(retained space frame (protectSpan (kept (by decide))) (away (by decide))).trans cell,
     (retained space frame (protectSpan (kept (by decide))) (away (by decide))).trans value⟩
+
+/-- The interpreter's guard address and value are the constructor's
+guard address and value at entry. -/
+theorem BufferAt.canary {u v : State}
+    (buffer : BufferAt sig hash signature key ptr address array fresh t call out)
+    (ready : Published t out back u array) (ctor : AtCtor u v) :
+    readLE v.mem 0xd04a98 8 = 0x6028 ∧ readLE v.mem 0x6028 8 = 0xc0ffee :=
+  buffer.canaryFrom buffer.1.inputs ready ctor
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

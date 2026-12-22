@@ -47,17 +47,17 @@ open Core.StackItems (regionSpan)
 
 /-- The charge, cursor, cleared push vector and empty alternate
 stack are still live before the next opcode. -/
-def LoopData (m : Memory) : Prop :=
+def LoopData (m : Memory) (flags : Word := 0) : Prop :=
   readLE m (child sp + 72) 8 = 2 ∧ readLE m (child sp + 208) 8 = 0x10000 + 2 ∧
   Eval.Dup.ReaderFields m (child sp) 0 ∧ readLE m (child sp + 336) 8 = 0 ∧
-  readLE m (child sp + 344) 8 = 0 ∧ LockSlots m
+  readLE m (child sp + 344) 8 = 0 ∧ LockSlots m flags
 
 /-- The first 352 bytes of the interpreter frame contain all
 the references, counters, signature arguments and vectors for the next read. -/
-theorem LoopData.after {heap : Memory} (h : LoopData m)
+theorem LoopData.after {heap : Memory} {flags : Word} (h : LoopData m flags)
     (same : ∀ i : Nat, i + 8 ≤ 352 →
       readLE heap (child sp + word i) 8 = readLE m (child sp + word i) 8) :
-    LoopData heap := by
+    LoopData heap flags := by
   obtain ⟨count, cursor, ⟨⟨a, b, c⟩, mask, depth, policy, empty⟩, alt, last, slots⟩ := h
   refine ⟨(same 72 (by decide)).trans count, (same 208 (by decide)).trans cursor,
     ⟨⟨(same 24 (by decide)).trans a, (same 32 (by decide)).trans b,
@@ -77,10 +77,12 @@ theorem LoopData.after {heap : Memory} (h : LoopData m)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The SHA constructor only needs the stack below the caller,
-the destination and the receiver, leaving all control words intact. -/
-theorem Writing.control (entry : Writing sig hash signature key ptr address array fresh x) :
-    LoopData x.mem := by
+/-- The constructor preserves the control words and actual flag
+argument of any locking call whose state satisfies the recorded entry condition. -/
+theorem Writing.controlFrom {start : State → Prop} {flags : Word}
+    (entry : Writing sig hash signature key ptr address array fresh x start)
+    (initial : ∀ t, start t → LoopData t.mem flags) :
+    LoopData x.mem flags := by
   obtain ⟨s, _, ret, _, _, _, _, before, init, _, mem, _⟩ := entry.prior
   obtain ⟨ready, enter, _⟩ := before
   obtain ⟨buffer, _, published, _⟩ := ready
@@ -88,10 +90,7 @@ theorem Writing.control (entry : Writing sig hash signature key ptr address arra
   obtain ⟨_, _, _, _, _, built, _⟩ := published
   obtain ⟨_, _, _, _, _, _, _, _, _, writes, _⟩ := enter
   obtain ⟨_, _, _, _, _, _, effect, _⟩ := init
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, _, _, _, _, _, _, _, _, _, _,
-    _, _, _, _, frame, _, _, ⟨fields, _, slots⟩, _⟩ := prior
-  have ctrl : LoopData s.mem := ⟨count, cursor, fields, frame.alt, frame.last, slots⟩
-  apply ctrl.after
+  apply (initial s prior).after
   intro i hi
   have callee : DisjointRead (child sp + -32) 32 (child sp) 352 := away (by decide)
   have sha : DisjointRead receiver 104 (child sp) 352 := away (by decide)
@@ -102,12 +101,23 @@ theorem Writing.control (entry : Writing sig hash signature key ptr address arra
     Eval.Hash.outside ret.mem (localVec.field i 8 hi) (dst.field i 8 hi)]
   exact clear _ _ (localVec.field i 8 hi)
 
-/-- Neither constructor nor any of the four independently
-chosen method responses overwrites a live control word. -/
-theorem RipemdFinalizing.control (run : RipemdFinalizing sig hash signature key ptr address array
-    fresh one two three x z v w u t) (fourth : Memory) :
-    LoopData (ripemdFinalized fourth t).mem := by
-  apply run.1.1.1.writing.control.after
+/-- The SHA constructor only needs the stack below the caller,
+the destination and the receiver, leaving all control words intact. -/
+theorem Writing.control (entry : Writing sig hash signature key ptr address array fresh x) :
+    LoopData x.mem := by
+  apply entry.controlFrom
+  intro s prior
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, cursor, count, _, _, _, _, _, _, _, _, _, _,
+    _, _, _, _, frame, _, _, ⟨fields, _, slots⟩, _⟩ := prior
+  exact ⟨count, cursor, fields, frame.alt, frame.last, slots⟩
+
+/-- All four method responses and the second constructor preserve
+the same controls as the first call, for an arbitrary flag argument. -/
+theorem RipemdFinalizing.keepControl {start : State → Prop} {flags : Word}
+    (run : RipemdFinalizing sig hash signature key ptr address array
+      fresh one two three x z v w u t start) (fourth : Memory) (ctrl : LoopData x.mem flags) :
+    LoopData (ripemdFinalized fourth t).mem flags := by
+  apply ctrl.after
   intro i hi
   have low : DisjointRead 0x7000 scratchSize (child sp) 352 := away (by decide)
   have sha : DisjointRead receiver 104 (child sp) 352 := away (by decide)
@@ -117,11 +127,18 @@ theorem RipemdFinalizing.control (run : RipemdFinalizing sig hash signature key 
   exact run.read fourth (low.field i 8 hi) (sha.field i 8 hi) (temp.field i 8 hi)
     (ri.field i 8 hi) (dst.field i 8 hi)
 
+/-- Neither constructor nor any of the four independently
+chosen method responses overwrites a live control word. -/
+theorem RipemdFinalizing.control (run : RipemdFinalizing sig hash signature key ptr address array
+    fresh one two three x z v w u t) (fourth : Memory) :
+    LoopData (ripemdFinalized fourth t).mem :=
+  run.keepControl fourth run.1.1.1.writing.control
+
 omit supplied in
 /-- The caller's live control words also survive the pop,
 reallocation, memmove and release of the local vector. -/
-theorem Stacked.control (run : Stacked ptr address array fresh signature key out t)
-    (ctrl : LoopData out.mem) : LoopData t.mem := by
+theorem Stacked.control {flags : Word} (run : Stacked ptr address array fresh signature key out t)
+    (ctrl : LoopData out.mem flags) : LoopData t.mem flags := by
   obtain ⟨u, copied, back⟩ := run.1
   apply ctrl.after
   intro i hi

@@ -48,12 +48,12 @@ theorem finalizeRead {a : Word} {n : Nat} (ctx : z.regs 10 = receiver)
   simp only [afterFinalize, returned, ctx, dst]
   exact (scratchFrame scratch _ a n low).trans (Core.Sha.finalizeRead high gap)
 
-variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [supplied : Core.CallerMemory (BitVec 64)] {start : State → Prop}
 
 /-- Both primitive calls and the checked instructions between
 them leave every read outside the temporary stack range intact. -/
 theorem Finalizing.frames (entry : Finalizing sig hash signature key ptr address array fresh
-    first x z) (scratch : Memory) :
+    first x z start) (scratch : Memory) :
     Scan.Framed z.mem (afterFinalize scratch z).mem 0x7000 3224 ∧
     Scan.Framed x.mem (afterFinalize scratch z).mem 0x7000 3224 := by
   have last : Scan.Framed z.mem (afterFinalize scratch z).mem 0x7000 3224 := by
@@ -68,7 +68,7 @@ theorem Finalizing.frames (entry : Finalizing sig hash signature key ptr address
 /-- Each byte of the returned temporary equals the corresponding
 byte of the independent SHA-256 digest of the initial key. -/
 theorem Finalizing.digest (entry : Finalizing sig hash signature key ptr address array fresh
-    first x z) (scratch : Memory) (i : Nat) (hi : i < (Sha256.sha256 key).length) :
+    first x z start) (scratch : Memory) (i : Nat) (hi : i < (Sha256.sha256 key).length) :
     (afterFinalize scratch z).mem (intermediate + word i) =
       (Sha256.sha256 key)[i].toBitVec := by
   have gap : DisjointRead 0x7000 scratchSize intermediate 32 := away (by decide)
