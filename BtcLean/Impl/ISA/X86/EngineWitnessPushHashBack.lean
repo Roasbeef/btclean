@@ -1,0 +1,69 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagHashBack
+import BtcLean.Impl.ISA.Spend.KeyHashPushes
+import BtcLean.Impl.ISA.X86.EngineWitnessPushShaReply
+
+/-!
+  # The digest returns to its original stack on x86-64
+
+  Checked claims:
+  * For either initial push, both hashes return the original key digest to the measured
+    stack for any service scratch memory.
+-/
+
+namespace BtcLean.Impl.ISA.X86.EngineWitness.WithWitness
+
+open BtcLean.Impl.Btcd.RiscV (Memory Word readLE DisjointRead)
+open Spend SpendImages Tokenizer
+open RV64.EngineWitness (Segment old live window separate prior priorSpan)
+open X86.NewEngine X86.Execute
+open KeyHash
+
+set_option maxRecDepth 65536
+
+variable {i count : Nat} {sig hash : List UInt8} {signature key : Script.Token}
+  {m : Memory} {s u : State}
+
+/-- For either initial push, both hashes return the original
+key digest to the measured stack for any service scratch memory. -/
+theorem ReachedSha.finishHashForPushes
+    (run : ReachedSha m sig hash signature key s u)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (seq : KeyHashPushes sig [signature, key]) (first second third : Memory) :
+    ∃ z, ReturnedHash m sig hash signature key s u first second third z := by
+  have src := Split.parsed (data := 0xc000) (by decide) (by decide)
+    (SplitFixture.unlockingIn ok) seq.parses (seq.pairLength.trans (by decide))
+  obtain ⟨back, reply, returned⟩ := run.serveForPushes src seq first
+  obtain ⟨t, call⟩ := returned.arrive src (ripemdCodeIn ok)
+    (ok.readField (i := 6) rfl) (DigestLayout.parserIn ok)
+  obtain ⟨w, write⟩ := call.toWrite src
+  obtain ⟨v, yes, after⟩ := write.finish src second
+  obtain ⟨a, enter⟩ := after.toSum write.2.1 src
+  obtain ⟨out, sum, done⟩ := enter.finish src third
+  obtain ⟨mid, resumed⟩ := done.leave enter.1 src
+  obtain ⟨ret, hashed⟩ := resumed.leave src
+  have kept := write.preserve.trans (hashed.upper after enter done resumed)
+  have links := run.links.afterHash kept
+  obtain ⟨post, placed⟩ := hashed.place (DigestLayout.setupIn ok)
+    (DigestLayout.codeIn ok 31 rfl (by decide +kernel)) links
+  have stack : PublishedStack m post.mem sig signature key := by
+    rw [placed.memory]
+    exact hashed.held.data.publish src links hashed.digest
+  obtain ⟨z, finished, delivered⟩ := placed.leave stack
+    (DigestLayout.codeIn ok 31 rfl (by decide +kernel)) (DigestLayout.dispatchCodeIn ok)
+  have held (a : Word) (n : Nat) (range : RV64.Span (prior 4) a n)
+      (area : DisjointRead 0x7000 hashScratch a n) (depth : DisjointRead (window 0 + 296) 8 a n)
+      (item : DisjointRead (StackPush.slot (window 2) 2) 24 a n) :
+      readLE z.mem a n = readLE u.mem a n := by
+    rw [finished.memory, placed.memory]
+    exact (publishedRead range depth item _).trans (kept _ _ range area)
+  refine ⟨z, run, ⟨back, t, w, v, a, out, mid, ret, post, reply, write, yes, after, enter,
+    sum, done, resumed, hashed, placed, finished⟩, delivered, held, ?_⟩
+  intro ptr n read
+  have fixed : FixedRead ptr n := .inl read
+  have range : RV64.Span (prior 4) ptr n :=
+    fixed.held (priorSpan (by decide)) (priorSpan (by decide))
+  refine (held _ _ range (fixed.apart ?_ ?_) fixed.dup.2.2.2.2.2.1 (fixed.apart ?_ ?_)).trans
+    (run.fixed _ _ read)
+  all_goals exact separate (by decide) (by decide) (by decide)
+
+end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

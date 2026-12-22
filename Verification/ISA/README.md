@@ -920,6 +920,12 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
+distinguishes OP_0 from a data push with a zero length field. On each ISA,
+DUP preserves the key and the start of its token in scriptSig. Both
+targets carry the original key and signature through the hash
+comparison.
+
 [The empty signature](../../BtcLean/Impl/ISA/Spend/ZeroSignatureEncoding.lean)
 can start with `00`, `4c00`, `4d0000` or `4e00000000`.
 The reader keeps the original opcode, so the key push starts one,

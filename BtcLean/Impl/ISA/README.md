@@ -3524,6 +3524,14 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [KeyHashPushes.first](Spend/KeyHashPushes.lean) supplies the actual
+  opcode, suffix and payload bound. Both
+  [RV64](RV64/ExecuteKeySwitchPair.lean) and
+  [x86-64](X86/ExecuteKeySwitchPair.lean) keep the signature in slot
+  zero and the key in slots one and two. The key token starts at
+  `signature.byteSize`. A hash match reaches
+  [both CHECKSIG calls](Spend/KeyHashPushCheckSig.lean) and a
+  [mismatch](Spend/KeyHashPushReject.lean) returns the error.
 * [ZeroSignaturePush.encodings](Spend/ZeroSignatureEncoding.lean)
   identifies all four encodings of an empty signature push.
   [ZeroSignaturePush.readAll](Spend/ZeroSignaturePush.lean) keeps
