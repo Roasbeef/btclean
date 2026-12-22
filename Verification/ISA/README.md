@@ -920,6 +920,14 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[All four callers](../../BtcLean/Impl/ISA/Spend/KeyHashTruncatedFour.lean)
+reject a P2PKH spend when the first token is truncated and scriptSig
+fits in the two Core input buffers. All four report the selected
+input's false `scriptCheck` verdict. The [btcd constructors](../../BtcLean/Impl/ISA/Spend/MalformedConstructors.lean)
+return nil engines and error 27. Both Core verifiers return zero
+with error 15. This proof covers every consensus flag word and
+independent starting memories for the two btcd callers.
+
 The btcd constructors on
 [RV64](../../BtcLean/Impl/ISA/RV64/EngineMalformedPath.lean) and
 [x86-64](../../BtcLean/Impl/ISA/X86/EngineMalformedPath.lean)

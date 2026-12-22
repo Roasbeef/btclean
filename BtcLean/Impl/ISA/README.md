@@ -3524,6 +3524,11 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [FlaggedConstructors.agree_truncated_four_of_weight](Spend/KeyHashTruncatedFour.lean)
+  proves both clients reject a P2PKH input if the first scriptSig
+  token is truncated and scriptSig fits in 3,840 bytes. The caller
+  reads error 27 from [both btcd constructors](Spend/MalformedConstructors.lean)
+  and error 15 from both Core verifiers.
 * `Malformed.reject_of_weight` on
   [RV64](RV64/EngineMalformedPath.lean) and
   [x86-64](X86/EngineMalformedPath.lean) proves btcd rejects a
