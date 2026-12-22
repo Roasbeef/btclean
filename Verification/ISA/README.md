@@ -909,8 +909,12 @@ preserves the original 24 bytes and copies them to the target for
 every permitted scratch buffer. The checked [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteDerLeave.lean)
 and [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteDerLeave.lean)
 returns take a positive response back to the dispatcher with the
-original error interface. These steps still need to be composed
-with the selected caller and the public `Execute` return.
+original error interface. On [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessDerPropagation.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessDerPropagation.lean),
+the dispatcher passes that interface through `executeOpcode`, `Step`,
+`executeLoop` and `Execute`. The exact error reaches the original
+caller at `0x5000`. Its nil test fails, and the boxed code, message
+pointer and length still identify the selected failure.
 
 Replay from the repository root.
 
@@ -8639,6 +8643,22 @@ public return for every admitted reply and supplies a concrete reached
 state for each caller, with the registers restored. An allowed encoding
 still needs the signature verifier. Replay this branch with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashFlagDerCore` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
+[Both btcd binaries](../../BtcLean/Impl/ISA/Spend/KeyHashDerAgreement.lean)
+reject the same spend when WITNESS implies P2SH. With WITNESS set
+and a nonempty input witness, `NewEngine` returns error 63 before
+CHECKSIG. Otherwise the original signature selects one of the
+fifteen errors. [Both executions](../../BtcLean/Impl/ISA/Spend/KeyHashDerTerminal.lean)
+return that error for every independent choice of scratch memory
+at conversion, allocation and assignment. [GoDer.witness](../../BtcLean/Impl/ISA/Spend/KeyHashDerObserved.lean)
+uses the installed images to exhibit a pair of returns.
+
+[All four callers](../../BtcLean/Impl/ISA/Spend/KeyHashDerFour.lean)
+observe the same false `scriptCheck` verdict. Core returns zero with
+SIG_DER (23) in either case. The four error codes need not agree.
+Replay `agree_der_four_of_weight` with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashDerFour` and
 `lake env lean Verification/ISA/PathAudit.lean`.
 
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)

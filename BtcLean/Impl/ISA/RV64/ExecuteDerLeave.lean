@@ -44,6 +44,7 @@ theorem leaveDerError (code : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCh
   rw [top, link]
   exact ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide),
     Spend.rvSlot read aligned (by decide) (by decide) (by decide),
-    ⟨aligned, by simpa using read.field 0 8 (by decide)⟩, by decide, rfl, trivial, trivial, rfl, rfl⟩
+    ⟨aligned, by simpa using read.field 0 8 (by decide)⟩, by decide,
+    rfl, trivial, trivial, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

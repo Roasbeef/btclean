@@ -46,6 +46,8 @@ structure DerCopied (m : Memory) (fault : DerFailure) (signature : Script.Token)
   guard : readLE q.mem (0x6000 + 16) 8 = 0x7000
   /-- The earlier Step, Execute loop and public method frames are unchanged. -/
   higher : HashKept a.mem q.mem
+  /-- The handler's scratch lies below the saved dispatch link. -/
+  outer : readLE q.mem (dispatchBase old) 8 = readLE a.mem (dispatchBase old) 8
   /-- The active handler still holds the original dispatch return address. -/
   dispatch : readLE q.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760
 
@@ -102,11 +104,13 @@ theorem DerConstructed.copies (built : DerConstructed m fault t b d)
   obtain ⟨_, pops, base⟩ := verifier.path.locals
   have seen := base.trans (.frame init (by decide) (by decide))
   have final := SigLocals.frame copy.frame (by decide) (by decide)
-  have higher := pops.higher ((seen.retained.trans retain).trans final.retained)
+  have keep := (seen.retained.trans retain).trans final.retained
+  have higher := pops.higher keep
   refine ⟨q, copy, ⟨copy.error.1.trans built.pair.1, copy.error.2.trans built.pair.2⟩,
     built.fields.after copy.frame (separate (by decide) (by decide) (by decide)),
     built.kept.trans copy.kept,
-    (copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans guard, higher, ?_⟩
+    (copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans guard, higher,
+    (keep.read _ _ (by decide) (by decide)).trans pops.dispatch, ?_⟩
   exact (copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans built.dispatch
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

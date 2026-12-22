@@ -3359,6 +3359,16 @@ Checked claims:
   `DerClassify.bit` read the same script-error type from the source
   and target descriptors. The [assignment contract](Spend/DerAssignment.lean)
   copies the three words to the fresh target and preserves the source.
+* On [RV64](RV64/EngineWitnessDerExecution.lean) and
+  [x86-64](X86/EngineWitnessDerExecution.lean),
+  `ReachedCheckSig.der_execute` follows that same error through
+  the dispatcher to the caller of `Execute`. The nil test fails.
+  The caller sees the original code, message pointer and length
+  for every permitted choice of scratch memory.
+* [LengthReached.rejectDer](Spend/KeyHashDerTerminal.lean) uses
+  one signature to select the error on both targets. The runtime
+  can choose the scratch bytes for conversion, allocation and
+  assignment independently on each machine.
 * [KeyParserReached.answers](Spend/KeyHashParseAnswers.lean)
   checks the key-success branch on both targets. Only a successful
   key parse requests a signature parse. The modeled services consume
@@ -4106,6 +4116,16 @@ Checked claims:
 * [FlaggedConstructors.agree_der_core_of_weight](Spend/KeyHashFlagDerCore.lean)
   pairs the RV64 return with the x86-64 return for the same input.
   Both public error words, result registers and Script agree.
+* [FlaggedConstructors.agree_der_four_of_weight](Spend/KeyHashDerFour.lean)
+  proves that Script and all four binaries reject a matching P2PKH
+  spend when DERSIG is set and the signature body fails strict DER.
+  The selected transaction belongs to a weight-bounded block, the
+  coins are in input order and scriptSig pushes a signature and a
+  key. WITNESS requires P2SH. Both Core calls return SIG_DER (23).
+  Both btcd calls return error 63 from `NewEngine` for an unexpected
+  witness. Otherwise `Execute` returns the classified signature
+  error. The theorem keeps every admitted reply and exhibits a
+  return state for each caller.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.
