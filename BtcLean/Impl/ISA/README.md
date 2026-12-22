@@ -3102,6 +3102,18 @@ Checked claims:
   through the actual returned pointer. The expected test, including
   the saved witness condition, agrees with Script.
 
+* [Backup.existsKeyParser_of_weight](X86/VerifySavedPairMethodKeyWeight.lean)
+  reads the method from the signature, follows either digest path
+  and enters the SEC1 service with the original key. A parse failure
+  returns zero to the checker. Success starts the linked DER routine
+  with the method byte removed.
+
+* [Backup.existsVerifier_of_weight](X86/VerifySavedPairMethodVerifyWeight.lean)
+  follows a parsed key and two unpadded, in-range 32-byte fields
+  through the five verifier services. The actual verification call
+  reads this input's signing digest. The Boolean returned at +432,
+  with the saved witness condition, agrees with flagged Script.
+
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The
   helper restores the interpreter at +13704 with a zero result

@@ -1633,6 +1633,26 @@ read through RAX agree with the independent digest. The expected test
 uses those bytes and the restored operands. It still needs the linked
 signature verifier and the public return.
 
+[The digest return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodDigestWeight.lean)
+uses the last signature byte for all 256 signing methods, including
+the missing output case. The linked verifier passes the copied key
+to its SEC1 service with that digest still live.
+[Both replies](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodKeyWeight.lean)
+keep the original caller and P2SH backup. A failed parse returns
+zero to the checker at +432 and implies rejection in Script. A
+successful parse passes the shortened signature to the linked DER
+routine.
+
+[The DER return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodParsedPair.lean)
+covers a parsed key and two unpadded, in-range 32-byte fields. Each
+compact, normalization and verification call has a reply under the
+existing object and service contracts.
+[The verifier](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodVerifyWeight.lean)
+receives the digest of the same input at RDX. It restores the original
+checker at +432 and returns its signature result in AL. Combining AL
+with the saved witness condition gives the flagged Script verdict.
+The checker and interpreter still have to return to their callers.
+
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus
 mask skips NULLFAIL. EvalChecksig writes zero to the result byte,
