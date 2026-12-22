@@ -1540,8 +1540,11 @@ The existing sized-delete service resumes each call at the pushed
 link. The guard and original saved ABI registers survive. Under the
 [block weight bound](../../BtcLean/Impl/ISA/X86/VerifySavedPairDerWeight.lean),
 the loader recovers the selected transaction, amount, input index
-and scripts on the same caller. The execution returns to 0x5000
-with RAX zero and status 23. A successful encoding still requires
+and scripts on the same caller. In `Backup.existsReachedDer_of_weight`,
+[`ReachedComparison`](../../BtcLean/Impl/ISA/X86/VerifySavedPairPrefix.lean)
+and `DerReturn` share the same pointers and machine states. One execution
+starts with the installed scripts and witness header and returns to
+0x5000 with RAX zero and status 23. A successful encoding still requires
 the signature checker and its continuation.
 
 [The flagged method call](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodCall.lean)
@@ -1558,6 +1561,24 @@ The measured shape selects the copy at +122 or the failure at
 resumes the helper at +716 with RAX zero. This result preserves
 the saved stack, reader and both caller frames. It stops before
 EvalChecksig consumes the result.
+
+[The matching key branch](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodCopy.lean)
+starts at +122 with the original unlocking key. The checker copies
+the key into its local buffer and retests its tag. It then allocates
+the full signature length.
+[The signature copy](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodTransfer.lean)
+uses a single store for one byte and the resolved memmove service
+for longer inputs. Both paths preserve the optional P2SH backup.
+
+[The linked hash call](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodHashSelected.lean)
+receives the selected transaction, input index, amount, active script
+and original hash type. R13 points to the shortened signature. The
+[expected verdict](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodHashAgreement.lean)
+uses these arguments, the local key, the saved consensus word and
+the actual witness cursors. For a matching commitment, supported key
+shape and signature passing the selected DER rule, it equals Script
+on that input. This equality concerns the request at SignatureHash
+entry. The linked hash, signature check and public return remain open.
 
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus

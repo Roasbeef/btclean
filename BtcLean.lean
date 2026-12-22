@@ -2330,6 +2330,14 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairMethodData
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodCall
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodKey
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodCopy
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodAllocate
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodTransfer
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHash
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashFrame
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashSelected
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashAgreement
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashWeight
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRejected
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodSpills

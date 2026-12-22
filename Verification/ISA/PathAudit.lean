@@ -1566,6 +1566,14 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairMethodData
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodCall
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodKey
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodCopy
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodAllocate
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodTransfer
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHash
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashFrame
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashSelected
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashAgreement
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodHashWeight
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRejected
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairMethodSpills
@@ -13545,6 +13553,13 @@ run_cmd checkDirectEdges [
       (``Backup.rejectDer_of_weight, ``Backup.rejectDer),
       (``Backup.existsRejectedDer_of_weight, ``Backup.RejectsDer.witness),
       (``Backup.existsRejectedDer_of_weight, ``Backup.rejectDer_of_weight),
+      (``Backup.existsReachedDer_of_weight, ``Backup.rejectDer_of_weight),
+      (``Backup.existsReachedDer_of_weight, ``Backup.RejectsDer.reached),
+      (``Backup.existsReachedDer_of_weight, ``Backup.LoadedPair),
+      (``Backup.existsReachedDer_of_weight, ``Backup.ReachedComparison),
+      (``Backup.existsReachedDer_of_weight, ``Backup.DerReturn),
+      (``Backup.existsReachedDer_of_weight, ``flagMemory),
+      (``Backup.existsReachedDer_of_weight, ``ISA.Core.SequenceWitness.install),
       (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Cleanup.request),
       (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Request.resume),
       (``Backup.ReleaseFrame.release, ``ISA.X86.Verify.Cleanup.after),
@@ -13627,6 +13642,98 @@ run_cmd checkDirectEdges [
       (``Backup.MethodRejected.caller, ``Backup.CheckCaller.after),
       (``Backup.rejectMethod, ``Backup.ThroughCompare.extend),
       (``Backup.existsRejectedMethod, ``Backup.ThroughCompare.witness)]
+
+-- Keep the selected input and the saved pair through the linked SignatureHash call.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.AtMethod.copyPublicKey, ``Backup.AtMethod.call),
+      (``Backup.AtMethod.copyPublicKey, ``KeyChecked.copy),
+      (``Backup.AtMethod.copyPublicKey, ``ISA.X86.Eval.Checker.keyCount),
+      (``Backup.AtMethod.copyPublicKey, ``ISA.X86.Eval.Checker.copyKey),
+      (``Backup.AtMethod.copyPublicKey, ``ISA.X86.Eval.Checker.keyBytes_read),
+      (``Backup.AtMethod.copyPublicKey, ``ISA.X86.Eval.Checker.copiedTag),
+      (``Backup.MethodCopy.allocate, ``Backup.MethodCopy.memory),
+      (``Backup.MethodCopy.allocate, ``ISA.X86.Eval.Checker.signatureRequest),
+      (``Backup.MethodCopy.allocate, ``requestFields),
+      (``Backup.MethodCopy.allocate, ``checkerNew),
+      (``Backup.MethodCopy.allocate, ``copySpace),
+      (``Backup.MethodCopy.allocate, ``ISA.X86.VerifyWitness.resume_abi),
+      (``Backup.reserved.awayFromSignature, ``ISA.Core.SequencePool.region),
+      (``Backup.methodMoveKeeps, ``ISA.X86.Verify.SequencePool.respond),
+      (``Backup.methodMoveKeeps, ``ISA.X86.Verify.SequencePool.copy),
+      (``Backup.methodMoveKeeps, ``Backup.reserved.awayFromSignature),
+      (``Backup.copySignatureByte, ``ISA.X86.Eval.Checker.signatureByte),
+      (``Backup.copySignatureByte, ``Backup.reserved.awayFromSignature),
+      (``Backup.copySignatureByte, ``Backup.CheckKeeps),
+      (``Backup.copySignatureBulk, ``ISA.X86.Eval.Checker.signatureMove),
+      (``Backup.copySignatureBulk, ``ISA.X86.Memmove.arrives),
+      (``Backup.copySignatureBulk, ``ISA.X86.Verify.SequencePool.library),
+      (``Backup.copySignatureBulk, ``Backup.methodMoveKeeps),
+      (``Backup.copySignatureBulk, ``ISA.X86.Eval.Checker.signatureMoved),
+      (``Backup.copySignatureBulk, ``Backup.CheckKeeps),
+      (``Backup.copyMethodSignature, ``Backup.copySignatureByte),
+      (``Backup.copyMethodSignature, ``Backup.copySignatureBulk),
+      (``Backup.methodKeyFits, ``ISA.X86.Eval.Checker.keyLayout),
+      (``Backup.MethodRoute.callHash, ``Backup.AtMethod.copyPublicKey),
+      (``Backup.MethodRoute.callHash, ``Backup.MethodCopy.allocate),
+      (``Backup.MethodRoute.callHash, ``SignatureAllocated.prepare),
+      (``Backup.MethodRoute.callHash, ``Backup.copyMethodSignature),
+      (``Backup.MethodRoute.callHash, ``SignatureTransfer.callHash),
+      (``Backup.MethodRoute.callHash, ``Backup.MethodCopy.bytes),
+      (``Backup.reachMethodHash, ``Backup.reachMethod),
+      (``Backup.reachMethodHash, ``Backup.ThroughCompare.extend),
+      (``Backup.reachMethodHash, ``ReleasedOperands.earlier),
+      (``Backup.reachMethodHash, ``Backup.MethodRoute.callHash),
+      (``Backup.MethodHash.frame, ``KeyChecked.mem),
+      (``Backup.MethodHash.frame, ``checkerGuardFrame),
+      (``Backup.MethodHash.frame, ``SignatureAllocated.frame),
+      (``Backup.MethodHash.frame, ``SignatureSetup.writes),
+      (``Backup.MethodHash.frame, ``SignatureTransfer.frame),
+      (``Backup.MethodHash.frame, ``hashFrame),
+      (``Backup.MethodHash.caller, ``Backup.MethodHash.frame),
+      (``Backup.MethodHash.caller, ``Backup.CheckCaller.after),
+      (``Backup.MethodHash.caller, ``CheckerCall.savedWords),
+      (``Backup.MethodHash.caller, ``checkerSaved),
+      (``Backup.MethodHash.caller, ``Backup.AtMethod.kept),
+      (``Backup.witnessKeepsLegacy, ``ISA.Core.SequenceWitness.frame),
+      (``Backup.witnessKeepsLegacy, ``ISA.Core.SequenceWitness.apart),
+      (``Backup.MethodHash.select, ``Backup.MethodHash.caller),
+      (``Backup.MethodHash.select, ``Source.keepsLegacy),
+      (``Backup.MethodHash.select, ``Backup.witnessKeepsLegacy),
+      (``Backup.MethodHash.select, ``ISA.X86.Eval.Checker.AtHash.fields),
+      (``Backup.MethodHash.select, ``Source.signatureHash),
+      (``Backup.MethodHash.select, ``ISA.Core.Legacy.Readback.readBody),
+      (``Backup.MethodHash.select, ``ISA.Core.Legacy.Readback.readItem),
+      (``Backup.MethodHash.select, ``ISA.Core.Legacy.Readback.keyHashDigest),
+      (``Backup.SelectedHash.witnessHeader, ``Backup.Original.caller),
+      (``Backup.SelectedHash.witnessHeader, ``flagMemory.cursors),
+      (``Backup.expectedMethodVerdict, ``signatureTest),
+      (``Backup.expectedMethodVerdict, ``checkerSP),
+      (``Backup.expectedMethodVerdict, ``ISA.X86.VerifyWitness.sp),
+      (``Backup.SelectedHash.expected, ``Backup.expectedMethodVerdict),
+      (``Backup.SelectedHash.expected, ``Backup.SelectedHash.witnessHeader),
+      (``Backup.SelectedHash.expected, ``ISA.Spend.coreFlagWord_masks),
+      (``Backup.SelectedHash.test, ``methodRegister),
+      (``Backup.SelectedHash.test, ``ISA.Core.Legacy.Readback.checkLocal_eq),
+      (``Backup.SelectedHash.test, ``ISA.Core.Legacy.Readback.agrees_of_weight),
+      (``Backup.SelectedHash.test, ``CheckerData.legacyScript),
+      (``Backup.SelectedHash.test, ``Backup.witnessKeepsLegacy),
+      (``Backup.SelectedHash.agrees, ``Backup.SelectedHash.test),
+      (``Backup.SelectedHash.agrees, ``Backup.SelectedHash.expected),
+      (``Backup.SelectedHash.agrees, ``ISA.Spend.scriptCheck_keyHashFlags),
+      (``Backup.reachMethodHash_of_weight, ``Backup.reachMethodHash),
+      (``Backup.reachMethodHash_of_weight, ``Backup.loadedPair_of_weight),
+      (``Backup.reachMethodHash_of_weight, ``Backup.MethodHash.select),
+      (``Backup.reachMethodHash_of_weight, ``Backup.SelectedHash.agrees),
+      (``Backup.reachMethodHash_of_weight, ``Backup.ThroughCompare.extend),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.reachMethodHash_of_weight),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.ThroughCompare.reached),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.ReachedComparison),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.LoadedPair),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.SelectedHash),
+      (``Backup.existsSignatureHash_of_weight, ``Backup.expectedMethodVerdict)]
 
 -- Check the negative helper result, both deletes, null item and final RET.
 open ISA.X86.Verify.SequencePool.KeyHash in
@@ -17169,12 +17276,22 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsReachedDer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.enterMethod,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.load,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.test,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethod,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.copyPublicKey,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodCopy.allocate,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.copySignatureByte,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.copySignatureBulk,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.copyMethodSignature,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRoute.callHash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethodHash,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethodHash_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsSignatureHash_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.reject,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectMethod,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedMethod,
@@ -51082,6 +51199,76 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsSignatureHash_of_weight then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.EvalImages.coreAMD64CheckECDSASignature,
+          ``ISA.EvalImages.coreAMD64SignatureHash,
+          ``ISA.SpendImages.coreAMD64MemmovePLT,
+          ``ISA.TokenizerImages.coreAMD64OperatorNew,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.loadedPair_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReachedComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.reached,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.test,
+          ``ISA.X86.Eval.Checker.invoke,
+          ``ISA.X86.Eval.Checker.shape,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.copyPublicKey,
+          ``ISA.X86.Eval.Checker.copyKey,
+          ``ISA.X86.Eval.Checker.copiedTag,
+          ``ISA.X86.Eval.Checker.signatureRequest,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodCopy.allocate,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SignatureAllocated.prepare,
+          ``ISA.X86.Eval.Checker.signatureHeader,
+          ``ISA.X86.Eval.Checker.signatureByte,
+          ``ISA.X86.Eval.Checker.signatureMove,
+          ``ISA.X86.Memmove.arrives,
+          ``ISA.X86.Verify.SequencePool.library,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reserved.awayFromSignature,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.methodMoveKeeps,
+          ``ISA.X86.Eval.Checker.signatureMoved,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SignatureTransfer.callHash,
+          ``ISA.X86.Eval.Checker.enterHash,
+          ``ISA.X86.Eval.Checker.hashCall,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRoute.callHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethodHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodHash.caller,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerSaved,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CheckCaller.after,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Source.keepsLegacy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.witnessKeepsLegacy,
+          ``ISA.Core.Legacy.Readback.readBody,
+          ``ISA.Core.Legacy.Readback.keyHashDigest,
+          ``ISA.Core.Legacy.Readback.checkLocal_eq,
+          ``ISA.Core.Legacy.Readback.agrees_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SelectedHash.witnessHeader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SelectedHash.expected,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SelectedHash.agrees,
+          ``ISA.X86.Verify.SequencePool.KeyHash.signatureTest,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.expectedMethodVerdict,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethodHash_of_weight] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- This caller uses the flagged success branch and retains the comparison.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyChecked.copyBytes,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CopiedKey.allocate,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHash,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachLegacyHash_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LegacyHashEntry.agrees] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.leave then
       for part in [
           ``ISA.X86.checked_arrives_block,
@@ -51276,6 +51463,27 @@ run_cmd
           ``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
           ``ISA.X86.Verify.SequencePool.KeyHash.reachKeyShape,
           ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyShape] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsReachedDer_of_weight then
+      for part in [
+          ``ISA.X86.returns_block,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.Core.Legacy.Loader.Entry.reads,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.loadedPair_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.reached,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Consensus.strictFail,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original.finishFailure,
+          ``ISA.X86.Verify.Routed.status] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The caller proof must retain the path that produced the comparison states.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.RejectsDer.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight then
       for part in [

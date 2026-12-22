@@ -3063,8 +3063,10 @@ Checked claims:
 * [Backup.rejectDer_of_weight](X86/VerifySavedPairDerWeight.lean)
   proves Script and the loaded verifier reject the same matching
   P2PKH input when DERSIG is set and the signature body is malformed.
-  `Backup.existsRejectedDer_of_weight` gives a concrete public return
-  at 0x5000 with the saved registers restored, RAX zero and status 23.
+  `Backup.existsRejectedDer_of_weight` gives the return from comparison.
+  `Backup.existsReachedDer_of_weight` connects that return to the loaded
+  caller. The same execution restores the saved registers and returns to
+  0x5000 with RAX zero and status 23.
 
 * [Backup.reachMethod](X86/VerifySavedPairMethodRoute.lean)
   follows both encoding checks to the loaded ECDSA method. With a
@@ -3073,6 +3075,13 @@ Checked claims:
   [Backup.existsRejectedMethod](X86/VerifySavedPairMethodReturn.lean)
   gives a concrete false method return at EvalChecksig +716 for
   malformed key shapes, with the caller's flag word restored.
+
+* [Backup.existsSignatureHash_of_weight](X86/VerifySavedPairMethodHashWeight.lean)
+  follows the same loaded P2PKH caller through the key comparison
+  and both encoding checks to SignatureHash. The checker receives
+  the selected transaction, input and amount. Reading its arguments,
+  saved flags and witness cursors gives the expected Script verdict.
+  The linked hash and signature checker still have to return.
 
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The
