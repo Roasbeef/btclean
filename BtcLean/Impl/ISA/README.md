@@ -3580,6 +3580,11 @@ Checked claims:
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves
   one empty item for the verifier to inspect.
+* [NullBuiltPush.post](X86/VerifyNullHelperReturn.lean) returns
+  to the x86-64 locking interpreter with a false signature result,
+  `RAX = 1` and both original input slots. It starts from the
+  matching OP_0 path and requires a `FindAndDelete` return with
+  zero removals, its write bounds and the original script length.
 * [NullEncodingReady.checkBoth](X86/VerifyNullEncoded.lean)
   preserves both x86-64 stack slots through the encoding calls.
   [NullEncoded.enterMethod](X86/VerifyNullMethodCall.lean) follows

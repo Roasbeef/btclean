@@ -1004,6 +1004,15 @@ payload release and pushes an empty result. `EvalScript` returns
 success and status zero to `VerifyScript`. The verifier still has
 to test the remaining item.
 
+[The x86-64 helper](../../BtcLean/Impl/ISA/X86/VerifyNullHelperReturn.lean)
+resumes at `EvalChecksig+552` given a search return with zero
+removals, the bound on its writes and a script length of 25.
+[The method returns false](../../BtcLean/Impl/ISA/X86/VerifyNullMethodBack.lean).
+[The caller stores zero](../../BtcLean/Impl/ISA/X86/VerifyNullMethodOutput.lean)
+in the interpreter's decision byte and returns one to `EvalScript+13704`.
+The opcode executed successfully. The empty signature and the key stay
+in the same two slots for the interpreter to consume.
+
 [The x86-64 checker call](../../BtcLean/Impl/ISA/X86/VerifyNullMethodCall.lean)
 uses the actual method table and both input slots preserved by the
 [encoding checks](../../BtcLean/Impl/ISA/X86/VerifyNullEncoded.lean).
