@@ -14134,6 +14134,62 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullBooleanTest.fail
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyNullCommitment
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsNullVerifiedCommitment
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Signature.countEmpty
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.startVectorInline
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.vectorSavedLink
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.saved
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.builder
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.operand
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.builderCode
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.reads
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.retained
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.finishVectorBuilder
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.build
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullCheckCaller.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.locals
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.keeps
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.constructNullPush
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsNullPush
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.CopyPath.nullSource
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.CopyPath.withNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSigInvocation.copy
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.fillNullInline
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.emptySize
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.first
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.insert
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.arguments
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.installed
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.one
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.locking
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.live
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.complete
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.shift
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.emptyShift
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.store
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.links
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.resume
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.keepLocking
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.keepInputs
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.complete
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.payload
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.capacity
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.shift
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.bounds
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.first
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.short
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.returnNullInline
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.inlineVectorShift
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.insertCode
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.program
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSource.memmove
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullOriginal.cleanup
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.afterInitialNull
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.finishMiddleNull

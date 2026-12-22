@@ -3572,6 +3572,11 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [Backup.existsNullPush](X86/VerifyNullConstructed.lean) follows the
+  matching x86-64 OP_0 spend into CHECKSIG and through the signature
+  builder. Its search pattern contains just OP_0. The original 25-byte
+  locking script survives the call. [Signature.countEmpty](X86/EvalSignatureEmpty.lean)
+  skips the payload loop when the two endpoints coincide.
 * [NullRejected.finish](X86/VerifyNullReturn.lean) returns zero and
   status 11 to the caller on the x86-64 OP_0 mismatch path. The verifier
   releases each live key and its array, skips the empty signature and

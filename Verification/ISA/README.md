@@ -991,6 +991,13 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 signature builder](../../BtcLean/Impl/ISA/X86/VerifyNullConstructed.lean)
+produces the one-byte search pattern `00` for an empty signature on
+the matching path. The checked builder writes the header and
+[skips the payload loop](../../BtcLean/Impl/ISA/X86/EvalSignatureEmpty.lean).
+When it returns to `EvalChecksig`, the stack frame still holds all 25
+bytes of the original locking script.
+
 [The x86-64 mismatch return](../../BtcLean/Impl/ISA/X86/VerifyNullReturn.lean)
 takes the status 11 exit at `VerifyScript+523` through the public RET.
 With P2SH enabled the saved stack owns one key and an empty signature.
