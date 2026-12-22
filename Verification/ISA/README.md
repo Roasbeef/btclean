@@ -910,6 +910,11 @@ returns agree with `scriptCheck` for every permitted scratch choice.
 DERSIG is set, a strict signature body. It places no further
 restriction on the hash type, key shape or parser result.
 
+[Core on RV64](../../BtcLean/Impl/ISA/RV64/VerifyZeroOutcome.lean)
+reads the original empty push and the complete key. The return to
+`0x6200` restores the saved registers, clears `x10` and leaves status
+2 for a matching hash or 11 for a mismatch at `0x4000`.
+
 [The empty signature](../../BtcLean/Impl/ISA/Spend/ZeroSignatureEncoding.lean)
 can start with `00`, `4c00`, `4d0000` or `4e00000000`.
 The reader keeps the original opcode, so the key push starts one,

@@ -3514,6 +3514,11 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
   selected transaction, hash type and flags through serialization,
   the digest and the reply to the signature check.
+* [Flagged.existsZeroReturn_of_weight](RV64/VerifyZeroOutcome.lean)
+  proves Core on RV64 rejects all four empty pushes followed by a
+  nonempty key. Its reader advances by the first token's byte size.
+  The saved caller sees zero in `x10` and status 2 on a hash match
+  or 11 on a mismatch.
 * [ZeroSignaturePush.encodings](Spend/ZeroSignatureEncoding.lean)
   identifies all four encodings of an empty signature push.
   [ZeroSignaturePush.readAll](Spend/ZeroSignaturePush.lean) keeps
