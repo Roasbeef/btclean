@@ -54,16 +54,24 @@ def SigStoredAt (s e f : State) (addr width : Word) : Prop :=
 variable {addr width : Word}
 
 /-- The handler returns with a single active item, the chosen slice. -/
-theorem SigStoredAt.fields (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e) :
+theorem SigStoredAt.fieldsWith {bits : Word} (stored : SigStoredAt s e f addr width)
+    (orig : SigOrigin s e bits) :
     SliceAt f.mem (window 0 + 288) (window 2) 1 1003 ∧
     SliceAt f.mem (window 2) addr width width := by
   rw [stored.2.2.2.2.2.2.2.2.2.2]
   exact StackPush.fields (d := 0) (slots := 1003) orig.header
     (separate (by decide) (by decide) (by decide)) addr width width
 
+/-- With clear flags the published slice occupies the first slot. -/
+theorem SigStoredAt.fields (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e) :
+    SliceAt f.mem (window 0 + 288) (window 2) 1 1003 ∧
+    SliceAt f.mem (window 2) addr width width :=
+  stored.fieldsWith orig
+
 /-- Every caller read outside the active depth, stack scratch and
 array still agrees with the memory at CHECKSIG entry. -/
-theorem SigStoredAt.higher (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e) :
+theorem SigStoredAt.higherWith {bits : Word} (stored : SigStoredAt s e f addr width)
+    (orig : SigOrigin s e bits) :
     EqualKept s.mem f.mem := by
   have array : Allocated permissions (prior 2) old (window 2) 24 :=
     allocate (fun _ h => h) (by decide) (by decide)
@@ -72,11 +80,17 @@ theorem SigStoredAt.higher (stored : SigStoredAt s e f addr width) (orig : SigOr
     StackPush.read (main := window 2) (d := 0) depth (array.apart held)]
   exact orig.higher _ _ held gap depth
 
+/-- With clear flags the original caller fields survive the write. -/
+theorem SigStoredAt.higher (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e) :
+    EqualKept s.mem f.mem :=
+  stored.higherWith orig
+
 /-- Both saved words survive the new header. The handler takes the
 original checked return to the dispatcher's continuation. -/
-theorem SigPlacedAt.exit (placed : SigPlacedAt e t addr width)
+theorem SigPlacedAt.exitWith {bits : Word} (placed : SigPlacedAt e t addr width)
     (saved : readLE e.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543)
-    (orig : SigOrigin s e) (code : CheckSigCode s.mem) : ∃ f, SigStoredAt s e f addr width := by
+    (orig : SigOrigin s e bits) (code : CheckSigCode s.mem) :
+    ∃ f, SigStoredAt s e f addr width := by
   obtain ⟨start, pc, top, g, tls, lo, hi, effect⟩ := placed
   have hot := code.handler.after orig.higher.kept
   have bp : readLE t.mem (resultSP + 1048) 8 = s.regs 5 := by
@@ -89,6 +103,12 @@ theorem SigPlacedAt.exit (placed : SigPlacedAt e t addr width)
   obtain ⟨last, f, finish, decoded, step, dest, sp, base, th, fs, l, h, same, nil⟩ := ret
   exact ⟨f, ⟨last, f, start.trans finish, decoded, step, rfl⟩, dest, sp, base, th.trans g,
     fs.trans (tls.trans orig.abi.1), l.trans lo, h.trans hi, nil.1, nil.2, same.trans effect⟩
+
+/-- With clear flags the result reaches the dispatch continuation. -/
+theorem SigPlacedAt.exit (placed : SigPlacedAt e t addr width)
+    (saved : readLE e.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543)
+    (orig : SigOrigin s e) (code : CheckSigCode s.mem) : ∃ f, SigStoredAt s e f addr width :=
+  placed.exitWith saved orig code
 
 /-- The original nil slice and a nil error interface are separate results. -/
 def SigStored (s e f : State) : Prop := SigStoredAt s e f 0 0

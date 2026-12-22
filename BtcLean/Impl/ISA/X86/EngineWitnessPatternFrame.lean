@@ -69,11 +69,11 @@ structure PatternSaved (signature : Script.Token) (j k : State) : Prop where
 
 /-- Both sets of saves preserve the original bytes while the
 allocator receives the link selected by the full signature length. -/
-theorem PatternAllocation.saved (request : PatternAllocation signature l k)
+theorem PatternAllocation.savedWith (request : PatternAllocation signature l k)
     (start : PatternEntry j l) (invoke : RemovalEntry r x j)
     (reads : RemovalInputs out j h signature)
-    (entry : ParserEntry m body i sig h signature key s v out)
-    (unlock : PushSequence sig [signature, key]) : PatternSaved signature j k := by
+    (away : DisjointRead patternAllocSP 200 (out.regs 7) signature.data.length) :
+    PatternSaved signature j k := by
   obtain ⟨first, saved, outer, script, _, guard⟩ := start.saved invoke reads
   have frame := request.frame
   refine ⟨(frame _ _ (separate (by decide) (by decide) (by decide))).trans guard,
@@ -84,7 +84,7 @@ theorem PatternAllocation.saved (request : PatternAllocation signature l k)
     have full := reads.full
     have gap : DisjointRead patternAllocSP 200 (j.regs 7) signature.data.length := by
       rw [reads.original.1]
-      exact (entry.separatedAt unlock (separate (by decide) (by decide) (by decide))).2
+      exact away
     exact ⟨full.1, full.2.1, fun n hn => ((request.both start).byte gap hn).trans
       (full.2.2.1 n hn), full.2.2.2⟩
   case refine_8 =>
@@ -97,5 +97,14 @@ theorem PatternAllocation.saved (request : PatternAllocation signature l k)
       [patternRequest, patternSaved, DisjointRead.read_store, readLE_store64, first,
         start.stack.2.1, start.args.1, start.args.2.1, request.args.2.2,
         patternCapacity_eq reads.full.2.2.2.2]
+
+/-- The original clear-flag caller supplies the same frame separation. -/
+theorem PatternAllocation.saved (request : PatternAllocation signature l k)
+    (start : PatternEntry j l) (invoke : RemovalEntry r x j)
+    (reads : RemovalInputs out j h signature)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (unlock : PushSequence sig [signature, key]) : PatternSaved signature j k :=
+  request.savedWith start invoke reads
+    (entry.separatedAt unlock (separate (by decide) (by decide) (by decide))).2
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -43,12 +43,19 @@ theorem SigLocals.retained (frame : SigLocals m heap) : SigRetained m heap :=
 
 /-- The continuation from the parser to the copied verifier changes
 only stack locals up through the end of its second copy. -/
+theorem Copied.localsWith {bits : Word} (copy : Copied signature d z) (built : Constructed b d)
+    (back : VerifierRecord t w y b) (choice : VerifierSelected t w y)
+    (run : ParseReturned t u w method signature key bits) :
+    SigLocals t.mem z.mem :=
+  (SigLocals.frame (built.throughWith back choice run) (by decide) (by decide)).trans
+    (.frame copy.frame (by decide) (by decide))
+
+/-- The copied verifier preserves the same caller words with clear flags. -/
 theorem Copied.locals (copy : Copied signature d z) (built : Constructed b d)
     (back : VerifierRecord t w y b) (choice : VerifierSelected t w y)
     (run : ParseReturned t u w method signature key) :
     SigLocals t.mem z.mem :=
-  (SigLocals.frame (built.through back choice run) (by decide) (by decide)).trans
-    (.frame copy.frame (by decide) (by decide))
+  copy.localsWith built back choice run
 
 /-- Both service responses and the checked calls between them
 preserve the dispatcher link and the two caller-owned objects. -/

@@ -90,17 +90,21 @@ theorem LegacyMethod.kept (call : LegacyMethod r x) :
 
 /-- The checked nil result and tag-one receiver lead to the actual
 base method, preserving the goroutine guard and outer caller links. -/
-theorem Routed.base (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
+theorem Routed.baseWith (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
     (back : VerifierRecord out y b)
     (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out)
-    (caller : CheckSigCall m sig h signature key z s)
+    (original : readLE out.mem (0x6000 + 16) 8 = 0x7000)
+    (loaded : Loaded live old out.mem btcdAMD64BaseSigVerifierVerifyBase
+      btcdAMD64BaseSigVerifierVerify
+      (UserSpan permissions.executable btcdAMD64BaseSigVerifierVerifyBase
+        btcdAMD64BaseSigVerifierVerify.size))
+    (saved : readLE q.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543)
     (ok : q.regs 7 = 0) : ∃ x, LegacyMethod r x := by
   obtain ⟨⟨pc, ptr, _⟩, link, tag, _⟩ := route.receiver copy built back choice run ok
   have kept := ((built.kept back choice run).trans copy.kept).trans route.kept
   have guard := (kept _ _ (low (by decide)) (separate (by decide) (by decide)
-    (by decide))).trans entry.guard
+    (by decide))).trans original
   obtain ⟨top, _, g, _, lo, hi⟩ := route.stack
   have code := route.code.verify
   obtain ⟨_, x, path, next, arg, sp, bp, thread, fs, zero, upper, mem⟩ :=
@@ -114,7 +118,7 @@ theorem Routed.base (route : Routed q r) (copy : Copied signature d q) (built : 
   have hold : Core.Heap.Preserved live old 296 r.mem x.mem :=
     fun _ _ held gap => frame _ _ (outside (by decide) (by decide) held gap)
   refine ⟨x, path, next, arg, ⟨sp, bp, thread.trans g, fs, zero.trans lo, upper.trans hi⟩,
-    mem, ?_, ?_, ?_, ?_, ?_, (entry.code 5 rfl).after (kept.trans hold)⟩
+    mem, ?_, ?_, ?_, ?_, ?_, loaded.after (kept.trans hold)⟩
   · exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans guard
   · rw [mem, legacyWrites, readLE_store64]
   · have sep : DisjointRead methodSP 8 (methodSP + 24) 8 :=
@@ -123,6 +127,17 @@ theorem Routed.base (route : Routed q r) (copy : Copied signature d q) (built : 
   · exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans link
   rw [frame _ _ (separate (by decide) (by decide) (by decide)),
     route.frame _ _ (separate (by decide) (by decide) (by decide))]
-  exact (copy.links built back choice run entry caller).2.2.2
+  exact saved
+
+/-- The clear-flag parser supplies the same method image and dispatcher link. -/
+theorem Routed.base (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
+    (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (caller : CheckSigCall m sig h signature key z s)
+    (ok : q.regs 7 = 0) : ∃ x, LegacyMethod r x :=
+  route.baseWith copy built back choice run entry.guard (entry.code 5 rfl)
+    (copy.links built back choice run entry caller).2.2.2 ok
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

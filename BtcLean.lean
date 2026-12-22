@@ -5241,6 +5241,15 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagRoute
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagRoute
 import BtcLean.Impl.ISA.Spend.KeyHashVerifierRoute
 import BtcLean.Impl.ISA.Spend.NullFailFlags
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagTerminal
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagTerminal
+import BtcLean.Impl.ISA.Spend.KeyHashVerifierTerminal
+import BtcLean.Impl.ISA.Spend.KeyHashVerifierDecision
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagRemoval
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagRemoval
+import BtcLean.Impl.ISA.Spend.KeyHashVerifierRemoval
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagScriptCode
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagScriptCode
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource

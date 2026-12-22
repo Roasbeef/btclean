@@ -53,11 +53,14 @@ def VerifierRejected (m : Memory) (last : State) : Prop :=
 
 /-- The reached nil item gives a false Boolean. The real conversion,
 condition check and enclosing returns forward error 10 to the caller. -/
-theorem SigStep.reject (state : SigStep m i sig h s e f last)
+theorem SigStep.rejectWith {bits : Word}
+    (state : SigStep m i sig h s e f last
+      (sigRegisters i (Script.payToPubKeyHashScript h) bits) bits)
+    (clean : ((bits.truncate 32).zeroExtend 64).getLsbD 5 = false)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     VerifierRejected m last := by
-  obtain ⟨t, via, observed⟩ := state.observe ok (installedInputs unlock size ok).2 size
+  obtain ⟨t, via, observed⟩ := state.observeWith clean ok (installedInputs unlock size ok).2 size
   obtain ⟨_, ret, _⟩ := state.fixed
   have clear := (objectsClear ret apart).1
   have read : UserSpan permissions.readable (child old) 440 := readable (by decide)
@@ -69,5 +72,13 @@ theorem SigStep.reject (state : SigStep m i sig h s e f last)
   obtain ⟨before, out, path, decoded, step, final⟩ :=
     result.finish (DigestLayout.executeCodeIn ok) drop checks read (by decide)
   exact ⟨before, out, ⟨t, via, box.append path⟩, decoded, step, final⟩
+
+/-- The original clear-flag caller receives error 10 through the public RET. -/
+theorem SigStep.reject (state : SigStep m i sig h s e f last)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    VerifierRejected m last := by
+  exact SigStep.rejectWith (bits := 0) (s := s) (e := e) (f := f)
+    (by rw [sigRegisters_clear]; exact state) (by decide) ok unlock size
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

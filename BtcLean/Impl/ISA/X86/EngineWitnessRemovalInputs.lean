@@ -66,14 +66,15 @@ theorem RemovalEntry.frame (invoke : RemovalEntry r x j) (step : LegacyMethod r 
 
 /-- All six loaded arguments and both payloads come from the original
 program and the complete signature in the active parser. -/
-theorem RemovalEntry.inputs (invoke : RemovalEntry r x j) (step : LegacyMethod r x)
-    (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
-    (back : VerifierRecord out y b) (choice : VerifierSelected out w y)
-    (run : ParseReturned out u w method signature key)
-    (entry : ParserEntry m body i sig h signature key s v out)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
-    (ok : q.regs 7 = 0) : RemovalInputs out j h signature := by
-  obtain ⟨start, _, _, fields⟩ := route.receiver copy built back choice run ok
+theorem RemovalEntry.inputsWith (invoke : RemovalEntry r x j) (step : LegacyMethod r x)
+    (start : SigVerifierCall q r)
+    (fields : VerifierFields out r.mem (r.regs 0 + 8) (method.toBitVec.zeroExtend 64))
+    (full : ParserSlice r.mem (out.regs 7) (out.regs 6) signature.data)
+    (apart : DisjointRead removalSP 200 (out.regs 7) signature.data.length)
+    (limit : (out.regs 6).toNat ≤ (out.regs 8).toNat)
+    (bytes : ∀ n (hn : n < (Script.payToPubKeyHashScript h).length),
+      r.mem (0x9000 + word n) = (Script.payToPubKeyHashScript h)[n].toBitVec)
+    (size : h.length = 20) : RemovalInputs out j h signature := by
   obtain ⟨ax, bx, cx⟩ := invoke.call.program
   obtain ⟨di, si, cap⟩ := invoke.call.signature
   have before (off : Nat) (bound : off + 8 ≤ 112) :
@@ -92,24 +93,37 @@ theorem RemovalEntry.inputs (invoke : RemovalEntry r x j) (step : LegacyMethod r
   have room : j.regs 8 = out.regs 8 := cap.trans ((before 24 (by decide)).trans raw.2.2)
   refine ⟨⟨ptr, bx.trans ((before 88 (by decide)).trans code.2.1),
     cx.trans ((before 96 (by decide)).trans code.2.2)⟩, ?_, ⟨first, len, room⟩, ?_, ?_⟩
-  · have bytes := route.program copy built back choice run entry size ok
-    rw [start.2.1] at bytes
-    change readLE r.mem (resultSP + 424 + 88) 8 = 0x9000 ∧ _ at code
-    rw [code.1] at bytes
-    rw [ptr]
+  · rw [ptr]
     have gap : DisjointRead removalSP 200 0x9000 (Script.payToPubKeyHashScript h).length := by
       rw [keyHashLength size]
       exact separate (by decide) (by decide) (by decide)
     exact fun n hn => ((invoke.frame step).byte gap hn).trans (bytes n hn)
   · rw [first, len]
-    have full := (route.slices copy built back choice run entry unlock).2
-    have apart := (entry.separatedAt (atAddr := removalSP) (count := 200) unlock
-      (separate (by decide) (by decide) (by decide))).2
     exact ⟨full.1, full.2.1, fun n hn => ((invoke.frame step).byte apart hn).trans
       (full.2.2.1 n hn), full.2.2.2⟩
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, capacity⟩ := entry.path.2.1
-  obtain ⟨_, _, _, _, _, limit⟩ := entry.context.call.words
-  rw [len, room, entry.sigBytes.1, capacity, limit]
-  exact unlock.signatureSpace
+  rw [len, room]
+  exact limit
+
+/-- The clear-flag parser supplies the same capacity and complete byte slices. -/
+theorem RemovalEntry.inputs (invoke : RemovalEntry r x j) (step : LegacyMethod r x)
+    (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
+    (back : VerifierRecord out y b) (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (entry : ParserEntry m body i sig h signature key s v out)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (ok : q.regs 7 = 0) : RemovalInputs out j h signature := by
+  obtain ⟨start, _, _, fields⟩ := route.receiver copy built back choice run ok
+  have full := (route.slices copy built back choice run entry unlock).2
+  have apart := (entry.separatedAt (atAddr := removalSP) (count := 200) unlock
+    (separate (by decide) (by decide) (by decide))).2
+  refine invoke.inputsWith step start fields full apart ?_ ?_ size
+  · obtain ⟨_, _, _, _, _, _, _, _, _, _, capacity⟩ := entry.path.2.1
+    obtain ⟨_, _, _, _, _, limit⟩ := entry.context.call.words
+    rw [entry.sigBytes.1, capacity, limit]
+    exact unlock.signatureSpace
+  have bytes := route.program copy built back choice run entry size ok
+  rw [start.2.1] at bytes fields
+  have code : readLE r.mem (resultSP + 424 + 88) 8 = 0x9000 := fields.2.2.2.2.1.1
+  rwa [code] at bytes
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

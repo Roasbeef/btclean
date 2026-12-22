@@ -45,13 +45,13 @@ variable {f last : State}
 
 /-- At the common test the caller still has its original frame
 and engine. Only the main stack depth changed inside the engine. -/
-structure SigOrigin (s e : State) : Prop where
+structure SigOrigin (s e : State) (bits : Word := 0) : Prop where
   /-- The caller and its engine retain their fixed words. -/
   higher : EqualKept s.mem e.mem
   /-- The two pops leave zero active slots. -/
   header : SliceAt e.mem (window 0 + 288) (window 2) 0 1003
-  /-- The witness context is absent and no verification flags are set. -/
-  policy : readLE e.mem (window 0 + 424) 8 = 0 ∧ readLE e.mem (window 0) 4 = 0
+  /-- The Taproot context is absent and the verification flags are unchanged. -/
+  policy : readLE e.mem (window 0 + 424) 8 = 0 ∧ readLE e.mem (window 0) 4 = bits
   /-- The saved base pointer belongs to the original caller. -/
   saved : readLE e.mem (resultSP + 1048) 8 = s.regs 5
   /-- The thread base and two halves of the Go zero register are intact. -/
@@ -70,6 +70,56 @@ theorem EqualKept.kept (keep : EqualKept m heap) :
 
 /-- The original frame and register arguments survive all the
 checked calls and the two independently chosen service frames. -/
+theorem Skipped.originWith {bits : Word} (skip : Skipped signature p e)
+    (answer : ClassAnswer temp c p)
+    (site : ClassifyCall a c) (fresh : FreshIssue scratch r a)
+    (issue : IssueCall q r)
+    (route : Routed q r) (copy : Copied signature d q) (built : Constructed b d)
+    (back : VerifierRecord out y b)
+    (choice : VerifierSelected out w y)
+    (run : ParseReturned out u w method signature key)
+    (verifier : ∃ t, CheckSigPopped m sig signature key s t ∧
+      BaseCall permissions checkFrame (window 0) t v)
+    (parser : ParserPath v out)
+    (policy : readLE out.mem (window 0 + 424) 8 = 0 ∧ readLE out.mem (window 0) 4 = bits)
+    (call : CheckSigCall m sig h signature key z s) : SigOrigin s e bits := by
+  obtain ⟨t, pops, base⟩ := id verifier
+  have first := SigLocals.frame (baseFrame base) (by decide) (by decide)
+  have next := first.trans (.frame parser.2.2 (by decide) (by decide))
+  have saved := skip.locals answer site fresh
+  have restored := SigLocals.frame (built.through back choice run) (by decide) (by decide)
+  have moved := restored.trans (.frame copy.frame (by decide) (by decide))
+  have post := (moved.trans (.frame route.frame (by decide) (by decide))).trans saved
+  have held := next.trans post
+  have higher : EqualKept s.mem e.mem := fun x n span gap depth =>
+    (held _ _ span gap).trans (pops.path.keep
+      (gap.storeField (checkFrame.toNat - 0x7000) 1400 (by decide)) depth)
+  have bp := (copy.linksWith built back choice run verifier parser call).2.2.1
+  obtain ⟨_, _, _, _, _, _, _, head, _⟩ := id call
+  refine ⟨higher, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
+  · exact (higher _ _ (priorSpan (by decide)) (separate (by decide) (by decide) (by decide))
+      (separate (by decide) (by decide) (by decide))).trans head.1
+  · exact (held _ _ (priorSpan (by decide))
+      (separate (by decide) (by decide) (by decide))).trans pops.empty.2
+  · exact (higher _ _ (priorSpan (by decide)) (separate (by decide) (by decide) (by decide))
+      (separate (by decide) (by decide) (by decide))).trans head.2.2
+  · exact (post _ _ (priorSpan (by decide))
+      (separate (by decide) (by decide) (by decide))).trans policy.1
+  · exact (post _ _ (priorSpan (by decide))
+      (separate (by decide) (by decide) (by decide))).trans policy.2
+  · rw [skip.mem, answer.saved site fresh issue (by decide) (by decide)
+      (separate (by decide) (by decide) (by decide))
+      (separate (by decide) (by decide) (by decide)), bp]
+  obtain ⟨_, _, _, _, _, _, tls, _, _, second⟩ := pops.path
+  obtain ⟨_, _, _, _, fs, lo, hi, _⟩ := fresh.caller
+  refine ⟨?_, ?_, ?_⟩
+  · rw [skip.abi.2.1, answer.abi.2.1, site.abi.2.1, fs, route.stack.2.2.2.1,
+      copy.stack.2.2.2.1, built.abi.2.1, back.abi.2.1, parser.2.1.2.1, base.frame.2.2.2.1,
+      second.2.2.2.2.2.1, tls]
+  · rw [skip.abi.2.2.1, answer.abi.2.2.1, site.abi.2.2.1, lo, route.stack.2.2.2.2.1]
+  rw [skip.abi.2.2.2, answer.abi.2.2.2, site.abi.2.2.2, hi, route.stack.2.2.2.2.2]
+
+/-- The original clear-flag entry supplies both engine fields at the failed test. -/
 theorem Skipped.origin (skip : Skipped signature p e) (answer : ClassAnswer temp c p)
     (site : ClassifyCall a c) (fresh : FreshIssue scratch r a)
     (issue : IssueCall q r)
@@ -78,40 +128,8 @@ theorem Skipped.origin (skip : Skipped signature p e) (answer : ClassAnswer temp
     (choice : VerifierSelected out w y)
     (run : ParseReturned out u w method signature key)
     (entry : ParserEntry m body i sig h signature key s v out)
-    (call : CheckSigCall m sig h signature key z s) : SigOrigin s e := by
-  obtain ⟨t, pops, base⟩ := entry.context.call.path
-  have first := SigLocals.frame (baseFrame base) (by decide) (by decide)
-  have next := first.trans (.frame entry.path.2.2 (by decide) (by decide))
-  have restored := next.trans (.frame (built.through back choice run) (by decide) (by decide))
-  have moved := restored.trans (.frame copy.frame (by decide) (by decide))
-  have saved := skip.locals answer site fresh
-  have held := (moved.trans (.frame route.frame (by decide) (by decide))).trans saved
-  have higher : EqualKept s.mem e.mem := fun x n span gap depth =>
-    (held _ _ span gap).trans (pops.path.keep
-      (gap.storeField (checkFrame.toNat - 0x7000) 1400 (by decide)) depth)
-  have fixed := (route.fixed copy built back choice run entry).after
-    (fun _ _ read => saved _ _ (read.held (priorSpan (by decide)) (priorSpan (by decide)))
-      (read.apart (separate (by decide) (by decide) (by decide))
-        (separate (by decide) (by decide) (by decide))))
-  have bp := (copy.links built back choice run entry call).2.2.1
-  obtain ⟨_, _, _, _, _, _, _, head, _⟩ := id call
-  refine ⟨higher, ⟨?_, ?_, ?_⟩, ⟨fixed.legacy.2.2, fixed.legacy.2.1⟩, ?_, ?_⟩
-  · exact (higher _ _ (priorSpan (by decide)) (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide))).trans head.1
-  · exact (held _ _ (priorSpan (by decide))
-      (separate (by decide) (by decide) (by decide))).trans pops.empty.2
-  · exact (higher _ _ (priorSpan (by decide)) (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide))).trans head.2.2
-  · rw [skip.mem, answer.saved site fresh issue (by decide) (by decide)
-      (separate (by decide) (by decide) (by decide))
-      (separate (by decide) (by decide) (by decide)), bp]
-  obtain ⟨_, _, _, _, _, _, tls, _, _, second⟩ := pops.path
-  obtain ⟨_, _, _, _, fs, lo, hi, _⟩ := fresh.caller
-  refine ⟨?_, ?_, ?_⟩
-  · rw [skip.abi.2.1, answer.abi.2.1, site.abi.2.1, fs, route.stack.2.2.2.1,
-      copy.stack.2.2.2.1, built.abi.2.1, back.abi.2.1, entry.path.2.1.2.1, base.frame.2.2.2.1,
-      second.2.2.2.2.2.1, tls]
-  · rw [skip.abi.2.2.1, answer.abi.2.2.1, site.abi.2.2.1, lo, route.stack.2.2.2.2.1]
-  rw [skip.abi.2.2.2, answer.abi.2.2.2, site.abi.2.2.2, hi, route.stack.2.2.2.2.2]
+    (call : CheckSigCall m sig h signature key z s) : SigOrigin s e :=
+  skip.originWith answer site fresh issue route copy built back choice run
+    entry.context.call.path entry.path ⟨entry.fixed.legacy.2.2, entry.fixed.legacy.2.1⟩ call
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

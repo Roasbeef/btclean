@@ -72,15 +72,21 @@ theorem LegacyMethod.kept (call : LegacyMethod r x) :
 
 /-- The linked wrapper saves the handler return and calls the base
 verifier on the embedded object when the actual tag is one. -/
-theorem Routed.base (route : Routed z r) (copy : Copied signature d z)
+theorem Routed.baseWith {bits : Word} (route : Routed z r)
+    (copy : Copied signature d z)
     (built : Constructed b d) (back : VerifierRecord t w y b)
-    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (original : readLE t.mem (0x6000 + 16) 8 = 0x7000)
+    (loaded : Loaded live old t.mem btcdRV64BaseSigVerifierVerifyBase
+      btcdRV64BaseSigVerifierVerify
+      (TextAccess permissions btcdRV64BaseSigVerifierVerifyBase
+        btcdRV64BaseSigVerifierVerify.size))
+    (saved : readLE z.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760)
     (ok : z.regs 13 = 0) : ∃ x, LegacyMethod r x := by
-  obtain ⟨⟨pc, ra, sp, g, obj, mem⟩, tag, _⟩ := route.receiver copy built back run ok
-  have kept := ((built.kept back choice run).trans copy.kept).trans route.kept
+  obtain ⟨⟨pc, ra, sp, g, obj, mem⟩, tag, _⟩ := route.receiverWith copy built back run ok
+  have kept := ((built.keptWith back choice run).trans copy.kept).trans route.kept
   have guard := (kept _ _ (low (by decide)) (separate (by decide) (by decide) (by decide))).trans
-    entry.guard
+    original
   have code := route.code.verify
   have safe : DisjointRead (methodSP + 0#64) 8
       btcdRV64SigVerifierVerifyBase btcdRV64SigVerifierVerify.size :=
@@ -99,10 +105,19 @@ theorem Routed.base (route : Routed z r) (copy : Copied signature d z)
   have hold : Preserved live old 296 r.mem x.mem :=
     fun _ _ held gap => frame _ _ (outside (by decide) (by decide) held gap)
   refine ⟨x, trace, start, link, top, thread.trans g, ptr, stored, ?_, ?_, ?_,
-    (entry.code 8 rfl).after (kept.trans hold)⟩
+    loaded.after (kept.trans hold)⟩
   · exact (frame _ _ (separate (by decide) (by decide) (by decide))).trans guard
   · rw [stored, BitVec.add_zero, Scan.read_eight]
   rw [frame _ _ (separate (by decide) (by decide) (by decide)), mem]
-  exact (copy.links built back choice run entry).1
+  exact saved
+
+/-- The clear-flag parser supplies the same method image and dispatcher link. -/
+theorem Routed.base (route : Routed z r) (copy : Copied signature d z)
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t)
+    (ok : z.regs 13 = 0) : ∃ x, LegacyMethod r x :=
+  route.baseWith copy built back choice run entry.guard (entry.code 8 rfl)
+    (copy.links built back choice run entry).1 ok
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

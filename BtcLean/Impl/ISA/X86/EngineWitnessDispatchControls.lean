@@ -35,11 +35,19 @@ variable {o j l z result out dest : State} {link : Word} {bytes : List UInt8}
 open BtcLean.Impl.ISA.RV64.EngineWitness (prior priorSpan)
 variable {h : List UInt8} {last : State}
 
+/-- The same constructor return, fixed engine fields and reset separator
+can be tracked for any incoming register file. -/
+def SigConstructor (m : Memory) (init : Nat → Word) (sig : List UInt8) (heap : Memory) : Prop :=
+  ∃ s, Returned permissions live respond old 0 (window 0) (window 1) (window 2) (window 3)
+      init .unknown m 0xc000 (word sig.length) (word sig.length) s ∧
+    LockFields (window 0) (window 1) s.mem heap ∧ readLE heap (window 0 + 168) 8 = 0
+
 /-- The control fields of the selected script are independent of the
 Boolean written to the main stack. -/
-structure SigControls (m : Memory) (i : Nat) (sig h : List UInt8) (last : State) : Prop where
+structure SigControls (m : Memory) (i : Nat) (sig h : List UInt8) (last : State)
+    (source : Memory → Prop := FromConstructor m i sig h) : Prop where
   /-- The remaining input and engine controls still come from this constructor. -/
-  fixed : FromConstructor m i sig h last.mem
+  fixed : source last.mem
   /-- The public-key hash script is selected with an empty alternate stack. -/
   context : PushContext last.mem (window 0) 1
   /-- The tokenizer has advanced through byte 25 without error. -/
@@ -50,18 +58,21 @@ structure SigControls (m : Memory) (i : Nat) (sig h : List UInt8) (last : State)
 
 /-- The handler's protected caller reads retain the original engine
 and all control fields at the last opcode, up to the new stack depth. -/
-theorem EqualKept.controls (held : EqualKept s.mem last.mem)
+theorem EqualKept.controlsWith {init : Nat → Word} (held : EqualKept s.mem last.mem)
     (call : CheckSigCall m sig h signature key z s) (size : h.length = 20)
-    (fixed : FromConstructor m i sig h s.mem) :
-    SigControls m i sig h last := by
+    (fixed : SigConstructor m init sig s.mem) :
+    SigControls m i sig h last (SigConstructor m init sig) := by
   obtain ⟨_, before, _, _, charged, _, entry⟩ := call.1
   have field := held.engine entry.engine
   refine ⟨?_, ?_, ?_, ?_⟩
-  · apply fixed.after
-    intro a n read
-    refine held a n (read.held (priorSpan (by decide)) (priorSpan (by decide)))
-      (read.apart ?_ ?_) read.dup.2.2.2.2.2.1
-    all_goals exact separate (by decide) (by decide) (by decide)
+  · obtain ⟨start, ret, same, reset⟩ := fixed
+    have keep : ∀ a n, FixedRead a n → readLE last.mem a n = readLE s.mem a n := by
+      intro a n read
+      refine held a n (read.held (priorSpan (by decide)) (priorSpan (by decide)))
+        (read.apart ?_ ?_) read.dup.2.2.2.2.2.1
+      all_goals exact separate (by decide) (by decide) (by decide)
+    exact ⟨start, ret, fun a n r => (keep a n (.inl r)).trans (same a n r),
+      (keep _ _ (.inr ⟨rfl, rfl⟩)).trans reset⟩
   · simpa (disch := decide) only [PushContext, field] using charged.context
   · have input := charged.next
     have cursor := congrArg (BitVec.ofInt 32) input.view.cursor
@@ -74,5 +85,13 @@ theorem EqualKept.controls (held : EqualKept s.mem last.mem)
     simpa [BitVec.add_assoc, word, keyHashLength size] using input.view.size
   exact ⟨(field _ _ (by decide) (by decide)).trans charged.position,
     (field _ _ (by decide) (by decide)).trans charged.charged⟩
+
+/-- With clear flags the caller retains the same final engine fields. -/
+theorem EqualKept.controls (held : EqualKept s.mem last.mem)
+    (call : CheckSigCall m sig h signature key z s) (size : h.length = 20)
+    (fixed : FromConstructor m i sig h s.mem) :
+    SigControls m i sig h last :=
+  held.controlsWith (i := i) (init := Split.regs i (Script.payToPubKeyHashScript h))
+    call size fixed
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

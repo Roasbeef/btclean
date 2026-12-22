@@ -50,7 +50,8 @@ def VerifierRejected (m : Memory) (result : State) : Prop :=
 /-- The selected receiver's terminal depth and cursor tests succeed.
 DropN returns, the real nil item pops false, and error 10 propagates
 through the condition check, execution loop and public return. -/
-theorem SigStep.reject (state : SigStep m i sig h a e f result)
+theorem SigStep.rejectWith {init : Nat → Word} {bits : Word}
+    (state : SigStep m i sig h a e f result init bits)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) : VerifierRejected m result := by
@@ -78,5 +79,12 @@ theorem SigStep.reject (state : SigStep m i sig h a e f result)
     obs.reject (r := r) engine env images checks drop support frame stackClear
       ZeroNop.rejectLive (conversion v) (by decide)
   exact ⟨before, t, ⟨v, run.append path, box⟩, decoded, step, rejected⟩
+
+/-- With clear flags the public Execute caller receives error 10. -/
+theorem SigStep.reject (state : SigStep m i sig h a e f result)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (size : h.length = 20) : VerifierRejected m result :=
+  state.rejectWith ok size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

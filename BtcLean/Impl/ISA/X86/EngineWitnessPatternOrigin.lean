@@ -45,6 +45,21 @@ variable {dest z1 z2 z3 : State} {bytes : List UInt8}
 
 /-- Every selected signature byte is in the scriptSig arena, out of
 reach of both the allocator scratch and the newly allocated buffer. -/
+theorem RemovalInputs.originWith {off : Nat}
+    (reads : RemovalInputs t j h signature)
+    (address : t.regs 7 = 0xc000 + word off)
+    (fits : off + signature.data.length ≤ 1050) :
+    Span (bufferKeep patternAllocSP patternPtr) (j.regs 7) signature.data.length ∧
+      DisjointRead patternAllocSP 88 (j.regs 7) signature.data.length := by
+  rw [reads.original.1, address]
+  have region : Span (bufferKeep patternAllocSP patternPtr) 0xc000 1050 :=
+    bufferCaller (by decide) (by decide) (by decide)
+  have gap : DisjointRead patternAllocSP 88 0xc000 1050 :=
+    separate (by decide) (by decide) (by decide)
+  exact ⟨region.field off _ fits,
+    gap.field off _ fits⟩
+
+/-- The clear-flag entry places the signature inside the same original unlocking script. -/
 theorem RemovalInputs.origin
     (reads : RemovalInputs t j h signature)
     (entry : ParserEntry m body i sig h signature key s v t)
@@ -55,13 +70,7 @@ theorem RemovalInputs.origin
   obtain ⟨_, popped, _⟩ := entry.context.call.path
   obtain ⟨_, _, _, p, _⟩ := entry.context.call.words
   obtain ⟨si, ptr, bound⟩ := popped.first.source entry.sigBytes.2.2.2.1
-  rw [reads.original.1, sb, p, ptr]
-  have region : Span (bufferKeep patternAllocSP patternPtr) 0xc000 1050 :=
-    bufferCaller (by decide) (by decide) (by decide)
-  have gap : DisjointRead patternAllocSP 88 0xc000 1050 :=
-    separate (by decide) (by decide) (by decide)
-  exact ⟨region.field si _ (bound.trans unlock.pairLength),
-    gap.field si _ (bound.trans unlock.pairLength)⟩
+  exact reads.originWith (by rw [sb, p, ptr]) (bound.trans unlock.pairLength)
 
 /-- The allocated capacity contains the entire header. This preserves
 every range protected by the allocation request through the writer. -/

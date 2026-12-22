@@ -63,7 +63,8 @@ variable {addr width : Word}
 
 /-- The dispatcher and opcode helper can reload the original
 two saved callers and both actual links after CHECKSIG. -/
-theorem SigStoredAt.links (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+theorem SigStoredAt.linksWith {bits : Word} (stored : SigStoredAt s e f addr width)
+    (orig : SigOrigin s e bits)
     (call : CheckSigCall m sig h signature key z s) :
     readLE f.mem (child old + 32) 8 = child old + 112 ∧
     readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
@@ -71,7 +72,7 @@ theorem SigStoredAt.links (stored : SigStoredAt s e f addr width) (orig : SigOri
     readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
     SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 := by
   obtain ⟨⟨_, w, _, _, charged, _, entry⟩, _⟩ := call
-  have eq := (stored.higher orig).afterCall entry.memory
+  have eq := (stored.higherWith orig).afterCall entry.memory
   obtain ⟨a, b, c, d⟩ := charged.links (separate (by decide) (by decide) (by decide))
   refine ⟨(eq 32 8 (by decide)).trans a, (eq 40 8 (by decide)).trans b,
     (eq 112 8 (by decide)).trans c, (eq 120 8 (by decide)).trans d,
@@ -79,24 +80,41 @@ theorem SigStoredAt.links (stored : SigStoredAt s e f addr width) (orig : SigOri
   intro off fit
   simpa [word, BitVec.add_assoc, BitVec.ofNat_add] using eq (368 + off) 8 (by omega)
 
+/-- With clear flags the two checked returns recover their saved caller words. -/
+theorem SigStoredAt.links (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) :
+    readLE f.mem (child old + 32) 8 = child old + 112 ∧
+    readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
+    readLE f.mem (child old + 112) 8 = child old + 368 ∧
+    readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
+    SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 :=
+  stored.linksWith orig call
+
 /-- The same handler state preserves all caller-protected memory. -/
-theorem SigStoredAt.kept (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+theorem SigStoredAt.keptWith {bits : Word} (stored : SigStoredAt s e f addr width)
+    (orig : SigOrigin s e bits)
     (call : CheckSigCall m sig h signature key z s) : Core.Heap.Preserved live old 296 m f.mem := by
   obtain ⟨⟨_, _, _, _, _, _, entry⟩, _⟩ := call
-  exact entry.kept.trans (stored.higher orig).kept
+  exact entry.kept.trans (stored.higherWith orig).kept
+
+/-- With clear flags the original image survives the write. -/
+theorem SigStoredAt.kept (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) : Core.Heap.Preserved live old 296 m f.mem :=
+  stored.keptWith orig call
 
 /-- Both enclosing checked RETs forward the actual nil result
 through +624 and finally to Step+331. -/
-theorem SigStoredAt.leave (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+theorem SigStoredAt.leaveWith {bits : Word} (stored : SigStoredAt s e f addr width)
+    (orig : SigOrigin s e bits)
     (call : CheckSigCall m sig h signature key z s) (code : DispatchImages permissions live old m)
-    (kept : Core.Heap.Preserved live old 296 m f.mem := stored.kept orig call)
+    (kept : Core.Heap.Preserved live old 296 m f.mem := stored.keptWith orig call)
     (links :
     readLE f.mem (child old + 32) 8 = child old + 112 ∧
     readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
     readLE f.mem (child old + 112) 8 = child old + 368 ∧
     readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
     SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 :=
-      stored.links orig call) :
+      stored.linksWith orig call) :
     ∃ result, EqualReturns f result := by
   have dispatch := code.dispatch.after kept
   have execute := code.execute.after kept
@@ -118,6 +136,20 @@ theorem SigStoredAt.leave (stored : SigStoredAt s e f addr width) (orig : SigOri
     heap.trans mem, ?_⟩
   rw [heap, mem]
   exact saved
+
+/-- With clear flags both checked epilogues restore Step. -/
+theorem SigStoredAt.leave (stored : SigStoredAt s e f addr width) (orig : SigOrigin s e)
+    (call : CheckSigCall m sig h signature key z s) (code : DispatchImages permissions live old m)
+    (kept : Core.Heap.Preserved live old 296 m f.mem := stored.kept orig call)
+    (links :
+    readLE f.mem (child old + 32) 8 = child old + 112 ∧
+    readLE f.mem (child old + 40) 8 = btcdAMD64ExecuteOpcodeBase + 624 ∧
+    readLE f.mem (child old + 112) 8 = child old + 368 ∧
+    readLE f.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331 ∧
+    SavedCalls f.mem (child old) (window 0) 0x7318 0x5000 ∧ f.fsBase = 0 :=
+      stored.links orig call) :
+    ∃ result, EqualReturns f result :=
+  stored.leaveWith orig call code kept links
 
 /-- The dispatcher and opcode helper can reload the original
 two saved callers and both actual links after CHECKSIG. -/

@@ -55,7 +55,7 @@ def SigPlaced (e t : State) : Prop := SigPlacedAt e t 0 0
 
 /-- The room test and barrier check permit writing the selected
 slice into slot zero of the original stack, without growing it. -/
-theorem SigOrigin.place (orig : SigOrigin s e) {addr width : Word}
+theorem SigOrigin.placeWith {bits : Word} (orig : SigOrigin s e bits) {addr width : Word}
     (code : CheckSigCode s.mem) (env : Setup permissions live old s.mem)
     (selected : CheckedArrives permissions e (fun a =>
       a.pc = btcdAMD64OpcodeCheckSigBase + 2512 ∧ a.regs 4 = resultSP ∧
@@ -89,19 +89,38 @@ theorem SigOrigin.place (orig : SigOrigin s e) {addr width : Word}
     lo.trans (l.trans (l0.trans orig.abi.2.1)), hi.trans (h.trans (h0.trans orig.abi.2.2)), ?_⟩
   rw [done, mem, same, len, size]
 
+/-- The clear-flag caller writes the selected slice. -/
+theorem SigOrigin.place (orig : SigOrigin s e) {addr width : Word}
+    (code : CheckSigCode s.mem) (env : Setup permissions live old s.mem)
+    (selected : CheckedArrives permissions e (fun a =>
+      a.pc = btcdAMD64OpcodeCheckSigBase + 2512 ∧ a.regs 4 = resultSP ∧
+      a.regs 14 = 0x6000 ∧ a.fsBase = e.fsBase ∧ a.regs 46 = e.regs 46 ∧
+      a.regs 47 = e.regs 47 ∧ a.regs 9 = window 0 ∧ a.regs 0 = width ∧
+      a.regs 1 = addr ∧ a.mem = e.mem)) :
+    ∃ t, SigPlacedAt e t addr width :=
+  orig.placeWith code env selected
+
 /-- The skipped verifier pushes the empty slice in slot zero
 of the original array. Its only other write is the active depth. -/
-theorem Skipped.store (skip : Skipped signature p e)
-    (orig : SigOrigin s e) (code : CheckSigCode s.mem)
+theorem Skipped.storeWith {bits : Word} (skip : Skipped signature p e)
+    (orig : SigOrigin s e bits)
+    (mask : ((bits.truncate 32).zeroExtend 64).getLsbD 9 = false)
+    (code : CheckSigCode s.mem)
     (env : Setup permissions live old s.mem) : ∃ t, SigPlaced e t := by
   have hot := code.handler.after orig.higher.kept
-  have enter := sigFalse (r := e.regs) (f := e.flags) (fs := e.fsBase)
+  have enter := sigFalseWith (r := e.regs) (f := e.flags) (fs := e.fsBase)
     hot.1 hot.2.1 (readable (by decide)) skip.args.1
-    (by rw [skip.result.1]; decide) orig.policy.1 orig.policy.2
+    (by rw [skip.result.1]; decide) orig.policy.1 orig.policy.2 mask
   rw [← skip.pc] at enter
   obtain ⟨valid, a, start, here, frame, _, thread, fs, l0, h0, engine, zero, nil, same⟩ := enter
-  exact orig.place (addr := 0) (width := 0) code env
+  exact orig.placeWith (addr := 0) (width := 0) code env
     ⟨valid, a, start, here, frame.trans skip.top.1, thread.trans skip.top.2,
       fs, l0, h0, engine, zero, nil, same⟩
+
+/-- A failed parse writes the nil slice with the clear-flag engine. -/
+theorem Skipped.store (skip : Skipped signature p e)
+    (orig : SigOrigin s e) (code : CheckSigCode s.mem)
+    (env : Setup permissions live old s.mem) : ∃ t, SigPlaced e t :=
+  skip.storeWith orig (by decide) code env
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

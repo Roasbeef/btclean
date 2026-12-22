@@ -53,15 +53,32 @@ theorem terminalImages
     DigestLayout.codeIn ok 38 rfl (by decide +kernel),
     DigestLayout.codeIn ok 39 rfl (by decide +kernel)⟩
 
+/-- R8 carries the original flag word and all other arguments come
+from the same input index and locking script. -/
+def sigRegisters (i : Nat) (pk : List UInt8) (bits : Word) (j : Nat) : Word :=
+  if j = 8 then bits else Split.regs i pk j
+
+/-- Setting R8 to zero preserves every original clear-flag register. -/
+theorem sigRegisters_clear (i : Nat) (pk : List UInt8) :
+    sigRegisters i pk 0 = Split.regs i pk := by
+  funext j
+  by_cases eq : j = 8
+  · subst j
+    rfl
+  simp [sigRegisters, eq]
+
 /-- The final Step and condition check pop the actual empty slice
 without reading through its nil data pointer. -/
-theorem SigStep.observe (state : SigStep m i sig h s e f last)
+theorem SigStep.observeWith {bits : Word}
+    (state : SigStep m i sig h s e f last
+      (sigRegisters i (Script.payToPubKeyHashScript h) bits) bits)
+    (clean : ((bits.truncate 32).zeroExtend 64).getLsbD 5 = false)
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
     ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
       28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
-  let r := Split.regs i (Script.payToPubKeyHashScript h)
+  let r := sigRegisters i (Script.payToPubKeyHashScript h) bits
   obtain ⟨start, ret, _⟩ := state.fixed
   have clear := (objectsClear ret apart).1
   obtain ⟨_, _, _, _, success⟩ := ret
@@ -70,14 +87,15 @@ theorem SigStep.observe (state : SigStep m i sig h s e f last)
   have image := DigestLayout.parserIn ok
   have drop := DigestLayout.dropCodeIn ok
   have checks := terminalImages ok
-  have arrival := state.drop (returnedFrame success).engine env images ctx
+  have arrival := state.dropWith (returnedFrame success).engine env images ctx
   have ctx' : ParseInput permissions live m old (r 14) (r 0) (r 1)
       (Script.payToPubKeyHashScript h) := by
     have cap : r 1 = word 25 := congrArg word (keyHashLength size)
     rw [cap]
     exact ctx
-  obtain ⟨v, via, cond⟩ := state.nilData.lockingConditionAt (r := r) (ordinal := 5)
-    (sig := sig) (by decide) state.leave.saved (Relation.ReflTransGen.refl) arrival success
+  obtain ⟨v, via, cond⟩ := (state.nilDataWith clean).lockingConditionAt (r := r)
+    (ordinal := 5) (sig := sig) (by decide) state.leave.saved (Relation.ReflTransGen.refl)
+    arrival success
     env images image ctx' clear stackClear (separate (by decide) (by decide) (by decide))
     drop dropLive (conversion last)
   have parser := frameAccess image ctx'
@@ -86,5 +104,15 @@ theorem SigStep.observe (state : SigStep m i sig h s e f last)
   have nil : Removed live m v.mem old 0 (window 0) 0x7318 0x5000 0x6000 0 0 0 w := removed
   obtain ⟨_, t, run, _, final, observed⟩ := nil.empty (r := r) env checks parser
   exact ⟨t, via.append (path.trans (run.tail final)), observed⟩
+
+/-- Clear flags let the condition check pop the final empty slice. -/
+theorem SigStep.observe (state : SigStep m i sig h s e f last)
+    (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) (size : h.length = 20) :
+    ∃ t, ViaConversion permissions (prior 5) respond (btcdAMD64DropNBase + 76)
+      28 0xad7d6f 46 last t ∧ Observed live m old 0 (window 0) 0x7318 0x5000 0x6000 0 t := by
+  exact SigStep.observeWith (bits := 0) (s := s) (e := e) (f := f)
+    (by rw [sigRegisters_clear]; exact state) (by decide) ok ctx size
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

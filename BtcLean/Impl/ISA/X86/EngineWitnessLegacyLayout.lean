@@ -44,6 +44,18 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (high)
 
 /-- The seven linked legacy helpers are installed alongside both
 selected scripts and the transaction. -/
+theorem legacyInstalledIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m legacyImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+/-- The selected clear-flag fixture contains every linked legacy helper. -/
 theorem legacyInstalled (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
@@ -54,13 +66,7 @@ theorem legacyInstalled (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact legacyInstalledIn all
 
 /-- Each additional linked method is mapped, executable and protected from caller writes. -/
 theorem legacyCode {a : Word} {bytes : Array (BitVec 8)}

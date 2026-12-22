@@ -3291,14 +3291,34 @@ Checked claims:
   enter `sigVerifier.Verify` with the saved receiver. On failure,
   the allocation and classification replies lead to a false result
   for every choice of scratch memory.
-  Signature verification and the public Execute returns remain
-  open for arbitrary admissible flags.
 * [NullFailFlags](Spend/NullFailFlags.lean) proves the NULLFAIL
   bit is clear in every consensus flag word. Given a false result
   and that word in the engine, the [RV64](RV64/ExecuteSigDecision.lean)
   and [x86-64](X86/ExecuteSigDecision.lean) `sigFalseWith` proofs
-  reach the empty result slice at the publication site. The link
-  from the parser bypass to these entry states remains open.
+  reach the empty result slice at the publication site.
+* [RoutesReached.terminal](Spend/KeyHashVerifierTerminal.lean)
+  carries each parse error through that test, the nil push and the
+  public Execute return. [RV64](RV64/EngineWitnessFlagTerminal.lean)
+  and [x86-64](X86/EngineWitnessFlagTerminal.lean) both return
+  `ErrEvalFalse` (10) at depth zero.
+* [FlaggedConstructors.verifier_of_weight](Spend/KeyHashVerifierDecision.lean)
+  ties both returns to `scriptCheck` for the selected two-push P2PKH
+  spend. This covers a matching hash with DERSIG off and either a
+  failed key parse or a failed signature parse. Two successful parses
+  reach the verifier.
+* [TerminalsReached.remove](Spend/KeyHashVerifierRemoval.lean)
+  follows the successful parses through the base verifier to
+  `removeSignature`. Both [RV64](RV64/EngineWitnessFlagRemoval.lean)
+  and [x86-64](X86/EngineWitnessFlagRemoval.lean) supply the locking
+  script and the full signature, including the hash type. Applying
+  `findAndDelete` to those operands gives the independent signing
+  script.
+* `RemovalReached.scan` continues from that call on
+  [RV64](RV64/EngineWitnessFlagScriptCode.lean) and
+  [x86-64](X86/EngineWitnessFlagScriptCode.lean). Both helpers
+  build the push encoding, scan the locking program and return
+  `keyHashCode` for every pair of allocator scratch choices.
+  `RemovalReached.restored` preserves the original engine fields.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

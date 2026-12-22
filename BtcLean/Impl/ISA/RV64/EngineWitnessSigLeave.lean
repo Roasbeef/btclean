@@ -29,16 +29,17 @@ variable {addr width : Word}
 
 /-- The two linked epilogues return nil to the Step depth test
 while preserving all saved links and the stack holding the result. -/
-theorem SigPlaced.leave (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
-    (call : CheckSigCall m i sig h signature key s a)
+theorem SigPlaced.leaveWith {init : Nat → Word} {bits : Word} (stored : SigPlaced e f addr width)
+    (orig : SigOrigin a e bits)
+    (call : CheckSigCallFrom m init sig h signature key s a)
     (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
       (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
     (method : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
       (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)) :
     ∃ result, EqualReturns f result := by
-  have code := dispatch.after (stored.kept orig call)
-  have outer := method.after (stored.kept orig call)
-  have links := stored.links orig call
+  have code := dispatch.after (stored.keptWith orig call)
+  have outer := method.after (stored.keptWith orig call)
+  have links := stored.linksWith orig call
   obtain ⟨_, pc, sp, thread, _⟩ := id stored
   obtain ⟨d, x, first, ret, step, caller, ptr, tg, same, left, right⟩ :=
     leaveSigDispatch code.1 code.2.1 sp links.1 (by decide) ⟨by decide, readable (by decide)⟩
@@ -51,15 +52,26 @@ theorem SigPlaced.leave (stored : SigPlaced e f addr width) (orig : SigOrigin a 
   refine ⟨z, ⟨x, ⟨d, x, first, ret, step, rfl⟩, caller, fin, z, last, endAt, exit, rfl⟩,
     resume, top, g.trans (tg.trans thread), mem.trans same, tag.trans left,
     obj.trans right, ?_⟩
-  have kept := stored.higher orig
+  have kept := stored.higherWith orig
   rw [mem, same]
   simp (disch := decide) only [SavedCalls, kept.read]
   exact call.2.1.2.2.calls
 
+/-- With clear flags both checked epilogues restore Step. -/
+theorem SigPlaced.leave (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
+    (call : CheckSigCall m i sig h signature key s a)
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess permissions btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (method : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess permissions btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size)) :
+    ∃ result, EqualReturns f result :=
+  stored.leaveWith orig call dispatch method
+
 /-- The result is at ordinal four and cursor 25. No
 instruction or argument remains in the active script. -/
-theorem SigPlaced.after (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
-    (call : CheckSigCall m i sig h signature key s a) (run : EqualReturns f result)
+theorem SigPlaced.afterWith {init : Nat → Word} {bits : Word} (stored : SigPlaced e f addr width)
+    (orig : SigOrigin a e bits)
+    (call : CheckSigCallFrom m init sig h signature key s a) (run : EqualReturns f result)
     (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
     (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
       (Script.payToPubKeyHashScript h)) :
@@ -67,9 +79,9 @@ theorem SigPlaced.after (stored : SigPlaced e f addr width) (orig : SigOrigin a 
       (Script.payToPubKeyHashScript h) 25 25 1 4 4 result := by
   obtain ⟨_, pc, top, g, mem, tag, value, calls⟩ := run
   obtain ⟨_, _, _, _, nil, obj, _⟩ := id stored
-  have kept := stored.higher orig
-  have head := (stored.fields orig).1
-  have retained := stored.kept orig call
+  have kept := stored.higherWith orig
+  have head := (stored.fieldsWith orig).1
+  have retained := stored.keptWith orig call
   rw [← mem] at kept head retained
   have current := call.2.1.2.2
   have prior := current.input
@@ -89,6 +101,16 @@ theorem SigPlaced.after (stored : SigPlaced e f addr width) (orig : SigOrigin a 
     exact current.current
   · exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.opcode
   exact (kept.read _ _ (by decide) (by decide) (by decide)).trans current.charged
+
+/-- With clear flags Step sees the final locking cursor. -/
+theorem SigPlaced.after (stored : SigPlaced e f addr width) (orig : SigOrigin a e)
+    (call : CheckSigCall m i sig h signature key s a) (run : EqualReturns f result)
+    (env : Setup permissions live old m) (image : ParserImage permissions live m old 0x6000)
+    (ctx : ParseInput permissions live m old 0x6000 0x9000 (word 25)
+      (Script.payToPubKeyHashScript h)) :
+    PushAfter live m old (window 0) (window 2) 0x5000 0x6000 0x9000 1
+      (Script.payToPubKeyHashScript h) 25 25 1 4 4 result :=
+  stored.afterWith orig call run env image ctx
 
 /-- The two linked epilogues return nil to the Step depth test
 while preserving all saved links and the stack holding false. -/

@@ -765,9 +765,7 @@ branches to the same nil test and both successful calls to the
 linked entry of `sigVerifier.Verify` with their saved return links.
 A parse error bypasses that call. For every pair of allocation and
 classification replies the bypass supplies a false Boolean, and
-the independent ECDSA check fails for every digest. The successful
-arm still needs the verifier body. Both arms need the return
-through Execute.
+the independent ECDSA check fails for every digest.
 
 The [NULLFAIL mask proofs](../../BtcLean/Impl/ISA/Spend/NullFailFlags.lean)
 cover all consensus flag words. RV64 masks the engine word with
@@ -776,9 +774,46 @@ Starting with a false result at the measured branch,
 [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteSigDecision.lean) and
 [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteSigDecision.lean)
 `sigFalseWith` select zero data and length for the result slice.
-The x86-64 entry also requires a nil Taproot context. Connecting
-the bypass to these entries with the original flags, publishing
-the slice and returning to Execute remain separate obligations.
+The x86-64 entry also requires a nil Taproot context.
+
+[RoutesReached.terminal](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierTerminal.lean)
+uses the original engine fields to discharge these conditions after
+every parse-error bypass. The [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagTerminal.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagTerminal.lean)
+handlers push the nil slice and return to Step. The x86-64 proof
+also recovers the clean-stack bit from the original flag argument.
+Each Execute call drops the sole false item and returns `ErrEvalFalse`
+(10) at depth zero through its saved link.
+
+[FlaggedConstructors.verifier_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierDecision.lean)
+starts from the same selected transaction, coins and two complete
+pushes. It retains the unexpected-witness and hash-mismatch returns.
+On a match with DERSIG off, a failed public key parse or signature
+parse gives the same public verdict as `scriptCheck`. This holds for
+all permitted scratch choices at each service call. Two successful
+parses reach the linked verifier with its receiver.
+
+[TerminalsReached.remove](../../BtcLean/Impl/ISA/Spend/KeyHashVerifierRemoval.lean)
+retains the parse-error returns and follows the successful calls
+through the linked base verifier on
+[RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagRemoval.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagRemoval.lean).
+At `removeSignature` the script is the 25-byte locking program.
+The signature includes the final hash type byte even though the
+parser omitted that byte. Applying `findAndDelete` to this script
+and the push encoding of this signature gives `keyHashCode`. Both
+calls retain the flags and selected transaction.
+
+Given the reached call on [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagScriptCode.lean)
+or [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagScriptCode.lean),
+`RemovalReached.scan` follows the linked push construction and the
+25-byte scan through both `findAndDelete` and `removeSignature`
+returns. The returned bytes equal `keyHashCode` for independently
+chosen scratch at the pattern and output allocations. The original
+flags, input index and eight copied transaction words survive.
+`RemovalScan.continueWith` keeps both choices in scope for the next
+caller. The signature verdict and the rest of the DERSIG-on checks
+remain open.
 
 Replay from the repository root.
 

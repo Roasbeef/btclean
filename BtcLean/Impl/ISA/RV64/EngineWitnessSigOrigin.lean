@@ -28,7 +28,7 @@ variable {step b d y z : State}
 
 /-- The verifier continuation sees the original legacy engine, now
 with an empty main stack. Its dispatcher link is still available. -/
-structure SigOrigin (a e : State) : Prop where
+structure SigOrigin (a e : State) (bits : Word := 0) : Prop where
   /-- The caller can recover the transaction and script bytes. -/
   kept : Core.Heap.Preserved live old 296 a.mem e.mem
   /-- The earlier Step and Execute frames persist. -/
@@ -39,8 +39,8 @@ structure SigOrigin (a e : State) : Prop where
   header : SliceAt e.mem (window 0 + 288) (window 2) 0 1003
   /-- The selected engine has no Taproot context. -/
   legacy : readLE e.mem (window 0 + 424) 8 = 0
-  /-- The selected caller disabled all script flags. -/
-  flags : readLE e.mem (window 0) 4 = 0
+  /-- The original script flags remain in the engine. -/
+  flags : readLE e.mem (window 0) 4 = bits
 
 /-- The active engine and both caller frames outside the argument
 area see only a change in main stack depth. -/
@@ -54,25 +54,37 @@ theorem CheckSigPopped.higher (pops : CheckSigPopped sig signature key a s)
 
 /-- The selected parser and constructor copies supply the same
 legacy fields to every subsequent continuation preserving local reads. -/
-theorem Copied.origin {e : State} (copy : Copied signature d z)
+theorem Copied.originWith {init : Nat → Word} {bits : Word} {e : State}
+    (copy : Copied signature d z)
     (built : Constructed b d) (back : VerifierRecord t w y b)
-    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
-    (entry : ParserEntry m body i sig h signature key a s t)
-    (call : CheckSigCall m i sig h signature key step a)
-    (retain : SigRetained z.mem e.mem) : SigOrigin a e := by
-  obtain ⟨j, pops, start⟩ := entry.receiver.context.call.locals
-  have seen := start.trans (.frame entry.path.frame (by decide) (by decide))
-  have keep := (seen.trans (copy.locals built back choice run)).retained.trans retain
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key bits)
+    (verifier : BaseVerifier sig signature key a s) (parser : ParserPath s t)
+    (off : readLE t.mem (window 0) 4 = bits)
+    (call : CheckSigCallFrom m init sig h signature key step a)
+    (retain : SigRetained z.mem e.mem) : SigOrigin a e bits := by
+  obtain ⟨j, pops, start⟩ := verifier.locals
+  have seen := start.trans (.frame parser.frame (by decide) (by decide))
+  have keep := (seen.trans (copy.localsWith built back choice run)).retained.trans retain
   have higher := pops.higher keep
   have frame := call.2.1.2.2
   have input := frame.header
-  have off := (pops.legacy call).2.1
+  have post := (copy.localsWith built back choice run).retained.trans retain
   refine ⟨pops.kept.trans keep.kept, higher, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · rw [keep.read _ _ (by decide) (by decide), pops.dispatch, frame.links.1]
   · exact (higher.read _ _ (by decide) (by decide) (by decide)).trans input.1
   · exact (keep.read _ _ (by decide) (by decide)).trans pops.emptyDepth
   · exact (higher.read _ _ (by decide) (by decide) (by decide)).trans input.2.2
   · exact (higher.read _ _ (by decide) (by decide) (by decide)).trans frame.fields.2.2.1
-  exact (keep.read _ _ (by decide) (by decide)).trans off
+  exact (post.read _ _ (by decide) (by decide)).trans off
+
+/-- When the selected parser uses clear flags the caller sees the clear word. -/
+theorem Copied.origin {e : State} (copy : Copied signature d z)
+    (built : Constructed b d) (back : VerifierRecord t w y b)
+    (choice : VerifierSelected t w y) (run : ParseReturned t u w method signature key)
+    (entry : ParserEntry m body i sig h signature key a s t)
+    (call : CheckSigCall m i sig h signature key step a)
+    (retain : SigRetained z.mem e.mem) : SigOrigin a e := by
+  apply copy.originWith built back choice run entry.receiver.context.call entry.path _ call retain
+  simpa [entry.engine] using entry.flags
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
