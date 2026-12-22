@@ -3523,6 +3523,11 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [Backup.lockingNull](X86/VerifyNullLock.lean) follows x86-64
+  Bitcoin Core from `VerifyScript` through `OP_0` and a nonempty
+  key push to the locking `EvalScript` call. [The first interpreter](X86/EvalInitialPushed.lean)
+  returns two headers and one payload. [The P2SH copy](X86/VerifyCopyNull.lean)
+  skips the empty payload without reading address zero.
 * [StackItems.Backed](Core/StackItemsBacked.lean) lets an empty
   vector occupy one slot in Bitcoin Core's stack. Its data pointer
   is null. Every nonempty vector owns a separate buffer.

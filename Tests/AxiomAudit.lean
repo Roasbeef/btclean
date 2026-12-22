@@ -13650,6 +13650,51 @@ set_option linter.hashCommand false
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsParseRejection_of_weight
 #assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsSignatureReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.beginZero
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.AfterZero.advance
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.AfterZero.readKey
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.growEntries
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.installedSlots
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.withZero
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.KeyRead.slots
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.KeyRead.full
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.KeyRead.grow
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.Slots.afterReads
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.Slots.returned
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.initialArray
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.firstAddress
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.earlierZero
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.keyReader
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.keyInsert
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.secondAddress
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.returns_emptySignature
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.flagMemory.unlockEmpty
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.ItemStack.apart
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.ItemStack.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.NullUnlocked.stack
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.NullStack.selected
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.NullStack.skip
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.NullStack.copy
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.copyNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.backupNullSetup
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.firstNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.nullBefore
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.nullPayload
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.nullStack
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.secondNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullAdvanced.kept
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullAdvanced.prior
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.bothNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.Kept.nullFirst
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullBoth.stored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullStored.after
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.nullRestored
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullBoth.install
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.skippedNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.joinNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullJoined.call
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.lockingNull
 #assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsReachedCommitment_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseResult.test

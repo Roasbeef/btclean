@@ -928,6 +928,16 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[The x86-64 Core entry](../../BtcLean/Impl/ISA/X86/VerifyNullLock.lean)
+follows the first interpreter return to `VerifyScript+324`.
+The initial 24-byte array reply reserves the empty slot in the
+pool. The key uses payload index one. With P2SH enabled Core
+requests 48 bytes for a copy of both headers and copies only
+the key payload. Both branches reach `+408`. The checked trace
+ends at the locking call with `+523` as its return address.
+It preserves the scripts, flags and witness projection. The
+second interpreter and the public verdict are outside this claim.
+
 [Core stack storage](../../BtcLean/Impl/ISA/Core/StackItemsBacked.lean)
 counts a 24-byte header even when a push has no payload. Filtering out
 empty payloads leaves the protected bytes unchanged. The [reader and
