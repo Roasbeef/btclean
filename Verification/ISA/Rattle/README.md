@@ -82,6 +82,30 @@ dispatch proofs.
 
 ## P2PKH
 
+### A truncated first push
+
+[`FullTruncated.agree_four_of_weight`](RattleFullTruncatedFour.lean)
+ties Core's x86-64 return to the four client results. The scriptSig
+can occupy all 10,000 bytes in a [separate allocation](RattleFullTruncated.lean).
+The first token read fails, so the verifier never executes the locking
+script. This covers every P2PKH output. The joint result requires a
+locking script of at most 10,000 bytes with length different from 23.
+
+The checked caller reaches the instruction after the first reader call.
+Rattle then retires 54 instructions in two consecutive runs. They share
+the same intermediate state and physical RAM.
+
+| Cycles | Path | Observation |
+|---:|---|---|
+| 30 | [EvalScript from +533](RattleTruncatedEvalObserved.lean) | The failed test reaches the four-byte [store of 15](RattleTruncatedStoreStep.lean) and returns to VerifyScript at +324. |
+| 24 | [VerifyScript from +324](RattleTruncatedObserved.lean) | The null stack takes the direct cleanup path. The second guard passes and RET returns zero to the caller. |
+
+The [interpreter](RattleTruncatedEvalChanges.lean) and
+[verifier](RattleTruncatedChanges.lean) controls change one byte at
+38 and 15 sites respectively. The decoder checks cover both processor
+configurations. The Rattle trace starts after GetScriptOp. The linked
+btclean execution supplies the preceding instructions.
+
 ### Core VerifyScript return
 
 [`core_release_of_weight`](RattleReleaseSelected.lean) starts from a
