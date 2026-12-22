@@ -2809,6 +2809,14 @@ import BtcLean.Impl.ISA.X86.VerifyNullBooleanFailure
 import BtcLean.Impl.ISA.X86.VerifyNullBooleanExit
 import BtcLean.Impl.ISA.X86.VerifyNullVerifyPath
 import BtcLean.Impl.ISA.X86.VerifyNullWitness
+import BtcLean.Impl.ISA.X86.VerifyNullCleanup
+import BtcLean.Impl.ISA.X86.VerifyNullMainFirst
+import BtcLean.Impl.ISA.X86.VerifyNullMainRelease
+import BtcLean.Impl.ISA.X86.VerifyNullMainRoute
+import BtcLean.Impl.ISA.X86.VerifyNullReturn
+import BtcLean.Impl.ISA.X86.VerifyNullRoute
+import BtcLean.Impl.ISA.X86.VerifyNullSavedFirst
+import BtcLean.Impl.ISA.X86.VerifyNullSavedRelease
 import BtcLean.Impl.ISA.X86.VerifySavedPairShapeMismatch
 import BtcLean.Impl.ISA.X86.VerifySavedPairShapeTruth
 import BtcLean.Impl.ISA.X86.VerifySavedPairShapeRoute

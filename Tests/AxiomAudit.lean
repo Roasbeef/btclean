@@ -14134,6 +14134,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullBooleanTest.fail
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyNullCommitment
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsNullVerifiedCommitment
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullOriginal.cleanup
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Pending.afterInitialNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.finishMiddleNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.Routed.beforeMiddleNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullRejected.finish
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullRejected.toMain
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.skipSavedNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.dropSavedAfterNull
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releaseNull
 #assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsReachedCommitment_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseResult.test

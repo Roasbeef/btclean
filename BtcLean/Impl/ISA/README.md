@@ -3572,6 +3572,10 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [NullRejected.finish](X86/VerifyNullReturn.lean) returns zero and
+  status 11 to the caller on the x86-64 OP_0 mismatch path. The verifier
+  releases each live key and its array, skips the empty signature and
+  restores the caller's registers.
 * [Backup.verifyNullCommitment](X86/VerifyNullVerifyPath.lean)
   follows both EQUALVERIFY exits in x86-64 Bitcoin Core for every
   permitted comparison reply. A [reached execution](X86/VerifyNullWitness.lean)
