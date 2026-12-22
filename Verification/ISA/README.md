@@ -920,6 +920,16 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+The btcd constructors on
+[RV64](../../BtcLean/Impl/ISA/RV64/EngineMalformedPath.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineMalformedPath.lean)
+reject any malformed scriptSig within the 10,000-byte script limit.
+The locking script must also fit and its length must differ from 23.
+Both proofs start with arbitrary underlying memory and install the
+selected input and actual witness count. Each proof identifies the
+failed read, the error string and the caller's return. The engine
+is nil and the non-nil error points to code 27.
+
 [Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifyTruncatedPublic.lean)
 also returns error 15 on a truncated first token. The caller has room
 for 3,840 bytes. The [interpreter](../../BtcLean/Impl/ISA/X86/EvalTruncated.lean)

@@ -3524,6 +3524,13 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* `Malformed.reject_of_weight` on
+  [RV64](RV64/EngineMalformedPath.lean) and
+  [x86-64](X86/EngineMalformedPath.lean) proves btcd rejects a
+  scriptSig with a malformed token at any offset. Both scripts fit
+  in 10,000 bytes each and the locking script has length other than
+  23. `Path.readback` identifies the nil engine and the returned
+  error interface pointing to code 27.
 * [Backup.truncatedReturn_of_weight](X86/VerifyTruncatedPublic.lean)
   proves Core on x86-64 returns error 15 if the first scriptSig
   token is truncated. The caller supplies up to 3,840 bytes. The
