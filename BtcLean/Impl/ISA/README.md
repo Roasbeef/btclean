@@ -3572,6 +3572,11 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [Backup.verifyNullCommitment](X86/VerifyNullVerifyPath.lean)
+  follows both EQUALVERIFY exits in x86-64 Bitcoin Core for every
+  permitted comparison reply. A [reached execution](X86/VerifyNullWitness.lean)
+  either returns to the verifier with status 11 or enters CHECKSIG
+  with the original flag word, key, checker and empty signature.
 * [Backup.compareNullCommitment](X86/VerifyNullComparePath.lean)
   follows x86-64 Bitcoin Core through the 20-byte literal push and
   EQUALVERIFY comparison for every permitted reply. The [reached

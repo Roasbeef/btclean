@@ -991,6 +991,14 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 EQUALVERIFY branch](../../BtcLean/Impl/ISA/X86/VerifyNullVerifyPath.lean)
+publishes the empty Boolean on a mismatch, releases the reader
+and returns to `VerifyScript+523` with `RAX = 0` and status 11.
+A matching comparison publishes a one-byte true value and
+releases it before reading CHECKSIG. [The reached path](../../BtcLean/Impl/ISA/X86/VerifyNullWitness.lean)
+retains the original key, null signature, checker and flags at
+the helper entry.
+
 [The x86-64 comparison](../../BtcLean/Impl/ISA/X86/VerifyNullComparePath.lean)
 reads the commitment from the original locking script. Every
 permitted comparison reply and scratch choice yields the same
