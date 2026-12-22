@@ -165,6 +165,10 @@ import BtcLean.Impl.ISA.RV64.VerifyNullRemoved
 import BtcLean.Impl.ISA.RV64.VerifyNullReturnState
 import BtcLean.Impl.ISA.RV64.VerifyNullMainFirst
 import BtcLean.Impl.ISA.RV64.VerifyNullMainReturn
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashNullConsume
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashNullDepth
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashNullSelect
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashNullSkip
 import BtcLean.Impl.ISA.RV64.VerifyNullSavedCursors
 import BtcLean.Impl.ISA.RV64.VerifyNullSavedFirst
 import BtcLean.Impl.ISA.RV64.VerifyNullSavedRelease
@@ -18927,6 +18931,39 @@ run_cmd checkDirectEdges [
       (``finishNullMismatch, ``ISA.RV64.Verify.Pending.finishNull),
       (``finishNullMismatch, ``ISA.RV64.VerifySequenceFixture.releases)]
 
+-- Deleting the key retains the null signature and skips a second payload release.
+open ISA.RV64.VerifySplitFixture.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``NullOperandsReleased.image, ``DeleteAt.image),
+      (``NullOperandsReleased.image, ``ImageAt.trace),
+      (``NullOperandsReleased.image, ``NullOperandsReleased.path),
+      (``NullOperandsReleased.select, ``NullOperandsReleased.image),
+      (``NullOperandsReleased.select, ``NullOperandsReleased.pc),
+      (``NullOperandsReleased.select, ``NullOperandsReleased.slot),
+      (``NullOperandsReleased.select, ``VectorFramedResult.byte),
+      (``NullOperandsReleased.select, ``selectNullResult),
+      (``VectorFramedResult.consumeNull, ``ISA.Core.StackItems.Backed.fresh),
+      (``VectorFramedResult.consumeNull, ``ImageAt.deleteAt),
+      (``VectorFramedResult.consumeNull, ``VectorFramedResult.success),
+      (``VectorFramedResult.consumeNull, ``releaseKey),
+      (``VectorFramedResult.consumeNull, ``skipNullSignature),
+      (``VectorFramedResult.nullDepth, ``NullOperandsReleased.image),
+      (``VectorFramedResult.nullDepth, ``NullOperandsReleased.select),
+      (``VectorFramedResult.nullDepth, ``VectorFramedResult.consumeNull),
+      (``VectorFramedResult.nullDepth, ``VectorFramedResult.inverse),
+      (``VectorFramedResult.nullDepth, ``VectorFramedResult.op),
+      (``VectorFramedResult.nullDepth, ``checkResultDepth),
+      (``VectorFramedResult.nullDepth, ``falseStack_header),
+      (``VectorFramedResult.nullDepth, ``publishFalse),
+      (``selectNullResult, ``booleanLength),
+      (``selectNullResult, ``booleanVector),
+      (``selectNullResult, ``ISA.RV64.checkedWindow),
+      (``skipNullSignature, ``emptyItems_signatureOnly),
+      (``skipNullSignature, ``resumeStore),
+      (``skipNullSignature, ``ISA.RV64.checkedWindow)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -18943,6 +18980,7 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.VerifySplitFixture.KeyHash.NullOperandsReleased.image,
     ``ISA.RV64.VerifySplitFixture.Flagged.SavedNullPair.bounds,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.verifier,
     ``ISA.RV64.Eval.Payload.Initial.Slots.pop,
@@ -21201,6 +21239,11 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorFramedResult.consumeNull,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.VectorFramedResult.nullDepth,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.selectNullResult,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.NullOperandsReleased.select,
+    ``ISA.RV64.VerifySplitFixture.KeyHash.skipNullSignature,
     ``ISA.RV64.Verify.Pending.afterInitialNull,
     ``ISA.RV64.VerifySplitFixture.Flagged.finishNullMismatch,
     ``ISA.RV64.VerifySplitFixture.Flagged.finishNullFalse,
@@ -44528,6 +44571,26 @@ private def forEachSpendPath
           ``ISA.RV64.Verify.releaseSelected,
           ``ISA.RV64.Verify.Pending.finishNull,
           ``ISA.RV64.Verify.finishStackNullFrom] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.KeyHash.VectorFramedResult.nullDepth then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.releaseKey,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.deleteAt,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.skipNullSignature,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.selectNullResult,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.initializeFalse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.skipEmptyResult,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.publishFalse,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.checkResultDepth] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.KeyHash.releaseSignature,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.selectResult,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.FramedResult.consumeWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.OperandsReleased.selectWith,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.FramedResult.falseDepthWith] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

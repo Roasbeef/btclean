@@ -3523,6 +3523,10 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [VectorFramedResult.nullDepth](RV64/VerifyKeyHashNullDepth.lean)
+  releases the key after CHECKSIG and publishes false in the first
+  slot. [The empty signature](RV64/VerifyKeyHashNullSkip.lean) has
+  no payload to release. The depth check returns to the RV64 loop.
 * [NullReturnState.unwind](RV64/VerifyNullUnwind.lean) restores the
   RV64 verifier after the locking interpreter reports failure.
   [finishNullMismatch and finishNullFalse](RV64/VerifyNullMainReturn.lean)

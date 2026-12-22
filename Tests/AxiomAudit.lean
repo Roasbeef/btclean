@@ -8889,6 +8889,12 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.Pending.afterInitialNull
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.finishNullMismatch
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.finishNullFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VectorFramedResult.consumeNull
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.NullOperandsReleased.image
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.VectorFramedResult.nullDepth
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.selectNullResult
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.NullOperandsReleased.select
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.skipNullSignature
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.SavedNullPair.bounds
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.AtRelease.dropNull
 #assert_axioms BtcLean.Impl.ISA.RV64.Verify.dropSavedAfterNull
