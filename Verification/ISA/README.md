@@ -883,8 +883,17 @@ retire the public return with an empty stack. The caller observes
 `scriptCheck` for every permitted choice of scratch memory.
 These proofs use the existing runtime and ECDSA contracts.
 
-Other successful signing modes still stop at the script filter
-on the flagged path.
+[Both btcd binaries](../../BtcLean/Impl/ISA/Spend/KeyHashAdmittedSigning.lean)
+also cover a matching key and a strict signature body with DERSIG set.
+An unexpected witness still returns error 63 from `NewEngine`.
+Otherwise [the two key parser calls](../../BtcLean/Impl/ISA/Spend/KeyHashAdmittedKey.lean)
+agree on the key bytes, saved signature and hash type. Both retain
+the selected transaction and flags. An error from
+[either parser](../../BtcLean/Impl/ISA/Spend/KeyHashAdmittedTerminal.lean)
+returns false. A successful parse with SINGLE and no matching output
+[returns the selected verdict](../../BtcLean/Impl/ISA/Spend/KeyHashAdmittedExecute.lean)
+for every permitted service reply. Other successful parses reach
+the script filter.
 
 With DERSIG set, the [classifier](../../BtcLean/Impl/ISA/Spend/DerFailure.lean)
 uses the full signature, including its trailing hash type. For a

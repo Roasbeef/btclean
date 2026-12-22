@@ -5447,6 +5447,10 @@ import BtcLean.Impl.ISA.Spend.KeyHashDerAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashDerFour
 import BtcLean.Impl.ISA.Spend.KeyHashDerObserved
 import BtcLean.Impl.ISA.Spend.KeyHashDerTerminal
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedExecute
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedKey
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedSigning
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedTerminal
 import BtcLean.Impl.ISA.X86.EngineWitnessDerDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessDerExecution
 import BtcLean.Impl.ISA.X86.EngineWitnessDerHandler

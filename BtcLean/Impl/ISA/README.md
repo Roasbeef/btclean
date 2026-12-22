@@ -3468,6 +3468,18 @@ Checked claims:
   and [x86-64](X86/EngineWitnessFlagSigningExecute.lean) then return
   from Execute at depth zero. The caller's nil test agrees with
   `scriptCheck` on either result.
+* [EncodingReached.admitted](Spend/KeyHashAdmittedKey.lean)
+  reaches the key parser with DERSIG clear or with DERSIG set and
+  a strict signature body. `AdmittedKey.agreement` checks the same
+  key, signature, hash type, flags and transaction on both machines.
+* [FlaggedConstructors.signing_admitted_of_weight](Spend/KeyHashAdmittedSigning.lean)
+  follows both btcd binaries for a matching P2PKH spend under either
+  encoding rule. An unexpected witness still stops at `NewEngine`.
+  Otherwise [parse failures](Spend/KeyHashAdmittedTerminal.lean)
+  return false. With a successful parse and no corresponding SINGLE
+  output, [both callers](Spend/KeyHashAdmittedExecute.lean) receive
+  the Script verdict under the ECDSA contract. The other successful
+  paths reach the script filter.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

@@ -3801,6 +3801,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.GoDer.witness
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.classified_of_malformed
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.LengthReached.rejectDer
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.AdmittedKey.execute
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.EncodingReached.admitted
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.AdmittedKey.calls
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.AdmittedKey.agreement
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.AdmittedKey.answers
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.EncodingDecision.admitted
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.signing_admitted_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.AdmittedKey.terminal
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerHandler.kept
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerHandler.step
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.der_execute

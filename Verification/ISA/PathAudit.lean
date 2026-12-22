@@ -3213,6 +3213,10 @@ import BtcLean.Impl.ISA.Spend.KeyHashDerAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashDerFour
 import BtcLean.Impl.ISA.Spend.KeyHashDerObserved
 import BtcLean.Impl.ISA.Spend.KeyHashDerTerminal
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedExecute
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedKey
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedSigning
+import BtcLean.Impl.ISA.Spend.KeyHashAdmittedTerminal
 import BtcLean.Impl.ISA.X86.EngineWitnessDerDispatch
 import BtcLean.Impl.ISA.X86.EngineWitnessDerExecution
 import BtcLean.Impl.ISA.X86.EngineWitnessDerHandler
@@ -15349,6 +15353,146 @@ run_cmd checkDirectEdges [
       (``ReachedCheckSig.der_execute, ``DerReturned.execute),
       (``ReachedCheckSig.der_execute, ``SignatureLength.branch)]
 
+-- The admitted encoding paths keep the original calls, method byte and flag words.
+open ISA.Spend.FlaggedConstructors in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``AdmittedKey, ``BtcLean.Script.Flags.derSig),
+      (``AdmittedKey, ``ISA.RV64.EngineWitness.WithWitness.DerKey),
+      (``AdmittedKey, ``KeyParserReached),
+      (``AdmittedKey, ``LengthReached),
+      (``AdmittedKey, ``ISA.X86.EngineWitness.WithWitness.DerKey),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.KeyHash.EncodingState.saved),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.KeyHash.transactionKept),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.path),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.request),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.sigBytes),
+      (``AdmittedKey.agreement, ``ISA.RV64.EngineWitness.WithWitness.ParserCall.engine),
+      (``AdmittedKey.agreement, ``ISA.Spend.ConstructorCaller.embedded),
+      (``AdmittedKey.agreement, ``ISA.Spend.ConstructorView.argument),
+      (``AdmittedKey.agreement, ``AdmittedKey.calls),
+      (``AdmittedKey.agreement, ``ISA.Spend.TxFixture.BodyAt),
+      (``AdmittedKey.agreement, ``ISA.Spend.btcdFlagArgument),
+      (``AdmittedKey.agreement, ``ISA.SpendImages.btcdAMD64ECDSAPubKeyParsesBase),
+      (``AdmittedKey.agreement, ``ISA.SpendImages.btcdRV64ECDSAPubKeyParsesBase),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.KeyHash.EncodingState.saved),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.KeyHash.transactionKept),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.path),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.request),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.sigBytes),
+      (``AdmittedKey.agreement, ``ISA.X86.EngineWitness.WithWitness.ParserCall.engine),
+      (``AdmittedKey.answers, ``ISA.RV64.EngineWitness.KeyHash.transactionKept),
+      (``AdmittedKey.answers, ``ISA.RV64.EngineWitness.WithWitness.AnswerState.fields),
+      (``AdmittedKey.answers, ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers),
+      (``AdmittedKey.answers, ``ISA.Spend.ConstructorCaller.embedded),
+      (``AdmittedKey.answers, ``ISA.Spend.ConstructorView.argument),
+      (``AdmittedKey.answers, ``AdmittedKey.calls),
+      (``AdmittedKey.answers, ``AnswersReached.mk),
+      (``AdmittedKey.answers, ``ISA.Spend.FlaggedConstructors.Returned.rvCaller),
+      (``AdmittedKey.answers, ``ISA.Spend.FlaggedConstructors.Returned.xCaller),
+      (``AdmittedKey.answers, ``ISA.Spend.TxFixture.BodyAt),
+      (``AdmittedKey.answers, ``ISA.Spend.btcdFlagArgument),
+      (``AdmittedKey.answers, ``ISA.X86.EngineWitness.KeyHash.transactionKept),
+      (``AdmittedKey.answers, ``ISA.X86.EngineWitness.WithWitness.AnswerState.fields),
+      (``AdmittedKey.answers, ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers),
+      (``AdmittedKey.calls, ``BtcLean.Script.Flags.derSig),
+      (``AdmittedKey.calls, ``ISA.RV64.EngineWitness.WithWitness.DerKey.call),
+      (``AdmittedKey.calls, ``AdmittedKey),
+      (``AdmittedKey.calls, ``KeyParserReached.rvCall),
+      (``AdmittedKey.calls, ``KeyParserReached.xCall),
+      (``AdmittedKey.calls, ``ISA.X86.EngineWitness.WithWitness.DerKey.call),
+      (``AdmittedKey.execute, ``ISA.RV64.EngineWitness.WithWitness.RemovalReached.execute),
+      (``AdmittedKey.execute, ``ISA.RV64.EngineWitness.WithWitness.RemovalScan.continueWith),
+      (``AdmittedKey.execute, ``ISA.RV64.EngineWitness.WithWitness.SigningExecuted),
+      (``AdmittedKey.execute, ``ISA.RV64.EngineWitness.WithWitness.signingBranch),
+      (``AdmittedKey.execute, ``AdmittedKey.terminal),
+      (``AdmittedKey.execute, ``CheckReached.rvPath),
+      (``AdmittedKey.execute, ``CheckReached.xPath),
+      (``AdmittedKey.execute, ``EncodingReached.payload),
+      (``AdmittedKey.execute, ``RemovalsReached.sign),
+      (``AdmittedKey.execute, ``ISA.Spend.FlaggedConstructors.Returned.rvCaller),
+      (``AdmittedKey.execute, ``ISA.Spend.FlaggedConstructors.Returned.rvPath),
+      (``AdmittedKey.execute, ``ISA.Spend.FlaggedConstructors.Returned.xCaller),
+      (``AdmittedKey.execute, ``ISA.Spend.FlaggedConstructors.Returned.xPath),
+      (``AdmittedKey.execute, ``SigningReachedAt.mk),
+      (``AdmittedKey.execute, ``TerminalsReached.remove),
+      (``AdmittedKey.execute, ``ISA.X86.EngineWitness.WithWitness.RemovalReached.execute),
+      (``AdmittedKey.execute, ``ISA.X86.EngineWitness.WithWitness.RemovalScan.continueWithFrame),
+      (``AdmittedKey.execute, ``ISA.X86.EngineWitness.WithWitness.SigningExecuted),
+      (``AdmittedKey.execute, ``ISA.X86.EngineWitness.WithWitness.signingBranch),
+      (``AdmittedKey.terminal, ``ISA.RV64.EngineWitness.WithWitness.HandlerRoute.terminal),
+      (``AdmittedKey.terminal, ``AdmittedKey.answers),
+      (``AdmittedKey.terminal, ``AnswersReached.returns),
+      (``AdmittedKey.terminal, ``ChoicesReached.build),
+      (``AdmittedKey.terminal, ``RecordsReached.route),
+      (``AdmittedKey.terminal, ``ResultsReached.choose),
+      (``AdmittedKey.terminal, ``ISA.Spend.FlaggedConstructors.Returned.digestImages),
+      (``AdmittedKey.terminal, ``RoutesReached.rvPath),
+      (``AdmittedKey.terminal, ``RoutesReached.xPath),
+      (``AdmittedKey.terminal, ``TerminalsReached.mk),
+      (``AdmittedKey.terminal, ``ISA.Spend.keyHashSignature_failedParse),
+      (``AdmittedKey.terminal, ``ISA.Spend.keyParses),
+      (``AdmittedKey.terminal, ``ISA.Spend.signatureParses),
+      (``AdmittedKey.terminal, ``ISA.X86.EngineWitness.WithWitness.HandlerRoute.terminal),
+      (``AdmittedSigning, ``BtcLean.Script.scriptCheck),
+      (``AdmittedSigning, ``ISA.RV64.EngineWitness.WithWitness.SigningExecuted),
+      (``AdmittedSigning, ``AdmittedThrough),
+      (``AdmittedSigning, ``ISA.X86.EngineWitness.WithWitness.SigningExecuted),
+      (``AdmittedThrough, ``BtcLean.Script.Interpreter.checkSignatureEncoding),
+      (``AdmittedThrough, ``BtcLean.Script.scriptCheck),
+      (``AdmittedThrough, ``BtcLean.Tx.inputWitness),
+      (``AdmittedThrough, ``AdmittedKey),
+      (``AdmittedThrough, ``CheckReached),
+      (``AdmittedThrough, ``DigestReached),
+      (``AdmittedThrough, ``EncodingReached),
+      (``AdmittedThrough, ``Observed),
+      (``AdmittedThrough, ``ParserReached),
+      (``AdmittedThrough, ``ISA.Spend.FlaggedConstructors.Returned),
+      (``AdmittedThrough, ``ShaReached),
+      (``AdmittedThrough, ``SigningReachedAt),
+      (``AdmittedThrough, ``VerifierReached),
+      (``AdmittedThrough, ``ISA.Spend.keyHashSignature),
+      (``AdmittedThrough, ``ISA.Spend.keyParses),
+      (``AdmittedThrough, ``ISA.Spend.signatureParses),
+      (``EncodingDecision.admitted, ``BtcLean.Script.Flags.derSig),
+      (``EncodingDecision.admitted, ``BtcLean.Script.Interpreter.checkSignatureEncoding),
+      (``EncodingDecision.admitted, ``BtcLean.Script.scriptCheck),
+      (``EncodingDecision.admitted, ``BtcLean.Secp256k1.Der.isStrict),
+      (``EncodingDecision.admitted, ``AdmittedKey.execute),
+      (``EncodingDecision.admitted, ``AdmittedSigning),
+      (``EncodingDecision.admitted, ``EncodingDecision.failedParse),
+      (``EncodingDecision.admitted, ``EncodingReached.admitted),
+      (``EncodingDecision.admitted, ``ISA.Spend.keyHashSignature),
+      (``EncodingDecision.admitted, ``ISA.Spend.keyHash_encoding),
+      (``EncodingReached.admitted, ``BtcLean.Script.Flags.derSig),
+      (``EncodingReached.admitted, ``BtcLean.Secp256k1.Der.isStrict),
+      (``EncodingReached.admitted, ``ISA.RV64.EngineWitness.WithWitness.DerBranch.parseKey),
+      (``EncodingReached.admitted, ``ISA.RV64.EngineWitness.WithWitness.SignatureLength.branch),
+      (``EncodingReached.admitted, ``ISA.Spend.DerFailure.classify_none_iff_strict),
+      (``EncodingReached.admitted, ``AdmittedKey),
+      (``EncodingReached.admitted, ``EncodingReached.rvCall),
+      (``EncodingReached.admitted, ``EncodingReached.xCall),
+      (``EncodingReached.admitted, ``LengthReached.rvPath),
+      (``EncodingReached.admitted, ``LengthReached.xPath),
+      (``EncodingReached.admitted, ``ParserReached.rvCall),
+      (``EncodingReached.admitted, ``ParserReached.xCall),
+      (``EncodingReached.admitted, ``ISA.Spend.PushSequence.bounds),
+      (``EncodingReached.admitted, ``ISA.X86.EngineWitness.WithWitness.DerBranch.parseKey),
+      (``EncodingReached.admitted, ``ISA.X86.EngineWitness.WithWitness.SignatureLength.branch),
+      (``signing_admitted_of_weight, ``BtcLean.Block.WeightWithinLimit),
+      (``signing_admitted_of_weight, ``BtcLean.Hash160.hash160),
+      (``signing_admitted_of_weight, ``BtcLean.Script.Flags.derSig),
+      (``signing_admitted_of_weight, ``BtcLean.Script.Flags.p2sh),
+      (``signing_admitted_of_weight, ``BtcLean.Script.Flags.witness),
+      (``signing_admitted_of_weight, ``BtcLean.Secp256k1.Der.isStrict),
+      (``signing_admitted_of_weight, ``BtcLean.Tx.inputWitness),
+      (``signing_admitted_of_weight, ``AdmittedSigning),
+      (``signing_admitted_of_weight, ``EncodingDecision.admitted),
+      (``signing_admitted_of_weight, ``encoding_of_weight),
+      (``signing_admitted_of_weight, ``ISA.Spend.PushSequence),
+      (``signing_admitted_of_weight, ``ISA.Spend.UnexpectedWitness.Agreement)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -15365,6 +15509,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.FlaggedConstructors.AdmittedKey.calls,
+    ``ISA.Spend.FlaggedConstructors.AdmittedKey.agreement,
     ``ISA.RV64.EngineWitness.WithWitness.DerAnswer.before,
     ``ISA.RV64.EngineWitness.WithWitness.DerAnswer.higher,
     ``ISA.RV64.EngineWitness.WithWitness.DerAnswer.reload,
@@ -19568,6 +19714,12 @@ private def forEachClassifiedPath
     ``ISA.Spend.FlaggedConstructors.signing_modes_of_weight,
     ``ISA.Spend.FlaggedConstructors.SigningModes.execute,
     ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight,
+    ``ISA.Spend.FlaggedConstructors.AdmittedKey.execute,
+    ``ISA.Spend.FlaggedConstructors.EncodingReached.admitted,
+    ``ISA.Spend.FlaggedConstructors.AdmittedKey.answers,
+    ``ISA.Spend.FlaggedConstructors.EncodingDecision.admitted,
+    ``ISA.Spend.FlaggedConstructors.signing_admitted_of_weight,
+    ``ISA.Spend.FlaggedConstructors.AdmittedKey.terminal,
     ``ISA.Spend.FlaggedConstructors.EncodingDecision.rejectDer,
     ``ISA.Spend.FlaggedConstructors.der_execute_of_weight,
     ``ISA.Spend.FlaggedConstructors.agree_der_four_of_weight,
@@ -39010,6 +39162,51 @@ private def forEachSpendPath
           ``ISA.X86.EngineWitness.WithWitness.DerBranch.parseKey,
           ``ISA.Spend.btcdFlagArgument_skipSignature] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.signing_admitted_of_weight then
+      for part in [
+          ``ISA.RV64.EngineWitness.WithWitness.SignatureLength.branch,
+          ``ISA.RV64.EngineWitness.WithWitness.DerBranch.pass,
+          ``ISA.RV64.EngineWitness.WithWitness.DerBranch.parseKey,
+          ``ISA.RV64.EngineWitness.WithWitness.DerKey.call,
+          ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKeyAfter,
+          ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.answers,
+          ``ISA.RV64.EngineWitness.WithWitness.RemovalReached.execute,
+          ``ISA.RV64.EngineWitness.WithWitness.SigningExecuted,
+          ``ISA.X86.EngineWitness.WithWitness.SignatureLength.branch,
+          ``ISA.X86.EngineWitness.WithWitness.DerBranch.pass,
+          ``ISA.X86.EngineWitness.WithWitness.DerBranch.parseKey,
+          ``ISA.X86.EngineWitness.WithWitness.DerKey.call,
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKeyAfter,
+          ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.answers,
+          ``ISA.X86.EngineWitness.WithWitness.RemovalReached.execute,
+          ``ISA.X86.EngineWitness.WithWitness.SigningExecuted,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.btcdFlagWord,
+          ``ISA.Spend.btcdFlagArgument_witness,
+          ``ISA.Spend.btcdFlagArgument_der,
+          ``ISA.Spend.btcdFlagArgument_skipSignature,
+          ``ISA.Spend.btcdFlagArgument_lowS,
+          ``ISA.Spend.DerFailure.classify_none_iff_strict,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.Spend.ConstructorCaller.embedded,
+          ``ISA.Spend.keyHashSignature_failedParse,
+          ``ISA.Spend.FlaggedConstructors.EncodingReached.admitted,
+          ``ISA.Spend.FlaggedConstructors.AdmittedKey.calls,
+          ``ISA.Spend.FlaggedConstructors.AdmittedKey.answers,
+          ``ISA.Spend.FlaggedConstructors.AdmittedKey.terminal,
+          ``ISA.Spend.FlaggedConstructors.AdmittedKey.execute,
+          ``ISA.Spend.FlaggedConstructors.EncodingDecision.admitted] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.EngineWitness.WithWitness.DerBranch.errorEntry,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.der_execute,
+          ``ISA.X86.EngineWitness.WithWitness.DerBranch.errorEntry,
+          ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.der_execute,
+          ``ISA.Spend.FlaggedConstructors.der_execute_of_weight,
+          ``ISA.Spend.FlaggedConstructors.EncodingDecision.rejectDer,
+          ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [
           (``ISA.RV64.EngineWitness.KeyHash.ProofStep.negative, [
@@ -39142,7 +39339,9 @@ private def forEachSpendPath
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight ||
-        n == ``ISA.Spend.FlaggedConstructors.SigningModes.execute then
+        n == ``ISA.Spend.FlaggedConstructors.SigningModes.execute ||
+        n == ``ISA.Spend.FlaggedConstructors.signing_admitted_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.EncodingDecision.admitted then
       for part in [
           ``ISA.RV64.checked_of_decodeAt,
           ``ISA.RV64.checked_arrives_block,
@@ -39172,7 +39371,8 @@ private def forEachSpendPath
           ``BtcLean.Script.Sighash.legacy_single_bug,
           ``BtcLean.Script.scriptCheck] do
         unless used.contains part do throwError "{n} omits {part}"
-    if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
+    if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight ||
+        n == ``ISA.Spend.FlaggedConstructors.signing_admitted_of_weight then
       for part in [
           ``ISA.RV64.EngineWitness.WithWitness.HandlerRoute.terminal,
           ``ISA.X86.EngineWitness.WithWitness.HandlerRoute.terminal,
