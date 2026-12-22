@@ -920,6 +920,12 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[Core on RV64](../../BtcLean/Impl/ISA/RV64/VerifyTruncatedOutcome.lean)
+returns error 15 if the first scriptSig token runs out of bytes.
+The caller supplies up to 3,840 scriptSig bytes. The proof loads the
+selected input, coin and witness, follows the two fills and the
+failing read, then returns to `0x6200` with `x10` clear.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty

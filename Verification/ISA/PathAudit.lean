@@ -192,6 +192,7 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroDecision
 import BtcLean.Impl.ISA.RV64.VerifyZeroDigest
 import BtcLean.Impl.ISA.RV64.VerifyZeroLock
 import BtcLean.Impl.ISA.RV64.VerifyZeroOutcome
+import BtcLean.Impl.ISA.RV64.VerifyTruncatedOutcome
 import BtcLean.Impl.ISA.RV64.VerifyZeroReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSelected
 import BtcLean.Impl.ISA.RV64.VerifyZeroUnlock
@@ -23429,6 +23430,93 @@ run_cmd checkDirectEdges [
       (``KeyHashPushes.zero, ``PushSequence.bounds),
       (``KeyHashPushes.zero, ``ZeroSignaturePush.encodings)]
 
+-- The selected RV64 caller returns error 15 on a truncated first token.
+open ISA.RV64.VerifySplitFixture.Flagged
+  ISA.RV64.Eval
+  ISA.RV64 in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``BtcLean.Tx.inputWitness),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.Core.Legacy.Loader.Reads),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.Core.Legacy.image),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.Core.SequenceWitness.address),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``Memset.Via),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.RV64.Returns),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``Verify.Loaded),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``Verify.LockingRejected),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``Verify.WitnessView),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``Verify.selected),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``VerifySequencePool.respond),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``VerifySplitFixture.Flagged.initial),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``VerifySplitFixture.Flagged.registers),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.Spend.coreFlagWord),
+      (``VerifySplitFixture.Flagged.TruncatedOutcome, ``ISA.SpendImages.coreRV64VerifyScriptBase),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``BtcLean.Block.WeightWithinLimit),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``BtcLean.Script.Token.read),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``BtcLean.Script.payToPubKeyHashScript),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``BtcLean.Script.scriptCheck),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``BtcLean.Tx.inputWitness),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Btcd.RiscV.readLE),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.Core.Legacy.Loader.Entry.reads),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.Core.Legacy.Loader.Reads),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.Core.Legacy.image),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.Core.SequenceWitness.address),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.Core.SequenceWitness.install),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.RV64.CheckedStep),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.RV64.CheckedTrace),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``GetOp.Restored),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Memset.Via),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.RV64.Returns),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Verify.Loaded),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Verify.LockingRejected),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Verify.WitnessView),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Verify.returns_badUnlock),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``Verify.selected),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySequenceFixture.access),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySequenceFixture.frames),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``VerifySequencePool.fills),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySequencePool.respond),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.TruncatedOutcome),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.entry),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.initial),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.masks),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.registers),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.Flagged.witness),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.dispatch),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.environment),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``VerifySplitFixture.loaded),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``VerifySplitFixture.ready),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.sigRangeInPage),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``VerifySplitFixture.unlockingInPage),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.Spend.FirstFailure),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.Spend.TxLimits.of_weight),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.Spend.coreFlagWord),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight, ``ISA.Spend.keyHashLength),
+      (``VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -26029,6 +26117,7 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.callZero,
     ``ISA.RV64.EngineWitness.KeyHash.ZeroEncodingCall.returns,
     ``ISA.RV64.EngineWitness.KeyHash.ZeroEncodingCall.store,
@@ -53522,6 +53611,60 @@ private def forEachSpendPath
           ``ISA.Spend.FlaggedConstructors.agree_core_emptySignature_of_weight,
           ``ISA.Spend.FlaggedConstructors.agree_emptySignature_four_of_weight,
           ``ISA.Spend.FlaggedConstructors.agree_initialKeyHash_four_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.TruncatedOutcome,
+          ``BtcLean.Script.Token.read,
+          ``ISA.Spend.FirstFailure,
+          ``ISA.Spend.scriptCheck_badUnlock,
+          ``ISA.Spend.verifyScript_badUnlock,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.Spend.coreFlagWord,
+          ``BtcLean.Tx.inputWitness,
+          ``ISA.RV64.VerifySplitFixture.Flagged.entry,
+          ``ISA.RV64.VerifySplitFixture.Flagged.witness,
+          ``ISA.RV64.VerifySplitFixture.Flagged.masks,
+          ``ISA.Core.Legacy.Loader.Entry.reads,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.RV64.Verify.returns_badUnlock,
+          ``ISA.RV64.Verify.returns_failedSig,
+          ``ISA.RV64.Verify.failedSig,
+          ``ISA.RV64.Verify.returnAfterFailureAt,
+          ``ISA.RV64.Verify.finishFailedAt,
+          ``ISA.RV64.Verify.retire,
+          ``ISA.RV64.Verify.LockingRejected,
+          ``ISA.RV64.Eval.returns_malformedAt,
+          ``ISA.RV64.Eval.returns_failedRead,
+          ``ISA.RV64.Eval.firstReader,
+          ``ISA.RV64.Eval.callReader,
+          ``ISA.RV64.Eval.readFailed,
+          ``ISA.RV64.Eval.recordFailedRead,
+          ``ISA.RV64.Eval.failureCode_eq,
+          ``ISA.RV64.Eval.retireStatus,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.GetOp.Restored] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.existsPairReturn_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.existsNullReturn_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.existsZeroReturn_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.signedReturn_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.checkSig_of_weight,
+          ``ISA.RV64.VerifySplitFixture.KeyHash.NullSigCall.finish,
+          ``ISA.Spend.EmptySignaturePush,
+          ``ISA.Spend.ZeroSignaturePush,
+          ``ISA.Spend.KeyHashPushes,
+          ``ISA.Spend.scriptCheck_keyHashFlags,
+          ``ISA.Spend.scriptCheck_keyHashEmptySignature,
+          ``ISA.Spend.scriptCheck_keyHashZeroSignature,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

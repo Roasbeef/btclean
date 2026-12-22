@@ -1530,6 +1530,7 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroDecision
 import BtcLean.Impl.ISA.RV64.VerifyZeroDigest
 import BtcLean.Impl.ISA.RV64.VerifyZeroLock
 import BtcLean.Impl.ISA.RV64.VerifyZeroOutcome
+import BtcLean.Impl.ISA.RV64.VerifyTruncatedOutcome
 import BtcLean.Impl.ISA.RV64.VerifyZeroReturn
 import BtcLean.Impl.ISA.RV64.VerifyZeroSelected
 import BtcLean.Impl.ISA.RV64.VerifyZeroUnlock

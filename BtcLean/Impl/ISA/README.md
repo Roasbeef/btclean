@@ -3524,6 +3524,11 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Flagged.existsTruncatedReturn_of_weight](RV64/VerifyTruncatedOutcome.lean)
+  proves Core on RV64 rejects a scriptSig whose first token is
+  truncated. For a scriptSig of up to 3,840 bytes the verifier
+  replaces the status with 15, restores the caller and returns zero
+  in `x10`. The selected input also fails `scriptCheck`.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

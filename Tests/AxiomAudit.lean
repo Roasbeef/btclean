@@ -9009,6 +9009,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lockOfBounds
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.zeroRejects_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.existsZeroReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.returnStateOfBound
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.mismatchOfBound
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.zeroHashSelected
