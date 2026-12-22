@@ -31,7 +31,8 @@ lake build Tests.AxiomCommand BtcLean.Impl.ISA.SignatureImages BtcLean.Impl.ISA.
     BtcLean.Impl.ISA.X86.ExecuteEncodingCheck BtcLean.Impl.ISA.X86.EngineWitnessFlagLength \
     BtcLean.Impl.ISA.X86.EngineWitnessDerReturn BtcLean.Impl.ISA.X86.EngineWitnessFlagRoute \
     BtcLean.Impl.ISA.Spend.KeyHashEncodingLength BtcLean.Impl.ISA.X86.EngineWitnessDerPropagation \
-    BtcLean.Impl.ISA.X86.VerifySavedPairShapePublic
+    BtcLean.Impl.ISA.X86.VerifySavedPairShapePublic \
+    BtcLean.Impl.ISA.Spend.KeyHashEmptyAgreement BtcLean.Impl.ISA.Spend.KeyHashPushedFour
 
 # Keep the model and every replay artifact outside btclean's Lake search path.
 leanpath=$(lake env printenv LEAN_PATH)
@@ -71,7 +72,10 @@ for name in RattleFinality RattleDecisions RattleResolves RattleMemoryBase Rattl
     RattleCheckSigSave RattleEmptySignature RattleKeyReturn RattleKeyEncoding \
     RattleEmptyCall RattleEmptyRoundTrip RattleEmptyResult RattleEmptyStore \
     RattleEmptyResume RattleEmptyObserved RattleEmptyCycles RattleOpcodeReturn \
-    RattleOpcodeStep RattleEmptyExecute RattleEmptySelected RattleEmptyChanges; do
+    RattleOpcodeStep RattleEmptyExecute RattleEmptySelected RattleEmptyChanges \
+    RattleZeroPushCall RattleZeroPushObserved RattleZeroPushRoundTrip \
+    RattleZeroPushResume RattleZeroPushCycles RattleZeroPushExecute \
+    RattleZeroPushSelected RattleZeroMiddle RattleZeroRetired RattleZeroSelected; do
     lean -j1 -DwarningAsError=true -R "$here" -o "$work/$name.olean" "$here/$name.lean"
     echo "Checked $name."
 done

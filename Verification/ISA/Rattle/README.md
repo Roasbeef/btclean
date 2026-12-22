@@ -143,6 +143,15 @@ When DERSIG requires a strict encoding, a malformed signature gives 23.
 A false result gives 2. If the result is true and the witness is
 unexpected, the caller sees 42.
 
+For any of the four pushes of an empty signature,
+[`core_zero_release_of_weight`](RattleZeroSelected.lean) follows the
+same delete and return from a selected input. The two branches
+disagree on the status even though they both clear RAX. A matching
+key hash gives 2. A mismatch gives 11 and also requires deleting
+the public key. [`RetiredZero`](RattleZeroRetired.lean) records which
+allocations the caller released. The proof covers every permitted
+reply to the last delete and constructs a run that reaches the caller.
+
 ### btcd empty signature
 
 An empty signature and a matching public key reach CHECKSIG with two
@@ -174,6 +183,16 @@ zero words of the empty item. RAX and RBX are zero. The linked caller
 continues from the end of the 68 cycles to the public `Execute` return
 at `0x5000` with `ErrEvalFalse` (10). The result agrees with
 `scriptCheck` on the selected input.
+
+[`btcd_zero_push_signature_of_weight`](RattleZeroPushSelected.lean)
+also covers PUSHDATA1, PUSHDATA2 and PUSHDATA4 with a length of zero.
+After the first 21 cycles, [the call](RattleZeroPushObserved.lean)
+exposes a difference between the four encodings. OP_0 supplies a nil
+slice. Each longer push supplies a pointer to the start of the key
+token and the remaining capacity in the input buffer. We recover
+all three words from physical RAM along with the return address,
+and read the key slice from RBX, RCX and RDI. The subsequent length
+test gives the same false item in all four cases.
 
 [Decoder controls](RattleEmptyChanges.lean) change one byte in each of
 the 68 instructions. Both configurations reject the original operand
