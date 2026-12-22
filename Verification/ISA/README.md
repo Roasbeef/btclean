@@ -982,6 +982,13 @@ appends the key and advances the cursor. Given a successful return
 and the retained bytes, [the caller](../../BtcLean/Impl/ISA/RV64/EvalInitialPublished.lean)
 can read both headers and the key payload.
 
+[The x86-64 locking interpreter](../../BtcLean/Impl/ISA/X86/VerifyNullHashComplete.lean)
+duplicates the key and computes HASH160. For either P2SH setting
+and every permitted choice of the four hash scratch memories, the
+depth check reaches `EvalScript+723` with the null signature, key
+and computed digest in order. The 20-byte commitment, EQUALVERIFY
+and CHECKSIG remain unread.
+
 [The x86-64 Core entry](../../BtcLean/Impl/ISA/X86/VerifyNullLock.lean)
 follows the first interpreter return to `VerifyScript+324`.
 The initial 24-byte array reply reserves the empty slot in the

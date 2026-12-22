@@ -3566,6 +3566,10 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [Backup.stackHashNull](X86/VerifyNullHashComplete.lean) follows
+  x86-64 Bitcoin Core through DUP and HASH160 with an empty signature.
+  [NullDigested.publish](X86/VerifyNullPublish.lean) preserves the
+  two original slots and writes the key digest into the third.
 * [Backup.lockingNull](X86/VerifyNullLock.lean) follows x86-64
   Bitcoin Core from `VerifyScript` through `OP_0` and a nonempty
   key push to the locking `EvalScript` call. [The first interpreter](X86/EvalInitialPushed.lean)
