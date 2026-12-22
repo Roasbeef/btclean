@@ -31,8 +31,8 @@ variable {y z j s w x : State} {h sig : List UInt8} {input : TxIn}
 variable {d e f g k : State}
 
 /-- All nine primitive arguments come from the entered parser and the digest return. -/
-theorem ProofAt.arguments (state : ProofAt j c g)
-    (origin : ProofOrigin m i signature key method a t j) :
+theorem ProofAt.argumentsWith {bits : Word} (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j bits) :
     g.regs 10 = t.regs 10 ∧ g.regs 11 = t.regs 11 ∧ g.regs 12 = t.regs 12 ∧
     g.regs 13 = t.regs 13 ∧ g.regs 14 = t.regs 14 + -1 ∧ g.regs 15 = t.regs 15 ∧
     g.regs 16 = c.regs 10 ∧ g.regs 17 = c.regs 11 ∧ g.regs 8 = c.regs 12 := by
@@ -43,6 +43,14 @@ theorem ProofAt.arguments (state : ProofAt j c g)
   unfold ProofUpper at top
   simp (disch := decide) only [top] at k l n d h z
   exact ⟨k.trans kp, l.trans kl, n.trans kc, d.trans dp, h.trans dl, z.trans dc, digest⟩
+
+/-- The clear-flag caller uses the same nine registers. -/
+theorem ProofAt.arguments (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j) :
+    g.regs 10 = t.regs 10 ∧ g.regs 11 = t.regs 11 ∧ g.regs 12 = t.regs 12 ∧
+    g.regs 13 = t.regs 13 ∧ g.regs 14 = t.regs 14 + -1 ∧ g.regs 15 = t.regs 15 ∧
+    g.regs 16 = c.regs 10 ∧ g.regs 17 = c.regs 11 ∧ g.regs 8 = c.regs 12 :=
+  state.argumentsWith origin
 
 /-- The crypto helper reads all 32 bytes of the same digest returned at +76. -/
 theorem ProofAt.digestOf {msgBytes : List UInt8} (state : ProofAt j c g)
@@ -67,11 +75,11 @@ theorem ProofAt.digest (state : ProofAt j c g) (ret : SingleReturned u b c) :
   state.digestOf ret.verifier
 
 /-- The actual public key and DER prefix agree with the two selected pushes. -/
-theorem ProofAt.payloads (state : ProofAt j c g)
-    (origin : ProofOrigin m i signature key method a t j) :
+theorem ProofAt.payloadsWith {bits : Word} (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j bits) :
     ShaReply.argument g.mem (g.regs 10) (g.regs 11) = key.data ∧
     ShaReply.argument g.mem (g.regs 13) (g.regs 14) = signature.data.dropLast := by
-  obtain ⟨kp, kl, _, dp, dl, _⟩ := state.arguments origin
+  obtain ⟨kp, kl, _, dp, dl, _⟩ := state.argumentsWith origin
   rw [kp, kl, dp, dl]
   have kept := origin.site.kept.trans state.kept
   refine ⟨ShaReply.reads origin.pub.1 (origin.pub.2.1.limit.trans_le (by decide))
@@ -83,6 +91,13 @@ theorem ProofAt.payloads (state : ProofAt j c g)
   intro k hk
   rw [List.getElem_dropLast]
   exact origin.sig.2.1.after kept _ _
+
+/-- The clear-flag caller supplies the original key and signature prefix. -/
+theorem ProofAt.payloads (state : ProofAt j c g)
+    (origin : ProofOrigin m i signature key method a t j) :
+    ShaReply.argument g.mem (g.regs 10) (g.regs 11) = key.data ∧
+    ShaReply.argument g.mem (g.regs 13) (g.regs 14) = signature.data.dropLast :=
+  state.payloadsWith origin
 
 /-- The memory-based crypto response evaluates the actual three arguments. -/
 def proofVerdict (g : State) : Bool :=

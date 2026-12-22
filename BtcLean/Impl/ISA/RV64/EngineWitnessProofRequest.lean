@@ -69,13 +69,13 @@ structure ProofRequest (signature key : Script.Token) (g : State)
   digest : ShaReply.argument g.mem (g.regs 16) (g.regs 17) = msgBytes
 
 /-- The actual parser operands and measured digest result yield a valid request. -/
-theorem ProofAt.requestOf {msgBytes : List UInt8} (state : ProofAt j c g)
+theorem ProofAt.requestFor {bits : Word} {msgBytes : List UInt8} (state : ProofAt j c g)
     (ret : VerifierDigest u c msgBytes)
-    (origin : ProofOrigin m i signature key method a t j) :
+    (origin : ProofOrigin m i signature key method a t j bits) :
     ProofRequest signature key g msgBytes := by
   obtain ⟨_, _, _, _, invoke⟩ := state.path
-  obtain ⟨kp, kl, kc, dp, dl, dc, hp, hl, hc⟩ := state.arguments origin
-  obtain ⟨pub, der⟩ := state.payloads origin
+  obtain ⟨kp, kl, kc, dp, dl, dc, hp, hl, hc⟩ := state.argumentsWith origin
+  obtain ⟨pub, der⟩ := state.payloadsWith origin
   have pubLen : (t.regs 11).toNat = key.data.length := by
     have := origin.pub.2.2.2.2
     rw [origin.pub.1, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -97,9 +97,22 @@ theorem ProofAt.requestOf {msgBytes : List UInt8} (state : ProofAt j c g)
   rw [invoke.caller.1]
   exact ⟨by decide, writable (by decide) (by decide), writable (by decide) (by decide)⟩
 
+/-- The clear-flag caller reaches the same measured verification request. -/
+theorem ProofAt.requestOf {msgBytes : List UInt8} (state : ProofAt j c g)
+    (ret : VerifierDigest u c msgBytes)
+    (origin : ProofOrigin m i signature key method a t j) :
+    ProofRequest signature key g msgBytes :=
+  state.requestFor ret origin
+
 /-- On missing-output SINGLE, the measured operands yield a valid request. -/
+theorem ProofAt.requestWith {bits : Word} (state : ProofAt j c g)
+    (ret : SingleReturned u b c)
+    (origin : ProofOrigin m i signature key method a t j bits) : ProofRequest signature key g :=
+  state.requestFor ret.verifier origin
+
+/-- The clear-flag exceptional digest reaches the measured request. -/
 theorem ProofAt.request (state : ProofAt j c g) (ret : SingleReturned u b c)
     (origin : ProofOrigin m i signature key method a t j) : ProofRequest signature key g :=
-  state.requestOf ret.verifier origin
+  state.requestWith ret origin
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

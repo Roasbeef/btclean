@@ -36,11 +36,11 @@ variable {r out step : State}
 /-- The active verifier before digest computation is the same one
 that supplied the script, both signature headers and checked parser. -/
 structure ProofOrigin (m : Memory) (i : Nat) (signature key : Script.Token) (method : UInt8)
-    (a t j : State) : Prop where
+    (a t j : State) (bits : Word := 0) : Prop where
   /-- The removal caller keeps its transaction header and loaded code. -/
   site : LegacySite m i method j
   /-- The original dispatcher and the empty stack are still live. -/
-  outer : SigOrigin a j
+  outer : SigOrigin a j bits
   /-- The original engine has no signature cache. -/
   cache : readLE j.mem (window 0 + 88) 8 = 0
   /-- These are the two slices selected by the value parser. -/

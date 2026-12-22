@@ -79,8 +79,9 @@ theorem ProofAt.retained (state : ProofAt j c g)
 
 /-- Caller storage above the verification frames retains both script
 headers, dispatch and engine fields. -/
-theorem SigOrigin.afterProof (outer : SigOrigin a j) (keep : SigRetained j.mem g.mem) :
-    SigOrigin a g := by
+theorem SigOrigin.afterProofWith {bits : Word} (outer : SigOrigin a j bits)
+    (keep : SigRetained j.mem g.mem) :
+    SigOrigin a g bits := by
   refine ⟨outer.kept.trans keep.kept, outer.higher.trans ?_, ?_, ?_, ?_, ?_⟩
   · intro x n held gap _
     exact keep _ _ held (fun z hz => le_trans (by decide) (gap z hz))
@@ -90,5 +91,10 @@ theorem SigOrigin.afterProof (outer : SigOrigin a j) (keep : SigRetained j.mem g
   · exact outer.header
   · exact outer.legacy
   exact outer.flags
+
+/-- The original caller retains the clear flag word. -/
+theorem SigOrigin.afterProof (outer : SigOrigin a j) (keep : SigRetained j.mem g.mem) :
+    SigOrigin a g :=
+  outer.afterProofWith keep
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

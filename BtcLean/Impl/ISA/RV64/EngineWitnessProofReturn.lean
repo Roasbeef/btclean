@@ -78,9 +78,10 @@ theorem ProofGrant.links (grant : ProofGrant scratch g s) (state : ProofAt j c g
 
 /-- The actual return value reaches CHECKSIG through the checker,
 cache selector, base verifier and signature wrapper. -/
-theorem ProofGrant.returns (grant : ProofGrant scratch g s) (state : ProofAt j c g)
+theorem ProofGrant.returnsWith {bits : Word} (grant : ProofGrant scratch g s)
+    (state : ProofAt j c g)
     (rem : RemovalCall m h signature t x j)
-    (origin : ProofOrigin m i signature key method a t j)
+    (origin : ProofOrigin m i signature key method a t j bits)
     (base : LegacyMethod r x) (route : Routed z r) :
     ∃ y, ProofReturned s y := by
   obtain ⟨first, second, third, fourth, _⟩ := grant.links state rem
@@ -100,5 +101,13 @@ theorem ProofGrant.returns (grant : ProofGrant scratch g s) (state : ProofAt j c
   · rw [l.thread, d.thread, f.thread, e.thread, grant.caller.2]
   · rw [l.mem, d.mem, f.mem, e.mem]
   rw [l.result, d.result, f.result, e.result]
+
+/-- The clear-flag verifier follows the same four linked returns. -/
+theorem ProofGrant.returns (grant : ProofGrant scratch g s) (state : ProofAt j c g)
+    (rem : RemovalCall m h signature t x j)
+    (origin : ProofOrigin m i signature key method a t j)
+    (base : LegacyMethod r x) (route : Routed z r) :
+    ∃ y, ProofReturned s y :=
+  grant.returnsWith state rem origin base route
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

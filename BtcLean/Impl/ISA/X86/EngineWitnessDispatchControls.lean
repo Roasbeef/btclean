@@ -45,9 +45,9 @@ def SigConstructor (m : Memory) (init : Nat → Word) (sig : List UInt8) (heap :
 /-- The control fields of the selected script are independent of the
 Boolean written to the main stack. -/
 structure SigControls (m : Memory) (i : Nat) (sig h : List UInt8) (last : State)
-    (source : Memory → Prop := FromConstructor m i sig h) : Prop where
+    (init : Nat → Word := Split.regs i (Script.payToPubKeyHashScript h)) : Prop where
   /-- The remaining input and engine controls still come from this constructor. -/
-  fixed : source last.mem
+  fixed : SigConstructor m init sig last.mem
   /-- The public-key hash script is selected with an empty alternate stack. -/
   context : PushContext last.mem (window 0) 1
   /-- The tokenizer has advanced through byte 25 without error. -/
@@ -61,7 +61,7 @@ and all control fields at the last opcode, up to the new stack depth. -/
 theorem EqualKept.controlsWith {init : Nat → Word} (held : EqualKept s.mem last.mem)
     (call : CheckSigCall m sig h signature key z s) (size : h.length = 20)
     (fixed : SigConstructor m init sig s.mem) :
-    SigControls m i sig h last (SigConstructor m init sig) := by
+    SigControls m i sig h last init := by
   obtain ⟨_, before, _, _, charged, _, entry⟩ := call.1
   have field := held.engine entry.engine
   refine ⟨?_, ?_, ?_, ?_⟩

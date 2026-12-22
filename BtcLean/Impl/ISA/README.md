@@ -3366,6 +3366,28 @@ Checked claims:
   [x86-64](X86/EngineWitnessFlagSingle.lean) callees return the
   exceptional digest `Sighash.one`. Every other mode reaches the
   script filter with the same flags and transaction.
+* `ReachedCheckSig.noCache` reads the nil signature cache from
+  the original [RV64](RV64/EngineWitnessFlagCache.lean) and
+  [x86-64](X86/EngineWitnessFlagCache.lean) engines. Given the
+  exceptional digest return, `RemovalReached.dispatch` follows
+  the selectors to `ECDSAVerify` on
+  [RV64](RV64/EngineWitnessFlagSigningDispatch.lean) and
+  [x86-64](X86/EngineWitnessFlagSigningDispatch.lean). Both
+  paths retain the flags, input index and transaction body.
+* `RemovalReached.request` identifies the three arguments of those
+  [RV64](RV64/EngineWitnessFlagSigningRequest.lean) and
+  [x86-64](X86/EngineWitnessFlagSigningRequest.lean) calls. Reading
+  the key, signature prefix and exceptional digest from each
+  machine gives the `keyHashSignature` verdict under the existing
+  ECDSA contract.
+* Given a scoped reply, [ProofGrant.returnsWith](RV64/EngineWitnessProofReturn.lean)
+  follows all four RV64 returns to CHECKSIG.
+  [ProofReturned.handlerFor](RV64/EngineWitnessProofHandler.lean)
+  retains the measured Boolean and
+  [original flags](RV64/EngineWitnessProofKept.lean).
+  Given the checked x86-64 return and parser state,
+  [CryptoReturned.handlerWith](X86/EngineWitnessDispatchHandler.lean)
+  recovers the engine, flag word and caller slots.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

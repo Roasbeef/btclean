@@ -5,9 +5,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagSingle
 /-!
   # The selected flagged spend through the signing mode branches
 
-  On a successful parse each machine reads the actual method byte
-  and output count. Only SINGLE without a matching output returns
-  the exceptional digest. Every other mode reaches the script filter.
+  After a successful parse, each machine reads the method byte.
+  Only SINGLE reads the output count. SINGLE without a matching output
+  returns the exceptional digest. All other cases reach the script filter.
 
   Checked claims:
   * Both targets return the independent digest on the exceptional path.
@@ -34,8 +34,9 @@ def SigningModes (flags : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
     (fun m => RV64.EngineWitness.WithWitness.SigningBranch m flags tx i hash signature)
     (fun m => X86.EngineWitness.WithWitness.SigningBranch m flags tx i hash signature)
 
-/-- The measured mode test and original output count choose the
-exceptional return or the beginning of the ordinary script filter. -/
+/-- Both machines test the mode. Only SINGLE reads the output count.
+A missing SINGLE output selects the exceptional return. All other
+cases enter the script filter. -/
 theorem SigningDecision.modes
     (path : SigningDecision flags coins i tx input coin hash signature key)
     (pk : coin.output.scriptPubKey.code.val = payToPubKeyHashScript hash) :

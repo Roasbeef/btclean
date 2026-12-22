@@ -835,8 +835,39 @@ return the exceptional digest through the saved verifier link.
 For every allocator scratch choice the 32 bytes are `0x01` followed
 by 31 zeros, as required by `Sighash.legacy_single_bug`. All other
 cases reach the script filter. Both branches preserve the flags,
-input index and transaction. The ordinary digest, signature verdict
-and remaining DERSIG-on checks are open.
+input index and transaction.
+
+The [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagCache.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagCache.lean)
+proofs recover the nil signature cache at engine offset 88 from
+the original constructor. Given the matching parser path and
+exceptional digest return, `RemovalReached.dispatch` follows the
+linked selectors to the [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSigningDispatch.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSigningDispatch.lean)
+`ECDSAVerify` entries. Both calls retain the original flag word,
+input index and transaction.
+
+For a missing-output SINGLE call, `RemovalReached.request` reads
+the pushed key, the signature without its final hash-type byte and
+the 32-byte digest from the [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSigningRequest.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSigningRequest.lean)
+argument slices. Each call meets the existing ECDSA contract.
+Applying `ScriptCrypto.verify` to the measured arguments yields
+`keyHashSignature` for the selected input.
+
+The return proofs accept a scoped ECDSA reply and the caller's
+flag word. On [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessProofReturn.lean),
+`ProofGrant.returnsWith` checks four returns to CHECKSIG at +2048.
+Given the digest path and agreement with the measured Boolean,
+[ProofReturned.handlerFor](../../BtcLean/Impl/ISA/RV64/EngineWitnessProofHandler.lean)
+recovers the original flags and saved words.
+On [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessDispatchHandler.lean),
+`CryptoReturned.handlerWith` takes the checked return to +2331,
+parser state and policy reads and recovers the original handler
+frame. The earlier clear-flag theorems specialize these proofs
+to zero. Connecting the flagged requests to these returns and
+continuing to Execute remain open, along with the ordinary digest
+and the remaining DERSIG-on checks.
 
 Replay from the repository root.
 

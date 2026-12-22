@@ -30,6 +30,20 @@ variable {d e f g k : State}
 
 /-- The sorted caller layout contains the direct dispatcher
 and the ECDSA verification method. -/
+theorem proofInstalledIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m proofImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ (List.mem_append_right _
+          (List.mem_append_right _ (List.mem_append_left _ mem)))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+/-- The original clear-flag layout installs the same verification methods. -/
 theorem proofInstalled (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
@@ -40,15 +54,7 @@ theorem proofInstalled (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort]
-    exact List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ (List.mem_append_right _
-          (List.mem_append_right _ (List.mem_append_left _ mem)))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact proofInstalledIn all
 
 /-- Each verification method is mapped, executable and protected from caller writes. -/
 theorem proofCode {a : Word} {bytes : Array (BitVec 8)}

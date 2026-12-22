@@ -48,8 +48,9 @@ live entry at the final opcode. -/
 theorem TrueStep.data (state : TrueStep m i sig h s e f last) :
     PushData live m old (window 0) (window 2) acceptedPtr 1 1 1 0 last.mem := by
   obtain ⟨index, len, _, _, tap, _⟩ := state.controls.context
-  obtain ⟨witness, off, _⟩ := state.controls.fixed.legacy
-  refine ⟨⟨index, len, state.controls.fixed.unmarked, witness, tap⟩, ?_,
+  have fixed : FromConstructor m i sig h last.mem := state.controls.fixed
+  obtain ⟨witness, off, _⟩ := fixed.legacy
+  refine ⟨⟨index, len, fixed.unmarked, witness, tap⟩, ?_,
     state.stack.1, state.stack.2, state.kept⟩
   rw [CleanOff, off]
   decide

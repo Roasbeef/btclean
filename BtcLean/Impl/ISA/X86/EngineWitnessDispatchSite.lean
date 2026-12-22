@@ -62,6 +62,23 @@ structure DispatchAt (j y d : State) : Prop where
 
 /-- The selected transaction supplies the nil cache, saved caller
 and all required methods at the +269 call. -/
+theorem SingleReturned.submitWith (returned : SingleReturned g y) (grant : SingleGrant scratch k g)
+    (req : SingleRequest v k) (cut : SigningCut u v 75)
+    (entry : LegacyHashAt m body i h bytes method j t u)
+    (site : LegacySite m i method j)
+    (nil : readLE j.mem (window 0 + 88) 8 = 0)
+    (images : ∀ {heap}, Core.Heap.Preserved live old 296 m heap → DispatchImages heap) :
+    ∃ d, DispatchAt j y d := by
+  have upper := returned.upper grant req cut entry
+  have kept := returned.kept grant req cut entry
+  obtain ⟨d, call⟩ := returned.dispatch (images kept)
+    ((upper _ _ (by decide) (by decide)).trans site.pointer)
+    ((upper _ _ (by decide) (by decide)).trans site.engine)
+    ((upper _ _ (by decide) (by decide)).trans nil)
+  exact ⟨d, call, call.upper upper, images (kept.trans call.kept),
+    call.pushed⟩
+
+/-- The clear-flag signing result reaches the same linked cache check. -/
 theorem SingleReturned.submit (returned : SingleReturned g y) (grant : SingleGrant scratch k g)
     (req : SingleRequest v k) (cut : SigningCut u v 75)
     (entry : LegacyHashAt (verifierMemory body i input sig h) body i h bytes method j t u)
@@ -69,14 +86,8 @@ theorem SingleReturned.submit (returned : SingleReturned g y) (grant : SingleGra
     (nil : readLE j.mem (window 0 + 88) 8 = 0)
     (valid : i < body.inputs.val.length) (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
-    ∃ d, DispatchAt j y d := by
-  have upper := returned.upper grant req cut entry
-  have kept := returned.kept grant req cut entry
-  obtain ⟨d, call⟩ := returned.dispatch (dispatchImages valid fit unlock size kept)
-    ((upper _ _ (by decide) (by decide)).trans site.pointer)
-    ((upper _ _ (by decide) (by decide)).trans site.engine)
-    ((upper _ _ (by decide) (by decide)).trans nil)
-  exact ⟨d, call, call.upper upper, dispatchImages valid fit unlock size (kept.trans call.kept),
-    call.pushed⟩
+    ∃ d, DispatchAt j y d :=
+  returned.submitWith grant req cut entry site nil (fun keep =>
+    dispatchImages valid fit unlock size keep)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash
