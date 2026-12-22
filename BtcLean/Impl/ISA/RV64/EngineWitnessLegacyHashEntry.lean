@@ -23,12 +23,12 @@ variable {i : Nat} {sig h : List UInt8} {signature key : Script.Token}
 
 /-- The four loads and JAL use the original base verifier and the
 actual returned slice, before any response from calcSignatureHash. -/
-theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
-    (site : LegacySite (verifierMemory body i input sig h) i method j)
-    (bounds : TxLimits body) (selected : body.inputs.val[i]? = some input)
-    (script : input.scriptSig.code.val = sig) (unlock : PushSequence sig [signature, key])
-    (size : h.length = 20) :
-    ∃ u, LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u := by
+theorem RemovalResult.enterHashWith {m : Memory}
+    (result : RemovalResult h signature.data j s t)
+    (site : LegacySite m i method j)
+    (tx : TxFixture.BodyAt t.mem (window 0 + 8) i body)
+    (code : SigningImages m) :
+    ∃ u, LegacyHashAt m body i h signature.data method j t u := by
   have image := site.code.after result.kept
   have receiver := result.receiver.trans site.pointer
   have engine : readLE t.mem (checkSigSP + 440) 8 = window 0 :=
@@ -41,11 +41,8 @@ theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
       ⟨by decide, readable (by decide)⟩ ⟨by decide, readable (by decide)⟩
       ⟨by decide, readable (by decide)⟩ (by rw [top]; exact receiver) engine
   rw [← result.removed.pc] at trace
-  have tx := site.bodyAt result.upper result.kept bounds selected script unlock size
   have full := site.kept.trans result.kept
   have view := result.removed.view
-  have valid := (List.getElem?_eq_some_iff.mp selected).choose
-  have fit := bounds.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
   refine ⟨u, trace, pc, link, ⟨stack.trans top, g.trans result.removed.caller.2⟩,
     ⟨ptr, len, cap⟩, ⟨?_, vm, ?_⟩, mem, ?_, ?_, ?_,
     ⟨ptr.trans result.removed.pointer, len.trans result.removed.size.1,
@@ -63,7 +60,20 @@ theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
   · exact result.upper
   · exact full
   · exact view.code 6 rfl
-  · exact (signingInstalled valid fit unlock size input).after full
+  · exact code.after full
   exact view.equal
+
+/-- The clear-flag fixture reaches the same legacy hash callee and inputs. -/
+theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
+    (site : LegacySite (verifierMemory body i input sig h) i method j)
+    (bounds : TxLimits body) (selected : body.inputs.val[i]? = some input)
+    (script : input.scriptSig.code.val = sig) (unlock : PushSequence sig [signature, key])
+    (size : h.length = 20) :
+    ∃ u, LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u := by
+  have valid := (List.getElem?_eq_some_iff.mp selected).choose
+  have fit := bounds.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
+  exact result.enterHashWith site
+    (site.bodyAt result.upper result.kept bounds selected script unlock size)
+    (signingInstalled valid fit unlock size input)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

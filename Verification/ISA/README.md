@@ -812,8 +812,31 @@ returns. The returned bytes equal `keyHashCode` for independently
 chosen scratch at the pattern and output allocations. The original
 flags, input index and eight copied transaction words survive.
 `RemovalScan.continueWith` keeps both choices in scope for the next
-caller. The signature verdict and the rest of the DERSIG-on checks
-remain open.
+caller.
+
+[FlaggedConstructors.signing_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashSigningDecision.lean)
+extends the same selected spend across both removal returns. Every
+successful parse with DERSIG off reaches the two linked calls to
+`calcSignatureHash`. The [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagHashCall.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagHashCall.lean)
+callees see the selected transaction body, input index, final
+signature byte and returned script code. Both engines retain the
+original flags. [SigningReached.advance](../../BtcLean/Impl/ISA/Spend/KeyHashSigningCall.lean)
+and `SigningThrough.advance` carry the same parser replies and
+allocator choices into proofs about these callees.
+
+[FlaggedConstructors.signing_modes_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashSigningModes.lean)
+checks the low five bits of the method and the output count from
+the selected transaction. If the bits equal three (SIGHASH_SINGLE)
+and the input index is at least the output count, both
+[RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSingle.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSingle.lean)
+return the exceptional digest through the saved verifier link.
+For every allocator scratch choice the 32 bytes are `0x01` followed
+by 31 zeros, as required by `Sighash.legacy_single_bug`. All other
+cases reach the script filter. Both branches preserve the flags,
+input index and transaction. The ordinary digest, signature verdict
+and remaining DERSIG-on checks are open.
 
 Replay from the repository root.
 

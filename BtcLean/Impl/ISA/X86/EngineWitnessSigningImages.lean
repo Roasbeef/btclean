@@ -53,6 +53,19 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (high)
 
 /-- The two signing helpers and the five allocation descriptors
 are installed alongside all earlier verifier inputs. -/
+theorem signingInstalledIn {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m signingImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
+        (List.mem_append.mpr (.inl mem))))))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+/-- The original clear-flag layout installs the same signing helper bytes. -/
 theorem signingInstalled (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
@@ -63,14 +76,7 @@ theorem signingInstalled (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
-        (List.mem_append.mpr (.inl mem))))))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact signingInstalledIn all
 
 /-- Both signing paths have their own linked resources in the same memory. -/
 structure SigningImages (m : Memory) : Prop where

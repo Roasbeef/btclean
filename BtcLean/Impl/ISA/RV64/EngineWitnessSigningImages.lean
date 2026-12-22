@@ -41,6 +41,18 @@ theorem SigningImages.after (code : SigningImages m)
   ⟨code.strip.after keep, code.clone.after keep, code.single.after keep⟩
 
 /-- The installed signing data includes the transaction pointer and record types. -/
+theorem signingPlacedIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m signingImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_left _ mem)))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+/-- The original clear-flag layout supplies the same signing helper bytes. -/
 theorem signingPlaced (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn)
@@ -52,25 +64,16 @@ theorem signingPlaced (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound fits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort]
-    exact List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_append_left _ mem)))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact signingPlacedIn all
 
 /-- The sorted caller layout supplies the actual signing helper
 instructions and its separate read-only 32-byte array descriptor. -/
-theorem signingInstalled (valid : i < body.inputs.val.length)
-    (fit : body.inputs.val.length ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
-    SigningImages (verifierMemory body i input sig h) := by
-  have placed := signingPlaced valid fit unlock size input verifierFits
+theorem signingInstalledIn (placed : Segment.Installed m signingImages) :
+    SigningImages m := by
   have exec {a : Word} {bytes : Array (BitVec 8)} (k : Nat)
       (idx : signingImages[k]? = some (.image a bytes))
       (fit : a.toNat % 2 = 0 ∧ 0x10000 ≤ a.toNat ∧ a.toNat + bytes.size ≤ 0x400000) :
-      Loaded live old (verifierMemory body i input sig h) a bytes
+      Loaded live old m a bytes
         (TextAccess permissions a bytes.size) := by
     have after : old.toNat + 296 ≤ a.toNat := le_trans (by decide) fit.2.1
     exact ⟨placed.mapped idx, ⟨fit.1, interval (by omega) (fun _ lo hi =>
@@ -79,5 +82,12 @@ theorem signingInstalled (valid : i < body.inputs.val.length)
   exact ⟨exec 0 rfl (by decide +kernel), exec 1 rfl (by decide +kernel),
     placed.mapped (i := 4) rfl, readable (by decide), high (by decide) (by decide),
     separate (by decide) (by decide) (by decide)⟩
+
+/-- The clear-flag caller retains its loaded signing code and descriptor. -/
+theorem signingInstalled (valid : i < body.inputs.val.length)
+    (fit : body.inputs.val.length ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
+    SigningImages (verifierMemory body i input sig h) :=
+  signingInstalledIn (signingPlaced valid fit unlock size input verifierFits)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -77,6 +77,25 @@ structure LegacyHashAt (m : Memory) (body : TxBody) (i : Nat) (h bytes : List UI
 
 /-- The exact script and transaction reach the hash entry, without
 assuming the digest or which hash branch will follow. -/
+theorem RemovalResult.enterHashWith
+    (result : RemovalResult h signature.data j s t)
+    (invoke : RemovalEntry r x j) (site : LegacySite m i method j)
+    (call : LegacyHashCall i method t u)
+    (tx : TxFixture.BodyAt u.mem (window 0 + 8) i body) (size : h.length = 20) :
+    LegacyHashAt m body i h signature.data method j t u := by
+  have kept := result.kept.trans call.kept
+  have upper := result.upper.trans call.upper
+  refine ⟨call, by rw [call.args.2.1]; exact tx, ?_, call.scriptBytes result size,
+    ⟨call.script.1.trans result.removed.result.1, call.script.2.1.trans result.removed.result.2.1,
+      call.script.2.2.trans result.removed.result.2.2⟩, ?_, ?_, upper, site.kept.trans kept,
+    (invoke.code 5 rfl).after kept⟩
+  · rw [call.args.2.1]
+    exact tx.outs.2.1
+  · exact (kept _ _ (low (by decide))
+      (separate (by decide) (by decide) (by decide))).trans invoke.guard
+  rw [call.mem, readLE_store64]
+
+/-- The original clear-flag entry reaches the same checked legacy digest call. -/
 theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
     (invoke : RemovalEntry r x j) (site : LegacySite (verifierMemory body i input sig h) i method j)
     (bounds : TxLimits body) (selected : body.inputs.val[i]? = some input)
@@ -87,14 +106,6 @@ theorem RemovalResult.enterHash (result : RemovalResult h signature.data j s t)
   have kept := result.kept.trans call.kept
   have upper := result.upper.trans call.upper
   have tx := site.bodyAt upper kept bounds selected script unlock size
-  refine ⟨u, call, by rw [call.args.2.1]; exact tx, ?_, call.scriptBytes result size,
-    ⟨call.script.1.trans result.removed.result.1, call.script.2.1.trans result.removed.result.2.1,
-      call.script.2.2.trans result.removed.result.2.2⟩, ?_, ?_, upper, site.kept.trans kept,
-    (invoke.code 5 rfl).after kept⟩
-  · rw [call.args.2.1]
-    exact tx.outs.2.1
-  · exact (kept _ _ (low (by decide))
-      (separate (by decide) (by decide) (by decide))).trans invoke.guard
-  rw [call.mem, readLE_store64]
+  exact ⟨u, result.enterHashWith invoke site call tx size⟩
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -3319,6 +3319,19 @@ Checked claims:
   build the push encoding, scan the locking program and return
   `keyHashCode` for every pair of allocator scratch choices.
   `RemovalReached.restored` preserves the original engine fields.
+* [FlaggedConstructors.signing_of_weight](Spend/KeyHashSigningDecision.lean)
+  retains the earlier rejections and follows two successful parses
+  to both `calcSignatureHash` entries. [RemovalsReached.sign](Spend/KeyHashSigningCall.lean)
+  uses the selected transaction, input index, final signature byte
+  and returned signing script on [RV64](RV64/EngineWitnessFlagHashCall.lean)
+  and [x86-64](X86/EngineWitnessFlagHashCall.lean).
+* [FlaggedConstructors.signing_modes_of_weight](Spend/KeyHashSigningModes.lean)
+  follows both hash calls through the mode and output-count tests.
+  If SINGLE has no output at the selected input index, the
+  [RV64](RV64/EngineWitnessFlagSingle.lean) and
+  [x86-64](X86/EngineWitnessFlagSingle.lean) callees return the
+  exceptional digest `Sighash.one`. Every other mode reaches the
+  script filter with the same flags and transaction.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)
