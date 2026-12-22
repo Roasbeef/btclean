@@ -55,9 +55,9 @@ structure OperandsReleased (signature key : List UInt8) (ptr address array : Wor
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The checked interpreter consumes both arguments in stack order
-without branching on the signature decision. -/
-theorem AtResult.consume (h : AtResult hash signature key ptr address array result s)
+/-- Both operands are consumed in stack order under either saved-stack layout. -/
+theorem FramedResult.consumeWith {ctx : LoopFrame}
+    (h : FramedResult hash signature key ptr address array result s ctx)
     (size : hash.length = 20) :
     ∃ t, OperandsReleased signature key ptr address array s t := by
   obtain ⟨_, dst, _, regs⟩ := h.active.regs
@@ -66,7 +66,7 @@ theorem AtResult.consume (h : AtResult hash signature key ptr address array resu
   obtain ⟨contents, owned, slots⟩ := h.active.store.contents
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have gap : DisjointRead (sp + 64) 8 array 96 :=
-    (slots.apart (prior _ (kept (by decide)))).flip
+    (slots.apart (prior _ (ctx.span (by decide)))).flip
   have pub := owned.tail.head.2.1.1
   have sig := owned.head.2.1.1
   obtain ⟨image, ex⟩ := h.active.image.interpreter size
@@ -87,5 +87,12 @@ theorem AtResult.consume (h : AtResult hash signature key ptr address array resu
     buf sig len
   exact ⟨⟨b.regs 1, b.regs, b.mem⟩, ⟨_, first, second⟩, ret,
     keep.trans hold, same⟩
+
+/-- The checked interpreter consumes both arguments in stack order
+without branching on the signature decision. -/
+theorem AtResult.consume (h : AtResult hash signature key ptr address array result s)
+    (size : hash.length = 20) :
+    ∃ t, OperandsReleased signature key ptr address array s t := by
+  exact h.framed.consumeWith size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -52,10 +52,9 @@ structure FalseDepth (hash signature key : List UInt8) (ptr address : Word)
   /-- The next instruction advances the opcode position. -/
   pc : z.pc = coreRV64EvalScriptBase + 508
 
-/-- After selecting the empty result in an available slot, publishing
-it and checking both stack depths brings the interpreter to its loop. -/
-theorem AtResult.falseDepth
-    (result : AtResult hash signature key ptr address (headers 4) false v)
+/-- Publishing an empty item reaches the position check under the saved flag word. -/
+theorem FramedResult.falseDepthWith {ctx : LoopFrame}
+    (result : FramedResult hash signature key ptr address (headers 4) false v ctx)
     (size : hash.length = 20)
     (released : OperandsReleased signature key ptr address (headers 4) v x)
     (steps : CheckedTrace permissions x w) (keep : DepthRegs x.regs w.regs) (same : w.mem = x.mem)
@@ -87,6 +86,19 @@ theorem AtResult.falseDepth
   rw [← pc] at check
   exact ⟨z, (steps.trans push).trans check, fun i hi => (kept i hi).trans (live.1 i hi),
     after.trans mem, loc⟩
+
+/-- After selecting the empty result in an available slot, publishing
+it and checking both stack depths brings the interpreter to its loop. -/
+theorem AtResult.falseDepth
+    (result : AtResult hash signature key ptr address (headers 4) false v)
+    (size : hash.length = 20)
+    (released : OperandsReleased signature key ptr address (headers 4) v x)
+    (steps : CheckedTrace permissions x w) (keep : DepthRegs x.regs w.regs) (same : w.mem = x.mem)
+    (here : w.pc = coreRV64EvalScriptBase + 7474)
+    (slot : w.regs 25 = headers 4) (source : w.regs 26 = booleanVector false) :
+    ∃ z, CheckedTrace permissions x z ∧ LoopRegs v.regs z.regs ∧
+      z.mem = falseStack v.mem ∧ z.pc = coreRV64EvalScriptBase + 508 := by
+  exact result.framed.falseDepthWith size released steps keep same here slot source
 
 /-- Publishing the empty vector leaves the main stack at depth one
 and the alternate stack empty, so the interpreter resumes its loop. -/

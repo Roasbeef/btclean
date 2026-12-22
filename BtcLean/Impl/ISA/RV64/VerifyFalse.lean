@@ -51,6 +51,37 @@ theorem testZero (call : EvalCall base sp guard r 328 (r 11) 344 s)
       holds.1.1 holds.1.2.1 input ⟨by decide, fun i hi => by simp at hi⟩ ex
   exact ⟨u, path, site, same, intact, yes, witness.trans s2, stack.trans s10⟩
 
+/-- A false item selects verdict zero and error two. The destructor
+receives the saved stack bounds and the allocation size. -/
+theorem rejectItemWith {first last limit : Word}
+    (mapped : Text.Mapped base part m)
+    (access : Span p.readable sp 720) (aligned : sp.toNat % 8 = 0)
+    (live : Live r sp guard regs)
+    (start : readLE m (sp + 80) 8 = first) (finish : readLE m (sp + 88) 8 = last)
+    (cap : readLE m (sp + 96) 8 = limit)
+    (status : r 15 ≠ 0 → DataAccess p.writable (r 15) 4)
+    (ex : TextAccess p base part.size) :
+    CheckedArrives p ⟨base + 362, regs, m⟩ (fun t =>
+      t.pc = base + 380 ∧ Cursors r sp guard 0 first last (limit - first) t.regs ∧
+      t.mem = report m (r 15) 2) := by
+  obtain ⟨top, gp, tp, err, _, _, _, _, canary⟩ := live
+  rv_block mapped
+  rw [top, start, finish, cap, err]
+  iterate 3 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
+  by_cases absent : r 15 = 0
+  · rw [ite_eq_left (by simpa using absent), report, ite_eq_left absent]
+    rv_block mapped 380
+    exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, canary, rfl⟩, rfl, rfl, rfl⟩, rfl⟩
+  rw [ite_eq_right (by simpa using absent), report, ite_eq_right absent]
+  rv_block mapped
+  rw [err]
+  refine ⟨status absent, ?_⟩
+  have changed : Text.Mapped base part (storeLE 4 m (r 15) 2) :=
+    fun i hi => ((status absent).2.store_outside (p.protectedCode _ (ex.2.2 i hi)) m 2).trans
+      (mapped i hi)
+  rv_block changed 380
+  exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, canary, rfl⟩, rfl, rfl, rfl⟩, rfl⟩
+
 /-- The false stack item and empty stack copy lead to the eval-false
 error and verdict zero at the destructor entry. -/
 theorem rejectItem (mapped : Text.Mapped base part m)
@@ -60,24 +91,9 @@ theorem rejectItem (mapped : Text.Mapped base part m)
     (ex : TextAccess p base part.size) :
     CheckedArrives p ⟨base + 362, regs, m⟩ (fun t =>
       t.pc = base + 380 ∧ Ready r sp guard 0 t.regs ∧ t.mem = report m (r 15) 2) := by
-  obtain ⟨top, gp, tp, err, _, _, _, _, canary⟩ := live
-  obtain ⟨start, finish, cap⟩ := copy
-  rv_block mapped
-  rw [top, start, finish, cap, err]
-  iterate 3 refine ⟨Spend.rvSlot access aligned (by decide) (by decide) (by decide), ?_⟩
-  by_cases absent : r 15 = 0
-  · rw [ite_eq_left (by simpa using absent), report, ite_eq_left absent]
-    rv_block mapped 380
-    exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, canary, rfl⟩, rfl, rfl⟩, rfl⟩
-  rw [ite_eq_right (by simpa using absent), report, ite_eq_right absent]
-  rv_block mapped
-  rw [err]
-  refine ⟨status absent, ?_⟩
-  have changed : Text.Mapped base part (storeLE 4 m (r 15) 2) :=
-    fun i hi => ((status absent).2.store_outside (p.protectedCode _ (ex.2.2 i hi)) m 2).trans
-      (mapped i hi)
-  rv_block changed 380
-  exact ⟨_, .refl, rfl, ⟨⟨top, gp, tp, canary, rfl⟩, rfl, rfl⟩, rfl⟩
+  obtain ⟨t, path, pc, cur, mem⟩ := rejectItemWith mapped access aligned live
+    copy.1 copy.2.1 copy.2.2 status ex
+  exact ⟨t, path, pc, ⟨cur.1, cur.2.1, cur.2.2.1⟩, mem⟩
 
 /-- A false top item selects error two and verdict zero. The verifier
 also releases any non-null backing buffer before releasing the element. -/

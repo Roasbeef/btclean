@@ -4163,6 +4163,15 @@ Checked claims:
   follows a matching key through CHECKSIG on RV64. The consensus
   flags in the original call select the DER check. The helper either
   returns SIG_DER or dispatches to the virtual ECDSA checker.
+* [Flagged.existsPairReturn_of_weight](RV64/VerifyBackupPairPublic.lean)
+  proves that the RV64 Core caller receives the selected P2PKH
+  verdict at its original return address with its saved registers
+  restored. The status word records the first failed check.
+  [Flagged.shapeReturn_of_weight](RV64/VerifyBackupShapeReturn.lean)
+  rejects a key with the wrong length or tag before hashing the
+  transaction. [Flagged.signedReturn_of_weight](RV64/VerifyBackupSignedReturn.lean)
+  carries the parser or verifier reply through CHECKSIG, the final
+  stack test and the witness check.
 * [Flagged.existsMethodHash_of_weight](RV64/VerifyBackupMethodWeight.lean)
   follows the RV64 checker to the selected signature hash call with
   the original input, transaction, flags and method byte.

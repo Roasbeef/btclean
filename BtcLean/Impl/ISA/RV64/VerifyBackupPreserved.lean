@@ -58,18 +58,20 @@ theorem KeepsRegion.byte (same : KeepsRegion m heap a n) {i : Nat} (hi : i < n) 
   rw [readByte, readByte] at eq
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
-/-- A preserved saved header and backup region retain both signatures
-and keys in their original slots, including every one-byte case. -/
-theorem SavedPair.after (h : SavedPair flags m left right)
+/-- The saved copy survives when the three header words and the
+owned backup region keep their values. -/
+theorem SavedPair.withHeader (h : SavedPair flags m left right)
     (small : left.length ≤ 520) (size : right.length ≤ 520)
-    (header : KeepsRegion m heap (sp + 80) 24) (store : KeepsRegion m heap backup 3072) :
+    (header : ∀ i : Nat, i + 8 ≤ 24 →
+      readLE heap (sp + 80 + word i) 8 = readLE m (sp + 80 + word i) 8)
+    (store : KeepsRegion m heap backup 3072) :
     SavedPair flags heap left right := by
   unfold SavedPair at h ⊢
   split at h
   · rename_i enabled
     rw [ite_eq_left enabled]
     refine { h with
-      header := h.header.after (fun i hi => header i 8 hi)
+      header := h.header.after header
       entries := h.entries.after (StackItems.headersOfReads ?_) ?_ }
     · intro i k fit
       change i + k ≤ 48 at fit
@@ -89,8 +91,16 @@ theorem SavedPair.after (h : SavedPair flags m left right)
       exact store.byte (by omega)
   · rename_i disabled
     rw [ite_eq_right disabled]
-    exact ⟨(header 0 8 (by decide)).trans h.1, (header 8 8 (by decide)).trans h.2.1,
-      (header 16 8 (by decide)).trans h.2.2⟩
+    exact ⟨(header 0 (by decide)).trans h.1, (header 8 (by decide)).trans h.2.1,
+      (header 16 (by decide)).trans h.2.2⟩
+
+/-- A preserved saved header and backup region retain both signatures
+and keys in their original slots, including every one-byte case. -/
+theorem SavedPair.after (h : SavedPair flags m left right)
+    (small : left.length ≤ 520) (size : right.length ≤ 520)
+    (header : KeepsRegion m heap (sp + 80) 24) (store : KeepsRegion m heap backup 3072) :
+    SavedPair flags heap left right := by
+  exact h.withHeader small size (fun i hi => header i 8 hi) store
 
 /-- The locking interpreter can replace the main vector without
 overwriting the verifier's selector, saved header or saved entries. -/

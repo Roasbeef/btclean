@@ -63,11 +63,10 @@ theorem selectResult (bit : Bool)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- After the two sized deletes, only the end field was overwritten.
-The four slots and decision byte are still accessible. -/
-theorem OperandsReleased.select {bit : Bool}
+/-- The interpreter uses the decision from this helper after releasing both operands. -/
+theorem OperandsReleased.selectWith {ctx : LoopFrame} {bit : Bool}
     (h : OperandsReleased signature key ptr address array s t)
-    (result : AtResult hash signature key ptr address array bit s)
+    (result : FramedResult hash signature key ptr address array bit s ctx)
     (size : hash.length = 20) :
     CheckedArrives permissions t (fun u =>
       u.pc = coreRV64EvalScriptBase + 7474 ∧ u.regs 25 = array ∧
@@ -87,5 +86,17 @@ theorem OperandsReleased.select {bit : Bool}
     ((h.regs.1 9 (by decide)).trans (regs.1.2.2.2.1.trans dst)) newValue header
   rw [← h.pc] at next
   exact next
+
+/-- After the two sized deletes, only the end field was overwritten.
+The four slots and decision byte are still accessible. -/
+theorem OperandsReleased.select {bit : Bool}
+    (h : OperandsReleased signature key ptr address array s t)
+    (result : AtResult hash signature key ptr address array bit s)
+    (size : hash.length = 20) :
+    CheckedArrives permissions t (fun u =>
+      u.pc = coreRV64EvalScriptBase + 7474 ∧ u.regs 25 = array ∧
+      u.regs 26 = booleanVector bit ∧ u.regs 8 = booleanLength bit ∧
+      DepthRegs t.regs u.regs ∧ u.mem = t.mem) := by
+  exact h.selectWith result.framed size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -8720,6 +8720,20 @@ temporary allocation. A twenty-byte signature can equal the hash in
 the locking script. The scan then removes that push. Both outcomes
 keep the caller's flag word, including the clear CONST_SCRIPTCODE bit.
 
+[RV64 Core](../../BtcLean/Impl/ISA/RV64/VerifyBackupPairPublic.lean)
+returns to `0x6200` with its saved registers restored and the
+flagged verdict in x10. For two nonempty pushes the four-byte
+status at `0x4000` identifies the first failed check. A hash
+mismatch gives 11. If the hash matches, a DERSIG violation gives
+23. A false CHECKSIG result gives 2, including an unsupported key
+shape or a failed parse. Only a true result can reach the witness
+check, which gives 42 for an unexpected witness and zero on success.
+
+[The checked return](../../BtcLean/Impl/ISA/RV64/VerifyBackupCompletedItem.lean)
+follows the interpreter's result through the stack update and the
+release of its saved copy. A false result drops an empty item.
+A true result drops the one-byte item after the template tests.
+
 When the length and tag of the key agree and the encoding check
 passes, [the RV64 checker](../../BtcLean/Impl/ISA/RV64/VerifyBackupMethodWeight.lean)
 keeps the signature's actual method byte. Its transaction and

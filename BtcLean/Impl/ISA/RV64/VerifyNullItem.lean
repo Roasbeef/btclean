@@ -25,10 +25,10 @@ variable {p : Permissions} {r : Nat → Word} {live : Word → Prop}
   {base sp guard canary verdict array : Word} {capacity : Nat}
   {response : State → Option State} {s : State}
 
-/-- When the only payload is null, the verifier skips its release,
-deletes the original array and returns the saved verdict. -/
-theorem finishNullItem (env : Cleanup p live base sp guard canary r s.mem)
-    (pc : s.pc = base + 380) (ready : Ready r sp guard verdict s.regs)
+/-- Whether or not Core saved a copy, the single null payload needs
+only the array release. The caller then receives the verdict. -/
+theorem finishNullItemFrom (env : Cleanup p live base sp guard canary r s.mem)
+    (entry : MainEntry base s) (state : Leaving r sp guard verdict s.regs)
     (stack : Output.Header s.mem (sp + 56) array (array + 24) (array + word (24 * capacity)))
     (read : DataAccess p.readable array 8) (empty : readLE s.mem array 8 = 0)
     (slots : Heap.Fresh live p.readable p.writable 0 0 array (24 * capacity))
@@ -36,9 +36,14 @@ theorem finishNullItem (env : Cleanup p live base sp guard canary r s.mem)
     ∃ back, StackDeleted p live response base sp array capacity [] s back ∧
       Returns p back (fun t => t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = verdict ∧
         Tokenizer.Keeps live s.mem t.mem) := by
-  obtain ⟨a, path, next, mem, held⟩ :=
-    skipCopy env.code.1 ready.1 ready.2.1 ready.2.2 env.code.2.1
-  rw [← pc] at path
+  have start : CheckedArrives p s (fun t =>
+      t.pc = base + 424 ∧ t.mem = s.mem ∧ Leaving r sp guard verdict t.regs) := by
+    rcases entry with ⟨pc, first, last⟩ | pc
+    · have step := skipCopy env.code.1 state first last env.code.2.1
+      rw [← pc] at step
+      exact step
+    exact ⟨_, .refl, pc, rfl, state⟩
+  obtain ⟨a, path, next, mem, held⟩ := start
   have aligned : sp.toNat % 8 = 0 := by have := env.aligned; omega
   have last := stack.2.1
   rw [BitVec.add_assoc] at last
@@ -61,5 +66,18 @@ theorem finishNullItem (env : Cleanup p live base sp guard canary r s.mem)
       (fun call arg => runtime slots.1.2.2 call (before call arg))
   rw [same] at done
   exact ⟨back, by rw [StackDeleted]; exact ⟨call, before call req, reply, kept⟩, done⟩
+
+/-- When the only payload is null, the verifier skips its release,
+deletes the original array and returns the saved verdict. -/
+theorem finishNullItem (env : Cleanup p live base sp guard canary r s.mem)
+    (pc : s.pc = base + 380) (ready : Ready r sp guard verdict s.regs)
+    (stack : Output.Header s.mem (sp + 56) array (array + 24) (array + word (24 * capacity)))
+    (read : DataAccess p.readable array 8) (empty : readLE s.mem array 8 = 0)
+    (slots : Heap.Fresh live p.readable p.writable 0 0 array (24 * capacity))
+    (runtime : StackReleases p live response base sp array capacity [] s) :
+    ∃ back, StackDeleted p live response base sp array capacity [] s back ∧
+      Returns p back (fun t => t.pc = r 1 ∧ GetOp.Restored r t.regs ∧ t.regs 10 = verdict ∧
+        Tokenizer.Keeps live s.mem t.mem) := by
+  exact finishNullItemFrom env (.inl ⟨pc, ready.2⟩) ready.1 stack read empty slots runtime
 
 end BtcLean.Impl.ISA.RV64.Verify

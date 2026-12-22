@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashTruePublish
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashResultSelect
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashFramedDepth
 
 /-!
   # One true CHECKSIG result at the RV64 depth check
@@ -58,15 +57,15 @@ structure TrueDepth (hash signature key : List UInt8) (ptr address : Word) (v z 
   /-- The stack now contains the copied Boolean. -/
   mem : z.mem = trueStack v.mem
 
-/-- The actual true byte selects the allocation, header stores, byte
-copy and depth check before the loop resumes. -/
-theorem AtResult.trueDepth (result : AtResult hash signature key ptr address (headers 4) true v)
+/-- Publishing the true item reaches the position check under the original flags. -/
+theorem FramedResult.trueDepthWith {ctx : LoopFrame}
+    (result : FramedResult hash signature key ptr address (headers 4) true v ctx)
     (size : hash.length = 20)
     (space : Core.Heap.Fresh (retained ptr address (headers 4) signature key)
       permissions.readable permissions.writable 0 0 (payload 2) 1) :
-    ∃ z, TrueDepth hash signature key ptr address v z := by
-  obtain ⟨x, released⟩ := result.consume size
-  obtain ⟨w, steps, here, slot, source, _, keep, same⟩ := released.select result size
+    ∃ z, FramedDepth hash signature key ptr address v z ctx := by
+  obtain ⟨x, released⟩ := result.consumeWith size
+  obtain ⟨w, steps, here, slot, source, _, keep, same⟩ := released.selectWith result size
   obtain ⟨_, first, last⟩ := released.path
   have image := (last.image (first.image result.active.image)).trace steps
   obtain ⟨_, dst, _, regs⟩ := result.active.regs
@@ -92,6 +91,16 @@ theorem AtResult.trueDepth (result : AtResult hash signature key ptr address (he
   rw [← pc] at check
   exact ⟨z, result, ⟨x, w, t, released, steps, alloc, push.trans check⟩, loc,
     fun i hi => (kept i hi).trans (live.1 i hi), after.trans mem⟩
+
+/-- The actual true byte selects the allocation, header stores, byte
+copy and depth check before the loop resumes. -/
+theorem AtResult.trueDepth (result : AtResult hash signature key ptr address (headers 4) true v)
+    (size : hash.length = 20)
+    (space : Core.Heap.Fresh (retained ptr address (headers 4) signature key)
+      permissions.readable permissions.writable 0 0 (payload 2) 1) :
+    ∃ z, TrueDepth hash signature key ptr address v z := by
+  obtain ⟨z, depth⟩ := result.framed.trueDepthWith size space
+  exact ⟨z, result, depth.path, depth.pc, depth.kept, depth.mem⟩
 
 /-- Both deletions and the allocation preserve the original image
 through the return to the position test. -/
