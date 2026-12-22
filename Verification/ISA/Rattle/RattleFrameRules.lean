@@ -1,5 +1,6 @@
 import RattleStackRegisters
 import RattleCoreRegister
+import RattleRelativeCompare
 
 /-!
   # The guard, frame and stack operations of the Go encoding checker
@@ -9,7 +10,8 @@ import RattleCoreRegister
   The check for PUSH and POP applies to the actual slot accessed.
 
   Checked claims:
-  * CMP reads its right operand from the permitted 64-bit location.
+  * Both CMP operand orders read one permitted 64-bit location.
+  * A RIP-relative immediate comparison checks a four-byte field.
   * Each matched frame operation preserves the agreed instruction state.
 -/
 
@@ -55,6 +57,26 @@ private theorem compare_memory {seg : Seg} {b : Gpr} {ix : Option Index} {d : Wo
   exact ⟨_, .read span (.inr rfl) aligned.2 events .ret, congrArg (· + BitVec.ofNat 64 n) pc,
     same, flat, rfl, compare_test true _ _ _⟩
 
+private theorem compare_field {seg : Seg} {b : Gpr} {ix : Option Index} {d v : Word}
+    (low : LowAddress b ix) (ds : seg = .ds ∨ seg = .ss) (same : SameGprs s r)
+    (pc : r.rip = s.pc) (flat : Flat r)
+    (allow : Allowed p s n (.cmp true (memOperand b ix d) (.imm v)))
+    (aligned : Aligned (.cmp true (memOperand b ix d) (.imm v)) n s)
+    (exec : execute (.cmp true (memOperand b ix d) (.imm v)) n s = some t) :
+    Corresponds p s t r cpu
+      (.arithmetic (.cmp .b64 (.mem (memAddress seg b ix d) (.imm v)))) n := by
+  let a := memOffset s b ix d
+  change some { s with
+    pc := s.pc + BitVec.ofNat 64 n, flags := .compare true (readLE s.mem a 8) v } = some t at exec
+  cases Option.some.inj exec
+  let u := { r with rip := r.rip + BitVec.ofNat 64 n }
+  have span : UserSpan p.readable a 8 := allow.1
+  have read := read_operand (r := u) (s := s) (d := d)
+    ⟨cpu, r⟩ .b64 same low flat ds (.inr rfl) span aligned.1
+  have events := read.bind (fun x => Sem.setFlags (compareFlags x.1 v) ⟨cpu, r⟩ x.2)
+  exact ⟨_, .read span (.inr rfl) aligned.1 events .ret, congrArg (· + BitVec.ofNat 64 n) pc,
+    same, flat, rfl, compare_test true _ _ _⟩
+
 /-- Check the register moves, memory guards and stack transfers of
 a Go function's frame setup and release. -/
 def frameOK (op : Instruction) : Instr → Bool
@@ -67,6 +89,10 @@ def frameOK (op : Instruction) : Instr → Bool
   | .arithmetic (.cmp .b64 (.reg (.low a) (.mem ⟨seg, .regs (some b) ix, d, .b64⟩))) =>
     sharedAddress seg b ix &&
       decide (a.number < 16 ∧ op = .cmp true (.reg a.number) (memOperand b ix d))
+  | .arithmetic (.cmp .b64 (.mem ⟨seg, .regs (some b) ix, d, .b64⟩ (.imm v))) =>
+    sharedAddress seg b ix && decide (op = .cmp true (memOperand b ix d) (.imm v))
+  | .arithmetic (.cmp .b32 (.mem ⟨seg, .rip, d, .b64⟩ (.imm v))) =>
+    decide ((seg = .ds ∨ seg = .ss) ∧ op = .cmp false (.rip d) (.imm (v.signExtend 64)))
   | _ => false
 
 /-- Each frame instruction reads and writes only its permitted slots
@@ -94,6 +120,12 @@ theorem frameOK_sound {op : Instruction} {i : Instr}
     obtain ⟨ls, rfl⟩ := of_decide_eq_true eq
     obtain ⟨addr, ds⟩ := sharedAddress_ok h
     exact compare_memory _ ls addr ds same pc flat allow aligned.1 exec
+  · obtain ⟨h, eq⟩ := Bool.and_eq_true_iff.mp valid
+    obtain rfl := of_decide_eq_true eq
+    obtain ⟨addr, ds⟩ := sharedAddress_ok h
+    exact compare_field addr ds same pc flat allow aligned.1 exec
+  · obtain ⟨ds, rfl⟩ := of_decide_eq_true valid
+    exact compare_relative _ ds same pc flat allow aligned.1 exec
   · contradiction
 
 #assert_axioms frameOK_sound

@@ -44,7 +44,8 @@ for name in RattleFinality RattleDecisions RattleResolves RattleMemoryBase Rattl
     RattleBits RattleLogic RattleCycleBase RattleCycle RattleCycleEntry RattleMemoryRAM \
     RattleMemoryRun RattleCycleRAM RattleCoverage RattleStep RattleRun RattleTrace \
     RattleReturn RattleBtcd RattleCoreRegister RattleCoreCoverage RattleCore \
-    RattleStackRegisters RattleRelativeCall RattleFrameRules RattleDescriptorRules \
+    RattleStackRegisters RattleRelativeCall RattleRelativeCompare \
+    RattleFrameRules RattleDescriptorRules \
     RattleByteAccess RattleByteFlags RattleByteDispatch RattleSignatureGuard \
     RattleIntegerFlags RattleIntegerRules RattleByteCycle RattleSegment RattleSegmentRun \
     RattleSignatureHeader RattleSignatureBounds RattleSignaturePrefix \
@@ -66,8 +67,12 @@ for name in RattleFinality RattleDecisions RattleResolves RattleMemoryBase Rattl
     RattleVerifyDelete RattleVerifyItems RattleVerifyNull \
     RattleVerifyDecision RattleVerifyFailure RattleVerifyChecker RattleVerifyPair \
     RattleVerifyReached RattleVerifyStatus RattleVerifyObserved RattleVerifySelected \
-    RattleReleaseCycles RattleReleaseSelected; do
+    RattleReleaseCycles RattleReleaseSelected \
+    RattleCheckSigSave RattleEmptySignature RattleKeyReturn RattleKeyEncoding \
+    RattleEmptyCall RattleEmptyRoundTrip RattleEmptyResult RattleEmptyStore \
+    RattleEmptyResume RattleEmptyObserved RattleEmptyCycles RattleOpcodeReturn \
+    RattleOpcodeStep RattleEmptyExecute RattleEmptySelected RattleEmptyChanges; do
     lean -j1 -DwarningAsError=true -R "$here" -o "$work/$name.olean" "$here/$name.lean"
     echo "Checked $name."
 done
-echo "Checked both x86 finality returns, btcd signature encoding and the Core sized delete and return."
+echo "Checked both x86 finality returns, btcd DER and empty signatures, and the Core sized delete and return."

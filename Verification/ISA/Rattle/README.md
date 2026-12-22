@@ -11,7 +11,8 @@ the Boolean word for `TxBody.isLockTimeSatisfied`. The proof also
 identifies the final user memory.
 
 The [P2PKH proofs](#p2pkh) use the same processor model for btcd's
-signature encoding check and [Core's public return](#core-verifyscript-return).
+[empty signature](#btcd-empty-signature), the signature encoding check
+and [Core's public return](#core-verifyscript-return).
 In btcd, Rattle follows both returns to the parser. The proof identifies
 which field caused a DER failure and uses an explicit Go runtime contract
 to convert the error object. In Core, Rattle issues the last sized delete,
@@ -141,6 +142,44 @@ The status identifies the first rejection. A wrong key hash gives 11.
 When DERSIG requires a strict encoding, a malformed signature gives 23.
 A false result gives 2. If the result is true and the witness is
 unexpected, the caller sees 42.
+
+### btcd empty signature
+
+An empty signature and a matching public key reach CHECKSIG with two
+items on the stack. The opcode succeeds and leaves a single false
+item. The interpreter sees that item and rejects the spend. Confusing
+the handler's nil error with the final verdict would accept this input.
+
+[`btcd_empty_signature_of_weight`](RattleEmptySelected.lean) starts from
+an input of a transaction in a block that meets the weight bound. Its
+scriptSig consists of OP_0 and one nonempty key push. The key hash
+matches the P2PKH output and no earlier witness check rejects. The
+btcd constructors and hash and equality checks reach the same handler
+for every permitted scratch reply.
+
+[`empty_execute`](RattleEmptyExecute.lean) connects the linked run to
+68 Rattle cycles on each processor configuration. The segment starts
+after the second pop. The write barrier is disabled.
+
+| Cycles | Code | Effect |
+|---:|---|---|
+| 21 | `opcodeCheckSig` | Save the operands and call the key checker. |
+| 16 | `checkPubKeyEncoding` | Read the flags and return to the nil test. |
+| 25 | `opcodeCheckSig` | Store the false item and return to the dispatcher. |
+| 6 | `dispatchOpcode` and `executeOpcode` | Return to `Step`. |
+
+After the first 62 cycles, [six physical RAM reads](RattleEmptyObserved.lean)
+recover the main stack's pointer, length and capacity, and the three
+zero words of the empty item. RAX and RBX are zero. The linked caller
+continues from the end of the 68 cycles to the public `Execute` return
+at `0x5000` with `ErrEvalFalse` (10). The result agrees with
+`scriptCheck` on the selected input.
+
+[Decoder controls](RattleEmptyChanges.lean) change one byte in each of
+the 68 instructions. Both configurations reject the original operand
+description. Changing the barrier comparison's immediate from zero to
+one still decodes in both. Running the new comparison and branch on
+a zero word reaches offset 2941. The original reaches offset 2954.
 
 ### btcd signature encoding
 
@@ -338,9 +377,10 @@ registered result's transitive dependencies. It allows `propext`,
 `Classical.choice`, `Quot.sound` and the natively checked LRAT
 certificates recorded by `bv_decide`. The btcd finality and encoding
 service theorems need only the first three. `core_finality` inherits
-two certificates from the linked Core proof. `btcd_service_of_weight` and the
-two public DER theorems inherit the same six from CompactSize,
-tokenization and RV64 proofs. The measured request, service and return
+two certificates from the linked Core proof. `btcd_service_of_weight`,
+the two public DER theorems and `btcd_empty_signature_of_weight`
+inherit the same six from CompactSize, tokenization and RV64 proofs.
+The 68-cycle proof in `empty_execute` uses only the first three axioms. The measured request, service and return
 proofs (`release_call`, `ArrayCall.responded`, `ArrayCall.execute`,
 `verify_retire` and `RetireRun.observe`) use only standard Lean axioms.
 `core_verify_of_weight` and `core_release_of_weight` inherit the same
