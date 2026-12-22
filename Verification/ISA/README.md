@@ -1513,6 +1513,39 @@ and scripts on the same caller. The execution returns to 0x5000
 with RAX zero and status 23. A successful encoding still requires
 the signature checker and its continuation.
 
+[The flagged method call](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodCall.lean)
+continues from the same successful encoding return. The caller
+loads the checker pointer, its address point and its relocated
+method slot. The indirect CALL pushes EvalChecksig +716. The
+checker receives the two live operands, the post-deletion script
+and the base version. R13 still contains the original flag word.
+
+[The key shape branch](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodRoute.lean)
+reads the endpoints and first byte of the original public key.
+The measured shape selects the copy at +122 or the failure at
++91. On failure [the checked method return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodReturn.lean)
+resumes the helper at +716 with RAX zero. This result preserves
+the saved stack, reader and both caller frames. It stops before
+EvalChecksig consumes the result.
+
+[The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
+starts from the malformed-key method rejection. The consensus
+mask skips NULLFAIL. EvalChecksig writes zero to the result byte,
+checks the guard and returns one to EvalScript +13704.
+[The two releases](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodEmpty.lean)
+consume the original key and signature in that order.
+
+[The depth check](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodDepth.lean)
+uses the reached EQUALVERIFY frame and the 20-byte commitment
+length. The interpreter publishes one empty vector, retains its
+four-slot array and releases the reader through the existing
+sized-delete service. [The interpreter RET](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodEval.lean)
+restores the actual locking caller at VerifyScript +523 with RAX
+one, status zero and the optional P2SH backup intact. These four
+conditional proofs stop before the verifier tests the final item.
+They still need composition with the flagged input and the public
+false return.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

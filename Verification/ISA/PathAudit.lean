@@ -1545,6 +1545,23 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairFailureFinish
 import BtcLean.Impl.ISA.X86.VerifySavedPairDerReject
 import BtcLean.Impl.ISA.X86.VerifySavedPairDerWitness
 import BtcLean.Impl.ISA.X86.VerifySavedPairDerWeight
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodData
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodCall
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodKey
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRoute
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodRejected
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodReturn
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodSpills
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodOutput
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodExit
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodResources
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodPair
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodEmpty
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodFalse
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodControl
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodDepth
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodReader
+import BtcLean.Impl.ISA.X86.VerifySavedPairMethodEval
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -13313,6 +13330,157 @@ run_cmd checkDirectEdges [
       (``Backup.RejectsDer.witness, ``Backup.ThroughCompare.witness),
       (``Backup.rejectDer_of_weight, ``Backup.loadedPair_of_weight)]
 
+-- Check the indirect call, original key shape and measured method return.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.EncodingReady.methodScript, ``Backup.EncodingReady.methodReads),
+      (``Backup.EncodingReady.methodData, ``Backup.EncodingReady.methodReads),
+      (``Backup.EncodingReady.methodData, ``Backup.EncodingReady.methodScript),
+      (``Backup.EncodingReady.enterMethod, ``Backup.EncodingReady.methodData),
+      (``Backup.AtMethod.test, ``Backup.AtMethod.load),
+      (``Backup.reachMethod, ``Backup.AtMethod.test),
+      (``Backup.reachMethod, ``Backup.EncodingReady.enterMethod),
+      (``Backup.existsMethod, ``Backup.reachMethod),
+      (``Backup.MethodRejected.caller, ``Backup.methodSavesKept),
+      (``Backup.rejectMethod, ``Backup.AtMethod.reject),
+      (``Backup.rejectMethod, ``Backup.MethodRejected.caller),
+      (``Backup.rejectMethod, ``Backup.reachMethod),
+      (``Backup.existsRejectedMethod, ``Backup.rejectMethod),
+      (``Backup.EncodingReady.methodReads, ``Backup.EncodingReady.reads),
+      (``Backup.EncodingReady.methodReads, ``EncodingSuccess.reads),
+      (``Backup.EncodingReady.methodScript, ``ISA.Spend.keyHashDeletion_length),
+      (``Backup.EncodingReady.methodScript, ``FindReturned.script),
+      (``Backup.EncodingReady.methodScript, ``ISA.Core.ScriptRange.after),
+      (``Backup.EncodingReady.methodData, ``Backup.AtPush.mode),
+      (``Backup.EncodingReady.methodData, ``Backup.AtPush.initial),
+      (``Backup.EncodingReady.methodData, ``EncodingSuccess.stack),
+      (``Backup.EncodingReady.enterMethod, ``ISA.X86.Eval.Checker.success),
+      (``Backup.EncodingReady.enterMethod, ``ISA.X86.Eval.Checker.invoke),
+      (``Backup.EncodingReady.enterMethod, ``Source.checker),
+      (``Backup.EncodingReady.enterMethod, ``CheckerData.after),
+      (``Backup.EncodingReady.enterMethod, ``CheckerCall.saved),
+      (``Backup.EncodingReady.enterMethod, ``Backup.SignatureReturned.mode),
+      (``Backup.EncodingReady.enterMethod, ``Backup.SignatureReturned.outputs),
+      (``Backup.AtMethod.load, ``ISA.X86.Eval.Checker.save),
+      (``Backup.AtMethod.load, ``ISA.X86.Eval.Checker.bounds),
+      (``Backup.AtMethod.load, ``checkerFrame),
+      (``Backup.AtMethod.load, ``CheckerData.stack),
+      (``Backup.AtMethod.test, ``ISA.X86.Eval.Checker.shape),
+      (``Backup.AtMethod.test, ``CheckerData.retain),
+      (``Backup.AtMethod.test, ``checkerGuardFrame),
+      (``Backup.AtMethod.test, ``ISA.Spend.keySize),
+      (``Backup.reachMethod, ``Backup.ThroughCompare.extend),
+      (``Backup.reachMethod, ``Backup.reachEncoding),
+      (``Backup.reachMethod, ``CheckerCall.reads),
+      (``Backup.reachMethod, ``Backup.CheckCaller.after),
+      (``Backup.existsMethod, ``Backup.ThroughCompare.witness),
+      (``Backup.existsMethod, ``KeyChecked.copy),
+      (``Backup.existsMethod, ``KeyChecked.reject),
+      (``Backup.AtMethod.reject, ``ISA.X86.Eval.Checker.failure),
+      (``Backup.AtMethod.reject, ``ISA.X86.Eval.Checker.finish),
+      (``Backup.AtMethod.reject, ``CheckerCall.savedWords),
+      (``Backup.AtMethod.reject, ``checkerSaved),
+      (``Backup.AtMethod.reject, ``KeyChecked.reject),
+      (``Backup.methodSavesKept, ``checkerGuardFrame),
+      (``Backup.MethodRejected.caller, ``Backup.CheckCaller.after),
+      (``Backup.rejectMethod, ``Backup.ThroughCompare.extend),
+      (``Backup.existsRejectedMethod, ``Backup.ThroughCompare.witness)]
+
+-- Check the negative helper result, both deletes, null item and final RET.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.BadMethod.leave, ``Backup.BadMethod.spills),
+      (``Backup.BadMethod.leave, ``Backup.MethodRejected.output),
+      (``Backup.BadMethod.leave, ``Backup.MethodRejected.stored),
+      (``Backup.MethodExit.popKey, ``Backup.MethodExit.main),
+      (``Backup.MethodExit.popKey, ``Backup.MethodExit.resources),
+      (``Backup.MethodExit.popSignature, ``Backup.MethodExit.main),
+      (``Backup.MethodExit.popSignature, ``Backup.MethodExit.resources),
+      (``Backup.MethodExit.consume, ``Backup.MethodExit.popKey),
+      (``Backup.MethodExit.consume, ``Backup.MethodExit.popSignature),
+      (``Backup.MethodExit.consume, ``Backup.releasedCaller),
+      (``Backup.EmptyPair.push, ``Backup.EmptyPair.apart),
+      (``Backup.EmptyPair.push, ``Backup.MethodExit.main),
+      (``Backup.EmptyPair.push, ``Backup.MethodExit.opcode),
+      (``Backup.EmptyPair.falseSlot, ``Backup.EmptyPair.apart),
+      (``Backup.EmptyPair.callerAfter, ``Backup.EmptyPair.separateSlot),
+      (``Backup.EmptyPair.readAfter, ``Backup.EmptyPair.apart),
+      (``Backup.EmptyPair.control, ``Backup.EmptyPair.readAfter),
+      (``Backup.EmptyPair.control, ``Backup.SigDispatched.exitFields),
+      (``Backup.EmptyPair.limit, ``Backup.EmptyPair.callerAfter),
+      (``Backup.EmptyPair.limit, ``Backup.EmptyPair.control),
+      (``Backup.EmptyPair.limit, ``Backup.EmptyPair.falseSlot),
+      (``Backup.EmptyPair.limit, ``Backup.EmptyPair.push),
+      (``Backup.EmptyPair.limit, ``Backup.EmptyPair.readAfter),
+      (``Backup.FalseItem.released, ``Backup.FalseItem.freeReader),
+      (``Backup.FalseItem.released, ``Backup.MethodExit.resources),
+      (``Backup.FalseItem.exit, ``Backup.FalseItem.released),
+      (``Backup.FalseItem.exit, ``Backup.MethodExit.resources),
+      (``Backup.BadMethod.spills, ``ISA.X86.Eval.CheckSig.atCallRead),
+      (``Backup.BadMethod.spills, ``Backup.SignatureReturned.reads),
+      (``Backup.BadMethod.spills, ``Backup.EncodingReady.methodReads),
+      (``Backup.BadMethod.spills, ``CheckerCall.reads),
+      (``Backup.BadMethod.spills, ``checkerGuardFrame),
+      (``Backup.MethodRejected.output, ``ISA.X86.Eval.Consensus.negative),
+      (``Backup.MethodRejected.output, ``ISA.X86.Eval.Checker.localCode),
+      (``Backup.MethodRejected.output, ``CheckerData.direct),
+      (``Backup.MethodRejected.stored, ``Backup.Original.after),
+      (``Backup.MethodRejected.stored, ``Source.after),
+      (``Backup.MethodRejected.stored, ``ISA.X86.Verify.MainStack.after),
+      (``Backup.BadMethod.leave, ``ISA.X86.Eval.Checker.leave),
+      (``Backup.BadMethod.leave, ``checkerOutputSaved),
+      (``Backup.MethodExit.resources, ``ISA.Core.StackItems.Owned.withReader),
+      (``Backup.MethodExit.resources, ``ISA.Core.StackItems.Owned.extended),
+      (``Backup.MethodExit.resources, ``ISA.Core.StackItems.extendFresh),
+      (``Backup.MethodExit.main, ``Backup.MethodExit.preserved),
+      (``Backup.MethodExit.main, ``SigFields.main),
+      (``Backup.MethodExit.opcode, ``Backup.MethodExit.preserved),
+      (``Backup.MethodExit.opcode, ``SigReady.via),
+      (``Backup.MethodExit.opcode, ``ISA.X86.Eval.charge),
+      (``Backup.MethodExit.popKey, ``ISA.X86.Eval.Checker.popKey),
+      (``Backup.MethodExit.popKey, ``releaseInput),
+      (``Backup.MethodExit.popKey, ``Source.inputCode),
+      (``Backup.MethodExit.popSignature, ``ISA.X86.Eval.Checker.popSignature),
+      (``Backup.MethodExit.popSignature, ``popStack),
+      (``Backup.MethodExit.popSignature, ``releaseInput),
+      (``Backup.releasedCaller, ``Backup.Original.after),
+      (``Backup.releasedCaller, ``InputRelease.readAt),
+      (``Backup.MethodExit.consume, ``InputRelease.header),
+      (``Backup.MethodExit.consume, ``InputRelease.reads),
+      (``Backup.EmptyPair.apart, ``ISA.X86.Verify.MainStack.apart),
+      (``Backup.EmptyPair.push, ``ISA.X86.Eval.Checker.startFalse),
+      (``Backup.EmptyPair.push, ``ISA.X86.Eval.Checker.endFalse),
+      (``Backup.EmptyPair.push, ``Source.globals),
+      (``Backup.EmptyPair.separateSlot, ``Backup.SigDispatched.stack),
+      (``Backup.EmptyPair.separateSlot, ``ISA.X86.Verify.MainStack.apart),
+      (``Backup.EmptyPair.falseSlot, ``ISA.Core.Output.Header.setFinish),
+      (``Backup.EmptyPair.falseSlot, ``ISA.X86.Eval.Checker.initializedFrame),
+      (``Backup.EmptyPair.callerAfter, ``Backup.Original.after),
+      (``Backup.EmptyPair.callerAfter, ``falseRead),
+      (``Backup.EmptyPair.readAfter, ``falseRead),
+      (``Backup.SigDispatched.exitFields, ``SigAt.carry),
+      (``Backup.SigDispatched.exitFields, ``SigReads.slot),
+      (``Backup.SigDispatched.exitFields, ``LiteralFrame.one),
+      (``Backup.SigDispatched.exitFields, ``LiteralFrame.depth),
+      (``Backup.EmptyPair.control, ``SigAt.count),
+      (``Backup.EmptyPair.control, ``SigAt.iter),
+      (``Backup.EmptyPair.control, ``SigAt.empty),
+      (``Backup.EmptyPair.limit, ``FalseControl.depth),
+      (``Backup.EmptyPair.limit, ``Source.after),
+      (``Backup.FalseItem.freeReader, ``ISA.X86.Eval.reportBalanced),
+      (``Backup.FalseItem.freeReader, ``ISA.X86.Eval.Payload.release),
+      (``Backup.FalseItem.freeReader, ``ISA.X86.Verify.SequencePool.readerRelease),
+      (``Backup.FalseItem.released, ``Backup.Original.after),
+      (``Backup.FalseItem.released, ``Source.after),
+      (``Backup.FalseItem.released, ``ISA.X86.Eval.final_read),
+      (``Backup.FalseItem.exit, ``ISA.X86.Eval.retireAfter),
+      (``Backup.FalseItem.exit, ``Backup.Original.caller),
+      (``Backup.FalseItem.exit, ``Backup.ReaderDropped.ok)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -16720,6 +16888,24 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectDer_of_weight,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.enterMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.load,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.test,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.reject,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedMethod,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected.output,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.leave,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.popKey,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.popSignature,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.consume,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.push,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.limit,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.freeReader,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.released,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.exit,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -50311,6 +50497,201 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.leave then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingRequest,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod.spills,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureReturned.reads,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.methodReads,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerGuardFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected.output,
+          ``ISA.X86.Eval.Consensus.negative,
+          ``ISA.X86.Eval.Consensus.masks,
+          ``ISA.X86.Eval.Checker.localCode,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected.stored,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerOutputSaved,
+          ``ISA.X86.Eval.Checker.leave] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyReturned.leave,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ConsumedInputs.checked,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.consume then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.TokenizerImages.coreAMD64SizedDelete,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigDispatched,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.resources,
+          ``ISA.Core.StackItems.Owned.withReader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.popKey,
+          ``ISA.X86.Eval.Checker.popKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.popSignature,
+          ``ISA.X86.Eval.Checker.popSignature,
+          ``ISA.X86.Verify.SequencePool.KeyHash.releaseInput,
+          ``ISA.X86.Verify.SequencePool.KeyHash.popStack,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.main,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.releasedCaller,
+          ``ISA.X86.Verify.SequencePool.KeyHash.InputRelease.readAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyReturned.leave,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ConsumedInputs.checked,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.limit then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64FalseVector,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.opcode,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.main,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.push,
+          ``ISA.X86.Eval.Checker.startFalse,
+          ``ISA.X86.Eval.Checker.endFalse,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.falseSlot,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.separateSlot,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.callerAfter,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.readAfter,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EmptyPair.control,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigDispatched.exitFields,
+          ``ISA.X86.Verify.SequencePool.KeyHash.SigAt.carry,
+          ``ISA.X86.Verify.SequencePool.KeyHash.LiteralFrame.depth,
+          ``ISA.X86.Verify.SequencePool.KeyHash.FalseControl.depth,
+          ``ISA.X86.Eval.limit] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyReturned.leave,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ConsumedInputs.checked,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.exit then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.TokenizerImages.coreAMD64SizedDelete,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ReaderDropped,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseResult,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodExit.resources,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.freeReader,
+          ``ISA.X86.Eval.reportBalanced,
+          ``ISA.X86.Eval.Payload.release,
+          ``ISA.X86.Verify.SequencePool.readerRelease,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseItem.released,
+          ``ISA.X86.Eval.retireAfter,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Source.inputCode] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.KeyReturned.leave,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerExit.consume,
+          ``ISA.X86.Verify.SequencePool.KeyHash.ConsumedInputs.checked,
+          ``ISA.X86.Verify.SequencePool.KeyHash.AtFalse.exit] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedMethod then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.EvalImages.coreAMD64FindAndDelete,
+          ``ISA.EvalImages.coreAMD64IsValidSignatureEncoding,
+          ``ISA.EvalImages.coreAMD64CheckSignatureEncoding,
+          ``ISA.EvalImages.coreAMD64CheckPubKeyEncoding,
+          ``ISA.EvalImages.coreAMD64TransactionCheckerSlot,
+          ``ISA.EvalImages.coreAMD64CheckECDSASignature,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.Spend.keySize,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Eval.CheckSig.saveFlags,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachHeader,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.finishBuilder,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachPush,
+          ``ISA.X86.Eval.Consensus.deletionCount,
+          ``ISA.X86.Eval.Consensus.masks,
+          ``ISA.X86.Eval.Consensus.signatureCall,
+          ``ISA.X86.Eval.Consensus.signatureFlags,
+          ``ISA.X86.Eval.Consensus.strictCall,
+          ``ISA.X86.Eval.Strict.predicate,
+          ``ISA.X86.Eval.Consensus.strictPass,
+          ``ISA.X86.Eval.Consensus.publicKeyCall,
+          ``ISA.X86.Eval.Consensus.keyFlags,
+          ``ISA.Spend.keyHash_encoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingInput.checkOrReturn,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EncodingReturned.checkKey,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.locals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CheckCaller.after,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingReady.input,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingOutcome,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.EncodingRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachEncoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Source.checker,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerTargets,
+          ``ISA.X86.Eval.Checker.success,
+          ``ISA.X86.Eval.Checker.invoke,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.words,
+          ``ISA.X86.Eval.Checker.save,
+          ``ISA.X86.Eval.Checker.bounds,
+          ``ISA.X86.Eval.Checker.shape,
+          ``ISA.X86.Eval.Checker.failure,
+          ``ISA.X86.Eval.Checker.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.checkerSaved,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerData.retain,
+          ``ISA.X86.Verify.SequencePool.KeyHash.CheckerCall.savedWords,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.test,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BadMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachMethod,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectMethod] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The clear-flag witnesses use a different verifier and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachEncoding,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachChecker,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachKeyShape,
+          ``ISA.X86.Verify.SequencePool.KeyHash.rejectKeyShape] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedDer_of_weight then
       for part in [
           ``ISA.X86.checked_arrives_block,

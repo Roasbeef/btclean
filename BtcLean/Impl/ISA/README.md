@@ -3066,6 +3066,21 @@ Checked claims:
   `Backup.existsRejectedDer_of_weight` gives a concrete public return
   at 0x5000 with the saved registers restored, RAX zero and status 23.
 
+* [Backup.reachMethod](X86/VerifySavedPairMethodRoute.lean)
+  follows both encoding checks to the loaded ECDSA method. With a
+  matching commitment and the selected DER rule satisfied, the
+  original public key supplies the length and tag.
+  [Backup.existsRejectedMethod](X86/VerifySavedPairMethodReturn.lean)
+  gives a concrete false method return at EvalChecksig +716 for
+  malformed key shapes, with the caller's flag word restored.
+
+* [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
+  carries a false checker return through EvalChecksig +716. The
+  helper restores the interpreter at +13704 with a zero result
+  byte. After both operand releases and the stack limit check,
+  [Backup.FalseItem.exit](X86/VerifySavedPairMethodEval.lean)
+  returns to VerifyScript +523 with status zero and one empty item.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
