@@ -3122,6 +3122,14 @@ Checked claims:
   Otherwise the verifier accepts with status zero. Each path releases
   the saved copy if present and the original four-slot allocation.
 
+* [Backup.existsSignatureReturn_of_weight](X86/VerifySavedPairMethodLaxPublic.lean)
+  follows either parser rejection or the measured lax fields to the
+  public x86-64 return. The key must match the commitment and have
+  the length its tag requires. With DERSIG enabled, the signature
+  must pass the earlier encoding check. The proof covers arbitrary
+  field lengths and padding, scalar resets and both digest branches.
+  The caller receives the flagged Script verdict and its exact status.
+
 * [Backup.BadMethod.leave](X86/VerifySavedPairMethodExit.lean)
   carries a false checker return through EvalChecksig +716. The
   helper restores the interpreter at +13704 with a zero result

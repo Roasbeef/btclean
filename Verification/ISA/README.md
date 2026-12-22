@@ -1709,6 +1709,18 @@ reports 42. Otherwise Core accepts with status zero. The checked return at
 `0x5000` restores the callee-saved registers and thread base. RAX
 reports the selected `scriptCheck` result.
 
+[The x86-64 parser cases](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodLaxPublic.lean)
+extend this return to both parser outcomes. The key must match the
+commitment and have the length its tag requires. With DERSIG set,
+the signature body must pass the earlier strict encoding check.
+A failed SEC1 key parse or a failed lax DER parse
+[returns false](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodLaxRejectWeight.lean).
+On success [the measured fields](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodLaxReturn.lean)
+include the actual padding and lengths, even when parsing resets
+a scalar. For each `LegacyScratch`, `existsSignatureReturn_of_weight`
+connects the selected digest and parser result to the checker byte,
+the return value in RAX and the final status in caller memory.
+
 [The flagged helper return](../../BtcLean/Impl/ISA/X86/VerifySavedPairMethodExit.lean)
 starts from the malformed-key method rejection. The consensus
 mask skips NULLFAIL. EvalChecksig writes zero to the result byte,

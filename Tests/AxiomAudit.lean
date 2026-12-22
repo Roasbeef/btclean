@@ -13330,6 +13330,21 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachVerifiedReturn_of_weight
 #assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsVerifiedReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.parseLaxFields
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.laxVerdict
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.afterLaxFields
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.throughLaxVerifier
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughLaxVerifier.reached
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachLaxReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsLaxReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsParsedReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.rejectParse
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachParseRejection_of_weight
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsParseRejection_of_weight
+#assert_axioms
+  BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsSignatureReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.AtMethod.reject
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.methodSavesKept
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodRejected.caller
