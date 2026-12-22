@@ -1331,6 +1331,31 @@ with error 11 at `0x5000`. The caller memory is still a parameter
 of this theorem. Replay [the return witness](../../BtcLean/Impl/ISA/X86/VerifySavedPairWitness.lean)
 with `lake build BtcLean.Impl.ISA.X86.VerifySavedPairWitness`.
 
+[The loaded mismatch return](../../BtcLean/Impl/ISA/X86/VerifySavedPairWeight.lean)
+uses the legacy image of the selected transaction, index and coin
+as the caller memory. Under the block weight bound and the same
+two-push and mismatch hypotheses, `Backup.loadedPair_of_weight`
+recovers the installed scripts and checker fields by reading this
+entry. `Backup.rejectCommitment_of_weight` proves rejection for
+every admitted invocation. `Backup.existsRejectedCommitment_of_weight`
+also gives a return with the callee-saved registers restored.
+The mismatch exits before the linked checker method is called.
+
+[The matching call](../../BtcLean/Impl/ISA/X86/VerifySavedPairHeaderRoute.lean)
+carries all 32 consensus bits into EvalChecksig and copies the
+25 locking bytes into its inline scriptCode. The signature builder
+uses the actual length from the first of the two active vectors.
+It inserts a direct marker through 75 bytes, a PUSHDATA1 header
+through 255 and a PUSHDATA2 header through 520. The linked insertions
+use the modeled zero-length memmove reply for each empty suffix.
+
+[The saved caller](../../BtcLean/Impl/ISA/X86/VerifySavedPairCheckCaller.lean)
+retains the original reader allocation, empty alternate stack, both
+saved frames and the conditional P2SH copy. `Backup.reachHeader` and
+`Backup.existsHeader` stop at the capacity test. For at most 27
+signature bytes, execution reaches the builder at +133. For longer
+signatures it reaches +480. The signature check has yet to run.
+
 [The x86-64 regular examples](../../BtcLean/Impl/ISA/X86/VerifyUnlockRegularExamples.lean)
 select the third input and use the measured signing method through
 the public return. The strict zero-scalar example uses

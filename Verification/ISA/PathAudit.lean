@@ -1502,6 +1502,22 @@ import BtcLean.Impl.ISA.X86.VerifySavedPairRoute
 import BtcLean.Impl.ISA.X86.VerifySavedPairReturn
 import BtcLean.Impl.ISA.X86.VerifySavedPairMismatch
 import BtcLean.Impl.ISA.X86.VerifySavedPairWitness
+import BtcLean.Impl.ISA.X86.VerifySavedPairWeight
+import BtcLean.Impl.ISA.X86.VerifySavedPairSaveFlags
+import BtcLean.Impl.ISA.X86.VerifySavedPairEnterFlags
+import BtcLean.Impl.ISA.X86.VerifySavedPairCopyPath
+import BtcLean.Impl.ISA.X86.VerifySavedPairCopyFrame
+import BtcLean.Impl.ISA.X86.VerifySavedPairCopySaved
+import BtcLean.Impl.ISA.X86.VerifySavedPairBuildInput
+import BtcLean.Impl.ISA.X86.VerifySavedPairFirstInsert
+import BtcLean.Impl.ISA.X86.VerifySavedPairFirstShift
+import BtcLean.Impl.ISA.X86.VerifySavedPairFirstMarker
+import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderStart
+import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderMedium
+import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderWide
+import BtcLean.Impl.ISA.X86.VerifySavedPairHeader
+import BtcLean.Impl.ISA.X86.VerifySavedPairCheckCaller
+import BtcLean.Impl.ISA.X86.VerifySavedPairHeaderRoute
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularExamples
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejected
 import BtcLean.Impl.ISA.X86.VerifyUnlockRegularRejection
@@ -12940,6 +12956,136 @@ run_cmd checkDirectEdges [
       (``Backup.existsRejectedCommitment, ``Backup.rejectCommitment),
       (``Backup.existsRejectedCommitment, ``Backup.RejectsCommitment.witness)]
 
+-- Bind the weighted public return to the selected checker and Script objects.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Backup.loadedPair_of_weight, ``flagMemory.entry),
+      (``Backup.loadedPair_of_weight, ``ISA.Spend.PushSequence.pairLength),
+      (``Backup.loadedPair_of_weight, ``ISA.Spend.keyHashLength),
+      (``Backup.loadedPair_of_weight, ``ISA.Spend.TxLimits.of_weight),
+      (``Backup.loadedPair_of_weight, ``ISA.Core.Legacy.Loader.Entry.reads),
+      (``Backup.loadedPair_of_weight, ``ISA.Core.Legacy.image),
+      (``Backup.rejectCommitment_of_weight, ``Backup.loadedPair_of_weight),
+      (``Backup.rejectCommitment_of_weight, ``Backup.rejectCommitment),
+      (``Backup.rejectCommitment_of_weight, ``ISA.Core.Legacy.image),
+      (``Backup.existsRejectedCommitment_of_weight, ``Backup.rejectCommitment_of_weight),
+      (``Backup.existsRejectedCommitment_of_weight, ``Backup.RejectsCommitment.witness)]
+
+-- Follow the flag word through the measured signature length branches.
+open ISA.X86.Verify.SequencePool.KeyHash in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``ISA.X86.Eval.CheckSig.enterFlags, ``ISA.X86.Eval.CheckSig.saveFlags),
+      (``Backup.SigInvocation.copy, ``ISA.X86.Eval.CheckSig.enterFlags),
+      (``Backup.CopyPath.source, ``Backup.CopyPath.frame),
+      (``Backup.CopyPath.stack, ``Backup.CopyPath.frame),
+      (``Backup.CopyPath.links, ``Backup.CopyPath.frame),
+      (``Backup.CopyPath.inlineSize, ``Backup.CopyPath.kept),
+      (``Backup.CopyPath.saved, ``Backup.CopyPath.frame),
+      (``Backup.CopyPath.saved, ``Backup.CopyPath.kept),
+      (``Backup.CopyPath.mode, ``Backup.CopyPath.kept),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.blank),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.frame),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.inlineSize),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.inlineView),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.links),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.mode),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.saved),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.source),
+      (``Backup.SigInvocation.builder, ``Backup.CopyPath.stack),
+      (``Backup.SigInvocation.builder, ``Backup.SigInvocation.copy),
+      (``Backup.BuildInput.first, ``Backup.BuildInput.emptySize),
+      (``Backup.BuildInput.first, ``Backup.BuildInput.operands),
+      (``Backup.BuildInput.insert, ``Backup.BuildInput.emptySize),
+      (``Backup.BuildInput.insert, ``Backup.BuildInput.first),
+      (``Backup.SignatureInsert.store, ``Backup.SignatureInsert.arguments),
+      (``Backup.SignatureInsert.resume, ``Backup.SignatureInsert.arguments),
+      (``Backup.SignatureInsert.resume, ``Backup.SignatureInsert.emptyShift),
+      (``Backup.SignatureInsert.resume, ``Backup.SignatureInsert.links),
+      (``Backup.SignatureInsert.resume, ``Backup.SignatureInsert.shift),
+      (``Backup.SignatureInsert.resume, ``Backup.SignatureInsert.store),
+      (``Backup.SignatureInsert.one, ``Backup.SignatureInsert.installed),
+      (``Backup.SignatureInsert.complete, ``Backup.SignatureInsert.live),
+      (``Backup.SignatureInsert.complete, ``Backup.SignatureInsert.locking),
+      (``Backup.SignatureInsert.complete, ``Backup.SignatureInsert.one),
+      (``Backup.SignatureInsert.complete, ``Backup.SignatureInsert.resume),
+      (``Backup.SignatureMarker.bounds, ``Backup.BuildInput.operands),
+      (``Backup.SignatureMarker.bounds, ``Backup.SignatureInsert.installed),
+      (``Backup.SignatureMarker.short, ``Backup.SignatureMarker.bounds),
+      (``Backup.SignatureMarker.second, ``Backup.SignatureMarker.bounds),
+      (``Backup.SignatureMarker.secondShift, ``Backup.SignatureInsert.arguments),
+      (``Backup.SignatureMarker.append, ``Backup.SignatureInsert.arguments),
+      (``Backup.SignatureMarker.append, ``Backup.SignatureMarker.secondShift),
+      (``Backup.SignatureMarker.append, ``Backup.SignatureMarker.shift),
+      (``Backup.SignatureMarker.mediumBytes, ``Backup.SignatureMarker.first),
+      (``Backup.SignatureMarker.medium, ``Backup.SignatureInsert.arguments),
+      (``Backup.SignatureMarker.medium, ``Backup.SignatureMarker.append),
+      (``Backup.SignatureMarker.medium, ``Backup.SignatureMarker.mediumBytes),
+      (``Backup.SignatureMarker.medium, ``Backup.SignatureMarker.second),
+      (``Backup.SignatureMarker.wideBytes, ``Backup.SignatureMarker.first),
+      (``Backup.SignatureMarker.wide, ``Backup.SignatureMarker.bounds),
+      (``Backup.SignatureMarker.wide, ``Backup.SignatureMarker.shift),
+      (``Backup.SignatureMarker.wide, ``Backup.SignatureMarker.wideBytes),
+      (``Backup.SignatureMarker.complete, ``Backup.SignatureMarker.keepInputs),
+      (``Backup.SignatureMarker.complete, ``Backup.SignatureMarker.keepLocking),
+      (``Backup.SignatureMarker.complete, ``Backup.SignatureMarker.medium),
+      (``Backup.SignatureMarker.complete, ``Backup.SignatureMarker.short),
+      (``Backup.SignatureMarker.complete, ``Backup.SignatureMarker.wide),
+      (``Backup.SignatureHeader.capacity, ``Backup.SignatureHeader.payload),
+      (``Backup.SignatureHeader.capacity, ``Backup.SignatureMarker.bounds),
+      (``Backup.CopyPath.keeps, ``Backup.CopyPath.frame),
+      (``Backup.SignatureHeader.keeps, ``Backup.CheckKeeps.trans),
+      (``Backup.SignatureHeader.keeps, ``Backup.CopyPath.keeps),
+      (``Backup.reachHeader, ``Backup.BuildInput.insert),
+      (``Backup.reachHeader, ``Backup.CheckCaller.after),
+      (``Backup.reachHeader, ``Backup.SigInvocation.builder),
+      (``Backup.reachHeader, ``Backup.SigInvocation.locals),
+      (``Backup.reachHeader, ``Backup.SignatureHeader.capacity),
+      (``Backup.reachHeader, ``Backup.SignatureHeader.keeps),
+      (``Backup.reachHeader, ``Backup.SignatureInsert.complete),
+      (``Backup.reachHeader, ``Backup.SignatureMarker.complete),
+      (``Backup.existsHeader, ``Backup.reachHeader),
+      (``ISA.X86.Eval.CheckSig.saveFlags, ``ISA.X86.checked_arrives_block),
+      (``ISA.X86.Eval.CheckSig.saveFlags, ``ISA.X86.Eval.CheckSig.prologue),
+      (``ISA.X86.Eval.CheckSig.enterFlags, ``ISA.X86.Eval.CheckSig.loadBase),
+      (``ISA.X86.Eval.CheckSig.enterFlags, ``ISA.X86.Eval.CheckSig.inlineCode),
+      (``Backup.SigInvocation.copy, ``ISA.X86.Eval.CheckSig.transfer),
+      (``Backup.SigInvocation.copy, ``Backup.SigInvocation.mask),
+      (``Backup.SigInvocation.copy, ``Backup.SigInvocation.checker),
+      (``Backup.SigInvocation.builder, ``Source.program),
+      (``Backup.SigInvocation.builder, ``Source.builderCode),
+      (``Backup.BuildInput.first, ``ISA.X86.Eval.Signature.enter),
+      (``Backup.BuildInput.insert, ``Source.insertCode),
+      (``Backup.BuildInput.insert, ``ISA.X86.Eval.Signature.AtInsert.value),
+      (``Backup.SignatureInsert.shift, ``ISA.X86.Eval.InlineInsert.request),
+      (``Backup.SignatureInsert.emptyShift, ``zeroCopy),
+      (``Backup.SignatureInsert.store, ``ISA.X86.Eval.InlineInsert.place),
+      (``Backup.SignatureInsert.resume, ``ISA.X86.Eval.InlineInsert.finish),
+      (``Backup.SignatureMarker.shift, ``BuilderShift.ofResolved),
+      (``Backup.SignatureMarker.second, ``ISA.X86.Eval.Signature.secondCall),
+      (``Backup.SignatureMarker.second, ``ISA.X86.Eval.Signature.secondSaved),
+      (``Backup.SignatureMarker.secondShift, ``ISA.X86.Eval.InlineInsert.request),
+      (``Backup.SignatureMarker.append, ``ISA.X86.Eval.InlineInsert.place),
+      (``Backup.SignatureMarker.medium, ``ISA.X86.Eval.InlineInsert.finish),
+      (``Backup.SignatureMarker.medium, ``ISA.X86.Eval.Signature.secondJump),
+      (``Backup.SignatureMarker.wide, ``ISA.X86.Eval.Signature.wideCall),
+      (``Backup.SignatureMarker.wide, ``ISA.X86.Eval.Signature.wideStore),
+      (``Backup.SignatureHeader.capacity, ``ISA.X86.Eval.Signature.payloadSpace),
+      (``Backup.SignatureHeader.capacity, ``ISA.Spend.signatureGrowth),
+      (``Backup.SignatureHeader.capacity, ``ISA.Spend.signaturePush),
+      (``Backup.CheckCaller.after, ``Backup.Original.after),
+      (``Backup.CheckCaller.after, ``Backup.reserved.low),
+      (``Backup.SigInvocation.locals, ``ISA.X86.Eval.CheckSig.atCallRead),
+      (``Backup.SigInvocation.locals, ``Backup.SigInvocation.caller),
+      (``Backup.reachHeader, ``Backup.ThroughCompare.extend),
+      (``Backup.reachHeader, ``Backup.verifyCommitment),
+      (``Backup.reachHeader, ``ISA.Spend.PushSequence.bounds),
+      (``Backup.existsHeader, ``Backup.ThroughCompare.witness),
+      (``Backup.existsHeader, ``AtCapacity.total)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -16165,6 +16311,29 @@ private def xInterpreter : List Name :=
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected.finish,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment,
     ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment_of_weight,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment_of_weight,
+    ``ISA.X86.Eval.CheckSig.saveFlags,
+    ``ISA.X86.Eval.CheckSig.enterFlags,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.copy,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.builder,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BuildInput.first,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.BuildInput.insert,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.shift,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.emptyShift,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.store,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.resume,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.complete,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.shift,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.second,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.secondShift,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.append,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.medium,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.wide,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.complete,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureHeader.capacity,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachHeader,
+    ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsHeader,
     ``ISA.X86.Verify.SequencePool.KeyHash.zeroIsolated_badX86,
     ``ISA.X86.Verify.SequencePool.KeyHash.noneEmptyRejected,
     ``ISA.X86.Verify.SequencePool.KeyHash.presentEmptyRejected,
@@ -48780,6 +48949,91 @@ run_cmd
           ``ISA.Core.SequenceWitness.install,
           ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory] do
         unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsHeader then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.SpendImages.coreAMD64VerifyScript,
+          ``ISA.EvalImages.coreAMD64EvalScript,
+          ``ISA.EvalImages.coreAMD64EvalCheckSig,
+          ``ISA.EvalImages.coreAMD64BuildSignatureScript,
+          ``ISA.EvalImages.coreAMD64PrevectorInsert,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.Core.SequenceWitness.install,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.join,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.verifyCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigDispatched.invoke,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.copy,
+          ``ISA.X86.Eval.CheckSig.saveFlags,
+          ``ISA.X86.Eval.CheckSig.enterFlags,
+          ``ISA.X86.Eval.CheckSig.transfer,
+          ``ISA.X86.Eval.Signature.enter,
+          ``ISA.X86.Eval.InlineInsert.request,
+          ``ISA.X86.Eval.InlineInsert.place,
+          ``ISA.X86.Eval.InlineInsert.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.zeroCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.BuilderShift.ofResolved,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureInsert.complete,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.short,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.medium,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureMarker.wide,
+          ``ISA.X86.Eval.Signature.payloadSpace,
+          ``ISA.Spend.signatureGrowth,
+          ``ISA.Spend.signaturePush,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Original,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SavedCopy,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CallerFrame,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SigInvocation.locals,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.CheckCaller.after,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.SignatureHeader.keeps,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.HeaderRoute,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.reachHeader] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The older builder paths start from a clear word and an empty backup.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachCheckSig,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachBoundSigCall,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureBuilder,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reachSignatureHeader] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment_of_weight then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.Core.Legacy.image,
+          ``ISA.Core.Legacy.Loader.Entry,
+          ``ISA.Core.Legacy.Loader.Reads,
+          ``ISA.Core.Legacy.Loader.Entry.reads,
+          ``ISA.Core.Legacy.Readback.readChecker,
+          ``ISA.Core.Legacy.Readback.readScript,
+          ``ISA.Core.Legacy.BodyAt,
+          ``ISA.EvalImages.coreAMD64TransactionCheckerSlot,
+          ``ISA.EvalImages.coreAMD64CheckECDSASignature,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.entry,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory.arguments,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.LoadedPair,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.loadedPair_of_weight,
+          ``BtcLean.Tx.inputWitness,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.RejectsCommitment.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughCompare.witness,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.Rejected.finish,
+          ``ISA.X86.Verify.Decided] do
+        unless used.contains part do throwError "{n} omits {part}"
+      -- The older public return assumes clear flags and no saved copy.
+      for part in [
+          ``ISA.X86.Verify.SequencePool.KeyHash.BooleanResult.fail,
+          ``ISA.X86.Verify.SequencePool.KeyHash.failComparison,
+          ``ISA.X86.Verify.SequencePool.KeyHash.EqualFailure.finish,
+          ``ISA.X86.Verify.SequencePool.KeyHash.reject] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment then
       for part in [
           ``ISA.X86.checked_arrives_block,

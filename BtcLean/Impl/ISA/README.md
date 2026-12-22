@@ -3032,6 +3032,19 @@ Checked claims:
   [Backup.existsRejectedCommitment](X86/VerifySavedPairWitness.lean)
   proves that this return exists.
 
+* [Backup.rejectCommitment_of_weight](X86/VerifySavedPairWeight.lean)
+  installs the selected transaction and spent amount in that same
+  invocation. Reading the two Script objects and the checker
+  recovers both scripts, the input index, amount and transaction body.
+  `Backup.existsRejectedCommitment_of_weight` gives a public return
+  for the loaded caller.
+
+* [Backup.reachHeader](X86/VerifySavedPairHeaderRoute.lean)
+  follows a matching hash through the flagged EvalChecksig prologue
+  and the three push header encodings. The exact capacity check
+  chooses inline storage through 27 signature bytes and growth
+  above that bound. `Backup.existsHeader` supplies a witness.
+
 * [KeyHash.zeroIsolated_badX86](X86/VerifyUnlockRegularExamples.lean)
   checks the x86-64 public rejection of an isolated SINGLE signature
   with a zero first scalar, alongside two empty DER examples for
