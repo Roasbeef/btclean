@@ -31,18 +31,27 @@ variable {y z j s w x : State} {h sig : List UInt8} {input : TxIn}
 variable {d e f g k : State}
 
 /-- The true arm can publish its one-byte allocation directly. -/
+theorem TrueReady.placeWith {bits : Word}
+    (ready : TrueReady a v t bits) (code : CheckSigCode a.mem)
+    (env : Setup permissions live old a.mem) :
+    ∃ f, SigPlaced t f acceptedPtr 1 :=
+  ready.outer.placeWith code env ready.link
+    ⟨t, .refl, ready.pc, ready.caller.1, ready.caller.2, ready.vm, ready.ptr, ready.len, rfl⟩
+
+/-- The clear-flag handler publishes the allocated byte. -/
 theorem TrueReady.place (ready : TrueReady a v t) (code : CheckSigCode a.mem)
     (env : Setup permissions live old a.mem) :
     ∃ f, SigPlaced t f acceptedPtr 1 :=
-  ready.outer.place code env ready.link
-    ⟨t, .refl, ready.pc, ready.caller.1, ready.caller.2, ready.vm, ready.ptr, ready.len, rfl⟩
+  ready.placeWith code env
 
 /-- After a genuine negative ECDSA result, the checked legacy tests
 choose the nil slice without calling a Boolean allocator. -/
-theorem ProofHandler.negative (entered : ProofHandler a y signature false)
+theorem ProofHandler.negativeWith {bits : Word}
+    (entered : ProofHandler a y signature false bits)
+    (mask : (bits &&& 512) = 0)
     (code : CheckSigCode a.mem) (env : Setup permissions live old a.mem) :
     ∃ f, SigPlaced y f 0 0 := by
-  apply entered.outer.place code env entered.link
+  apply entered.outer.placeWith code env entered.link
   have image := code.handler.after entered.outer.kept
   obtain ⟨t, start, atTest, caller, tg, bit, len, engine, same⟩ :=
     proofReload (r := y.regs) image.1 image.2.1
@@ -59,10 +68,16 @@ theorem ProofHandler.negative (entered : ProofHandler a y signature false)
   have path : CheckedTrace permissions y u := start.trans enter
   have eq := mem.trans same
   obtain ⟨v, next, last, sp, g, recv, ptr, width, heap⟩ :=
-    sigFalse (path.mapped image.1 image.2.1.2) image.2.1
-      (readable (by decide)) (by decide) vm result (eq.symm ▸ entered.outer.flags)
+    sigFalseWith (path.mapped image.1 image.2.1.2) image.2.1
+      (readable (by decide)) (by decide) vm result (eq.symm ▸ entered.outer.flags) mask
   rw [← pc] at next
   exact ⟨v, path.trans next, last, sp.trans (stack.trans (caller.trans entered.caller.1)),
     g.trans (thread.trans (tg.trans entered.caller.2)), recv, ptr, width, heap.trans eq⟩
+
+/-- With clear flags the failed equation publishes a nil slice. -/
+theorem ProofHandler.negative (entered : ProofHandler a y signature false)
+    (code : CheckSigCode a.mem) (env : Setup permissions live old a.mem) :
+    ∃ f, SigPlaced y f 0 0 :=
+  entered.negativeWith (by decide) code env
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -45,16 +45,24 @@ def ProofOutcome (m : Memory) (verdict : Bool) (result t : State) : Prop :=
 
 /-- The checked last Step consumes exactly the published item. Its
 truth value survives the loop and the final Execute return. -/
-theorem ProofStep.finish (state : ProofStep m i sig h verdict a e f result)
+theorem ProofStep.finishWith {init : Nat → Word} {bits : Word}
+    (state : ProofStep m i sig h verdict a e f result init bits)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) : ∃ t, ProofOutcome m verdict result t := by
   cases verdict with
   | false =>
-    obtain ⟨before, t, run, dec, last, reject⟩ := state.negative.reject ok size
+    obtain ⟨before, t, run, dec, last, reject⟩ := state.negativeWith.rejectWith ok size
     exact ⟨t, before, run, dec, last, reject, by simp⟩
   | true =>
-    obtain ⟨before, t, run, dec, last, accept, byte⟩ := state.accept ok size
+    obtain ⟨before, t, run, dec, last, accept, byte⟩ := state.acceptWith ok size
     exact ⟨t, before, run, dec, last, accept, fun _ => byte⟩
+
+/-- The public return agrees with either verdict when all flags are clear. -/
+theorem ProofStep.finish (state : ProofStep m i sig h verdict a e f result)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (size : h.length = 20) : ∃ t, ProofOutcome m verdict result t :=
+  state.finishWith ok size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

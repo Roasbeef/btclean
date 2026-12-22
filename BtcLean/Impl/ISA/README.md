@@ -3388,7 +3388,7 @@ Checked claims:
   and returned signing script on [RV64](RV64/EngineWitnessFlagHashCall.lean)
   and [x86-64](X86/EngineWitnessFlagHashCall.lean).
 * [FlaggedConstructors.signing_modes_of_weight](Spend/KeyHashSigningModes.lean)
-  follows both hash calls through the mode and output-count tests.
+  reads the method byte on each machine. Only SINGLE reads the output count.
   If SINGLE has no output at the selected input index, the
   [RV64](RV64/EngineWitnessFlagSingle.lean) and
   [x86-64](X86/EngineWitnessFlagSingle.lean) callees return the
@@ -3416,6 +3416,17 @@ Checked claims:
   Given the checked x86-64 return and parser state,
   [CryptoReturned.handlerWith](X86/EngineWitnessDispatchHandler.lean)
   recovers the engine, flag word and caller slots.
+* [FlaggedConstructors.signing_execute_of_weight](Spend/KeyHashSigningExecute.lean)
+  follows the selected two-push input through the witness and hash
+  checks. With a matching hash and DERSIG clear, a failed parse
+  returns false. When SINGLE has no matching output, a successful
+  parse reaches the existing ECDSA contract. The
+  [RV64](RV64/EngineWitnessFlagSigningHandler.lean) and
+  [x86-64](X86/EngineWitnessFlagSigningHandler.lean) handlers
+  receive its Boolean. Both [RV64](RV64/EngineWitnessFlagSigningExecute.lean)
+  and [x86-64](X86/EngineWitnessFlagSigningExecute.lean) then return
+  from Execute at depth zero. The caller's nil test agrees with
+  `scriptCheck` on either result.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

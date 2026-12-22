@@ -29,10 +29,10 @@ variable {tx : Tx} {block : BtcLean.Block} {coins : List Coin} {i : Nat}
 /-- The continuation for each successful parse starts in the actual
 hash callee. Every hash, comparison, parser, classifier and removal
 scratch choice is still independent of the others. -/
-def SigningThrough (flags : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
+def SigningThroughAt (flags : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
     (input : TxIn) (coin : Coin) (hash : List UInt8) (signature key : Token)
-    (rvAfter : Memory → UInt8 → Btcd.RiscV.State → Prop)
-    (xAfter : Memory → UInt8 → X86.State → Prop) : Prop :=
+    (rvAfter : Memory → UInt8 → Btcd.RiscV.State → Btcd.RiscV.State → Btcd.RiscV.State → Prop)
+    (xAfter : Memory → UInt8 → X86.State → X86.State → X86.State → X86.State → Prop) : Prop :=
   let sig := input.scriptSig.code.val
   flags.derSig = false ∧
   scriptCheck flags coins i tx = keyHashSignature tx i hash signature.data key.data ∧
@@ -53,8 +53,16 @@ def SigningThrough (flags : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
           ∃ p q, ParserReached mr mx flags tx.body i signature key t v p q ∧
             ∃ method a b, EncodingReached mr mx flags tx.body i signature key p q method a b ∧
               ∃ c d, KeyParserReached mr mx flags tx.body i signature key method p q a b c d ∧
-                SigningReached mr mx flags tx.body i sig hash signature key method p q c d
-                  rf xf (scriptCheck flags coins i tx) (rvAfter mr method) (xAfter mx method)
+                SigningReachedAt mr mx flags tx.body i sig hash signature key method p q c d
+                  rf xf (scriptCheck flags coins i tx) (rvAfter mr method rf) (xAfter mx method xf)
+
+/-- The measured hash entry alone suffices for the mode test. -/
+def SigningThrough (flags : Flags) (coins : List Coin) (i : Nat) (tx : Tx)
+    (input : TxIn) (coin : Coin) (hash : List UInt8) (signature key : Token)
+    (rvAfter : Memory → UInt8 → Btcd.RiscV.State → Prop)
+    (xAfter : Memory → UInt8 → X86.State → Prop) : Prop :=
+  SigningThroughAt flags coins i tx input coin hash signature key
+    (fun m k _ _ => rvAfter m k) (fun m k _ _ _ => xAfter m k)
 
 /-- The measured hash callees retain the caller's original flags,
 input index and transaction header. -/
@@ -96,7 +104,7 @@ theorem SigningThrough.advance
   have last : signature.data.getLast? = some method :=
     List.getLast?_eq_some_iff.mpr ⟨_, enc.payload⟩
   refine ⟨rf, xf, check, t, v, calls, p, q, parser, method, a, b, enc, c, d, requests,
-    signing.advance ?_ ?_⟩
+    SigningReached.advance signing ?_ ?_⟩
   · exact fun entry rest => rvStep run.rvCaller last entry rest
   exact fun entry rest => xStep run.xCaller last entry rest
 

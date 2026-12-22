@@ -65,7 +65,8 @@ structure TrueRequest (signature : Script.Token) (t k : State) : Prop where
 
 /-- The returned verification bit selects the allocation. The request
 comes from the same input, code and originally installed descriptors. -/
-theorem DispatchHandler.request (entered : DispatchHandler a t signature)
+theorem DispatchHandler.requestWith {bits : Word}
+    (entered : DispatchHandler a t signature bits)
     (yes : t.regs 0 = 1) (code : CheckSigCode a.mem)
     (call : CheckSigCall m sig hash signature key z a)
     (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash))) :
@@ -92,5 +93,13 @@ theorem DispatchHandler.request (entered : DispatchHandler a t signature)
     (DigestLayout.setupIn ok).allocator.after hold, TrueInfo.amd64 array.1 byte.1,
     ⟨array.2.1, byte.2.1, readable (by decide)⟩, ?_⟩
   exact (CheckSigCode.ofImage ok hold).guard
+
+/-- The clear-flag verifier requests the same byte after a true result. -/
+theorem DispatchHandler.request (entered : DispatchHandler a t signature)
+    (yes : t.regs 0 = 1) (code : CheckSigCode a.mem)
+    (call : CheckSigCall m sig hash signature key z a)
+    (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash))) :
+    ∃ k, TrueRequest signature t k :=
+  entered.requestWith yes code call ok
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

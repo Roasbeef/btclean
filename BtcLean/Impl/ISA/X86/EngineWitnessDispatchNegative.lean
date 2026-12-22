@@ -39,7 +39,9 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 
 /-- A false result reloads the measured engine and full signature
 length. With the original policy flags the handler places the nil slice. -/
-theorem DispatchHandler.empty (entered : DispatchHandler a t signature)
+theorem DispatchHandler.emptyWith {bits : Word}
+    (entered : DispatchHandler a t signature bits)
+    (mask : ((bits.truncate 32).zeroExtend 64).getLsbD 9 = false)
     (no : t.regs 0 = 0) (code : CheckSigCode a.mem) (env : Setup permissions live old a.mem) :
     ∃ out, SigPlaced t out := by
   have orig := entered.origin
@@ -49,37 +51,55 @@ theorem DispatchHandler.empty (entered : DispatchHandler a t signature)
     (by rw [entered.top]; exact readable (by decide)) no
   rw [← entered.pc] at run
   obtain ⟨valid, u, path, pc, top, _, thread, fs, lo, hi, bit, _, recv, mem⟩ := run
-  have decision := sigFalse (m := u.mem) (r := u.regs) (f := u.flags) (fs := u.fsBase)
+  have decision := sigFalseWith (m := u.mem) (r := u.regs) (f := u.flags) (fs := u.fsBase)
     (vm := window 0) (by rw [mem]; exact image.1) image.2.1 (readable (by decide))
     (by rw [recv, entered.top, entered.engine]) (by rw [bit]; decide)
-    (by rw [mem]; exact orig.policy.1) (by rw [mem]; exact orig.policy.2)
+    (by rw [mem]; exact orig.policy.1) (by rw [mem]; exact orig.policy.2) mask
   rw [← pc] at decision
   obtain ⟨_, b, tail, dest, sp, _, tg, tls, l, h, engine, zero, nil, same⟩ := decision
-  exact orig.place (addr := 0) (width := 0) code env
+  exact orig.placeWith (addr := 0) (width := 0) code env
     ⟨valid, b, path.trans tail, dest, sp.trans (top.trans entered.top),
       tg.trans (thread.trans entered.thread), tls.trans fs, l.trans lo, h.trans hi,
       engine, zero, nil, same.trans mem⟩
 
+/-- With clear flags the failed equation selects a nil slice. -/
+theorem DispatchHandler.empty (entered : DispatchHandler a t signature)
+    (no : t.regs 0 = 0) (code : CheckSigCode a.mem) (env : Setup permissions live old a.mem) :
+    ∃ out, SigPlaced t out :=
+  entered.emptyWith (by decide) no code env
+
 /-- The real checked nil item on a failed equation rejoins the same
 terminal state as a parser rejection, with its own completed path. -/
+theorem DispatchHandler.negativeWith {init : Nat → Word} {bits : Word}
+    (entered : DispatchHandler a t signature bits)
+    (mask : ((bits.truncate 32).zeroExtend 64).getLsbD 9 = false)
+    (no : t.regs 0 = 0) (code : CheckSigCode a.mem)
+    (call : CheckSigCall m sig hash signature key z a) (fixed : SigConstructor m init sig a.mem)
+    (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash)))
+    (size : hash.length = 20) : ∃ f last, SigStep m i sig hash a t f last init bits := by
+  obtain ⟨_, _, _, _, _, _, entry⟩ := call.1
+  have orig := entered.origin
+  obtain ⟨u, placed⟩ := entered.emptyWith mask no code ((DigestLayout.setupIn ok).after entry.kept)
+  obtain ⟨f, stored⟩ := SigPlacedAt.exitWith (addr := 0) (width := 0) placed entered.link orig code
+  obtain ⟨last, leave⟩ := SigStoredAt.leaveWith (addr := 0) (width := 0) stored orig call
+    (DigestLayout.dispatchCodeIn ok)
+  have after := (SigStoredAt.higherWith (addr := 0) (width := 0) stored orig).controlsWith
+    (i := i) call size fixed
+  refine ⟨f, last, orig, stored, leave, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  all_goals rw [leave.memory]
+  · exact SigStoredAt.keptWith (addr := 0) (width := 0) stored orig call
+  · exact after.fixed
+  · exact after.context
+  · exact SigStoredAt.fieldsWith (addr := 0) (width := 0) stored orig
+  · exact after.endAt
+  exact after.count
+
+/-- The clear-flag path also reaches the nil-slice state after a false result. -/
 theorem DispatchHandler.negative (entered : DispatchHandler a t signature)
     (no : t.regs 0 = 0) (code : CheckSigCode a.mem)
     (call : CheckSigCall m sig hash signature key z a) (fixed : FromConstructor m i sig hash a.mem)
     (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash)))
-    (size : hash.length = 20) : ∃ f last, SigStep m i sig hash a t f last := by
-  obtain ⟨_, _, _, _, _, _, entry⟩ := call.1
-  have orig := entered.origin
-  obtain ⟨u, placed⟩ := entered.empty no code ((DigestLayout.setupIn ok).after entry.kept)
-  obtain ⟨f, stored⟩ := SigPlacedAt.exit (addr := 0) (width := 0) placed entered.link orig code
-  obtain ⟨last, leave⟩ := stored.leave orig call (DigestLayout.dispatchCodeIn ok)
-  have after := (stored.higher orig).controls call size fixed
-  refine ⟨f, last, orig, stored, leave, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  all_goals rw [leave.memory]
-  · exact stored.kept orig call
-  · exact after.fixed
-  · exact after.context
-  · exact stored.fields orig
-  · exact after.endAt
-  exact after.count
+    (size : hash.length = 20) : ∃ f last, SigStep m i sig hash a t f last :=
+  entered.negativeWith (by decide) no code call fixed ok size
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

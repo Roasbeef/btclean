@@ -36,7 +36,7 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (prior priorSpan)
 
 /-- The actual byte store prepares a one-byte Boolean in the original
 handler before its room and write-barrier checks. -/
-structure TrueReady (a g y : State) : Prop where
+structure TrueReady (a g y : State) (bits : Word := 0) : Prop where
   /-- The measured instructions wrote the allocated byte. -/
   trace : CheckedTrace permissions g y
   /-- The common stack publication test is next. -/
@@ -52,14 +52,15 @@ structure TrueReady (a g y : State) : Prop where
   /-- The original dispatcher's return word is unchanged. -/
   link : readLE y.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543
   /-- The two pops, thread state and full active frame remain in force. -/
-  origin : SigOrigin a y
+  origin : SigOrigin a y bits
 
 /-- The answer and actual one-byte store supply the true Boolean.
 All other occupied storage survives outside the allocator's scratch
 and its nested link. -/
-theorem TrueGrant.ready (grant : TrueGrant scratch k g) (req : TrueRequest signature t k)
-    (entered : DispatchHandler a t signature) (code : CheckSigCode a.mem) :
-    ∃ y, TrueReady a g y ∧ AcceptedKept t.mem y.mem := by
+theorem TrueGrant.readyWith {bits : Word}
+    (grant : TrueGrant scratch k g) (req : TrueRequest signature t k)
+    (entered : DispatchHandler a t signature bits) (code : CheckSigCode a.mem) :
+    ∃ y, TrueReady a g y bits ∧ AcceptedKept t.mem y.mem := by
   have held := grant.retained req
   have saved : EqualKept t.mem g.mem := fun _ _ span gap _ => held.locals _ _ span gap
   have image := code.handler.after (entered.origin.higher.kept.trans saved.kept)
@@ -76,12 +77,18 @@ theorem TrueGrant.ready (grant : TrueGrant scratch k g) (req : TrueRequest signa
   rw [top, held.read (priorSpan (by decide)) (separate (by decide) (by decide) (by decide)),
     entered.engine] at recv
   refine ⟨y, ⟨path, pc, ⟨stack.trans top, tg.trans (thread.trans req.caller.2.2.1)⟩,
-    ⟨recv, len, ptr.trans grant.ptr⟩, mem, ?_, ?_, entered.origin.afterTrue after
+    ⟨recv, len, ptr.trans grant.ptr⟩, mem, ?_, ?_, entered.origin.afterTrueWith after
       ⟨fs.trans (tls.trans req.caller.2.2.2.1), l.trans (lo.trans req.caller.2.2.2.2.1),
         h.trans (hi.trans req.caller.2.2.2.2.2)⟩⟩, after⟩
   · rw [mem]
     rfl
   exact (after.read (priorSpan (by decide))
     (separate (by decide) (by decide) (by decide))).trans entered.link
+
+/-- With clear flags the fresh byte retains the original caller. -/
+theorem TrueGrant.ready (grant : TrueGrant scratch k g) (req : TrueRequest signature t k)
+    (entered : DispatchHandler a t signature) (code : CheckSigCode a.mem) :
+    ∃ y, TrueReady a g y ∧ AcceptedKept t.mem y.mem :=
+  grant.readyWith req entered code
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

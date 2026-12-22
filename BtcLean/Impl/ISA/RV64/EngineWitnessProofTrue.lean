@@ -47,7 +47,8 @@ structure TrueRequest (signature : Script.Token) (y u : State) : Prop where
 
 /-- The handler reloads the original engine and takes both nonzero
 branches before calling the allocator with the true descriptor. -/
-theorem ProofHandler.request (entered : ProofHandler a y signature true)
+theorem ProofHandler.requestWith {bits : Word}
+    (entered : ProofHandler a y signature true bits)
     (code : CheckSigCode a.mem) (loaded : EqualCode a.mem) :
     ∃ u, TrueRequest signature y u := by
   have image := code.handler.after entered.outer.kept
@@ -73,5 +74,11 @@ theorem ProofHandler.request (entered : ProofHandler a y signature true)
     rfl
   rw [eq]
   exact proofGuard entered.outer.kept code.guard
+
+/-- The clear-flag handler requests the same fresh byte. -/
+theorem ProofHandler.request (entered : ProofHandler a y signature true)
+    (code : CheckSigCode a.mem) (loaded : EqualCode a.mem) :
+    ∃ u, TrueRequest signature y u :=
+  entered.requestWith code loaded
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -30,12 +30,13 @@ variable {mr mx rl rr xl xr : Memory} {flags : Flags} {body : TxBody}
 /-- Each target either returns from Execute on a parse error or runs
 the removal helper and reaches the measured signing entry. Each
 continuation is attached to that same entry state. -/
-structure SigningReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : Nat)
+structure SigningReachedAt (mr mx : Memory) (flags : Flags) (body : TxBody) (i : Nat)
     (sig hash : List UInt8) (signature key : Token) (method : UInt8)
     (p : Btcd.RiscV.State) (q : X86.State)
     (a : Btcd.RiscV.State) (b : X86.State)
     (rf : Btcd.RiscV.State) (xf : X86.State) (ok : Bool)
-    (rvAfter : Btcd.RiscV.State → Prop) (xAfter : X86.State → Prop) : Prop where
+    (rvAfter : Btcd.RiscV.State → Btcd.RiscV.State → Prop)
+    (xAfter : X86.State → X86.State → X86.State → Prop) : Prop where
   /-- The RV64 handler reaches its next call with the same engine. -/
   rvPath : RV64.EngineWitness.KeyHash.ParsedWith (btcdFlagArgument flags)
     p a method signature key fun u =>
@@ -48,7 +49,7 @@ structure SigningReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : N
           RV64.EngineWitness.WithWitness.RemovalReached mr flags i hash signature p k next ∧
           RV64.EngineWitness.WithWitness.RemovalScan hash signature next fun final =>
             ∃ callee, RV64.EngineWitness.KeyHash.LegacyHashAt mr body i hash signature.data
-              method next final callee ∧ rvAfter callee) ∧
+              method next final callee ∧ rvAfter next callee) ∧
         RV64.EngineWitness.KeyHash.ClassifiedThrough signature key j k fun e =>
           ∃ f last, RV64.EngineWitness.KeyHash.SigStep mr i sig hash rf e f last
             (RV64.EngineWitness.WithWitness.registers flags i (payToPubKeyHashScript hash))
@@ -65,12 +66,23 @@ structure SigningReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : N
         X86.EngineWitness.WithWitness.RemovalReached mx flags i hash signature q k next ∧
         X86.EngineWitness.WithWitness.RemovalScan hash signature next fun final =>
           ∃ callee, X86.EngineWitness.KeyHash.LegacyHashAt mx body i hash signature.data
-            method next final callee ∧ xAfter callee) ∧
+            method next final callee ∧ xAfter k next callee) ∧
       X86.EngineWitness.KeyHash.ClassifiedThrough signature key j k fun e =>
         ∃ f last, X86.EngineWitness.KeyHash.SigStep mx i sig hash xf e f last
           (X86.EngineWitness.WithWitness.registers flags i (payToPubKeyHashScript hash))
           (btcdFlagArgument flags) ∧
           X86.EngineWitness.WithWitness.ParseErrorReturn mx last ok
+
+/-- An entry-only continuation can ignore the earlier verifier and
+removal frames while retaining the exact same execution path. -/
+abbrev SigningReached (mr mx : Memory) (flags : Flags) (body : TxBody) (i : Nat)
+    (sig hash : List UInt8) (signature key : Token) (method : UInt8)
+    (p : Btcd.RiscV.State) (q : X86.State)
+    (a : Btcd.RiscV.State) (b : X86.State)
+    (rf : Btcd.RiscV.State) (xf : X86.State) (ok : Bool)
+    (rvAfter : Btcd.RiscV.State → Prop) (xAfter : X86.State → Prop) : Prop :=
+  SigningReachedAt mr mx flags body i sig hash signature key method p q a b rf xf ok
+    (fun _ => rvAfter) (fun _ _ => xAfter)
 
 /-- The selected transaction, original flags and final signature byte
 reach the actual hash callees on both successful parser paths. -/

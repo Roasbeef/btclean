@@ -5353,6 +5353,11 @@ import BtcLean.Impl.ISA.X86.EngineWitnessFlagCache
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningDispatch
 import BtcLean.Impl.ISA.RV64.EngineWitnessFlagSigningRequest
 import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningRequest
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagSigningHandler
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningHandler
+import BtcLean.Impl.ISA.RV64.EngineWitnessFlagSigningExecute
+import BtcLean.Impl.ISA.X86.EngineWitnessFlagSigningExecute
+import BtcLean.Impl.ISA.Spend.KeyHashSigningExecute
 import BtcLean.Impl.ISA.Spend.ConsensusFlags
 import BtcLean.Impl.ISA.Spend.LegacyHashUnexpected
 import BtcLean.Impl.ISA.Spend.LegacyHashLaxSource

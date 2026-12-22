@@ -121,11 +121,19 @@ theorem RemovalReached.scan (reached : RemovalReached m flags i hash signature p
   exact ⟨b, s, answer, run, mem, active, t, done, done.code.trans reached.code,
     reached.restored done, reached.kept.trans done.kept⟩
 
+/-- These are the checked search call, allocator reply and scanner
+entry immediately before the selected removal result. -/
+def RemovalScan.Frame (hash : List UInt8) (signature : Script.Token) (j s : State) : Prop :=
+  ∃ z₁ z₂ a b stack, PatternFind j hash signature.data z₁ z₂ ∧ FindRequest z₂ a ∧
+    BufferGrant findSP deletedPtr (btcdAMD64FindAndDeleteBase + 101) stack a b ∧
+    X86.CheckedTrace permissions b s
+
 /-- Further processing of each measured return preserves the two
 original allocations and the scanner path chosen for those replies. -/
-theorem RemovalScan.continueWith {before after : State → Prop}
+theorem RemovalScan.continueWithFrame {before after : State → Prop}
     (path : RemovalScan hash signature j before)
-    (more : ∀ {s t}, RemovalResult hash signature.data j s t → before t → after t) :
+    (more : ∀ {s t}, RemovalResult hash signature.data j s t →
+      RemovalScan.Frame hash signature j s → before t → after t) :
     RemovalScan hash signature j after := by
   obtain ⟨l, k, start, request, saved, images, go⟩ := path
   refine ⟨l, k, start, request, saved, images, fun scratch => ?_⟩
@@ -135,6 +143,14 @@ theorem RemovalScan.continueWith {before after : State → Prop}
     find, inputs, ask, ?_⟩
   intro privateStack
   obtain ⟨b, s, answer, run, mem, view, t, done, rest⟩ := later privateStack
-  exact ⟨b, s, answer, run, mem, view, t, done, more done rest⟩
+  exact ⟨b, s, answer, run, mem, view, t, done,
+    more done ⟨z2, z3, a, b, privateStack, find, ask, answer, run⟩ rest⟩
+
+/-- Each scanner response can also be extended using just its removal result. -/
+theorem RemovalScan.continueWith {before after : State → Prop}
+    (path : RemovalScan hash signature j before)
+    (more : ∀ {s t}, RemovalResult hash signature.data j s t → before t → after t) :
+    RemovalScan hash signature j after :=
+  path.continueWithFrame fun done _ => more done
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

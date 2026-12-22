@@ -70,8 +70,9 @@ theorem AcceptedKept.locals (kept : AcceptedKept m heap) : SigLocals m heap :=
 
 /-- The original engine, saved frame and stack state survive the
 allocation and the store, given the preserved thread registers. -/
-theorem SigOrigin.afterTrue (orig : SigOrigin a t) (kept : AcceptedKept t.mem y.mem)
-    (abi : y.fsBase = t.fsBase ∧ y.regs 46 = 0 ∧ y.regs 47 = 0) : SigOrigin a y := by
+theorem SigOrigin.afterTrueWith {bits : Word}
+    (orig : SigOrigin a t bits) (kept : AcceptedKept t.mem y.mem)
+    (abi : y.fsBase = t.fsBase ∧ y.regs 46 = 0 ∧ y.regs 47 = 0) : SigOrigin a y bits := by
   have same (x : Word) (n : Nat) (hi : x.toNat + n ≤ (window 2).toNat)
       (lo : (0x7000 : Word).toNat + (shaScratch issueSP + 8) ≤ x.toNat) :
       readLE y.mem x n = readLE t.mem x n :=
@@ -85,5 +86,10 @@ theorem SigOrigin.afterTrue (orig : SigOrigin a t) (kept : AcceptedKept t.mem y.
     exact orig.header
   simp (disch := decide) only [same]
   exact orig.policy
+
+/-- The clear-flag caller survives the allocation and checked store. -/
+theorem SigOrigin.afterTrue (orig : SigOrigin a t) (kept : AcceptedKept t.mem y.mem)
+    (abi : y.fsBase = t.fsBase ∧ y.regs 46 = 0 ∧ y.regs 47 = 0) : SigOrigin a y :=
+  orig.afterTrueWith kept abi
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

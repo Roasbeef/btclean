@@ -42,12 +42,13 @@ def VerifierAccepted (m : Memory) (result : State) : Prop :=
 /-- The actual result byte supplies the payload for PopBool. The
 condition, loop and wrapper return nil, preserving the byte even
 after the stack has been emptied. -/
-theorem ProofStep.accept (state : ProofStep m i sig h true a e f result)
+theorem ProofStep.acceptWith {init : Nat → Word} {bits : Word}
+    (state : ProofStep m i sig h true a e f result init bits)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) : VerifierAccepted m result := by
   let r := Split.regs i (Script.payToPubKeyHashScript h)
-  obtain ⟨v, via, cond, bit⟩ := state.condition ok size
+  obtain ⟨v, via, cond, bit⟩ := state.conditionWith ok size
   obtain ⟨_, _, _, _, _, _, _, ⟨_, _, _, _, success⟩, _⟩ := state
   obtain ⟨images, ctx⟩ := lockingContextIn size ok
   have checks := (terminalImages ok).2
@@ -83,5 +84,12 @@ theorem ProofStep.accept (state : ProofStep m i sig h true a e f result)
       (separate (by decide) (by decide) (by decide)), beforePop_framed _ _ _ _ gap, bit]
   rw [readByte] at actual
   simpa using congrArg (BitVec.truncate 8) actual
+
+/-- The clear-flag caller receives nil after popping the true item. -/
+theorem ProofStep.accept (state : ProofStep m i sig h true a e f result)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (size : h.length = 20) : VerifierAccepted m result :=
+  state.acceptWith ok size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

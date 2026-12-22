@@ -41,11 +41,13 @@ variable {verdict : Bool} {last result : State}
 /-- With a true verification result, the handler obtains one fresh
 byte and publishes its slice. A false result publishes nil directly. -/
 def DispatchPublished (m : Memory) (i : Nat) (sig hash : List UInt8) (signature : Script.Token)
-    (verdict : Bool) (scratch : Memory) (a t last : State) : Prop :=
+    (verdict : Bool) (scratch : Memory) (a t last : State)
+    (init : Nat → Word := Split.regs i (Script.payToPubKeyHashScript hash))
+    (bits : Word := 0) : Prop :=
   if verdict then
-    ∃ k g y f, TrueRequest signature t k ∧ TrueGrant scratch k g ∧ TrueReady a g y ∧
-      AcceptedKept t.mem y.mem ∧ TrueStep m i sig hash a y f last
-  else ∃ f, SigStep m i sig hash a t f last
+    ∃ k g y f, TrueRequest signature t k ∧ TrueGrant scratch k g ∧ TrueReady a g y bits ∧
+      AcceptedKept t.mem y.mem ∧ TrueStep m i sig hash a y f last init bits
+  else ∃ f, SigStep m i sig hash a t f last init bits
 
 /-- The final RET restores the measured caller with depth zero. The
 interface is nil on true and contains error ten on false. -/
@@ -66,29 +68,49 @@ def DispatchOutcome (m : Memory) (verdict : Bool) (last result : State) : Prop :
 
 /-- The bit returned to the original handler selects the corresponding
 active item, and the public nil test agrees with that bit at depth zero. -/
+theorem DispatchHandler.finishWith {bits : Word}
+    (entered : DispatchHandler a t signature bits)
+    (mask : ((bits.truncate 32).zeroExtend 64).getLsbD 9 = false)
+    (clean : ((bits.truncate 32).zeroExtend 64).getLsbD 5 = false)
+    (call : CheckSigCall m sig hash signature key z a) (code : CheckSigCode a.mem)
+    (fixed : SigConstructor m (sigRegisters i (Script.payToPubKeyHashScript hash) bits) sig a.mem)
+    (bit : t.regs 0 = parseBit verdict)
+    (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash)))
+    (unlock : PushSequence sig [signature, key]) (size : hash.length = 20) (scratch : Memory) :
+    ∃ last result, DispatchPublished m i sig hash signature verdict scratch a t last
+        (sigRegisters i (Script.payToPubKeyHashScript hash) bits) bits ∧
+      DispatchOutcome m verdict last result := by
+  cases verdict with
+  | false =>
+    obtain ⟨f, last, step⟩ := entered.negativeWith mask bit code call fixed ok size
+    obtain ⟨before, result, trace, decoded, ret, rejected⟩ := step.rejectWith clean ok unlock size
+    refine ⟨last, result, ⟨f, step⟩, before, trace, decoded, ret, rejected, ?_, by simp⟩
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, test⟩ := rejected
+    exact test
+  | true =>
+    obtain ⟨k, request⟩ := entered.requestWith bit code call ok
+    obtain ⟨g, grant⟩ := request.grant scratch
+    obtain ⟨y, ready, held⟩ := grant.readyWith request entered code
+    obtain ⟨f, last, step⟩ := ready.publishWith call code fixed ok size
+    obtain ⟨result, before, trace, decoded, ret, accepted, one⟩ :=
+      step.acceptWith clean ok unlock size
+    refine ⟨last, result, ⟨k, g, y, f, request, grant, ready, held, step⟩,
+      before, trace, decoded, ret, accepted, ?_, fun _ => one⟩
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, test⟩ := accepted
+    exact test
+
+/-- The clear-flag caller receives the same public verdict after either publication. -/
 theorem DispatchHandler.finish (entered : DispatchHandler a t signature)
     (call : CheckSigCall m sig hash signature key z a) (code : CheckSigCode a.mem)
     (fixed : FromConstructor m i sig hash a.mem) (bit : t.regs 0 = parseBit verdict)
     (ok : Segment.Installed m (DigestLayout.parts i n sig (Script.payToPubKeyHashScript hash)))
     (unlock : PushSequence sig [signature, key]) (size : hash.length = 20) (scratch : Memory) :
     ∃ last result, DispatchPublished m i sig hash signature verdict scratch a t last ∧
-      DispatchOutcome m verdict last result := by
-  cases verdict with
-  | false =>
-    obtain ⟨f, last, step⟩ := entered.negative bit code call fixed ok size
-    obtain ⟨before, result, trace, decoded, ret, rejected⟩ := step.reject ok unlock size
-    refine ⟨last, result, ⟨f, step⟩, before, trace, decoded, ret, rejected, ?_, by simp⟩
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, test⟩ := rejected
-    exact test
-  | true =>
-    obtain ⟨k, request⟩ := entered.request bit code call ok
-    obtain ⟨g, grant⟩ := request.grant scratch
-    obtain ⟨y, ready, held⟩ := grant.ready request entered code
-    obtain ⟨f, last, step⟩ := ready.publish call code fixed ok size
-    obtain ⟨result, before, trace, decoded, ret, accepted, one⟩ := step.accept ok unlock size
-    refine ⟨last, result, ⟨k, g, y, f, request, grant, ready, held, step⟩,
-      before, trace, decoded, ret, accepted, ?_, fun _ => one⟩
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, test⟩ := accepted
-    exact test
+      DispatchOutcome m verdict last result :=
+  by
+    have done := entered.finishWith (by decide) (by decide) call code
+      (by rw [sigRegisters_clear]; exact fixed) bit ok unlock size scratch
+    rw [sigRegisters_clear] at done
+    exact done
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

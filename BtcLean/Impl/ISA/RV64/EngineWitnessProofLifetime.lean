@@ -46,7 +46,8 @@ theorem TrueGrant.exclusive (grant : TrueGrant scratch u v) :
 
 /-- All occupied bytes outside the allocator's private stack survive
 both the modeled clear and the handler's checked write. -/
-theorem TrueReady.held (ready : TrueReady a v t) (grant : TrueGrant scratch u v)
+theorem TrueReady.heldWith {bits : Word}
+    (ready : TrueReady a v t bits) (grant : TrueGrant scratch u v)
     (request : TrueRequest signature y u) :
     Keeps (fun x => occupied x ∧ issueScratch ≤ (x - 0x7000).toNat) y.mem t.mem := by
   rintro x ⟨alive, high⟩
@@ -70,5 +71,11 @@ theorem TrueReady.held (ready : TrueReady a v t) (grant : TrueGrant scratch u v)
       ite_eq_right (Nat.not_lt.mpr safe), ite_eq_right (Nat.not_lt.mpr exactByte),
       ite_eq_right (Nat.not_lt.mpr high)]
   cases reply
+
+/-- With clear flags the allocation also preserves every occupied byte outside scratch. -/
+theorem TrueReady.held (ready : TrueReady a v t) (grant : TrueGrant scratch u v)
+    (request : TrueRequest signature y u) :
+    Keeps (fun x => occupied x ∧ issueScratch ≤ (x - 0x7000).toNat) y.mem t.mem :=
+  ready.heldWith grant request
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

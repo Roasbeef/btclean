@@ -36,7 +36,8 @@ variable {result : State} {count : Nat}
 
 /-- The ignored DropN error uses a separate conversion object. Step and
 the execution loop carry the actual byte to the final condition call. -/
-theorem ProofStep.condition (state : ProofStep m i sig h true a e f result)
+theorem ProofStep.conditionWith {init : Nat → Word} {bits : Word}
+    (state : ProofStep m i sig h true a e f result init bits)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) :
@@ -77,5 +78,16 @@ theorem ProofStep.condition (state : ProofStep m i sig h true a e f result)
   refine ⟨v, via.append ((checked.tail back).trans test), cond, ?_⟩
   rw [same, mem, completedStep_framed _ _ _ _ (separate (by decide) (by decide) (by decide)),
     kept]
+
+/-- The clear-flag caller also reaches the final condition with the stored byte. -/
+theorem ProofStep.condition (state : ProofStep m i sig h true a e f result)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (size : h.length = 20) :
+    ∃ v, ViaConversion permissions (prior 5) respond
+        (btcdRV64DropNBase + 82) 28 0x5b0457 46 result v ∧
+      PayloadCondition live m old (window 0) (window 2) 0x5000 0x6000 acceptedPtr 1 1 v ∧
+      readLE v.mem acceptedPtr 1 = 1 :=
+  state.conditionWith ok size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

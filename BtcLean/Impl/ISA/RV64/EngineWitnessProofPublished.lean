@@ -34,38 +34,50 @@ variable {result : State} {count : Nat} {verdict : Bool}
 /-- Only the true arm needs an additional object. It returns from
 the one-byte allocation and executes the checked byte store. -/
 def ProofSource (signature : Script.Token) (verdict : Bool) (scratch : Memory)
-    (a y e : State) : Prop :=
+    (a y e : State) (bits : Word := 0) : Prop :=
   if verdict then
-    ∃ u v, TrueRequest signature y u ∧ TrueGrant scratch u v ∧ TrueReady a v e ∧
+    ∃ u v, TrueRequest signature y u ∧ TrueGrant scratch u v ∧ TrueReady a v e bits ∧
       Allocated permissions occupied checkSigSP acceptedPtr 1 ∧
       Keeps (fun x => occupied x ∧ issueScratch ≤ (x - 0x7000).toNat) y.mem e.mem
   else e = y
 
 /-- The actual decision reaches the depth check with one stack item
 under every independent choice of private allocator scratch. -/
+theorem ProofHandler.publishWith {init : Nat → Word} {bits : Word}
+    (entered : ProofHandler a y signature verdict bits)
+    (mask : (bits &&& 512) = 0)
+    (call : CheckSigCallFrom m init sig h signature key s a) (code : CheckSigCode a.mem)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
+    (size : h.length = 20) (scratch : Memory) :
+    ∃ e f result, ProofSource signature verdict scratch a y e bits ∧
+      ProofStep m i sig h verdict a e f result init bits := by
+  have env := (DigestLayout.setupIn ok).1.after call.2.1.2.2.kept
+  cases verdict with
+  | false =>
+    obtain ⟨f, stored⟩ := entered.negativeWith mask code env
+    obtain ⟨result, step⟩ :=
+      SigPlaced.stepWith (verdict := false) stored entered.outer (by simp) call ok size
+    exact ⟨y, f, result, rfl, step⟩
+  | true =>
+    have methods := (equalCodeIn ok).after call.2.1.2.2.kept
+    obtain ⟨u, request⟩ := entered.requestWith code methods
+    obtain ⟨v, grant⟩ := request.grant scratch
+    obtain ⟨e, ready⟩ := grant.readyWith request entered code
+    obtain ⟨f, stored⟩ := ready.placeWith code env
+    obtain ⟨result, step⟩ :=
+      SigPlaced.stepWith (verdict := true) stored ready.outer (fun _ => ready.one) call ok size
+    exact ⟨e, f, result, ⟨u, v, request, grant, ready, grant.exclusive,
+      ready.heldWith grant request⟩, step⟩
+
+/-- The original clear-flag caller reaches the depth check for either result. -/
 theorem ProofHandler.publish (entered : ProofHandler a y signature verdict)
     (call : CheckSigCall m i sig h signature key s a) (code : CheckSigCode a.mem)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript h)))
     (size : h.length = 20) (scratch : Memory) :
     ∃ e f result, ProofSource signature verdict scratch a y e ∧
-      ProofStep m i sig h verdict a e f result := by
-  have env := (DigestLayout.setupIn ok).1.after call.2.1.2.2.kept
-  cases verdict with
-  | false =>
-    obtain ⟨f, stored⟩ := entered.negative code env
-    obtain ⟨result, step⟩ :=
-      SigPlaced.step (verdict := false) stored entered.outer (by simp) call ok size
-    exact ⟨y, f, result, rfl, step⟩
-  | true =>
-    have methods := (equalCodeIn ok).after call.2.1.2.2.kept
-    obtain ⟨u, request⟩ := entered.request code methods
-    obtain ⟨v, grant⟩ := request.grant scratch
-    obtain ⟨e, ready⟩ := grant.ready request entered code
-    obtain ⟨f, stored⟩ := ready.place code env
-    obtain ⟨result, step⟩ :=
-      SigPlaced.step (verdict := true) stored ready.outer (fun _ => ready.one) call ok size
-    exact ⟨e, f, result, ⟨u, v, request, grant, ready, grant.exclusive,
-      ready.held grant request⟩, step⟩
+      ProofStep m i sig h verdict a e f result :=
+  entered.publishWith (by decide) call code ok size scratch
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

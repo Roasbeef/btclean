@@ -826,9 +826,9 @@ and `SigningThrough.advance` carry the same parser replies and
 allocator choices into proofs about these callees.
 
 [FlaggedConstructors.signing_modes_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashSigningModes.lean)
-checks the low five bits of the method and the output count from
-the selected transaction. If the bits equal three (SIGHASH_SINGLE)
-and the input index is at least the output count, both
+checks the low five bits of the method. Only SIGHASH_SINGLE
+(value three) reads the selected transaction's output count.
+If the selected input has no matching output in that mode, both
 [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSingle.lean) and
 [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSingle.lean)
 return the exceptional digest through the saved verifier link.
@@ -865,9 +865,27 @@ On [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessDispatchHandler.lean),
 `CryptoReturned.handlerWith` takes the checked return to +2331,
 parser state and policy reads and recovers the original handler
 frame. The earlier clear-flag theorems specialize these proofs
-to zero. Connecting the flagged requests to these returns and
-continuing to Execute remain open, along with the ordinary digest
-and the remaining DERSIG-on checks.
+to zero.
+
+[FlaggedConstructors.signing_execute_of_weight](../../BtcLean/Impl/ISA/Spend/KeyHashSigningExecute.lean)
+connects both flagged calls to the checked public returns. The
+constructor, handler and removal states belong to the same selected
+two-push spend. The x86-64 path also carries the allocator reply
+and search trace that preserve the thread base.
+
+For a matching hash with DERSIG clear, a parse error returns false.
+With two successful parses and no output at the SINGLE index, each
+machine reads the actual verifier arguments. A true result allocates
+and stores one byte. A false result selects a nil slice and returns
+error 10. Both [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagSigningExecute.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagSigningExecute.lean)
+retire the public return with an empty stack. The caller observes
+`scriptCheck` for every permitted choice of scratch memory.
+These proofs use the existing runtime and ECDSA contracts.
+
+Other successful signing modes still stop at the script filter
+on the flagged path. The DERSIG-on branch retains its earlier
+encoding decision.
 
 Replay from the repository root.
 

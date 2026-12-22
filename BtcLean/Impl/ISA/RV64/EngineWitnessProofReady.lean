@@ -37,7 +37,7 @@ theorem TrueGrant.retained (grant : TrueGrant scratch u v) : SigRetained u.mem v
     (by decide : (window 2).toNat ≤ acceptedPtr.toNat), le_trans (by decide) (gap i hi)⟩⟩
 
 /-- The handler has stored one and recovered its original receiver. -/
-structure TrueReady (a v t : State) : Prop where
+structure TrueReady (a v t : State) (bits : Word := 0) : Prop where
   /-- The actual byte store and argument loads are checked. -/
   trace : CheckedTrace permissions v t
   /-- The next instruction checks room in the main stack. -/
@@ -57,13 +57,14 @@ structure TrueReady (a v t : State) : Prop where
   /-- The original handler link remains present. -/
   link : readLE t.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760
   /-- The outer Engine and saved arguments remain live. -/
-  outer : SigOrigin a t
+  outer : SigOrigin a t bits
 
 /-- The guarded allocator response permits the real write and reload
 under the original CHECKSIG code and receiver. -/
-theorem TrueGrant.ready (grant : TrueGrant scratch u v)
-    (request : TrueRequest signature y u) (entered : ProofHandler a y signature true)
-    (code : CheckSigCode a.mem) : ∃ t, TrueReady a v t := by
+theorem TrueGrant.readyWith {bits : Word}
+    (grant : TrueGrant scratch u v)
+    (request : TrueRequest signature y u) (entered : ProofHandler a y signature true bits)
+    (code : CheckSigCode a.mem) : ∃ t, TrueReady a v t bits := by
   have prior : SigRetained y.mem v.mem := request.mem ▸ grant.retained
   have text := code.handler.after (entered.outer.kept.trans prior.kept)
   have top := grant.caller.2.1.trans request.call.2.2.1
@@ -82,7 +83,7 @@ theorem TrueGrant.ready (grant : TrueGrant scratch u v)
   rw [grant.ptr] at mem
   refine ⟨t, path, pc, ⟨sp.trans top,
     thread.trans (grant.caller.2.2.1.trans request.call.2.2.2.1)⟩, ptr.trans grant.ptr,
-    len, recv, mem, ?_, ?_, entered.outer.afterProof (prior.trans ?_)⟩
+    len, recv, mem, ?_, ?_, entered.outer.afterProofWith (prior.trans ?_)⟩
   · rw [mem]
     rfl
   · have link : readLE v.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760 :=
@@ -94,5 +95,11 @@ theorem TrueGrant.ready (grant : TrueGrant scratch u v)
   rw [mem, DisjointRead.read_store]
   exact grant.fresh.apart ⟨held.1, fun i hi => ⟨(held.2 i hi).trans_le
     (by decide : (window 2).toNat ≤ acceptedPtr.toNat), le_trans (by decide) (gap i hi)⟩⟩
+
+/-- With clear flags the checked store preserves the original receiver. -/
+theorem TrueGrant.ready (grant : TrueGrant scratch u v)
+    (request : TrueRequest signature y u) (entered : ProofHandler a y signature true)
+    (code : CheckSigCode a.mem) : ∃ t, TrueReady a v t :=
+  grant.readyWith request entered code
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
