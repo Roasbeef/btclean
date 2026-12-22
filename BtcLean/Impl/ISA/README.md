@@ -3524,6 +3524,13 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [FlaggedConstructors.agree_go_zeroSignature_of_weight](Spend/KeyHashZeroObserved.lean)
+  proves the two btcd callers report the same false verdict for
+  all four empty signatures. An unexpected witness reports error
+  63 during construction. Otherwise a matching hash leads to
+  error 10 and a mismatch to error 21. Each measured key check,
+  on [RV64](RV64/EngineWitnessZeroCall.lean) and
+  [x86-64](X86/EngineWitnessZeroCall.lean), uses the original offset.
 * [KeyHashPushes.first](Spend/KeyHashPushes.lean) supplies the actual
   opcode, suffix and payload bound. Both
   [RV64](RV64/ExecuteKeySwitchPair.lean) and

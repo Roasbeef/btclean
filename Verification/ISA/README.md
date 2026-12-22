@@ -920,6 +920,13 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[The btcd callers](../../BtcLean/Impl/ISA/Spend/KeyHashZeroObserved.lean)
+retain the first opcode. OP_0 supplies a nil slice. PUSHDATA1,
+PUSHDATA2 and PUSHDATA4 supply a zero-length slice backed by the
+original script. The key checker uses the actual offset in that
+script. A matching hash produces error 10, a mismatch produces 21
+and an unexpected witness produces 63 before Execute runs.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
