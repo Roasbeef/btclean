@@ -8903,6 +8903,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.after
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.onResult
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullResultExit.finishFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.copiedReads
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.nullHashSelected
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullPublished.external
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullPublished.transaction
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullPublished.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullPublished.selected
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.nullCheckSig_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.nullDecision_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.publish
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullResultExit.verifier
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.NullResultExit.reject

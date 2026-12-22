@@ -176,6 +176,10 @@ import BtcLean.Impl.ISA.RV64.VerifyNullResultDepth
 import BtcLean.Impl.ISA.RV64.VerifyNullResultExit
 import BtcLean.Impl.ISA.RV64.VerifyNullResultFrame
 import BtcLean.Impl.ISA.RV64.VerifyNullResultReturned
+import BtcLean.Impl.ISA.RV64.VerifyNullHashSelected
+import BtcLean.Impl.ISA.RV64.VerifyNullObserved
+import BtcLean.Impl.ISA.RV64.VerifyNullSelectedCheckSig
+import BtcLean.Impl.ISA.RV64.VerifyNullSelectedDecision
 import BtcLean.Impl.ISA.RV64.VerifyNullResultStack
 import BtcLean.Impl.ISA.RV64.VerifyNullResultTest
 import BtcLean.Impl.ISA.RV64.VerifyNullResultView
@@ -19073,6 +19077,59 @@ run_cmd checkDirectEdges [
       (``NullSigResult.resumeAt, ``VectorActive.preserved),
       (``NullSigResult.resumeAt, ``sigMemory_read)]
 
+-- Both selected calls retain the actual transaction, witness, key and caller.
+open ISA.RV64.VerifySplitFixture.Flagged in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``NullHashEntry.copiedReads, ``ISA.RV64.Eval.Payload.CopiedReads.field),
+      (``NullHashEntry.copiedReads, ``NullHashEntry.prior),
+      (``NullHashEntry.copiedReads, ``NullLockCall.keep),
+      (``NullPublished.external, ``NullDigestReturn.frame),
+      (``NullPublished.external, ``NullPublished.path),
+      (``NullPublished.external, ``ISA.RV64.VerifySplitFixture.KeyHash.VectorStacked.read),
+      (``NullPublished.selected, ``ISA.Core.Legacy.Readback.readChecker),
+      (``NullPublished.selected, ``ISA.Core.Legacy.fields),
+      (``NullPublished.selected, ``LockKept.transaction),
+      (``NullPublished.selected, ``LockKept.witness),
+      (``NullPublished.selected, ``NullPublished.transaction),
+      (``NullPublished.selected, ``NullPublished.witness),
+      (``NullPublished.transaction, ``ISA.Core.Legacy.region),
+      (``NullPublished.transaction, ``NullPublished.external),
+      (``NullPublished.witness, ``NullLockCall.witness),
+      (``NullPublished.witness, ``NullPublished.external),
+      (``nullCheckSig_of_weight, ``NullCheckSigThrough.extend),
+      (``nullCheckSig_of_weight, ``NullHashEntry.checkSig),
+      (``nullCheckSig_of_weight, ``NullHashEntry.returnState),
+      (``nullCheckSig_of_weight, ``NullPublished.selected),
+      (``nullCheckSig_of_weight, ``NullReturnState.bit),
+      (``nullCheckSig_of_weight, ``NullReturnState.copy),
+      (``nullCheckSig_of_weight, ``masks),
+      (``nullCheckSig_of_weight, ``nullHashSelected),
+      (``nullCheckSig_of_weight, ``ISA.Spend.TxLimits.of_weight),
+      (``nullDecision_of_weight, ``LockKept.bit),
+      (``nullDecision_of_weight, ``LockKept.savedNull),
+      (``nullDecision_of_weight, ``NullDecisionThrough.extend),
+      (``nullDecision_of_weight, ``NullHashEntry.decision),
+      (``nullDecision_of_weight, ``NullPublished.selected),
+      (``nullDecision_of_weight, ``decisionCallerNull),
+      (``nullDecision_of_weight, ``masks),
+      (``nullDecision_of_weight, ``nullHashSelected),
+      (``nullDecision_of_weight, ``ISA.Spend.EmptySignaturePush.bounds),
+      (``nullDecision_of_weight, ``ISA.Spend.TxLimits.of_weight),
+      (``nullHashSelected, ``ISA.Core.Legacy.Loader.Entry.keep),
+      (``nullHashSelected, ``ISA.Core.Legacy.Loader.Entry.reads),
+      (``nullHashSelected, ``NullDuplicated.enterHash),
+      (``nullHashSelected, ``NullHashEntry.copiedReads),
+      (``nullHashSelected, ``NullLockCall.duplicate),
+      (``nullHashSelected, ``ISA.RV64.VerifySplitFixture.Flagged.entry),
+      (``nullHashSelected, ``lockEmpty),
+      (``nullHashSelected, ``protectedTransaction),
+      (``nullHashSelected, ``protectedWitness),
+      (``nullHashSelected, ``witness),
+      (``nullHashSelected, ``ISA.Spend.EmptySignaturePush.length),
+      (``nullHashSelected, ``ISA.Spend.keyHashEncoding)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -19089,6 +19146,11 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.copiedReads,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.external,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.transaction,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.witness,
+    ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.selected,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullCheckSigThrough.extend,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.after,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullReturnState.onResult,
@@ -21355,6 +21417,9 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.VerifySplitFixture.Flagged.nullHashSelected,
+    ``ISA.RV64.VerifySplitFixture.Flagged.nullCheckSig_of_weight,
+    ``ISA.RV64.VerifySplitFixture.Flagged.nullDecision_of_weight,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.checkSig,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.pass,
     ``ISA.RV64.VerifySplitFixture.Flagged.NullMismatch.finish,
@@ -44817,6 +44882,73 @@ private def forEachSpendPath
           ``ISA.RV64.Verify.Pending.afterInitialNull,
           ``ISA.RV64.Verify.destroyNext,
           ``ISA.RV64.VerifySplitFixture.Flagged.ResultExit.finishTrue] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.nullDecision_of_weight then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lock,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullLockCall.duplicate,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullDuplicated.enterHash,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.digest,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.publish,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.compare,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decisionCallerNull,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.transaction,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.witness,
+          ``ISA.Core.Legacy.Loader.Entry.reads,
+          ``ISA.Core.Legacy.Readback.readChecker,
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.LockKept.savedNull] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.pair,
+          ``ISA.RV64.VerifySplitFixture.Flagged.LockCall.duplicate,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decision_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.checkSig,
+          ``ISA.RV64.VerifySplitFixture.Flagged.checkSig_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Published.transaction,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Published.witness,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.checkSig] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.nullCheckSig_of_weight then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lock,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullLockCall.duplicate,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullDuplicated.enterHash,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.digest,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.publish,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.compare,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decisionCallerNull,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.transaction,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullPublished.witness,
+          ``ISA.Core.Legacy.Loader.Entry.reads,
+          ``ISA.Core.Legacy.Readback.readChecker,
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.checkSig,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullHashEntry.returnState] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.pair,
+          ``ISA.RV64.VerifySplitFixture.Flagged.LockCall.duplicate,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.decision,
+          ``ISA.RV64.VerifySplitFixture.Flagged.decision_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.checkSig,
+          ``ISA.RV64.VerifySplitFixture.Flagged.checkSig_of_weight,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Published.transaction,
+          ``ISA.RV64.VerifySplitFixture.Flagged.Published.witness,
+          ``ISA.RV64.VerifySplitFixture.Flagged.HashEntry.returnState] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

@@ -1514,6 +1514,10 @@ import BtcLean.Impl.ISA.RV64.VerifyNullResultDepth
 import BtcLean.Impl.ISA.RV64.VerifyNullResultExit
 import BtcLean.Impl.ISA.RV64.VerifyNullResultFrame
 import BtcLean.Impl.ISA.RV64.VerifyNullResultReturned
+import BtcLean.Impl.ISA.RV64.VerifyNullHashSelected
+import BtcLean.Impl.ISA.RV64.VerifyNullObserved
+import BtcLean.Impl.ISA.RV64.VerifyNullSelectedCheckSig
+import BtcLean.Impl.ISA.RV64.VerifyNullSelectedDecision
 import BtcLean.Impl.ISA.RV64.VerifyNullResultStack
 import BtcLean.Impl.ISA.RV64.VerifyNullResultTest
 import BtcLean.Impl.ISA.RV64.VerifyNullResultView

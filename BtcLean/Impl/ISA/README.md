@@ -3523,6 +3523,11 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [nullDecision_of_weight](RV64/VerifyNullSelectedDecision.lean)
+  ties both RV64 comparison outcomes to the transaction and selected
+  input. With a matching key, [nullCheckSig_of_weight](RV64/VerifyNullSelectedCheckSig.lean)
+  reaches CHECKSIG with the same flags, saved stack, transaction
+  body and witness projection.
 * [NullMismatch.finish](RV64/VerifyNullRejected.lean) and
   [NullResultExit.finishFalse](RV64/VerifyNullResultReturned.lean)
   reach the original RV64 caller with a zero verdict. The status
