@@ -3580,6 +3580,14 @@ Checked claims:
   CHECKSIG helper's false output through the locking interpreter's
   return. It releases the key, skips the empty signature and leaves
   one empty item for the verifier to inspect.
+* [NullBuiltPush.encodingReady](X86/VerifyNullEncodingReady.lean)
+  takes a `FindAndDelete` return with zero removals and its memory
+  bounds to the x86-64 signature encoding call.
+  [NullEncodingReady.passed](X86/VerifyNullSignaturePassed.lean)
+  accepts the empty slot with either setting of `DERSIG`.
+  [NullSignaturePassed.checkKey](X86/VerifyNullEncodingKey.lean)
+  checks the second slot with the same flags and returns one to
+  `EvalChecksig` at offset 685.
 * [Backup.existsNullPush](X86/VerifyNullConstructed.lean) follows the
   matching x86-64 OP_0 spend into CHECKSIG and through the signature
   builder. Its search pattern contains just OP_0. The original 25-byte

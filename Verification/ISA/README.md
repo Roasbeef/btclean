@@ -1004,6 +1004,18 @@ payload release and pushes an empty result. `EvalScript` returns
 success and status zero to `VerifyScript`. The verifier still has
 to test the remaining item.
 
+Given the `FindAndDelete` return with zero removals and the bound on
+its writes, [the x86-64 helper](../../BtcLean/Impl/ISA/X86/VerifyNullEncodingReady.lean)
+keeps the empty signature and key in their original slots. The
+[signature encoding check](../../BtcLean/Impl/ISA/X86/VerifyNullEncodingEmpty.lean)
+reads equal vector bounds and takes the success branch without reading
+a payload byte. Its [return](../../BtcLean/Impl/ISA/X86/VerifyNullSignaturePassed.lean)
+reaches `EvalChecksig+662` even when `DERSIG` is set. The
+[key encoding check](../../BtcLean/Impl/ISA/X86/VerifyNullEncodingKey.lean)
+uses the same consensus word and returns one at `EvalChecksig+685`.
+Both results concern encoding. The checker still has to determine
+the signature result.
+
 [The x86-64 signature builder](../../BtcLean/Impl/ISA/X86/VerifyNullConstructed.lean)
 produces the one-byte search pattern `00` for an empty signature on
 the matching path. The checked builder writes the header and
