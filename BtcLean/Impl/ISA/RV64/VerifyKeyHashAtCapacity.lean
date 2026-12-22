@@ -48,8 +48,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The real capacity branch uses the independent push length computed
 from the signature vector still owned by the interpreter. -/
-theorem AtHeader.capacity (h : AtHeader hash signature array b y u)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem AtHeader.capacity {ctx : LoopFrame}
+    (h : AtHeader hash signature array b y u)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (size : hash.length = 20) (bound : signature.length ≤ 520) :
     ∃ v, AtCapacity signature ptr b u v := by
   have width := (headerWidth bound).2

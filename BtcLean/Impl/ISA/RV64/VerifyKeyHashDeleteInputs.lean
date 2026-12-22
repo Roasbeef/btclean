@@ -57,8 +57,9 @@ structure DeleteInputs (hash signature : List UInt8) (data : Word) (m : Memory) 
 
 /-- Setup preserves the canonical pattern from the completed builder
 and the first script in the original caller's frame. -/
-theorem BuiltPush.inputs (h : BuiltPush hash signature key ptr address array data s t b out)
-    (call : AtDelete array out z) (bound : signature.length ≤ 520) :
+theorem BuiltPush.inputs {ctx : LoopFrame}
+    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
+    (call : AtDelete array out z ctx.flags) (bound : signature.length ≤ 520) :
     DeleteInputs hash signature data z.mem := by
   rw [call.mem]
   exact ⟨h.pushed.image, h.guard bound, h.pushed.lengths.2, h.pushed.locking, h.pattern bound,

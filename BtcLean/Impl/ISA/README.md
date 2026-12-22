@@ -4076,6 +4076,17 @@ Checked claims:
   its coins are in input order, and scriptSig pushes a signature and
   a public key. WITNESS requires P2SH. The theorem supplies a return
   state for each binary and keeps the path for every permitted reply.
+* [Flagged.encoding_of_weight](RV64/VerifyBackupSelectedEncoding.lean)
+  follows a matching key through CHECKSIG on RV64. The consensus
+  flags in the original call select the DER check. The helper either
+  returns SIG_DER or dispatches to the virtual ECDSA checker.
+* [Flagged.derReturned_of_weight](RV64/VerifyBackupDerWitness.lean)
+  proves that a non-strict signature body under DERSIG leads to a
+  public zero return with error 23. It retains all service replies and
+  exhibits one execution through the saved and active stack releases.
+* [FlaggedConstructors.agree_der_core_of_weight](Spend/KeyHashFlagDerCore.lean)
+  pairs the RV64 return with the x86-64 return for the same input.
+  Both public error words, result registers and Script agree.
 * [RV64.VerifySplitFixture.KeyHash.reach](RV64/VerifyKeyHashFixture.lean)
   reaches the P2PKH OP_DUP handler with the two unlocking payloads
   in their original slots and all 24 remaining bytes intact.

@@ -53,8 +53,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The real growth return establishes the copy permissions, the
 source separation and the guard for the common return instructions. -/
-theorem AtGrowth.write (h : AtGrowth signature key ptr address array b v w)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem AtGrowth.write {ctx : LoopFrame}
+    (h : AtGrowth signature key ptr address array b v w)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
     (head : AtHeader hash signature array b y u)
     (branch : AtCapacity signature ptr b u v)

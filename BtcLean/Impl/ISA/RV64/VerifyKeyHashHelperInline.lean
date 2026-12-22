@@ -70,12 +70,12 @@ set_option maxHeartbeats 1600000 in
 -- Check the mixed-width initialization of the 32-byte prevector.
 /-- A 25-byte locking range fits the inline CScript. The linked helper initializes
 its length, saves version zero and enters the byte loop without an allocation. -/
-theorem startCheckCopy
+theorem startCheckCopy {bits : Word}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (regs : CheckLive array r) (start : r 12 = 0x10000) (stop : r 13 = 0x10000 + 25) :
+    (regs : CheckLive array r bits) (start : r 12 = 0x10000) (stop : r 13 = 0x10000 + 25) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 278, r, m⟩ (fun u =>
-      u.pc = coreRV64EvalCheckSigBase + 350 ∧ CheckLive array u.regs ∧
+      u.pc = coreRV64EvalCheckSigBase + 350 ∧ CheckLive array u.regs bits ∧
       u.regs 3 = r 3 ∧ u.regs 4 = r 4 ∧ CheckCursor 0 u.regs ∧
       CheckLengths u.mem ∧ Framed m u.mem checkFrame 120) := by
   have top := regs.1

@@ -56,9 +56,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Publication preserves all the interpreter controls below the
 temporary length, both alternate cursors and the next opcode address. -/
-theorem Decided.controls (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s) :
-    Controls t.mem 3 ∧ readLE t.mem (child sp + 208) 8 = 0x10000 + 24 := by
+theorem Decided.controls {ctx : LoopFrame}
+    (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx) :
+    Controls t.mem 3 ctx.flags ∧ readLE t.mem (child sp + 208) 8 = 0x10000 + 24 := by
   have low : ∀ i : Nat, i + 8 ≤ 120 →
       readLE t.mem (child sp + word i) 8 = readLE s.mem (child sp + word i) 8 := by
     intro i hi
@@ -76,16 +77,18 @@ theorem Decided.controls (run : Decided hash signature key ptr address array s t
   exact (run.read (away (by decide)) (away (by decide)) (away (by decide))
     (away (by decide))).trans state.current
 
-/-- After the delete, the interpreter still has the same caller
-and two items. Its next reader position selects CHECKSIG. -/
-theorem Decided.active (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+/-- If the saved caller survives the Boolean writes and the stack pop,
+the interpreter resumes at CHECKSIG with that caller and the original pair. -/
+theorem Decided.activeWith {ctx : LoopFrame}
+    (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520)
     (dropped : DeleteAt (payload 2) 1 (coreRV64EvalScriptBase + 6442) t u)
     (regs : DepthRegs t.regs u.regs)
-    (written : u.mem = popped (popSave t.mem t.regs) (headers 4)) :
-    Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) u := by
+    (written : u.mem = popped (popSave t.mem t.regs) (headers 4))
+    (retainCaller : ∀ r, ctx.caller r s.mem → ctx.caller r u.mem) :
+    Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) u ctx := by
   have frame : ∀ (a : Word) (n : Nat), DisjointRead (sp + 64) 8 a n →
       DisjointRead popFrame 48 a n → readLE u.mem a n = readLE t.mem a n := by
     intro a n finish gap
@@ -96,9 +99,6 @@ theorem Decided.active (run : Decided hash signature key ptr address array s t)
     intro i k hi
     apply frame
     all_goals exact (show DisjointRead _ _ (child sp) 1744 from away (by decide)).field i k hi
-  have same : PreservesCaller t.mem u.mem := by
-    intro a fit before gap
-    exact frame _ _ (callerAway fit before gap (by decide)) (callerAway fit before gap (by decide))
   obtain ⟨control, cursor⟩ := run.controls pair
   have vec := (run.fields pair).2.2
   have ⟨_, _, _, _, _, keptRegs, image, _⟩ := run
@@ -106,15 +106,34 @@ theorem Decided.active (run : Decided hash signature key ptr address array s t)
   have prior := old.preserved (t := ⟨u.pc, u.regs, s.mem⟩) rfl
     (fun j hj => (regs.1 j hj).trans (keptRegs j hj))
   obtain ⟨r, dst, obj, caller, loop⟩ := prior.caller
-  have first : PreservesCaller s.mem t.mem := by
-    intro a fit before gap
-    apply run.read <;> exact callerAway fit before gap (by decide)
   refine ⟨dropped.image image, control.after (fun i hi _ => low i 8 (by omega)),
-    prior.baseVersion, ⟨r, dst, obj, (caller.change first).change same, loop⟩,
+    prior.baseVersion, ⟨r, dst, obj, retainCaller r caller, loop⟩,
     (low 208 8 (by decide)).trans cursor, ⟨_, vec.after ?_⟩,
-    run.stackAfterPop pair origin sa kb written⟩
+    run.stackAfterPopWith pair origin sa kb written⟩
   intro i hi
   apply frame
   all_goals exact (show DisjointRead _ _ (child sp + 312) 24 from away (by decide)).field i 8 hi
+
+/-- After the delete, the interpreter still has the same caller
+and two items. Its next reader position selects CHECKSIG. -/
+theorem Decided.active (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520)
+    (dropped : DeleteAt (payload 2) 1 (coreRV64EvalScriptBase + 6442) t u)
+    (regs : DepthRegs t.regs u.regs)
+    (written : u.mem = popped (popSave t.mem t.regs) (headers 4)) :
+    Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) u := by
+  refine run.activeWith pair origin.history sa kb dropped regs written ?_
+  intro r caller
+  have first : PreservesCaller s.mem t.mem := by
+    intro a fit low gap
+    apply run.read <;> exact callerAway fit low gap (by decide)
+  apply (caller.change first).change
+  intro a fit low gap
+  have finish := callerAway (p := sp + 64) (n := 8) fit low gap (by decide)
+  have below := callerAway (p := popFrame) (n := 48) fit low gap (by decide)
+  rw [written, popped, finish.read_store]
+  exact popSave_frame _ _ _ _ below
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

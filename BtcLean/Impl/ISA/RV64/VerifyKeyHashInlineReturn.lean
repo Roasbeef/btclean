@@ -33,8 +33,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At the linked return the inline object encodes precisely the
 original signature and the helper still has its entire locking script. -/
-theorem InlinePayload.returned (h : InlinePayload b.regs ptr signature.length v w)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem InlinePayload.returned {ctx : LoopFrame}
+    (h : InlinePayload b.regs ptr signature.length v w)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (head : AtHeader hash signature array b y u)
     (branch : AtCapacity signature ptr b u v) (short : signature.length ≤ 27) :
     AtPush hash signature key ptr address array pushObject t b w := by
@@ -73,8 +74,9 @@ theorem InlinePayload.returned (h : InlinePayload b.regs ptr signature.length v 
 
 /-- Every signature up through the inline limit returns from the
 builder at the original helper with a checked canonical push. -/
-theorem AtCapacity.inlineReturn (h : AtCapacity signature ptr b u v)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem AtCapacity.inlineReturn {ctx : LoopFrame}
+    (h : AtCapacity signature ptr b u v)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
     (head : AtHeader hash signature array b y u)
     (size : hash.length = 20) (short : signature.length ≤ 27) :

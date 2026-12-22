@@ -77,13 +77,13 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The successful comparison resumes the loop at the next-position
 test with the selected input's two unlocking items. -/
-theorem Active.afterPop
-    (state : Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) u)
+theorem Active.afterPop {ctx : LoopFrame}
+    (state : Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) u ctx)
     (pc : u.pc = coreRV64EvalScriptBase + 6442) (size : hash.length = 20)
     (inv : u.regs 20 = 0xaaaaaaaaaaaaaaab) :
     CheckedArrives permissions u (fun v =>
       v.pc = coreRV64EvalScriptBase + 508 ∧
-      Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) v) := by
+      Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) v ctx) := by
   obtain ⟨_, dst, _, regs⟩ := state.regs
   obtain ⟨_, _, _, _, _, first, last, _⟩ := state.control
   obtain ⟨mapped, ex⟩ := state.image.interpreter size

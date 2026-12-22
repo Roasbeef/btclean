@@ -49,11 +49,12 @@ def ReachedDigest [Core.CallerMemory (BitVec 64)] (flags : Flags) (sig hash : Li
     out = ripemdFinalized four y ∧
     DigestReturn flags signature.data key.data ptr address array fresh t out
 
-/-- The hash return, commitment push, comparison and EQUALVERIFY
-branch lie on one path from this exact locking invocation. -/
-def ReachedDecision [Core.CallerMemory (BitVec 64)] (flags : Flags) (sig hash : List UInt8)
-    (signature key : Script.Token) (ptr address array fresh : Word) (s t u v : State) : Prop :=
-  ∃ out w z call reply result,
+/-- The digest and commitment publication are the exact states that
+lead to this comparison reply and the equality decision. -/
+def ReachedDecisionAt [Core.CallerMemory (BitVec 64)] (flags : Flags) (sig hash : List UInt8)
+    (signature key : Script.Token) (ptr address array fresh : Word)
+    (s t out w u v : State) : Prop :=
+  ∃ z call reply result,
     ReachedDigest flags sig hash signature key ptr address array fresh t out ∧
     Committed flags hash signature.data key.data ptr address array fresh s t out w z ∧
     CheckedTrace permissions z call ∧
@@ -64,22 +65,40 @@ def ReachedDecision [Core.CallerMemory (BitVec 64)] (flags : Flags) (sig hash : 
     AfterPair hash signature.data key.data ptr address array u (lockingFrame flags s w) ∧
     Decided hash signature.data key.data ptr address array u v
 
-/-- Selecting one scratch value at each method call and a permitted
-comparison reply reaches the continuation of the same invocation. -/
-theorem DecisionThrough.witness [Core.CallerMemory (BitVec 64)] {next : State → State → Prop}
-    (h : DecisionThrough flags sig hash signature key ptr address array fresh s t next) :
-    ∃ u v, ReachedDecision flags sig hash signature key ptr address array fresh s t u v ∧
-      next u v := by
+/-- The hash return, commitment push, comparison and EQUALVERIFY
+branch lie on one path from this exact locking invocation. -/
+def ReachedDecision [Core.CallerMemory (BitVec 64)] (flags : Flags) (sig hash : List UInt8)
+    (signature key : Script.Token) (ptr address array fresh : Word) (s t u v : State) : Prop :=
+  ∃ out w, ReachedDecisionAt flags sig hash signature key ptr address array fresh s t out w u v
+
+/-- Selecting one scratch value at each method call retains the digest
+and publication states on the way to the actual decision. -/
+theorem DecisionThroughAt.witness [Core.CallerMemory (BitVec 64)]
+    {next : State → State → State → State → Prop}
+    (h : DecisionThroughAt flags sig hash signature key ptr address array fresh s t next) :
+    ∃ out w u v,
+      ReachedDecisionAt flags sig hash signature key ptr address array fresh s t out w u v ∧
+      next out w u v := by
   obtain ⟨x, first, one⟩ := h
   obtain ⟨z, second, two⟩ := one x.mem
   obtain ⟨a, b, writer, third, three⟩ := two z.mem
   obtain ⟨y, fourth, four⟩ := three writer.mem
   obtain ⟨digest, _, _, w, p, call, pushed, path, cmp, ⟨reply, allowed⟩, every⟩ := four y.mem
   obtain ⟨result, trace, seen, u, v, drop, pair, step, post⟩ := every reply allowed
-  refine ⟨u, v, ?_, post⟩
-  exact ⟨ripemdFinalized y.mem y, w, p, call, reply, result,
+  refine ⟨ripemdFinalized y.mem y, w, u, v, ?_, post⟩
+  exact ⟨p, call, reply, result,
     ⟨x, x.mem, z, z.mem, a, b, writer, writer.mem, y, y.mem, first, second, third, fourth,
       rfl, digest⟩, pushed, path, cmp, allowed, trace, seen, drop, pair, step⟩
+
+/-- Selecting one scratch value at each method call and a permitted
+comparison reply reaches the continuation of the same invocation. -/
+theorem DecisionThrough.witness [Core.CallerMemory (BitVec 64)] {next : State → State → Prop}
+    (h : DecisionThrough flags sig hash signature key ptr address array fresh s t next) :
+    ∃ u v, ReachedDecision flags sig hash signature key ptr address array fresh s t u v ∧
+      next u v := by
+  obtain ⟨out, w, u, v, seen, post⟩ := DecisionThroughAt.witness
+    (next := fun _ _ u v => next u v) h
+  exact ⟨u, v, ⟨out, w, seen⟩, post⟩
 
 /-- The checked call loads this transaction and input, then reaches
 the commitment decision and the public return on one path. The flag

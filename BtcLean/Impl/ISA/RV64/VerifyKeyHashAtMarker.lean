@@ -83,9 +83,10 @@ structure AtMarker (hash signature key : List UInt8) (ptr address array : Word)
 
 /-- The observed marker call resumes at the correct continuation with
 the first canonical push byte inside the adjacent script. -/
-theorem AtInsert.marker (h : AtInsert signature array b z)
-    (call : AtSigCall hash signature key ptr address array s t)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem AtInsert.marker {ctx : LoopFrame}
+    (h : AtInsert signature array b z)
+    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (size : hash.length = 20) : ∃ y, AtMarker hash signature key ptr address array b z y := by
   obtain ⟨_, entry, link, held, dst, pos, src, _⟩ := h.call
   have image := call.active.image.trace (built.trace.trans h.trace)

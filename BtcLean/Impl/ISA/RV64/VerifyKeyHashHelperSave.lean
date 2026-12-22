@@ -71,10 +71,10 @@ def CheckSaved (r : Nat → Word) (m : Memory) : Prop :=
   readLE m (checkFrame + 136) 8 = r 27 ∧
   readLE m (checkFrame + 120) 8 = 0xc0ffee
 
-/-- The base branch retains the vector arguments, clear flags, checker,
+/-- The base branch retains the vector arguments, flags, checker,
 status pointer, result pointer and the guard cell across the helper body. -/
-def CheckLive (array : Word) (r : Nat → Word) : Prop :=
-  r 2 = checkFrame ∧ r 8 = 0 ∧ r 9 = 0 ∧ r 18 = array ∧ r 19 = array + 24 ∧
+def CheckLive (array : Word) (r : Nat → Word) (bits : Word := 0) : Prop :=
+  r 2 = checkFrame ∧ r 8 = 0 ∧ r 9 = bits ∧ r 18 = array ∧ r 19 = array + 24 ∧
   r 20 = 0x6028 ∧ r 21 = 0x4000 ∧ r 22 = child sp + 202 ∧ r 23 = 0x4800
 
 /-- The save area contains the incoming registers, return address and stack guard. -/
@@ -114,14 +114,14 @@ set_option maxHeartbeats 2200000 in
 -- Check fourteen decoded stores and recover the two stacked arguments.
 /-- The pinned helper creates its private frame, reads both stacked arguments
 and takes the base-version branch with the entire locking program. -/
-theorem saveCheck {old : Memory} {version : Word}
+theorem saveCheck {old : Memory} {version bits : Word}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
     (entry : SigArgs old array version ⟨coreRV64EvalCheckSigBase, r, m⟩)
-    (ctx : SigContext ⟨coreRV64EvalCheckSigBase, r, m⟩)
+    (ctx : SigContext ⟨coreRV64EvalCheckSigBase, r, m⟩ bits)
     (cell : readLE m 0xd04a98 8 = 0x6028) (guard : readLE m 0x6028 8 = 0xc0ffee) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase, r, m⟩ (fun u =>
-      u.pc = coreRV64EvalCheckSigBase + 278 ∧ CheckLive array u.regs ∧
+      u.pc = coreRV64EvalCheckSigBase + 278 ∧ CheckLive array u.regs bits ∧
       u.regs 12 = 0x10000 ∧ u.regs 13 = 0x10000 + 25 ∧ u.regs 3 = r 3 ∧ u.regs 4 = r 4 ∧
       CheckSaved r u.mem ∧ Framed m u.mem checkFrame 240) := by
   obtain ⟨_, _, top, _, ⟨sig, pub, _⟩, _, _, status, result, _⟩ := entry

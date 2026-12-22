@@ -73,10 +73,10 @@ structure Deleted (hash signature : List UInt8) (s t : State) : Prop where
 
 /-- The linked deletion routine restores the original caller, using
 the checked guard and the registers saved at the start of the scan. -/
-theorem DeleteReady.returned (h : DeleteReady hash
+theorem DeleteReady.returned {bits : Word} (h : DeleteReady hash
     (findAndDelete (payToPubKeyHashScript hash) (pushEncoding signature))
     (Spend.keyHashMatches hash signature).length s t)
-    (call : AtDelete array out s) (size : hash.length = 20)
+    (call : AtDelete array out s bits) (size : hash.length = 20)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) :
     ∃ u, Deleted hash signature s u := by
   have code := h.image.mapped size (imageIndex coreRV64FindAndDeleteBase)

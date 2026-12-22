@@ -39,8 +39,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- All accesses to the signature, the stack and the guard come from
 the caller or the checked header when the payload fits inline. -/
-theorem AtCapacity.writeInline (h : AtCapacity signature ptr b u v)
-    (built : AtBuilder hash signature key ptr address array t b)
+theorem AtCapacity.writeInline {ctx : LoopFrame}
+    (h : AtCapacity signature ptr b u v)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
     (head : AtHeader hash signature array b y u)
     (size : hash.length = 20) (short : signature.length ≤ 27) :

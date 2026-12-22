@@ -33,7 +33,7 @@ variable {data : Word} {out : State}
 
 /-- The helper passes its two local scripts to the linked deletion
 routine and keeps the active interpreter arguments in saved registers. -/
-structure AtDelete (array : Word) (s t : State) : Prop where
+structure AtDelete (array : Word) (s t : State) (bits : Word := 0) : Prop where
   /-- The call uses the original instruction and permission checks. -/
   trace : CheckedTrace permissions s t
   /-- The callee starts at the linked address. -/
@@ -43,7 +43,7 @@ structure AtDelete (array : Word) (s t : State) : Prop where
   /-- The first script is the locking program and the second the signature push. -/
   args : t.regs 10 = checkFrame + 56 ∧ t.regs 11 = pushObject
   /-- The caller preserves the helper's nonvolatile arguments. -/
-  live : CheckLive array t.regs
+  live : CheckLive array t.regs bits
   /-- The two global registers remain unchanged. -/
   globals : t.regs 3 = s.regs 3 ∧ t.regs 4 = s.regs 4
   /-- Argument setup leaves every byte in place. -/
@@ -53,8 +53,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Every returning builder path makes the same linked call with the
 actual locking object and newly returned signature object. -/
-theorem BuiltPush.invoke (h : BuiltPush hash signature key ptr address array data s t b out)
-    (size : hash.length = 20) : ∃ z, AtDelete array out z := by
+theorem BuiltPush.invoke {ctx : LoopFrame}
+    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
+    (size : hash.length = 20) : ∃ z, AtDelete array out z ctx.flags := by
   have code := h.pushed.image.mapped size (imageIndex coreRV64EvalCheckSigBase)
     rfl (by decide +kernel)
   have ex := executable .checkSig (by decide +kernel)
@@ -62,7 +63,7 @@ theorem BuiltPush.invoke (h : BuiltPush hash signature key ptr address array dat
   have run : CheckedArrives permissions
       ⟨coreRV64EvalCheckSigBase + 388, out.regs, out.mem⟩ (fun z =>
         z.pc = coreRV64FindAndDeleteBase ∧ z.regs 1 = coreRV64EvalCheckSigBase + 396 ∧
-        z.regs 10 = checkFrame + 56 ∧ z.regs 11 = pushObject ∧ CheckLive array z.regs ∧
+        z.regs 10 = checkFrame + 56 ∧ z.regs 11 = pushObject ∧ CheckLive array z.regs ctx.flags ∧
         z.regs 3 = out.regs 3 ∧ z.regs 4 = out.regs 4 ∧ z.mem = out.mem) := by
     rv_window code ex
     refine ⟨_, .refl, rfl, rfl, ?_, h.pushed.regs.2, ?_, rfl, rfl, rfl⟩

@@ -56,10 +56,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Reading the final byte after the comparison charges CHECKSIG
 and reaches its actual handler with both original items. -/
-theorem EqualSuccess.enter (h : EqualSuccess hash signature key ptr address array t v)
+theorem EqualSuccess.enter {ctx : LoopFrame}
+    (h : EqualSuccess hash signature key ptr address array t v ctx)
     (size : hash.length = 20) :
     CheckedArrives permissions v
-      (Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240) := by
+      (fun z => Entered hash [(ptr, signature), (address, key)] array 4 4
+        (0x10000 + 25) 172 2240 z ctx) := by
   obtain ⟨_, pc, state⟩ := h
   have suffix : Core.ScriptRange v.mem (0x10000 + 24) (0x10000 + 25) [172] :=
     (state.image.suffix size).drop (k := 1) (by decide)

@@ -55,7 +55,7 @@ open Tokenizer (Keeps)
 /-- The signature builder receives an empty inline destination and the complete
 unlocking signature vector. Its caller retains the script code and both inputs. -/
 structure AtBuilder (hash signature key : List UInt8) (ptr address array : Word)
-    (t b : State) : Prop where
+    (t b : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- The signature helper takes finitely many checked steps to this call. -/
   trace : CheckedTrace permissions t b
   /-- The PC and saved link name the builder and its continuation. -/
@@ -65,7 +65,7 @@ structure AtBuilder (hash signature key : List UInt8) (ptr address array : Word)
   /-- Both global registers retain their original values. -/
   globals : b.regs 3 = t.regs 3 ∧ b.regs 4 = t.regs 4
   /-- The helper keeps its frame, vector addresses and checker arguments. -/
-  liveRegs : CheckLive array b.regs
+  liveRegs : CheckLive array b.regs ctx.flags
   /-- The saved link, nonvolatile registers and guard remain available. -/
   saved : CheckSaved t.regs b.mem
   /-- The writes are confined to the private helper frame. -/
@@ -87,18 +87,19 @@ structure AtBuilder (hash signature key : List UInt8) (ptr address array : Word)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The checked base path creates both script objects and enters the linked
-signature builder with the same input vectors and the original checker address. -/
-theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s t)
-    (size : hash.length = 20) : ∃ b, AtBuilder hash signature key ptr address array t b := by
-  obtain ⟨_, _, _, caller, _⟩ := h.active.caller
+/-- The signature helper saves the actual flag word and transfers the
+two live script objects to the builder without disturbing the saved caller. -/
+theorem AtSigCall.builderWith {ctx : LoopFrame}
+    (h : AtSigCall hash signature key ptr address array s t ctx)
+    (cell : readLE t.mem 0xd04a98 8 = 0x6028) (guard : readLE t.mem 0x6028 8 = 0xc0ffee)
+    (size : hash.length = 20) : ∃ b, AtBuilder hash signature key ptr address array t b ctx := by
   have text := h.image
   have ex := h.exec
   rw [h.args.1] at text ex
   obtain ⟨u, init, site, liveAt, start, stop, gp, tp, saved, localFrame⟩ :=
-    saveCheck (r := t.regs) (old := s.mem) (version := s.regs 21) (array := array)
-      text ex (by rw [← h.args.1]; exact h.args) (by rw [← h.args.1]; exact h.bind)
-      caller.cell caller.key
+    saveCheck (bits := ctx.flags) (r := t.regs) (old := s.mem) (version := s.regs 21)
+      (array := array) text ex (by rw [← h.args.1]; exact h.args) (by rw [← h.args.1]; exact h.bind)
+      cell guard
   rw [← h.args.1] at init
   have code := init.mapped text ex.2
   obtain ⟨v, ready, copyPC, liveAtCopy, gp1, tp1, cursor, lengths, changed⟩ :=
@@ -128,5 +129,12 @@ theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s 
     exact image.mapped size (imageIndex coreRV64BuildSignatureScriptBase) rfl (by decide +kernel)
   rw [pc]
   exact executable .buildSignature (by decide +kernel)
+
+/-- The checked base path creates both script objects and enters the linked
+signature builder with the same input vectors and the original checker address. -/
+theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s t)
+    (size : hash.length = 20) : ∃ b, AtBuilder hash signature key ptr address array t b := by
+  obtain ⟨_, _, _, caller, _⟩ := h.active.caller
+  exact h.builderWith caller.cell caller.key size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

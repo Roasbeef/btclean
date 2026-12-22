@@ -58,14 +58,14 @@ theorem Deleted.pattern (h : Deleted hash signature s t)
 omit supplied in
 /-- The unsigned comparison of the physical size selects the release
 call exactly when the encoded pattern has more than 28 bytes. -/
-theorem releaseTest
+theorem releaseTest {bits : Word}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (live : CheckLive array q) (count : q 10 = word removed)
+    (live : CheckLive array q bits) (count : q 10 = word removed)
     (pat : PatternAt m data n) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 396, q, m⟩ (fun t =>
       t.pc = coreRV64EvalCheckSigBase + (if n ≤ 28 then 406 else 594) ∧
-      CheckLive array t.regs ∧ t.regs 24 = word removed ∧
+      CheckLive array t.regs bits ∧ t.regs 24 = word removed ∧
       GlobalRegs q t.regs ∧ t.mem = m) := by
   obtain ⟨_, bound, len, _⟩ := pat
   obtain ⟨top, version, flags, sig, key, guard, err, dst, checker⟩ := live

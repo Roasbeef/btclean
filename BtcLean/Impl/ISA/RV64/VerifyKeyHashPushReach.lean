@@ -35,11 +35,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The two storage choices share an actual builder call, the three
 header encodings and the return with a canonical push. -/
 structure BuiltPush (hash signature key : List UInt8) (ptr address array data : Word)
-    (s t b out : State) : Prop where
+    (s t b out : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- The helper was called with the exact interpreter arguments. -/
-  call : AtSigCall hash signature key ptr address array s t
+  call : AtSigCall hash signature key ptr address array s t ctx
   /-- The helper supplied the original signature and an empty object. -/
-  built : AtBuilder hash signature key ptr address array t b
+  built : AtBuilder hash signature key ptr address array t b ctx
   /-- The checked header and storage decision lead to the chosen return. -/
   path : ∃ z y u v, AtInsert signature array b z ∧
     AtMarker hash signature key ptr address array b z y ∧

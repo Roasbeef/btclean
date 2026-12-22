@@ -112,13 +112,20 @@ theorem inlineLock (image : ImageAt hash heap) (size : hash.length = 20)
 
 /-- Writes confined to the helper frame preserve the caller's stack,
 both original vector payloads and the reader allocation. -/
-theorem AtSigCall.afterFrame (call : AtSigCall hash signature key ptr address array s t)
+theorem AtSigCall.afterFrame {ctx : LoopFrame}
+    (call : AtSigCall hash signature key ptr address array s t ctx)
     (frame : Framed t.mem heap checkFrame 240) :
     Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
       (reader 20) 20 := by
   have h := call.active.store
+  have sub := ctx.sub
   have gap : DisjointRead checkFrame 240 (sp + 56) 24 := away (by decide)
-  exact ⟨h.pos, h.fits, h.header.after fun i hi => frame _ _ (gap.field i 8 hi),
-    h.afterReads fun _ _ _ sep => frame _ _ (sep _ _ (kept (by decide))), h.reader⟩
+  refine ⟨h.pos, h.fits, h.header.after fun i hi => frame _ _ (gap.field i 8 hi),
+    ?_, Core.StackItems.restrictFresh h.reader (fun _ gap =>
+      gap.imp_left (Core.StackItems.mono sub))⟩
+  obtain ⟨bytes, owned, slots⟩ :=
+    h.afterReads (out := heap) (fun _ _ _ sep => frame _ _ (sep _ _ (ctx.span (by decide))))
+  exact ⟨bytes, owned.restrict sub,
+    Core.StackItems.restrictFresh slots (fun _ => Core.StackItems.mono sub)⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

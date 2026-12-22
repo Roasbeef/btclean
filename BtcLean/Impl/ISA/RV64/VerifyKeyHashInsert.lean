@@ -99,17 +99,18 @@ structure AtInsert (signature : List UInt8) (array : Word) (b z : State) : Prop 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The helper's signature header supplies both actual vector reads,
-and the linked builder passes the correct first byte by reference. -/
-theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b)
-    (call : AtSigCall hash signature key ptr address array s t)
+/-- The builder reads the length of the original signature, constructs
+the marker byte and calls the first insertion with its guard intact. -/
+theorem AtBuilder.insertWith {ctx : LoopFrame}
+    (h : AtBuilder hash signature key ptr address array t b ctx)
+    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (cellAt : readLE t.mem 0xd04a98 8 = 0x6028) (guardAt : readLE t.mem 0x6028 8 = 0xc0ffee)
     (size : hash.length = 20) (limit : signature.length ≤ 520) :
     ∃ z, AtInsert signature array b z := by
-  obtain ⟨_, _, _, caller, _⟩ := call.active.caller
   have cell : readLE b.mem 0xd04a98 8 = 0x6028 :=
-    (h.frame _ _ (away (by decide))).trans caller.cell
+    (h.frame _ _ (away (by decide))).trans cellAt
   have guard : readLE b.mem 0x6028 8 = 0xc0ffee :=
-    (h.frame _ _ (away (by decide))).trans caller.key
+    (h.frame _ _ (away (by decide))).trans guardAt
   have text := h.image
   have ex := h.exec
   rw [h.call.1] at text ex
@@ -133,5 +134,14 @@ theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b
     (frame _ _ (away (by decide))).trans guard⟩,
     image.mapped size (imageIndex coreRV64PrevectorInsertBase) rfl (by decide +kernel),
     executable .prevectorInsert (by decide +kernel)⟩
+
+/-- The helper's signature header supplies both actual vector reads,
+and the linked builder passes the correct first byte by reference. -/
+theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b)
+    (call : AtSigCall hash signature key ptr address array s t)
+    (size : hash.length = 20) (limit : signature.length ≤ 520) :
+    ∃ z, AtInsert signature array b z := by
+  obtain ⟨_, _, _, caller, _⟩ := call.active.caller
+  exact h.insertWith call caller.cell caller.key size limit
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

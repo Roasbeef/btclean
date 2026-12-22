@@ -86,9 +86,10 @@ theorem DeleteFrame.saved (h : DeleteFrame m heap) (old : CheckSaved r m) :
 
 /-- The original builder, deletion and cleanup give the actual
 verification inputs with the independent script code in memory. -/
-theorem Deleted.codeMemory (h : Deleted hash signature x y)
-    (built : BuiltPush hash signature key ptr address array data s t b out)
-    (call : AtDelete array out x) (size : hash.length = 20) (bound : signature.length ≤ 520) :
+theorem Deleted.codeMemory {ctx : LoopFrame} (h : Deleted hash signature x y)
+    (built : BuiltPush hash signature key ptr address array data s t b out ctx)
+    (call : AtDelete array out x ctx.flags)
+    (size : hash.length = 20) (bound : signature.length ≤ 520) :
     CodeMemory hash signature key ptr address array t.regs y.mem := by
   have output := h.output
   rw [Spend.findAndDelete_keyHashCode size] at output

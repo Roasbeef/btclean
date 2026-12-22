@@ -68,7 +68,7 @@ theorem deleteStartFrame (m : Memory) (r : Nat → Word) :
 
 /-- Once the helper calls the deletion routine, both representations
 enter the same empty-result state before the first comparison. -/
-theorem AtDelete.begin (call : AtDelete array out z)
+theorem AtDelete.begin {bits : Word} (call : AtDelete array out z bits)
     (inputs : DeleteInputs hash signature data z.mem)
     (size : hash.length = 20) :
     ∃ s, CheckedTrace permissions z s ∧ Framed z.mem s.mem deleteScratch 336 ∧

@@ -64,20 +64,16 @@ theorem sigMemory_read {a : Word} {n : Nat} (m : Memory)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The checked stores permit further use of every reader slot,
-both input vectors, the interpreter loop state and its caller. -/
-theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}
-    (state : Active hash items array pos count cursor s)
+/-- If the three argument stores preserve the caller, they preserve
+all the active loop fields, including the original control word. -/
+theorem Active.sigFrameWith {ctx : LoopFrame} {items : Items} {pos count : Nat} {cursor : Word}
+    (state : Active hash items array pos count cursor s ctx)
     (trace : CheckedTrace permissions s t) (regs : LoopRegs s.regs t.regs)
-    (written : t.mem = sigMemory s.mem) :
-    Active hash items array pos count cursor t := by
+    (written : t.mem = sigMemory s.mem)
+    (retainCaller : ∀ r, ctx.caller r s.mem → ctx.caller r t.mem) :
+    Active hash items array pos count cursor t ctx := by
   have prior := state.preserved (t := ⟨t.pc, t.regs, s.mem⟩) rfl regs
   obtain ⟨r, dst, obj, caller, values⟩ := prior.caller
-  have same : PreservesCaller s.mem t.mem := by
-    intro a fit before gap
-    rw [written]
-    exact sigMemory_read _ (callerAway fit before gap (by decide))
-      (callerAway fit before gap (by decide))
   have low : ∀ i : Nat, i + 8 ≤ 96 →
       readLE t.mem (child sp + 24 + word i) 8 =
       readLE s.mem (child sp + 24 + word i) 8 := by
@@ -101,7 +97,7 @@ theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}
     (low 88 (by decide)).trans policy, (high 128 (by decide)).trans first,
     (high 136 (by decide)).trans last, slots.after ⟨low 24 (by decide), low 32 (by decide),
       low 56 (by decide), low 64 (by decide)⟩⟩,
-    prior.baseVersion, ⟨r, dst, obj, caller.change same, values⟩,
+    prior.baseVersion, ⟨r, dst, obj, retainCaller r caller, values⟩,
     (high 0 (by decide)).trans state.current, ⟨_, header.after ?_⟩,
     old.pos, old.fits, old.header.after ?_, old.afterReads ?_, old.reader⟩
   · intro i hi
@@ -114,6 +110,21 @@ theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}
     all_goals exact (show DisjointRead _ _ (sp + 56) 24 from away (by decide)).field i 8 hi
   intro a k _ gap
   rw [written]
-  exact sigMemory_read _ (gap _ _ (kept (by decide))) (gap _ _ (kept (by decide)))
+  exact sigMemory_read _ (gap _ _ (ctx.span (by decide))) (gap _ _ (ctx.span (by decide)))
+
+/-- The checked stores permit further use of every reader slot,
+both input vectors, the interpreter loop state and its caller. -/
+theorem Active.sigFrame {items : Items} {pos count : Nat} {cursor : Word}
+    (state : Active hash items array pos count cursor s)
+    (trace : CheckedTrace permissions s t) (regs : LoopRegs s.regs t.regs)
+    (written : t.mem = sigMemory s.mem) :
+    Active hash items array pos count cursor t := by
+  refine state.sigFrameWith trace regs written ?_
+  intro r caller
+  apply caller.change
+  intro a fit before gap
+  rw [written]
+  exact sigMemory_read _ (callerAway fit before gap (by decide))
+    (callerAway fit before gap (by decide))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

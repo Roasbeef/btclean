@@ -41,18 +41,15 @@ def BeforeBuffer (ptr address array : Word) (signature key : List UInt8) : Prop 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- The earlier push history places both payloads in the first pool.
-The reader and the grown stack array occupy their own lower slots. -/
-theorem FromHandler.beforeBuffer
-    (origin : FromHandler sig hash signature key ptr address array fresh s)
+/-- The two-item handler history places the live objects below the
+buffer used for an external signature. That holds for either P2SH choice. -/
+theorem HandlerHistory.beforeBuffer
+    (origin : HandlerHistory sig hash signature key ptr address array fresh s)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
     BeforeBuffer ptr address array signature key := by
   have arr := (origin.reuse sa kb).1
-  obtain ⟨_, ⟨_, _, _, path, _⟩, _⟩ := origin
-  obtain ⟨_, _, _, _, _, _, pushed, _⟩ := path
-  have bounds : ∀ b ∈ ([(ptr, signature), (address, key)] : Core.StackItems.Items).map
-      Prod.snd, b.length ≤ 520 := by simp [sa, kb]
-  have early := (VerifySequencePool.pairLayout bounded pushed rfl bounds).2.1
+  obtain ⟨_, _, _, _, earlier, _⟩ := origin
+  have early := earlier sa kb
   rw [arr]
   have held := (early.reserve (by decide : 20 ≤ 520)).array (by decide : 4 ≤ 2000)
   intro x hx
@@ -61,6 +58,14 @@ theorem FromHandler.beforeBuffer
     0x4200000 ≤ x.toNat ∧ x.toNat < 0x4500000 at below
   change x.toNat < 0x4600000
   omega
+
+/-- The earlier push history places both payloads in the first pool.
+The reader and the grown stack array occupy their own lower slots. -/
+theorem FromHandler.beforeBuffer
+    (origin : FromHandler sig hash signature key ptr address array fresh s)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520) :
+    BeforeBuffer ptr address array signature key := by
+  exact origin.history.beforeBuffer sa kb
 
 /-- The original CHECKSIG history also supplies the placement of
 live objects, so a continuation can justify a new allocation. -/

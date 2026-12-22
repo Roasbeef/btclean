@@ -78,6 +78,27 @@ theorem Decided.trueItem (run : Decided hash signature key ptr address array s t
   rw [DisjointRead.read_store (away (by decide)), DisjointRead.read_store (away (by decide))]
   simp [readLE, storeLE]
 
+/-- With the live guard and stack pointer, a matching comparison
+deletes the single true byte before the next depth check. -/
+theorem Decided.releaseWith {ctx : LoopFrame}
+    (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx)
+    (top : t.regs 2 = child sp)
+    (cell : readLE t.mem (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028)
+    (guard : readLE t.mem 0x6028 8 = 0xc0ffee)
+    (size : hash.length = 20) (matchKey : Hash160.hash160 key = hash) :
+    ∃ u, DeleteAt (payload 2) 1 (coreRV64EvalScriptBase + 6442) t u ∧
+      u.pc = coreRV64EvalScriptBase + 6442 ∧ u.regs 8 = t.regs 8 ∧
+      DepthRegs t.regs u.regs ∧ u.mem = popped (popSave t.mem t.regs) (headers 4) := by
+  have stack := run.header pair
+  have item := (run.trueItem matchKey).1
+  obtain ⟨_, pc, pass, _, _, _, image, _⟩ := run
+  rw [decide_eq_true matchKey] at pc pass
+  obtain ⟨link, arg⟩ := pass rfl
+  exact popAllocatedWith (slot := headers 4 + 48) image size cell guard pc link (by decide) top
+    arg stack.1 stack.2.1 (by decide) (poolSpan (by decide) |>.mono fun _ h => h.1)
+    (by decide) (away (by decide)) (away (by decide)) item.1 (by decide) item.2.2
+
 /-- The comparison call releases exactly one byte and returns to the
 jump following popstack with the interpreter registers intact. -/
 theorem Decided.release (run : Decided hash signature key ptr address array s t)
@@ -86,14 +107,7 @@ theorem Decided.release (run : Decided hash signature key ptr address array s t)
     ∃ u, DeleteAt (payload 2) 1 (coreRV64EvalScriptBase + 6442) t u ∧
       u.pc = coreRV64EvalScriptBase + 6442 ∧ u.regs 8 = t.regs 8 ∧
       DepthRegs t.regs u.regs ∧ u.mem = popped (popSave t.mem t.regs) (headers 4) := by
-  obtain ⟨r, _, _, caller, regs⟩ := run.caller pair
-  have stack := run.header pair
-  have item := (run.trueItem matchKey).1
-  obtain ⟨_, pc, pass, _, _, _, image, _⟩ := run
-  rw [decide_eq_true matchKey] at pc pass
-  obtain ⟨link, arg⟩ := pass rfl
-  exact popAllocated (slot := headers 4 + 48) image size caller pc link (by decide) regs.1.1
-    arg stack.1 stack.2.1 (by decide) (poolSpan (by decide) |>.mono fun _ h => h.1)
-    (by decide) (away (by decide)) (away (by decide)) item.1 (by decide) item.2.2
+  obtain ⟨_, _, _, caller, regs⟩ := run.caller pair
+  exact run.releaseWith pair regs.1.1 caller.cell caller.key size matchKey
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -55,16 +55,17 @@ open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
 /-- The real helper call takes the whole locking script, its execution record,
-clear flags, the fixture checker pointer and the base signature version. -/
-def SigContext (t : State) : Prop :=
+the selected flags, the fixture checker pointer and the base signature version. -/
+def SigContext (t : State) (flags : Word := 0) : Prop :=
   t.regs 12 = 0x10000 ∧ t.regs 13 = 0x10000 + 25 ∧ t.regs 14 = sp + 344 ∧
-  t.regs 15 = 0 ∧ t.regs 16 = 0x4800 ∧ t.regs 17 = 0
+  t.regs 15 = flags ∧ t.regs 16 = 0x4800 ∧ t.regs 17 = 0
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The call registers contain the locking arguments of the original verifier. -/
-theorem AtSigCall.bind (h : AtSigCall hash signature key ptr address array s t) :
-    SigContext t := by
+theorem AtSigCall.bind {ctx : LoopFrame}
+    (h : AtSigCall hash signature key ptr address array s t ctx) :
+    SigContext t ctx.flags := by
   have state := h.entry.2.2.2.2.2
   obtain ⟨_, _, _, _, _, _, _, start, flags, record, checker⟩ := state.control
   obtain ⟨_, _, _, _, ⟨_, _, a, b, c, d⟩, stop, version, _⟩ := h.args

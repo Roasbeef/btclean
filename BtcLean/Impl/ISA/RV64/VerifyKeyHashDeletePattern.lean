@@ -49,7 +49,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The count is always the true encoded size plus the bias only for
 the allocated case. The actual header cannot represent an empty pattern. -/
-theorem BuiltPush.pattern (h : BuiltPush hash signature key ptr address array data s t b out)
+theorem BuiltPush.pattern {ctx : LoopFrame}
+    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
     (bound : signature.length ≤ 520) :
     PatternAt out.mem data (Script.pushEncoding signature).length := by
   have total := Spend.signatureTotal bound

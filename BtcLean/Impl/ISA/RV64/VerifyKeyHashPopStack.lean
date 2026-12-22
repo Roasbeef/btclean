@@ -54,14 +54,15 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- Publication followed by removal leaves the two original vectors
-in the same array. All reader and allocation ownership transfers. -/
-theorem Decided.stackAfterPop (run : Decided hash signature key ptr address array s t)
-    (pair : AfterPair hash signature key ptr address array s)
-    (origin : FromHandler sig hash signature key ptr address array fresh out)
+/-- After releasing the Boolean the reader and the two input items
+remain separate from all bytes reserved by the active caller. -/
+theorem Decided.stackAfterPopWith {ctx : LoopFrame}
+    (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s ctx)
+    (origin : HandlerHistory sig hash signature key ptr address array fresh out)
     (sa : signature.length ≤ 520) (kb : key.length ≤ 520)
     (written : u.mem = popped (popSave t.mem t.regs) (headers 4)) :
-    Store permissions live u.mem (sp + 56) [(ptr, signature), (address, key)]
+    Store permissions ctx.reserved u.mem (sp + 56) [(ptr, signature), (address, key)]
       array 4 (reader 20) 20 := by
   have arr := (origin.reuse sa kb).1
   subst array
@@ -71,17 +72,28 @@ theorem Decided.stackAfterPop (run : Decided hash signature key ptr address arra
     (fun i hi => popSave_frame _ _ _ _ (gap.field i 8 hi))
   have original := pair.2.2.2.2.2.store
   have last : Span live (sp + 64) 8 := kept (by decide)
-  have view : Store permissions live (popped t.mem (headers 4)) (sp + 56)
+  have view : Store permissions ctx.reserved (popped t.mem (headers 4)) (sp + 56)
       [(ptr, signature), (address, key)] (headers 4) 4 (reader 20) 20 :=
     ⟨original.pos, original.fits, head.setFinish (headers 4 + 48),
-      run.prefix pair origin sa kb last (away (by decide)), original.reader⟩
+      run.prefixWith pair origin sa kb last (away (by decide)), original.reader⟩
   rw [written]
   refine ⟨original.pos, original.fits, moved.setFinish (headers 4 + 48),
     view.afterReads ?_, original.reader⟩
   intro a k _ apart
-  have finish := apart _ _ last
-  have below := apart _ _ (kept (a := popFrame) (n := 48) (by decide))
+  have finish := apart _ _ (last.mono ctx.sub)
+  have below := apart _ _ (ctx.span (a := popFrame) (n := 48) (by decide))
   unfold popped
   erw [finish.read_store, finish.read_store, popSave_frame _ _ _ _ below]
+
+/-- Publication followed by removal leaves the two original vectors
+in the same array. All reader and allocation ownership transfers. -/
+theorem Decided.stackAfterPop (run : Decided hash signature key ptr address array s t)
+    (pair : AfterPair hash signature key ptr address array s)
+    (origin : FromHandler sig hash signature key ptr address array fresh out)
+    (sa : signature.length ≤ 520) (kb : key.length ≤ 520)
+    (written : u.mem = popped (popSave t.mem t.regs) (headers 4)) :
+    Store permissions live u.mem (sp + 56) [(ptr, signature), (address, key)]
+      array 4 (reader 20) 20 := by
+  exact run.stackAfterPopWith pair origin.history sa kb written
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -61,8 +61,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Both storage paths execute the count update, transfer the entire
 nonempty payload and return to the helper with its original frame. -/
-theorem PayloadReady.write (h : PayloadReady b.regs ptr dst n s t)
-    (built : AtBuilder hash signature key ptr address array u b)
+theorem PayloadReady.write {ctx : LoopFrame}
+    (h : PayloadReady b.regs ptr dst n s t)
+    (built : AtBuilder hash signature key ptr address array u b ctx)
     (image : ImageAt hash t.mem) (size : hash.length = 20)
     (saved : BuilderSaved b.regs t.mem) (guard : readLE t.mem 0x6028 8 = 0xc0ffee)
     (old : readLE t.mem (pushObject + 28) 4 = word width) (few : width ≤ 32)

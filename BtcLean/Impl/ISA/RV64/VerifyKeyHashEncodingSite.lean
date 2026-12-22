@@ -38,16 +38,16 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The caller has discarded the temporary pattern and retained the
 original checker, script code, key and signature in the reached state. -/
 structure AtEncoding (hash signature key : List UInt8) (ptr address array : Word)
-    (s t u : State) : Prop where
+    (s t u : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- The same call reaches the builder, deletion routine and cleanup. -/
   path : ∃ data b out a back,
-    BuiltPush hash signature key ptr address array data s t b out ∧
-    AtDelete array out a ∧ Deleted hash signature a back ∧
-    Cleaned array data (Script.pushEncoding signature).length back u
+    BuiltPush hash signature key ptr address array data s t b out ctx ∧
+    AtDelete array out a ctx.flags ∧ Deleted hash signature a back ∧
+    Cleaned array data (Script.pushEncoding signature).length back u ctx.flags
   /-- The linked instruction will prepare the signature test. -/
   pc : u.pc = coreRV64EvalCheckSigBase + 484
   /-- This execution uses the actual interpreter arguments. -/
-  live : CheckLive array u.regs
+  live : CheckLive array u.regs ctx.flags
   /-- The two vectors are intact and the locking object has the actual script code. -/
   memory : CodeMemory hash signature key ptr address array t.regs u.mem
   /-- The two virtual method slots are loaded from the pinned relocations. -/

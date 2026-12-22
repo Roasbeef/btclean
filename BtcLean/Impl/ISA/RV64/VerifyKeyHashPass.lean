@@ -56,11 +56,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A matching comparison crosses popstack and its sized delete
 before the two-item limit check resumes the interpreter. -/
 def EqualSuccess (hash signature key : List UInt8) (ptr address array : Word)
-    (t v : State) : Prop :=
+    (t v : State) (ctx : LoopFrame := plainLoop) : Prop :=
   (∃ u, DeleteAt (payload 2) 1 (coreRV64EvalScriptBase + 6442) t u ∧
     CheckedTrace permissions u v) ∧
   v.pc = coreRV64EvalScriptBase + 508 ∧
-  Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) v
+  Active hash [(ptr, signature), (address, key)] array 3 3 (0x10000 + 24) v ctx
 
 /-- For a matching key, every admitted comparison result leads
 through the linked popstack and deletion to the next position test. -/

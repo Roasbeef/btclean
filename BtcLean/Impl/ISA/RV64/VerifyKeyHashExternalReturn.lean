@@ -37,9 +37,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A completed external copy returns to the original caller with the
 full push and the exact allocated capacity, preserving the live inputs. -/
-theorem ExternalPayload.returned (h : ExternalPayload b.regs ptr
+theorem ExternalPayload.returned {ctx : LoopFrame}
+    (h : ExternalPayload b.regs ptr
     (Spend.signatureHeader signature).length signature.length w x z)
-    (built : AtBuilder hash signature key ptr address array t b)
+    (built : AtBuilder hash signature key ptr address array t b ctx)
     (head : AtHeader hash signature array b y u) (branch : AtCapacity signature ptr b u v)
     (growth : AtGrowth signature key ptr address array b v w)
     (long : 27 < signature.length) (bound : signature.length ≤ 520) :

@@ -8598,6 +8598,24 @@ btcd paths and both ISA decoders. Replay with
 `lake build BtcLean.Impl.ISA.Spend.KeyHashFlagMismatchFour`
 and `lake env lean Verification/ISA/PathAudit.lean`.
 
+When the key matches, [the RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyBackupSelectedEncoding.lean)
+pops the true result of EQUALVERIFY and reads CHECKSIG. It builds the
+signature push, scans the locking script for that push and frees any
+temporary allocation. A twenty-byte signature can equal the hash in
+the locking script. The scan then removes that push. Both outcomes
+keep the caller's flag word, including the clear CONST_SCRIPTCODE bit.
+
+[Both Core binaries](../../BtcLean/Impl/ISA/Spend/KeyHashFlagDerCore.lean)
+return zero with SIG_DER (23) when DERSIG is set and the body before
+the hash-type byte fails the strict rule. The theorem uses two complete
+pushes, a matching twenty-byte commitment, a selected input in a
+weight-bounded block and a coin list in input order. It checks the
+public return for every admitted reply and supplies a concrete reached
+state for each caller, with the registers restored. An allowed encoding
+still needs the signature verifier. Replay this branch with
+`lake build BtcLean.Impl.ISA.Spend.KeyHashFlagDerCore` and
+`lake env lean Verification/ISA/PathAudit.lean`.
+
 The [RV64 caller](../../BtcLean/Impl/ISA/RV64/VerifyUnlockFixture.lean)
 places scriptSig at `0x2100`. The page ends at `0x3000`, so its
 3,840 available bytes hold two pushes of up to 525 bytes each.

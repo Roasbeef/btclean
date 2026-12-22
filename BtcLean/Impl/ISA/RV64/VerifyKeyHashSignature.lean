@@ -65,7 +65,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The call's two argument registers select the original signature
 and key in separate readable allocations. -/
-theorem AtSigCall.operands (h : AtSigCall hash signature key ptr address array s t) :
+theorem AtSigCall.operands {ctx : LoopFrame}
+    (h : AtSigCall hash signature key ptr address array s t ctx) :
     SigOperands signature key ptr address t := by
   obtain ⟨contents, owned, slots⟩ := h.active.store.contents
   have sig := owned.head.2

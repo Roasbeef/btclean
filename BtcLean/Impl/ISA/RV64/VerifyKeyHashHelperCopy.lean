@@ -56,12 +56,12 @@ open scoped ForwardCopy
 
 /-- The linked loop copies all 25 bytes into the inline buffer. It preserves
 the saved arguments, the length word and all reads outside the destination. -/
-theorem copyCheckScript
+theorem copyCheckScript {bits : Word}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (liveRegs : CheckLive array r) (cursors : CheckCursor 0 r) :
+    (liveRegs : CheckLive array r bits) (cursors : CheckCursor 0 r) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 350, r, m⟩ (fun u =>
-      u.pc = coreRV64EvalCheckSigBase + 366 ∧ CheckLive array u.regs ∧
+      u.pc = coreRV64EvalCheckSigBase + 366 ∧ CheckLive array u.regs bits ∧
       u.regs 3 = r 3 ∧ u.regs 4 = r 4 ∧
       Core.Copy.Prefix m u.mem 0x10000 (checkFrame + 56) 25 25) := by
   obtain ⟨t, trace, next, copied, _, _, regs⟩ := ForwardCopy.run

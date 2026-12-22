@@ -48,12 +48,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The external path reaches the real free service with the original
 allocation, then joins signature encoding without modifying the caller. -/
-theorem freePattern (site : s.pc = coreRV64EvalCheckSigBase + 594)
-    (live : CheckLive array s.regs) (count : s.regs 24 = 0)
+theorem freePattern {bits : Word} (site : s.pc = coreRV64EvalCheckSigBase + 594)
+    (live : CheckLive array s.regs bits) (count : s.regs 24 = 0)
     (ptr : readLE s.mem pushObject 8 = signatureBuffer)
     (image : ImageAt hash s.mem) (size : hash.length = 20) :
     ∃ t, ReleasedPattern s t ∧ t.pc = coreRV64EvalCheckSigBase + 484 ∧
-      CheckLive array t.regs ∧ GlobalRegs s.regs t.regs ∧ t.mem = s.mem := by
+      CheckLive array t.regs bits ∧ GlobalRegs s.regs t.regs ∧ t.mem = s.mem := by
   have code := image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)
   have ex := executable .checkSig (by decide +kernel)
   obtain ⟨a, path, pc, link, regs, zero, arg, fixed, mem⟩ := callFree code ex live count ptr
@@ -64,7 +64,7 @@ theorem freePattern (site : s.pc = coreRV64EvalCheckSigBase + 594)
   have ra := (keep 1 (by decide) (by decide)).trans link
   have atBuffer := (keep 10 (by decide) (by decide)).trans arg
   have reply := releaseReply dest ra atBuffer
-  have held : CheckLive array call.regs := by
+  have held : CheckLive array call.regs bits := by
     simpa (disch := decide) only [CheckLive, keep] using regs
   obtain ⟨t, run, last, final, kept, heap⟩ :=
     freedNext (through.mapped code ex.2) ex held ((keep 24 (by decide) (by decide)).trans zero)

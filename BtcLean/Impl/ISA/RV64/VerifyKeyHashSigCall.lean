@@ -58,9 +58,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The linked call includes the actual code image, argument values,
 link and the active stack in the same reached memory. -/
 structure AtSigCall (hash signature key : List UInt8) (ptr address array : Word)
-    (s t : State) : Prop where
+    (s t : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- The last opcode entered this handler with both items still resident. -/
-  entry : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s
+  entry : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s ctx
   /-- The call follows the handler by checked local steps. -/
   trace : CheckedTrace permissions s t
   /-- All ten arguments and the continuation come from this execution. -/
@@ -70,7 +70,7 @@ structure AtSigCall (hash signature key : List UInt8) (ptr address array : Word)
   /-- The target is executable under the original permission map. -/
   exec : TextAccess permissions t.pc coreRV64EvalCheckSig.size
   /-- The interpreter and verifier retain the two input vectors and live fields. -/
-  active : Active hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) t
+  active : Active hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) t ctx
   /-- Setup writes exactly the two outgoing pointers and the result byte. -/
   mem : t.mem = sigMemory s.mem
   /-- The active interpreter registers remain available across setup. -/
@@ -78,18 +78,19 @@ structure AtSigCall (hash signature key : List UInt8) (ptr address array : Word)
   /-- The caller keeps the inverse of three loaded by the selector. -/
   inverse : t.regs 20 = 0xaaaaaaaaaaaaaaab
 
-/-- The checked selector and call setup take the two original
-operands to EvalChecksig with the observed caller arguments. -/
-theorem Entered.invoke
-    (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s)
-    (size : hash.length = 20) :
-    ∃ t, AtSigCall hash signature key ptr address array s t := by
+/-- The loaded status pointer and preserved caller suffice to transfer
+both operands and the actual spilled arguments to EvalChecksig. -/
+theorem Entered.invokeWith {ctx : LoopFrame}
+    (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s ctx)
+    (size : hash.length = 20)
+    (statusAt : ∀ r, ctx.caller r s.mem → r 16 = 0x4000)
+    (retainCaller : ∀ r, ctx.caller r s.mem → ctx.caller r (sigMemory s.mem)) :
+    ∃ t, AtSigCall hash signature key ptr address array s t ctx := by
   obtain ⟨u, path, pc, head, length, inv, kept, mem⟩ := h.selectSig size
   have old := h.2.2.2.2.2
   have state := old.preserved mem kept
   obtain ⟨r, _, _, caller, regs⟩ := state.caller
-  obtain ⟨_, call, rfl⟩ := caller.call
-  obtain ⟨_, _, _, _, _, _, _, _, status, _⟩ := call
+  have status := statusAt r (mem ▸ caller)
   obtain ⟨code, ex⟩ := state.image.interpreter size
   obtain ⟨a, steps, site, values, save, written⟩ :=
     sigSetup code ex regs.1.1 head length (regs.1.2.2.2.2.2.trans status)
@@ -105,12 +106,28 @@ theorem Entered.invoke
     fun j hj => (hold.1 j hj).trans ((save.1 j hj).trans (kept j hj))
   rw [mem] at same
   rw [mem, save.1 21 (by decide), kept 21 (by decide)] at args
-  have active := old.sigFrame all intact same
+  have active := old.sigFrameWith all intact same (fun r kept => same.symm ▸ retainCaller r kept)
   refine ⟨t, h, all, args, ?_, ?_, active, same, intact,
     hold.2.trans (save.2.trans inv)⟩
   · rw [args.1]
     exact active.image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)
   rw [args.1]
   exact executable .checkSig (by decide +kernel)
+
+/-- The checked selector and call setup take the two original
+operands to EvalChecksig with the observed caller arguments. -/
+theorem Entered.invoke
+    (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s)
+    (size : hash.length = 20) :
+    ∃ t, AtSigCall hash signature key ptr address array s t := by
+  refine h.invokeWith size ?_ ?_
+  · intro r caller
+    obtain ⟨_, call, rfl⟩ := caller.call
+    exact call.2.2.2.2.2.2.2.2.1
+  intro r caller
+  apply caller.change
+  intro a fit before gap
+  exact sigMemory_read _ (callerAway fit before gap (by decide))
+    (callerAway fit before gap (by decide))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

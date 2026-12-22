@@ -64,10 +64,10 @@ private theorem upperZero (m : Memory) :
 /-- Base signatures take the deletion path. The linked helper initializes
 a second inline CScript and passes it with the original signature vector
 to the pinned push builder. -/
-theorem jumpToBuilder
+theorem jumpToBuilder {bits : Word}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (regs : CheckLive array r) :
+    (regs : CheckLive array r bits) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase + 366, r, m⟩ (fun t =>
       t.pc = coreRV64BuildSignatureScriptBase ∧ t.regs 1 = coreRV64EvalCheckSigBase + 388 ∧
       t.regs 10 = checkFrame + 88 ∧ t.regs 11 = array ∧

@@ -42,13 +42,15 @@ def Unwind (flags : Flags) (left right : List UInt8) (s t : State) : Prop :=
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- With the saved copy either empty or released, the main destructor
-begins with the original caller and the reported zero verdict. -/
-theorem Mismatch.unwind (h : Mismatch flags hash left right s v out) (size : hash.length = 20) :
+/-- A zero return from the locking interpreter leads to active stack
+cleanup after releasing the saved stack if it was present. -/
+theorem ReturnState.unwind (caller : ReturnState flags left right s out.mem)
+    (pc : out.pc = coreRV64VerifyScriptBase + 328) (no : out.regs 10 = 0)
+    (restored : GetOp.Restored s.regs out.regs) (image : KeyHash.ImageAt hash out.mem)
+    (size : hash.length = 20) :
     Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee (registers flags) out.mem ∧
     ∃ t, Unwind flags left right out t ∧ MainEntry coreRV64VerifyScriptBase t ∧
       Leaving (registers flags) sp 0x6028 0 t.regs ∧ t.mem = out.mem := by
-  obtain ⟨_, pc, no, caller, restored, image, _⟩ := h
   have aligned : registers flags 1 &&& ~~~1 = registers flags 1 := by
     change VerifySequenceFixture.regs 1 &&& ~~~1 = VerifySequenceFixture.regs 1
     decide
@@ -78,5 +80,14 @@ theorem Mismatch.unwind (h : Mismatch flags hash left right s v out) (size : has
   obtain ⟨t, path, entry, ready, same⟩ := enter
   refine ⟨t, ⟨t, path, entry, same, ?_⟩, .inl ⟨entry, ready.2⟩, ready.1, same⟩
   rw [ite_eq_right disabled]
+
+/-- With the saved copy either empty or released, the main destructor
+begins with the original caller and the reported zero verdict. -/
+theorem Mismatch.unwind (h : Mismatch flags hash left right s v out) (size : hash.length = 20) :
+    Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee (registers flags) out.mem ∧
+    ∃ t, Unwind flags left right out t ∧ MainEntry coreRV64VerifyScriptBase t ∧
+      Leaving (registers flags) sp 0x6028 0 t.regs ∧ t.mem = out.mem := by
+  obtain ⟨_, pc, no, caller, restored, image, _⟩ := h
+  exact caller.unwind pc no restored image size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged

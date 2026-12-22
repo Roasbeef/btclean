@@ -32,8 +32,9 @@ variable {data : Word} {out : State}
 
 /-- Restoring the callee-saved registers restores the interpreter
 arguments held across the two script helper calls. -/
-theorem CheckLive.restored (live : CheckLive array r) (abi : GetOp.Restored r q) :
-    CheckLive array q := by
+theorem CheckLive.restored {bits : Word}
+    (live : CheckLive array r bits) (abi : GetOp.Restored r q) :
+    CheckLive array q bits := by
   obtain ⟨_, top, _, _, a, b, c, d, e, f, g, h, _⟩ := abi
   simpa only [CheckLive, top, a, b, c, d, e, f, g, h] using live
 
@@ -41,7 +42,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Neither an inline write nor the growth call and its subsequent
 payload loop change the live guard at the caller's next call. -/
-theorem BuiltPush.guard (h : BuiltPush hash signature key ptr address array data s t b out)
+theorem BuiltPush.guard {ctx : LoopFrame}
+    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
     (bound : signature.length ≤ 520) : readLE out.mem 0x6028 8 = 0xc0ffee := by
   obtain ⟨z, y, u, v, entered, _, head, branch, cases⟩ := h.path
   have old := head.guard entered

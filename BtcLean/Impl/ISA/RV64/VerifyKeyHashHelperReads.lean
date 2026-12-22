@@ -46,8 +46,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The builder confines changes to its stack and temporary buffer on
 both the inline and external paths. It preserves gp and tp in either case. -/
-theorem BuiltPush.preserved {data : Word} {out : State}
-    (h : BuiltPush hash signature key ptr address array data s t b out)
+theorem BuiltPush.preserved {ctx : LoopFrame} {data : Word} {out : State}
+    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
     (bound : signature.length ≤ 520) :
     HelperReads t.mem out.mem ∧ GlobalRegs t.regs out.regs := by
   refine ⟨?_, GlobalRegs.trans h.built.globals (GlobalRegs.of_restored h.pushed.regs.1)⟩
@@ -75,9 +75,10 @@ theorem BuiltPush.preserved {data : Word} {out : State}
 
 /-- Cleanup preserves the caller's fixed registers and all its reads
 outside the helper area, regardless of the signature's allocation path. -/
-theorem AtEncoding.preserved (h : AtEncoding hash signature key ptr address array s t u)
+theorem AtEncoding.preserved {ctx : LoopFrame}
+    (h : AtEncoding hash signature key ptr address array s t u ctx)
     (bound : signature.length ≤ 520) :
-    AtSigCall hash signature key ptr address array s t ∧
+    AtSigCall hash signature key ptr address array s t ctx ∧
     HelperReads t.mem u.mem ∧ GlobalRegs t.regs u.regs := by
   obtain ⟨data, b, out, a, back, push, call, del, clean⟩ := h.path
   obtain ⟨reads, fixed⟩ := push.preserved bound

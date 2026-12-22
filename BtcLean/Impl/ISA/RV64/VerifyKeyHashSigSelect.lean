@@ -79,8 +79,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The two headers in a reached CHECKSIG state supply both
 the original stack base and the length required by the selector. -/
-theorem Entered.selectSig
-    (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s)
+theorem Entered.selectSig {ctx : LoopFrame}
+    (h : Entered hash [(ptr, signature), (address, key)] array 4 4 (0x10000 + 25) 172 2240 s ctx)
     (size : hash.length = 20) :
     CheckedArrives permissions s (fun t =>
       t.pc = coreRV64EvalScriptBase + 7310 ∧ t.regs 6 = array ∧ t.regs 15 = 48 ∧
