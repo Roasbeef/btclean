@@ -115,6 +115,24 @@ selects one of 15 error constructors.
   [Fifteen byte changes](RattleBoxChecks.lean) exercise the constructor,
   CALL and return checks.
 
+[`btcd_der_failure_of_weight`](RattlePublicSelected.lean) follows the
+matching branch to the public x86-64 `Execute` return. It assumes no
+unexpected witness, DERSIG enabled and a non-strict signature body.
+The theorem identifies one fault on the original bytes for every
+admitted choice of processor flags and service scratch. If the fault
+is already known, `btcd_der_public_of_weight` takes the classifier
+equation directly.
+
+The [linked continuation](../../../BtcLean/Impl/ISA/X86/EngineWitnessDerPropagation.lean)
+uses the exact parser state reached by the Rattle epilogue. It runs
+btclean's x86-64 semantics with explicit allocation and type assignment
+services. The public nil test agrees with `scriptCheck`, which returns
+false. [The result](RattlePublicError.lean) equates RAX, RBX and all
+three error words across the two returns. [A separate check](RattlePublicChecks.lean)
+extracts witnesses from both processor runs and compares the public
+object with the physical request. The string fields are its linked
+address and length. The proofs do not read the message text.
+
 Only the x86-64 encoding method uses Rattle here. The earlier spend,
 the RV64 length checkpoint and the successful continuation to key parsing
 use btclean's linked proofs. A nil encoding error alone cannot establish
@@ -255,8 +273,9 @@ registered result's transitive dependencies. It allows `propext`,
 `Classical.choice`, `Quot.sound` and the natively checked LRAT
 certificates recorded by `bv_decide`. The btcd finality and encoding
 service theorems need only the first three. `core_finality` inherits
-two certificates from the linked Core proof. `btcd_service_of_weight`
-inherits six from CompactSize, tokenization and RV64 proofs.
+two certificates from the linked Core proof. `btcd_service_of_weight` and the
+two public DER theorems inherit the same six from CompactSize,
+tokenization and RV64 proofs.
 
 Finality checks a transaction's lock time. Checking an input's Script
 verdict requires the rest of the interpreter, including the calls that
