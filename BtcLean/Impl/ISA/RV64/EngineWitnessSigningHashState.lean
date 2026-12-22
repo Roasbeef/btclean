@@ -47,6 +47,22 @@ structure HashState (x y : State) : Prop where
   /-- The actual spilled value is the incoming callback address. -/
   arg : readLE y.mem (driverSP + 144) 8 = x.regs 10
 
+/-- The signing writer calls the installed hash driver with its original argument. -/
+theorem SigningWriter.askOfLayout {source : Memory}
+    (writer : SigningWriter tx i h signature.data method w b x)
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (layout : SigningLayout source tx.body i input sig h) :
+    ∃ k, HashRequest x k := by
+  have keep := (ready.kept entry copied exit cut).trans writer.held.kept
+  have images :=
+    DriverImages.initial (driverPlacedIn layout.verifier)
+  exact writer.request (site.runtime.after keep) (images.after (site.kept.trans keep))
+
 /-- The selected signing path reaches the typed allocation request. -/
 theorem SigningWriter.ask (writer : SigningWriter tx i h signature.data method w b x)
     (site : LegacyHashAt (verifierMemory tx.body i input sig h)
@@ -57,11 +73,8 @@ theorem SigningWriter.ask (writer : SigningWriter tx i h signature.data method w
     (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     ∃ k, HashRequest x k := by
-  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have keep := (ready.kept entry copied exit cut).trans writer.held.kept
-  have images :=
-    DriverImages.initial (driverPlaced entry.tx.valid fit unlock size input verifierFits)
-  exact writer.request (site.runtime.after keep) (images.after (site.kept.trans keep))
+  exact SigningWriter.askOfLayout writer site cut exit entry copied ready
+    (.fixture site.tx unlock size input)
 
 /-- Every scratch choice preserves the two saved links and callback. -/
 theorem HashGrant.state (writer : SigningWriter tx i h sig method w b x)

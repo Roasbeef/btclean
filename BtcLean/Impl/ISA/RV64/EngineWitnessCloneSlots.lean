@@ -73,6 +73,23 @@ theorem CloneCall.slots (call : CloneCall t c) (exit : StripReturned ptr code v 
   rw [high _ _ (by decide) (by decide), cut.mem, signingSaved]
   simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight, entry.args.2.2]
 
+/-- The signing layout recovers the selected body after the preserved transaction reads. -/
+theorem CloneCall.bodyAtOfLayout {source : Memory}
+    (call : CloneCall t c) (exit : StripReturned ptr code v t)
+    (cut : SigningCut u v 116)
+    (entry : LegacyHashAt source body i h signature.data method j s u)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source body i input sig h) :
+    TxFixture.BodyAt c.mem (c.regs 10) i body := by
+  have hold := transactionKept (entry.kept.trans (call.kept exit cut))
+  have tx := layout.bodyAt selected script hold
+  rw [call.arg]
+  apply tx.moved
+  intro k hk
+  refine Eq.trans ?_ (entry.tx.sameHeader tx k hk)
+  rw [entry.args.2.1, call.frame, exit.frame.1, cut.mem, signingSaved_frame]
+  all_goals interval_cases k <;> exact separate (by decide) (by decide) (by decide)
+
 /-- The source register addresses all eight original header words and
 every transaction record, including the separately installed selected input. -/
 theorem CloneCall.bodyAt (call : CloneCall t c) (exit : StripReturned ptr code v t)
@@ -81,14 +98,7 @@ theorem CloneCall.bodyAt (call : CloneCall t c) (exit : StripReturned ptr code v
     (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     TxFixture.BodyAt c.mem (c.regs 10) i body := by
-  have hold := transactionKept (entry.kept.trans (call.kept exit cut))
-  have tx := TxFixture.bodyAt entry.tx.limits selected script (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide)) verifierFits hold
-  rw [call.arg]
-  apply tx.moved
-  intro k hk
-  refine Eq.trans ?_ (entry.tx.sameHeader tx k hk)
-  rw [entry.args.2.1, call.frame, exit.frame.1, cut.mem, signingSaved_frame]
-  all_goals interval_cases k <;> exact separate (by decide) (by decide) (by decide)
+  exact CloneCall.bodyAtOfLayout call exit cut entry selected script
+    (.fixture entry.tx unlock size input)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

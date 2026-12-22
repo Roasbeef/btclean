@@ -51,18 +51,16 @@ structure CloneAt (body : TxBody) (i : Nat) (method : UInt8) (ptr : Word)
   /-- Only earlier permissions apply. Each future span would be fresh. -/
   space : TxCopy.Buffers permissions body
 
-/-- The retained header, slots and executable images all refer to the
-same checked call on the original transaction. -/
-theorem StripReturned.enterClone (exit : StripReturned (u.regs 10)
+/-- The installed signing layout reaches the transaction clone on the selected body. -/
+theorem StripReturned.enterCloneOfLayout {source : Memory} (exit : StripReturned (u.regs 10)
     (keyHashCode h signature.data) v t) (cut : SigningCut u v 116)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j s u)
+    (entry : LegacyHashAt source body i h signature.data method j s u)
     (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    (layout : SigningLayout source body i input sig h) :
     ∃ c, CloneAt body i method (u.regs 10) (keyHashCode h signature.data) t c := by
   obtain ⟨c, call⟩ := exit.clone cut entry
-  have tx := call.bodyAt exit cut entry selected script unlock size
-  have fit := tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have base := (verifierInstalled tx.valid fit unlock size input).1
+  have tx := call.bodyAtOfLayout exit cut entry selected script layout
+  have base := layout.digest
   have keep := call.kept exit cut
   have stack := (DigestLayout.setupIn base).2.after (entry.kept.trans keep)
   refine ⟨c, call, tx, call.slots exit cut entry, ?_, ?_, ?_, entry.helpers.clone.after keep,
@@ -81,5 +79,16 @@ theorem StripReturned.enterClone (exit : StripReturned (u.regs 10)
   change x.toNat < 0x4100000
   simp only [permissions] at hx
   omega
+
+/-- The retained header, slots and executable images all refer to the
+same checked call on the original transaction. -/
+theorem StripReturned.enterClone (exit : StripReturned (u.regs 10)
+    (keyHashCode h signature.data) v t) (cut : SigningCut u v 116)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j s u)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ∃ c, CloneAt body i method (u.regs 10) (keyHashCode h signature.data) t c := by
+  exact StripReturned.enterCloneOfLayout exit cut entry selected script
+    (.fixture entry.tx unlock size input)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

@@ -55,6 +55,35 @@ structure SigningEncoder (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : U
   fields : ∀ h : hash.length = 20, TxRead.body y.mem (y.regs 0) =
     LegacySigning.modified tx.body i (LegacyInputs.keyHashScript hash sig h) method.toUInt32
 
+/-- The callback reaches the encoder with the same edited transaction. -/
+theorem SigningCallback.encoderOfLayout {source : Memory}
+    (atCall : SigningCallback tx i hash signature.data method x e c)
+    (writer : SigningWriter tx i hash signature.data method w g x)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (size : hash.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    ∃ y, SigningEncoder tx i hash signature.data method x c y := by
+  obtain ⟨y, call⟩ := atCall.encode (atCall.call.closure.trans writer.call.arg)
+  have keep := call.push.widen.kept (by decide)
+  have frame := call.frame atCall
+  refine ⟨y, call, frame, SigningSerial.after atCall.linked keep,
+    atCall.methods.after keep, ?_, ?_⟩
+  · exact (keep _ _ (RV64.EngineWitness.low (by decide))
+      (separate (by decide) (by decide) (by decide))).trans atCall.guard
+  intro h
+  rw [call.args.1]
+  exact frame.signingBodyOfLayout writer site cut exit entry start copy ready selected layout size
+    regular
+
 /-- The same input, earlier grants and checked callback call now
 supply the selected receiver and the installed serializer code. -/
 theorem SigningCallback.encoder (atCall : SigningCallback tx i hash signature.data method x e c)
@@ -72,15 +101,7 @@ theorem SigningCallback.encoder (atCall : SigningCallback tx i hash signature.da
     (size : hash.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     ∃ y, SigningEncoder tx i hash signature.data method x c y := by
-  obtain ⟨y, call⟩ := atCall.encode (atCall.call.closure.trans writer.call.arg)
-  have keep := call.push.widen.kept (by decide)
-  have frame := call.frame atCall
-  refine ⟨y, call, frame, SigningSerial.after atCall.linked keep,
-    atCall.methods.after keep, ?_, ?_⟩
-  · exact (keep _ _ (RV64.EngineWitness.low (by decide))
-      (separate (by decide) (by decide) (by decide))).trans atCall.guard
-  intro h
-  rw [call.args.1]
-  exact frame.signingBody writer site cut exit entry start copy ready selected unlock size regular
+  exact SigningCallback.encoderOfLayout atCall writer site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

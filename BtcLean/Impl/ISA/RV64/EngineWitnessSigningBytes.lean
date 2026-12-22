@@ -50,6 +50,23 @@ theorem SigningReady.program (copied : CloneCopied body i method ptr code c y z)
   split <;> exact separate (by decide) ((Nat.add_le_add_left fit _).trans (by decide))
     (.inl (by decide))
 
+/-- The selected transaction supplies every byte of each original output script. -/
+theorem SigningReady.outputBytesOfLayout {source : Memory}
+    (site : LegacyHashAt source body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned ptr code v t)
+    (entry : CloneAt body i method ptr code t c)
+    (copied : CloneCopied body i method ptr code c y z)
+    (ready : SigningReady body i method ptr code.length z w)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source body i input sig h)
+    (n : Nat) (hn : n < body.outputs.val.length)
+    (k : Nat) (hk : k < body.outputs.val[n].scriptPubKey.code.val.length) :
+    w.mem (TxFixture.outputScript body n + word k) =
+      body.outputs.val[n].scriptPubKey.code.val[k].toBitVec := by
+  have hold := transactionKept (site.kept.trans (ready.kept entry copied exit cut))
+  have tx := layout.bodyAt selected script hold
+  exact (tx.output n hn).2.2 k hk
+
 /-- Every output script is read from the original nested storage
 that the checked call and subsequent edits preserved. -/
 theorem SigningReady.outputBytes
@@ -64,9 +81,7 @@ theorem SigningReady.outputBytes
     (k : Nat) (hk : k < body.outputs.val[n].scriptPubKey.code.val.length) :
     w.mem (TxFixture.outputScript body n + word k) =
       body.outputs.val[n].scriptPubKey.code.val[k].toBitVec := by
-  have hold := transactionKept (site.kept.trans (ready.kept entry copied exit cut))
-  have tx := TxFixture.bodyAt entry.tx.limits selected script (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide)) verifierFits hold
-  exact (tx.output n hn).2.2 k hk
+  exact SigningReady.outputBytesOfLayout site cut exit entry copied ready selected script
+    (.fixture site.tx unlock size input) n hn k hk
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

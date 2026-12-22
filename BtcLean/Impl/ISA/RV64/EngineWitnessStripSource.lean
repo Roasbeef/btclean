@@ -30,15 +30,12 @@ private theorem argument {len : Word} (actual : ShaReply.argument m ptr len = co
   intro i hi
   simp [ShaReply.argument]
 
-/-- The selected script pointer denotes the entire independent script
-code at the ordinary signing branch, with its tables and guard intact. -/
-theorem SigningCut.source (cut : SigningCut u v 116)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+/-- The installed digest layout supplies the tokenizer and script bytes at the signing cut. -/
+theorem SigningCut.sourceOfLayout {source : Memory} (cut : SigningCut u v 116)
+    (entry : LegacyHashAt source body i h signature.data method j t u)
+    (layout : SigningLayout source body i input sig h) (size : h.length = 20) :
     StripView (v.regs 10) (keyHashCode h signature.data) v.mem := by
-  have tx := entry.tx
-  have fit := tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have installed := (verifierInstalled tx.valid fit unlock size input).1
+  have installed := layout.digest
   have ctx := DigestLayout.imageIn installed
   have keep := entry.kept.trans cut.kept
   have setup := (DigestLayout.setupIn installed).1.after keep
@@ -68,5 +65,13 @@ theorem SigningCut.source (cut : SigningCut u v 116)
         separate (by decide) (by decide) (by decide), separate (by decide) (by decide) (by decide)⟩
       keep
   exact (cut.kept _ _ ctx.guard ctx.apart).trans entry.guard
+
+/-- The selected script pointer denotes the entire independent script
+code at the ordinary signing branch, with its tables and guard intact. -/
+theorem SigningCut.source (cut : SigningCut u v 116)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    StripView (v.regs 10) (keyHashCode h signature.data) v.mem := by
+  exact SigningCut.sourceOfLayout cut entry (.fixture entry.tx unlock size input) size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

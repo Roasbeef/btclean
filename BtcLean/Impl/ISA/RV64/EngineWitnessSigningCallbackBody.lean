@@ -61,6 +61,29 @@ theorem SerializerData.readBody (view : SerializerData body i method ptr script 
   TxCopy.body_signing view.fields.version view.fields.lock view.valid view.regular
     view.data.1 view.data.2 view.fields.inputs view.fields.outputs view.program view.outputs
 
+/-- The callback frame still describes exactly the transaction modified by the selected mode. -/
+theorem TableFrame.transactionOfLayout {source : Memory}
+    (frame : TableFrame x.mem heap) (held : SigningHeld w.mem x.mem)
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source tx.body i input sig h) (size : h.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    SerializerData tx.body i method (u.regs 10)
+      (LegacyInputs.keyHashScript h signature.data size) heap := by
+  have keep := transactionKept
+    (site.kept.trans (((ready.kept entry copied exit cut).trans held.kept).trans frame.kept))
+  have source := layout.bodyAt selected script keep
+  have data := ready.data.lower held.low (by decide)
+  have program := held.program copied ready site.extent.1 exit.view.size.2
+  exact ⟨copied.origin.valid, regular, frame.header (held.header ready.header),
+    data.lower frame.low (by decide), frame.program site.extent.1 exit.view.size.2 program,
+    fun n hn => (source.output n hn).2.2⟩
+
 /-- The actual selected caller retains all transaction fields and scripts
 through the two allocations and the writer assertion. -/
 theorem TableFrame.transaction (frame : TableFrame x.mem heap) (held : SigningHeld w.mem x.mem)
@@ -75,14 +98,7 @@ theorem TableFrame.transaction (frame : TableFrame x.mem heap) (held : SigningHe
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     SerializerData tx.body i method (u.regs 10)
       (LegacyInputs.keyHashScript h signature.data size) heap := by
-  have keep := transactionKept
-    (site.kept.trans (((ready.kept entry copied exit cut).trans held.kept).trans frame.kept))
-  have source := TxFixture.bodyAt entry.tx.limits selected script (unlock.pairLength.trans
-    (by decide)) ((keyHashLength size).le.trans (by decide)) verifierFits keep
-  have data := ready.data.lower held.low (by decide)
-  have program := held.program copied ready site.extent.1 exit.view.size.2
-  exact ⟨copied.origin.valid, regular, frame.header (held.header ready.header),
-    data.lower frame.low (by decide), frame.program site.extent.1 exit.view.size.2 program,
-    fun n hn => (source.output n hn).2.2⟩
+  exact TableFrame.transactionOfLayout frame held site cut exit entry copied ready selected script
+    (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

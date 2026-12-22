@@ -51,6 +51,31 @@ structure SerializerData (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : U
   /-- Both possible scripts fit the original bound. -/
   limit : (keyHashCode hash sig).length ≤ 25
 
+/-- The encoder retains the original output scripts and the edited transaction fields. -/
+theorem HashFrame.serializerDataOfLayout {source : Memory}
+    (writer : SigningWriter tx i hash signature.data method w g x)
+    (frame : HashFrame x.mem heap 392)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash) :
+    SerializerData tx i hash signature.data method (u.regs 0) heap := by
+  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
+    ((start.kept copy.kept).trans (ready.frame.kept.trans
+      (writer.held.kept.trans (frame.kept (by decide)))))
+  have original := layout.bodyAt selected rfl (transactionKept keep)
+  have header := frame.serializerHeader (writer.held.header ready.fields)
+  have data := frame.serializerArrays (writer.held.arrays ready.data)
+  have before := writer.held.program copy ready site.extent.1 exit.view.size.2
+  exact ⟨original, header, data, frame.serializerProgram site.extent.1 exit.view.size.2 before,
+    site.extent.1, exit.view.size.2⟩
+
 /-- The original selection and every intervening frame preserve
 the complete encoder data through acquisition of the scratch slice. -/
 theorem HashFrame.serializerData (writer : SigningWriter tx i hash signature.data method w g x)
@@ -67,17 +92,8 @@ theorem HashFrame.serializerData (writer : SigningWriter tx i hash signature.dat
     (unlock : PushSequence input.scriptSig.code.val [signature, key])
     (size : hash.length = 20) :
     SerializerData tx i hash signature.data method (u.regs 0) heap := by
-  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
-    ((start.kept copy.kept).trans (ready.frame.kept.trans
-      (writer.held.kept.trans (frame.kept (by decide)))))
-  have original := TxFixture.bodyAt entry.tx.limits selected rfl
-    (unlock.pairLength.trans (by decide)) ((keyHashLength size).le.trans (by decide))
-    verifierFits (transactionKept keep)
-  have header := frame.serializerHeader (writer.held.header ready.fields)
-  have data := frame.serializerArrays (writer.held.arrays ready.data)
-  have before := writer.held.program copy ready site.extent.1 exit.view.size.2
-  exact ⟨original, header, data, frame.serializerProgram site.extent.1 exit.view.size.2 before,
-    site.extent.1, exit.view.size.2⟩
+  exact HashFrame.serializerDataOfLayout writer frame site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input)
 
 /-- Reading both effective vectors recovers the independently edited
 transaction for this ordinary signing mode. -/

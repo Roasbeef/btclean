@@ -3506,6 +3506,14 @@ Checked claims:
   output, [both callers](Spend/KeyHashAdmittedExecute.lean) receive
   the Script verdict under the ECDSA contract. The other successful
   paths reach the script filter.
+* [FlaggedConstructors.admitted_execute_of_weight](Spend/KeyHashAdmittedReturned.lean)
+  follows the remaining signing modes to the public btcd return on
+  both architectures. For a matching key and an admissible signature
+  encoding, the original caller receives the flagged Script verdict.
+  The [RV64](RV64/EngineWitnessFlagOrdinary.lean) and
+  [x86-64](X86/EngineWitnessFlagOrdinary.lean) proofs retain the
+  selected transaction, hash type and flags through serialization,
+  the digest and the reply to the signature check.
 * [Consensus flag words](Spend/ConsensusFlags.lean) give the
   separate btcd and Core masks for the seven switches. The
   [one-item witness examples](Spend/LegacyHashUnexpected.lean)

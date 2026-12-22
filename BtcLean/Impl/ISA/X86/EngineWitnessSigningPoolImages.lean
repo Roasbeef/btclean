@@ -31,6 +31,17 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment high)
 
 variable {hash sig h : List UInt8} {signature key : Script.Token}
 
+/-- The verifier mapping contains the linked channel images. -/
+theorem poolPlacedIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m channelImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inl (List.mem_append_left _ (List.mem_append_left _ mem))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
 /-- The selected caller installs both the channel and the helper group. -/
 theorem poolPlaced (valid : i < body.inputs.val.length)
     (fit : body.inputs.val.length ≤ 2 ^ 21)
@@ -42,12 +53,7 @@ theorem poolPlaced (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inl (List.mem_append_left _ (List.mem_append_left _ mem))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact poolPlacedIn all
 
 /-- Five file-backed symbols and a separate startup field occupy the
 measured locations in one memory. -/

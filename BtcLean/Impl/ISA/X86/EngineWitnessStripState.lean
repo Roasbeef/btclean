@@ -77,13 +77,13 @@ theorem StripNext.state (push : StripNext s t)
   simp (disch := exact separate (by decide) (by decide) (by decide)) only
     [StripNil, push.mem, stripPush, DisjointRead.read_store, Scan.read_eight, true_and]
 
-/-- The first invocation reads the incoming program at position zero. -/
-theorem StripNext.first (push : StripNext s y)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
+/-- The selected signing layout initializes the first filter iteration. -/
+theorem StripNext.firstOfLayout {source : Memory} (push : StripNext s y)
+    (entry : LegacyHashAt source body i h signature.data method j t u)
     (cut : SigningCut u v 107) (call : StripCall u v k) (mem : s.mem = stripMemory k)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    (layout : SigningLayout source body i input sig h) (size : h.length = 20) :
     StripAt (u.regs 0) (keyHashCode h signature.data) 0 y := by
-  have start := cut.source entry unlock size call
+  have start := cut.sourceOfLayout entry layout size call
   have frame : StripFrame k.mem s.mem := mem.symm ▸ stripMemory_frame
   have fresh := stripMemory_fresh (k := k)
   rw [← mem, call.slice.1, call.slice.2.1, call.slice.2.2, entry.extent.2.1,
@@ -91,5 +91,13 @@ theorem StripNext.first (push : StripNext s y)
   exact push.state (start.after frame) (mem.symm ▸ call.slots entry)
     (ISA.Scan.Fresh.input fresh frame start.apart
       (separate (by decide) (by decide) (by decide)) start.disabled start.contents start.tables)
+
+/-- The first invocation reads the incoming program at position zero. -/
+theorem StripNext.first (push : StripNext s y)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
+    (cut : SigningCut u v 107) (call : StripCall u v k) (mem : s.mem = stripMemory k)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    StripAt (u.regs 0) (keyHashCode h signature.data) 0 y := by
+  exact StripNext.firstOfLayout push entry cut call mem (.fixture entry.tx unlock size input) size
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

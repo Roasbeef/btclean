@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.SerializerChannel
   # Executable signature callees in the RV64 transaction fixture
 
   Checked claims:
+  * The same layout facts suffice for both signing callers.
   * The constructor, parser and verification targets all fit the original code region.
   * Interleaving them preserves every image used through the CHECKSIG call.
   * The interleaved layout retains all nine methods, errors.As and its
@@ -209,5 +210,31 @@ theorem verifierCode {a : Word} {bytes : Array (BitVec 8)}
     high (by omega) (by omega), separate (by decide) (by omega) (.inl after)⟩
   intro x lo hi
   exact ⟨fit.2.1.trans lo, hi.trans_le fit.2.2⟩
+
+/-- The signing helpers read their own installed images and the original
+transaction fields. Other methods may share this caller's memory. -/
+structure SigningLayout (m : Memory) (body : TxBody) (i : Nat) (input : TxIn)
+    (sig h : List UInt8) : Prop where
+  /-- The verifier text and data occupy their linked addresses. -/
+  verifier : Segment.Installed m (SplitFixture.parts i body.inputs.val.length sig
+    (Script.payToPubKeyHashScript h) verifierSegments)
+  /-- The original tokenizer tables and digest helpers are installed. -/
+  digest : Segment.Installed m (DigestLayout.parts i body.inputs.val.length sig
+    (Script.payToPubKeyHashScript h))
+  /-- Retaining the transaction regions recovers the selected transaction. -/
+  bodyAt : ∀ {out}, body.inputs.val[i]? = some input → input.scriptSig.code.val = sig →
+    TxFixture.Kept m out → TxFixture.BodyAt out 0x2000 i body
+
+/-- The original verifier fixture supplies the shared signing layout. -/
+theorem SigningLayout.fixture {addr : Word} (tx : TxFixture.BodyAt heap addr i body)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) (input : TxIn) :
+    SigningLayout (verifierMemory body i input sig h) body i input sig h := by
+  have fit := tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
+  have small := unlock.pairLength.trans (by decide : 1050 ≤ 10000)
+  have short := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
+  exact ⟨.overlay (SplitFixture.ordered tx.valid fit small short verifierFits),
+    (verifierInstalled tx.valid fit unlock size input).1,
+    fun selected script kept =>
+      TxFixture.bodyAt tx.limits selected script small short verifierFits kept⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

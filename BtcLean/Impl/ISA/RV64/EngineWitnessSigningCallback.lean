@@ -52,6 +52,31 @@ structure CallbackAt (tx : Tx) (i : Nat) (h sig : List UInt8) (method : UInt8)
   /-- The measured fields still encode the original signing message. -/
   message : SigningMessage tx i h sig method f.mem (f.regs 26)
 
+/-- The linked hash driver invokes the callback on the edited transaction. -/
+theorem TableState.callbackOfLayout {source : Memory}
+    (state : TableState x e) (grant : TableGrant scratch d e)
+    (writer : SigningWriter tx i h signature.data method w b x)
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source tx.body i input sig h) (size : h.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    ∃ f, CallbackAt tx i h signature.data method (u.regs 10) e f := by
+  obtain ⟨f, call⟩ := state.invoke grant writer
+  have frame : TableFrame x.mem f.mem := call.mem.symm ▸ state.frame
+  have data := frame.transactionOfLayout writer.held site cut exit entry copied ready
+    selected script layout size regular
+  obtain ⟨addr, tag, result⟩ := call.capture state writer
+  refine ⟨f, call, size, data, ?_, ?_, addr, tag, result, data.message addr tag⟩
+  · rw [call.mem, call.args.1]
+    exact state.words
+  rw [call.mem, call.args.2]
+  exact state.initial
+
 /-- The assertion reply supplies the actual writer invocation and its
 retained transaction, including both possible scriptCode sources. -/
 theorem TableState.callback (state : TableState x e) (grant : TableGrant scratch d e)
@@ -66,15 +91,7 @@ theorem TableState.callback (state : TableState x e) (grant : TableGrant scratch
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     ∃ f, CallbackAt tx i h signature.data method (u.regs 10) e f := by
-  obtain ⟨f, call⟩ := state.invoke grant writer
-  have frame : TableFrame x.mem f.mem := call.mem.symm ▸ state.frame
-  have data := frame.transaction writer.held site cut exit entry copied ready selected script
-    unlock size regular
-  obtain ⟨addr, tag, result⟩ := call.capture state writer
-  refine ⟨f, call, size, data, ?_, ?_, addr, tag, result, data.message addr tag⟩
-  · rw [call.mem, call.args.1]
-    exact state.words
-  rw [call.mem, call.args.2]
-  exact state.initial
+  exact TableState.callbackOfLayout state grant writer site cut exit entry copied ready selected
+    script (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

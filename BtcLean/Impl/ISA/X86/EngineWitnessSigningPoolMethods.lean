@@ -141,6 +141,26 @@ theorem PoolImages.sizeUint32Slot (images : PoolImages m) :
 
 variable {tx : Tx} {w : State} {input : TxIn}
 
+/-- The verifier mapping supplies all channel images at the encoder call. -/
+theorem SigningEncoder.imagesOfLayout {source : Memory}
+    (enc : SigningEncoder tx i hash signature.data method x c y)
+    (writer : SigningWriter tx i hash signature.data method w g x)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash) :
+    PoolImages y.mem := by
+  have images := PoolImages.initial (poolPlacedIn layout.verifier)
+  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
+    ((start.kept copy.kept).trans (ready.frame.kept.trans
+      (writer.held.kept.trans (enc.frame.kept (by decide)))))
+  exact images.after keep
+
 /-- The actual transaction edits and driver leave the original channel
 and all ten images readable at the checked serializer entry. -/
 theorem SigningEncoder.images
@@ -156,11 +176,7 @@ theorem SigningEncoder.images
     (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
     (unlock : PushSequence input.scriptSig.code.val [signature, key])
     (size : hash.length = 20) : PoolImages y.mem := by
-  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have images := PoolImages.initial (poolPlaced entry.tx.valid fit unlock size input)
-  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
-    ((start.kept copy.kept).trans (ready.frame.kept.trans
-      (writer.held.kept.trans (enc.frame.kept (by decide)))))
-  exact images.after keep
+  exact SigningEncoder.imagesOfLayout enc writer site cut exit entry start copy ready
+    (.fixture site.tx unlock size input)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

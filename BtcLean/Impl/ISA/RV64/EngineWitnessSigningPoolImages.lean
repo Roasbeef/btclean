@@ -30,6 +30,20 @@ variable {y z j s w x : State} {h sig : List UInt8} {input : TxIn}
 
 variable {d e f g k : State}
 
+/-- The verifier mapping contains the linked channel images. -/
+theorem poolPlacedIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m channelImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ mem))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+
 /-- The serializer methods and initialized channel are installed at their
 actual addresses in the selected transaction. -/
 theorem poolPlaced (valid : i < body.inputs.val.length)
@@ -43,15 +57,7 @@ theorem poolPlaced (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound fits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort]
-    exact List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ mem))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
-
+  exact poolPlacedIn all
 
 /-- The eleven file-backed segments and the initialized channel handle
 remain distinct. The startup channel value is a runtime assumption. -/
@@ -93,6 +99,23 @@ theorem PoolImages.after (images : PoolImages m)
     (separate (by decide) (by decide) (by decide))).trans images.channel,
     images.sha256Jump.after keep, images.sha256.after keep⟩
 
+/-- The verifier mapping supplies all channel images at the encoder call. -/
+theorem EncoderAt.imagesOfLayout {source : Memory}
+    (enc : EncoderAt tx i h signature.data method (u.regs 10) x f g)
+    (writer : SigningWriter tx i h signature.data method w b x)
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (layout : SigningLayout source tx.body i input sig h) :
+    PoolImages g.mem := by
+  have images := PoolImages.initial (poolPlacedIn layout.verifier)
+    layout.digest
+  have keep := (ready.kept entry copied exit cut).trans writer.held.kept
+  exact images.after (site.kept.trans (keep.trans enc.state.frame.kept))
+
 /-- The channel is read from the same selected entry that supplies
 the working transaction, through the actual encoder invocation. -/
 theorem EncoderAt.images (enc : EncoderAt tx i h signature.data method (u.regs 10) x f g)
@@ -105,10 +128,7 @@ theorem EncoderAt.images (enc : EncoderAt tx i h signature.data method (u.regs 1
     (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     PoolImages g.mem := by
-  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have images := PoolImages.initial (poolPlaced entry.tx.valid fit unlock size input verifierFits)
-    (verifierInstalled entry.tx.valid fit unlock size input).1
-  have keep := (ready.kept entry copied exit cut).trans writer.held.kept
-  exact images.after (site.kept.trans (keep.trans enc.state.frame.kept))
+  exact EncoderAt.imagesOfLayout enc writer site cut exit entry copied ready
+    (.fixture site.tx unlock size input)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

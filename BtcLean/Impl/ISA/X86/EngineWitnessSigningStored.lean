@@ -32,6 +32,34 @@ open BtcLean.Script.Sighash
 variable {tx : Tx} {input : TxIn} {hash : List UInt8} {signature key : Script.Token}
   {w : State}
 
+/-- The signing frame retains all fields of the edited transaction body. -/
+theorem SigningHeld.fieldsOfLayout {source : Memory} (held : SigningHeld w.mem heap)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (size : hash.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    TxRead.body heap (signingSP + 72) =
+      LegacySigning.modified tx.body i (LegacyInputs.keyHashScript hash signature.data size)
+        method.toUInt32 := by
+  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
+    ((start.kept copy.kept).trans (ready.frame.kept.trans held.kept))
+  have original := layout.bodyAt selected rfl (transactionKept keep)
+  have header := held.header ready.fields
+  have data := held.arrays ready.data
+  exact TxCopy.body_signing (code := LegacyInputs.keyHashScript hash signature.data size)
+    header.version header.lock original.valid regular data.inputs data.outputs
+    header.inputSlice (header.outputSlice regular)
+    (held.program copy ready site.extent.1 exit.view.size.2)
+    (fun n hn => (original.output n hn).2.2)
+
 /-- The complete body still reads back from the measured slices
 and scripts in any memory preserving the caller's working regions. -/
 theorem SigningHeld.fields (held : SigningHeld w.mem heap)
@@ -50,18 +78,8 @@ theorem SigningHeld.fields (held : SigningHeld w.mem heap)
     TxRead.body heap (signingSP + 72) =
       LegacySigning.modified tx.body i (LegacyInputs.keyHashScript hash signature.data size)
         method.toUInt32 := by
-  have keep := (site.kept.trans (entry.call.kept exit cut)).trans
-    ((start.kept copy.kept).trans (ready.frame.kept.trans held.kept))
-  have original := TxFixture.bodyAt entry.tx.limits selected rfl
-    (unlock.pairLength.trans (by decide)) ((keyHashLength size).le.trans (by decide))
-    verifierFits (transactionKept keep)
-  have header := held.header ready.fields
-  have data := held.arrays ready.data
-  exact TxCopy.body_signing (code := LegacyInputs.keyHashScript hash signature.data size)
-    header.version header.lock original.valid regular data.inputs data.outputs
-    header.inputSlice (header.outputSlice regular)
-    (held.program copy ready site.extent.1 exit.view.size.2)
-    (fun n hn => (original.output n hn).2.2)
+  exact SigningHeld.fieldsOfLayout held site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input) size regular
 
 /-- The saved four-byte method remains the one received by the
 caller before either of its transaction-copy loops. -/
@@ -71,6 +89,28 @@ theorem SigningHeld.methodWord (held : SigningHeld w.mem heap)
     (readLE heap (signingSP + 280) 4).truncate 32 = method.toUInt32.toBitVec := by
   rw [held.read (Or.inr (by decide))]
   exact (ready.frame.slots copy.slots).2.2.2.2.2.2.1
+
+/-- The live signing word and bytes agree with the legacy preimage for the selected transaction. -/
+theorem SigningHeld.preimageOfLayout {source : Memory} (held : SigningHeld w.mem heap)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (size : hash.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    SigningPreimage tx i hash signature.data method heap := by
+  have fields := held.fieldsOfLayout site cut exit entry start copy ready selected layout size
+    regular
+  have actual := held.methodWord copy ready
+  exact ⟨congrArg UInt32.ofBitVec actual,
+    TxCopy.body_preimage size entry.tx.valid regular actual fields,
+    TxCopy.body_digest (tx := tx) size entry.tx.valid regular actual fields⟩
 
 /-- The complete independent signing preimage remains available
 even after the allocator returns, without using any digest from it. -/
@@ -88,10 +128,7 @@ theorem SigningHeld.preimage (held : SigningHeld w.mem heap)
     (size : hash.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     SigningPreimage tx i hash signature.data method heap := by
-  have fields := held.fields site cut exit entry start copy ready selected unlock size regular
-  have actual := held.methodWord copy ready
-  exact ⟨congrArg UInt32.ofBitVec actual,
-    TxCopy.body_preimage size entry.tx.valid regular actual fields,
-    TxCopy.body_digest (tx := tx) size entry.tx.valid regular actual fields⟩
+  exact SigningHeld.preimageOfLayout held site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

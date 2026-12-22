@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.ScriptCrypto
   final byte, and the 32-byte digest measured at the signing return.
 
   Checked claims:
+  * Both signing paths pass their complete returned digest to the verifier.
   * The real caller satisfies the scoped verifier's request checks.
   * Reading the three actual arguments yields the independent P2PKH
     signature result for the selected transaction.
@@ -68,7 +69,9 @@ private theorem pushedBytes {heap : Memory}
   rw [kept.byte sigs sg lt, ← parser.kept.byte sigs sg lt, List.getElem_dropLast]
   exact parser.sigBytes.2.2.1 idx lt
 
-private theorem dispatchInputs {h e f : State}
+/-- The dispatcher reads both original pushes and the complete digest
+slice returned by the signer. Each argument is readable at the call. -/
+theorem RemovalReached.digestInputs {h e f : State} {digest : List UInt8}
     (reached : RemovalReached m flags i hash signature p r j)
     (route : HandlerRoute m flags i signature key method p d q r)
     (back : VerifierResult m flags i signature key method p y b d)
@@ -76,17 +79,21 @@ private theorem dispatchInputs {h e f : State}
     (parser : ParserCall m flags i signature key t p)
     (verifier : VerifierCall m flags i sig signature key a t)
     (seq : PushSequence sig [signature, key]) (ok : q.regs 7 = 0)
-    (returned : SingleReturned g c)
+    (slice : c.regs 0 = singlePtr ∧ c.regs 3 = 32 ∧ c.regs 1 = 32)
+    (bytes : ShaReply.argument c.mem (c.regs 0) (c.regs 3) = digest)
     (state : DispatchAt j c h) (select : SelectorAt h e) (crypto : CryptoAt h e f)
     (kept : Core.Heap.Preserved live old 296 m f.mem) :
-    CryptoAccess f ∧ CryptoInputs signature key f := by
+    CryptoAccess f ∧
+      ShaReply.argument f.mem (f.regs 0) (f.regs 3) = key.data ∧
+      ShaReply.argument f.mem (f.regs 7) (f.regs 6) = signature.data.dropLast ∧
+      ShaReply.argument f.mem (f.regs 9) (f.regs 10) = digest := by
   obtain ⟨_, step, invoke⟩ := reached.path
   obtain ⟨kp, kl, kc, dp, dl, dc, hp, hl, hc⟩ :=
     state.inputs crypto invoke step route.route route.copy back.built back.record choice
       result.run ok
   obtain ⟨_, _, _, _, _, _, _, kcap, _, _, scap⟩ := parser.path.2.1
   obtain ⟨_, _, limit, _, _, space⟩ := verifier.words
-  obtain ⟨addr, len, room⟩ := returned.slice
+  obtain ⟨addr, len, room⟩ := slice
   constructor
   · unfold CryptoAccess
     rw [kp, kl, kc, dp, dl, dc, hp, hl, hc, addr, len, room]
@@ -103,15 +110,29 @@ private theorem dispatchInputs {h e f : State}
       Nat.mod_eq_of_lt (by omega)]
     simpa using parser.sigBytes.2.1.field 0 (signature.data.length - 1) (by omega)
   obtain ⟨pub, der⟩ := pushedBytes parser verifier seq kept
-  unfold CryptoInputs
   rw [kp, kl, dp, dl, hp, hl]
-  refine ⟨pub, der, Eq.trans ?_ returned.bytes⟩
+  refine ⟨pub, der, Eq.trans ?_ bytes⟩
   rw [addr, len]
   unfold ShaReply.argument
   apply congrArg List.ofFn
   funext idx
   rw [(crypto.frame select).byte (separate (by decide) (by decide) (by decide)) idx.isLt,
     state.call.frame.byte (separate (by decide) (by decide) (by decide)) idx.isLt]
+
+private theorem dispatchInputs {h e f : State}
+    (reached : RemovalReached m flags i hash signature p r j)
+    (route : HandlerRoute m flags i signature key method p d q r)
+    (back : VerifierResult m flags i signature key method p y b d)
+    (choice : VerifierSelected p w y) (result : ParserResult m flags i signature key method p u w)
+    (parser : ParserCall m flags i signature key t p)
+    (verifier : VerifierCall m flags i sig signature key a t)
+    (seq : PushSequence sig [signature, key]) (ok : q.regs 7 = 0)
+    (returned : SingleReturned g c)
+    (state : DispatchAt j c h) (select : SelectorAt h e) (crypto : CryptoAt h e f)
+    (kept : Core.Heap.Preserved live old 296 m f.mem) :
+    CryptoAccess f ∧ CryptoInputs signature key f := by
+  exact reached.digestInputs route back choice result parser verifier seq ok
+    returned.slice returned.bytes state select crypto kept
 
 /-- The actual ECDSA request uses the original public key and signature
 prefix. Its memory-based verifier computes the independent selected

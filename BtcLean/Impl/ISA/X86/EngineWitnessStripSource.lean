@@ -49,16 +49,13 @@ variable {len : Nat}
 
 variable {link src : Word}
 
-/-- The selected script pointer denotes the entire independent script
-code at the ordinary signing branch, with its tables and guard intact. -/
-theorem SigningCut.source (cut : SigningCut u v 107)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+/-- The installed digest layout supplies the tokenizer and script bytes at the signing cut. -/
+theorem SigningCut.sourceOfLayout {source : Memory} (cut : SigningCut u v 107)
+    (entry : LegacyHashAt source body i h signature.data method j t u)
+    (layout : SigningLayout source body i input sig h) (size : h.length = 20)
     (call : StripCall u v k) :
     StripView (u.regs 0) (keyHashCode h signature.data) k.mem := by
-  have tx := entry.tx
-  have fit := tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have installed := (verifierInstalled tx.valid fit unlock size input).1
+  have installed := layout.digest
   have ctx := DigestLayout.parserIn installed
   have keep := (entry.kept.trans cut.kept).trans call.frame.kept
   have setup := (DigestLayout.setupIn installed).after keep
@@ -76,5 +73,14 @@ theorem SigningCut.source (cut : SigningCut u v 107)
       ⟨separate (by decide) (by decide) (by decide), separate (by decide) (by decide) (by decide),
         separate (by decide) (by decide) (by decide), separate (by decide) (by decide) (by decide)⟩
       keep
+
+/-- The selected script pointer denotes the entire independent script
+code at the ordinary signing branch, with its tables and guard intact. -/
+theorem SigningCut.source (cut : SigningCut u v 107)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (call : StripCall u v k) :
+    StripView (u.regs 0) (keyHashCode h signature.data) k.mem := by
+  exact SigningCut.sourceOfLayout cut entry (.fixture entry.tx unlock size input) size call
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -30,6 +30,26 @@ variable {body : TxBody} {i n : Nat} {method : UInt8} {ptr : Word} {code : List 
 variable {tx : Tx} {hash sig : List UInt8} {w : State}
   {input : TxIn} {signature key : Script.Token}
 
+/-- The signing writer calls the installed hash driver with its original argument. -/
+theorem SigningWriter.askOfLayout {source : Memory}
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (writer : SigningWriter tx i hash signature.data method w g x) :
+    ∃ k, HashRequest x k := by
+  have base := layout.digest
+  have image := signingCode base (signingInstalledIn layout.verifier)
+  have methods := DriverImages.initial (driverInstalledIn layout.verifier)
+  have first := site.kept.trans (entry.call.kept exit cut)
+  have rest := (start.kept copy.kept).trans (ready.frame.kept.trans writer.held.kept)
+  exact writer.request (image.after (first.trans rest)) (methods.after (first.trans rest))
+
 /-- The measured message and its full execution history supply
 the digest allocation request with all original type descriptors. -/
 theorem SigningWriter.ask
@@ -45,12 +65,7 @@ theorem SigningWriter.ask
     (size : hash.length = 20)
     (writer : SigningWriter tx i hash signature.data method w g x) :
     ∃ k, HashRequest x k := by
-  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have base := (verifierInstalled entry.tx.valid fit unlock size input).1
-  have image := signingCode base (signingInstalled entry.tx.valid fit unlock size input)
-  have methods := DriverImages.initial (driverInstalled entry.tx.valid fit unlock size input)
-  have first := site.kept.trans (entry.call.kept exit cut)
-  have rest := (start.kept copy.kept).trans (ready.frame.kept.trans writer.held.kept)
-  exact writer.request (image.after (first.trans rest)) (methods.after (first.trans rest))
+  exact SigningWriter.askOfLayout site cut exit entry start copy ready
+    (.fixture site.tx unlock size input) writer
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

@@ -28,6 +28,25 @@ variable {body : TxBody} {i n : Nat} {method : UInt8} {ptr : Word} {code : List 
 
 variable {sig hash : List UInt8} {signature key : Script.Token} {input : TxIn} {w : State}
 
+/-- The signing layout recovers the selected body after the preserved transaction reads. -/
+theorem CloneCopied.bodyAtOfLayout {source : Memory} (entry : CloneAt body i method ptr code t a)
+    (start : CloneRequest body a b)
+    (exit : StripReturned ptr code v t) (cut : SigningCut u v 107)
+    (site : LegacyHashAt source
+      body i hash signature.data method w s u)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source body i input sig hash)
+    (copied : CloneCopied body i method ptr code a b z) :
+    TxFixture.BodyAt z.mem (window 0 + 8) i body := by
+  have keep := (site.kept.trans (entry.call.kept exit cut)).trans (start.kept copied.kept)
+  have old := layout.bodyAt selected script (transactionKept keep)
+  apply old.moved
+  intro k hk
+  refine Eq.trans ?_ (entry.tx.sameHeader old k hk)
+  rw [entry.call.arg]
+  exact start.original copied.kept
+    (by interval_cases k <;> decide) (by interval_cases k <;> decide)
+
 /-- The saved engine pointer still names the same complete message,
 including the source rows and both input and output script arenas. -/
 theorem CloneCopied.bodyAt (entry : CloneAt body i method ptr code t a)
@@ -39,14 +58,7 @@ theorem CloneCopied.bodyAt (entry : CloneAt body i method ptr code t a)
     (unlock : PushSequence sig [signature, key]) (size : hash.length = 20)
     (copied : CloneCopied body i method ptr code a b z) :
     TxFixture.BodyAt z.mem (window 0 + 8) i body := by
-  have keep := (site.kept.trans (entry.call.kept exit cut)).trans (start.kept copied.kept)
-  have old := TxFixture.bodyAt entry.tx.limits selected script (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide)) verifierFits (transactionKept keep)
-  apply old.moved
-  intro k hk
-  refine Eq.trans ?_ (entry.tx.sameHeader old k hk)
-  rw [entry.call.arg]
-  exact start.original copied.kept
-    (by interval_cases k <;> decide) (by interval_cases k <;> decide)
+  exact CloneCopied.bodyAtOfLayout entry start exit cut site selected script
+    (.fixture site.tx unlock size input) copied
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

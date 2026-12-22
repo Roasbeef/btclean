@@ -30,6 +30,19 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment high)
 
 variable {hash sig h : List UInt8} {signature key : Script.Token}
 
+/-- The verifier mapping contains the linked serializer images. -/
+theorem serializerInstalledIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m serializerImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
+        (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
 /-- The serialization entry, callback and wire writers are installed
 alongside all earlier verifier inputs. -/
 theorem serializerInstalled (valid : i < body.inputs.val.length)
@@ -42,14 +55,7 @@ theorem serializerInstalled (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
-        (List.mem_append.mpr (.inr (List.mem_append.mpr (.inl mem))))))))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact serializerInstalledIn all
 
 /-- Every linked method in the serialization group remains mapped
 and executable after insertion into the complete caller layout. -/

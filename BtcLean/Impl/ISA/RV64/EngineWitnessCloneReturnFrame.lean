@@ -59,6 +59,24 @@ theorem CloneFrame.program (frame : CloneFrame c.mem m)
   split <;> exact separate (by decide) ((Nat.add_le_add_left fit _).trans (by decide))
     (.inl (by decide))
 
+/-- The signing layout recovers the selected body after the preserved transaction reads. -/
+theorem CloneFrame.bodyAtOfLayout {source : Memory} (frame : CloneFrame c.mem m)
+    (entry : CloneAt body i method ptr code t c)
+    (exit : StripReturned ptr code v t) (cut : SigningCut u v 116)
+    (site : LegacyHashAt source body i h signature.data method j s u)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source body i input sig h) :
+    TxFixture.BodyAt m (window 0 + 8) i body := by
+  have hold := transactionKept (site.kept.trans ((entry.call.kept exit cut).trans frame.kept))
+  have tx := layout.bodyAt selected script hold
+  apply tx.moved
+  intro k hk
+  refine Eq.trans ?_ (entry.tx.sameHeader tx k hk)
+  rw [entry.call.arg]
+  apply frame.1
+  · interval_cases k <;> exact readable (by decide)
+  interval_cases k <;> exact separate (by decide) (by decide) (by decide)
+
 /-- The original transaction with all its nested scripts remains
 available through the same receiver after the helper returns. -/
 theorem CloneFrame.bodyAt (frame : CloneFrame c.mem m)
@@ -68,15 +86,7 @@ theorem CloneFrame.bodyAt (frame : CloneFrame c.mem m)
     (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
     TxFixture.BodyAt m (window 0 + 8) i body := by
-  have hold := transactionKept (site.kept.trans ((entry.call.kept exit cut).trans frame.kept))
-  have tx := TxFixture.bodyAt entry.tx.limits selected script (unlock.pairLength.trans (by decide))
-    ((keyHashLength size).le.trans (by decide)) verifierFits hold
-  apply tx.moved
-  intro k hk
-  refine Eq.trans ?_ (entry.tx.sameHeader tx k hk)
-  rw [entry.call.arg]
-  apply frame.1
-  · interval_cases k <;> exact readable (by decide)
-  interval_cases k <;> exact separate (by decide) (by decide) (by decide)
+  exact CloneFrame.bodyAtOfLayout frame entry exit cut site selected script
+    (.fixture site.tx unlock size input)
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

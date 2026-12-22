@@ -44,11 +44,10 @@ structure StripCall (v a : State) (code : List UInt8) : Prop where
   /-- The selected caller supplies all script bytes and both methods. -/
   view : StripView (a.regs 10) code a.mem
 
-/-- The ordinary signing arm reaches the opcode filter on the actual
-post-deletion script and supplies its complete measured bytes. -/
-theorem SigningCut.filter (cut : SigningCut u v 116)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+/-- The selected signing layout reaches the linked separator filter. -/
+theorem SigningCut.filterOfLayout {source : Memory} (cut : SigningCut u v 116)
+    (entry : LegacyHashAt source body i h signature.data method j t u)
+    (layout : SigningLayout source body i input sig h) (size : h.length = 20) :
     ∃ a, StripCall v a (keyHashCode h signature.data) := by
   have code := entry.code.after cut.kept
   obtain ⟨a, path, pc, link, sp, g, mem, data, len, cap, op⟩ :=
@@ -58,7 +57,15 @@ theorem SigningCut.filter (cut : SigningCut u v 116)
     ⟨data, len.trans (cut.script.2.1.trans entry.extent.2.1),
       cap.trans (cut.script.2.2.trans entry.extent.2.2)⟩, op, mem, ?_⟩
   rw [data, mem]
-  exact cut.source entry unlock size
+  exact cut.sourceOfLayout entry layout size
+
+/-- The ordinary signing arm reaches the opcode filter on the actual
+post-deletion script and supplies its complete measured bytes. -/
+theorem SigningCut.filter (cut : SigningCut u v 116)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j t u)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ∃ a, StripCall v a (keyHashCode h signature.data) := by
+  exact SigningCut.filterOfLayout cut entry (.fixture entry.tx unlock size input) size
 
 /-- The nonempty branch initializes the local tokenizer and enters
 Next at offset zero without changing the saved filter arguments. -/

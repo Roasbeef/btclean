@@ -895,6 +895,21 @@ returns false. A successful parse with SINGLE and no matching output
 for every permitted service reply. Other successful parses reach
 the script filter.
 
+[The remaining signing modes](../../BtcLean/Impl/ISA/Spend/KeyHashAdmittedReturned.lean)
+continue from that filter on [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagOrdinary.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagOrdinary.lean).
+Each machine reads the selected input and transaction from the
+original caller's memory. It copies the transaction, applies the
+selected signing mode, serializes the result and appends the hash
+type. The [RV64](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagDigestAnswer.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/EngineWitnessFlagDigestAnswer.lean)
+verifiers read the key, signature and resulting digest at the
+measured call. Under the existing service contracts, both public
+returns agree with `scriptCheck` for every permitted scratch choice.
+`admitted_execute_of_weight` requires a matching key and, when
+DERSIG is set, a strict signature body. It places no further
+restriction on the hash type, key shape or parser result.
+
 With DERSIG set, the [classifier](../../BtcLean/Impl/ISA/Spend/DerFailure.lean)
 uses the full signature, including its trailing hash type. For a
 nonempty push, it returns `none` exactly when the prefix is strict

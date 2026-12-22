@@ -39,6 +39,28 @@ def SigningPreimage (tx : Tx) (i : Nat) (hash sig : List UInt8)
   bytes = legacyPreimage (keyHashCode hash sig) tx.body i method.toUInt32 ∧
   digest bytes = legacy (keyHashCode hash sig) tx i method.toUInt32
 
+/-- The live signing word and bytes agree with the legacy preimage for the selected transaction. -/
+theorem SigningReady.preimageOfLayout {source : Memory}
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source tx.body i input sig h) (size : h.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    SigningPreimage tx i h signature.data method w.mem := by
+  have actual : (readLE w.mem (signingSP + 272) 4).truncate 32 = method.toUInt32.toBitVec :=
+    (ready.frame.slots copied.slots).2.2.2.2.2.1
+  have fields := TxCopy.body_signing (code := LegacyInputs.keyHashScript h signature.data size)
+    ready.header.version ready.header.lock copied.origin.valid regular ready.data.1 ready.data.2
+    ready.header.inputs ready.header.outputs (ready.program copied site.extent.1 exit.view.size.2)
+    (ready.outputBytesOfLayout site cut exit entry copied selected script layout)
+  exact ⟨congrArg UInt32.ofBitVec actual,
+    TxCopy.body_preimage size copied.origin.valid regular actual fields,
+    TxCopy.body_digest (tx := tx) size copied.origin.valid regular actual fields⟩
+
 /-- Both table slices, every surviving script and the full method
 come from this same checked state after all edits. -/
 theorem SigningReady.preimage
@@ -52,14 +74,7 @@ theorem SigningReady.preimage
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     SigningPreimage tx i h signature.data method w.mem := by
-  have actual : (readLE w.mem (signingSP + 272) 4).truncate 32 = method.toUInt32.toBitVec :=
-    (ready.frame.slots copied.slots).2.2.2.2.2.1
-  have fields := TxCopy.body_signing (code := LegacyInputs.keyHashScript h signature.data size)
-    ready.header.version ready.header.lock copied.origin.valid regular ready.data.1 ready.data.2
-    ready.header.inputs ready.header.outputs (ready.program copied site.extent.1 exit.view.size.2)
-    (ready.outputBytes site cut exit entry copied selected script unlock size)
-  exact ⟨congrArg UInt32.ofBitVec actual,
-    TxCopy.body_preimage size copied.origin.valid regular actual fields,
-    TxCopy.body_digest (tx := tx) size copied.origin.valid regular actual fields⟩
+  exact SigningReady.preimageOfLayout site cut exit entry copied ready selected script
+    (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

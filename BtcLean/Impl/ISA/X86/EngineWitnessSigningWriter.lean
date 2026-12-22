@@ -49,6 +49,34 @@ structure SigningWriter (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : UI
   /-- The two captured values reconstruct the original signing preimage. -/
   message : SigningMessage tx i hash sig method x.mem (x.regs 0)
 
+/-- The signing caller reaches the linked serializer with the selected transaction and hash mode. -/
+theorem SigningGrant.writerOfLayout {source : Memory}
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (size : hash.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
+    (req : SigningRequest w k) (grant : SigningGrant scratch k g) :
+    ∃ x, SigningWriter tx i hash signature.data method w g x := by
+  have linked : SigningSerial source :=
+    signingSerial (serializerInstalledIn layout.verifier)
+  have before : SigningSerial a.mem := linked.after (site.kept.trans (entry.call.kept exit cut))
+  obtain ⟨x, call⟩ := grant.invoke entry start copy ready req
+  have prior := grant.held req
+  have held := prior.trans call.held
+  obtain ⟨images, guard⟩ := held.resources entry start copy ready before
+  have capture := call.capture (prior.methodWord copy ready)
+  have pre := held.preimageOfLayout site cut exit entry start copy ready selected layout size
+    regular
+  exact ⟨x, call, held, images, guard, capture, capture.message pre⟩
+
 /-- The earlier actual input choice, grant and captures supply the
 callback's complete signing data in the reached driver memory. -/
 theorem SigningGrant.writer
@@ -66,16 +94,7 @@ theorem SigningGrant.writer
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
     (req : SigningRequest w k) (grant : SigningGrant scratch k g) :
     ∃ x, SigningWriter tx i hash signature.data method w g x := by
-  have fit := entry.tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have linked : SigningSerial (verifierMemory tx.body i input input.scriptSig.code.val hash) :=
-    signingSerial (serializerInstalled entry.tx.valid fit unlock size input)
-  have before : SigningSerial a.mem := linked.after (site.kept.trans (entry.call.kept exit cut))
-  obtain ⟨x, call⟩ := grant.invoke entry start copy ready req
-  have prior := grant.held req
-  have held := prior.trans call.held
-  obtain ⟨images, guard⟩ := held.resources entry start copy ready before
-  have capture := call.capture (prior.methodWord copy ready)
-  have pre := held.preimage site cut exit entry start copy ready selected unlock size regular
-  exact ⟨x, call, held, images, guard, capture, capture.message pre⟩
+  exact SigningGrant.writerOfLayout site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input) size regular req grant
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

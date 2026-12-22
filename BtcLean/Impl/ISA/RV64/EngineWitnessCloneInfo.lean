@@ -42,13 +42,10 @@ theorem CloneInfo.sizes (facts : CloneInfo m) : CloneTypes m := by
   · exact facts.1.size
   · exact facts.2.size
 
-/-- The type addresses loaded by the checked caller refer to the installed
-records and pointer descriptors, through the same preserved memory. -/
-theorem cloneInfo (valid : i < body.inputs.val.length) (fit : body.inputs.val.length ≤ 2 ^ 21)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
-    (keep : Core.Heap.Preserved live old 296 (verifierMemory body i input sig h) m) :
+/-- The installed signing images supply the preserved type and pointer descriptors. -/
+theorem cloneInfoOfPlaced (placed : Segment.Installed heap signingImages)
+    (keep : Core.Heap.Preserved live old 296 heap m) :
     CloneInfo m := by
-  have placed := signingPlaced valid fit unlock size input verifierFits
   constructor
   · apply TxTypeInfo.rv64Input
     · exact keep.mapped (high (by decide) (by decide))
@@ -60,5 +57,13 @@ theorem cloneInfo (valid : i < body.inputs.val.length) (fit : body.inputs.val.le
       (separate (by decide) (by decide) (by decide)) (placed.mapped (i := 5) rfl)
   exact keep.mapped (high (by decide) (by decide))
     (separate (by decide) (by decide) (by decide)) (placed.mapped (i := 3) rfl)
+
+/-- The type addresses loaded by the checked caller refer to the installed
+records and pointer descriptors, through the same preserved memory. -/
+theorem cloneInfo (valid : i < body.inputs.val.length) (fit : body.inputs.val.length ≤ 2 ^ 21)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
+    (keep : Core.Heap.Preserved live old 296 (verifierMemory body i input sig h) m) :
+    CloneInfo m := by
+  exact cloneInfoOfPlaced (signingPlaced valid fit unlock size input verifierFits) keep
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash

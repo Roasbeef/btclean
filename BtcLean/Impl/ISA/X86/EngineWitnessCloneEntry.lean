@@ -81,19 +81,17 @@ structure CloneAt (body : TxBody) (i : Nat) (method : UInt8)
   /-- Each fresh allocation will fit after its actual request. -/
   space : TxCopy.Buffers permissions body
 
-/-- The real transaction, code and original heap layout supply the
-callee's data and initial space before any allocation reply. -/
-theorem StripReturned.enterClone (exit : StripReturned (u.regs 0)
+/-- The installed signing layout reaches the transaction clone on the selected body. -/
+theorem StripReturned.enterCloneOfLayout {source : Memory} (exit : StripReturned (u.regs 0)
     (keyHashCode h signature.data) v t) (cut : SigningCut u v 107)
-    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j s u)
+    (entry : LegacyHashAt source body i h signature.data method j s u)
     (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
-    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    (layout : SigningLayout source body i input sig h) :
     ∃ a, CloneAt body i method (u.regs 0) (keyHashCode h signature.data) t a := by
   obtain ⟨a, call⟩ := exit.clone cut entry
-  have tx := call.bodyAt exit cut entry selected script unlock size
-  have fit := tx.limits.inputs.trans (by decide : 2 ^ 15 ≤ 2 ^ 21)
-  have base := (verifierInstalled tx.valid fit unlock size input).1
-  have image := signingCode base (signingInstalled tx.valid fit unlock size input)
+  have tx := call.bodyAtOfLayout exit cut entry selected script layout
+  have base := layout.digest
+  have image := signingCode base (signingInstalledIn layout.verifier)
   have keep := call.kept exit cut
   have all := entry.kept.trans keep
   have alloc := DigestLayout.codeIn (a := btcdAMD64MakeSliceBase) (bytes := btcdAMD64MakeSlice)
@@ -116,5 +114,16 @@ theorem StripReturned.enterClone (exit : StripReturned (u.regs 0)
   change x.toNat < 0x4100000
   simp only [permissions, RV64.EngineWitness.permissions] at hx
   omega
+
+/-- The real transaction, code and original heap layout supply the
+callee's data and initial space before any allocation reply. -/
+theorem StripReturned.enterClone (exit : StripReturned (u.regs 0)
+    (keyHashCode h signature.data) v t) (cut : SigningCut u v 107)
+    (entry : LegacyHashAt (verifierMemory body i input sig h) body i h signature.data method j s u)
+    (selected : body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (unlock : PushSequence sig [signature, key]) (size : h.length = 20) :
+    ∃ a, CloneAt body i method (u.regs 0) (keyHashCode h signature.data) t a := by
+  exact StripReturned.enterCloneOfLayout exit cut entry selected script
+    (.fixture entry.tx unlock size input)
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

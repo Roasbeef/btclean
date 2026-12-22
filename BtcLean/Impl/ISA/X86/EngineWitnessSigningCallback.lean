@@ -70,6 +70,36 @@ structure SigningCallback (tx : Tx) (i : Nat) (hash sig : List UInt8) (method : 
   /-- The driver has saved this digest receiver for its next hash. -/
   driver : readLE c.mem (driverSP + 96) 8 = hashPtr
 
+/-- The writer invokes the linked callback with the selected message. -/
+theorem WriterGrant.invokeOfLayout {source : Memory}
+    (grant : WriterGrant scratch d e) (state : TableState x e)
+    (writer : SigningWriter tx i hash signature.data method w g x)
+    (site : LegacyHashAt source
+      tx.body i hash signature.data method j s u)
+    (cut : SigningCut u v 107)
+    (exit : StripReturned (u.regs 0) (keyHashCode hash signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 0) (keyHashCode hash signature.data) t a)
+    (start : CloneRequest tx.body a b)
+    (copy : CloneCopied tx.body i method (u.regs 0) (keyHashCode hash signature.data) a b z)
+    (ready : SigningReady tx.body i method (u.regs 0) (keyHashCode hash signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input)
+    (layout : SigningLayout source tx.body i input input.scriptSig.code.val hash)
+    (size : hash.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    ∃ c, SigningCallback tx i hash signature.data method x e c := by
+  obtain ⟨c, call⟩ := grant.callback writer state
+  have keep := call.push.widen.kept (by decide)
+  obtain ⟨fields, message⟩ := call.messageOfLayout state writer site cut exit entry start copy ready
+    selected layout size regular
+  refine ⟨c, call, call.frame state, SigningSerial.after state.linked keep,
+    state.methods.after keep, ?_, call.links state, call.buffer state writer,
+    call.capture state writer, call.table grant, ?_, fields, message,
+    (call.push.read (by decide) (by decide)).trans state.args.2⟩
+  · exact (keep _ _ (RV64.EngineWitness.low (by decide))
+      (separate (by decide) (by decide) (by decide))).trans state.guard
+  rw [call.args.2]
+  exact call.push.digest state.initial
+
 /-- Every admitted writer reply reaches the actual callback with
 the selected message and initialized writer in the same memory. -/
 theorem WriterGrant.invoke (grant : WriterGrant scratch d e) (state : TableState x e)
@@ -87,17 +117,7 @@ theorem WriterGrant.invoke (grant : WriterGrant scratch d e) (state : TableState
     (size : hash.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     ∃ c, SigningCallback tx i hash signature.data method x e c := by
-  obtain ⟨c, call⟩ := grant.callback writer state
-  have keep := call.push.widen.kept (by decide)
-  obtain ⟨fields, message⟩ := call.message state writer site cut exit entry start copy ready
-    selected unlock size regular
-  refine ⟨c, call, call.frame state, SigningSerial.after state.linked keep,
-    state.methods.after keep, ?_, call.links state, call.buffer state writer,
-    call.capture state writer, call.table grant, ?_, fields, message,
-    (call.push.read (by decide) (by decide)).trans state.args.2⟩
-  · exact (keep _ _ (RV64.EngineWitness.low (by decide))
-      (separate (by decide) (by decide) (by decide))).trans state.guard
-  rw [call.args.2]
-  exact call.push.digest state.initial
+  exact WriterGrant.invokeOfLayout grant state writer site cut exit entry start copy ready selected
+    (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.X86.EngineWitness.KeyHash

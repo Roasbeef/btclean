@@ -28,6 +28,20 @@ variable {y z j s w x : State} {h sig : List UInt8} {input : TxIn}
   {signature key : Script.Token} {tx : Tx}
 
 variable {sig : List UInt8}
+/-- The verifier mapping contains the linked driver images. -/
+theorem driverPlacedIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m driverImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ (List.mem_append_left _ mem)))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
+
 /-- The driver methods and initial writer cache are installed at their
 actual addresses in the selected transaction. -/
 theorem driverPlaced (valid : i < body.inputs.val.length)
@@ -41,15 +55,7 @@ theorem driverPlaced (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound fits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort]
-    exact List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_append_right _
-        (List.mem_append_right _ (List.mem_append_left _ mem)))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
-
+  exact driverPlacedIn all
 
 /-- These thirteen file-backed images are accompanied by a mask,
 type and table pointer for the initial empty assertion cache. -/

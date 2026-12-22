@@ -33,6 +33,19 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (Segment high)
 
 variable {hash sig h : List UInt8} {signature key : Script.Token}
 
+/-- The verifier mapping contains the linked driver images. -/
+theorem driverInstalledIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m driverImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
+    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
+      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
+        (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr mem))))))))))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
 /-- The digest methods, allocation types, assertion and initial
 cache are installed in the actual verification memory. -/
 theorem driverInstalled (valid : i < body.inputs.val.length)
@@ -45,14 +58,7 @@ theorem driverInstalled (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound verifierFits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort, List.mem_append]
-    exact Or.inr (List.mem_append.mpr (.inl (List.mem_append.mpr (.inr
-      (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr
-        (List.mem_append.mpr (.inr (List.mem_append.mpr (.inr mem))))))))))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact driverInstalledIn all
 
 /-- The code and descriptors remain mapped. The cache mask and its
 first type and table entries receive their initial zero values. -/

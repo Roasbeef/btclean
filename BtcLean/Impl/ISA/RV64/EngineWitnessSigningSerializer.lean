@@ -24,6 +24,18 @@ variable {m heap scratch : Memory} {t c a b u v : State}
 
 variable {sig h : List UInt8} {signature key : Script.Token}
 
+/-- The verifier mapping contains the linked serializer images. -/
+theorem serializerPlacedIn {count : Nat} {pk : List UInt8}
+    (all : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    Segment.Installed m serializerImages := by
+  apply all.subset (by decide +kernel)
+  intro seg mem
+  have seen : seg ∈ verifierSegments := by
+    rw [verifierSegments, List.mem_insertionSort]
+    exact List.mem_append_left _ (List.mem_append_left _
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ mem))))
+  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+
 /-- The serializer and both linked trampolines are installed at their
 actual addresses in the selected transaction. -/
 theorem serializerPlaced (valid : i < body.inputs.val.length)
@@ -37,13 +49,7 @@ theorem serializerPlaced (valid : i < body.inputs.val.length)
       (SplitFixture.parts i body.inputs.val.length sig (Script.payToPubKeyHashScript h)
         verifierSegments) :=
     .overlay (SplitFixture.ordered valid fit small bound fits)
-  apply all.subset (by decide +kernel)
-  intro seg mem
-  have seen : seg ∈ verifierSegments := by
-    rw [verifierSegments, List.mem_insertionSort]
-    exact List.mem_append_left _ (List.mem_append_left _
-      (List.mem_append_right _ (List.mem_append_right _ (List.mem_append_left _ mem))))
-  exact List.mem_append.mpr (.inr (List.mem_append.mpr (.inl seen)))
+  exact serializerPlacedIn all
 
 /-- Each additional linked method is mapped, executable and protected from caller writes. -/
 theorem serializerCode {a : Word} {bytes : Array (BitVec 8)}

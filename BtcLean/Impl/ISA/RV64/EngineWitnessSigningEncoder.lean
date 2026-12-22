@@ -78,6 +78,29 @@ theorem EncoderCall.message {size : h.length = 20} (call : EncoderCall method f 
     TxCopy.body_preimage size data.valid data.regular call.tag data.readBody,
     TxCopy.body_digest (tx := tx) size data.valid data.regular call.tag data.readBody⟩
 
+/-- The callback reaches the encoder with the same edited transaction. -/
+theorem CallbackAt.encoderOfLayout {source : Memory}
+    (start : CallbackAt tx i h signature.data method (u.regs 10) e f)
+    (state : TableState x e) (writer : SigningWriter tx i h signature.data method w b x)
+    (site : LegacyHashAt source
+      tx.body i h signature.data method j s u)
+    (cut : SigningCut u v 116) (exit : StripReturned (u.regs 10) (keyHashCode h signature.data) v t)
+    (entry : CloneAt tx.body i method (u.regs 10) (keyHashCode h signature.data) t c)
+    (copied : CloneCopied tx.body i method (u.regs 10) (keyHashCode h signature.data) c y z)
+    (ready : SigningReady tx.body i method (u.regs 10) (keyHashCode h signature.data).length z w)
+    (selected : tx.body.inputs.val[i]? = some input) (script : input.scriptSig.code.val = sig)
+    (layout : SigningLayout source tx.body i input sig h) (size : h.length = 20)
+    (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
+    ∃ g, EncoderAt tx i h signature.data method (u.regs 10) x f g := by
+  obtain ⟨g, call⟩ := start.invoke state
+  have now := call.state start state
+  have data := now.frame.transactionOfLayout writer.held site cut exit entry copied ready
+    selected script layout size regular
+  refine ⟨g, call, now, size, data, call.writerWords start, call.initial start,
+    call.message data, ?_, site.code.after ((ready.kept entry copied exit cut).trans
+      (writer.held.kept.trans now.frame.kept))⟩
+  rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), start.output]
+
 /-- The same selected callback reaches the transaction serializer with
 both actual arguments and the original modified transaction in memory. -/
 theorem CallbackAt.encoder (start : CallbackAt tx i h signature.data method (u.regs 10) e f)
@@ -92,13 +115,7 @@ theorem CallbackAt.encoder (start : CallbackAt tx i h signature.data method (u.r
     (unlock : PushSequence sig [signature, key]) (size : h.length = 20)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     ∃ g, EncoderAt tx i h signature.data method (u.regs 10) x f g := by
-  obtain ⟨g, call⟩ := start.invoke state
-  have now := call.state start state
-  have data := now.frame.transaction writer.held site cut exit entry copied ready selected script
-    unlock size regular
-  refine ⟨g, call, now, size, data, call.writerWords start, call.initial start,
-    call.message data, ?_, site.code.after ((ready.kept entry copied exit cut).trans
-      (writer.held.kept.trans now.frame.kept))⟩
-  rw [call.frame _ _ (separate (by decide) (by decide) (by decide)), start.output]
+  exact CallbackAt.encoderOfLayout start state writer site cut exit entry copied ready selected
+    script (.fixture site.tx unlock size input) size regular
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
