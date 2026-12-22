@@ -3523,6 +3523,12 @@ Checked claims:
   the first failed check.
   [CoreKeyHashObserved.abi](Spend/KeyHashCoreStatus.lean) proves
   that a zero status is equivalent to acceptance.
+* [NullMismatch.finish](RV64/VerifyNullRejected.lean) and
+  [NullResultExit.finishFalse](RV64/VerifyNullResultReturned.lean)
+  reach the original RV64 caller with a zero verdict. The status
+  word is 11 for a hash mismatch and 2 for a false CHECKSIG result.
+  [NullHashEntry.checkSig](RV64/VerifyNullCheckSig.lean) follows
+  the matching branch for every permitted comparison reply.
 * [VectorFramedResult.nullDepth](RV64/VerifyKeyHashNullDepth.lean)
   releases the key after CHECKSIG and publishes false in the first
   slot. [The empty signature](RV64/VerifyKeyHashNullSkip.lean) has

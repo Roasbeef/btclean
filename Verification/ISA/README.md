@@ -928,6 +928,12 @@ btcd callers use the nil error test for the branch actually taken.
 An unexpected witness can stop btcd at construction. Core checks
 that witness only after the locking script succeeds.
 
+[RV64 Bitcoin Core returns to its caller](../../BtcLean/Impl/ISA/RV64/VerifyNullResultReturned.lean)
+with zero in `a0` after a false CHECKSIG result. The status word at
+`0x4000` is 2. A [mismatched key](../../BtcLean/Impl/ISA/RV64/VerifyNullRejected.lean)
+returns zero with status 11. Both return proofs start from their
+respective reached states and retain the supplied caller's memory.
+
 [The RV64 CHECKSIG return](../../BtcLean/Impl/ISA/RV64/VerifyKeyHashNullDepth.lean)
 releases the key, skips the null signature and keeps the header array address
 in `x25`. Execution joins at `+7442` and reuses the first slot for
