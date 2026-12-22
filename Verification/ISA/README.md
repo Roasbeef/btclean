@@ -915,6 +915,11 @@ reads the original empty push and the complete key. The return to
 `0x6200` restores the saved registers, clears `x10` and leaves status
 2 for a matching hash or 11 for a mismatch at `0x4000`.
 
+[Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifyZeroPublic.lean)
+retains a concrete return and covers all permitted hash and comparison
+replies. The restored caller at `0x5000` sees zero in `RAX` and reads
+the same status through its original error pointer.
+
 [The empty signature](../../BtcLean/Impl/ISA/Spend/ZeroSignatureEncoding.lean)
 can start with `00`, `4c00`, `4d0000` or `4e00000000`.
 The reader keeps the original opcode, so the key push starts one,

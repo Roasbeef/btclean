@@ -3519,6 +3519,11 @@ Checked claims:
   nonempty key. Its reader advances by the first token's byte size.
   The saved caller sees zero in `x10` and status 2 on a hash match
   or 11 on a mismatch.
+* [Backup.existsZeroReturn_of_weight](X86/VerifyZeroPublic.lean)
+  proves Core on x86-64 rejects every such pair. The caller sees zero
+  in `RAX` and the exact script error through the saved pointer.
+  `NullAtHash.verifyReturn` covers every permitted hash and comparison
+  response at the reached calls.
 * [ZeroSignaturePush.encodings](Spend/ZeroSignatureEncoding.lean)
   identifies all four encodings of an empty signature push.
   [ZeroSignaturePush.readAll](Spend/ZeroSignaturePush.lean) keeps

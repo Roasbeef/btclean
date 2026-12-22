@@ -14242,6 +14242,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullOutcome.readback
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.nullReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsNullReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.firstZero
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.beginZeroPush
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.returns_zeroSignature
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.readZero
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.unlockZero
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.enterZeroHash
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullAtHash.verifyReturn
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.zeroReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFindTest.room
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullBuiltPush.scan
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFindLoop.shift
