@@ -10,10 +10,12 @@ returns to the saved address, RSP advances by eight bytes, and RAX holds
 the Boolean word for `TxBody.isLockTimeSatisfied`. The proof also
 identifies the final user memory.
 
-The [P2PKH proof](#p2pkh) uses the same processor model for btcd's
-signature encoding check. It follows both returns to the parser and
-identifies which field caused a DER failure. The conversion of the
-error object uses an explicit Go runtime contract.
+The [P2PKH proofs](#p2pkh) use the same processor model for btcd's
+signature encoding check and [Core's public return](#core-verifyscript-return).
+In btcd, Rattle follows both returns to the parser. The proof identifies
+which field caused a DER failure and uses an explicit Go runtime contract
+to convert the error object. In Core, Rattle runs the last twelve
+instructions and reads both the Boolean verdict and the status word.
 
 ## Replay
 
@@ -79,6 +81,50 @@ dispatch proofs.
 
 ## P2PKH
 
+### Core VerifyScript return
+
+[`core_verify_of_weight`](RattleVerifySelected.lean) starts from a
+selected input in a weight-bounded block. Its scriptSig contains two
+complete pushes of 1 to 520 bytes each. The spent output commits to
+a 20-byte key hash. The coins follow the transaction's input order.
+WITNESS requires P2SH. The theorem keeps the [object representation](../../../BtcLean/Impl/ISA/Core/SecpObjects.lean)
+contract and allows arbitrary [scratch memory](../../../BtcLean/Impl/ISA/X86/VerifyUnlockLegacyScratch.lean).
+It makes no assumption about the key hash matching, the key shape,
+DER validity or the signature result.
+
+The [linked Core proof](../../../BtcLean/Impl/ISA/X86/VerifySavedPairShapePublic.lean)
+reaches the hash comparison and supplies the selected branch.
+[`retire_pair`](RattleVerifyReached.lean) reconstructs the last part
+of that path so the response from the final sized delete of the 96-byte
+array is also the initial state for Rattle. [`RetiredPair.checked`](RattleVerifyPair.lean)
+projects this witness back to the linked return. The earlier interpreter
+steps use btclean's machine and the existing service contracts.
+
+[`verify_retire`](RattleVerifyRetire.lean) starts at `VerifyScript+836`
+in the mapped image. It reads the saved canary, subtracts the word at
+`FS:[40]` and proves the branch to the failure handler is untaken.
+The processor restores the stack, copies R12D to EAX, pops six saved
+registers and executes `RET` at +872. The [byte checks](RattleVerifyChanges.lean)
+change one byte at a time at fifteen sites across these twelve instructions.
+Both decoder configurations reject each change as a match for the
+original instruction.
+
+[`VerifyCycles`](RattleVerifyObserved.lean) runs all twelve cycles
+for both tested CPU configurations, every initial arithmetic flag
+setting and every page-aligned translation offset. Every resolution
+of the RAM requests restores the caller's saved registers, advances
+the incoming RSP by eight and returns to 0x5000 with user memory
+unchanged from the delete response. A completion exists in each case.
+RAX equals one exactly when `Script.scriptCheck` accepts. Reading the
+four status bytes in physical memory gives zero exactly in that case.
+
+The status identifies the first rejection. A wrong key hash gives 11.
+When DERSIG requires a strict encoding, a malformed signature gives 23.
+A false result gives 2. If the result is true and the witness is
+unexpected, the caller sees 42.
+
+### btcd signature encoding
+
 [`btcd_service_of_weight`](RattleEncodingServiceSelected.lean) starts
 from a selected P2PKH input in a weight-bounded block. Its scriptSig
 contains two complete pushes. The ordered list of coins supplies the
@@ -133,7 +179,7 @@ extracts witnesses from both processor runs and compares the public
 object with the physical request. The string fields are its linked
 address and length. The proofs do not read the message text.
 
-Only the x86-64 encoding method uses Rattle here. The earlier spend,
+On the btcd path, Rattle covers the x86-64 encoding method. The earlier spend,
 the RV64 length checkpoint and the successful continuation to key parsing
 use btclean's linked proofs. A nil encoding error alone cannot establish
 that the signature verifies or that the full Script accepts the spend.
@@ -275,7 +321,10 @@ certificates recorded by `bv_decide`. The btcd finality and encoding
 service theorems need only the first three. `core_finality` inherits
 two certificates from the linked Core proof. `btcd_service_of_weight` and the
 two public DER theorems inherit the same six from CompactSize,
-tokenization and RV64 proofs.
+tokenization and RV64 proofs. The twelve-cycle `verify_retire` proof
+and `RetireRun.observe` need only the three standard axioms.
+`core_verify_of_weight` inherits the same 24 native certificates as
+Core's linked `existsPairReturn_of_weight`.
 
 Finality checks a transaction's lock time. Checking an input's Script
 verdict requires the rest of the interpreter, including the calls that
