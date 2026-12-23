@@ -24511,9 +24511,10 @@ run_cmd checkDirectEdges [
       (``Malformed.agree_keyHash_four_of_weight, ``ISA.X86.State.regs)]
 
 -- A failed read preserves every earlier token and stops the byte count short.
-open ISA.Spend in
 set_option maxHeartbeats 800000 in
+-- The reader audit elaborates the direct dependencies of all four token lemmas together.
 set_option maxRecDepth 2048 in
+open ISA.Spend in
 run_cmd checkDirectEdges [
       (``Parses.failedSuffix, ``BtcLean.Script.Token.byteSize),
       (``Parses.failedSuffix, ``BtcLean.Script.Token.read),
@@ -24548,12 +24549,13 @@ run_cmd checkDirectEdges [
       (``ISA.Spend.readAll_nil_iff_firstFailure, ``ISA.Spend.parses_nil)]
 
 -- The RV64 reader reaches a failed token after consuming the bounded prefix.
+set_option maxHeartbeats 800000 in
+-- The RV64 audit checks 268 reader, frame and cleanup dependencies in one command.
+set_option maxRecDepth 2048 in
 open ISA.RV64.VerifySplitFixture.Full
   ISA.RV64.Verify.TruncatedSuffix
   ISA.RV64.Eval.Payload.Suffix
   ISA.RV64 in
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 2048 in
 run_cmd checkDirectEdges [
       (``ISA.RV64.Eval.Payload.Suffix.Failed, ``Btcd.RiscV.readLE),
       (``ISA.RV64.Eval.Payload.Suffix.Failed, ``ISA.Core.Output.Header),
@@ -24831,11 +24833,12 @@ run_cmd checkDirectEdges [
       (``VerifySplitFixture.Full.suffixTables, ``ISA.Tokenizer.Keeps.mapped)]
 
 -- Core on x86-64 releases all payloads before returning error 15.
+set_option maxHeartbeats 800000 in
+-- The x86-64 audit checks all 283 interpreter and return dependencies together.
+set_option maxRecDepth 2048 in
 open ISA.X86.Eval.Payload.Sequence
   ISA.X86.Verify.SequencePool.Full
   ISA.X86 in
-set_option maxHeartbeats 800000 in
-set_option maxRecDepth 2048 in
 run_cmd checkDirectEdges [
       (``Current.failedRead, ``BtcLean.Script.Token.read),
       (``Current.failedRead, ``Btcd.RiscV.readLE),
@@ -25124,9 +25127,10 @@ run_cmd checkDirectEdges [
       (``Verify.SequencePool.Suffix.runtime, ``VerifyPairExample.resumed)]
 
 -- All four callers reject a truncated token after a bounded push prefix.
-open ISA.Spend in
 set_option maxHeartbeats 800000 in
+-- The four-way audit expands the caller projections and their 79 direct dependencies together.
 set_option maxRecDepth 2048 in
+open ISA.Spend in
 run_cmd checkDirectEdges [
       (``Malformed.SuffixObserved, ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome),
       (``Malformed.SuffixObserved, ``Malformed.Constructors),
