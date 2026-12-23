@@ -43,6 +43,12 @@ run_cmd do
         ``Execute.executePairDupHolding, ``PushFixture.conversion]),
       (``KeyFixture.Constructed.dispatch, [``KeyFixture.Constructed.duplicate,
         ``Execute.PushReady.hash]),
+      -- The ordinary pair and switch wrappers share the same initial switch proof.
+      (``Execute.executePairDupHolding, [``Execute.executeInitialPairDupHolding]),
+      (``Execute.executeInitialPairDupHolding, [``Execute.executeInitialSwitchDupHolding]),
+      (``Execute.executeSwitchDupHolding, [``Execute.executeInitialSwitchDupHolding]),
+      (``Execute.executeInitialSwitchDupHolding, [``Execute.executeInitialSwitchHolding,
+        ``Execute.PushItems.lastInitial]),
       (``Execute.PushReady.hash, [``Execute.PushReady.readHandler,
         ``Execute.ReadPath.hash, ``Execute.ReadPath.atHash]),
       (``KeyFixture.Constructed.loaded, [``KeyFixture.helper, ``return_text, ``dup_loaded]),
@@ -59,7 +65,9 @@ run_cmd do
   for part in [``KeyFixture.entry, ``KeyFixture.liftStep, ``KeyFixture.within,
       ``EngineWitness.DigestLayout.codeIn, ``EngineWitness.returnedPtrs,
       ``BtcLean.Impl.ISA.Spend.SplitFixture.entryIn, ``PushFixture.objects,
-      ``PushFixture.stackAllocations, ``Execute.executeSwitchDupHolding, ``Execute.dispatchDup,
+      ``PushFixture.stackAllocations, ``Execute.executePairDupHolding,
+      ``Execute.executeInitialPairDupHolding, ``Execute.executeInitialSwitchDupHolding,
+      ``Execute.executeInitialSwitchHolding, ``Execute.dispatchDup,
       ``Execute.dupOne, ``Execute.CountedDispatch.hash, ``Next.checked_readSlice,
       ``execute_fetches, ``execute_gap, ``return_fetches, ``return_gap, ``combined,
       ``dup_adjacent, ``dup_fetches, ``sailStep_agrees] do
