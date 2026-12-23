@@ -106,6 +106,34 @@ The [interpreter](RattleTruncatedEvalChanges.lean) and
 configurations. The Rattle trace starts after GetScriptOp. The linked
 btclean execution supplies the preceding instructions.
 
+### A truncated push after a nonempty prefix
+
+[`FullSuffix.agree_suffix_four_of_weight`](RattleSuffixFour.lean)
+uses the x86-64 Core return from the [four public calls](../../../BtcLean/Impl/ISA/Spend/FullSuffixFour.lean).
+The selected scriptSig has 1 to 1,000 complete pushes of 1 to 520
+bytes each, followed by an incomplete token. Each script fits in
+10,000 bytes. The four-way result excludes 23-byte locking scripts.
+[`core_suffix`](RattleSuffixSelected.lean) covers that length for Core.
+
+The interpreter returns zero with the pushed items still on the stack.
+In [seven cycles](RattleSuffixDispatch.lean) from `VerifyScript+324`,
+Rattle takes the failure branch and loads the two stack bounds.
+The checked btclean trace continues from the first comparison at +750
+through the individual payload releases.
+
+Rattle resumes at +798 on the state after the last payload release.
+[Eleven cycles](RattleSuffixRequest.lean) reach the first sized delete
+on that iteration. RSI counts 24 bytes per allocated slot, including
+unused slots. The [service reply](RattleSuffixService.lean) preserves
+RAM and pops the link to +836. [Twelve cycles](RattleSuffixCycles.lean)
+then restore the caller and return zero to 0x5000 with status 15 in
+physical memory. The service implementation and the payload loop
+remain outside the Rattle runs.
+
+Both decoder configurations accept the [reversed branch](RattleSuffixChanges.lean)
+under its own decoding. With AL zero, btclean takes the linked JE to
++736 and falls through to +339 on the changed JNE.
+
 ### Core VerifyScript return
 
 [`core_release_of_weight`](RattleReleaseSelected.lean) starts from a

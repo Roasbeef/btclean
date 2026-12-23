@@ -33,7 +33,7 @@ lake build Tests.AxiomCommand BtcLean.Impl.ISA.SignatureImages BtcLean.Impl.ISA.
     BtcLean.Impl.ISA.Spend.KeyHashEncodingLength BtcLean.Impl.ISA.X86.EngineWitnessDerPropagation \
     BtcLean.Impl.ISA.X86.VerifySavedPairShapePublic \
     BtcLean.Impl.ISA.Spend.KeyHashEmptyAgreement BtcLean.Impl.ISA.Spend.KeyHashPushedFour \
-    BtcLean.Impl.ISA.Spend.FullTruncatedFour
+    BtcLean.Impl.ISA.Spend.FullTruncatedFour BtcLean.Impl.ISA.Spend.FullSuffixFour
 
 # Keep the model and every replay artifact outside btclean's Lake search path.
 leanpath=$(lake env printenv LEAN_PATH)
@@ -82,8 +82,10 @@ for name in RattleFinality RattleDecisions RattleResolves RattleMemoryBase Rattl
     RattleTruncatedStoreStep RattleTruncatedEvalExit RattleTruncatedEvalBranch \
     RattleTruncatedEvalRetire RattleTruncatedEvalObserved \
     RattleTruncatedEvalSelected RattleTruncatedEvalChanges \
-    RattleFullTruncated RattleFullTruncatedFour; do
+    RattleFullTruncated RattleFullTruncatedFour \
+    RattleSuffixRequest RattleSuffixDispatch RattleSuffixService RattleSuffixCycles \
+    RattleSuffixSelected RattleSuffixFour RattleSuffixChanges; do
     lean -j1 -DwarningAsError=true -R "$here" -o "$work/$name.olean" "$here/$name.lean"
     echo "Checked $name."
 done
-echo "Checked both x86 finality returns, btcd DER and empty signatures, and both Core return paths."
+echo "Checked x86 finality, btcd encoding and Core returns including truncated pushes."
