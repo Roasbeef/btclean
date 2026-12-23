@@ -1051,6 +1051,17 @@ DERSIG rejects a nonempty signature, the error is `sigDer`.
 Otherwise the empty key leaves a false result at CHECKSIG. The
 four-way theorem below requires a nonempty public key.
 
+For the same empty-key input, [RV64 Core](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyUnlock.lean)
+returns from the unlocking interpreter with two occupied headers and
+the empty key on top. A nonempty signature retains its payload.
+[The locking call](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyLock.lean)
+uses the original consensus flags and selected witness for any locking
+script up to 10,000 bytes. The P2SH bit selects the saved stack copy.
+When OP_DUP comes first, [the checked trace](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyContext.lean)
+reaches its entry and preserves the unread suffix. This uses the
+verifier's supplied caller memory and runtime responses. The trace
+ends before OP_DUP executes.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty

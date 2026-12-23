@@ -3634,6 +3634,22 @@ Checked claims:
   independent P2PKH verdict is false for every consensus flag word,
   witness and 20-byte commitment. `verifyScript_keyHashZeroKey` gives
   the exact error after the hash comparison and encoding check.
+* [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
+  checks the RV64 helper that grows a full vector for an empty push.
+  It moves the old headers, appends a null header and releases the old
+  allocation. [returns_withZeroKey](RV64/EvalBothZeroPushed.lean)
+  uses this path whether the first push is empty or has a payload.
+* [unlockZeroKey](RV64/VerifyZeroKeyUnlock.lean) follows Core's RV64
+  verifier from entry through the first EvalScript return. The two
+  stack entries agree with `ZeroKeyPush.eval`. With the P2SH bit set,
+  [backupZeroKeyPair](RV64/VerifyZeroKeyPair.lean) copies both entries.
+  Only a nonempty signature needs a separate payload allocation.
+* [lockZeroKey](RV64/VerifyZeroKeyLock.lean) reaches the second
+  interpreter call with the same items, flag word and selected witness.
+  [ZeroKeyLockCall.enterDup](RV64/VerifyZeroKeyContext.lean) reaches
+  the first OP_DUP with the remaining locking bytes intact. This
+  checks entry to the opcode. The final VerifyScript return is outside
+  this result.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

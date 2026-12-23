@@ -3843,6 +3843,25 @@ import BtcLean.Impl.ISA.Spend.CandidateFour
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKey
 import BtcLean.Impl.ISA.Spend.ZeroKeyPair
 import BtcLean.Impl.ISA.Spend.ZeroKeyPush
+import BtcLean.Impl.ISA.RV64.EvalBothZeroFinish
+import BtcLean.Impl.ISA.RV64.EvalBothZeroGrowth
+import BtcLean.Impl.ISA.RV64.EvalBothZeroPushed
+import BtcLean.Impl.ISA.RV64.EvalBothZeroRead
+import BtcLean.Impl.ISA.RV64.EvalEmptyAdvance
+import BtcLean.Impl.ISA.RV64.EvalEmptyDispatch
+import BtcLean.Impl.ISA.RV64.EvalEmptyFull
+import BtcLean.Impl.ISA.RV64.EvalZeroKeyPushed
+import BtcLean.Impl.ISA.RV64.StackCopyEmptyGrowth
+import BtcLean.Impl.ISA.RV64.StackCopyEmptyMove
+import BtcLean.Impl.ISA.RV64.StackCopyEmptySlot
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyBackup
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyContext
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyCopy
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyFills
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyLock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyPair
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyUnlock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyWrites
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -25714,6 +25733,447 @@ run_cmd do
         ``ISA.Spend.keyParses])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the empty-key pushes, saved pair, fills and locking interpreter entry.
+open ISA.RV64 in
+run_cmd do
+  for (caller, parts) in [
+      (``Eval.Payload.Full.Layout.dispatchNull, [
+        ``ISA.EvalImages.coreRV64EvalScript, ``ISA.RV64.CheckedArrives,
+        ``Eval.Payload.Full.Called, ``Eval.Payload.Full.Layout.aligned,
+        ``Eval.Payload.Full.Layout.growth, ``Eval.Payload.Full.Layout.reader, ``Eval.afterRead,
+        ``Eval.callCopyFull, ``ISA.region_mapped, ``ISA.region_span]),
+      (``Eval.Payload.Full.Layout.resumeNull, [
+        ``ISA.RV64.CheckedTrace, ``Eval.Payload.Full.Called,
+        ``Eval.Payload.Full.Layout.aligned, ``Eval.Payload.Full.Layout.image,
+        ``Eval.Payload.Full.Layout.inverse, ``Eval.Payload.Full.Layout.result,
+        ``Eval.Payload.Full.Result.frame, ``Eval.Payload.Full.Result.kept,
+        ``Eval.Payload.Full.Result.stack, ``Eval.Payload.Full.countAfter, ``StackCopy.Grown,
+        ``StackCopy.NullGrowth, ``StackCopy.NullGrowth.mapped]),
+      (``Eval.Payload.Full.ViaNull, [
+        ``ISA.EvalImages.coreRV64EvalScriptBase, ``ISA.RV64.CheckedTrace,
+        ``Eval.Payload.Full.Called, ``StackCopy.NullGrowth, ``VerifySequencePool.permissions,
+        ``VerifySequencePool.respond]),
+      (``Eval.Payload.Full.ViaNull.mapped, [
+        ``Btcd.RiscV.Text.Mapped, ``CheckedTrace.mapped, ``Eval.Payload.Full.ViaNull,
+        ``StackCopy.NullGrowth, ``StackCopy.NullGrowth.mapped]),
+      (``Eval.Payload.Full.nullPush, [
+        ``Btcd.RiscV.Instruction.jalr, ``ISA.RV64.CheckedStep, ``CheckedTrace.mapped,
+        ``Eval.Payload.Full.Layout.dispatchNull, ``Eval.Payload.Full.Layout.inputs,
+        ``Eval.Payload.Full.Layout.resumeNull, ``Eval.Payload.Full.Result,
+        ``Eval.Payload.Full.ViaNull, ``Eval.Payload.Spare.Ready.check, ``StackCopy.GrowRuntime,
+        ``StackCopy.Grown, ``StackCopy.NullGrowth, ``StackCopy.NullGrowth.mapped,
+        ``StackCopy.NullMove, ``StackCopy.ReleaseRequest, ``StackCopy.ViaRelease,
+        ``StackCopy.returns_nullGrowth, ``VerifySequencePool.atDelete,
+        ``VerifySequencePool.growAt, ``VerifySequencePool.largerAddress,
+        ``VerifySequencePool.respond, ``ISA.RV64.fetch,
+        ``ISA.TokenizerImages.coreRV64SizedDelete]),
+      (``Eval.Payload.Initial.AfterZero.readNull, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.read,
+        ``ISA.Core.Heap.Fresh.apart, ``ISA.Core.StackItems.regionSpan,
+        ``ISA.RV64.CheckedArrives, ``CheckedTrace.mapped, ``Eval.Payload.Initial.AfterZero.cur,
+        ``Eval.Payload.Initial.AfterZero.empty, ``Eval.Payload.Initial.AfterZero.header,
+        ``Eval.Payload.Initial.AfterZero.reader, ``Eval.Payload.Initial.BothZeroRead,
+        ``Eval.Payload.Initial.BothZeroRead.mk, ``Eval.Payload.Kept.header,
+        ``Eval.Payload.Kept.prior, ``Eval.Payload.Sequence.Setup.endAt,
+        ``Eval.Payload.Sequence.Source.after, ``Eval.Payload.Sequence.Stable.afterRead,
+        ``Eval.readZeroLength, ``ISA.TokenizerImages.coreRV64GetOp, ``ISA.region_mapped,
+        ``ISA.region_span]),
+      (``Eval.Payload.Initial.BothZeroPath, [
+        ``Btcd.RiscV.State.pc, ``ISA.Core.SequencePool.headers, ``ISA.RV64.CheckedTrace,
+        ``Eval.Copy.ViaCopy, ``Eval.Payload.Full.ViaNull, ``VerifySequencePool.permissions,
+        ``VerifySequencePool.respond]),
+      (``Eval.Payload.Initial.BothZeroRead, [
+        ``Eval.Payload.Initial.BothZeroRead.mk]),
+      (``Eval.Payload.Initial.BothZeroRead.grow, [
+        ``ISA.Core.StackItems.Backed.zero, ``Eval.Copy.slot, ``Eval.Payload.Full.Result.kept,
+        ``Eval.Payload.Full.Result.reader, ``Eval.Payload.Full.Result.stack,
+        ``Eval.Payload.Full.ViaNull, ``Eval.Payload.Full.ViaNull.mapped,
+        ``Eval.Payload.Full.nullPush, ``Eval.Payload.Initial.BothZeroRead,
+        ``Eval.Payload.Initial.BothZeroRead.cur, ``Eval.Payload.Initial.BothZeroRead.empty,
+        ``Eval.Payload.Initial.BothZeroRead.layout, ``Eval.Payload.Initial.BothZeroRead.ok,
+        ``Eval.Payload.Initial.BothZeroRead.opcode, ``Eval.Payload.Initial.BothZeroRead.pc,
+        ``Eval.Payload.Initial.earlierZero, ``Eval.Payload.Initial.growNullEntries,
+        ``Eval.Payload.Initial.retainNull, ``Eval.Payload.Initial.withZero,
+        ``Eval.Payload.Sequence.Registers.held, ``Eval.Payload.Sequence.Stable.insertAt]),
+      (``Eval.Payload.Initial.BothZeroRead.layout, [
+        ``Eval.Payload.Full.Layout.mk, ``Eval.Payload.Initial.BothZeroRead,
+        ``Eval.Payload.Initial.BothZeroRead.alloc, ``Eval.Payload.Initial.BothZeroRead.header,
+        ``Eval.Payload.Initial.BothZeroRead.images, ``Eval.Payload.Initial.BothZeroRead.reader,
+        ``Eval.Payload.Initial.retainNull, ``Eval.Payload.Initial.withZero,
+        ``Eval.Payload.Sequence.Context.growthAt, ``Eval.Payload.Sequence.retainedSpan]),
+      (``Eval.Payload.Initial.BothZeroRead.mk, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``ISA.Core.Output.Header, ``Eval.Payload.Initial.BothZeroRead,
+        ``Eval.Payload.Sequence.Images, ``Eval.Payload.Sequence.Registers,
+        ``Eval.Payload.Sequence.Stable, ``StackMove.Allocation, ``ISA.Tokenizer.word]),
+      (``Eval.Payload.Initial.Loop.growNull, [
+        ``ISA.Core.StackItems.Backed.withReader, ``Eval.Copy.slot,
+        ``Eval.Payload.Full.Result.kept, ``Eval.Payload.Full.Result.reader,
+        ``Eval.Payload.Full.Result.stack, ``Eval.Payload.Full.ViaNull,
+        ``Eval.Payload.Full.ViaNull.mapped, ``Eval.Payload.Full.nullPush,
+        ``Eval.Payload.Initial.Loop.cur, ``Eval.Payload.Initial.Loop.frame,
+        ``Eval.Payload.Initial.Loop.full, ``Eval.Payload.Initial.Loop.stack,
+        ``Eval.Payload.Initial.Slots.contents, ``Eval.Payload.Initial.advanceSlots,
+        ``Eval.Payload.Initial.growNullEntries, ``Eval.Payload.Initial.installedSlots,
+        ``Eval.Payload.Sequence.Registers.held, ``Eval.Payload.Sequence.Stable.insertAt,
+        ``Eval.Payload.Sequence.retainedSpan, ``StackCopy.NullGrowth]),
+      (``Eval.Payload.Initial.WithZeroKey, [
+        ``Eval.Payload.Initial.BothZeroPath, ``Eval.Payload.Initial.ZeroKeyPath]),
+      (``Eval.Payload.Initial.ZeroKeyPath, [
+        ``Btcd.RiscV.State.pc, ``ISA.Core.SequencePool.payload, ``ISA.Core.SequencePool.reader,
+        ``Eval.Payload.Full.ViaNull, ``Eval.Payload.Sequence.Reached,
+        ``Eval.Payload.Sequence.Read, ``Eval.Payload.Sequence.protect,
+        ``Eval.Payload.Sequence.retain, ``Eval.Payload.Sequence.retained,
+        ``Eval.Payload.ViaDelete, ``VerifySequencePool.respond]),
+      (``Eval.Payload.Initial.asLoop, [
+        ``ISA.Core.StackItems.Owned.backed, ``Eval.Payload.Initial.Loop.mk,
+        ``Eval.Payload.Initial.Slots.mk, ``Eval.Payload.Sequence.Current.cur,
+        ``Eval.Payload.Sequence.Current.frame, ``Eval.Payload.Sequence.Current.images,
+        ``Eval.Payload.Sequence.Current.stack, ``Eval.Payload.Sequence.Current.vector]),
+      (``Eval.Payload.Initial.finishNullReader, [
+        ``Btcd.RiscV.Instruction.jalr, ``Eval.ExitFrame.mk, ``Eval.Payload.Initial.Published,
+        ``Eval.Payload.Initial.publishedClear, ``Eval.Payload.Sequence.Source.after,
+        ``Eval.Payload.advancePush, ``Eval.Saved, ``Eval.returns_success, ``ISA.RV64.Returns,
+        ``ISA.RV64.fetch]),
+      (``Eval.Payload.Initial.growNullEntries, [
+        ``ISA.Core.StackItems.Backed.framed, ``ISA.Core.StackItems.Backed.mk,
+        ``ISA.Core.StackItems.Contents.append, ``ISA.Core.StackItems.withItems_buffers,
+        ``Eval.Payload.Full.Result.earlier, ``Eval.Payload.Full.Result.top,
+        ``Eval.Payload.freshPrior]),
+      (``Eval.Payload.Initial.publishedClear, [
+        ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Fresh.apart, ``ISA.Core.Output.Header,
+        ``ISA.Core.StackItems.Backed, ``ISA.Core.StackItems.Backed.protectedReads,
+        ``ISA.Core.StackItems.Contents, ``ISA.Core.StackItems.Contents.after,
+        ``ISA.Core.StackItems.headersOfReads, ``ISA.Core.StackItems.prior,
+        ``Eval.Numeric.sameClear, ``Eval.Payload.Initial.Published, ``Eval.clearError,
+        ``Eval.clearError_read]),
+      (``Eval.Payload.Initial.retainNull, [
+        ``ISA.Core.SequencePool.reader, ``ISA.Core.StackItems.withItems,
+        ``ISA.Core.StackItems.withRegion, ``Eval.Payload.Sequence.retain]),
+      (``Eval.Payload.Initial.returns_bothZero, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.read,
+        ``ISA.Core.ScriptRange.empty, ``Eval.Payload.Full.ViaNull,
+        ``Eval.Payload.Initial.AfterZero.readNull, ``Eval.Payload.Initial.BothZeroPath,
+        ``Eval.Payload.Initial.BothZeroRead, ``Eval.Payload.Initial.BothZeroRead.grow,
+        ``Eval.Payload.Initial.Published, ``Eval.Payload.Initial.beginZeroLength,
+        ``Eval.Payload.Initial.finishNullReader, ``Eval.Payload.Initial.initialArray,
+        ``Eval.Payload.Sequence.Setup.context, ``Eval.Payload.Sequence.Setup.source,
+        ``Eval.Payload.Sequence.Source.drop, ``ISA.RV64.Returns,
+        ``VerifySequencePool.headerAddress, ``ISA.Spend.ZeroKeyPush]),
+      (``Eval.Payload.Initial.returns_withZeroKey, [
+        ``BtcLean.Script.Token.data, ``ISA.Core.SequencePool.headers,
+        ``Eval.Payload.Initial.Published, ``Eval.Payload.Initial.WithZeroKey,
+        ``Eval.Payload.Initial.returns_bothZero, ``Eval.Payload.Initial.returns_zeroKey,
+        ``Eval.Payload.Initial.zeroKeyItems, ``Eval.Payload.Sequence.Setup, ``ISA.RV64.Returns,
+        ``ISA.Spend.ZeroKeyPush]),
+      (``Eval.Payload.Initial.returns_zeroKey, [
+        ``BtcLean.Script.Token.byteSize, ``ISA.Core.ScriptRange.empty,
+        ``ISA.Core.SequencePool.Earlier.append, ``ISA.Core.SequencePool.Low.empty,
+        ``ISA.Core.SequencePool.payload, ``Eval.Payload.Full.ViaNull,
+        ``Eval.Payload.Initial.Loop.growNull, ``Eval.Payload.Initial.Published,
+        ``Eval.Payload.Initial.ZeroKeyPath, ``Eval.Payload.Initial.asLoop,
+        ``Eval.Payload.Initial.finishSlots, ``Eval.Payload.Initial.signatureFirst,
+        ``Eval.Payload.Sequence.Current.read, ``Eval.Payload.Sequence.Setup.context,
+        ``Eval.Payload.Sequence.Setup.source, ``Eval.Payload.Sequence.Source.drop,
+        ``Eval.Payload.ViaDelete, ``ISA.RV64.Returns, ``VerifySequencePool.read,
+        ``VerifySequencePool.releases, ``ISA.Spend.ZeroKeyPush]),
+      (``Eval.Payload.Initial.signatureFirst, [
+        ``BtcLean.Script.Token.read, ``Eval.Payload.Library.after,
+        ``Eval.Payload.Sequence.Current, ``Eval.Payload.Sequence.Reached,
+        ``Eval.Payload.Sequence.Setup, ``Eval.Payload.Sequence.firstAdvance,
+        ``Eval.Payload.insert, ``Eval.Payload.readyWithRefs, ``VerifySequencePool.first,
+        ``VerifySequencePool.initial, ``VerifySequencePool.moves,
+        ``VerifySequencePool.readerAddress, ``VerifySequencePool.readerRuntime]),
+      (``Eval.Payload.Initial.zeroKeyItems, [
+        ``ISA.Core.SequencePool.payload, ``ISA.Core.StackItems.Items]),
+      (``StackCopy.NullGrowth, [
+        ``Btcd.RiscV.Instruction.jalr, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``Eval.Payload.withBuffer, ``StackCopy.NullMove, ``StackCopy.ViaRelease,
+        ``ISA.RV64.fetch]),
+      (``StackCopy.NullGrowth.mapped, [
+        ``Btcd.RiscV.Text.Mapped, ``CheckedTrace.mapped, ``Eval.Numeric.ViaNew.mapped,
+        ``StackCopy.NullGrowth, ``StackCopy.NullMove, ``StackCopy.beforeMove_prior,
+        ``ISA.Tokenizer.Keeps.mapped]),
+      (``StackCopy.NullMove, [
+        ``Btcd.RiscV.State.pc, ``ISA.RV64.CheckedTrace, ``Eval.Numeric.ViaNew,
+        ``StackCopy.beforeMove]),
+      (``StackCopy.beginNullMove, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.Core.Output.Header,
+        ``ISA.EvalImages.coreRV64StackCopy, ``Block.checkedPre, ``ISA.RV64.CheckedArrives,
+        ``StackCopy.Moving, ``ISA.RV64.TextAccess, ``ISA.RV64.checked_arrives_block,
+        ``ISA.Scan.Framed, ``ISA.Spend.rvSlot]),
+      (``StackCopy.relocateNull, [
+        ``ISA.Core.Heap.Fresh, ``ISA.Core.Heap.Fresh.apart, ``ISA.Core.Heap.Image.after,
+        ``ISA.Core.Relocated.sameSlot, ``CheckedTrace.mapped, ``Eval.Payload.bufferLive,
+        ``StackCopy.GrowRuntime, ``StackCopy.GrowthInputs, ``StackCopy.NullMove,
+        ``StackCopy.beforeMove_prior, ``StackCopy.beginNullMove, ``StackCopy.growthSlot,
+        ``StackCopy.relocate, ``StackCopy.reserveArray]),
+      (``StackCopy.returns_nullGrowth, [
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Fresh.apart,
+        ``ISA.Core.Heap.Image.after, ``ISA.RV64.CheckedStep, ``Eval.Payload.bufferLive,
+        ``Eval.Payload.freshPrior, ``StackCopy.GrowRuntime, ``StackCopy.Grown,
+        ``StackCopy.GrowthInputs, ``StackCopy.GrowthInputs.fetch,
+        ``StackCopy.GrowthInputs.release, ``StackCopy.NullGrowth, ``StackCopy.NullMove,
+        ``StackCopy.ReleaseRuntime, ``StackCopy.beforeMove_prior, ``StackCopy.relocateNull,
+        ``StackCopy.returns_moved, ``ISA.RV64.fetch, ``ISA.Spend.rvSlot]),
+      (``VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive, [
+        ``ISA.Core.StackItems.Contents.after, ``ISA.Core.StackItems.headersOfReads,
+        ``EngineWitness.separate, ``Eval.Payload.Initial.zeroKeyItems,
+        ``Verify.ItemStack.apart, ``Verify.ItemStack.entries, ``Verify.ItemStack.mk,
+        ``Verify.ItemStack.owned, ``Verify.ItemStack.slots, ``VerifySequenceFixture.kept,
+        ``VerifySplitFixture.Flagged.backupApart, ``VerifySplitFixture.Flagged.signaturePtr]),
+      (``VerifySplitFixture.Flagged.SavedZeroKey, [
+        ``BtcLean.Script.Flags.p2sh, ``Verify.EmptyCopy,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup]),
+      (``VerifySplitFixture.Flagged.ViaSignatureCopy, [
+        ``ISA.Core.SequencePool.payload, ``ISA.RV64.CheckedTrace,
+        ``VerifySequencePool.permissions, ``VerifySplitFixture.Flagged.ViaBackupItem,
+        ``VerifySplitFixture.Flagged.backup]),
+      (``VerifySplitFixture.Flagged.ViaZeroKeyBackup, [
+        ``ISA.RV64.CheckedTrace, ``VerifySequencePool.permissions,
+        ``VerifySplitFixture.Flagged.ViaBackupNew, ``VerifySplitFixture.Flagged.ViaZeroKeyPair,
+        ``VerifySplitFixture.Flagged.backup, ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.ViaZeroKeyLock, [
+        ``BtcLean.Script.Flags.p2sh, ``Memset.Via, ``VerifySequencePool.respond,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyBackup, ``VerifyWitness.fill,
+        ``VerifyWitness.sp]),
+      (``VerifySplitFixture.Flagged.ViaZeroKeyPair, [
+        ``Btcd.RiscV.State.pc, ``ISA.RV64.CheckedTrace, ``VerifySequencePool.permissions,
+        ``VerifySplitFixture.Flagged.ViaSignatureCopy,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.ZeroKeyBackup, [
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.mk]),
+      (``VerifySplitFixture.Flagged.ZeroKeyBackup.mk, [
+        ``ISA.Core.Heap.Fresh, ``ISA.Core.Output.Header, ``ISA.Core.StackItems.Backed,
+        ``ISA.Core.StackItems.Contents, ``ISA.Core.StackItems.withItems,
+        ``Permissions.readable, ``Permissions.writable, ``VerifySequencePool.permissions,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup, ``VerifySplitFixture.Flagged.backup,
+        ``VerifySplitFixture.Flagged.below, ``VerifySplitFixture.Flagged.savedZeroKey,
+        ``VerifyWitness.sp]),
+      (``VerifySplitFixture.Flagged.ZeroKeyBackup.written, [
+        ``ISA.Core.Heap.Fresh.apart, ``ISA.Core.StackItems.Backed.protectedReads,
+        ``ISA.Core.StackItems.Contents.after, ``ISA.Core.StackItems.headersOfReads,
+        ``ISA.Core.StackItems.prior, ``Verify.Written, ``VerifySequenceFixture.kept,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.entries,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.header,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.mk,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.owned,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.slots,
+        ``VerifySplitFixture.Flagged.savedZeroKey]),
+      (``VerifySplitFixture.Flagged.ZeroKeyCopied, [
+        ``ISA.Core.CallerMemory, ``VerifySplitFixture.Flagged.ZeroKeyCopied.mk]),
+      (``VerifySplitFixture.Flagged.ZeroKeyCopied.fills, [
+        ``ISA.Core.CallerMemory, ``Memset.Via, ``Memset.Via.prepend, ``Verify.EvalCall,
+        ``Verify.Written, ``Verify.preparePkKeeping, ``Verify.requestPk,
+        ``Verify.selectedWitness, ``VerifySequencePool.fills, ``VerifySequencePool.respond,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.args,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.bit,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.witness,
+        ``VerifySplitFixture.Flagged.fillContext]),
+      (``VerifySplitFixture.Flagged.ZeroKeyCopied.mk, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``ISA.Core.CallerMemory,
+        ``ISA.Core.SequencePool.headers, ``Eval.Payload.Initial.zeroKeyItems,
+        ``Verify.ItemStack, ``Verify.Live, ``Verify.Protected, ``Verify.Saved,
+        ``Verify.selectedWitness, ``VerifySequenceFixture.live,
+        ``VerifySequencePool.permissions, ``VerifySplitFixture.Flagged.ZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied, ``VerifySplitFixture.Flagged.registers,
+        ``VerifySplitFixture.memory, ``VerifyWitness.low, ``VerifyWitness.sp,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.ZeroKeyLockCall, [
+        ``ISA.Core.CallerMemory, ``VerifySplitFixture.Flagged.ZeroKeyLockCall.mk]),
+      (``VerifySplitFixture.Flagged.ZeroKeyLockCall.context, [
+        ``ISA.Core.CallerMemory, ``Eval.Payload.AppendLibrary,
+        ``Eval.Payload.AppendLibrary.mono, ``Eval.Payload.Sequence.Context,
+        ``Eval.Payload.Sequence.Context.mono, ``Verify.Legacy.loaded, ``Verify.Legacy.restore,
+        ``Verify.Locking.protectedReads, ``Verify.PairLibrary.after,
+        ``Verify.PairLibrary.protectedReads, ``Verify.PairTables.protectedReads,
+        ``Verify.Zero.protectedReads, ``Verify.setupLockingScript,
+        ``VerifySequenceFixture.frames, ``VerifySequenceFixture.kept,
+        ``VerifySequenceFixture.range, ``VerifySplitFixture.Flagged.ZeroKeyLockCall,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.call,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.keep,
+        ``VerifySplitFixture.Flagged.legacyInputs, ``VerifySplitFixture.Flagged.lockLive,
+        ``VerifySplitFixture.Flagged.masks, ``VerifySplitFixture.Flagged.moreLive,
+        ``VerifySplitFixture.Flagged.resources, ``VerifySplitFixture.environment,
+        ``VerifySplitFixture.gaps, ``VerifySplitFixture.library, ``VerifySplitFixture.loaded,
+        ``VerifySplitFixture.locking, ``VerifySplitFixture.memory, ``VerifySplitFixture.suffix,
+        ``VerifySplitFixture.tables, ``VerifyWitness.away]),
+      (``VerifySplitFixture.Flagged.ZeroKeyLockCall.enterDup, [
+        ``ISA.Core.CallerMemory, ``ISA.Core.ScriptRange, ``ISA.RV64.CheckedTrace,
+        ``Eval.Dup.Prefix, ``Eval.Payload.Initial.zeroKeyItems,
+        ``Eval.Payload.Sequence.Incoming, ``Eval.SigInputs, ``Verify.ItemStack.enterDup,
+        ``VerifySequenceFixture.frames, ``VerifySequenceFixture.kept,
+        ``VerifySequenceFixture.range, ``VerifySplitFixture.Flagged.ZeroKeyLockCall,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.call,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.keep,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.stack,
+        ``VerifySplitFixture.Flagged.legacyInputs, ``VerifySplitFixture.Flagged.lockLive,
+        ``VerifySplitFixture.Flagged.protectedIncoming, ``VerifySplitFixture.Flagged.resources,
+        ``VerifySplitFixture.Flagged.zeroKeyEarlier, ``VerifySplitFixture.dispatch,
+        ``VerifySplitFixture.environment, ``VerifySplitFixture.gaps,
+        ``VerifySplitFixture.loaded, ``VerifySplitFixture.locking, ``VerifySplitFixture.memory,
+        ``VerifySplitFixture.suffix, ``VerifyWitness.away, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.Spend.ZeroKeyPush.pair_iff]),
+      (``VerifySplitFixture.Flagged.ZeroKeyLockCall.mk, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``ISA.Core.CallerMemory, ``ISA.Core.SequencePool.headers,
+        ``Eval.Payload.Initial.zeroKeyItems, ``Verify.EvalCall, ``Verify.ItemStack,
+        ``Verify.Protected, ``Verify.Saved, ``Verify.selectedWitness,
+        ``VerifySequenceFixture.live, ``VerifySequencePool.permissions,
+        ``VerifySplitFixture.Flagged.SavedZeroKey, ``VerifySplitFixture.Flagged.ViaZeroKeyLock,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked, ``VerifySplitFixture.Flagged.registers,
+        ``VerifySplitFixture.memory, ``VerifyWitness.low, ``VerifyWitness.sp,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.ZeroKeyUnlocked, [
+        ``ISA.Core.CallerMemory, ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.mk]),
+      (``VerifySplitFixture.Flagged.ZeroKeyUnlocked.backupCode, [
+        ``ISA.Core.CallerMemory, ``Verify.Loaded.verdictText, ``Verify.Protected.mapped,
+        ``VerifySequenceFixture.kept, ``VerifySequenceFixture.outside,
+        ``VerifySplitFixture.Flagged.BackupCode, ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.resources, ``VerifySplitFixture.library,
+        ``VerifySplitFixture.loaded, ``VerifyWitness.away]),
+      (``VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied, [
+        ``ISA.Core.CallerMemory, ``Eval.Payload.Initial.zeroKeyItems, ``Verify.Protected,
+        ``Verify.selectedWitness, ``VerifySplitFixture.Flagged.BackupCode.spilled,
+        ``VerifySplitFixture.Flagged.BackupCode.stored,
+        ``VerifySplitFixture.Flagged.BackupWrites.protected,
+        ``VerifySplitFixture.Flagged.BackupWrites.saved,
+        ``VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive,
+        ``VerifySplitFixture.Flagged.ViaBackupNew,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyPair,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup, ``VerifySplitFixture.Flagged.ZeroKeyCopied,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.mk,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.backupCode,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.frame,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.stack,
+        ``VerifySplitFixture.Flagged.backupApart, ``VerifySplitFixture.Flagged.backupStart,
+        ``VerifySplitFixture.Flagged.backupZeroKeyPair,
+        ``VerifySplitFixture.Flagged.publishZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.registers, ``VerifySplitFixture.Flagged.signaturePtr,
+        ``VerifySplitFixture.Flagged.zeroKeySources, ``VerifySplitFixture.memory]),
+      (``VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock, [
+        ``BtcLean.Script.Flags.p2sh, ``ISA.Core.CallerMemory,
+        ``Eval.Payload.Initial.zeroKeyItems, ``Verify.ItemStack.written, ``Verify.passStack,
+        ``Verify.selectedWitness, ``VerifySequencePool.fills,
+        ``VerifySplitFixture.Flagged.SavedZeroKey,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyLock,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.written,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.fills,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.keep,
+        ``VerifySplitFixture.Flagged.ZeroKeyCopied.stack,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall,
+        ``VerifySplitFixture.Flagged.ZeroKeyLockCall.mk,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.frame,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.stack,
+        ``VerifySplitFixture.Flagged.fillContext, ``VerifySplitFixture.Flagged.masks,
+        ``VerifySplitFixture.Flagged.resources, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.Spend.ZeroKeyPush.pair_iff]),
+      (``VerifySplitFixture.Flagged.ZeroKeyUnlocked.mk, [
+        ``BtcLean.Script.ScriptError, ``BtcLean.Script.SigVersion.base,
+        ``BtcLean.Script.SignatureChecker, ``BtcLean.Script.Token.data, ``BtcLean.Script.eval,
+        ``Btcd.RiscV.Instruction, ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.mk, ``ISA.Core.CallerMemory, ``ISA.Core.SequencePool.headers,
+        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``Eval.Payload.Initial.WithZeroKey,
+        ``Eval.Payload.Initial.zeroKeyItems, ``Memset.Via, ``Verify.EvalCall,
+        ``Verify.ItemStack, ``Verify.UnlockFrame, ``Verify.child, ``VerifySequenceFixture.live,
+        ``VerifySequenceFixture.regs, ``VerifySequencePool.permissions,
+        ``VerifySequencePool.respond, ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.registers, ``VerifySplitFixture.memory,
+        ``VerifyWitness.fill, ``VerifyWitness.low, ``VerifyWitness.sp, ``ISA.RV64.fetch,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.backupFirstSignature, [
+        ``Btcd.RiscV.State.pc, ``ISA.Core.Output.Header, ``ISA.Core.Output.Holds,
+        ``ISA.Core.SequencePool.headers, ``ISA.Core.SequencePool.payload,
+        ``Verify.copyNullElement, ``VerifySplitFixture.Flagged.BackupCode,
+        ``VerifySplitFixture.Flagged.BackupSlot.before,
+        ``VerifySplitFixture.Flagged.BackupSlot.frame,
+        ``VerifySplitFixture.Flagged.BackupSlot.safe,
+        ``VerifySplitFixture.Flagged.BackupSlot.write,
+        ``VerifySplitFixture.Flagged.ViaSignatureCopy, ``VerifySplitFixture.Flagged.backupStep,
+        ``VerifySplitFixture.Flagged.signaturePtr]),
+      (``VerifySplitFixture.Flagged.backupZeroKeyPair, [
+        ``Btcd.RiscV.State.pc, ``ISA.Core.Output.Header, ``ISA.Core.Output.Holds,
+        ``EngineWitness.separate, ``Verify.copyNullElement,
+        ``VerifySplitFixture.Flagged.BackupCode,
+        ``VerifySplitFixture.Flagged.BackupCode.stored,
+        ``VerifySplitFixture.Flagged.BackupSlot.before,
+        ``VerifySplitFixture.Flagged.BackupSlot.frame,
+        ``VerifySplitFixture.Flagged.BackupSlot.safe,
+        ``VerifySplitFixture.Flagged.BackupSlot.space,
+        ``VerifySplitFixture.Flagged.BackupSlot.write,
+        ``VerifySplitFixture.Flagged.ViaSignatureCopy,
+        ``VerifySplitFixture.Flagged.ViaZeroKeyPair,
+        ``VerifySplitFixture.Flagged.backupFirstSignature,
+        ``VerifySplitFixture.Flagged.signaturePtr, ``ISA.Scan.Framed.byte]),
+      (``VerifySplitFixture.Flagged.lockZeroKey, [
+        ``ISA.Core.CallerMemory, ``VerifySplitFixture.Flagged.ZeroKeyLockCall,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock,
+        ``VerifySplitFixture.Flagged.unlockZeroKey, ``ISA.Spend.ZeroKeyPush]),
+      (``VerifySplitFixture.Flagged.publishZeroKeyBackup, [
+        ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``ISA.Core.Output.Header,
+        ``ISA.RV64.CheckedTrace, ``EngineWitness.separate, ``Verify.Live,
+        ``Verify.installCopyBytes, ``VerifySequenceFixture.frames,
+        ``VerifySplitFixture.Flagged.BackupCode,
+        ``VerifySplitFixture.Flagged.BackupSlot.before,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup, ``VerifySplitFixture.Flagged.signaturePtr,
+        ``VerifySplitFixture.Flagged.zeroKeyBackup, ``ISA.Scan.Framed.byte]),
+      (``VerifySplitFixture.Flagged.savedZeroKey, [
+        ``ISA.Core.StackItems.Items, ``VerifySplitFixture.Flagged.backup,
+        ``VerifySplitFixture.Flagged.buffer, ``VerifySplitFixture.Flagged.signaturePtr]),
+      (``VerifySplitFixture.Flagged.signaturePtr, [
+        ``Btcd.RiscV.Word]),
+      (``VerifySplitFixture.Flagged.unlockZeroKey, [
+        ``Btcd.RiscV.Instruction.jalr, ``ISA.Core.CallerMemory, ``ISA.RV64.CheckedStep,
+        ``Eval.Payload.Initial.WithZeroKey, ``Eval.Payload.Initial.returns_withZeroKey,
+        ``Eval.Payload.Initial.zeroKeyItems, ``Memset.Via, ``Verify.eval_location,
+        ``Verify.reachSigWithWitness, ``Verify.setupReadsAt, ``Verify.unlockFrame,
+        ``VerifySequenceFixture.bounded, ``VerifySequenceFixture.frames,
+        ``VerifySequenceFixture.kept, ``VerifySequencePool.fills,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked,
+        ``VerifySplitFixture.Flagged.ZeroKeyUnlocked.mk, ``VerifySplitFixture.Flagged.masks,
+        ``VerifySplitFixture.Flagged.registers, ``VerifySplitFixture.Flagged.resources,
+        ``VerifySplitFixture.environment, ``VerifySplitFixture.library,
+        ``VerifySplitFixture.loaded, ``VerifySplitFixture.memory, ``VerifySplitFixture.ready,
+        ``VerifySplitFixture.sigRangeInPage, ``VerifySplitFixture.tables,
+        ``VerifySplitFixture.unlockingInPage, ``VerifyWitness.away, ``ISA.RV64.fetch,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.eval, ``ISA.Spend.ZeroKeyPush.length,
+        ``ISA.Spend.ZeroKeyPush.nonempty, ``ISA.Spend.ZeroKeyPush.readAll,
+        ``ISA.Spend.coreFlagWord, ``ISA.SpendImages.coreRV64VerifyScriptBase]),
+      (``VerifySplitFixture.Flagged.zeroKeyBackup, [
+        ``ISA.Core.Heap.Fresh, ``ISA.Core.Output.Header, ``ISA.Core.Output.Holds,
+        ``ISA.Core.SequencePool.region, ``ISA.Core.StackItems.Contents,
+        ``ISA.Core.StackItems.Owned.appendWithArray, ``ISA.Core.StackItems.Owned.nil,
+        ``ISA.Core.StackItems.restrictFresh, ``ISA.Core.StackItems.withItems_buffers,
+        ``ISA.Core.StackItems.withItems_nil, ``VerifySplitFixture.Flagged.BackupSlot.space,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup,
+        ``VerifySplitFixture.Flagged.ZeroKeyBackup.mk,
+        ``VerifySplitFixture.Flagged.backupSpace, ``VerifySplitFixture.Flagged.savedZeroKey,
+        ``VerifySplitFixture.Flagged.signaturePtr]),
+      (``VerifySplitFixture.Flagged.zeroKeyEarlier, [
+        ``ISA.Core.SequencePool.Earlier, ``ISA.Core.SequencePool.Earlier.append,
+        ``ISA.Core.SequencePool.Low.empty, ``Eval.Payload.Initial.zeroKeyItems,
+        ``VerifySequenceFixture.bounded]),
+      (``VerifySplitFixture.Flagged.zeroKeySources, [
+        ``ISA.Core.Output.Header, ``ISA.Core.Output.Holds, ``ISA.Core.SequencePool.payload,
+        ``ISA.Core.StackItems.Backed.fresh, ``ISA.Core.StackItems.Contents.head,
+        ``ISA.Core.StackItems.Contents.tail, ``Eval.Payload.Initial.zeroKeyItems,
+        ``Verify.ItemStack.apart, ``Verify.ItemStack.entries, ``Verify.ItemStack.owned,
+        ``Verify.ItemStack.slots, ``VerifySequenceFixture.kept,
+        ``VerifySplitFixture.Flagged.signaturePtr, ``ISA.Scan.Framed.byte])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -25730,6 +26190,20 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.Eval.Payload.Initial.publishedClear,
+    ``ISA.RV64.Eval.Payload.Initial.retainNull,
+    ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.layout,
+    ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+    ``ISA.RV64.Eval.Payload.Initial.asLoop,
+    ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+    ``ISA.RV64.StackCopy.NullGrowth.mapped,
+    ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyBackup,
+    ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyEarlier,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.context,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.backupCode,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyBackup.written,
+    ``ISA.RV64.VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive,
+    ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeySources,
     ``ISA.Spend.verifyScript_keyHashZeroKey,
     ``ISA.Spend.scriptCheck_keyHashZeroKey,
     ``ISA.Spend.ZeroKeyPush.pair_iff,
@@ -27579,6 +28053,30 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Spend.scriptCheck_failedParse,
           ``ISA.Spend.FlaggedConstructors.agree_pushedKeyHash_four_of_reads] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.context then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.mk,
+          ``ISA.RV64.VerifySplitFixture.memory,
+          ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockLive,
+          ``ISA.RV64.Verify.Protected,
+          ``ISA.RV64.Verify.selectedWitness,
+          ``ISA.RV64.Verify.setupLockingScript,
+          ``ISA.RV64.Verify.PairLibrary.after,
+          ``ISA.RV64.Verify.Locking.protectedReads,
+          ``ISA.RV64.Verify.PairTables.protectedReads,
+          ``ISA.RV64.Verify.PairLibrary.protectedReads] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.backupCode then
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
           (``ISA.Spend.SerializerOutputs.record, [
@@ -29030,6 +29528,29 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
+    ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
+    ``ISA.RV64.Eval.Payload.Initial.returns_bothZero,
+    ``ISA.RV64.Eval.Payload.Initial.returns_withZeroKey,
+    ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+    ``ISA.RV64.Eval.Payload.Initial.Loop.growNull,
+    ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+    ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+    ``ISA.RV64.Eval.Payload.Full.nullPush,
+    ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+    ``ISA.RV64.Eval.Payload.Initial.returns_zeroKey,
+    ``ISA.RV64.StackCopy.returns_nullGrowth,
+    ``ISA.RV64.StackCopy.relocateNull,
+    ``ISA.RV64.StackCopy.beginNullMove,
+    ``ISA.RV64.VerifySplitFixture.Flagged.publishZeroKeyBackup,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.enterDup,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCopied.fills,
+    ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock,
+    ``ISA.RV64.VerifySplitFixture.Flagged.lockZeroKey,
+    ``ISA.RV64.VerifySplitFixture.Flagged.backupFirstSignature,
+    ``ISA.RV64.VerifySplitFixture.Flagged.backupZeroKeyPair,
+    ``ISA.RV64.VerifySplitFixture.Flagged.unlockZeroKey,
     ``ISA.RV64.EngineWitness.Candidate.reject_of_weight,
     ``ISA.RV64.EngineWitness.Candidate.reject,
     ``ISA.RV64.EngineWitness.Malformed.rejectOutside,
@@ -59263,6 +59784,437 @@ private def forEachSpendPath
           ``ISA.Spend.keyHashLength,
           ``ISA.RV64.EngineWitness.Malformed.reject_of_weight,
           ``ISA.X86.EngineWitness.Malformed.reject_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.finishNullReader then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.returns_bothZero then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+          ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+          ``ISA.RV64.StackCopy.returns_nullGrowth,
+          ``ISA.RV64.Eval.Payload.Full.nullPush,
+          ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+          ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+          ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.atDelete,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.Eval.Payload.Initial.beginZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+          ``ISA.RV64.Eval.readZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.layout,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
+          ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
+          ``ISA.RV64.Eval.Payload.Initial.publishedClear,
+          ``ISA.RV64.Eval.returns_success] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Eval.Payload.Initial.returns_zeroKey,
+          ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+          ``ISA.RV64.Eval.Payload.Initial.finishSlots,
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.GetOp.checkedGrowth] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.returns_withZeroKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+          ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+          ``ISA.RV64.StackCopy.returns_nullGrowth,
+          ``ISA.RV64.Eval.Payload.Full.nullPush,
+          ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+          ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+          ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.atDelete,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+          ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.VerifySequencePool.moves,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.read,
+          ``ISA.RV64.Eval.Payload.Initial.Loop.growNull,
+          ``ISA.RV64.Eval.Payload.Initial.finishSlots,
+          ``ISA.RV64.VerifySequencePool.releases,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checkedGrowth,
+          ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.Eval.Payload.Initial.beginZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+          ``ISA.RV64.Eval.readZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.layout,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
+          ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
+          ``ISA.RV64.Eval.Payload.Initial.publishedClear,
+          ``ISA.RV64.Eval.returns_success] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.Loop.growNull then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Full.nullPush then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.StackCopy.copyPayload] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.signatureFirst then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.Eval.Payload.Initial.returns_zeroKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+          ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+          ``ISA.RV64.StackCopy.returns_nullGrowth,
+          ``ISA.RV64.Eval.Payload.Full.nullPush,
+          ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+          ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+          ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.atDelete,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+          ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.VerifySequencePool.moves,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.read,
+          ``ISA.RV64.Eval.Payload.Initial.Loop.growNull,
+          ``ISA.RV64.Eval.Payload.Initial.finishSlots,
+          ``ISA.RV64.VerifySequencePool.releases,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checkedGrowth,
+          ``ISA.RV64.Eval.Payload.returns_released] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Eval.Payload.Initial.returns_bothZero,
+          ``ISA.RV64.Eval.Payload.Initial.beginZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+          ``ISA.RV64.Eval.Payload.Initial.finishNullReader] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.StackCopy.returns_nullGrowth then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.StackCopy.copyPayload] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.StackCopy.relocateNull then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.StackCopy.beginNullMove then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.publishZeroKeyBackup then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.enterDup then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.mk,
+          ``ISA.RV64.VerifySplitFixture.memory,
+          ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockLive,
+          ``ISA.RV64.Verify.Protected,
+          ``ISA.RV64.Verify.selectedWitness,
+          ``ISA.RV64.GetOp.returns_one,
+          ``ISA.RV64.Eval.Dup.enterPrefix,
+          ``ISA.RV64.Verify.ItemStack.enterDup,
+          ``ISA.Spend.ZeroKeyPush.pair_iff,
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.RV64.VerifySplitFixture.Flagged.protectedIncoming,
+          ``ISA.Core.ScriptRange,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStart,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeySources,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupFirstSignature,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStep,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupZeroKeyPair,
+          ``ISA.RV64.Verify.copyNullElement,
+          ``ISA.RV64.Verify.copyNullPayload,
+          ``ISA.RV64.VerifySplitFixture.Flagged.publishZeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lock,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCopied.fills then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.Verify.passStack,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lock] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStart,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeySources,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupFirstSignature,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStep,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupZeroKeyPair,
+          ``ISA.RV64.Verify.copyNullElement,
+          ``ISA.RV64.Verify.copyNullPayload,
+          ``ISA.RV64.VerifySplitFixture.Flagged.publishZeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCopied.fills,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyBackup.written,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.mk,
+          ``ISA.RV64.VerifySplitFixture.Flagged.SavedZeroKey,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ViaZeroKeyLock,
+          ``ISA.RV64.Verify.passStack,
+          ``ISA.RV64.Verify.preparePkKeeping,
+          ``ISA.RV64.Verify.requestPk,
+          ``ISA.RV64.Verify.fourthFillKeeping,
+          ``ISA.RV64.VerifySequencePool.fills,
+          ``BtcLean.Script.Flags.p2sh] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.NullUnlocked.lock,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.lockZeroKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+          ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+          ``ISA.RV64.StackCopy.returns_nullGrowth,
+          ``ISA.RV64.Eval.Payload.Full.nullPush,
+          ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+          ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+          ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.atDelete,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+          ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.VerifySequencePool.moves,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.read,
+          ``ISA.RV64.Eval.Payload.Initial.Loop.growNull,
+          ``ISA.RV64.Eval.Payload.Initial.finishSlots,
+          ``ISA.RV64.VerifySequencePool.releases,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checkedGrowth,
+          ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.Eval.Payload.Initial.beginZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+          ``ISA.RV64.Eval.readZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.layout,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
+          ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
+          ``ISA.RV64.Eval.Payload.Initial.publishedClear,
+          ``ISA.RV64.Eval.returns_success,
+          ``ISA.Spend.ZeroKeyPush,
+          ``ISA.Spend.ZeroKeyPush.eval,
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.RV64.Eval.Payload.Initial.returns_withZeroKey,
+          ``ISA.RV64.Eval.Payload.Initial.returns_bothZero,
+          ``ISA.RV64.Eval.Payload.Initial.returns_zeroKey,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.mk,
+          ``ISA.RV64.Verify.reachSigWithWitness,
+          ``ISA.RV64.Verify.setupReadsAt,
+          ``ISA.RV64.Verify.unlockFrame,
+          ``ISA.RV64.VerifySplitFixture.memory,
+          ``ISA.Core.CallerMemory,
+          ``ISA.RV64.VerifySequencePool.respond,
+          ``ISA.RV64.Verify.firstFill,
+          ``ISA.RV64.Verify.secondFill,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStart,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeySources,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupFirstSignature,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupStep,
+          ``ISA.RV64.VerifySplitFixture.Flagged.backupZeroKeyPair,
+          ``ISA.RV64.Verify.copyNullElement,
+          ``ISA.RV64.Verify.copyNullPayload,
+          ``ISA.RV64.VerifySplitFixture.Flagged.publishZeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyBackup,
+          ``ISA.RV64.VerifySplitFixture.Flagged.BackupWrites.zeroKeyActive,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.copied,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCopied.fills,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyBackup.written,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyLockCall.mk,
+          ``ISA.RV64.VerifySplitFixture.Flagged.SavedZeroKey,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ViaZeroKeyLock,
+          ``ISA.RV64.Verify.passStack,
+          ``ISA.RV64.Verify.preparePkKeeping,
+          ``ISA.RV64.Verify.requestPk,
+          ``ISA.RV64.Verify.fourthFillKeeping,
+          ``ISA.RV64.VerifySequencePool.fills,
+          ``BtcLean.Script.Flags.p2sh] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.Spend.verifyScript_keyHashZeroKey,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.backupFirstSignature then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.backupZeroKeyPair then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.VerifySplitFixture.Flagged.unlockZeroKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.StackCopy.beginNullMove,
+          ``ISA.RV64.StackCopy.reserveArray,
+          ``ISA.RV64.StackCopy.relocate,
+          ``ISA.RV64.StackCopy.releaseOld,
+          ``ISA.RV64.StackCopy.returns_moved,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.RV64.Eval.Payload.Full.Layout.dispatchNull,
+          ``ISA.RV64.Eval.Payload.Full.Layout.resumeNull,
+          ``ISA.RV64.StackCopy.returns_nullGrowth,
+          ``ISA.RV64.Eval.Payload.Full.nullPush,
+          ``ISA.RV64.Eval.Payload.Full.ViaNull.mapped,
+          ``ISA.RV64.Eval.Payload.Initial.growNullEntries,
+          ``ISA.RV64.VerifySequencePool.growAt,
+          ``ISA.RV64.VerifySequencePool.atDelete,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.GetOp.checkedCopyReuse,
+          ``ISA.RV64.Eval.Payload.Initial.signatureFirst,
+          ``ISA.RV64.Eval.Payload.insert,
+          ``ISA.RV64.StackCopy.returns_payload,
+          ``ISA.RV64.VerifySequencePool.moves,
+          ``ISA.RV64.Eval.Payload.Sequence.Current.read,
+          ``ISA.RV64.Eval.Payload.Initial.Loop.growNull,
+          ``ISA.RV64.Eval.Payload.Initial.finishSlots,
+          ``ISA.RV64.VerifySequencePool.releases,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checkedGrowth,
+          ``ISA.RV64.Eval.Payload.returns_released,
+          ``ISA.RV64.Eval.Payload.Initial.beginZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.AfterZero.readNull,
+          ``ISA.RV64.Eval.readZeroLength,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.layout,
+          ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
+          ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
+          ``ISA.RV64.Eval.Payload.Initial.publishedClear,
+          ``ISA.RV64.Eval.returns_success,
+          ``ISA.Spend.ZeroKeyPush,
+          ``ISA.Spend.ZeroKeyPush.eval,
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.RV64.Eval.Payload.Initial.returns_withZeroKey,
+          ``ISA.RV64.Eval.Payload.Initial.returns_bothZero,
+          ``ISA.RV64.Eval.Payload.Initial.returns_zeroKey,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.mk,
+          ``ISA.RV64.Verify.reachSigWithWitness,
+          ``ISA.RV64.Verify.setupReadsAt,
+          ``ISA.RV64.Verify.unlockFrame,
+          ``ISA.RV64.VerifySplitFixture.memory,
+          ``ISA.Core.CallerMemory,
+          ``ISA.RV64.VerifySequencePool.respond,
+          ``ISA.RV64.Verify.firstFill,
+          ``ISA.RV64.Verify.secondFill] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Core.instCallerMemoryBitVec64,
+          ``ISA.RV64.VerifySplitFixture.Flagged.unlockEmpty,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockEmpty,
+          ``ISA.Spend.verifyScript_keyHashZeroKey,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey,
+          ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock,
+          ``ISA.RV64.VerifySplitFixture.Flagged.lockZeroKey] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [
