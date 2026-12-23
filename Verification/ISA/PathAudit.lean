@@ -3862,6 +3862,10 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroKeyLock
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyPair
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyUnlock
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyWrites
+import BtcLean.Impl.ISA.RV64.ExecuteNilReturn
+import BtcLean.Impl.ISA.RV64.ExecuteNilSlot
+import BtcLean.Impl.ISA.X86.ExecuteNilReturn
+import BtcLean.Impl.ISA.X86.ExecuteNilSlot
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -26174,6 +26178,99 @@ run_cmd do
         ``VerifySplitFixture.Flagged.signaturePtr, ``ISA.Scan.Framed.byte])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the nil slice stores and the dispatcher return above the previous stack.
+open ISA.RV64 in
+run_cmd do
+  for (caller, parts) in [
+      (``Execute.dispatchNil, [
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.casesOn, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.mk, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``Btcd.RiscV.storeLE,
+        ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``CheckedTrace.mapped, ``Execute.PushStack, ``Execute.PushStack.align,
+        ``Execute.PushStack.aligned, ``Execute.PushStack.barrier, ``Execute.PushStack.bound,
+        ``Execute.PushStack.clear, ``Execute.PushStack.engine, ``Execute.PushStack.engineFlag,
+        ``Execute.PushStack.flag, ``Execute.PushStack.read, ``Execute.PushStack.slot,
+        ``Execute.PushStack.space, ``Execute.PushStack.update, ``Execute.PushStack.write,
+        ``Execute.dispatchEntry, ``Execute.dispatchStores, ``Execute.dispatchStores_framed,
+        ``Execute.leaveZero, ``Execute.nilRoom, ``Execute.pushCodeApart, ``Execute.pushHeader,
+        ``Execute.pushLink, ``Execute.selectZero, ``Execute.storeNil, ``Execute.zeroFrame,
+        ``Execute.zeroFrame_framed, ``NewEngine.SliceAt, ``ISA.RV64.Returns,
+        ``ISA.RV64.RunToRet, ``ISA.RV64.TextAccess, ``ISA.RV64.fetch,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase,
+        ``ISA.StackPush.slot, ``ISA.StackPush.write, ``ISA.TokenizerImages.btcdRV64Barrier]),
+      (``Execute.nilRoom, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.mk, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.Allowed, ``Block.checkedPre, ``ISA.RV64.CheckedArrives,
+        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``NewEngine.SliceAt,
+        ``ISA.RV64.TextAccess, ``ISA.RV64.checked_arrives_block, ``ISA.Spend.rvSlot,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase]),
+      (``Execute.storeNil, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.mk, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE,
+        ``Btcd.RiscV.store64, ``Btcd.RiscV.storeLE, ``ISA.RV64.Allowed, ``Block.checkedPre,
+        ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``Execute.slotAddress, ``ISA.RV64.TextAccess, ``ISA.RV64.checked_arrives_block,
+        ``ISA.Spend.rvSlot, ``ISA.SpendImages.btcdRV64DispatchOpcode,
+        ``ISA.SpendImages.btcdRV64DispatchOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.StackPush.write, ``ISA.TokenizerImages.btcdRV64Barrier])] do
+    checkDirectEdges (parts.map (caller, ·))
+
+-- Check the nil slice stores and both x86-64 opcode returns from the selected OP_0.
+open ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``Execute.HandlerWith.pushNil, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.SpendImages.btcdAMD64ExecuteOpcode,
+        ``ISA.SpendImages.btcdAMD64ExecuteOpcodeBase, ``ISA.StackPush.fields,
+        ``ISA.StackPush.slot, ``ISA.StackPush.write, ``ISA.TokenizerImages.btcdAMD64Barrier,
+        ``ISA.TokenizerImages.btcdAMD64OpcodesBase, ``ISA.X86.CheckedArrives,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``Execute.HandlerWith,
+        ``Execute.NilHandler, ``Execute.PushSpace, ``Execute.PushSpace.away,
+        ``Execute.PushSpace.bound, ``Execute.PushSpace.fits, ``Execute.PushSpace.flag,
+        ``Execute.PushSpace.frame, ``Execute.PushSpace.items, ``Execute.PushSpace.room,
+        ``Execute.PushSpace.slotFlag, ``Execute.PushSpace.write, ``Execute.SliceBack,
+        ``Execute.StepAccess, ``Execute.StepAccess.apart, ``Execute.StepAccess.barrier,
+        ``Execute.StepAccess.engine, ``Execute.StepAccess.read, ``Execute.StepAccess.stackFlag,
+        ``Execute.jumpStoresWith, ``Execute.leaveOpcode, ``Execute.leaveZero,
+        ``Execute.missesText, ``Execute.pushMemory, ``Execute.pushMemory_links,
+        ``Execute.pushSpills, ``Execute.pushSpills_framed, ``Execute.pushSpills_stack,
+        ``Execute.skipNilGrowth, ``Execute.sliceStores, ``Execute.storeNil, ``Instruction.ret,
+        ``Opcode.constant_targets, ``Opcode.target, ``ISA.X86.Returns, ``ISA.X86.RunToRet,
+        ``ISA.X86.State.casesOn, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem,
+        ``ISA.X86.State.mk, ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.UserSpan,
+        ``ISA.X86.firstDecode]),
+      (``Execute.NilHandler, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.SpendImages.btcdAMD64ExecuteOpcode,
+        ``ISA.SpendImages.btcdAMD64ExecuteOpcodeBase, ``ISA.TokenizerImages.btcdAMD64Barrier,
+        ``Execute.HandlerWith, ``Execute.PushSpace, ``Execute.SliceBack, ``Execute.StepAccess,
+        ``Execute.sliceStores, ``ISA.X86.Returns, ``ISA.X86.State.mem, ``ISA.X86.UserSpan]),
+      (``Execute.skipNilGrowth, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.Spend.xSlot, ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase, ``ISA.X86.Allowed, ``Block.accessPre,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``ISA.X86.State.flags, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.mk,
+        ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.UserSpan,
+        ``ISA.X86.checked_arrives_block]),
+      (``Execute.storeNil, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``Btcd.RiscV.storeLE, ``ISA.Spend.xSlot,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.StackPush.write, ``ISA.TokenizerImages.btcdAMD64Barrier, ``ISA.X86.Allowed,
+        ``Block.accessPre, ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep,
+        ``ISA.X86.CheckedTrace, ``Execute.stackSlotAddress, ``ISA.X86.State.flags,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.mk, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.UserSpan, ``ISA.X86.checked_arrives_block])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -29528,6 +29625,9 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.Execute.dispatchNil,
+    ``ISA.RV64.Execute.nilRoom,
+    ``ISA.RV64.Execute.storeNil,
     ``ISA.RV64.Eval.Payload.Initial.finishNullReader,
     ``ISA.RV64.Eval.Payload.Initial.BothZeroRead.grow,
     ``ISA.RV64.Eval.Payload.Initial.returns_bothZero,
@@ -30799,6 +30899,9 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.Execute.HandlerWith.pushNil,
+    ``ISA.X86.Execute.skipNilGrowth,
+    ``ISA.X86.Execute.storeNil,
     ``ISA.X86.EngineWitness.Candidate.reject_of_weight,
     ``ISA.X86.EngineWitness.Candidate.reject,
     ``ISA.X86.EngineWitness.Malformed.rejectOutside,
@@ -60215,6 +60318,97 @@ private def forEachSpendPath
           ``ISA.Spend.scriptCheck_keyHashZeroKey,
           ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.lock,
           ``ISA.RV64.VerifySplitFixture.Flagged.lockZeroKey] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.dispatchNil then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.storeNil,
+          ``ISA.RV64.Execute.leaveZero,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.RV64.Execute.dispatchEntry,
+          ``ISA.RV64.Execute.selectZero,
+          ``ISA.RV64.Execute.pushHeader,
+          ``ISA.RV64.Execute.nilRoom,
+          ``ISA.RV64.Execute.pushLink,
+          ``ISA.RV64.Execute.zeroFrame,
+          ``ISA.RV64.Execute.slotAddress] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.pushZero,
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchZero,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.nilRoom then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.pushZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.storeNil then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.pushZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.HandlerWith.pushNil then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.skipNilGrowth,
+          ``ISA.X86.Execute.pushMemory_links,
+          ``ISA.X86.Execute.leaveOpcode,
+          ``ISA.X86.Execute.NilHandler,
+          ``ISA.X86.Execute.HandlerWith,
+          ``ISA.X86.Execute.SliceBack,
+          ``ISA.X86.Opcode.constant_targets,
+          ``ISA.X86.Opcode.target,
+          ``ISA.StackPush.fields] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.pushZero,
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.skipNilGrowth then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.pushZero,
+          ``ISA.X86.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.storeNil then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.pushZero,
+          ``ISA.X86.Execute.firstZero] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

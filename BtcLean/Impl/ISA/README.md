@@ -1053,6 +1053,11 @@ Checked claims:
 * [RV64.Execute.dispatchZero](RV64/ExecuteZeroCall.lean) composes
   the linked dispatcher from entry through RET for a zero record.
   The saved register values and resulting memory are exact.
+* [RV64.Execute.dispatchNil](RV64/ExecuteNilReturn.lean) follows
+  the OP_0 dispatcher from its entry to the saved link. Given a nil
+  data pointer, spare stack capacity and a disabled write barrier,
+  [nilRoom and storeNil](RV64/ExecuteNilSlot.lean) check the capacity
+  branch and the nil slice stores at the current depth.
 * [RV64.Execute.afterZero_link](RV64/ExecuteZeroFrame.lean) locates
   the opcode link between the dispatcher spills. The push preserves
   that link and live reads outside the constructor frame.
@@ -1868,6 +1873,10 @@ Checked claims:
   indexed jump. [firstHandler](X86/ExecuteHandler.lean) follows the
   initial token from Execute entry to the address selected by its byte
   in the pinned 256-entry table.
+* [HandlerWith.pushNil](X86/ExecuteNilReturn.lean) follows the
+  x86-64 OP_0 target through both returns to Step. With a free slot
+  and the write barrier off, [skipNilGrowth and storeNil](X86/ExecuteNilSlot.lean)
+  increment the existing depth and write three zero words in that slot.
 * [firstZero](X86/ExecuteZero.lean) checks the inlined OP_0 push
   and both returns to Step. [ExecuteZeroPush](X86/ExecuteZeroPush.lean)
   and [ExecuteZeroFrame](X86/ExecuteZeroFrame.lean) show that the

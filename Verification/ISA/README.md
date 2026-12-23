@@ -1083,6 +1083,15 @@ original script. The key checker uses the actual offset in that
 script. A matching hash produces error 10, a mismatch produces 21
 and an unexpected witness produces 63 before Execute runs.
 
+The btcd OP_0 handlers can push a nil slice above an existing stack
+prefix when capacity remains and the write barrier is disabled.
+[RV64](../../BtcLean/Impl/ISA/RV64/ExecuteNilReturn.lean) starts at
+the dispatcher and returns to its saved link.
+[x86-64](../../BtcLean/Impl/ISA/X86/ExecuteNilReturn.lean) starts at
+the selected handler and returns through both links to Step.
+These results require the nil argument. An explicit zero length in
+a PUSHDATA header uses the original script buffer instead.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
