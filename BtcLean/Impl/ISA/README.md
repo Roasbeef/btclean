@@ -3714,6 +3714,13 @@ Checked claims:
   and [EmptyWriting.replay](RV64/VerifyZeroKeyReplayHash.lean)
   recover the same earlier states under this service, including the
   optional P2SH backup and both empty and nonempty signatures.
+* [VectorHashed.allocateEmpty](RV64/VerifyZeroKeyAllocate.lean)
+  reaches the RV64 Core allocator with the actual empty-key digest.
+  [EmptyCopied.vectorStacked](RV64/VerifyZeroKeyStacked.lean)
+  follows the copy and release to EvalScript +460. The signature,
+  null key and digest occupy three entries in the four-slot array.
+  [EmptyStacked.index](RV64/VerifyZeroKeySupply.lean) proves the
+  allocation index is now three.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

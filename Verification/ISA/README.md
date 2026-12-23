@@ -1090,6 +1090,14 @@ preserves every other response. The
 checks that the same runtime still answers all earlier calls through
 the unlocking return, optional backup, locking entry and DUP.
 
+After the duplicate is removed,
+[the 20-byte allocation](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyAllocate.lean)
+uses the new response at EvalScript +1912. The
+[copy and release](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyStacked.lean)
+place the digest in slot two and release the temporary buffer. The
+interpreter reaches the depth check with the signature, empty key
+and digest intact.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty
