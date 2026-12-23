@@ -1138,6 +1138,14 @@ same opcode and signature offset, including when the key uses a
 multi-byte length header. Step resumes with three entries and one
 charged operation.
 
+The [x86-64 service](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyShaService.lean)
+responds to the measured empty SHA-256 request. The positive-length
+service declines this request. Both use the same memory effect. The
+[checked continuation](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyHashBack.lean)
+uses the existing RIPEMD-160 Write and Sum replies. The handler
+returns to Step +331 with HASH160 of the empty key on top, two
+charged operations and no pending error.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

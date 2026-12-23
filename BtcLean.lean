@@ -6141,6 +6141,12 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyDup
 import BtcLean.Impl.ISA.RV64.ExecuteZeroKeyDup
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDup
 import BtcLean.Impl.ISA.X86.ExecuteZeroKeyDup
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDigest
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDispatch
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyHashBack
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeySha
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyShaReply
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyShaService
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

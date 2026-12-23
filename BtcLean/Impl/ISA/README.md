@@ -3657,6 +3657,12 @@ Checked claims:
   the installed verifier layout. OP_DUP copies the empty key into
   slot two. The signature and original key remain in slots zero and
   one when Step reaches HASH160 at byte one of the locking script.
+* [ReachedSha.finishHashZeroKey](X86/EngineWitnessZeroKeyHashBack.lean)
+  follows btcd on x86-64 through HASH160 with an empty second push.
+  [ReachedSha.emptyArguments](X86/EngineWitnessZeroKeyShaService.lean)
+  recovers the actual slice and its zero length. For all three
+  scratch memories, Step resumes at +331 with the signature, key and
+  20-byte digest in the three stack slots.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
