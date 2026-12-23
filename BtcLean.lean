@@ -6073,6 +6073,7 @@ import BtcLean.Impl.ISA.Spend.CandidateConstructors
 import BtcLean.Impl.ISA.Spend.CandidateMemory
 import BtcLean.Impl.ISA.X86.EngineCandidatePath
 import BtcLean.Impl.ISA.X86.EngineCandidateReturn
+import BtcLean.Impl.ISA.Spend.CandidateFour
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

@@ -3839,6 +3839,7 @@ import BtcLean.Impl.ISA.Spend.CandidateConstructors
 import BtcLean.Impl.ISA.Spend.CandidateMemory
 import BtcLean.Impl.ISA.X86.EngineCandidatePath
 import BtcLean.Impl.ISA.X86.EngineCandidateReturn
+import BtcLean.Impl.ISA.Spend.CandidateFour
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -25590,6 +25591,67 @@ run_cmd do
         ``ISA.X86.State.regs])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check both Core paths and both constructor errors at the four public returns.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.Candidate.CorePaths, [
+        ``BtcLean.Script.Token.readAll, ``BtcLean.TxIn.scriptSig,
+        ``ISA.RV64.VerifySplitFixture.Full.Outcome,
+        ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome,
+        ``ISA.X86.Verify.SequencePool.Full.Outcome,
+        ``ISA.X86.Verify.SequencePool.Full.SuffixOutcome]),
+      (``ISA.Spend.Candidate.CorePaths.readbacks, [
+        ``BtcLean.Script.Token.readAll, ``BtcLean.Tx.inputWitness, ``BtcLean.TxIn.scriptSig,
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``ISA.Core.FullUnlock.Loaded, ``ISA.Core.FullUnlock.install,
+        ``ISA.Core.FullUnlock.src, ``ISA.Core.Legacy.image, ``ISA.RV64.GetOp.Restored,
+        ``ISA.RV64.Returns, ``ISA.RV64.Verify.Returned,
+        ``ISA.RV64.VerifySplitFixture.Flagged.initial,
+        ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+        ``ISA.RV64.VerifySplitFixture.Full.Outcome,
+        ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome,
+        ``ISA.RV64.VerifySplitFixture.Full.SuffixRun, ``ISA.Spend.Candidate.CorePaths,
+        ``ISA.Spend.coreFlagWord, ``ISA.SpendImages.coreAMD64VerifyScriptBase,
+        ``ISA.SpendImages.coreRV64VerifyScriptBase, ``ISA.X86.GetOp.Restored,
+        ``ISA.X86.Returns, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.Verify.SequencePool.Full.Outcome,
+        ``ISA.X86.Verify.SequencePool.Full.SuffixOutcome,
+        ``ISA.X86.Verify.SequencePool.Full.SuffixPath,
+        ``ISA.X86.Verify.SequencePool.KeyHash.flagMemory,
+        ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters, ``ISA.X86.Verify.Truncated.Path]),
+      (``ISA.Spend.Candidate.FourObserved, [
+        ``ISA.Spend.Candidate.Constructors, ``ISA.Spend.Candidate.CorePaths]),
+      (``ISA.Spend.Candidate.FourObserved.readbacks, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``ISA.Spend.Candidate.Constructors,
+        ``ISA.Spend.Candidate.Constructors.readbacks, ``ISA.Spend.Candidate.CorePaths,
+        ``ISA.Spend.Candidate.CorePaths.readbacks, ``ISA.Spend.Candidate.FourObserved,
+        ``ISA.Spend.Candidate.errorCode, ``ISA.X86.State.mem, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters]),
+      (``ISA.Spend.Candidate.agree_four_of_weight, [
+        ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.readAll, ``BtcLean.Script.scriptCheck, ``BtcLean.TxIn.scriptSig,
+        ``BtcLean.TxOut.scriptPubKey, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``ISA.Spend.Candidate.Constructors,
+        ``ISA.Spend.Candidate.CorePaths, ``ISA.Spend.Candidate.CorePaths.readbacks,
+        ``ISA.Spend.Candidate.FourObserved, ``ISA.Spend.Candidate.both_malformed_of_weight,
+        ``ISA.Spend.Candidate.core_of_limits, ``ISA.Spend.Parses,
+        ``ISA.Spend.TxLimits.of_weight, ``ISA.X86.State.mem, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters]),
+      (``ISA.Spend.Candidate.core_of_limits, [
+        ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.read,
+        ``BtcLean.Script.Token.readAll, ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey,
+        ``ISA.RV64.VerifySplitFixture.Full.Outcome,
+        ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome,
+        ``ISA.RV64.VerifySplitFixture.Full.suffix,
+        ``ISA.RV64.VerifySplitFixture.Full.truncated, ``ISA.Spend.Candidate.CorePaths,
+        ``ISA.Spend.Parses, ``ISA.Spend.TxLimits, ``ISA.Spend.readAll_nil_iff_firstFailure,
+        ``ISA.X86.Verify.SequencePool.Full.Outcome,
+        ``ISA.X86.Verify.SequencePool.Full.SuffixOutcome,
+        ``ISA.X86.Verify.SequencePool.Full.suffix,
+        ``ISA.X86.Verify.SequencePool.Full.truncated])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -25606,6 +25668,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.Candidate.CorePaths.readbacks,
+    ``ISA.Spend.Candidate.FourObserved.readbacks,
     ``ISA.RV64.EngineWitness.Candidate.Path.readback,
     ``ISA.Spend.Candidate.Constructors.readbacks,
     ``ISA.Spend.WitnessCaller.reloadWitness,
@@ -27314,6 +27378,61 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.X86.EngineWitness.Malformed.Path.readback,
           ``ISA.X86.EngineWitness.Candidate.reject_of_weight,
           ``ISA.RV64.EngineWitness.Candidate.Path.readback] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Candidate.CorePaths.readbacks then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Full.Outcome,
+          ``ISA.X86.Verify.SequencePool.Full.Outcome,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixOutcome,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixRun,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixPath,
+          ``ISA.X86.Verify.Truncated.Path,
+          ``ISA.RV64.Returns,
+          ``ISA.X86.Returns,
+          ``ISA.RV64.GetOp.Restored,
+          ``ISA.X86.GetOp.Restored,
+          ``ISA.Core.FullUnlock.Loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.Malformed.FourObserved.readbacks,
+          ``ISA.Spend.Malformed.SuffixObserved.readbacks,
+          ``ISA.Spend.Candidate.Constructors,
+          ``ISA.Spend.Candidate.both_malformed_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Candidate.FourObserved.readbacks then
+      for part in [
+          ``ISA.RV64.VerifySplitFixture.Full.Outcome,
+          ``ISA.X86.Verify.SequencePool.Full.Outcome,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixOutcome,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixOutcome,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixRun,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixPath,
+          ``ISA.X86.Verify.Truncated.Path,
+          ``ISA.RV64.Returns,
+          ``ISA.X86.Returns,
+          ``ISA.RV64.GetOp.Restored,
+          ``ISA.X86.GetOp.Restored,
+          ``ISA.Core.FullUnlock.Loaded,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+          ``ISA.Spend.Candidate.Constructors.readbacks,
+          ``ISA.Spend.Candidate.active,
+          ``ISA.Spend.Candidate.errorCode,
+          ``ISA.Tokenizer.PackedError,
+          ``ISA.Spend.ErrorAt,
+          ``ISA.RV64.EngineWitness.Candidate.Path.readback,
+          ``ISA.RV64.EngineWitness.Malformed.Path.readback,
+          ``ISA.RV64.EngineWitness.Candidate.Path,
+          ``ISA.RV64.EngineWitness.Malformed.Path,
+          ``ISA.X86.EngineWitness.Candidate.Path.readback,
+          ``ISA.X86.EngineWitness.Malformed.Path.readback,
+          ``ISA.X86.EngineWitness.Candidate.Path,
+          ``ISA.X86.EngineWitness.Malformed.Path] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.Malformed.FourObserved.readbacks,
+          ``ISA.Spend.Malformed.SuffixObserved.readbacks] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
@@ -31640,6 +31759,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.FlaggedConstructors.signing_modes_of_weight,
     ``ISA.Spend.FlaggedConstructors.SigningModes.execute,
     ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight,
+    ``ISA.Spend.Candidate.core_of_limits,
+    ``ISA.Spend.Candidate.agree_four_of_weight,
     ``ISA.Spend.Candidate.both_notPushOnly_of_weight,
     ``ISA.Spend.Candidate.both_malformed_of_weight,
     ``ISA.Spend.Malformed.agree_suffix_four_of_weight,
@@ -58842,6 +58963,161 @@ private def forEachSpendPath
           ``ISA.X86.NewEngine.requestScriptsUnlessHash,
           ``ISA.X86.NewEngine.rejectParse,
           ``ISA.Spend.scriptCheck_parseFailure] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Candidate.core_of_limits then
+      for part in [
+          ``ISA.Spend.readAll_nil_iff_firstFailure,
+          ``ISA.RV64.VerifySplitFixture.Full.truncated,
+          ``ISA.X86.Verify.SequencePool.Full.truncated,
+          ``ISA.RV64.VerifySplitFixture.Full.suffix,
+          ``ISA.X86.Verify.SequencePool.Full.suffix,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixRun,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixPath.checked,
+          ``ISA.X86.Verify.Truncated.Path.checked,
+          ``ISA.X86.Verify.Truncated.Path.readback,
+          ``ISA.Core.FullUnlock.loaded,
+          ``ISA.Core.FullUnlock.scripts,
+          ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.RV64.Eval.returns_failedRead,
+          ``ISA.RV64.Eval.Payload.Suffix.returns_suffix,
+          ``ISA.RV64.Eval.Payload.Suffix.failedRead,
+          ``ISA.RV64.Verify.TruncatedSuffix.finishFailed,
+          ``ISA.RV64.Verify.StackReleases,
+          ``ISA.RV64.Verify.Returned,
+          ``ISA.X86.Eval.Truncated.returns_truncated,
+          ``ISA.X86.Eval.Payload.Sequence.reachFailedRead,
+          ``ISA.X86.Verify.Truncated.returns_truncated,
+          ``ISA.X86.Verify.SequencePool.Full.releasePayloads,
+          ``ISA.X86.Verify.SequencePool.Full.FailedPrefix.cleanup,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.GetOp.checked_vector,
+          ``ISA.X86.GetOp.checked_withRoom,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.Malformed.agree_four_of_weight,
+          ``ISA.Spend.Malformed.agree_suffix_four_of_weight,
+          ``ISA.Spend.Malformed.agree_keyHash_four_of_weight,
+          ``ISA.Spend.Malformed.agree_keyHash_suffix_four_of_weight,
+          ``ISA.Spend.Malformed.both_of_weight,
+          ``ISA.Spend.Malformed.Constructors,
+          ``ISA.RV64.VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.truncatedReturn_of_weight,
+          ``ISA.Spend.keyHashLength,
+          ``ISA.Spend.Candidate.both_malformed_of_weight,
+          ``ISA.Spend.Candidate.Constructors,
+          ``ISA.Spend.Candidate.both_notPushOnly_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Candidate.agree_four_of_weight then
+      for part in [
+          ``ISA.Spend.readAll_nil_iff_firstFailure,
+          ``ISA.RV64.VerifySplitFixture.Full.truncated,
+          ``ISA.X86.Verify.SequencePool.Full.truncated,
+          ``ISA.RV64.VerifySplitFixture.Full.suffix,
+          ``ISA.X86.Verify.SequencePool.Full.suffix,
+          ``ISA.RV64.VerifySplitFixture.Full.SuffixRun,
+          ``ISA.X86.Verify.SequencePool.Full.SuffixPath.checked,
+          ``ISA.X86.Verify.Truncated.Path.checked,
+          ``ISA.X86.Verify.Truncated.Path.readback,
+          ``ISA.Core.FullUnlock.loaded,
+          ``ISA.Core.FullUnlock.scripts,
+          ``ISA.RV64.VerifySplitFixture.Flagged.registers,
+          ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters,
+          ``ISA.Spend.coreFlagWord,
+          ``ISA.RV64.Eval.returns_failedRead,
+          ``ISA.RV64.Eval.Payload.Suffix.returns_suffix,
+          ``ISA.RV64.Eval.Payload.Suffix.failedRead,
+          ``ISA.RV64.Verify.TruncatedSuffix.finishFailed,
+          ``ISA.RV64.Verify.StackReleases,
+          ``ISA.RV64.Verify.Returned,
+          ``ISA.X86.Eval.Truncated.returns_truncated,
+          ``ISA.X86.Eval.Payload.Sequence.reachFailedRead,
+          ``ISA.X86.Verify.Truncated.returns_truncated,
+          ``ISA.X86.Verify.SequencePool.Full.releasePayloads,
+          ``ISA.X86.Verify.SequencePool.Full.FailedPrefix.cleanup,
+          ``ISA.RV64.returnsC_block,
+          ``ISA.RV64.finishesC_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.RV64.GetOp.checked_vector,
+          ``ISA.RV64.GetOp.checked_withRoom,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.X86.GetOp.checked_vector,
+          ``ISA.X86.GetOp.checked_withRoom,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.Spend.Candidate.both_malformed_of_weight,
+          ``ISA.Spend.Candidate.both_notPushOnly_of_weight,
+          ``ISA.Spend.Candidate.active,
+          ``ISA.Spend.WitnessCaller.reloadWitness,
+          ``ISA.Spend.WitnessCaller.reloadRV64,
+          ``ISA.Spend.WitnessCaller.reloadX86,
+          ``ISA.Spend.TxFixture.gap,
+          ``ISA.RV64.EngineWitness.Segment.Installed.same,
+          ``ISA.Spend.scriptCheck_parseFailure,
+          ``ISA.Spend.scriptCheck_notPushOnly,
+          ``ISA.Spend.notPushOnly_of_malformed,
+          ``ISA.Spend.btcdFlagArgument_p2sh,
+          ``ISA.Spend.Malformed.copyBox,
+          ``BtcLean.Tx.inputWitness,
+          ``ISA.RV64.EngineWitness.Candidate.reject_of_weight,
+          ``ISA.RV64.EngineWitness.Malformed.rejectOutside_of_weight,
+          ``ISA.RV64.EngineWitness.Candidate.installed,
+          ``ISA.RV64.EngineWitness.Candidate.memory,
+          ``ISA.RV64.EngineWitness.Candidate.reply,
+          ``ISA.RV64.EngineWitness.Candidate.responses,
+          ``ISA.RV64.EngineWitness.Malformed.responses,
+          ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
+          ``ISA.RV64.NewEngine.rejectParse,
+          ``ISA.RV64.Parse.returns_malformed,
+          ``ISA.RV64.NewEngine.returns_notPushOnly,
+          ``ISA.RV64.NewEngine.callPushOnly,
+          ``ISA.RV64.PushOnly.returns_all,
+          ``ISA.RV64.PushOnly.returnError,
+          ``ISA.RV64.NewEngine.requestPushError,
+          ``ISA.RV64.NewEngine.leavePushError,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.X86.EngineWitness.Candidate.reject_of_weight,
+          ``ISA.X86.EngineWitness.Malformed.rejectOutside_of_weight,
+          ``ISA.X86.EngineWitness.Candidate.installed,
+          ``ISA.X86.EngineWitness.Candidate.memory,
+          ``ISA.X86.EngineWitness.Candidate.reply,
+          ``ISA.X86.EngineWitness.Candidate.responses,
+          ``ISA.X86.EngineWitness.Malformed.responses,
+          ``ISA.X86.NewEngine.requestScriptsUnlessHash,
+          ``ISA.X86.NewEngine.rejectParse,
+          ``ISA.X86.Parse.returns_malformed,
+          ``ISA.X86.NewEngine.returns_notPushOnly,
+          ``ISA.X86.NewEngine.callPushOnly,
+          ``ISA.X86.PushOnly.returns_all,
+          ``ISA.X86.PushOnly.returnError,
+          ``ISA.X86.NewEngine.requestPushError,
+          ``ISA.X86.NewEngine.leavePushError] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.Malformed.agree_four_of_weight,
+          ``ISA.Spend.Malformed.agree_suffix_four_of_weight,
+          ``ISA.Spend.Malformed.agree_keyHash_four_of_weight,
+          ``ISA.Spend.Malformed.agree_keyHash_suffix_four_of_weight,
+          ``ISA.Spend.Malformed.both_of_weight,
+          ``ISA.Spend.Malformed.Constructors,
+          ``ISA.RV64.VerifySplitFixture.Flagged.existsTruncatedReturn_of_weight,
+          ``ISA.X86.Verify.SequencePool.KeyHash.Backup.truncatedReturn_of_weight,
+          ``ISA.Spend.keyHashLength,
+          ``ISA.RV64.EngineWitness.Malformed.reject_of_weight,
+          ``ISA.X86.EngineWitness.Malformed.reject_of_weight] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

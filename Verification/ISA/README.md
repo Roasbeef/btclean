@@ -920,6 +920,19 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[Candidate.agree_four_of_weight](../../BtcLean/Impl/ISA/Spend/CandidateFour.lean)
+covers every locking script up to 10,000 bytes, including a matching
+P2SH lock with the flag enabled. The unlocking script also fits in
+10,000 bytes. It contains zero to 1,000 complete data pushes of one
+to 520 bytes each, followed by a token the reader can't finish.
+
+For a selected input in a block within the weight limit, the four
+returned decisions equal `scriptCheck` for every consensus flag word.
+Core returns zero and writes status 15 on both targets. Both btcd
+constructors return nil engines and report error 48 for active P2SH
+or 27 otherwise. `FourObserved.readbacks` reads those results from
+the same four states that supply the verdicts.
+
 [All four callers](../../BtcLean/Impl/ISA/Spend/FullSuffixFour.lean)
 reject the same input when the next token is truncated after one to
 1,000 pushes of one to 520 bytes each. The btcd constructors detect

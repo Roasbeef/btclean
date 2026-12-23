@@ -3524,6 +3524,15 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Candidate.agree_four_of_weight](Spend/CandidateFour.lean)
+  proves all four binaries reject a selected input when scriptSig
+  ends in an incomplete token after zero to 1,000 data pushes of
+  one to 520 bytes each. Each script fits in 10,000 bytes. Every
+  locking script qualifies, including active P2SH. `core_of_limits`
+  handles both a failed first read and a failed read with a populated
+  stack. `FourObserved.readbacks` recovers all four return addresses,
+  both Core status words (15) and both btcd error codes (48 for
+  active P2SH, 27 otherwise) from those same terminal states.
 * [Malformed.agree_suffix_four_of_weight](Spend/FullSuffixFour.lean)
   proves that both btcd and Bitcoin Core reject the selected input
   on RV64 and x86-64 when a read fails after one to 1,000 pushes
