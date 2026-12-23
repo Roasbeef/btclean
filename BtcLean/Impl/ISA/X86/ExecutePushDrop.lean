@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushObserve
   plain-script fields come from the constructor.
 
   Checked claims:
+  * The final Step needs a positive depth even when the top payload is empty.
   * On a plain locking script, the checked sequence retains the
     caller's clean-stack setting and the final top slice.
   * The total depth passes the inclusive limit of 1000 and Step
@@ -72,25 +73,32 @@ theorem PushResult.plain
   rw [CleanOff, control.1, src]
   simpa [BitVec.zeroExtend, BitVec.truncate] using clean
 
-/-- On either script, the last push passes the linked depth check and Step calls
-DropN after advancing its opcode index to the token count. -/
-theorem PushResult.dropAt
-    (done : PushResult p live m old fs vm main (r 5) ra (r 14) data index bytes capacity.toNat
-      tokens t)
+/-- Once a nonempty push sequence exhausts the script, Step checks
+the depth and calls DropN without inspecting the last payload. -/
+theorem dropAtEnd
+    (back : t.pc = btcdAMD64EngineStepBase + 331 ∧ t.regs 4 = child old + 128 ∧
+      t.regs 5 = child old + 368 ∧ t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧
+      t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0)
+    (calls : SavedCalls t.mem (child old) vm (r 5) ra)
+    (kept : Preserved live old 296 m t.mem)
+    (context : PushContext t.mem vm index)
+    (input : Input t.mem (vm + 176) data btcdAMD64Slot btcdAMD64OpcodesBase
+      btcdAMD64SuccessBase btcdAMD64Barrier bytes bytes.length capacity.toNat)
+    (position : readLE t.mem (vm + 160) 8 = word (d - 1))
+    (slots : SliceAt t.mem (vm + 288) main (word d) (word 1003))
+    (nz : 0 < d)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
     (images : Images p live old m) (ctx : ParseInput p live m old (r 14) data capacity bytes)
-    (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
-    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word tokens.length)) := by
-  have count : word (tokens.length - 1) + 1 = word tokens.length := by
-    obtain ⟨_, last, _⟩ := done.top
-    have nz : 0 < tokens.length := List.length_pos_of_ne_nil (by rintro rfl; simp at last)
-    have eq : word (tokens.length - 1) + 1 = word (tokens.length - 1 + 1) :=
-      BitVec.ofNat_add_ofNat (tokens.length - 1) 1
+    (bound : bytes.length ≤ 10000) (depth : d ≤ 1000) :
+    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word d)) := by
+  have count : word (d - 1) + 1 = word d := by
+    have eq : word (d - 1) + 1 = word (d - 1 + 1) :=
+      BitVec.ofNat_add_ofNat (d - 1) 1
     rw [eq, Nat.sub_add_cancel nz]
   have err : readLE t.mem (vm + 248) 8 = 0 := by
-    simpa [BitVec.add_assoc] using done.input.clear
+    simpa [BitVec.add_assoc] using input.clear
   have cursor : readLE t.mem (vm + 204) 4 = word bytes.length := by
-    have pos := congrArg (BitVec.ofInt 32) done.input.view.cursor
+    have pos := congrArg (BitVec.ofInt 32) input.view.cursor
     rw [BitVec.add_assoc, signed32, BitVec.ofInt_toInt, BitVec.ofInt_natCast] at pos
     change (readLE t.mem (vm + 204) 4).truncate 32 = _ at pos
     rw [← Next.readFour, pos]
@@ -98,16 +106,16 @@ theorem PushResult.dropAt
     simp [word, BitVec.zeroExtend]
     omega
   have size : readLE t.mem (vm + 184) 8 = word bytes.length := by
-    simpa [BitVec.add_assoc] using done.input.view.size
-  have header : readLE t.mem (vm + 296) 8 = word tokens.length := by
-    simpa [BitVec.add_assoc] using done.header.2.1
+    simpa [BitVec.add_assoc] using input.view.size
+  have header : readLE t.mem (vm + 296) 8 = word d := by
+    simpa [BitVec.add_assoc] using slots.2.1
   have layout := ctx.access.layout
-  have method := images.method.after done.kept
-  have saved := done.saved.2.2.2.2.2.2.2
-  obtain ⟨_, _, _, alt, _, depth', _⟩ := done.context
-  have idx := done.position
+  have method := images.method.after kept
+  have saved := calls.2.2.2.2.2.2.2
+  obtain ⟨_, _, _, alt, _, depth', _⟩ := context
+  have idx := position
   obtain ⟨pc, rs, flags, out, tls⟩ := t
-  obtain ⟨addr, top, base, thread, seg, lo, hi, nil, _⟩ := done.back
+  obtain ⟨addr, top, base, thread, seg, lo, hi, nil, _⟩ := back
   dsimp only at addr top base thread seg lo hi nil header alt saved idx err cursor size depth' ⊢
   subst pc tls
   obtain ⟨initial, ⟨pc, a, fl, mem, tls⟩, run, ready, stack, bp, g, segment, l, u, ptr, same⟩ :=
@@ -121,6 +129,21 @@ theorem PushResult.dropAt
       (l.trans lo) (u.trans hi) ptr idx err cursor size depth' alt
   rw [g, thread, count] at call
   exact ⟨initial, v, run.trans route, call⟩
+
+/-- On either script, the last push passes the linked depth check and Step calls
+DropN after advancing its opcode index to the token count. -/
+theorem PushResult.dropAt
+    (done : PushResult p live m old fs vm main (r 5) ra (r 14) data index bytes capacity.toNat
+      tokens t)
+    (engine : Allocated p live old vm 440) (env : Setup p live old m)
+    (images : Images p live old m) (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (bound : bytes.length ≤ 10000) (depth : tokens.length ≤ 1000) :
+    CheckedArrives p t (DropAt t.mem (child old) fs vm (r 14) (word tokens.length)) := by
+  obtain ⟨_, last, _⟩ := done.top
+  have nz : 0 < tokens.length := List.length_pos_of_ne_nil (by rintro rfl; simp at last)
+  exact dropAtEnd done.back done.saved done.kept done.context done.input done.position
+    done.header nz engine env images ctx bound depth
+
 
 /-- The last push passes the linked depth check and Step calls
 DropN after advancing its opcode index to the token count. -/

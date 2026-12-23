@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.ExecutePushItem
   saved links, error state and live script for subsequent calls.
 
   Checked claims:
+  * The same caller and cursor guarantees hold for OP_0.
   * From a repeated Step call at any free depth, a data push returns
     with a complete suffix, a new stack item and the caller's frame.
 -/
@@ -80,6 +81,44 @@ theorem PushReady.push
     { PushSpace.ofReturned h env image ctx outside with room }
   obtain ⟨valid, u, path, before, w, trace, ret, last, done⟩ :=
     ready.dispatch engine free images image ctx code access space bound read push limit
+  obtain ⟨saved, err⟩ := path.savedAfter ready.saved access.apart
+  have kept : Preserved live old 296 m u.mem := fun a n alive gap =>
+    (path.kept (separate (free a n alive gap))
+      ((engine.apart alive).storeField 176 88 (by decide))).trans (ready.kept a n alive gap)
+  obtain ⟨calls, nil, live'⟩ :=
+    done.savedAt h clear outside free room saved (err.trans ready.err) kept
+  exact ⟨path.suffix, valid, u, path, before, w, trace, ret, last, done,
+    calls, nil, live', done.item path ctx.fits⟩
+
+/-- A repeated push, including OP_0, preserves the caller frame and
+the old slots, then advances the cursor by the token width. -/
+theorem PushReady.pushData
+    (ready : PushReady live m old fs vm main (r 5) ra (r 14) data index bytes pos capacity.toNat
+      d ordinal count t)
+    (h : Success p live old fs vm pair m r script len sigCap main alt s)
+    (env : Setup p live old m) (images : Images p live old m)
+    (image : ParserImage p live m old (r 14))
+    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (code : DispatchImages p live old m)
+    (free : StackClear live old) (clear : Clear old vm 440)
+    (outside : DisjointRead main (24 * 1003) (child old) 440)
+    (room : d < 1003) (bound : bytes.length ≤ 10000)
+    (read : Script.Token.read (getElem bytes pos ready.remaining.1) (bytes.drop (pos + 1)) =
+      some (token, rest))
+    (push : (1 ≤ token.opcode.toNat ∧ token.opcode.toNat ≤ 78) ∨ token = ⟨0, []⟩)
+    (limit : token.data.length ≤ 520) :
+    bytes.drop (pos + token.byteSize) = rest ∧ Spend.Parses rest ∧
+    ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat token rest ordinal count u ∧
+      Returns p u (PushAfter p live m old vm main (r 5) ra data bytes pos capacity.toNat d
+        token ordinal count t u) := by
+  rcases push with ordinary | nil
+  · exact ready.push h env images image ctx code free clear outside room bound read ordinary limit
+  have engine := (returnedFrame h).engine
+  have access := StepAccess.ofParseInput env images image ctx engine free clear
+  have space : PushSpace p (child old) vm main data bytes.length d 1003 :=
+    { PushSpace.ofReturned h env image ctx outside with room }
+  obtain ⟨valid, u, path, before, w, trace, ret, last, done⟩ :=
+    ready.dispatchData engine free images image ctx code access space bound read (.inr nil) limit
   obtain ⟨saved, err⟩ := path.savedAfter ready.saved access.apart
   have kept : Preserved live old 296 m u.mem := fun a n alive gap =>
     (path.kept (separate (free a n alive gap))

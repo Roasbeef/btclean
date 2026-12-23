@@ -1108,6 +1108,16 @@ the selected handler and returns through both links to Step.
 These results require the nil argument. An explicit zero length in
 a PUSHDATA header uses the original script buffer instead.
 
+For an [empty key](../../BtcLean/Impl/ISA/Spend/ZeroKeyDispatch.lean),
+the second read consumes the remainder of scriptSig. A positive
+data opcode keeps the script buffer even for an empty payload.
+On [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteZeroKeySwitch.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteZeroKeySwitch.lean),
+`executeZeroKeySwitchHolding` starts from a successful NewEngine
+return with CLEANSTACK off. Under the parser, frame and runtime premises,
+both stack entries survive DropN and the switch. Execute is ready
+to read the nonempty locking script at offset zero.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

@@ -3643,6 +3643,14 @@ Checked claims:
   independent P2PKH verdict is false for every consensus flag word,
   witness and 20-byte commitment. `verifyScript_keyHashZeroKey` gives
   the exact error after the hash comparison and encoding check.
+* [ZeroKeyPush.dispatch](Spend/ZeroKeyDispatch.lean) reads the
+  original signature and empty key. Each opcode selects OP_0 or
+  a positive data opcode. On [RV64](RV64/ExecuteZeroKeySwitch.lean)
+  and [x86-64](X86/ExecuteZeroKeySwitch.lean),
+  `executeZeroKeySwitchHolding` follows the successful btcd
+  constructor return through both pushes and DropN. With the
+  supplied runtime and CLEANSTACK off, execution reaches byte zero of
+  the locking script with both slots intact and no pending error.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

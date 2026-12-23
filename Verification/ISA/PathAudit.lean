@@ -3887,6 +3887,13 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroKeyRipemd
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyRipemdFinish
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyShaFinish
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyShaWrite
+import BtcLean.Impl.ISA.RV64.ExecuteDataEffects
+import BtcLean.Impl.ISA.RV64.ExecuteDataPair
+import BtcLean.Impl.ISA.RV64.ExecuteNilStep
+import BtcLean.Impl.ISA.RV64.ExecuteZeroKeySwitch
+import BtcLean.Impl.ISA.Spend.ZeroKeyDispatch
+import BtcLean.Impl.ISA.X86.ExecuteZeroKeyFramed
+import BtcLean.Impl.ISA.X86.ExecuteZeroKeySwitch
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -27226,6 +27233,393 @@ run_cmd do
         ``VerifySplitFixture.KeyHash.writeLink, ``VerifyWitness.away, ``VerifyWitness.sp])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Derive both dispatch decisions from the original two token reads.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.ZeroKeyPush.dispatch, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.Spend.dispatchOfRead]),
+      (``ISA.Spend.dispatchOfRead, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode,
+        ``BtcLean.Script.Token.read])] do
+    checkDirectEdges (parts.map (caller, ·))
+
+-- Check both RV64 pushes, their saved slots and the switch to the locking script.
+open ISA.RV64 in
+run_cmd do
+  for (caller, parts) in [
+      (``Execute.FirstPush.beforeSwitchPair, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``Btcd.RiscV.storeLE,
+        ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``Execute.AfterPush, ``Execute.AfterPush.lockFields, ``Execute.AfterPush.switchStored,
+        ``Execute.DispatchStack, ``Execute.FirstPush, ``Execute.FirstPush.beginHolding,
+        ``Execute.Images, ``Execute.LockFields, ``Execute.LockFields.trans,
+        ``Execute.PriorSlots, ``Execute.PushAfter, ``Execute.PushAfter.kept,
+        ``Execute.PushAfter.nextStep, ``Execute.PushControl,
+        ``Execute.PushControl.ordinalStore, ``Execute.PushControl.trans, ``Execute.PushItem,
+        ``Execute.PushItem.singleton, ``Execute.PushItems, ``Execute.PushItems.append,
+        ``Execute.PushItems.keep, ``Execute.PushReady, ``Execute.PushReady.pushDataEffects,
+        ``Execute.PushStack, ``Execute.PushStack.atDepth, ``Execute.PushStack.away,
+        ``Execute.ReadEffects, ``Execute.SwitchInputs, ``Execute.SwitchInputs.locking,
+        ``Execute.SwitchInputs.ptr, ``Execute.SwitchInputs.zero, ``Execute.base,
+        ``Execute.dispatchBase, ``Execute.invoke, ``Execute.priorSlots_index,
+        ``Execute.pushFits, ``Execute.pushStackOfReturn, ``Execute.returnedFrame,
+        ``NewEngine.Clear, ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``NewEngine.Setup,
+        ``ISA.RV64.Returns, ``ISA.RV64.TextAccess, ``ISA.RV64.fetch, ``ISA.Spend.Parses,
+        ``ISA.Spend.parses_cons, ``ISA.Spend.parses_nil,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdRV64ExecuteLoopBase, ``ISA.SpendImages.btcdRV64ExecuteOpcode,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase]),
+      (``Execute.PushDispatch.resumeNil, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``Btcd.RiscV.Instruction.jalr,
+        ``Btcd.RiscV.State.casesOn, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.mk,
+        ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``CheckedTrace.mapped, ``Execute.AfterPush, ``Execute.PushDispatch,
+        ``Execute.PushStack, ``Execute.PushStack.align, ``Execute.PushStack.clear,
+        ``Execute.PushStack.fields, ``Execute.PushStack.flag, ``Execute.PushStack.link,
+        ``Execute.PushStack.previous, ``Execute.PushStack.read, ``Execute.afterPayload,
+        ``Execute.dispatchNil, ``Execute.leaveOpcode, ``Execute.opcodeStores,
+        ``Execute.opcodeStores_framed, ``Execute.recordAccess, ``Execute.recordApart,
+        ``Execute.zeroFrame, ``NewEngine.SliceAt, ``ISA.RV64.Returns, ``ISA.RV64.RunToRet,
+        ``ISA.RV64.TextAccess, ``ISA.RV64.fetch, ``ISA.Spend.rvSlot,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdRV64EngineStepBase, ``ISA.SpendImages.btcdRV64ExecuteOpcode,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.StackPush.write, ``ISA.TokenizerImages.btcdRV64Barrier,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase]),
+      (``Execute.PushReady.pushDataEffects, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.casesOn, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.mk, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.CheckedArrives,
+        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``Execute.AfterPush,
+        ``Execute.DispatchStack, ``Execute.DispatchStack.outside, ``Execute.Images,
+        ``Execute.Images.method, ``Execute.PriorSlots, ``Execute.PushAfter,
+        ``Execute.PushControl, ``Execute.PushDispatch, ``Execute.PushDispatch.resumeNil,
+        ``Execute.PushFields, ``Execute.PushItem, ``Execute.PushPath,
+        ``Execute.PushPath.afterEffects, ``Execute.PushReady, ``Execute.PushReady.calls,
+        ``Execute.PushReady.charged, ``Execute.PushReady.fields, ``Execute.PushReady.header,
+        ``Execute.PushReady.input, ``Execute.PushReady.kept, ``Execute.PushReady.link,
+        ``Execute.PushReady.opcode, ``Execute.PushReady.pc, ``Execute.PushReady.previous,
+        ``Execute.PushReady.pushEffects, ``Execute.PushReady.receiver,
+        ``Execute.PushReady.thread, ``Execute.PushReady.top, ``Execute.PushStack,
+        ``Execute.PushStack.atDepth, ``Execute.ReadCall, ``Execute.ReadEffects,
+        ``Execute.ReadEffects.refreshCalls, ``Execute.ReadEffects.refreshLive,
+        ``Execute.ReadLayout, ``Execute.ReadLayout.guard, ``Execute.ReadLayout.ofParser,
+        ``Execute.ReadPath, ``Execute.ReadPath.pushBy, ``Execute.ReadPost,
+        ``Execute.ReadReturn, ``Execute.ToNext, ``Execute.base, ``Execute.dispatchBase,
+        ``Execute.dispatchRoom, ``Execute.enough, ``Execute.pushApart,
+        ``Execute.pushStackOfReturn, ``Execute.pushTop, ``Execute.readStepOfRead,
+        ``Execute.returnedFrame, ``Execute.separate, ``NewEngine.Allocated.apart,
+        ``NewEngine.Clear, ``NewEngine.Loaded.after, ``NewEngine.ParseInput,
+        ``NewEngine.ParserImage, ``NewEngine.Setup, ``NewEngine.SliceAt, ``ISA.RV64.TextAccess,
+        ``ISA.RV64.fetch, ``ISA.Spend.Parses, ``ISA.SpendImages.btcdRV64DispatchOpcode,
+        ``ISA.SpendImages.btcdRV64DispatchOpcodeBase, ``ISA.SpendImages.btcdRV64EngineStep,
+        ``ISA.SpendImages.btcdRV64EngineStepBase, ``ISA.SpendImages.btcdRV64ExecuteLoopBase,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcode, ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase,
+        ``ISA.StackPush.slot, ``ISA.TokenizerImages.btcdRV64Barrier,
+        ``ISA.TokenizerImages.btcdRV64Next, ``ISA.TokenizerImages.btcdRV64NextBase,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase, ``ISA.TokenizerImages.btcdRV64Slot,
+        ``ISA.TokenizerImages.btcdRV64SuccessBase]),
+      (``Execute.ReadPath.pushBy, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.lengthFieldSize, ``BtcLean.Script.Token.opcode,
+        ``BtcLean.Script.Token.read, ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep,
+        ``ISA.RV64.CheckedTrace, ``CheckedTrace.mapped, ``Execute.AfterPush,
+        ``Execute.AfterPush.post, ``Execute.PushDispatch, ``Execute.PushPath,
+        ``Execute.PushPost, ``Execute.PushStack, ``Execute.PushStack.align,
+        ``Execute.PushStack.clear, ``Execute.PushStack.space, ``Execute.PushStack.write,
+        ``Execute.ReadCall, ``Execute.ReadEffects, ``Execute.ReadEffects.header,
+        ``Execute.ReadEffects.items, ``Execute.ReadEffects.keep, ``Execute.ReadLayout,
+        ``Execute.ReadLayout.apart, ``Execute.ReadLayout.guardAway, ``Execute.ReadPath,
+        ``Execute.ReadPath.dispatch, ``Execute.ReadPath.payload,
+        ``Execute.ReadPath.payloadApart, ``Execute.ReadPath.trace, ``Execute.ReadPost,
+        ``Execute.ReadReturn, ``Execute.ToNext, ``Execute.pushCodeApart, ``NewEngine.SliceAt,
+        ``ISA.RV64.Returns, ``ISA.RV64.TextAccess, ``ISA.RV64.fetch, ``ISA.Spend.rvSlot,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdRV64EngineStepBase, ``ISA.SpendImages.btcdRV64ExecuteLoopBase,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcode, ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase,
+        ``ISA.StackPush.slot, ``ISA.TokenizerImages.btcdRV64Barrier,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase, ``ISA.TokenizerImages.btcdRV64Slot,
+        ``ISA.TokenizerImages.btcdRV64SuccessBase]),
+      (``Execute.ReadPath.pushInitial, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``Execute.AfterPush, ``Execute.PushDispatch,
+        ``Execute.PushDispatch.resume, ``Execute.PushPath, ``Execute.PushStack,
+        ``Execute.ReadLayout, ``Execute.ReadLayout.guard, ``Execute.ReadPath,
+        ``Execute.ReadPath.pushBy, ``NewEngine.SliceAt, ``ISA.RV64.Returns,
+        ``ISA.RV64.TextAccess, ``ISA.SpendImages.btcdRV64DispatchOpcode,
+        ``ISA.SpendImages.btcdRV64DispatchOpcodeBase, ``ISA.SpendImages.btcdRV64ExecuteOpcode,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.TokenizerImages.btcdRV64Barrier, ``ISA.TokenizerImages.btcdRV64OpcodesBase]),
+      (``Execute.executeZeroKeySwitchHolding, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE,
+        ``Btcd.RiscV.storeLE, ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep,
+        ``ISA.RV64.CheckedTrace, ``Execute.DispatchStack, ``Execute.DropAt,
+        ``Execute.DropAt.run, ``Execute.DropImages, ``Execute.DropLive,
+        ``Execute.DropLive.link, ``Execute.DropLive.original, ``Execute.Dropped,
+        ``Execute.EmptyDispatch, ``Execute.FirstPush, ``Execute.FirstPush.beforeSwitchPair,
+        ``Execute.Images, ``Execute.LockFields, ``Execute.LockFields.dropped,
+        ``Execute.LockFields.switched, ``Execute.PushAfter, ``Execute.PushAfter.drop,
+        ``Execute.PushAfter.fields, ``Execute.PushAfter.kept, ``Execute.PushAfter.pushData,
+        ``Execute.PushControl, ``Execute.PushData, ``Execute.PushData.dropped,
+        ``Execute.PushFields, ``Execute.PushItems, ``Execute.PushReady,
+        ``Execute.PushStack.away, ``Execute.SwitchInputs, ``Execute.SwitchInputs.dropped,
+        ``Execute.SwitchInputs.resumeEffect, ``Execute.ViaConversion,
+        ``Execute.ViaConversion.append, ``Execute.base, ``Execute.dispatchBase,
+        ``Execute.dispatchInitialZero, ``Execute.dropBase, ``Execute.drop_top,
+        ``Execute.firstPushInitial, ``Execute.frameAccess, ``Execute.invoke,
+        ``Execute.objectsClear, ``Execute.pushStackOfReturn, ``Execute.returnedFrame,
+        ``Execute.switched, ``NewEngine.Allocated.apart, ``NewEngine.Allocated.preserved,
+        ``NewEngine.Allocated.protectedSpan, ``NewEngine.Clear, ``NewEngine.ParseInput,
+        ``NewEngine.ParserImage, ``NewEngine.Returned, ``NewEngine.Runtime, ``NewEngine.Setup,
+        ``ISA.RV64.TextAccess, ``ISA.RV64.fetch, ``ISA.Scan.Framed.write, ``ISA.Spend.Parses,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.dispatch,
+        ``ISA.SpendImages.btcdRV64DispatchOpcode, ``ISA.SpendImages.btcdRV64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdRV64DropNBase, ``ISA.SpendImages.btcdRV64EngineStepBase,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcode, ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase,
+        ``ISA.TokenizerImages.btcdRV64ErrorITab, ``ISA.TokenizerImages.btcdRV64ErrorITabBase,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase])] do
+    checkDirectEdges (parts.map (caller, ·))
+
+-- Check both x86-64 dispatches and the saved links through DropN and the switch.
+open ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``Execute.PushReady.dispatch, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``ISA.Spend.Parses,
+        ``Execute.DispatchImages, ``Execute.Images, ``Execute.PushReady,
+        ``Execute.PushReady.dispatchData, ``Execute.PushReady.remaining, ``Execute.PushSpace,
+        ``Execute.PushedSlice, ``Execute.ReadOpcode, ``Execute.StepAccess,
+        ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``ISA.X86.Returns]),
+      (``Execute.PushReady.dispatchData, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.Allocated.apart,
+        ``ISA.RV64.NewEngine.Loaded.after, ``ISA.Spend.Parses,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase, ``ISA.SpendImages.btcdAMD64EngineStep,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.SpendImages.btcdAMD64ExecuteOpcode,
+        ``ISA.SpendImages.btcdAMD64ExecuteOpcodeBase, ``ISA.SpendImages.btcdAMD64OpcodeTargets,
+        ``ISA.SpendImages.btcdAMD64OpcodeTargetsBase, ``ISA.TokenizerImages.btcdAMD64Next,
+        ``ISA.TokenizerImages.btcdAMD64NextBase, ``Execute.DispatchImages,
+        ``Execute.DispatchImages.dispatch, ``Execute.DispatchImages.execute,
+        ``Execute.DispatchImages.table, ``Execute.DispatchImages.targets,
+        ``Execute.HandlerWith.pushNil, ``Execute.Images, ``Execute.Images.method,
+        ``Execute.NilHandler, ``Execute.PushContext, ``Execute.PushImages,
+        ``Execute.PushImages.code, ``Execute.PushImages.method, ``Execute.PushImages.mk,
+        ``Execute.PushImages.table, ``Execute.PushReady, ``Execute.PushReady.charged,
+        ``Execute.PushReady.context, ``Execute.PushReady.entry, ``Execute.PushReady.header,
+        ``Execute.PushReady.input, ``Execute.PushReady.kept, ``Execute.PushReady.position,
+        ``Execute.PushReady.prior, ``Execute.PushReady.remaining, ``Execute.PushSpace,
+        ``Execute.PushedSlice, ``Execute.ReadOpcode, ``Execute.ReadOpcode.dispatchInitial,
+        ``Execute.ReadOpcode.pushSelected, ``Execute.StepAccess, ``Execute.pushStep,
+        ``Execute.readOpcode, ``Execute.separate, ``NewEngine.ParseInput,
+        ``NewEngine.ParserImage, ``ISA.X86.Returns, ``ISA.X86.State.casesOn,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.mk, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``Execute.PushReady.extendData, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``ISA.Spend.Parses, ``ISA.SpendImages.btcdAMD64EngineStepBase,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``Execute.DispatchImages, ``Execute.Images, ``Execute.PushAfter,
+        ``Execute.PushAfter.done, ``Execute.PushAfter.item, ``Execute.PushAfter.kept,
+        ``Execute.PushContext, ``Execute.PushControl, ``Execute.PushFrame, ``Execute.PushItems,
+        ``Execute.PushItems.append, ``Execute.PushItems.keep, ``Execute.PushReady,
+        ``Execute.PushReady.context, ``Execute.PushReady.entry, ``Execute.PushReady.kept,
+        ``Execute.PushReady.pushData, ``Execute.PushReady.remaining, ``Execute.PushSpace,
+        ``Execute.PushSpace.array, ``Execute.PushSpace.away, ``Execute.PushSpace.engine,
+        ``Execute.PushSpace.fits, ``Execute.PushSpace.flag, ``Execute.PushSpace.frame,
+        ``Execute.PushSpace.items, ``Execute.PushSpace.mk, ``Execute.PushSpace.ofReturned,
+        ``Execute.PushSpace.slotFlag, ``Execute.PushSpace.write, ``Execute.PushStage,
+        ``Execute.PushedSlice.fields, ``Execute.PushedSlice.frame,
+        ``Execute.PushedSlice.previous, ``Execute.ReadOpcode, ``Execute.ReadOpcode.trace,
+        ``Execute.pushWidth, ``Execute.separate, ``Instruction.ret, ``NewEngine.Clear,
+        ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``NewEngine.Setup, ``ISA.X86.Returns,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs,
+        ``ISA.X86.firstDecode]),
+      (``Execute.PushReady.extendStage, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``ISA.Spend.pushBounds,
+        ``ISA.X86.CheckedArrives, ``Execute.DispatchImages, ``Execute.Images,
+        ``Execute.PushControl, ``Execute.PushFrame, ``Execute.PushItems, ``Execute.PushReady,
+        ``Execute.PushReady.extendData, ``Execute.PushStage, ``Execute.pushWidth,
+        ``NewEngine.Clear, ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``NewEngine.Setup,
+        ``ISA.X86.State.mem]),
+      (``Execute.PushReady.pushData, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.Allocated.apart, ``ISA.Spend.Parses,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``Execute.DispatchImages,
+        ``Execute.Images, ``Execute.PushAfter, ``Execute.PushAfter.mk, ``Execute.PushReady,
+        ``Execute.PushReady.dispatchData, ``Execute.PushReady.err, ``Execute.PushReady.kept,
+        ``Execute.PushReady.push, ``Execute.PushReady.remaining, ``Execute.PushReady.saved,
+        ``Execute.PushSpace, ``Execute.PushSpace.array, ``Execute.PushSpace.away,
+        ``Execute.PushSpace.engine, ``Execute.PushSpace.flag, ``Execute.PushSpace.frame,
+        ``Execute.PushSpace.items, ``Execute.PushSpace.mk, ``Execute.PushSpace.ofReturned,
+        ``Execute.PushSpace.slotFlag, ``Execute.PushSpace.write, ``Execute.PushedSlice,
+        ``Execute.PushedSlice.item, ``Execute.PushedSlice.savedAt, ``Execute.ReadOpcode,
+        ``Execute.ReadOpcode.kept, ``Execute.ReadOpcode.savedAfter,
+        ``Execute.ReadOpcode.suffix, ``Execute.SavedCalls, ``Execute.StepAccess,
+        ``Execute.StepAccess.apart, ``Execute.StepAccess.ofParseInput, ``Execute.returnedFrame,
+        ``Execute.separate, ``Instruction.ret, ``NewEngine.Clear, ``NewEngine.ParseInput,
+        ``NewEngine.ParserImage, ``NewEngine.Setup, ``ISA.X86.Returns, ``ISA.X86.State.mem,
+        ``ISA.X86.State.pc, ``ISA.X86.firstDecode]),
+      (``Execute.PushResult.dropAt, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``ISA.X86.CheckedArrives, ``Execute.DropAt, ``Execute.Images, ``Execute.PushItem,
+        ``Execute.PushResult, ``Execute.PushResult.back, ``Execute.PushResult.context,
+        ``Execute.PushResult.header, ``Execute.PushResult.input, ``Execute.PushResult.kept,
+        ``Execute.PushResult.position, ``Execute.PushResult.saved, ``Execute.PushResult.top,
+        ``Execute.dropAtEnd, ``NewEngine.ParseInput, ``NewEngine.Setup, ``ISA.X86.State.mem]),
+      (``Execute.PushStage.appendDataFramed, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.readLE, ``ISA.Spend.Parses, ``ISA.Spend.parses_cons,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``Execute.DispatchImages, ``Execute.Images, ``Execute.PushAfter,
+        ``Execute.PushAfter.done, ``Execute.PushAfter.err, ``Execute.PushAfter.kept,
+        ``Execute.PushAfter.saved, ``Execute.PushContext, ``Execute.PushControl,
+        ``Execute.PushControl.trans, ``Execute.PushFrame, ``Execute.PushFrame.again,
+        ``Execute.PushFrame.trans, ``Execute.PushItems, ``Execute.PushItems.keep,
+        ``Execute.PushReady, ``Execute.PushReady.extendData, ``Execute.PushReady.kept,
+        ``Execute.PushSpace, ``Execute.PushSpace.array, ``Execute.PushSpace.away,
+        ``Execute.PushSpace.engine, ``Execute.PushSpace.flag, ``Execute.PushSpace.frame,
+        ``Execute.PushSpace.items, ``Execute.PushSpace.mk, ``Execute.PushSpace.ofReturned,
+        ``Execute.PushSpace.slotFlag, ``Execute.PushSpace.write, ``Execute.PushStage,
+        ``Execute.PushStage.suffix, ``Execute.PushedSlice.nextStepFramed, ``Execute.ReadOpcode,
+        ``Execute.StepAccess, ``Execute.StepAccess.ofParseInput, ``Execute.pushWidth,
+        ``Execute.pushWidth_append, ``Execute.repeatCall, ``Execute.returnedFrame,
+        ``NewEngine.Clear, ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``NewEngine.Setup,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs]),
+      (``Execute.PushStage.dropData, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.opcode, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.StackPush.slot,
+        ``ISA.TokenizerImages.btcdAMD64Barrier, ``ISA.TokenizerImages.btcdAMD64OpcodesBase,
+        ``ISA.TokenizerImages.btcdAMD64Slot, ``ISA.TokenizerImages.btcdAMD64SuccessBase,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedTrace, ``Execute.DropAt, ``Execute.Images,
+        ``Execute.PushAfter, ``Execute.PushAfter.done, ``Execute.PushAfter.kept,
+        ``Execute.PushAfter.saved, ``Execute.PushContext, ``Execute.PushItems,
+        ``Execute.PushSpace, ``Execute.PushSpace.array, ``Execute.PushSpace.away,
+        ``Execute.PushSpace.engine, ``Execute.PushSpace.flag, ``Execute.PushSpace.frame,
+        ``Execute.PushSpace.items, ``Execute.PushSpace.mk, ``Execute.PushSpace.slotFlag,
+        ``Execute.PushSpace.write, ``Execute.PushStage, ``Execute.PushedSlice.back,
+        ``Execute.PushedSlice.context, ``Execute.PushedSlice.next,
+        ``Execute.PushedSlice.position, ``Execute.ReadOpcode, ``Execute.SavedCalls,
+        ``Execute.SliceBack, ``Execute.dropAtEnd, ``Execute.pushMemory, ``Execute.pushWidth,
+        ``Execute.pushWidth_append, ``NewEngine.ParseInput, ``NewEngine.Setup,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs]),
+      (``Execute.ReadOpcode.pushInitial, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.X86.CheckedArrives, ``Execute.NilHandler, ``Execute.PushImages,
+        ``Execute.PushImages.code, ``Execute.PushImages.method, ``Execute.PushImages.table,
+        ``Execute.PushSpace, ``Execute.PushedSlice, ``Execute.ReadOpcode,
+        ``Execute.ReadOpcode.dispatchPush, ``Execute.ReadOpcode.pushSelected,
+        ``Execute.SliceDispatch, ``Execute.StepAccess, ``ISA.X86.Returns,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.regs]),
+      (``Execute.ReadOpcode.pushSelected, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``Btcd.RiscV.storeLE, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.Scan.Framed.mapped, ``ISA.SpendImages.btcdAMD64DispatchOpcode,
+        ``ISA.SpendImages.btcdAMD64DispatchOpcodeBase,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.SpendImages.btcdAMD64ExecuteOpcode,
+        ``ISA.SpendImages.btcdAMD64ExecuteOpcodeBase, ``ISA.SpendImages.btcdAMD64OpcodeTargets,
+        ``ISA.SpendImages.btcdAMD64OpcodeTargetsBase, ``ISA.TokenizerImages.btcdAMD64Barrier,
+        ``ISA.TokenizerImages.btcdAMD64OpcodesBase, ``ISA.TokenizerImages.btcdAMD64Slot,
+        ``ISA.TokenizerImages.btcdAMD64SuccessBase, ``ISA.X86.CheckedArrives,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``Execute.HandlerWith,
+        ``Execute.HandlerWith.push, ``Execute.NilHandler, ``Execute.PayloadAt,
+        ``Execute.PushImages, ``Execute.PushImages.clear, ``Execute.PushImages.code,
+        ``Execute.PushImages.dispatch, ``Execute.PushImages.ex, ``Execute.PushImages.method,
+        ``Execute.PushImages.read, ``Execute.PushImages.table, ``Execute.PushSpace,
+        ``Execute.PushedSlice, ``Execute.ReadOpcode, ``Execute.ReadOpcode.kept,
+        ``Execute.ReadOpcode.pushed, ``Execute.ReadOpcode.trace, ``Execute.SliceBack,
+        ``Execute.SliceCall, ``Execute.SliceDispatch, ``Execute.SliceDispatch.select,
+        ``Execute.StepAccess, ``Execute.StepAccess.apart, ``Execute.StepAccess.outside,
+        ``Execute.StepToken, ``Execute.ToNext, ``Execute.sliceStores,
+        ``Execute.sliceStores_framed, ``Instruction.ret, ``ISA.X86.Returns,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs,
+        ``ISA.X86.firstDecode]),
+      (``Execute.dropAtEnd, [
+        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.NewEngine.Allocated.apart,
+        ``ISA.RV64.NewEngine.Loaded.after, ``ISA.RV64.NewEngine.SliceAt,
+        ``ISA.SpendImages.btcdAMD64EngineStep, ``ISA.SpendImages.btcdAMD64EngineStepBase,
+        ``ISA.SpendImages.btcdAMD64ExecuteBase, ``ISA.SpendImages.btcdAMD64ExecuteLoopBase,
+        ``ISA.TokenizerImages.btcdAMD64Barrier, ``ISA.TokenizerImages.btcdAMD64OpcodesBase,
+        ``ISA.TokenizerImages.btcdAMD64Slot, ``ISA.TokenizerImages.btcdAMD64SuccessBase,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``Execute.DropAt, ``Execute.Images, ``Execute.Images.method, ``Execute.PushContext,
+        ``Execute.SavedCalls, ``Execute.region, ``Execute.stackLimitWithin,
+        ``Execute.terminalDone, ``NewEngine.ParseInput, ``NewEngine.Setup, ``Next.readFour,
+        ``ISA.X86.State.casesOn, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem,
+        ``ISA.X86.State.mk, ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``Execute.executeZeroKeyFramed, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``ISA.Spend.Parses,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.dispatch, ``ISA.Spend.parses_nil,
+        ``ISA.X86.CheckedArrives, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``Execute.DispatchImages, ``Execute.EmptyHandler, ``Execute.FirstPush,
+        ``Execute.FirstPush.stageFramed, ``Execute.HandlerWith.pushEmpty, ``Execute.Images,
+        ``Execute.PushControl, ``Execute.PushFrame, ``Execute.PushFrame.trans,
+        ``Execute.PushStage, ``Execute.PushStage.appendDataFramed, ``Execute.firstPushInitial,
+        ``Execute.invoke, ``Execute.objectsClear, ``Instruction.ret, ``NewEngine.Clear,
+        ``NewEngine.ParseInput, ``NewEngine.ParserImage, ``NewEngine.Returned,
+        ``NewEngine.Setup, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.firstDecode]),
+      (``Execute.executeZeroKeySwitchHolding, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.readAll, ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.Execute.Plain, ``ISA.RV64.NewEngine.Allocated.apart,
+        ``ISA.RV64.NewEngine.Allocated.protectedSpan, ``ISA.RV64.NewEngine.Loaded.after,
+        ``ISA.RV64.NewEngine.SliceAt, ``ISA.Spend.Parses, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.Spend.ZeroKeyPush.parses, ``ISA.Spend.ZeroKeyPush.readAll,
+        ``ISA.SpendImages.btcdAMD64DropNBase, ``ISA.SpendImages.btcdAMD64EngineStep,
+        ``ISA.SpendImages.btcdAMD64EngineStepBase, ``ISA.SpendImages.btcdAMD64ExecuteLoop,
+        ``ISA.SpendImages.btcdAMD64ExecuteLoopBase, ``ISA.X86.CheckedArrives,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``Execute.AtLock,
+        ``Execute.AtLock.fieldsFrom, ``Execute.AtLock.readyAt, ``Execute.CleanOff,
+        ``Execute.DispatchImages, ``Execute.DropAt, ``Execute.DropAt.afterLive,
+        ``Execute.DropImages, ``Execute.DropLive, ``Execute.Dropped, ``Execute.Images,
+        ``Execute.Images.loop, ``Execute.Images.method, ``Execute.LockFields,
+        ``Execute.PushContext, ``Execute.PushFrame, ``Execute.PushItems,
+        ``Execute.PushItems.keep, ``Execute.PushReady, ``Execute.PushReady.kept,
+        ``Execute.PushSpace, ``Execute.PushSpace.away, ``Execute.PushSpace.flag,
+        ``Execute.PushSpace.ofReturned, ``Execute.PushStage, ``Execute.PushStage.destination,
+        ``Execute.PushStage.dropData, ``Execute.SavedCalls, ``Execute.StepAccess,
+        ``Execute.StepAccess.ofParseInput, ``Execute.SwitchFields,
+        ``Execute.SwitchFields.array, ``Execute.SwitchFields.dest,
+        ``Execute.SwitchFields.droppedAt, ``Execute.SwitchFields.ofFrame,
+        ``Execute.SwitchFields.plain, ``Execute.SwitchFields.saved,
+        ``Execute.SwitchFields.slice, ``Execute.SwitchFields.version, ``Execute.SwitchLive,
+        ``Execute.ViaConversion, ``Execute.ViaConversion.append, ``Execute.beforeDropAt,
+        ``Execute.executeZeroKeyFramed, ``Execute.frameAccess, ``Execute.invoke,
+        ``Execute.nonzeroScript, ``Execute.objectsClear, ``Execute.pushWidth,
+        ``Execute.returnedFrame, ``Execute.separate, ``Execute.switchAt, ``Instruction.ret,
+        ``NewEngine.Clear, ``NewEngine.ParseInput, ``NewEngine.ParserImage,
+        ``NewEngine.Returned, ``NewEngine.Runtime, ``NewEngine.Setup, ``NewEngine.Setup.after,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs,
+        ``ISA.X86.UserSpan, ``ISA.X86.firstDecode])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -27242,6 +27636,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.dispatchOfRead,
+    ``ISA.Spend.ZeroKeyPush.dispatch,
     ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.space,
     ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.active,
     ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.inputs,
@@ -29290,6 +29686,24 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
       for part in [
           ``ISA.Core.instCallerMemoryBitVec64] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.dispatchOfRead then
+      for part in [
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.ZeroKeyPush.dispatch then
+      for part in [
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
           (``ISA.Spend.SerializerOutputs.record, [
@@ -30741,6 +31155,11 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.Execute.PushReady.pushDataEffects,
+    ``ISA.RV64.Execute.FirstPush.beforeSwitchPair,
+    ``ISA.RV64.Execute.PushDispatch.resumeNil,
+    ``ISA.RV64.Execute.ReadPath.pushBy,
+    ``ISA.RV64.Execute.executeZeroKeySwitchHolding,
     ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.write,
     ``ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.digest,
     ``ISA.RV64.VerifySplitFixture.KeyHash.EmptyFinalizing.ripemd,
@@ -32032,6 +32451,15 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.Execute.PushReady.dispatchData,
+    ``ISA.X86.Execute.dropAtEnd,
+    ``ISA.X86.Execute.PushReady.extendData,
+    ``ISA.X86.Execute.PushReady.pushData,
+    ``ISA.X86.Execute.ReadOpcode.pushSelected,
+    ``ISA.X86.Execute.PushStage.appendDataFramed,
+    ``ISA.X86.Execute.executeZeroKeyFramed,
+    ``ISA.X86.Execute.PushStage.dropData,
+    ``ISA.X86.Execute.executeZeroKeySwitchHolding,
     ``ISA.X86.Execute.HandlerWith.pushNil,
     ``ISA.X86.Execute.skipNilGrowth,
     ``ISA.X86.Execute.storeNil,
@@ -61813,6 +62241,282 @@ private def forEachSpendPath
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.Core.instCallerMemoryBitVec64] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.PushReady.pushDataEffects then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.storeNil,
+          ``ISA.RV64.Execute.leaveZero,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.RV64.Execute.ReadPath.pushInitial,
+          ``ISA.RV64.Execute.ReadPath.pushBy,
+          ``ISA.RV64.Execute.PushDispatch.resumeNil,
+          ``ISA.RV64.Execute.dispatchInitialPush,
+          ``ISA.RV64.Execute.dispatchPush] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.FirstPush.beforeSwitchPair then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.storeNil,
+          ``ISA.RV64.Execute.leaveZero,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.RV64.Execute.dispatchNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.PushDispatch.resumeNil then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.storeNil,
+          ``ISA.RV64.Execute.leaveZero,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.RV64.Execute.dispatchNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.ReadPath.pushBy then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.Execute.executeZeroKeySwitchHolding then
+      for part in [
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.Execute.storeNil,
+          ``ISA.RV64.Execute.leaveZero,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.Spend.ZeroKeyPush.dispatch,
+          ``ISA.Spend.dispatchOfRead,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``ISA.RV64.Execute.firstPushInitial,
+          ``ISA.RV64.Execute.pushZero,
+          ``ISA.RV64.Execute.LockFields,
+          ``ISA.RV64.Execute.ViaConversion.append,
+          ``ISA.RV64.Execute.PushItems,
+          ``ISA.RV64.Execute.PushReady,
+          ``ISA.RV64.Execute.ReadPath.pushInitial,
+          ``ISA.RV64.Execute.PushDispatch.resumeInitial,
+          ``ISA.RV64.Execute.FirstPush.beforeSwitchPair,
+          ``ISA.RV64.Execute.PushReady.pushDataEffects,
+          ``ISA.RV64.Execute.PushDispatch.resumeNil,
+          ``ISA.RV64.Execute.ReadPath.pushBy,
+          ``ISA.RV64.Execute.dispatchInitialPush,
+          ``ISA.RV64.Execute.dispatchInitialZero,
+          ``ISA.RV64.Execute.dispatchZero,
+          ``ISA.RV64.Execute.dispatchPush,
+          ``ISA.RV64.Execute.DropAt.run,
+          ``ISA.RV64.Execute.PushData.dropped,
+          ``ISA.RV64.Execute.SwitchInputs.resumeEffect,
+          ``ISA.RV64.Execute.LockFields.switched] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.X86.Execute.HandlerWith.pushNil,
+          ``ISA.X86.Execute.executeZeroKeySwitchHolding] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.PushReady.dispatchData then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil,
+          ``ISA.X86.Execute.ReadOpcode.pushSelected,
+          ``ISA.X86.Execute.ReadOpcode.push,
+          ``ISA.X86.Execute.ReadOpcode.dispatchPush,
+          ``ISA.X86.Execute.ReadOpcode.dispatchInitial,
+          ``ISA.X86.Execute.pushSlice,
+          ``ISA.X86.Execute.pushStep] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.dropAtEnd then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.PushReady.extendData then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.PushReady.pushData then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.ReadOpcode.pushSelected then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.PushStage.appendDataFramed then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.executeZeroKeyFramed then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.PushStage.dropData then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.X86.Execute.HandlerWith.pushNil] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.Execute.executeZeroKeySwitchHolding then
+      for part in [
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.Execute.storeNil,
+          ``ISA.X86.Execute.leaveZero,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.StackPush.slot,
+          ``ISA.StackPush.write,
+          ``ISA.RV64.NewEngine.SliceAt,
+          ``ISA.X86.Execute.HandlerWith.pushNil,
+          ``ISA.Spend.ZeroKeyPush.dispatch,
+          ``ISA.Spend.dispatchOfRead,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``ISA.X86.Execute.firstPushInitial,
+          ``ISA.X86.Execute.pushZero,
+          ``ISA.X86.Execute.LockFields,
+          ``ISA.X86.Execute.ViaConversion.append,
+          ``ISA.X86.Execute.PushItems,
+          ``ISA.X86.Execute.PushReady,
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``ISA.X86.Execute.executeZeroKeyFramed,
+          ``ISA.X86.Execute.PushStage.appendDataFramed,
+          ``ISA.X86.Execute.PushReady.extendData,
+          ``ISA.X86.Execute.PushReady.pushData,
+          ``ISA.X86.Execute.PushReady.dispatchData,
+          ``ISA.X86.Execute.ReadOpcode.pushSelected,
+          ``ISA.X86.Execute.ReadOpcode.push,
+          ``ISA.X86.Execute.ReadOpcode.dispatchPush,
+          ``ISA.X86.Execute.ReadOpcode.dispatchInitial,
+          ``ISA.X86.Execute.pushSlice,
+          ``ISA.X86.Execute.pushStep,
+          ``ISA.X86.Execute.PushStage.dropData,
+          ``ISA.X86.Execute.dropAtEnd,
+          ``ISA.X86.Execute.SwitchFields.droppedAt,
+          ``ISA.X86.Execute.switchAt,
+          ``ISA.X86.Execute.AtLock.readyAt,
+          ``ISA.X86.Execute.AtLock.fieldsFrom] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.dispatchNil,
+          ``ISA.RV64.Execute.executeZeroKeySwitchHolding] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [
