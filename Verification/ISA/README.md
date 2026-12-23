@@ -1078,6 +1078,18 @@ holds HASH160 of the empty vector and preserves the saved stack,
 flags and original checker pointer. Comparing this digest with the
 commitment is a later step.
 
+The empty key requires no payload allocation in DUP. The original
+[RV64 allocation service](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyService.lean)
+would leave the index at two when storing the digest. An additional
+fixture handles the 20-byte request at index two with return address
+EvalScript +1912. It uses the existing allocator ABI and reservation
+proof to return payload two and advance to three. The combined
+[service](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyPool.lean)
+preserves every other response. The
+[prefix replay](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyReplayLock.lean)
+checks that the same runtime still answers all earlier calls through
+the unlocking return, optional backup, locking entry and DUP.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty

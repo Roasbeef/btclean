@@ -6128,6 +6128,15 @@ import BtcLean.Impl.ISA.RV64.ExecuteZeroKeySwitch
 import BtcLean.Impl.ISA.Spend.ZeroKeyDispatch
 import BtcLean.Impl.ISA.X86.ExecuteZeroKeyFramed
 import BtcLean.Impl.ISA.X86.ExecuteZeroKeySwitch
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyIndex
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyPool
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyPop
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplay
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayHash
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayLock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayRead
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayUnlock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyService
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

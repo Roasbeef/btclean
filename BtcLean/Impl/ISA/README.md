@@ -3684,6 +3684,18 @@ Checked claims:
   reads the 20-byte HASH160 of the empty key at EvalScript +13070.
   For arbitrary scratch bytes at all four method calls, the reached
   state retains the three items, checker, flags and saved stack.
+* [ZeroKeyHashEntry.index](RV64/VerifyZeroKeyIndex.lean) shows
+  that the empty key leaves the RV64 allocation index at two after
+  HASH160. [popNull and clearNullCall](RV64/VerifyZeroKeyPop.lean)
+  drop the duplicate and reach the 20-byte request at the call
+  with return address EvalScript +1912.
+* [zeroKeyReply_digest](RV64/VerifyZeroKeyPool.lean) proves the
+  allocator fixture returns payload two and advances to index three
+  at this site. [ZeroKeyUnlocked.replay](RV64/VerifyZeroKeyReplayUnlock.lean),
+  [ZeroKeyLockCall.replay and ZeroKeyHashEntry.replay](RV64/VerifyZeroKeyReplayLock.lean)
+  and [EmptyWriting.replay](RV64/VerifyZeroKeyReplayHash.lean)
+  recover the same earlier states under this service, including the
+  optional P2SH backup and both empty and nonempty signatures.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four
