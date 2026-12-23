@@ -6026,6 +6026,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashPushPair
 import BtcLean.Impl.ISA.Spend.KeyHashPushedFour
 import BtcLean.Impl.ISA.Spend.KeyHashTruncatedFour
 import BtcLean.Impl.ISA.Spend.FullTruncatedFour
+import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyCall

@@ -3524,6 +3524,11 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Parses.failedSuffix](Spend/FailedSuffix.lean) proves that a
+  truncated next push preserves the tokens already read from a
+  complete script. The longer script fails both `Parses` and
+  `isPushOnly`. For a malformed script, `readAll_nil_iff_firstFailure`
+  identifies exactly when the first read failed.
 * [Malformed.agree_four_of_weight](Spend/FullTruncatedFour.lean)
   proves four rejections when the first scriptSig read fails,
   both scripts fit in 10,000 bytes each, and the locking script

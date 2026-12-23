@@ -920,6 +920,12 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[A failed next read](../../BtcLean/Impl/ISA/Spend/FailedSuffix.lean)
+leaves the preceding tokens intact. Their encoded lengths no longer
+cover all the bytes, so both `Parses` and `isPushOnly` fail.
+For a malformed script, an empty token list means the first read
+failed. A nonempty list records the complete prefix.
+
 [All four callers](../../BtcLean/Impl/ISA/Spend/FullTruncatedFour.lean)
 reject the selected input when the first scriptSig read fails and
 each script occupies at most 10,000 bytes. This result excludes

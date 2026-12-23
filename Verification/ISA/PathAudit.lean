@@ -3792,6 +3792,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashPushPair
 import BtcLean.Impl.ISA.Spend.KeyHashPushedFour
 import BtcLean.Impl.ISA.Spend.KeyHashTruncatedFour
 import BtcLean.Impl.ISA.Spend.FullTruncatedFour
+import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyCall
@@ -24481,6 +24482,43 @@ run_cmd checkDirectEdges [
       (``Malformed.agree_keyHash_four_of_weight, ``ISA.X86.State.mem),
       (``Malformed.agree_keyHash_four_of_weight, ``ISA.X86.State.regs)]
 
+-- A failed read preserves every earlier token and stops the byte count short.
+open ISA.Spend in
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 2048 in
+run_cmd checkDirectEdges [
+      (``Parses.failedSuffix, ``BtcLean.Script.Token.byteSize),
+      (``Parses.failedSuffix, ``BtcLean.Script.Token.read),
+      (``Parses.failedSuffix, ``BtcLean.Script.Token.readAll),
+      (``Parses.failedSuffix, ``BtcLean.Script.Token.readAll_of_read_none),
+      (``Parses.failedSuffix, ``BtcLean.Script.isPushOnly),
+      (``Parses.failedSuffix, ``ISA.Spend.Parses),
+      (``Parses.failedSuffix, ``Parses.readAll_append),
+      (``Parses.failedSuffix, ``ISA.Spend.parses_of_isPushOnly),
+      (``Parses.readAll_append, ``BtcLean.Script.Interpreter.Token.read_append),
+      (``Parses.readAll_append, ``BtcLean.Script.Token.read),
+      (``Parses.readAll_append, ``BtcLean.Script.Token.readAll),
+      (``Parses.readAll_append, ``BtcLean.Script.Token.readAll_of_read_some),
+      (``Parses.readAll_append, ``BtcLean.Script.Token.read_progress),
+      (``Parses.readAll_append, ``ISA.Spend.Parses),
+      (``Parses.readAll_append, ``ISA.Spend.parses_cons),
+      (``PushSequence.failedSuffix, ``BtcLean.Script.Token.data),
+      (``PushSequence.failedSuffix, ``BtcLean.Script.Token.read),
+      (``PushSequence.failedSuffix, ``BtcLean.Script.Token.readAll),
+      (``PushSequence.failedSuffix, ``BtcLean.Script.isPushOnly),
+      (``PushSequence.failedSuffix, ``ISA.Spend.Parses),
+      (``PushSequence.failedSuffix, ``Parses.failedSuffix),
+      (``PushSequence.failedSuffix, ``ISA.Spend.PushSequence),
+      (``PushSequence.failedSuffix, ``PushSequence.bounds),
+      (``PushSequence.failedSuffix, ``PushSequence.parses),
+      (``PushSequence.failedSuffix, ``PushSequence.readAll),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``BtcLean.Script.Token.read),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``BtcLean.Script.Token.readAll),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``BtcLean.Script.Token.readAll_of_read_none),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``BtcLean.Script.Token.readAll_of_read_some),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``ISA.Spend.Parses),
+      (``ISA.Spend.readAll_nil_iff_firstFailure, ``ISA.Spend.parses_nil)]
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -24497,6 +24535,10 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.Parses.readAll_append,
+    ``ISA.Spend.Parses.failedSuffix,
+    ``ISA.Spend.readAll_nil_iff_firstFailure,
+    ``ISA.Spend.PushSequence.failedSuffix,
     ``ISA.Spend.Malformed.FourObserved.readbacks,
     ``ISA.Core.FullUnlock.span,
     ``ISA.Core.FullUnlock.keep,
@@ -25826,6 +25868,105 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Spend.FlaggedConstructors.FourPushedKeyHashObserved.readbacks,
           ``ISA.Spend.FlaggedConstructors.FourZeroSignatureObserved.readbacks,
           ``ISA.Spend.FlaggedConstructors.FourInitialKeyHashObserved.readbacks] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Parses.readAll_append then
+      for part in [
+          ``ISA.Spend.Parses,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``BtcLean.Script.Token.read_progress,
+          ``BtcLean.Script.Token.read_consumes,
+          ``BtcLean.Script.Token.byteSize,
+          ``BtcLean.Script.Interpreter.Token.read_append,
+          ``ISA.Spend.parses_cons,
+          ``BtcLean.Script.Token.readAll_of_read_some] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.KeyHashPushes,
+          ``ISA.Spend.ZeroSignaturePush,
+          ``ISA.Spend.InitialPushSequence,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.Parses.failedSuffix,
+          ``ISA.Spend.readAll_nil_iff_firstFailure,
+          ``ISA.Spend.PushSequence.failedSuffix,
+          ``BtcLean.Script.isPushOnly,
+          ``ISA.Spend.PushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.Parses.failedSuffix then
+      for part in [
+          ``ISA.Spend.Parses,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``BtcLean.Script.Token.read_progress,
+          ``BtcLean.Script.Token.read_consumes,
+          ``BtcLean.Script.Token.byteSize,
+          ``ISA.Spend.Parses.readAll_append,
+          ``BtcLean.Script.Interpreter.Token.read_append,
+          ``BtcLean.Script.Token.readAll_of_read_some,
+          ``BtcLean.Script.Token.readAll_of_read_none,
+          ``BtcLean.Script.isPushOnly,
+          ``ISA.Spend.parses_of_isPushOnly] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.KeyHashPushes,
+          ``ISA.Spend.ZeroSignaturePush,
+          ``ISA.Spend.InitialPushSequence,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.readAll_nil_iff_firstFailure,
+          ``ISA.Spend.PushSequence.failedSuffix,
+          ``ISA.Spend.PushSequence] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.readAll_nil_iff_firstFailure then
+      for part in [
+          ``ISA.Spend.Parses,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``BtcLean.Script.Token.read_progress,
+          ``BtcLean.Script.Token.read_consumes,
+          ``BtcLean.Script.Token.byteSize,
+          ``ISA.Spend.parses_nil,
+          ``BtcLean.Script.Token.readAll_of_read_none,
+          ``BtcLean.Script.Token.readAll_of_read_some] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.KeyHashPushes,
+          ``ISA.Spend.ZeroSignaturePush,
+          ``ISA.Spend.InitialPushSequence,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.Parses.failedSuffix,
+          ``ISA.Spend.PushSequence.failedSuffix,
+          ``ISA.Spend.Parses.readAll_append,
+          ``ISA.Spend.PushSequence,
+          ``BtcLean.Script.isPushOnly,
+          ``BtcLean.Script.Interpreter.Token.read_append] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.PushSequence.failedSuffix then
+      for part in [
+          ``ISA.Spend.Parses,
+          ``BtcLean.Script.Token.read,
+          ``BtcLean.Script.Token.readAll,
+          ``BtcLean.Script.Token.read_progress,
+          ``BtcLean.Script.Token.read_consumes,
+          ``BtcLean.Script.Token.byteSize,
+          ``ISA.Spend.Parses.readAll_append,
+          ``BtcLean.Script.Interpreter.Token.read_append,
+          ``BtcLean.Script.Token.readAll_of_read_some,
+          ``BtcLean.Script.Token.readAll_of_read_none,
+          ``BtcLean.Script.isPushOnly,
+          ``ISA.Spend.parses_of_isPushOnly,
+          ``ISA.Spend.Parses.failedSuffix,
+          ``ISA.Spend.PushSequence,
+          ``ISA.Spend.PushSequence.parses,
+          ``ISA.Spend.PushSequence.readAll,
+          ``ISA.Spend.PushSequence.bounds,
+          ``BtcLean.Script.Token.data] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.Spend.KeyHashPushes,
+          ``ISA.Spend.ZeroSignaturePush,
+          ``ISA.Spend.InitialPushSequence,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.readAll_nil_iff_firstFailure] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
