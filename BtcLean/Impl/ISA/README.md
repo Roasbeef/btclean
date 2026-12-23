@@ -3524,6 +3524,11 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Full.suffix](X86/VerifySuffixPublic.lean) proves that
+  Core on x86-64 returns zero with error 15 after a failed read. The [interpreter](X86/EvalSuffixPrefix.lean)
+  reads the complete prefix before the failure. The
+  [verifier](X86/VerifySuffixRoute.lean) releases every payload and
+  then the full slot array before it returns.
 * [Full.suffix](RV64/VerifyFullSuffix.lean) proves that Core on
   RV64 returns zero with error 15 after one to 1,000 complete
   pushes and a failed read. Each push supplies 1–520 bytes.

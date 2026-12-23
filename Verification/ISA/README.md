@@ -920,6 +920,13 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifySuffixPublic.lean)
+reaches the failed read after one to 1,000 positive pushes. Each
+payload occupies at most 520 bytes. The [failed read](../../BtcLean/Impl/ISA/X86/EvalSuffixRead.lean)
+retains the complete stack. The [verifier](../../BtcLean/Impl/ISA/X86/VerifySuffixRoute.lean)
+releases each payload and the full slot array. It returns zero at
+the original caller address with error 15 in the status slot.
+
 [Core on RV64](../../BtcLean/Impl/ISA/RV64/VerifyFullSuffix.lean)
 can reach the failed read after one to 1,000 successful pushes of
 1–520 bytes each. The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalSuffix.lean)
