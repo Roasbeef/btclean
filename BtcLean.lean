@@ -6067,6 +6067,12 @@ import BtcLean.Impl.ISA.X86.EngineCandidateImage
 import BtcLean.Impl.ISA.X86.EngineCandidateMemory
 import BtcLean.Impl.ISA.X86.EngineCandidateOutside
 import BtcLean.Impl.ISA.X86.EngineCandidateRuntime
+import BtcLean.Impl.ISA.RV64.EngineCandidatePath
+import BtcLean.Impl.ISA.RV64.EngineCandidateReturn
+import BtcLean.Impl.ISA.Spend.CandidateConstructors
+import BtcLean.Impl.ISA.Spend.CandidateMemory
+import BtcLean.Impl.ISA.X86.EngineCandidatePath
+import BtcLean.Impl.ISA.X86.EngineCandidateReturn
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

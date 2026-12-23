@@ -985,6 +985,22 @@ selected input and actual witness count. Each proof identifies the
 failed read, the error string and the caller's return. The engine
 is nil and the non-nil error points to code 27.
 
+For any malformed scriptSig,
+[the two btcd constructors](../../BtcLean/Impl/ISA/Spend/CandidateConstructors.lean)
+return a nil engine and a non-nil error. Each script can occupy
+10,000 bytes. The caller gets error 48 when P2SH is enabled and the
+locking script matches `OP_HASH160 <20 bytes> OP_EQUAL`. The scanner
+runs before the parser in that case. Even if the tokenizer builds
+an error during the scan, the constructor returns its own push-only
+error. Every other lock and flag combination returns error 27.
+
+On [RV64](../../BtcLean/Impl/ISA/RV64/EngineCandidatePath.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineCandidatePath.lean),
+`Path.readback` reads the first eight bytes through the returned error
+interface. The [same installed memory](../../BtcLean/Impl/ISA/Spend/CandidateMemory.lean)
+supplies both branches on each target, including the selected
+witness count and the code for the push-only scan.
+
 A 23-byte scriptPubKey can take the same parser path. On
 [RV64](../../BtcLean/Impl/ISA/RV64/EngineCandidateOutside.lean) and
 [x86-64](../../BtcLean/Impl/ISA/X86/EngineCandidateOutside.lean),

@@ -3566,6 +3566,20 @@ Checked claims:
   token is truncated and scriptSig fits in 3,840 bytes. The caller
   reads error 27 from [both btcd constructors](Spend/MalformedConstructors.lean)
   and error 15 from both Core verifiers.
+* [Candidate.both_malformed_of_weight](Spend/CandidateConstructors.lean)
+  covers any malformed scriptSig and any scriptPubKey up to 10,000
+  bytes each. Both btcd constructors return a nil engine.
+  `Constructors.readbacks` reads error 48 when P2SH is enabled and
+  the lock matches, and error 27 otherwise. On the active path,
+  `both_notPushOnly_of_weight` also covers a scriptSig that parses
+  completely but fails the push-only check.
+* [WitnessCaller.reloadWitness](Spend/CandidateMemory.lean) proves
+  that storing the selected witness length again leaves every byte
+  unchanged. `reloadRV64` and `reloadX86` show that the ordinary
+  parser can start from the same caller image as the scanner.
+  `Candidate.reject` on [RV64](RV64/EngineCandidateReturn.lean) and
+  [x86-64](X86/EngineCandidateReturn.lean) checks the active path
+  from the installed caller through the scanner and final conversion.
 * `Malformed.rejectOutside_of_weight` on
   [RV64](RV64/EngineCandidateOutside.lean) and
   [x86-64](X86/EngineCandidateOutside.lean) proves btcd rejects a
