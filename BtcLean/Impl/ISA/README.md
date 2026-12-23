@@ -3669,6 +3669,13 @@ Checked claims:
   two bytes. The commitment push, EQUALVERIFY and CHECKSIG remain
   unread. `ZeroKeyHashEntry.backup` recovers the P2SH selector and
   corresponding saved stack from the reached state.
+* [ZeroKeyHashEntry.digest](RV64/VerifyZeroKeyHashThrough.lean)
+  follows RV64 Core from the HASH160 handler to the final method
+  return. SHA-256 receives the empty vector. RIPEMD-160 receives
+  the resulting digest. [EmptyRipemdFinalizing.hashed](RV64/VerifyZeroKeyHashFrame.lean)
+  reads the 20-byte HASH160 of the empty key at EvalScript +13070.
+  For arbitrary scratch bytes at all four method calls, the reached
+  state retains the three items, checker, flags and saved stack.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

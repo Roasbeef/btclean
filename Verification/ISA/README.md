@@ -1070,6 +1070,14 @@ reaches the linked HASH160 handler at EvalScript +1630. The checked
 state retains both charged opcodes, the unread commitment and the
 saved stack selected by the original P2SH bit.
 
+[The RV64 HASH160 path](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyHashThrough.lean)
+starts in that same handler state. The two calls on each hash object
+use the existing Write and Finalize contracts. Each contract permits
+independent scratch bytes. The final response at EvalScript +13070
+holds HASH160 of the empty vector and preserves the saved stack,
+flags and original checker pointer. Comparing this digest with the
+commitment is a later step.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty
