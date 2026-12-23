@@ -1062,6 +1062,14 @@ reaches its entry and preserves the unread suffix. This uses the
 verifier's supplied caller memory and runtime responses. The trace
 ends before OP_DUP executes.
 
+Given a P2PKH lock with a 20-byte commitment,
+[OP_DUP](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyDup.lean)
+retains the signature and appends a second empty key. The three items
+occupy a four-slot array. [The next dispatch](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyEnter.lean)
+reaches the linked HASH160 handler at EvalScript +1630. The checked
+state retains both charged opcodes, the unread commitment and the
+saved stack selected by the original P2SH bit.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty

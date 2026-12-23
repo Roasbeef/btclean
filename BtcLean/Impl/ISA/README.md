@@ -3659,6 +3659,16 @@ Checked claims:
   the first OP_DUP with the remaining locking bytes intact. This
   checks entry to the opcode. The final VerifyScript return is outside
   this result.
+* [Prefix.emptyStep](RV64/EvalDupZeroKeyStep.lean) follows OP_DUP
+  when the top item is an empty key. The full two-slot array grows to
+  four slots and the third slot holds another empty key.
+  [ZeroKeyLockCall.duplicate](RV64/VerifyZeroKeyDup.lean) supplies
+  the original arguments and preserves the signature.
+* [ZeroKeyDuplicated.enterHash](RV64/VerifyZeroKeyEnter.lean) takes
+  that stack to the linked HASH160 handler. The cursor has advanced
+  two bytes. The commitment push, EQUALVERIFY and CHECKSIG remain
+  unread. `ZeroKeyHashEntry.backup` recovers the P2SH selector and
+  corresponding saved stack from the reached state.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four
