@@ -3524,6 +3524,12 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Full.suffix](RV64/VerifyFullSuffix.lean) proves that Core on
+  RV64 returns zero with error 15 after one to 1,000 complete
+  pushes and a failed read. Each push supplies 1–520 bytes.
+  [EvalScript](RV64/EvalSuffix.lean) preserves those payloads
+  in order, and the [verifier](RV64/VerifySuffixCleanup.lean)
+  releases them before it returns.
 * [Parses.failedSuffix](Spend/FailedSuffix.lean) proves that a
   truncated next push preserves the tokens already read from a
   complete script. The longer script fails both `Parses` and

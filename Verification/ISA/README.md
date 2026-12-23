@@ -920,6 +920,15 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[Core on RV64](../../BtcLean/Impl/ISA/RV64/VerifyFullSuffix.lean)
+can reach the failed read after one to 1,000 successful pushes of
+1–520 bytes each. The [interpreter](../../BtcLean/Impl/ISA/RV64/EvalSuffix.lean)
+installs the payloads in order. The failed read reports error 15.
+The [verifier](../../BtcLean/Impl/ISA/RV64/VerifySuffixCleanup.lean)
+skips the locking script, releases the occupied stack and returns
+zero at the caller's original address. Each script may use up to
+10,000 bytes.
+
 [A failed next read](../../BtcLean/Impl/ISA/Spend/FailedSuffix.lean)
 leaves the preceding tokens intact. Their encoded lengths no longer
 cover all the bytes, so both `Parses` and `isPushOnly` fail.
