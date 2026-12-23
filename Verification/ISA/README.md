@@ -1098,6 +1098,14 @@ place the digest in slot two and release the temporary buffer. The
 interpreter reaches the depth check with the signature, empty key
 and digest intact.
 
+The [commitment comparison](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyDecisionThrough.lean)
+uses the loaded twenty bytes and the published digest. The path
+includes an admissible comparison reply and covers every such
+reply. On a mismatch the
+[locking interpreter](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyMismatch.lean)
+sets error 11, releases its reader and returns zero to VerifyScript
+at +328. The caller must still release the two stacks.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty
