@@ -1043,6 +1043,14 @@ The caller supplies up to 3,840 scriptSig bytes. The proof loads the
 selected input, coin and witness, follows the two fills and the
 failing read, then returns to `0x6200` with `x10` clear.
 
+An [empty public key](../../BtcLean/Impl/ISA/Spend/ZeroKeyPair.lean)
+above a signature of zero to 520 bytes always fails P2PKH in the
+[Script specification](../../BtcLean/Impl/ISA/Spend/KeyHashZeroKey.lean).
+A hash mismatch fails EQUALVERIFY first. If the hash matches and
+DERSIG rejects a nonempty signature, the error is `sigDer`.
+Otherwise the empty key leaves a false result at CHECKSIG. The
+four-way theorem below requires a nonempty public key.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty

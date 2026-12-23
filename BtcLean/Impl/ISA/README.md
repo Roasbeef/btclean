@@ -3625,6 +3625,15 @@ Checked claims:
   truncated. For a scriptSig of up to 3,840 bytes the verifier
   replaces the status with 15, restores the caller and returns zero
   in `x10`. The selected input also fails `scriptCheck`.
+* [ZeroKeyPush](Spend/ZeroKeyPush.lean) describes a signature push
+  of zero to 520 bytes followed by an empty public key push.
+  [ZeroKeyPush.pair_iff](Spend/ZeroKeyPair.lean) characterizes the
+  two original tokens and requires them to consume all of scriptSig.
+  `ZeroKeyPush.eval` places the empty key above the signature.
+  [scriptCheck_keyHashZeroKey](Spend/KeyHashZeroKey.lean) proves the
+  independent P2PKH verdict is false for every consensus flag word,
+  witness and 20-byte commitment. `verifyScript_keyHashZeroKey` gives
+  the exact error after the hash comparison and encoding check.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

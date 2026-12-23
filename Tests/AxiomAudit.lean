@@ -3931,6 +3931,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.Candidate.core_of_limits
 #assert_axioms BtcLean.Impl.ISA.Spend.Candidate.FourObserved.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Candidate.agree_four_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyScript_keyHashZeroKey
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyHashZeroKey
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.pair_iff
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.eval
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.nonempty
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.parses
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.readAll
+#assert_axioms BtcLean.Impl.ISA.Spend.ZeroKeyPush.length
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight
