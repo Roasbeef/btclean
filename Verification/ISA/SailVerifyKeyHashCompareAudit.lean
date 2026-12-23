@@ -23,6 +23,11 @@ run_cmd do
   let env ← getEnv
   for (root, required) in [
       (``CoreKeyHash.loaded, [``KeyHash.HashFrame.byte, ``VerifyWitness.away]),
+      (``KeyHash.Hashed.drop, [``KeyHash.Hashed.dropFrom]),
+      (``KeyHash.Hashed.allocate, [``KeyHash.Hashed.allocateFrom]),
+      (``KeyHash.Hashed.allocateFrom, [``KeyHash.Hashed.dropFrom]),
+      (``KeyHash.Allocated.copy, [``KeyHash.Allocated.copyFrom]),
+      (``KeyHash.Copied.release, [``KeyHash.Copied.releaseFrom]),
       (``CoreKeyHash.localFrame, [``CoreKeyHash.loaded]),
       (``CoreKeyHash.sha, [``CoreKeyHash.localFrame, ``KeyHash.writeFrame,
         ``CoreSequence.paired, ``CoreSequence.checked]),
@@ -65,7 +70,8 @@ run_cmd do
       ``paired_segment_closed, ``paired_end_closed, ``sailStep_agrees, ``KeyHash.hashReturned,
       ``KeyHash.Writing.finalizing, ``KeyHash.RipemdWriting.finalizing,
       ``KeyHash.RipemdFinalizing.hashed, ``KeyHash.RipemdFinalizing.digest,
-      ``KeyHash.Finalizing.digest, ``KeyHash.Hashed.drop, ``KeyHash.Hashed.allocate,
+      ``KeyHash.Finalizing.digest, ``KeyHash.Hashed.allocate, ``KeyHash.Hashed.allocateFrom,
+      ``KeyHash.Hashed.dropFrom, ``KeyHash.Allocated.copyFrom, ``KeyHash.Copied.releaseFrom,
       ``KeyHash.Allocated.copy, ``KeyHash.Copied.release, ``KeyHash.readCommitment,
       ``KeyHash.pushCommitment, ``KeyHash.compareCommitment, ``KeyHash.AtCompare.test,
       ``Memcmp.Reply.zero, ``Memcmp.possible, ``KeyHash.Compared.remove, ``Core.Sha.write,
