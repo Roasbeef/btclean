@@ -3728,6 +3728,14 @@ Checked claims:
   [ZeroKeyHashEntry.mismatch](RV64/VerifyZeroKeyMismatch.lean)
   returns zero and error 11 to VerifyScript +328. The saved stack
   and caller registers survive the return.
+* [zeroKeyRejectCommitment_of_weight](RV64/VerifyZeroKeyRejectWeight.lean)
+  proves the RV64 Core return agrees with `scriptCheck` for a
+  selected empty-key P2PKH spend whose commitment differs from
+  HASH160 of the empty vector. It uses the block weight bound,
+  selected input, ordered spent coins and original flag word.
+  [ZeroKeyRejectsCommitment.witness](RV64/VerifyZeroKeyRejectWitness.lean)
+  reads the final zero in `x10` and error 11 at the caller's return
+  address `0x6200`, with the saved registers restored.
 * [FlaggedConstructors.agree_pushedKeyHash_four_of_reads](Spend/KeyHashPushedFour.lean)
   covers exactly two complete data pushes with a signature of 0 to
   520 bytes and a key of 1 to 520 bytes. The theorem gives all four

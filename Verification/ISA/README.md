@@ -1106,6 +1106,17 @@ reply. On a mismatch the
 sets error 11, releases its reader and returns zero to VerifyScript
 at +328. The caller must still release the two stacks.
 
+For an empty key whose HASH160 differs from the commitment,
+[RV64 Core](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyRejectWeight.lean)
+agrees with `scriptCheck` under the block weight and selected
+input and coin hypotheses. The installed caller supplies the actual
+transaction and witness. Both P2SH settings and both empty and
+nonempty signatures reach the cleanup path. The
+[returned state](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyRejectWitness.lean)
+has PC `0x6200`, zero in `x10` and error 11 after stack cleanup.
+This theorem covers unequal commitments. A matching commitment
+continues to CHECKSIG.
+
 [The four public callers](../../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean)
 agree on P2PKH inputs whose scriptSig contains exactly two complete
 data pushes. The signature may be empty. The key must be nonempty
