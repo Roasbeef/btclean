@@ -920,6 +920,14 @@ retains a concrete return and covers all permitted hash and comparison
 replies. The restored caller at `0x5000` sees zero in `RAX` and reads
 the same status through its original error pointer.
 
+[All four callers](../../BtcLean/Impl/ISA/Spend/FullSuffixFour.lean)
+reject the same input when the next token is truncated after one to
+1,000 pushes of one to 520 bytes each. The btcd constructors detect
+the failed read before execution. Core executes the prefix and frees
+its stack before returning. Both scripts fit in 10,000 bytes, and the
+locking length differs from 23. This covers every P2PKH output under
+the unlocking conditions, for all flags and witnesses.
+
 [Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifySuffixPublic.lean)
 reaches the failed read after one to 1,000 positive pushes. Each
 payload occupies at most 520 bytes. The [failed read](../../BtcLean/Impl/ISA/X86/EvalSuffixRead.lean)

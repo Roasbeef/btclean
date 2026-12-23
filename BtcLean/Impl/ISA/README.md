@@ -3524,6 +3524,14 @@ Checked claims:
   in `RAX` and the exact script error through the saved pointer.
   `NullAtHash.verifyReturn` covers every permitted hash and comparison
   response at the reached calls.
+* [Malformed.agree_suffix_four_of_weight](Spend/FullSuffixFour.lean)
+  proves that both btcd and Bitcoin Core reject the selected input
+  on RV64 and x86-64 when a read fails after one to 1,000 pushes
+  of one to 520 bytes each. Each script fits in 10,000 bytes and
+  the locking script has any length except 23. The P2PKH corollary
+  discharges both locking script bounds for a 20-byte commitment.
+  `SuffixObserved.readbacks` recovers the original return addresses,
+  error 27 from both btcd objects and status 15 from both Core slots.
 * [Full.suffix](X86/VerifySuffixPublic.lean) proves that
   Core on x86-64 returns zero with error 15 after a failed read. The [interpreter](X86/EvalSuffixPrefix.lean)
   reads the complete prefix before the failure. The
