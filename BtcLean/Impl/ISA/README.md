@@ -3566,6 +3566,25 @@ Checked claims:
   token is truncated and scriptSig fits in 3,840 bytes. The caller
   reads error 27 from [both btcd constructors](Spend/MalformedConstructors.lean)
   and error 15 from both Core verifiers.
+* `Malformed.rejectOutside_of_weight` on
+  [RV64](RV64/EngineCandidateOutside.lean) and
+  [x86-64](X86/EngineCandidateOutside.lean) proves btcd rejects a
+  malformed scriptSig if P2SH is disabled or the locking script
+  fails the template test. Both scripts fit in 10,000 bytes each.
+  For a 23-byte lock, `rejectOutside` uses the [P2SH bit](Spend/CandidateFlags.lean)
+  and the actual locking bytes. `Path.readback` recovers a nil engine
+  and error 27 from the returned interface.
+* [parses_of_scriptHash](Spend/CandidateParse.lean) proves a matching
+  lock parses for any 20-byte hash. `notPushOnly_of_malformed` rules
+  out a push-only scriptSig when any token read fails.
+  `Candidate.pushInput` supplies the scanner with the selected bytes
+  on [RV64](RV64/EngineCandidateAccess.lean) and
+  [x86-64](X86/EngineCandidateAccess.lean). `Candidate.responses` on
+  [RV64](RV64/EngineCandidateRuntime.lean) and
+  [x86-64](X86/EngineCandidateRuntime.lean) handles the tokenizer's
+  two helper calls and the constructor's final conversion.
+  [copyBox](Spend/CandidateStorage.lean) copies all three error words
+  outside the caller frame and preserves live memory.
 * `Malformed.reject_of_weight` on
   [RV64](RV64/EngineMalformedPath.lean) and
   [x86-64](X86/EngineMalformedPath.lean) proves btcd rejects a

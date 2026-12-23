@@ -3820,6 +3820,19 @@ import BtcLean.Impl.ISA.Spend.KeyHashPushedFour
 import BtcLean.Impl.ISA.Spend.KeyHashTruncatedFour
 import BtcLean.Impl.ISA.Spend.FullTruncatedFour
 import BtcLean.Impl.ISA.Spend.FullSuffixFour
+import BtcLean.Impl.ISA.RV64.EngineCandidateAccess
+import BtcLean.Impl.ISA.RV64.EngineCandidateImage
+import BtcLean.Impl.ISA.RV64.EngineCandidateMemory
+import BtcLean.Impl.ISA.RV64.EngineCandidateOutside
+import BtcLean.Impl.ISA.RV64.EngineCandidateRuntime
+import BtcLean.Impl.ISA.Spend.CandidateFlags
+import BtcLean.Impl.ISA.Spend.CandidateParse
+import BtcLean.Impl.ISA.Spend.CandidateStorage
+import BtcLean.Impl.ISA.X86.EngineCandidateAccess
+import BtcLean.Impl.ISA.X86.EngineCandidateImage
+import BtcLean.Impl.ISA.X86.EngineCandidateMemory
+import BtcLean.Impl.ISA.X86.EngineCandidateOutside
+import BtcLean.Impl.ISA.X86.EngineCandidateRuntime
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -25215,6 +25228,206 @@ run_cmd checkDirectEdges [
       (``Malformed.agree_suffix_four_of_weight,
         ``ISA.X86.Verify.SequencePool.KeyHash.flagRegisters)]
 
+-- The flag bit selects the script-hash check. A failed read rules out a push-only script.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.Malformed.boxAddress, [
+        ``ISA.RV64.EngineWitness.destination, ``ISA.Spend.Malformed.target]),
+      (``ISA.Spend.Malformed.copyBox, [
+        ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.readLE, ``ISA.RV64.EngineWitness.copyError,
+        ``ISA.RV64.EngineWitness.copyRead, ``ISA.RV64.EngineWitness.copySpace,
+        ``ISA.RV64.EngineWitness.interval, ``ISA.RV64.EngineWitness.live,
+        ``ISA.RV64.EngineWitness.separate, ``ISA.Spend.Copies, ``ISA.Spend.Malformed.boxAddress,
+        ``ISA.Tokenizer.Keeps]),
+      (``ISA.Spend.btcdFlagArgument_p2sh, [
+        ``BtcLean.Script.Flags.p2sh, ``ISA.Spend.btcdFlagArgument]),
+      (``ISA.Spend.notPushOnly_of_malformed, [
+        ``BtcLean.Script.isPushOnly, ``ISA.Spend.Parses, ``ISA.Spend.parses_of_isPushOnly]),
+      (``ISA.Spend.parses_of_scriptHash, [
+        ``BtcLean.Script.Token.read, ``BtcLean.Script.Token.read_pushEncoding,
+        ``BtcLean.Script.isPayToScriptHash, ``ISA.Spend.Parses, ``ISA.Spend.parses_cons,
+        ``ISA.Spend.parses_nil])] do
+    checkDirectEdges (parts.map (caller, ·))
+
+-- Check the RV64 scanner inputs and the parser return outside active P2SH.
+open ISA.RV64.EngineWitness ISA.RV64 in
+run_cmd do
+  for (caller, parts) in [
+      (``Candidate.allocation, [
+        ``Before.allocate, ``Candidate.reply, ``EngineWitness.engineReply,
+        ``EngineWitness.initial, ``EngineWitness.resumes, ``NewEngine.Allocated,
+        ``NewEngine.ObjectCall, ``NewEngine.ObjectRuntime, ``ISA.Spend.Malformed.boxAddress,
+        ``ISA.SpendImages.btcdRV64EngineType, ``ISA.SpendImages.btcdRV64EngineTypeBase,
+        ``ISA.SpendImages.btcdRV64NewEngineBase, ``ISA.SpendImages.btcdRV64NewObjectBase]),
+      (``Candidate.images, [
+        ``Malformed.images, ``Segment.image, ``ISA.SpendImages.btcdRV64PushOnly,
+        ``ISA.SpendImages.btcdRV64PushOnlyBase]),
+      (``Candidate.installed, [
+        ``Candidate.images, ``Candidate.memory, ``Candidate.ordered, ``ISA.Spend.WitnessCaller,
+        ``ISA.Spend.WitnessCaller.place]),
+      (``Candidate.memory, [
+        ``Candidate.images, ``Segment.loadWith, ``ISA.Spend.SplitFixture.parts,
+        ``ISA.Tokenizer.word]),
+      (``Candidate.ordered, [
+        ``Candidate.images, ``Segment.ordered]),
+      (``Candidate.original, [
+        ``Candidate.images, ``Malformed.images, ``Malformed.ordered, ``Segment.Installed.subset,
+        ``ISA.Spend.SplitFixture.ordered, ``ISA.Spend.SplitFixture.parts_subset,
+        ``ISA.Spend.WitnessCaller]),
+      (``Candidate.pushErrorImage, [
+        ``BuildWitness.Image.box, ``BuildWitness.Image.jump, ``BuildWitness.Image.table,
+        ``EngineWitness.readable, ``EngineWitness.separate, ``EngineWitness.writable,
+        ``NewEngine.ErrorImage.support, ``NewEngine.PushErrorImage, ``NewEngine.pushStack,
+        ``Next.ErrorLayout.code, ``Next.ErrorLayout.names, ``Next.ErrorLayout.table,
+        ``Next.writes, ``Parse.ErrorSupport.access, ``Parse.ErrorSupport.layout,
+        ``ISA.Spend.Malformed.below, ``ISA.Spend.Malformed.protect,
+        ``ISA.TokenizerImages.btcdRV64ConcatString4Base, ``ISA.TokenizerImages.btcdRV64ConvTBase,
+        ``ISA.TokenizerImages.btcdRV64NextBase]),
+      (``Candidate.pushImage, [
+        ``Candidate.images, ``Segment.Installed.mapped, ``EngineWitness.high,
+        ``EngineWitness.separate, ``NewEngine.PushImage, ``ISA.SpendImages.btcdRV64PushOnly,
+        ``ISA.SpendImages.btcdRV64PushOnlyBase, ``ISA.Tokenizer.record,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase]),
+      (``Candidate.pushInput, [
+        ``Candidate.images, ``Candidate.pushImage, ``Malformed.invalid, ``Split.parsed,
+        ``NewEngine.InvalidInput.contents, ``NewEngine.InvalidInput.pushAccess,
+        ``NewEngine.ParseInput.contents, ``NewEngine.ParseInput.pushAccess, ``NewEngine.PushInput,
+        ``ISA.Spend.Parses, ``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.WitnessCaller]),
+      (``Candidate.reply, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``Malformed.reply, ``EngineWitness.copyError, ``EngineWitness.resume,
+        ``ISA.Spend.Malformed.boxAddress, ``ISA.TokenizerImages.btcdRV64ConvTBase]),
+      (``Candidate.responses, [
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``Candidate.reply,
+        ``EngineWitness.readable, ``NewEngine.Declined, ``NewEngine.PushResponses,
+        ``NewEngine.ViaPushEntry, ``Next.ErrorRuntime, ``Next.afterBox, ``Next.afterConcat,
+        ``ISA.Spend.Copies, ``ISA.Spend.Malformed.boxAddress, ``ISA.Spend.Malformed.concatenate,
+        ``ISA.Spend.Malformed.convert, ``ISA.Spend.Malformed.copyBox, ``ISA.Tokenizer.Boxed,
+        ``ISA.Tokenizer.Keeps, ``ISA.Tokenizer.MadeString]),
+      (``Malformed.rejectOutside, [
+        ``BtcLean.Script.Flags.p2sh, ``BtcLean.Script.isPayToScriptHash,
+        ``BtcLean.Script.scriptCheck, ``Btcd.RiscV.readLE, ``Malformed.allocations,
+        ``Malformed.errorImage, ``Malformed.invalid, ``Malformed.original, ``Malformed.reject,
+        ``Malformed.responses, ``Segment.Installed.readField, ``WithWitness.prepared,
+        ``WithWitness.registers, ``EngineWitness.high, ``EngineWitness.readable,
+        ``EngineWitness.separate, ``NewEngine.AtLoop.first, ``NewEngine.AtPair.toLoop,
+        ``NewEngine.InvalidInput.run, ``NewEngine.OutsideHash, ``NewEngine.RejectedParse,
+        ``NewEngine.ViaPair.append, ``NewEngine.requestScriptsUnlessHash,
+        ``Verify.P2SH.matchesBytes, ``Verify.P2SH.matches_of_bytes, ``ISA.Spend.Parses,
+        ``ISA.Spend.SplitFixture.entryIn, ``ISA.Spend.SplitFixture.lockingIn,
+        ``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.WitnessCaller,
+        ``ISA.Spend.btcdFlagArgument_clean, ``ISA.Spend.btcdFlagArgument_p2sh,
+        ``ISA.Spend.btcdFlagArgument_pushOnly, ``ISA.Spend.scriptCheck_parseFailure]),
+      (``Malformed.rejectOutside_of_weight, [
+        ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Script.Flags.p2sh,
+        ``BtcLean.Script.Token.read, ``BtcLean.Script.isPayToScriptHash,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx.inputWitness, ``Btcd.RiscV.Instruction.jalr,
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``Malformed.Observed, ``Malformed.Path,
+        ``Malformed.installed, ``Malformed.memory, ``Malformed.rejectOutside, ``Malformed.reply,
+        ``NewEngine.ViaPair, ``Next.ConcatArgs, ``Next.ViaError, ``ISA.RV64.Returns,
+        ``ISA.Spend.Parses, ``ISA.Spend.TxLimits.of_weight, ``ISA.Spend.WitnessCaller,
+        ``ISA.Spend.scriptCheck_parseFailure, ``ISA.Tokenizer.FailedAt,
+        ``ISA.Tokenizer.PackedError, ``ISA.TokenizerImages.btcdRV64ErrorITabBase]),
+      (``NewEngine.InvalidInput.pushAccess, [
+        ``NewEngine.InvalidInput.access, ``NewEngine.ParserImage.next, ``NewEngine.PushImage,
+        ``NewEngine.pushBottom, ``Parse.Readable.barrier, ``Parse.Readable.flag,
+        ``Parse.Readable.guardFrame, ``Parse.Readable.lookup, ``Parse.Readable.tables,
+        ``PushOnly.Access, ``Scan.NextAccess.mk, ``ISA.Spend.rvSlot])] do
+    checkDirectEdges (parts.map (caller, ·))
+
+-- Check the x86-64 scanner inputs and the parser return outside active P2SH.
+open ISA.X86.EngineWitness ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``Candidate.allocation, [
+        ``ISA.RV64.EngineWitness.initial, ``ISA.Spend.Malformed.boxAddress,
+        ``ISA.SpendImages.btcdAMD64EngineType, ``ISA.SpendImages.btcdAMD64EngineTypeBase,
+        ``ISA.SpendImages.btcdAMD64NewEngineBase, ``ISA.SpendImages.btcdAMD64NewObjectBase,
+        ``Candidate.reply, ``EngineWitness.allocate, ``EngineWitness.engineReply,
+        ``EngineWitness.resumes, ``NewEngine.Allocated, ``NewEngine.ObjectCall,
+        ``NewEngine.ObjectRuntime]),
+      (``Candidate.images, [
+        ``ISA.RV64.EngineWitness.Segment.image, ``ISA.SpendImages.btcdAMD64PushOnly,
+        ``ISA.SpendImages.btcdAMD64PushOnlyBase, ``Malformed.images]),
+      (``Candidate.installed, [
+        ``ISA.Spend.WitnessCaller, ``ISA.Spend.WitnessCaller.place, ``Candidate.images,
+        ``Candidate.memory, ``Candidate.ordered]),
+      (``Candidate.memory, [
+        ``ISA.RV64.EngineWitness.Segment.loadWith, ``ISA.Spend.SplitFixture.parts,
+        ``ISA.Tokenizer.word, ``Candidate.images]),
+      (``Candidate.ordered, [
+        ``ISA.RV64.EngineWitness.Segment.ordered, ``Candidate.images]),
+      (``Candidate.original, [
+        ``ISA.RV64.EngineWitness.Segment.Installed.subset, ``ISA.Spend.SplitFixture.ordered,
+        ``ISA.Spend.SplitFixture.parts_subset, ``ISA.Spend.WitnessCaller, ``Candidate.images,
+        ``Malformed.images, ``Malformed.ordered]),
+      (``Candidate.pushErrorImage, [
+        ``ISA.RV64.EngineWitness.separate, ``ISA.Spend.Malformed.below,
+        ``ISA.Spend.Malformed.protect, ``ISA.TokenizerImages.btcdAMD64ConcatString4Base,
+        ``ISA.TokenizerImages.btcdAMD64ConvTBase, ``ISA.TokenizerImages.btcdAMD64NextBase,
+        ``EngineWitness.readable, ``EngineWitness.writable, ``NewEngine.ErrorImage.support,
+        ``NewEngine.PushErrorImage, ``NewEngine.WitnessImage.box, ``NewEngine.WitnessImage.table,
+        ``Next.ErrorLayout.code, ``Next.ErrorLayout.names, ``Next.ErrorLayout.table,
+        ``Next.writes, ``Parse.ErrorSupport.access, ``Parse.ErrorSupport.layout, ``Scan.frame]),
+      (``Candidate.pushImage, [
+        ``ISA.RV64.EngineWitness.Segment.Installed.mapped, ``ISA.RV64.EngineWitness.high,
+        ``ISA.RV64.EngineWitness.separate, ``ISA.SpendImages.btcdAMD64PushOnly,
+        ``ISA.SpendImages.btcdAMD64PushOnlyBase, ``ISA.Tokenizer.record,
+        ``ISA.TokenizerImages.btcdAMD64OpcodesBase, ``Candidate.images, ``NewEngine.PushImage]),
+      (``Candidate.pushInput, [
+        ``ISA.Spend.Parses, ``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.WitnessCaller,
+        ``Candidate.images, ``Candidate.pushImage, ``Malformed.invalid, ``Split.parsed,
+        ``NewEngine.InvalidInput.contents, ``NewEngine.InvalidInput.pushAccess,
+        ``NewEngine.ParseInput.contents, ``NewEngine.ParseInput.pushAccess, ``NewEngine.PushInput]),
+      (``Candidate.reply, [
+        ``Btcd.RiscV.readLE, ``ISA.RV64.EngineWitness.copyError, ``ISA.Spend.Malformed.boxAddress,
+        ``ISA.TokenizerImages.btcdAMD64ConvTBase, ``Malformed.reply, ``EngineWitness.resume,
+        ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs]),
+      (``Candidate.responses, [
+        ``Btcd.RiscV.readLE, ``ISA.Spend.Copies, ``ISA.Spend.Malformed.boxAddress,
+        ``ISA.Spend.Malformed.concatenate, ``ISA.Spend.Malformed.convert,
+        ``ISA.Spend.Malformed.copyBox, ``ISA.Tokenizer.Boxed, ``ISA.Tokenizer.Keeps,
+        ``ISA.Tokenizer.MadeString, ``Candidate.reply, ``EngineWitness.readable,
+        ``NewEngine.Declined, ``NewEngine.PushResponses, ``NewEngine.ViaPushEntry,
+        ``Next.ErrorRuntime, ``Next.afterBox, ``Next.afterConcat, ``ISA.X86.State.mem,
+        ``ISA.X86.State.regs]),
+      (``Malformed.rejectOutside, [
+        ``BtcLean.Script.Flags.p2sh, ``BtcLean.Script.isPayToScriptHash,
+        ``BtcLean.Script.scriptCheck, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.Segment.Installed.readField, ``ISA.RV64.EngineWitness.high,
+        ``ISA.RV64.EngineWitness.separate, ``ISA.RV64.Verify.P2SH.matchesBytes,
+        ``ISA.RV64.Verify.P2SH.matches_of_bytes, ``ISA.Spend.Parses,
+        ``ISA.Spend.SplitFixture.entryIn, ``ISA.Spend.SplitFixture.lockingIn,
+        ``ISA.Spend.SplitFixture.unlockingIn, ``ISA.Spend.WitnessCaller,
+        ``ISA.Spend.btcdFlagArgument_clean, ``ISA.Spend.btcdFlagArgument_p2sh,
+        ``ISA.Spend.btcdFlagArgument_pushOnly, ``ISA.Spend.scriptCheck_parseFailure,
+        ``Malformed.allocations, ``Malformed.errorImage, ``Malformed.invalid,
+        ``Malformed.original, ``Malformed.reject, ``Malformed.responses, ``WithWitness.prepared,
+        ``WithWitness.registers, ``EngineWitness.readable, ``NewEngine.AtLoop.first,
+        ``NewEngine.AtPair.toLoop, ``NewEngine.InvalidInput.run, ``NewEngine.OutsideHash,
+        ``NewEngine.RejectedParse, ``NewEngine.ViaPair.append,
+        ``NewEngine.requestScriptsUnlessHash]),
+      (``Malformed.rejectOutside_of_weight, [
+        ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Script.Flags.p2sh,
+        ``BtcLean.Script.Token.read, ``BtcLean.Script.isPayToScriptHash,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx.inputWitness,
+        ``ISA.RV64.EngineWitness.Segment.Installed.readField, ``ISA.Spend.Parses,
+        ``ISA.Spend.TxLimits.of_weight, ``ISA.Spend.WitnessCaller,
+        ``ISA.Spend.scriptCheck_parseFailure, ``ISA.Tokenizer.FailedAt,
+        ``ISA.Tokenizer.PackedError, ``ISA.TokenizerImages.btcdAMD64ErrorITabBase,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``Malformed.Observed, ``Malformed.Path,
+        ``Malformed.installed, ``Malformed.memory, ``Malformed.rejectOutside, ``Malformed.reply,
+        ``Instruction.ret, ``NewEngine.ViaPair, ``Next.ConcatArgs, ``Next.ViaError,
+        ``ISA.X86.Returns, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs]),
+      (``NewEngine.InvalidInput.pushAccess, [
+        ``NewEngine.ClearAt.clear, ``NewEngine.InvalidInput.access, ``NewEngine.ParserImage.next,
+        ``NewEngine.PushImage, ``NewEngine.pushBottom, ``Parse.Readable.barrier,
+        ``Parse.Readable.flag, ``Parse.Readable.guardFrame, ``Parse.Readable.lookup,
+        ``Parse.Readable.tables, ``PushOnly.Access, ``Scan.NextAccess.mk])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -25231,6 +25444,28 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.NewEngine.InvalidInput.pushAccess,
+    ``ISA.RV64.EngineWitness.Candidate.pushImage,
+    ``ISA.RV64.EngineWitness.Candidate.pushInput,
+    ``ISA.RV64.EngineWitness.Candidate.pushErrorImage,
+    ``ISA.RV64.EngineWitness.Candidate.ordered,
+    ``ISA.RV64.EngineWitness.Candidate.installed,
+    ``ISA.RV64.EngineWitness.Candidate.original,
+    ``ISA.RV64.EngineWitness.Candidate.allocation,
+    ``ISA.RV64.EngineWitness.Candidate.responses,
+    ``ISA.Spend.btcdFlagArgument_p2sh,
+    ``ISA.Spend.parses_of_scriptHash,
+    ``ISA.Spend.notPushOnly_of_malformed,
+    ``ISA.Spend.Malformed.copyBox,
+    ``ISA.X86.NewEngine.InvalidInput.pushAccess,
+    ``ISA.X86.EngineWitness.Candidate.pushImage,
+    ``ISA.X86.EngineWitness.Candidate.pushInput,
+    ``ISA.X86.EngineWitness.Candidate.pushErrorImage,
+    ``ISA.X86.EngineWitness.Candidate.ordered,
+    ``ISA.X86.EngineWitness.Candidate.installed,
+    ``ISA.X86.EngineWitness.Candidate.original,
+    ``ISA.X86.EngineWitness.Candidate.allocation,
+    ``ISA.X86.EngineWitness.Candidate.responses,
     ``ISA.Spend.Malformed.SuffixObserved.readbacks,
     ``ISA.X86.Eval.Payload.Sequence.Reported.read,
     ``ISA.X86.Eval.Payload.Sequence.Reported.stack,
@@ -26745,6 +26980,104 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Spend.FlaggedConstructors.FourZeroSignatureObserved.readbacks,
           ``ISA.Spend.FlaggedConstructors.FourInitialKeyHashObserved.readbacks] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Candidate.installed then
+      for part in [
+          ``ISA.RV64.EngineWitness.Malformed.images,
+          ``ISA.SpendImages.btcdRV64PushOnly,
+          ``ISA.SpendImages.btcdRV64PushOnlyBase,
+          ``ISA.RV64.EngineWitness.Segment.loadWith,
+          ``ISA.Spend.SplitFixture.parts] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.RV64.EngineWitness.Candidate.pushInput then
+      for part in [
+          ``ISA.SpendImages.btcdRV64PushOnly,
+          ``ISA.SpendImages.btcdRV64PushOnlyBase,
+          ``ISA.TokenizerImages.btcdRV64OpcodesBase,
+          ``ISA.RV64.EngineWitness.Segment.Installed.mapped,
+          ``ISA.RV64.PushOnly.Access,
+          ``ISA.RV64.Scan.NextAccess.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.RV64.EngineWitness.Malformed.reject,
+          ``ISA.RV64.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Candidate.responses then
+      for part in [
+          ``ISA.TokenizerImages.btcdRV64ConvTBase,
+          ``ISA.TokenizerImages.btcdRV64ConcatString4Base,
+          ``ISA.RV64.EngineWitness.copyError,
+          ``ISA.RV64.EngineWitness.copyRead,
+          ``ISA.RV64.EngineWitness.copySpace,
+          ``ISA.Tokenizer.ErrorValueAt,
+          ``ISA.Tokenizer.Storage] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.RV64.EngineWitness.Malformed.reject,
+          ``ISA.RV64.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Candidate.installed then
+      for part in [
+          ``ISA.X86.EngineWitness.Malformed.images,
+          ``ISA.SpendImages.btcdAMD64PushOnly,
+          ``ISA.SpendImages.btcdAMD64PushOnlyBase,
+          ``ISA.RV64.EngineWitness.Segment.loadWith,
+          ``ISA.Spend.SplitFixture.parts] do
+        unless used.contains part do throwError "{n} omits {part}"
+    if n == ``ISA.X86.EngineWitness.Candidate.pushInput then
+      for part in [
+          ``ISA.SpendImages.btcdAMD64PushOnly,
+          ``ISA.SpendImages.btcdAMD64PushOnlyBase,
+          ``ISA.TokenizerImages.btcdAMD64OpcodesBase,
+          ``ISA.RV64.EngineWitness.Segment.Installed.mapped,
+          ``ISA.X86.PushOnly.Access,
+          ``ISA.X86.Scan.NextAccess.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.X86.EngineWitness.Malformed.reject,
+          ``ISA.X86.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Candidate.responses then
+      for part in [
+          ``ISA.TokenizerImages.btcdAMD64ConvTBase,
+          ``ISA.TokenizerImages.btcdAMD64ConcatString4Base,
+          ``ISA.RV64.EngineWitness.copyError,
+          ``ISA.RV64.EngineWitness.copyRead,
+          ``ISA.RV64.EngineWitness.copySpace,
+          ``ISA.Tokenizer.ErrorValueAt,
+          ``ISA.Tokenizer.Storage] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.X86.EngineWitness.Malformed.reject,
+          ``ISA.X86.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Candidate.pushErrorImage then
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.RV64.EngineWitness.Malformed.reject,
+          ``ISA.RV64.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Candidate.allocation then
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.RV64.EngineWitness.Malformed.reject,
+          ``ISA.RV64.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Candidate.pushErrorImage then
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.X86.EngineWitness.Malformed.reject,
+          ``ISA.X86.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Candidate.allocation then
+      for part in [
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.X86.EngineWitness.Malformed.reject,
+          ``ISA.X86.NewEngine.returns_notPushOnly] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
           (``ISA.Spend.SerializerOutputs.record, [
@@ -28196,6 +28529,8 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.EngineWitness.Malformed.rejectOutside,
+    ``ISA.RV64.EngineWitness.Malformed.rejectOutside_of_weight,
     ``ISA.RV64.Eval.Payload.Suffix.returns_suffix,
     ``ISA.RV64.Eval.Payload.Suffix.finish,
     ``ISA.RV64.Eval.Payload.Suffix.loop,
@@ -29440,6 +29775,8 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.EngineWitness.Malformed.rejectOutside,
+    ``ISA.X86.EngineWitness.Malformed.rejectOutside_of_weight,
     ``ISA.X86.Eval.Payload.Sequence.reachFailedRead,
     ``ISA.X86.Eval.Payload.Sequence.Current.failedRead,
     ``ISA.X86.Eval.Payload.Sequence.releaseFailed,
@@ -57863,6 +58200,126 @@ private def forEachSpendPath
           ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsPairReturn_of_weight,
           ``ISA.RV64.VerifySplitFixture.Flagged.existsZeroReturn_of_weight,
           ``ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroReturn_of_weight] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Malformed.rejectOutside then
+      for part in [
+          ``ISA.RV64.NewEngine.requestPairUnlessHash,
+          ``ISA.RV64.NewEngine.inspectHash,
+          ``ISA.RV64.NewEngine.rejectParse,
+          ``ISA.RV64.Parse.returns_malformed,
+          ``ISA.RV64.Parse.returns_malformed_at,
+          ``ISA.RV64.Parse.returnError,
+          ``ISA.RV64.Next.checked_concat,
+          ``ISA.RV64.Next.checked_error,
+          ``ISA.RV64.Next.checked_publish_error,
+          ``ISA.RV64.Next.checked_box_of_concat,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.NewEngine.returns_notPushOnly,
+          ``ISA.RV64.EngineWitness.Malformed.reject_of_weight,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.scriptCheck_keyHashFlags] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.Malformed.rejectOutside_of_weight then
+      for part in [
+          ``ISA.RV64.NewEngine.requestPairUnlessHash,
+          ``ISA.RV64.NewEngine.inspectHash,
+          ``ISA.RV64.NewEngine.rejectParse,
+          ``ISA.RV64.Parse.returns_malformed,
+          ``ISA.RV64.Parse.returns_malformed_at,
+          ``ISA.RV64.Parse.returnError,
+          ``ISA.RV64.Next.checked_concat,
+          ``ISA.RV64.Next.checked_error,
+          ``ISA.RV64.Next.checked_publish_error,
+          ``ISA.RV64.Next.checked_box_of_concat,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.Spend.btcdFlagArgument_p2sh,
+          ``ISA.Spend.btcdFlagArgument_clean,
+          ``ISA.Spend.btcdFlagArgument_pushOnly,
+          ``ISA.Spend.SplitFixture.lockingIn,
+          ``ISA.Spend.SplitFixture.unlockingIn,
+          ``ISA.RV64.Verify.P2SH.matches_of_bytes,
+          ``ISA.RV64.NewEngine.requestScriptsUnlessHash,
+          ``ISA.RV64.NewEngine.InvalidInput.run,
+          ``ISA.RV64.EngineWitness.Malformed.allocations,
+          ``ISA.RV64.EngineWitness.Malformed.responses,
+          ``ISA.RV64.EngineWitness.Malformed.errorImage,
+          ``Btcd.RiscV.readLE] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.NewEngine.returns_notPushOnly,
+          ``ISA.RV64.EngineWitness.Malformed.reject_of_weight,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.scriptCheck_keyHashFlags] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Malformed.rejectOutside then
+      for part in [
+          ``ISA.X86.NewEngine.requestPairUnlessHash,
+          ``ISA.X86.NewEngine.inspectHash,
+          ``ISA.X86.NewEngine.rejectParse,
+          ``ISA.X86.Parse.returns_malformed,
+          ``ISA.X86.Parse.returns_malformed_at,
+          ``ISA.X86.Parse.returnError,
+          ``ISA.X86.Next.checked_concat,
+          ``ISA.X86.Next.checked_error,
+          ``ISA.X86.Next.checked_publish_error,
+          ``ISA.X86.Next.checked_box_of_concat,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.NewEngine.returns_notPushOnly,
+          ``ISA.X86.EngineWitness.Malformed.reject_of_weight,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.scriptCheck_keyHashFlags] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.Malformed.rejectOutside_of_weight then
+      for part in [
+          ``ISA.X86.NewEngine.requestPairUnlessHash,
+          ``ISA.X86.NewEngine.inspectHash,
+          ``ISA.X86.NewEngine.rejectParse,
+          ``ISA.X86.Parse.returns_malformed,
+          ``ISA.X86.Parse.returns_malformed_at,
+          ``ISA.X86.Parse.returnError,
+          ``ISA.X86.Next.checked_concat,
+          ``ISA.X86.Next.checked_error,
+          ``ISA.X86.Next.checked_publish_error,
+          ``ISA.X86.Next.checked_box_of_concat,
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.Spend.btcdFlagArgument_p2sh,
+          ``ISA.Spend.btcdFlagArgument_clean,
+          ``ISA.Spend.btcdFlagArgument_pushOnly,
+          ``ISA.Spend.SplitFixture.lockingIn,
+          ``ISA.Spend.SplitFixture.unlockingIn,
+          ``ISA.RV64.Verify.P2SH.matches_of_bytes,
+          ``ISA.X86.NewEngine.requestScriptsUnlessHash,
+          ``ISA.X86.NewEngine.InvalidInput.run,
+          ``ISA.X86.EngineWitness.Malformed.allocations,
+          ``ISA.X86.EngineWitness.Malformed.responses,
+          ``ISA.X86.EngineWitness.Malformed.errorImage,
+          ``Btcd.RiscV.readLE] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.NewEngine.returns_notPushOnly,
+          ``ISA.X86.EngineWitness.Malformed.reject_of_weight,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.scriptCheck_keyHashFlags] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

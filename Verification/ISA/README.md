@@ -985,6 +985,23 @@ selected input and actual witness count. Each proof identifies the
 failed read, the error string and the caller's return. The engine
 is nil and the non-nil error points to code 27.
 
+A 23-byte scriptPubKey can take the same parser path. On
+[RV64](../../BtcLean/Impl/ISA/RV64/EngineCandidateOutside.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineCandidateOutside.lean),
+`rejectOutside_of_weight` covers any malformed scriptSig when P2SH
+is off or the lock misses the template. The constructor tests the
+low flag bit and, if set, checks the lock at `0x9000`. Both paths
+return to `0x5000` with a nil engine and error 27.
+
+An enabled, matching P2SH lock takes the push-only check first.
+The [RV64](../../BtcLean/Impl/ISA/RV64/EngineCandidateMemory.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineCandidateMemory.lean)
+caller images include that scanner. The
+[RV64](../../BtcLean/Impl/ISA/RV64/EngineCandidateImage.lean) and
+[x86-64](../../BtcLean/Impl/ISA/X86/EngineCandidateImage.lean)
+`pushErrorImage` proofs supply the tokenizer's error helpers at the
+scanner's stack depth. The parser's error 27 theorem excludes this path.
+
 [Core on x86-64](../../BtcLean/Impl/ISA/X86/VerifyTruncatedPublic.lean)
 also returns error 15 on a truncated first token. The caller has room
 for 3,840 bytes. The [interpreter](../../BtcLean/Impl/ISA/X86/EvalTruncated.lean)
