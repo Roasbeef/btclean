@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagShaReply
   each link through the allocation and nested service frames.
 
   Checked claims:
+  * Saving the links is independent of the key length.
   * The SHA-256 entry retains all three handler slots and the Step link.
   * The linked RIPEMD-160 wrapper can load the same handler slots.
 -/
@@ -24,11 +25,12 @@ set_option maxRecDepth 65536
 variable {sig hash : List UInt8} {signature key : Script.Token}
   {m : Memory} {s u back t w v a out : State}
 
-/-- Both return links and the engine pointer are present above
-the requested SHA-256 call. The Step link is also still readable. -/
-theorem ReachedSha.links (run : ReachedSha m sig hash signature key s u) :
+/-- The measured call preserves the three handler words and the
+Step link independently of the input length. -/
+theorem ShaCall.savedLinks {h y : State}
+    (atHash : EnteredHash m sig hash signature key s t v h y)
+    (call : ShaCall sig signature key y u) :
     HashLinks u.mem ∧ readLE u.mem (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 := by
-  obtain ⟨_, _, _, y, atHash, call⟩ := run.path
   obtain ⟨link, _, _, _, caller, vm⟩ := atHash.request.saved separateHash
   have target := atHash.dispatch.call
   have preserved (a : Word) (fit : a.toNat + 8 ≤ (window 4).toNat)
@@ -53,6 +55,13 @@ theorem ReachedSha.links (run : ReachedSha m sig hash signature key s u) :
     ((atHash.request.keep ?_ ?_).trans target.links.2))
   all_goals exact separate (by decide) (by decide) (by decide)
 
+/-- Both return links and the engine pointer are present above
+the requested SHA-256 call. The Step link is also still readable. -/
+theorem ReachedSha.links (run : ReachedSha m sig hash signature key s u) :
+    HashLinks u.mem ∧ readLE u.mem (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 := by
+  obtain ⟨_, _, _, _, atHash, call⟩ := run.path
+  exact ShaCall.savedLinks atHash call
+
 private theorem methodFrame {a b : State}
     (abi : Next.Resumes (fun x => writeSize ≤ (x - 0x7000).toNat) a b) :
     Scan.Framed a.mem b.mem 0x7000 writeSize := by
@@ -62,6 +71,20 @@ private theorem methodFrame {a b : State}
   | succ n ih =>
     rw [readLE, readLE, ih (fun j hj => away j (by omega)), abi.2.2.2 _ (away n (by omega))]
 
+/-- Given the saved handler words at SHA entry, the measured write
+and sum calls preserve them through the last response. -/
+theorem preservedHashLinks (links : HashLinks u.mem)
+    (write : WriteAt m sig signature key u back t w)
+    (done : AfterWrite m sig signature key u w v)
+    (ready : SumAt m sig signature key u v a)
+    (sum : AfterSum m sig signature key u a out) : HashLinks out.mem := by
+  have returned := links.below write.1.1.1.effect (by decide)
+  have called := returned.below write.1.2.1.effect (by decide)
+  have prepared := called.below write.2.1.effect (by decide)
+  have written := prepared.below (methodFrame done.abi) (by decide)
+  have entered := written.below ready.1.effect (by decide)
+  exact entered.below (methodFrame sum.abi) (by decide)
+
 /-- The service replies and the checked wrapper calls preserve all
 three handler slots until the RIPEMD-160 wrapper resumes. -/
 theorem ReachedSha.returnLinks (run : ReachedSha m sig hash signature key s u)
@@ -69,11 +92,6 @@ theorem ReachedSha.returnLinks (run : ReachedSha m sig hash signature key s u)
     (done : AfterWrite m sig signature key u w v)
     (ready : SumAt m sig signature key u v a)
     (sum : AfterSum m sig signature key u a out) : HashLinks out.mem := by
-  have returned := run.links.1.below write.1.1.1.effect (by decide)
-  have called := returned.below write.1.2.1.effect (by decide)
-  have prepared := called.below write.2.1.effect (by decide)
-  have written := prepared.below (methodFrame done.abi) (by decide)
-  have entered := written.below ready.1.effect (by decide)
-  exact entered.below (methodFrame sum.abi) (by decide)
+  exact preservedHashLinks run.links.1 write done ready sum
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

@@ -5,6 +5,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashPushes
   # The SHA request includes the entire public key on RV64
 
   Checked claims:
+  * The SHA call receives the slice in the second unlocking slot.
   * The measured SHA request has the complete second-push key for either supported form of
     the initial signature.
 -/
@@ -21,7 +22,9 @@ set_option maxRecDepth 65536
 variable {i count : Nat} {sig hash : List UInt8} {signature key : Script.Token}
   {m : Memory} {s t v w y u : State}
 
-private theorem enterSha (run : EnteredHash m sig hash signature key s t v w y)
+/-- The checked trampoline forwards the original key slice to SHA-256
+and saves the caller's return link. -/
+theorem EnteredHash.toSha (run : EnteredHash m sig hash signature key s t v w y)
     (ok : Segment.Installed m
       (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash))) :
     ∃ u, ShaCall sig signature key y u := by
@@ -61,7 +64,7 @@ theorem EnteredHash.shaForPushes
     (ok : Segment.Installed m (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
     (seq : KeyHashPushes sig [signature, key]) :
     ∃ u, ReachedSha m sig hash signature key s u := by
-  obtain ⟨u, call⟩ := enterSha run ok
+  obtain ⟨u, call⟩ := run.toSha ok
   obtain ⟨pos, bound⟩ := seq.keyBounds
   have length : (u.regs 11).toNat = key.data.length := by
     rw [call.len, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]

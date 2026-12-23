@@ -1146,6 +1146,14 @@ uses the existing RIPEMD-160 Write and Sum replies. The handler
 returns to Step +331 with HASH160 of the empty key on top, two
 charged operations and no pending error.
 
+The [RV64 request](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyShaReply.lean)
+checks the SHA-256 entry, return link, stack pointer and zero length.
+The positive-length reply declines that request. The empty reply uses
+the same SHA-256 memory effect. For arbitrary scratch bytes in all
+three replies, the [RV64 handler](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyHashBack.lean)
+publishes the digest, returns through the dispatcher and resumes
+Step at +214 with the original signature and key still present.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

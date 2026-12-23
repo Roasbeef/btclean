@@ -4087,6 +4087,15 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.zeroKeyShaReply_iff
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.zeroKeyShaReply_disjoint
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ReachedSha.emptyArguments
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ShaCall.savedLinks
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.preservedHashLinks
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.EnteredHash.toSha
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.shaStackReturned
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ReachedZeroKeySha.finishHashZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.EnteredHash.shaZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ReachedZeroKeySha.serve
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ZeroKeyShaRequest.disjoint
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.ZeroKeyShaRequest.serve
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

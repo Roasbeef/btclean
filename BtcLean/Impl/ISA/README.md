@@ -3663,6 +3663,12 @@ Checked claims:
   recovers the actual slice and its zero length. For all three
   scratch memories, Step resumes at +331 with the signature, key and
   20-byte digest in the three stack slots.
+* [ReachedZeroKeySha.finishHashZeroKey](RV64/EngineWitnessZeroKeyHashBack.lean)
+  follows the RV64 btcd hash handler through the three service
+  replies and linked returns. The
+  [empty request](RV64/EngineWitnessZeroKeyShaReply.lean) uses the
+  existing memory effect. Step resumes at +214 with HASH160 of the
+  empty vector above the signature and original empty key.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessShaReply
   # The concrete RV64 SHA-256 service
 
   Checked claims:
+  * The memory contract also covers a caller with a zero byte count.
   * The primitive's ABI permits arbitrary volatile register and
     lower callee stack contents. The saved link is protected.
   * The concrete reply satisfies the contract for every scratch
@@ -69,27 +70,35 @@ private theorem effect (scratch : Memory) (u : State) :
   simp only [word, BitVec.add_zero] at h h'
   exact h.trans h'
 
-/-- Each reached request gets a conforming answer, even with all of
-the lower callee stack overwritten and volatile registers clobbered. -/
-theorem ShaRequest.serve (req : ShaRequest u) (scratch : Memory) :
-    ∃ back, shaReply scratch u = some back ∧ ShaReturned u back := by
-  have same := shaMemory_scratch scratch u
+/-- At the measured SHA stack pointer the ordinary memory effect
+restores the three input words and returns the computed digest for
+any argument length, including zero. -/
+theorem shaStackReturned (stack : u.regs 2 = hashBase old + 16) (scratch : Memory)
+    (same : Framed (shaArgs u) (shaMemory scratch u) 0x7000 shaScratch)
+    (writes : Framed (shaOutput u) (shaArgs u) (u.regs 2 + 40) 24) :
+    ShaReturned u (resume u 0xdead (shaMemory scratch u)) := by
   have gap : DisjointRead 0x7000 shaScratch (u.regs 2 + 8) 56 := by
-    rw [req.stack]
+    rw [stack]
     exact separate (by decide) (by decide) (by decide)
   have saved := arguments u
   have kept := effect scratch u
-  have yes := req.reply scratch
-  generalize shaMemory scratch u = heap at same kept yes
-  refine ⟨_, yes, ⟨rfl, rfl, rfl, kept⟩, ?_, ?_⟩
+  generalize shaMemory scratch u = heap at same kept ⊢
+  refine ⟨⟨rfl, rfl, rfl, kept⟩, ?_, ?_⟩
   · have away : DisjointRead 0x7000 shaScratch (u.regs 2 + 40) 24 := by
-      rw [req.stack]
+      rw [stack]
       exact separate (by decide) (by decide) (by decide)
     exact ⟨(same _ _ (away.field 0 8 (by decide))).trans saved.1,
       (same _ _ (away.field 8 8 (by decide))).trans saved.2.1,
       (same _ _ (away.field 16 8 (by decide))).trans saved.2.2⟩
   intro j hj
   exact (same.byte gap (show j < 56 by omega)).trans
-    ((shaArgs_framed u).byte (DisjointRead.atOffsets (u.regs 2) (by decide)) hj)
+    (writes.byte (DisjointRead.atOffsets (u.regs 2) (by decide)) hj)
+
+/-- Each reached request gets a conforming answer, even with all of
+the lower callee stack overwritten and volatile registers clobbered. -/
+theorem ShaRequest.serve (req : ShaRequest u) (scratch : Memory) :
+    ∃ back, shaReply scratch u = some back ∧ ShaReturned u back := by
+  exact ⟨_, req.reply scratch,
+    shaStackReturned req.stack scratch (shaMemory_scratch scratch u) (shaArgs_framed u)⟩
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash
