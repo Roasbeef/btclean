@@ -1130,6 +1130,14 @@ return with CLEANSTACK off. Under the parser, frame and runtime premises,
 both stack entries survive DropN and the switch. Execute is ready
 to read the nonempty locking script at offset zero.
 
+With the empty key on top, btcd executes the locking script's OP_DUP.
+The [RV64](../../BtcLean/Impl/ISA/RV64/ExecuteZeroKeyDup.lean)
+and [x86-64](../../BtcLean/Impl/ISA/X86/ExecuteZeroKeyDup.lean)
+paths preserve the two original slots. The duplicate retains the
+same opcode and signature offset, including when the key uses a
+multi-byte length header. Step resumes with three entries and one
+charged operation.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

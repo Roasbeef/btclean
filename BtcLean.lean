@@ -6137,6 +6137,10 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayLock
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayRead
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyReplayUnlock
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyService
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyDup
+import BtcLean.Impl.ISA.RV64.ExecuteZeroKeyDup
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDup
+import BtcLean.Impl.ISA.X86.ExecuteZeroKeyDup
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
