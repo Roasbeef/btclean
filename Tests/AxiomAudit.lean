@@ -16583,7 +16583,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.begin
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.invoke
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.readToken
-#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.afterRead
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.loaded
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Current.load
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.full
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Sequence.Point.spare
@@ -19218,7 +19218,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Clone.copies
 #assert_axioms BtcLean.Impl.ISA.RV64.SigParse.signatureEncoding_run
 #assert_axioms BtcLean.Impl.ISA.RV64.SigParse.keyEncoding_run
-#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.fault_answer
+#assert_axioms BtcLean.Impl.ISA.Spend.derFault_answer
 #assert_axioms BtcLean.Impl.ISA.RV64.SigParse.parser_run
 #assert_axioms BtcLean.Impl.ISA.RV64.SigParse.collect_run
 #assert_axioms BtcLean.Impl.ISA.RV64.SigParse.construct_run
@@ -19265,8 +19265,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Segwit.serializes
 #assert_axioms BtcLean.Impl.ISA.X86.SegwitHash.run
 #assert_axioms BtcLean.Impl.ISA.X86.SegwitHash.digest_eq
-
-end Tests.AxiomAudit
 #assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.execute_served
 #assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.agree_keyScript
 #assert_axioms BtcLean.Impl.ISA.RV64.Taproot.version
@@ -19303,3 +19301,5 @@ end Tests.AxiomAudit
 #assert_axioms BtcLean.Impl.ISA.X86.BaseVerify.verdict_checkEcdsa
 #assert_axioms BtcLean.Impl.ISA.X86.SigVerify.sigVerify_run
 #assert_axioms BtcLean.Impl.ISA.X86.OpCheckSig.checkSig_run
+
+end Tests.AxiomAudit
