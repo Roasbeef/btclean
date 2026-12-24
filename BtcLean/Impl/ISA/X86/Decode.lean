@@ -281,6 +281,7 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
   if code == 0xe8 then return .call (← signed 4).toInt
   if code / 16 == 7 then return .jcc (code % 16) (← signed 1).toInt
   if code == 0x05 then return .add (rex.testBit 3) (.reg 0) (.imm (← signed 4))
+  if code == 0x25 then return .band (rex.testBit 3) (.reg 0) (.imm (← signed 4))
   if code == 0x3d then return .cmp (rex.testBit 3) (.reg 0) (.imm (← signed 4))
   if code / 8 == 23 then
     let wide := rex.testBit 3
@@ -428,6 +429,12 @@ example : decodeExact [0x0f, 0xba, 0xe2, 37] = some (.bt 2 5) ∧
     decodeExact [0x48, 0x0f, 0x4c, 0xf2] = some (.cmov 12 6 (.reg 2)) ∧
     decodeExact [0x0f, 0x10, 0x01] = some (.movdqu 0 (.mem false (some 1) none 0 0)) ∧
     decodeExact [0x0f, 0x10, 0xc1] = none := by decide +kernel
+
+-- The accumulator AND sign-extends its immediate and rejects a short one.
+example : decodeExact [0x25, 0x80, 0, 0, 0] = some (.band false (.reg 0) (.imm 0x80)) ∧
+    decodeExact [0x48, 0x25, 0, 0, 0, 0x80] =
+      some (.band true (.reg 0) (.imm 0xffffffff80000000)) ∧
+    decodeExact [0x25, 0x80, 0, 0] = none := by decide +kernel
 
 -- Only register operands are supported, with REX.R and REX.B applied independently.
 example : decodeExact [0x66, 0x48, 0x0f, 0x6e, 0xc1] = some (.movq 0 1) ∧
