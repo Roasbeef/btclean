@@ -28,7 +28,7 @@ variable {p : Permissions} {m : Memory} {fs sp vec place stop a b : Word} {r : N
 def pushing (place x : Word) (r : Nat → Word) : Nat → Word := put (put r 3 place) 13 x
 
 /-- Stores to the fields of one object change only that object. -/
-macro "field_changes" : tactic => `(tactic| (
+macro (name := fieldChanges) "field_changes" : tactic => `(tactic| (
   repeat first
     | with_reducible exact Changes.refl
     | with_reducible refine StackReads.field ?_ _ (by decide)

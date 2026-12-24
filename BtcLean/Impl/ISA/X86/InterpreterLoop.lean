@@ -187,7 +187,7 @@ theorem loopRuns (services : Services p H lib S base encode pair)
     have := congrArg List.length drop
     rw [List.length_drop] at this
     omega
-  induction simple with
+  induction simple using SimpleScript.rule with
   | done =>
     intro E pos n position stack fixed spend code drop inside cursor few counted next
     have all : pos = E.code.length := by

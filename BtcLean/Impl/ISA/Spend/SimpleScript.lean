@@ -24,16 +24,58 @@ def SimpleOpcode (op : UInt8) : Prop :=
 
 /-- The interpreter reads at most `n` tokens from these bytes, and each has
 one of the simple opcodes. The bytes may end in a truncated push. -/
-inductive SimpleScript : Nat → List UInt8 → Prop
-  /-- The end of the script. -/
-  | done {n : Nat} : SimpleScript n []
-  /-- A truncated push. -/
-  | broken {n : Nat} {op : UInt8} {tail : List UInt8} (read : Token.read op tail = none) :
-      SimpleScript (n + 1) (op :: tail)
-  /-- A complete token. -/
-  | token {n : Nat} {op : UInt8} {tail after : List UInt8} {t : Token}
+def SimpleScript : Nat → List UInt8 → Prop
+  | _, [] => True
+  | 0, _ :: _ => False
+  | n + 1, op :: tail => ∀ t after, Token.read op tail = some (t, after) →
+      SimpleOpcode op ∧ SimpleScript n after
+
+namespace SimpleScript
+
+/-- The end of the script. -/
+theorem done {n : Nat} : SimpleScript n [] := by cases n <;> trivial
+
+/-- A truncated push. -/
+theorem broken {n : Nat} {op : UInt8} {tail : List UInt8} (read : Token.read op tail = none) :
+    SimpleScript (n + 1) (op :: tail) := fun _ _ other => by
+  rw [read] at other
+  cases other
+
+/-- A complete token. -/
+theorem token {n : Nat} {op : UInt8} {tail after : List UInt8} {t : Token}
+    (read : Token.read op tail = some (t, after)) (simple : SimpleOpcode op)
+    (rest : SimpleScript n after) : SimpleScript (n + 1) (op :: tail) := fun _ _ other => by
+  rw [read] at other
+  cases other
+  exact ⟨simple, rest⟩
+
+/-- Induction over the tokens of a simple script. -/
+@[elab_as_elim]
+theorem rule {motive : ∀ (n : Nat) (code : List UInt8), SimpleScript n code → Prop}
+    (done : ∀ {n : Nat}, motive n [] .done)
+    (broken : ∀ {n : Nat} {op : UInt8} {tail : List UInt8} (read : Token.read op tail = none),
+      motive (n + 1) (op :: tail) (.broken read))
+    (token : ∀ {n : Nat} {op : UInt8} {tail after : List UInt8} {t : Token}
       (read : Token.read op tail = some (t, after)) (simple : SimpleOpcode op)
-      (rest : SimpleScript n after) : SimpleScript (n + 1) (op :: tail)
+      (rest : SimpleScript n after), motive n after rest →
+      motive (n + 1) (op :: tail) (.token read simple rest))
+    {n : Nat} {code : List UInt8} (h : SimpleScript n code) : motive n code h := by
+  induction n generalizing code with
+  | zero =>
+    cases code with
+    | nil => exact done
+    | cons op tail => exact h.elim
+  | succ n ih =>
+    cases code with
+    | nil => exact done
+    | cons op tail =>
+      cases read : Token.read op tail with
+      | none => exact broken read
+      | some pair =>
+        obtain ⟨simple, rest⟩ := h pair.1 pair.2 read
+        exact token read simple rest (ih rest)
+
+end SimpleScript
 
 /-- The interpreter's state without conditionals, alternative stack and code
 separator. -/

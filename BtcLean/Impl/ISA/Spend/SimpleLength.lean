@@ -31,7 +31,7 @@ private theorem run_length (simple : SimpleScript n code)
       count ≤ 201 → stack.length + n ≤ 1000 →
       run c code (simpleState stack count position weight) = .ok s →
       s.stack.length ≤ stack.length + n := by
-  induction simple with
+  induction simple using SimpleScript.rule with
   | done =>
     intro stack count position weight s _ _ ran
     rw [run_nil] at ran
@@ -76,7 +76,7 @@ theorem eval_simple_length (simple : SimpleScript n code) (few : stack.length + 
 
 /-- More tokens may be allowed. -/
 theorem SimpleScript.mono (simple : SimpleScript n code) (le : n ≤ m) : SimpleScript m code := by
-  induction simple generalizing m with
+  induction simple using SimpleScript.rule generalizing m with
   | done => exact .done
   | broken read =>
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le le)
