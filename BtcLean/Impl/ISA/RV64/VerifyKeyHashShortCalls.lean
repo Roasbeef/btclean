@@ -32,7 +32,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -74,8 +74,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 can be copied from the reached stub, with the supplied memory image. -/
 theorem copied {upper : Bool} {stop : Word}
     (args : Args upper (ptr + word pad) body.length s.regs)
-    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) (fit : 0 < body.length ∧ body.length ≤ 32)
+    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) (fit : 0 < body.length ∧ body.length ≤ 32)
     (range : Core.ScriptRange s.mem ptr stop (shortContent body pad))
     (lo : 0x4000000 ≤ ptr.toNat) (hi : stop.toNat ≤ 0x90000000) :
     ∃ t, Moved upper (ptr + word pad) body.length s t := by

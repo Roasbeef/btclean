@@ -53,7 +53,7 @@ theorem Unwinding.firstSaved {signature : List UInt8}
       (buffer false) (word signature.length) s t ∧
       SavedCursor flags array vector t ∧ Framed s.mem t.mem sp 1968 := by
   have run := dropSavedFirst (f := s.flags) (fs := s.fsBase) h.env.code.1
-    h.env.access h.env.write h.bounds start stop size (readable (by decide))
+    h.env.access h.env.write h.bounds start (by decide) stop size (readable (by decide))
     (separate (by decide) (by decide) (by decide)) slot.1.1 (by decide) slot.1.2.2
     h.env.target h.env.code.2.1
   rw [← entry] at run
@@ -74,7 +74,8 @@ theorem SavedCursor.secondSaved {key : List UInt8}
       SavedCursor flags array (vector + 24) t ∧ Framed s.mem t.mem sp 1968 := by
   have env := h.frame.env
   have run := dropSavedSecond (f := s.flags) (fs := s.fsBase) env.code.1
-    env.access env.write h.frame.bounds h.start h.slot h.stop h.size (readable (by decide))
+    env.access env.write h.frame.bounds h.start h.slot (by decide)
+      h.stop h.size (readable (by decide))
     slot.1 (by decide) slot.2.2 env.target env.code.2.1
   rw [← h.pc] at run
   obtain ⟨_, call, edge, args, bp, first, last, no, base, pos, width, limit⟩ := run

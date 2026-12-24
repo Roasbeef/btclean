@@ -111,7 +111,7 @@ theorem keyRead
       NullRead permissions live r m coreAMD64EvalScriptBase low sp 0x6000 err ret stop
         (headers 1) (reader bytes.length) bytes.length stop op [(payload 0, bytes)] t := by
   obtain ⟨_, view, _⟩ := remaining.ready point.frame prog env object
-  obtain ⟨loop, advance, point⟩ := point.advance env prog le_rfl view.live
+  obtain ⟨loop, advance, point, _⟩ := point.advance env prog le_rfl view.live
   obtain ⟨endAt, script, nextEnv, access', safe⟩ := remaining.ready point.frame prog env object
   obtain ⟨_, call, path, args⟩ := point.invoke prog
     (point.frame.mapped prog.ready.text prog.ready.exec env.reserved.image) endAt script access'
@@ -124,10 +124,8 @@ theorem keyRead
       (fun large => by simp [none] at large) point.regs parse
   let h : Mark := ⟨s, headers 1, 1, [(payload 0, bytes)], reader bytes.length, bytes.length,
     bytes, data + word signature.byteSize, op :: tail⟩
-  have loaded := Sequence.afterRead (h := h) (token := ⟨op, []⟩) point env
-    prog.caller.2.1 path run site
-    seg regs keep yes opcode cursor fresh vec
-  obtain ⟨state, _, code⟩ := loaded
+  have state := point.loaded (token := ⟨op, []⟩) env
+    prog.caller.2.1 path run site seg regs keep cursor fresh vec
   have buffer : max h.cap (⟨op, []⟩ : Script.Token).data.length = bytes.length := by simp [h]
   rw [buffer] at state
   obtain ⟨before, same, _, last⟩ := run
@@ -140,6 +138,6 @@ theorem keyRead
   exact ⟨t, ((advance.trans path).trans trace).tail last,
     ⟨state.site, state.tls, state.regs, state.frame, state.head,
       ⟨state.storage.stored.1, space.1.backed, space.2.1⟩, state.reader,
-      state.iter.trans consumed, state.active, yes, code⟩⟩
+      state.iter.trans consumed, state.active, yes, opcode⟩⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Payload.Initial

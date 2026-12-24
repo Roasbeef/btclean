@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -64,7 +64,8 @@ theorem SequenceThrough.witness (h : SequenceThrough bytes x s P) : ∃ out, P o
 /-- The loop writes exactly the sequence of the active original
 row, then increments both indices before continuing or exiting. -/
 theorem AtSequence.write (site : AtSequence entry tx.body i j bytes s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < tx.body.inputs.val.length) (fits : bytes.length + 4 < 2 ^ 64) :
     let x := tx.body.inputs.val[j]

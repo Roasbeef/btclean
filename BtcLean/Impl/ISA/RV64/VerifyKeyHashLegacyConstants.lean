@@ -20,10 +20,10 @@ open VerifySequenceFixture (imageIndex)
 
 set_option maxRecDepth 32768
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {hash : List UInt8} {m : Memory}
+variable [supplied : Core.CallerMemory (BitVec 64)] {script : List UInt8} {m : Memory}
 
 /-- The input count multiplier is the linked inverse of thirteen. -/
-theorem ImageAt.inverseThirteen (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.inverseThirteen (h : ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m coreRV64InverseThirteenBase 8 = 0x4ec4ec4ec4ec4ec5 := by
   have seen : Text.Mapped coreRV64InverseThirteenBase coreRV64InverseThirteen m :=
     h.mapped size (imageIndex coreRV64InverseThirteenBase) rfl (by decide)
@@ -33,7 +33,7 @@ theorem ImageAt.inverseThirteen (h : ImageAt hash m) (size : hash.length = 20) :
   rfl
 
 /-- The output count multiplier is the linked inverse of five. -/
-theorem ImageAt.inverseFive (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.inverseFive (h : ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m coreRV64InverseFiveBase 8 = 0xcccccccccccccccd := by
   have seen : Text.Mapped coreRV64InverseFiveBase coreRV64InverseFive m :=
     h.mapped size (imageIndex coreRV64InverseFiveBase) rfl (by decide)
@@ -44,7 +44,7 @@ theorem ImageAt.inverseFive (h : ImageAt hash m) (size : hash.length = 20) :
 
 /-- The SINGLE source pointer resolves to the actual little-endian
 constant one, with all thirty-one trailing bytes present. -/
-theorem ImageAt.legacyOne (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.legacyOne (h : ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m coreRV64LegacyOneSlotBase 8 = coreRV64LegacyOneBase ∧
     Core.ScriptRange m coreRV64LegacyOneBase (coreRV64LegacyOneBase + 32)
       Script.Sighash.one.bytes := by

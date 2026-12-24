@@ -68,8 +68,8 @@ structure ParserRequest (s : State) (site link : Word) (image : Array (BitVec 8)
   saved : readLE s.mem (s.regs 4) 8 = link ∧ UserSpan permissions.readable (s.regs 4) 8 ∧
     link.toNat < 2 ^ 47
   /-- The bounded scratch area below the link is writable. -/
-  scratch : 0x7000 ≤ (s.regs 4).toNat ∧
-    UserSpan permissions.writable 0x7000 ((s.regs 4).toNat - 0x7000)
+  scratch : 0x27000 ≤ (s.regs 4).toNat ∧
+    UserSpan permissions.writable 0x27000 ((s.regs 4).toNat - 0x27000)
   /-- The complete destination is writable. -/
   dest : UserSpan permissions.writable (s.regs 6) 64
   /-- The third argument names exactly the supplied readable input. -/

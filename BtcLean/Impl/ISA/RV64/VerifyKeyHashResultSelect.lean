@@ -36,12 +36,12 @@ open Verify (child)
 
 /-- The interpreter has room in the old vector after removing both
 operands. The loaded decision byte selects the corresponding Boolean. -/
-theorem selectResult (bit : Bool)
+theorem selectResult (bit : Bool) {last : Word} (spare : array ≠ last)
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
     (top : r 2 = child sp) (head : r 9 = sp + 56)
     (value : readLE m (child sp + 202) 1 = if bit then 1 else 0)
-    (stack : Core.Output.Header m (sp + 56) array array (array + 96)) :
+    (stack : Core.Output.Header m (sp + 56) array array last) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7438, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 7474 ∧ t.regs 25 = array ∧
       t.regs 26 = booleanVector bit ∧ t.regs 8 = booleanLength bit ∧
@@ -55,7 +55,7 @@ theorem selectResult (bit : Bool)
     rv_window mapped ex
     rw [head]
     refine ⟨access (by decide), ?_⟩
-    rw [stack.2.2, ite_eq_left (by simp)]
+    rw [stack.2.2, ite_eq_left (by simpa using spare.symm)]
     refine ⟨_, .refl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, rfl⟩
     intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -82,7 +82,7 @@ theorem OperandsReleased.selectWith {ctx : LoopFrame} {bit : Bool}
   have newValue : readLE t.mem (child sp + 202) 1 = if bit then 1 else 0 := by
     rw [h.mem, emptyItems, store64, DisjointRead.read_store (away (by decide))]
     exact value
-  have next := selectResult bit image ex ((h.regs.1 2 (by decide)).trans regs.1.1)
+  have next := selectResult bit (by simp) image ex ((h.regs.1 2 (by decide)).trans regs.1.1)
     ((h.regs.1 9 (by decide)).trans (regs.1.2.2.2.1.trans dst)) newValue header
   rw [← h.pc] at next
   exact next

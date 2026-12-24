@@ -49,7 +49,7 @@ def VersionThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
         AtSignatureHash hash signature.data key.data ptr address array t.regs w.regs
           method v entry ∧
         SelectedHash tx i coin hash signature.data method entry ∧ localTest entry = verdict ∧
-        VersionPath tx i hash signature.data method entry (next entry)
+        VersionPath tx i (Spend.keyHashCode hash signature.data) method entry (next entry)
 
 /-- A matching selected input taking the ordinary branch reaches the
 first signing write, then the count test with the original version. -/

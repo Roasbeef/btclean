@@ -57,7 +57,7 @@ theorem WriterFrame.legacy (frame : WriterFrame m heap) :
     apply separate
     · decide
     · omega
-    · change 0x60c8 + 4832 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x60c8
+    · change 0x260c8 + 4832 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x260c8
       omega
   have same := frame _ _ ok
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at same

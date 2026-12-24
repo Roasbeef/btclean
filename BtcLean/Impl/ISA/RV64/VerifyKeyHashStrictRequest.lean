@@ -31,7 +31,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -86,7 +86,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At either call the linked image and the actual arguments establish
 all access, alignment, separation and byte obligations of the service. -/
-theorem request (installed : ImageAt hash f.mem) (size : hash.length = 20)
+theorem request (installed : ScriptImage script f.mem) (size : script.length ≤ 10000)
     (path : CheckedTrace permissions e f) (pc : f.pc = coreRV64SecpParseCompactBase)
     (link : f.regs 1 = resumeAt reset) (ctx : f.regs 10 = coreRV64SecpContextBase)
     (dst : f.regs 11 = sigObject) (src : f.regs 12 = derInput)

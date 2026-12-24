@@ -23,15 +23,15 @@ variable {r q : Nat → Word} {m : Memory} {s t : State}
   {n i k : Nat} {xs ys : List UInt8} {tag : UInt8}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-  {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c v w : State}
 
 /-- The admitted compact initializer preserves the exact signature bytes
 at the original pointer, with the final method byte already removed. -/
 theorem entry (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (limit : signature.length ≤ 520) (reply : CompactReply b c) :
+    (size : script.length ≤ 10000) (limit : signature.length ≤ 520) (reply : CompactReply b c) :
     Linked c.mem ∧ c.pc = coreRV64ParseDerLaxBase + 82 ∧ PairHeld a.regs c.regs ∧
       c.regs 8 = word signature.dropLast.length ∧
       Input c.mem signature.dropLast.length 0 signature.dropLast := by
@@ -42,7 +42,7 @@ theorem entry (init : AtCompact a b)
   rw [start.locals.2.1] at short
   have data := writes.shorter limit short
   have bound : signature.dropLast.length < 520 := by rw [List.length_dropLast]; omega
-  refine ⟨((writes.image start.memory.inputs.image).pubKey size).2.2, pc,
+  refine ⟨((writes.image start.image).pubKey size).2.2, pc,
     ⟨kept.1, kept.2.2.1.trans src, kept.2.2.2⟩, kept.2.1.trans count,
     bound, Nat.zero_add _, ?_⟩
   rw [show signatureBuffer + word 0 = signatureBuffer from BitVec.add_zero _]

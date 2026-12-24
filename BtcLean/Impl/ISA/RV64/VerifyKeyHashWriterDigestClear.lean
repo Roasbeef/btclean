@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -59,7 +59,7 @@ theorem OutputLive.fillCallAt
     (base : s.regs 2 = hashFrame ∧ s.regs 3 = entry.regs 3 ∧ s.regs 4 = entry.regs 4)
     (ctx : s.regs 20 = context) (slots : HashSaved entry.regs s.mem)
     (writes : PubWrites entry.mem s.mem)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
     CheckedArrives permissions s fun t =>
       ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem := by
@@ -102,7 +102,7 @@ theorem OutputLive.fillCallAt
 /-- The linked caller and import stub reach the resolved fill entry
 with the saved result address in both x8 and x10. -/
 theorem OutputLive.fillCall (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
     CheckedArrives permissions s fun t =>
       ClearRequest t ∧ DigestFrame entry t ∧ t.mem = s.mem :=

@@ -118,7 +118,7 @@ theorem AfterZero.readKey (setup : Setup p live m r bias fn sp guard canary data
     ⟨⟨top.trans stack, gp.trans gp0, tp.trans tp0, stk.trans stk0, obj.trans script,
       err.trans err0⟩, version.trans ver, index.trans position, flag.trans active,
       endReg.trans last⟩,
-    prev.frame.afterRead setup.copy env.caller (kept.prior (fun _ h => .inl h)), ?_⟩
+    prev.frame.afterRead setup.copy.site env.caller (kept.prior (fun _ h => .inl h)), ?_⟩
   intro a code image ex span
   exact Numeric.ViaNew.mapped path (prev.images image ex span) ex (extend span)
 

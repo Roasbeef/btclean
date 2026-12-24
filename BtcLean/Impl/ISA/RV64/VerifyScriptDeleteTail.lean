@@ -57,7 +57,8 @@ theorem Tail.keep (h : Tail r q size idx n removed)
 /-- A nonzero number of matches selects the final append. -/
 theorem Regs.tail (regs : Regs r q size idx len removed)
     (rest : q 9 = word n ∧ q 18 = word n) : Tail r q size idx n removed :=
-  ⟨⟨regs.1.1.1, regs.1.1.2.1, regs.1.1.2.2.1, regs.1.1.2.2.2.2⟩, regs.1.2.1, regs.1.2.2.1, regs.1.2.2.2.2.1, rest⟩
+  ⟨⟨regs.1.1.1, regs.1.1.2.1, regs.1.1.2.2.1, regs.1.1.2.2.2.2⟩, regs.1.2.1, regs.1.2.2.1,
+      regs.1.2.2.2.2.1, rest⟩
 
 /-- The count register is nonzero after a match. -/
 theorem found_ne (pos : 0 < removed) (bound : removed ≤ 10000) : (word removed == 0) = false := by

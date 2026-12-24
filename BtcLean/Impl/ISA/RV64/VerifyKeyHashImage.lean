@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {script sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -55,24 +55,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The initial segment table determines the current bytes of
 any code or constant array in the static address range. -/
-theorem ImageAt.mapped {base : Word} {code : Array (BitVec 8)}
-    (h : ImageAt hash m) (size : hash.length = 20) (i : Nat)
-    (entry : (VerifySequenceFixture.parts (118 :: 169 :: 20 :: (hash ++ [136, 172])))[i]? =
-      some (.image base code))
+theorem ScriptImage.mapped {base : Word} {code : Array (BitVec 8)}
+    (h : ScriptImage script m) (small : script.length ≤ 10000) (i : Nat)
+    (entry : (VerifySequenceFixture.parts script)[i]? = some (.image base code))
     (loc : 0x8000 ≤ base.toNat ∧ base.toNat + code.size ≤ 0x1000000) :
-    Text.Mapped base code m := by
-  have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
-  exact Keeps.mapped h (staticSpan (by omega)) (Segment.mappedWith (ordered small) entry)
+    Text.Mapped base code m :=
+  Keeps.mapped h (staticSpan (by omega)) (Segment.mappedWith (ordered small) entry)
 
 /-- The pinned interpreter remains loaded and executable. -/
-theorem ImageAt.interpreter (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.interpreter (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m ∧
     TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size :=
   ⟨h.mapped size (imageIndex coreRV64EvalScriptBase) rfl (by decide +kernel),
     executable .eval (by decide +kernel)⟩
 
 /-- The caller's indirect branch reads the complete linked table. -/
-theorem ImageAt.table (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.table (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch m :=
   h.mapped size (imageIndex coreRV64EvalDispatchBase) rfl (by decide +kernel)
 

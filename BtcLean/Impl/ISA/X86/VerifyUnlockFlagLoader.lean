@@ -54,11 +54,11 @@ private def outsideWitness (s : Segment) : Bool :=
     (s.start.toNat + s.size ≤ 0x4900 ∨ 0x4918 ≤ s.start.toNat))
 
 private theorem free {xs : List Segment}
-    (small : pk.length ≤ 10000) (before : (xs.take 9).all outsideWitness)
-    (data : xs[9]? = some (.image 0x10000 (pk.map UInt8.toBitVec).toArray))
-    (after : (xs.drop 10).all outsideWitness) : xs.all outsideWitness = true := by
+    (small : pk.length ≤ 10000) (before : (xs.take 7).all outsideWitness)
+    (data : xs[7]? = some (.image 0x10000 (pk.map UInt8.toBitVec).toArray))
+    (after : (xs.drop 8).all outsideWitness) : xs.all outsideWitness = true := by
   obtain ⟨within, entry⟩ := List.getElem?_eq_some_iff.mp data
-  rw [← List.take_append_drop 9 xs, List.drop_eq_getElem_cons within, entry,
+  rw [← List.take_append_drop 7 xs, List.drop_eq_getElem_cons within, entry,
     List.all_append, List.all_cons, before, after]
   simp only [Bool.true_and, Bool.and_true, outsideWitness, Segment.image, List.size_toArray,
     List.length_map, decide_eq_true_eq]
@@ -71,9 +71,9 @@ theorem flagMemory.room (small : pk.length ≤ 10000) (s : Segment) (mem : s ∈
     DisjointRead s.start s.size Core.SequenceWitness.address 24 := by
   have ok : (parts pk).all outsideWitness = true := by
     refine free small ?_ rfl ?_
-    · change ((parts []).take 9).all outsideWitness = true
+    · change ((parts []).take 7).all outsideWitness = true
       decide +kernel
-    change ((parts []).drop 10).all outsideWitness = true
+    change ((parts []).drop 8).all outsideWitness = true
     decide +kernel
   have bound := List.all_eq_true.mp ok s mem
   exact (Core.SequenceWitness.apart (of_decide_eq_true bound)).flip

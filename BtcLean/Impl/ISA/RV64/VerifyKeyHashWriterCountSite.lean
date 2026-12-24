@@ -31,7 +31,7 @@ variable {body : TxBody} {method : UInt8} {i n : Nat}
 open Script.Sighash (anyoneCanPay)
 open Core.Legacy (inputCount inputPrefix)
 open BtcLean.Serialize
-variable {tx : Tx} {coin : Coin} {input : TxIn} {hash : List UInt8}
+variable {tx : Tx} {coin : Coin} {input : TxIn} {script : List UInt8}
 
 /-- A checked path reaches the CompactSize writer with the exact
 active count, its saved caller and the four preceding bytes. -/
@@ -52,8 +52,8 @@ structure CountSite (body : TxBody) (i : Nat) (method : UInt8)
 /-- The first post-version branch passes the original vector count or
 one to the linked serializer for the same selected transaction. -/
 theorem AtCount.call (h : AtCount tx.body i method s t)
-    (image : ImageAt (supplied := caller tx i coin) hash s.mem)
-    (guard : readLE s.mem 0x6028 8 = 0xc0ffee) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script s.mem)
+    (guard : readLE s.mem 0x6028 8 = 0xc0ffee) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input) :
     ∃ u, CountSite tx.body i method s t u := by
   let supplied := caller tx i coin

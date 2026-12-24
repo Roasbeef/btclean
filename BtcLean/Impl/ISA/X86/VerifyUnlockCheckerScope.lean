@@ -25,13 +25,13 @@ entry and return when the signature is copied. -/
 abbrev CheckerCopy := Option (State → State → Prop)
 
 /-- The ordinary serializer can also use 4008 bytes immediately
-below the 0x7000 base of the verifier's frame. -/
+below the 0x27000 base of the verifier's frame. -/
 abbrev CheckerGap (deep : Bool) (width : Nat) (a : Word) (k : Nat) : Prop :=
-  DisjointRead (if deep then 0x6058 else 0x7000) ((if deep then 4008 else 0) + width) a k
+  DisjointRead (if deep then 0x26058 else 0x27000) ((if deep then 4008 else 0) + width) a k
 
 /-- Either layout excludes the full verifier frame. -/
 theorem CheckerGap.base {deep : Bool} {width k : Nat} {a : Word}
-    (gap : CheckerGap deep width a k) : DisjointRead 0x7000 width a k := by
+    (gap : CheckerGap deep width a k) : DisjointRead 0x27000 width a k := by
   cases deep with
   | false => simpa [CheckerGap] using gap
   | true => exact gap.storeField 4008 width (by simp)

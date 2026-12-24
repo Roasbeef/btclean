@@ -53,6 +53,10 @@ open Tokenizer (Keeps)
 
 variable {n : Nat} {q : Nat → Word}
 
+section AnyRoom
+
+variable [room : StackRoom (BitVec 64)]
+
 /-- The original signature header carries its end pointer and the two
 naturally aligned reads that the builder repeats after insertion. -/
 def SignatureHeader (m : Memory) (array ptr : Word) (n : Nat) : Prop :=
@@ -66,9 +70,12 @@ theorem signatureHeader (store : SignatureStore m signature key ptr address arra
   obtain ⟨contents, _, slots⟩ := store.contents
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have read := slots.1.2.1
+  have two := room.two
   exact ⟨contents.head.1.1, contents.head.1.2.1,
-    ⟨align, by simpa using read.field 0 8 (by decide)⟩,
-    Spend.rvSlot read align (by decide) (by decide) (by decide)⟩
+    ⟨align, by simpa using read.field 0 8 (by omega)⟩,
+    Spend.rvSlot read align (by change 8 + 8 ≤ _; omega) (by decide) (by decide)⟩
+
+end AnyRoom
 
 /-- The PUSHDATA1 branch loads the original vector again and supplies its
 length by reference as the second byte immediately after the first. -/

@@ -108,7 +108,7 @@ theorem VectorFramedResult.selectZeroKey
     exact entry.byte
   obtain ⟨loaded, _⟩ := (release.image entry.active.image).interpreter size
   obtain ⟨w, test, loc, dest, source, count, preserved, post⟩ :=
-    selectResult (r := b.regs) false loaded ex ((live.1 2 (by decide)).trans top)
+    selectResult (r := b.regs) false (by simp) loaded ex ((live.1 2 (by decide)).trans top)
       ((live.1 9 (by decide)).trans head) value header
   rw [← link] at test
   refine ⟨_, w, ?_, test, loc, dest, source, count, live.trans preserved, post.trans same⟩

@@ -1,9 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ExecuteSigningAnyone
-import BtcLean.Impl.ISA.RV64.ExecuteSigningAnyoneStore
-import BtcLean.Impl.ISA.RV64.ExecuteSigningEdit
-import BtcLean.Impl.ISA.RV64.ExecuteSigningMode
-import BtcLean.Impl.ISA.RV64.ExecuteSigningSelect
-import BtcLean.Impl.ISA.RV64.LegacyRows
+import BtcLean.Impl.ISA.RV64.LegacyEditSigned
 
 /-!
   # All edits of the transaction copy in RV64 calcSignatureHash
@@ -20,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.LegacyRows
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute
@@ -28,75 +24,6 @@ open BtcLean.Script.Sighash
 
 variable {p : Permissions} {c : Copy} {m heap : Memory} {i : Nat} {ptr len cap g : Word}
   {method : UInt8} {s t : State}
-
-/-- The frame words that select and feed the edits. -/
-structure Header (c : Copy) (method : UInt8) (m : Memory) : Prop where
-  /-- The input table. -/
-  ins : readLE m (c.sp + 80) 8 = c.ins
-  /-- The number of inputs. -/
-  numIn : readLE m (c.sp + 88) 8 = word c.numIn
-  /-- The capacity of the input table. -/
-  capIn : readLE m (c.sp + 96) 8 = word c.numIn
-  /-- The output table. -/
-  outs : readLE m (c.sp + 104) 8 = c.outs
-  /-- The number of outputs. -/
-  numOut : readLE m (c.sp + 112) 8 = word c.numOut
-  /-- The capacity of the output table. -/
-  capOut : readLE m (c.sp + 120) 8 = word c.numOut
-  /-- The base type of the hash type. -/
-  mode : readLE m (c.sp + 52) 4 = method.toBitVec.zeroExtend 64 &&& 31
-  /-- The hash type. -/
-  kind : readLE m (c.sp + 272) 4 = method.toBitVec.zeroExtend 64
-
-/-- The ranges that the edits write: the two slice headers of the copy and the
-records. -/
-def Copy.edits (c : Copy) : List (Word × Nat) := (c.sp + 80, 24) :: (c.sp + 112, 8) :: c.rows
-
-/-- The number of outputs that the hash type keeps. -/
-def keptOutputs (c : Copy) (i : Nat) (method : UInt8) : Nat :=
-  if isNone method.toUInt32 then 0 else if isSingle method.toUInt32 then i + 1 else c.numOut
-
-/-- The copy after all edits, at the allocation of the result. -/
-structure Signed (c : Copy) (m : Memory) (i : Nat) (ptr len g : Word) (method : UInt8)
-    (t : State) : Prop where
-  /-- Execution is at the allocation. -/
-  pc : t.pc = btcdRV64CalcSignatureHashBase + 460
-  /-- The stack pointer. -/
-  stack : t.regs 2 = c.sp
-  /-- The goroutine. -/
-  thread : t.regs 27 = g
-  /-- Only the headers and the records changed. -/
-  writes : Changes c.edits m t.mem
-  /-- The records of this hash type. -/
-  rows : Rows c m i ptr len (isSingle method.toUInt32 && !isNone method.toUInt32)
-    (isNone method.toUInt32 || isSingle method.toUInt32) t.mem
-  /-- The first input pointer that the copy keeps. -/
-  ins : readLE t.mem (c.sp + 80) 8 =
-    if anyoneCanPay method.toUInt32 then c.ins + word (8 * i) else c.ins
-  /-- The number of inputs that the copy keeps. -/
-  numIn : readLE t.mem (c.sp + 88) 8 =
-    if anyoneCanPay method.toUInt32 then 1 else word c.numIn
-  /-- The number of outputs that the copy keeps. -/
-  numOut : readLE t.mem (c.sp + 112) 8 = word (keptOutputs c i method)
-
-/-- The mode word is two exactly for SIGHASH_NONE. -/
-theorem mode_none (method : UInt8) :
-    method.toBitVec.zeroExtend 64 &&& 31 = (2 : Word) ↔ isNone method.toUInt32 = true := by
-  simp only [isNone, baseType, beq_iff_eq, ← UInt32.toBitVec_inj, UInt32.toBitVec_and,
-    UInt8.toBitVec_toUInt32]
-  bv_decide
-
-/-- The mode word is three exactly for SIGHASH_SINGLE. -/
-theorem mode_single (method : UInt8) :
-    method.toBitVec.zeroExtend 64 &&& 31 = (3 : Word) ↔ isSingle method.toUInt32 = true :=
-  eq_comm.trans (signingSingle method)
-
-/-- The two base types exclude each other. -/
-theorem none_single (method : UInt8) (none : isNone method.toUInt32 = true) :
-    isSingle method.toUInt32 = false := by
-  simp only [isNone, isSingle, beq_iff_eq, beq_eq_false_iff_ne] at none ⊢
-  rw [none]
-  decide
 
 /-- The records after the outputs and sequences are edited, at the test of
 ANYONECANPAY. -/
@@ -162,11 +89,11 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
       at_ again (by omega) ins numIn
     have last : Changes c.rows b.mem t.mem := by
       rw [tmem]
-      exact Copy.writes_in (sequenceEdit_local.array at_.fitsIn le_rfl)
+      exact Copy.writes_in (sequenceEdit_local.array at_.room.fitsIn le_rfl)
     refine ⟨t, (choose.trans cut).trans clear, tpc, tsp, t27, t9,
       quiet.trans (from_rows last), ?_, ?_⟩
     · rw [none, other, tmem]
-      exact staged_rows.sequences at_
+      exact staged_rows.sequences at_.room
     rw [show readLE t.mem (c.sp + 112) 8 = readLE b.mem (c.sp + 112) 8 from
       at_.word last 112 8 (by decide), bmem, Scan.read_eight, keptOutputs, ite_eq_left none]
     rfl
@@ -204,10 +131,10 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
         rfl⟩ at_ again below outs count
     have blanked : Changes c.rows b.mem d.mem := by
       rw [dmem]
-      exact Copy.writes_out (blankEdit_local.array at_.fitsOut below.le)
+      exact Copy.writes_out (blankEdit_local.array at_.room.fitsOut below.le)
     have blank_rows : Rows c m i ptr len true false d.mem := by
       rw [dmem]
-      exact staged_rows.blanks at_ below.le
+      exact staged_rows.blanks at_.room below.le
     have ready := again.after at_ (Copy.writes_rows blanked)
     obtain ⟨t, clear, tpc, tsp, t27, t9, tmem⟩ := SequencesAt.run (s := d) (m := d.mem)
       (none := false) (i := i) (g := g) ⟨dpc, dsp, d27, d5.trans numIn, d6, d9, rfl⟩
@@ -215,14 +142,14 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
       ((at_.word blanked 88 8 (by decide)).trans numIn)
     have last : Changes c.rows d.mem t.mem := by
       rw [tmem]
-      exact Copy.writes_in (sequenceEdit_local.array at_.fitsIn le_rfl)
+      exact Copy.writes_in (sequenceEdit_local.array at_.room.fitsIn le_rfl)
     have quiet : Changes ((c.sp + 112, 8) :: c.rows) m b.mem := by
       rw [bmem]
       exact (from_rows writes).trans (count_write _)
     refine ⟨t, ((choose.trans cut).trans blank).trans clear, tpc, tsp, t27, t9,
       quiet.trans (from_rows (blanked.trans last)), ?_, ?_⟩
     · rw [none', single, tmem]
-      exact blank_rows.sequences at_
+      exact blank_rows.sequences at_.room
     rw [show readLE t.mem (c.sp + 112) 8 = readLE b.mem (c.sp + 112) 8 from
       at_.word (blanked.trans last) 112 8 (by decide), count, keptOutputs, ite_eq_right none,
       ite_eq_left single]
@@ -268,15 +195,15 @@ private theorem Staged.word (at_ : Place p c) (h : Staged c m i ptr len g method
 with the copy that the hash type signs. -/
 theorem edits_run (at_ : Place p c) (fixed : Fixed c m) (head : Header c method m)
     (inside : i < c.numIn) (regular : ¬(isSingle method.toUInt32 ∧ c.numOut ≤ i))
-    (start : ScriptsAt c m i ptr len cap g 0 s) :
+    (enough : len.toNat ≤ cap.toNat) (start : ScriptsAt c m i ptr len cap g 0 s) :
     CheckedArrives p s (Signed c m i ptr len g method) := by
   have few := at_.inputs
   have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
   obtain ⟨a, scripts, apc, asp, a27, a9, amem⟩ :=
     start.run at_ fixed (by omega) head.ins head.numIn
   obtain ⟨b, stage, h⟩ := staged at_ fixed head inside regular apc asp a27 a9
-    (by rw [amem]; exact Copy.writes_in (edits.array at_.fitsIn le_rfl))
-    (by rw [amem]; exact Rows.scripts at_)
+    (by rw [amem]; exact Copy.writes_in (edits.array at_.room.fitsIn le_rfl))
+    (by rw [amem]; exact Rows.scripts at_.room enough)
   have live := fixed.after at_ (edits_writes (edits_of h.writes))
   obtain ⟨d, test, dpc, dsp, _, d9, d27, dmem⟩ := signingAnyone (r := b.regs) live.code at_.text
     h.stack at_.read at_.aligned ((h.word at_ 272 4 (by decide)).trans head.kind)

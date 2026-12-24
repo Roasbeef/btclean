@@ -86,9 +86,9 @@ theorem FindSlots.compare (slots : FindSlots i deleted s)
     (left := Script.pushEncoding signature) (right := lockSlice hash i n)
     (last := lockAt (i + n)) (by rw [first, last]; exact pattern)
     (by rw [atByte]; exact bytes)
-    (by rw [first, ← len]; exact readable (by rw [show pushObject.toNat = 0x7530 from rfl]; omega))
+    (by rw [first, ← len]; exact readable (by rw [show pushObject.toNat = 0x27530 from rfl]; omega))
     (by rw [atByte, length]; apply readable
-        simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x7510 from rfl,
+        simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x27510 from rfl,
           word, BitVec.toNat_ofNat]
         omega)
     (List.ne_nil_of_length_pos input.size.1) (len.symm.trans length.symm)

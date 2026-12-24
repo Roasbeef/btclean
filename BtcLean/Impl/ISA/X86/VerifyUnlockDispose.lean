@@ -72,7 +72,7 @@ theorem LegacyHashReturn.dispose
   have bp := failed.kept.2.1.trans h.checker.2.2.2.2.1
   have vec := h.shorter.1
   rw [h.checker.2.2.2.2.2.2.1] at vec
-  have gap : DisjointRead 0x7000 1024 (checkerSP + 16) 24 :=
+  have gap : DisjointRead 0x27000 1024 (checkerSP + 16) 24 :=
     separate (by decide) (by decide) (by decide)
   have header := vec.after (fun j hj => failed.frame _ _ (gap.field j 8 hj))
   obtain ⟨_, req, trace, pc, tls, mem, top, kept, arg, count⟩ :=

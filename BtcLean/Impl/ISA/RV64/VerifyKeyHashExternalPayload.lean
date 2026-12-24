@@ -34,12 +34,15 @@ open Eval.Payload.Sequence (Store)
 
 variable {cap total : Nat} {keep : Word → Prop} {out : Memory}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The grown object goes through the same shift, size update,
 copy and return as an inline object, with a biased count. -/
 def ExternalPayload (r : Nat → Word) (ptr : Word) (width n : Nat) (w back out : State) : Prop :=
   PayloadReady r ptr (signatureBuffer + word width) n w back ∧
   PayloadWritten r ptr (signatureBuffer + word width) (width + 29) n back out
 
+omit room in
 /-- The header and payload fit together, with a spare byte left for
 the destination argument of the empty suffix move. -/
 theorem bufferRoom (long : 27 < signature.length) (bound : signature.length ≤ 520) :

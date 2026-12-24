@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.SeparatorState
+import BtcLean.Impl.ISA.RV64.SeparatorCalled
 
 /-!
   # The tokenizer call in RV64 removeOpcodeRaw
@@ -28,22 +28,6 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {c : Call} {code out rest : List UInt8}
   {m : Memory} {pos : Nat} {changed : Bool} {buf : Word} {s : State} {tok : Token}
-
-/-- The entry of the tokenizer with the saved loop registers. -/
-structure Called (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
-    (m : Memory) (pos : Nat) (out : List UInt8) (changed : Bool) (buf : Word) (s : State) : Prop
-    extends Running p H c code m out changed buf s where
-  /-- Execution is at the tokenizer. -/
-  pc : s.pc = btcdRV64NextBase
-  /-- The link leads back to the loop. -/
-  link : s.regs 1 = btcdRV64RemoveOpcodeRawBase + 172
-  /-- The tokenizer receives the local record. -/
-  receiver : s.regs 10 = c.sp + 88
-  /-- The record stands at the cursor. -/
-  input : Input s.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-    btcdRV64Barrier code pos c.cap
-  /-- The saved loop registers. -/
-  saved : Locals c.sp buf code.length pos out.length changed s.mem
 
 /-- The return of the tokenizer. -/
 structure Replied (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)

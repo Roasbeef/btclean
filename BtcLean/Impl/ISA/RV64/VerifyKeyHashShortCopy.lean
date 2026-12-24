@@ -34,7 +34,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -81,8 +81,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The verified memcpy stub preserves the reached arguments and
 selects a safe copy of the significant bytes into the end of the slot. -/
 theorem Args.invoke (args : Args upper ptr n s.regs)
-    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) (fit : 0 < n ∧ n ≤ 32)
+    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) (fit : 0 < n ∧ n ≤ 32)
     (src : 0x4000000 ≤ ptr.toNat ∧ ptr.toNat + n ≤ 0x90000000) :
     ∃ t, Moved upper ptr n s t := by
   obtain ⟨call, path, entry, mem, kept⟩ := image.memcpy size s.regs

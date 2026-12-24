@@ -103,6 +103,7 @@ var btcdSymbols = []string{
 type image struct{ symbol, suffix string }
 
 const bufferWrite = "bytes.(*Buffer).Write"
+const growSlice = "runtime.growslice"
 
 // The Taproot sighash writes its message to a bytes.Buffer. It reads the
 // tag and its two static errors from writable package variables. The leaf
@@ -204,6 +205,14 @@ var taprootSymbols = []image{
 	{btcecSchnorr + "schnorrVerify", "SchnorrVerifyBody"},
 }
 
+// Step copies the data stack around a P2SH locking script. A redeem
+// script is appended to a two-entry slice, so it needs growslice.
+var savedSymbols = []image{
+	{script + "getStack", "GetStack"},
+	{script + "setStack", "SetStack"},
+	{growSlice, "GrowSlice"},
+}
+
 // lookup returns the Lean suffix for a symbol in one of the tables above.
 func lookup(table []image, symbol string) (string, bool) {
 	for _, entry := range table {
@@ -225,7 +234,7 @@ var rv64Trampolines = []string{
 	"runtime.gcWriteBarrier2-tramp1", "runtime.gcWriteBarrier3-tramp1",
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
-	"runtime.newobject-tramp1", "runtime.makeslice-tramp1", "runtime.memmove-tramp1",
+	"runtime.newobject-tramp1", "runtime.makeslice-tramp1", "runtime.memmove-tramp1", growSlice + "-tramp1",
 	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
 	"internal/bytealg.Compare-tramp1", "runtime.ifaceeq-tramp1",
 }
@@ -688,7 +697,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -1074,6 +1083,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = taproot, name
 			break
 		}
+		if name, ok := lookup(savedSymbols, symbol); ok {
+			dst, suffix = saved, name
+			break
+		}
 		switch {
 		case allocationType(symbol) || symbol == goDispatch.Name:
 			dst, suffix = spend, symbol
@@ -1184,7 +1197,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1203,7 +1216,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, rv64Trampolines...)
 	}
 	if t.debugDigest == "" {
-		for _, table := range [][]image{segwitSymbols, taprootSymbols} {
+		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols} {
 			for _, entry := range table {
 				names = append(names, entry.symbol)
 			}
@@ -1361,7 +1374,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1374,7 +1387,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1512,6 +1525,16 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	saved.WriteString(`/-!
+  # Linked btcd helpers for the saved P2SH stack
+
+  Verification/ISA extracts getStack, setStack and the runtime's
+  growslice from the two pinned btcd binaries. Step calls the first
+  two around the locking script of a P2SH output.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	taproot.WriteString(`/-!
   # Linked btcd Taproot signing and commitment helpers
 
@@ -1602,7 +1625,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1616,6 +1639,7 @@ set_option maxRecDepth 65536
 	serializer.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	move.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	segwit.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	saved.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	taproot.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
@@ -1635,6 +1659,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/WitnessImages.lean":          witness.Bytes(),
 		"../../BtcLean/Impl/ISA/SegwitImages.lean":           segwit.Bytes(),
 		"../../BtcLean/Impl/ISA/TaprootImages.lean":          taproot.Bytes(),
+		"../../BtcLean/Impl/ISA/SavedStackImages.lean":       saved.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacyCheckImages.lean":      check.Bytes(),
 		"../../BtcLean/Impl/ISA/BinaryWriterImages.lean":     binaryWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacySerializerImages.lean": serializer.Bytes(),

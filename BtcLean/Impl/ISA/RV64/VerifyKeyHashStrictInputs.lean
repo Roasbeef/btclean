@@ -32,7 +32,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -47,7 +47,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The bytes reached after compact initialization describe the same
 strict fields as the shortened signature in the checker. -/
 theorem inputs (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
     (pair : StrictFields signature.dropLast left right pad skip) (reply : CompactReply b c) :
     Fields c.mem (shortContent left pad) (shortContent right skip) := by

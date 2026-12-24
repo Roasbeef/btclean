@@ -33,7 +33,7 @@ two-slot array and the reader has already been released. -/
 theorem storage {s t : State} {array : Word} {capacity : Nat} {items : Items}
     (run : Verify.SequencePushed permissions live respond 0 0x5300 sp low 0x6000
       (regs 9) (regs 6) (regs 6 + 5) PushExample.bytes array capacity items
-      PushExample.tokens s t) : array = 0x9400 ∧ capacity = 2 ∧ items = values := by
+      PushExample.tokens s t) : array = 0x29400 ∧ capacity = 2 ∧ items = values := by
   obtain ⟨_, _, ⟨h, path, done, first, count, slots, _⟩, _⟩ := run.1
   rw [exhausted path done] at first count slots
   exact ⟨first.symm, count.symm, slots.symm⟩
@@ -42,7 +42,7 @@ theorem storage {s t : State} {array : Word} {capacity : Nat} {items : Items}
 in order and then the entire 48-byte header allocation. -/
 theorem stackReleases (start : State) :
     Verify.StackReleases permissions live respond (0 + coreAMD64VerifyScriptBase)
-      sp 0x9400 2 values start := by
+      sp 0x29400 2 values start := by
   refine ⟨?_, fun _ _ _ => ⟨?_, fun _ _ _ => ?_⟩⟩
   all_goals
     rintro _ call ⟨_, ⟨pc, _, stack, link, ptr, size, _⟩, _⟩

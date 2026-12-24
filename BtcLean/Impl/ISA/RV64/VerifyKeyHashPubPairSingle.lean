@@ -81,7 +81,7 @@ theorem parseSingle
   rintro ptr address array s _ ⟨u, w, a, b, c, x, byte, entry, grant, copy, call, path, post,
     resumed, test⟩
   obtain ⟨v, t, paired⟩ :=
-    resumed.parsePair rep size shape limit good pair first second lo hi
+    resumed.after.parsePair rep size shape limit good pair first second lo hi
   exact ⟨u, w, x, v, t, ⟨a, b, c, byte, entry, grant, copy, call, path, post, resumed, test⟩,
     paired⟩
 

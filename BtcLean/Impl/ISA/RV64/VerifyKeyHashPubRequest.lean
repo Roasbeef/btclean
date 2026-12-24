@@ -27,7 +27,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -80,7 +80,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The executed key path supplies every parser precondition from
 the installed image, the checker bytes and the fixed stack layout. -/
 theorem AtPubParse.request (h : AtPubParse key s v t)
-    (initial : ImageAt hash s.mem) (size : hash.length = 20) (bound : key.length ≤ 65) :
+    (initial : ScriptImage script s.mem) (size : script.length ≤ 10000) (bound : key.length ≤ 65) :
     PublicRequest key t := by
   have image := (initial.trace h.dispatch).trace h.path
   obtain ⟨pc, link, ctx, dest, src, width, live, _⟩ := h.entry

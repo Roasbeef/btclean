@@ -41,12 +41,12 @@ def AtCount (body : TxBody) (i : Nat) (method : UInt8) (entry out : State) : Pro
 
 /-- The checked legacy branch reaches the version write. Its measured
 argument is the signing prefix, and every response resumes at the count test. -/
-def VersionPath (tx : Tx) (i : Nat) (hash signature : List UInt8)
+def VersionPath (tx : Tx) (i : Nat) (code : List UInt8)
     (method : UInt8) (entry : State) (next : State → Prop) : Prop :=
   ∃ a b, AtHashChoice tx.body i method entry a ∧ AtVersion method a b ∧
     Request [] (Codec.encode tx.body.version) (coreRV64SignatureHashBase + 254) b ∧
     ShaReply.argument b.mem (b.regs 11) (b.regs 12) =
-      (Script.Sighash.legacyPreimage (Spend.keyHashCode hash signature) tx.body i
+      (Script.Sighash.legacyPreimage code tx.body i
         method.toUInt32).take 4 ∧
     (∃ out, Reply b out) ∧ ∀ out, Reply b out → AtCount tx.body i method entry out ∧ next out
 
@@ -57,7 +57,7 @@ theorem submitVersion
       r q method s t) (limits : Spend.TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input) (size : hash.length = 20)
     (regular : ¬ (Script.Sighash.isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
-    VersionPath tx i hash signature method t (fun _ => True) := by
+    VersionPath tx i (Spend.keyHashCode hash signature) method t (fun _ => True) := by
   let supplied := caller tx i coin
   have origin := h.selected limits selected size
   obtain ⟨a, c⟩ := h.choose limits selected size

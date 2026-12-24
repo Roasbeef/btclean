@@ -40,6 +40,8 @@ structure Current (p : Permissions) (live : Word → Prop) (base sp guard canary
   cur : readLE s.mem (sp + 208) 8 = cursor
   /-- The live executable images are still mapped. -/
   images : Images p live m s.mem
+  /-- The interpreter runs under the base signature version. -/
+  version : s.regs 21 = 0
 
 /-- A nonempty suffix is read from exactly the saved cursor. The
 interpreter receives the payload in its reader vector and returns
@@ -86,10 +88,11 @@ theorem Current.read (setup : Setup p live m r bias fn sp guard canary data stop
       prog.ready.exec.1 ready (src.after prev.frame.prior) prev.cur src.safe.1
       prog.check.2.2.2.2.2.2.1 src.read current prev.stack.reader head
       (fun large => runtime large call path args) parse
-  refine ⟨dest, t, ⟨call, path, args, read⟩, loc, ok, opcode, vec,
-    prev.regs.afterRead args restored,
-    prev.frame.afterRead setup.copy env.caller (keep.prior (fun _ h => .inl (.inl h))),
-    prev.stack.afterRead setup.copy keep read.buffer, ⟨_, vec.1⟩, cur, ?_⟩
+  refine ⟨dest, t, ⟨call, path, args, read⟩, loc, ok, opcode, vec, ?_⟩
+  refine ⟨prev.regs.afterRead args restored,
+    prev.frame.afterRead setup.copy.site env.caller (keep.prior (fun _ h => .inl (.inl h))),
+    prev.stack.afterRead setup.copy.site keep read.buffer, ⟨_, vec.1⟩, cur, ?_,
+    versionAfterRead args restored prev.version⟩
   intro a code image ex liveAt
   exact read.mapped (path.mapped (prev.images image ex liveAt) ex.2) ex (protectSpan liveAt)
 

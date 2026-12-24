@@ -85,7 +85,7 @@ theorem discard
       Returns p back (Rejected live sp r m) := by
   obtain ⟨pc, rs, mem⟩ := s
   obtain ⟨site, ⟨top, gp, tp, _, _, err⟩, ok, _, _, _, _, _, _, _, _, _, _, reader, vec,
-    prior, saved, before, exit, kept⟩ := ready
+    prior, saved, before, exit, kept, _⟩ := ready
   dsimp only at site top gp tp err ok vec kept
   subst pc
   obtain ⟨free, spill⟩ := freeOnError env.child reader

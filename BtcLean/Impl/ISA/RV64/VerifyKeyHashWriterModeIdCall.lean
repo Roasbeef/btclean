@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -38,7 +38,8 @@ variable {tx : Tx} {coin : Coin} {input : TxIn}
 /-- The writer cursor obtains the original transaction ID from the
 effective source, retaining both addressing registers on return. -/
 theorem Cursor.writeId (h : Cursor entry tx.body i j method bytes s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : inputSource i j method.toUInt32 < tx.body.inputs.val.length)
     (pc : s.pc = coreRV64SignatureHashBase + 312) (indirect : Offset method i s.mem)

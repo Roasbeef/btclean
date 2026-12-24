@@ -63,7 +63,7 @@ theorem reachSuffix [supplied : Core.CallerMemory (BitVec 64)] {sig pk : List UI
     ctx (original short small).1 rfl allowed.1
   obtain ⟨prog, env, nulls, apart, policy, initial⟩ :=
     res.unlockAdmitted ctx allowed.2.1 unlock (held (by omega))
-      (separate (by decide) (by omega) (.inl (by decide)))
+      (separate (by decide) (by omega) (.inr (by change 0x14000 + _ ≤ 0x27538; omega)))
       (readable (by omega)) (held (by decide +kernel)) path start
   have object : Eval.Numeric.Outside live low (s.regs 7) (s.regs 6) 32 := by
     rw [start.1.2.2.2.2.2.1, start.1.2.2.2.2.2.2.1]

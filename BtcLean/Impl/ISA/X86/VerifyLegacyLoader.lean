@@ -40,10 +40,10 @@ variable {fallback : Memory} {sig pk : List UInt8}
 the entire transaction region available to the fallback. -/
 theorem legacySpace (small : pk.length ≤ 10000) :
     (parts pk).all Core.Legacy.Loader.clear = true := by
-  refine Core.Legacy.Loader.clear_of_script (i := 9) small ?_ rfl ?_
-  · change ((parts []).take 9).all Core.Legacy.Loader.clear = true
+  refine Core.Legacy.Loader.clear_of_script (i := 7) small ?_ rfl ?_
+  · change ((parts []).take 7).all Core.Legacy.Loader.clear = true
     decide +kernel
-  · change ((parts []).drop 10).all Core.Legacy.Loader.clear = true
+  · change ((parts []).drop 8).all Core.Legacy.Loader.clear = true
     decide +kernel
 
 /-- Both ABI script arguments and the checker come from the same memory
@@ -53,7 +53,7 @@ theorem legacyEntry (short : sig.length ≤ 3840) (small : pk.length ≤ 10000) 
       (registers 7) (registers 6) (registers 8) coreAMD64TransactionCheckerSlot
       coreAMD64CheckECDSASignatureBase 0x831710 coreAMD64CheckECDSASignature :=
   Core.Legacy.Loader.entry (SequencePool.ordered small) (legacySpace small) short small
-    rfl rfl rfl rfl (j := imageIndex coreAMD64TransactionCheckerSlot)
+    (d := 7) rfl rfl rfl rfl (j := imageIndex coreAMD64TransactionCheckerSlot)
     (k := imageIndex (coreAMD64TransactionCheckerSlot + 48))
     (l := imageIndex coreAMD64CheckECDSASignatureBase) rfl rfl rfl
     (by decide +kernel) (by decide +kernel)

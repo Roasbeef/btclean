@@ -58,7 +58,7 @@ structure VerifyFailed (y z : State) : Prop where
   /-- The thread base and direction agree with the checker. -/
   thread : z.fsBase = 0x6000 ∧ z.directionFlag = false
   /-- The caller's own frame is outside the verifier's possible writes. -/
-  frame : Scan.Framed y.mem z.mem 0x7000 1024
+  frame : Scan.Framed y.mem z.mem 0x27000 1024
 
 /-- At either test a zero parser result selects the checked epilogue
 which restores the verifier's caller and returns zero. -/

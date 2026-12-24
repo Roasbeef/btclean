@@ -66,14 +66,16 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The selected header is the linked static object for the
 observed equality bit, with the exact post-initialization bounds. -/
-theorem ImageAt.boolean (h : ImageAt hash m) (size : hash.length = 20) (bit : Bool) :
+theorem ScriptImage.boolean {script : List UInt8} (h : ScriptImage script m)
+    (size : script.length ≤ 10000) (bit : Bool) :
     Core.Output.Header m (booleanVector bit) (booleanStart bit)
       (booleanStart bit + booleanLength bit) (booleanStart bit + booleanLength bit) := by
   cases bit <;> exact ⟨h.field size rfl (by decide), h.field size rfl (by decide),
     h.field size rfl (by decide)⟩
 
 /-- The byte underlying the initialized true object is one. -/
-theorem ImageAt.trueByte (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.trueByte {script : List UInt8} (h : ScriptImage script m)
+    (size : script.length ≤ 10000) :
     readLE m 0x13000 1 = 1 := by
   have loaded : Text.Mapped 0x13000 #[1] m := h.mapped size (imageIndex 0x13000) rfl (by decide)
   have byte : m 0x13000 = 1 := loaded 0 (by decide)

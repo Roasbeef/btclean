@@ -43,7 +43,8 @@ def ExampleMessage (tx : Tx) (f : Fixture) (method : UInt8) (length : Nat) : Pro
   ∃ entry t : State, SelectedHash tx 2 f.coin f.hash f.signature.data method entry ∧
     localTest entry = Script.scriptCheck .none [f.coin, f.coin, f.coin] 2 tx ∧
     t.pc = coreRV64SignatureHashBase + 740 ∧ readLE t.mem (context + 96) 8 = word length ∧
-    Core.Sha.Buffered t.mem context (message tx.body 2 f.hash f.signature.data method) ∧
+    Core.Sha.Buffered t.mem context
+      (message tx.body 2 (Spend.keyHashCode f.hash f.signature.data) method) ∧
     sha256 (stateBytes (Core.Sha.finish t.mem context)) =
       (Script.Sighash.legacy (Spend.keyHashCode f.hash f.signature.data) tx 2 method.toUInt32).bytes
 

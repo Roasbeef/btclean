@@ -34,6 +34,8 @@ open Core.SequencePool (reader)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The helper has its original operands and the exact CScript for
 FindAndDelete at the instruction after the builder returns. -/
 structure AtPush (script signature key : List UInt8) (ptr address array data : Word)
@@ -56,13 +58,14 @@ structure AtPush (script signature key : List UInt8) (ptr address array data : W
   /-- The original linked image remains available. -/
   image : ScriptImage script out.mem
 
-omit supplied in
+omit supplied room in
 /-- The builder's two stack regions avoid the helper's saved registers. -/
 theorem BuilderReads.saved (h : BuilderReads m heap) (saved : CheckSaved r m) :
     CheckSaved r heap := by
   unfold BuilderReads at h
   simpa (disch := exact away (by decide)) only [CheckSaved, h] using saved
 
+omit room in
 /-- The inline path consists of checked instructions and one
 memory-preserving service response, so the linked bytes survive. -/
 theorem InlinePayload.image (h : InlinePayload r ptr n v w) (image : ScriptImage script v.mem) :

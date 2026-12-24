@@ -60,7 +60,7 @@ theorem OutputFrame.caller (h : OutputFrame m heap) :
     apply separate
     · decide
     · omega
-    · change 0x6058 + 4944 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x6058
+    · change 0x26058 + 4944 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x26058
       omega
   have same := h.span _ _ gap
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at same

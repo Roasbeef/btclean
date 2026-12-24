@@ -179,7 +179,7 @@ private theorem safeParse : Ensures parse Instruction.Bounded := by
     | with_reducible apply failBind
     | (with_reducible apply next; intro)
     | with_reducible apply failed
-    | (with_reducible apply finishP; simp only [Instruction.Bounded])
+    | (with_reducible apply finishP; simp only [Instruction.Bounded] <;> decide)
     | split
 
 /-- Each exact successful decode has an in-range destination. -/

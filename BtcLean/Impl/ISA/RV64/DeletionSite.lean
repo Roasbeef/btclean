@@ -1,8 +1,4 @@
-import BtcLean.Impl.ISA.LegacyImages
-import BtcLean.Impl.ISA.Changes
-import BtcLean.Impl.ISA.Spend.DeletionWalk
-import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
-import BtcLean.Impl.ISA.RV64.ExecuteOpEndAny
+import BtcLean.Impl.ISA.RV64.DeletionFits
 
 /-!
   # One call of RV64 findAndDelete at arbitrary addresses
@@ -24,94 +20,6 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
-
-/-- The addresses that the caller chooses for one call. -/
-structure Call where
-  /-- The base of the 120-byte frame. -/
-  sp : Word
-  /-- The current goroutine. -/
-  thread : Word
-  /-- The return link of the call. -/
-  back : Word
-  /-- The first byte of the script. -/
-  src : Word
-  /-- The capacity of the script slice. -/
-  cap : Nat
-  /-- The first byte of the pattern. -/
-  ptr : Word
-
-/-- The addresses that stay fixed from the return of the allocation to the
-return of the call. -/
-structure Site extends Call where
-  /-- The first byte of the output buffer. -/
-  dst : Word
-
-/-- The code that the loop runs, and the entry of the byte move it calls. -/
-def texts : List (Word × Array (BitVec 8)) :=
-  [(btcdRV64FindAndDeleteBase, btcdRV64FindAndDelete),
-    (btcdRV64ScriptOpEndBase, btcdRV64ScriptOpEnd),
-    (btcdRV64MemEqualTrampolineBase, btcdRV64MemEqualTrampoline),
-    (btcdRV64MemEqualBase, btcdRV64MemEqual),
-    (btcdRV64MemmoveTrampolineBase, btcdRV64MemmoveTrampoline),
-    (btcdRV64MemmoveBase, btcdRV64Memmove)]
-
-/-- The ranges that the loop writes. The return link at the frame base and
-the argument slots are not among them. -/
-def Site.writes (c : Site) (size : Nat) : List (Word × Nat) :=
-  [(c.sp - 8, 8), (c.sp + 8, 112), (c.dst, size)]
-
-/-- The permissions and distances that the caller provides for a script and a
-pattern of the given lengths. -/
-structure Frame (p : Permissions) (c : Call) (size width : Nat) : Prop where
-  /-- The frame is eight-byte aligned. -/
-  aligned : c.sp.toNat % 8 = 0
-  /-- The return link is even. -/
-  even : c.back &&& ~~~1 = c.back
-  /-- The frame, the link slot below it and the argument slots above it can be
-  written. -/
-  write : Span p.writable (c.sp - 8) 176
-  /-- They can also be read. -/
-  read : Span p.readable (c.sp - 8) 176
-  /-- The script can be read. -/
-  script : Span p.readable c.src size
-  /-- The pattern can be read. -/
-  pattern : Span p.readable c.ptr width
-  /-- The stack bound can be read. -/
-  guard : DataAccess p.readable (c.thread + 16) 8
-  /-- The vector flag can be read. -/
-  flag : p.readable vectorFlag
-  /-- The script fits its capacity, which is a valid Go slice capacity. -/
-  room : size ≤ c.cap ∧ c.cap < 2 ^ 63
-  /-- Both lengths are in the range of the byte routines. -/
-  small : size < 2 ^ 31 ∧ width < 2 ^ 31
-  /-- The pattern is not empty. -/
-  positive : 0 < width
-  /-- All linked code is executable. -/
-  code : ∀ t ∈ texts, TextAccess p t.1 t.2.size
-  /-- The script lies outside the frame area. -/
-  scriptAway : DisjointRead (c.sp - 8) 176 c.src size
-  /-- The pattern lies outside the frame area. -/
-  patternAway : DisjointRead (c.sp - 8) 176 c.ptr width
-  /-- The stack bound lies outside the frame area. -/
-  guardAway : DisjointRead (c.sp - 8) 176 (c.thread + 16) 8
-  /-- The vector flag lies outside the frame area. -/
-  flagAway : DisjointRead (c.sp - 8) 176 vectorFlag 1
-
-/-- A caller's frame together with a separate buffer as large as the script. -/
-structure Fits (p : Permissions) (c : Site) (size width : Nat) : Prop
-    extends Frame p c.toCall size width where
-  /-- The buffer can be written. -/
-  output : Span p.writable c.dst size
-  /-- The buffer lies outside the frame area. -/
-  buffer : DisjointRead c.dst size (c.sp - 8) 176
-  /-- The buffer lies outside the script. -/
-  scriptApart : DisjointRead c.dst size c.src size
-  /-- The buffer lies outside the pattern. -/
-  patternApart : DisjointRead c.dst size c.ptr width
-  /-- The buffer lies outside the stack bound. -/
-  guardApart : DisjointRead c.dst size (c.thread + 16) 8
-  /-- The buffer does not contain the vector flag. -/
-  flagApart : DisjointRead c.dst size vectorFlag 1
 
 /-- The memory contents that hold at every step of the loop. -/
 structure Held (c : Call) (code pattern : List UInt8) (m : Memory) : Prop where

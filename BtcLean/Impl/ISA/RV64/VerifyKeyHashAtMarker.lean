@@ -54,6 +54,8 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The first header byte and the live RV64 builder state after the
 nested prevector insertion has actually returned. -/
 structure AtMarker (script signature key : List UInt8) (ptr address array : Word)
@@ -84,7 +86,8 @@ the first canonical push byte inside the adjacent script. -/
 theorem AtInsert.marker {ctx : LoopFrame}
     (h : AtInsert signature array b z)
     (built : AtBuilder script signature key ptr address array t b ctx)
-    (size : script.length ≤ 10000) : ∃ y, AtMarker script signature key ptr address array b z y := by
+    (size : script.length ≤ 10000) :
+    ∃ y, AtMarker script signature key ptr address array b z y := by
   obtain ⟨_, entry, link, held, dst, pos, src, _⟩ := h.call
   have image := built.loaded.trace h.trace
   have even : z.regs 1 &&& ~~~1 = z.regs 1 := by

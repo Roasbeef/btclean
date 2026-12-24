@@ -61,7 +61,7 @@ theorem rejectRegular_of_weight (encode : Point → Vector UInt8 64)
   obtain ⟨a, b, checker, grant, copy, call⟩ := history.path
   obtain ⟨pos, bound⟩ := seq.bounds token (by simp)
   have start := post.resume call size shape bound
-  refine ⟨rejectParse start encode size shape bound bad, ?_⟩
+  refine ⟨rejectParse start.after encode size shape bound bad, ?_⟩
   intro v p y parsed back
   obtain ⟨u, z, release, ret, result⟩ := finishChecker parsed checker grant copy call
     post start size pos bound back.pc back.restored back.frame false back.result
@@ -103,7 +103,7 @@ theorem rejectSingle_of_weight (encode : Point → Vector UInt8 64)
   have arr := (origin.reuse bound (seq.bounds key (by simp)).2).1
   exact ⟨d, e, s, test, pass, path, entry, t, w, x,
     ⟨a, b, c, byte, checker, grant, copy, call, run, post, start, expected⟩,
-    rejectParse start encode size shape bound bad,
+    rejectParse start.after encode size shape bound bad,
     checker.rejectedAfter grant copy call post start size pos bound arr⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax

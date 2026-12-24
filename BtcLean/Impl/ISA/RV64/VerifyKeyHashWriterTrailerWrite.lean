@@ -27,14 +27,14 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open BtcLean.Serialize
 open Spend
 variable {tx : Tx} {coin : Coin} {input : TxIn}
 
-variable {P Q : State → Prop} {n : Nat} {size : hash.length = 20}
+variable {P Q : State → Prop} {n : Nat} {size : script.length ≤ 10000}
 variable {addr ret : Word} {chunk : List UInt8}
 
 
@@ -66,7 +66,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A checked four-byte call uses a readable disjoint local and the
 receiver for this prefix. Its reply returns to the actual link. -/
 theorem OutputLive.trailer (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (path : CheckedArrives permissions s (TrailerCall s.regs ret addr heap))
     (link : TextAccess permissions ret 2)
     (frame : Framed s.mem heap (hashFrame + 72) 536)

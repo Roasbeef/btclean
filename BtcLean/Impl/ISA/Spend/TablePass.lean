@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.RowPass
+import BtcLean.Impl.ISA.Spend.TableApart
 
 /-!
   # Copying records into an array with a table of pointers
@@ -19,41 +19,7 @@ namespace BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- An array of records and the table of pointers to them. -/
-structure TableCopy where
-  /-- The array of records. -/
-  rows : Word
-  /-- The table of pointers. -/
-  table : Word
-  /-- The size of a record. -/
-  width : Nat
-  /-- The number of records. -/
-  size : Nat
-  /-- The originals. -/
-  src : Nat → Word
-
 namespace TableCopy
-
-/-- The address of a copy. -/
-def row (c : TableCopy) (j : Nat) : Word := rowAt c.rows c.width j
-
-/-- The address of a pointer. -/
-def slot (c : TableCopy) (j : Nat) : Word := c.table + word (8 * j)
-
-/-- The two arrays. -/
-def writes (c : TableCopy) : List (Word × Nat) :=
-  [(c.rows, c.width * c.size), (c.table, 8 * c.size)]
-
-/-- The arrays do not wrap or overlap, and the originals lie elsewhere. -/
-structure Apart (c : TableCopy) : Prop where
-  /-- The records do not wrap. -/
-  rows : c.width * c.size ≤ 2 ^ 64
-  /-- The table does not wrap. -/
-  table : 8 * c.size ≤ 2 ^ 64
-  /-- The arrays do not overlap. -/
-  gap : DisjointRead c.rows (c.width * c.size) c.table (8 * c.size)
-  /-- Each original lies outside both. -/
-  src : ∀ j < c.size, Clear c.writes (c.src j) c.width
 
 /-- The memory after the first j steps. -/
 structure Done (c : TableCopy) (m : Memory) (j : Nat) (heap : Memory) : Prop where

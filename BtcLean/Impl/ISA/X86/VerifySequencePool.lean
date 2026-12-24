@@ -39,7 +39,8 @@ private theorem source (small : bytes.length ≤ 10000) :
     Span live data bytes.length ∧ DisjointRead low 136 data bytes.length ∧
       UserSpan permissions.readable data bytes.length := by
   have loc : data.toNat = 0x10000 := rfl
-  exact ⟨held (by omega), separate (by decide) (by omega) (.inl (by decide)),
+  have base : low.toNat = 0x27538 := rfl
+  exact ⟨held (by omega), separate (by decide) (by omega) (.inr (by omega)),
     readable (by omega)⟩
 
 /-- The verifier's ordinary sequence contract holds for the loaded

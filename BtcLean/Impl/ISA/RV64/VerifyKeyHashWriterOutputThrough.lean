@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 variable {ptr : Word} {n : Nat} {code : List UInt8}
@@ -67,11 +67,11 @@ theorem OutputThrough.witness (h : OutputThrough bytes x s P) :
 
 /-- For any active output, the linked writer appends its amount
 and original locking script, including when that script is empty. -/
-theorem writeOutput (image : ImageAt (supplied := caller tx i coin) hash s.mem)
-    (size : hash.length = 20) (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
+theorem writeOutput (image : ScriptImage (supplied := caller tx i coin) script s.mem)
+    (size : script.length ≤ 10000) (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < tx.body.outputs.val.length) (stream : Core.Sha.Buffered s.mem context bytes)
-    (bound : bytes.length ≤ 2 ^ 24)
+    (bound : bytes.length ≤ 2 ^ 30)
     (pc : s.pc = coreRV64OutputWriterBase) (ret : s.regs 1 = coreRV64SignatureHashBase + 1168)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 10 = context)
     (amount : s.regs 11 = readLE s.mem (outputRow j) 8) (obj : s.regs 12 = outputRow j + 8) :

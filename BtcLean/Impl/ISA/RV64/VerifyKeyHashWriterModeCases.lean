@@ -52,7 +52,7 @@ structure Case (tx : Tx) (f : Fixture) (method : UInt8) (length : Nat) : Prop wh
   /-- SINGLE has a corresponding output. -/
   regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ 2)
   /-- The independent preimage has the stated length. -/
-  bytes : (message tx.body 2 f.hash f.signature.data method).length = length
+  bytes : (message tx.body 2 (Spend.keyHashCode f.hash f.signature.data) method).length = length
 
 /-- The NONE example omits its only output. -/
 theorem noneCase : Case noOutputs.tx noOutputs 2 162 := by

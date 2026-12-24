@@ -62,7 +62,7 @@ theorem StrictFrame.resetRequest [supplied : Core.CallerMemory (BitVec 64)]
   have push : Scan.Framed u.mem s.mem (derSP - 8) 8 := by
     rw [link]
     exact fun _ _ gap => gap.read_store _ _
-  have low : Scan.Framed c.mem s.mem 0x7000 784 := fun a n gap =>
+  have low : Scan.Framed c.mem s.mem 0x27000 784 := fun a n gap =>
     (push a n (gap.storeField 712 8 (by decide))).trans
       (clear a n (gap.storeField 720 64 (by decide)))
   have fresh := live.advance path low (r12.trans a12) (r13.trans a13)

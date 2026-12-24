@@ -41,12 +41,14 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The linked initialization writes all three header words, reloads
 the exact source length and takes the short copy branch. -/
 theorem installResult {bit : Bool}
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
-    (top : r 2 = child sp) (slot : r 25 = headers 4)
+    (top : r 2 = child sp) (slot : r 25 = headers room.slots)
     (source : r 26 = booleanVector bit)
     (ptr : (if bit then r 10 else r 15) = booleanDestination bit)
     (size : readLE m (child sp + 120) 8 = booleanLength bit)
@@ -56,19 +58,21 @@ theorem installResult {bit : Bool}
       ⟨coreRV64EvalScriptBase + (if bit then 7526 else 7528), r, m⟩ (fun t =>
         t.pc = coreRV64EvalScriptBase + 7562 ∧ t.regs 15 = booleanDestination bit ∧
         t.regs 11 = booleanStart bit ∧ t.regs 14 = 1 ∧ t.regs 26 = booleanLength bit ∧
-        t.regs 25 = headers 4 ∧ t.regs 8 = r 8 ∧
+        t.regs 25 = headers room.slots ∧ t.regs 8 = r 8 ∧
         DepthRegs r t.regs ∧ t.mem = resultVector m bit) := by
   have loaded := resultVector_source header
+  simp only [resultVector, store64] at loaded
   cases bit
   all_goals
     simp only [Bool.false_eq_true, ↓reduceIte] at ptr ⊢
     rv_window mapped ex
     rw [top, size]
     refine ⟨access (by decide), ?_⟩
-    rv_stores mapped ex as written with [slot, ptr]
+    rv_slots mapped ex as written with [slot, ptr]
     rw [source]
     refine ⟨access (by decide), access (by decide), ?_⟩
-    erw [loaded.1, loaded.2.1, ite_eq_right (by decide)]
+    rw [BitVec.add_comm (booleanLength _) (booleanDestination _), loaded.1, loaded.2.1,
+      ite_eq_right (by decide)]
     refine ⟨_, .refl, rfl, by first | rfl | exact ptr, rfl, rfl, rfl, slot, rfl, ⟨?_, rfl⟩, rfl⟩
     intro j hj
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -79,10 +83,10 @@ leaving null data and an unmodified destination header. -/
 theorem skipEmptyResult
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
-    (dst : r 15 = 0) (one : r 14 = 1) (len : r 26 = 0) (slot : r 25 = headers 4) :
+    (dst : r 15 = 0) (one : r 14 = 1) (len : r 26 = 0) (slot : r 25 = headers room.slots) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7562, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 7580 ∧ t.regs 15 = 0 ∧ t.regs 26 = 0 ∧
-      t.regs 25 = headers 4 ∧ DepthRegs r t.regs ∧ t.mem = m) := by
+      t.regs 25 = headers room.slots ∧ DepthRegs r t.regs ∧ t.mem = m) := by
   rv_window mapped ex
   rv_window mapped ex
   rw [len, one, ite_eq_right (by decide)]

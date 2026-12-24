@@ -87,8 +87,8 @@ theorem reachAll_of_weight (rep : Faithful encode sig)
   obtain ⟨a, b, checker, grant, copy, hashCall⟩ := history.path
   obtain ⟨pos, bound⟩ := seq.bounds sign (by simp)
   have start := post.resume hashCall size shape bound
-  obtain ⟨v, p, parsed⟩ := parse start rep size shape bound good pair lo hi
-  have verified := parsed.verified rep start size shape pair
+  obtain ⟨v, p, parsed⟩ := parse start.after rep size shape bound good pair lo hi
+  have verified := parsed.verified rep start.after size shape pair
   rw [test] at verified
   refine ⟨v, p, verified, ?_⟩
   intro n o actual

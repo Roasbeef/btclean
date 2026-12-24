@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.RV64.GoSlice
-import BtcLean.Impl.ISA.RV64.DeletionSite
-import BtcLean.Impl.ISA.RV64.NextSuccessAccess
+import BtcLean.Impl.ISA.RV64.SeparatorFrame
 
 /-!
   # One call of RV64 removeOpcodeRaw at arbitrary addresses
@@ -23,85 +21,6 @@ open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64.Deletion (codeApart)
 
 set_option maxRecDepth 32768
-
-/-- The addresses that the caller chooses for one call. -/
-structure Call where
-  /-- The base of the 192-byte frame. -/
-  sp : Word
-  /-- The current goroutine. -/
-  thread : Word
-  /-- The return link of the call. -/
-  back : Word
-  /-- The first byte of the script. -/
-  src : Word
-  /-- The capacity of the script slice. -/
-  cap : Nat
-
-/-- The code that the loop runs, and the entries of the byte move and the
-allocation. -/
-def texts : List (Word × Array (BitVec 8)) :=
-  [(btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw),
-    (btcdRV64NextBase, btcdRV64Next),
-    (btcdRV64MemmoveTrampolineBase, btcdRV64MemmoveTrampoline),
-    (btcdRV64MemmoveBase, btcdRV64Memmove),
-    (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline),
-    (btcdRV64MakeSliceBase, btcdRV64MakeSlice)]
-
-/-- The ranges that a loop step writes in the stack area: the link slot of the
-tokenizer and the locals. The return link and the arguments are not among
-them. -/
-def Call.writes (c : Call) : List (Word × Nat) := [(c.sp - 104, 8), (c.sp + 8, 184)]
-
-/-- Every byte that the call reads outside the stack has this property. -/
-structure Reads (K : Word → Prop) (c : Call) (size : Nat) : Prop where
-  /-- The script. -/
-  script : Span K c.src size
-  /-- The stack bound of the goroutine. -/
-  guard : Span K (c.thread + 16) 8
-  /-- The pointer to the opcode table. -/
-  slot : Span K btcdRV64Slot 8
-  /-- The opcode table. -/
-  records : Span K btcdRV64OpcodesBase (256 * 32)
-  /-- The table of success opcodes. -/
-  hits : Span K btcdRV64SuccessBase 256
-  /-- The write barrier flag. -/
-  barrier : Span K btcdRV64Barrier 4
-  /-- The descriptor of the byte type. -/
-  type : Span K btcdRV64ByteTypeBase btcdRV64ByteType.size
-
-/-- A byte lies outside the stack area of the call: the tokenizer's frame, the
-routine's frame and the argument slots. -/
-def Call.Off (c : Call) (x : Word) : Prop := 329 ≤ (x - (c.sp - 104)).toNat
-
-/-- A byte that the call leaves to its caller. It lies outside both frames and
-the argument slots. The caller's own link slot, between the frame and the
-argument slots, is such a byte. -/
-def Call.Spared (c : Call) (x : Word) : Prop :=
-  296 ≤ (x - (c.sp - 104)).toNat ∧ 25 ≤ (x - (c.sp + 200)).toNat
-
-/-- The permissions and distances that the caller provides for a script of the
-given length. -/
-structure Frame (p : Permissions) (c : Call) (size : Nat) : Prop where
-  /-- The frame is eight-byte aligned. -/
-  aligned : c.sp.toNat % 8 = 0
-  /-- The return link is even. -/
-  even : c.back &&& ~~~1 = c.back
-  /-- The stack area can be written. -/
-  write : Span p.writable (c.sp - 104) 329
-  /-- The stack area can be read. -/
-  read : Span p.readable (c.sp - 104) 329
-  /-- All other inputs can be read. -/
-  reads : Reads p.readable c size
-  /-- The stack bound is aligned. -/
-  guardAligned : (c.thread + 16).toNat % 8 = 0
-  /-- The script fits its capacity, which is a valid Go slice capacity. -/
-  room : size ≤ c.cap ∧ c.cap < 2 ^ 63
-  /-- The script length is in the range of the tokenizer. -/
-  small : size < 2 ^ 31
-  /-- All linked code is executable. -/
-  code : ∀ t ∈ texts, TextAccess p t.1 t.2.size
-  /-- The other inputs lie outside the stack area. -/
-  away : Reads c.Off c size
 
 /-- The memory contents that hold at every step of the loop. -/
 structure Held (c : Call) (code : List UInt8) (m : Memory) : Prop where

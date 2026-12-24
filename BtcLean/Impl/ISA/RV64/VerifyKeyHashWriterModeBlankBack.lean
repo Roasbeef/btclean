@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -35,7 +35,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 open BtcLean.Script.Sighash (blankOutput)
 variable {P Q : State → Prop}
 
@@ -44,7 +44,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A blank row cannot be the final position. Its checked return
 advances both cursors and repeats directly at the index test. -/
 theorem Sending.blankBack (h : Sending entry body i method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (bounded : i < 2 ^ 15) (active : j < outputCount body i method.toUInt32)
     (earlier : isSingle method.toUInt32 ∧ j < i)
     (pc : s.pc = coreRV64SignatureHashBase + 1214) (regs : OutputRegisters j s.regs)

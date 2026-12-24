@@ -55,7 +55,7 @@ theorem AtPubParse.result {method : UInt8} {p : State} (h : AtPubParse key x v p
     ∃ u z, CheckerRelease signature.length w.regs y u ∧ HelperReturned result t u z ∧
       AtResult hash signature key ptr address array result z := by
   obtain ⟨link, _, _, _, _, _, one, live⟩ := checker.args
-  obtain ⟨u, release⟩ := h.release start size pos bound live.1 (by rw [link]; decide)
+  obtain ⟨u, release⟩ := h.release start.after size pos bound live.1 (by rw [link]; decide)
     pc restored frame
   have ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, loc, keep, bit, mem⟩ :=
     release

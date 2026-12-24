@@ -32,7 +32,7 @@ same frame after signature transfer and the linked hash call. -/
 theorem CopiedHashCall.saved [supplied : Core.CallerMemory (BitVec 64)]
     (h : CopiedHashCall hash signature key ptr address array method v u entry t)
     (good : Spend.HasKeyShape key)
-    (a : Word) (k : Nat) (area : Span live a k) (gap : DisjointRead 0x7000 1176 a k) :
+    (a : Word) (k : Nat) (area : Span live a k) (gap : DisjointRead 0x27000 1176 a k) :
     readLE t.mem a k = readLE (checkerSaves entry) a k := by
   obtain ⟨_, _, _, _, _, copied, allocated, ready, move, called⟩ := h
   obtain ⟨_, checked, _, frame⟩ := copied.path

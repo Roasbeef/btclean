@@ -32,7 +32,7 @@ theorem verifier : Mapped coreAMD64VerifyScriptBase coreAMD64VerifyScript memory
   Segment.mapped (i := 11) ordered rfl
 
 private theorem guard {i : Nat} (idx : parts[i]? = some (.field a 1))
-    (start : 0x9000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
+    (start : 0x29000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
     Verify.Guard permissions memory sp (regs 9) a := by
   have first : memory (a + 0#64) = 1 :=
     Segment.installed ordered (Segment.listed idx) 0 (by decide : 0 < 8)
@@ -85,7 +85,7 @@ theorem empty : Verify.EmptyScript permissions memory sp (regs 9) (regs 7) :=
     fun _ => separate (by decide) (by decide) (by decide)⟩
 
 private theorem clear (fit : a.toNat + n ≤ 2 ^ 64)
-    (away : a.toNat + n ≤ 0x7000 ∨ 0x9000 ≤ a.toNat) :
+    (away : a.toNat + n ≤ 0x27000 ∨ 0x29000 ≤ a.toNat) :
     (Eval.slots sp).Clear 96 a n := by
   refine ⟨separate (by decide) fit ?_, separate (by decide) fit ?_, separate (by decide) fit ?_⟩
   all_goals

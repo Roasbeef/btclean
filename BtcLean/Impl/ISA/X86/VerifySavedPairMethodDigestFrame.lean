@@ -32,7 +32,7 @@ open BtcLean.Impl.ISA.SpendImages
 caller field, both alternate-stack slots and the optional backup. -/
 theorem CheckCaller.belowWriter {m heap : Memory}
     (h : CheckCaller flags signature key origin m)
-    (frame : Scan.Framed m heap 0x6058 5112) :
+    (frame : Scan.Framed m heap 0x26058 5112) :
     CheckCaller flags signature key origin heap := by
   obtain ⟨⟨inputs, word, saved, caller⟩, fields⟩ := h
   unfold Scan.Framed at frame
@@ -60,7 +60,7 @@ theorem CheckCaller.belowWriter {m heap : Memory}
 fit in one interval below the caller. -/
 theorem MethodDecision.frame
     (h : MethodDecision flags tx i coin hash signature key ptr address method origin target u t d)
-    (changes : DigestChanges d.mem y.mem) : Scan.Framed t.mem y.mem 0x6058 5112 :=
+    (changes : DigestChanges d.mem y.mem) : Scan.Framed t.mem y.mem 0x26058 5112 :=
   fun _ _ gap => (changes _ _ (gap.storeField 0 4944 (by decide))
     (gap.storeField 5080 32 (by decide))).trans
       (h.choice.frame _ _ (gap.storeField 4216 792 (by decide)))

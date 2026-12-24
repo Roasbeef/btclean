@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -64,8 +64,8 @@ def NormalizeReply (sig : Nat → Nat → Vector UInt8 64) (j k : State) : Prop 
 text and an in-place, readable and writable signature object. -/
 theorem ParsedDer.normalize [supplied : Core.CallerMemory (BitVec 64)]
     (parsed : ParsedDer encode sig key left right v t a g out)
-    (h : AtPubParse key s v t) (source : ImageAt hash s.mem)
-    (size : hash.length = 20) : ∃ j, NormalizeRequest v out j := by
+    (h : AtPubParse key s v t) (source : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) : ∃ j, NormalizeRequest v out j := by
   have loaded := (h.writesBelow parsed.scratch).image source
   obtain ⟨mapped, ex, _⟩ := loaded.pubKey size
   obtain ⟨j, path, pc, link, ctx, dst, src, held, mem⟩ :=

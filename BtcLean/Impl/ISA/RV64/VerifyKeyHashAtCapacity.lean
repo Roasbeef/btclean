@@ -28,6 +28,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The RV64 builder state immediately after the capacity test.
 The original header and operands remain in the previous memory. -/
 structure AtCapacity (signature : List UInt8) (ptr : Word) (b u v : State) : Prop where
@@ -68,7 +70,7 @@ theorem AtHeader.capacity {ctx : LoopFrame}
   exact ⟨v, start.trans test, branch, regs, ⟨cursor, zero, total, initial⟩,
     mem.trans untouched⟩
 
-omit supplied in
+omit supplied room in
 /-- Core keeps the signature inline if it has at most 27 bytes.
 At exactly 28 bytes the direct header already forces growth. -/
 theorem AtCapacity.branch (h : AtCapacity signature ptr b u v)

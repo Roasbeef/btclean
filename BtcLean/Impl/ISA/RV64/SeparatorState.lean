@@ -1,7 +1,4 @@
-import BtcLean.Impl.ISA.RV64.SeparatorSite
-import BtcLean.Impl.ISA.RV64.SeparatorCopy
-import BtcLean.Impl.ISA.RV64.GoAppend
-import BtcLean.Impl.ISA.Spend.ScriptSeparators
+import BtcLean.Impl.ISA.RV64.SeparatorHead
 
 /-!
   # The loop states of RV64 removeOpcodeRaw
@@ -23,76 +20,6 @@ open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
-
-/-- What the runtime knows about the caller's bytes at the entry. -/
-structure Owned (H : GoHeap) (m : Memory) (c : Call) (size : Nat) : Prop where
-  /-- The stack area is in use. -/
-  area : Span (H.live m) (c.sp - 104) 329
-  /-- The runtime's records lie outside the stack area. -/
-  records : ∀ x, H.records x → c.Off x
-  /-- An allocation leaves the routine's frame and the argument slots alone. -/
-  frame : Span (H.Safe c.sp m) c.sp 225
-  /-- It leaves the other inputs alone. -/
-  reads : Reads (H.Safe c.sp m) c size
-  /-- It leaves the code alone. -/
-  code : ∀ t ∈ texts, Span (H.Safe c.sp m) t.1 t.2.size
-  /-- There is room for a buffer as large as the script. -/
-  room : H.charge size ≤ H.room m
-
-/-- The output pointer is nil before the first separator. After it, the
-pointer addresses a fresh buffer that starts with the output. -/
-structure Output (p : Permissions) (H : GoHeap) (old : Memory) (buf : Word) (size : Nat)
-    (out : List UInt8) (changed : Bool) (m : Memory) : Prop where
-  /-- The pointer is set exactly after the first separator. -/
-  mode : buf ≠ 0 ↔ changed = true
-  /-- The buffer can be read. -/
-  read : changed = true → Span p.readable buf size
-  /-- The buffer can be written. -/
-  write : changed = true → Span p.writable buf size
-  /-- The buffer was free at the entry. -/
-  fresh : changed = true → ∀ i, i < size → ¬H.live old (buf + BitVec.ofNat 64 i)
-  /-- The buffer is in use now. -/
-  live : changed = true → ∀ i, i < size → H.live m (buf + BitVec.ofNat 64 i)
-  /-- Only the buffer was taken. -/
-  grown : H.Grown (if changed then H.charge size else 0) old m
-  /-- The buffer starts with the output. -/
-  stored : changed = true → Stored buf out m
-
-/-- What holds at every place of the loop. -/
-structure Running (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
-    (m : Memory) (out : List UInt8) (changed : Bool) (buf : Word) (s : State) : Prop where
-  /-- The stack pointer is the frame base. -/
-  stack : s.regs 2 = c.sp
-  /-- The goroutine register is unchanged. -/
-  thread : s.regs 27 = c.thread
-  /-- The memory facts of the call. -/
-  held : Held c code s.mem
-  /-- Safe bytes that belong to the caller are unchanged. -/
-  kept : ∀ x, H.Safe c.sp m x → c.Spared x → s.mem x = m x
-  /-- The output so far. -/
-  output : Output p H m buf code.length out changed s.mem
-
-/-- The loop head before a tokenizer call. -/
-structure Head (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
-    (m : Memory) (pos : Nat) (out : List UInt8) (changed : Bool) (buf : Word) (s : State) : Prop
-    extends Running p H c code m out changed buf s where
-  /-- The removal invariant. -/
-  plan : Spend.Stripping code pos out changed
-  /-- Execution is at the loop head. -/
-  pc : s.pc = btcdRV64RemoveOpcodeRawBase + 158
-  /-- The tokenizer stands at the cursor. -/
-  input : Input s.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
-    btcdRV64Barrier code pos c.cap
-  /-- The tokenizer address. -/
-  tok : s.regs 5 = c.sp + 88
-  /-- The previous boundary. -/
-  last : s.regs 6 = word pos
-  /-- The output pointer. -/
-  bufAt : s.regs 7 = buf
-  /-- The output capacity. -/
-  capAt : changed = true → s.regs 8 = word code.length
-  /-- The output length. -/
-  lenAt : changed = true → s.regs 9 = word out.length
 
 /-- The words that the loop saves before the tokenizer call. -/
 structure Locals (sp buf : Word) (size pos len : Nat) (changed : Bool) (m : Memory) : Prop where

@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open Core.SequencePool (headers payload reader)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -40,6 +40,8 @@ variable {a b c d out x y z : State}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {keep : Word → Prop}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The allocation separates two checked traces. The operator runs
 at a loaded entry and may reuse only a fresh one-byte region. -/
 def ResultAllocation (keep : Word → Prop) (s t : State) : Prop :=
@@ -52,15 +54,15 @@ def ResultAllocation (keep : Word → Prop) (s t : State) : Prop :=
     Core.Heap.Fresh keep permissions.readable permissions.writable 0 0 (payload 2) 1 ∧
     t = VerifyWitness.allocate call (payload 2)) ∧
   t.pc = coreRV64EvalScriptBase + 7526 ∧ t.regs 10 = payload 2 ∧
-  t.regs 25 = headers 4 ∧ t.regs 26 = booleanVector true ∧
+  t.regs 25 = headers room.slots ∧ t.regs 26 = booleanVector true ∧
   DepthRegs s.regs t.regs ∧ t.mem = clearResultSlot s.mem true
 
 /-- The result slot is cleared, the checked call requests one byte
 and the scoped allocator resumes at the linked return address. -/
 theorem allocateTrueResult
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
-    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers 4)
+    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers room.slots)
     (source : s.regs 26 = booleanVector true)
     (space : Core.Heap.Fresh keep permissions.readable permissions.writable 0 0 (payload 2) 1) :
     ∃ t, ResultAllocation keep s t := by
@@ -91,10 +93,11 @@ theorem allocateTrueResult
   simpa [VerifyWitness.allocate, put, ne] using preserved.1 j hj
 
 /-- The one-byte allocation leaves all code and linked data available. -/
-theorem ResultAllocation.image (alloc : ResultAllocation keep s t) (image : ImageAt hash s.mem) :
-    ImageAt hash t.mem := by
+theorem ResultAllocation.image (alloc : ResultAllocation keep s t)
+    (image : ScriptImage script s.mem) :
+    ScriptImage script t.mem := by
   obtain ⟨call, trace, _, _, _, _, _, _, _, _, _, _, rfl⟩ := alloc.1
-  change ImageAt hash call.mem
+  change ScriptImage script call.mem
   exact image.trace trace
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

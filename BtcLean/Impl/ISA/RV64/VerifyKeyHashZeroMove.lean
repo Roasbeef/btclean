@@ -80,11 +80,6 @@ theorem ScriptImage.move {script : List UInt8} (h : ScriptImage script m)
     executable .memmove (by decide), access (by decide),
     h.field (base := coreRV64MemmoveSlot) small rfl (by decide), by decide⟩
 
-/-- The P2PKH image supplies the same resolved copy service. -/
-theorem ImageAt.move (h : ImageAt hash m) (size : hash.length = 20) :
-    Memmove.Resolved permissions 0 0x5300 m :=
-  h.toScript.move (keyHashSmall size)
-
 omit supplied in
 /-- The linked stub dispatches to the existing copy service. At count
 zero its concrete response returns the destination and leaves memory and

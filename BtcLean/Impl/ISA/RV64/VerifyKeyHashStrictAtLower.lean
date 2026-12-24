@@ -33,7 +33,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -77,16 +77,16 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- After initialization both length checks reach the first scan
 and select the measured copy or the wide branch. -/
 theorem reachLower (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : StrictFields signature.dropLast left right pad skip)
+    (size : script.length ≤ 10000) (pair : StrictFields signature.dropLast left right pad skip)
     (reply : CompactReply b c) : ∃ z, AtLower left right pad skip a c z := by
   obtain ⟨pc, kept, saved, frame, _⟩ := init.resumed reply
   obtain ⟨low, high⟩ := Short.zeroes init reply
   have fields := inputs init start h der pair reply
   have raw := fields.2.2.2.2.2.2.1
   have tail := fields.2.2.2.2.2.2.2
-  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.memory.inputs.image
+  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨_, _, _, src, count, _⟩ := der.entry
   have held : PairHeld a.regs c.regs := ⟨kept.1, kept.2.2.1.trans src, kept.2.2.2⟩

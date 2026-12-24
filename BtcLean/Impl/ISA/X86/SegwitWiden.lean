@@ -71,13 +71,13 @@ theorem Env.widen (env : Env p lib H depth I start e fee v raw i)
     object := env.object.widen frame
     append := env.append.widen frame
     varBytes := env.varBytes.widen frame
-    types := fun k => (env.types k).widen frame
+    types := fun k => (env.types k).widenX86 frame
     makes := env.makes
     sha := env.sha
     wire := env.wire
     nested := env.nested
     driver := fun t mem => (env.driver t mem).widen frame
-    tables := fun t mem => (env.tables t mem).widen frame
+    tables := fun t mem => (env.tables t mem).widenX86 frame
     output := fun t mem => (env.output t mem).widen frame
     tx := RV64.Legacy.spans_mono (fun _ h => ⟨h.1, .inl h.2⟩) (env.tx.kept same)
     short := fun j lt => by

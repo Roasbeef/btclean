@@ -79,6 +79,7 @@ theorem Position.insert
       exact fun _ _ span => result.kept _ _ (retainedSpan span)
     obtain ⟨t, tailRun, site, next⟩ :=
       advanceAt setup loc (h.regs.held held flag) (index.trans_lt small)
+      ((held 21 (by decide)).trans h.version)
       (h.frame.insertAt setup.copy keep) store
       (by simpa only [top] using result.reader.1)
       ((Eval.Copy.slot keep setup.copy.reserved 208 (by decide)).trans h.cur) src
@@ -110,6 +111,7 @@ theorem Position.insert
       (away.storeField 8 8 (by decide))
   obtain ⟨t, tailRun, site, next⟩ :=
     advanceAt setup loc (h.regs.held held flag) (index.trans_lt small)
+      ((held 21 (by decide)).trans h.version)
     (h.frame.insertAt setup.copy keep) store
     (by simpa only [top] using result.reader.1)
     ((Eval.Copy.slot keep setup.copy.reserved 208 (by decide)).trans h.cur) src
@@ -146,7 +148,7 @@ theorem Current.insert
   obtain ⟨fresh, capacity, ptr, t, step, site, next⟩ := h.position.insert setup.context pc ok
     opcode vec fits small (le_refl _) src parse member pos bound runtime
   refine ⟨fresh, capacity, ptr, t, step, site, ?_, next.frame, next.stack, next.vector, next.cur,
-    next.images⟩
+    next.images, next.version⟩
   simpa using next.regs
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

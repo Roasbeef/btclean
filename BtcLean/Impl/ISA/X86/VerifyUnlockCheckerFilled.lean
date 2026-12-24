@@ -101,7 +101,7 @@ theorem ConsumedInputs.push
   have space : UserSpan permissions.writable array 24 := by
     simpa [UserSpan] using h.start.stack.storage.2.2.2.1.field 0 24 (by decide)
   obtain ⟨_, w, trace, loc, seg, top, bp, script, dst, source, zero, len, cleared⟩ :=
-    startFalse image two.pc ex two.regs.2.1 two.stack head h.head bit empty
+    startFalse image two.pc ex two.regs.2.1 two.stack head h.head (by simp) bit empty
       (readable (by decide)) (readable (by decide)) (readable (by decide)) space
   obtain ⟨_, next, steps, pc, tls, rsp, rbp, kept, mem⟩ :=
     endFalse (Eval.preserve trace image ex) loc ex bp dst source zero len cleared head h.head op

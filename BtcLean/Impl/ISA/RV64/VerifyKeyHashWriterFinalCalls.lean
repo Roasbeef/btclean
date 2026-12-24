@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -42,7 +42,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The first Finalize uses the saved receiver and result and sets
 the return link to the Reset setup. -/
 theorem DigestFrame.firstCall (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 758)
     (stream : Core.Sha.Buffered s.mem context bytes) (fits : bytes.length < 2 ^ 61) :
     CheckedArrives permissions s fun t =>
@@ -65,7 +65,7 @@ theorem DigestFrame.firstCall (h : DigestFrame entry s)
 /-- The second Finalize consumes the actual receiver returned in
 x10 by Write and names the signing epilogue as its return link. -/
 theorem DigestFrame.lastCall (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 782) (ctx : s.regs 10 = context)
     (stream : Core.Sha.Buffered s.mem context (sha256 bytes)) :
     CheckedArrives permissions s fun t =>
