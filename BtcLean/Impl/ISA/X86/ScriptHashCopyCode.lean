@@ -196,7 +196,8 @@ theorem copyHead (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top 
   · have other : (a + word l == a) = false :=
       Counts.differ a (Nat.pos_of_ne_zero none) (by omega)
     x86_steps 2 linked ex room [to_, other, Bool.not_false, ↓reduceIte]
-    x86_steps 1 linked ex room [top, Counts.distance, positive small, Bool.false_eq_true, ↓reduceIte]
+    x86_steps 1 linked ex room [top, Counts.distance, positive small, Bool.false_eq_true,
+      ↓reduceIte]
     x86_steps 1 linked ex room [top]
     refine ⟨by dsimp only [HeapService.base]; decide, _, .refl, _,
       header m dst 0#64 0#64 0#64, ?_⟩
@@ -288,6 +289,19 @@ theorem copyBytes (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top
     exact ⟨by dsimp only [HeapService.base]; decide, _, .refl,
       ⟨by dsimp only [HeapService.base]; decide, rfl, by rw [linkSlot_eq]; rfl,
         by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl, rfl, rfl⟩
+
+/-- After memmove the start of the block is loaded again. -/
+theorem copyMoved (linked : Linked p m) :
+    CheckedArrives p ⟨verifyEntry + 1397, r, f, m, fs⟩ (fun t =>
+      t.pc = verifyEntry + 1400 ∧ t.fsBase = fs ∧ t.regs 1 = r 0 ∧
+      (∀ j, j ≠ 1 → t.regs j = r j) ∧ t.mem = m) := by
+  have ex := (linkedPiece linked .copy).2
+  replace linked := (linkedPiece linked .copy).1
+  simp only [Piece.image] at linked ex
+  rw [show verifyEntry + 1397 = Piece.copy.base + 181 by decide]
+  x86_block linked 184
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl,
+    fun j n1 => by simp [put_apply, n1], rfl⟩
 
 /-- The header is closed and the loop goes on or ends. -/
 theorem copyNext (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)

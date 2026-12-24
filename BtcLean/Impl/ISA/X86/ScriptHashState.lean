@@ -128,8 +128,8 @@ def scratchSlots : List (Word × Nat) := [(18446744073709547512#64, 4096)]
 /-- What all storage calls have in common. The variables avoid the stack
 below the frame. -/
 def Above (vals : List (Word × Nat × Word)) : Prop :=
-  ∀ z ∈ cellSlots vals, SlotsApart (18446744073709547512#64, 4104) z ∧
-    (z.1 + 67648#64).toNat + z.2 ≤ 68416
+  ∀ z ∈ cellSlots vals, SlotsApart (18446744073709547512#64, 4096) z ∧
+    SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 67648#64).toNat + z.2 ≤ 68416
 
 /-- The scratch space is in the range of the function. -/
 private theorem scratch (R : VerifyCall) : ∃ r ∈ R.ranges, Part (callRange R.sp) r :=
@@ -140,9 +140,12 @@ private theorem above_gap (above : Above vals) :
     ∀ o ∈ scratchSlots, ∀ z ∈ cellSlots vals, SlotsApart o z := by
   intro o mem z mem'
   obtain rfl := List.mem_singleton.mp mem
-  obtain ⟨one, two⟩ := (above z mem').1
-  dsimp only [SlotsApart] at one two ⊢
-  omega
+  exact (above z mem').1
+
+/-- So does the return link. -/
+theorem Above.link (above : Above vals) :
+    ∀ z ∈ cellSlots vals, SlotsApart (18446744073709551608#64, 8) z :=
+  fun z mem => (above z mem).2.1
 
 /-- A new block from operator new. -/
 theorem VerifyState.create (h : VerifyState H S base start R mine (k + 1) u.mem vals blocks)
@@ -157,7 +160,7 @@ theorem VerifyState.create (h : VerifyState H S base start R mine (k + 1) u.mem 
   refine createBlock fixed.ses fixed.frame (by decide) (by decide) call df user h.work trail
     (scratch R) count pos limit fun v site some keep work trail' => ?_
   refine next v site some keep ⟨h.kept (rs := []) (os := scratchSlots) fixed keep (by simp)
-    (above_gap above) (fun o mem => (above o mem).2), work, _, trail', ?_⟩
+    (above_gap above) (fun o mem => (above o mem).2.2), work, _, trail', ?_⟩
   exact List.forall_mem_cons.mpr ⟨List.mem_cons_self, fun b mem =>
     List.mem_cons_of_mem _ (listed b mem)⟩
 
@@ -178,7 +181,7 @@ theorem VerifyState.destroy
     count fun v site keep work trail' => ?_
   exact next v site keep ⟨h.kept (rs := [(data, n)]) (os := scratchSlots) fixed keep
     (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .refl⟩) (above_gap above)
-    (fun o mem => (above o mem).2), work, _, trail', fun b mem =>
+    (fun o mem => (above o mem).2.2), work, _, trail', fun b mem =>
       listed b (List.mem_cons_of_mem _ mem)⟩
 
 /-- A copy into a block. -/
@@ -203,6 +206,6 @@ theorem VerifyState.move (h : VerifyState H S base start R mine k u.mem vals blo
         fixed.frame.inside⟩⟩)
   exact next v site at_ keep' same (h.changes (rs := [(data, n)]) (os := scratchSlots) fixed keep
     inside (by decide) (h.kept (rs := [(data, n)]) (os := scratchSlots) fixed keep' inside
-      (above_gap above) fun o mem => (above o mem).2))
+      (above_gap above) fun o mem => (above o mem).2.2))
 
 end BtcLean.Impl.ISA.X86.ScriptHash
