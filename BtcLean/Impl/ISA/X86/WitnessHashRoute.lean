@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.WitnessHashModes
 import BtcLean.Impl.ISA.X86.WitnessHashSingle
-import BtcLean.Impl.ISA.X86.WitnessHashCached
+import BtcLean.Impl.ISA.X86.WitnessHashOperands
 import BtcLean.Impl.ISA.X86.WitnessHashSeat
 import BtcLean.Impl.ISA.X86.WitnessHashPrimed
 

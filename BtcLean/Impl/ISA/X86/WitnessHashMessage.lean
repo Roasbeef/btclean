@@ -39,14 +39,6 @@ variable {p : Permissions} {sp fs : Word} {m : Memory} {os : List (Word × Nat)}
 two groups of temporaries and the hash context. -/
 def writing : List (Word × Nat) := [below, (112#64, 24), (160#64, 8), (ctxAt, 104)]
 
-/-- A store inside one offset range changes only that range. -/
-theorem spotStore {n : Nat} {r : Word × Nat} (mem : r ∈ os)
-    (fits : (o - r.1).toNat + n ≤ r.2) (m : Memory) (v : Word) :
-    Changes (spots sp os) m (storeLE n m (sp + o) v) := by
-  refine Changes.store (List.mem_map.mpr ⟨r, mem, rfl⟩) fits ?_ m v
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc, BitVec.add_comm r.1,
-    BitVec.sub_add_cancel]
-
 /-- The writer facts for the main context. -/
 theorem Env.writer (env : Env p sp m) : Writer p (sp + ctxAt) (sp := sp) m (spots sp writing) := by
   refine ⟨env, ?_, by simp [writing, spots], by simp [writing, spots],
@@ -76,7 +68,7 @@ private theorem copy4 {g' : Nat → Word} (env : Env p sp m) (h : At sp fs m g b
     (user : (here + back).toNat < 2 ^ 47)
     (next : ∀ u, At sp fs m g' (bytes ++ Codec.encode x) back u → Served p (library p) post u)
     (room : (o - 112#64).toNat + 4 ≤ 24 := by decide)
-    (span : (o + 4104#64).toNat + 4 ≤ 4896 := by decide)
+    (span : (o - below.1).toNat + 4 ≤ 4896 := by decide)
     (off1 : ∀ i : Fin 4, 104 ≤ (o + BitVec.ofNat 64 i.val - ctxAt).toNat := by decide)
     (off2 : ∀ i : Fin 4, 4104 ≤ (o + BitVec.ofNat 64 i.val - below.1).toNat := by decide) :
     Served p (library p) post t := by
@@ -99,7 +91,7 @@ private theorem hash32 {g' : Nat → Word} (env : Env p sp m) (h : At sp fs m g 
     (fits : bytes.length + 32 < 2 ^ 64)
     (user : (here + back).toNat < 2 ^ 47)
     (next : ∀ u, At sp fs m g' (bytes ++ x) back u → Served p (library p) post u)
-    (span : (o + 4104#64).toNat + 32 ≤ 4896 := by decide)
+    (span : (o - below.1).toNat + 32 ≤ 4896 := by decide)
     (gap : ∀ r ∈ writing, ∀ i : Fin 32, r.2 ≤ (o + BitVec.ofNat 64 i.val - r.1).toNat := by
       decide) :
     Served p (library p) post t := by

@@ -104,10 +104,13 @@ theorem twice (y : Word) : BitVec.zeroExtend 64 (BitVec.truncate 32
 /-- A store in the frame preserves a word of a caller range. -/
 theorem Away.word {a b : Word} {n : Nat} (away : Away sp a n) (q : Nat) (fit : q + 8 ≤ n)
     (place : a + BitVec.ofNat 64 q = b) (heap : Memory) (o v : Word)
-    (within : (o + 4104#64).toNat + 8 ≤ 4896) :
+    (within : (o - below.1).toNat + 8 ≤ 4896) :
     readLE (storeLE 8 heap (sp + o) v) b 8 = readLE heap b 8 := by
   subst place
-  have clear := (away.clear (os := [(o, 8)]) (by simpa [Within] using within)).field q 8 fit
+  have clear := (away.clear (os := [(o, 8)]) (by
+    intro r mem
+    obtain rfl := List.mem_singleton.mp mem
+    exact within)).field q 8 fit
   exact (clear (sp + o, 8) (by simp [spots])).read_store _ _
 
 /-- The outputs block copies the cached output hash. -/

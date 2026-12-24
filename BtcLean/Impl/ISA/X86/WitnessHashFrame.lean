@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.X86.CoreShaLibrary
+import BtcLean.Impl.ISA.StackBlock
 import BtcLean.Impl.ISA.X86.Tactic
 import BtcLean.Impl.ISA.X86.Direction
 
@@ -12,12 +13,13 @@ import BtcLean.Impl.ISA.X86.Direction
   fixed distances from the stack pointer.
 
   Checked claims:
-  * Distances in the block decide which reads survive which writes.
-  * A caller range outside the block survives every write inside it.
+  * Every offset range in the block can be read and written.
   * No write inside the block changes linked code.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Eval.WitnessHash
+
+export StackBlock (spots clearSpot spots_mono spots_cover spots_block spotStore)
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
@@ -35,54 +37,21 @@ abbrev here : Word := coreAMD64SignatureHashBase
 offset is -4104 from the stack pointer. -/
 def below : Word × Nat := (18446744073709547512#64, 4104)
 
-/-- Ranges at fixed distances from the stack pointer. -/
-def spots (sp : Word) (os : List (Word × Nat)) : List (Word × Nat) :=
-  os.map fun r => (sp + r.1, r.2)
+/-- The stack block of one call: the range used by its calls and the
+792 bytes of its frame. -/
+abbrev zone : Word × Nat := (below.1, 4896)
 
-/-- Every offset range lies in the block of 4,896 bytes that starts
-4,104 bytes under the stack pointer. -/
-def Within (os : List (Word × Nat)) : Prop :=
-  ∀ r ∈ os, (r.1 + 4104#64).toNat + r.2 ≤ 4896
+/-- Every offset range lies in the stack block. -/
+abbrev Within (os : List (Word × Nat)) : Prop := StackBlock.Within zone os
 
-instance (os : List (Word × Nat)) : Decidable (Within os) :=
-  inferInstanceAs (Decidable (∀ r ∈ os, (r.1 + 4104#64).toNat + r.2 ≤ 4896))
+/-- A caller range overlaps no byte of the stack block. -/
+abbrev Away (sp a : Word) (n : Nat) : Prop := StackBlock.Away zone sp a n
 
-/-- A caller range overlaps no byte of the block. -/
-def Away (sp a : Word) (n : Nat) : Prop := DisjointRead (sp + below.1) 4896 a n
+/-- A readable caller range outside the stack block. -/
+abbrev Foreign (p : Permissions) (sp a : Word) (n : Nat) : Prop :=
+  StackBlock.Foreign (fun x => x.toNat < 2 ^ 47 ∧ p.readable x) zone sp a n
 
 variable {p : Permissions} {sp a : Word} {os qs : List (Word × Nat)} {m heap : Memory} {n : Nat}
-
-/-- The start of an offset range measured from the bottom of the block. -/
-private theorem rebase (sp o : Word) :
-    sp + below.1 + BitVec.ofNat 64 (o + 4104#64).toNat = sp + o := by
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
-  congr 1
-  rw [BitVec.add_comm o, ← BitVec.add_assoc]
-  change (0 : Word) + o = o
-  exact BitVec.zero_add o
-
-/-- A caller range is clear of all ranges inside the block. -/
-theorem Away.clear (h : Away sp a n) (fit : Within os) : Clear (spots sp os) a n := by
-  intro r mem
-  obtain ⟨o, inside, rfl⟩ := List.mem_map.mp mem
-  have := h.storeField (o.1 + 4104#64).toNat o.2 (fit o inside)
-  rwa [rebase] at this
-
-/-- Two offset ranges are disjoint for every stack pointer when their
-offsets are. -/
-theorem clearSpot (sp o : Word) (n : Nat)
-    (h : ∀ r ∈ os, ∀ i : Fin n, r.2 ≤ (o + BitVec.ofNat 64 i.val - r.1).toNat) :
-    Clear (spots sp os) (sp + o) n := by
-  intro r mem
-  obtain ⟨q, inside, rfl⟩ := List.mem_map.mp mem
-  exact DisjointRead.atOffsets sp (h q inside)
-
-/-- A bound on the changed ranges can be weakened by comparing offsets. -/
-theorem spots_mono (h : Changes (spots sp os) m heap) (sub : ∀ r ∈ os, r ∈ qs) :
-    Changes (spots sp qs) m heap := by
-  refine h.mono fun r mem => ?_
-  obtain ⟨o, inside, rfl⟩ := List.mem_map.mp mem
-  exact List.mem_map.mpr ⟨o, sub o inside, rfl⟩
 
 /-- A writable range contains no executable byte. -/
 theorem codeAway {a b : Word} {n k : Nat} (write : UserSpan p.writable a n)
@@ -108,19 +77,19 @@ structure Env (p : Permissions) (sp : Word) (m : Memory) : Prop where
   write : UserSpan p.writable (sp + below.1) 4896
 
 private theorem span {permit : Word → Prop} (h : UserSpan permit (sp + below.1) 4896)
-    (o : Word) (n : Nat) (fit : (o + 4104#64).toNat + n ≤ 4896) :
+    (o : Word) (n : Nat) (fit : (o - below.1).toNat + n ≤ 4896) :
     UserSpan permit (sp + o) n := by
-  have := h.field (o + 4104#64).toNat n fit
-  rwa [rebase] at this
+  have := h.field (o - below.1).toNat n fit
+  rwa [StackBlock.rebase zone] at this
 
 /-- A range in the block is readable. -/
 theorem Env.load (h : Env p sp m) (o : Word) (n : Nat)
-    (fit : (o + 4104#64).toNat + n ≤ 4896) : UserSpan p.readable (sp + o) n :=
+    (fit : (o - below.1).toNat + n ≤ 4896) : UserSpan p.readable (sp + o) n :=
   span h.read o n fit
 
 /-- A range in the block is writable. -/
 theorem Env.store (h : Env p sp m) (o : Word) (n : Nat)
-    (fit : (o + 4104#64).toNat + n ≤ 4896) : UserSpan p.writable (sp + o) n :=
+    (fit : (o - below.1).toNat + n ≤ 4896) : UserSpan p.writable (sp + o) n :=
   span h.write o n fit
 
 /-- The pushed link lies eight bytes under the stack pointer. -/
