@@ -1,0 +1,159 @@
+import BtcLean.Impl.ISA.RV64.OpCheckSigEmpty
+import BtcLean.Impl.ISA.RV64.OpCheckSigFail
+import BtcLean.Impl.ISA.RV64.OpCheckSigJudge
+import BtcLean.Impl.ISA.RV64.OpCheckSigVerify
+import BtcLean.Impl.ISA.Spend.CheckSigRule
+
+/-!
+  # The answer of the RV64 CHECKSIG opcode for any script code
+
+  This joins btcd's opcodeCheckSig with all its callees, from the end of the
+  two pops to the point where the opcode knows its answer. The signature, the
+  key, the script and the position after the last executed OP_CODESEPARATOR
+  are arbitrary, and so are the transaction, the input and all addresses. The
+  script is a legacy script, so this covers P2PK, P2PKH, bare scripts and P2SH.
+
+  The instructions of the Go runtime, of the secp256k1 package, of errors.As
+  and of the double hash stay outside the proof. Contracts take their place.
+
+  Checked claims:
+  * The opcode answers what the Script rule for one ECDSA signature check
+    says: true, false or the DER error.
+  * Only the stack area and free heap memory change.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.OpCheckSig
+
+open BtcLean.Script (SpendContext)
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.RV64.Digest (Service)
+open BtcLean.Impl.ISA.RV64.SigParse (fault fault_answer parsed parseCost)
+open BtcLean.Impl.ISA.Spend (checkSigAnswer DerFailure)
+open BtcLean.Impl.ISA.Spend.TxRead (count)
+
+variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : StackArea}
+  {c : Call} {flags : Script.Flags} {script sig key : List UInt8} {method : UInt8}
+  {m : Memory} {failure : DerFailure} {bit : Bool} {spent more : Nat} {s : State}
+  {ctx : SpendContext}
+
+/-- The opcode either knows the verdict or has returned a script error. -/
+def Answered (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call)
+    (flags : Script.Flags) (script sig key : List UInt8) (answer : Except Script.ScriptError Bool)
+    (spent : Nat) (m : Memory) (t : State) : Prop :=
+  match answer with
+  | .ok bit => Verdict p H S V E a c flags script sig key bit spent m t
+  | .error _ => ∃ failure, fault flags sig = some failure ∧ Rejected p H a c failure spent m t
+
+/-- What one call takes from the heap at most. -/
+def checkCost (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call) (code sig : List UInt8)
+    (m : Memory) : Nat :=
+  parseCost H V + (BaseVerify.callCost H S V (c.verify a.sp) code sig m + (H.charge 24 + E.fee))
+
+private theorem Verdict.raise
+    (h : Verdict p H S V E a c flags script sig key bit spent m s) (le : spent ≤ more) :
+    Verdict p H S V E a c flags script sig key bit more m s :=
+  ⟨h.site, h.stack, h.thread, h.paused.env, h.paused.slots,
+    ⟨h.paused.step.grown.live, by have := h.paused.step.grown.room; omega⟩, h.paused.step.kept⟩
+
+private theorem Rejected.raise (h : Rejected p H a c failure spent m s) (le : spent ≤ more) :
+    Rejected p H a c failure more m s :=
+  ⟨h.pc, h.stack, h.thread, h.outcome,
+    ⟨h.step.grown.live, by have := h.step.grown.room; omega⟩, h.step.kept⟩
+
+/-- A signature that the parsers refuse does not verify. -/
+private theorem refused (code : List UInt8)
+    (failed : (Spend.keyParses key && Spend.signatureParses sig.dropLast) = false) :
+    ctx.checkEcdsa sig key code .base = false := by
+  unfold SpendContext.checkEcdsa
+  cases sig.getLast? with
+  | none => rfl
+  | some method =>
+    dsimp only
+    split
+    · rfl
+    refine Spend.verifyEncoded_of_failed_parse ?_
+    cases kind : Spend.keyParses key with
+    | false => exact .inl rfl
+    | true => exact .inr (by rwa [kind, Bool.true_and] at failed)
+
+/-- Every run from the end of the pops reaches the answer of the Script rule
+for one ECDSA signature check. The script code is the script after the last
+executed OP_CODESEPARATOR, and it must parse, as btcd's engine checks before it
+runs a script. The memory holds the spending transaction. -/
+theorem checkSig_run (entry : Entry a.sp c sig.length s)
+    (env : Env p H S V E a c flags script sig key s.mem)
+    (slots : Slots a.sp c key.length sig.length s.mem)
+    (frame : Frame p H S V E a c script sig key) (code : Spend.Parses (script.drop c.cur.sep))
+    (tx : Spend.TxRead.body s.mem (c.vm + 8) = ctx.tx.body) (index : c.index = ctx.index)
+    (valid : c.index < count s.mem (c.vm + 8 + 8))
+    (room : checkCost H S V E a c (script.drop c.cur.sep) sig s.mem ≤ H.room s.mem)
+    (moves : Moves p lib) (alloc : Allocates p lib H) (make : Creates p lib H)
+    (copies : Clone.Copies p lib H) (hashes : Digest.Hashes p lib H S)
+    (verifies : Ecdsa.Verifies p lib H V) (parses : Ecdsa.Parses p lib H V)
+    (boxes : Boxes p lib H) (target : MakesTarget p lib H) (classifies : Classifies p lib H E) :
+    Served p lib (Answered p H S V E a c flags script sig key
+      (checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key)
+      (checkCost H S V E a c (script.drop c.cur.sep) sig s.mem) s.mem) s := by
+  have paused : Paused p H S V E a c flags script sig key 0 s.mem s.mem :=
+    ⟨env, slots, .stack frame.place.held fun _ _ => rfl⟩
+  rcases sig.eq_nil_or_concat with rfl | ⟨init, method, form⟩
+  · rw [Spend.checkSigAnswer_emptySignature]
+    exact (entry.empty paused frame).mono fun _ done => done.raise (Nat.zero_le _)
+  have ne : sig ≠ [] := by simp [form]
+  have last : sig.getLast? = some method := by simp [form]
+  unfold checkCost at room
+  refine (entry.judge paused frame last (by omega) boxes parses).bind fun t judged => ?_
+  have grown := judged.paused.step.grown.room
+  obtain ⟨body, ins, cost⟩ := env.tx_after
+    (size := (Script.findAndDelete (script.drop c.cur.sep) (Script.pushEncoding sig)).length)
+    judged.paused.step
+  have cost : BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig t.mem =
+      BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig s.mem :=
+    congrArg (Removal.callCost H (script.drop c.cur.sep) sig + · + V.fee) cost
+  have rule := fault_answer (flags := flags) ne
+  cases broken : fault flags sig with
+  | some failure =>
+    have kind : parsed flags sig key = .encoding failure := by rw [parsed, broken]
+    rw [kind] at judged
+    refine (judged.classify frame env.used (by simp) (by omega) target
+      classifies).bind fun u classified => ?_
+    refine (classified.reject frame).mono fun v done => ?_
+    rw [checkSigAnswer, rule, broken]
+    exact ⟨failure, broken, done.raise (by unfold checkCost; omega)⟩
+  | none =>
+    have answer : checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key =
+        .ok (ctx.checkEcdsa sig key
+          (Script.ecdsaScriptCode .base (script.drop c.cur.sep) sig) .base) := by
+      rw [checkSigAnswer, rule, ite_eq_left broken]
+      rfl
+    rw [answer]
+    cases good : Spend.keyParses key && Spend.signatureParses sig.dropLast with
+    | false =>
+      have kind : parsed flags sig key = .malformed := by
+        rw [parsed, broken]
+        simp [good]
+      rw [kind] at judged
+      rw [refused _ good]
+      refine (judged.classify frame env.used (by simp) (by omega) target
+        classifies).bind fun u classified => ?_
+      exact (classified.skip frame).mono fun v done => done.raise (by unfold checkCost; omega)
+    | true =>
+      have kind : parsed flags sig key = .ready := by
+        rw [parsed, broken]
+        simp [good]
+      obtain ⟨pc, object⟩ := judged.ready kind
+      have issue := judged.issue
+      rw [kind] at issue
+      refine (judged.paused.verify frame pc judged.stack judged.thread issue.1 object code
+        (by rw [ins]; exact valid) (by rw [cost]; omega) moves alloc make copies hashes
+        verifies).mono fun u ⟨upc, usp, ug, ulen, uvm, bit, last'⟩ => ?_
+      have body : Spend.TxRead.body t.mem ((c.verify a.sp).vm + 8) = ctx.tx.body := body.trans tx
+      have index : (c.verify a.sp).index = ctx.index := index
+      have verdict := bit.trans (BaseVerify.verdict_checkEcdsa (key := key) last body index)
+      refine Verdict.raise (spent := parseCost H V +
+        BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig t.mem)
+        ⟨.inl ⟨upc, verdict, ulen, uvm⟩, usp, ug, last'⟩ ?_
+      rw [cost, checkCost]
+      omega
+
+end BtcLean.Impl.ISA.RV64.OpCheckSig
