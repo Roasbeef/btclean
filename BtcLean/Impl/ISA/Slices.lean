@@ -30,6 +30,13 @@ theorem slice_byte (h : ShaReply.argument m a (word n) = bytes)
   subst h
   simp [ShaReply.argument]
 
+/-- One byte of a stored word. -/
+theorem storeLE_byte (m : Memory) (a v : Word) (lt : i < n) (small : n < 2 ^ 64) :
+    storeLE n m a v (a + word i) = (v >>> (8 * i)).truncate 8 := by
+  have at_ : (a + word i - a).toNat = i := by
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, count (by omega)]
+  simp only [storeLE, at_, ite_eq_left lt]
+
 /-- Two slices with the same bytes are equal. -/
 theorem slice_congr {b : Word} (small : n < 2 ^ 64)
     (same : ∀ i < n, heap (a + word i) = m (b + word i)) :

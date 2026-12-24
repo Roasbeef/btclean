@@ -57,6 +57,13 @@ theorem inline (small : n < 2 ^ 64) :
   simp
   omega
 
+/-- The unsigned test against any small bound. -/
+theorem upTo (small : n < 2 ^ 64) (bound : k < 2 ^ 64) :
+    (decide (n < (BitVec.ofNat 64 k).toNat) || word n == BitVec.ofNat 64 k) = decide (n ≤ k) := by
+  rw [show BitVec.ofNat 64 k = word k from rfl, same small bound, value bound, Bool.eq_iff_iff]
+  simp
+  omega
+
 /-- The 32-bit form of the inline bound. -/
 theorem low28 : BitVec.zeroExtend 64 (BitVec.truncate 32 28#64) = 28#64 := by decide
 

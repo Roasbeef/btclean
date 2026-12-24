@@ -67,4 +67,24 @@ theorem span_part (h : UserSpan permit S.1 S.2) (part : Part r S) (small : r.2 <
     simp only [Tokenizer.word, BitVec.toNat_add, BitVec.toNat_ofNat] at low
     omega
 
+/-- The routine may write to its own storage. -/
+theorem Session.writable (h : Session p H lib S base fs) (work : HeapWork H S base m mine k)
+    (inside : ∃ q ∈ S :: mine, Part r q) (small : r.2 < 2 ^ 47) :
+    UserSpan p.writable r.1 r.2 := by
+  obtain ⟨q, mem, part⟩ := inside
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact span_part h.write part small
+  · have use := (work.usable q mem).1
+    exact span_part (S := q) ⟨use.1, fun i lt => ⟨(use.2 i lt).1, (use.2 i lt).2.2⟩⟩ part small
+
+/-- It may read it as well. -/
+theorem Session.readable (h : Session p H lib S base fs) (work : HeapWork H S base m mine k)
+    (inside : ∃ q ∈ S :: mine, Part r q) (small : r.2 < 2 ^ 47) :
+    UserSpan p.readable r.1 r.2 := by
+  obtain ⟨q, mem, part⟩ := inside
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact span_part h.read part small
+  · have use := (work.usable q mem).1
+    exact span_part (S := q) ⟨use.1, fun i lt => ⟨(use.2 i lt).1, (use.2 i lt).2.1⟩⟩ part small
+
 end BtcLean.Impl.ISA.X86.CheckSig

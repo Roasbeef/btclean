@@ -384,4 +384,45 @@ theorem appendByte (ses : Session p H lib S base fs) (frame : StackFrame S 4160 
     · exact .code path (insertGrown ses frame work own gap script (by omega) limit byte
         (path.direction.trans df) state user next)
 
+/-- A script that stays inline needs no request. -/
+theorem appendShort (ses : Session p H lib S base fs) (frame : StackFrame S 4160 64 sp)
+    (call : Calling (sp + 64#64) fs g m insert back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (work : HeapWork H S base u.mem mine k)
+    (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4160, 4224) (obj, 32))
+    (script : HeapScript u.mem obj obj 0 bytes) (short : bytes.length < 28)
+    (dst : u.regs 7 = obj) (at_ : u.regs 6 = obj + word bytes.length) (from_ : u.regs 2 = src)
+    (byte : SourceByte p H u.mem (insertRanges sp obj obj 0) src b)
+    (next : ∀ v, CallSite (sp + 64#64) fs g back v → HeapScript v.mem obj obj 0 (bytes ++ [b]) →
+      HeapWork H S base v.mem mine k → HeapTrail H (insertRanges sp obj obj 0) u.mem v.mem [] →
+      Served p lib post v) :
+    Served p lib post u := by
+  have room := frame.room ses (by decide)
+  have away := frame.guard ses
+  have read : UserSpan p.readable obj 32 := span_part ses.read own (by norm_num)
+  have link := call.link
+  have top := call.top
+  have canary := ses.canary work
+  have field := script.field
+  obtain ⟨pc, r, f, m1, tls⟩ := u
+  obtain ⟨rfl, rfl, -, -, kept⟩ := call
+  dsimp only at *
+  rw [show sp + 64#64 - 8 = sp + 56#64 by
+    rw [linkSlot_eq, BitVec.add_assoc]; exact congrArg (sp + ·) (by decide)] at top
+  rw [top] at link
+  obtain ⟨-, t, path, state⟩ := insertInline (f := f) (ses.code work) room top kept ses.tls
+    away canary link dst at_ from_ (read.field 28 4 (by decide))
+    (gap.reads.field 28 4 (by norm_num)) field short
+  have part1 : ∀ q ∈ spots sp [(8, 48)], Part q (sp - BitVec.ofNat 64 4160, 4224) :=
+    insertFrame sp (by decide)
+  have work1 := frame.changes work state.keep (by decide)
+  have trail1 : HeapTrail H (insertRanges sp obj obj 0) m1 t.mem [] :=
+    HeapTrail.start.changes state.keep (frame.owned work (by decide)) fun q mem =>
+      ⟨_, by simp [insertRanges], part1 q mem⟩
+  have script1 : HeapScript t.mem obj obj 0 bytes :=
+    script.after state.keep (fun q mem => (gap.mono (part1 q mem)).reads) fun q mem =>
+      (gap.mono (part1 q mem)).heads le_rfl (by omega)
+  exact .code path (insertTail (data := obj) (cap := 0) ses frame work1 trail1
+    (by simp [scriptBlocks]) own gap script1 (.inl ⟨rfl, by omega⟩) byte state.pc state.top
+    state.tls (path.direction.trans df) state.live state.place state.length state.saved user next)
+
 end BtcLean.Impl.ISA.X86.CheckSig
