@@ -22,6 +22,7 @@ open BtcLean.Serialize
 open WitnessHash
 open CoreSha (Service library)
 open Core.Sha (Buffered)
+open Core.Bip143 (scriptLength scriptData outputBytes)
 
 set_option maxRecDepth 65536
 
@@ -134,5 +135,55 @@ theorem serveCount (call : Call .count sp fs g tmp (sp + mainAt) back u)
   have := grow bytes (call_data call data) fits
   rw [call.obj] at this
   exact next v pt this
+
+/-- The output serializer appends the amount and the script field of its
+object. The object may lie in the frame. -/
+theorem serveOutput {amount obj ptr : Word} {n : Nat}
+    (call : Call .output sp fs g tmp (sp + mainAt) back u)
+    (df : u.directionFlag = false) (env : Env p sp tmp) (user : (here + back).toNat < 2 ^ 47)
+    (from_ : u.regs 6 = amount) (at_ : u.regs 2 = obj)
+    (data : Buffered tmp (sp + mainAt) bytes) (arg : outputBytes tmp amount obj = input)
+    (own : UserSpan p.readable obj 32) (ownAway : Clear (spots sp quiet) obj 32)
+    (len : scriptLength tmp obj = n) (first : scriptData tmp obj = ptr) (small : n < 2 ^ 64)
+    (text : UserSpan p.readable ptr n) (textAway : Clear (spots sp quiet) ptr n)
+    (fits : bytes.length + input.length < 2 ^ 64)
+    (next : ∀ v, Point sp fs tmp (spots sp quiet) g back v →
+      Buffered v.mem (sp + mainAt) (bytes ++ input) → Served p (library p) post v) :
+    Served p (library p) post u := by
+  have pushed : Changes (spots sp quiet) tmp u.mem :=
+    call.mem ▸ linkIn sp _ tmp (by simp [spots, quiet])
+  have size : readLE u.mem (obj + 28) 4 = readLE tmp (obj + 28) 4 :=
+    pushed.read fun r mem => (ownAway r mem).field 28 4 (by decide)
+  have lead : readLE u.mem obj 8 = readLE tmp obj 8 :=
+    pushed.read fun r mem => by simpa using (ownAway r mem).field 0 8 (by decide)
+  have len1 : scriptLength u.mem obj = scriptLength tmp obj := by
+    unfold scriptLength
+    rw [size]
+  have first1 : scriptData u.mem obj = scriptData tmp obj := by
+    unfold scriptData
+    rw [size, lead]
+  have count : (word n).toNat = n := by rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small]
+  have low {a : Word} {k : Nat} (away : Clear (spots sp quiet) a k) :
+      DisjointRead (sp + below.1) 4104 a k := away (sp + below.1, below.2) (by simp [spots, quiet])
+  have ctx {a : Word} {k : Nat} (away : Clear (spots sp quiet) a k) :
+      DisjointRead (sp + mainAt) 104 a k := away (sp + mainAt, 104) (by simp [spots, quiet])
+  refine serveCall call df env user (by decide) ?_ fun v pt effect => ?_
+  · change CoreSha.Source p u (u.regs 2) 32 ∧
+      CoreSha.Source p u (scriptData u.mem (u.regs 2)) (scriptLength u.mem (u.regs 2))
+    rw [at_, len1, first1, len, first]
+    unfold CoreSha.Source
+    rw [call.obj]
+    exact ⟨⟨own, ctx ownAway, below_gap call (low ownAway)⟩,
+      ⟨text, ctx textAway, below_gap call (low textAway)⟩⟩
+  · have grow : Core.Sha.Absorbed u.mem v.mem (u.regs 7)
+        (outputBytes u.mem (u.regs 6) (u.regs 2)) := effect
+    have same : outputBytes u.mem amount obj = input := by
+      rw [← arg]
+      unfold outputBytes
+      rw [len1, first1, len, first, pushed.argument (by rw [count]; exact textAway)]
+    rw [from_, at_, same] at grow
+    have := grow bytes (call_data call data) fits
+    rw [call.obj] at this
+    exact next v pt this
 
 end BtcLean.Impl.ISA.X86.Eval.LegacyAny
