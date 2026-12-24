@@ -111,7 +111,7 @@ private theorem readerInput : Eval.Reader permissions (memory bytes) coreAMD64Ev
   code := Segment.mappedWith (i := imageIndex coreAMD64GetOpBase) (ordered small) rfl
   exec := executable (by decide) (by decide +kernel)
   safe := clear (by decide +kernel) (by decide +kernel)
-  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inr (by decide))
+  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inl (by change 0x10000 + bytes.length ≤ 0x27000; omega))
   byte := readable (by decide)
   read := readable (by decide)
   write := writable (by decide) (by decide)
@@ -131,7 +131,10 @@ theorem locking : Verify.Locking permissions (memory bytes) coreAMD64EvalScriptB
     have fit : data.toNat + bytes.length ≤ 2 ^ 64 := by
       change 0x10000 + bytes.length ≤ 2 ^ 64
       omega
-    exact ⟨separate (by decide) fit (.inl (by decide)),
+    have below : data.toNat + bytes.length ≤ sp.toNat := by
+      change 0x10000 + bytes.length ≤ 0x275c0
+      omega
+    exact ⟨separate (by decide) fit (.inr below),
       fun _ => separate (by decide) fit (.inl (by decide))⟩
   reader := readerInput small
 

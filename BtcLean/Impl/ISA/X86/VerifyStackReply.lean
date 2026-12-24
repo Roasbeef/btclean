@@ -40,7 +40,7 @@ variable {flags : Script.Flags} {sig pk key signature : List UInt8} {token : Scr
   {capacity next k : Nat} {ok : Bool}
 
 /-- The lowest stack byte that EvalChecksig may write. -/
-def helperLow : Word := 0x27000
+def helperLow : Word := sp - 65760#64
 
 /-- The number of bytes from there to the interpreter's frame. -/
 def helperSize : Nat := (sp - helperLow).toNat

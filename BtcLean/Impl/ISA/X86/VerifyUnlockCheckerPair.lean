@@ -69,7 +69,7 @@ theorem CheckerExit.popKey
   have fetch := region_span ex (by decide +kernel : 13704 + 74 ≤ coreAMD64EvalScript.size)
   rw [← key_eq] at text fetch
   have run := Eval.Checker.popKey (f := done.flags) (fs := done.fsBase) text fetch rfl
-    top bp h.result.1 h.main h.stack.header item.1 h.resources.1.1.1
+    top bp (by rw [h.result.1]; rfl) h.main h.stack.header item.1 h.resources.1.1.1
     (readable (by decide)) (readable (by decide)) (writable (by decide) (by decide))
     h.stack.storage.2.2.1.2.1 (h.stack.apart (held (by decide)))
     (writable (by decide) (by decide))

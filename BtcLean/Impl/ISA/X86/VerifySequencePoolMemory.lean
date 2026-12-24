@@ -85,6 +85,7 @@ private def images : List Segment :=
      .image coreAMD64EvalCheckSigBase coreAMD64EvalCheckSig] ++
     (VerifyWitness.parts.drop 9).take 3 ++
     [.image coreAMD64OutputWriterBase coreAMD64OutputWriter,
+     .image coreAMD64VerifyECDSASignatureBase coreAMD64VerifyECDSASignature,
      .image coreAMD64SignatureHashBase coreAMD64SignatureHash,
      .image coreAMD64CheckECDSASignatureBase coreAMD64CheckECDSASignature] ++
     (VerifyWitness.parts.drop 12).take 3 ++

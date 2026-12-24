@@ -73,16 +73,19 @@ private theorem scriptFields {heap : Memory} (h : Quiet s.mem out.mem)
   have layout := lock.program.storage
   have view := lock.program.view
   rw [obj] at layout
-  have low : helperLow.toNat = 0x27000 := rfl
-  have wide : helperLow.toNat + (helperSize + 1848) ≤ 0x10000 := by decide
   have object : (registers 6).toNat + 32 ≤ 0x4000 := by decide
   have place : data.toNat = 0x10000 := rfl
   have read {a : Word} {k : Nat} (fit : a.toNat + k ≤ 0x4000 ∨
-      0x10000 ≤ a.toNat ∧ a.toNat + k ≤ 0x50000) : readLE heap a k = readLE s.mem a k := by
-    have gap {b : Word} {n : Nat} (lo : 0x4000 ≤ b.toNat) (hi : b.toNat + n ≤ 0x10000) :
+      0x10000 ≤ a.toNat ∧ a.toNat + k ≤ 0x174e0) : readLE heap a k = readLE s.mem a k := by
+    have above {b : Word} {n : Nat} (lo : 0x174e0 ≤ b.toNat) (hi : b.toNat + n ≤ 0x2a000) :
         DisjointRead b n a k := separate (by omega) (by omega) (by omega)
-    rw [frame a k (gap (by decide) (by decide)), h a k (.inl (by omega)) (gap (by decide) (by decide))
-      (gap (by decide) (by decide)) (gap (by decide) (by decide)) (gap (by decide) (by decide))]
+    have status : DisjointRead (registers 9) 4 a k :=
+      separate (by decide) (by omega) (by
+        rw [show (registers 9).toNat = 0x4000 from rfl]
+        omega)
+    rw [frame a k (above (by decide) (by decide)), h a k (.inl (by omega))
+      (above (by decide) (by decide)) (above (by decide) (by decide))
+      (above (by decide) (by decide)) status]
   constructor
   · unfold Core.Storage
     rw [read (a := registers 6 + 28) (k := 4) (.inl (by decide)),
@@ -128,7 +131,7 @@ theorem Quiet.templates (h : Quiet s.mem out.mem)
   have place : data.toNat = 0x10000 := rfl
   have obj : DisjointRead sp 2632 (registers 6) 32 := separate (by decide) (by decide) (by decide)
   have bytes : DisjointRead sp 2632 data (op :: tail).length :=
-    separate (by decide) (by omega) (.inl (by rw [place]; decide))
+    separate (by decide) (by omega) (.inr (by rw [place, show sp.toNat = 0x275c0 from rfl]; omega))
   have span : UserSpan permissions.readable data (op :: tail).length := readable (by omega)
   refine ⟨verdict, rd, wr, by decide, ?_, ?_⟩
   · intro heap rs f err frame args ptr miss
