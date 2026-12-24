@@ -27,38 +27,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {sp fs : Word} {m : Memory} {rs : List (Word × Nat)}
   {g : Nat → Word} {t : State}
 
-/-- The three hashes start 176 bytes above the stack pointer. -/
-def hashes : Word × Nat := (176#64, 96)
-
-/-- Storing one hash changes only the block of all three. -/
-theorem hash_changes (m : Memory) (sp o w0 w1 w2 w3 : Word)
-    (fits : (o - 176#64).toNat + 32 ≤ 96) :
-    Changes (spots sp [hashes]) m (put32 m (sp + o) w0 w1 w2 w3) := by
-  intro x gap
-  refine put32_changes m (sp + o) w0 w1 w2 w3 x fun r mem => ?_
-  obtain rfl := List.mem_singleton.mp mem
-  have outside := gap (sp + 176#64, 96) (by simp [spots, hashes])
-  have apart : DisjointRead (sp + 176#64) 96 x 1 := by
-    intro i lt
-    obtain rfl : i = 0 := by omega
-    simpa using outside
-  have := apart.storeField (o - 176#64).toNat 32 fits 0 (by decide)
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc, BitVec.add_comm 176#64,
-    BitVec.sub_add_cancel] at this
-  simpa using this
-
-/-- Storing one hash preserves the bytes of another. -/
-theorem hash_other (m : Memory) (sp o q w0 w1 w2 w3 : Word)
-    (gap : ∀ i : Fin 32, 32 ≤ (q + BitVec.ofNat 64 i.val - o).toNat) :
-    ShaReply.argument (put32 m (sp + o) w0 w1 w2 w3) (sp + q) 32#64 =
-      ShaReply.argument m (sp + q) 32#64 :=
-  (put32_changes m (sp + o) w0 w1 w2 w3).argument
-    (Clear.single (DisjointRead.atOffsets sp gap))
-
-/-- All three hashes after they are cleared. -/
-def blank (m : Memory) (sp : Word) : Memory :=
-  put32 (put32 (put32 m (sp + 176#64) 0 0 0 0) (sp + 208#64) 0 0 0 0) (sp + 240#64) 0 0 0 0
-
 /-- Two aligned stores of a cleared vector register. -/
 private def zero16 (m : Memory) (sp o : Word) : Memory :=
   storeLE 8 (storeLE 8 m (sp + o) 0) (sp + (o + 8#64)) 0
@@ -172,19 +140,5 @@ theorem clearSite (h : Point sp fs m rs g 1296#64 t) (env : Env p sp t.mem)
       regs ▸ live.cache, regs ▸ live.anyone, regs ▸ live.partly⟩, ?_⟩
   rw [mem', mem]
   simp only [blank, put32, zero16, BitVec.add_assoc, BitVec.reduceAdd]
-
-/-- Clearing gives all three zero hashes and changes only their block. -/
-theorem blank_spec (m : Memory) (sp : Word) :
-    Changes (spots sp [hashes]) m (blank m sp) ∧
-    ShaReply.argument (blank m sp) (sp + 176#64) 32#64 = Script.Sighash.zeroHash ∧
-    ShaReply.argument (blank m sp) (sp + 208#64) 32#64 = Script.Sighash.zeroHash ∧
-    ShaReply.argument (blank m sp) (sp + 240#64) 32#64 = Script.Sighash.zeroHash := by
-  refine ⟨?_, ?_, ?_, put32_zero⟩
-  · refine ((hash_changes _ sp 176#64 0 0 0 0 (by decide)).trans
-      (hash_changes _ sp 208#64 0 0 0 0 (by decide))).trans
-      (hash_changes _ sp 240#64 0 0 0 0 (by decide))
-  · rw [blank, hash_other _ sp 240#64 176#64 _ _ _ _ (by decide),
-      hash_other _ sp 208#64 176#64 _ _ _ _ (by decide), put32_zero]
-  · rw [blank, hash_other _ sp 240#64 208#64 _ _ _ _ (by decide), put32_zero]
 
 end BtcLean.Impl.ISA.X86.Eval.WitnessHash

@@ -263,7 +263,8 @@ theorem Stage.output {row data : Word} {out : TxOut} {os : List (Word × Nat)}
         below_gap call (clear script (sp + below.1, below.2) w.low)⟩,
       ⟨rec.payload.1, clear rec.payload (ctx, 104) w.obj,
         below_gap call (clear rec.payload (sp + below.1, below.2) w.low)⟩⟩
-  · have grow : CoreSha.Absorbed u v (outputBytes u.mem (u.regs 6) (u.regs 2)) := effect
+  · have grow : Core.Sha.Absorbed u.mem v.mem (u.regs 7)
+        (outputBytes u.mem (u.regs 6) (u.regs 2)) := effect
     have same : readLE t.mem row 8 = readLE u.mem row 8 :=
       ((rec.record.head 8 (by decide)).keep h.mem fit).trans
         (rec.value.trans (entry call).value.symm)
