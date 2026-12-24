@@ -62,7 +62,7 @@ theorem ZeroKeyPopped.push
     obtain ⟨_, _, ⟨_, _, pc, dst⟩ | ⟨_, _, two⟩⟩ := h.via
     · exact startNullFalse image pc ex h.regs.2.1 dst head h.head bit empty
         (readable (by decide)) (readable (by decide)) (readable (by decide)) space
-    exact startFalse image two.pc ex h.regs.2.1 two.stack head h.head bit empty
+    exact startFalse image two.pc ex h.regs.2.1 two.stack head h.head (by simp) bit empty
       (readable (by decide)) (readable (by decide)) (readable (by decide)) space
   obtain ⟨_, w, trace, loc, seg, top, bp, script, dst, source, zero, len, cleared⟩ := begin
   obtain ⟨_, next, steps, pc, tls, rsp, rbp, kept, mem⟩ :=

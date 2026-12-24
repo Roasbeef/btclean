@@ -24,7 +24,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
+variable {limit : Word} {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs array stack ptr : Word} {n : Nat}
 
 /-- A null key pointer shortens the stack by one item and jumps into
@@ -32,9 +32,9 @@ the signature pop with both stack bounds in registers. -/
 theorem popNullKey (mapped : Mapped base keyCode m)
     (ex : UserSpan p.executable base keyCode.size)
     (site : base = coreAMD64EvalScriptBase + 13704)
-    (top : r 4 = sp - 32) (bp : r 5 = sp + 1840) (ok : r 0 = 1)
+    (top : r 4 = sp - 32) (bp : r 5 = sp + 1840) (ok : (r 0).truncate 8 = 1)
     (arg : readLE m (sp + 160#64) 8 = stack)
-    (head : Output.Header m stack array (array + 48#64) (array + 96#64))
+    (head : Output.Header m stack array (array + 48#64) limit)
     (empty : readLE m (array + 24#64) 8 = 0)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)
     (write : UserSpan p.writable stack 24) (slots : UserSpan p.readable array 96) :

@@ -25,7 +25,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
-variable {stack : Word}
+variable {stack limit : Word}
 
 /-- The nonzero signature bit selects the one-byte true vector for
 the empty, allocated stack. -/
@@ -34,7 +34,8 @@ theorem selectTrue (mapped : Mapped base selectCode m)
     (ex : UserSpan p.executable base selectCode.size)
     (bp : r 5 = sp + 1840) (saved : r 14 = stack)
     (arg : readLE m (sp + 160#64) 8 = stack)
-    (head : Output.Header m stack array array (array + 96#64))
+    (head : Output.Header m stack array array limit)
+    (more : array ≠ limit)
     (bit : readLE m (sp + 178#64) 1 = 1)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24) :
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ fun t =>
@@ -46,7 +47,7 @@ theorem selectTrue (mapped : Mapped base selectCode m)
   simp (config := { decide := true }) only [saved, bit, ite_true, ite_false,
     put_apply, bp, zeroAdd, BitVec.add_assoc, BitVec.reduceNeg, BitVec.reduceAdd, arg]
   erw [head.2.1, head.2.2]
-  rw [ite_eq_right (by simp)]
+  rw [ite_eq_right (by simpa using more)]
   refine ⟨read.field 8 8 (by decide), Spend.xSlot frame (by decide),
     trivial, trivial, Spend.xSlot frame (by decide), read.field 16 8 (by decide), ?_,
     _, .refl, rfl, rfl, rfl, rfl, bp, rfl, rfl, rfl⟩

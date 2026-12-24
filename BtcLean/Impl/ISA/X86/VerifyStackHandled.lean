@@ -63,6 +63,8 @@ structure Handled (flags : Script.Flags) (pk : List UInt8) (token : Script.Token
     (0 + coreAMD64VerifyScriptBase + 523) (data + word pk.length) (headers next) next
     (items ++ [(Core.SequencePool.payload items.length, token.data)]) (reader token.data.length)
     token.data.length (0 + coreAMD64EvalScriptBase + 533) (data + word token.byteSize + 1) 1 [] c
+  /-- The opcode slot of the frame holds OP_CHECKSIG. -/
+  code : readLE c.mem (sp + 180#64) 4 = 172
   /-- The dispatch runs after that read. -/
   dispatch : CheckedTrace permissions c z
   /-- Control is at the handler that the linked table names. -/
@@ -157,7 +159,7 @@ theorem Lock.handled
   obtain ⟨z, run, pc, tls, regs, rsi, mem, count⟩ :=
     at'.dispatch (i := 93) (off := 3420) prog env ok code (by decide) (by decide) (by decide)
       (by decide) (by decide +kernel) (by decide +kernel) region apart table (readable (by decide))
-  refine ⟨next, c, z, ⟨a, b, alloc, placed, more⟩, at', run, pc, tls, regs, rsi, mem, count, ?_,
+  refine ⟨next, c, z, ⟨a, b, alloc, placed, more⟩, at', code, run, pc, tls, regs, rsi, mem, count, ?_,
     (stock.path more).path run, most⟩
   rw [mem, Eval.charge]
   refine Eval.Payload.Sequence.slots_after kept fun off j lo hi gap => ?_
