@@ -93,6 +93,11 @@ theorem put32_copy : argument (put32 m a (readLE s b 8) (readLE s (b + 8#64) 8)
     (readLE s (b + 16#64) 8) (readLE s (b + 24#64) 8)
   argument_words h.1 h.2.1 h.2.2.1 h.2.2.2
 
+/-- A 32-byte hash copied by words. -/
+def fetch (m : Memory) (a b : Word) : Memory :=
+  put32 m a (readLE m b 8) (readLE m (b + 8#64) 8) (readLE m (b + 16#64) 8)
+    (readLE m (b + 24#64) 8)
+
 /-- Four zero words are the zero hash. -/
 theorem put32_zero : argument (put32 m a 0 0 0 0) a 32#64 = Script.Sighash.zeroHash := by
   have none (b : Word) (n : Nat) : readLE (fun _ => 0) b n = 0 := by

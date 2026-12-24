@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.X86.WitnessHashSlots
+import BtcLean.Impl.ISA.X86.WitnessHashOperands
+import BtcLean.Impl.ISA.X86.WitnessHashFields
 
 /-!
   # The three BIP143 hashes in place

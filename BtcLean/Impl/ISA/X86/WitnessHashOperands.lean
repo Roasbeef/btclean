@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.WitnessHashFrame
 import BtcLean.Impl.ISA.Core.Bip143.Operands
 import BtcLean.Impl.ISA.Core.Bip143.OutputRow
 import BtcLean.Impl.ISA.Core.Bip143.Cached
-import BtcLean.Impl.ISA.Core.Bip143.Copy
+import BtcLean.Impl.ISA.Core.Bip143.Blank
 
 /-!
   # The caller's objects in an x86-64 SignatureHash call
@@ -14,7 +14,8 @@ import BtcLean.Impl.ISA.Core.Bip143.Copy
 namespace BtcLean.Impl.ISA.X86.Eval.WitnessHash
 
 export Core.Bip143 (put32 argument_add argument_word argument_words put32_words put32_copy
-  put32_zero put32_changes)
+  put32_zero put32_changes fetch Slots hashes hash_changes hash_block blank
+  blank_spec fetch_changes fetch_copy)
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64 (Permissions)

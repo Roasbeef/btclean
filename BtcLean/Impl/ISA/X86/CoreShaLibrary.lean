@@ -1,8 +1,7 @@
 import BtcLean.Impl.ISA.X86.CoreShaEntry
 import BtcLean.Impl.ISA.Core.Bip143.OutputBytes
 import BtcLean.Impl.ISA.X86.CoreShaBack
-import BtcLean.Impl.ISA.Core.ShaAbsorb
-import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.Core.ShaChanges
 import BtcLean.Impl.ISA.X86.Served
 import BtcLean.Serialize.CompactSize
 import BtcLean.Serialize.Codec
@@ -53,18 +52,15 @@ def Service.writes (s : State) : Service → List (Word × Nat)
   | .finalize => [(s.regs 4 - 4096, 4096), (s.regs 7, 104), (s.regs 6, 32)]
   | _ => [(s.regs 4 - 4096, 4096), (s.regs 7, 104)]
 
-/-- The receiver takes in exactly these bytes, whatever it held before. -/
-def Absorbed (s t : State) (input : List UInt8) : Prop :=
-  ∀ bytes, Core.Sha.Buffered s.mem (s.regs 7) bytes → bytes.length + input.length < 2 ^ 64 →
-    Core.Sha.Buffered t.mem (s.regs 7) (bytes ++ input)
-
 /-- What each service computes. Write and Reset also return the receiver. -/
 def Service.effect (s t : State) : Service → Prop
   | .construct => Core.Sha.Buffered t.mem (s.regs 7) []
   | .reset => Core.Sha.Buffered t.mem (s.regs 7) [] ∧ t.regs 0 = s.regs 7
-  | .write => Absorbed s t (ShaReply.argument s.mem (s.regs 6) (s.regs 2)) ∧ t.regs 0 = s.regs 7
-  | .count => Absorbed s t (CompactSize.encode (UInt64.ofBitVec (s.regs 6)))
-  | .output => Absorbed s t (outputBytes s.mem (s.regs 6) (s.regs 2))
+  | .write => Core.Sha.Absorbed s.mem t.mem (s.regs 7)
+      (ShaReply.argument s.mem (s.regs 6) (s.regs 2)) ∧ t.regs 0 = s.regs 7
+  | .count => Core.Sha.Absorbed s.mem t.mem (s.regs 7)
+      (CompactSize.encode (UInt64.ofBitVec (s.regs 6)))
+  | .output => Core.Sha.Absorbed s.mem t.mem (s.regs 7) (outputBytes s.mem (s.regs 6) (s.regs 2))
   | .finalize => ∀ bytes, Core.Sha.Buffered s.mem (s.regs 7) bytes →
       ShaReply.argument t.mem (s.regs 6) 32 = Sha256.sha256 bytes
 
@@ -102,7 +98,7 @@ theorem library_replies {p : Permissions} {s : State} (h : (library p).ready s) 
   have absorbs (input : List UInt8) :
       Changes [(s.regs 4 - 4096, 4096), (s.regs 7, 104)] s.mem
         (Core.Sha.absorb s.mem (s.regs 7) input) ∧
-      Absorbed s (respond s (Core.Sha.absorb s.mem (s.regs 7) input)) input :=
+      Core.Sha.Absorbed s.mem (Core.Sha.absorb s.mem (s.regs 7) input) (s.regs 7) input :=
     ⟨Changes.framed (Core.Sha.absorbFramed _ _ _) (by simp),
       fun _ prior fits => prior.absorb fits⟩
   have fresh : Changes [(s.regs 4 - 4096, 4096), (s.regs 7, 104)] s.mem
