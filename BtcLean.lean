@@ -9199,3 +9199,12 @@ import BtcLean.Impl.ISA.RV64.GoRuntime
 import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
 import BtcLean.Impl.ISA.RV64.GoRuntimeCalls
 import BtcLean.Impl.ISA.RV64.GoRuntimeExists
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.RV64.BuildWitnessNative
+import BtcLean.Impl.ISA.RV64.BuildWitnessNativeReturn
+import BtcLean.Impl.ISA.RV64.EngineProgram
+import BtcLean.Impl.ISA.RV64.EngineProgramFinish
+import BtcLean.Impl.ISA.RV64.EngineProgramLeave
+import BtcLean.Impl.ISA.RV64.EngineProgramStored
+import BtcLean.Impl.ISA.RV64.FetchPrevOutNone
+import BtcLean.Impl.ISA.RV64.ProgramFound
