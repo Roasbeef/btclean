@@ -72,10 +72,10 @@ theorem verifyPop (fixed : EvalFixed p H lib S base start fs E)
   have linkAt := call.link
   rw [call.top, linkSlot_eq] at linkAt
   refine .code path (stage.popped (os := popSlots) (g := put r 3 E.vec)
-    (back := evalEntry + 12725) (x := readLE w.mem (E.sp + 180#64) 4)
+    (back := evalEntry + 12725)
     (Q := fun t => t.pc = evalEntry + 12725 ∧ t.fsBase = fsV ∧ t.regs 4 = E.sp ∧
       ∀ j ∈ calleeSaved, t.regs j = put r 3 E.vec j) fixed
-    (path.direction.trans df) (by decide) rfl (by decide) (by decide) (by decide) ?_ ?_ ?_)
+    (path.direction.trans df) (by decide) (by decide) (by decide) ?_ ?_ ?_)
   · obtain ⟨pcW, rW, fW, mW, fsW⟩ := w
     obtain ⟨pcE, tls, mem, topW, kept⟩ := call
     dsimp only at *

@@ -117,8 +117,8 @@ private theorem equalRemove (answers : Answers p H S base)
     refine stage.popped (os := []) (g := put (put v.regs 14 E.vec) 3 (nextPlace out rows))
       (back := evalEntry + 17868) (Q := fun t => t.pc = evalEntry + 17872 ∧ t.fsBase = fs ∧
         t.regs 4 = E.sp ∧ t.regs 5 = v.regs 5 ∧ t.regs 12 = v.regs 12 ∧ t.regs 13 = v.regs 13 ∧
-        t.regs 3 = nextPlace out rows) fixed site.direction (by decide) code (by simp) (by simp)
-      (by simp) ?_ ?_ ?_
+        t.regs 3 = nextPlace out rows) fixed site.direction (by decide) (by simp) (by simp)
+      ?_ ?_ ?_
     · obtain ⟨pc, r, f, m, fsV⟩ := v
       obtain ⟨pcE, top, frame, script, tls, df⟩ := site
       dsimp only at *
@@ -128,7 +128,7 @@ private theorem equalRemove (answers : Answers p H S base)
     · intro t dfT done codeT stageT
       obtain ⟨pcT, tlsT, topT, frameT, scriptT, r13T, r3⟩ := done
       exact pushed t ⟨pcT, topT, frameT.trans site.frame, scriptT.trans site.script, tlsT, dfT⟩ r3
-        (r13T.trans r13) codeT stageT
+        (r13T.trans r13) ((codeT 180#64 4 (by decide)).trans code) stageT
     · intro z siteZ codeZ stageZ
       have linkedZ := fixed.linked.work fixed.ses stageZ.work
       have lastZ := stageZ.stack.last
@@ -145,7 +145,7 @@ private theorem equalRemove (answers : Answers p H S base)
         (regs 5 (by decide)).trans (keptZ.2.1.trans site.frame),
         (regs 12 (by decide)).trans (keptZ.2.2.1.trans site.script), tlsT,
         path.direction.trans df⟩ r3 ((regs 13 (by decide)).trans (keptZ.2.2.2.1.trans r13))
-        (same.symm ▸ codeZ) (same.symm ▸ stageZ))
+        (same.symm ▸ (codeZ 180#64 4 (by decide)).trans code) (same.symm ▸ stageZ))
   have linked := fixed.linked.work fixed.ses h.work
   have vecAt : readLE u.mem (E.sp + 160#64) 8 = E.vec :=
     h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
@@ -154,7 +154,7 @@ private theorem equalRemove (answers : Answers p H S base)
     (Q := fun t => t.pc = evalEntry + 17823 ∧ t.fsBase = fs ∧ t.regs 4 = E.sp ∧
       t.regs 5 = u.regs 5 ∧ t.regs 12 = u.regs 12 ∧ t.regs 13 = u.regs 13 ∧
       t.regs 0 = nextPlace out (rows ++ [second]) ∧ t.regs 14 = out) fixed site.direction
-    (by decide) opcode (by simp) (by simp) (by simp) ?_ ?_ ?_
+    (by decide) (by simp) (by simp) ?_ ?_ ?_
   · obtain ⟨pc, r, f, m, fsV⟩ := u
     obtain ⟨pcE, top, frame, script, tls, df⟩ := site
     dsimp only at *
@@ -165,7 +165,7 @@ private theorem equalRemove (answers : Answers p H S base)
   · intro t dfT done codeT stageT
     obtain ⟨pcT, tlsT, topT, frameT, scriptT, r13T, r0, r14⟩ := done
     exact removed t ⟨pcT, topT, frameT.trans site.frame, scriptT.trans site.script, tlsT, dfT⟩
-      (r0.trans up) r14 r13T codeT stageT
+      (r0.trans up) r14 r13T ((codeT 180#64 4 (by decide)).trans opcode) stageT
   · intro z siteZ codeZ stageZ
     have linkedZ := fixed.linked.work fixed.ses stageZ.work
     have firstZ := stageZ.stack.first
@@ -183,7 +183,8 @@ private theorem equalRemove (answers : Answers p H S base)
       (regs 5 (by decide) (by decide)).trans (keptZ.2.1.trans site.frame),
       (regs 12 (by decide) (by decide)).trans (keptZ.2.2.1.trans site.script), tlsT,
       path.direction.trans df⟩ (r0.trans up) r14
-      ((regs 13 (by decide) (by decide)).trans keptZ.2.2.2.1) (same.symm ▸ codeZ)
+      ((regs 13 (by decide) (by decide)).trans keptZ.2.2.2.1)
+      (same.symm ▸ (codeZ 180#64 4 (by decide)).trans opcode)
       (same.symm ▸ stageZ))
 
 /-- The EQUAL handler from its first instruction to the end of the opcode. -/
