@@ -27,10 +27,11 @@ set_option maxRecDepth 32768
 /-- The heap that the root of a proof with `n` nodes takes at most. -/
 def rootCost (H : GoHeap) (fee n : Nat) : Nat := H.charge 32 + leafCost H fee + n * pairCost H fee
 
-/-- The return of the function: a slice with the root. -/
-def Rooted (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (hash : List UInt8)
-    (cost : Nat) (s t : State) : Prop :=
-  Back s t ∧ t.regs 11 = 32 ∧ t.regs 12 = 32 ∧ GoOwned p H a I (t.regs 10) 32 t.mem ∧
+/-- The return of the function: a new slice with the root. -/
+def Rooted (p : Permissions) (H : GoHeap) (hash : List UInt8) (cost : Nat) (s t : State) : Prop :=
+  Back s t ∧ t.regs 11 = 32 ∧ t.regs 12 = 32 ∧ Span p.readable (t.regs 10) 32 ∧
+    Span p.writable (t.regs 10) 32 ∧ (∀ i, i < 32 → ¬H.live s.mem (t.regs 10 + word i)) ∧
+    (∀ i, i < 32 → H.live t.mem (t.regs 10 + word i)) ∧
     ShaReply.argument t.mem (t.regs 10) 32 = hash ∧
     GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 56)] cost s.mem t.mem
 
@@ -132,7 +133,7 @@ theorem rootRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = root
     (code : SliceArg p H ⟨s.regs 2, D, 64⟩ s.mem (s.regs 14) (s.regs 15) (s.regs 16) script)
     (short : 64 ≤ most ∧ (Script.Sighash.serializeScriptCode script).length + 1 ≤ most)
     (room : rootCost H fee n ≤ H.room s.mem) :
-    Served p lib (Rooted p H ⟨s.regs 2, D, 64⟩ I
+    Served p lib (Rooted p H
       (merkleRootOfPath (tapLeafHash v script) (proofNodes proof n)) (rootCost H fee n) s) s := by
   -- The proof and the script become inputs of the function.
   have pathSource := path.source
@@ -207,12 +208,14 @@ theorem rootRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = root
     pathRoom own begin_ (Script.Taproot.tapLeafHash_length _ _) size span
     (by rw [← pathLen]; exact path.bytes) even short.1 (by omega)).bind
     fun z ⟨zpc, z2, z27, z10, z11, z12, own, bytes, locals⟩ => .done ?_
-  have done := (own _ (List.mem_singleton_self _)).1.higher (k := 112) (a := ⟨s.regs 2, D, 64⟩)
-    wide (by dsimp only; omega)
-  refine ⟨⟨zpc, z2.trans (BitVec.sub_add_cancel _ _), z27⟩, z11, z12, ?_, by rw [z10]; exact bytes,
-    ?_⟩
-  · rw [z10]
-    exact { done with apart := fun x mem => done.apart x (.inl mem) }
+  have done := (own _ (List.mem_singleton_self _)).1
+  have free := (own _ (List.mem_singleton_self _)).2
+  refine ⟨⟨zpc, z2.trans (BitVec.sub_add_cancel _ _), z27⟩, z11, z12, ?_, ?_, ?_, ?_,
+    by rw [z10]; exact bytes, ?_⟩ <;> try rw [z10]
+  · exact done.read
+  · exact done.write
+  · exact free
+  · exact fun i hi => (done.safe.2 i hi).live
   exact ((locals.weaken (more := H.charge 32 + leafCost H fee + n * pairCost H fee)
     (by omega)).higher (k := 112) (a := ⟨s.regs 2, D, 64⟩) (area := [(8, 56)]) (l := []) wide
       (by dsimp only; omega)).effect
