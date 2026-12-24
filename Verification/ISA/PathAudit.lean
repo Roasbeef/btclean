@@ -3999,6 +3999,9 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyChecked
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyExecuted
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyObserved
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyRV64
+import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyAgreement
+import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyErrors
+import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyObserved
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -33790,6 +33793,131 @@ run_cmd do
         ``ISA.TokenizerImages.btcdRV64ErrorITab, ``ISA.TokenizerImages.btcdRV64ErrorITabBase])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check both selected callers, the witness decision and every returned error field.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.FlaggedConstructors.GoZeroKey, [
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token, ``BtcLean.Script.code,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx, ``BtcLean.Tx.body,
+        ``BtcLean.Tx.inputWitness, ``BtcLean.TxIn, ``BtcLean.TxIn.scriptSig,
+        ``BtcLean.TxOut.scriptPubKey, ``Btcd.RiscV.Memory, ``Btcd.RiscV.State,
+        ``Btcd.RiscV.Word, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.Spend.FlaggedConstructors.Observed, ``ISA.Spend.FlaggedConstructors.Returned,
+        ``ISA.Spend.UnexpectedWitness.Agreement, ``ISA.Tokenizer.word,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted, ``ISA.X86.State]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKey.witness, [
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token, ``BtcLean.Script.code,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx, ``BtcLean.Tx.body,
+        ``BtcLean.Tx.inputWitness, ``BtcLean.TxBody.inputs, ``BtcLean.TxIn,
+        ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey, ``Btcd.RiscV.Memory,
+        ``Btcd.RiscV.State, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Word, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted.toZeroKeyObserved,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.pc,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.verdict,
+        ``ISA.RV64.EngineWitness.WithWitness.registers, ``ISA.Spend.ErrorAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKey, ``ISA.Spend.FlaggedConstructors.GoZeroKeyAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.mk,
+        ``ISA.Spend.FlaggedConstructors.Observed, ``ISA.Spend.FlaggedConstructors.Returned,
+        ``ISA.Spend.UnexpectedWitness.Agreement, ``ISA.Spend.UnexpectedWitness.Returned,
+        ``ISA.Spend.btcdFlagArgument, ``ISA.Tokenizer.word,
+        ``ISA.TokenizerImages.btcdAMD64ErrorITabBase,
+        ``ISA.TokenizerImages.btcdRV64ErrorITabBase,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted.toZeroKeyObserved,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.pc,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.verdict,
+        ``ISA.X86.EngineWitness.WithWitness.registers, ``ISA.X86.State, ``ISA.X86.State.mem,
+        ``ISA.X86.State.pc, ``ISA.X86.State.regs]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKeyAt, [
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token, ``BtcLean.Script.code,
+        ``BtcLean.Tx, ``BtcLean.Tx.body, ``BtcLean.Tx.inputWitness, ``BtcLean.TxBody.inputs,
+        ``BtcLean.TxIn, ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey,
+        ``Btcd.RiscV.Memory, ``Btcd.RiscV.State, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Word,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted, ``ISA.Spend.ErrorAt,
+        ``ISA.Spend.FlaggedConstructors.Returned, ``ISA.Spend.UnexpectedWitness.Returned,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted, ``ISA.X86.State,
+        ``ISA.X86.State.mem, ``ISA.X86.State.regs]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved, [
+        ``BtcLean.Coin, ``BtcLean.Script.Flags, ``BtcLean.Script.Token, ``BtcLean.Tx,
+        ``BtcLean.TxIn, ``Btcd.RiscV.State,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.mk, ``ISA.X86.State]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors, [
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Hash160.hash160,
+        ``BtcLean.Script.Flags, ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token,
+        ``BtcLean.Script.code, ``BtcLean.Tx, ``BtcLean.Tx.body, ``BtcLean.Tx.inputWitness,
+        ``BtcLean.TxBody.inputs, ``BtcLean.TxIn, ``BtcLean.TxIn.scriptSig,
+        ``BtcLean.TxOut.scriptPubKey, ``Btcd.RiscV.Memory, ``Btcd.RiscV.State,
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Word,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted.toZeroKeyObserved,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.fields,
+        ``ISA.RV64.EngineWitness.window, ``ISA.Spend.DerFailure, ``ISA.Spend.DerFailure.code,
+        ``ISA.Spend.DerFailure.message, ``ISA.Spend.ErrorAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.engines,
+        ``ISA.Spend.FlaggedConstructors.Returned, ``ISA.Spend.UnexpectedWitness.Returned,
+        ``ISA.Spend.zeroKeyFault, ``ISA.Tokenizer.word,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted.toZeroKeyObserved,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.fields, ``ISA.X86.State,
+        ``ISA.X86.State.mem, ``ISA.X86.State.regs]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.mk, [
+        ``BtcLean.Coin, ``BtcLean.Script.Flags, ``BtcLean.Script.Flags.witness,
+        ``BtcLean.Script.Token, ``BtcLean.Tx, ``BtcLean.Tx.inputWitness, ``BtcLean.TxIn,
+        ``Btcd.RiscV.State, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Word,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved, ``ISA.X86.State, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs]),
+      (``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.sameError, [
+        ``BtcLean.Coin, ``BtcLean.Hash160.hash160, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token, ``BtcLean.Tx,
+        ``BtcLean.Tx.inputWitness, ``BtcLean.TxIn, ``Btcd.RiscV.State, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.Word, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.window, ``ISA.Spend.DerFailure, ``ISA.Spend.DerFailure.code,
+        ``ISA.Spend.DerFailure.message, ``ISA.Spend.ErrorAt,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors, ``ISA.Spend.zeroKeyFault,
+        ``ISA.Tokenizer.word, ``ISA.X86.State, ``ISA.X86.State.mem, ``ISA.X86.State.regs]),
+      (``ISA.Spend.FlaggedConstructors.agree_go_zeroKey_of_weight, [
+        ``BtcLean.Block, ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Block.txs,
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.p2sh, ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token,
+        ``BtcLean.Script.code, ``BtcLean.Script.payToPubKeyHashScript,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx, ``BtcLean.Tx.body, ``BtcLean.TxBody.inputs,
+        ``BtcLean.TxIn, ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey,
+        ``Btcd.RiscV.State, ``ISA.Spend.FlaggedConstructors.GoZeroKey,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKey.witness,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved,
+        ``ISA.Spend.FlaggedConstructors.go_zeroKey_of_weight, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.X86.State]),
+      (``ISA.Spend.FlaggedConstructors.go_zeroKey_of_weight, [
+        ``BtcLean.Block, ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Block.txs,
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.p2sh, ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token,
+        ``BtcLean.Script.code, ``BtcLean.Script.payToPubKeyHashScript,
+        ``BtcLean.Script.scriptCheck, ``BtcLean.Tx, ``BtcLean.Tx.body,
+        ``BtcLean.Tx.inputWitness, ``BtcLean.TxBody.inputs, ``BtcLean.TxIn,
+        ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey, ``Btcd.RiscV.Memory,
+        ``Btcd.RiscV.State, ``Btcd.RiscV.Word, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyExecuted,
+        ``ISA.Spend.FlaggedConstructors.GoZeroKey, ``ISA.Spend.FlaggedConstructors.Observed,
+        ``ISA.Spend.FlaggedConstructors.Returned,
+        ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyRV64,
+        ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyX86,
+        ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight,
+        ``ISA.Spend.UnexpectedWitness.Agreement, ``ISA.Spend.ZeroKeyPush, ``ISA.Tokenizer.word,
+        ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted, ``ISA.X86.State])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -33806,6 +33934,9 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors,
+    ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.sameError,
+    ``ISA.Spend.FlaggedConstructors.GoZeroKey.witness,
     ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty,
     ``ISA.RV64.EngineWitness.WithWitness.Mismatch.observedZeroKey,
     ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse,
@@ -37067,6 +37198,47 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Spend.zeroKeyFault] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.GoZeroKey.witness then
+      for part in [
+          ``ISA.Spend.FlaggedConstructors.GoZeroKey,
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyAt,
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.mk,
+          ``ISA.Spend.UnexpectedWitness.Agreement,
+          ``BtcLean.Script.scriptCheck,
+          ``BtcLean.Tx.inputWitness] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors then
+      for part in [
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.engines,
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyAt,
+          ``ISA.Spend.ErrorAt,
+          ``ISA.Spend.zeroKeyFault,
+          ``ISA.Spend.DerFailure.code,
+          ``ISA.Spend.DerFailure.message,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.fields,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.fields,
+          ``BtcLean.Tx.inputWitness] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.sameError then
+      for part in [
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors,
+          ``ISA.Spend.ErrorAt,
+          ``Btcd.RiscV.readLE,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.fields,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.fields] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
           ``ISA.RV64.Execute.firstZero] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
@@ -41562,6 +41734,8 @@ private def forEachClassifiedPath
     ``ISA.Spend.FlaggedConstructors.signing_modes_of_weight,
     ``ISA.Spend.FlaggedConstructors.SigningModes.execute,
     ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight,
+    ``ISA.Spend.FlaggedConstructors.go_zeroKey_of_weight,
+    ``ISA.Spend.FlaggedConstructors.agree_go_zeroKey_of_weight,
     ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight,
     ``ISA.Spend.Candidate.core_of_limits,
     ``ISA.Spend.Candidate.agree_four_of_weight,
@@ -71977,6 +72151,117 @@ private def forEachSpendPath
           ``ISA.RV64.Execute.firstZero,
           ``ISA.RV64.EngineWitness.KeyHash.parseReply,
           ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.go_zeroKey_of_weight then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight,
+          ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyRV64,
+          ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyX86,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey,
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``BtcLean.Tx.inputWitness,
+          ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.zeroKeyFault_eq_none,
+          ``ISA.Spend.zeroKeyFault_eq_some,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.Spend.ErrorAt,
+          ``ISA.RV64.EngineWitness.WithWitness.Constructed.executeZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.Mismatch.observedZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.checkedZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.executeZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.VerifierCall.parseZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse,
+          ``ISA.RV64.EngineWitness.WithWitness.DerObserved.zeroKey,
+          ``ISA.RV64.EngineWitness.KeyHash.zeroKeyParseReply,
+          ``ISA.RV64.EngineWitness.KeyHash.zeroKeyShaReply,
+          ``ISA.X86.EngineWitness.WithWitness.Constructed.executeZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.Mismatch.observedZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.checkedZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.executeZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parseZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse,
+          ``ISA.X86.EngineWitness.WithWitness.DerObserved.zeroKey,
+          ``ISA.X86.EngineWitness.KeyHash.zeroKeyParseReply,
+          ``ISA.X86.EngineWitness.KeyHash.zeroKeyShaReply] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply,
+          ``ISA.RV64.EngineWitness.KeyHash.parseReply,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.agree_go_zeroKey_of_weight then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight,
+          ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyRV64,
+          ``ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyX86,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey,
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``BtcLean.Tx.inputWitness,
+          ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+          ``BtcLean.Script.scriptCheck,
+          ``ISA.Spend.zeroKeyFault_eq_none,
+          ``ISA.Spend.zeroKeyFault_eq_some,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.Spend.ErrorAt,
+          ``ISA.RV64.EngineWitness.WithWitness.Constructed.executeZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.Mismatch.observedZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.checkedZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.KeyParserCall.executeZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.VerifierCall.parseZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty,
+          ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse,
+          ``ISA.RV64.EngineWitness.WithWitness.DerObserved.zeroKey,
+          ``ISA.RV64.EngineWitness.KeyHash.zeroKeyParseReply,
+          ``ISA.RV64.EngineWitness.KeyHash.zeroKeyShaReply,
+          ``ISA.X86.EngineWitness.WithWitness.Constructed.executeZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.Mismatch.observedZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.checkedZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.KeyParserCall.executeZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parseZeroKey,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty,
+          ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse,
+          ``ISA.X86.EngineWitness.WithWitness.DerObserved.zeroKey,
+          ``ISA.X86.EngineWitness.KeyHash.zeroKeyParseReply,
+          ``ISA.X86.EngineWitness.KeyHash.zeroKeyShaReply,
+          ``ISA.Spend.FlaggedConstructors.GoZeroKey.witness,
+          ``ISA.Spend.FlaggedConstructors.go_zeroKey_of_weight,
+          ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.mk] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply,
+          ``ISA.RV64.EngineWitness.KeyHash.parseReply,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

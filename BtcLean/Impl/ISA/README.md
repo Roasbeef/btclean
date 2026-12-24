@@ -3754,6 +3754,14 @@ Checked claims:
   a rejected RV64 Execute state for every comparison and signature.
   The selected input and original flags determine whether the error
   is EQUALVERIFY, a signature encoding error or a false final stack.
+* [go_zeroKey_of_weight](Spend/KeyHashZeroKeyAgreement.lean)
+  rejects an empty public key on both btcd targets with the Script
+  verdict for the selected input. The constructor states precede
+  all 16 independent scratch choices.
+  [agree_go_zeroKey_of_weight](Spend/KeyHashZeroKeyObserved.lean)
+  gives both states at `0x5000`. [GoZeroKeyObserved.errors](Spend/KeyHashZeroKeyErrors.lean)
+  identifies the first error and `GoZeroKeyObserved.sameError` equates
+  the loaded error numbers and description lengths.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

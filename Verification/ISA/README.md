@@ -1298,6 +1298,15 @@ where the original signature bytes and DERSIG bit select the first
 fault. The [returned error](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyObserved.lean)
 has the linked type table, box fields and nil comparison at `0x5000`.
 
+The [joint call](../../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyAgreement.lean)
+uses the same ordered spent outputs, selected witness and Script flags
+for the RV64 and x86-64 constructors. With witness checking active,
+unexpected witness data returns error 63 first. Otherwise a mismatched
+commitment returns 21. A matching commitment returns a classified
+signature fault or 10. The
+[readbacks](../../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyErrors.lean)
+compare each binary's actual returned error fields.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
