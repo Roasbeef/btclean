@@ -48,9 +48,9 @@ structure Continuation (p : Permissions) (live remaining : Word → Prop)
   /-- The linked verifier through the witness check stays live. -/
   image : Span live base verdictCode.size
   /-- The P2SH helper stays live. -/
-  p2shText : Span live (base + 0x65a0) coreAMD64IsPayToScriptHash.size
+  p2shText : Span live (base + 0x265a0) coreAMD64IsPayToScriptHash.size
   /-- The witness helper stays live. -/
-  witnessText : Span live (base + 0x6c60) coreAMD64IsWitnessProgram.size
+  witnessText : Span live (base + 0x26c60) coreAMD64IsWitnessProgram.size
   /-- The script object stays live outside the writable locations. -/
   script : Protected live low sp (r 9) (r 6) 32
   /-- The selected witness cursors stay live whenever used. -/

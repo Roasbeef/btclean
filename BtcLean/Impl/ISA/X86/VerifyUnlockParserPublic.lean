@@ -61,7 +61,7 @@ structure AtPublicParser (key : List UInt8) (y k : State) : Prop where
   /-- The checker words survive the nested call. -/
   saved : VerifySaved y k.mem
   /-- The checker's frame and all other external reads remain unchanged. -/
-  frame : Scan.Framed y.mem k.mem 0x7000 1024
+  frame : Scan.Framed y.mem k.mem 0x27000 1024
 
 private theorem tagOfCopy {pub : Word} (shape : Spend.HasKeyShape key)
     (stored : ∀ j, ∀ hj : j < key.length, m (pub + word j) = key[j].toBitVec) :
@@ -91,7 +91,7 @@ theorem LegacyHashReturn.publicParser
   obtain ⟨entry, outer, entryPC, beginPath⟩ := start.path
   obtain ⟨_, _, _, _, _, _, _, _, pub, _, clear⟩ := h.checker
   have first := start.args.2.trans pub
-  have copy : DisjointRead 0x7000 1024 (y.regs 15) 65 := by
+  have copy : DisjointRead 0x27000 1024 (y.regs 15) 65 := by
     rw [pub]
     exact separate (by decide) (by decide) (by decide)
   obtain ⟨tag, byte, valid, length, bound⟩ := tagOfCopy shape h.keyBytes
@@ -116,10 +116,10 @@ theorem LegacyHashReturn.publicParser
   have result := out.trans stack
   have args := inputAt.trans (keyAt.trans first)
   rw [stack] at written top
-  have inner : Scan.Framed a.mem k.mem 0x7000 984 := by
+  have inner : Scan.Framed a.mem k.mem 0x27000 984 := by
     rw [written, mem]
     exact fun _ _ gap => (gap.storeField 840 8 (by decide)).read_store _ _
-  have frame : Scan.Framed y.mem k.mem 0x7000 1024 := fun _ _ gap =>
+  have frame : Scan.Framed y.mem k.mem 0x27000 1024 := fun _ _ gap =>
     (inner _ _ (fun j hj => (by decide : 984 ≤ 1024).trans (gap j hj))).trans (start.frame _ _ gap)
   have loaded := (h.memory.source.afterVerifier frame).parsers size
   obtain ⟨vecAt, digestAt, h13, h14, h15, seg⟩ := start.live
@@ -139,7 +139,7 @@ theorem LegacyHashReturn.publicParser
     · refine ⟨?_, ?_⟩
       · rw [args]
         exact readable (by
-          have eq : (checkerSP + 80).toNat = 29776 := rfl
+          have eq : (checkerSP + 80).toNat = 160848 := rfl
           omega)
       intro j hj
       rw [inputAt, keyAt, start.args.2, frame.byte copy (hj.trans_le bound), h.keyBytes j hj]

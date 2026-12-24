@@ -40,7 +40,7 @@ variable {flags : Script.Flags} {sig pk key signature : List UInt8} {token : Scr
   {capacity next k : Nat} {ok : Bool}
 
 /-- The lowest stack byte that EvalChecksig may write. -/
-def helperLow : Word := 0x7000
+def helperLow : Word := 0x27000
 
 /-- The number of bytes from there to the interpreter's frame. -/
 def helperSize : Nat := (sp - helperLow).toNat
@@ -114,7 +114,7 @@ theorem ReplyReads.slot (h : ReplyReads m heap) (off : Word) (n : Nat) (fit : of
     (one : off.toNat + n ≤ 56 ∨ 64 ≤ off.toNat) (two : off.toNat + n ≤ 100 ∨ 104 ≤ off.toNat)
     (three : off.toNat + n ≤ 178 ∨ 179 ≤ off.toNat) :
     readLE heap (sp + off) n = readLE m (sp + off) n := by
-  have base : sp.toNat = 0x75c0 := rfl
+  have base : sp.toNat = 0x275c0 := rfl
   have loc : (sp + off).toNat = sp.toNat + off.toNat := by
     rw [BitVec.toNat_add]
     omega

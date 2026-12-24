@@ -51,8 +51,8 @@ structure SecpCall (y a s : State) (site off : Word) (image : Array (BitVec 8)) 
     readLE s.mem (s.regs 4) 8 = coreAMD64PubKeyVerifyBase + off ∧
     UserSpan permissions.readable (s.regs 4) 8 ∧ (coreAMD64PubKeyVerifyBase + off).toNat < 2 ^ 47
   /-- Scratch below the link is writable. -/
-  scratch : 0x7000 ≤ (s.regs 4).toNat ∧
-    UserSpan permissions.writable 0x7000 ((s.regs 4).toNat - 0x7000)
+  scratch : 0x27000 ≤ (s.regs 4).toNat ∧
+    UserSpan permissions.writable 0x27000 ((s.regs 4).toNat - 0x27000)
   /-- RSI points to the signature object following the parsed key. -/
   object : s.regs 6 = verifySP + 64 ∧ UserSpan permissions.readable (s.regs 6) 64
   /-- The verifier's three pointers and the checker's three registers survive. -/
@@ -61,11 +61,11 @@ structure SecpCall (y a s : State) (site off : Word) (image : Array (BitVec 8)) 
   /-- The thread base is fixed and the direction flag is clear. -/
   thread : s.fsBase = 0x6000 ∧ s.directionFlag = false
   /-- Only the call's link below the key can change. -/
-  push : Scan.Framed a.mem s.mem 0x7000 848
+  push : Scan.Framed a.mem s.mem 0x27000 848
   /-- The verifier still has the checker's registers, guard and link. -/
   saved : VerifySaved y s.mem
   /-- The original checker frame is untouched. -/
-  frame : Scan.Framed y.mem s.mem 0x7000 1024
+  frame : Scan.Framed y.mem s.mem 0x27000 1024
 
 /-- The call itself leaves both 64-byte locals intact. -/
 theorem SecpCall.objects {site off : Word} {image : Array (BitVec 8)}
@@ -94,10 +94,10 @@ theorem AtParserTest.secpCall [supplied : Core.CallerMemory (BitVec 64)]
     (r15 : s.regs 15 = a.regs 15) :
     SecpCall y a s site off image := by
   rw [h.stack] at top mem
-  have low : Scan.Framed a.mem s.mem 0x7000 848 := by
+  have low : Scan.Framed a.mem s.mem 0x27000 848 := by
     rw [mem]
     exact fun _ _ clear => (clear.storeField 840 8 (by decide)).read_store _ _
-  have narrow : Scan.Framed a.mem s.mem 0x7000 984 :=
+  have narrow : Scan.Framed a.mem s.mem 0x27000 984 :=
     fun _ _ clear => low _ _ (fun j hj => (by decide : 848 ≤ 984).trans (clear j hj))
   have frame := nestedFrame h.frame narrow
   have after := source.afterVerifier frame

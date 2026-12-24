@@ -39,8 +39,8 @@ variable {base sp fs data : Word} {r : Nat → Word} {m : Memory} {p : Permissio
 /-- Both relative calls reach the pinned template checks after relocation. -/
 theorem shapeLocations (bias : Word) :
     let base := bias + coreAMD64VerifyScriptBase
-    base + 0x65a0 = bias + coreAMD64IsPayToScriptHashBase ∧
-    base + 0x6c60 = bias + coreAMD64IsWitnessProgramBase := by
+    base + 0x265a0 = bias + coreAMD64IsPayToScriptHashBase ∧
+    base + 0x26c60 = bias + coreAMD64IsWitnessProgramBase := by
   simp only [BitVec.add_assoc]
   exact ⟨rfl, rfl⟩
 

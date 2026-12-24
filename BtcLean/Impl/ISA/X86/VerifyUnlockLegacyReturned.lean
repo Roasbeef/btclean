@@ -60,7 +60,7 @@ structure LegacyHashReturn (tx : Tx) (i : Nat) (coin : Coin) (hash signature key
   /-- Only serialization can change memory below the caller's digest. -/
   writes : match epilogue with
     | none => Scan.Framed d.mem y.mem (checkerSP + 48) 32
-    | some _ => ∀ a k, DisjointRead 0x6058 4944 a k → DisjointRead (checkerSP + 48) 32 a k →
+    | some _ => ∀ a k, DisjointRead 0x26058 4944 a k → DisjointRead (checkerSP + 48) 32 a k →
         readLE y.mem a k = readLE d.mem a k
   /-- The original checker, stack and processed script survive. -/
   memory : letI := Core.Legacy.caller tx i coin

@@ -124,10 +124,10 @@ theorem Refusal.abort (h : Refusal c w)
     rw [resume.2.2.2.2.read ⟨fit, fun _ _ => trivial⟩, effect, gap.read_store, mem]
   have field (off : Word) (fit : off.toNat + 8 ≤ 1984) (lo : 179 ≤ off.toNat) :
       readLE back.mem (sp + off) 8 = readLE c.mem (sp + off) 8 := by
-    have loc : (sp + off).toNat = 0x75c0 + off.toNat := by
-      rw [BitVec.toNat_add, show sp.toNat = 0x75c0 from rfl]
+    have loc : (sp + off).toNat = 0x275c0 + off.toNat := by
+      rw [BitVec.toNat_add, show sp.toNat = 0x275c0 from rfl]
       omega
-    have one : (sp - 8).toNat + 8 = 0x75c0 := by decide
+    have one : (sp - 8).toNat + 8 = 0x275c0 := by decide
     rw [all _ _ (by omega) (separate (by omega) (by omega) (by omega)),
       h.reads.slot off 8 (by omega) (by omega) (by omega) (by omega)]
   have guard : readLE back.mem (0x6000 + 40) 8 = readLE c.mem (0x6000 + 40) 8 := by

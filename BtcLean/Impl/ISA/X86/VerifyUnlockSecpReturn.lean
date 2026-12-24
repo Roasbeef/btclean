@@ -54,7 +54,7 @@ structure VerifierResult (y z : State) (ok : Bool) : Prop where
   /-- The saved thread base is restored and the direction flag is clear. -/
   thread : z.fsBase = 0x6000 ∧ z.directionFlag = false
   /-- Any service writes remain strictly below the caller's live frame. -/
-  frame : Scan.Framed y.mem z.mem 0x7000 1024
+  frame : Scan.Framed y.mem z.mem 0x27000 1024
 
 /-- The linked verifier epilogue converts the service integer into
 the expected Boolean byte and restores the original checker frame. -/

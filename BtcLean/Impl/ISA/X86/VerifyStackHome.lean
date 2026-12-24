@@ -73,7 +73,7 @@ private theorem scriptFields {heap : Memory} (h : Quiet s.mem out.mem)
   have layout := lock.program.storage
   have view := lock.program.view
   rw [obj] at layout
-  have low : helperLow.toNat = 0x7000 := rfl
+  have low : helperLow.toNat = 0x27000 := rfl
   have wide : helperLow.toNat + (helperSize + 1848) ≤ 0x10000 := by decide
   have object : (registers 6).toNat + 32 ≤ 0x4000 := by decide
   have place : data.toNat = 0x10000 := rfl
@@ -111,13 +111,13 @@ theorem Quiet.templates (h : Quiet s.mem out.mem)
     rw [BitVec.add_zero, ← verdictCode_eq] at text
     exact ⟨text, executable (by decide) (by decide +kernel),
       separate (by decide) (by decide +kernel) (by decide +kernel)⟩
-  have p2sh : TemplateText permissions out.mem sp (coreAMD64VerifyScriptBase + 0x65a0)
+  have p2sh : TemplateText permissions out.mem sp (coreAMD64VerifyScriptBase + 0x265a0)
       coreAMD64IsPayToScriptHash :=
     ⟨h.image lock (Core.Legacy.Loader.mapped (i := imageIndex coreAMD64IsPayToScriptHashBase)
       (ordered small) rfl (Core.SplitScript.apart (by decide +kernel))) (by decide +kernel),
       executable (by decide) (by decide +kernel),
       separate (by decide) (by decide +kernel) (by decide +kernel)⟩
-  have program : TemplateText permissions out.mem sp (coreAMD64VerifyScriptBase + 0x6c60)
+  have program : TemplateText permissions out.mem sp (coreAMD64VerifyScriptBase + 0x26c60)
       coreAMD64IsWitnessProgram :=
     ⟨h.image lock (Core.Legacy.Loader.mapped (i := imageIndex coreAMD64IsWitnessProgramBase)
       (ordered small) rfl (Core.SplitScript.apart (by decide +kernel))) (by decide +kernel),

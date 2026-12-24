@@ -49,19 +49,19 @@ structure AtBuffer (left right : List UInt8) (b e q t : State) : Prop where
   /-- The verifier's key object is still the exact one from the SEC1 reply. -/
   publicKey : ShaReply.argument t.mem verifySP 64 = ShaReply.argument b.mem verifySP 64
   /-- The outer verifier saves and caller memory remain unchanged. -/
-  frame : Scan.Framed e.mem t.mem 0x7000 984
+  frame : Scan.Framed e.mem t.mem 0x27000 984
 
 /-- The whole signature prefix survives the initializer's scratch and result writes. -/
 theorem AtDerEntry.fields (entry : AtDerEntry signature y b e)
     (pair : Pair32 signature.dropLast left right)
     (nonzero : left.head? ≠ some 0) (nonzero' : right.head? ≠ some 0)
-    (frame : Scan.Framed e.mem m 0x7000 984) :
+    (frame : Scan.Framed e.mem m 0x27000 984) :
     signature.dropLast.length = 70 ∧ PairInput m (payload 4) left right := by
   have len : signature.dropLast.length = 70 := by
     rw [pair.2.2]
     simp [pair.1, pair.2.1]
   refine ⟨len, FieldAt.pair ?_ pair nonzero nonzero'⟩
-  have gap : DisjointRead 0x7000 984 (payload 4) 70 :=
+  have gap : DisjointRead 0x27000 984 (payload 4) 70 :=
     separate (by decide) (by decide) (by decide)
   have input := entry.data.2
   rw [entry.args.2.1] at input
@@ -77,7 +77,7 @@ theorem AtCompact.fill [supplied : Core.CallerMemory (BitVec 64)]
     (nonzero : left.head? ≠ some 0) (nonzero' : right.head? ≠ some 0)
     (reply : CompactReply w q) : ∃ t, AtBuffer left right b e q t := by
   have post := reply.zeroes
-  have frame : Scan.Framed e.mem q.mem 0x7000 984 := fun a n gap =>
+  have frame : Scan.Framed e.mem q.mem 0x27000 984 := fun a n gap =>
     (h.request.frame reply a n gap).trans (h.frame a n gap)
   obtain ⟨len, fields⟩ := entry.fields pair nonzero nonzero' frame
   obtain ⟨mapped, ex⟩ := ((source.afterVerifier (nestedFrame entry.frame frame)).parsers size).der
@@ -93,7 +93,7 @@ theorem AtCompact.fill [supplied : Core.CallerMemory (BitVec 64)]
       (r13.trans h.pointers.2.2) (writable (by decide) (by decide)) (by decide) (by decide) gap
   rw [← pc] at ran
   have path : CheckedTrace permissions q t := ran
-  have low : Scan.Framed q.mem t.mem 0x7000 784 := by
+  have low : Scan.Framed q.mem t.mem 0x27000 784 := by
     rw [mem]
     exact fun a n clear => pairBuffer_frame a n (clear.storeField 720 64 (by decide))
   refine ⟨t, path, site, ⟨mark, stack.trans top,

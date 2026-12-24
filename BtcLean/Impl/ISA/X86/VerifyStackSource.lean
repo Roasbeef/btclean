@@ -114,7 +114,7 @@ theorem Kept.low (h : Kept i m out) (legal : i < 1000) (low : a.toNat + n ≤ 0x
 
 /-- The loop keeps the linked images. -/
 theorem Kept.mapped {code : Array (BitVec 8)} (h : Kept i m out) (legal : i < 1000)
-    (low : a.toNat + code.size ≤ 0x4000000) (above : 0xa000 ≤ a.toNat)
+    (low : a.toNat + code.size ≤ 0x4000000) (above : 0x2a000 ≤ a.toNat)
     (image : Mapped a code m) : Mapped a code out := by
   intro j hj
   rw [← image j hj]

@@ -66,7 +66,7 @@ theorem Decided.slot (h : Decided ok next b z) (popped : Popped signature key p 
     (two : off.toNat + n ≤ 100 ∨ 104 ≤ off.toNat)
     (three : off.toNat + n ≤ 178 ∨ 179 ≤ off.toNat) :
     readLE z.mem (sp + off) n = readLE c.mem (sp + off) n := by
-  have base : sp.toNat = 0x75c0 := rfl
+  have base : sp.toNat = 0x275c0 := rfl
   have place := Core.SequencePool.headers_nat few
   have loc : (sp + off).toNat = sp.toNat + off.toNat := by
     rw [BitVec.toNat_add]
@@ -161,12 +161,12 @@ theorem Decided.exit (h : Decided ok next b z) (popped : Popped signature key p 
       (0 + coreAMD64VerifyScriptBase + 523) s.regs := by
     have field (off : Word) (fit : off.toNat + 8 ≤ 1984) (lo : 179 ≤ off.toNat) :
         readLE back.mem (sp + off) 8 = readLE c.mem (sp + off) 8 := by
-      have loc : (sp + off).toNat = 0x75c0 + off.toNat := by
-        rw [BitVec.toNat_add, show sp.toNat = 0x75c0 from rfl]
+      have loc : (sp + off).toNat = 0x275c0 + off.toNat := by
+        rw [BitVec.toNat_add, show sp.toNat = 0x275c0 from rfl]
         omega
-      have one : (sp - 8).toNat + 8 = 0x75c0 := by decide
-      have two : (sp + 108#64).toNat = 0x75c0 + 108 := by decide
-      have three : (registers 9).toNat + 4 ≤ 0x75c0 := by decide
+      have one : (sp - 8).toNat + 8 = 0x275c0 := by decide
+      have two : (sp + 108#64).toNat = 0x275c0 + 108 := by decide
+      have three : (registers 9).toNat + 4 ≤ 0x275c0 := by decide
       rw [all _ _ (by omega) (separate (by omega) (by omega) (by omega))
           (separate (by omega) (by omega) (by omega)) (separate (by omega) (by omega) (by omega)),
         slot off 8 fit (by omega) (by omega) (by omega)]

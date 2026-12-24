@@ -40,10 +40,10 @@ theorem StrictRequest.resume (h : StrictRequest reset input b e t s)
   obtain ⟨code, bytes, result, post⟩ := reply
   have frame := post.frame
   rw [h.top, h.args.1] at frame
-  have changed : Scan.Framed s.mem u.mem 0x7000 984 := by
+  have changed : Scan.Framed s.mem u.mem 0x27000 984 := by
     intro a n gap
     exact frame a n (fun j hj =>
-      (by decide : (derSP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj))
+      (by decide : (derSP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj))
       (gap.storeField 912 64 (by decide))
   have saved : DerSaved e u.mem := by
     simpa (disch := exact separate (by decide) (by decide) (by decide)) only

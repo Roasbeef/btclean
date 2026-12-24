@@ -60,7 +60,7 @@ theorem AtDerEntry.savedWords (h : AtDerEntry signature y b e) :
     [DerSaved, derSaves, DisjointRead.read_store, Scan.read_eight, h.stack.2, and_self]
 
 /-- The compact input and link lie below all six saved words. -/
-theorem DerSaved.afterClear (h : DerSaved e m) (frame : Scan.Framed m heap 0x7000 784) :
+theorem DerSaved.afterClear (h : DerSaved e m) (frame : Scan.Framed m heap 0x27000 784) :
     DerSaved e heap := by
   unfold Scan.Framed at frame
   simpa (disch := exact separate (by decide) (by decide) (by decide)) only

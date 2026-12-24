@@ -93,7 +93,7 @@ theorem FindObjects.afterFrame {heap : Memory}
   split at loc
   · rw [loc]
     exact separate (by decide) (by have := h.size.2
-                                   rw [show pushObject.toNat = 0x7530 from rfl]; omega)
+                                   rw [show pushObject.toNat = 0x27530 from rfl]; omega)
       (Or.inl (by decide))
   rw [loc.1]
   exact separate (by decide) (by have := h.size.2

@@ -123,9 +123,10 @@ def parts (bytes : List UInt8) : List Segment :=
   [.field 0x201c 0, .field 0x3000 data, .field 0x3008 (word bytes.length),
    .field 0x301c (word (bytes.length + 29))] ++
     ([.field 0x4000 0xffffffff, .field 0x4800 coreAMD64TransactionCheckerSlot] ++
-      (VerifyWitness.parts.drop 4).take 3 ++
-      [.image data (bytes.map UInt8.toBitVec).toArray,
-       .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT] ++ images)
+      (VerifyWitness.parts.drop 4).take 1 ++
+      [.image data (bytes.map UInt8.toBitVec).toArray] ++
+      (VerifyWitness.parts.drop 5).take 2 ++
+      [.image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT] ++ images)
 
 /-- A static address selects a segment index. Each use checks the
 complete segment at that position in the actual script layout. -/
@@ -151,17 +152,17 @@ theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts byte
     (.field 0x201c 0 :: .field 0x3000 data :: .field 0x3008 (word bytes.length) ::
      .field 0x301c (word (bytes.length + 29)) :: .field 0x4000 0xffffffff ::
      .field 0x4800 coreAMD64TransactionCheckerSlot ::
-     .field 0x6028 0xc0ffee :: ⟨0x7000, 4096, fun _ => 0x5a⟩ :: .field 0x8008 0x5000 ::
-     .image data (bytes.map UInt8.toBitVec).toArray ::
+     .field 0x6028 0xc0ffee :: .image data (bytes.map UInt8.toBitVec).toArray ::
+     ⟨0x27000, 4096, fun _ => 0x5a⟩ :: .field 0x28008 0x5000 ::
      .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT :: images) = true
   simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
     Bool.and_eq_true, decide_eq_true_eq]
   refine ⟨by decide, by decide, rfl, rfl,
-    rfl, by decide, by decide, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide +kernel⟩,
-    orderedImages⟩
+    rfl, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide⟩, by decide,
+    ⟨by decide, by decide +kernel⟩, orderedImages⟩
   · change 0x10000 + bytes.length ≤ 2 ^ 64
     omega
-  change 0x10000 + bytes.length ≤ 0x59470
+  change 0x10000 + bytes.length ≤ 0x27000
   omega
 
 variable [supplied : Core.CallerMemory (BitVec 64)]

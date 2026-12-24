@@ -52,14 +52,14 @@ theorem keyHashTemplates {m : Memory} (source : Source hash m true)
     (size : hash.length = 20) :
     TemplateReady permissions m coreAMD64VerifyScriptBase sp 0x6000 (registers 6) := by
   have small := (Spend.keyHashLength size).le.trans (by decide : 25 ≤ 10000)
-  have p2sh : TemplateText permissions m sp (coreAMD64VerifyScriptBase + 0x65a0)
+  have p2sh : TemplateText permissions m sp (coreAMD64VerifyScriptBase + 0x265a0)
       coreAMD64IsPayToScriptHash :=
     ⟨source.loaded
       (Segment.mappedWith (i := imageIndex coreAMD64IsPayToScriptHashBase) (ordered small) rfl)
       (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide),
       executable (by decide) (by decide +kernel),
       separate (by decide) (by decide +kernel) (by decide +kernel)⟩
-  have program : TemplateText permissions m sp (coreAMD64VerifyScriptBase + 0x6c60)
+  have program : TemplateText permissions m sp (coreAMD64VerifyScriptBase + 0x26c60)
       coreAMD64IsWitnessProgram :=
     ⟨source.loaded
       (Segment.mappedWith (i := imageIndex coreAMD64IsWitnessProgramBase) (ordered small) rfl)

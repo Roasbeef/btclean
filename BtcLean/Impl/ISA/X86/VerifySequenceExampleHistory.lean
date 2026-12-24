@@ -30,7 +30,7 @@ set_option maxRecDepth 65536
 variable {h next : Mark} {s t : State} {buf stack array ptr : Word}
 
 /-- The two payloads are stored in chronological order. -/
-def values : Items := [(0x5800, [0]), (0x9600, [1])]
+def values : Items := [(0x5800, [0]), (0x29600, [1])]
 
 /-- The direct push has filled the first slot and consumed two bytes. -/
 def direct (s : State) : Mark :=
@@ -38,7 +38,7 @@ def direct (s : State) : Mark :=
 
 /-- The second push has doubled capacity and consumed all five bytes. -/
 def prefixed (s : State) : Mark :=
-  ⟨s, 0x9400, 2, values, 0x4900, 1, [1], regs 6 + 5, []⟩
+  ⟨s, 0x29400, 2, values, 0x4900, 1, [1], regs 6 + 5, []⟩
 
 private theorem initial (path : Initial permissions live respond
     (0 + coreAMD64EvalScriptBase) 0x5300 sp low (regs 6) PushExample.bytes s h) :

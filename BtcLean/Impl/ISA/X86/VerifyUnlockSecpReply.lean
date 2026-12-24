@@ -46,7 +46,7 @@ structure VerifyABI (s z : State) (code : Nat) : Prop where
   /-- The thread base remains unchanged and the direction flag is clear. -/
   thread : z.fsBase = s.fsBase ∧ z.directionFlag = false
   /-- The allowed scratch ends before the saved return address. -/
-  frame : Scan.Framed s.mem z.mem 0x7000 ((s.regs 4).toNat - 0x7000)
+  frame : Scan.Framed s.mem z.mem 0x27000 ((s.regs 4).toNat - 0x27000)
 
 /-- The actual key, signature and digest operands determine the
 verification integer under the shared mathematical contract. -/
@@ -87,6 +87,6 @@ theorem VerifyRequest.resume (call : VerifyRequest y t s) (reply : VerifyReply e
   intro a n gap
   apply abi.frame
   rw [call.1.link.1]
-  exact fun j hj => (by decide : (verifySP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj)
+  exact fun j hj => (by decide : (verifySP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj)
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

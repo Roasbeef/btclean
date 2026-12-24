@@ -317,7 +317,7 @@ theorem Popped.push (h : Popped signature key p q next w b) (reply : Reply ok c 
     have kept {a : Word} {k : Nat} (low : DisjointRead (sp - 8) 8 a k)
         (item : DisjointRead (headers next) 24 a k) : readLE d.mem a k = readLE b.mem a k := by
       rw [mem, low.read_store, clearedFrame _ _ _ _ item]
-    have low {a : Word} {k : Nat} (hi : 0x7600 ≤ a.toNat ∧ a.toNat + k ≤ 0x4000000) :
+    have low {a : Word} {k : Nat} (hi : 0x27600 ≤ a.toNat ∧ a.toNat + k ≤ 0x4000000) :
         readLE d.mem a k = readLE b.mem a k :=
       kept (separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1))) (away (by omega))
     have code := code.after (heap := d.mem) fun a k hi => low (by omega)

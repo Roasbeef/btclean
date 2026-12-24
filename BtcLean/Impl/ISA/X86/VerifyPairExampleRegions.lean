@@ -100,7 +100,7 @@ theorem payload :
 
 /-- The 48-byte array leaves both old allocations and the reader intact. -/
 theorem array :
-    DataAllocation prior permissions 0x9400 48 := by
+    DataAllocation prior permissions 0x29400 48 := by
   refine ⟨⟨by decide, readable (by decide), ?_⟩, writable (by decide) (by decide),
     by decide, by decide, fun _ h => by omega⟩
   apply interval (by decide)
@@ -110,7 +110,7 @@ theorem array :
 
 /-- The last payload is fresh even while both header allocations are live. -/
 theorem top :
-    DataAllocation (withBuffer prior 0x9400 48) permissions 0x9600 1 := by
+    DataAllocation (withBuffer prior 0x29400 48) permissions 0x29600 1 := by
   refine ⟨⟨by decide, readable (by decide), ?_⟩, writable (by decide) (by decide),
     by decide, by decide, fun _ h => by omega⟩
   apply interval (by decide)
