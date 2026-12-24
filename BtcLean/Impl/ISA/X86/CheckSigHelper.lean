@@ -16,6 +16,7 @@ import BtcLean.Impl.ISA.X86.CheckSigRules
   * The three values satisfy the shared CHECKSIG rule.
   * The caller's registers and memory survive, and all storage is given
     back.
+  * A failed call returns zero in all 32 bits of EAX.
   * The virtual checker call is a stated condition. It receives the
     reference script code.
 -/
@@ -59,6 +60,7 @@ def Answered (H : Heap (Data p)) (sp fs err out back : Word) (g : Nat → Word) 
   H.Keeps [stackRange sp, (err, 4), (out, 1)] before v.mem ∧ H.room v.mem k ∧
   ∃ returned result : Bool,
     (v.regs 0).truncate 8 = (if returned then (1 : BitVec 8) else 0) ∧
+    (returned = false → (v.regs 0).truncate 32 = 0) ∧
     (returned = true → v.mem out = if result then (1 : BitVec 8) else 0) ∧
     Spend.CheckSigReturned answer returned result ((readLE before err 4).truncate 32)
       ((readLE v.mem err 4).truncate 32)
@@ -195,12 +197,12 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
     refine .code path7 (leaveHelper ses7 frame r.room h7
       ⟨pc7, top7, fun _ _ => rfl, tls7, path7.direction.trans df6⟩ own7 linkClear link7 r.user
       fun v site bit work => next v ⟨site, ?_, work.room, true,
-        ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version, ?_, fun _ => ?_,
-        ?_⟩)
+        ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version, ?_, by simp,
+        fun _ => ?_, ?_⟩)
     · refine (work.unpoke r.outOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(out, 1), by simp, .refl⟩⟩
-    · exact bit.trans bit7
+    · exact bit.1.trans bit7
     · have byte := work.read (a := out) (n := 1)
         (fun i lt => (Heap.same_store r.outOwn).1 ▸ r.outOwn i lt) r.outAway.reads
       rw [StackReads.one, readByte] at byte
@@ -219,12 +221,14 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
     have own4 : H.Owned (storeLE 4 u.mem err 23) (sp + 184#64) 8 := fun i lt =>
       (Heap.same_store r.errOwn).1 ▸ r.link i lt
     refine leaveHelper ses4 frame r.room h4 site4 own4 linkClear link4 r.user
-      fun v site bit work => next v ⟨site, ?_, ?_, false, false, ?_, by simp, ?_⟩
+      fun v site bit work => next v ⟨site, ?_, ?_, false, false, ?_, fun _ => ?_, by simp, ?_⟩
     · refine (work.unpoke r.errOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(err, 4), by simp, .refl⟩⟩
     · exact (work.fewer (n := need)).room
-    · rw [bit, fail]
+    · rw [bit.1, fail]
+      rfl
+    · rw [bit.2 fail]
       rfl
     · have status : (readLE v.mem err 4).truncate 32 = (23 : BitVec 32) := by
         rw [work.read (fun i lt => (Heap.same_store r.errOwn).1 ▸ r.errOwn i lt) r.errAway.reads,

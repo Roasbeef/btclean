@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.X86.CheckSigBody
   returns to its caller.
 
   Checked claims:
-  * The returned byte is the one that the body chose.
+  * The returned byte is the one that the body chose. A zero result stays
+    zero in the whole register.
   * The caller's registers are restored and the storage is given back.
 -/
 
@@ -70,13 +71,15 @@ theorem leaveDrop (linked : Linked p m) (room : Room p sp) (top : r 4 = sp)
 theorem leaveReload (linked : Linked p m) (room : Room p sp) (top : r 4 = sp) :
     CheckedArrives p ⟨here + 909, r, f, m, fs⟩ (fun t => t.pc = here + 605 ∧ t.fsBase = fs ∧
       (∀ j ∈ 4 :: calleeSaved, t.regs j = r j) ∧ t.mem = m ∧
-      (t.regs 0).truncate 8 = m sp) := by
+      (t.regs 0).truncate 8 = m sp ∧ (m sp = 0 → t.regs 0 = 0)) := by
   have ex := (linked .helper).2
   replace linked := (linked .helper).1
   simp only [Code.base, Code.image] at linked ex
   x86_steps 1 linked ex room [top] 605
-  refine ⟨by dsimp only; decide, _, .refl, rfl, rfl, by simp [calleeSaved, put_apply], rfl, ?_⟩
-  simp [put_apply, readByte]
+  refine ⟨by dsimp only; decide, _, .refl, rfl, rfl, by simp [calleeSaved, put_apply], rfl, ?_, ?_⟩
+  · simp [put_apply, readByte]
+  · intro zero
+    simp [put_apply, readByte, zero]
 
 /-- The epilogue checks the guard and restores the caller's registers. -/
 theorem leaveFrame (linked : Linked p m) (room : Room p sp) (top : r 4 = sp)
@@ -107,11 +110,12 @@ theorem leaveHelper (ses : Session p H lib S base fs) (frame : StackFrame S 6553
     (away : DisjointRead S.1 S.2 (sp + 184#64) 8) (link : readLE base (sp + 184#64) 8 = back)
     (user : back.toNat < 2 ^ 47)
     (next : ∀ v, CallSite (sp + 192#64) fs g back v →
-      (v.regs 0).truncate 8 = (u.regs 0).truncate 8 → HeapWork H S base v.mem mine k →
+      (v.regs 0).truncate 8 = (u.regs 0).truncate 8 ∧ (u.regs 0 = 0 → v.regs 0 = 0) →
+      HeapWork H S base v.mem mine k →
       Served p lib post v) : Served p lib post u := by
   have finish {v : State} (site : CallSite sp fs q (here + 605) v)
       (saved : Slots v.mem sp (bodySaved g (readLE base (fs + 40#64) 8)))
-      (bit : (v.regs 0).truncate 8 = (u.regs 0).truncate 8)
+      (bit : (v.regs 0).truncate 8 = (u.regs 0).truncate 8 ∧ (u.regs 0 = 0 → v.regs 0 = 0))
       (work : HeapWork H S base v.mem mine k) : Served p lib post v := by
     have linked := ses.code work
     have canary := ses.canary work
@@ -146,7 +150,7 @@ theorem leaveHelper (ses : Session p H lib S base fs) (frame : StackFrame S 6553
     subst none
     obtain ⟨pc, tls, regs, mem⟩ := state
     exact .code path (finish ⟨pc, by rw [regs]; exact top, by rw [regs]; exact kept, tls, df1⟩
-      (mem ▸ h.saved) (by rw [regs]) (mem ▸ h.work))
+      (mem ▸ h.saved) (by rw [regs]; exact ⟨rfl, id⟩) (mem ▸ h.work))
   rw [ite_eq_right none] at state
   obtain ⟨heap, call, block, keep, byte⟩ := state
   have link2 := call.changes (os := [(0, 1), (18446744073709551608#64, 8)])
@@ -192,6 +196,7 @@ theorem leaveHelper (ses : Session p H lib S base fs) (frame : StackFrame S 6553
     top2
   exact .code path2 (finish ⟨pc, (same 4 (by simp)).trans top2, fun j mem =>
     ((same j (List.mem_cons_of_mem _ mem)).trans (kept2 j mem)).trans (kept j mem), tls,
-      path2.direction.trans df2⟩ (mem ▸ saved2) (bit.trans byte2) (mem ▸ work2))
+      path2.direction.trans df2⟩ (mem ▸ saved2)
+      ⟨bit.1.trans byte2, fun none => bit.2 (byte2.trans (by rw [none]; rfl))⟩ (mem ▸ work2))
 
 end BtcLean.Impl.ISA.X86.CheckSig
