@@ -161,11 +161,11 @@ theorem version (deep : 8 ≤ depth)
     rw [zero] at link
     have wide {rs : List (Word × Nat)} {cost : Nat} {m heap : Memory}
         (e : GoEffect p writerAssert H sp rs cost m heap)
-        (sub : ∀ r ∈ rs, r ∈ touched ⟨sp, D, top⟩ q) :
-        GoEffect p writerAssert H sp (touched ⟨sp, D, top⟩ q) cost m heap :=
+        (sub : ∀ r ∈ rs, r ∈ touched ⟨sp, D, top⟩ q 8) :
+        GoEffect p writerAssert H sp (touched ⟨sp, D, top⟩ q 8) cost m heap :=
       e.mono fun r mem => ⟨r, sub r mem, .refl r⟩
     have e1 := wide done.effect (List.forall_mem_nil _)
-    have e2 : GoEffect p writerAssert H sp (touched ⟨sp, D, top⟩ q) 0 m1 m7 :=
+    have e2 : GoEffect p writerAssert H sp (touched ⟨sp, D, top⟩ q 8) 0 m1 m7 :=
       (own.after done.effect.grown).own (.head _) fill.writes
     have e := e1.trans e2
     have get (f : Nat × Nat × Word) (mem : f ∈ _) := fill.holds f mem

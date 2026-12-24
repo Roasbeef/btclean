@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Changes
+import BtcLean.Impl.ISA.GoOwned
 import BtcLean.Impl.ISA.SegwitFields
 
 /-!
@@ -9,11 +9,13 @@ import BtcLean.Impl.ISA.SegwitFields
 
   Checked claims:
   * A store to one field keeps the known fields that it does not overlap.
+  * The stores to an owned object miss the inputs of the routine.
 -/
 
 namespace BtcLean.Impl.ISA
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields Holds Avoid)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -50,6 +52,11 @@ theorem Filled.store (h : Filled o n first l m) (small : o.toNat + n ≤ 2 ^ 64)
       BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
     dsimp only at away
     omega
+
+/-- A write to an owned object spares a range of inputs. -/
+theorem GoOwned.spare {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}
+    (own : GoOwned p H a I o n m) {b : Word} (span : Span I b k) : Clear [(o, n)] b k :=
+  .single fun i hi => own.apart _ (span.2 i hi)
 
 /-- The byte in a field of one byte. -/
 theorem byte_of_read {a : Word} {b : BitVec 8} (h : readLE m a 1 = b.zeroExtend 64) : m a = b := by

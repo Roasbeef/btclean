@@ -20,11 +20,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {o w x : Word} {n : Nat}
   {I : Word → Prop} {first m heap : Memory} {l : Fields} {post : State → Prop}
 
-/-- A write to an owned object spares a range of inputs. -/
-theorem _root_.BtcLean.Impl.ISA.GoOwned.spare (own : GoOwned p H a I o n heap) {b : Word} {k : Nat}
-    (span : Span I b k) : Clear [(o, n)] b k :=
-  .single fun i hi => own.apart _ (span.2 i hi)
-
 /-- The routine stores a field of its object and continues with its code. -/
 theorem _root_.BtcLean.Impl.ISA.Filled.put {pc base : Word} {r : Nat → Word}
     {code : Array (BitVec 8)} (h : Filled o n first l m) (own : GoOwned p H a I o n heap)

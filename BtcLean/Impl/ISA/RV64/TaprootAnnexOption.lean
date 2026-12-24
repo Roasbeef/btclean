@@ -156,11 +156,11 @@ theorem annexOption (code : Linked p I start (annexed script))
       (area := [(8, 16)]) (l := []) small (by dsimp only; omega)
     have wider {rs : List (Word × Nat)} {cost : Nat} {m heap : Memory}
         (e : GoEffect p writerAssert H S rs cost m heap)
-        (sub : ∀ r ∈ rs, r ∈ touched ⟨S, D, top⟩ q) :
-        GoEffect p writerAssert H S (touched ⟨S, D, top⟩ q) cost m heap :=
+        (sub : ∀ r ∈ rs, r ∈ touched ⟨S, D, top⟩ q 8) :
+        GoEffect p writerAssert H S (touched ⟨S, D, top⟩ q 8) cost m heap :=
       e.mono fun r mem => ⟨r, sub r mem, .refl r⟩
     have e1 := wider done.effect fun r mem => .tail _ mem
-    have e2 : GoEffect p writerAssert H S (touched ⟨S, D, top⟩ q) 0 u.mem w.mem :=
+    have e2 : GoEffect p writerAssert H S (touched ⟨S, D, top⟩ q 8) 0 u.mem w.mem :=
       (own.after grown).own (.head _) fill.writes
     have old (off k : Nat) (fits : off + k ≤ 64) :
         readLE u.mem (q + word off) k = readLE s.mem (q + word off) k :=

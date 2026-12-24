@@ -19,15 +19,16 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 
 variable {C : GoAssert} {p : Permissions} {H : GoHeap} {a : StackArea} {g q b d ptr : Word}
   {I : Word → Prop} {start first m heap : Memory} {os : List (Word × Nat)} {x : Picked}
-  {cost : Nat} {annex : List UInt8} {ext : ScriptPathExtension}
+  {cost k : Nat} {annex : List UInt8} {ext : ScriptPathExtension}
 
-/-- An option may change the object and the spill slots above its link. -/
-abbrev touched (a : StackArea) (q : Word) : List (Word × Nat) :=
-  (q, 64) :: GoLocals.parts a [(8, 16)]
+/-- An option may change the object and its spill slots, which start at the
+offset `k` in the frame of its caller. -/
+abbrev touched (a : StackArea) (q : Word) (k : Nat) : List (Word × Nat) :=
+  (q, 64) :: GoLocals.parts a [(k, 16)]
 
 /-- A hash outside the object keeps its bytes. -/
 theorem Chosen.hash (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I start m)
-    (e : GoEffect p C H a.sp (touched a q) cost m heap) (high : 24 ≤ a.top)
+    (e : GoEffect p C H a.sp (touched a q k) cost m heap) (high : k + 16 ≤ a.top)
     (span : Span (fun x => p.readable x ∧ Among I os x) b 32) (apart : DisjointRead q 64 b 32) :
     ShaReply.argument heap b 32 = ShaReply.argument m b 32 := by
   refine e.argument (len := 32) (span.mono fun y mem => ?_) fun r mem => ?_
@@ -46,7 +47,8 @@ theorem Chosen.hash (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I s
 
 /-- The option of the script path stores the extension. -/
 theorem Chosen.version (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I start m)
-    (e : GoEffect p C H a.sp (touched a q) cost m heap) (high : 24 ≤ a.top) (flag : heap q = 1)
+    (e : GoEffect p C H a.sp (touched a q k) cost m heap) (high : k + 16 ≤ a.top)
+    (flag : heap q = 1)
     (same : ∀ off ∈ [8, 16, 24], readLE heap (q + word off) 8 = readLE m (q + word off) 8)
     (ptrAt : readLE heap (q + 32) 8 = ptr) (size : readLE heap (q + 40) 8 = 32)
     (room : 32 ≤ (readLE heap (q + 48) 8).toNat)
@@ -99,7 +101,7 @@ theorem Chosen.version (h : Chosen p H a I first os q x m) (f : GoFrame p H a g 
 
 /-- The option of the annex stores a hash in a new object. -/
 theorem Chosen.annexed (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I start m)
-    (e : GoEffect p C H a.sp (touched a q) cost m heap) (high : 24 ≤ a.top)
+    (e : GoEffect p C H a.sp (touched a q k) cost m heap) (high : k + 16 ≤ a.top)
     (live : ∀ y, H.live first y → H.live m y) (own : GoOwned p H a I d 32 heap)
     (free : ∀ i, i < 32 → ¬H.live m (d + word i)) (full : d ≠ 0) (flag : heap q = m q)
     (same : ∀ off ∈ [32, 40, 48], readLE heap (q + word off) 8 = readLE m (q + word off) 8)
