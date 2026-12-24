@@ -14,8 +14,8 @@ import BtcLean.Impl.ISA.X86.CheckSigRules
 
   Checked claims:
   * The three values satisfy the shared CHECKSIG rule.
-  * The caller's registers and memory survive, and all storage is given
-    back.
+  * The caller's registers, memory and blocks survive, and all storage is
+    given back.
   * A failed call returns zero in all 32 bits of EAX.
   * The virtual checker call is a stated condition. It receives the
     reference script code.
@@ -73,15 +73,17 @@ theorem entered_saved (m : Memory) (sp fs : Word) (r : Nat → Word) :
   x86_norm [true_and]
   exact fun _ mem => absurd mem List.not_mem_nil
 
-/-- EvalChecksig returns the reference answer for every script code. -/
-theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
+/-- EvalChecksig returns the reference answer for every script code. The
+blocks of its callers stay live. -/
+theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
     (r : Request p H u (k + need + 20) sp vecSig ptrSig vecKey ptrKey start checker table target
       err out flags version sig key code)
     (check : CheckerCall p H lib post u.mem k need u.fsBase sp vecSig vecKey checker target version
       (Script.ecdsaScriptCode version code sig)
       (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version))
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
-      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+      (Spend.checkSigAnswer flags ctx version code sig key) v →
+      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) → Served p lib post v) :
     Served p lib post u := by
   have frame : StackFrame (stackRange sp) 65536 184 sp := ⟨r.room.aligned, .refl⟩
   have ses : Session p H lib (stackRange sp) u.mem u.fsBase :=
@@ -198,7 +200,8 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
       ⟨pc7, top7, fun _ _ => rfl, tls7, path7.direction.trans df6⟩ own7 linkClear link7 r.user
       fun v site bit work => next v ⟨site, ?_, work.room, true,
         ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version, ?_, by simp,
-        fun _ => ?_, ?_⟩)
+        fun _ => ?_, ?_⟩ fun b n pos old =>
+          work.older b n pos ((Heap.same_store r.outOwn).2.1 ▸ old))
     · refine (work.unpoke r.outOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(out, 1), by simp, .refl⟩⟩
@@ -222,6 +225,7 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
       (Heap.same_store r.errOwn).1 ▸ r.link i lt
     refine leaveHelper ses4 frame r.room h4 site4 own4 linkClear link4 r.user
       fun v site bit work => next v ⟨site, ?_, ?_, false, false, ?_, fun _ => ?_, by simp, ?_⟩
+        fun b n pos old => work.older b n pos ((Heap.same_store r.errOwn).2.1 ▸ old)
     · refine (work.unpoke r.errOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(err, 4), by simp, .refl⟩⟩
@@ -236,5 +240,17 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
         rfl
       rw [status, Spend.checkSigAnswer, bad]
       exact ⟨rfl, fun ok eq => by simp [Except.map] at eq, fun _ _ => rfl⟩
+
+/-- EvalChecksig returns the reference answer for every script code. -/
+theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
+    (r : Request p H u (k + need + 20) sp vecSig ptrSig vecKey ptrKey start checker table target
+      err out flags version sig key code)
+    (check : CheckerCall p H lib post u.mem k need u.fsBase sp vecSig vecKey checker target version
+      (Script.ecdsaScriptCode version code sig)
+      (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version))
+    (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
+      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+    Served p lib post u :=
+  evalChecksigLive cover r check fun v answered _ => next v answered
 
 end BtcLean.Impl.ISA.X86.CheckSig

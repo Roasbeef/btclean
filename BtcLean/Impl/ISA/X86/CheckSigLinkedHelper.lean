@@ -62,14 +62,16 @@ theorem digestCall (sha : lib.Covers (CoreSha.library p)) (ses : Session p H lib
       rwa [BitVec.add_zero]
   | tapscript => simp [SpendContext.ecdsaSighash] at hash
 
-/-- EvalChecksig returns the reference answer with every linked callee. -/
-theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
+/-- EvalChecksig returns the reference answer with every linked callee.
+The blocks of its callers stay live. -/
+theorem checkSigLive (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (r : Request p H u (k + 21) sp vecSig ptrSig vecKey ptrKey start checker table
       coreAMD64CheckECDSASignatureBase err out flags version sig key code)
     (spend : Spending p H (stackRange sp) u.mem checker table tx cache ctx version)
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
-      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+      (Spend.checkSigAnswer flags ctx version code sig key) v →
+      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) → Served p lib post v) :
     Served p lib post u := by
   obtain ⟨sp, rfl⟩ : ∃ x, sp = x + 224#64 := ⟨sp - 224#64, (BitVec.sub_add_cancel _ _).symm⟩
   have outer : StackFrame (stackRange (sp + 224#64)) 65536 184 (sp + 224#64) :=
@@ -80,7 +82,7 @@ theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.
   have frame : StackFrame (stackRange (sp + 224#64)) 61440 224 sp :=
     outer.callee rfl (by decide) (by decide) (by decide)
   have at_ : sp + 224#64 + 48#64 = sp + 272#64 := BitVec.add_assoc ..
-  refine evalChecksig (need := 1) (ctx := ctx) heap r (checkerCall ses outer r.sigVec r.sigSmall
+  refine evalChecksigLive (need := 1) (ctx := ctx) heap r (checkerCall ses outer r.sigVec r.sigSmall
     r.keyVec spend.object r.ecdsa (need := 0) (fun body last digest data cap _ _ hash => ?_)
     fun body last digest data cap split shape _ => ?_) next
   · rw [at_]
@@ -90,5 +92,16 @@ theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.
     have := r.sigSmall
     rw [split, List.length_append, List.length_singleton] at this
     omega
+
+/-- EvalChecksig returns the reference answer with every linked callee. -/
+theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.library p))
+    (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
+    (r : Request p H u (k + 21) sp vecSig ptrSig vecKey ptrKey start checker table
+      coreAMD64CheckECDSASignatureBase err out flags version sig key code)
+    (spend : Spending p H (stackRange sp) u.mem checker table tx cache ctx version)
+    (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
+      (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
+    Served p lib post u :=
+  checkSigLive heap sha secp faithful r spend fun v answered _ => next v answered
 
 end BtcLean.Impl.ISA.X86.CheckSig
