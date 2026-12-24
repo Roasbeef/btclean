@@ -31,6 +31,11 @@ theorem Linked.changes (h : Linked p m) (keep : Changes rs m heap)
     (own : ∀ r ∈ rs, Span p.writable r.1 r.2) : Linked p heap := fun k =>
   ⟨keep.mapped (fun r mem => writeApart (own r mem) (h k).2.2) (h k).1, (h k).2⟩
 
+/-- Checked steps never change the code. -/
+theorem Linked.trace {s t : State} (code : Linked p s.mem) (path : CheckedTrace p s t) :
+    Linked p t.mem :=
+  fun k => ⟨path.mapped (code k).1 (code k).2.2, (code k).2⟩
+
 /-- A permitted store preserves the code. -/
 theorem Linked.store {a v : Word} {n : Nat} (h : Linked p m) (own : Span p.writable a n) :
     Linked p (storeLE n m a v) := fun k =>

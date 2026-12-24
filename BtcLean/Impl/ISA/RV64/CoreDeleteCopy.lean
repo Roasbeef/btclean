@@ -25,11 +25,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {g r : Nat → Word}
   {sp script pattern last src dst : Word} {total found n i : Nat}
 
-/-- Checked steps never change the code. -/
-theorem Linked.trace {s t : State} (code : Linked p s.mem) (path : CheckedTrace p s t) :
-    Linked p t.mem :=
-  fun k => ⟨path.mapped (code k).1 (code k).2.2, (code k).2⟩
-
 /-- The opcode is counted. -/
 theorem pieceCount (linked : Linked p m) (room : Room p 4096 224 0 sp)
     (regs : PieceRegs g r sp script pattern last src dst found n)

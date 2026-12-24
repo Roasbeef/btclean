@@ -37,6 +37,19 @@ structure GuardSeen (p : Permissions) (m : Memory) (low : Word) (size : Nat)
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m : Memory} {cell sp : Word} {mine : List (Word × Nat)} {k depth size : Nat}
 
+/-- A part of the stack range still sees the guard after stores to that
+range. -/
+theorem GuardSeen.step {heap : Memory} {low inner guard : Word} {n i : Nat}
+    {rs : List (Word × Nat)} (h : GuardSeen p m low n cell guard) (keep : Changes rs m heap)
+    (own : ∀ r ∈ rs, Part r (low, n)) (part : Part (inner, i) (low, n)) :
+    GuardSeen p heap inner i cell guard := by
+  have away {a : Word} (gap : DisjointRead low n a 8) : Clear rs a 8 :=
+    .apart (r := (a, 8)) fun r mem => (Apart.of_reads (r := (a, 8)) gap).mono (own r mem)
+  have inside {a : Word} (gap : DisjointRead low n a 8) : DisjointRead inner i a 8 :=
+    ((Apart.of_reads (r := (a, 8)) gap).mono part).reads
+  exact ⟨h.slotRead, (keep.read (away h.slotGap)).trans h.slot, inside h.slotGap, h.read,
+    (keep.read (away h.gap)).trans h.value, inside h.gap⟩
+
 /-- A routine on the shared stack sees the guard of the session. -/
 theorem StackFrame.seen (h : StackFrame S depth size sp) (ses : Session p H lib S base cell)
     (work : HeapWork H S base m mine k) :
