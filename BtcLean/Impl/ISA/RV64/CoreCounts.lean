@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.X86.CountTests
 
   Checked claims:
   * Both patterns leave a small count unchanged.
+  * Positions in a range can be compared by their indices.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
@@ -33,5 +34,11 @@ theorem half_word (small : n < 2 ^ 31) :
     omega
   rw [eq]
   exact X86.Counts.signed (by omega)
+
+/-- Two positions in one range are equal when their indices are. -/
+theorem same_place (a : Word) {i j : Nat} (hi : i < 2 ^ 64) (hj : j < 2 ^ 64) :
+    (a + word i == a + word j) = decide (i = j) := by
+  rw [← X86.Counts.same hi hj, Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
+  exact ⟨fun h => by simpa using h, fun h => by rw [h]⟩
 
 end BtcLean.Impl.ISA.RV64.CoreSpend
