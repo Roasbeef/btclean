@@ -137,14 +137,30 @@ Script supplies its own verdict and the last step compares the two.
    state meets all of these at once yet.
    [`execute_served`](../BtcLean/Impl/ISA/RV64/OpCheckSigExecute.lean) joins
    it with OP_CHECKSIG's pops and its boolean push.
-3. **btcd x86-64 needs `KeyRuns`.** The verify method, the signature
-   parser and the verifier constructor
-   [`verifier_run`](../BtcLean/Impl/ISA/X86/VerifierRun.lean) are proved.
-   The opcode routine around them is open. Its theorem replaces the
-   hypothesis of `agree_keyScript_of_runs`.
+3. **btcd x86-64 needs `KeyRuns`.** The opcode routine is proved from the
+   end of its two pops to its answer in
+   [`checkSig_run`](../BtcLean/Impl/ISA/X86/OpCheckSigRun.lean), with the
+   verify method, the signature parser and the verifier constructor.
+   Open is the link to Execute: the pops, the push of the Boolean and the
+   memory facts of the loop. That link replaces the hypothesis of `agree_keyScript_of_runs`.
 4. Exhibit a state that meets `KeyEntry` on btcd RV64. Then P2PK with an
    empty signature.
-5. P2SH, P2WPKH, P2WSH and P2TR on all four binaries.
+5. **P2SH on btcd RV64: Step's own work is proved, the scripts are not joined.**
+   [`saveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashSaveRun.lean) goes from the
+   end of the unlocking script to the header of the locking script. It
+   contains the whole call to getStack.
+   [`turnRun`](../BtcLean/Impl/ISA/RV64/ScriptHashTurn.lean) goes from the
+   end of the locking script to the header of the redeem script. It contains
+   CheckErrorCondition, checkScriptParses, growslice and setStack. It needs a
+   true result, a redeem script that parses and at least one item below the
+   result. The Go allocator and growslice are contracts
+   (`MakesTables`, `GrowsList`).
+   Next, run HASH160, the push and EQUAL from the state of `saveRun`, and the
+   redeem script from the state of `turnRun`. The lemmas for the opcode loop
+   fix the script count at two (`Plain`, `PushFields`), so they need the count
+   as a parameter. Start with a redeem script that is one key push and
+   OP_CHECKSIG.
+6. P2SH on the other binaries, then P2WPKH, P2WSH and P2TR on all four.
 
 ### Commit and verification ledger
 
