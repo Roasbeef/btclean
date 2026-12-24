@@ -8799,3 +8799,5 @@ import BtcLean.Impl.ISA.RV64.GrowListCall
 import BtcLean.Impl.ISA.RV64.GrowListReply
 import BtcLean.Impl.ISA.RV64.SavedStackNew
 import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
+import BtcLean.Impl.ISA.RV64.ScriptHashRestoreRun
+import BtcLean.Impl.ISA.RV64.ScriptHashRestored
