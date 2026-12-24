@@ -4207,6 +4207,13 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.keySlots
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.length
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.VerifierCall.parseZeroKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.keyRequest
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.parseKeyAfter
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.parseKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerBranch.passZeroKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerBranch.parseZeroKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.keyCall
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.KeyParserCall.emptyKeyArguments
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

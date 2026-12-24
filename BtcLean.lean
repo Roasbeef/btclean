@@ -6202,6 +6202,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyVerifier
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyEncoding
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyLength
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParser
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseCall
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseDer
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

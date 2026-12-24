@@ -1206,6 +1206,13 @@ the [length test](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyLength.lean)
 distinguishes prefixes below 8 bytes, above 72 bytes and in between.
 All three sizes exclude the final method byte.
 
+The [x86-64 encoding returns](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParseCall.lean)
+preserve the method byte and caller frame. With DERSIG clear or
+a [passing DER check](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParseDer.lean),
+the parser reaches the public-key primitive with the original empty
+slice and the return word for +331. The existing positive-key reply
+declines this zero-length input for every scratch choice.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

@@ -3687,6 +3687,12 @@ Checked claims:
   saves the three empty-key words and splits off the method byte.
   [EmptyKeyEncodingRequest.length](X86/EngineWitnessZeroKeyLength.lean)
   selects the DERSIG length branch on the remaining signature bytes.
+* [EmptyKeyEncodingRequest.keyCall](X86/EngineWitnessZeroKeyParseDer.lean)
+  reaches the x86-64 public-key parser when DERSIG is clear or the
+  signature passes the DER check. The
+  [checked request](X86/EngineWitnessZeroKeyParseCall.lean) preserves
+  the signature and the readable zero-length key descriptor.
+  `KeyParserCall.emptyKeyArguments` proves the old reply declines it.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
