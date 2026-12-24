@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.RV64.GoTable
+import BtcLean.Impl.ISA.RV64.SavedStackNew
 import BtcLean.Impl.ISA.RV64.SavedStackRun
 
 /-!
@@ -40,17 +41,8 @@ structure Got (p : Permissions) (H : GoHeap) (a : StackArea) (g ra data : Word) 
   thread : t.regs 27 = g
   /-- The length and the capacity of the new slice. -/
   size : t.regs 11 = word n ∧ t.regs 12 = word n
-  /-- The array can be read and is aligned. -/
-  read : Span p.readable (t.regs 10) (24 * n) ∧ (t.regs 10).toNat % 8 = 0
-  /-- The array was free. -/
-  fresh : ∀ i, i < 24 * n → ¬H.live m (t.regs 10 + word i)
-  /-- It is now in use. -/
-  live : ∀ i, i < 24 * n → H.live t.mem (t.regs 10 + word i)
-  /-- All other memory in use is unchanged. -/
-  step : StackArea.Step H a (H.charge (24 * n)) m t.mem
-  /-- The array holds the headers. -/
-  copied : ∀ j, j < n → ∀ x ∈ [(0 : Word), 8, 16],
-    readLE t.mem (t.regs 10 + word (24 * j) + x) 8 = readLE m (data + word (24 * j) + x) 8
+  /-- The new array. -/
+  copy : New p H a data n m t.mem (t.regs 10)
 
 /-- Steps inside the area and in free memory keep the frame of the routine. -/
 theorem GoFrame.stepped {start heap : Memory} {spent : Nat} (f : GoFrame p H a g I start m)
@@ -155,12 +147,12 @@ theorem getStack_run (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
     ⟨by simpa using step1.grown.trans kept,
       fun x safe off => (spare x safe.live).trans (step1.kept x safe off)⟩
   refine ⟨got.pc, got.stack.trans top.symm, got.thread.trans (reply.thread.trans ask.thread),
-    got.slice.2, by rw [got.slice.1]; exact ⟨reply.read, lined⟩, fun i hi used => ?_,
-    by rw [got.slice.1]; exact fun i hi => kept.live _ (reply.live i hi),
-    by simpa using step0.trans step2, fun j lt x mem => ?_⟩
-  · rw [got.slice.1] at used
-    exact reply.fresh i hi (step0.grown.live _ used)
-  rw [got.slice.1, got.copied j (by omega) lt x mem]
+    got.slice.2, ?_⟩
+  rw [got.slice.1]
+  refine ⟨⟨reply.read, lined⟩, fun i hi used => reply.fresh i hi (step0.grown.live _ used),
+    fun i hi => kept.live _ (reply.live i hi), by simpa using step0.trans step2,
+    fun j lt x mem => ?_⟩
+  rw [got.copied j (by omega) lt x mem]
   obtain ⟨fits, -, eq⟩ := small_x mem
   rw [eq, BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
   exact f1.read (source.1.field (24 * j + x.toNat) 8 (by omega))
