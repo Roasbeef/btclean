@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.CheckSigCheckerCalls
+import BtcLean.Impl.ISA.X86.CheckSigOffsets
 import BtcLean.Impl.ISA.X86.CheckSigOperand
 import BtcLean.Impl.ISA.X86.CheckSigVectorStorage
 
@@ -57,13 +58,6 @@ theorem checkRange_slot (o : Word) (n : Nat) (fit : (o + 61440#64).toNat + n ≤
   rwa [show (checkRange sp).1 + (o + 61440#64) = sp + o by
     change sp - 61440#64 + (o + 61440#64) = sp + o
     rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this
-
-/-- Two slots with separate offsets are apart. -/
-theorem offsets_apart {a b : Word} {i j : Nat} (one : i ≤ (b - a).toNat)
-    (two : (b - a).toNat + j ≤ 2 ^ 64) : Apart (sp + a, i) (sp + b, j) := by
-  have := Apart.behind (a := sp + a) (n := j) (k := i) (b - a) one two
-  rw [BitVec.add_assoc, BitVec.add_comm a, BitVec.sub_add_cancel] at this
-  exact this.symm
 
 /-- Changes that miss the saved words and the key copy preserve both. -/
 theorem CheckMemory.held (h : CheckMemory H S base start mine news k g sp guard back key m)
