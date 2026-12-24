@@ -22,25 +22,39 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 private def loopRaw := isa_region coreAMD64EvalScript 490 1746
-private def tailRaw := isa_region coreAMD64EvalScript 8016 176
+private def tailRaw := isa_region coreAMD64EvalScript 8016 647
+private def dupRaw := isa_region coreAMD64EvalScript 6656 258
+private def midRaw := isa_region coreAMD64EvalScript 9663 744
 
 /-- The loop, the push opcodes and the common exit. -/
 def loopCode := loopRaw.val
 
-/-- The success exit and the copy of a single byte. -/
+/-- The success exit, the copy of a single byte and the second half of DUP. -/
 def tailCode := tailRaw.val
+
+/-- The first half of DUP. -/
+def dupCode := dupRaw.val
+
+/-- The short copies of DUP and the exit for a short stack. -/
+def midCode := midRaw.val
 
 /-- The parts of EvalScript that a simple script can reach. -/
 inductive Piece where
   /-- The loop, the push opcodes and the common exit. -/
   | loop
-  /-- The success exit and the copy of a single byte. -/
+  /-- The success exit, the copy of a single byte and the second half of DUP. -/
   | tail
+  /-- The first half of DUP. -/
+  | dup
+  /-- The short copies of DUP and the exit for a short stack. -/
+  | mid
 
 /-- The offset of the part. -/
 def Piece.offset : Piece → Nat
   | .loop => 490
   | .tail => 8016
+  | .dup => 6656
+  | .mid => 9663
 
 /-- The linked address of the part. -/
 def Piece.base (k : Piece) : Word := coreAMD64EvalScriptBase + BitVec.ofNat 64 k.offset
@@ -49,6 +63,8 @@ def Piece.base (k : Piece) : Word := coreAMD64EvalScriptBase + BitVec.ofNat 64 k
 def Piece.image : Piece → Array (BitVec 8)
   | .loop => loopCode
   | .tail => tailCode
+  | .dup => dupCode
+  | .mid => midCode
 
 /-- Each part is a slice of the function. -/
 private theorem Piece.slice (k : Piece) :
@@ -57,6 +73,8 @@ private theorem Piece.slice (k : Piece) :
   cases k
   · exact ⟨_, by decide +kernel, loopRaw.property⟩
   · exact ⟨_, by decide +kernel, tailRaw.property⟩
+  · exact ⟨_, by decide +kernel, dupRaw.property⟩
+  · exact ⟨_, by decide +kernel, midRaw.property⟩
 
 variable {p : Permissions} {m : Memory}
 
@@ -68,5 +86,13 @@ theorem Linked.piece (h : Linked p m) (k : Piece) :
   refine ⟨region_mapped (h .eval).1 _ _, ?_⟩
   rw [region_size fits]
   exact (h .eval).2.field k.offset n fits
+
+/-- A jump into another part goes on there. -/
+theorem enterPiece {pc fs : Word} {r : Nat → Word} {f : Flags} {post : State → Prop} (k : Piece)
+    (j : Nat) (h : Linked p m) (at_ : pc = k.base + BitVec.ofNat 64 j)
+    (next : Mapped k.base k.image m → UserSpan p.executable k.base k.image.size →
+      CheckedArrives p ⟨k.base + BitVec.ofNat 64 j, r, f, m, fs⟩ post) :
+    CheckedArrives p ⟨pc, r, f, m, fs⟩ post :=
+  at_ ▸ next (h.piece k).1 (h.piece k).2
 
 end BtcLean.Impl.ISA.X86.Interpreter
