@@ -3782,6 +3782,17 @@ Checked claims:
   equals HASH160 of the empty key.
   [zeroKeySigTrace_of_weight](RV64/VerifyZeroKeySigTrace.lean)
   retains the caller, checker, witness and selected transaction.
+* [ZeroKeySigCall.bothResult](RV64/VerifyBothNullResult.lean)
+  takes two empty operands through the linked RV64 checker. The helper
+  clears the result byte and restores the interpreter frame.
+  [VectorFramedResult.selectBothNull](RV64/VerifyBothNullConsume.lean)
+  consumes the two null headers without a delete.
+* [ZeroKeyResultDepth.exit](RV64/VerifyZeroKeyResultExit.lean)
+  returns from EvalScript with one false item and a cleared status word.
+  [ZeroKeyResultExit.finishFalse](RV64/VerifyZeroKeyResultReturned.lean)
+  tests that item, releases the optional saved copy and active array,
+  restores the caller and returns zero with error 2. These lemmas start
+  from the indicated intermediate states.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

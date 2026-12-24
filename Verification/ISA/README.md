@@ -1337,6 +1337,20 @@ carries the two original stack vectors and the EvalScript return
 link at offset 7352. This path reaches EvalChecksig. The mismatch
 return above covers the other comparison result.
 
+When both operands are empty, the
+[checker](../../BtcLean/Impl/ISA/RV64/VerifyBothNullReturn.lean)
+compares the key bounds without reading a payload byte.
+[The helper return](../../BtcLean/Impl/ISA/RV64/VerifyBothNullResult.lean)
+clears the success byte at `child sp + 202`. The null key skips
+the delete and the reload. The signature pop starts at EvalScript
+offset 7402 with the two bounds in registers 13 and 15.
+[EvalScript returns](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultExit.lean)
+one in register 10, a single false item and status zero.
+[VerifyScript](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultReturned.lean)
+then returns zero with error 2 at `0x4000`. These conditional results
+still need a single trace from the selected matching input through
+the helper and both returns. See [the handoff](../../docs/next.md).
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
