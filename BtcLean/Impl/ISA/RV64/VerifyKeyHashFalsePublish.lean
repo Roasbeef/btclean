@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open VerifyWitness (sp)
@@ -47,7 +47,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 allocation, writes a null header and skips the copy. It retains every
 register needed for the stack depth computation. -/
 theorem initializeFalse
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
     (top : s.regs 2 = child sp) (slot : s.regs 25 = headers 4)
     (source : s.regs 26 = booleanVector false) :
@@ -83,7 +83,7 @@ theorem initializeFalse
 /-- A single empty result is published into the just-emptied stack,
 and the saved CHECKSIG opcode transfers to the depth check. -/
 theorem publishFalse
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
     (top : s.regs 2 = child sp) (head : s.regs 9 = sp + 56)
     (slot : s.regs 25 = headers 4) (source : s.regs 26 = booleanVector false)

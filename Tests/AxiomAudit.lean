@@ -4440,6 +4440,16 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.checkSigAnswer_emptySignature
 #assert_axioms BtcLean.Impl.ISA.Spend.checkSigAnswer_emptyKey
 #assert_axioms BtcLean.Impl.ISA.Spend.CheckSigReturned.answer
+#assert_axioms BtcLean.Impl.ISA.Spend.Clean.scriptCode
+#assert_axioms BtcLean.Impl.ISA.Spend.Clean.separatorFree
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.prepare
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.ScriptMemory.encodings
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.AtChecker.decides
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.Decides.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.Answered.finish
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.Decided.returned
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.BadEncoding.returned
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck.checkSig
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_answer
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_scriptHashAnswer
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_pubKey

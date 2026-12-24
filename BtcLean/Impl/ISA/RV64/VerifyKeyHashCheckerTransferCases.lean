@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open VerifyWitness (sp)
@@ -59,7 +59,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Both nonempty copy paths reach the same header update, with the
 new signature matching each original byte and every other byte preserved. -/
-theorem copySignature (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem copySignature (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64CheckECDSASignatureBase + (if n = 1 then 460 else 252))
     (dest : s.regs 10 = signatureBuffer) (src : s.regs 11 = ptr) (len : s.regs 12 = word n)
     (one : s.regs 15 = 1) (held : SignatureLive r s.regs n)

@@ -139,7 +139,8 @@ theorem cutStore (reads : ScriptDelete.CutReads m heap)
   · exact (away (by decide) : DisjointRead deleteScratch 336 (sp + 56) 24).field i 8 hi
   · exact (away (by decide) : DisjointRead resultBuffer 15000 (sp + 56) 24).field i 8 hi
   · exact (away (by decide) : DisjointRead codeObject 32 (sp + 56) 24).field i 8 hi
-  have own : BtcLean.Impl.ISA.Barrier.Private (KeyHash.retained ptr address array signature key) resultBuffer 15000 := by
+  have own : BtcLean.Impl.ISA.Barrier.Private (KeyHash.retained ptr address array signature key)
+      resultBuffer 15000 := by
     apply EngineWitness.interval (by decide)
     intro x lo _ taken
     have below := space x taken

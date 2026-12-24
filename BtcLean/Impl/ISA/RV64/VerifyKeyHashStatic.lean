@@ -29,8 +29,8 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
-  {x z v w u y t : State} {one two three : Memory}
+variable {script sig hash signature key : List UInt8} {ptr address array fresh : Word}
+  {x z v w u y t : State} {one two three heap : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
 
@@ -77,15 +77,37 @@ theorem checkedStatic (path : CheckedTrace permissions s t) :
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+/-- The locking script of a P2PKH output for this commitment. -/
+abbrev keyHashScript (hash : List UInt8) : List UInt8 :=
+  118 :: 169 :: 20 :: (hash ++ [136, 172])
+
+/-- Every static byte agrees with the entry image for this locking script. -/
+def ScriptImage (script : List UInt8) (heap : Memory) : Prop :=
+  Keeps staticByte (VerifySequenceFixture.memory script) heap
+
+omit supplied in
+/-- The P2PKH locking script is within the interpreter's limit. -/
+theorem keyHashSmall (size : hash.length = 20) : (keyHashScript hash).length ≤ 10000 := by
+  simp [keyHashScript, size]
+
+/-- A twenty-byte commitment gives a script within that limit. Lemmas for
+an arbitrary script then apply to the P2PKH image without an extra step. -/
+instance : Coe (hash.length = 20) ((keyHashScript hash).length ≤ 10000) := ⟨keyHashSmall⟩
+
 /-- The common initial image supplies the locking prevector, code,
 static tables and guard cell at every subsequent opcode. -/
-def ImageAt (hash : List UInt8) (heap : Memory) : Prop :=
-  Keeps staticByte (VerifySequenceFixture.memory (118 :: 169 :: 20 :: (hash ++ [136, 172]))) heap
+abbrev ImageAt (hash : List UInt8) (heap : Memory) : Prop :=
+  ScriptImage (keyHashScript hash) heap
 
 /-- A checked instruction sequence preserves the caller's image. -/
-theorem ImageAt.trace (before : ImageAt hash s.mem)
-    (path : CheckedTrace permissions s t) : ImageAt hash t.mem :=
+theorem ScriptImage.trace (before : ScriptImage script s.mem)
+    (path : CheckedTrace permissions s t) : ScriptImage script t.mem :=
   fun p hp => (checkedStatic path p hp).trans (before p hp)
+
+/-- Writes that miss every static byte preserve the image. -/
+theorem ScriptImage.after (before : ScriptImage script m) (same : Keeps staticByte m heap) :
+    ScriptImage script heap :=
+  fun p hp => (same p hp).trans (before p hp)
 
 /-- The reader writes its private slots and temporary vector.
 The spare push writes the payload and end pointer. All bytes in

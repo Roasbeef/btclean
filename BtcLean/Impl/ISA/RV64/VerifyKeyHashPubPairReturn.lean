@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -76,22 +76,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Every admissible full compact response with these in-range scalars
 reaches the verifier with both objects and status one. -/
 theorem AtPair.success (filled : AtPair left right a e f)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (good : Spend.keyParses key = true)
+    (size : script.length ≤ 10000) (good : Spend.keyParses key = true)
     (pair : Pair32 signature.dropLast left right)
     (lo : natOfBytes left < groupOrder) (hi : natOfBytes right < groupOrder)
     (reply : PairReply sig f g) : ∃ out, ParsedDer encode sig key left right v t a g out := by
   have post := filled.answer pair lo hi reply
   have frame := filled.frame.trans (post.derWrites filled.live.1 filled.dest)
   have writes := h.writesBelow (der.scratch.trans frame.scratch)
-  have image := writes.image start.memory.inputs.image
+  have image := writes.image start.image
   have old := post.derSaved filled.live.1 filled.dest filled.saved
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨_, link, _, _, _, held⟩ := der.entry
   obtain ⟨before, y, path, inst, step, pc, keep, bit, same⟩ :=
     derGood mapped ex (filled.live.after post.kept) old held.1.1 (by rw [link]; decide)
-      (writes.guard start.memory.inputs.guard) post.result
+      (writes.guard start.guard) post.result
   rw [← post.link.trans filled.request.saved.1] at path
   refine ⟨y, ⟨before, y, path, inst, step, rfl⟩, pc.trans link, bit, held.restored keep,
     same.symm ▸ frame, same.symm ▸ der.scratch.trans frame.scratch, ?_, ?_⟩

@@ -31,7 +31,7 @@ variable {body : TxBody} {method : UInt8} {i n : Nat}
 open Script.Sighash (anyoneCanPay)
 open Core.Legacy (inputCount inputPrefix)
 open BtcLean.Serialize
-variable {tx : Tx} {coin : Coin} {input : TxIn} {hash : List UInt8}
+variable {tx : Tx} {coin : Coin} {input : TxIn} {script : List UInt8}
 
 /-- A callee preserving the ABI and the caller's saves while advancing
 the SHA stream restores the signing invariant for the new bytes. -/
@@ -72,7 +72,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Every return from the effective count call reaches the input
 loop with the exact saved count and the corresponding byte stream. -/
 theorem CountSite.resume (h : CountSite body i method s t u)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (valid : i < body.inputs.val.length)
     (post : CompactPost u (countLink method) (inputPrefix body method.toUInt32) v) :
     ∃ w, CheckedTrace permissions v w ∧ AtInputs body i method s w := by

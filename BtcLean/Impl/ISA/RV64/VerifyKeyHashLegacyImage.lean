@@ -25,7 +25,7 @@ open VerifySequenceFixture (executable imageIndex)
 
 set_option maxRecDepth 32768
 
-variable {hash : List UInt8} {m : Memory} {tx : Tx} {i : Nat} {coin : Coin}
+variable {script : List UInt8} {m : Memory} {tx : Tx} {i : Nat} {coin : Coin}
 
 /-- Selecting the caller before loading the script produces the same
 initial memory as installing the pinned split loader over this transaction. -/
@@ -35,10 +35,10 @@ theorem caller_memory (tx : Tx) (i : Nat) (coin : Coin) (sig pk : List UInt8) :
 
 /-- Every checker field and transaction byte retains its initial value
 in the protected image at the selected call. -/
-theorem ImageAt.keepsCaller (h : ImageAt (supplied := caller tx i coin) hash m)
-    (size : hash.length = 20) : Tokenizer.Keeps Core.Legacy.region (image tx.body i coin) m := by
-  have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
-  have original := Core.Legacy.caller_kept tx i coin (legacySpace small)
+theorem ScriptImage.keepsCaller (h : ScriptImage (supplied := caller tx i coin) script m)
+    (size : script.length ≤ 10000) :
+    Tokenizer.Keeps Core.Legacy.region (image tx.body i coin) m := by
+  have original := Core.Legacy.caller_kept tx i coin (legacySpace size)
   intro a inside
   have fixed : staticByte a := by
     unfold Core.Legacy.region at inside
@@ -48,8 +48,8 @@ theorem ImageAt.keepsCaller (h : ImageAt (supplied := caller tx i coin) hash m)
 
 /-- The linked SignatureHash instructions are mapped and executable
 in the very image preserved by the caller. -/
-theorem ImageAt.signatureHash [supplied : Core.CallerMemory (BitVec 64)]
-    (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.signatureHash [supplied : Core.CallerMemory (BitVec 64)]
+    (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64SignatureHashBase coreRV64SignatureHash m ∧
     TextAccess permissions coreRV64SignatureHashBase coreRV64SignatureHash.size :=
   ⟨h.mapped size (imageIndex coreRV64SignatureHashBase) rfl (by decide +kernel),

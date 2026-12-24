@@ -59,10 +59,10 @@ structure Request (before chunk : List UInt8) (ret : Word) (s : State) : Prop wh
     DisjointRead 0x7000 ((s.regs 2).toNat - 0x7000) context 104 ∧
     DisjointRead 0x7000 ((s.regs 2).toNat - 0x7000) (s.regs 11) chunk.length
 
-variable [supplied : Core.CallerMemory (BitVec 64)] {hash : List UInt8}
+variable [supplied : Core.CallerMemory (BitVec 64)] {script : List UInt8}
 
 /-- The retained image supplies both the write symbol and its execute permission. -/
-theorem writeText (image : ImageAt hash m) (size : hash.length = 20) :
+theorem writeText (image : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64Sha256WriteBase coreRV64Sha256Write m ∧
       TextAccess permissions coreRV64Sha256WriteBase coreRV64Sha256Write.size :=
   ⟨image.mapped size (imageIndex coreRV64Sha256WriteBase) rfl (by decide +kernel),

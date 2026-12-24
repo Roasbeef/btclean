@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -39,8 +39,8 @@ variable {addr ret : Word} {chunk : List UInt8}
 /-- The first trailer write appends the selected transaction's
 lock time, preserving the saved method and its return address. -/
 theorem Sending.lockTime (h : Sending entry tx.body i method bytes s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
-    (size : hash.length = 20) (limits : TxLimits tx.body)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000) (limits : TxLimits tx.body)
     (selected : tx.body.inputs.val[i]? = some input)
     (pc : s.pc = coreRV64SignatureHashBase + 710) (fits : bytes.length + 4 < 2 ^ 64) :
     WriteThrough bytes (Codec.encode tx.body.lockTime) (coreRV64SignatureHashBase + 726) s
@@ -62,7 +62,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The second trailer write appends the original method from the
 saved argument, then returns to the digest initialization site. -/
 theorem Sending.tag (h : Sending entry body i method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (mode : entry.regs 14 = word method.toNat)
     (pc : s.pc = coreRV64SignatureHashBase + 726) (fits : bytes.length + 4 < 2 ^ 64) :
     WriteThrough bytes (Codec.encode method.toUInt32) (coreRV64SignatureHashBase + 740) s

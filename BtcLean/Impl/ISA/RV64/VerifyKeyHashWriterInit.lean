@@ -27,14 +27,14 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable [supplied : Core.CallerMemory (BitVec 64)] {hash : List UInt8}
+variable [supplied : Core.CallerMemory (BitVec 64)] {script : List UInt8}
 
 /-- The constructor called from SignatureHash uses the supplied local
 receiver and returns to the instruction following the linked call. -/
 theorem initReceiver (pc : s.pc = coreRV64Sha256CtorBase)
     (link : s.regs 1 = coreRV64SignatureHashBase + 228)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 10 = context)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) :
     ∃ t, CheckedTrace permissions s t ∧ t.pc = coreRV64SignatureHashBase + 228 ∧
       ParserKept s.regs t.regs ∧ t.mem = ready s.mem ∧ Core.Sha.Initial t.mem context := by

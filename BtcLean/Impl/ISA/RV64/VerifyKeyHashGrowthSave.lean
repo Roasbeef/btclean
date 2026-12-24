@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthStubs
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthRequest
+import BtcLean.Impl.ISA.RV64.VerifyScriptImage
 
 /-!
   # The RV64 script capacity frame

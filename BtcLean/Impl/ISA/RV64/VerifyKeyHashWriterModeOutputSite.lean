@@ -25,7 +25,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -34,19 +35,20 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 
 /-- The input exit supplies the measured count and caller,
 including the NONE path with its own link. -/
 theorem Cursor.outputSite (h : Cursor entry tx.body i (inputCount tx.body method.toUInt32)
-    method (records tx.body i (inputCount tx.body method.toUInt32) method hash signature size) s)
+    method (records tx.body i (inputCount tx.body method.toUInt32) method signed) s)
     (pc : s.pc = coreRV64SignatureHashBase + 690)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
+    (limits : Spend.TxLimits tx.body)
+    (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     let before := records tx.body i (inputCount tx.body method.toUInt32)
-      method hash signature size
+      method signed
     ∃ t, CheckedTrace permissions s t ∧ Sending entry tx.body i method before t ∧
       CompactEntry before (outputCount tx.body i method.toUInt32) (outputLink method) t := by
   intro before
@@ -61,7 +63,7 @@ theorem Cursor.outputSite (h : Cursor entry tx.body i (inputCount tx.body method
   rw [← pc] at run
   have base := (same 2 (by decide)).trans top
   have stream := mem.symm ▸ h.stream
-  have bound : before.length ≤ 2 ^ 22 := SerializerInputs.bound limits size _
+  have bound : before.length ≤ 2 ^ 29 := Spend.LegacySigning.input_bound limits small _
   have fits := (Core.Legacy.outputCount_valid regular).trans limits.outputs
   refine ⟨t, run, ⟨⟨base, (same 3 (by decide)).trans gp, (same 4 (by decide)).trans tp⟩,
     count, ⟨(same 20 (by decide)).trans ctx, (same 21 (by decide)).trans txreg,
@@ -79,13 +81,13 @@ theorem Cursor.outputSite (h : Cursor entry tx.body i (inputCount tx.body method
 of the two actual return links. -/
 theorem Sending.countReturned
     (h : Sending entry body i method
-      (records body i (inputCount body method.toUInt32) method hash signature size) s)
+      (records body i (inputCount body method.toUInt32) method signed) s)
     (valid : i < body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
     (post : CompactPost s (outputLink method)
-      (records body i (inputCount body method.toUInt32) method hash signature size ++
+      (records body i (inputCount body method.toUInt32) method signed ++
         CompactSize.encode (UInt64.ofNat (outputCount body i method.toUInt32))) t) :
-    Sending entry body i method (outputs body i 0 method hash signature size) t := by
+    Sending entry body i method (outputs body i 0 method signed) t := by
   rw [outputs_start valid regular]
   exact h.advance post.kept post.changes.inputs post.stream
 

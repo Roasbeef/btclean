@@ -33,7 +33,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -83,15 +83,15 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A parsed key and two in-range, short-form DER fields reach the
 verifier with both measured objects for every admitted reply. -/
-theorem parse (start : CheckerResumed hash signature key ptr address array
-    r q digest s) (rep : Faithful encode sig) (size : hash.length = 20)
+theorem parse (start : AfterHash script signature key q digest s) (rep : Faithful encode sig)
+    (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (good : Spend.keyParses key = true) (pair : ShortPair signature.dropLast left right pad skip)
     (lo : natOfBytes left < groupOrder) (hi : natOfBytes right < groupOrder) :
     ∃ v t, Checked encode sig signature key left right pad skip s v t := by
   have bound : key.length ≤ 65 := by have := keyCopyLength shape; omega
   obtain ⟨v, t, h⟩ := start.parse size shape
-  have request := h.request start.memory.inputs.image size bound
+  have request := h.request start.image size bound
   refine ⟨v, t, h, request, request.reply bound encode, ?_⟩
   intro w pub
   obtain ⟨a, der⟩ := h.der start size bound limit request good pub

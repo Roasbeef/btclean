@@ -36,8 +36,6 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The method has returned its decision to the helper. -/
 structure Answered (flags : Flags) (script code signature key : List UInt8)
     (buffer ptr address array : Word) (r : Nat → Word) (result : Bool) (s t : State) : Prop where
-  /-- The path may contain library calls. -/
-  path : Steps s t
   /-- Control is at the store of the decision. -/
   pc : t.pc = coreRV64EvalCheckSigBase + 530
   /-- The result register holds the decision. -/
@@ -57,7 +55,8 @@ structure Answered (flags : Flags) (script code signature key : List UInt8)
 theorem AtChecker.reject (h : AtChecker flags 0 script code signature key buffer ptr address
     array r s w) (pos : 0 < key.length) (bound : key.length ≤ 520)
     (bad : ¬ Spend.HasKeyShape key) :
-    ∃ u, Answered flags script code signature key buffer ptr address array r false w u := by
+    ∃ u, Steps w u ∧
+      Answered flags script code signature key buffer ptr address array r false w u := by
   cases key with
   | nil => simp at pos
   | cons tag rest =>

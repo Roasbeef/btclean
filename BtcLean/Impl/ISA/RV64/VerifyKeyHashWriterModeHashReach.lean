@@ -45,7 +45,7 @@ def HashThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
     (size : hash.length = 20)
     (verdict : Bool) (next : State → State → Prop) : Prop :=
   MessageThrough tx i coin input hash token key method size verdict fun entry s =>
-    DigestThrough entry (message tx.body i hash token.data method) s fun out =>
+    DigestThrough entry (message tx.body i (Spend.keyHashCode hash token.data) method) s fun out =>
       MessagePost entry out
         (Script.Sighash.legacy (Spend.keyHashCode hash token.data) tx i method.toUInt32) ∧
         next entry out
@@ -70,7 +70,8 @@ theorem reachHash_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.tx
   intro ptr address array r q v entry s hashCall _ pc live _
   have image := hashCall.memory.inputs.image
   apply (live.doubleHash image size hashCall.memory.inputs.guard hashCall.args pc
-    (message_fits limits valid regular size)).extend
+    (message_fits limits (scriptSource hashCall size).held.1.bound
+      (scriptSource hashCall size).tokens valid regular)).extend
   intro out post _
   rw [Script.Sighash.legacy_eq_digest _ tx valid
     (fun h => Nat.lt_of_not_ge fun le => regular ⟨h, le⟩)]

@@ -186,7 +186,8 @@ theorem ScriptMemory.leave (h : ScriptMemory version script code signature key b
     obtain ⟨u, t, path, ret, step, site, restored, value, final⟩ := ending
     exact ⟨t, ⟨_, (Steps.checked through).trans ((Steps.reply reply).append back),
       u, t, path, ret, step, rfl⟩, site, restored,
-      (value.trans (all 8 (by decide) (by decide) (by decide) (by decide))).trans value₁, final.trans same⟩
+      (value.trans (all 8 (by decide) (by decide) (by decide) (by decide))).trans value₁,
+        final.trans same⟩
   rw [ite_eq_right long] at pc₁
   have ending := epilogue (test.mapped loaded ex.2) ex top even
     (q := a.regs) ((keep 2 (by decide) (by decide) (by decide)).trans stack)

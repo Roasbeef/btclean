@@ -26,7 +26,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open Core.SequencePool (headers payload reader)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -44,7 +44,7 @@ variable {keep : Word → Prop}
 /-- From the allocator return, the pointer stores and byte copy fill
 one slot at the base of the current array. -/
 theorem ResultAllocation.fill (alloc : ResultAllocation keep s t)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (top : s.regs 2 = child sp) :
     CheckedArrives permissions t (fun a =>
       a.pc = coreRV64EvalScriptBase + 7580 ∧ a.regs 15 = booleanDestination true ∧
@@ -71,7 +71,7 @@ theorem ResultAllocation.fill (alloc : ResultAllocation keep s t)
 /-- The filled vector becomes the only stack item. The real opcode
 selects the depth check with the computed memory and saved registers. -/
 theorem ResultAllocation.publish (alloc : ResultAllocation keep s t)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (top : s.regs 2 = child sp) (head : s.regs 9 = sp + 56)
     (empty : s.mem = emptyItems m (headers 4)) (op : readLE m (child sp + 204) 4 = 172) :
     CheckedArrives permissions t (fun y =>

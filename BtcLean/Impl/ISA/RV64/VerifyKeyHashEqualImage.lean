@@ -29,7 +29,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {script sig hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -57,24 +57,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A word installed in the static portion of the image remains
 available at its linked address with its original contents. -/
-theorem ImageAt.field {base val : Word} (h : ImageAt hash m) (size : hash.length = 20)
-    (entry :
-      (VerifySequenceFixture.parts (118 :: 169 :: 20 :: (hash ++ [136, 172])))[imageIndex base]? =
-        some (.field base val))
+theorem ScriptImage.field {base val : Word} (h : ScriptImage script m)
+    (small : script.length ≤ 10000)
+    (entry : (VerifySequenceFixture.parts script)[imageIndex base]? = some (.field base val))
     (loc : 0x8000 ≤ base.toNat ∧ base.toNat + 8 ≤ 0x1000000) :
     readLE m base 8 = val := by
-  have small : (118 :: 169 :: 20 :: (hash ++ [136, 172])).length ≤ 10000 := by simp [size]
   rw [Keeps.read h (staticSpan (by omega))]
   exact Segment.readFieldWith (ordered small) entry
 
 /-- The equality handler still sees its linked inverse of three. -/
-theorem ImageAt.factor (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.factor (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64InverseThreeBase coreRV64InverseThree m :=
   h.mapped size (imageIndex coreRV64InverseThreeBase) rfl (by decide)
 
 /-- The loaded comparison stub reaches the resolved service.
 The transfer preserves every argument and callee-saved register. -/
-theorem ImageAt.compare (h : ImageAt hash m) (size : hash.length = 20)
+theorem ScriptImage.compare (h : ScriptImage script m) (size : script.length ≤ 10000)
     (r : Nat → Word) :
     CheckedArrives permissions ⟨coreRV64MemcmpPLTBase, r, m⟩ (fun t =>
       t.pc = 0x5200 ∧ t.mem = m ∧ ∀ j, j ≠ 6 → j ≠ 28 → t.regs j = r j) := by

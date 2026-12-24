@@ -51,12 +51,12 @@ and scratch below the local frame, all in disjoint regions. -/
 theorem AtVersion.request (h : AtVersion method s t)
     (image : ImageAt (supplied := caller tx i coin) hash s.mem) (size : hash.length = 20)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
-    (top : s.regs 2 = hashFrame) (signature : List UInt8) :
+    (top : s.regs 2 = hashFrame) (code : List UInt8) :
     Request [] (Codec.encode tx.body.version) (coreRV64SignatureHashBase + 254) t := by
   let supplied := caller tx i coin
   have current := image.trace h.trace
   have ex := (current.signatureHash size).2
-  have src := h.argument image size limits selected (Spend.keyHashCode hash signature)
+  have src := h.argument image size limits selected code
   rw [Core.Legacy.version_prefix] at src
   have stack := (h.live.2.2 2 (by decide)).trans top
   have count : (Codec.encode tx.body.version).length = 4 := rfl

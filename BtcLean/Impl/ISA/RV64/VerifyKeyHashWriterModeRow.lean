@@ -26,7 +26,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -46,8 +47,8 @@ def Iteration (body : TxBody) (i j : Nat) (method : UInt8) (bytes code : List UI
       else OtherThrough bytes x method s next
 
 /-- A postcondition follows all replies on the same selected branch. -/
-theorem Iteration.extend (h : Iteration body i j method bytes hash s P)
-    (step : ∀ {out}, P out → Q out) : Iteration body i j method bytes hash s Q := by
+theorem Iteration.extend (h : Iteration body i j method bytes code s P)
+    (step : ∀ {out}, P out → Q out) : Iteration body i j method bytes code s Q := by
   obtain ⟨active, x, get, run⟩ := h
   refine ⟨active, x, get, ?_⟩
   split at run <;> rename_i choose
@@ -57,22 +58,22 @@ theorem Iteration.extend (h : Iteration body i j method bytes hash s P)
   exact run.extend step
 
 /-- Every reached input path admits at least one successor. -/
-theorem Iteration.witness (h : Iteration body i j method bytes hash s P) : ∃ out, P out := by
+theorem Iteration.witness (h : Iteration body i j method bytes code s P) : ∃ out, P out := by
   obtain ⟨_, _, _, run⟩ := h
   split at run <;> exact run.witness
 
 /-- The current cursor selects the actual source and advances one
 position with the exact next independent prefix. -/
-theorem Position.step (size : hash.length = 20)
-    (h : Position entry tx.body i j method (records tx.body i j method hash signature size) s)
-    (source : ScriptSource (supplied := caller tx i coin) hash
-      (Spend.keyHashCode hash signature) entry)
+theorem Position.step
+    (h : Position entry tx.body i j method (records tx.body i j method signed) s)
+    (source : ScriptSource (supplied := caller tx i coin) script
+      signed.code.val base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < inputCount tx.body method.toUInt32) :
-    Iteration tx.body i j method (records tx.body i j method hash signature size)
-      (Spend.keyHashCode hash signature) s
+    Iteration tx.body i j method (records tx.body i j method signed)
+      signed.code.val s
       (Position entry tx.body i (j + 1) method
-        (records tx.body i (j + 1) method hash signature size)) := by
+        (records tx.body i (j + 1) method signed)) := by
   let supplied := caller tx i coin
   obtain ⟨pc, live, off⟩ := h
   rw [ite_eq_left active] at pc
@@ -81,11 +82,12 @@ theorem Position.step (size : hash.length = 20)
   · rw [(Core.Legacy.inputSource_selected active).mpr chosen]
     refine ⟨input, selected, ?_⟩
     rw [ite_eq_left chosen]
-    exact live.chosen size source limits selected active pc (off active) chosen
+    exact live.chosen source limits selected active pc (off active) chosen
   have valid := (List.getElem?_eq_some_iff.mp selected).choose
   have pos := Core.Legacy.inputSource_valid valid active
   refine ⟨_, List.getElem?_eq_getElem pos, ?_⟩
   rw [ite_eq_right chosen]
-  exact live.other size source.image source.guard limits selected active pc chosen
+  exact live.other source.size source.image source.guard limits source.held.1.bound selected active
+      pc chosen
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes

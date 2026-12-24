@@ -26,7 +26,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -35,7 +36,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 variable {P Q : State → Prop} {n : Nat}
 
 /-- A substituted output writes the local blank. Otherwise the
@@ -68,18 +69,19 @@ theorem OutputIteration.witness (h : OutputIteration body i j method bytes s P) 
 /-- An effective position executes the selected caller and writer
 and reaches the next cursor with the exact independent prefix. -/
 theorem AtOutput.step
-    (h : AtOutput entry tx.body i j method (outputs tx.body i j method hash signature size) s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
+    (h : AtOutput entry tx.body i j method (outputs tx.body i j method signed) s)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (limits : TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
+    (limits : TxLimits tx.body)
+    (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
     (active : j < outputCount tx.body i method.toUInt32) :
-    OutputIteration tx.body i j method (outputs tx.body i j method hash signature size) s
+    OutputIteration tx.body i j method (outputs tx.body i j method signed) s
       (AtOutput entry tx.body i (j + 1) method
-        (outputs tx.body i (j + 1) method hash signature size)) := by
+        (outputs tx.body i (j + 1) method signed)) := by
   refine ⟨active.trans_le (Core.Legacy.outputCount_valid regular), ?_⟩
   split
-  · exact h.substitute image guard limits selected regular active (by assumption)
-  exact h.original image guard limits selected regular active (by assumption)
+  · exact h.substitute image guard limits small selected regular active (by assumption)
+  exact h.original image guard limits small selected regular active (by assumption)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes

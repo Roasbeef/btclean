@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open BtcLean.Serialize
@@ -51,7 +51,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The live output selector passes the full amount and the script
 object from this very row, advancing both cursors before the call. -/
 theorem OutputLive.rowCall (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (active : j < body.outputs.val.length)
     (pos : OutputPosition body j s) (header : HeaderAt s.mem body) :
     CheckedArrives permissions s fun t =>
@@ -88,7 +88,7 @@ theorem OutputLive.rowCall (h : OutputLive entry body bytes s)
 /-- The returned output writer repeats only if the advanced index
 is below the count. The final row reaches the lock-time load. -/
 theorem OutputLive.rowBack (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (fit : j ≤ body.outputs.val.length)
     (pc : s.pc = coreRV64SignatureHashBase + 1168) (regs : OutputRegs j s.regs) :
     CheckedArrives permissions s fun t =>

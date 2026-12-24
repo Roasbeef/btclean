@@ -27,7 +27,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -36,24 +37,22 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 
 /-- The measured output prefix follows the same selected inputs
 as the independent signing body. -/
-def outputs (body : TxBody) (i j : Nat) (method : UInt8) (hash signature : List UInt8)
-    (size : hash.length = 20) : List UInt8 :=
+def outputs (body : TxBody) (i j : Nat) (method : UInt8) (signed : Script) : List UInt8 :=
   SerializerOutputs.bytes (LegacySigning.modified body i
-    (LegacyInputs.keyHashScript hash signature size) method.toUInt32) j
+    signed method.toUInt32) j
 
 /-- The first output prefix adds the effective output count to
 the completed effective inputs. -/
 theorem outputs_start (valid : i < body.inputs.val.length)
-    (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
-    (size : hash.length = 20) :
-    outputs body i 0 method hash signature size =
-      records body i (inputCount body method.toUInt32) method hash signature size ++
+    (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i)) :
+    outputs body i 0 method signed =
+      records body i (inputCount body method.toUInt32) method signed ++
         CompactSize.encode (UInt64.ofNat (outputCount body i method.toUInt32)) :=
-  Core.Legacy.output_start valid regular (LegacyInputs.keyHashScript hash signature size)
+  Core.Legacy.output_start valid regular signed
 
 /-- The signing call, output selector and SHA receiver stay live through the loop. -/
 structure Sending (entry : State) (body : TxBody) (i : Nat) (method : UInt8)

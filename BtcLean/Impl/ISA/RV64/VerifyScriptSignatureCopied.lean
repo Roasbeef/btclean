@@ -155,7 +155,8 @@ theorem KeyCopied.copySignature (h : KeyCopied script code signature key buffer 
     pending.inputs.signatureSpan fresh
   have wide : Local call.mem u.mem :=
     .frame fun _ _ gap => writes₁ _ _ (gap.storeField 0 64 (by decide))
-  refine ⟨v, (path.append run).trans move, stop, live, ?_, ⟨?_, input.source.bound, ?_⟩, pending.fill bound keyBound fresh copy.1,
+  refine ⟨v, (path.append run).trans move, stop, live, ?_, ⟨?_, input.source.bound, ?_⟩,
+      pending.fill bound keyBound fresh copy.1,
     (confined.trans wide).trans (.payload copy.1 (by omega))⟩
   · have frame := copy.1
     unfold Framed at frame

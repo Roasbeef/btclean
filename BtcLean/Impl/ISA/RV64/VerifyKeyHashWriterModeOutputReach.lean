@@ -45,12 +45,13 @@ def OutputCountThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
     (hash : List UInt8) (token key : Script.Token) (method : UInt8) (size : hash.length = 20)
     (verdict : Bool) (next : State → State → Prop) : Prop :=
   let bytes := records tx.body i (inputCount tx.body method.toUInt32)
-    method hash token.data size
+    method (Spend.LegacyInputs.keyHashScript hash token.data size)
   InputsThrough tx i coin input hash token key method size verdict fun entry s =>
     ∃ call, CheckedTrace permissions s call ∧ Sending entry tx.body i method bytes call ∧
       CompactThrough bytes (outputCount tx.body i method.toUInt32) (outputLink method) call
         fun out => Sending entry tx.body i method
-          (outputs tx.body i 0 method hash token.data size) out ∧ next entry out
+          (outputs tx.body i 0 method
+            (Spend.LegacyInputs.keyHashScript hash token.data size)) out ∧ next entry out
 
 /-- Every permitted response reaches the effective output test
 or the lock time with the checked count in the stream. -/
@@ -72,7 +73,8 @@ theorem reachOutputCount_of_weight (weight : b.WeightWithinLimit) (member : tx �
   intro ptr address array r q v entry s hashCall _ pc cursor _
   have image := hashCall.memory.inputs.image
   obtain ⟨call, run, live, ready⟩ :=
-    cursor.outputSite pc image hashCall.memory.inputs.guard limits selected regular
+    cursor.outputSite pc image hashCall.memory.inputs.guard limits
+      (scriptSource hashCall size).held.1.bound selected regular
   refine ⟨call, run, live, (ready.run (live.writes.image image) size).extend ?_⟩
   intro out post _
   exact ⟨live.countReturned valid regular post, trivial⟩
@@ -86,7 +88,8 @@ theorem OutputCountThrough.extend
         ptr address array r q method v entry →
       SelectedHash tx i coin hash token.data method entry →
       out.pc = outputLink method →
-      Sending entry tx.body i method (outputs tx.body i 0 method hash token.data size) out →
+      Sending entry tx.body i method
+        (outputs tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size)) out →
       P entry out → Q entry out) :
     OutputCountThrough tx i coin input hash token key method size verdict Q := by
   apply InputsThrough.extend h
@@ -101,7 +104,8 @@ theorem OutputCountThrough.witness
     (h : OutputCountThrough tx i coin input hash token key method size verdict P) :
     ∃ entry out : State, SelectedHash tx i coin hash token.data method entry ∧
       localTest entry = verdict ∧ out.pc = outputLink method ∧
-      Sending entry tx.body i method (outputs tx.body i 0 method hash token.data size) out ∧
+      Sending entry tx.body i method
+        (outputs tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size)) out ∧
       P entry out := by
   obtain ⟨entry, _, origin, test, _, _, _, _, _, counted⟩ := InputsThrough.witness h
   obtain ⟨out, post, live, answer⟩ := counted.witness

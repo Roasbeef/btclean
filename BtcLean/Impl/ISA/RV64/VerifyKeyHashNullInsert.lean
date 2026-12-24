@@ -75,7 +75,7 @@ theorem NullBuilder.marker (h : NullBuilder hash array t b bits)
   have image := h.image.trace entered.trace
   have even : z.regs 1 &&& ~~~1 = z.regs 1 := by rw [link]; decide
   have byte : InsertByte (z.regs 12) := src.symm ▸ markerByte _
-  obtain ⟨y, inserted⟩ := insertInline (k := 0) image.toScript (keyHashSmall size) entry even held.1 dst pos
+  obtain ⟨y, inserted⟩ := insertInline (k := 0) image (keyHashSmall size) entry even held.1 dst pos
     (.inl rfl) entered.blank.2.2.2.2 byte entered.guards.1 entered.guards.2
   have zero : y.mem pushObject = 0 := by
     have placed : y.mem pushObject = z.mem (z.regs 12) := inserted.byte
@@ -83,6 +83,6 @@ theorem NullBuilder.marker (h : NullBuilder hash array t b bits)
     exact congrArg UInt8.toBitVec (Option.some.inj entered.head.symm)
   exact ⟨y, inserted, ⟨rfl, inserted.back.1.trans link, inlineOne inserted.count zero,
     inserted.live held, inserted.saved entered.saved, (builderReads_frame entered.frame).trans
-      inserted.reads, inserted.image image.toScript⟩⟩
+      inserted.reads, inserted.image image⟩⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

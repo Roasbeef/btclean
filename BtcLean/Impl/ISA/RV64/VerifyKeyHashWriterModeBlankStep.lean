@@ -27,7 +27,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -36,22 +37,23 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 open BtcLean.Script.Sighash (blankOutput)
 
 /-- Every earlier SINGLE position writes the blank output and
 advances through the inline comparison and actual return link. -/
 theorem AtOutput.substitute
-    (h : AtOutput entry tx.body i j method (outputs tx.body i j method hash signature size) s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
+    (h : AtOutput entry tx.body i j method (outputs tx.body i j method signed) s)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (limits : TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
+    (limits : TxLimits tx.body)
+    (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
     (active : j < outputCount tx.body i method.toUInt32)
     (earlier : isSingle method.toUInt32 ∧ j < i) :
-    BlankStep (outputs tx.body i j method hash signature size) s
+    BlankStep (outputs tx.body i j method signed) s
       (AtOutput entry tx.body i (j + 1) method
-        (outputs tx.body i (j + 1) method hash signature size)) := by
+        (outputs tx.body i (j + 1) method signed)) := by
   let supplied := caller tx i coin
   have valid := (List.getElem?_eq_some_iff.mp selected).choose
   have bounded := valid.trans_le limits.inputs
@@ -59,8 +61,8 @@ theorem AtOutput.substitute
     h.2.blankCall image size bounded active earlier h.1
   have loaded := live.writes.image image
   have before := live.writes.guard guard
-  have bound : (outputs tx.body i j method hash signature size).length ≤ 2 ^ 24 :=
-    SerializerOutputs.bound limits size j
+  have bound : (outputs tx.body i j method signed).length ≤ 2 ^ 30 :=
+    Spend.LegacySigning.output_bound limits small j
   obtain ⟨write, submit, frame, request⟩ :=
     submitBlank loaded size before pc live.base.1 ctx amount obj live.stream (by omega)
   refine ⟨call, path, write, submit, request, ?_⟩
@@ -84,10 +86,10 @@ theorem AtOutput.substitute
     exact tag
   have next := live.advance kept changes.inputs stream
   have bytes_eq :
-      outputs tx.body i (j + 1) method hash signature size =
-        outputs tx.body i j method hash signature size ++ Codec.encode blankOutput.value ++
+      outputs tx.body i (j + 1) method signed =
+        outputs tx.body i j method signed ++ Codec.encode blankOutput.value ++
           CompactSize.encode (UInt64.ofNat 0) := by
-    have step := Core.Legacy.output_step regular (LegacyInputs.keyHashScript hash signature size)
+    have step := Core.Legacy.output_step regular signed
       active
     dsimp only at step
     rw [Core.Legacy.output_blank _ earlier.1 earlier.2] at step

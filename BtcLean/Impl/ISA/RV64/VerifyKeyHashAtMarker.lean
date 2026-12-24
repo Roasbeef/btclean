@@ -84,7 +84,8 @@ the first canonical push byte inside the adjacent script. -/
 theorem AtInsert.marker {ctx : LoopFrame}
     (h : AtInsert signature array b z)
     (built : AtBuilder script signature key ptr address array t b ctx)
-    (size : script.length ≤ 10000) : ∃ y, AtMarker script signature key ptr address array b z y := by
+    (size : script.length ≤ 10000) :
+    ∃ y, AtMarker script signature key ptr address array b z y := by
   obtain ⟨_, entry, link, held, dst, pos, src, _⟩ := h.call
   have image := built.loaded.trace h.trace
   have even : z.regs 1 &&& ~~~1 = z.regs 1 := by
