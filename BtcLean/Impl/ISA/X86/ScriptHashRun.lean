@@ -125,6 +125,7 @@ theorem runScript (services : Services p H lib S base encode pair)
         code (stackItems rows)) →
       (∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
         (stackItems rows) = .ok stack → stackItems rows1 = stack) →
+      H.Keeps (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).ranges u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals new cap1 rows1 out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨p1, p2, p3⟩ : (x + 67648#64).toNat + 40 ≤ 68416 ∧
@@ -242,7 +243,7 @@ theorem runScript (services : Services p H lib S base encode pair)
     have := done.site
     rwa [show (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).sp + 1856#64 =
       R.sp + 18446744073709551600#64 from at1856] at this
-  refine next v new cap1 rows1 site done.value done.status done.items
+  refine next v new cap1 rows1 site done.value done.status done.items trail.keeps
     { cells := h.cells.keeps trail.keeps (inS fit) (miss away fit)
       stack := done.stack
       copy := h.copy.keeps trail.keeps

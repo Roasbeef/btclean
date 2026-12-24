@@ -96,7 +96,7 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start fs R)
       (fun linked r4 r5 cell => acceptedFree linked room r4 r5 cell) acceptedJoin finish
 
 /-- Stores to other slots keep the script. -/
-private theorem HeldScript.slots (held : HeldScript m R dst code)
+theorem HeldScript.slots (held : HeldScript m R dst code)
     (h : HeldStage H S base start R mine k m dst code.length out cap rows out' cap' rows'
       (heldBlocks dst code.length))
     (fixed : VerifyFixed p H lib S base start fs R) {os : List (Word × Nat)} {heap : Memory}
