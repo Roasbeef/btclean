@@ -8375,3 +8375,8 @@ import BtcLean.Impl.ISA.X86.WireTagBlocks
 import BtcLean.Impl.ISA.X86.WireTag
 import BtcLean.Impl.ISA.X86.WireClosureBlocks
 import BtcLean.Impl.ISA.X86.WireClosure
+import BtcLean.Impl.ISA.X86.DoubleHashNeeds
+import BtcLean.Impl.ISA.X86.DoubleHashRun
+import BtcLean.Impl.ISA.X86.OpCheckSigImage
+import BtcLean.Impl.ISA.X86.OpCheckSigCalls
+import BtcLean.Impl.ISA.X86.OpCheckSigLinked
