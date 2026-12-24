@@ -33,7 +33,8 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
 
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-private theorem pushHead {rest : List UInt8} {width : Nat} {obj : Word}
+/-- A script that starts with a nonempty push matches neither template. -/
+theorem pushHead {rest : List UInt8} {width : Nat} {obj : Word}
     (view : ScriptRange m data stop (op :: tail))
     (ptr : UserSpan p.readable obj 8) (objGap : DisjointRead sp width obj 32)
     (bytes : UserSpan p.readable data (op :: tail).length)

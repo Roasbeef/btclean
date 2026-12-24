@@ -44,7 +44,7 @@ theorem ReleaseFrame.releasePair {signature key : List UInt8}
   have pub : Core.Output.Holds s.mem (vector + 24) (buffer true)
       (buffer true + word key.length) key := stored.1 1 (by simp)
   have run := dropSavedFirst (f := s.flags) (fs := s.fsBase) h.env.code.1
-    h.env.access h.env.write h.bounds start stop size (readable (by decide))
+    h.env.access h.env.write h.bounds start (by decide) stop size (readable (by decide))
     (separate (by decide) (by decide) (by decide)) sig.1.1 (by decide) sig.1.2.2
     h.env.target h.env.code.2.1
   rw [← entry] at run
@@ -56,7 +56,7 @@ theorem ReleaseFrame.releasePair {signature key : List UInt8}
   have env := current.env
   have run := dropSavedSecond (f := (resume call 0).flags) (fs := (resume call 0).fsBase)
     env.code.1 env.access env.write current.bounds ((regs 14 (by decide)).trans base)
-    ((regs 15 (by decide)).trans pos) limit width (readable (by decide))
+    ((regs 15 (by decide)).trans pos) (by decide) limit width (readable (by decide))
     slot.1 (by decide) slot.2.2 env.target env.code.2.1
   rw [← pc] at run
   obtain ⟨_, keyCall, edge, args, bp, first, last, result, base, pos, width, limit⟩ := run

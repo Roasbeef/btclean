@@ -101,19 +101,23 @@ theorem savedStack (sized : Sized items) (limit : items.length ≤ 1000)
 theorem lower (span : Span live a n) : Span below a n :=
   span.mono fun _ h => lt_of_lt_of_le h (by decide : 0x4000000 ≤ backup.toNat)
 
+/-- The saved headers and bytes survive every change outside the caller's
+memory. -/
+theorem SavedStack.contents (copy : SavedStack m items)
+    (keep : ∀ a k, (∀ b n, Span live b n → DisjointRead b n a k) →
+      readLE out a k = readLE m a k) : Contents out backup (savedFrom 0 items) := by
+  refine copy.entries.after (StackItems.headersOfReads fun i k fit => ?_)
+    (copy.owned.protectedReads fun a n _ gap => keep a n fun _ _ span => gap _ _ (lower span))
+  rw [savedFrom_length] at fit
+  exact keep _ _ fun _ _ span =>
+    ((copy.slots.apart (StackItems.prior _ (lower span))).flip).field i k fit
+
 /-- The copy survives every change that keeps its header and all data
 outside the caller's memory. -/
 theorem SavedStack.after (copy : SavedStack m items)
     (head : Output.Header out (sp + 2016#64) backup (cell items.length) (cell items.length))
     (keep : ∀ a k, (∀ b n, Span live b n → DisjointRead b n a k) →
-      readLE out a k = readLE m a k) : SavedStack out items := by
-  refine { copy with
-    header := head
-    entries := copy.entries.after (StackItems.headersOfReads fun i k fit => ?_)
-      (copy.owned.protectedReads fun a n _ gap => keep a n fun _ _ span => gap _ _ (lower span)) }
-  rw [savedFrom_length] at fit
-  exact keep _ _ fun _ _ span =>
-    ((copy.slots.apart (StackItems.prior _ (lower span))).flip).field i k fit
-
+      readLE out a k = readLE m a k) : SavedStack out items :=
+  { copy with header := head, entries := copy.contents keep }
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.StackBackup
