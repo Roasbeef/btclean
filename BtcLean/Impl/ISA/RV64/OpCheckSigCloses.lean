@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecutePushRun
 import BtcLean.Impl.ISA.RV64.ExecuteKeyCheckSig
 import BtcLean.Impl.ISA.RV64.OpCheckSigEngine
+import BtcLean.Impl.ISA.Spend.AnswerVerdict
 
 /-!
   # The runtime calls of the RV64 engine around a signature check
@@ -10,6 +11,7 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Execute
@@ -63,7 +65,7 @@ def KeyReturned (live : Word → Prop) (m : Memory) (old vm ra g : Word) (d : Na
   | .ok bit => PushReturned live m old vm ra g d bit t
   | .error _ => t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧
       t.regs 10 = btcdRV64ErrorITabBase ∧
-      (∃ failure, SigParse.fault flags sig = some failure ∧ SpendImages.ErrorAt t.mem (t.regs 11)
+      (∃ failure, SigParse.fault flags sig = some failure ∧ Spend.ErrorAt t.mem (t.regs 11)
         (word failure.code) failure.message.1 failure.message.2.2) ∧
       Preserved live old 296 m t.mem
 

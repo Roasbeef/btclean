@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteLockPush
 import BtcLean.Impl.ISA.RV64.ExecuteDataEffects
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigStep
-import BtcLean.Impl.ISA.Spend.ScriptAnswer
+import BtcLean.Impl.ISA.Spend.KeyScriptToken
 
 /-!
   # The RV64 engine runs a key script up to its OP_CHECKSIG
@@ -50,19 +50,11 @@ theorem PushReady.keyCheckSig
         1 0 step w ∧
       PushItem p live m old main data d 0 capacity.toNat key w.mem ∧
       PriorSlots main d u.mem w.mem ∧ Locked vm pair out w.mem := by
-  obtain ⟨tail, rfl, parsed⟩ := lock.read
   have small := lock.length_le
+  have kind := lock.kind
+  obtain ⟨tail, rfl, parsed⟩ := id lock.read
   have engine := (returnedFrame success).engine
   have stack := pushStackOfReturn success env ctx free clear frame array
-  have opcode := lock.2.2.1
-  have kind : (1 ≤ key.opcode.toNat ∧ key.opcode.toNat ≤ 78) ∨ key = ⟨0, []⟩ := by
-    by_cases zero : key.opcode = 0
-    · right
-      rw [zero] at parsed
-      exact (Prod.mk.inj (Option.some.inj parsed)).1.symm
-    · left
-      have : key.opcode.toNat ≠ 0 := fun h => zero (UInt8.toNat_inj.mp h)
-      omega
   obtain ⟨rest, -, v, push, after, item, prev, -, mid, effects, pushed⟩ :=
     ready.pushDataEffects (.inr rfl) success env images image ctx code dispatch table clear free
       frame array (by omega) (by omega) (by simp) lock.1 (by simpa using parsed) kind lock.2.2.2

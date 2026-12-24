@@ -69,6 +69,39 @@ theorem Shared.payload (h : Shared H a live old vm pair main heap)
   have spared := h.live _ _ backing outside
   exact ⟨spared.1, fun i hi => (spared.2 i hi).input (access.2 i hi)⟩
 
+/-- The pops of the opcode change only the depth of the main stack, so the
+engine still holds the arguments of NewEngine. -/
+theorem popped_fields {r : Nat → Word} {script alt len sigCap : Word} {s w : State} {d : Nat}
+    (locked : Locked vm pair s.mem w.mem)
+    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (active : PushFields w.mem vm 1) :
+    CheckFields vm pair r m (storeLE 8 w.mem (vm + 296) (word d)) := by
+  have field (off k : Nat) (fits : off + k ≤ 296 ∨ 304 ≤ off ∧ off + k ≤ 440) :
+      readLE (storeLE 8 w.mem (vm + 296) (word d)) (vm + word off) k =
+        readLE w.mem (vm + word off) k := by
+    refine DisjointRead.read_store (DisjointRead.atOffsets vm fun j => ?_) _ _
+    have := j.isLt
+    rw [BitVec.toNat_sub, BitVec.toNat_add, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+    change 8 ≤ (2 ^ 64 - 296 + _) % _
+    omega
+  have now : PushFields (storeLE 8 w.mem (vm + 296) (word d)) vm 1 := by
+    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := active
+    exact ⟨(field 152 8 (by decide)).trans h1, (field 136 8 (by decide)).trans h2,
+      (field 424 8 (by decide)).trans h3, (field 360 8 (by decide)).trans h4,
+      (field 312 1 (by decide)).trans h5, (field 328 8 (by decide)).trans h6⟩
+  exact (locked.after fun a n read => read.away.2.2.1.read_store _ _).opened success now
+
+/-- The engine lies outside all frames from the dispatcher to the wrapper. -/
+theorem frames_apart (frame : DispatchStack p live old vm main)
+    (clear : NewEngine.Clear old vm 440) : DisjointRead (dispatchBase old) 472 vm 440 := by
+  intro i hi
+  have one := pushApart frame.engine clear i hi
+  have two := (separate clear).1 i hi
+  rw [← pushTop, ← BitVec.sub_sub, BitVec.toNat_sub] at two
+  have := (vm + BitVec.ofNat 64 i - dispatchBase old).isLt
+  change 296 ≤ (2 ^ 64 - 176 + _) % _ at two
+  omega
+
 variable {lib : Library} {r : Nat → Word} {script alt ra len sigCap : Word} {s step w : State}
   {pk : List UInt8} {sig key : Script.Token} {flags : Script.Flags} {ctx : SpendContext}
   {d e fee : Nat}
@@ -124,20 +157,7 @@ theorem engine_served
     (gap.storeField 296 8 (by decide)).read_store _ _
   have kept : Preserved live old 296 m (storeLE 8 w.mem (vm + 296) (word d)) :=
     fun b n span away => (store (engine.apart span)).trans (at_.kept b n span away)
-  have field (off k : Nat) (fits : off + k ≤ 296 ∨ 304 ≤ off ∧ off + k ≤ 440) :
-      readLE (storeLE 8 w.mem (vm + 296) (word d)) (vm + word off) k =
-        readLE w.mem (vm + word off) k := by
-    refine DisjointRead.read_store (DisjointRead.atOffsets vm fun j => ?_) _ _
-    have := j.isLt
-    rw [BitVec.toNat_sub, BitVec.toNat_add, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
-    change 8 ≤ (2 ^ 64 - 296 + _) % _
-    omega
-  have active : PushFields (storeLE 8 w.mem (vm + 296) (word d)) vm 1 := by
-    obtain ⟨h1, h2, h3, h4, h5, h6⟩ := at_.fields
-    exact ⟨(field 152 8 (by decide)).trans h1, (field 136 8 (by decide)).trans h2,
-      (field 424 8 (by decide)).trans h3, (field 360 8 (by decide)).trans h4,
-      (field 312 1 (by decide)).trans h5, (field 328 8 (by decide)).trans h6⟩
-  have opened := (locked.after fun a n read => read.away.2.2.1.read_store _ _).opened success active
+  have opened := popped_fields (d := d) locked success at_.fields
   have tables := image.afterTables parse.outside kept
   have text : SigParse.Bytes p H a (storeLE 8 w.mem (vm + 296) (word d)) (r 10) pk := by
     have spared := around.live _ _ parse.backing parse.outside.1
@@ -176,13 +196,7 @@ theorem engine_served
   have nip := images.code _ (.head _)
   have barrier := images.barrier
   have type := images.data (btcdRV64TrueTypeBase, btcdRV64TrueType) (.tail _ (.head _))
-  have outer : DisjointRead (dispatchBase old) 472 vm 440 := fun i hi => by
-    have one := pushApart frame.engine clear i hi
-    have two := (separate clear).1 i hi
-    rw [← pushTop, ← BitVec.sub_sub, BitVec.toNat_sub] at two
-    have := (vm + BitVec.ofNat 64 i - dispatchBase old).isLt
-    change 296 ≤ (2 ^ 64 - 176 + _) % _ at two
-    omega
+  have outer := frames_apart frame clear
   have wide (x : Word) : word x.toNat = x := by simp [word]
   have items := success.2.2.2.2.2.2.2.1
   have roomy : 424 ≤ a.depth := by have := depths.deep.1; omega
