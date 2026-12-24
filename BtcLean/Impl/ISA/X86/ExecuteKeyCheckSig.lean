@@ -106,7 +106,8 @@ theorem PushReady.keyCheckSig
   have entry := path.choose_spec.choose_spec.2.2.2.2
   have before := (after.done.fields next (space.away.storeField _ _ space.fits)
     (separate clear) ready.context).2
-  refine ⟨w, v, (next.trace.trans (trace.tail last)).trans steps, before.trans control, path, ?_, ?_,
+  refine ⟨w, v, (next.trace.trans (trace.tail last)).trans steps, before.trans control, path, ?_,
+      ?_,
     path.locked moved deep gap clear headers⟩
   · exact (after.item.keep ctx after.kept again.kept same).keep ctx again.kept entry.kept
       entry.previous

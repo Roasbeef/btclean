@@ -130,6 +130,7 @@ theorem Point.dispatch {i off : Nat}
     (by decide) (state.table region safe table) safe.1 read
   rw [← state.site] at run
   obtain ⟨_, t, path, pc, tls, mem, charged, top, bp, script, rsi⟩ := run
-  exact ⟨t, path, pc, tls.trans state.tls, ⟨top, bp, script.trans state.regs.2.2⟩, rsi, mem, charged⟩
+  exact ⟨t, path, pc, tls.trans state.tls, ⟨top, bp, script.trans state.regs.2.2⟩, rsi, mem,
+      charged⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Payload.Sequence

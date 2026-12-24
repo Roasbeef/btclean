@@ -139,7 +139,8 @@ theorem execute_served
       (rejected.stack.trans around.place) rejected.thread tag callers engineImages code dispatch
       frame (Execute.region support.access.layout.read env.read)
       (Execute.aligned support.access.layout.read support.access.layout.aligned) even
-    refine .code leave (.done ⟨pc, sp, g, tag', ⟨failure, broken, by rw [mem, val]; exact value⟩, ?_⟩)
+    refine .code leave (.done ⟨pc, sp, g, tag', ⟨failure, broken, by rw [mem, val]; exact value⟩,
+      ?_⟩)
     rw [mem]
     exact arrived.kept.trans callers.2.2.2
   | ok bit =>

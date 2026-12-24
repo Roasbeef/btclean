@@ -92,7 +92,8 @@ theorem AtCheckSig.spending {ctx : Script.SpendContext}
       readLE u.mem a n = readLE (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin)
         empty sig pk) a n :=
     call.source lock hi.2
-      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000) hi.1)))
+      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000)
+        hi.1)))
       (separate (by decide) (by omega)
         (.inl (le_trans (by decide : (registers 9).toNat + 4 ≤ 0x2a000) hi.1)))
   have image {a : Word} {code : Array (BitVec 8)}

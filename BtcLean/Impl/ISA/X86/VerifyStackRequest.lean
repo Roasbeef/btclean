@@ -150,7 +150,8 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
   have above {a : Word} {n : Nat} (hi : 0x2a000 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000) :
       readLE u.mem a n = readLE (flagMemory m empty sig pk) a n :=
     call.source lock hi.2
-      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000) hi.1)))
+      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000)
+        hi.1)))
       (separate (by decide) (by omega)
         (.inl (le_trans (by decide : (registers 9).toNat + 4 ≤ 0x2a000) hi.1)))
   have linked : Linked permissions u.mem := linkedAfter (linkedCode m empty small)

@@ -92,7 +92,8 @@ theorem free_blank : (free m arena m).card = 64 := by
   simp [size]
 
 /-- The model as an allocator. -/
-def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i < 2 ^ 22, ok (arena + word i)) :
+def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i < 2 ^ 22,
+    ok (arena + word i)) :
     Heap ok where
   taken := Taken blank arena
   block m a n := ∃ i < 64, a = slot arena i ∧ 0 < n ∧ size blank arena m i = n
@@ -142,10 +143,12 @@ theorem size_resize (lt : i < 64) (small : n ≤ 32768) :
     have value : (word n).toNat = n := by
       rw [word, BitVec.toNat_ofNat]
       omega
-    rw [size, resize, Scan.read_eight, BitVec.add_sub_cancel, value, ite_eq_left ⟨lt, small⟩, ite_eq_left rfl]
+    rw [size, resize, Scan.read_eight, BitVec.add_sub_cancel, value, ite_eq_left ⟨lt, small⟩,
+      ite_eq_left rfl]
   · rw [ite_eq_right same]
     by_cases valid : j < 64
-    · have read : readLE (resize blank arena m i n) (label arena j) 8 = readLE m (label arena j) 8 :=
+    · have read : readLE (resize blank arena m i n) (label arena j) 8 = readLE m (label arena j)
+        8 :=
         DisjointRead.read_store (fun b le => labels_apart lt valid same le) _ _
       rw [size, size, read]
     · simp [size, valid]

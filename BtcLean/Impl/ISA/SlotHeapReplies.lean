@@ -77,7 +77,8 @@ private theorem block_resize {i : Nat} (lt : i < 64) (small : n ≤ 32768)
 
 private theorem free_resize {i : Nat} (lt : i < 64) (small : n ≤ 32768) :
     (free blank arena m).card ≤ (free blank arena (resize blank arena m i n)).card + 1 := by
-  refine le_trans (Finset.card_le_card (t := insert i (free blank arena (resize blank arena m i n))) ?_)
+  refine le_trans (Finset.card_le_card (t := insert i (free blank arena
+      (resize blank arena m i n))) ?_)
     (Finset.card_insert_le _ _)
   intro j mem
   simp only [free, Finset.mem_filter, Finset.mem_insert, Finset.mem_range] at mem ⊢
@@ -91,12 +92,14 @@ theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     (fit : arena.toNat + 2 ^ 22 ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 32768)
     (room : (slotHeap ok blank arena own).room m (k + 1)) :
     ∃ heap a, (slotHeap ok blank arena own).Grant rs m heap n a := by
-  have some : (free blank arena m).Nonempty := Finset.card_pos.mp (lt_of_lt_of_le (Nat.succ_pos k) room)
+  have some : (free blank arena m).Nonempty := Finset.card_pos.mp (lt_of_lt_of_le (Nat.succ_pos k)
+      room)
   obtain ⟨i, mem⟩ := some
   simp only [free, Finset.mem_filter, Finset.mem_range] at mem
   obtain ⟨lt, none⟩ := mem
   have at_ := slot_nat fit lt
-  refine ⟨resize blank arena m i n, slot arena i, ?_, ?_, ?_, ?_, fun x taken _ => resize_kept lt taken,
+  refine ⟨resize blank arena m i n, slot arena i, ?_, ?_, ?_, ?_,
+      fun x taken _ => resize_kept lt taken,
     fun x taken => taken_resize lt small taken (.inr (by omega)), ?_, fun b j block => ?_,
     fun j room => ?_⟩
   · intro j le taken

@@ -184,7 +184,8 @@ theorem engine_served
     hash := depths.hash
     top := depths.top
     fits := by
-      refine ⟨⟨Nat.one_lt_two, by change 2 < 2 ^ 63; decide⟩, ?_, ⟨parse.fits, parse.limit⟩, Nat.zero_le _⟩
+      refine ⟨⟨Nat.one_lt_two, by change 2 < 2 ^ 63; decide⟩, ?_, ⟨parse.fits, parse.limit⟩,
+        Nat.zero_le _⟩
       change (pair + word 1 * 24).toNat % 8 = 0
       have := data.array.2.2.1
       rw [BitVec.toNat_add]
@@ -201,7 +202,8 @@ theorem engine_served
   have items := success.2.2.2.2.2.2.2.1
   have roomy : 424 ≤ a.depth := by have := depths.deep.1; omega
   have drop : pk.drop (engineCall r vm pair script sigCap pos sig key).cur.sep = pk := rfl
-  have served := step_served (pair := pair) (capacity := r 12) (ctx := ctx) call at_ rfl rfl env good
+  have served := step_served (pair := pair) (capacity := r 12) (ctx := ctx)
+      call at_ rfl rfl env good
     around ⟨(nip.after at_.kept).1, nip.2.1⟩ stack bound ⟨by omega, small⟩
     (engine.apart (far_span images.guard.1).1)
     ⟨around.items.1, fun i hi => (around.items.2 i hi).input (items.1.2.1.2 i hi)⟩
@@ -217,7 +219,8 @@ theorem engine_served
       rw [← Spend.TxRead.body_inputs]
       exact (congrArg (fun b => (r 14).toNat < b.inputs.val.length) (same.trans tx)).mpr
         (index ▸ valid))
-    (by rw [drop]; exact ready.room.trans_eq more.symm) covers calls setup image parse execute dispatch frame outer array engine
+    (by rw [drop]; exact ready.room.trans_eq more.symm)
+      covers calls setup image parse execute dispatch frame outer array engine
     fun b n span => items.apart (span.mono fun _ h => .inl (.inl h))
   exact served
 

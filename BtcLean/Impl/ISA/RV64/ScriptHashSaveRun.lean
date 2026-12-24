@@ -174,7 +174,8 @@ theorem saveRun (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
   rintro ⟨pc, r3, m3⟩ ⟨at3, sp3, g3, engine, mem⟩
   dsimp only at at3 sp3 g3 engine mem
   subst pc m3
-  have writes3 : Framed u (saveSlice u vm (r2 10) (word n) (word n)) vm 440 := Framed.write (by decide)
+  have writes3 : Framed u (saveSlice u vm (r2 10) (word n) (word n))
+      vm 440 := Framed.write (by decide)
     (Framed.write (by decide) (Framed.write (by decide) fun _ _ _ => rfl))
   have bound := own.read.1
   have field (off k : Nat) (fits : off + k ≤ 440) :

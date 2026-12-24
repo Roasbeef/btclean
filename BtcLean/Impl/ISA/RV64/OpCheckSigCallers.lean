@@ -64,7 +64,8 @@ theorem Pushed.callers (pushed : Pushed p H a c main d bit spent
     · rw [place]
       exact shared.upper.field _ _ (by omega)
     exact (clear.flip.storeField 296 8 (by decide)).field off k high
-  · refine pushed.read (shared.engine.field off k fits) ?_ (inner (stack.away.flip.field off k fits))
+  · refine pushed.read (shared.engine.field off k fits)
+      ?_ (inner (stack.away.flip.field off k fits))
     refine DisjointRead.atOffsets c.vm fun j => ?_
     have small := j.isLt
     have at_ : (296 : Word).toNat = 296 := rfl

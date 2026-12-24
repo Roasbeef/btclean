@@ -89,7 +89,8 @@ theorem KeyEntry.served
   obtain ⟨outside, deep, gap, runs⟩ := h.later vm pair main alt s ret
   exact ⟨vm, pair, main, alt, s, ret, execute_served ret h.setup h.engine h.parser h.unlocking
     h.locking h.dispatch h.top (fun a n alive sep => (h.free a n alive sep).clear)
-    (fun a b t via => (h.apart a b t via).imp ClearAt.clear ClearAt.clear) outside deep gap h.checks.1 h.checks.2 h.link.2 clean
+    (fun a b t via => (h.apart a b t via).imp ClearAt.clear ClearAt.clear)
+      outside deep gap h.checks.1 h.checks.2 h.link.2 clean
     (.inl unlock) lock small depth h.size runs⟩
 
 /-- btcd's NewEngine and Execute on x86-64 agree with the Script rule on every

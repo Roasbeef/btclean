@@ -106,7 +106,8 @@ theorem conditionPop
     (slotAway : DisjointRead w 208 (StackPush.slot main d) 24)
     (slice : SliceAt m (StackPush.slot main d) buf (word item.length) cap)
     (bytes : Span p.readable buf item.length) (limit : item.length < 2 ^ 63)
-    (itemAway : DisjointRead w 208 buf item.length) (engineAway : DisjointRead vm 440 buf item.length)
+    (itemAway : DisjointRead w 208 buf item.length) (engineAway :
+      DisjointRead vm 440 buf item.length)
     (view : ∀ j (hj : j < item.length), m (buf + word j) = item[j].toBitVec) :
     CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩ fun t =>
       t.pc = btcdRV64CheckErrorConditionBase + 282 ∧ t.regs 2 = w + 160 ∧ t.regs 27 = r 27 ∧
