@@ -356,6 +356,8 @@ var allocationTypes = []allocation{
 	{"Bytes8Type", 0x4ac620, 0x9d3920, 8, 0, 1, 17},
 	{"BufferType", 0x521b80, 0xa491c0, 40, 8, 8, 25},
 	{"TaprootOptionsType", 0x53e020, 0xa65720, 64, 40, 8, 25},
+	{"AnnexClosureType", 0x4f35c0, 0xa1aa20, 32, 16, 8, 25},
+	{"TaprootVerifierType", 0x559ca0, 0xa81200, 160, 144, 8, 25},
 	{"Int32Type", 0x4a1b00, 0x9c8dc0, 4, 0, 4, 5},
 	txInType,
 	txOutType,
@@ -697,7 +699,7 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = signature, "ErrorsAsTrampoline"
 	case "Bytes4Type", "Bytes8Type":
 		dst, suffix = segwit, symbol
-	case "BufferType", "TaprootOptionsType", "Int32Type":
+	case "BufferType", "TaprootOptionsType", "AnnexClosureType", "TaprootVerifierType", "Int32Type":
 		dst, suffix = taproot, symbol
 	case bufferWriteByte + "-tramp0":
 		dst, suffix = taproot, "BufferWriteByteTrampoline"
