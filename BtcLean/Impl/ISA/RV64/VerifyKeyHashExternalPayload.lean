@@ -42,6 +42,7 @@ def ExternalPayload (r : Nat → Word) (ptr : Word) (width n : Nat) (w back out 
   PayloadReady r ptr (signatureBuffer + word width) n w back ∧
   PayloadWritten r ptr (signatureBuffer + word width) (width + 29) n back out
 
+omit room in
 /-- The header and payload fit together, with a spare byte left for
 the destination argument of the empty suffix move. -/
 theorem bufferRoom (long : 27 < signature.length) (bound : signature.length ≤ 520) :

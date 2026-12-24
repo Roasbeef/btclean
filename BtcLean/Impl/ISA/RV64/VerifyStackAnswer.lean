@@ -61,6 +61,7 @@ theorem Reply.store (reply : Reply pk ok c w)
   exact reply.reads _ _ (sep _ _ (inside (by decide))) (sep _ _ (inside (by decide)))
     (sep _ _ (inside (by decide))) (own.apart span)
 
+omit supplied in
 /-- The decision's stack holds one empty item for false. -/
 theorem falseItem (store : SignatureStore w.mem signature key p q (headers room.slots))
     (mem : m = storeLE 4 (resultStack false w.mem) 0x4000 0) :
@@ -74,6 +75,7 @@ theorem falseItem (store : SignatureStore w.mem signature key p q (headers room.
   exact ⟨head.after fun i hi => (frame.field i 8 hi).read_store ..,
     slot.after fun i hi => (buffer.field i 8 hi).read_store ..⟩
 
+omit supplied in
 /-- The decision's stack holds the byte one for true. -/
 theorem trueItem (store : SignatureStore w.mem signature key p q (headers room.slots))
     (mem : m = storeLE 4 (resultStack true w.mem) 0x4000 0) :

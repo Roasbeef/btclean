@@ -37,6 +37,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 variable [room : StackRoom]
 
+omit room in
 /-- The checker object still names the linked ECDSA method. -/
 theorem checkerCode (h : KeyHash.ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m 0x4800 8 = coreRV64TransactionCheckerVTableBase + 16 ∧

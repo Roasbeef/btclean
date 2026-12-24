@@ -94,11 +94,13 @@ structure Decided (result : Bool) (r : Nat → Word) (s y t : State) : Prop wher
   writes : ∀ a k, DisjointRead 0x7000 1632 a k → DisjointRead signatureBuffer 784 a k →
     DisjointRead (child sp + 202) 1 a k → readLE t.mem a k = readLE s.mem a k
 
+omit supplied room in
 /-- The caller's status word is as it was. -/
 theorem Decided.status (h : Decided result r s y t) :
     readLE t.mem 0x4000 4 = readLE s.mem 0x4000 4 :=
   h.writes _ _ (away (by decide)) (away (by decide)) (away (by decide))
 
+omit supplied room in
 /-- NULLFAIL is clear in every consensus word supplied to the helper. -/
 theorem noNullFail (f : Flags) : argument f >>> 14 &&& 1 = 0 := by
   cases f

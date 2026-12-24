@@ -54,6 +54,7 @@ open Tokenizer (Keeps)
 
 variable {n : Nat} {heap : Memory}
 
+omit room in
 /-- The three possible local bytes lie in the same eight-byte scratch word. -/
 theorem MarkArgs.scratch (h : MarkArgs r array m n t) :
     Framed m t.mem (builderFrame + 24) 8 := by
@@ -63,6 +64,7 @@ theorem MarkArgs.scratch (h : MarkArgs r array m n t) :
   · exact (gap.storeField 4 1 (by decide)).read_store _ _
   exact (gap.storeField 6 1 (by decide)).read_store _ _
 
+omit room in
 /-- Writes to the temporary byte slots preserve all nine saved registers
 and the saved stack guard. -/
 theorem BuilderSaved.scratch (h : BuilderSaved r m)
@@ -70,6 +72,7 @@ theorem BuilderSaved.scratch (h : BuilderSaved r m)
   unfold Framed at frame
   simpa (disch := exact away (by decide)) only [BuilderSaved, frame] using h
 
+omit room in
 /-- The builder's frame is disjoint from the empty script at the call. -/
 theorem BlankPush.beforeInsert (h : BlankPush m)
     (frame : Framed m heap builderFrame 128) : BlankPush heap := by
@@ -118,7 +121,8 @@ theorem AtBuilder.insert {ctx : LoopFrame}
     saveBuilder (r := b.regs) (array := array) (ptr := ptr) text ex h.liveRegs.1
       h.args.1 h.args.2 contents.head.1.1 contents.head.1.2.1
       ⟨align, by simpa using read.field 0 8 (by omega)⟩
-      (Spend.rvSlot read align (by change 8 + 8 ≤ _; omega) (by decide) (by decide)) h.blank limit cell guard
+      (Spend.rvSlot read align (by change 8 + 8 ≤ _; omega) (by decide) (by decide)) h.blank
+      limit cell guard
   rw [← h.call.1] at init
   obtain ⟨z, put, args⟩ := placeMarker (init.mapped text ex.2) ex kept dst zero count limit
   rw [← pc] at put

@@ -59,6 +59,7 @@ theorem payloadInput (store : SignatureStore m signature key ptr address array)
       Nat.mod_eq_of_lt (by omega : signature.length < 2 ^ 64), Nat.mod_eq_of_lt fits]
   exact fun _ _ span => (fresh.apart span).flip
 
+omit room in
 /-- The checked builder prologue already had the same guard as
 the first insertion call. -/
 theorem AtInsert.entryGuard (h : AtInsert signature array b z) :

@@ -28,7 +28,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The state of the caller when it enters the signature helper with a
 nonempty signature and the given script code. -/
-structure SigCall [room : StackRoom] (script signature key : List UInt8) (ptr address array bits : Word)
+structure SigCall [room : StackRoom] (script signature key : List UInt8)
+    (ptr address array bits : Word)
     (t : State) : Prop where
   /-- The script code is nonempty and within the interpreter's limit. -/
   size : 0 < script.length ∧ script.length ≤ 10000

@@ -24,7 +24,8 @@ open VerifySequenceFixture (kept)
 open Tokenizer (word)
 open Scan (Framed)
 open KeyHash (StackRoom CheckSaved SignatureStore ScriptImage checkFrame codeObject codeCount
-  codeBuffer heldData staticByte deleteScratch SignatureHeader signatureHeader AtDelete ScriptPush LoopFrame)
+  codeBuffer heldData staticByte deleteScratch SignatureHeader signatureHeader AtDelete ScriptPush
+  LoopFrame)
 open ScriptDelete (resultBuffer Removed Cleared)
 
 set_option maxRecDepth 65536

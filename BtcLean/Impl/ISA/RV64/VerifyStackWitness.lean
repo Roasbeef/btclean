@@ -57,7 +57,7 @@ theorem AtCheckSig.bare
       z u) :
     AtCheckSig (supplied := caller tx i coin) script signature key p q array flags z u := by
   obtain ⟨path, ⟨size, args, loaded, store, guard, space⟩, link, mem, loop, inverse, result⟩ := h
-  letI : Core.CallerMemory (BitVec 64) := caller tx i coin
+  let _ : Core.CallerMemory (BitVec 64) := caller tx i coin
   exact ⟨path, ⟨size, args, scriptImage_install.mp loaded, store, guard, space⟩, link, mem, loop,
     inverse, result⟩
 
@@ -66,7 +66,7 @@ omit room in
 theorem Reply.installed (h : Reply (supplied := caller tx i coin) script ok c w) :
     Reply (supplied := witnessed tx i coin empty) script ok c w := by
   obtain ⟨pc, success, byte, loop, inverse, reads, loaded⟩ := h
-  letI : Core.CallerMemory (BitVec 64) := witnessed tx i coin empty
+  let _ : Core.CallerMemory (BitVec 64) := witnessed tx i coin empty
   exact { pc, success, byte, loop, inverse, reads, image := scriptImage_install.mpr loaded }
 
 omit room in
@@ -74,7 +74,7 @@ omit room in
 theorem Refusal.installed (h : Refusal (supplied := caller tx i coin) script c w) :
     Refusal (supplied := witnessed tx i coin empty) script c w := by
   obtain ⟨pc, failed, loop, reads, status, loaded⟩ := h
-  letI : Core.CallerMemory (BitVec 64) := witnessed tx i coin empty
+  let _ : Core.CallerMemory (BitVec 64) := witnessed tx i coin empty
   exact { pc, failed, loop, reads, status, image := scriptImage_install.mpr loaded }
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup

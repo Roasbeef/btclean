@@ -43,6 +43,7 @@ structure PayloadWritten (r : Nat → Word) (ptr dst : Word) (count n : Nat)
   /-- The only writes are the size field and all n bytes at the cursor. -/
   copied : Core.Copy.Prefix (payloadCount s.mem (count + n)) t.mem ptr dst n n
 
+omit room in
 /-- The count word lies inside the object. -/
 theorem countFrame (m : Memory) (count : Nat) :
     Framed m (payloadCount m count) pushObject 32 := by
@@ -50,6 +51,7 @@ theorem countFrame (m : Memory) (count : Nat) :
   apply Framed.write (by decide)
   exact fun _ _ _ => rfl
 
+omit room in
 /-- The builder's saved words survive the byte copy when the destination
 lies outside the builder frame. -/
 theorem BuilderSaved.afterCopy (h : BuilderSaved r m) (frame : Framed m heap dst n)

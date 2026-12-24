@@ -116,6 +116,7 @@ theorem Decided.returned (h : Decided ok r w y u) (frame : Framed v.mem w.mem
   rw [h.decision]
   cases ok <;> decide
 
+omit room in
 /-- A refusal is read back as failure with SIG_DER. -/
 theorem BadEncoding.returned (h : BadEncoding flags signature r v u) {before : BitVec 32}
     {result : Bool} : CheckSigReturned (.error .sigDer) (u.regs 10 = 1) result before

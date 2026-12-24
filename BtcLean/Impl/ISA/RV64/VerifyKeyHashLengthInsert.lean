@@ -77,6 +77,7 @@ theorem signatureHeader (store : SignatureStore m signature key ptr address arra
 
 end AnyRoom
 
+omit room in
 /-- The PUSHDATA1 branch loads the original vector again and supplies its
 length by reference as the second byte immediately after the first. -/
 theorem lengthInsert

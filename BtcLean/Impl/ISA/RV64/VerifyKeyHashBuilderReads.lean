@@ -61,19 +61,23 @@ def BuilderReads (before after : Memory) : Prop :=
   ∀ a n, DisjointRead insertFrame 192 a n → DisjointRead pushObject 32 a n →
     readLE after a n = readLE before a n
 
+omit room in
 /-- Consecutive updates in the same two regions preserve every other read. -/
 theorem BuilderReads.trans (first : BuilderReads m heap) (last : BuilderReads heap final) :
     BuilderReads m final :=
   fun a n lo hi => (last a n lo hi).trans (first a n lo hi)
 
+omit room in
 /-- A builder-frame write respects the two-region bound. -/
 theorem builderReads_frame (frame : Framed m heap builderFrame 128) : BuilderReads m heap :=
   fun a n lo _ => frame a n (lo.storeField 64 128 (by decide))
 
+omit room in
 /-- A single insertion respects the two-region bound. -/
 theorem Inserted.reads (h : Inserted k z y) : BuilderReads z.mem y.mem :=
   fun _ _ lo hi => h.same (lo.storeField 0 64 (by decide)) hi
 
+omit room in
 /-- Reads outside both regions still observe the stored script code. -/
 theorem BuilderReads.code (h : BuilderReads m heap) (src : StoredCode script m) :
     StoredCode script heap := by

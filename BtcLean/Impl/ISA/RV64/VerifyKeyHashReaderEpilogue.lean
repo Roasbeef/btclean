@@ -106,7 +106,8 @@ theorem Caller.releaseReader {finish : Word}
     ∃ back, DeleteAt (reader 20) 20 (coreRV64EvalScriptBase + 606) s back ∧
       Returns permissions back (fun u =>
         u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = s.regs 8 ∧ u.mem = s.mem) :=
-  releaseReaderFrom (cap := 20) (by decide) caller.call caller.inner caller.cell caller.key image size pc
+  releaseReaderFrom (cap := 20) (by decide) caller.call caller.inner caller.cell caller.key image
+    size pc
     top gp tp first last vec
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

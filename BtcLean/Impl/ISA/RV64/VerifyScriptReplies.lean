@@ -83,7 +83,7 @@ def VerifyReplies (encode : Point → Vector UInt8 64) (compact : Nat → Nat �
     Lax.Verified encode compact signature key left right pad skip x v w ok ∧
     ∀ n y, Lax.Returned encode compact signature key left right pad skip x v w n y ok → next y)
 
-omit supplied in
+omit supplied room in
 /-- At least one reply sequence exists, so the statement is not empty. -/
 theorem VerifyReplies.witness (h : VerifyReplies encode compact signature key x ok P)
     (bound : key.length ≤ 65) : ∃ y, P y := by

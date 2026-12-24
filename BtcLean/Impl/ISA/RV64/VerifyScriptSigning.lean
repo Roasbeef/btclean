@@ -56,6 +56,7 @@ def DigestReturn (tx : Tx) (i : Nat) (signed : BtcLean.Script) (method : UInt8) 
       HashPost q x (BtcLean.Script.Sighash.legacy signed.code.val tx i method.toUInt32) ∧ next x
   else Flagged.WriterReturn tx i signed method q next
 
+omit room in
 /-- At least one reply sequence exists, so the statement is not empty. -/
 theorem DigestReturn.witness (h : DigestReturn tx i signed method s P) : ∃ x, P x := by
   unfold DigestReturn at h
@@ -90,6 +91,7 @@ theorem AtDigest.digest
   exact Flagged.writerReturn call limits selected ‹_› fun post =>
     next (h.resume post bound keyBound)
 
+omit room in
 /-- The independent rule for a legacy script is this verification. -/
 theorem checkEcdsa_legacy {spent : List TxOut} (last : signature.getLast? = some method) :
     (⟨spent, i, tx⟩ : BtcLean.Script.SpendContext).checkEcdsa signature key code .base =

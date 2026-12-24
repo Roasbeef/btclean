@@ -75,7 +75,7 @@ structure Digested (script code signature key : List UInt8) (buffer ptr address 
   /-- The writes stay in the checker's frame and the allocation. -/
   confined : Local s.mem t.mem
 
-omit supplied in
+omit supplied room in
 /-- The hash routine writes below its caller's locals and into the result. -/
 theorem hashFramed (h : ResultWrites m heap) : Framed m heap 0x7000 1232 := by
   intro a k gap

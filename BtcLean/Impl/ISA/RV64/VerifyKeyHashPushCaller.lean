@@ -32,6 +32,7 @@ variable {data : Word} {out : State}
 
 variable [room : StackRoom]
 
+omit room in
 /-- Restoring the callee-saved registers restores the interpreter
 arguments held across the two script helper calls. -/
 theorem CheckLive.restored {bits : Word}

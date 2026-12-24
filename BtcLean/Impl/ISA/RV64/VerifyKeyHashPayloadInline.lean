@@ -65,7 +65,7 @@ theorem AtCapacity.writeInline {ctx : LoopFrame}
     (cell.storeField 1 _ (by omega)) input.pos bound
   exact ⟨out, back, ready, written⟩
 
-omit supplied in
+omit supplied room in
 /-- No writes escape the 32-byte object from the inline capacity test
 through the return to the signature helper. -/
 theorem InlinePayload.frame (h : InlinePayload r ptr n v w) (short : n ≤ 27) :

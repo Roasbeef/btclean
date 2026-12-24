@@ -99,7 +99,7 @@ theorem AtMarker.short (h : AtMarker script signature key ptr address array b z 
   rw [form]
   exact inlineOne h.count (h.first bound form)
 
-omit supplied in
+omit supplied room in
 /-- The earlier insertion left both guard reads intact. -/
 theorem AtInsert.guard (h : AtInsert signature array b z) (first : Inserted 0 z y) :
     readLE y.mem 0xd04a98 8 = 0x6028 ∧ readLE y.mem 0x6028 8 = 0xc0ffee :=

@@ -41,7 +41,8 @@ set_option maxRecDepth 65536
 
 variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {coins : List Coin} {flags : Flags}
   {sig pk : List UInt8} {signature key : Script.Token} {p q buffer : Word}
-  {t z u v w result : State} {signed : BtcLean.Script} {empty : Bool} {answer : Except Script.ScriptError Bool}
+  {t z u v w result : State} {signed : BtcLean.Script} {empty : Bool}
+  {answer : Except Script.ScriptError Bool}
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64} {cap : Nat}
 
 /-- The array has two slots and the reader's buffer holds the key. -/

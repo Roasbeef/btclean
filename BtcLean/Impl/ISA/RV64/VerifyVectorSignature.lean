@@ -75,11 +75,13 @@ theorem store_of_slots (h : Slots p keep m stack items array count buf cap)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit room in
 /-- The interpreter with nonempty items is a vector interpreter. -/
 theorem Active.toVector (h : Active hash items array position count cursor s ctx) :
     VectorActive hash items array position count cursor s ctx :=
   ⟨h.image, h.control, h.baseVersion, h.caller, h.current, h.vector, slots_of_store h.store⟩
 
+omit room in
 /-- A vector interpreter whose items are all nonempty has the original form. -/
 theorem VectorActive.toOwned (h : VectorActive hash items array position count cursor s ctx)
     (full : ∀ item ∈ items, 0 < item.2.length) :

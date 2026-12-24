@@ -35,6 +35,7 @@ variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Wor
 
 variable [room : StackRoom]
 
+omit room in
 /-- A finite return is a run of checked instructions. -/
 theorem returned (h : Returns permissions s (· = t)) : CheckedTrace permissions s t := by
   obtain ⟨u, _, path, _, step, rfl⟩ := h
@@ -42,6 +43,7 @@ theorem returned (h : Returns permissions s (· = t)) : CheckedTrace permissions
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit room in
 /-- Both encoding routines are in the linked image. -/
 theorem encodingCode (image : KeyHash.ScriptImage script m) (size : script.length ≤ 10000) :
     Caller m ∧ Linked m :=

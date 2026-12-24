@@ -66,6 +66,7 @@ theorem AtLock.single (h : AtLock flags sig program [signature] array capacity i
   obtain ⟨_, _, _, ⟨_, _, ⟨_, _, _, path, _, _⟩, _⟩, _⟩ := first.path
   exact ⟨ptr, rfl, singleCapacity path⟩
 
+omit supplied in
 /-- The growing push puts the two operands and the array in the pool. -/
 theorem Handled.layout
     (h : Handled items array capacity program token code fresh q room t z)

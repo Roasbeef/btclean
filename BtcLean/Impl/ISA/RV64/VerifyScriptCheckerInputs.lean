@@ -35,6 +35,7 @@ variable {r q : Nat → Word} {m heap out : Memory} {array version buffer ptr ad
 
 variable [room : StackRoom]
 
+omit room in
 /-- None of the new requests was answered before, so the earlier replies stand. -/
 theorem respond_kept (old : respond s = some t) : respondDelete s = some t := by
   have none₁ : ¬(s.pc = 0x5500 ∧ (s.regs 1 = coreRV64FindAndDeleteBase + 490 ∨
@@ -68,13 +69,16 @@ def Local (m heap : Memory) : Prop :=
   ∀ a k, DisjointRead 0x7000 1632 a k → DisjointRead signatureBuffer 784 a k →
     readLE heap a k = readLE m a k
 
+omit room in
 theorem Local.trans (h : Local m heap) (tail : Local heap out) : Local m out :=
   fun a k x y => (tail a k x y).trans (h a k x y)
 
+omit room in
 /-- The checker's frame lies in the interpreter's stack area. -/
 theorem Local.frame (h : Framed m heap deleteFrame 224) : Local m heap :=
   fun a k x _ => h a k (x.storeField 1168 224 (by decide))
 
+omit room in
 /-- The signature copy fits its allocation. -/
 theorem Local.payload (h : Framed m heap signatureBuffer n) (small : n ≤ 784) : Local m heap :=
   fun a k _ y => h a k (by simpa using y.storeField 0 n (by omega))

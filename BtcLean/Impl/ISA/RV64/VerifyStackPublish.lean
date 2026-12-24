@@ -56,6 +56,7 @@ structure Published (signature key : List UInt8) (p q : Word) (ok : Bool) (w z :
   /-- The stack holds the decision alone. -/
   mem : z.mem = resultStack ok w.mem
 
+omit supplied room in
 /-- The byte for a true decision lies apart from the caller's memory. -/
 theorem trueSpace : Heap.Fresh live permissions.readable permissions.writable 0 0
     (payload 2) 1 := by
