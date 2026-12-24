@@ -13,6 +13,7 @@ namespace BtcLean.Impl.ISA.RV64.SigParse
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.Spend (Parsed)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)

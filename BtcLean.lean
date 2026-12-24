@@ -8315,3 +8315,12 @@ import BtcLean.Impl.ISA.X86.BaseVerifyBlocks
 import BtcLean.Impl.ISA.X86.BaseVerifyNeeds
 import BtcLean.Impl.ISA.X86.BaseVerifyGiven
 import BtcLean.Impl.ISA.X86.BaseVerifyRun
+import BtcLean.Impl.ISA.Spend.SignatureParse
+import BtcLean.Impl.ISA.X86.GoBoxes
+import BtcLean.Impl.ISA.X86.EncodingNeeds
+import BtcLean.Impl.ISA.X86.EncodingRun
+import BtcLean.Impl.ISA.X86.ParserArgs
+import BtcLean.Impl.ISA.X86.ParserInputs
+import BtcLean.Impl.ISA.X86.ParserNeeds
+import BtcLean.Impl.ISA.X86.ParserBlocks
+import BtcLean.Impl.ISA.X86.ParserRun

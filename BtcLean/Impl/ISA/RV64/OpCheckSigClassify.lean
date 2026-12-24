@@ -26,7 +26,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.RV64.SigParse (Parsed Issue Fresh)
+open BtcLean.Impl.ISA.RV64.SigParse (Issue Fresh)
+open BtcLean.Impl.ISA.Spend (Parsed)
 
 set_option maxRecDepth 32768
 

@@ -16,7 +16,8 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.SigParse (Parsed Issue Object)
+open BtcLean.Impl.ISA.RV64.SigParse (Issue Object)
+open BtcLean.Impl.ISA.Spend (Parsed)
 
 /-- The state after the test of the constructor's error. -/
 structure Judged (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call)

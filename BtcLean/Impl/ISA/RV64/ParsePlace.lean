@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.GoStack
 import BtcLean.Impl.ISA.RV64.DeletionState
 import BtcLean.Impl.ISA.RV64.GoBox
-import BtcLean.Impl.ISA.Spend.ConsensusFlags
+import BtcLean.Impl.ISA.Spend.SignatureParse
 
 /-!
   # The permissions of the RV64 signature parser
@@ -9,11 +9,7 @@ import BtcLean.Impl.ISA.Spend.ConsensusFlags
   Before btcd checks a signature, it takes the hash type off the signature,
   checks the encodings and builds a verifier. This module lists the linked
   code and data of these routines and the facts that do not depend on the
-  memory. It also gives the flag word of btcd.
-
-  Checked claims:
-  * In the flag word, bit 6 is DERSIG, and the bits of the policy checks are
-    clear.
+  memory.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigParse
@@ -42,16 +38,6 @@ two words of the error that reports a failed parse. -/
 def data : List (Word × Array (BitVec 8)) :=
   [(btcdRV64ScriptErrorTypeBase, btcdRV64ScriptErrorType),
     (btcdRV64ErrECDSAParseBase, btcdRV64ErrECDSAParse)]
-
-/-- The consensus flags as btcd loads them into a register. -/
-def flagWord (flags : Script.Flags) : Word := (Spend.btcdFlagWord flags).zeroExtend 64
-
-/-- Bit 6 is DERSIG. The bits of the policy checks are clear. -/
-theorem flagWord_bits (flags : Script.Flags) :
-    (flagWord flags &&& 64 != 0) = flags.derSig ∧ flagWord flags &&& 128 = 0 ∧
-      flagWord flags &&& 2048 = 0 ∧ flagWord flags &&& 32768 = 0 := by
-  cases flags
-  decide +revert +kernel
 
 /-- The facts of a routine that do not depend on the memory. -/
 structure Place (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word) : Prop where

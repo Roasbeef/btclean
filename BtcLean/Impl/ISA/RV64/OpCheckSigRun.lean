@@ -27,8 +27,8 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.SigParse (fault fault_answer parsed parseCost)
-open BtcLean.Impl.ISA.Spend (checkSigAnswer DerFailure)
+open BtcLean.Impl.ISA.RV64.SigParse (parseCost)
+open BtcLean.Impl.ISA.Spend (checkSigAnswer derFault derFault_answer parsed DerFailure)
 open BtcLean.Impl.ISA.Spend.TxRead (count)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : StackArea}
@@ -42,7 +42,7 @@ def Answered (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (c
     (spent : Nat) (m : Memory) (t : State) : Prop :=
   match answer with
   | .ok bit => Verdict p H S V E a c flags script sig key bit spent m t
-  | .error _ => ∃ failure, fault flags sig = some failure ∧ Rejected p H a c failure spent m t
+  | .error _ => ∃ failure, derFault flags sig = some failure ∧ Rejected p H a c failure spent m t
 
 /-- What one call takes from the heap at most. -/
 def checkCost (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call) (code sig : List UInt8)
@@ -110,8 +110,8 @@ theorem checkSig_run (entry : Entry a.sp c sig.length s)
   have cost : BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig t.mem =
       BaseVerify.callCost H S V (c.verify a.sp) (script.drop c.cur.sep) sig s.mem :=
     congrArg (Removal.callCost H (script.drop c.cur.sep) sig + · + V.fee) cost
-  have rule := fault_answer (flags := flags) ne
-  cases broken : fault flags sig with
+  have rule := derFault_answer (flags := flags) ne
+  cases broken : derFault flags sig with
   | some failure =>
     have kind : parsed flags sig key = .encoding failure := by rw [parsed, broken]
     rw [kind] at judged
