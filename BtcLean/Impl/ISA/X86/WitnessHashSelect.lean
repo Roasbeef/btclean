@@ -173,7 +173,7 @@ theorem sequencesCopy {cache : Word} (pc : t.pc = here + 2737#64) (top : t.regs 
   have c1 := at_ 232#64 (by decide) (at_ 224#64 (by decide) c0 (readLE mem (cache + 209#64) 8))
     (readLE mem (cache + 217#64) 8)
   x86_block c1
-  simp only [all, Bool.not_false, ↓reduceIte, BitVec.reduceAdd]
+  simp only [all, Bool.not_false, ↓reduceIte]
   refine ⟨(by decide : (here + 1461#64).toNat < 2 ^ 47), _, .refl, rfl, rfl,
     live_all.mpr ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, ?_⟩
   simp only [fetch, put32, BitVec.add_assoc, BitVec.reduceAdd]

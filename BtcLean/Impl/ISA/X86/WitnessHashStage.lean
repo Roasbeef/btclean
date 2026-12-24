@@ -83,7 +83,8 @@ structure Receiver (p : Permissions) (sp ctx : Word) : Prop where
   /-- The receiver is apart from the stack used by calls. -/
   apart : DisjointRead (sp + below.1) 4104 ctx 104
 
-private theorem linkIn (sp v : Word) (m : Memory) (low : (sp + below.1, below.2) ∈ rs) :
+/-- The pushed return link lies in the stack range below the frame. -/
+theorem linkIn (sp v : Word) (m : Memory) (low : (sp + below.1, below.2) ∈ rs) :
     Changes rs m (storeLE 8 m (sp - 8) v) := by
   refine Changes.store (off := 4096) low (by decide) ?_ m v
   rw [link_eq, BitVec.add_assoc]
