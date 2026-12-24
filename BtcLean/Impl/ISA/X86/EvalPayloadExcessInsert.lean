@@ -117,7 +117,7 @@ theorem insert
     simpa [word] using read.1.frame.inputs prog env
       (show 0 + program.length ≤ program.length by omega)
   have calls := runtime.insert _ _ _ _ _ _ _ run pending parse loaded read next
-  obtain ⟨array, count, ptr, t, via, ready, point⟩ :=
+  obtain ⟨array, count, ptr, t, via, ready, point, _⟩ :=
     place read.1 prog next parse read.2.1 read.2.2 depth.le ⟨pos, bound, le_max_right ..⟩ calls
   rw [depth] at ready point
   have text := point.frame.mapped prog.ready.text prog.ready.exec env.reserved.image

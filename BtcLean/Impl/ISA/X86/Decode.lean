@@ -86,7 +86,7 @@ private def escape (rex : Nat) : Parser Instruction := do
     guard (rex.testBit 3)
     let .reg src := operand | failure
     return .cmov 4 r (.reg src)
-  | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c =>
+  | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4f =>
     if rex == 0 && code == 0x47 then
       let .reg src := operand | failure
       return .cmova32 r src
@@ -160,6 +160,9 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     let imm := Operand.imm (← signed (if code == 0x83 then 1 else 4))
     match group with
     | 0 => return .add wide operand imm
+    | 1 =>
+      let (.reg d, .imm v) := (operand, imm) | failure
+      return .borImm wide d v
     | 4 => return .band wide operand imm
     | 5 => return .sub wide operand imm
     | 7 => return .cmp wide operand imm
@@ -328,6 +331,23 @@ private def parse : Parser Instruction := do
   if first == 0xa8 && (← get).head? == some 2 then
     let _ ← byte
     return .testRegMask 0 false 2
+  -- The inline script copies in FindAndDelete test the four-byte bit in AL.
+  if first == 0xa8 && (← get).head? == some 4 then
+    let _ ← byte
+    return .testRegMask 0 false 4
+  -- FindAndDelete halves the length of its result in R14D.
+  if first == 0x41 && (← get).take 2 == [0xd1, 0xee] then
+    let _ ← byte
+    let _ ← byte
+    return .shrOne32 14
+  -- The script serializer forms the length before a separator in EDX.
+  if first == 0xf7 && (← get).head? == some 0xd2 then
+    let _ ← byte
+    return .notEdx
+  -- It widens the script length in EAX before adding the block address.
+  if first == 0x48 && (← get).head? == some 0x98 then
+    let _ ← byte
+    return .movsxd 0 (.reg 0)
   -- The uncompressed tag check compares AL with a byte immediate.
   if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
   -- The checker pushes its cache pointer using RBX and a signed disp8.
@@ -435,6 +455,14 @@ example : decodeExact [0x25, 0x80, 0, 0, 0] = some (.band false (.reg 0) (.imm 0
     decodeExact [0x48, 0x25, 0, 0, 0, 0x80] =
       some (.band true (.reg 0) (.imm 0xffffffff80000000)) ∧
     decodeExact [0x25, 0x80, 0, 0] = none := by decide +kernel
+
+-- OR takes a sign-extended byte for a register and has no memory form. The
+-- signed greater condition is supported for a 64-bit CMOV.
+example : decodeExact [0x83, 0xca, 1] = some (.borImm false 2 1) ∧
+    decodeExact [0x83, 0xce, 1] = some (.borImm false 6 1) ∧
+    decodeExact [0x83, 0xca] = none ∧ decodeExact [0x83, 0x08, 1] = none ∧
+    decodeExact [0x48, 0x0f, 0x4f, 0xda] = some (.cmov 15 3 (.reg 2)) ∧
+    decodeExact [0x0f, 0x4f, 0xda] = none := by decide +kernel
 
 -- Only register operands are supported, with REX.R and REX.B applied independently.
 example : decodeExact [0x66, 0x48, 0x0f, 0x6e, 0xc1] = some (.movq 0 1) ∧

@@ -41,24 +41,23 @@ variable {program : List UInt8} {h : Mark} {dest : Word}
 
 /-- The reader outputs leave every prior item, the main stack, the caller
 and the current iteration number intact. -/
-theorem afterRead
-    (state : Point p live r m low sp fs err ret stop h.array h.count h.items h.buf h.cap
-      (base + 490) h.cursor h.items.length h.bytes loop)
+theorem Point.loaded
+    (state : Point p live r m low sp fs err ret stop array count items buf cap
+      (base + 490) cursor n bytes loop)
     (env : Inputs p live m r base sp low fs err canary data k)
     (safe : DisjointRead sp 1848 (fs + 40) 8)
     (path : CheckedTrace p loop call)
-    (run : SecondPath p (occupied live h.array h.count h.items) response base sp low
-      h.buf h.cap dest token.data.length call t)
+    (run : SecondPath p (occupied live array count items) response base sp low
+      buf cap dest token.data.length call t)
     (site : t.pc = base + 533) (seg : t.fsBase = fs) (regs : Live sp (r 6) t.regs)
-    (keep : ReadKeeps (occupied live h.array h.count h.items) low sp loop.mem t.mem)
-    (yes : t.regs 0 = 1)
-    (opcode : readLE t.mem (sp + 180#64) 4 = word token.opcode.toNat)
-    (cursor : readLE t.mem (sp + 184#64) 8 = h.cursor + word token.byteSize)
-    (fresh : DataAllocation (occupied live h.array h.count h.items) p dest
-      (max h.cap token.data.length))
-    (vec : Output.Holds t.mem (sp + 288#64) dest (dest + word (max h.cap token.data.length))
+    (keep : ReadKeeps (occupied live array count items) low sp loop.mem t.mem)
+    (next : readLE t.mem (sp + 184#64) 8 = cursor + word token.byteSize)
+    (fresh : DataAllocation (occupied live array count items) p dest
+      (max cap token.data.length))
+    (vec : Output.Holds t.mem (sp + 288#64) dest (dest + word (max cap token.data.length))
       token.data) :
-    Decoded p live r m base sp low fs err ret stop h dest token t := by
+    Point p live r m low sp fs err ret stop array count items dest (max cap token.data.length)
+      (base + 533) (cursor + word token.byteSize) n token.data t := by
   have kept : Kept live low sp loop.mem t.mem :=
     fun _ _ span gap => keep _ _ (span.mono fun _ x => .inl (.inl x))
       (gap.storeField 16 120 (by decide))
@@ -67,7 +66,7 @@ theorem afterRead
   have main := env.copy.output
   have outside := Output.narrow env.reserved.away.flip (show 1848 ≤ 1856 by decide)
   have parent : Span live sp 1848 := by simpa using env.reserved.frame.field 0 1848 (by decide)
-  refine ⟨⟨site, seg, regs, ?_, ?_, ?_, vec, cursor, ?_, ?_⟩, yes, opcode⟩
+  refine ⟨site, seg, regs, ?_, ?_, ?_, vec, next, ?_, ?_⟩
   · apply state.frame.after (fun _ _ fits _ => same _ _ fits)
       (kept.external key.1 key.2.2.2.1 safe) (fun _ _ span => kept.external span.1 span.2.1)
     intro a code image exec span
@@ -100,7 +99,7 @@ theorem Current.load
     ∃ dest t, Loaded p live response base sp low fs stop h dest token.data.length t ∧
       Decoded p live r m base sp low fs err ret stop h dest token t := by
   obtain ⟨_, view, _⟩ := remaining.ready state.1.frame prog env object
-  obtain ⟨loop, advance, point⟩ := state.1.advance env prog state.2 view.live
+  obtain ⟨loop, advance, point, _⟩ := state.1.advance env prog state.2 view.live
   have pos := state.1.storage.depth
   rw [Nat.sub_add_cancel pos] at point
   obtain ⟨endAt, script, nextEnv, reader, safe⟩ := remaining.ready point.frame prog env object
@@ -115,7 +114,7 @@ theorem Current.load
       prog.access prog.write safe prog.caller.2.1 (prog.ready.exec.2 533 (by decide +kernel)).1
       point.storage.reader growth point.regs parse
   exact ⟨dest, t, ⟨call, invoke, run, site⟩,
-    afterRead point env prog.caller.2.1 path run site seg regs keep yes opcode cursor fresh vec⟩
+    point.loaded env prog.caller.2.1 path run site seg regs keep cursor fresh vec, yes, opcode⟩
 
 end Sequence
 

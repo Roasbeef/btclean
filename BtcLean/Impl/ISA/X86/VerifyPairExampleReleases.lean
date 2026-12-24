@@ -48,7 +48,7 @@ theorem beforeGrowth (path : Eval.Payload.ReachedAppend permissions live respond
 larger array before any of these four objects are released. -/
 theorem afterGrowth (path : Eval.Payload.ReachedPair permissions live respond
     0 0x5300 sp low 0x6000 cursor stop ptr dest block addr 1 1 rest s t) :
-    ptr = 0x5800 ∧ dest = 0x4900 ∧ block = 0x9400 ∧ addr = 0x9600 := by
+    ptr = 0x5800 ∧ dest = 0x4900 ∧ block = 0x29400 ∧ addr = 0x29600 := by
   obtain ⟨_, _, _, _, start, _, _, ⟨_, _, _, ⟨_, _, ⟨_, one, two⟩, _⟩, _⟩, _⟩ := path
   obtain ⟨_, data, reader⟩ := beforeGrowth start
   exact ⟨data, reader, addresses large one two⟩
@@ -77,7 +77,7 @@ theorem releaseReader (start : State) (cursor stop : Word) (rest : List UInt8) :
 payload releases and at the final 48-byte array release. -/
 theorem releases (start : State) :
     Verify.PairReleases permissions live respond coreAMD64VerifyScriptBase
-      sp 0x9400 0x5800 0x9600 1 1 start := by
+      sp 0x29400 0x5800 0x29600 1 1 start := by
   refine ⟨?_, fun _ _ _ => ⟨?_, fun _ _ _ => ?_⟩⟩
   all_goals
     rintro _ call ⟨_, ⟨pc, _, stack, link, ptr, size, _⟩, _⟩

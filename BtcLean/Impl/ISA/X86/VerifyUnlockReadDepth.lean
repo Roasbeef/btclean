@@ -42,7 +42,7 @@ variable {array fresh : Word} {last ctor back call done ripemd fin result ended 
 /-- The normal serializer extends the low end of the working area.
 The top remains the stack pointer of the locking interpreter. -/
 abbrev ScratchGap (deep : Bool) (a : Word) (n : Nat) : Prop :=
-  DisjointRead (if deep then 0x6058 else scratchAt (sp - 8)) (if deep then 5480 else 4104) a n
+  DisjointRead (if deep then 0x26058 else scratchAt (sp - 8)) (if deep then 5480 else 4104) a n
 
 /-- Neither scratch layout overlaps the original call frame of an
 external read. -/

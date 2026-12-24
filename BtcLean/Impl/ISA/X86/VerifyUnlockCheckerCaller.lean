@@ -6,8 +6,8 @@ import BtcLean.Impl.ISA.X86.EvalCheckerExit
 
   The caller still needs the saved words from before it constructed
   the signature push. Early rejection uses the scanner scratch. The
-  verifier can use the stack down to 0x7000. Ordinary hashing reaches
-  0x6058 and keeps the same upper bound below the helper's saved words.
+  verifier can use the stack down to 0x27000. Ordinary hashing reaches
+  0x26058 and keeps the same upper bound below the helper's saved words.
 
   Checked claims:
   * The same earlier builder and helper entry determine the saved registers.

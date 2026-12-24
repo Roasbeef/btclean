@@ -77,8 +77,10 @@ theorem unlocking :
   obtain ⟨storage, view⟩ := Core.FullUnlock.scripts (Split.memory [] pk) short
   have h := (Split.locking (sig := []) small).reader
   have loc : src.toNat = 0x14000 := rfl
+  have ends : src.toNat + sig.length ≤ 0x16710 := by omega
   have clear : (Eval.slots sp).Clear 96 src sig.length := by
-    refine ⟨?_, ?_, ?_⟩ <;> exact separate (by decide) (by omega) (.inl (by decide))
+    refine ⟨?_, ?_, ?_⟩ <;> exact separate (by decide) (by omega)
+      (.inr (Nat.le_trans ends (by decide)))
   refine ⟨storage, view, readable (by decide), readable (by decide),
     ⟨separate (by decide) (by decide) (by decide),
       fun _ => separate (by decide) (by decide) (by decide)⟩,
@@ -86,6 +88,7 @@ theorem unlocking :
       script := clear
       byte := readable (by decide)
       code := same.mapped (span (by decide +kernel)) h.code }⟩
-  all_goals exact separate (by decide) (by omega) (.inl (by decide))
+  · exact separate (by decide) (by omega) (.inr (Nat.le_trans ends (by decide)))
+  · exact separate (by decide) (by omega) (.inl (by decide))
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.Full

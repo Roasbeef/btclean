@@ -89,7 +89,7 @@ theorem Allocated.publish
   have write : UserSpan permissions.writable signatureBuffer
       (Spend.signatureHeader signature).length :=
     ⟨by have := fresh.2.1.1; omega, fun i hi => fresh.2.1.2 i (by omega)⟩
-  have low : pushObject.toNat < 0x10000 := by decide
+  have low : pushObject.toNat < 0x2a000 := by decide
   have high : signatureBuffer.toNat = 0x4600000 := rfl
   obtain ⟨pc, tls, rsp, obj, amt, old, h13, h14, h15⟩ := a.resumed req call large
   obtain ⟨mid, trace, next, seg, copied, held⟩ :=

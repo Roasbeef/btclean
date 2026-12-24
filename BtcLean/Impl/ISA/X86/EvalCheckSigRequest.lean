@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
   {base bias sp fs old stack script : Word} {s t : State}
 
-variable {array left right fn : Word}
+variable {array left right fn limit : Word}
 
 /-- The checked handler on two items calls EvalChecksig with both
 input vectors, the interpreter's frame fields and the recorded stack. -/
@@ -40,7 +40,7 @@ theorem request (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript m)
     (write : UserSpan p.writable sp 1848) (save : UserSpan p.writable (sp - 40) 40)
     (obj : readLE m (sp + 160#64) 8 = stack)
     (read : UserSpan p.readable stack 24)
-    (head : Output.Header m stack array (array + 48) (array + 96)) :
+    (head : Output.Header m stack array (array + 48) limit) :
     CheckedArrives p ⟨coreAMD64EvalScriptBase + 3420, r, f, m, fs⟩ (fun t =>
       t.pc = coreAMD64EvalCheckSigBase ∧ t.mem = atCall m sp array ∧ t.fsBase = fs ∧
       t.regs 4 = sp - 40 ∧ t.regs 5 = sp + 1840 ∧ t.regs 12 = r 12 ∧

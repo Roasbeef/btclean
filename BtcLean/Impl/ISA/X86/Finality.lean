@@ -30,18 +30,18 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 
 /-- All integer registers except RAX, RCX, RDX, RBX, RSP, RSI and RDI
 have their initial value. RSP is specified separately by the return rule. -/
-def Kept (initial current : Nat → Word) : Prop :=
+def CallerKept (initial current : Nat → Word) : Prop :=
   ∀ j, j ≠ 0 → j ≠ 1 → j ≠ 2 → j ≠ 3 → j ≠ 4 → j ≠ 6 → j ≠ 7 → current j = initial j
 
 /-- The full Boolean word is in RAX. RET consumes the caller's saved address,
 preserves the specified memory and FS base and restores the caller's stack. -/
 def Returned (initial : Nat → Word) (fs : Word) (mem : Memory) (b : Bool) (s : State) : Prop :=
   s.pc = readLE mem (initial 4) 8 ∧ s.regs 4 = initial 4 + 8 ∧
-    s.regs 0 = (if b then 1 else 0) ∧ s.mem = mem ∧ s.fsBase = fs ∧ Kept initial s.regs
+    s.regs 0 = (if b then 1 else 0) ∧ s.mem = mem ∧ s.fsBase = fs ∧ CallerKept initial s.regs
 
 private theorem kept_write (initial r : Nat → Word) (d : Nat) (v : Word)
     (hd : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 ∨ d = 6 ∨ d = 7)
-    (hk : Kept initial r) : Kept initial (put r d v) := by
+    (hk : CallerKept initial r) : CallerKept initial (put r d v) := by
   intro j h0 h1 h2 h3 h4 h6 h7
   have ne : j ≠ d := by omega
   simpa [put_apply, ne] using hk j h0 h1 h2 h3 h4 h6 h7
@@ -79,7 +79,7 @@ private theorem final_seq (x : BitVec 32) :
 
 private theorem loop (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Memory)
     (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
-    (hk : Kept initial r) (sp : r 4 = initial 4)
+    (hk : CallerKept initial r) (sp : r 4 = initial 4)
     (hi : 0 ≤ (r 0).toInt)
     (hlen : (r 2).toInt = (r 0).toInt + (xs.length : Int))
     (slots : Slots m (r 1 + (r 0 <<< 3)) xs)
@@ -137,7 +137,7 @@ private theorem loop (xs : List (BitVec 32)) (r initial : Nat → Word) (m : Mem
 
 private theorem compareCutoff (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
-    (hk : Kept initial r) (sp : r 4 = initial 4)
+    (hk : CallerKept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
     (slots : Slots m (readLE m (r 2 + 8) 8) xs)
     (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
@@ -179,7 +179,7 @@ private theorem compareCutoff (xs : List (BitVec 32)) (r initial : Nat → Word)
 
 private theorem epoch (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
-    (hk : Kept initial r) (sp : r 4 = initial 4)
+    (hk : CallerKept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
     (slots : Slots m (readLE m (r 2 + 8) 8) xs)
     (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
@@ -209,7 +209,7 @@ private theorem doubled (x : Word) : x + x = x <<< 1 := by
 
 private theorem timeBlock (xs : List (BitVec 32)) (r initial : Nat → Word)
     (m : Memory) (fs : Word) (f : Flags) (hm : Mapped base btcdAMD64 m)
-    (hk : Kept initial r) (sp : r 4 = initial 4)
+    (hk : CallerKept initial r) (sp : r 4 = initial 4)
     (hlen : (readLE m (r 2 + 16) 8).toInt = (xs.length : Int))
     (slots : Slots m (readLE m (r 2 + 8) 8) xs)
     (ex : Need mode (fun p => UserSpan p.executable base btcdAMD64.size))
@@ -252,7 +252,7 @@ private theorem runFinality (base : Word) (r : Nat → Word) (m : Memory) (fs : 
   simp only [FinalityAccess, Need.and] at access
   obtain ⟨wrap, lockRead, data, count, inputs⟩ := access
   have hm := mapped.afterStore 8 (r 6) apart
-  have hk : Kept r r := fun _ _ _ _ _ _ _ _ => rfl
+  have hk : CallerKept r r := fun _ _ _ _ _ _ _ _ => rfl
   have len := heap.lenField.after (r 6)
   have dataPtr := heap.dataField.after (r 6)
   have hcount := heap.length_eq

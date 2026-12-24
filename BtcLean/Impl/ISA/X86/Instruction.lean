@@ -43,6 +43,7 @@ inductive Instruction where
   | setcc (condition : Nat) (dst : Operand)
   | orByte (dst src : Nat)
   | bor (wide : Bool) (dst src : Nat)
+  | borImm (wide : Bool) (dst : Nat) (imm : BitVec 64)
   | cmp (wide : Bool) (a b : Operand)
   | bt (reg bit : Nat)
   | cmov (condition dst : Nat) (src : Operand)
@@ -85,6 +86,8 @@ inductive Instruction where
   | andByte4 (sil : Bool)
   -- The strict signature gate extracts the top bit of DL.
   | shrDl7
+  -- The separator serializer subtracts one from a negated length in EDX.
+  | notEdx
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

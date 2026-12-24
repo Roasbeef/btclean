@@ -67,7 +67,7 @@ structure AtDerEntry (signature : List UInt8) (y b e : State) : Prop where
   /-- The signature object, digest and key object are in the three saved registers. -/
   pointers : e.regs 3 = verifySP + 64 ∧ e.regs 5 = y.regs 12 ∧ e.regs 12 = verifySP
   /-- The link lies below the key object returned by the previous parser. -/
-  beforeKey : Scan.Framed b.mem e.mem 0x7000 848
+  beforeKey : Scan.Framed b.mem e.mem 0x27000 848
   /-- The verifier retains the checker operands. -/
   kept : e.regs 13 = y.regs 13 ∧ e.regs 14 = y.regs 14 ∧ e.regs 15 = y.regs 15
   /-- The thread base and clear direction are inherited. -/
@@ -75,7 +75,7 @@ structure AtDerEntry (signature : List UInt8) (y b e : State) : Prop where
   /-- The guard, return link and registers remain saved. -/
   saved : VerifySaved y e.mem
   /-- The checker and higher memory are unchanged. -/
-  frame : Scan.Framed y.mem e.mem 0x7000 1024
+  frame : Scan.Framed y.mem e.mem 0x27000 1024
 
 /-- Every successful SEC1 response enters the linked DER routine
 with the actual data pointer, count and shortened signature bytes. -/
@@ -91,7 +91,7 @@ theorem LegacyHashReturn.enterDer
   have source := h.memory.source.afterVerifier test.frame
   obtain ⟨mapped, ex⟩ := (source.parsers size).verify
   have header := vec.trans h.checker.2.2.2.2.2.2.1
-  have gap : DisjointRead 0x7000 1024 (y.regs 13) 24 := by
+  have gap : DisjointRead 0x27000 1024 (y.regs 13) 24 := by
     rw [h.checker.2.2.2.2.2.2.1]
     exact separate (by decide) (by decide) (by decide)
   have kept := h.shorter.1.after (fun j hj => test.frame _ _ (gap.field j 8 hj))
@@ -104,10 +104,10 @@ theorem LegacyHashReturn.enterDer
   rw [vec, kept.1] at start
   rw [vec, kept.1, kept.2.1, BitVec.add_comm (payload 4), BitVec.add_sub_cancel] at len
   rw [test.stack] at mem top dest obj
-  have beforeKey : Scan.Framed b.mem e.mem 0x7000 848 := by
+  have beforeKey : Scan.Framed b.mem e.mem 0x27000 848 := by
     rw [mem]
     exact fun _ _ clear => (clear.storeField 840 8 (by decide)).read_store _ _
-  have inner : Scan.Framed b.mem e.mem 0x7000 984 := fun _ _ clear =>
+  have inner : Scan.Framed b.mem e.mem 0x27000 984 := fun _ _ clear =>
     beforeKey _ _ (fun j hj => (by decide : 848 ≤ 984).trans (clear j hj))
   have frame := nestedFrame test.frame inner
   obtain ⟨_, _, _, post⟩ := reply
@@ -122,7 +122,7 @@ theorem LegacyHashReturn.enterDer
   rw [start]
   have fit : signature.dropLast.length ≤ 520 := by rw [List.length_dropLast]; omega
   have limit : (payload 4).toNat + 520 ≤ 0x90000000 := by decide
-  have clear : DisjointRead 0x7000 1024 (payload 4) 520 :=
+  have clear : DisjointRead 0x27000 1024 (payload 4) 520 :=
     separate (by decide) (by decide) (by decide)
   exact ⟨readable (by omega), fun j hj =>
     (frame.byte clear (hj.trans_le fit)).trans (h.shorter.2 j hj)⟩

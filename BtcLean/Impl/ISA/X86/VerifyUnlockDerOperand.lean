@@ -40,20 +40,20 @@ theorem sameArgument {ptr count : Word}
   rw [same i i.isLt]
 
 /-- Frames below the verifier's first local object preserve every key byte. -/
-theorem belowKey {n : Nat} (frame : Scan.Framed m heap 0x7000 n) (small : n ≤ 848) :
+theorem belowKey {n : Nat} (frame : Scan.Framed m heap 0x27000 n) (small : n ≤ 848) :
     ShaReply.argument heap verifySP 64 = ShaReply.argument m verifySP 64 := by
-  have gap : DisjointRead 0x7000 848 verifySP 64 :=
+  have gap : DisjointRead 0x27000 848 verifySP 64 :=
     separate (by decide) (by decide) (by decide)
-  have low : DisjointRead 0x7000 n verifySP 64 := fun i hi => small.trans (gap i hi)
+  have low : DisjointRead 0x27000 n verifySP 64 := fun i hi => small.trans (gap i hi)
   exact sameArgument fun _ hi => frame.byte low hi
 
 /-- Writes below the verifier and to its second object leave the first
 object unchanged, including when the service changes its entire scratch. -/
 theorem ParserReply.keepsKey {code : Nat} {output : List UInt8}
     (reply : ParserReply s t code output)
-    (top : (s.regs 4).toNat - 0x7000 ≤ 848) (dest : s.regs 6 = verifySP + 64) :
+    (top : (s.regs 4).toNat - 0x27000 ≤ 848) (dest : s.regs 6 = verifySP + 64) :
     ShaReply.argument t.mem verifySP 64 = ShaReply.argument s.mem verifySP 64 := by
-  have low : DisjointRead 0x7000 848 verifySP 64 :=
+  have low : DisjointRead 0x27000 848 verifySP 64 :=
     separate (by decide) (by decide) (by decide)
   have high : DisjointRead (s.regs 6) 64 verifySP 64 := by
     rw [dest]

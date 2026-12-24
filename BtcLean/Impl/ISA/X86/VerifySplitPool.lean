@@ -72,7 +72,8 @@ theorem agrees {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {i : N
       (.inr (le_trans (by omega : src.toNat + (first :: rest).length ≤ 0x3000) (by decide))))
     (readable (by omega)) (locking small) (held (by decide))
     (separate (by decide) (by decide) (by decide))
-    (held (by omega)) (separate (by decide) (by omega) (.inl (by decide)))
+    (held (by omega)) (separate (by decide) (by omega)
+      (.inr (by change 0x10000 + _ ≤ 0x27538; omega)))
     (readable (by omega)) (held (by decide +kernel)) env guards (held (by decide))
     text image (unlockLibrary services) (unlockHeap services limit) (runtime services limit bound)
 

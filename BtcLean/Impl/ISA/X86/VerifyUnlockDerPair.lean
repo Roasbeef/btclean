@@ -52,7 +52,7 @@ structure AtPair (left right : List UInt8) (b e q s : State) : Prop where
   /-- All 64 bytes of the public key object still agree with the SEC1 response. -/
   publicKey : ShaReply.argument s.mem verifySP 64 = ShaReply.argument b.mem verifySP 64
   /-- No read beyond the verifier's local objects has changed. -/
-  frame : Scan.Framed e.mem s.mem 0x7000 984
+  frame : Scan.Framed e.mem s.mem 0x27000 984
 
 /-- The compact parser reads the exact supplied input from RDX. -/
 theorem PairRequest.bytes {input : List UInt8} (h : PairRequest input s) :
@@ -73,10 +73,10 @@ theorem AtBuffer.call [supplied : Core.CallerMemory (BitVec 64)]
       top input result marker (writable (by decide) (by decide)) images.slot.2 images.slot.1
   rw [← h.pc] at ran
   have path : CheckedTrace permissions t s := ran
-  have low : Scan.Framed t.mem s.mem 0x7000 784 := by
+  have low : Scan.Framed t.mem s.mem 0x27000 784 := by
     rw [mem]
     exact fun _ _ clear => (clear.storeField 712 8 (by decide)).read_store _ _
-  have frame : Scan.Framed e.mem s.mem 0x7000 984 := fun a n clear =>
+  have frame : Scan.Framed e.mem s.mem 0x27000 984 := fun a n clear =>
     (low a n (fun j hj => (by decide : 784 ≤ 984).trans (clear j hj))).trans (h.frame a n clear)
   have after := (source.afterVerifier (nestedFrame entry.frame frame)).parsers size
   refine ⟨s, h.path.trans path, ⟨?_, stack, output, buf, h.data.1⟩,

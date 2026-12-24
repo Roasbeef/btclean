@@ -96,7 +96,7 @@ theorem ReleaseFrame.releaseSignature {signature : List UInt8}
     rw [same, Scan.read_eight]
   simp only [SavedFirstReleased, none, ↓reduceIte] at item ⊢
   have run := dropSavedFirst (f := s.flags) (fs := s.fsBase) h.env.code.1
-    h.env.access h.env.write h.bounds start stop size (readable (by decide))
+    h.env.access h.env.write h.bounds start (by decide) stop size (readable (by decide))
     (separate (by decide) (by decide) (by decide)) item.1.1 (by decide) item.1.2.2
     h.env.target h.env.code.2.1
   rw [← entry] at run
@@ -130,7 +130,7 @@ theorem ReleaseFrame.releaseZeroKey {signature : List UInt8}
   have next : ReleaseFrame flags array bound yes two :=
     ⟨same.symm ▸ env, tls.trans frame.tls, leave⟩
   have env := next.env
-  have run := dropSavedArray (f := two.flags) (fs := two.fsBase)
+  have run := dropSavedArray (size := 48) (f := two.flags) (fs := two.fsBase)
     env.code.1 env.access env.write next.bounds base pos (by decide)
     (by rw [same]; exact width) (by rw [same]; exact limit) env.target env.code.2.1
   rw [← site.trans pc] at run
