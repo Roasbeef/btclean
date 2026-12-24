@@ -17360,7 +17360,8 @@ run_cmd checkDirectEdges [
       (``Execute.derReturn, ``returns_block),
       (``Execute.derSelect, ``checked_arrives_block),
       (``Execute.derTag, ``ISA.Spend.DerFailure.small),
-      (``Execute.leaveDerError, ``returns_block)]
+      (``Execute.leaveDerError, ``Execute.leaveDerErrorWith),
+      (``Execute.leaveDerErrorWith, ``returns_block)]
 
 -- The x86-64 path retains the selected call through the checked DER returns.
 open ISA.X86.EngineWitness.WithWitness
