@@ -28,6 +28,7 @@ open Scan (Framed)
 open VerifySequenceFixture (executable)
 open KeyHash (DeleteSaved codeData)
 open BtcLean.Script (dropRepeatedPrefix)
+open Spend (codeSlice codeSlice_length)
 open VerifyWitness (away)
 open scoped KeyHash
 

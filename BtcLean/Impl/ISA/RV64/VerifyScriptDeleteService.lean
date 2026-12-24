@@ -54,13 +54,20 @@ def respondDelete (s : State) : Option State :=
     some (allocate s resultBuffer)
   else if s.pc = 0x5600 ∧
       (s.regs 1 = coreRV64FindAndDeleteBase + 840 ∧ s.regs 10 = resultBuffer ∨
-        s.regs 1 = coreRV64FindAndDeleteBase + 900 ∧ s.regs 10 = codeBuffer) then
+        s.regs 1 = coreRV64FindAndDeleteBase + 900 ∧ s.regs 10 = codeBuffer ∨
+        s.regs 1 = coreRV64EvalCheckSigBase + 634 ∧ s.regs 10 = resultBuffer) then
     some ⟨s.regs 1, s.regs, s.mem⟩
   else respondCode s
 
 /-- A zero-length move is answered by the original service. -/
 theorem respondDelete_move (pc : s.pc = 0x5300) : respondDelete s = respond s := by
   rw [respondDelete, respondCode, pc]
+  simp (config := { decide := true })
+
+/-- The free of the signature push is answered by the original service. -/
+theorem respondDelete_release (pc : s.pc = 0x5600)
+    (link : s.regs 1 = coreRV64EvalCheckSigBase + 604) : respondDelete s = respond s := by
+  rw [respondDelete, respondCode, pc, link]
   simp (config := { decide := true })
 
 /-- One checked run, or one answered request. -/

@@ -20,6 +20,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Script
+open Spend (codeSlice)
 open VerifySequencePool (permissions)
 open VerifySequenceFixture (access executable imageIndex)
 open VerifyWitness (away)
@@ -201,7 +202,7 @@ theorem Joined.leave (h : Joined script code pattern result data r removed s)
       rw [respondDelete, entry, ite_eq_right (by simp (config := {decide := true})),
         ite_eq_right (by simp (config := {decide := true})),
         ite_eq_right (by simp (config := {decide := true})), ite_eq_left]
-      exact ⟨rfl, .inr ⟨link₁, (keep 10 (by decide) (by decide)).trans arg⟩⟩
+      exact ⟨rfl, .inr (.inl ⟨link₁, (keep 10 (by decide) (by decide)).trans arg⟩)⟩
     have heap₂ : v.mem = s.mem := mem₂.trans mem
     obtain ⟨⟨top, gp, tp, obj⟩, cur, found, stop⟩ := regs
     have regs₂ : Copying r v.regs code.length i removed :=

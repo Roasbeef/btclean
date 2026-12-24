@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.ScriptDeletion
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteShift
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashDeleteTransfer
 
@@ -22,6 +23,7 @@ open VerifySequenceFixture (access imageIndex executable readable writable)
 open VerifyWitness (away)
 open Tokenizer (word)
 open Scan (Framed)
+open Spend (codeSlice codeSlice_length)
 open KeyHash (deleteFrame DeleteLive DeleteSaved codeCount read_storeWord zeroMove writableAt
   codeData)
 open scoped KeyHash ForwardCopy
@@ -171,13 +173,6 @@ theorem copyPending
   obtain ⟨t, tail, done, regs, heap⟩ := finish
   rw [← pc] at tail
   exact ⟨t, first.trans (run.trans tail), done, regs, heap ▸ copied⟩
-
-/-- The bytes at position idx of the script code. -/
-def codeSlice (code : List UInt8) (idx n : Nat) : List UInt8 := (code.drop idx).take n
-
-theorem codeSlice_length (fit : idx + n ≤ code.length) : (codeSlice code idx n).length = n := by
-  rw [codeSlice, List.length_take, List.length_drop]
-  omega
 
 /-- Appending a copied range gives the concatenated bytes. -/
 theorem rangeAppend {base : Word} {tail : List UInt8}

@@ -21,57 +21,13 @@ open VerifySequencePool (permissions)
 open VerifySequenceFixture (access executable)
 open Tokenizer (word)
 open KeyHash (deleteFrame DeleteLive DeleteSaved codeCount)
-open BtcLean.Script (Token findAndDeleteFrom dropRepeatedPrefix)
+open BtcLean.Script (findAndDeleteFrom)
+open Spend (codeSlice codeSlice_length deleteFrom_none deleteFrom_some)
 
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m : Memory} {size cursor next idx n len removed : Nat}
   {script code pattern kept : List UInt8} {data : Word} {s t : State}
-
-/-- The deletion copies a suffix that does not parse. -/
-theorem deleteFrom_none {bytes tail : List UInt8}
-    (skip : dropRepeatedPrefix pattern bytes = tail) (parse : Scan.read tail = none) :
-    findAndDeleteFrom pattern bytes = tail := by
-  rw [findAndDeleteFrom]
-  split
-  · rename_i empty
-    exact empty.symm.trans skip
-  rename_i op rest found
-  obtain rfl := found.symm.trans skip
-  change Token.read op rest = none at parse
-  split
-  · rfl
-  rename_i again
-  rw [parse] at again
-  cases again
-
-/-- The deletion copies one parsed token and continues after it. -/
-theorem deleteFrom_some {bytes tail rest : List UInt8} {token : Token}
-    (skip : dropRepeatedPrefix pattern bytes = tail)
-    (parse : Scan.read tail = some (token, rest)) :
-    rest = tail.drop token.byteSize ∧ token.byteSize ≤ tail.length ∧ 0 < token.byteSize ∧
-      findAndDeleteFrom pattern bytes =
-        tail.take token.byteSize ++ findAndDeleteFrom pattern rest := by
-  cases tail with
-  | nil => cases parse
-  | cons op bytes₁ =>
-    change Token.read op bytes₁ = some (token, rest) at parse
-    obtain ⟨_, _, suffix, count⟩ := Token.read_consumes parse
-    refine ⟨suffix, by omega, by unfold Token.byteSize; omega, ?_⟩
-    rw [findAndDeleteFrom]
-    split
-    · rename_i empty
-      cases empty.symm.trans skip
-    rename_i found
-    cases found.symm.trans skip
-    split
-    · rename_i again
-      rw [parse] at again
-      cases again
-    rename_i again
-    rw [parse] at again
-    cases again
-    rw [show (op :: bytes₁).length - rest.length = token.byteSize by omega]
 
 /-- A successful read reloads the cursor and selects the next append. -/
 theorem resumeScan
