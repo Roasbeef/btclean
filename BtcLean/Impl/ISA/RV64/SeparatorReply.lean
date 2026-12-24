@@ -21,7 +21,7 @@ open BtcLean.Script (Token)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {own keep : Word → Prop} {c : Call} {code out rest : List UInt8}
+variable {p : Permissions} {H : GoHeap} {c : Call} {code out rest : List UInt8}
   {m heap : Memory} {pos size : Nat} {changed : Bool} {buf bit : Word} {s t : State} {tok : Token}
 
 /-- The tokenizer's link slot lies 104 bytes below the frame base. -/
@@ -58,7 +58,7 @@ private theorem place (sp : Word) (off : Nat) :
     show sp - 104 + BitVec.ofNat 64 104 = sp from BitVec.sub_add_cancel _ 104]
 
 /-- The call may enter the tokenizer. -/
-theorem Called.entry (call : Called p own keep c code m pos out changed buf s)
+theorem Called.entry (call : Called p H c code m pos out changed buf s)
     (frame : Frame p c code.length) : Next.EntryAccess p s.regs := by
   constructor
   · exact frame.code (btcdRV64NextBase, btcdRV64Next) (by simp [texts])
@@ -92,7 +92,7 @@ theorem lookup (reads : Reads p.readable c size) (op : UInt8) :
   omega
 
 /-- The call meets the conditions of a token read. -/
-theorem Called.access (call : Called p own keep c code m pos out changed buf s)
+theorem Called.access (call : Called p H c code m pos out changed buf s)
     (frame : Frame p c code.length) (lt : pos < code.length) :
     Next.PushAccess p s.regs s.mem c.src code pos c.cap lt := by
   have clear := frame.tables
@@ -157,12 +157,12 @@ private theorem kept_changes (receiver : s.regs 10 = c.sp + 88) (stack : s.regs 
   rw [readByte, readByte] at same
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) same
 
-private theorem reply (call : Called p own keep c code m pos out changed buf s)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length)
+private theorem reply (call : Called p H c code m pos out changed buf s)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length)
     (room : out.length ≤ code.length) (pc : t.pc = s.regs 1) (sp : t.regs 2 = s.regs 2)
     (g : t.regs 27 = s.regs 27) (result : t.regs 10 = bit)
     (kept : Next.Preserves s.regs s.mem t.mem) :
-    Replied p own keep c code m pos out changed buf bit t := by
+    Replied p H c code m pos out changed buf bit t := by
   have writes := kept_changes call.receiver call.stack kept
   have read (off : Word) (n : Nat) (a : ∀ i : Fin n, 88 ≤ (off + BitVec.ofNat 64 i.val - 88).toNat)
       (b : ∀ i : Fin n, 8 ≤ (off + BitVec.ofNat 64 i.val - (-104)).toNat)
@@ -191,11 +191,11 @@ private theorem reply (call : Called p own keep c code m pos out changed buf s)
       room := fun yes => (read 64 8 (by decide) (by decide) (by decide)).trans (saved.room yes) } }
 
 /-- Before the end, the call publishes the next token. -/
-theorem Called.read (call : Called p own keep c code m pos out changed buf s)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length)
+theorem Called.read (call : Called p H c code m pos out changed buf s)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length)
     (room : out.length ≤ code.length) (lt : pos < code.length)
     (parsed : Token.read code[pos] (code.drop (pos + 1)) = some (tok, rest)) :
-    CheckedArrives p s fun t => Replied p own keep c code m pos out changed buf 1 t ∧
+    CheckedArrives p s fun t => Replied p H c code m pos out changed buf 1 t ∧
       Input t.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
         btcdRV64Barrier code (pos + tok.byteSize) c.cap ∧
       readLE t.mem (c.sp + 128) 8 = record btcdRV64OpcodesBase tok.opcode := by
@@ -210,10 +210,10 @@ theorem Called.read (call : Called p own keep c code m pos out changed buf s)
   rwa [BitVec.add_assoc] at slot
 
 /-- At the end, the call returns zero. -/
-theorem Called.stop (call : Called p own keep c code m code.length out changed buf s)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length)
+theorem Called.stop (call : Called p H c code m code.length out changed buf s)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length)
     (room : out.length ≤ code.length) :
-    CheckedArrives p s (Replied p own keep c code m code.length out changed buf 0) := by
+    CheckedArrives p s (Replied p H c code m code.length out changed buf 0) := by
   have text := frame.codeAway (t := (btcdRV64NextBase, btcdRV64Next)) (by simp [texts])
   obtain ⟨last, t, path, _, step, pc, _, sp, g, result, mem⟩ :=
     Next.checked_stopped s.regs s.mem (call.entry frame)

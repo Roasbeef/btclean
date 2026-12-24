@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Spend (scriptChunk scriptChunk_length scriptChunk_get Stri
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {own keep K : Word → Prop} {c : Call}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {K : Word → Prop} {c : Call}
   {code out chunk : List UInt8} {m heap : Memory} {pos next : Nat} {changed first : Bool}
   {buf src : Word} {s : State}
 
@@ -55,8 +55,8 @@ structure Headed (sp buf : Word) (size len : Nat) (m : Memory) : Prop where
 /-- From the call of the move, the bytes are appended and the loop head is
 reached. -/
 private theorem copied (moves : Moves p lib) (frame : Frame p c code.length)
-    (owned : Owned own keep c code.length)
-    (run : Running p own keep c code m out true buf s)
+    (owned : Owned H m c code.length)
+    (run : Running p H c code m out true buf s)
     (input : Input s.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
       btcdRV64Barrier code next c.cap)
     (header : Headed c.sp buf code.length (out.length + chunk.length) s.mem)
@@ -66,7 +66,7 @@ private theorem copied (moves : Moves p lib) (frame : Frame p c code.length)
     (sizeAt : s.regs 12 = word chunk.length) (read : Span p.readable src chunk.length)
     (bytes : ∀ i (hi : i < chunk.length), s.mem (src + word i) = chunk[i].toBitVec)
     (plan : Stripping code next (out ++ chunk) true) :
-    Served p lib (Head p own keep c code m next (out ++ chunk) true buf) s := by
+    Served p lib (Head p H c code m next (out ++ chunk) true buf) s := by
   have room := plan.room.trans plan.inside
   have small := frame.small
   rw [List.length_append] at room
@@ -76,7 +76,9 @@ private theorem copied (moves : Moves p lib) (frame : Frame p c code.length)
     (run.held.loaded (btcdRV64MemmoveBase, btcdRV64Memmove) (by simp [texts])) pc link
     (by cases first <;> decide) dstAt srcAt sizeAt room (by omega) read (run.output.write rfl)
     bytes (run.output.stored rfl) fun t at_ sp g writes stored => ?_
-  have spared := owned.spare (run.output.fresh rfl) writes
+  have calm := GoHeap.free_spare (run.output.fresh rfl) writes
+  have spared : ∀ x, H.Safe c.sp m x → t.mem x = s.mem x := fun x safe => calm x safe.live
+  have quiet : H.Grown 0 s.mem t.mem := .plain fun x mine => calm x (H.self m x mine)
   have held := run.held.spared owned spared
   have slot (off n : Nat) (fits : off + n ≤ 225) :=
     read_kept spared (owned.frame.field off n fits)
@@ -96,7 +98,8 @@ private theorem copied (moves : Moves p lib) (frame : Frame p c code.length)
     held := by rw [mem]; exact held
     kept := fun x k off => by rw [mem, spared x k]; exact run.kept x k off
     output := ⟨run.output.mode, run.output.read, run.output.write, run.output.fresh,
-      fun _ => by rw [mem]; exact stored⟩
+      fun yes i hi => by rw [mem]; exact quiet.live _ (run.output.live yes i hi),
+      by rw [mem]; simpa using run.output.grown.trans quiet, fun _ => by rw [mem]; exact stored⟩
     plan := plan
     pc := looped.pc
     input := by rw [mem]; exact input'
@@ -139,11 +142,11 @@ private theorem spots_record (frame : Frame p c code.length) :
     simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat] <;> omega
 
 /-- A later token is appended. -/
-theorem Arm.append (arm : Arm p own keep c code m pos next out true buf s) (moves : Moves p lib)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length)
+theorem Arm.append (arm : Arm p H c code m pos next out true buf s) (moves : Moves p lib)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length)
     (pc : s.pc = btcdRV64RemoveOpcodeRawBase + 300) (order : pos < next) (room : out.length ≤ pos)
     (plan : Stripping code next (out ++ scriptChunk code pos next) true) :
-    Served p lib (Head p own keep c code m next (out ++ scriptChunk code pos next) true buf)
+    Served p lib (Head p H c code m next (out ++ scriptChunk code pos next) true buf)
       s := by
   have small := frame.small
   have inside := plan.inside
@@ -176,12 +179,12 @@ theorem Arm.append (arm : Arm p own keep c code m pos next out true buf s) (move
   exact held.script _ _
 
 /-- The first separator allocates the buffer and copies the bytes before it. -/
-theorem Arm.reserve (arm : Arm p own keep c code m pos next out false buf s) (moves : Moves p lib)
-    (alloc : Allocates p lib own keep (btcdRV64RemoveOpcodeRawBase + 226) code.length)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length)
+theorem Arm.reserve (arm : Arm p H c code m pos next out false buf s) (moves : Moves p lib)
+    (alloc : Allocates p lib H)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length)
     (pc : s.pc = btcdRV64RemoveOpcodeRawBase + 196) (order : pos < next)
     (same : out = code.take pos) (plan : Stripping code next out true) :
-    Served p lib (fun t => ∃ buf, Head p own keep c code m next out true buf t) s := by
+    Served p lib (fun t => ∃ buf, Head p H c code m next out true buf t) s := by
   have small := frame.small
   have inside := plan.inside
   have nil : buf = 0 := by
@@ -196,14 +199,26 @@ theorem Arm.reserve (arm : Arm p own keep c code m pos next out false buf s) (mo
     (held.loaded (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline) (by simp [texts]))
     (frame.code (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline) (by simp [texts]))
     (held.loaded (btcdRV64MakeSliceBase, btcdRV64MakeSlice) (by simp [texts])) held.type
-    frame.reads.type at_ link type empty size fun v reply => ?_
-  have spared : ∀ x, keep x → v.mem x = s.mem x := by rw [← mem]; exact reply.kept
+    frame.reads.type at_ link (by decide) type empty size (by omega)
+    (by
+      have start := arm.output.grown.room
+      have enough := owned.room
+      rw [mem]
+      simp only [Bool.false_eq_true, ↓reduceIte] at start
+      omega) fun v reply => ?_
+  have before : H.Grown 0 m u.mem := by rw [mem]; exact arm.output.grown
+  have spared : ∀ x, H.Safe c.sp m x → v.mem x = s.mem x := by
+    intro x safe
+    rw [← mem]
+    refine reply.kept x ?_
+    rw [sp]
+    exact safe.grown before
   have later := arm.held.spared owned spared
   have some : v.regs 10 ≠ 0 := by
     intro zero
     have free := reply.fresh 0 (by omega)
     rw [zero] at free
-    exact free owned.null
+    exact free (H.nil _)
   have last : signed32 (readLE v.mem (c.sp + 52) 4) = (pos : Int) := by
     rw [show (52 : Word) = BitVec.ofNat 64 52 from rfl,
       read_kept spared (owned.frame.field 52 4 (by decide))]
@@ -218,6 +233,7 @@ theorem Arm.reserve (arm : Arm p own keep c code m pos next out false buf s) (mo
     rw [mem', headerSaved]
     exact ((spots_in _ _ _).2.1.trans (spots_in _ _ _).1).trans (spots_in _ _ _).2.2
   have final := later.after frame (spots_locals writes)
+  have quiet := owned.quiet (spots_locals writes)
   have length : out.length = pos := by rw [same, List.length_take, min_eq_left (by omega)]
   have input := input_kept (input_kept arm.input later spared (owned.frame.field 88 88 (by decide)))
     final writes (spots_record frame)
@@ -226,7 +242,10 @@ theorem Arm.reserve (arm : Arm p own keep c code m pos next out false buf s) (mo
       fun x k off => (spots_locals writes x (Call.off_outside off)).trans
         ((spared x k).trans (arm.kept x k off)),
       ⟨⟨fun _ => rfl, fun _ => some⟩, fun _ => reply.read, fun _ => reply.write,
-        fun _ => reply.fresh, fun _ i hi => absurd hi (Nat.not_lt_zero i)⟩⟩ input ?_ start back
+        fun _ i hi old => reply.fresh i hi (before.live _ old),
+        fun _ i hi => quiet.live _ (reply.live i hi),
+        by simpa using (before.trans reply.grown).trans quiet,
+        fun _ i hi => absurd hi (Nat.not_lt_zero i)⟩⟩ input ?_ start back
     (by rw [dst]; exact (BitVec.add_zero _).symm) src (by rw [length]; exact count)
     (by rw [length]; simpa using frame.reads.script.field 0 pos (by omega)) (fun i hi => ?_) plan)
     fun t head => ⟨_, head⟩

@@ -21,12 +21,12 @@ open BtcLean.Script.Sighash (removeCodeSeparators)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {own keep : Word → Prop} {c : Call}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call}
   {code out : List UInt8} {m : Memory} {pos : Nat} {changed : Bool} {buf : Word} {s : State}
 
 /-- The caller's view after the return. A result as long as the script is the
 script slice itself, and a shorter one is a fresh buffer. -/
-structure Answer (p : Permissions) (own keep : Word → Prop) (c : Call) (code result : List UInt8)
+structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List UInt8)
     (m : Memory) (t : State) : Prop where
   /-- Execution is at the return link. -/
   pc : t.pc = c.back
@@ -42,17 +42,20 @@ structure Answer (p : Permissions) (own keep : Word → Prop) (c : Call) (code r
   bytes : Stored (t.regs 10) result t.mem
   /-- An unchanged script is returned in place, with its capacity. -/
   same : result.length = code.length → t.regs 10 = c.src ∧ t.regs 12 = word c.cap
-  /-- A shorter result lies in a fresh buffer as large as the script. -/
+  /-- A shorter result lies in a new buffer as large as the script. -/
   fresh : result.length < code.length → t.regs 12 = word code.length ∧
     Span p.readable (t.regs 10) code.length ∧ Span p.writable (t.regs 10) code.length ∧
-    ∀ i, i < code.length → ¬own (t.regs 10 + BitVec.ofNat 64 i)
-  /-- Protected bytes outside the stack area are unchanged. -/
-  kept : ∀ x, keep x → c.Off x → t.mem x = m x
+    ∀ i, i < code.length → ¬H.live m (t.regs 10 + BitVec.ofNat 64 i) ∧
+      H.live t.mem (t.regs 10 + BitVec.ofNat 64 i)
+  /-- At most this buffer was taken from the heap. -/
+  grown : H.Grown (H.charge code.length) m t.mem
+  /-- Safe bytes outside the stack area are unchanged. -/
+  kept : ∀ x, H.Safe c.sp m x → c.Off x → t.mem x = m x
 
 /-- The exhausted loop returns the result of the Script rule. -/
-theorem Replied.returned (reply : Replied p own keep c code m code.length out changed buf 0 s)
+theorem Replied.returned (reply : Replied p H c code m code.length out changed buf 0 s)
     (frame : Frame p c code.length) (plan : Spend.Stripping code code.length out changed) :
-    CheckedArrives p s (Answer p own keep c code (removeCodeSeparators code) m) := by
+    CheckedArrives p s (Answer p H c code (removeCodeSeparators code) m) := by
   have held := reply.held
   have whole := plan.last
   cases changed with
@@ -75,7 +78,9 @@ theorem Replied.returned (reply : Replied p own keep c code m code.length out ch
       same := fun eq => absurd eq shorter.ne
       fresh := fun _ => by
         rw [ptr]
-        exact ⟨cap, reply.output.read rfl, reply.output.write rfl, reply.output.fresh rfl⟩
+        exact ⟨cap, reply.output.read rfl, reply.output.write rfl, fun i hi =>
+          ⟨reply.output.fresh rfl i hi, by rw [mem]; exact reply.output.live rfl i hi⟩⟩
+      grown := by rw [mem]; exact reply.output.grown
       kept := fun x k off => by rw [mem]; exact reply.kept x k off }
   | false =>
     have back := exhausted (r := s.regs) (changed := false) held.main frame.text
@@ -96,14 +101,17 @@ theorem Replied.returned (reply : Replied p own keep c code m code.length out ch
       bytes := by rw [mem, ptr]; exact held.script
       same := fun _ => ⟨ptr, cap⟩
       fresh := fun lt => absurd lt (lt_irrefl _)
+      grown := by
+        rw [mem]
+        exact ⟨reply.output.grown.live, reply.output.grown.room.trans (by simp)⟩
       kept := fun x k off => by rw [mem]; exact reply.kept x k off }
 
 /-- From any loop state, every run returns the script without its separators. -/
-theorem Head.returned (head : Head p own keep c code m pos out changed buf s)
+theorem Head.returned (head : Head p H c code m pos out changed buf s)
     (moves : Moves p lib)
-    (alloc : Allocates p lib own keep (btcdRV64RemoveOpcodeRawBase + 226) code.length)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length) :
-    Served p lib (Answer p own keep c code (removeCodeSeparators code) m) s := by
+    (alloc : Allocates p lib H)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length) :
+    Served p lib (Answer p H c code (removeCodeSeparators code) m) s := by
   induction left : code.length - pos using Nat.strong_induction_on generalizing pos out changed
     buf s with
   | _ left ih =>
@@ -119,8 +127,8 @@ theorem Head.returned (head : Head p own keep c code m pos out changed buf s)
     omega
   refine Served.block (call.read frame owned room lt parsed) fun u ⟨reply, input, opcode⟩ => ?_
   refine Served.block (reply.arm frame input opcode) fun v ⟨arm, pc⟩ => ?_
-  have again {out' changed' buf' w} (next : Head p own keep c code m (pos + tok.byteSize) out'
-      changed' buf' w) : Served p lib (Answer p own keep c code (removeCodeSeparators code) m) w :=
+  have again {out' changed' buf' w} (next : Head p H c code m (pos + tok.byteSize) out'
+      changed' buf' w) : Served p lib (Answer p H c code (removeCodeSeparators code) m) w :=
     ih _ (by omega) next rfl
   by_cases sep : tok.opcode = 171
   · rw [ite_eq_left sep] at pc

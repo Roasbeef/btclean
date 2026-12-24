@@ -31,25 +31,27 @@ def allocTexts : List (Word × Array (BitVec 8)) :=
   [(btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline),
     (btcdRV64MakeSliceBase, btcdRV64MakeSlice)]
 
-/-- The caller owns everything that the call reads, and those bytes survive
-the allocation. The link slot below the frame is owned but may change. -/
-structure Owned (own keep : Word → Prop) (c : Call) (size width : Nat) : Prop where
-  /-- Protected bytes are owned. -/
-  sub : ∀ x, keep x → own x
-  /-- The buffer avoids the link slot and the frame area. -/
-  area : Span own (c.sp - 8) 176
-  /-- The frame and the argument slots survive. -/
-  slots : Span keep c.sp 168
-  /-- The script survives. -/
-  script : Span keep c.src size
-  /-- The pattern survives. -/
-  pattern : Span keep c.ptr width
-  /-- The stack bound survives. -/
-  guard : Span keep (c.thread + 16) 8
-  /-- The vector flag survives. -/
-  flag : keep vectorFlag
-  /-- The code survives. -/
-  code : ∀ t ∈ texts, Span keep t.1 t.2.size
+/-- What the runtime knows about the caller's bytes at the entry. An
+allocation leaves everything alone that the call reads. -/
+structure Owned (H : GoHeap) (m : Memory) (c : Call) (size width : Nat) : Prop where
+  /-- The link slot and the frame area are in use. -/
+  area : Span (H.live m) (c.sp - 8) 176
+  /-- The runtime's records lie outside them. -/
+  records : ∀ x, H.records x → 176 ≤ (x - (c.sp - 8)).toNat
+  /-- The frame and the argument slots are safe. -/
+  slots : Span (H.Safe c.sp m) c.sp 168
+  /-- The script is safe. -/
+  script : Span (H.Safe c.sp m) c.src size
+  /-- The pattern is safe. -/
+  pattern : Span (H.Safe c.sp m) c.ptr width
+  /-- The stack bound is safe. -/
+  guard : Span (H.Safe c.sp m) (c.thread + 16) 8
+  /-- The vector flag is safe. -/
+  flag : H.Safe c.sp m vectorFlag
+  /-- The code is safe. -/
+  code : ∀ t ∈ texts, Span (H.Safe c.sp m) t.1 t.2.size
+  /-- There is room for a buffer as large as the script. -/
+  room : H.charge size ≤ H.room m
 
 /-- The registers and memory at the entry. -/
 structure Entry (p : Permissions) (c : Call) (code pattern : List UInt8) (s : State) :
@@ -84,11 +86,12 @@ structure Entry (p : Permissions) (c : Call) (code pattern : List UInt8) (s : St
     DisjointRead (c.sp - 8) 176 btcdRV64ByteTypeBase btcdRV64ByteType.size
 
 variable {p : Permissions} {lib : Library} {c : Call} {code pattern : List UInt8}
-  {own keep : Word → Prop} {m heap : Memory} {s : State} {a : Word} {n : Nat}
+  {H : GoHeap} {m old heap : Memory} {s : State}
 
 /-- The allocation leaves every fact about the caller's memory in place. -/
-theorem Held.kept (held : Held c code pattern m) (kept : ∀ x, keep x → heap x = m x)
-    (owned : Owned own keep c code.length pattern.length) : Held c code pattern heap := by
+theorem Held.kept (held : Held c code pattern m)
+    (kept : ∀ x, H.Safe c.sp old x → heap x = m x)
+    (owned : Owned H old c code.length pattern.length) : Held c code pattern heap := by
   have slot (off : Nat) (inside : off + 8 ≤ 168) := read_kept kept (owned.slots.field off 8 inside)
   exact {
     script := fun i hi => (kept _ (owned.script.2 i hi)).trans (held.script i hi)
@@ -105,8 +108,8 @@ theorem Held.kept (held : Held c code pattern m) (kept : ∀ x, keep x → heap 
       (kept _ ((owned.code t mem).2 i hi)).trans (held.loaded t mem i hi) }
 
 /-- The caller's view after the return. A result as long as the script is the
-script slice itself, and a shorter one is a fresh buffer. -/
-structure Answer (p : Permissions) (own keep : Word → Prop) (c : Call) (code result : List UInt8)
+script slice itself, and a shorter one is a new buffer. -/
+structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List UInt8)
     (m : Memory) (t : State) : Prop where
   /-- Execution is at the return link. -/
   pc : t.pc = c.back
@@ -122,12 +125,15 @@ structure Answer (p : Permissions) (own keep : Word → Prop) (c : Call) (code r
   bytes : Stored (t.regs 10) result t.mem
   /-- An unchanged script is returned in place, with its capacity. -/
   same : result.length = code.length → t.regs 10 = c.src ∧ t.regs 12 = word c.cap
-  /-- A shorter result lies in a fresh buffer as large as the script. -/
+  /-- A shorter result lies in a new buffer as large as the script. -/
   fresh : result.length < code.length → t.regs 12 = word code.length ∧
     Span p.readable (t.regs 10) code.length ∧ Span p.writable (t.regs 10) code.length ∧
-    ∀ i, i < code.length → ¬own (t.regs 10 + BitVec.ofNat 64 i)
-  /-- Protected bytes outside the frame area are unchanged. -/
-  kept : ∀ x, keep x → 176 ≤ (x - (c.sp - 8)).toNat → t.mem x = m x
+    ∀ i, i < code.length → ¬H.live m (t.regs 10 + BitVec.ofNat 64 i) ∧
+      H.live t.mem (t.regs 10 + BitVec.ofNat 64 i)
+  /-- At most this buffer was taken from the heap. -/
+  grown : H.Grown (H.charge code.length) m t.mem
+  /-- Safe bytes outside the frame area are unchanged. -/
+  kept : ∀ x, H.Safe c.sp m x → 176 ≤ (x - (c.sp - 8)).toNat → t.mem x = m x
 
 /-- The spills of the prologue establish the memory facts of the loop. -/
 theorem Entry.saved (entry : Entry p c code pattern s)
@@ -179,7 +185,7 @@ theorem Entry.saved (entry : Entry p c code pattern s)
 theorem Entry.request (entry : Entry p c code pattern s)
     (frame : Frame p c code.length pattern.length) :
     CheckedArrives p s fun t =>
-      SliceCall p (btcdRV64FindAndDeleteBase + 84) code.length t ∧ t.regs 2 = c.sp ∧
+      SliceCall p code.length t ∧ t.regs 1 = btcdRV64FindAndDeleteBase + 84 ∧ t.regs 2 = c.sp ∧
       t.regs 27 = c.thread ∧ t.mem = findSaved s.mem c.sp s.regs := by
   have text := frame.code (btcdRV64FindAndDeleteBase, btcdRV64FindAndDelete) (by simp [texts])
   have image := entry.loaded (btcdRV64FindAndDeleteBase, btcdRV64FindAndDelete)
@@ -225,12 +231,12 @@ theorem Entry.request (entry : Entry p c code pattern s)
       loaded := by
         rw [same]
         exact loaded (btcdRV64MakeSliceBase, btcdRV64MakeSlice) (by simp [allocTexts])
-      back := link'.trans link
+      even := by rw [link', link]; decide
       type := ⟨type'.trans type, by rw [same]; exact framed.mapped gap entry.type.1⟩
       read := entry.type.2.1
       empty := empty'.trans empty
-      size := size'.trans (size.trans entry.slice.2.1) },
-    sp'.trans sp, g'.trans (g.trans entry.thread), same.trans mem⟩
+      size := ⟨size'.trans (size.trans entry.slice.2.1), by have := frame.small.1; omega⟩ },
+    link'.trans link, sp'.trans sp, g'.trans (g.trans entry.thread), same.trans mem⟩
 
 /-- The return of the allocation enters the loop with an empty output. -/
 theorem enterLoop {c : Site} (held : Held c.toCall code pattern s.mem)
@@ -268,32 +274,63 @@ theorem enterLoop {c : Site} (held : Held c.toCall code pattern s.mem)
 the pattern. -/
 theorem findAndDelete_run (entry : Entry p c code pattern s)
     (frame : Frame p c code.length pattern.length)
-    (owned : Owned own keep c code.length pattern.length) (moves : Moves p lib)
-    (alloc : Allocates p lib own keep (btcdRV64FindAndDeleteBase + 84) code.length) :
-    Served p lib (Answer p own keep c code (findAndDelete code pattern) s.mem) s := by
-  refine Served.block (entry.request frame) fun u ⟨call, sp, g, mem⟩ => ?_
-  refine alloc.run call fun v reply => ?_
-  have pc : v.pc = btcdRV64FindAndDeleteBase + 84 := reply.pc.trans call.back
-  have own' {b : Word} {k : Nat} (h : Span keep b k) : Span own b k := h.mono owned.sub
+    (owned : Owned H s.mem c code.length pattern.length) (moves : Moves p lib)
+    (alloc : Allocates p lib H) :
+    Served p lib (Answer p H c code (findAndDelete code pattern) s.mem) s := by
+  refine Served.block (entry.request frame) fun u ⟨call, link, sp, g, mem⟩ => ?_
+  have spill (x : Word) (off : 176 ≤ (x - (c.sp - 8)).toNat) : u.mem x = s.mem x := by
+    have framed : Scan.Framed s.mem u.mem c.sp 168 := by rw [mem]; exact findSaved_frame
+    refine Changes.framed framed (List.mem_singleton_self (c.sp, 168)) x fun r mem => ?_
+    obtain rfl := List.mem_singleton.mp mem
+    have bound := c.sp.isLt
+    have range := x.isLt
+    simp only [BitVec.toNat_sub, BitVec.reduceToNat] at off ⊢
+    omega
+  have before : H.Grown 0 s.mem u.mem := .plain fun x mine => spill x (owned.records x mine)
+  refine alloc.run call (by have := before.room; have := owned.room; omega) fun v reply => ?_
+  have pc : v.pc = btcdRV64FindAndDeleteBase + 84 := reply.pc.trans link
+  have safe {x : Word} (h : H.Safe c.sp s.mem x) : v.mem x = u.mem x :=
+    reply.kept x (by rw [sp]; exact h.grown before)
+  have fresh : ∀ i, i < code.length → ¬H.live s.mem (v.regs 10 + BitVec.ofNat 64 i) :=
+    fun i hi old => reply.fresh i hi (before.live _ old)
+  have own' {b : Word} {k : Nat} (h : Span (H.Safe c.sp s.mem) b k) :
+      DisjointRead (v.regs 10) code.length b k :=
+    GoHeap.free_apart fresh (h.mono fun _ safe => safe.live)
   have fits : Fits p { c with dst := v.regs 10 } code.length pattern.length :=
     { frame with
       output := reply.write
-      buffer := fresh_apart reply.fresh owned.area
-      scriptApart := fresh_apart reply.fresh (own' owned.script)
-      patternApart := fresh_apart reply.fresh (own' owned.pattern)
-      guardApart := fresh_apart reply.fresh (own' owned.guard)
+      buffer := GoHeap.free_apart fresh owned.area
+      scriptApart := own' owned.script
+      patternApart := own' owned.pattern
+      guardApart := own' owned.guard
       flagApart := by
-        refine fresh_apart reply.fresh ⟨by decide, fun i hi => ?_⟩
+        refine own' ⟨by decide, fun i hi => ?_⟩
         obtain rfl : i = 0 := by omega
         rw [show vectorFlag + BitVec.ofNat 64 0 = vectorFlag from BitVec.add_zero _]
-        exact owned.sub _ owned.flag }
+        exact owned.flag }
   have held : Held c code pattern v.mem := by
     have saved := entry.saved frame
     rw [← mem] at saved
-    exact saved.kept reply.kept owned
+    exact saved.kept (fun _ => safe) owned
   refine Served.block (enterLoop (c := { c with dst := v.regs 10 }) held fits pc
     (reply.stack.trans sp) (reply.thread.trans g) rfl) fun w head => ?_
   refine (head.returned moves fits held).mono fun t done => ?_
+  have spare (x : Word) (used : H.live s.mem x) (gap : 176 ≤ (x - (c.sp - 8)).toNat) :
+      t.mem x = v.mem x := by
+    refine done.writes x fun r mem => ?_
+    have bound := c.sp.isLt
+    have range := x.isLt
+    simp only [Site.writes, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl
+    · exact le_trans (show 8 ≤ 176 by decide) gap
+    · simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at gap ⊢
+      omega
+    by_contra! inside
+    have bad := fresh _ inside
+    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
+    exact bad used
+  have quiet : H.Grown 0 v.mem t.mem := .plain fun x mine =>
+    spare x (H.self _ x mine) (owned.records x mine)
   exact {
     pc := done.pc
     stack := done.stack
@@ -311,33 +348,9 @@ theorem findAndDelete_run (entry : Entry p c code pattern s)
       have cap := done.cap
       rw [ite_eq_right lt.ne] at ptr cap
       rw [ptr]
-      exact ⟨cap, reply.read, reply.write, reply.fresh⟩
-    kept := fun x live gap => by
-      have outside : Outside (Site.writes { c with dst := v.regs 10 } code.length) x := by
-        intro r mem
-        have bound := c.sp.isLt
-        have range := x.isLt
-        simp only [Site.writes, List.mem_cons, List.not_mem_nil, or_false] at mem
-        rcases mem with rfl | rfl | rfl
-        · exact le_trans (show 8 ≤ 176 by decide) gap
-        · simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at gap ⊢
-          omega
-        by_contra! inside
-        have bad := reply.fresh _ inside
-        rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
-        exact bad (owned.sub x live)
-      have spill : u.mem x = s.mem x := by
-        have framed : Scan.Framed s.mem u.mem c.sp 168 := by rw [mem]; exact findSaved_frame
-        have apart : DisjointRead c.sp 168 x 1 := by
-          intro i hi
-          obtain rfl : i = 0 := by omega
-          have bound := c.sp.isLt
-          have range := x.isLt
-          simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat,
-            BitVec.toNat_ofNat] at gap ⊢
-          omega
-        have eq := framed.byte apart (i := 0) (by decide)
-        rwa [show x + word 0 = x from BitVec.add_zero x] at eq
-      exact (done.writes x outside).trans ((reply.kept x live).trans spill) }
+      exact ⟨cap, reply.read, reply.write, fun i hi =>
+        ⟨fresh i hi, quiet.live _ (reply.live i hi)⟩⟩
+    grown := by simpa using (before.trans reply.grown).trans quiet
+    kept := fun x live gap => (spare x live.live gap).trans ((safe live).trans (spill x gap)) }
 
 end BtcLean.Impl.ISA.RV64.Deletion

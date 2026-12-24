@@ -26,13 +26,13 @@ open BtcLean.Script (Token)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {own keep : Word → Prop} {c : Call} {code out rest : List UInt8}
+variable {p : Permissions} {H : GoHeap} {c : Call} {code out rest : List UInt8}
   {m : Memory} {pos : Nat} {changed : Bool} {buf : Word} {s : State} {tok : Token}
 
 /-- The entry of the tokenizer with the saved loop registers. -/
-structure Called (p : Permissions) (own keep : Word → Prop) (c : Call) (code : List UInt8)
+structure Called (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
     (m : Memory) (pos : Nat) (out : List UInt8) (changed : Bool) (buf : Word) (s : State) : Prop
-    extends Running p own keep c code m out changed buf s where
+    extends Running p H c code m out changed buf s where
   /-- Execution is at the tokenizer. -/
   pc : s.pc = btcdRV64NextBase
   /-- The link leads back to the loop. -/
@@ -46,9 +46,9 @@ structure Called (p : Permissions) (own keep : Word → Prop) (c : Call) (code :
   saved : Locals c.sp buf code.length pos out.length changed s.mem
 
 /-- The return of the tokenizer. -/
-structure Replied (p : Permissions) (own keep : Word → Prop) (c : Call) (code : List UInt8)
+structure Replied (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
     (m : Memory) (pos : Nat) (out : List UInt8) (changed : Bool) (buf bit : Word) (s : State) :
-    Prop extends Running p own keep c code m out changed buf s where
+    Prop extends Running p H c code m out changed buf s where
   /-- Execution is at the test of the result. -/
   pc : s.pc = btcdRV64RemoveOpcodeRawBase + 172
   /-- The Boolean result. -/
@@ -92,9 +92,9 @@ theorem Frame.main (frame : Frame p c code.length) : DisjointRead c.sp 225
     (frame.code (btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw) (by simp [texts])).2
 
 /-- Saving the loop registers leads to the tokenizer. -/
-theorem Head.call (head : Head p own keep c code m pos out changed buf s)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length) :
-    CheckedArrives p s (Called p own keep c code m pos out changed buf) := by
+theorem Head.call (head : Head p H c code m pos out changed buf s)
+    (frame : Frame p c code.length) (owned : Owned H m c code.length) :
+    CheckedArrives p s (Called p H c code m pos out changed buf) := by
   have small := frame.small
   have inside := head.plan.inside
   have run := stripInvoke (r := s.regs)

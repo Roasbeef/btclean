@@ -25,14 +25,14 @@ open BtcLean.Script (Token)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {own keep : Word → Prop} {c : Call}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call}
   {code out rest : List UInt8} {m heap : Memory} {pos next : Nat} {changed : Bool}
   {buf : Word} {s : State} {tok : Token}
 
 /-- The two arms after a complete token, with the record at the next boundary. -/
-structure Arm (p : Permissions) (own keep : Word → Prop) (c : Call) (code : List UInt8)
+structure Arm (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
     (m : Memory) (pos next : Nat) (out : List UInt8) (changed : Bool) (buf : Word) (s : State) :
-    Prop extends Running p own keep c code m out changed buf s where
+    Prop extends Running p H c code m out changed buf s where
   /-- The record stands at the next boundary. -/
   input : Input s.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
     btcdRV64Barrier code next c.cap
@@ -50,18 +50,18 @@ theorem Frame.text {size : Nat} (frame : Frame p c size) :
   frame.code (btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw) (by simp [texts])
 
 /-- The cursor field of the record. -/
-theorem Arm.cursor (arm : Arm p own keep c code m pos next out changed buf s) :
+theorem Arm.cursor (arm : Arm p H c code m pos next out changed buf s) :
     signed32 (readLE s.mem (c.sp + 116) 4) = (next : Int) := by
   have view := arm.input.view.cursor
   rwa [BitVec.add_assoc] at view
 
 /-- The opcode of the published token selects its arm. -/
-theorem Replied.arm (reply : Replied p own keep c code m pos out changed buf 1 s)
+theorem Replied.arm (reply : Replied p H c code m pos out changed buf 1 s)
     (frame : Frame p c code.length)
     (input : Input s.mem (c.sp + 88) c.src btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase
       btcdRV64Barrier code next c.cap)
     (opcode : readLE s.mem (c.sp + 128) 8 = record btcdRV64OpcodesBase tok.opcode) :
-    CheckedArrives p s fun t => Arm p own keep c code m pos next out changed buf t ∧
+    CheckedArrives p s fun t => Arm p H c code m pos next out changed buf t ∧
       t.pc = btcdRV64RemoveOpcodeRawBase + (if tok.opcode = 171 then 196 else 300) := by
   have row := lookup frame.reads tok.opcode
   have first : DataAccess p.readable (record btcdRV64OpcodesBase tok.opcode) 1 := by
@@ -86,13 +86,13 @@ theorem Replied.arm (reply : Replied p own keep c code m pos out changed buf 1 s
     by rw [mem]; exact reply.saved⟩, pc⟩
 
 /-- The loop head is reached again without a copy. -/
-private theorem again (arm : Arm p own keep c code m pos next out changed buf s)
+private theorem again (arm : Arm p H c code m pos next out changed buf s)
     {capAt lenAt : Word} {after : Bool} {t : State}
     (plan : Stripping code next out after) (same : changed = after)
     (looped : Looped c.sp (s.regs 27) buf capAt lenAt next s.mem t)
     (cap : changed = true → capAt = word code.length)
     (len : changed = true → lenAt = word out.length) :
-    Head p own keep c code m next out after buf t := by
+    Head p H c code m next out after buf t := by
   subst same
   have mem := looped.mem
   exact {
@@ -111,11 +111,11 @@ private theorem again (arm : Arm p own keep c code m pos next out changed buf s)
     lenAt := fun yes => looped.len.trans (len yes) }
 
 /-- Before the first separator a token leads straight back to the head. -/
-theorem Arm.idle (arm : Arm p own keep c code m pos next out false buf s)
+theorem Arm.idle (arm : Arm p H c code m pos next out false buf s)
     (frame : Frame p c code.length) (pc : s.pc = btcdRV64RemoveOpcodeRawBase + 300)
     (plan : Stripping code next (out ++ scriptChunk code pos next) false) :
     CheckedArrives p s
-      (Head p own keep c code m next (out ++ scriptChunk code pos next) false buf) := by
+      (Head p H c code m next (out ++ scriptChunk code pos next) false buf) := by
   have nil : buf = 0 := by
     by_contra other
     cases arm.output.mode.mp other
@@ -131,7 +131,8 @@ theorem Arm.idle (arm : Arm p own keep c code m pos next out false buf s)
     thread := looped.thread.trans arm.thread
     held := by rw [mem]; exact arm.held
     kept := by rw [mem]; exact arm.kept
-    output := ⟨arm.output.mode, nofun, nofun, nofun, nofun⟩
+    output := ⟨arm.output.mode, nofun, nofun, nofun, nofun,
+      by rw [mem]; exact arm.output.grown, nofun⟩
     plan := plan
     pc := looped.pc
     input := by rw [mem]; exact arm.input
@@ -142,10 +143,10 @@ theorem Arm.idle (arm : Arm p own keep c code m pos next out false buf s)
     lenAt := nofun }
 
 /-- A later separator leads back to the head with the same buffer. -/
-theorem Arm.drop (arm : Arm p own keep c code m pos next out true buf s)
+theorem Arm.drop (arm : Arm p H c code m pos next out true buf s)
     (frame : Frame p c code.length) (pc : s.pc = btcdRV64RemoveOpcodeRawBase + 196)
     (plan : Stripping code next out true) :
-    CheckedArrives p s (Head p own keep c code m next out true buf) := by
+    CheckedArrives p s (Head p H c code m next out true buf) := by
   have small : next < 2 ^ 31 := plan.inside.trans_lt frame.small
   have run := separatorAgain (r := s.regs) arm.held.main frame.text (Frame.whole frame.read)
     frame.aligned arm.stack arm.saved.buf (arm.output.mode.mpr rfl) (arm.saved.room rfl)

@@ -30,7 +30,7 @@ open BtcLean.Script.Sighash (removeCodeSeparators)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {own keep : Word → Prop} {c : Call}
+variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call}
   {code : List UInt8} {m heap : Memory} {r : Nat → Word} {sp back : Word} {s t : State}
 
 /-- The registers and memory at the entry. -/
@@ -204,8 +204,8 @@ private theorem Entry.held (entry : Entry c code s) (frame : Frame p c code.leng
 
 /-- The prologue reaches the first loop state. -/
 private theorem Entry.head (entry : Entry c code s) (frame : Frame p c code.length)
-    (some : code ≠ []) (parses : Parses code) :
-    CheckedArrives p s (Head p own keep c code s.mem 0 [] false 0) := by
+    (owned : Owned H s.mem c code.length) (some : code ≠ []) (parses : Parses code) :
+    CheckedArrives p s (Head p H c code s.mem 0 [] false 0) := by
   have mapped := entry.loaded (btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw)
     (by simp [texts])
   have ex := frame.text
@@ -251,7 +251,10 @@ private theorem Entry.head (entry : Entry c code s) (frame : Frame p c code.leng
     thread := by rw [thread, regs]; exact g.trans entry.thread
     held := held
     kept := fun x _ off => ?_
-    output := ⟨by simp, nofun, nofun, nofun, nofun⟩
+    output := ⟨by simp, nofun, nofun, nofun, nofun, .plain fun x mine =>
+      Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
+        obtain rfl := List.mem_singleton.mp mem
+        exact off_frame (owned.records x mine), nofun⟩
     plan := .start parses
     pc := next
     input := fresh.input framed ⟨gap away.script, gap away.slot, gap away.records, gap away.hits⟩
@@ -267,9 +270,9 @@ private theorem Entry.head (entry : Entry c code s) (frame : Frame p c code.leng
 
 /-- Every run of removeOpcodeRaw returns the script without its separators. -/
 theorem removeSeparators_run (entry : Entry c code s) (parses : Parses code)
-    (frame : Frame p c code.length) (owned : Owned own keep c code.length) (moves : Moves p lib)
-    (alloc : Allocates p lib own keep (btcdRV64RemoveOpcodeRawBase + 226) code.length) :
-    Served p lib (Answer p own keep c code (removeCodeSeparators code) s.mem) s := by
+    (frame : Frame p c code.length) (owned : Owned H s.mem c code.length) (moves : Moves p lib)
+    (alloc : Allocates p lib H) :
+    Served p lib (Answer p H c code (removeCodeSeparators code) s.mem) s := by
   by_cases empty : code = []
   · subst empty
     have back := emptyReturn (r := s.regs) (entry.loaded (btcdRV64RemoveOpcodeRawBase,
@@ -280,6 +283,10 @@ theorem removeSeparators_run (entry : Entry c code s) (parses : Parses code)
     rw [← entry.pc] at back
     obtain ⟨_, t, path, _, step, pc, sp, g, ptr, len, cap, mem⟩ := back
     refine .code (path.tail step) (.done ?_)
+    have framed : Scan.Framed s.mem t.mem c.sp 225 := by
+      rw [mem]
+      iterate 2 apply Scan.Framed.write (by decide)
+      exact fun _ _ _ => rfl
     rw [removeCodeSeparators]
     exact {
       pc := pc
@@ -290,15 +297,17 @@ theorem removeSeparators_run (entry : Entry c code s) (parses : Parses code)
       bytes := fun i hi => absurd hi (Nat.not_lt_zero i)
       same := fun _ => ⟨ptr.trans entry.slice.1, cap.trans entry.slice.2.2⟩
       fresh := fun lt => absurd lt (lt_irrefl _)
+      grown := by
+        have quiet : H.Grown 0 s.mem t.mem := .plain fun x mine =>
+          Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
+            obtain rfl := List.mem_singleton.mp mem
+            exact off_frame (owned.records x mine)
+        exact ⟨quiet.live, quiet.room.trans (by simp)⟩
       kept := fun x _ off => by
-        have framed : Scan.Framed s.mem t.mem c.sp 225 := by
-          rw [mem]
-          iterate 2 apply Scan.Framed.write (by decide)
-          exact fun _ _ _ => rfl
         exact Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
           obtain rfl := List.mem_singleton.mp mem
           exact off_frame off }
-  exact Served.block (entry.head frame empty parses) fun t head =>
+  exact Served.block (entry.head frame owned empty parses) fun t head =>
     head.returned moves alloc frame owned
 
 end BtcLean.Impl.ISA.RV64.Separators
