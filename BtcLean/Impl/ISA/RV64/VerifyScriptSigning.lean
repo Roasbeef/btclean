@@ -33,6 +33,7 @@ open Verify (child)
 open BtcLean.Secp256k1
 open KeyHash.LegacyWriter (MessagePost)
 open Core.Legacy (caller)
+open Core.SecpParse (Faithful)
 
 set_option maxRecDepth 65536
 

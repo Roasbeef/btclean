@@ -35,7 +35,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
+variable {tx : Tx} {input : TxIn} {coin : Coin}
 variable {P Q : State → Prop} {n : Nat}
 
 /-- Every effective row follows the preceding checked update. -/
@@ -75,6 +75,7 @@ bounded interval, including the empty interval at the final count. -/
 theorem AtOutput.walk
     (h : AtOutput entry tx.body i j method (outputs tx.body i j method signed) s)
     (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (limits : TxLimits tx.body)
     (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
@@ -89,7 +90,7 @@ theorem AtOutput.walk
     exact h
   | succ n ih =>
     rw [OutputRows]
-    apply (h.step image guard limits small selected regular (by omega)).extend
+    apply (h.step image size guard limits small selected regular (by omega)).extend
     intro t next
     rw [show j + (n + 1) = (j + 1) + n by omega]
     exact ih next (by omega)

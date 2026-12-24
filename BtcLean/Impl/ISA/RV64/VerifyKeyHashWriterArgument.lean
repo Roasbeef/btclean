@@ -27,15 +27,16 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {hash signature key : List UInt8}
-  {method : UInt8} {ptr address array : Word}
+variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {script : List UInt8}
+  {method : UInt8}
 
 open BtcLean.Serialize
 
 /-- The current version argument contains the first four bytes of
 the independently computed signing preimage for the selected input. -/
 theorem AtVersion.argument (h : AtVersion method s t)
-    (image : ImageAt (supplied := caller tx i coin) hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script s.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (code : List UInt8) :
     ShaReply.argument t.mem (t.regs 11) (t.regs 12) =
@@ -49,7 +50,8 @@ theorem AtVersion.argument (h : AtVersion method s t)
 /-- The linked Write call has a readable version, an empty receiver
 and scratch below the local frame, all in disjoint regions. -/
 theorem AtVersion.request (h : AtVersion method s t)
-    (image : ImageAt (supplied := caller tx i coin) hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script s.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (top : s.regs 2 = hashFrame) (code : List UInt8) :
     Request [] (Codec.encode tx.body.version) (coreRV64SignatureHashBase + 254) t := by

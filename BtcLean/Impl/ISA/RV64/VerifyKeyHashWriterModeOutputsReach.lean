@@ -75,7 +75,7 @@ theorem reachOutputs_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b
   have init : AtOutput entry tx.body i 0 method
     (outputs tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size))
       first := ⟨.inl pos, start⟩
-  refine ⟨first, path, (init.walk hashCall.memory.inputs.image hashCall.memory.inputs.guard
+  refine ⟨first, path, (init.walk hashCall.memory.inputs.image size hashCall.memory.inputs.guard
     limits (scriptSource hashCall size).held.1.bound selected regular
     (by rw [Nat.zero_add])).extend ?_⟩
   intro out finished

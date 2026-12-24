@@ -69,9 +69,11 @@ theorem reachHash_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.tx
     last regular).extend
   intro ptr address array r q v entry s hashCall _ pc live _
   have image := hashCall.memory.inputs.image
-  apply (live.doubleHash image size hashCall.memory.inputs.guard hashCall.args pc
-    (message_fits limits (scriptSource hashCall size).held.1.bound
-      (scriptSource hashCall size).tokens valid regular)).extend
+  have source := scriptSource hashCall size
+  have fits := message_fits (signed := Spend.LegacyInputs.keyHashScript hash token.data size)
+    limits source.held.1.bound source.tokens valid regular
+  apply (live.doubleHash (script := keyHashScript hash) image source.size
+    hashCall.memory.inputs.guard hashCall.args pc fits).extend
   intro out post _
   rw [Script.Sighash.legacy_eq_digest _ tx valid
     (fun h => Nat.lt_of_not_ge fun le => regular ⟨h, le⟩)]

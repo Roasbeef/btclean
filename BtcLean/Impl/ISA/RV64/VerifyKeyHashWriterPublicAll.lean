@@ -98,8 +98,8 @@ theorem reachPublicAll_of_weight (rep : Faithful encode sig)
   obtain ⟨a, b, checker, grant, copy, call⟩ := history.path
   obtain ⟨pos, bound⟩ := seq.bounds signature (by simp)
   have start := post.resume call size shape bound
-  obtain ⟨v, p, parsed⟩ := start.parsePair rep size shape bound good pair first second lo hi
-  have verified := parsed.verified rep start size shape pair
+  obtain ⟨v, p, parsed⟩ := start.after.parsePair rep size shape bound good pair first second lo hi
+  have verified := parsed.verified rep start.after size shape pair
   rw [test] at verified
   refine ⟨v, p, verified, ?_⟩
   intro n o actual

@@ -37,7 +37,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
+variable {tx : Tx} {input : TxIn} {coin : Coin}
 
 /-- The current effective position and the measured signing
 stream share one entry through every output. -/
@@ -50,6 +50,7 @@ and script at an unsubstituted position and advances both cursors. -/
 theorem AtOutput.original
     (h : AtOutput entry tx.body i j method (outputs tx.body i j method signed) s)
     (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (limits : TxLimits tx.body)
     (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)

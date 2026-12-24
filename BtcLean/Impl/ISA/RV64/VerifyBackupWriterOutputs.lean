@@ -84,14 +84,14 @@ theorem writerOutputs
   apply writerInputs h limits selected regular
   intro s pc cursor
   obtain ⟨call, run, live, ready⟩ :=
-    cursor.outputSite pc image h.source.guard limits h.source.held.1.bound selected regular
+    cursor.outputSite pc image size h.source.guard limits h.source.held.1.bound selected regular
   refine ⟨call, run, live, (ready.run (live.writes.image image) size).extend ?_⟩
   intro t post _
   have sent := live.countReturned valid regular post
   obtain ⟨first, path, pos, start⟩ := sent.first image size limits regular post.pc
   have init : AtOutput entry tx.body i 0 method (outputs tx.body i 0 method signed)
       first := ⟨.inl pos, start⟩
-  refine ⟨sent, first, path, (init.walk image h.source.guard limits h.source.held.1.bound
+  refine ⟨sent, first, path, (init.walk image size h.source.guard limits h.source.held.1.bound
     selected regular (by rw [Nat.zero_add])).extend ?_⟩
   intro out finished
   rw [Nat.zero_add] at finished
