@@ -92,7 +92,8 @@ structure Refused (flags : Script.Flags) (items : Items) (signature key : List U
 
 /-- A refused encoding gives verdict zero and the DER error. -/
 theorem Lock.refuse
-    (lock : Lock flags (op :: tail) capacity [(p, signature)] (flagMemory m empty sig (op :: tail)) s)
+    (lock : Lock flags (op :: tail) capacity [(p, signature)]
+      (flagMemory m empty sig (op :: tail)) s)
     (at' : Handled flags (op :: tail) token capacity [(p, signature)] next s c t)
     (small : (op :: tail).length ≤ 10000) (sized : Sized [(p, signature)])
     (parse : Script.Token.read op tail = some (token, [172]))

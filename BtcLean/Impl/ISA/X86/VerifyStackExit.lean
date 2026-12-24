@@ -125,7 +125,8 @@ theorem Decided.exit (h : Decided ok next b z) (popped : Popped signature key p 
   have vec := at'.point.reader.1
   have cursor : readLE z.mem (sp + 184#64) 8 = readLE z.mem (sp + 144#64) 8 := by
     rw [slot 184#64 8 (by decide) (by decide) (by decide) (by decide),
-      slot 144#64 8 (by decide) (by decide) (by decide) (by decide), at'.point.iter, frame.last, last]
+      slot 144#64 8 (by decide) (by decide) (by decide) (by decide),
+      at'.point.iter, frame.last, last]
   have run := Eval.reportBalanced (f := x.flags) (fs := x.fsBase) code.text evalEx
     (readable (by decide)) (writable (by decide) (by decide))
     ((slot 152 8 (by decide) (by decide) (by decide) (by decide)).trans frame.slot)
@@ -203,7 +204,8 @@ theorem Decided.exit (h : Decided ok next b z) (popped : Popped signature key p 
   obtain ⟨before, out, trace, dec, final, pc, tls, restored, one, mem'⟩ := run
   refine ⟨out, ⟨⟨x, back, path, via, before, out, trace, dec, final, rfl⟩, by simpa using pc,
     tls.trans thread, one, ?_, fun a k fit link position status => ?_⟩, restored⟩
-  · rw [mem', still _ _ ⟨by decide, fun _ _ => trivial⟩ (separate (by decide) (by decide) (by decide)),
+  · rw [mem', still _ _ ⟨by decide, fun _ _ => trivial⟩
+      (separate (by decide) (by decide) (by decide)),
       Eval.reportSuccess, ite_eq_right err, Btcd.RiscV.readLE_store32]
     rfl
   rw [mem', all a k fit link position status]

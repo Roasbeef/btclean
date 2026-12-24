@@ -154,7 +154,8 @@ theorem Home.finishFalse (h : Home flags items empty out) (success : out.regs 0 
       exact ⟨main, h.direct bit (path.trans run) site thread leave route⟩
     rw [ite_eq_left bit] at copy
     obtain ⟨_, _, run, site, thread, leave, base, last, width, route⟩ :=
-      KeyHash.Backup.routeFalseSavedPair (dst := backup) (f := f) (fs := 0x6000) env.code.1 env.access env.write
+      KeyHash.Backup.routeFalseSavedPair (dst := backup) (f := f) (fs := 0x6000)
+        env.code.1 env.access env.write
         statusSlot copy.header args start stop env.code.2.1
     exact h.saved bit nonempty limit (path.trans run) site thread leave base last width route
   refine final.finish (finishEmpty final.frame final.pc room ?_ ?_ slots)
@@ -203,7 +204,8 @@ theorem Home.finishTrue (h : Home flags items empty out) (success : out.regs 0 =
       obtain ⟨first, second, cap⟩ := copy
       rw [BitVec.add_assoc] at second cap
       obtain ⟨heap, temp, decision⟩ := chosen
-      have text := (h.tests.text.after (Verify.cleared_frame out.mem sp flags.witness)).after temp.whole
+      have text := (h.tests.text.after
+          (Verify.cleared_frame out.mem sp flags.witness)).after temp.whole
       obtain ⟨_, main, run, pc, thread, leave, route⟩ :=
         publish text.1 h.tests.read h.tests.write statusSlot
           (Verify.Backup.after ⟨first, second, cap⟩ temp) decision text.2.1

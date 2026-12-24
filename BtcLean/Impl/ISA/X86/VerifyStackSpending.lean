@@ -25,10 +25,11 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged (backup)
 open BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup (cell area place cell_toNat area_toNat)
-open VerifyWitness (sp)
+open VerifyWitness (sp low)
 
 set_option maxRecDepth 65536
 
+open BtcLean.Impl.ISA.EvalImages
 open Core.SequencePool (headers)
 open KeyHash (flagMemory)
 open StackItems (Items)
@@ -73,7 +74,7 @@ theorem AtCheckSig.legacy (call : AtCheckSig flags pk signature key p q next s z
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
 /-- The signature check finds the original transaction and input. -/
-theorem AtCheckSig.spending {ctx : SpendContext}
+theorem AtCheckSig.spending {ctx : Script.SpendContext}
     (call : AtCheckSig flags pk signature key p q next s z u)
     (lock : Lock flags pk capacity items
       (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk) s)
@@ -90,8 +91,10 @@ theorem AtCheckSig.spending {ctx : SpendContext}
   have above {a : Word} {n : Nat} (hi : 0x2a000 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000) :
       readLE u.mem a n = readLE (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin)
         empty sig pk) a n :=
-    call.source lock hi.2 (separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1)))
-      (separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1)))
+    call.source lock hi.2
+      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000) hi.1)))
+      (separate (by decide) (by omega)
+        (.inl (le_trans (by decide : (registers 9).toNat + 4 ≤ 0x2a000) hi.1)))
   have image {a : Word} {code : Array (BitVec 8)}
       (at' : 0x2a000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x4000000)
       (old : Mapped a code (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin)
@@ -135,10 +138,13 @@ theorem AtCheckSig.spending {ctx : SpendContext}
     secp := {
       mapped := {
         code := fun k => by
-          cases k <;> exact ⟨image (by decide +kernel) (Core.Legacy.Loader.mapped
-            (i := imageIndex (SecpService.base _)) (ordered small) rfl
-              (Core.SplitScript.apart (by decide +kernel))),
-            executable (by decide +kernel) (by decide +kernel)⟩
+          have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+            cases k <;> rfl
+          refine ⟨image ?_ (Core.Legacy.Loader.mapped (ordered small) listed
+            (Core.SplitScript.apart ?_)), ?_⟩
+          · cases k <;> decide +kernel
+          · cases k <;> decide +kernel
+          · cases k <;> exact executable (by decide +kernel) (by decide +kernel)
         slot := field (j := imageIndex coreAMD64SecpContextSlotBase) rfl (by decide)
         slotRead := readable (by decide)
         context := image (by decide +kernel) (Core.Legacy.Loader.mapped

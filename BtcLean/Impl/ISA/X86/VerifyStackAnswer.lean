@@ -55,7 +55,8 @@ private theorem trueStack (few : next ≤ 2000) (two : 2 ≤ next)
       (headers next + word (24 * next)))
     (item : Core.Output.Holds heap (headers next) (Core.SequencePool.payload 2)
       (Core.SequencePool.payload 2 + 1) [1]) :
-    MainStack permissions live heap sp (headers next) next [(Core.SequencePool.payload 2, [1])] := by
+    MainStack permissions live heap sp (headers next)
+      next [(Core.SequencePool.payload 2, [1])] := by
   have place := headers_nat few
   have pool := restrictFresh (more := withItems live []) slots
     (fun _ h => by simpa [withItems] using h)
@@ -82,7 +83,8 @@ private theorem trueStack (few : next ≤ 2000) (two : 2 ≤ next)
 
 /-- The decision determines the verdict of the whole call. -/
 theorem Lock.answer
-    (lock : Lock flags (op :: tail) capacity [(p, signature)] (flagMemory m empty sig (op :: tail)) s)
+    (lock : Lock flags (op :: tail) capacity [(p, signature)]
+      (flagMemory m empty sig (op :: tail)) s)
     (at' : Handled flags (op :: tail) token capacity [(p, signature)] next s c t)
     (small : (op :: tail).length ≤ 10000) (sized : Sized [(p, signature)])
     (parse : Script.Token.read op tail = some (token, [172]))

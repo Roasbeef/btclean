@@ -96,7 +96,8 @@ structure AtCheckSig (flags : Script.Flags) (pk signature key : List UInt8) (p q
 theorem Lock.checkSig (h : Lock flags pk capacity [(p, signature)] m s)
     (at' : Handled flags pk token capacity [(p, signature)] next s c z) :
     ∃ t, AtCheckSig flags pk signature token.data p (Core.SequencePool.payload 1) next s z t := by
-  have start : (⟨coreAMD64EvalScriptBase + 3420, z.regs, z.flags, z.mem, z.fsBase⟩ : State) = z := by
+  have start : (⟨coreAMD64EvalScriptBase + 3420, z.regs, z.flags, z.mem, z.fsBase⟩
+      : State) = z := by
     rw [← at'.pc]
   have frame := at'.point.frame
   obtain ⟨_, _, _, _, _, dst, obj, bits, checkerReg, _, record, _⟩ := h.call
@@ -123,7 +124,8 @@ theorem Lock.checkSig (h : Lock flags pk capacity [(p, signature)] m s)
       ((separate (by decide) (by decide) (by decide) :
         DisjointRead (sp + 100#64) 4 (sp + 1984#64) 24).field i 8 hi)
   have code : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript c.mem := by
-    exact frame.mapped (by simpa using h.program.ready.1) (executable (by decide) (by decide +kernel))
+    exact frame.mapped (by simpa using h.program.ready.1)
+      (executable (by decide) (by decide +kernel))
       ((held (by decide +kernel)).mono moreLive)
   have run := Eval.CheckSig.request (f := z.flags) (fs := z.fsBase)
     (Eval.preserve at'.dispatch code (executable (by decide) (by decide +kernel)))

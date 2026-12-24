@@ -42,7 +42,8 @@ variable {flags : Script.Flags} {sig pk key signature : List UInt8} {token : Scr
 /-- What the two releases leave behind. The state `b` follows the second. -/
 structure Popped (signature key : List UInt8) (p q : Word) (next : Nat) (w b : State) : Prop where
   /-- The key is released before the signature. -/
-  path : ∃ a, InputRelease w (headers next + 24) q (coreAMD64EvalScriptBase + 13778) key.length 3 a ∧
+  path : ∃ a, InputRelease w (headers next + 24) q (coreAMD64EvalScriptBase + 13778)
+    key.length 3 a ∧
     InputRelease a (headers next) p (coreAMD64EvalScriptBase + 13830) signature.length 14 b
   /-- The array has no occupied slot. -/
   header : Core.Output.Header b.mem (sp + 1984#64) (headers next) (headers next)

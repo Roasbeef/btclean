@@ -111,7 +111,8 @@ private theorem readerInput : Eval.Reader permissions (memory bytes) coreAMD64Ev
   code := Segment.mappedWith (i := imageIndex coreAMD64GetOpBase) (ordered small) rfl
   exec := executable (by decide) (by decide +kernel)
   safe := clear (by decide +kernel) (by decide +kernel)
-  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inl (by change 0x10000 + bytes.length ≤ 0x27000; omega))
+  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega)
+      (.inl (by change 0x10000 + bytes.length ≤ 0x27000; omega))
   byte := readable (by decide)
   read := readable (by decide)
   write := writable (by decide) (by decide)

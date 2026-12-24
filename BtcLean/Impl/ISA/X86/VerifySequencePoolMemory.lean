@@ -158,9 +158,8 @@ theorem ordered (small : bytes.length ≤ 10000) : Segment.ordered 0 (parts byte
      .image coreAMD64MemcmpPLTBase coreAMD64MemcmpPLT :: images) = true
   simp only [Segment.ordered, Segment.field, Segment.image, List.size_toArray, List.length_map,
     Bool.and_eq_true, decide_eq_true_eq]
-  refine ⟨by decide, by decide, rfl, rfl,
-    rfl, by decide, by decide, ⟨by decide, ?_⟩, ⟨?_, by decide⟩, by decide,
-    ⟨by decide, by decide +kernel⟩, orderedImages⟩
+  refine ⟨by decide, by decide, rfl, rfl, rfl, by decide, by decide,
+    ⟨by decide, ?_⟩, ⟨?_, by decide⟩, by decide, by decide +kernel, orderedImages⟩
   · change 0x10000 + bytes.length ≤ 2 ^ 64
     omega
   change 0x10000 + bytes.length ≤ 0x27000

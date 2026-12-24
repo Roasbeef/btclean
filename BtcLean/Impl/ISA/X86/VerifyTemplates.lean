@@ -123,10 +123,10 @@ theorem invokeWitness (mapped : Mapped base verdictCode m)
     (safe : DisjointRead sp 2632 base verdictCode.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
-    (target : (base + 0x26c60).toNat < 2 ^ 47)
+    (target : (base + 0x6c60).toNat < 2 ^ 47)
     (ex : UserSpan p.executable base verdictCode.size) :
     CheckedArrives p ⟨base + 1791, r, f, m, fs⟩ (fun t =>
-      t.pc = base + 0x26c60 ∧ t.fsBase = fs ∧ t.regs 4 = sp + 1864 ∧
+      t.pc = base + 0x6c60 ∧ t.fsBase = fs ∧ t.regs 4 = sp + 1864 ∧
       t.regs 5 = sp + 2624 ∧ t.regs 15 = err ∧ t.regs 12 = 1 ∧
       t.regs 7 = pk ∧ t.regs 6 = sp + 1980 ∧ t.regs 2 = sp + 2048 ∧
       readLE t.mem (sp + 1864#64) 8 = base + 1827 ∧
@@ -151,10 +151,10 @@ theorem invokeP2SH (mapped : Mapped base verdictCode m)
     (safe : DisjointRead sp 2632 base verdictCode.size)
     (access : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
     (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
-    (target : (base + 0x265a0).toNat < 2 ^ 47)
+    (target : (base + 0x65a0).toNat < 2 ^ 47)
     (ex : UserSpan p.executable base verdictCode.size) :
     CheckedArrives p ⟨base + 1465, r, f, m, fs⟩ (fun t =>
-      t.pc = base + 0x265a0 ∧ t.fsBase = fs ∧ t.regs 4 = sp + 1864 ∧
+      t.pc = base + 0x65a0 ∧ t.fsBase = fs ∧ t.regs 4 = sp + 1864 ∧
       t.regs 5 = sp + 2624 ∧ t.regs 15 = err ∧ t.regs 12 = 1 ∧ t.regs 7 = pk ∧
       readLE t.mem (sp + 1864#64) 8 = base + 1491 ∧
       readLE t.mem (sp + 1880#64) 1 = readLE m (sp + 1880#64) 1 ∧

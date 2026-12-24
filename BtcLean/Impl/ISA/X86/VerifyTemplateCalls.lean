@@ -37,9 +37,9 @@ structure TemplateEnv (p : Permissions) (m : Memory) (base sp fs pk : Word) : Pr
   /-- The verifier contains the call sites. -/
   text : TemplateText p m sp base verdictCode
   /-- The relative P2SH target is loaded. -/
-  p2sh : TemplateText p m sp (base + 0x265a0) coreAMD64IsPayToScriptHash
+  p2sh : TemplateText p m sp (base + 0x65a0) coreAMD64IsPayToScriptHash
   /-- The relative witness target is loaded. -/
-  witness : TemplateText p m sp (base + 0x26c60) coreAMD64IsWitnessProgram
+  witness : TemplateText p m sp (base + 0x6c60) coreAMD64IsWitnessProgram
   /-- All caller and helper slots are readable. -/
   read : UserSpan p.readable sp 2632
   /-- All caller and helper slots are writable. -/
@@ -111,10 +111,10 @@ private theorem preserved {off : Word} {width : Nat} (frame : Framed m heap (sp 
 verifier resumes at offset 1491 with the witness match still false. -/
 theorem callP2SHWith (text : TemplateText p m sp base verdictCode)
     (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
-    (ex : UserSpan p.executable (base + 0x265a0) coreAMD64IsPayToScriptHash.size)
+    (ex : UserSpan p.executable (base + 0x65a0) coreAMD64IsPayToScriptHash.size)
     (check : ∀ {mem} {rs : Nat → Word} {fl}, Framed m mem sp 2632 →
       rs 4 = sp + 1840#64 + 24 → (readLE mem (rs 4) 8).toNat < 2 ^ 47 → rs 7 = pk →
-      Returns p ⟨base + 0x265a0, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1840#64) fs 24))
+      Returns p ⟨base + 0x65a0, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1840#64) fs 24))
     (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
     (miss : readLE m (sp + 1880#64) 1 = 0) :
     CheckedArrives p ⟨base + 1465, r, f, m, fs⟩ (fun t =>
@@ -163,10 +163,10 @@ theorem callP2SH (env : TemplateEnv p m base sp fs pk)
 the verifier records the miss and reaches the enabled P2SH check. -/
 theorem callWitnessWith (text : TemplateText p m sp base verdictCode)
     (read : UserSpan p.readable sp 2632) (write : UserSpan p.writable sp 2632)
-    (ex : UserSpan p.executable (base + 0x26c60) coreAMD64IsWitnessProgram.size)
+    (ex : UserSpan p.executable (base + 0x6c60) coreAMD64IsWitnessProgram.size)
     (check : ∀ {mem} {rs : Nat → Word} {fl}, Framed m mem sp 2632 →
       rs 4 = sp + 1792#64 + 72 → (readLE mem (rs 4) 8).toNat < 2 ^ 47 → rs 7 = pk →
-      Returns p ⟨base + 0x26c60, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1792#64) fs 72))
+      Returns p ⟨base + 0x6c60, rs, fl, mem, fs⟩ (ShortReturn rs mem (sp + 1792#64) fs 72))
     (args : TemplateArgs sp err r) (ptr : readLE m (sp + 1928#64) 8 = pk)
     (slot : (readLE m (sp + 1896#64) 4).truncate 32 = 1) :
     CheckedArrives p ⟨base + 1791, r, f, m, fs⟩ (fun t =>

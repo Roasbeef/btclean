@@ -53,9 +53,11 @@ def Replied (answer : Except Script.ScriptError Bool) (c w : State) : Prop :=
 def Returned (flags : Script.Flags) (signature key : Script.Token) (p : Word) (next : Nat)
     (empty : Bool) (answer : Except Script.ScriptError Bool) (w result : State) : Prop :=
   match answer with
-  | .error _ => Refused flags [(p, signature.data)] signature.data key.data p (Core.SequencePool.payload 1) next
+  | .error _ => Refused flags [(p, signature.data)] signature.data key.data
+      p (Core.SequencePool.payload 1) next
       key.data.length w result
-  | .ok ok => Answered flags [(p, signature.data)] signature.data key.data p (Core.SequencePool.payload 1) next
+  | .ok ok => Answered flags [(p, signature.data)] signature.data key.data
+      p (Core.SequencePool.payload 1) next
       key.data.length ok empty w result
 
 /-- A P2PK spend through the linked verifier. The states are the return of

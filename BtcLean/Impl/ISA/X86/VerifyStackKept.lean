@@ -46,7 +46,8 @@ def Quiet (m heap : Memory) : Prop :=
     DisjointRead (registers 9) 4 a k → readLE heap a k = readLE m a k
 
 /-- The bytes between the status word and the end of the interpreter's frame. -/
-private theorem frameSlot {a : Word} {k : Nat} (frame : DisjointRead helperLow (helperSize + 1848) a k)
+private theorem frameSlot {a : Word} {k : Nat}
+    (frame : DisjointRead helperLow (helperSize + 1848) a k)
     (off n : Nat) (fit : off + n ≤ 1848) : DisjointRead (sp + BitVec.ofNat 64 off) n a k := by
   have := frame.storeField (helperSize + off) n (by omega)
   rwa [BitVec.ofNat_add, ← BitVec.add_assoc,

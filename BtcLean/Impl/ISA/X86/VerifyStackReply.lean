@@ -128,7 +128,8 @@ theorem ReplyReads.slot (h : ReplyReads m heap) (off : Word) (n : Nat) (fit : of
     (separate (by decide) (by omega) (by omega)) (separate (by decide) (by omega) (by omega))
 
 /-- Everything above the stack page and below the reader buffers is intact. -/
-theorem ReplyReads.above (h : ReplyReads m heap) (lo : 0x50000 ≤ a.toNat) (hi : a.toNat + k ≤ 0x4500000) :
+theorem ReplyReads.above (h : ReplyReads m heap) (lo : 0x50000 ≤ a.toNat)
+    (hi : a.toNat + k ≤ 0x4500000) :
     readLE heap a k = readLE m a k := by
   have gap {b : Word} {n : Nat} (low : b.toNat + n ≤ 0x50000) : DisjointRead b n a k :=
     separate (by omega) (by omega) (.inl (low.trans lo))

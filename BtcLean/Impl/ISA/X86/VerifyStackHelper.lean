@@ -62,8 +62,9 @@ theorem keptReads (keep : H.Keeps [stackRange helperStack, (registers 9, 4), (sp
   have link : DisjointRead (sp - 40) 40 a k := by
     have := low.storeField (helperSize - 40) 40 (by decide)
     rwa [show helperLow + BitVec.ofNat 64 (helperSize - 40) = sp - 40 from by decide] at this
+  have slot : DisjointRead (sp + 100#64) 4 a k := count
   rw [keep.read (held.owned fit), call.mem, Eval.CheckSig.atCallRead _ _ link pointer byte,
-    charged, Eval.charge, count.read_store]
+    charged, Eval.charge, slot.read_store]
   intro r mem
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl

@@ -53,7 +53,7 @@ theorem legacyEntry (short : sig.length ≤ 3840) (small : pk.length ≤ 10000) 
       (registers 7) (registers 6) (registers 8) coreAMD64TransactionCheckerSlot
       coreAMD64CheckECDSASignatureBase 0x831710 coreAMD64CheckECDSASignature :=
   Core.Legacy.Loader.entry (SequencePool.ordered small) (legacySpace small) short small
-    rfl rfl rfl rfl (j := imageIndex coreAMD64TransactionCheckerSlot)
+    (d := 7) rfl rfl rfl rfl (j := imageIndex coreAMD64TransactionCheckerSlot)
     (k := imageIndex (coreAMD64TransactionCheckerSlot + 48))
     (l := imageIndex coreAMD64CheckECDSASignatureBase) rfl rfl rfl
     (by decide +kernel) (by decide +kernel)

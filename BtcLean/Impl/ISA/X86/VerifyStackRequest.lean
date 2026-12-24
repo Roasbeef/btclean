@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged (backup)
 open BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup (cell area place cell_toNat area_toNat)
-open VerifyWitness (sp)
+open VerifyWitness (sp low)
 
 set_option maxRecDepth 65536
 
@@ -35,7 +35,7 @@ open BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup (Sized)
 open Core.SequencePool (headers headers_nat Earlier)
 open KeyHash (flagMemory flagRegisters)
 open StackItems (Items)
-open CheckSig (stackRange Linked Operand Request)
+open CheckSig (stackRange Linked)
 
 variable {flags : Script.Flags} {sig pk key signature : List UInt8} {token : Script.Token}
   {items : Items} {m : Memory} {empty : Bool} {s c z u : State} {a p q : Word}
@@ -90,13 +90,13 @@ theorem payloadRange {items : Items} {ptr : Word} {bytes : List UInt8} {rd wr : 
     0x4000000 ≤ ptr.toNat ∧ ptr.toNat + bytes.length ≤ 0x4200000 := by
   have pos : 0 < bytes.length := positive own member
   have free := (own.fresh member).1.2
-  have fit := free.1
+  have fit := free.1.1
   have inside (i : Nat) (hi : i < bytes.length) :
       StackItems.withItems live items (ptr + BitVec.ofNat 64 i) :=
     .inr ⟨(ptr, bytes), member, by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       exact hi⟩
-  have first := free.2 0 pos
+  have first := free.2.2 0 pos
   have last := early _ (inside (bytes.length - 1) (by omega))
   rw [BitVec.add_zero] at first
   rw [BitVec.toNat_add, BitVec.toNat_ofNat] at last
@@ -107,16 +107,18 @@ theorem payloadRange {items : Items} {ptr : Word} {bytes : List UInt8} {rd wr : 
 theorem stackApart (side : a.toNat + n ≤ 0x174e0 ∨ 0x27598 ≤ a.toNat)
     (fit : a.toNat + n ≤ 2 ^ 63) : Apart (stackRange helperStack) (a, n) := by
   have base : (stackRange helperStack).1.toNat = 0x174e0 := by decide
-  refine Apart.of_reads (separate (by decide) (by omega) ?_)
-  change 0x174e0 + 65720 ≤ a.toNat ∨ _
-  exact side.symm.imp id fun low => low.trans (by omega)
+  have ends : (a, n).1.toNat + (a, n).2 ≤ 2 ^ 64 := by
+    change a.toNat + n ≤ 2 ^ 64
+    omega
+  refine Apart.of_reads (separate (by decide) ends ?_)
+  exact side.symm.imp id id
 
 /-- An operand on the verifier's stack meets the helper's conditions. -/
 theorem operand {i : Nat} {vec ptr : Word} {bytes : List UInt8} (held : Reserved H m)
     (few : next ≤ 2000) (place : vec = headers next + word (24 * i)) (room : i < next)
     (holds : Core.Output.Holds m vec ptr (ptr + word bytes.length) bytes)
     (lo : 0x4000000 ≤ ptr.toNat) (hi : ptr.toNat + bytes.length ≤ 0x4200000) :
-    Operand permissions H (stackRange helperStack) m vec ptr bytes := by
+    CheckSig.Operand permissions H (stackRange helperStack) m vec ptr bytes := by
   have base := headers_nat few
   have loc : vec.toNat = (headers next).toNat + 24 * i := by
     rw [place, word, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -132,7 +134,7 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
     (small : pk.length ≤ 10000) (few : next ≤ 2000)
     (early : Earlier live [(p, signature), (q, key)])
     (short : signature.length ≤ 520) (held : Reserved H u.mem) (room : H.room u.mem k) :
-    Request permissions H u k helperStack (headers next) p (headers next + 24) q data
+    CheckSig.Request permissions H u k helperStack (headers next) p (headers next + 24) q data
       (registers 8) coreAMD64TransactionCheckerSlot CheckSig.checkRule (registers 9) (sp + 178)
       flags .base signature key pk := by
   let supplied : Core.CallerMemory (BitVec 64) := ⟨Core.SequenceWitness.install m empty⟩
@@ -141,12 +143,16 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
   have bound {ptr : Word} {bytes : List UInt8}
       (member : (ptr, bytes) ∈ [(p, signature), (q, key)]) :=
     payloadRange call.stack.storage.2.1 early (by simp) member
+  have sigAt := bound (ptr := p) (bytes := signature) (by simp)
+  have keyAt := bound (ptr := q) (bytes := key) (by simp)
   have first := call.stack.storage.1 0 (by simp)
   have second := call.stack.storage.1 1 (by simp)
   have above {a : Word} {n : Nat} (hi : 0x2a000 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000) :
       readLE u.mem a n = readLE (flagMemory m empty sig pk) a n :=
-    call.source lock hi.2 (separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1)))
-      (separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1)))
+    call.source lock hi.2
+      (separate (by decide) (by omega) (.inl (le_trans (by decide : low.toNat + 2768 ≤ 0x2a000) hi.1)))
+      (separate (by decide) (by omega)
+        (.inl (le_trans (by decide : (registers 9).toNat + 4 ≤ 0x2a000) hi.1)))
   have linked : Linked permissions u.mem := linkedAfter (linkedCode m empty small)
     fun a n hi => above ⟨le_trans (by decide) hi.1, hi.2⟩
   have script : Core.ScriptRange (flagMemory m empty sig pk) data (data + word pk.length) pk :=
@@ -177,11 +183,11 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
     guard := by rw [call.tls]; exact held.owned (by decide)
     guardAway := by rw [call.tls]; exact stackApart (.inl (by decide)) (by decide)
     sigVec := operand held few (i := 0) (by simp [word]) (by omega) (by simpa [word] using first)
-      (bound (by simp)).1 (bound (by simp)).2
+      sigAt.1 sigAt.2
     sigArg := call.vectors.1
     sigSmall := short
     keyVec := operand held few (i := 1) rfl (by omega) second
-      (bound (by simp)).1 (bound (by simp)).2
+      keyAt.1 keyAt.2
     keyArg := call.vectors.2
     first := call.script.1
     last := call.script.2
@@ -225,13 +231,17 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
     errWrite := writable (by decide) (by decide)
     errOwn := held.owned (by decide)
     errAway := stackApart (.inl (by decide)) (by decide)
-    errGuard := by rw [call.tls]; exact Apart.of_reads (separate (by decide) (by decide) (by decide))
+    errGuard := by
+      rw [call.tls]
+      exact Apart.of_reads (separate (by decide) (by decide) (by decide))
     errLink := Apart.of_reads (separate (by decide) (by decide) (by decide))
     outArg := call.out
     outWrite := writable (by decide) (by decide)
     outOwn := held.owned (by decide)
     outAway := stackApart (.inr (by decide)) (by decide)
-    outGuard := by rw [call.tls]; exact Apart.of_reads (separate (by decide) (by decide) (by decide))
+    outGuard := by
+      rw [call.tls]
+      exact Apart.of_reads (separate (by decide) (by decide) (by decide))
     outLink := Apart.of_reads (separate (by decide) (by decide) (by decide))
     outErr := Apart.of_reads (separate (by decide) (by decide) (by decide)) }
 

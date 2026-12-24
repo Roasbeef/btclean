@@ -143,7 +143,8 @@ theorem Lock.handled
     Eval.Payload.Sequence.place point prog now parse yes opcode few.le ⟨pos, size, le_rfl⟩
       (insertion supply early few.le bound size size)
   obtain ⟨rfl, most, rfl, stock⟩ := supply.placed few.le bound rfl placed
-  have whole : Eval.Payload.Sequence.Suffix data (op :: tail) data (op :: tail) := ⟨0, by simp [word], by simp, rfl⟩
+  have whole : Eval.Payload.Sequence.Suffix data (op :: tail) data (op :: tail) :=
+    ⟨0, by simp [word], by simp, rfl⟩
   have last : Script.Token.read 172 [] = some (⟨172, []⟩, []) := by decide +kernel
   obtain ⟨c, more, at', ok, code, kept⟩ :=
     pushed.next prog env object ready few le_rfl (whole.drop parse) last rfl
@@ -159,7 +160,8 @@ theorem Lock.handled
   obtain ⟨z, run, pc, tls, regs, rsi, mem, count⟩ :=
     at'.dispatch (i := 93) (off := 3420) prog env ok code (by decide) (by decide) (by decide)
       (by decide) (by decide +kernel) (by decide +kernel) region apart table (readable (by decide))
-  refine ⟨next, c, z, ⟨a, b, alloc, placed, more⟩, at', code, run, pc, tls, regs, rsi, mem, count, ?_,
+  refine ⟨next, c, z, ⟨a, b, alloc, placed, more⟩, at', code, run, pc, tls,
+    regs, rsi, mem, count, ?_,
     (stock.path more).path run, most⟩
   rw [mem, Eval.charge]
   refine Eval.Payload.Sequence.slots_after kept fun off j lo hi gap => ?_

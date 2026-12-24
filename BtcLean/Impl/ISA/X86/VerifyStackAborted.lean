@@ -72,7 +72,8 @@ theorem Refusal.abort (h : Refusal c w)
         have low := congrArg (BitVec.truncate 8) h.failed
         simpa [BitVec.truncate] using low)
   rw [VectorFrame.addZero] at path
-  have start : (⟨coreAMD64EvalScriptBase + 13704, w.regs, w.flags, w.mem, w.fsBase⟩ : State) = w := by
+  have start : (⟨coreAMD64EvalScriptBase + 13704, w.regs, w.flags, w.mem, w.fsBase⟩ : State)
+      = w := by
     rw [← h.pc]
   rw [h.failed] at no
   have trace : CheckedTrace permissions w x := start ▸ path
@@ -87,7 +88,8 @@ theorem Refusal.abort (h : Refusal c w)
     Eval.Strict.failReload (f := x.flags) (fs := x.fsBase) reload fetch rfl top bp no
       (readable (by decide)) alt endAlt
   rw [VectorFrame.addZero, ← same] at more
-  have start : (⟨coreAMD64EvalScriptBase + 14113, x.regs, x.flags, x.mem, x.fsBase⟩ : State) = x := by
+  have start : (⟨coreAMD64EvalScriptBase + 14113, x.regs, x.flags, x.mem, x.fsBase⟩ : State)
+      = x := by
     rw [← dest]
   have trace : CheckedTrace permissions w y := trace.trans (start ▸ more)
   have body := region_mapped code.text 0 2048

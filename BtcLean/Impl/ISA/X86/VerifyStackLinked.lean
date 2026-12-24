@@ -40,10 +40,11 @@ theorem linkedCode (m : Memory) (empty : Bool) (small : pk.length ≤ 10000) :
     Linked permissions (flagMemory m empty sig pk) := by
   let supplied : Core.CallerMemory (BitVec 64) := ⟨Core.SequenceWitness.install m empty⟩
   intro k
-  cases k <;> exact ⟨Core.Legacy.Loader.mapped
-    (i := imageIndex (Code.base _)) (ordered small) rfl
-      (Core.SplitScript.apart (by decide +kernel)),
-    executable (by decide +kernel) (by decide +kernel)⟩
+  have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+    cases k <;> rfl
+  refine ⟨Core.Legacy.Loader.mapped (ordered small) listed (Core.SplitScript.apart ?_), ?_⟩
+  · cases k <;> decide +kernel
+  · cases k <;> exact executable (by decide +kernel) (by decide +kernel)
 
 /-- Memory that agrees above the stack page has the same functions. -/
 theorem linkedAfter (h : Linked permissions m)
