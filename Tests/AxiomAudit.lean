@@ -19186,4 +19186,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Script.scripts_iff_items
 #assert_axioms BtcLean.Script.scripts_iff_items_of_blockSpentCoinsCore?_eq_some
 
+#assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.signatureHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Eval.WitnessHash.signatureHash
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.zeroKeyReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyReturn_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyMismatch_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyDer_of_weight
+#assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyFalse_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptDelete.remove
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptDelete.Removed.cleanup
+
 end Tests.AxiomAudit
