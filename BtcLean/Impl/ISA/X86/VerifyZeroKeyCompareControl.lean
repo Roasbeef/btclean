@@ -1,0 +1,92 @@
+import BtcLean.Impl.ISA.X86.VerifyZeroKeyCompareTest
+import BtcLean.Impl.ISA.X86.VerifyUnlockCompareControl
+
+/-!
+  # Keeping the image and comparison control for the empty key
+
+  The signature stays in the first slot. The empty key occupies the
+  second slot and owns no bytes.
+
+  Checked claims:
+  * The caller's live image and reads remain available after the comparison response.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.EngineWitness (separate Segment)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open Core.SplitScript (src)
+open Core.SequencePool (headers Earlier)
+open Core.StackItems (withItems Items)
+open VerifyWitness (sp low)
+
+set_option maxRecDepth 65536
+
+variable {sig pk hash tail signature : List UInt8} {tokens : List Script.Token}
+  {m : Memory} {items : Items} {old stop ptr address : Word} {count : Nat} {v : State}
+
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.TokenizerImages
+open Core.SequencePool (reader payload)
+open Core.StackItems (withRegion)
+open Eval.Payload.Sequence (occupied)
+
+variable {array fresh : Word} {last ctor back call done ripemd fin result ended : State}
+  {scratch heap : Memory} {r : Nat → Word} {a : Word} {n : Nat}
+
+open Eval.Payload (SpareInputs SpareStack SpareCalls SpareReady withBuffer spareLive)
+open Eval.Payload.Sequence (inserting spareKept)
+open StackCopy (DataAllocation)
+
+variable {loop ready copied placed : State} {dst : Word}
+
+open Eval.Payload (SecondCall SecondPath ReadKeeps)
+
+variable {checked next start entry : State}
+
+open Core.StackItems (prior Contents Owned restrictFresh)
+
+variable {invoked : State} {ret : Word}
+
+open Scan (Framed)
+
+variable {volatile : Nat → Word} {out first second pop : State}
+
+variable {u : State} {finish link : Word} {saved : Nat}
+
+variable [supplied : Core.CallerMemory (BitVec 64)]
+
+omit supplied in
+/-- The checked caller and the scratch response keep the same reads. -/
+theorem ZeroKeyCompared.reads
+    (h : ZeroKeyCompared hash signature array fresh v back out) :
+    ComparedReads v.mem out.mem := by
+  refine ⟨fun _ _ ext => h.frame _ _ ext.2, fun off n hn => h.frame _ _ ?_⟩
+  have frame : DisjointRead (scratchAt (sp - 8)) 4104 sp 1856 :=
+    separate (by decide) (by decide) (by decide)
+  simpa only [word, BitVec.ofNat_toNat, BitVec.setWidth_eq] using frame.field off.toNat n hn
+
+/-- The same locking script, interpreter and destructor are
+available at every comparison checkpoint. -/
+theorem ZeroKeyEqualAt.loaded (h : ZeroKeyEqualAt hash array items next entry v)
+    (size : hash.length = 20) (keep : ComparedReads v.mem m) :
+    Source hash m ∧ Mapped coreAMD64EvalScriptBase coreAMD64EvalScript m ∧
+    Mapped coreAMD64SizedDeleteBase coreAMD64SizedDelete m ∧
+    readLE m (sp + 160#64) 8 = sp + 1984#64 := by
+  have kept (a n) (safe : External a n) : readLE m a n = readLE entry.mem a n := by
+    rw [keep.1 _ _ safe, h.mem, Eval.charge]
+    exact (safe.1.2.2.1.storeField 100 4 (by decide)).read_store _ _
+  have info := h.read.frame.source.after kept
+  have ok := ordered ((Spend.keyHashLength size).le.trans (by decide))
+  refine ⟨info, externalCode kept h.read.frame.image (executable (by decide) (by decide +kernel))
+    (held (by decide +kernel)),
+    info.loaded (Segment.mappedWith (i := imageIndex coreAMD64SizedDeleteBase) ok rfl)
+      (executable (by decide) (by decide +kernel)) (held (by decide +kernel)) (by decide), ?_⟩
+  have away : DisjointRead (sp + 100#64) 4 (sp + 160#64) 8 :=
+    separate (by decide) (by decide) (by decide)
+  rw [keep.2 _ _ (by decide), h.mem, Eval.charge, away.read_store, h.read.frame.main]
+
+end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup
