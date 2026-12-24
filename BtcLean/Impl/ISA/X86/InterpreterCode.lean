@@ -1,0 +1,53 @@
+import BtcLean.Impl.Btcd.RiscV.Machine
+import BtcLean.Impl.ISA.CoreStackImages
+import BtcLean.Impl.ISA.EvalImages
+import BtcLean.Impl.ISA.SpendImages
+import BtcLean.Impl.ISA.TokenizerImages
+
+/-!
+  # The code of the x86-64 script interpreter
+
+  EvalScript, VerifyScript and the functions that they call lie at fixed
+  linked addresses. The functions of the signature check are listed
+  separately.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Interpreter
+
+open BtcLean.Impl.Btcd.RiscV (Word)
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+
+/-- The linked functions of the interpreter. -/
+inductive Code where
+  /-- EvalScript. -/
+  | eval
+  /-- The growing insertion of the script stack. -/
+  | copy
+  /-- popstack. -/
+  | pop
+  /-- VerifyScript. -/
+  | verify
+  /-- CScript::IsPayToScriptHash. -/
+  | scriptHash
+  /-- CScript::IsWitnessProgram. -/
+  | witness
+
+/-- The linked entry. -/
+def Code.base : Code → Word
+  | .eval => coreAMD64EvalScriptBase
+  | .copy => coreAMD64StackCopyBase
+  | .pop => coreAMD64PopStackBase
+  | .verify => coreAMD64VerifyScriptBase
+  | .scriptHash => coreAMD64IsPayToScriptHashBase
+  | .witness => coreAMD64IsWitnessProgramBase
+
+/-- The linked bytes. -/
+def Code.image : Code → Array (BitVec 8)
+  | .eval => coreAMD64EvalScript
+  | .copy => coreAMD64StackCopy
+  | .pop => coreAMD64PopStack
+  | .verify => coreAMD64VerifyScript
+  | .scriptHash => coreAMD64IsPayToScriptHash
+  | .witness => coreAMD64IsWitnessProgram
+
+end BtcLean.Impl.ISA.X86.Interpreter
