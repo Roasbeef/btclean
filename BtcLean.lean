@@ -9213,3 +9213,6 @@ import BtcLean.Impl.ISA.RV64.ProgramCall
 import BtcLean.Impl.ISA.RV64.ProgramCalls
 import BtcLean.Impl.ISA.RV64.ProgramScript
 import BtcLean.Impl.ISA.RV64.ProgramScriptRun
+import BtcLean.Impl.ISA.RV64.ProgramAppend
+import BtcLean.Impl.ISA.RV64.ProgramSizes
+import BtcLean.Impl.ISA.RV64.ProgramVerify
