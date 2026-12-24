@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -54,7 +54,7 @@ open Core.Legacy.Readback (resultTest readLocalKey readItem)
 the original key, signature body and digest, for every admitted reply. -/
 theorem VerifyRequest.verdict [supplied : Core.CallerMemory (BitVec 64)]
     (call : VerifyRequest v k l) (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (shape : Spend.HasKeyShape key)
     (pair : Pair32 signature.dropLast left right)
     (parsed : ParsedDer encode sig key left right v t a g out)
@@ -69,7 +69,7 @@ theorem VerifyRequest.verdict [supplied : Core.CallerMemory (BitVec 64)]
     rw [pair.2.2]
     simp [pair.1, pair.2.1]
   rw [abi.result, result, returnedTest, resultTest, start.locals.2.2.2.2,
-    readLocalKey shape start.memory.bytes.contents, readItem start.shorter fit, start.result]
+    readLocalKey shape start.key.contents, readItem start.shorter fit, start.result]
   split <;> rfl
 
 /-- The verifier has actually returned to its checker with the expected bit. -/
@@ -89,8 +89,8 @@ structure VerifierResult (s v n o : State) (ok : Bool) : Prop where
 then the actual return restores the checker at its saved link. -/
 theorem VerifyRequest.finish [supplied : Core.CallerMemory (BitVec 64)]
     (call : VerifyRequest v k l) (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (h : AtPubParse key s v t) (size : hash.length = 20) (shape : Spend.HasKeyShape key)
+    (start : AfterHash script signature key q digest s)
+    (h : AtPubParse key s v t) (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key)
     (pair : Pair32 signature.dropLast left right)
     (parsed : ParsedDer encode sig key left right v t a g out)
     (norm : Normalized sig v t out k) (reply : VerifyReply encode sig l n) :
@@ -99,10 +99,10 @@ theorem VerifyRequest.finish [supplied : Core.CallerMemory (BitVec 64)]
   obtain ⟨pc, live, scratch⟩ := call.resume norm reply
   have frame := h.writesBelow scratch
   have saved : PubSaved v.regs t.mem := by rw [h.writes]; exact pubSave_words _ _
-  obtain ⟨mapped, ex, _⟩ := (frame.image start.memory.inputs.image).pubKey size
+  obtain ⟨mapped, ex, _⟩ := (frame.image start.image).pubKey size
   obtain ⟨before, z, path, ret, step, loc, keep, value, same⟩ :=
     pubVerified mapped ex live (scratch.saved saved) h.top (by rw [h.link]; decide)
-      (frame.guard start.memory.inputs.guard) (returnedTest s) bit
+      (frame.guard start.guard) (returnedTest s) bit
   rw [← pc] at path
   exact ⟨z, ⟨before, z, path, ret, step, rfl⟩, loc.trans h.link, value, keep,
     same.symm ▸ frame⟩

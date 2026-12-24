@@ -52,7 +52,9 @@ theorem reachFirstOutput_of_weight (weight : b.WeightWithinLimit) (member : tx �
     OutputCountThrough tx i coin input hash token key method size
       (Script.scriptCheck .none coins i tx) fun entry s =>
         ∃ t, CheckedTrace permissions s t ∧ OutputAt tx.body i 0 method t ∧
-          Sending entry tx.body i method (outputs tx.body i 0 method hash token.data size) t := by
+          Sending entry tx.body i method
+            (outputs tx.body i 0 method
+              (Spend.LegacyInputs.keyHashScript hash token.data size)) t := by
   let supplied := caller tx i coin
   have limits := Spend.TxLimits.of_weight weight member
   apply (reachOutputCount_of_weight weight member ordered selected spent seq pk size same shape
@@ -86,7 +88,8 @@ theorem existsOutputCount_of_weight (weight : b.WeightWithinLimit) (member : tx 
   obtain ⟨entry, s, origin, test, pc, _, t, run, pos, live⟩ :=
     (reachFirstOutput_of_weight weight member ordered selected spent seq pk size same shape
       last regular).witness
-  have len : (outputs tx.body i 0 method hash token.data size).length = n := by
+  have len : (outputs tx.body i 0 method
+    (Spend.LegacyInputs.keyHashScript hash token.data size)).length = n := by
     have before := Core.Legacy.record_length (method := method.toUInt32) (sig := token.data)
       valid size le_rfl
     dsimp only at before

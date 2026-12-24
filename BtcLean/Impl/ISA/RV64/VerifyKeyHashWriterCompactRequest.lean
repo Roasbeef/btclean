@@ -28,7 +28,7 @@ set_option maxRecDepth 65536
 
 variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
+variable {script bytes : List UInt8} {ret : Word} {n : Nat}
 
 variable {chunk : List UInt8} {addr : Word}
 
@@ -53,7 +53,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The reached helper state, exact argument and executable link meet
 every condition of the signing write service. -/
 theorem CompactLive.request (h : CompactLive nested s bytes t)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : t.pc = coreRV64Sha256WriteBase) (link : t.regs 1 = ret)
     (accessLink : TextAccess permissions ret 2)
     (ctx : t.regs 10 = context) (ptr : t.regs 11 = addr)

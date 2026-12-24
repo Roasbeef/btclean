@@ -44,7 +44,7 @@ open BtcLean.Script.Sighash
 once more yields the independent legacy signature hash. -/
 theorem message_digest {sig : List UInt8} (valid : i < tx.body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
-    (stream : Core.Sha.Buffered m context (message tx.body i hash sig method)) :
+    (stream : Core.Sha.Buffered m context (message tx.body i (Spend.keyHashCode hash sig) method)) :
     sha256 (stateBytes (Core.Sha.finish m context)) =
       (Script.Sighash.legacy (Spend.keyHashCode hash sig) tx i method.toUInt32).bytes := by
   rw [stream.finish, legacy_eq_digest _ tx valid

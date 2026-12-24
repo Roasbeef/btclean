@@ -23,13 +23,13 @@ variable {r q : Nat → Word} {m : Memory} {s t : State}
   {n i k : Nat} {xs ys : List UInt8} {tag : UInt8}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-  {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c v w : State}
 
 /-- A failed public key or malformed signature makes every admitted
 response path return a false verifier result, whatever the digest. -/
-theorem rejectParse (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (encode : Point → Vector UInt8 64) (size : hash.length = 20)
+theorem rejectParse (start : AfterHash script signature key q digest s)
+    (encode : Point → Vector UInt8 64) (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (bad : Spend.keyParses key = false ∨ Der.parseLax signature.dropLast = none) :
     RejectsParse encode signature key s := by
@@ -37,7 +37,7 @@ theorem rejectParse (start : CheckerResumed hash signature key ptr address array
   · have invalid := bad.resolve_left (by simp [good])
     have bound : key.length ≤ 65 := by have := keyCopyLength shape; omega
     obtain ⟨v, t, h⟩ := start.parse size shape
-    have request := h.request start.memory.inputs.image size bound
+    have request := h.request start.image size bound
     refine ⟨v, t, h, request, ?_⟩
     intro w reply
     obtain ⟨a, der⟩ := h.der start size bound limit request good reply
@@ -47,8 +47,8 @@ theorem rejectParse (start : CheckerResumed hash signature key ptr address array
 
 /-- The universal rejection is inhabited by a checked path carrying
 the original key and shortened signature from the public-key verifier. -/
-theorem existsRejected (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (encode : Point → Vector UInt8 64) (size : hash.length = 20)
+theorem existsRejected (start : AfterHash script signature key q digest s)
+    (encode : Point → Vector UInt8 64) (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (bad : Spend.keyParses key = false ∨ Der.parseLax signature.dropLast = none) :
     ∃ v t out, ParseRejection encode signature key s v t out :=

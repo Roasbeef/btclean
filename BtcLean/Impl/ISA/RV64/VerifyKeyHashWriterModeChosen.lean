@@ -25,7 +25,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -42,38 +43,39 @@ def ChosenThrough (bytes code : List UInt8) (input : TxIn) (method : UInt8)
     ScriptThrough (pointBytes bytes input) code input back next
 
 /-- A continuation from this iteration retains all original calls. -/
-theorem ChosenThrough.extend (h : ChosenThrough bytes hash input method s P)
-    (step : ∀ {out}, P out → Q out) : ChosenThrough bytes hash input method s Q :=
+theorem ChosenThrough.extend (h : ChosenThrough bytes code input method s P)
+    (step : ∀ {out}, P out → Q out) : ChosenThrough bytes code input method s Q :=
   PairThrough.extend h fun script => script.extend step
 
 /-- Each selected iteration has a final successor. -/
-theorem ChosenThrough.witness (h : ChosenThrough bytes hash input method s P) :
+theorem ChosenThrough.witness (h : ChosenThrough bytes code input method s P) :
     ∃ out, P out := by
   obtain ⟨_, script⟩ := PairThrough.witness h
   exact script.witness
 
 /-- The script-bearing input contributes its entire effective
 record and reaches the successor at the effective count test. -/
-theorem Cursor.chosen (size : hash.length = 20)
-    (h : Cursor entry tx.body i j method (records tx.body i j method hash signature size) s)
-    (source : ScriptSource (supplied := caller tx i coin) hash
-      (Spend.keyHashCode hash signature) entry)
+theorem Cursor.chosen
+    (h : Cursor entry tx.body i j method (records tx.body i j method signed) s)
+    (source : ScriptSource (supplied := caller tx i coin) script
+      signed.code.val base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < inputCount tx.body method.toUInt32)
     (pc : s.pc = coreRV64SignatureHashBase + 312) (indirect : Offset method i s.mem)
     (chosen : j = selectedInput i method.toUInt32) :
-    ChosenThrough (records tx.body i j method hash signature size)
-      (Spend.keyHashCode hash signature) input method s
+    ChosenThrough (records tx.body i j method signed)
+      signed.code.val input method s
       (Position entry tx.body i (j + 1) method
-        (records tx.body i (j + 1) method hash signature size)) := by
+        (records tx.body i (j + 1) method signed)) := by
   let supplied := caller tx i coin
   obtain ⟨valid, eq⟩ := List.getElem?_eq_some_iff.mp selected
   have same := (Core.Legacy.inputSource_selected active).mpr chosen
-  have pair := h.writePoint size source.image limits selected active pc indirect
+  have pair := h.writePoint source.size source.image limits source.held.1.bound selected active pc
+      indirect
   dsimp only at pair
   simp only [same, eq] at pair
   apply pair.extend
   rintro back ⟨next, off, live⟩
-  exact live.script size source limits selected next off active chosen
+  exact live.script source limits selected next off active chosen
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes

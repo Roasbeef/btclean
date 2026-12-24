@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashLegacyResume
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashAfterHash
 
 /-!
   # Dispatch after the RV64 signature hash return
@@ -30,7 +30,7 @@ open Core.Legacy (caller)
 open Script.Sighash (isSingle)
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {hash signature key : List UInt8}
+  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {script signature key : List UInt8}
   {method : UInt8} {s t u v w : State}
 
 open VerifySequenceFixture (imageIndex executable readable writable)
@@ -68,7 +68,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The key verifier and the DER parser are mapped from their own
 linked bytes in the same preserved image. -/
-theorem ImageAt.pubKey (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.pubKey (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64PubKeyVerifyBase coreRV64PubKeyVerify m ∧
     TextAccess permissions coreRV64PubKeyVerifyBase coreRV64PubKeyVerify.size ∧
     Text.Mapped coreRV64ParseDerLaxBase coreRV64ParseDerLax m ∧
@@ -85,14 +85,14 @@ def pubKeyTest (s : State) : Bool :=
 
 /-- The post-hash checker dispatches to the actual key verifier with
 the original public key, returned digest and shortened signature. -/
-theorem CheckerResumed.dispatch
-    (h : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) :
+theorem AfterHash.dispatch
+    (h : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) :
     ∃ t, CheckedTrace permissions s t ∧ t.pc = coreRV64PubKeyVerifyBase ∧
       t.mem = s.mem ∧ t.regs 1 = coreRV64CheckECDSASignatureBase + 342 ∧
       t.regs 10 = checkedKey ∧ t.regs 11 = hashResult ∧ t.regs 12 = deleteFrame + 8 ∧
       CheckerLive q t.regs ∧ pubKeyTest t = returnedTest s := by
-  have image := h.memory.inputs.image
+  have image := h.image
   have code := image.mapped size (imageIndex coreRV64CheckECDSASignatureBase)
     (code := coreRV64CheckECDSASignature) rfl (by decide +kernel)
   obtain ⟨vt, _, slot⟩ := image.checker size

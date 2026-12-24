@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -39,7 +39,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The checked second Write reads the entire first digest in place
 and uses the receiver pointer left in x10 by Reset. -/
 theorem DigestFrame.rehashCall (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 772) (receiver : s.regs 10 = context)
     (init : Core.Sha.Buffered s.mem context [])
     (first : Core.ScriptRange s.mem hashResult (hashResult + 32) (sha256 bytes)) :
@@ -73,7 +73,7 @@ theorem DigestFrame.rehashCall (h : DigestFrame entry s)
 feed the first digest into the same receiver. Each allowed reply
 reaches the second Finalize setup with x10 restored. -/
 theorem DigestFrame.rehash (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (pc : s.pc = coreRV64SignatureHashBase + 766)
     (first : Core.ScriptRange s.mem hashResult (hashResult + 32) (sha256 bytes)) :

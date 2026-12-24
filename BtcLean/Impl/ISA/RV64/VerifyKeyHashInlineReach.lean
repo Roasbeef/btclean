@@ -46,7 +46,8 @@ theorem reachSignatureInline {input : TxIn} {coin : Coin} {signature key : Scrip
         AtHeader (keyHashScript hash) signature.data array b y u ∧
         AtCapacity signature.data ptr b u v ∧
         InlinePayload b.regs ptr signature.data.length v w ∧
-        AtPush (keyHashScript hash) signature.data key.data ptr address array pushObject t b w) := by
+        AtPush (keyHashScript hash) signature.data key.data ptr address array
+          pushObject t b w) := by
   apply (reachSignatureCapacity seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, y, u, v, call, built, inserted, marked, head, branch⟩
   obtain ⟨w, path, result⟩ := branch.inlineReturn built inserted head (keyHashSmall size) short

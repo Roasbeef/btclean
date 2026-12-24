@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -75,8 +75,8 @@ structure VerifyRequest (v k l : State) : Prop where
 the checked context, target, argument and scratch conditions. -/
 theorem Normalized.verify [supplied : Core.CallerMemory (BitVec 64)]
     (norm : Normalized sig v t out k)
-    (h : AtPubParse key s v t) (source : ImageAt hash s.mem)
-    (size : hash.length = 20) : ∃ l, VerifyRequest v k l := by
+    (h : AtPubParse key s v t) (source : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) : ∃ l, VerifyRequest v k l := by
   have loaded := (h.writesBelow norm.scratch).image source
   obtain ⟨mapped, ex, _⟩ := loaded.pubKey size
   obtain ⟨l, path, pc, link, ctx, obj, msg, point, live, mem⟩ :=

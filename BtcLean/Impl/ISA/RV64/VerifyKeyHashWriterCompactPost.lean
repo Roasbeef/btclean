@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 
 variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
+variable {script bytes : List UInt8} {ret : Word} {n : Nat}
 
 /-- A completed count call returns to its caller with the indicated
 stream, callee saves and memory outside its write regions unchanged. -/
@@ -49,7 +49,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Any of the three epilogue entries returns to the original caller
 without changing the completed hash prefix. -/
 theorem CompactEntry.finish {result : List UInt8} (h : CompactEntry bytes n ret s nested)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (live : CompactLive nested s result t)
     (pc : t.pc = coreRV64WriteCompactSizeBase + 174 ∨
       t.pc = coreRV64WriteCompactSizeBase + 154 ∨ t.pc = coreRV64WriteCompactSizeBase + 90) :

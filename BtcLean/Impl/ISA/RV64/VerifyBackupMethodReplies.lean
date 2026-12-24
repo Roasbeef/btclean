@@ -107,7 +107,7 @@ theorem HashEntry.methodReplies (rep : Faithful encode compact)
   by_cases bad : Spend.keyParses key.data = false ∨ Der.parseLax signature.data.dropLast = none
   · have no := failed (bad.imp_right fun h => by simp [Spend.signatureParses, h])
     rw [no]
-    refine .inl ⟨rfl, rejectParse start encode size shape
+    refine .inl ⟨rfl, rejectParse start.after encode size shape
       (seq.bounds signature (by simp)).2 bad, ?_⟩
     intro entry p y run
     have back := run.2.2.1

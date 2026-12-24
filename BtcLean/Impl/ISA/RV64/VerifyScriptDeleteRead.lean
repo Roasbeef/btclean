@@ -149,7 +149,8 @@ theorem Probe.read
       ReadBack script code pattern kept data r cursor removed t := by
   have ex := executable .findAndDelete (by decide +kernel)
   have size := h.inputs.code.bound
-  obtain ⟨u, path, pc, call, regs, nine, wide, mem⟩ := askReader h.inputs.mapped ex h.regs.1 h.locals.1
+  obtain ⟨u, path, pc, call, regs, nine, wide, mem⟩ := askReader h.inputs.mapped ex h.regs.1
+      h.locals.1
     h.inputs.code.count h.inputs.code.pointer size
   rw [← h.pc] at path
   have inputs : Inputs script code pattern data u.mem := mem ▸ h.inputs

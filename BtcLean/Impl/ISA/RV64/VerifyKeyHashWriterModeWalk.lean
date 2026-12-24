@@ -25,7 +25,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -37,44 +38,44 @@ variable {input : TxIn} {tx : Tx} {coin : Coin} {n : Nat}
 
 /-- Every bounded interval of effective inputs reaches its final
 position, including the empty interval at the count. -/
-theorem Position.walk (size : hash.length = 20)
-    (h : Position entry tx.body i j method (records tx.body i j method hash signature size) s)
-    (source : ScriptSource (supplied := caller tx i coin) hash
-      (Spend.keyHashCode hash signature) entry)
+theorem Position.walk
+    (h : Position entry tx.body i j method (records tx.body i j method signed) s)
+    (source : ScriptSource (supplied := caller tx i coin) script
+      signed.code.val base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (fit : j + n ≤ inputCount tx.body method.toUInt32) :
-    Rows tx.body i method hash signature size j n s
+    Rows tx.body i method signed j n s
       (Position entry tx.body i (j + n) method
-        (records tx.body i (j + n) method hash signature size)) := by
+        (records tx.body i (j + n) method signed)) := by
   induction n generalizing j s with
   | zero =>
     rw [Rows]
     exact h
   | succ n ih =>
     rw [Rows]
-    apply (h.step size source limits selected (by omega)).extend
+    apply (h.step source limits selected (by omega)).extend
     intro t next
     rw [show j + (n + 1) = (j + 1) + n by omega]
     exact ih next (by omega)
 
 /-- The retained setup and the complete input loop end at the
 output decision with precisely the effective record prefix. -/
-theorem writeInputs (size : hash.length = 20) (h : AtInputs tx.body i method entry s)
-    (source : ScriptSource (supplied := caller tx i coin) hash
-      (Spend.keyHashCode hash signature) entry)
+theorem writeInputs (h : AtInputs tx.body i method entry s)
+    (source : ScriptSource (supplied := caller tx i coin) script
+      signed.code.val base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input) :
     let n := inputCount tx.body method.toUInt32
     ∃ start, CheckedTrace permissions s start ∧ start.pc = coreRV64SignatureHashBase + 312 ∧
-      Rows tx.body i method hash signature size 0 n start fun out =>
+      Rows tx.body i method signed 0 n start fun out =>
         out.pc = coreRV64SignatureHashBase + 690 ∧
-        Cursor entry tx.body i n method (records tx.body i n method hash signature size) out := by
+        Cursor entry tx.body i n method (records tx.body i n method signed) out := by
   intro n
   let supplied := caller tx i coin
   have valid := (List.getElem?_eq_some_iff.mp selected).choose
-  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor h source.image size valid signature
-  have initial : Position entry tx.body i 0 method (records tx.body i 0 method hash signature size)
+  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor h source.image source.size valid signed
+  have initial : Position entry tx.body i 0 method (records tx.body i 0 method signed)
       start := ⟨by rw [ite_eq_left h.positive]; exact pc, cursor, fun _ _ => off⟩
-  refine ⟨start, path, pc, (initial.walk size source limits selected (n := n)
+  refine ⟨start, path, pc, (initial.walk source limits selected (n := n)
     (by rw [Nat.zero_add])).extend ?_⟩
   rintro out ⟨exit, final, _⟩
   rw [Nat.zero_add] at exit final

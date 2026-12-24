@@ -42,7 +42,8 @@ bytes of the regular signing preimage. -/
 theorem outputs_length (valid : i < body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
     (size : hash.length = 20) :
-    (outputs body i (outputCount body i method.toUInt32) method hash signature size).length =
+    (outputs body i (outputCount body i method.toUInt32) method
+      (Spend.LegacyInputs.keyHashScript hash signature size)).length =
       (Script.Sighash.legacyPreimage (Spend.keyHashCode hash signature) body i
         method.toUInt32).length - 8 := by
   have lock : (Codec.encode body.lockTime).length = 4 := encodeBitVecLE_length _ _

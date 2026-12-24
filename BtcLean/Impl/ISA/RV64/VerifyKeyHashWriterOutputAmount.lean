@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 
@@ -37,7 +37,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The checked output prologue submits the exact copied amount.
 The request retains the caller cursor and script pointer. -/
 theorem submitAmount {ptr : Word}
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) (pc : s.pc = coreRV64OutputWriterBase)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 10 = context)
     (amount : s.regs 11 = readLE s.mem (outputRow j) 8) (obj : s.regs 12 = outputRow j + 8)

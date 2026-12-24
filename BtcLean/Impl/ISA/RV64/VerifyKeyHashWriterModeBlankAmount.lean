@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -35,14 +35,14 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 open BtcLean.Script.Sighash (blankOutput)
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The actual all-ones register and local object reach the SHA
 call with the full eight-byte unsigned blank amount. -/
 theorem submitBlank
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) (pc : s.pc = coreRV64OutputWriterBase)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 10 = context)
     (amount : s.regs 11 = -1) (obj : s.regs 12 = hashFrame + 512)

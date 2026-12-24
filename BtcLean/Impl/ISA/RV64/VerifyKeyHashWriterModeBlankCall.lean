@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -36,7 +36,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 open BtcLean.Script.Sighash (blankOutput)
 
 open private follow from BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeOutputCall
@@ -46,7 +46,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Earlier SINGLE positions call the loaded output writer with
 the actual blank fields and unchanged loop counters. -/
 theorem Sending.blankCall (h : Sending entry body i method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (bounded : i < 2 ^ 15) (active : j < outputCount body i method.toUInt32)
     (earlier : isSingle method.toUInt32 ∧ j < i) (pos : OutputSite body i j method s) :
     CheckedArrives permissions s fun t =>

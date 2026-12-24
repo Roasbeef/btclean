@@ -91,7 +91,8 @@ theorem adoptGrowth
   rv_window mapped ex
   rv_stores mapped ex as moved with [top]
   rw [top, ptr, show readLE (storeLE 8 m (deleteFrame + 72) resultBuffer) (deleteFrame + 16) 8 =
-    word len from (DisjointRead.read_field m deleteFrame 72 16 resultBuffer 8 8 (by decide)).trans used,
+    word len from (DisjointRead.read_field m deleteFrame 72 16 resultBuffer 8 8 (by decide)).trans
+      used,
     ite_eq_right (by decide)]
   refine ⟨access (by decide), ?_⟩
   rw [ptr] at moved

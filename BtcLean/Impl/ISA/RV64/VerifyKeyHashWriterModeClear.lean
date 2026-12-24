@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -58,7 +58,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 advance the caller to the next effective input position. -/
 theorem Cursor.clear (h : Cursor entry body i j method bytes s)
     (pc : s.pc = coreRV64SignatureHashBase + 870)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (active : j < inputCount body method.toUInt32)
     (fits : bytes.length + 4 < 2 ^ 64) :
     ClearThrough bytes s (Position entry body i (j + 1) method

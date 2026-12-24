@@ -79,7 +79,7 @@ theorem AtOutput.step (h : AtOutput entry tx.body j (outputBytes tx.body i j has
   have bound : (outputBytes tx.body i j hash signature size).length ≤ 2 ^ 24 :=
     SerializerOutputs.bound limits size j
   have write := writeOutput (live.writes.image image) size (live.writes.guard guard)
-    limits selected active live.stream bound pc link live.base.1 ctx amount obj
+    limits selected active live.stream (bound.trans (by decide)) pc link live.base.1 ctx amount obj
   refine ⟨call, path, write.extend ?_⟩
   intro back post _
   have next := live.advance post.kept post.changes post.stream

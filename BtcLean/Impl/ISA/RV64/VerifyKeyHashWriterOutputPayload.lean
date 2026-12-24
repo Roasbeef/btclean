@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 variable {ptr : Word} {n : Nat} {code : List UInt8}
@@ -40,7 +40,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Reloading the size at the nested return skips the payload exactly
 for an empty script. Otherwise the checked call submits all its bytes. -/
 theorem OutputWork.payload (h : OutputWork entry p bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64OutputWriterBase + 66)
     (source : LockingSource s.mem p ptr code) (fits : bytes.length + code.length < 2 ^ 64) :
     CheckedArrives permissions s fun t =>
@@ -91,7 +91,7 @@ theorem OutputWork.payload (h : OutputWork entry p bytes s)
 /-- The unconditional jump after Write returns to the same guard
 as the branch for an empty payload. -/
 theorem OutputWork.afterPayload (h : OutputWork entry p bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64OutputWriterBase + 116) :
     CheckedArrives permissions s fun t =>
       OutputWork entry p bytes t ∧ t.pc = coreRV64OutputWriterBase + 76 := by

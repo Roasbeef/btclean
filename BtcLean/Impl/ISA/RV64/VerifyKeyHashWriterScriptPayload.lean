@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptWrite
 
   The payload starts at the original inline address and ends at
   the cursor returned by the second scan. The four-byte case uses
-  the shortened inline object as it stands after deletion.
+  the shortened object as it stands after deletion.
 
   Checked claims:
   * The measured load reads exactly the processed script.
@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -36,7 +36,7 @@ variable {tx : Tx} {coin : Coin} {input : TxIn}
 
 open BtcLean.Impl.ISA.TokenizerImages
 variable {code : List UInt8} {pos n : Nat} {second : Bool}
-  {ptr address array : Word} {key : List UInt8} {method : UInt8}
+  {base ptr address array : Word} {key : List UInt8} {method : UInt8}
 
 
 variable {P Q : State → Prop}
@@ -62,22 +62,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- After the second complete pass the caller appends the exact
 processed code and reaches the common sequence site at +656. -/
-theorem ScanDone.write (h : ScanDone entry body i bytes code true s)
-    (source : ScriptSource hash code entry) (fits : bytes.length + code.length < 2 ^ 64) :
+theorem ScanDone.write (h : ScanDone base entry body i bytes code true s)
+    (source : ScriptSource script code base entry) (fits : bytes.length + code.length < 2 ^ 64) :
     PayloadThrough bytes code s (AtSequence entry body i i (bytes ++ code)) := by
   obtain ⟨pc, iter, live⟩ := h
   obtain ⟨mapped, ex⟩ := (live.live.writes.image source.image).signatureHash source.size
   obtain ⟨len, contents⟩ := source.ready live.live.writes (Nat.zero_le _)
   rw [List.drop_zero] at contents
   obtain ⟨call, run, target, link, ctx, addr, count, regs, mem⟩ :=
-    scanWrite mapped ex live.live.regs live.regs len source.bound iter
+    scanWrite mapped ex live.live.regs live.regs len source.pos iter
   rw [← pc] at run
   have cursor : InputCursor entry body i i bytes call :=
     ⟨regs, by rw [mem]; exact live.live.saved, by rw [mem]; exact live.live.slots,
       by rw [mem]; exact live.live.writes, by rw [mem]; exact live.live.stream⟩
   have request : Request bytes code (coreRV64SignatureHashBase + 548) call := by
     refine cursor.request source.image source.size target link
-      ⟨by decide, ex.2.field 548 2 (by decide)⟩ ctx addr ?_ fits (scanSlice source.bound.2) ?_
+      ⟨by decide, ex.2.field 548 2 (by decide)⟩ ctx addr ?_ fits (scanSlice source.held.1) ?_
     · rw [count]
       exact Nat.mod_eq_of_lt (by omega)
     rw [mem]

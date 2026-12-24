@@ -109,7 +109,8 @@ theorem View.probe (h : View script code pattern kept data r cursor removed s)
 
 omit supplied in
 /-- A cursor write changes nothing else that the scan needs. -/
-theorem moveCursor (saved : DeleteSaved r m) (locals : Locals m size cursor) (result : Kept kept m) :
+theorem moveCursor (saved : DeleteSaved r m) (locals : Locals m size cursor)
+    (result : Kept kept m) :
     let heap := store64 m (deleteFrame + 64) (codeAt size n)
     Reads m heap ∧ DeleteSaved r heap ∧ Locals heap size n ∧ Kept kept heap := by
   have frame : Framed m (store64 m (deleteFrame + 64) (codeAt size n)) deleteFrame 104 :=

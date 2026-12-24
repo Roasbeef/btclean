@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -94,13 +94,13 @@ a result equal to the signature test on its original three operands. -/
 theorem PairChecked.verified
     (run : PairChecked encode sig signature key left right s v t)
     (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (shape : Spend.HasKeyShape key)
+    (start : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key)
     (pair : Pair32 signature.dropLast left right) :
     VerifiedPair encode sig signature key left right s v t (returnedTest s) := by
   refine ⟨run, ?_⟩
   intro a g out parsed
-  have source := start.memory.inputs.image
+  have source := start.image
   obtain ⟨j, call⟩ := parsed.normalize run.1 source size
   refine ⟨j, call, call.reply parsed pair, ?_⟩
   intro k reply

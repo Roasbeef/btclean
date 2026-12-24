@@ -47,9 +47,12 @@ def OutputsThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
   let n := outputCount tx.body i method.toUInt32
   OutputCountThrough tx i coin input hash token key method size verdict fun entry s =>
     ∃ first, CheckedTrace permissions s first ∧
-      OutputRows tx.body i method hash token.data size 0 n first fun out =>
+      OutputRows tx.body i method
+        (Spend.LegacyInputs.keyHashScript hash token.data size) 0 n first fun out =>
         out.pc = coreRV64SignatureHashBase + 710 ∧
-        Sending entry tx.body i method (outputs tx.body i n method hash token.data size) out ∧
+        Sending entry tx.body i method
+          (outputs tx.body i n method
+            (Spend.LegacyInputs.keyHashScript hash token.data size)) out ∧
         next entry out
 
 /-- Each return path reaches the actual lock-time load after
@@ -69,10 +72,12 @@ theorem reachOutputs_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b
   apply (reachFirstOutput_of_weight weight member ordered selected spent seq pk size same shape
     last regular).extend
   rintro ptr address array r q v entry s hashCall _ _ _ ⟨first, path, pos, start⟩
-  have init : AtOutput entry tx.body i 0 method (outputs tx.body i 0 method hash token.data size)
+  have init : AtOutput entry tx.body i 0 method
+    (outputs tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size))
       first := ⟨.inl pos, start⟩
-  refine ⟨first, path, (init.walk hashCall.memory.inputs.image hashCall.memory.inputs.guard
-    limits selected regular (by rw [Nat.zero_add])).extend ?_⟩
+  refine ⟨first, path, (init.walk hashCall.memory.inputs.image size hashCall.memory.inputs.guard
+    limits (scriptSource hashCall size).held.1.bound selected regular
+    (by rw [Nat.zero_add])).extend ?_⟩
   intro out finished
   rw [Nat.zero_add] at finished
   exact ⟨finished.1.exit, finished.2, trivial⟩
@@ -87,7 +92,8 @@ theorem OutputsThrough.extend
       SelectedHash tx i coin hash token.data method entry →
       out.pc = coreRV64SignatureHashBase + 710 →
       Sending entry tx.body i method
-        (outputs tx.body i (outputCount tx.body i method.toUInt32) method hash token.data size)
+        (outputs tx.body i (outputCount tx.body i method.toUInt32) method
+          (Spend.LegacyInputs.keyHashScript hash token.data size))
         out → P entry out → Q entry out) :
     OutputsThrough tx i coin input hash token key method size verdict Q := by
   apply OutputCountThrough.extend h
@@ -103,7 +109,8 @@ theorem OutputsThrough.witness
     ∃ entry out : State, SelectedHash tx i coin hash token.data method entry ∧
       localTest entry = verdict ∧ out.pc = coreRV64SignatureHashBase + 710 ∧
       Sending entry tx.body i method
-        (outputs tx.body i (outputCount tx.body i method.toUInt32) method hash token.data size)
+        (outputs tx.body i (outputCount tx.body i method.toUInt32) method
+          (Spend.LegacyInputs.keyHashScript hash token.data size))
         out ∧ P entry out := by
   obtain ⟨entry, _, origin, test, _, _, _, _, rows⟩ := OutputCountThrough.witness h
   obtain ⟨out, result⟩ := rows.witness

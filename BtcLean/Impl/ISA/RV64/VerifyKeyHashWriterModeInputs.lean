@@ -45,9 +45,11 @@ def InputsThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
   let n := inputCount tx.body method.toUInt32
   CountThrough tx i coin input hash token key method verdict fun entry out =>
     ∃ start, CheckedTrace permissions out start ∧ start.pc = coreRV64SignatureHashBase + 312 ∧
-      Rows tx.body i method hash token.data size 0 n start fun t =>
+      Rows tx.body i method
+        (Spend.LegacyInputs.keyHashScript hash token.data size) 0 n start fun t =>
         t.pc = coreRV64SignatureHashBase + 690 ∧
-        Cursor entry tx.body i n method (records tx.body i n method hash token.data size) t ∧
+        Cursor entry tx.body i n method
+          (records tx.body i n method (Spend.LegacyInputs.keyHashScript hash token.data size)) t ∧
         next entry t
 
 /-- The effective input loop reaches the output test for every
@@ -67,8 +69,9 @@ theorem reachInputs_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.
   apply (reachCount_of_weight weight member ordered selected spent seq pk size same shape
     last regular).extend
   intro ptr address array r q v entry out hashCall _ ready _
-  obtain ⟨start, path, pc, rows⟩ := writeInputs size ready (scriptSource hashCall size)
-    limits selected
+  obtain ⟨start, path, pc, rows⟩ := writeInputs
+    (signed := Spend.LegacyInputs.keyHashScript hash token.data size) ready
+    (scriptSource hashCall size) limits selected
   refine ⟨start, path, pc, rows.extend ?_⟩
   rintro t ⟨exit, live⟩
   exact ⟨exit, live, trivial⟩
@@ -83,7 +86,8 @@ theorem InputsThrough.extend
       SelectedHash tx i coin hash token.data method entry →
       out.pc = coreRV64SignatureHashBase + 690 →
       Cursor entry tx.body i (inputCount tx.body method.toUInt32) method
-        (records tx.body i (inputCount tx.body method.toUInt32) method hash token.data size) out →
+        (records tx.body i (inputCount tx.body method.toUInt32) method
+          (Spend.LegacyInputs.keyHashScript hash token.data size)) out →
       P entry out → Q entry out) :
     InputsThrough tx i coin input hash token key method size verdict Q := by
   apply CountThrough.extend h

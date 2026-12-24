@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 
@@ -73,7 +73,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 SHA contract with the actual register length and argument bytes. -/
 theorem OutputWork.request {chunk : List UInt8} {ret addr : Word}
     (h : OutputWork entry p bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64Sha256WriteBase) (link : s.regs 1 = ret)
     (accessLink : TextAccess permissions ret 2)
     (ctx : s.regs 10 = context) (ptr : s.regs 11 = addr)
