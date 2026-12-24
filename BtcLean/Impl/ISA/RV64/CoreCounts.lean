@@ -23,4 +23,15 @@ theorem shifts (small : n < 2 ^ 32) : word n <<< 32 >>> 32 = word n := by
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, X86.Counts.value (by omega),
     Nat.mod_eq_of_lt (by rw [Nat.shiftLeft_eq]; omega), Nat.shiftLeft_shiftRight]
 
+/-- The 32-bit shift right by one halves a small count. -/
+theorem half_word (small : n < 2 ^ 31) :
+    ((word n).truncate 32 >>> 1).signExtend 64 = word (n / 2) := by
+  have eq : (word n).truncate 32 >>> 1 = (word (n / 2)).truncate 32 := by
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ushiftRight, BitVec.toNat_setWidth, word, BitVec.toNat_ofNat,
+      Nat.shiftRight_eq_div_pow]
+    omega
+  rw [eq]
+  exact X86.Counts.signed (by omega)
+
 end BtcLean.Impl.ISA.RV64.CoreSpend
