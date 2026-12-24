@@ -62,11 +62,11 @@ theorem reachSignatureInsert {input : TxIn} {coin : Coin} {signature key : Scrip
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z) := by
   apply (reachSignatureBuilder seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, call, built⟩
-  obtain ⟨z, inserted⟩ := built.insert call size (seq.bounds signature (by simp)).2
+  obtain ⟨z, inserted⟩ := built.insert (keyHashSmall size) (seq.bounds signature (by simp)).2
   exact ⟨t, b, z, call, built, inserted⟩
 
 /-- The checked insertion is inhabited on every matching pair, including
@@ -77,7 +77,7 @@ theorem existsSignatureInsert {input : TxIn} {coin : Coin} {signature key : Scri
     (size : hash.length = 20) (matchKey : Hash160.hash160 key.data = hash) :
     ∃ ptr address array s t b z,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z :=
   (reachSignatureInsert seq pk size matchKey).witness
 

@@ -38,14 +38,14 @@ theorem reachSignatureCapacity {input : TxIn} {coin : Coin} {signature key : Scr
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z y u v,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z ∧
-        AtMarker hash signature.data key.data ptr address array b z y ∧
-        AtHeader hash signature.data array b y u ∧
+        AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+        AtHeader (keyHashScript hash) signature.data array b y u ∧
         AtCapacity signature.data ptr b u v) := by
   apply (reachSignatureHeader seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, y, u, call, built, inserted, marked, head⟩
-  obtain ⟨v, branch⟩ := head.capacity built size (seq.bounds signature (by simp)).2
+  obtain ⟨v, branch⟩ := head.capacity built (keyHashSmall size) (seq.bounds signature (by simp)).2
   exact ⟨t, b, z, y, u, v, call, built, inserted, marked, head, branch⟩
 
 /-- Every matching pair has a concrete path to the payload branch
@@ -56,10 +56,10 @@ theorem existsSignatureCapacity {input : TxIn} {coin : Coin} {signature key : Sc
     (size : hash.length = 20) (matchKey : Hash160.hash160 key.data = hash) :
     ∃ ptr address array s t b z y u v,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z ∧
-      AtMarker hash signature.data key.data ptr address array b z y ∧
-      AtHeader hash signature.data array b y u ∧
+      AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+      AtHeader (keyHashScript hash) signature.data array b y u ∧
       AtCapacity signature.data ptr b u v :=
   (reachSignatureCapacity seq pk size matchKey).witness
 

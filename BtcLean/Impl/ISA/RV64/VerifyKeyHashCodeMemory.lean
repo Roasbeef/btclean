@@ -92,7 +92,7 @@ theorem Deleted.codeMemory {ctx : LoopFrame} (h : Deleted hash signature x y)
   have frame := output.frame
   rw [call.mem] at frame
   exact ⟨frame.saved built.pushed.saved, output.guard (built.inputs call bound).guard,
-    (frame _ _ (away (by decide)) (away (by decide))).trans built.pushed.lengths.1,
+    (frame _ _ (away (by decide)) (away (by decide))).trans built.pushed.code.version,
     output.length, output.script, frame.store built.pushed.store, h.image⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

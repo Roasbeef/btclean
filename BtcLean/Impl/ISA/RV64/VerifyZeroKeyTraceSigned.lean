@@ -72,7 +72,8 @@ theorem ZeroKeyTrace.push
     (h : KeyHash.BuiltPush hash signature key ptr address array data s t b out ctx) :
     ZeroKeyTrace t out := by
   obtain ⟨_, _, _, _, inserted, marked, head, branch, tail⟩ := h.path
-  refine .trans (.block (h.built.trace.trans inserted.trace)) (.trans (.inserted marked.inserted)
+  have start := h.built.trace.checked (by simp [KeyHash.keyHashScript, h.size])
+  refine .trans (.block (start.trans inserted.trace)) (.trans (.inserted marked.inserted)
     (.trans (.header head.path) (.trans (.block branch.trace) ?_)))
   rcases tail with ⟨_, _, _, ready, written⟩ | ⟨_, _, _, _, _, grown, ready, written⟩
   · exact .payload ready written

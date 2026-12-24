@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashHelperMemory
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthStubs
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerImage
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashEqualImage
 
 /-!
   # Static memory for any locking script on RV64 Core
@@ -32,15 +30,31 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {script hash : List UInt8} {m heap : Memory} {s t : State}
+/-- The library entry is reached with all registers intact except the
+architectural link and target scratch registers used by the PLT. -/
+def AtGrowthStub (target : Word) (r : Nat → Word) (m : Memory) (t : State) : Prop :=
+  t.pc = target ∧ t.mem = m ∧ ∀ j, j ≠ 6 → j ≠ 28 → t.regs j = r j
+
+/-- The locking script of a P2PKH output for this commitment. -/
+abbrev keyHashScript (hash : List UInt8) : List UInt8 :=
+  118 :: 169 :: 20 :: (hash ++ [136, 172])
+
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Every static byte agrees with the entry image for this locking script. -/
 def ScriptImage (script : List UInt8) (heap : Memory) : Prop :=
   Keeps staticByte (VerifySequenceFixture.memory script) heap
 
+omit supplied in
+/-- The P2PKH locking script is within the interpreter's limit. -/
+theorem keyHashSmall (size : hash.length = 20) : (keyHashScript hash).length ≤ 10000 := by
+  simp [keyHashScript, size]
+
 /-- The P2PKH image is the instance for its 25-byte locking script. -/
-theorem scriptImage_keyHash :
-    ScriptImage (118 :: 169 :: 20 :: (hash ++ [136, 172])) m ↔ ImageAt hash m := Iff.rfl
+theorem ImageAt.toScript (h : ImageAt hash m) : ScriptImage (keyHashScript hash) m := h
+
+/-- The instance for a P2PKH locking script recovers its original form. -/
+theorem ScriptImage.keyHash (h : ScriptImage (keyHashScript hash) m) : ImageAt hash m := h
 
 /-- A checked instruction sequence preserves the caller's image. -/
 theorem ScriptImage.trace (before : ScriptImage script s.mem)

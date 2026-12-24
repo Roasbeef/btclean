@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -68,7 +68,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The complete header and the remaining builder state at the start
 of the payload path. -/
-structure AtHeader (hash signature : List UInt8) (array : Word) (b y u : State) : Prop where
+structure AtHeader (script signature : List UInt8) (array : Word) (b y u : State) : Prop where
   /-- The first insertion is followed by the calls appropriate to the length. -/
   path : HeaderSteps signature.length y u
   /-- The next instruction is the corresponding payload block. -/
@@ -82,12 +82,12 @@ structure AtHeader (hash signature : List UInt8) (array : Word) (b y u : State) 
   /-- The frame and the inline object delimit the writes since builder entry. -/
   reads : BuilderReads b.mem u.mem
   /-- The static interpreter image has not changed. -/
-  image : ImageAt hash u.mem
+  image : ScriptImage script u.mem
 
 /-- In the direct case the first insertion finished the entire header.
 No second call is needed. -/
-theorem AtMarker.short (h : AtMarker hash signature key ptr address array b z y)
-    (le : signature.length ≤ 75) : AtHeader hash signature array b y y := by
+theorem AtMarker.short (h : AtMarker script signature key ptr address array b z y)
+    (le : signature.length ≤ 75) : AtHeader script signature array b y y := by
   have bound : signature.length ≤ 520 := by omega
   have form := Spend.signatureHeader_eq bound
   rw [ite_eq_left le] at form

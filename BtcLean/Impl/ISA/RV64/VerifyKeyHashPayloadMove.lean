@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 variable {dst : Word}
@@ -47,7 +47,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A checked path through the shift setup can use the actual stub and
 its resolved zero-byte response on either kind of storage. -/
-theorem movePayload (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem movePayload (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (trace : CheckedTrace permissions s v) (args : PayloadShift r s.mem ptr dst n v)
     (read : DataAccess permissions.readable dst 1)
     (write : DataAccess permissions.writable (dst + word n) 1) :
@@ -63,8 +63,8 @@ theorem movePayload (image : ImageAt hash s.mem) (size : hash.length = 20)
 /-- Every inline payload shifts an empty suffix after the single
 header byte, including the case where the payload fills the object. -/
 theorem AtCapacity.inline (h : AtCapacity signature ptr b u v)
-    (head : AtHeader hash signature array b y u)
-    (size : hash.length = 20) (short : signature.length ≤ 27) :
+    (head : AtHeader script signature array b y u)
+    (size : script.length ≤ 10000) (short : signature.length ≤ 27) :
     ∃ back, PayloadReady b.regs ptr (pushObject + 1) signature.length v back := by
   have bound : signature.length ≤ 520 := by omega
   have pc := h.branch bound

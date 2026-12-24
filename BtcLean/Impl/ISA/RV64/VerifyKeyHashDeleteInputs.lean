@@ -62,8 +62,8 @@ theorem BuiltPush.inputs {ctx : LoopFrame}
     (call : AtDelete array out z ctx.flags) (bound : signature.length ≤ 520) :
     DeleteInputs hash signature data z.mem := by
   rw [call.mem]
-  exact ⟨h.pushed.image, h.guard bound, h.pushed.lengths.2, h.pushed.locking, h.pattern bound,
-    h.pushed.script⟩
+  obtain ⟨length, code⟩ := h.pushed.code.keyHash h.size
+  exact ⟨h.pushed.image, h.guard bound, length, code, h.pattern bound, h.pushed.bytes⟩
 
 /-- The scratch area of both routines is disjoint from the static
 image and the two possible locations of the encoded push. -/

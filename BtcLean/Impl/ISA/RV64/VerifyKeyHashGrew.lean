@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -44,13 +44,13 @@ structure Grew (keep : Word → Prop) (width cap : Nat) (s t : State) : Prop whe
   /-- All nonvolatile registers hold their original values. -/
   regs : GetOp.Restored s.regs t.regs
   /-- The original script and service code still reside at their linked addresses. -/
-  mapped : ∀ bytes, ImageAt bytes s.mem → ImageAt bytes t.mem
+  mapped : ∀ bytes, ScriptImage bytes s.mem → ScriptImage bytes t.mem
 
 /-- The real nested return follows the metadata stores after both
 calls, restoring the old link and the complete register frame. -/
 theorem AfterMemcpy.finish (h : AfterMemcpy s.regs width cap t u)
-    (start : AfterMalloc keep width cap s t) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) (few : width ≤ 3)
+    (start : AfterMalloc keep width cap s t) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) (few : width ≤ 3)
     (top : s.regs 2 = builderFrame) (ra : s.regs 1 = coreRV64BuildSignatureScriptBase + 490)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) :
     ∃ z, Grew keep width cap s z := by
@@ -80,7 +80,7 @@ theorem AfterMemcpy.finish (h : AfterMemcpy s.regs width cap t u)
 /-- All requests above the inline threshold and within the measured
 element bound return from growth when the caller has fresh space. -/
 theorem GrowthArgs.complete (h : GrowthArgs r ptr n width total s)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (count : readLE s.mem (pushObject + 28) 4 = word width)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (one : 1 ≤ width) (few : width ≤ 3) (large : 28 < total) (limit : total ≤ 523)

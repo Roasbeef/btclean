@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open VerifySequenceFixture (kept writable)
@@ -41,10 +41,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 the caller or the checked header when the payload fits inline. -/
 theorem AtCapacity.writeInline {ctx : LoopFrame}
     (h : AtCapacity signature ptr b u v)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
+    (built : AtBuilder script signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
-    (head : AtHeader hash signature array b y u)
-    (size : hash.length = 20) (short : signature.length ≤ 27) :
+    (head : AtHeader script signature array b y u)
+    (size : script.length ≤ 10000) (short : signature.length ≤ 27) :
     ∃ out, InlinePayload b.regs ptr signature.length v out := by
   have bound : signature.length ≤ 520 := by omega
   obtain ⟨back, ready⟩ := h.inline head size short

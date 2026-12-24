@@ -63,17 +63,8 @@ to the service with all call arguments intact. -/
 theorem ImageAt.free (h : ImageAt hash m) (size : hash.length = 20)
     (r : Nat → Word) :
     CheckedArrives permissions ⟨coreRV64FreePLTBase, r, m⟩
-      (AtGrowthStub 0x5600 r m) := by
-  have code := h.mapped size (imageIndex coreRV64FreePLTBase) rfl (by decide)
-  have ex := executable .free (by decide)
-  have slot : readLE m coreRV64FreeSlot 8 = 0x5600 := h.field size rfl (by decide)
-  rw [← BitVec.add_zero coreRV64FreePLTBase]
-  rv_window code ex
-  refine ⟨access (by decide), ?_⟩
-  erw [slot]
-  refine ⟨_, .refl, rfl, rfl, ?_⟩
-  intro j a b
-  simp [put_apply, a, b]
+      (AtGrowthStub 0x5600 r m) :=
+  h.toScript.free (keyHashSmall size) r
 
 
 omit supplied in

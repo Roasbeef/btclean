@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -63,10 +63,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- For the largest legal elements the two length bytes are written
 after the marker and the linked jump rejoins the direct payload path. -/
-theorem AtMarker.large (h : AtMarker hash signature key ptr address array b z y)
-    (size : hash.length = 20) (bound : signature.length ≤ 520)
+theorem AtMarker.large (h : AtMarker script signature key ptr address array b z y)
+    (size : script.length ≤ 10000) (bound : signature.length ≤ 520)
     (big : ¬ signature.length ≤ 255) :
-    ∃ u, AtHeader hash signature array b y u := by
+    ∃ u, AtHeader script signature array b y u := by
   have form := Spend.signatureHeader_eq bound
   rw [ite_eq_right (by omega), ite_eq_right big] at form
   obtain ⟨back, move, pc, mem, regs, cursor, len, lo⟩ := h.shiftTwo size bound big
@@ -90,10 +90,10 @@ theorem AtMarker.large (h : AtMarker hash signature key ptr address array b z y)
 
 /-- Each signature at most 520 bytes leaves the entire independent header
 in the inline object and reaches the correct next payload block. -/
-theorem AtMarker.header (h : AtMarker hash signature key ptr address array b z y)
-    (initial : AtInsert signature array b z) (size : hash.length = 20)
+theorem AtMarker.header (h : AtMarker script signature key ptr address array b z y)
+    (initial : AtInsert signature array b z) (size : script.length ≤ 10000)
     (bound : signature.length ≤ 520) :
-    ∃ u, AtHeader hash signature array b y u := by
+    ∃ u, AtHeader script signature array b y u := by
   by_cases direct : signature.length ≤ 75
   · exact ⟨y, h.short direct⟩
   by_cases mid : signature.length ≤ 255

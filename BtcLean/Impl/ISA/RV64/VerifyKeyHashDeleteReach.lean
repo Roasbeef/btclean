@@ -42,7 +42,7 @@ theorem reachDeleteLoop {input : TxIn} {coin : Coin} {signature key : Script.Tok
         DeleteLoop hash signature.data [] data a.regs 0 0 0 loop) := by
   apply (reachSignaturePush seq pk size matchKey).extend
   rintro ptr address array s _ ⟨data, t, b, out, h⟩
-  obtain ⟨a, call⟩ := h.invoke size
+  obtain ⟨a, call⟩ := h.invoke (keyHashSmall size)
   obtain ⟨loop, trace, frame, start⟩ :=
     call.begin (h.inputs call (seq.bounds signature (by simp)).2) size
   exact ⟨data, t, b, out, a, loop, h, call, trace, frame, start⟩

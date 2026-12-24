@@ -40,16 +40,16 @@ theorem reachSignatureInline {input : TxIn} {coin : Coin} {signature key : Scrip
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z y u v w,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z ∧
-        AtMarker hash signature.data key.data ptr address array b z y ∧
-        AtHeader hash signature.data array b y u ∧
+        AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+        AtHeader (keyHashScript hash) signature.data array b y u ∧
         AtCapacity signature.data ptr b u v ∧
         InlinePayload b.regs ptr signature.data.length v w ∧
-        AtPush hash signature.data key.data ptr address array pushObject t b w) := by
+        AtPush (keyHashScript hash) signature.data key.data ptr address array pushObject t b w) := by
   apply (reachSignatureCapacity seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, y, u, v, call, built, inserted, marked, head, branch⟩
-  obtain ⟨w, path, result⟩ := branch.inlineReturn built inserted head size short
+  obtain ⟨w, path, result⟩ := branch.inlineReturn built inserted head (keyHashSmall size) short
   exact ⟨t, b, z, y, u, v, w, call, built, inserted, marked, head, branch, path, result⟩
 
 /-- Every represented matching pair with a short signature has
@@ -61,13 +61,13 @@ theorem existsSignatureInline {input : TxIn} {coin : Coin} {signature key : Scri
     (short : signature.data.length ≤ 27) :
     ∃ ptr address array s t b z y u v w,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z ∧
-      AtMarker hash signature.data key.data ptr address array b z y ∧
-      AtHeader hash signature.data array b y u ∧
+      AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+      AtHeader (keyHashScript hash) signature.data array b y u ∧
       AtCapacity signature.data ptr b u v ∧
       InlinePayload b.regs ptr signature.data.length v w ∧
-      AtPush hash signature.data key.data ptr address array pushObject t b w :=
+      AtPush (keyHashScript hash) signature.data key.data ptr address array pushObject t b w :=
   (reachSignatureInline seq pk size matchKey short).witness
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

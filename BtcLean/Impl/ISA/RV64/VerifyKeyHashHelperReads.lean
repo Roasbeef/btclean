@@ -52,14 +52,16 @@ theorem BuiltPush.preserved {ctx : LoopFrame} {data : Word} {out : State}
     HelperReads t.mem out.mem ∧ GlobalRegs t.regs out.regs := by
   refine ⟨?_, GlobalRegs.trans h.built.globals (GlobalRegs.of_restored h.pushed.regs.1)⟩
   obtain ⟨z, y, u, v, _, _, head, branch, body⟩ := h.path
+  have inline : (keyHashScript hash).length ≤ 28 := by simp [keyHashScript, h.size]
   intro a k frame buf
   have obj : DisjointRead pushObject 32 a k := frame.storeField 424 32 (by decide)
   have prefixRead : readLE u.mem a k = readLE t.mem a k :=
     (head.reads a k (frame.storeField 144 192 (by decide)) obj).trans
-      (h.built.frame a k (frame.storeField 336 240 (by decide)))
+      (h.built.frame a k (frame.storeField 336 240 (by decide))
+        (fun large => absurd inline (by omega)))
   apply Eq.trans _ prefixRead
-  rcases body with ⟨short, _, inline⟩ | ⟨long, _, _, w, back, growth, ready, written⟩
-  · exact (inline.frame short a k obj).trans (by rw [branch.mem])
+  rcases body with ⟨short, _, direct⟩ | ⟨long, _, _, w, back, growth, ready, written⟩
+  · exact (direct.frame short a k obj).trans (by rw [branch.mem])
   obtain ⟨_, p, _, mem, _, grown⟩ := growth
   have room := bufferRoom long bound
   have reads := grown.reads (by omega)

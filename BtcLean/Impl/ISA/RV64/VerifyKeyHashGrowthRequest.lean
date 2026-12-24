@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 variable {total : Nat}
@@ -72,8 +72,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- All signatures longer than 27 bytes enter growth with their own
 measured size and the unchanged header in memory. -/
 theorem AtCapacity.grow (h : AtCapacity signature ptr b u v)
-    (head : AtHeader hash signature array b y u)
-    (size : hash.length = 20) (long : 27 < signature.length)
+    (head : AtHeader script signature array b y u)
+    (size : script.length ≤ 10000) (long : 27 < signature.length)
     (bound : signature.length ≤ 520) :
     CheckedArrives permissions v (fun s =>
       GrowthArgs b.regs ptr signature.length (Spend.signatureHeader signature).length

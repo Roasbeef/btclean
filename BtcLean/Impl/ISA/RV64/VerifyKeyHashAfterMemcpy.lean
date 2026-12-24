@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -52,8 +52,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The resolved stub reaches the scoped copy service with disjoint,
 accessible ranges and returns with the old header in fresh storage. -/
 theorem AtMemcpy.invoke (h : AtMemcpy r s.mem width cap t)
-    (path : CheckedTrace permissions s t) (image : ImageAt hash t.mem)
-    (size : hash.length = 20) (one : 1 ≤ width) (few : width ≤ 3) :
+    (path : CheckedTrace permissions s t) (image : ScriptImage script t.mem)
+    (size : script.length ≤ 10000) (one : 1 ≤ width) (few : width ≤ 3) :
     ∃ u, AfterMemcpy r width cap s u := by
   obtain ⟨pc, link, dest, src, count, room, old, buf, liveAt, original⟩ := h
   obtain ⟨call, step, entry, same, regs⟩ := image.memcpy size t.regs
@@ -83,7 +83,7 @@ theorem AtMemcpy.invoke (h : AtMemcpy r s.mem width cap t)
 /-- The complete continuation from allocation through the copy
 reads the live old count and leaves the saved slots untouched. -/
 theorem AfterMalloc.copy (h : AfterMalloc keep width cap s t)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (one : 1 ≤ width) (few : width ≤ 3) : ∃ u, AfterMemcpy s.regs width cap t u := by
   have loaded := h.image image
   obtain ⟨call, path, args⟩ := callMemcpy

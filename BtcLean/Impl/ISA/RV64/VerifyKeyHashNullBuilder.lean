@@ -62,10 +62,8 @@ theorem NullSigCall.builder (h : NullSigCall hash key address array s t bits)
   have text := h.image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)
   have ex := executable .checkSig (by decide +kernel)
   obtain ⟨u, init, site, liveAt, start, stop, gp, tp, saved, localFrame⟩ :=
-    saveCheck (bits := bits) (r := t.regs) (old := s.mem) (version := s.regs 21)
-      (array := array) text ex (by rw [← h.args.1]; exact h.args)
-      (by rw [← h.args.1]; exact h.context)
-      h.cell h.guard
+    saveCheck (bits := bits) (n := 25) (r := t.regs) (array := array) text ex
+      (by rw [← h.args.1]; exact checkArgs h.args h.context) h.cell h.guard
   rw [← h.args.1] at init
   have code := init.mapped text ex.2
   obtain ⟨v, ready, copyPC, liveAtCopy, gp1, tp1, cursor, lengths, changed⟩ :=

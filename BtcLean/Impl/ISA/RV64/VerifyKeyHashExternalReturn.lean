@@ -23,7 +23,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (reader signatureBuffer)
@@ -40,11 +40,11 @@ full push and the exact allocated capacity, preserving the live inputs. -/
 theorem ExternalPayload.returned {ctx : LoopFrame}
     (h : ExternalPayload b.regs ptr
     (Spend.signatureHeader signature).length signature.length w x z)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
-    (head : AtHeader hash signature array b y u) (branch : AtCapacity signature ptr b u v)
+    (built : AtBuilder script signature key ptr address array t b ctx)
+    (head : AtHeader script signature array b y u) (branch : AtCapacity signature ptr b u v)
     (growth : AtGrowth signature key ptr address array b v w)
     (long : 27 < signature.length) (bound : signature.length ≤ 520) :
-    AtPush hash signature key ptr address array signatureBuffer t b z ∧
+    AtPush script signature key ptr address array signatureBuffer t b z ∧
     readLE z.mem (pushObject + 8) 4 =
       word (Spend.signatureCapacity (Script.pushEncoding signature).length) := by
   obtain ⟨space, a, trace, mem, _, grown⟩ := growth
@@ -63,15 +63,14 @@ theorem ExternalPayload.returned {ctx : LoopFrame}
   have src := payloadInput (reads.store small fresh store) bound
   have fields := grown.fields few small
   obtain ⟨obj, capacity⟩ := h.object fields.2.1 fields.2.2 bound
-  have script := h.script (grown.header old few) src bound
-  have image := grown.mapped hash ((head.image.trace branch.trace).trace trace)
+  have bytes := h.script (grown.header old few) src bound
+  have image := grown.mapped script ((head.image.trace branch.trace).trace trace)
   obtain ⟨ready, written⟩ := h
   have frame : GrowthReads _ u.mem x.mem := ready.mem.symm ▸ reads
   have final := frame.written written room.le
-  obtain ⟨saved, lengths⟩ := final.caller small (head.reads.saved built.saved)
-    (head.reads.lengths built.lengths)
-  refine ⟨⟨written.back.1.trans built.call.2, written.back.2, obj, script,
-    final.locking small (head.reads.locking built.code), lengths, saved,
+  have saved := final.caller small (head.reads.saved built.saved)
+  refine ⟨⟨written.back.1.trans built.call.2, written.back.2, obj, bytes,
+    final.code small (head.reads.code built.code), saved,
     final.store small fresh store, ?_⟩, capacity⟩
   obtain ⟨pre, out, run, _, last, rfl⟩ := written.path
   exact (ready.call.image image).trace (run.tail last)
