@@ -194,7 +194,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
   dsimp only at *
   subst tls
   by_cases ok : Script.isPushOnly R.sigCode = true
-  · simp only [ok, ↓reduceIte] at pcX
+  · rw [ite_eq_left ok] at pcX
     subst pcX
     obtain ⟨-, y, path3, pcY, tlsY, ⟨y4, y5, y15⟩, y14, y12, y6, keep, main, copy⟩ := swapStacks
       (f := fX) (fs := fsX) linked room frame x14 x0 x6 x2
@@ -211,7 +211,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
       (h5.exchange fixed keep ?_ main copy))
     rw [swap_slots]
     decide
-  · simp only [ok, ↓reduceIte] at pcX
+  · rw [ite_eq_right ok] at pcX
     subst pcX
     have h6 := h5.mark fixed 25#64 (by rw [swap_slots]; decide)
     obtain ⟨-, y, path3, pcY, tlsY, ⟨y4, y5, y15⟩, y14, y12, y13, y3, same3⟩ := pushExit
