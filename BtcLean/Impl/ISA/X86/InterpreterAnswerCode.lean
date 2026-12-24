@@ -142,7 +142,7 @@ theorem equalStore (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     CheckedArrives p ⟨evalEntry + 17952, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes [(place, 24)] m heap ∧ readLE heap place 8 = b ∧
       readLE heap (place + 16#64) 8 = b + 1#64 ∧
-      Changes [(place, 24), (vec + 8#64, 8)] (storeLE 1 heap b (readLE heap a 1)) t.mem ∧
+      Changes [(place + 8#64, 8), (vec + 8#64, 8)] (storeLE 1 heap b (readLE heap a 1)) t.mem ∧
       t.pc = evalEntry + 18027 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
       t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧
       readLE t.mem (place + 8#64) 8 = b + 1#64 ∧ readLE t.mem (vec + 8#64) 8 = place + 24#64) := by
@@ -217,7 +217,7 @@ theorem equalStore (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   refine ⟨⟨r8, v8⟩, by dsimp only; decide, _, .refl, h1, built, head0, head16, ?_,
     by dsimp only; decide, rfl, top, frame, rfl, rfl, ?_, StackReads.eight _ _ _⟩
   · rw [same]
-    exact (Changes.store List.mem_cons_self (off := 8) (by decide) rfl _ _).trans
+    exact (Changes.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _).trans
       (.store (List.mem_cons_of_mem _ List.mem_cons_self) (off := 0) (by decide) (by simp) _ _)
   · exact (gap'.read_store _ _).trans (StackReads.eight _ _ _)
 
