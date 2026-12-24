@@ -89,6 +89,16 @@ theorem Apart.heads {b : Word} {k i j : Nat} (h : Apart (a, n) (b, k)) (left : i
     (right : j ≤ k) : DisjointRead a i b j :=
   ((h.mono (Part.head left)).symm.mono (Part.head right)).symm.reads
 
+/-- A range at an offset is apart from the bytes before it. -/
+theorem Apart.behind {k : Nat} (o : Word) (le : k ≤ o.toNat) (fit : o.toNat + n ≤ 2 ^ 64) :
+    Apart (a + o, n) (a, k) := by
+  intro x hit other
+  have split : x - a = (x - (a + o)) + o := by rw [← BitVec.sub_sub, BitVec.sub_add_cancel]
+  have one : (x - (a + o)).toNat < n := hit
+  have two : (x - a).toNat < k := other
+  rw [split, BitVec.toNat_add] at two
+  omega
+
 /-- Disjoint reads and stores have no common address. -/
 theorem Apart.of_reads (h : DisjointRead a n r.1 r.2) : Apart (a, n) r := by
   intro x hit other

@@ -109,6 +109,12 @@ theorem HeapTrail.trans {more : List (Word × Nat)} (h : HeapTrail H rs m heap n
     exact outside_iff.mp (h.outside inside own gap) q mem' hit'
   · exact h.fresh b mem x hit own
 
+/-- A listed range may also be named as a new block. -/
+theorem HeapTrail.listed {more : List (Word × Nat)} (h : HeapTrail H rs m heap news)
+    (own : ∀ b ∈ more, b ∈ rs) : HeapTrail H rs m heap (more ++ news) :=
+  ⟨h.keeps, fun b mem x hit taken => (List.mem_append.mp mem).elim
+    (fun mem => ⟨b, own b mem, hit⟩) fun mem => h.fresh b mem x hit taken⟩
+
 /-- Old bounds may name larger ranges. -/
 theorem HeapTrail.parts (h : HeapTrail H qs m heap news)
     (inside : ∀ q ∈ qs, ∃ r ∈ rs, Part q r) : HeapTrail H rs m heap news :=
