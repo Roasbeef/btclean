@@ -88,8 +88,8 @@ theorem Current.read (setup : Setup p live m r bias fn sp guard canary data stop
       (fun large => runtime large call path args) parse
   refine ⟨dest, t, ⟨call, path, args, read⟩, loc, ok, opcode, vec,
     prev.regs.afterRead args restored,
-    prev.frame.afterRead setup.copy env.caller (keep.prior (fun _ h => .inl (.inl h))),
-    prev.stack.afterRead setup.copy keep read.buffer, ⟨_, vec.1⟩, cur, ?_⟩
+    prev.frame.afterRead setup.copy.site env.caller (keep.prior (fun _ h => .inl (.inl h))),
+    prev.stack.afterRead setup.copy.site keep read.buffer, ⟨_, vec.1⟩, cur, ?_⟩
   intro a code image ex liveAt
   exact read.mapped (path.mapped (prev.images image ex liveAt) ex.2) ex (protectSpan liveAt)
 

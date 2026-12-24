@@ -53,7 +53,7 @@ structure Store (p : Permissions) (live : Word → Prop) (heap : Memory)
 /-- Protecting the old stack across a read yields the same stack in
 the updated heap, with the new reader capacity and backing storage. -/
 theorem Store.afterRead (store : Store p live heap (r 10) items array count buf cap)
-    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
     (keep : Kept (protect live items array count) sp heap out)
     (fresh : Heap.Fresh (protect live items array count) p.readable p.writable 0 0 dest k) :
     Store p live out (r 10) items array count dest k := by

@@ -96,7 +96,7 @@ theorem returns_zeroNops (positive : 0 < n) (bound : n ≤ 201)
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero positive.ne'
   have first := prog
   rw [List.replicate_succ] at first
-  obtain ⟨s, fresh, via, alloc, item, header, prior, waiting, _, exit⟩ :=
+  obtain ⟨s, fresh, via, alloc, item, header, prior, waiting, _, _, exit⟩ :=
     beginSuffix first env off (by simp; omega) runtime
   obtain ⟨before, after, run, ret, step, finish⟩ :=
     extra.loop prog env prior via header waiting exit (by omega)

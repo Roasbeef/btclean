@@ -42,7 +42,7 @@ def Decoded (p : Permissions) (live : Word → Prop) (base sp guard canary data 
   Heap.Fresh live p.readable p.writable 0 0 ptr token.data.length ∧
   Output.Holds t.mem (sp + 312) ptr (ptr + word token.data.length) token.data ∧
   ∃ heap saved, AfterRead r m heap sp ∧ ExitFrame p saved heap base sp guard canary r ∧
-    Kept live sp heap t.mem
+    Kept live sp heap t.mem ∧ readLE t.mem (sp + 64) 8 = enabledMask
 
 /-- From a represented base script within the size limit, the first
 nonempty push reaches the result test with all its bytes in the new
@@ -94,6 +94,7 @@ theorem first (prog : Program p m base sp guard canary r data stop (op :: tail))
     (same _ (by decide) (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide) (by decide)).trans countReg,
     (same _ (by decide) (by decide) (by decide)).trans minimal,
-    next, opcode, alloc, vec, mem, saved, frame, exit, kept⟩
+    next, opcode, alloc, vec, mem, saved, frame, exit, kept,
+    (same _ (by decide) (by decide) (by decide)).trans waiting.2⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload

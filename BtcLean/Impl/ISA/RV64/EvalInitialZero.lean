@@ -55,12 +55,12 @@ theorem beginZero
     let base := bias + coreRV64EvalScriptBase
     ∃ array s, Eval.Copy.ViaCopy p live response base sp array ⟨base, r, m⟩ s ∧
       AfterZero p live base sp guard canary stop r m array (data + 1) s := by
-  obtain ⟨s, array, run, alloc, empty, header, prior, wait, saved, exit⟩ :=
+  obtain ⟨s, array, run, alloc, empty, header, prior, wait, mask, saved, exit⟩ :=
     Eval.Copy.beginSuffix setup.prog setup.copy setup.off setup.small runtime
   obtain ⟨pc, args, ver, index, active, last, refs, depth, count, policy, cur,
     reader, alt, endAlt⟩ := wait
   refine ⟨array, s, run, pc, ⟨args, ver, index, active, last⟩,
-    ⟨refs, depth, count, policy.trans setup.off, alt, endAlt, prior,
+    ⟨refs, depth, count, mask, policy.trans setup.off, alt, endAlt, prior,
       exit.check, saved, exit.saved, exit.kept⟩,
     alloc, header, empty, reader, cur, ?_⟩
   intro a code image ex span

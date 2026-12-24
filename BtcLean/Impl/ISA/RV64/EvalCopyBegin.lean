@@ -39,8 +39,9 @@ theorem beginSuffix {op : UInt8} {tail : List UInt8}
       StackMove.Allocation live p fresh ∧ Output.Header t.mem fresh 0 0 0 ∧
       Output.Header t.mem (r 10) fresh (fresh + 24) (fresh + 24) ∧
       CopiedReads live r sp m t.mem ∧ Waiting base sp (data + 1) stop 1 0 r t ∧
+      readLE t.mem (sp + 64) 8 = enabledMask ∧
       ∃ saved, ExitFrame p saved t.mem base sp guard canary r := by
-  obtain ⟨s, path, state, obj, ver, index, last, refs, count, policy, vec⟩ :=
+  obtain ⟨s, path, state, obj, ver, index, last, refs, count, policy, vec, mask⟩ :=
     readyAt prog env off small
   obtain ⟨⟨pc, regs, out⟩, fresh, via, alloc, elem, header, keep, addr, restored, saved, exit⟩ :=
     copied env path state runtime
@@ -68,7 +69,7 @@ theorem beginSuffix {op : UInt8} {tail : List UInt8}
       (held _ (by decide)).trans (version.trans ver), advance, active,
       (held _ (by decide)).trans (endReg.trans last), ?_, (same _ (by decide)).trans depth,
       (same _ (by decide)).trans count, (same _ (by decide)).trans policy, nextPc,
-      ?_, exit.alt, exit.last⟩, saved, exit⟩
+      ?_, exit.alt, exit.last⟩, (same _ (by decide)).trans mask, saved, exit⟩
   · intro a k span low high obj
     exact (keep _ _ span low obj).trans (frame _ _ low high)
   · simp (disch := decide) only [References, same]

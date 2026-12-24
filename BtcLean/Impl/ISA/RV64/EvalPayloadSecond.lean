@@ -68,7 +68,7 @@ theorem secondReader
   subst pc
   have setup := state
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, reader, payload,
-    inputs, heap, saved, frame, exit, kept⟩ := setup
+    inputs, heap, saved, frame, exit, kept, _⟩ := setup
   obtain ⟨header, bytes⟩ := allocations _ _ first rfl reader
   have bulk := lib.after first copy.copy.write frame kept reader
   obtain ⟨fresh, ptr, t, calls, alloc, storage, filled⟩ :=

@@ -49,6 +49,8 @@ structure Stable (p : Permissions) (live : Word → Prop) (base sp guard canary 
   depth : readLE heap (sp + 96) 8 = 0
   /-- Pushes do not consume the operation budget. -/
   count : readLE heap (sp + 72) 8 = 0
+  /-- The mask of enabled opcodes keeps its initial value. -/
+  mask : readLE heap (sp + 64) 8 = enabledMask
   /-- The minimal-data check stays disabled. -/
   minimal : readLE heap (sp + 112) 8 = 0
   /-- The alternative stack has no backing store. -/
@@ -67,7 +69,7 @@ structure Stable (p : Permissions) (live : Word → Prop) (base sp guard canary 
 /-- The reader can change its vector, opcode and cursor while
 preserving the same protected caller frame and remaining inputs. -/
 theorem Stable.afterRead (prev : Stable p live base sp guard canary r m heap)
-    (copy : Eval.Copy.Inputs p live m r base sp guard canary)
+    (copy : Eval.Copy.Site p live m r base sp guard canary)
     (frame : Span live sp 1744) (keep : Kept live sp heap out) :
     Stable p live base sp guard canary r m out := by
   obtain ⟨saved, save, words⟩ := prev.saved
@@ -75,12 +77,13 @@ theorem Stable.afterRead (prev : Stable p live base sp guard canary r m heap)
   refine ⟨keep.refs frame prev.refs,
     (slot _ (by decide) (by decide) (by decide)).trans prev.depth,
     (slot _ (by decide) (by decide) (by decide)).trans prev.count,
+    (slot _ (by decide) (by decide) (by decide)).trans prev.mask,
     (slot _ (by decide) (by decide) (by decide)).trans prev.minimal,
     (slot _ (by decide) (by decide) (by decide)).trans prev.alt,
     (slot _ (by decide) (by decide) (by decide)).trans prev.last,
     fun _ _ span low high stack =>
       (keep.external span low high).trans (prev.prior _ _ span low high stack),
-    canaryAfter copy prev.check keep (fun _ _ _ _ _ => rfl),
+    canaryAt copy prev.check keep (fun _ _ _ _ _ => rfl),
     saved, save, fun off lo hi => (slot off hi (by omega) (by omega)).trans (words off lo hi)⟩
 
 /-- A push preserves the interpreter frame independently of the initial stack. -/
@@ -91,8 +94,8 @@ theorem Stable.insertAt (prev : Stable p live base sp guard canary r m heap)
   obtain ⟨saved, save, words⟩ := prev.saved
   have slot := Eval.Copy.slot keep copy.reserved
   refine ⟨?_, (slot _ (by decide)).trans prev.depth, (slot _ (by decide)).trans prev.count,
-    (slot _ (by decide)).trans prev.minimal, (slot _ (by decide)).trans prev.alt,
-    (slot _ (by decide)).trans prev.last,
+    (slot _ (by decide)).trans prev.mask, (slot _ (by decide)).trans prev.minimal,
+    (slot _ (by decide)).trans prev.alt, (slot _ (by decide)).trans prev.last,
     fun _ _ span low high stack =>
       (keep _ _ span low stack).trans (prev.prior _ _ span low high stack),
     canaryAt copy prev.check (fun _ _ _ => rfl) keep,

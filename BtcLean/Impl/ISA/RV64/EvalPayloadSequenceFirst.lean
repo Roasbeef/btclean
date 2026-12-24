@@ -64,7 +64,7 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
       Current p live base sp guard canary stop r m [(ptr, token.data)] array 1 buf
         token.data.length (data + word token.byteSize) u := by
   obtain ⟨_, link, ⟨top, gp, tp, stack, obj, err⟩, dst, _, src, ver, index, _, last,
-    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept⟩ := ready
+    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept, mask⟩ := ready
   obtain ⟨pc, regs, after⟩ := t
   obtain ⟨addr, restored, header, item, preserve⟩ := filled
   dsimp only at addr restored header item preserve
@@ -94,7 +94,8 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
   have stable : Stable p live base sp guard canary r m after :=
     ⟨by simp (disch := decide) only [References, slot]; exact refs,
       (slot _ (by decide)).trans depth, (slot _ (by decide)).trans count,
-      (slot _ (by decide)).trans (policy.trans setup.off), alt, endAlt,
+      (slot _ (by decide)).trans mask, (slot _ (by decide)).trans (policy.trans setup.off),
+      alt, endAlt,
       copiedReads frame kept keep, canaryAfter copy exit.check kept keep, saved, exit.saved,
       fun off lo hi => (same off (by omega) hi).trans (exit.kept off lo hi)⟩
   have image := images setup.prog.ready.text exit.exec copy.reserved.image

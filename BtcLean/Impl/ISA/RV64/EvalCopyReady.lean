@@ -109,10 +109,11 @@ theorem readyAt {tail : List UInt8}
       ReadyAt p live m r base sp guard canary (data + 1) t ∧
       t.regs 18 = r 11 ∧ t.regs 22 = 0 ∧ t.regs 23 = 0 ∧ t.regs 27 = stop ∧
       References t.mem sp ∧ readLE t.mem (sp + 72) 8 = 0 ∧
-      readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ Output.Header t.mem (sp + 312) 0 0 0) := by
+      readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧ Output.Header t.mem (sp + 312) 0 0 0 ∧
+      readLE t.mem (sp + 64) 8 = enabledMask) := by
   obtain ⟨⟨pc, rs, mem⟩, run, ⟨site, ⟨top, gp, tp, stack, obj, err⟩, ok, ver, index, active,
-      last, refs, depth, count, minimal, cursor, op, vec⟩, frame, saved, exit⟩ :=
-    firstToken prog small (.inl rfl)
+      last, refs, depth, count, minimal, cursor, op, vec⟩, frame, mask, saved, exit⟩ :=
+    firstTokenWithMask prog small (.inl rfl)
   dsimp only at site top gp tp stack obj err ok ver index active last refs depth count minimal
   dsimp only at cursor op vec frame exit
   subst pc
@@ -152,7 +153,7 @@ theorem readyAt {tail : List UInt8}
   rw [cur] at src
   refine ⟨_, all, ⟨rfl, link, start, ?_, ?_, (held _ (by decide)).trans stk, arg, ?_,
     cursor, depth, ?_, empty, setup env all frame exit start link arg pos src,
-    frame, saved, exit⟩, ?_, ?_, ?_, atEnd, refs, count, minimal, vec⟩
+    frame, saved, exit⟩, ?_, ?_, ?_, atEnd, refs, count, minimal, vec, mask⟩
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans gp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans tp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans err)
