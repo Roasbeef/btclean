@@ -5814,3 +5814,39 @@ Checked claims:
 Why it matters: The loop checks both early exits and the back edge in
 the linked bytes. A pushed OP_SUCCESS byte is skipped and an OP_SUCCESS
 opcode ends the scan even if the following push would be malformed.
+
+## Core CHECKSIG for any script code on x86-64
+
+EvalChecksig is Core's helper for the signature opcodes. The theorems
+below follow the linked code from entry to return. The script code, the
+transaction, the signature and the key are arbitrary within the stated
+bounds, and so are the addresses.
+
+* [X86.CheckSig.checkSig](X86/CheckSigLinkedHelper.lean)
+  joins the helper with the linked checker, the digest function and the
+  key verifier. The status word, the result byte and the return value
+  give the reference answer for BASE and WITNESS_V0.
+* [X86.CheckSig.evalChecksig](X86/CheckSigHelper.lean)
+  is the same result for any checker that meets a stated condition.
+* [X86.CheckSig.pushSignature](X86/CheckSigPush.lean) and
+  [X86.CheckSig.deletePattern](X86/CheckSigDelete.lean)
+  build the serialized signature and remove it from the script code.
+* [X86.Eval.LegacyAny.legacyHash](X86/LegacyHashJoin.lean)
+  proves the legacy SignatureHash for every hash type. The script code
+  may hold separators and may stop in the middle of a push.
+* [X86.CheckSig.legacyDigest](X86/CheckSigLegacyDigest.lean) and
+  [X86.CheckSig.witnessDigest](X86/CheckSigWitnessDigest.lean)
+  give the checker its two kinds of digest.
+* [X86.CheckSig.verifyCall](X86/CheckSigVerify.lean)
+  follows CPubKey::Verify with its lax DER parser.
+* [Heap](Heap.lean) and [X86.heapLibrary](X86/HeapLibrary.lean)
+  state what the storage functions do.
+  [X86.CheckSig.slotLibrary_covers](X86/CheckSigLibrary.lean) shows that
+  one library meets this contract, the SHA-256 contract and the
+  libsecp256k1 contract together.
+
+The storage functions, the SHA-256 services and libsecp256k1 are
+contracts. The caller supplies 64 KiB of stack and enough remaining
+storage requests. A request is at most 32 KiB, which bounds the script
+code. A signature has at most 520 bytes. The index must name an input.
+A transaction has at most 2^15 inputs and 2^17 outputs.

@@ -112,11 +112,13 @@ macro "x86_steps " count:num code:ident ex:ident room:ident
 
 /-- Replace each read of a frame slot by the value stored last, or by a
 read of the memory before the listed stores. -/
-macro "stack_reads" : tactic => `(tactic| simp (disch := decide) only [StackReads.skip,
-  StackReads.skipTop, StackReads.topSkips, StackReads.eight, StackReads.four, StackReads.one])
+macro (name := stackReads) "stack_reads" : tactic => `(tactic|
+  simp (disch := decide) only [StackReads.skip, StackReads.skipTop, StackReads.topSkips,
+    StackReads.eight, StackReads.four, StackReads.one])
 
 /-- Also move reads outside the routine's stack past all stores to it. -/
-macro "stack_reads " "[" away:term,+ "]" : tactic => do
+@[tactic_alt stackReads]
+macro (name := stackReadsAway) "stack_reads " "[" away:term,+ "]" : tactic => do
   let far ← away.getElems.mapM fun h => `(Lean.Parser.Tactic.simpLemma| StackReads.foreign $h)
   let top ← away.getElems.mapM fun h => `(Lean.Parser.Tactic.simpLemma| StackReads.foreignTop $h)
   `(tactic| simp (disch := decide) only [StackReads.skip, StackReads.skipTop, StackReads.topSkips,
@@ -131,7 +133,7 @@ macro "stack_changes " own:term : tactic => `(tactic| (
     | with_reducible refine StackReads.changesTop ?_ $own (by decide)))
 
 /-- Show that a chain of stack stores changes only the listed slots. -/
-macro "spot_changes" : tactic => `(tactic| (
+macro (name := spotChanges) "spot_changes" : tactic => `(tactic| (
   repeat first
     | with_reducible exact Changes.refl
     | with_reducible refine StackReads.spot ?_ _ (by decide)

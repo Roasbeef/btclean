@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.HeapScriptAppend
 import BtcLean.Impl.ISA.X86.CheckSigDeleteBody
 import BtcLean.Impl.ISA.X86.CheckSigDeleteCopy
+import BtcLean.Impl.ISA.X86.CheckSigDeleteSource
 
 /-!
   # Copying one kept token on x86-64
@@ -31,18 +32,6 @@ structure DeleteResult (m : Memory) (sp data : Word) (cap : Nat) (out : List UIn
   script : HeapScript m (sp + 80#64) data cap out
   /-- The spill at +8. -/
   spill : readLE m (sp + 8#64) 4 = word (sizeField cap out.length)
-
-/-- Bytes that a step may copy while the frame and the result change. -/
-structure DeleteSource (p : Permissions) (m : Memory) (sp src data : Word) (cap : Nat)
-    (new : List UInt8) : Prop where
-  /-- They can be read. -/
-  read : UserSpan p.readable src new.length
-  /-- They are not in the frame. -/
-  frame : Apart (deleteRange sp) (src, new.length)
-  /-- They are not in the new script's block. -/
-  block : 28 < cap → Apart (data, cap) (src, new.length)
-  /-- Their values. -/
-  bytes : ShaReply.argument m src (word new.length) = new
 
 /-- The object lies in the frame. -/
 theorem deleteObject (sp : Word) : Part (sp + 80#64, 32) (deleteRange sp) :=
