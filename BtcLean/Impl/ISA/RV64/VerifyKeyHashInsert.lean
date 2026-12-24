@@ -54,7 +54,6 @@ open Tokenizer (Keeps)
 
 variable {n : Nat} {heap : Memory}
 
-omit room in
 /-- The three possible local bytes lie in the same eight-byte scratch word. -/
 theorem MarkArgs.scratch (h : MarkArgs r array m n t) :
     Framed m t.mem (builderFrame + 24) 8 := by
@@ -64,7 +63,6 @@ theorem MarkArgs.scratch (h : MarkArgs r array m n t) :
   · exact (gap.storeField 4 1 (by decide)).read_store _ _
   exact (gap.storeField 6 1 (by decide)).read_store _ _
 
-omit room in
 /-- Writes to the temporary byte slots preserve all nine saved registers
 and the saved stack guard. -/
 theorem BuilderSaved.scratch (h : BuilderSaved r m)
@@ -72,7 +70,6 @@ theorem BuilderSaved.scratch (h : BuilderSaved r m)
   unfold Framed at frame
   simpa (disch := exact away (by decide)) only [BuilderSaved, frame] using h
 
-omit room in
 /-- The builder's frame is disjoint from the empty script at the call. -/
 theorem BlankPush.beforeInsert (h : BlankPush m)
     (frame : Framed m heap builderFrame 128) : BlankPush heap := by
