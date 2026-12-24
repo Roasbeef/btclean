@@ -34,12 +34,14 @@ private theorem stored (m : Memory) (vm pair script len cap : Word) (r : Nat →
     (main alt : Word) :
     let model := completed m vm pair script len cap r main alt
     readLE model (vm + 0) 4 = ((r 15).truncate 32).zeroExtend 64 ∧
-    readLE model (vm + 88) 8 = r 16 ∧ readLE model (vm + 128) 8 = pair ∧
-    readLE model (vm + 136) 8 = 2 := by
+    readLE model (vm + 82) 1 = 0 ∧ readLE model (vm + 88) 8 = r 16 ∧
+    readLE model (vm + 128) 8 = pair ∧ readLE model (vm + 136) 8 = 2 := by
+  rw [← and_assoc]
   constructor
   · simp (disch := decide) only [completed, txCopy, List.foldl_cons, List.foldl_nil,
       tokenModel, tokenizer, tokenFields, DisjointRead.read_field]
-    simpa using stacksModel_flags vm pair len r main alt
+    exact ⟨by simpa using stacksModel_flags vm pair len r main alt,
+      stacksModel_unmarked vm pair len r main alt⟩
   simp (disch := decide) only [completed, txCopy, List.foldl_cons, List.foldl_nil,
     tokenModel, tokenizer, tokenFields, stacksModel, mainModel, stackStores, scriptsModel,
     DisjointRead.read_field]
@@ -88,11 +90,12 @@ theorem Locked.opened (locked : Locked vm pair s.mem heap)
   have source := copied m vm pair script len sigCap r main alt
   refine ⟨(engine 0 4 (by decide) (by decide)).trans model.1, fun k => ?_,
     (engine 72 8 (by decide) (by decide)).trans source.2,
-    (engine 88 8 (by decide) (by decide)).trans model.2.1,
-    ⟨(engine 128 8 (by decide) (by decide)).trans model.2.2.1,
-      (engine 136 8 (by decide) (by decide)).trans model.2.2.2⟩,
+    (engine 88 8 (by decide) (by decide)).trans model.2.2.1,
+    ⟨(engine 128 8 (by decide) (by decide)).trans model.2.2.2.1,
+      (engine 136 8 (by decide) (by decide)).trans model.2.2.2.2⟩,
     ⟨active.1, locked.2⟩,
-    ⟨(engine 392 8 (by decide) (by decide)).trans (completed_noWitness ..), active.2.2.1⟩, ?_⟩
+    ⟨(engine 392 8 (by decide) (by decide)).trans (completed_noWitness ..), active.2.2.1⟩,
+    (engine 82 1 (by decide) (by decide)).trans model.2.1, ?_⟩
   · refine Eq.trans ?_ (source.1 k)
     fin_cases k <;> simpa [word, BitVec.add_assoc] using engine _ 8 (by decide) (by decide)
   · have locking := data.locking

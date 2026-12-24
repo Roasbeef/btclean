@@ -23,6 +23,8 @@ structure Shared (H : GoHeap) (a : StackArea) (live : Word → Prop) (old vm pai
   place : a.sp + 1056 = dispatchBase old
   /-- The runtime's view of the stack. -/
   used : a.Used H m
+  /-- The frames of all callers up to the wrapper are in use. -/
+  frames : Span (H.live m) (dispatchBase old) 472
   /-- The frames above the argument slots of the dispatcher. -/
   upper : Span (a.Spared H m) (dispatchBase old + 104) 368
   /-- The live bytes outside the frame of the wrapper. -/

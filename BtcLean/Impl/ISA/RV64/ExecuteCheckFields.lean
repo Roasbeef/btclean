@@ -27,6 +27,8 @@ structure CheckFields (vm pair : Word) (r : Nat → Word) (m heap : Memory) : Pr
   place : readLE heap (vm + 152) 8 = 1 ∧ readLE heap (vm + 168) 8 = 0
   /-- There is no witness program and no Taproot context. -/
   legacy : readLE heap (vm + 392) 8 = 0 ∧ readLE heap (vm + 424) 8 = 0
+  /-- The engine has not marked a P2SH spend or a witness program. -/
+  unmarked : readLE heap (vm + 82) 1 = 0
   /-- The locking script. -/
   locking : SliceAt heap (pair + 24) (r 10) (r 11) (r 12)
 

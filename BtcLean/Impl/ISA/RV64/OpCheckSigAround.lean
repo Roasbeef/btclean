@@ -35,7 +35,8 @@ theorem Shared.stored (h : Shared H a live old vm pair main m) (off : Nat) (valu
   have all {b : Word} {n : Nat} (s : Span (a.Spared H m) b n) : Span (a.Spared H heap) b n :=
     s.mono fun _ k => ⟨k.away, safe k.safe⟩
   exact ⟨⟨h.place, ⟨h.used.area.mono fun _ k => safe k, fun x low high => by
-    rw [live]; exact h.used.whole x low high⟩, all h.upper, fun b n span away =>
+    rw [live]; exact h.used.whole x low high⟩,
+    h.frames.mono fun x k => by rw [live]; exact k, all h.upper, fun b n span away =>
       all (h.live b n span away), all h.engine, all h.pair, all h.items⟩, room⟩
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig
