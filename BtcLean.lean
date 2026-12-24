@@ -9209,3 +9209,7 @@ import BtcLean.Impl.ISA.RV64.EngineProgramStored
 import BtcLean.Impl.ISA.RV64.FetchPrevOutNone
 import BtcLean.Impl.ISA.RV64.ProgramFound
 import BtcLean.Impl.ISA.RV64.ExecuteProgramPushes
+import BtcLean.Impl.ISA.RV64.ProgramCall
+import BtcLean.Impl.ISA.RV64.ProgramCalls
+import BtcLean.Impl.ISA.RV64.ProgramScript
+import BtcLean.Impl.ISA.RV64.ProgramScriptRun
