@@ -61,16 +61,16 @@ theorem CopyState.header
   dsimp only
   omega
 
-/-- The old stack and the finished elements survive changes to the next
-header, to the blocks of the next element and to other slots. -/
-theorem CopyState.next
+/-- Both stacks survive these stores. -/
+private theorem CopyState.both
     (h : CopyState H S base start R mine k m vals out cap rows new done extra)
-    (fixed : VerifyFixed p H lib S base start fs R) (more : done.length < rows.length)
+    (fixed : VerifyFixed p H lib S base start fs R) (more : rs ≠ [] → done.length < rows.length)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
     (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
     StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done := by
+  have few := h.few
   have small := h.stack.small
   have fits := h.stack.fits
   have pairs := List.pairwise_append.mp (List.pairwise_append.mp h.state.work.apart).1
@@ -85,7 +85,8 @@ theorem CopyState.next
       Apart r S ∧ (∀ b ∈ stackBlocks out cap rows, Apart r b) ∧
         Apart r (new, 24 * done.length) ∧ ∀ b ∈ rowBlocks done, Apart r b := by
     rcases own r mem with part | ⟨b, mem', part⟩
-    · have part0 := part.trans (h.header more)
+    · have before := more (List.ne_nil_of_mem mem)
+      have part0 := part.trans (h.header before)
       refine ⟨(h.state.work.away _ (List.mem_append_left _ outer)).mono part0, fun b mem' =>
         ((pairs.2.2 b mem' _ List.mem_cons_self).symm).mono part0, ?_, fun b mem' =>
         (tail.1 b (List.mem_append_left _ mem')).mono part0⟩
@@ -129,6 +130,27 @@ theorem CopyState.next
       · exact (place r mem).2.2.2 b mem'
       · exact h.state.away (stacked r mem) b (List.mem_append_right _ (List.mem_cons_of_mem _
           (List.mem_append_left _ mem')))
+
+/-- The old stack and the finished elements survive changes to the next
+header, to the blocks of the next element and to other slots. -/
+theorem CopyState.next
+    (h : CopyState H S base start R mine k m vals out cap rows new done extra)
+    (fixed : VerifyFixed p H lib S base start fs R) (more : done.length < rows.length)
+    (keep : H.Keeps (rs ++ spots R.sp os) m heap)
+    (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b)
+    (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
+    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done :=
+  h.both fixed (fun _ => more) keep own gap fit
+
+/-- Steps in the frame alone keep both stacks at any time. -/
+theorem CopyState.still
+    (h : CopyState H S base start R mine k m vals out cap rows new done extra)
+    (fixed : VerifyFixed p H lib S base start fs R) (keep : H.Keeps (spots R.sp os) m heap)
+    (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
+    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done :=
+  h.both (rs := []) fixed (fun some => absurd rfl some) keep (by simp) gap fit
 
 /-- Stores to the next header, to new blocks and to other slots keep the
 state. -/
