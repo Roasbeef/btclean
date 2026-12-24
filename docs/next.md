@@ -115,13 +115,25 @@ Script supplies its own verdict and the last step compares the two.
 
 ### Next steps
 
-1. Prove the signature helper against
-   [`checkSigAnswer`](../BtcLean/Impl/ISA/Spend/CheckSigRule.lean), which
-   takes an arbitrary script code. `CheckSigReturned` names the values each
-   caller reads back. About 250 RV64 modules
-   name the 25-byte P2PKH script. Core copies a script code of at most
-   28 bytes inline. A P2PK script has 35 or 67 bytes, so its copy goes
-   through the heap and needs new binary intervals.
+1. **Core RV64 is done for any legacy script code.**
+   [`ScriptCheck.checkSig`](../BtcLean/Impl/ISA/RV64/VerifyScriptAnswers.lean)
+   returns the reference answer
+   [`checkSigAnswer`](../BtcLean/Impl/ISA/Spend/CheckSigRule.lean) for a
+   script of 1 to 10,000 bytes that parses without OP_CODESEPARATOR, a
+   signature of 1 to 520 bytes and a key of 1 to 520 bytes. The replies of
+   the allocator, SHA-256 and the curve library are assumed.
+2. **btcd RV64 is done for the base verifier, with open conditions.**
+   [`verify_run`](../BtcLean/Impl/ISA/RV64/BaseVerifyRun.lean) runs the
+   linked code from the digest to the verdict and
+   [`verdict_checkEcdsa`](../BtcLean/Impl/ISA/RV64/BaseVerifyRun.lean)
+   relates the verdict to the rule. It assumes the double hash
+   (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`), the calls
+   into the Go runtime (`Moves`, `Allocates`, `Creates`, `MakesTables`) and
+   no signature cache. No concrete state meets all of these at once yet.
+   The parsing and encoding checks before this point are separate work.
+3. Prove the helper on x86-64 for Core and btcd.
+4. Join each helper with its VerifyScript for P2PK, then for P2SH and the
+   witness programs.
 
 ### Commit and verification ledger
 
