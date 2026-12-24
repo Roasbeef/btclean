@@ -79,6 +79,19 @@ structure KeyRun (flags : Script.Flags) (m : Memory) (sig pk : List UInt8)
   every : ∀ answer w, Replied answer c w →
     ∃ result, Returned flags signature key p next empty answer w result
 
+/-- One push of at most 520 bytes fits the page of the unlocking script. -/
+theorem pushShort (seq : PushSequence sig [signature]) : sig.length ≤ 3840 := by
+  have some : sig ≠ [] := fun nil => by cases seq.nil_iff.mp nil
+  have sbound := (seq.bounds signature (by simp)).2
+  obtain ⟨op, more, rfl⟩ := List.exists_cons_of_ne_nil some
+  obtain ⟨head, rest, others, same, first, _, _, last⟩ := seq.read
+  obtain ⟨rfl, nil⟩ := List.cons.inj same
+  obtain rfl := last.nil_iff.mpr nil.symm
+  have width := (Script.Token.read_consumes first).2.2.2
+  unfold Script.Token.byteSize Script.Token.lengthFieldSize at width
+  simp only [List.length_cons, List.length_nil] at width ⊢
+  split_ifs at width <;> omega
+
 /-- Every P2PK input reaches the helper, and the verifier returns from there. -/
 theorem keyRun (m : Memory) (empty : Bool) (flags : Script.Flags)
     (seq : PushSequence sig [signature]) (lock : KeyScript pk key) (keyed : 0 < key.data.length)
@@ -91,15 +104,7 @@ theorem keyRun (m : Memory) (empty : Bool) (flags : Script.Flags)
   have kbound := lock.2.2.2
   obtain ⟨tail, rfl, read⟩ := lock.read
   have some : sig ≠ [] := fun nil => by cases seq.nil_iff.mp nil
-  have short : sig.length ≤ 3840 := by
-    obtain ⟨op, more, rfl⟩ := List.exists_cons_of_ne_nil some
-    obtain ⟨head, rest, others, same, first, _, _, last⟩ := seq.read
-    obtain ⟨rfl, nil⟩ := List.cons.inj same
-    obtain rfl := last.nil_iff.mpr nil.symm
-    have width := (Script.Token.read_consumes first).2.2.2
-    unfold Script.Token.byteSize Script.Token.lengthFieldSize at width
-    simp only [List.length_cons, List.length_nil] at width ⊢
-    split_ifs at width <;> omega
+  have short := pushShort seq
   obtain ⟨capacity, items, t, j, s, pushed, joined, path, atLock⟩ :=
     StackBackup.lock (pk := key.opcode :: tail) m empty flags seq some short (by simp) small
   obtain ⟨⟨p, data⟩, rest, rfl, same, done⟩ := List.map_eq_cons_iff.mp pushed.order
