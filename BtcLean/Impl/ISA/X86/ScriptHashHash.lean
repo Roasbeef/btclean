@@ -99,7 +99,7 @@ def testCells (R : VerifyCall) : List (Word × Nat × Word) :=
     R.cells
 
 /-- The slots of the variables that never change. -/
-private theorem cells_slots : cellSlots R.cells = [((696#64 : Word), 8), (712#64, 8), (720#64, 8),
+theorem cells_slots : cellSlots R.cells = [((696#64 : Word), 8), (712#64, 8), (720#64, 8),
     (728#64, 8), (736#64, 8), (744#64, 8), (752#64, 8), (760#64, 8), (48#64, 8), (64#64, 8),
     (72#64, 8), (80#64, 8), (88#64, 4)] := rfl
 
@@ -137,7 +137,7 @@ def RunSite (fs : Word) (R : VerifyCall) (pc : Word) (v : State) : Prop :=
   VerifySite fs R pc v ∧ v.regs 12 = 1
 
 /-- The place for the program pointer is a variable of its own. -/
-private theorem pointerAbove {w : Word} (above : Above vals) :
+theorem pointerAbove {w : Word} (above : Above vals) :
     Above ((16#64, 8, w) :: vals) := by
   intro z mem
   rcases List.mem_cons.mp mem with rfl | mem
