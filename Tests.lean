@@ -67,3 +67,4 @@ import Tests.P2wpkhSpend
 import Tests.P2pkSpend
 import Tests.MultisigSpend
 import Tests.SingleKeyRules
+import Tests.TaprootRules

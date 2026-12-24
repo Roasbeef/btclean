@@ -6287,6 +6287,7 @@ import BtcLean.Impl.ISA.Spend.ScriptAnswer
 import BtcLean.Impl.ISA.Spend.AnswerVerdict
 import BtcLean.Impl.ISA.Spend.LegacyRules
 import BtcLean.Impl.ISA.Spend.WitnessRules
+import BtcLean.Impl.ISA.Spend.TaprootRules
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyOrigin
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyReturn

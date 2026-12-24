@@ -4456,6 +4456,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nestedPubKey
 #assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_nestedScriptKeyHash
 #assert_axioms BtcLean.Impl.ISA.Spend.verifyWitnessProgram_scriptExtra
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_taproot
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_keyPath
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCheck_tapscriptPubKey
+#assert_axioms BtcLean.Impl.ISA.Spend.verifyTaproot_pubKey
+#assert_axioms BtcLean.Impl.ISA.Spend.KeyScript.tapscript
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.signatureHash
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.Request.enter
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.Route.primed
