@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.OpCheckSigShared
 import BtcLean.Impl.ISA.RV64.OpCheckSigServed
+import BtcLean.Impl.ISA.StackSparedRead
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigBack
 
 /-!
@@ -21,23 +22,22 @@ open BtcLean.Impl.ISA.RV64.Execute
 open BtcLean.Impl.ISA.Core.Heap (Preserved)
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {c : Call} {live : Word → Prop}
-  {old main b : Word} {m : Memory} {d n spent : Nat} {bit : Bool} {t : State}
+  {old pair main b : Word} {m : Memory} {d n spent : Nat} {bit : Bool} {t : State}
 
 /-- The memory after the opcode has the depth of the main stack changed twice.
 All other changes come from the opcode's steps and from the pushed slot. -/
 theorem Pushed.read (pushed : Pushed p H a c main d bit spent
       (storeLE 8 m (c.vm + 296) (word d)) t)
-    (span : Span (a.Input p H (storeLE 8 m (c.vm + 296) (word d))) b n)
+    (span : Span (a.Spared H (storeLE 8 m (c.vm + 296) (word d))) b n)
     (depth : DisjointRead (c.vm + 296) 8 b n)
     (slot : DisjointRead (StackPush.slot main d) 24 b n) : readLE t.mem b n = readLE m b n := by
   obtain ⟨heap, ptr, step, eq, -⟩ := pushed.pushed
-  rw [eq, StackPush.read depth slot, step.read span, depth.read_store]
+  rw [eq, StackPush.read depth slot, step.reads span, depth.read_store]
 
 /-- The opcode leaves its callers alone. -/
 theorem Pushed.callers (pushed : Pushed p H a c main d bit spent
       (storeLE 8 m (c.vm + 296) (word d)) t)
-    (shared : Shared p H a live old (storeLE 8 m (c.vm + 296) (word d)))
-    (engine : Span (a.Input p H (storeLE 8 m (c.vm + 296) (word d))) c.vm 440)
+    (shared : Shared H a live old c.vm pair main (storeLE 8 m (c.vm + 296) (word d)))
     (outer : c.outer = readLE m (dispatchBase old) 8)
     (stack : PushStack p (dispatchBase old) c.vm main d 1003)
     (clear : DisjointRead (dispatchBase old) 472 c.vm 440)
@@ -63,7 +63,7 @@ theorem Pushed.callers (pushed : Pushed p H a c main d bit spent
     · rw [place]
       exact shared.upper.field _ _ (by omega)
     exact (clear.flip.storeField 296 8 (by decide)).field off k high
-  · refine pushed.read (engine.field off k fits) ?_ (inner (stack.away.flip.field off k fits))
+  · refine pushed.read (shared.engine.field off k fits) ?_ (inner (stack.away.flip.field off k fits))
     refine DisjointRead.atOffsets c.vm fun j => ?_
     have small := j.isLt
     have at_ : (296 : Word).toNat = 296 := rfl

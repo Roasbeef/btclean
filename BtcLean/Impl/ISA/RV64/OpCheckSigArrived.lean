@@ -23,7 +23,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : StackArea}
   {c : Call} {flags : Script.Flags} {script sig key : List UInt8} {live : Word → Prop}
-  {old main data index ra : Word} {bytes : List UInt8} {pos cap ordinal count d : Nat}
+  {old pair main data index ra : Word} {bytes : List UInt8} {pos cap ordinal count d : Nat}
   {m first : Memory} {step w : State}
 
 /-- The dispatcher has called the opcode with both operands on the main stack. -/
@@ -36,7 +36,7 @@ theorem operands
     (outer : c.outer = btcdRV64ExecuteOpcodeBase + 690)
     (env : Env p H S V E a c flags script sig key (storeLE 8 w.mem (c.vm + 296) (word d)))
     (frame : Frame p H S V E a c script sig key)
-    (shared : Shared p H a live old (storeLE 8 w.mem (c.vm + 296) (word d)))
+    (shared : Shared H a live old c.vm pair main (storeLE 8 w.mem (c.vm + 296) (word d)))
     (nip : Mapped btcdRV64NipNBase btcdRV64NipN w.mem ∧
       TextAccess p btcdRV64NipNBase btcdRV64NipN.size)
     (stack : PushStack p (dispatchBase old) c.vm main d 1003) (bound : d + 2 ≤ 1000)
@@ -131,7 +131,7 @@ theorem step_served
     (outer : c.outer = btcdRV64ExecuteOpcodeBase + 690)
     (env : Env p H S V E a c flags script sig key (storeLE 8 w.mem (c.vm + 296) (word d)))
     (frame : Frame p H S V E a c script sig key)
-    (shared : Shared p H a live old (storeLE 8 w.mem (c.vm + 296) (word d)))
+    (shared : Shared H a live old c.vm pair main (storeLE 8 w.mem (c.vm + 296) (word d)))
     (nip : Mapped btcdRV64NipNBase btcdRV64NipN w.mem ∧
       TextAccess p btcdRV64NipNBase btcdRV64NipN.size)
     (stack : PushStack p (dispatchBase old) c.vm main d 1003) (bound : d + 2 ≤ 1000)
@@ -202,7 +202,7 @@ theorem step_served
   | error _ => exact .done returned
   | ok bit =>
     have pushed : Pushed p H a c main d bit _ _ t := returned
-    have callers := pushed.callers shared env.engine (outer.trans at_.links.1.symm) stack clear
+    have callers := pushed.callers shared (outer.trans at_.links.1.symm) stack clear
       array owned apart
     have header : SliceAt t.mem (c.vm + 288) main (word (d + 1)) 1003 := by
       obtain ⟨heap, ptr, step, eq, -⟩ := pushed.pushed
