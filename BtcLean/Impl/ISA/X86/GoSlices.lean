@@ -59,10 +59,8 @@ theorem Kept.slice (slices : Slices p lib H d) (h : Kept p H L sp g depth I star
       have := h.effect.grown.room
       have := hidden.grown.room
       omega)).run fun t ⟨back, fresh, effect⟩ => ?_
-  have old {x : Word} (was : H.live first x) : H.live u.mem x :=
-    hidden.grown.live x (h.effect.grown.live x was)
   exact next t (at_.back back) (h.called at_ some' effect avoid fits)
     (fresh.owned (at_.frame h.frame some'))
-    { fresh with free := fun i hi was => fresh.free i hi (old was) }
+    { fresh with toNew := fresh.toNew.before (h.effect.grown.trans hidden.grown) }
 
 end BtcLean.Impl.ISA.X86

@@ -8234,3 +8234,13 @@ import BtcLean.Impl.ISA.X86.GoFresh
 import BtcLean.Impl.ISA.X86.GoCopies
 import BtcLean.Impl.ISA.X86.GoSlices
 import BtcLean.Impl.ISA.X86.GoOpcodes
+import BtcLean.Impl.ISA.X86.GoNew
+import BtcLean.Impl.ISA.X86.GoBlocks
+import BtcLean.Impl.ISA.X86.GoTokens
+import BtcLean.Impl.ISA.X86.GoShortened
+import BtcLean.Impl.ISA.X86.SeparatorEntry
+import BtcLean.Impl.ISA.X86.SeparatorBlocks
+import BtcLean.Impl.ISA.X86.SeparatorState
+import BtcLean.Impl.ISA.X86.SeparatorGiven
+import BtcLean.Impl.ISA.X86.SeparatorLoop
+import BtcLean.Impl.ISA.X86.SeparatorRun

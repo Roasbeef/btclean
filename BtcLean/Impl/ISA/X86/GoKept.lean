@@ -124,6 +124,36 @@ theorem weaken (h : Kept p H L sp g depth I start first l cost m) (le : cost ≤
     Kept p H L sp g depth I start first l more m :=
   { h with effect := h.effect.weaken le }
 
+/-- The current memory can serve as the one at the entry. A block that starts
+here then states what it changes. -/
+theorem rebase (h : Kept p H L sp g depth I start first l cost m) :
+    Kept p H L sp g depth I start m l 0 m :=
+  { h with effect := .refl }
+
+/-- The changes before a block and those of the block. -/
+theorem join (h : Kept p H L sp g depth I start first l cost m)
+    (k : Kept p H L sp g depth I start m l' more heap) :
+    Kept p H L sp g depth I start first l' (cost + more) heap :=
+  { k with effect := h.effect.trans k.effect }
+
+/-- The routine never writes to a slice that its caller or an earlier step
+handed to it. -/
+theorem same {src : Word} (h : Kept p H L sp g depth I start first l cost m)
+    (source : Source p H ⟨sp, depth, L.top⟩ first src n) :
+    ∀ i, i < n → m (src + word i) = first (src + word i) := fun i hi =>
+  h.effect.kept _ (source.2.1.2 i hi) fun r mem => by
+    have off := source.2.2.2 i hi
+    simp only [Layout.area, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact h.frame.held.off_base off (show L.frame ≤ L.top by unfold Layout.top; omega)
+    exact h.frame.held.off_high off (show L.frame + 8 + L.args ≤ L.top from le_rfl)
+
+/-- Such a slice stays in use. -/
+theorem source {src : Word} (h : Kept p H L sp g depth I start first l cost m)
+    (source : Source p H ⟨sp, depth, L.top⟩ first src n) :
+    Source p H ⟨sp, depth, L.top⟩ m src n :=
+  ⟨source.1, source.2.1.mono fun _ s => s.grown h.effect.grown, source.2.2⟩
+
 /-- One store to the frame. -/
 theorem save (h : Kept p H L sp g depth I start first l cost m) (off k : Nat)
     (avoid : Avoid l [(off, k)] L.top) (fits : L.Fits off k)

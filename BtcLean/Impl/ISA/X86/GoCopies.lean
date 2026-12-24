@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.LegacyBuffer
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.RV64.DeletionRunning
+import BtcLean.Impl.ISA.Spend.DeletionWalk
 import BtcLean.Impl.ISA.X86.GoKept
 
 /-!
@@ -36,6 +37,22 @@ def Copies (p : Permissions) (lib : Library) (H : GoHeap) : Prop :=
 variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {sp g ret buf src : Word}
   {depth cost size : Nat} {I : Word → Prop} {start first m : Memory} {l : Fields} {u : State}
   {out chunk : List UInt8} {post : State → Prop}
+
+/-- A part of a slice. -/
+theorem _root_.BtcLean.Impl.ISA.Source.part {a : StackArea} {n : Nat}
+    (h : Source p H a m src n) (off k : Nat) (fits : off + k ≤ n) :
+    Source p H a m (src + word off) k :=
+  ⟨h.1.field off k fits, h.2.1.field off k fits, h.2.2.field off k fits⟩
+
+/-- An interval of a stored script. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.Deletion.Stored.interval {code : List UInt8} {cut pos : Nat}
+    (h : Stored src code m) (inside : pos ≤ code.length) :
+    Stored (src + word cut) (Spend.scriptChunk code cut pos) m := by
+  intro i hi
+  have size := hi
+  rw [Spend.scriptChunk_length inside] at size
+  rw [Spend.scriptChunk_get hi (by omega), BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
+  exact h (cut + i) (by omega)
 
 /-- A routine appends bytes to a buffer that it owns. -/
 theorem Kept.append (copies : Copies p lib H) (h : Kept p H L sp g depth I start first l cost m)
