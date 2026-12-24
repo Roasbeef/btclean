@@ -1283,6 +1283,14 @@ uses the same saved frame as the ordinary two-push caller.
 continues to the key request. On failure the classified error
 propagates to the Execute caller before key parsing.
 
+On x86-64, a [failed comparison](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyExecuted.lean)
+returns error 21 before CHECKSIG. On equality the
+[signature check](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyChecked.lean)
+returns error 10 for an empty signature or an empty-key parse failure.
+A strict signature fault takes priority over key parsing. The
+[return fields](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyObserved.lean)
+include the interface, error code, message address and length.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

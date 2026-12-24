@@ -3745,6 +3745,11 @@ Checked claims:
   [ReachedCheckSig.derZeroKey](RV64/EngineWitnessZeroKeyParseDer.lean)
   returns the classified signature fault. Otherwise a permitted
   signature reaches the empty-key parser via `SignatureEncodingFrame.keyCall`.
+* [zeroKeyFault_eq_some](Spend/ZeroKeyFault.lean) selects a DER error
+  exactly for a nonempty malformed signature when DERSIG is set.
+  [Returned.executeZeroKeyX86](Spend/KeyHashZeroKeyX86.lean) returns
+  the x86-64 Execute state for every hash comparison, signature
+  and service scratch choice. `ZeroKeyObserved` reads the exact error.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
