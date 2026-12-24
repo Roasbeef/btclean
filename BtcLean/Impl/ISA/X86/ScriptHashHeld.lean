@@ -118,19 +118,31 @@ private theorem heldGap : ∀ z ∈ cellSlots (heldCells R dst l out n cap),
     · next long => exact .inr ⟨List.mem_singleton.mp mem, long⟩
   · exact .inl (base_ z mem)
 
-/-- The variables lie above the scratch space. -/
-theorem heldAbove : Above (heldCells R dst l out n cap) := by
+/-- All slots that these variables can have. -/
+def heldSlots : List (Word × Nat) :=
+  [(268#64, 4), (24#64, 8), (240#64, 8), (56#64, 8), (40#64, 8), (8#64, 1), (32#64, 4),
+    (176#64, 8), (696#64, 8), (712#64, 8), (720#64, 8), (728#64, 8), (736#64, 8), (744#64, 8),
+    (752#64, 8), (760#64, 8), (48#64, 8), (64#64, 8), (72#64, 8), (80#64, 8), (88#64, 4)]
+
+/-- The variables have no others. -/
+theorem heldSlots_all : ∀ z ∈ cellSlots (heldCells R dst l out n cap), z ∈ heldSlots := by
   have slots : cellSlots (heldCells R dst l out n cap) = (268#64, 4) :: (24#64, 8) ::
       (cellSlots (if l ≤ 28 then [] else [(240#64, 8, dst)]) ++
         cellSlots (swapCells R out n cap)) := by
     simp [heldCells, placeCells, cellSlots]
-  unfold Above
   rw [slots, swap_slots]
   split
   · dsimp only [cellSlots, List.map_nil, List.nil_append]
     decide
   · rw [show cellSlots [((240#64 : Word), 8, dst)] = [(240#64, 8)] from rfl]
     decide
+
+/-- The variables lie above the scratch space. -/
+theorem heldAbove : Above (heldCells R dst l out n cap) := by
+  have all : ∀ z ∈ heldSlots, SlotsApart (18446744073709547512#64, 4096) z ∧
+      SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 67648#64).toNat + z.2 ≤ 68416 := by
+    decide
+  exact fun z mem => all z (heldSlots_all z mem)
 
 /-- Changes to the bytes of the script keep the two stacks and the variables. -/
 theorem VerifyStage.fill

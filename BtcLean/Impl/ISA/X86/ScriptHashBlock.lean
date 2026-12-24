@@ -88,4 +88,21 @@ theorem VerifyStage.giveBack
       (fun o mem => (above o mem).2.2), work, _, trail', fun b mem =>
         listed b (List.mem_cons_of_mem _ mem)⟩)
 
+/-- operator delete does the same for a block of a stack element. -/
+theorem VerifyStage.destroy
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows'
+      ((data, n) :: temp))
+    (fixed : VerifyFixed p H lib S base start fs R) (above : Above vals)
+    (call : Calling R.sp fs g m (HeapService.delete).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (block : u.regs 7 = data) (count : u.regs 6 = word n)
+    (short : n < 2 ^ 64)
+    (next : ∀ v, CallSite R.sp fs g back v →
+      H.Keeps ([(data, n)] ++ spots R.sp scratchSlots) u.mem v.mem →
+      VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
+      Served p lib post v) : Served p lib post u :=
+  (h.state.perm temp_first).destroy fixed above call df user block count short
+    fun v site keep state => next v site keep (h.resume (rs := [(data, n)]) (os := scratchSlots)
+      fixed keep (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .refl⟩) (by decide)
+      (by decide) state)
+
 end BtcLean.Impl.ISA.X86.ScriptHash
