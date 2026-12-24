@@ -153,7 +153,7 @@ theorem publishEmpty (frame : Frame p H S V E a c script sig key)
     (congrArg (readLE · _ 8) mem3).trans outer, ⟨nil3, zero3⟩, _, 0, step, mem3.trans mem2, rfl⟩
 
 /-- The policy bit that forbids a failed check with a signature is clear. -/
-theorem flagWord_nullFail (flags : Script.Flags) : SigParse.flagWord flags &&& 512 = 0 := by
+theorem flagWord_nullFail (flags : Script.Flags) : Spend.flagWord flags &&& 512 = 0 := by
   cases flags
   decide +revert +kernel
 

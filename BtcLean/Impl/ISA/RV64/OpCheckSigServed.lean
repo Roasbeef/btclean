@@ -36,7 +36,7 @@ def Returned (p : Permissions) (H : GoHeap) (a : StackArea) (c : Call) (main : W
     (spent : Nat) (m : Memory) (t : State) : Prop :=
   match answer with
   | .ok bit => Pushed p H a c main d bit spent m t
-  | .error _ => ∃ failure, SigParse.fault flags sig = some failure ∧
+  | .error _ => ∃ failure, Spend.derFault flags sig = some failure ∧
       Rejected p H a c failure spent m t
 
 /-- Every run of opcodeCheckSig returns with the answer of the Script rule for

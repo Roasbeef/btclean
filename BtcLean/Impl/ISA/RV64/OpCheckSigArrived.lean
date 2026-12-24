@@ -115,7 +115,7 @@ def Stepped (p : Permissions) (H : GoHeap) (a : StackArea) (c : Call) (live : Wo
   | .ok bit => PushAfter live first old c.vm main ra c.thread data index bytes (pos + 1) cap
         (d + 1) ordinal (count + 1) t ∧
       ∃ u, t.mem = u.mem ∧ Pushed p H a c main d bit spent m u
-  | .error _ => ∃ failure, SigParse.fault flags sig = some failure ∧
+  | .error _ => ∃ failure, Spend.derFault flags sig = some failure ∧
       Rejected p H a c failure spent m t
 
 variable {ctx : SpendContext} {capacity : Word} {e fee : Nat}

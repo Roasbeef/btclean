@@ -65,7 +65,7 @@ def KeyReturned (live : Word → Prop) (m : Memory) (old vm ra g : Word) (d : Na
   | .ok bit => PushReturned live m old vm ra g d bit t
   | .error _ => t.pc = ra ∧ t.regs 2 = old + 200 ∧ t.regs 27 = g ∧
       t.regs 10 = btcdRV64ErrorITabBase ∧
-      (∃ failure, SigParse.fault flags sig = some failure ∧ Spend.ErrorAt t.mem (t.regs 11)
+      (∃ failure, Spend.derFault flags sig = some failure ∧ Spend.ErrorAt t.mem (t.regs 11)
         (word failure.code) failure.message.1 failure.message.2.2) ∧
       Preserved live old 296 m t.mem
 

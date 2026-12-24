@@ -106,7 +106,7 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
     flags := ⟨by simpa using engine.field 0 4 (by decide), by
       have := opened.flags
       rw [word_] at this
-      simpa [SigParse.flagWord] using this⟩
+      simpa [Spend.flagWord] using this⟩
     data := fun t mem => data (by simp only [datas, List.mem_append]; exact .inr (.inl mem))
     loaded := fun t mem => code (.tail _ (List.mem_append_right _ mem))
     image := service (by simp)
