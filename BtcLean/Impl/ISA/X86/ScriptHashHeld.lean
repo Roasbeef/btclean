@@ -94,7 +94,7 @@ theorem HeldScript.after (held : HeldScript m R dst code)
     exact Clear.apart (r := (dst, code.length)) gap
 
 /-- The size word is a 32-bit number. -/
-private theorem heldSize_low (small : l ≤ 520) :
+theorem heldSize_low (small : l ≤ 520) :
     ((heldSize l).truncate 32).zeroExtend 64 = heldSize l := by
   unfold heldSize
   split <;> exact Counts.low (by omega)
@@ -117,6 +117,28 @@ private theorem heldGap : ∀ z ∈ cellSlots (heldCells R dst l out n cap),
     · exact absurd mem (List.not_mem_nil)
     · next long => exact .inr ⟨List.mem_singleton.mp mem, long⟩
   · exact .inl (base_ z mem)
+
+/-- The object is a script object with the bytes of the redeem script. -/
+theorem VerifyStage.heldAt
+    (h : VerifyStage H S base start R mine k m (heldCells R dst code.length a n cap'') out cap
+      rows out' cap' rows' (heldBlocks dst code.length))
+    (fixed : VerifyFixed p H lib S base start fs R) (held : HeldScript m R dst code) :
+    ScriptAt p m (R.sp + 240#64) dst code := by
+  have at28 : R.sp + 240#64 + 28 = R.sp + 268#64 := by
+    rw [BitVec.add_assoc]
+    rfl
+  have size := h.cells _ List.mem_cons_self
+  have small := held.small
+  refine ⟨?_, fixed.ses.readable h.work (r := (R.sp + 240#64, 32)) ⟨S, List.mem_cons_self,
+    fixed.slot 240#64 32 (by decide)⟩ (by simp), fixed.ses.readable h.work
+    (r := (dst, code.length)) (heldInside fixed held.short) (by dsimp only; omega), held.bytes,
+    by omega⟩
+  unfold Core.Storage
+  rw [at28]
+  by_cases le : code.length ≤ 28
+  · exact .inl ⟨size.trans (ite_eq_left le), le, (held.short le).symm⟩
+  · exact .inr ⟨size.trans (ite_eq_right le), h.cells (240#64, 8, dst) (by
+      simp [heldCells, placeCells, le])⟩
 
 /-- All slots that these variables can have. -/
 def heldSlots : List (Word × Nat) :=

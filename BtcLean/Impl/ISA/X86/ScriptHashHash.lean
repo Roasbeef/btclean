@@ -145,17 +145,16 @@ theorem pointerAbove {w : Word} (above : Above vals) :
     decide
   · exact above z mem
 
-/-- What the two test functions need to know about their call. -/
-private theorem testReady (fixed : VerifyFixed p H lib S base start fs R)
+/-- What a leaf function with a small frame needs to know about its call. -/
+theorem VerifyStage.leafReady
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
+    (fixed : VerifyFixed p H lib S base start fs R)
     (call : Calling R.sp fs g heap pc back u) (same : u.mem = m) {o : Word} {n : Nat}
     (place : o.toNat + n = 2 ^ 64) (even : n % 16 = 0) (pos : 8 ≤ n) (small : n ≤ 4096) :
     StackRoom p 0 n 0 (R.sp + o) ∧ u.regs 4 = R.sp + o + BitVec.ofNat 64 (n - 8) ∧
       readLE m (R.sp + o + BitVec.ofNat 64 (n - 8)) 8 = back ∧
-      Apart (R.sp + o, n) (fs + 40#64, 8) ∧ Apart (R.sp + o, n) (R.lock, 32) ∧
-      Apart (R.sp + o, n) (R.lockData, R.lockCode.length) ∧
-      ScriptAt p m R.lock R.lockData R.lockCode ∧ readLE m (fs + 40#64) 8 = R.guard ∧
-      R.sp + o + BitVec.ofNat 64 n = R.sp := by
+      Apart (R.sp + o, n) (fs + 40#64, 8) ∧ readLE m (fs + 40#64) 8 = R.guard ∧
+      R.sp + o + BitVec.ofNat 64 n = R.sp ∧ Part (R.sp + o, n) R.range := by
   have fit : (o + 67648#64).toNat + n ≤ 68416 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
@@ -171,15 +170,30 @@ private theorem testReady (fixed : VerifyFixed p H lib S base start fs R)
     rw [show (8 : Word) = BitVec.ofNat 64 8 from rfl, ← BitVec.ofNat_add, Nat.sub_add_cancel pos]
   have frame := fixed.frame.callee (inner := R.sp + o) (taken := n) (low := 0) full.symm even
     (by omega) (by decide)
-  have ranges : R.range ∈ R.ranges := by simp [VerifyCall.ranges]
   have slot := R.slot o n fit
   have ret := call.link
   rw [call.top, ← link, same] at ret
-  obtain ⟨news, trail, -⟩ := h.trail
   exact ⟨frame.room fixed.ses (by omega), call.top.trans link.symm, ret,
     fixed.ses.away.mono (slot.trans fixed.frame.inside),
-    (fixed.lock.objectClear _ ranges).mono slot, (fixed.lock.clear _ ranges).mono slot,
-    fixed.lock.now trail, (fixed.ses.canary h.work).trans fixed.guard, full⟩
+    (fixed.ses.canary h.work).trans fixed.guard, full, slot⟩
+
+/-- What the two test functions need to know about their call. -/
+private theorem testReady (fixed : VerifyFixed p H lib S base start fs R)
+    (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
+    (call : Calling R.sp fs g heap pc back u) (same : u.mem = m) {o : Word} {n : Nat}
+    (place : o.toNat + n = 2 ^ 64) (even : n % 16 = 0) (pos : 8 ≤ n) (small : n ≤ 4096) :
+    StackRoom p 0 n 0 (R.sp + o) ∧ u.regs 4 = R.sp + o + BitVec.ofNat 64 (n - 8) ∧
+      readLE m (R.sp + o + BitVec.ofNat 64 (n - 8)) 8 = back ∧
+      Apart (R.sp + o, n) (fs + 40#64, 8) ∧ Apart (R.sp + o, n) (R.lock, 32) ∧
+      Apart (R.sp + o, n) (R.lockData, R.lockCode.length) ∧
+      ScriptAt p m R.lock R.lockData R.lockCode ∧ readLE m (fs + 40#64) 8 = R.guard ∧
+      R.sp + o + BitVec.ofNat 64 n = R.sp := by
+  obtain ⟨room, top, link, away, canary, full, slot⟩ := h.leafReady fixed call same place even pos
+    small
+  have ranges : R.range ∈ R.ranges := by simp [VerifyCall.ranges]
+  obtain ⟨news, trail, -⟩ := h.trail
+  exact ⟨room, top, link, away, (fixed.lock.objectClear _ ranges).mono slot,
+    (fixed.lock.clear _ ranges).mono slot, fixed.lock.now trail, canary, full⟩
 
 /-- The common part of both paths to the test for a script hash. -/
 private theorem hadStage

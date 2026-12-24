@@ -99,7 +99,7 @@ private theorem boundsStage
     decide
 
 /-- The common exit needs some of them. -/
-private theorem leaveCells_sub : ∀ v ∈ leaveCells R out n cap, v ∈ swapCells R out n cap := by
+theorem leaveCells_sub : ∀ v ∈ leaveCells R out n cap, v ∈ swapCells R out n cap := by
   simp only [leaveCells, swapCells, ruleCells, VerifyCall.cells, List.forall_mem_cons]
   exact ⟨by simp, by simp, by simp, fun v mem => List.mem_cons_of_mem _ (List.mem_cons_of_mem _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _

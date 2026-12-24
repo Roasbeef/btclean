@@ -73,6 +73,7 @@ theorem VerifyStage.giveBack
     (call : Calling R.sp fs g m (HeapService.free).base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (block : u.regs 7 = data)
     (next : ∀ v, CallSite R.sp fs g back v →
+      H.Keeps ([(data, n)] ++ spots R.sp scratchSlots) u.mem v.mem →
       VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have state := h.state.perm temp_first
@@ -81,7 +82,7 @@ theorem VerifyStage.giveBack
     trail (scratch R) ⟨(data, n), List.mem_append_right _ (listed _ List.mem_cons_self), .refl⟩
     block fun v site gone work trail' => ?_
   have keep : H.Keeps ([(data, n)] ++ spots R.sp scratchSlots) u.mem v.mem := gone.keeps
-  exact next v site (h.resume (rs := [(data, n)]) (os := scratchSlots) fixed keep
+  exact next v site keep (h.resume (rs := [(data, n)]) (os := scratchSlots) fixed keep
     (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .refl⟩) (by decide) (by decide)
     ⟨state.kept (rs := [(data, n)]) (os := scratchSlots) fixed keep
       (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, .refl⟩) (above_gap above)
