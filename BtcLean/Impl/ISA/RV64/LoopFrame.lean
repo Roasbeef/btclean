@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ObjectFields
 import BtcLean.Impl.ISA.RV64.ByteLoop
 
 /-!
@@ -174,6 +175,51 @@ theorem moved {i : Nat} (h : ReadyIn top area p H sp g depth I start first a l c
     (frame.held.high frame.held.read low) (frame.clear gap low inner) avoid fits inner other
   exact ⟨u, run, hu, argument_words fun j hj => quad_words
     (fun f mem => hu.locals.holds f (List.mem_append_left _ mem)) j hj, keep⟩
+
+/-- A copy loop moves 32 bytes from the frame to an object of the routine. -/
+theorem sent {i : Nat} (h : ReadyIn top area p H sp g depth I start first a l cost s)
+    (linked : Linked p I start (a, code)) (round : TextAccess p a code.size → Round p a code x y)
+    (from_ : s.regs x = sp + word i) (to_ : s.regs y = b) (stop : s.regs 6 = sp + word i + 32)
+    (own : GoLocals.Fresh p H ⟨sp, depth, top⟩ I first s.mem [(b, 32)]) (low : i + 32 ≤ top)
+    (other : (x ≠ 2 ∧ x ≠ 6 ∧ x ≠ 27) ∧ y ≠ 2 ∧ y ≠ 6 ∧ y ≠ 27 := by decide) :
+    CheckedArrives p s fun u =>
+      ReadyIn top area p H sp g depth I start first (a + 72) l cost u ∧
+        GoLocals.Fresh p H ⟨sp, depth, top⟩ I first u.mem [(b, 32)] ∧
+        ShaReply.argument u.mem b 32 = ShaReply.argument s.mem (sp + word i) 32 := by
+  have frame := h.locals.frame
+  have owned := (own _ (List.mem_singleton_self _)).1
+  obtain ⟨u, run, pc, keep, mem⟩ := (round linked.1).loop (r := s.regs) (m := s.mem) linked.1
+    (linked.now frame) (by rw [stop, from_])
+    (by rw [from_, to_]; exact (owned.frame (off := i) (l := 32) frame low).flip)
+    (by rw [from_]; exact frame.held.high frame.held.read low) (by rw [to_]; exact owned.write)
+    ⟨other.1.2.1, other.2.2.1⟩
+  rw [to_, from_] at mem
+  have fill : Filled b 32 s.mem (quad 0 (words s.mem (sp + word i))) u.mem := by
+    have zero : Filled b 32 s.mem [] s.mem :=
+      ⟨.refl, List.forall_mem_nil _, List.forall_mem_nil _⟩
+    have small := owned.write.1
+    have f0 := zero.store (w := words s.mem (sp + word i) 0) small 0 8 (List.forall_mem_nil _)
+      (by decide) (Scan.read_eight _ _ _)
+    have f1 := f0.store (w := words s.mem (sp + word i) 1) small 8 8 (of_decide_eq_true rfl)
+      (by decide) (Scan.read_eight _ _ _)
+    have f2 := f1.store (w := words s.mem (sp + word i) 2) small 16 8 (of_decide_eq_true rfl)
+      (by decide) (Scan.read_eight _ _ _)
+    have f3 := f2.store (w := words s.mem (sp + word i) 3) small 24 8 (of_decide_eq_true rfl)
+      (by decide) (Scan.read_eight _ _ _)
+    rw [show b + word 0 = b from BitVec.add_zero _] at f3
+    rw [mem]
+    refine ⟨f3.writes, fun f one => f3.inside f ?_, fun f one => f3.holds f ?_⟩ <;>
+    · simp only [quad, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
+      tauto
+  refine from_pc h.pc ⟨u, run, ⟨pc, (keep 2 (by decide) other.1.1.symm other.2.1.symm).trans
+    h.stack, (keep 27 (by decide) other.1.2.2.symm other.2.2.2.symm).trans h.thread,
+    h.locals.object own fill.writes⟩, fun r one => ?_, ?_⟩
+  · obtain rfl := List.mem_singleton.mp one
+    exact ⟨owned.after (owned.own (C := writerAssert) (List.mem_singleton_self _)
+      fill.writes).grown, (own _ one).2⟩
+  refine argument_words fun j hj => ?_
+  have := quad_words (sp := b) fill.holds j hj
+  rwa [show b + word 0 = b from BitVec.add_zero _] at this
 
 /-- The zero loop fills 32 bytes of the frame. -/
 theorem wiped (h : ReadyIn top area p H sp g depth I start first a l cost s)
