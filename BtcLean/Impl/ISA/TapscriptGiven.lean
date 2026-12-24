@@ -13,7 +13,6 @@ import BtcLean.Impl.ISA.TaprootWitness
   Checked claims:
   * A copy of all words of a verifier record describes the same verifier.
   * The slice of the annex in the context is a slice in registers.
-  * A copied record with a pointer to the engine describes a tapscript verifier.
 -/
 
 namespace BtcLean.Impl.ISA.Taproot
@@ -112,38 +111,5 @@ theorem EngineLeaf.wider (h : EngineLeaf P m vm annex ext) (sub : ∀ y, P y →
     annex := fun a some =>
       have ⟨full, slice⟩ := h.2.2.annex a some
       ⟨full, { slice with span := slice.span.mono sub }⟩ }⟩
-
-/-- The record at `b` holds a Taproot verifier for the engine at `vm`. -/
-def TapscriptAt (P : Word → Prop) (m : Memory) (b : Word) (v : Args) (key sig : List UInt8)
-    (annex : Option (List UInt8)) (ext : ScriptPathExtension) : Prop :=
-  readLE m b 1 = 3 ∧ RecordLeaf P m b annex ext ∧ VerifierAt P m (b + 120) v key sig annex
-
-/-- The parts of the record that the constructor writes. -/
-theorem TapscriptAt.of_words (h : VerifierAt P m c v key sig annex)
-    (engine : EngineLeaf P heap vm annex ext) (same : ∀ y, P y → heap y = m y)
-    (sub : ∀ y, P y → Q y) (span : Span Q b 288) (aligned : b.toNat % 8 = 0)
-    (type : readLE heap b 1 = 3) (link : readLE heap (b + 280) 8 = vm)
-    (words : ∀ i < 20, readLE heap (b + 120 + word (8 * i)) 8 = readLE m (c + word (8 * i)) 8) :
-    TapscriptAt Q heap b v key sig annex ext := by
-  refine ⟨type, ⟨span, aligned, by rw [link]; exact engine.wider sub⟩,
-    h.copy same sub (span.field 120 160 (by decide)) ?_ words⟩
-  rw [BitVec.toNat_add]
-  change (b.toNat + 120) % 2 ^ 64 % 8 = 0
-  omega
-
-/-- The result of newBaseTapscriptSigVerifier at `b`. The word `err` is the type
-of the error. A key of 32 bytes needs a valid signature encoding. Every other
-key has an unknown type. -/
-def Made (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (start : Memory)
-    (b vm : Word) (key sig : List UInt8) (annex : Option (List UInt8)) (ext : ScriptPathExtension)
-    (err : Word) (m : Memory) : Prop :=
-  if key.length = 32 then
-    match parsed key sig with
-    | some (kind, body) => err = 0 ∧ ∃ o, GoOwned p H a I o 160 m ∧
-        (∀ j, j < 160 → ¬H.live start (o + word j)) ∧
-        TapscriptAt (fun x => p.readable x ∧ Among I [(b, 288), (o, 160)] x) m b
-          (engineArgs start vm kind) key body annex ext
-    | none => err ≠ 0
-  else err = 0 ∧ readLE m b 1 = 4
 
 end BtcLean.Impl.ISA.Taproot

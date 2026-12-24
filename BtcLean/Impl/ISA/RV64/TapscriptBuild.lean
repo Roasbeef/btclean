@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.JoinWindow
 import BtcLean.Impl.ISA.RV64.TapscriptClear
-import BtcLean.Impl.ISA.TapscriptGiven
+import BtcLean.Impl.ISA.TapscriptMade
 
 /-!
   # The constructor of a tapscript signature verifier in btcd on RV64

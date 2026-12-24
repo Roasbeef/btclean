@@ -76,9 +76,6 @@ private theorem finishRecord (user : Canonical p) (code : Linked p I start maker
     obtain ⟨q, inner, rfl⟩ := List.mem_map.mp one
     exact source.spare ((by decide : ∀ q ∈ makerArea, q.1 + q.2 ≤ 496) q inner) x mem
   have mine := (own.after locals.effect.grown).higher (k := 152) (a := ⟨S, D, 344⟩) frame deep
-  have area : Span p.readable S 288 := by
-    have := frame.held.high frame.held.read (off := 0) (n := 288) (by change _ ≤ 344; decide)
-    rwa [show S + word 0 = S from BitVec.add_zero _] at this
   have shift (n : Nat) : S - word 152 + word (152 + n) = S + word n := by
     rw [word, word, word, BitVec.ofNat_add]
     bv_decide
@@ -88,12 +85,12 @@ private theorem finishRecord (user : Canonical p) (code : Linked p I start maker
     exact locals.holds _ mem
   unfold Made
   rw [ite_eq_left size, result]
-  refine ⟨w0, o, mine, free, .of_words record ?_ same ?_ (Among.span (r := (S, 288)) area (.head _))
-    frame.aligned ?_ (known 280 8 vm (.tail _ (.head _))) fun i small => ?_⟩
-  · exact (engine.kept fun x h => locals.frame.same x h.2).wider fun x h => ⟨h.1, .inl h.2⟩
-  · exact fun x h => ⟨h.1, h.2.imp_right fun ⟨r, mem, near⟩ => ⟨r, .tail _ mem, near⟩⟩
+  refine ⟨w0, o, mine, free, ?_, known 280 8 vm (.tail _ (.head _)),
+    (engine.kept fun x h => locals.frame.same x h.2).wider fun x h => ⟨h.1, .inl h.2⟩,
+    record.kept same, fun i small => ?_⟩
   · have := known 0 1 3 (.head _)
     rwa [show S + word 0 = S from BitVec.add_zero _] at this
+  rw [read_kept same (record.span.field (8 * i) 8 (by omega))]
   rw [BitVec.add_assoc, show (120 : Word) + word (8 * i) = word (120 + 8 * i) from
     (BitVec.ofNat_add 120 _).symm]
   refine known _ 8 _ (.tail _ (.tail _ (List.mem_map.mpr ⟨i, List.mem_range.mpr small, ?_⟩)))

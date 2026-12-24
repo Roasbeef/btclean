@@ -75,8 +75,6 @@ private theorem finishRecord (code : Linked p I start makerText)
     obtain ⟨q, inner, rfl⟩ := List.mem_map.mp one
     exact source.spare ((by decide : ∀ q ∈ makerArea, q.1 + q.2 ≤ 488) q inner) x mem
   have mine := (own.after locals.effect.grown).higher (k := 136) (a := ⟨S, D, 352⟩) frame deep
-  have area : Span p.readable (S + 8) 288 :=
-    frame.held.high frame.held.read (off := 8) (n := 288) (by change _ ≤ 352; decide)
   have shift (n : Nat) : S - word 136 + word (144 + n) = S + 8 + word n := by
     rw [word, word, word, BitVec.ofNat_add]
     bv_decide
@@ -87,18 +85,12 @@ private theorem finishRecord (code : Linked p I start makerText)
     exact locals.holds _ mem
   unfold Made
   rw [ite_eq_left size, result]
-  refine ⟨w10, o, mine, free, .of_words record ?_ same ?_
-    (Among.span (r := (S + 8, 288)) area (.head _)) ?_ ?_ (known 280 8 vm (.tail _ (.head _)))
-    fun i small => ?_⟩
-  · exact (engine.kept fun x h => locals.frame.same x h.2).wider fun x h => ⟨h.1, .inl h.2⟩
-  · exact fun x h => ⟨h.1, h.2.imp_right fun ⟨r, mem, near⟩ => ⟨r, .tail _ mem, near⟩⟩
-  · have align := frame.aligned
-    dsimp only at align
-    rw [BitVec.toNat_add]
-    change (S.toNat + 8) % 2 ^ 64 % 8 = 0
-    omega
+  refine ⟨w10, o, mine, free, ?_, known 280 8 vm (.tail _ (.head _)),
+    (engine.kept fun x h => locals.frame.same x h.2).wider fun x h => ⟨h.1, .inl h.2⟩,
+    record.kept same, fun i small => ?_⟩
   · have := known 0 1 3 (.head _)
     rwa [show S + 8 + word 0 = S + 8 from BitVec.add_zero _] at this
+  rw [read_kept same (record.span.field (8 * i) 8 (by omega))]
   rw [BitVec.add_assoc (S + 8), show (120 : Word) + word (8 * i) = word (120 + 8 * i) from
     (BitVec.ofNat_add 120 _).symm]
   refine known _ 8 _ (.tail _ (.tail _ (List.mem_map.mpr ⟨i, List.mem_range.mpr small, ?_⟩)))

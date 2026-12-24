@@ -42,18 +42,19 @@ def discourages (m : Memory) (vm : Word) : Bool := (readLE m vm 4).getLsbD 19
 theorem tally (user : Canonical p) (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (Runs (checkSig + 565) sp g) (held q link sig key) cost
       s) (loaded : Loaded q sig s.regs) (at_ : s.regs 2 = x)
-    (budget : Budget p H ⟨sp, depth, 1104⟩ I s.mem x w) :
-    CheckedArrives p s fun u => u.mem = tallied s.mem x (w - 50) ∧
-      InOp p H sp g depth I start u.mem
+    (budget : Budget p H ⟨sp, depth, 1104⟩ I first x w) :
+    CheckedArrives p s fun u =>
+      InOp p H sp g depth I start (tallied first x (w - 50))
         (Runs (if w.toInt < 50 then checkSig + 588 else checkSig + 692) sp g) (held q link sig key)
-        0 u ∧ Loaded q sig u.regs := by
+        cost u ∧ Loaded q sig u.regs := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
   have text := code.now seat.frame
   have ex := code.1
   dsimp only at text ex
-  have next := budget.locals (v := w - 50) seat
+  have next := budget.charge (w - 50) seat
+  replace budget := budget.now seat (by change ∀ r ∈ opArea, r.1 + r.2 ≤ 1104; decide)
   have sign : ((BitVec.truncate 32 (BitVec.zeroExtend 64 (w - 50)) : BitVec 32).toInt < 0) =
       (w.toInt < 50) := by
     rw [show BitVec.truncate 32 (BitVec.zeroExtend 64 (w - 50)) = w - 50 by bv_decide,
@@ -71,13 +72,13 @@ theorem tally (user : Canonical p) (code : Linked p I start opText)
   simp only [decide_eq_true_eq, sign]
   by_cases small : w.toInt < 50
   · rw [ite_eq_left small, ite_eq_left small]
-    exact ⟨by dsimp only; decide, _, .refl, rfl,
+    exact ⟨by dsimp only; decide, _, .refl,
       ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, next⟩,
       ⟨loaded.slice, loaded.engine⟩⟩
   rw [ite_eq_right small, ite_eq_right small]
   x86_block text
   x86_block text
-  exact ⟨by dsimp only; decide, _, .refl, rfl,
+  exact ⟨by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, next⟩,
     ⟨loaded.slice, loaded.engine⟩⟩
 
