@@ -3777,6 +3777,11 @@ Checked claims:
   for a mismatched empty-key hash. A single guarded runtime service
   covers the allocator and both hash methods. The caller sees a
   restored register frame, a false result and script error 11.
+* [zeroKeySigCall_of_weight](RV64/VerifyZeroKeySigSelected.lean)
+  reaches Core RV64's linked EvalChecksig helper when the commitment
+  equals HASH160 of the empty key.
+  [zeroKeySigTrace_of_weight](RV64/VerifyZeroKeySigTrace.lean)
+  retains the caller, checker, witness and selected transaction.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

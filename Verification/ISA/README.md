@@ -1330,6 +1330,13 @@ and [rejection](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceReject.lean)
 under the same guarded responses. The mismatch path reaches `0x6200`
 with a zero return bit and error 11 at `0x4000`.
 
+A matching empty-key commitment takes the
+[successful comparison](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyPass.lean).
+The [helper entry](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigCall.lean)
+carries the two original stack vectors and the EvalScript return
+link at offset 7352. This path reaches EvalChecksig. The mismatch
+return above covers the other comparison result.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

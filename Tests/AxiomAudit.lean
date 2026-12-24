@@ -4355,6 +4355,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.EmptyPushReplay.trace
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.UnlockReplay.trace
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyUnlocked.trace
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.pass
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.checkSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.zeroKeyOperands
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyHashEntry.invoke
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCheckSigThrough.extend
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.zeroKeySigCall_of_weight
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyCheckSigThrough.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.zeroKeySigTrace_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

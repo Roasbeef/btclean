@@ -6247,6 +6247,10 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTracePool
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTracePublish
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceReject
 import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceUnlock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyPass
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeySigCall
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeySigSelected
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeySigTrace
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
