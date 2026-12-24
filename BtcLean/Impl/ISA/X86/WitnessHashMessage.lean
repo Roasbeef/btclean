@@ -47,11 +47,11 @@ theorem Foreign.head {a : Word} {n : Nat} (h : Foreign p sp a n) (k : Nat) (fits
     Foreign p sp a k := by
   simpa using h.field 0 k (by omega)
 
-/-- The caller's transaction, script, amount and hash type as the routine
-reads them. The script has either storage form. -/
+/-- The caller's transaction, script and amount as the routine reads them.
+The script has either storage form. -/
 structure Operands (p : Permissions) (sp : Word) (m : Memory) (tx row script data amt : Word)
-    (i : Nat) (body : TxBody) (input : TxIn) (code : List UInt8) (amount : UInt64)
-    (hashType : UInt32) : Prop where
+    (i : Nat) (body : TxBody) (input : TxIn) (code : List UInt8) (amount : UInt64) :
+    Prop where
   /-- The transaction header is a caller range. -/
   header : Foreign p sp tx 56
   /-- The version is at offset 48. -/
@@ -85,8 +85,33 @@ structure Operands (p : Permissions) (sp : Word) (m : Memory) (tx row script dat
   money : Foreign p sp amt 8
   /-- It holds the spent amount. -/
   amount : readLE m amt 8 = amount.toBitVec
-  /-- The routine saved the full hash type at local offset 44. -/
-  hashType : (readLE m (sp + 44#64) 4).truncate 32 = hashType.toBitVec
+
+/-- The caller's values survive every write in the block. -/
+theorem Operands.after {tx row script data amt : Word} {i : Nat} {body : TxBody} {input : TxIn}
+    {code : List UInt8} {amount : UInt64} {heap : Memory}
+    (h : Operands p sp m tx row script data amt i body input code amount)
+    (keep : Changes (spots sp os) m heap) (fit : Within os) :
+    Operands p sp heap tx row script data amt i body input code amount := by
+  have same {a : Word} {n : Nat} (away : Foreign p sp a n) : readLE heap a n = readLE m a n :=
+    keep.read (away.2.clear fit)
+  have copy {a len : Word} (away : Foreign p sp a len.toNat) :
+      ShaReply.argument heap a len = ShaReply.argument m a len :=
+    keep.argument (away.2.clear fit)
+  have len : (word code.length).toNat = code.length := by
+    have := h.small
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  have size := same (h.object.field 28 4 (by decide))
+  have lead := same (h.object.head 8 (by decide))
+  exact { h with
+    version := same (h.header.field 48 4 (by decide)) ▸ h.version
+    lockTime := same (h.header.field 52 4 (by decide)) ▸ h.lockTime
+    rows := same (h.header.head 8 (by decide)) ▸ h.rows
+    txid := (copy (h.record.head 32 (by decide))).trans h.txid
+    vout := same (h.record.field 32 4 (by decide)) ▸ h.vout
+    sequence := same (h.record.field 72 4 (by decide)) ▸ h.sequence
+    form := by rw [size, lead]; exact h.form
+    script := (copy (by rw [len]; exact h.payload)).trans h.script
+    amount := (same h.money).trans h.amount }
 
 /-- The ranges changed while the preimage is written: the stack below,
 two groups of temporaries and the hash context. -/
@@ -216,8 +241,8 @@ structure Bank (g : Nat → Word) (sp tx script amt : Word) (i : Nat) : Prop whe
 The locals at 176, 208 and 240 supply its three hashes. -/
 theorem message {tx row script data amt : Word} {i : Nat} {body : TxBody} {input : TxIn}
     {code : List UInt8} {amount : UInt64} {hashType : UInt32}
-    (env : Env p sp m) (ops : Operands p sp m tx row script data amt i body input code amount
-      hashType)
+    (env : Env p sp m) (ops : Operands p sp m tx row script data amt i body input code amount)
+    (kind : (readLE m (sp + 44#64) 4).truncate 32 = hashType.toBitVec)
     (prevouts : ShaReply.argument m (sp + 176#64) 32#64 =
       hashPrevouts (inputCommitments body) hashType)
     (sequences : ShaReply.argument m (sp + 208#64) 32#64 =
@@ -316,7 +341,7 @@ theorem message {tx row script data amt : Word} {i : Nat} {body : TxBody} {input
     refine copy4 env h11 (hashTypeSite h11.toPoint (live h11) bank.ctx)
       (x := hashType) ?_ ?_ (by decide) fun t12 h12 => ?_
     · rw [narrow, h11.mem.read (clearSpot sp 44#64 4 (by decide))]
-      exact ops.hashType
+      exact kind
     · simp only [List.length_append, List.length_nil, four, eight, hp, hs, ht, ho]
       omega
     refine next t12 ?_
