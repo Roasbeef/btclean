@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 variable {dst : Word}
@@ -63,8 +63,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 nonempty payload and return to the helper with its original frame. -/
 theorem PayloadReady.write {ctx : LoopFrame}
     (h : PayloadReady b.regs ptr dst n s t)
-    (built : AtBuilder hash signature key ptr address array u b ctx)
-    (image : ImageAt hash t.mem) (size : hash.length = 20)
+    (built : AtBuilder script signature key ptr address array u b ctx)
+    (image : ScriptImage script t.mem) (size : script.length ≤ 10000)
     (saved : BuilderSaved b.regs t.mem) (guard : readLE t.mem 0x6028 8 = 0xc0ffee)
     (old : readLE t.mem (pushObject + 28) 4 = word width) (few : width ≤ 32)
     (read : Span permissions.readable ptr n) (write : Span permissions.writable dst n)

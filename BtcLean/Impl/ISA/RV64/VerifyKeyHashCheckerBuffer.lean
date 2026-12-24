@@ -67,7 +67,7 @@ theorem CodeMemory.signatureBufferWrite (h : CodeMemory hash signature key ptr a
     (frame _ _ (bufferGap small (by decide))).trans h.version,
     (frame _ _ (bufferGap small (by decide))).trans h.length,
     h.code.after fun _ hi => frame.byte gap (hi.trans_le limit),
-    keep.store small fresh h.store, h.image.buffer frame small⟩
+    keep.store small fresh h.store, h.image.toScript.buffer frame small⟩
   unfold Framed at frame
   simpa (disch := exact bufferGap small (by decide)) only [CheckSaved, frame] using h.saved
 

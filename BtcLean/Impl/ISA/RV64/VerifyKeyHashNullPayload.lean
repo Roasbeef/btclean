@@ -35,10 +35,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The null interval needs only the linked empty suffix move and
 the checked size update before the builder returns to EvalChecksig. -/
 theorem NullBuilder.payload (h : NullBuilder hash array t b bits)
-    (entered : AtInsert [] array b z) (head : AtHeader hash [] array b y y)
+    (entered : AtInsert [] array b z) (head : AtHeader (keyHashScript hash) [] array b y y)
     (branch : AtCapacity [] 0 b y v) (size : hash.length = 20) :
     ∃ out, InlinePayload b.regs 0 0 v out := by
-  obtain ⟨back, ready⟩ := branch.inline head size (by decide)
+  obtain ⟨back, ready⟩ := branch.inline head (keyHashSmall size) (by decide)
   have same := ready.mem.trans branch.mem
   have image : ImageAt hash back.mem := same.symm ▸ head.image
   have saved : BuilderSaved b.regs back.mem := same.symm ▸ head.saved

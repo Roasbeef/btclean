@@ -63,7 +63,7 @@ theorem reachSignatureBuilder {input : TxIn} {coin : Coin} {signature key : Scri
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b) := by
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b) := by
   apply (reachBoundSigCall seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, call, _, _⟩
   obtain ⟨b, reached⟩ := call.builder size
@@ -77,7 +77,7 @@ theorem existsSignatureBuilder {input : TxIn} {coin : Coin} {signature key : Scr
     (size : hash.length = 20) (matchKey : Hash160.hash160 key.data = hash) :
     ∃ ptr address array s t b,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b :=
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b :=
   (reachSignatureBuilder seq pk size matchKey).witness
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

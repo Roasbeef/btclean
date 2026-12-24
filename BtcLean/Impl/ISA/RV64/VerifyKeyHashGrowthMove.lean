@@ -23,7 +23,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -57,12 +57,12 @@ theorem GrowthArgs.restored (args : GrowthArgs r ptr n width total s)
 /-- Both addresses passed to the move lie inside the new allocation.
 The width plus the payload length is strictly below its capacity. -/
 theorem Grew.move (h : Grew keep width cap s w)
-    (args : GrowthArgs r ptr n width total s) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) (few : width ≤ 3) (bound : cap ≤ 784)
+    (args : GrowthArgs r ptr n width total s) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) (few : width ≤ 3) (bound : cap ≤ 784)
     (fresh : Core.Heap.Fresh keep permissions.readable permissions.writable 0 0
       signatureBuffer cap) (room : width + n < cap) :
     ∃ back, PayloadReady r ptr (signatureBuffer + word width) n w back := by
-  have loaded := h.mapped hash image
+  have loaded := h.mapped script image
   obtain ⟨count, base, _⟩ := h.fields few bound
   obtain ⟨regs, cursor, old⟩ := args.restored h
   obtain ⟨a, path, shift⟩ := growthShift

@@ -29,7 +29,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -102,8 +102,8 @@ theorem Inserted.first (h : Inserted 1 z y) : y.mem pushObject = z.mem pushObjec
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The zero-count reply and the checked insertion preserve the linked image. -/
-theorem Inserted.image (h : Inserted k z y) (image : ImageAt hash z.mem) :
-    ImageAt hash y.mem := by
+theorem Inserted.image (h : Inserted k z y) (image : ScriptImage script z.mem) :
+    ScriptImage script y.mem := by
   obtain ⟨back, via, pre, out, run, _, last, rfl⟩ := h.path
   exact (via.image image).trace (run.tail last)
 

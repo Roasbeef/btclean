@@ -23,7 +23,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -42,8 +42,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Neither an inline write nor the growth call and its subsequent
 payload loop change the live guard at the caller's next call. -/
-theorem BuiltPush.guard {ctx : LoopFrame}
-    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
+theorem ScriptPush.guard {ctx : LoopFrame}
+    (h : ScriptPush script signature key ptr address array data t b out ctx)
     (bound : signature.length ≤ 520) : readLE out.mem 0x6028 8 = 0xc0ffee := by
   obtain ⟨z, y, u, v, entered, _, head, branch, cases⟩ := h.path
   have old := head.guard entered

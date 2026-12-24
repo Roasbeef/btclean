@@ -53,7 +53,7 @@ theorem Flagged.ZeroKeySigCall.encoding (h : Flagged.ZeroKeySigCall flags hash x
       KeyHash.AtEncoding hash xs [] (firstPtr xs) 0 (headers 4) z call site
         (Flagged.lockingFrame flags s w) ∧
       Flagged.EncodingResult flags hash xs [] (firstPtr xs) 0 (headers 4) call site result := by
-  obtain ⟨_, _, _, built⟩ := h.entry.push signed bound space h.saved.cell h.saved.key size
+  obtain ⟨_, _, _, built⟩ := h.entry.push signed bound space h.saved.key size
   obtain ⟨site, reached⟩ := built.encodingSite (Flagged.noConstantCode flags) size bound
   obtain ⟨_, _, fixed⟩ := reached.preserved bound
   have even : call.regs 1 &&& ~~~1 = call.regs 1 := by

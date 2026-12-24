@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (reader signatureBuffer)
@@ -63,28 +63,27 @@ theorem GrowthReads.store (h : GrowthReads cap m heap) (small : cap ≤ 784)
 /-- The saved interpreter words and both length fields survive the
 nested call and every copy into the fresh buffer. -/
 theorem GrowthReads.caller (h : GrowthReads cap m heap) (small : cap ≤ 784)
-    (saved : CheckSaved r m) (lens : CheckLengths m) :
-    CheckSaved r heap ∧ CheckLengths heap := by
+    (saved : CheckSaved r m) : CheckSaved r heap := by
   unfold GrowthReads at h
   simpa (disch := first | exact bufferGap small (by decide) | exact away (by decide))
-    only [CheckSaved, CheckLengths, h] using And.intro saved lens
+    only [CheckSaved, h] using saved
 
-/-- The 25 bytes in the first script are still the original locking
-program after any signature stored in the allocated buffer. -/
-theorem GrowthReads.locking (h : GrowthReads cap m heap) (small : cap ≤ 784)
-    (src : Core.ScriptRange m (checkFrame + 56) (checkFrame + 81)
-      (118 :: 169 :: 20 :: (hash ++ [136, 172]))) :
-    Core.ScriptRange heap (checkFrame + 56) (checkFrame + 81)
-      (118 :: 169 :: 20 :: (hash ++ [136, 172])) := by
-  apply src.after
-  intro i hi
-  have lt : i < 25 :=
-    hi.trans_eq (Nat.add_left_cancel (src.span.symm.trans (by decide)))
-  have low : DisjointRead insertFrame 64 (checkFrame + 56) 25 := away (by decide)
-  have high : DisjointRead pushObject 32 (checkFrame + 56) 25 := away (by decide)
-  have buf : DisjointRead signatureBuffer cap (checkFrame + 56) 25 := bufferGap small (by decide)
-  have eq := h _ _ (low.field i 1 lt) (high.field i 1 lt) (buf.field i 1 lt)
-  rw [readByte, readByte] at eq
-  simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+/-- The first CScript keeps the entire script code after any signature
+is stored in the allocated buffer. -/
+theorem GrowthReads.code (h : GrowthReads cap m heap) (small : cap ≤ 784)
+    (src : StoredCode script m) : StoredCode script heap := by
+  have low : DisjointRead insertFrame 64 codeObject 32 := away (by decide)
+  have high : DisjointRead pushObject 32 codeObject 32 := away (by decide)
+  have buf : DisjointRead signatureBuffer cap codeObject 32 := bufferGap small (by decide)
+  have below : DisjointRead insertFrame 64 codeBuffer 10000 := away (by decide)
+  have above : DisjointRead pushObject 32 codeBuffer 10000 := away (by decide)
+  have base : signatureBuffer.toNat = 0x4600000 := rfl
+  have next : codeBuffer.toNat = 0x4700000 := rfl
+  have apart : DisjointRead signatureBuffer cap codeBuffer 10000 := away (by omega)
+  have bound := src.bound
+  exact src.after ⟨h _ _ (away (by decide)) (away (by decide)) (bufferGap small (by decide)),
+    fun i k fit => h _ _ (low.field i k fit) (high.field i k fit) (buf.field i k fit),
+    fun _ i hi => h _ _ (below.field i 1 (by omega)) (above.field i 1 (by omega))
+      (apart.field i 1 (by omega))⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

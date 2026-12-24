@@ -60,7 +60,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Inserting the marker preserves every read outside the helper scratch. -/
 theorem NullBuilder.afterInsert (h : NullBuilder hash array t b bits)
-    (head : AtHeader hash [] array b y y) : Framed t.mem y.mem deleteScratch 576 :=
+    (head : AtHeader (keyHashScript hash) [] array b y y) : Framed t.mem y.mem deleteScratch 576 :=
   fun _ _ gap => (head.reads _ _ (gap.storeField 144 192 (by decide))
     (gap.storeField 424 32 (by decide))).trans (h.scratch _ _ gap)
 
@@ -68,11 +68,11 @@ theorem NullBuilder.afterInsert (h : NullBuilder hash array t b bits)
 the two original null pointers as its source interval. -/
 theorem NullBuilder.capacity (h : NullBuilder hash array t b bits)
     (call : NullSigCall hash key address array s t bits)
-    (head : AtHeader hash [] array b y y) (size : hash.length = 20) :
+    (head : AtHeader (keyHashScript hash) [] array b y y) (size : hash.length = 20) :
     ∃ v, AtCapacity [] 0 b y v := by
   have bound : ([] : List UInt8).length ≤ 520 := by decide
   have width := (headerWidth bound).2
-  have loaded := head.image.mapped size (imageIndex coreRV64BuildSignatureScriptBase)
+  have loaded := head.image.mapped (keyHashSmall size) (imageIndex coreRV64BuildSignatureScriptBase)
     rfl (by decide +kernel)
   have ex := executable .buildSignature (by decide +kernel)
   obtain ⟨a, start, pc, held, cap, old, untouched⟩ :=
