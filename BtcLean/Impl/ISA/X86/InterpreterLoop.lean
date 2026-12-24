@@ -246,7 +246,8 @@ theorem loopRuns (services : Services p H lib S base encode pair)
     have drop' : E.code.drop (pos + t.byteSize) = after := by
       rw [← List.drop_drop, drop, ← afterEq]
     exact (ih (E.at_ (E.data + word (pos + t.byteSize))) (pos + t.byteSize) (nextCount op n)
-      (position + 1) rows' (fixed.at_ _) (spend.at_ _) code drop' (by change _ ≤ E.code.length; omega) rfl (by omega) fewer.2
+      (position + 1) rows' (fixed.at_ _) (spend.at_ _) code drop'
+      (by change _ ≤ E.code.length; omega) rfl (by omega) fewer.2
       next').2
 
 end BtcLean.Impl.ISA.X86.Interpreter
