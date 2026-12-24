@@ -8753,3 +8753,14 @@ import BtcLean.Impl.ISA.X86.TaprootStage
 import BtcLean.Impl.ISA.X86.TaprootTools
 import BtcLean.Impl.ISA.X86.TaprootVersion
 import BtcLean.Impl.ISA.X86.TaprootWire
+import BtcLean.Impl.ISA.X86.ExecuteCheckSigBack
+import BtcLean.Impl.ISA.X86.ExecuteKeyAgree
+import BtcLean.Impl.ISA.X86.ExecuteKeyCheckSig
+import BtcLean.Impl.ISA.X86.ExecuteKeyEntry
+import BtcLean.Impl.ISA.X86.ExecuteKeyOutcome
+import BtcLean.Impl.ISA.X86.ExecuteKeyScript
+import BtcLean.Impl.ISA.X86.ExecuteLocked
+import BtcLean.Impl.ISA.X86.ExecuteResumed
+import BtcLean.Impl.ISA.X86.ExecuteTopCheck
+import BtcLean.Impl.ISA.X86.ExecuteTopItem
+import BtcLean.Impl.ISA.X86.Responds
