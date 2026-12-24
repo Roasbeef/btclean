@@ -8330,3 +8330,11 @@ import BtcLean.Impl.ISA.X86.VerifierBlocks
 import BtcLean.Impl.ISA.X86.VerifierRun
 import BtcLean.Impl.ISA.X86.ConstructBlocks
 import BtcLean.Impl.ISA.X86.ConstructRun
+import BtcLean.Impl.ISA.X86.GoTarget
+import BtcLean.Impl.ISA.X86.GoClassifies
+import BtcLean.Impl.ISA.X86.VerifierDispatch
+import BtcLean.Impl.ISA.X86.OpCheckSigGiven
+import BtcLean.Impl.ISA.X86.OpCheckSigNeeds
+import BtcLean.Impl.ISA.X86.OpCheckSigStart
+import BtcLean.Impl.ISA.X86.OpCheckSigBlocks
+import BtcLean.Impl.ISA.X86.OpCheckSigRun
