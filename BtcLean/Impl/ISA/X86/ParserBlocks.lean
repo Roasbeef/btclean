@@ -41,13 +41,6 @@ variable {p : Permissions} {H : GoHeap} {sp g link : Word} {depth cost : Nat} {I
   {start first : Memory} {s : State} {q : Args} {flags : Script.Flags} {sig key : List UInt8}
   {kind : BitVec 32}
 
-/-- The length without the last byte. -/
-theorem word_pred {n : Nat} (some : 0 < n) : word n + -1 = word (n - 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt some
-  rw [word, word, Nat.zero_add, Nat.add_sub_cancel, BitVec.ofNat_add]
-  generalize BitVec.ofNat 64 k = w
-  bv_decide
-
 /-- The routine saves its arguments and asks for the check of the signature. -/
 theorem begin (h : Kept p H layout sp g depth I start first [(80, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64ParseBaseSigAndPubkey)) (user : Canonical p)

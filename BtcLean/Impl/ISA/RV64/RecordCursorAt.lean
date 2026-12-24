@@ -1,3 +1,10 @@
+import BtcLean.Impl.ISA.RV64.ExecuteDerRecord
+import BtcLean.Impl.ISA.RV64.ExecuteParseSlice
+import BtcLean.Impl.ISA.RV64.ExecuteParserSaved
+import BtcLean.Impl.ISA.RV64.ExecuteRecordClear
+import BtcLean.Impl.ISA.RV64.ExecuteRecordFill
+import BtcLean.Impl.ISA.RV64.ExecuteRecordReturn
+import BtcLean.Impl.ISA.RV64.ParserRun
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
 
 /-!

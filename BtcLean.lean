@@ -8324,3 +8324,9 @@ import BtcLean.Impl.ISA.X86.ParserInputs
 import BtcLean.Impl.ISA.X86.ParserNeeds
 import BtcLean.Impl.ISA.X86.ParserBlocks
 import BtcLean.Impl.ISA.X86.ParserRun
+import BtcLean.Impl.ISA.X86.ScriptAt
+import BtcLean.Impl.ISA.X86.VerifierNeeds
+import BtcLean.Impl.ISA.X86.VerifierBlocks
+import BtcLean.Impl.ISA.X86.VerifierRun
+import BtcLean.Impl.ISA.X86.ConstructBlocks
+import BtcLean.Impl.ISA.X86.ConstructRun

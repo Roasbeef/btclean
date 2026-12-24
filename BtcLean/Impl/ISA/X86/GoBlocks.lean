@@ -78,14 +78,14 @@ variable {p : Permissions} {H : GoHeap} {L : Layout} {sp g pc base : Word} {dept
 /-- The routine stores 16 zero bytes. The fields `zs` lie inside them. -/
 theorem Kept.wipe (user : Canonical p) (h : Kept p H L sp g depth I start first l cost m)
     (text : Linked p I start (base, code)) (off off' : Nat) (zs : List (Nat × Nat))
-    (next : off' = off + 8) (avoid : Avoid l [(off, 16)] L.top) (fits : off + 16 ≤ L.frame)
+    (next : off' = off + 8) (avoid : Avoid l [(off, 16)] L.top) (fits : L.Fits off 16)
     (inner : ∀ z ∈ zs, off ≤ z.1 ∧ z.1 + z.2 ≤ off + 16)
     (run : ∀ q, Kept p H L sp g depth I start first (zs.map (fun z => (z.1, z.2, 0)) ++ l) cost q →
       Mapped base code q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post) :
     UserSpan p.writable (sp + word off) 16 ∧ CheckedArrives p ⟨pc, r, f,
       storeLE 8 (storeLE 8 m (sp + word off) 0) (sp + word off') 0, fs⟩ post := by
   subst next
-  have top : L.frame ≤ L.top := by unfold Layout.top; omega
+  have top := fits.inside
   have zero : ∀ z ∈ zs, readLE (storeLE 8 (storeLE 8 m (sp + word off) 0) (sp + word (off + 8)) 0)
       (sp + word z.1) z.2 = 0 := fun z mem => read_zero fun i hi => by
     have inside := inner z mem
@@ -102,7 +102,7 @@ theorem Kept.wipe (user : Canonical p) (h : Kept p H L sp g depth I start first 
           (by rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]) _ _)
     exact h.wrote (k := 0) (rs := [(off, 16)]) change (Nat.zero_le _)
       (fun w mem => .inr ⟨_, .head _, by obtain rfl := List.mem_singleton.mp mem; exact .refl _⟩)
-      avoid (by simpa using .inl fits)
+      avoid (by simpa using fits)
   have full : Kept p H L sp g depth I start first (zs.map (fun z => (z.1, z.2, 0)) ++ l) cost
       (storeLE 8 (storeLE 8 m (sp + word off) 0) (sp + word (off + 8)) 0) :=
     { kept with
@@ -163,6 +163,21 @@ theorem not_above_words {a b : Nat} (le : a ≤ b) (small : b < 2 ^ 63) :
   rcases le.eq_or_lt with rfl | lt
   · simp
   simp [lt]
+
+/-- The jump above or equal is not taken for a smaller word. -/
+theorem below_words {a b : Nat} (lt : a < b) (small : b < 2 ^ 63) :
+    ¬(!decide ((word a).toNat < (word b).toNat)) = true := by
+  have left : (word a).toNat = a := Nat.mod_eq_of_lt (by omega)
+  have right : (word b).toNat = b := Nat.mod_eq_of_lt (by omega)
+  rw [left, right]
+  simp [lt]
+
+/-- The length without the last byte. -/
+theorem word_pred {n : Nat} (some : 0 < n) : word n + -1 = word (n - 1) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt some
+  rw [word, word, Nat.zero_add, Nat.add_sub_cancel, BitVec.ofNat_add]
+  generalize BitVec.ofNat 64 k = w
+  bv_decide
 
 /-- An instruction that sets one byte from a condition keeps the other bytes
 of the register. -/
