@@ -48,21 +48,6 @@ variable {p : Permissions} {H : GoHeap} {S sp g link ptr cap : Word} {D depth co
 /-- The addresses of the cleared structure. -/
 private theorem shift (k : Word) : sp + word 56 + k = sp + (word 56 + k) := BitVec.add_assoc _ _ _
 
-/-- The length after the first 33 bytes. -/
-private theorem rest_word (low : 33 ≤ n) : (word n : Word) + -33 = word (n - 33) := by
-  have split : (word n : Word) = word (n - 33) + 33 := by
-    conv_lhs => rw [show n = n - 33 + 33 by omega]
-    exact BitVec.ofNat_add _ _
-  rw [split, BitVec.add_assoc]
-  exact BitVec.add_zero _
-
-/-- The low five bits are the remainder. -/
-private theorem rest_low (n : Nat) : (word n &&& 31 : Word) = word (n % 32) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_and, show (31 : Word).toNat = 2 ^ 5 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
-  simp only [word, BitVec.toNat_ofNat]
-  omega
-
 /-- The compiled test of the lowest bit. -/
 private theorem odd_bit (x : Word) :
     (if BitVec.toNat (0 : Word) < BitVec.toNat (x &&& 1) then 1 else 0 : Word) &&& 0xff =
@@ -73,13 +58,6 @@ private theorem odd_bit (x : Word) :
   by_cases h : x &&& 1 = 0
   · rw [ite_eq_right fun a => test.mp a h, ite_eq_left h]; rfl
   · rw [ite_eq_left (test.mpr h), ite_eq_right h]; rfl
-
-/-- The compiled test for a rest of the capacity. -/
-private theorem rest_mask (large : 33 ≤ cap.toNat) (small : cap.toNat < 2 ^ 63) :
-    BitVec.sshiftRight (0 - (cap + -33)) 63 &&& 33 = if cap = 33 then 0 else 33 := by
-  have low : 33#64 ≤ cap := large
-  have high : cap < 0x8000000000000000#64 := small
-  split <;> bv_decide
 
 /-- Clear one word of the structure. -/
 local macro "block_wipe " seat:ident code:ident text:ident ex:ident five:ident off:num : tactic =>

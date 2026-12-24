@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.TaprootPath
+import BtcLean.Impl.ISA.ControlWords
 import BtcLean.Impl.ISA.X86.GoMove
 import BtcLean.Impl.ISA.X86.LeafHash
 
@@ -271,11 +271,6 @@ theorem rootNext (user : Canonical p) (code : Linked p I start (root, btcdAMD64T
   exact ⟨h.get user (by decide), h.get user (by decide), by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩,
       h.locals.forget fun _ => .tail _⟩, rfl, rfl, (BitVec.ofNat_add _ _).symm, rfl⟩
-
-/-- A small number stays the same as a signed number. -/
-theorem small_int {n : Nat} (small : n < 2 ^ 63) : (word n).toInt = n := by
-  have num : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt (by omega), num]
 
 /-- With another node the function calls the branch hash. -/
 theorem rootNode (user : Canonical p) (code : Linked p I start (root, btcdAMD64TapscriptRootHash))
