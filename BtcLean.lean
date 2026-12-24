@@ -8783,3 +8783,8 @@ import BtcLean.Impl.ISA.RV64.SavedStackDrop
 import BtcLean.Impl.ISA.RV64.SavedStackFill
 import BtcLean.Impl.ISA.RV64.SavedStackRun
 import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.RV64.SavedStackRequest
+import BtcLean.Impl.ISA.RV64.SavedStackResult
+import BtcLean.Impl.ISA.RV64.SavedStackSaved
+import BtcLean.Impl.ISA.RV64.SavedStackSet
+import BtcLean.Impl.ISA.RV64.SavedStackSite

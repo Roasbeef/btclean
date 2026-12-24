@@ -19289,3 +19289,12 @@ end Tests.AxiomAudit
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.agree_keyScript_of_runs
 #assert_axioms BtcLean.Impl.ISA.X86.SigParse.verifier_run
 #assert_axioms BtcLean.Impl.ISA.X86.SigParse.construct_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SavedStack.request
+#assert_axioms BtcLean.Impl.ISA.RV64.SavedStack.resume
+#assert_axioms BtcLean.Impl.ISA.RV64.SavedStack.dropN_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SavedStack.setStack_run
+#assert_axioms BtcLean.Impl.ISA.X86.Ecdsa.verifySigCheck_run
+#assert_axioms BtcLean.Impl.ISA.X86.Ecdsa.checkSignature_run
+#assert_axioms BtcLean.Impl.ISA.X86.BaseVerify.verdict_checkEcdsa
+#assert_axioms BtcLean.Impl.ISA.X86.SigVerify.sigVerify_run
+#assert_axioms BtcLean.Impl.ISA.X86.OpCheckSig.checkSig_run

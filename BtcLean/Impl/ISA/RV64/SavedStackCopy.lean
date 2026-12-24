@@ -2,6 +2,16 @@ import BtcLean.Impl.ISA.RV64.BlockWindow
 import BtcLean.Impl.ISA.RV64.EngineStackCall
 import BtcLean.Impl.ISA.SavedStackImages
 
+/-!
+  # The copy loop of btcd's getStack on RV64
+
+  getStack copies one slice header of 24 bytes per stack item into a new array.
+
+  Checked claims:
+  * One round copies the three words of a header.
+  * The whole loop copies every header in order and changes only the new array.
+-/
+
 namespace BtcLean.Impl.ISA.RV64.SavedStack
 
 open BtcLean.Impl.Btcd.RiscV
@@ -36,6 +46,13 @@ theorem narrow (small : k < 2 ^ 31) :
     omega
   generalize word k = x at lt ⊢
   bv_decide
+
+/-- A run that arrives can be continued. -/
+theorem follow {s : State} {mid post : State → Prop} (run : CheckedArrives p s mid)
+    (rest : ∀ t, mid t → CheckedArrives p t post) : CheckedArrives p s post := by
+  obtain ⟨t, path, at_⟩ := run
+  obtain ⟨u, more, done⟩ := rest t at_
+  exact ⟨u, path.trans more, done⟩
 
 /-- Adding the literal zero. -/
 theorem plus_zero (a : Word) : a + 0 = a := BitVec.add_zero a
@@ -90,6 +107,7 @@ theorem test (le : k ≤ n) (small : n < 2 ^ 31) :
   rw [ite_eq_left (by simp), ite_eq_right (by omega)]
   rfl
 
+/-- One round of the loop copies one header. -/
 theorem round {src dst : Word} (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)
     (ex : TextAccess p btcdRV64GetStackBase btcdRV64GetStack.size)
     (ptr : r 5 = st) (size : r 6 = word n) (i : r 7 = word k) (out : r 10 = q)
@@ -121,13 +139,15 @@ theorem round {src dst : Word} (mapped : Mapped btcdRV64GetStackBase btcdRV64Get
     rw [plus_zero, plus_zero] at eq
     exact eq
   rw [ptr, dataAt, zero data, place lt data 8, place lt data 16, ← from_]
-  refine ⟨a, by have := source 0 (by decide); rwa [plus_zero] at this, source 8 (by decide), source 16 (by decide), ?_⟩
+  refine ⟨a, by have := source 0 (by decide); rwa [plus_zero] at this, source 8 (by decide),
+      source 16 (by decide), ?_⟩
   simp only [size, i]
   rw [ite_eq_right (by rw [decide_eq_true_iff]; exact inside)]
   rv_window mapped ex
   rw [out, spot lt q 8, ← into]
   refine ⟨target 8 (by decide), ?_⟩
-  have mapped1 := mapped_store (off := 8) (n := 8) (v := readLE m (src + 8) 8) safe (by decide) mapped
+  have mapped1 := mapped_store (off := 8) (n := 8) (v := readLE m (src + 8) 8) safe
+      (by decide) mapped
   change CheckedArrives p ⟨_, _, storeLE 8 m (dst + 8) _⟩ _
   rv_window mapped1 ex
   rw [spot lt q 16, ← into]
@@ -202,7 +222,8 @@ theorem apart_cell {a : Word} {i j : Nat} {x : Word} (ne : i ≠ j) (hi : i < n)
   refine DisjointRead.atOffsets a fun b => ?_
   have := b.isLt
   simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
-  rw [Nat.mod_eq_of_lt (show 24 * i < 2 ^ 64 by omega), Nat.mod_eq_of_lt (show b.val < 2 ^ 64 by omega),
+  rw [Nat.mod_eq_of_lt (show 24 * i < 2 ^ 64 by omega), Nat.mod_eq_of_lt
+      (show b.val < 2 ^ 64 by omega),
     Nat.mod_eq_of_lt (show 24 * j + x.toNat < 2 ^ 64 by omega),
     Nat.mod_eq_of_lt (show 24 * j + x.toNat + b.val < 2 ^ 64 by omega)]
   rcases Nat.lt_or_gt_of_ne ne with lt | gt
@@ -218,13 +239,15 @@ theorem put_frame (old m : Memory) (dst src : Word) : Framed m (put old m dst sr
   unfold put
   have last := Framed.write (off := 0) (v := readLE old src 8) (width := 8) (by decide)
     (Framed.write (off := 16) (v := readLE old (src + 16) 8) (width := 8) (by decide)
-      (Framed.write (m := m) (heap := m) (off := 8) (v := readLE old (src + 8) 8) (width := 8) (size := 24) (sp := dst)
+      (Framed.write (m := m) (heap := m) (off := 8) (v := readLE old (src + 8) 8) (width := 8)
+          (size := 24) (sp := dst)
         (by decide) fun _ _ _ => rfl))
   rwa [plus_zero] at last
 
 /-- The written header can be read back. -/
 theorem put_read (old m : Memory) (dst src : Word) {x : Word}
-    (mem : x ∈ [(0 : Word), 8, 16]) : readLE (put old m dst src) (dst + x) 8 = readLE old (src + x) 8 := by
+    (mem : x ∈ [(0 : Word), 8, 16]) : readLE (put old m dst src) (dst + x) 8 = readLE old
+        (src + x) 8 := by
   have low (y z v : Word) (m : Memory)
       (h : ∀ i : Fin 8, 8 ≤ (z + BitVec.ofNat 64 i.val - y).toNat) :
       readLE (storeLE 8 m (dst + y) v) (dst + z) 8 = readLE m (dst + z) 8 :=

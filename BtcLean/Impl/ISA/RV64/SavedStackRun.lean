@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.SavedStackCopy
+import BtcLean.Impl.ISA.RV64.SavedStackRequest
+import BtcLean.Impl.ISA.RV64.SavedStackResult
 
 /-!
   # btcd's getStack on RV64
@@ -23,35 +24,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {st data q f ra : Word} {n : Nat}
 
-/-- The words that getStack saves in its frame of 40 bytes and in the argument
-slot above it. -/
-structure Saved (m heap : Memory) (f ra st : Word) (n : Nat) : Prop where
-  /-- Only the frame and the argument slot change. -/
-  frame : Framed m heap f 56
-  /-- The return link. -/
-  link : readLE heap f 8 = ra
-  /-- The number of items. -/
-  count : readLE heap (f + 32) 8 = word n
-  /-- The stack object. -/
-  arg : readLE heap (f + 48) 8 = st
-
-/-- The call to makeslice for `n` headers. -/
-structure Request (m : Memory) (f ra st g : Word) (n : Nat) (s : State) : Prop where
-  /-- The entry of makeslice. -/
-  pc : s.pc = btcdRV64MakeSliceBase
-  /-- The return address in getStack. -/
-  link : s.regs 1 = btcdRV64GetStackBase + 56
-  /-- The stack pointer. -/
-  stack : s.regs 2 = f
-  /-- The goroutine. -/
-  thread : s.regs 27 = g
-  /-- The element type. -/
-  elem : s.regs 10 = btcdRV64ByteSliceTypeBase
-  /-- The length and the capacity. -/
-  size : s.regs 11 = word n ∧ s.regs 12 = word n
-  /-- The frame. -/
-  saved : Saved m s.mem f ra st n
-
+/-- getStack saves its arguments and asks makeslice for one header per item. -/
 theorem request (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)
     (ex : TextAccess p btcdRV64GetStackBase btcdRV64GetStack.size)
     (safe : DisjointRead f 56 btcdRV64GetStackBase btcdRV64GetStack.size)
@@ -109,27 +82,6 @@ theorem request (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)
     simpa using saved
   · simp only [Scan.read_eight, BitVec.ofNat_eq_ofNat]
   simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight, BitVec.ofNat_eq_ofNat]
-
-/-- What Step sees when getStack returns: the new array and its length. -/
-structure Result (m : Memory) (f ra q data g : Word) (n : Nat) (t : State) : Prop where
-  /-- The caller's return address. -/
-  pc : t.pc = ra
-  /-- The caller's stack pointer. -/
-  stack : t.regs 2 = f + 40
-  /-- The goroutine. -/
-  thread : t.regs 27 = g
-  /-- The new slice of headers. -/
-  slice : t.regs 10 = q ∧ t.regs 11 = word n ∧ t.regs 12 = word n
-  /-- Only the new array changes. -/
-  frame : Framed m t.mem q (24 * n)
-  /-- The array holds the headers in stack order. -/
-  copied : Copied m t.mem q data n n
-
-private theorem follow {s : State} {mid post : State → Prop} (run : CheckedArrives p s mid)
-    (rest : ∀ t, mid t → CheckedArrives p t post) : CheckedArrives p s post := by
-  obtain ⟨t, path, at_⟩ := run
-  obtain ⟨u, more, done⟩ := rest t at_
-  exact ⟨u, path.trans more, done⟩
 
 /-- After the reply of makeslice getStack fills the array and returns. -/
 theorem resume (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)

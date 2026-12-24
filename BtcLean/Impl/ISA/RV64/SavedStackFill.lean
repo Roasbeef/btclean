@@ -1,5 +1,16 @@
 import BtcLean.Impl.ISA.RV64.SavedStackCopy
 
+/-!
+  # The push loop of btcd's setStack on RV64
+
+  setStack pushes the given slice headers one by one. The array of the stack has
+  room for all of them, so no push allocates.
+
+  Checked claims:
+  * One round appends one header and raises the length by one.
+  * The whole loop leaves exactly the given headers on the stack.
+-/
+
 namespace BtcLean.Impl.ISA.RV64.SavedStack
 
 open BtcLean.Impl.Btcd.RiscV
@@ -47,6 +58,7 @@ theorem fillTest (le : k ≤ n) (small : n < 2 ^ 31) :
   rw [ite_eq_left (by simp), ite_eq_right (by omega)]
   rfl
 
+/-- One round of the loop pushes one header. -/
 theorem fillRound {src dst : Word} (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
     (ex : TextAccess p btcdRV64SetStackBase btcdRV64SetStack.size)
     (ptr : r 6 = st) (size : r 5 = word n) (i : r 8 = word k) (from_ : r 7 = data)
@@ -55,7 +67,8 @@ theorem fillRound {src dst : Word} (mapped : Mapped btcdRV64SetStackBase btcdRV6
     (space : readLE m (st + 16) 8 = cap)
     (at_ : src = data + word (24 * k)) (into : dst = q + word (24 * k))
     (flag : DataAccess p.readable btcdRV64Barrier 4) (off : readLE m btcdRV64Barrier 4 = 0)
-    (away : DisjointRead dst 24 btcdRV64Barrier 4) (lengthAway : DisjointRead (st + 8) 8 btcdRV64Barrier 4)
+    (away : DisjointRead dst 24 btcdRV64Barrier 4) (lengthAway : DisjointRead
+        (st + 8) 8 btcdRV64Barrier 4)
     (safe : DisjointRead dst 24 btcdRV64SetStackBase btcdRV64SetStack.size)
     (lengthSafe : DisjointRead (st + 8) 8 btcdRV64SetStackBase btcdRV64SetStack.size)
     (source : ∀ x ∈ [0, 8, 16], DataAccess p.readable (src + x) 8)
@@ -177,7 +190,8 @@ theorem fills (few : n < 2 ^ 31) (room : n ≤ cap.toNat)
         readLE (push m st (q + word (24 * k)) (data + word (24 * k)) k) a j = readLE m a j :=
       (put_frame _ _ _ _ a j one).trans (two.read_store _ _)
     have low : DisjointRead (st + 8) 8 st 8 := by
-      simpa using DisjointRead.atOffsets st (dst := 8) (src := 0) (width := 8) (count := 8) (by decide)
+      simpa using DisjointRead.atOffsets st (dst := 8) (src := 0) (width := 8) (count := 8)
+          (by decide)
     have high : DisjointRead (st + 8) 8 (st + 16) 8 := DisjointRead.atOffsets st (by decide)
     have h0 : DisjointRead q (24 * n) st 8 := by simpa using header.field 0 8 (by decide)
     have h16 : DisjointRead q (24 * n) (st + 16) 8 := header.field 16 8 (by decide)
@@ -206,7 +220,8 @@ theorem fills (few : n < 2 ^ 31) (room : n ≤ cap.toNat)
       exact h8.flip.field _ 8 (by omega)
     obtain ⟨t, rest, pc, sp', thread', result⟩ :=
       ih (k + 1) r1 _ (by omega)
-        ((put_frame _ _ _ _).mapped (inside code.1) (method.afterStore 8 _ code.2)) ptr1 size1 i1 src1
+        ((put_frame _ _ _ _).mapped (inside code.1) (method.afterStore 8 _ code.2)) ptr1 size1 i1
+            src1
         ((put_frame _ _ _ _ _ _ (inside h8)).trans (Scan.read_eight _ _ _))
         (fun a j one two => (still (inside one) two).trans (frame a j one two)) placed
     exact ⟨t, run.trans rest, pc, sp'.trans sp, thread'.trans thread, result⟩
