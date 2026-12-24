@@ -105,7 +105,9 @@ theorem publishResult
 /-- A little-endian word determines each of its bytes. -/
 theorem word_byte (m : Memory) (p : Word) {i k : Nat} (hi : i < k) (small : k ≤ 8) :
     ((readLE m p k) >>> (8 * i)).truncate 8 = m (p + word i) := by
-  interval_cases k <;> interval_cases i <;> simp only [readLE, word] <;> bv_decide
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases k <;> interval_cases i <;> interval_cases j <;> simp [readLE, word]
 
 /-- Equal words at two addresses consist of equal bytes. -/
 theorem byte_of_word {p a : Word} {k : Nat} (same : readLE heap p k = readLE m a k) (hi : i < k)
@@ -154,7 +156,9 @@ theorem publish_last (m : Memory) (count : Word) :
   simp (disch := decide) only [read_apart]
   rw [KeyHash.readStoredSize]
   simp only [readLE]
-  bv_decide
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  interval_cases j <;> simp [BitVec.getElem_signExtend]
 
 /-- Every inline byte of the caller's object comes from the local object. -/
 theorem publish_byte (m : Memory) (count : Word) (hi : i < 28) :
