@@ -34,6 +34,8 @@ open Eval.Payload.Sequence (Store)
 
 variable {cap total : Nat} {keep : Word → Prop} {out : Memory}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- Every request that reserves space outside the retained regions
 is disjoint from the entire original signature. -/
 theorem bufferSeparate
@@ -60,6 +62,7 @@ theorem GrowthReads.store (h : GrowthReads cap m heap) (small : cap ≤ 784)
   apply h p k (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
   exact fresh.apart (span.mono fun _ hx => hx.imp_left (Core.StackItems.mono (fun _ v => .inl v)))
 
+omit room in
 /-- The saved interpreter words and both length fields survive the
 nested call and every copy into the fresh buffer. -/
 theorem GrowthReads.caller (h : GrowthReads cap m heap) (small : cap ≤ 784)
@@ -68,6 +71,7 @@ theorem GrowthReads.caller (h : GrowthReads cap m heap) (small : cap ≤ 784)
   simpa (disch := first | exact bufferGap small (by decide) | exact away (by decide))
     only [CheckSaved, h] using saved
 
+omit room in
 /-- The first CScript keeps the entire script code after any signature
 is stored in the allocated buffer. -/
 theorem GrowthReads.code (h : GrowthReads cap m heap) (small : cap ≤ 784)

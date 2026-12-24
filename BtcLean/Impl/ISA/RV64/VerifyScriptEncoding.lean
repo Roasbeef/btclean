@@ -22,7 +22,7 @@ open VerifySequenceFixture (access executable imageIndex)
 open VerifyWitness (sp)
 open Verify (child)
 open Scan (Framed)
-open KeyHash (GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
+open KeyHash (StackRoom GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
   payloadInput keySpills keySpills_frame returnKeyEncoding deleteFrames)
 open KeyHash.Bip66 (argument allowed report Caller Linked Returned returns_encoding rule_result
   keyEncoding)
@@ -33,6 +33,9 @@ set_option maxRecDepth 65536
 variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Word}
   {flags : Flags} {script code signature key : List UInt8} {s t : State}
 
+variable [room : StackRoom (BitVec 64)]
+
+omit room in
 /-- A finite return is a run of checked instructions. -/
 theorem returned (h : Returns permissions s (· = t)) : CheckedTrace permissions s t := by
   obtain ⟨u, _, path, _, step, rfl⟩ := h
@@ -40,6 +43,7 @@ theorem returned (h : Returns permissions s (· = t)) : CheckedTrace permissions
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit room in
 /-- Both encoding routines are in the linked image. -/
 theorem encodingCode (image : KeyHash.ScriptImage script m) (size : script.length ≤ 10000) :
     Caller m ∧ Linked m :=

@@ -36,6 +36,7 @@ private theorem afterCopy {base start : Word} {s : State}
     (count : readLE s.mem (sp + 72) 8 = 0)
     (policy : readLE s.mem (sp + 112) 8 = r 12 &&& 64)
     (vec : Output.Header s.mem (sp + 312) 0 0 0)
+    (const : ∃ n, Storage m (r 11) data n ∧ n < 2 ^ 31 ∧ Constants r sp data s.mem)
     (runtime : StackCopy.Runtime p live response (base + -0x4b752) (sp + -112) ⟨base, r, m⟩) :
     ∃ array t, Eval.Copy.ViaCopy p live response base sp array ⟨base, r, m⟩ t ∧
       AfterZero p live base sp guard canary stop r m array start t := by
@@ -49,6 +50,7 @@ private theorem afterCopy {base start : Word} {s : State}
   have cur := stk.trans stack
   have head : Output.Header out (regs 9) fresh (fresh + 24) (fresh + 24) := cur.symm ▸ header
   have same := Eval.Copy.slot keep env.reserved
+  obtain ⟨_, store, size, mask⟩ := const
   have nextPc := (same 208 (by decide)).trans cursor
   obtain ⟨inv, read⟩ := Eval.Copy.inverse env args keep
   obtain ⟨next, trace, advance, active, held⟩ :=
@@ -64,6 +66,8 @@ private theorem afterCopy {base start : Word} {s : State}
       (held _ (by decide)).trans (version.trans ver), advance, active,
       (held _ (by decide)).trans (endReg.trans last)⟩,
     ⟨?_, (same _ (by decide)).trans depth, (same _ (by decide)).trans count,
+      ⟨_, _, store, size, mask.after (same _ (by decide))
+        ⟨same _ (by decide), same _ (by decide), same _ (by decide), same _ (by decide)⟩⟩,
       (same _ (by decide)).trans (policy.trans off), exit.alt, exit.last, ?_,
       exit.check, saved, exit.saved, exit.kept⟩, alloc, header, elem, ?_, nextPc, ?_⟩
   · simp (disch := decide) only [References, same]
@@ -93,9 +97,10 @@ theorem beginZeroLength
       AfterZero p live base sp guard canary stop r m array
         (data + word (Script.Token.mk op []).byteSize) s := by
   have env := setup.copy
-  obtain ⟨s, path, state, obj, ver, index, last, refs, count, policy, vec⟩ :=
+  obtain ⟨s, path, state, obj, ver, index, last, refs, count, policy, vec, mask⟩ :=
     Eval.Copy.readyZeroLength setup.prog env setup.off setup.readable setup.small bound parse
   exact afterCopy env setup.off (setup.source.drop parse).view.live path state obj ver index
-    last refs count policy vec runtime
+    last refs count policy vec
+    ⟨_, setup.prog.storage, by have := setup.small; omega, mask⟩ runtime
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Initial

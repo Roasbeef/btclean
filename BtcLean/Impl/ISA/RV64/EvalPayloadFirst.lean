@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EvalConstants
 import BtcLean.Impl.ISA.RV64.EvalPayloadFrame
 
 /-!
@@ -42,7 +43,7 @@ def Decoded (p : Permissions) (live : Word → Prop) (base sp guard canary data 
   Heap.Fresh live p.readable p.writable 0 0 ptr token.data.length ∧
   Output.Holds t.mem (sp + 312) ptr (ptr + word token.data.length) token.data ∧
   ∃ heap saved, AfterRead r m heap sp ∧ ExitFrame p saved heap base sp guard canary r ∧
-    Kept live sp heap t.mem
+    Kept live sp heap t.mem ∧ Constants r sp data t.mem ∧ t.regs 21 = 0
 
 /-- From a represented base script within the size limit, the first
 nonempty push reaches the result test with all its bytes in the new
@@ -55,8 +56,8 @@ theorem first (prog : Program p m base sp guard canary r data stop (op :: tail))
     (runtime : Runtime p live response base sp ⟨base, r, m⟩) :
     ∃ ptr t, Allocated p live response base sp ptr token.data.length ⟨base, r, m⟩ t ∧
       Decoded p live base sp guard canary data stop ptr token r m t := by
-  obtain ⟨⟨pc, rs, mem⟩, init, waiting, frame, reader, atEnd, view, saved, exit⟩ :=
-    firstReader prog small
+  obtain ⟨⟨pc, rs, mem⟩, init, ⟨waiting, zero, slots⟩, frame, reader, atEnd, view, saved, exit⟩ :=
+    firstReader prog small true
   obtain ⟨atLoop, liveRegs, ver, position, active, last, refs, depth, countReg, minimal,
     cursor, empty, _, _⟩ := waiting.1
   dsimp only at atLoop liveRegs ver position active last refs depth countReg minimal cursor
@@ -84,7 +85,8 @@ theorem first (prog : Program p m base sp guard canary r data stop (op :: tail))
   have kept : Kept live sp mem t.mem := keep
   have same := kept.slot env.caller
   simp (config := { decide := true }) only [GetOp.Restored, put_apply, ↓reduceIte] at restored
-  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, _, version, index, flag, _, _, endReg⟩ := restored
+  obtain ⟨_, top, gp, tp, _, stk, obj, err, _, base', version, index, flag, _, _,
+    endReg⟩ := restored
   obtain ⟨_, gp0, tp0, stk0, _, err0⟩ := liveRegs
   unfold Allocated at path
   exact ⟨ptr, t, path.prepend init, site,
@@ -94,6 +96,10 @@ theorem first (prog : Program p m base sp guard canary r data stop (op :: tail))
     (same _ (by decide) (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide) (by decide)).trans countReg,
     (same _ (by decide) (by decide) (by decide)).trans minimal,
-    next, opcode, alloc, vec, mem, saved, frame, exit, kept⟩
+    next, opcode, alloc, vec, mem, saved, frame, exit, kept,
+    Constants.after ⟨waiting.2, slots⟩ (same _ (by decide) (by decide) (by decide))
+      ⟨same _ (by decide) (by decide) (by decide), same _ (by decide) (by decide) (by decide),
+        same _ (by decide) (by decide) (by decide), same _ (by decide) (by decide) (by decide)⟩,
+    base'.trans zero⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload

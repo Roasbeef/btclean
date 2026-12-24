@@ -40,6 +40,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The checker calls the signing routine on its stored script code. -/
 theorem AtDigest.hashCall (h : AtDigest script code signature key buffer ptr address array r
     method s t) (pos : 0 < code.length) (tokens : Spend.SeparatorFree code 0) :
@@ -73,7 +75,7 @@ structure Digested (script code signature key : List UInt8) (buffer ptr address 
   /-- The writes stay in the checker's frame and the allocation. -/
   confined : Local s.mem t.mem
 
-omit supplied in
+omit supplied room in
 /-- The hash routine writes below its caller's locals and into the result. -/
 theorem hashFramed (h : ResultWrites m heap) : Framed m heap 0x7000 1232 := by
   intro a k gap

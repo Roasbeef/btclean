@@ -43,17 +43,20 @@ variable {bit : Bool}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- From the decision-specific address the real constructor skips
 allocation, writes a null header and skips the copy. It retains every
 register needed for the stack depth computation. -/
 theorem initializeFalse
     (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
-    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers 4)
+    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers room.slots)
     (source : s.regs 26 = booleanVector false) :
     CheckedArrives permissions s (fun t =>
       t.pc = coreRV64EvalScriptBase + 7580 ∧ t.regs 15 = 0 ∧ t.regs 26 = 0 ∧
-      t.regs 25 = headers 4 ∧ DepthRegs s.regs t.regs ∧ t.mem = initializedSlot s.mem false) := by
+      t.regs 25 = headers room.slots ∧ DepthRegs s.regs t.regs ∧
+      t.mem = initializedSlot s.mem false) := by
   obtain ⟨mapped, ex⟩ := image.interpreter size
   obtain ⟨a, start, empty, _, dst, src, _, keep, cleared⟩ :=
     clearResult mapped ex top slot source (image.boolean size false)
@@ -86,18 +89,18 @@ theorem publishFalse
     (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
     (top : s.regs 2 = child sp) (head : s.regs 9 = sp + 56)
-    (slot : s.regs 25 = headers 4) (source : s.regs 26 = booleanVector false)
-    (empty : s.mem = emptyItems m (headers 4)) (op : readLE m (child sp + 204) 4 = 172) :
+    (slot : s.regs 25 = headers room.slots) (source : s.regs 26 = booleanVector false)
+    (empty : s.mem = emptyItems m (headers room.slots)) (op : readLE m (child sp + 204) 4 = 172) :
     CheckedArrives permissions s (fun t =>
       t.pc = coreRV64EvalScriptBase + 3884 ∧ DepthRegs s.regs t.regs ∧
       t.mem = falseStack m) := by
   obtain ⟨a, init, loc, dst, len, pos, keep, written⟩ :=
     initializeFalse image size pc top slot source
-  have last : readLE a.mem (sp + 64) 8 = headers 4 := by
-    rw [written, initializedSlot_read _ _ (away (by decide)) (away (by decide)),
+  have last : readLE a.mem (sp + 64) 8 = headers room.slots := by
+    rw [written, initializedSlot_read _ _ (baseAway (by decide)) (away (by decide)),
       empty, emptyItems, readLE_store64]
   have code : readLE a.mem (child sp + 204) 4 = 172 := by
-    rw [written, initializedSlot_read _ _ (away (by decide)) (away (by decide)),
+    rw [written, initializedSlot_read _ _ (baseAway (by decide)) (away (by decide)),
       empty, emptyItems, store64, DisjointRead.read_store (away (by decide)), op]
   obtain ⟨mapped, ex⟩ := (image.trace init).interpreter size
   obtain ⟨t, steps, atDepth, kept, after⟩ :=

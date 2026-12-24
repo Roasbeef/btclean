@@ -71,7 +71,7 @@ theorem FramedResult.consumeWith {ctx : LoopFrame}
   have sig := owned.head.2.1.1
   obtain ⟨image, ex⟩ := h.active.image.interpreter size
   obtain ⟨a, path, pc, link, arg, count, keep, mem⟩ :=
-    releaseKey image ex h.success head h.active.store.header slots.1.2.1 align gap
+    releaseKey (by decide) image ex h.success head h.active.store.header slots.1.2.1 align gap
       contents.tail.head pub
   rw [← h.pc] at path
   have first := h.active.image.deleteAt (length := key.length) size path pc link (by decide)
@@ -79,7 +79,7 @@ theorem FramedResult.consumeWith {ctx : LoopFrame}
   have mapped := path.mapped image ex.2
   rw [mem] at mapped
   obtain ⟨b, steps, target, ret, buf, len, hold, same⟩ :=
-    releaseSignature (r := a.regs) mapped ex ((keep.1 9 (by decide)).trans head)
+    releaseSignature (r := a.regs) (by decide) mapped ex ((keep.1 9 (by decide)).trans head)
       h.active.store.header.1 slots.1.2.1 align gap contents.head sig
   rw [← link, ← mem] at steps
   have second := (first.image h.active.image).deleteAt (length := signature.length) size steps

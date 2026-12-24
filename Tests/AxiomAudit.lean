@@ -10468,7 +10468,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.popCommitment
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.popped_threeItems
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.popDigest
-#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ImageAt.deleteAt
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.ScriptImage.deleteAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.DeleteAt.image
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.DeleteAt.index
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Compared.remove
@@ -19216,5 +19216,21 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.Deletion.findAndDelete_run
 #assert_axioms BtcLean.Impl.ISA.RV64.Separators.removeSeparators_run
 #assert_axioms BtcLean.Impl.ISA.RV64.Clone.copies
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.signatureEncoding_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.keyEncoding_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.fault_answer
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.parser_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.collect_run
+#assert_axioms BtcLean.Impl.ISA.RV64.SigParse.construct_run
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.lock
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.handled
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.checkSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.answer
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.refuse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.keyRun
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.KeyRun.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.Returned.readback
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.agree_pubKey
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCode_pos
 
 end Tests.AxiomAudit

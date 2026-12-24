@@ -53,12 +53,15 @@ open Tokenizer (Keeps)
 
 variable {bytes : List UInt8} {p q thirdByte : UInt8}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- An inline header records both the length field and all payload bytes
 in the exact order read by Core. -/
 def InlineHeader (m : Memory) (bytes : List UInt8) : Prop :=
   readLE m (pushObject + 28) 4 = word bytes.length ∧
   Core.ScriptRange m pushObject (pushObject + word bytes.length) bytes
 
+omit room in
 /-- The size and the byte at offset zero form a complete direct header. -/
 theorem inlineOne (size : readLE m (pushObject + 28) 4 = 1)
     (first : m pushObject = p.toBitVec) : InlineHeader m [p] := by
@@ -71,6 +74,7 @@ theorem inlineOne (size : readLE m (pushObject + 28) 4 = 1)
   interval_cases i
   exact first
 
+omit room in
 /-- The marker followed by one byte forms a complete PUSHDATA1 header. -/
 theorem inlineTwo (size : readLE m (pushObject + 28) 4 = 2)
     (first : m pushObject = 76) (second : m (pushObject + 1) = q.toBitVec) :
@@ -85,6 +89,7 @@ theorem inlineTwo (size : readLE m (pushObject + 28) 4 = 2)
   · exact first
   exact second
 
+omit room in
 /-- The marker and the two ordered length bytes form a PUSHDATA2 header. -/
 theorem inlineThree (size : readLE m (pushObject + 28) 4 = 3)
     (first : m pushObject = 77) (second : m (pushObject + 1) = q.toBitVec)

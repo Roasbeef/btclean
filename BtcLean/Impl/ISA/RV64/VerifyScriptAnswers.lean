@@ -51,6 +51,8 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {signed : BtcLean.Scri
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64}
   {ctx : LoopFrame} {ok : Bool}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The helper's run from its entry `t` ends with this answer. -/
 def Answers (encode : Point → Vector UInt8 64) (compact : Nat → Nat → Vector UInt8 64)
     (flags : Flags) (tx : Tx) (i : Nat) (signed : BtcLean.Script) (signature key : List UInt8)
@@ -102,6 +104,7 @@ theorem checkSig (call : SigCall (supplied := caller tx i coin) script signature
   rw [ite_eq_right no]
   exact test
 
+omit room in
 /-- A decision is read back as success, the stored byte and the old status. -/
 theorem Decided.returned (h : Decided ok r w y u) (frame : Framed v.mem w.mem
       deleteScratch 336) :
@@ -114,6 +117,7 @@ theorem Decided.returned (h : Decided ok r w y u) (frame : Framed v.mem w.mem
   rw [h.decision]
   cases ok <;> decide
 
+omit room in
 /-- A refusal is read back as failure with SIG_DER. -/
 theorem BadEncoding.returned (h : BadEncoding flags signature r v u) {before : BitVec 32}
     {result : Bool} : CheckSigReturned (.error .sigDer) (u.regs 10 = 1) result before

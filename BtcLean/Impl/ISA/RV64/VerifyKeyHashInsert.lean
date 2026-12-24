@@ -98,6 +98,7 @@ structure AtInsert (signature : List UInt8) (array : Word) (b z : State) : Prop 
   exec : TextAccess permissions coreRV64PrevectorInsertBase coreRV64PrevectorInsert.size
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The builder reads the length of the original signature, constructs
 the marker byte and calls the first insertion with its guard intact. -/
@@ -112,11 +113,13 @@ theorem AtBuilder.insert {ctx : LoopFrame}
   obtain ⟨contents, _, slots⟩ := h.store.contents
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have read := slots.1.2.1
+  have two := room.two
   obtain ⟨u, init, pc, kept, dst, zero, count, saved, written⟩ :=
     saveBuilder (r := b.regs) (array := array) (ptr := ptr) text ex h.liveRegs.1
       h.args.1 h.args.2 contents.head.1.1 contents.head.1.2.1
-      ⟨align, by simpa using read.field 0 8 (by decide)⟩
-      (Spend.rvSlot read align (by decide) (by decide) (by decide)) h.blank limit cell guard
+      ⟨align, by simpa using read.field 0 8 (by omega)⟩
+      (Spend.rvSlot read align (by change 8 + 8 ≤ _; omega) (by decide) (by decide)) h.blank
+      limit cell guard
   rw [← h.call.1] at init
   obtain ⟨z, put, args⟩ := placeMarker (init.mapped text ex.2) ex kept dst zero count limit
   rw [← pc] at put

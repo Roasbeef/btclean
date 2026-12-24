@@ -98,7 +98,7 @@ theorem resume
         buf token.data.length t back ∧
       Returns p back (Success live r sp fresh ptr token.data m) := by
   obtain ⟨_, link, ⟨top, gp, tp, stack, _, err⟩, dst, _, src, _, _, _, last,
-    depth, _, cursor, _, reader, vec, args, prior, saved, frame, exit, kept⟩ := ready
+    depth, _, cursor, _, reader, vec, args, prior, saved, frame, exit, kept, _⟩ := ready
   obtain ⟨pc, regs, after⟩ := t
   obtain ⟨addr, restored, header, item, preserve⟩ := filled
   dsimp only at addr restored header item preserve

@@ -80,7 +80,8 @@ theorem HashEntry.derExit
   have now : ReturnState flags signature.data key.data s a.mem := mem.symm ▸ caller
   rw [← mem] at head
   obtain ⟨last, release, beforeRet, back, run, ret, step, pc, restore, no, finalMem⟩ :=
-    releaseReaderFrom (r := s.regs) (q := registers flags) ⟨s, now.call, rfl⟩ now.inner
+    releaseReaderFrom (cap := 20) (by decide) (r := s.regs) (q := registers flags)
+      ⟨s, now.call, rfl⟩ now.inner
       now.cell now.key current size loc spEq (gpEq.trans (global.trans gp))
       (tpEq.trans (thread.trans tp)) empty stop head
   have saved := finalMem.trans mem

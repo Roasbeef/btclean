@@ -59,13 +59,13 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The locking return restores the verifier's live registers, saved
 frame and release code for either interpreter result. -/
-theorem verifierFrom {q : Nat → Word}
+theorem verifierFrom {q : Nat → Word} {script : List UInt8}
     (call : ∃ s, Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 q 328 (q 11) 344 s ∧
       s.regs = r)
     (frame : q 2 = sp + 720 ∧ q 1 &&& ~~~1 = q 1)
     (outer : Verify.Saved out.mem sp 0xc0ffee q) (key : readLE out.mem 0x6028 8 = 0xc0ffee)
     (restored : GetOp.Restored r out.regs)
-    (image : ImageAt hash out.mem) (size : hash.length = 20)
+    (image : ScriptImage script out.mem) (size : script.length ≤ 10000)
     (mapped : Text.Mapped coreRV64VerifyScriptBase coreRV64VerifyScript out.mem) :
     Verify.Cleanup permissions live coreRV64VerifyScriptBase sp 0x6028 0xc0ffee q out.mem ∧
     Text.Mapped coreRV64VerifyScriptBase Verify.truthCode out.mem ∧

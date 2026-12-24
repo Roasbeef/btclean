@@ -35,6 +35,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The method holds copies of the key and the whole signature. -/
 structure SignatureCopied (script code signature key : List UInt8)
     (buffer ptr address array : Word) (r : Nat → Word) (s t : State) : Prop where
@@ -54,6 +56,7 @@ structure SignatureCopied (script code signature key : List UInt8)
   /-- The writes stay in the checker's frame and the allocation. -/
   confined : Local s.mem t.mem
 
+omit room in
 /-- Both copy paths reach the update of the vector for any locking script. -/
 theorem copyBytes {keep : Word → Prop} (image : ScriptImage script s.mem)
     (size : script.length ≤ 10000)

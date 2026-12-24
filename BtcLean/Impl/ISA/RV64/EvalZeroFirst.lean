@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EvalConstants
 import BtcLean.Impl.ISA.RV64.EvalZeroReader
 import BtcLean.Impl.ISA.RV64.EvalPayloadFrame
 
@@ -38,13 +39,14 @@ theorem firstZeroLength (prog : Program p m base sp guard canary r data stop (op
       readLE t.mem (sp + 112) 8 = r 12 &&& 64 ∧
       readLE t.mem (sp + 208) 8 = data + word (Script.Token.mk op []).byteSize ∧
       readLE t.mem (sp + 204) 4 = word op.toNat ∧ Output.Header t.mem (sp + 312) 0 0 0 ∧
-      AfterRead r m t.mem sp ∧ ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
-  obtain ⟨⟨pc, rs, mem⟩, init, waiting, frame, reader, atEnd, view, saved, exit⟩ :=
-    firstReader prog small
+      Constants r sp data t.mem ∧ AfterRead r m t.mem sp ∧
+      ∃ saved, ExitFrame p saved t.mem base sp guard canary r) := by
+  obtain ⟨⟨pc, rs, mem⟩, init, ⟨waiting, _, args⟩, frame, reader, atEnd, view, saved, exit⟩ :=
+    firstReader prog small true
   obtain ⟨atLoop, live, ver, position, active, last, refs, depth, count, minimal,
     cursor, empty, _, _⟩ := waiting.1
   dsimp only at atLoop live ver position active last refs depth count minimal cursor
-  dsimp only at empty frame reader atEnd view exit
+  dsimp only at empty frame reader atEnd view exit args
   subst pc
   have stack := live.1
   have script := live.2.2.2.2.1
@@ -71,6 +73,9 @@ theorem firstZeroLength (prog : Program p m base sp guard canary r data stop (op
     (same _ (by decide) (by decide) (by decide)).trans depth,
     (same _ (by decide) (by decide) (by decide)).trans count,
     (same _ (by decide) (by decide) (by decide)).trans minimal, next, opcode, vec,
+    ⟨(same _ (by decide) (by decide) (by decide)).trans waiting.2, args.after
+      ⟨same _ (by decide) (by decide) (by decide), same _ (by decide) (by decide) (by decide),
+        same _ (by decide) (by decide) (by decide), same _ (by decide) (by decide) (by decide)⟩⟩,
     fun a n low high => (keep _ _ (clearSlots low high)).trans (frame a n low high), saved,
     exit.afterReader keep reader.cell.2.2 reader.key.2 (path.mapped exit.image exit.exec.2)⟩
 

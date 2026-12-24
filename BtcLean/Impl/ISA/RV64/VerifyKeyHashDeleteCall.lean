@@ -31,6 +31,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {data : Word} {out : State}
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The helper passes its two local scripts to the linked deletion
 routine and keeps the active interpreter arguments in saved registers. -/
 structure AtDelete (array : Word) (s t : State) (bits : Word := 0) : Prop where

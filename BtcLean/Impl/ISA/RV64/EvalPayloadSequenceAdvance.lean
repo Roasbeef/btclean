@@ -42,7 +42,7 @@ independently of stack depth, and branches on the suffix length. -/
 theorem advanceAt
     (setup : Context p live m r bias fn sp guard canary data stop program)
     (site : s.pc = bias + coreRV64EvalScriptBase + 508)
-    (state : Registers r sp stop n s.regs) (limit : n < 1000)
+    (state : Registers r sp stop n s.regs) (limit : n < 1000) (zero : s.regs 21 = 0)
     (frame : Stable p live (bias + coreRV64EvalScriptBase) sp guard canary r m s.mem)
     (stack : Store p live s.mem (r 10) items array count buf cap)
     (vector : Output.Header s.mem (sp + 312) buf a (buf + word cap))
@@ -52,7 +52,7 @@ theorem advanceAt
     ∃ t, CheckedTrace p s t ∧ t.pc = nextPC base suffix ∧
       Position p live base sp guard canary stop r m items array count buf cap cursor t (n + 1) := by
   obtain ⟨pc, rs, heap⟩ := s
-  dsimp only at site state cur frame stack images vector
+  dsimp only at site state zero cur frame stack images vector
   subst pc
   have prog := setup.prog
   have image := images prog.ready.text prog.ready.exec setup.copy.reserved.image
@@ -62,16 +62,16 @@ theorem advanceAt
       (top.symm ▸ prog.aligned) (fun _ _ => rfl) active idx (by omega)
       (top.symm ▸ frame.depth) (by rw [top, cur, last]; exact src.after frame.prior)
   refine ⟨_, trace, rfl, ⟨⟨⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, flag, ?_⟩,
-    frame, stack, ⟨_, vector⟩, cur, images⟩⟩
+    frame, stack, ⟨_, vector⟩, cur, images, ?_⟩⟩
   all_goals
-    simp (disch := decide) only [keep, top, gp, tp, obj, script, err, ver, pos, last]
+    simp (disch := decide) only [keep, top, gp, tp, obj, script, err, ver, pos, last, zero]
 
 /-- After the stack-size check, the linked increment and cursor branch
 restore the invariant with one more item, or reach balanced cleanup. -/
 theorem advance
     (setup : Setup p live m r bias fn sp guard canary data stop program)
     (site : s.pc = bias + coreRV64EvalScriptBase + 508)
-    (state : Registers r sp stop n s.regs) (limit : n < 1000)
+    (state : Registers r sp stop n s.regs) (limit : n < 1000) (zero : s.regs 21 = 0)
     (frame : Stable p live (bias + coreRV64EvalScriptBase) sp guard canary r m s.mem)
     (stack : Store p live s.mem (r 10) items array count buf cap)
     (length : items.length = n + 1)
@@ -82,9 +82,9 @@ theorem advance
     ∃ t, CheckedTrace p s t ∧ t.pc = nextPC base suffix ∧
       Current p live base sp guard canary stop r m items array count buf cap cursor t := by
   obtain ⟨t, path, pc, h⟩ :=
-    advanceAt setup.context site state limit frame stack vector cur src images
+    advanceAt setup.context site state limit zero frame stack vector cur src images
   rw [← length] at h
-  exact ⟨t, path, pc, h.regs, h.frame, h.stack, h.vector, h.cur, h.images⟩
+  exact ⟨t, path, pc, h.regs, h.frame, h.stack, h.vector, h.cur, h.images, h.version⟩
 
 /-- The two checked insertion traces have the same continuation.
 Only the growth route releases the previous allocation. -/

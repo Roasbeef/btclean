@@ -40,6 +40,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The helper stands before its first encoding check with the deletion done. -/
 structure Prepared (script signature key : List UInt8) (ptr address array buffer : Word)
     (t v : State) (ctx : LoopFrame) : Prop where
