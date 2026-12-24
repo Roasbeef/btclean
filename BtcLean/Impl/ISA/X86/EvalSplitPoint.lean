@@ -53,7 +53,50 @@ structure Prior (p : Permissions) (live : Word → Prop) (m : Memory) (r : Nat �
   outside : Eval.Outside err (r 9) (r 7) 24
 
 /-- The linked first read of a fresh script sees its opcode and
-advances the cursor while preserving every existing item. -/
+advances the cursor while preserving every existing item and the saved
+arguments of the interpreter call. -/
+theorem readWithInputs
+    (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
+    (prior : Prior p live m r low err old count items)
+    (small : (op :: tail).length ≤ 10000) (off : (r 2).truncate 32 &&& 64 = 0)
+    (parse : Script.Token.read op tail = some (token, rest))
+    (pos : 0 < token.data.length)
+    (runtime : Payload.Runtime p (occupied live old count items) response base sp low
+      ⟨base, r, f, m, fs⟩) :
+    ∃ buf s heap,
+      Allocated p (occupied live old count items) response base sp low buf token.data.length
+        ⟨base, r, f, m, fs⟩ s ∧
+      Point p live r m low sp fs err ret stop old count items buf token.data.length
+        (base + 533) (data + word token.byteSize) 0 token.data s ∧
+      s.regs 0 = 1 ∧ readLE s.mem (sp + 180#64) 4 = word token.opcode.toNat ∧
+      ExitFrame p heap base sp fs ret err r ∧ InputSlots s.mem sp data (r 1) r := by
+  have keep : ∀ a, live a → occupied live old count items a :=
+    fun _ h => .inl (.inl h)
+  have more := env.extend keep
+  obtain ⟨buf, s, first, ⟨ops, position⟩, inputs, heap,
+    ⟨pc, tls, regs, kept, yes, opcode, iter, alloc, reader⟩,
+    before, exit, depth, active, minimal, last, slot, ver, refs⟩ :=
+    firstWithInputs (f := f) prog more small parse pos runtime
+  have frame := readFrame (token := token) more off first before exit kept refs depth ops
+    minimal last slot ver
+  have state : Frame p live r m low sp fs err ret stop s.mem :=
+    { frame with
+      prior := fun _ _ field =>
+        frame.prior _ _ ⟨field.1.mono keep, field.2⟩
+      mapped := fun image ex span => frame.mapped image ex (span.mono keep) }
+  have main := env.copy.output
+  have outside := Output.narrow env.reserved.away.flip (show 1848 ≤ 1856 by decide)
+  refine ⟨buf, s, heap, first, ⟨pc, tls, regs, state,
+    readStack env prior.scratch prior.record prior.stored prior.depth prior.bound
+      before kept alloc, ?_, reader, iter, position, active⟩, yes, opcode, exit, inputs⟩
+  apply prior.head.after
+  intro i hi
+  exact (kept.external ((main.1.mono keep).field i 8 hi)
+    (main.2.2.2.field i 8 hi) (outside.field i 8 hi)).trans
+      ((before _ _ (outside.field i 8 hi)).trans (pending_read _ (prior.outside.field i 8 hi)))
+
+/-- The first read of a fresh script preserves every existing item. -/
 theorem read
     (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
     (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
@@ -70,29 +113,8 @@ theorem read
         (base + 533) (data + word token.byteSize) 0 token.data s ∧
       s.regs 0 = 1 ∧ readLE s.mem (sp + 180#64) 4 = word token.opcode.toNat ∧
       ExitFrame p heap base sp fs ret err r := by
-  have keep : ∀ a, live a → occupied live old count items a :=
-    fun _ h => .inl (.inl h)
-  have more := env.extend keep
-  obtain ⟨buf, s, first, ⟨ops, position⟩, heap,
-    ⟨pc, tls, regs, kept, yes, opcode, iter, alloc, reader⟩,
-    before, exit, depth, active, minimal, last, slot, ver, refs⟩ :=
-    firstWithCounters (f := f) prog more small parse pos runtime
-  have frame := readFrame (token := token) more off first before exit kept refs depth ops
-    minimal last slot ver
-  have state : Frame p live r m low sp fs err ret stop s.mem :=
-    { frame with
-      prior := fun _ _ field =>
-        frame.prior _ _ ⟨field.1.mono keep, field.2⟩
-      mapped := fun image ex span => frame.mapped image ex (span.mono keep) }
-  have main := env.copy.output
-  have outside := Output.narrow env.reserved.away.flip (show 1848 ≤ 1856 by decide)
-  refine ⟨buf, s, heap, first, ⟨pc, tls, regs, state,
-    readStack env prior.scratch prior.record prior.stored prior.depth prior.bound
-      before kept alloc, ?_, reader, iter, position, active⟩, yes, opcode, exit⟩
-  apply prior.head.after
-  intro i hi
-  exact (kept.external ((main.1.mono keep).field i 8 hi)
-    (main.2.2.2.field i 8 hi) (outside.field i 8 hi)).trans
-      ((before _ _ (outside.field i 8 hi)).trans (pending_read _ (prior.outside.field i 8 hi)))
+  obtain ⟨buf, s, heap, first, point, yes, opcode, exit, _⟩ :=
+    readWithInputs prog env prior small off parse pos runtime
+  exact ⟨buf, s, heap, first, point, yes, opcode, exit⟩
 
 end BtcLean.Impl.ISA.X86.Eval.Payload.Split

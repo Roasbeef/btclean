@@ -104,12 +104,11 @@ theorem lower (span : Span live a n) : Span below a n :=
 /-- The copy survives every change that keeps its header and all data
 outside the caller's memory. -/
 theorem SavedStack.after (copy : SavedStack m items)
-    (head : ∀ j, j + 8 ≤ 24 →
-      readLE out (sp + 2016#64 + word j) 8 = readLE m (sp + 2016#64 + word j) 8)
+    (head : Output.Header out (sp + 2016#64) backup (cell items.length) (cell items.length))
     (keep : ∀ a k, (∀ b n, Span live b n → DisjointRead b n a k) →
       readLE out a k = readLE m a k) : SavedStack out items := by
   refine { copy with
-    header := copy.header.after head
+    header := head
     entries := copy.entries.after (StackItems.headersOfReads fun i k fit => ?_)
       (copy.owned.protectedReads fun a n _ gap => keep a n fun _ _ span => gap _ _ (lower span)) }
   rw [savedFrom_length] at fit
