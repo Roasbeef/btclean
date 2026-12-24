@@ -98,7 +98,7 @@ structure AtInsert (signature : List UInt8) (array : Word) (b z : State) : Prop 
   exec : TextAccess permissions coreRV64PrevectorInsertBase coreRV64PrevectorInsert.size
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The builder reads the length of the original signature, constructs
 the marker byte and calls the first insertion with its guard intact. -/

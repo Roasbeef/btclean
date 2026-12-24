@@ -40,7 +40,7 @@ variable {a b c d out x y z : State}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {keep : Word → Prop}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The allocation separates two checked traces. The operator runs
 at a loaded entry and may reuse only a fresh one-byte region. -/

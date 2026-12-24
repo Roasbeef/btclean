@@ -53,7 +53,7 @@ open Tokenizer (Keeps)
 
 variable {k : Word} {heap final : Memory}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- While the header stays inline, the builder writes only its own frame,
 the nested 64-byte frame, and the destination prevector. -/

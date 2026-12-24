@@ -38,7 +38,7 @@ open Eval.Dup (LoopRegs)
 
 variable {a b c d out x y z : State}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The successful copy uses the prepared first header and writes
 one byte to the allocation. -/

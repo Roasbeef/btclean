@@ -33,7 +33,7 @@ set_option maxRecDepth 65536
 variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Word}
   {flags : Flags} {script code signature key : List UInt8} {s t : State}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 omit room in
 /-- A finite return is a run of checked instructions. -/

@@ -53,7 +53,7 @@ open Tokenizer (Keeps)
 
 variable {heap : Memory}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 omit room in
 /-- An update confined to the destination leaves the saved builder registers intact. -/

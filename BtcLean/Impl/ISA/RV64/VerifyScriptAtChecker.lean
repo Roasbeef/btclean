@@ -35,7 +35,7 @@ variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Wor
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 omit room in
 /-- The checker object still names the linked ECDSA method. -/

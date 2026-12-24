@@ -19,11 +19,11 @@ open BtcLean.Impl.Btcd.RiscV
 open Core.SequencePool (reader)
 
 /-- The stack capacity and the reader's allocation at a signature check. -/
-class StackRoom where
+class StackRoom (Address : Type) where
   /-- The number of slots in the main stack's array. -/
   slots : Nat
   /-- The buffer that held the last pushed bytes. -/
-  buffer : Word
+  buffer : Address
   /-- The size of that buffer. -/
   size : Nat
   /-- The array has a slot for each operand. -/
@@ -32,6 +32,6 @@ class StackRoom where
   few : slots ≤ 2000
 
 /-- After two pushes, DUP and the commitment, the array has four slots. -/
-instance fourSlots : StackRoom := ⟨4, reader 20, 20, by decide, by decide⟩
+instance fourSlots : StackRoom (BitVec 64) := ⟨4, reader 20, 20, by decide, by decide⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

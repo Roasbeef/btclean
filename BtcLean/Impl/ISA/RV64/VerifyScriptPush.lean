@@ -33,7 +33,7 @@ open Core.SequencePool (signatureBuffer)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The two storage choices share an actual builder call, the three
 header encodings and the return with a canonical push. -/

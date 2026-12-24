@@ -72,7 +72,7 @@ theorem Refusal.untouched (h : Refusal pk c w) {a : Word} {k : Nat} (safe : Unto
   exact h.reads a k (away (by omega)) (away (by omega)) (away (by omega)) (away (by omega))
     (away (by omega))
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The refusal leaves both operands and the array in place. -/
 theorem Refusal.store (refused : Refusal pk c w)

@@ -34,7 +34,7 @@ open Core.SequencePool (reader)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The helper has its original operands and the exact CScript for
 FindAndDelete at the instruction after the builder returns. -/

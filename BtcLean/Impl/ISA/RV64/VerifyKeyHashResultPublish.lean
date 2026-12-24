@@ -42,7 +42,7 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- Publish the exact length of the new first element, then advance
 the main stack end by a single slot. -/

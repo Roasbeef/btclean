@@ -41,7 +41,7 @@ variable {a b c d out x y z : State}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {keep : Word → Prop}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- From the allocator return, the pointer stores and byte copy fill
 one slot at the base of the current array. -/

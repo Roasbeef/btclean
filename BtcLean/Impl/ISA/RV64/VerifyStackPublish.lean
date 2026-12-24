@@ -37,7 +37,7 @@ set_option maxRecDepth 65536
 variable {c w : State} {pk signature key : List UInt8} {p q : Word} {ok : Bool}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The run from the helper's return `w` to the head of the loop. -/
 structure Published (signature key : List UInt8) (p q : Word) (ok : Bool) (w z : State) :

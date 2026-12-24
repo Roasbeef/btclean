@@ -46,7 +46,7 @@ open VerifySequenceFixture (bounded)
 
 /-- The digest source remains live together with both original
 items and all the array slots while the copy is constructed. -/
-def retained [room : StackRoom] (ptr address array : Word)
+def retained [room : StackRoom (BitVec 64)] (ptr address array : Word)
     (signature key : List UInt8) : Word → Prop :=
   Eval.Payload.Sequence.protect (withRegion live room.buffer room.size)
     [(ptr, signature), (address, key)] array room.slots

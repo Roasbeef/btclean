@@ -41,7 +41,7 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The linked initialization writes all three header words, reloads
 the exact source length and takes the short copy branch. -/

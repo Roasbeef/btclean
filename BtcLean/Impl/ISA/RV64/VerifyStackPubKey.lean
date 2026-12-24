@@ -46,7 +46,7 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {coins : List Coin} {f
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64} {cap : Nat}
 
 /-- The array has two slots and the reader's buffer holds the key. -/
-abbrev keyRoom (cap : Nat) : StackRoom := ⟨2, reader cap, cap, by decide, by decide⟩
+abbrev keyRoom (cap : Nat) : StackRoom (BitVec 64) := ⟨2, reader cap, cap, by decide, by decide⟩
 
 /-- Everything that the interpreter holds lies below the helper's buffer. -/
 theorem keySpace (early : Earlier live [(p, signature.data), (q, key.data)])

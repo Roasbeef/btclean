@@ -144,7 +144,7 @@ structure Left (value : Word) (r : Nat → Word) (s t : State) : Prop where
   /-- The release changes no visible byte. -/
   mem : t.mem = s.mem
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- After the size test every script code leads to the caller. -/
 theorem ScriptMemory.leave (h : ScriptMemory version script code signature key buffer ptr address

@@ -32,7 +32,7 @@ open VerifyWitness (sp)
 open Eval.Payload.Sequence (Store)
 open Core.SequencePool (reader)
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The original vector is a nonempty readable signature range,
 disjoint from every low live region. -/
@@ -68,6 +68,7 @@ theorem AtInsert.entryGuard (h : AtInsert signature array b z) :
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit room in
 /-- The whole header path keeps the live guard for the epilogue. -/
 theorem AtHeader.guard (h : AtHeader script signature array b y u)
     (entered : AtInsert signature array b z) : readLE u.mem 0x6028 8 = 0xc0ffee :=

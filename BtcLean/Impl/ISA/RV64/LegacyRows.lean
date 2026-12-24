@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.LegacyLoops
+import BtcLean.Impl.ISA.RV64.LegacyOutputRow
 
 /-!
   # The records after the edits of RV64 calcSignatureHash
@@ -19,25 +19,6 @@ open BtcLean.Impl.ISA.Spend (rowAt pass read_same)
 
 variable {p : Permissions} {c : Copy} {m heap out : Memory} {i q : Nat} {ptr len cap : Word}
   {blanked cleared : Bool}
-
-/-- An edited input record relative to the memory before the edits. -/
-structure InputRow (m heap : Memory) (row ptr len : Word) (clear : Bool) : Prop where
-  /-- The outpoint is unchanged. -/
-  outpoint : ∀ b < 40, heap (row + word b) = m (row + word b)
-  /-- The script pointer. -/
-  ptr : readLE heap (row + 40) 8 = ptr
-  /-- The script length. -/
-  len : readLE heap (row + 48) 8 = len
-  /-- The sequence is zero or unchanged. -/
-  sequence : readLE heap (row + 88) 4 = if clear then 0 else readLE m (row + 88) 4
-
-/-- An edited output record relative to the memory before the edits. -/
-structure OutputRow (m heap : Memory) (row : Word) (blank : Bool) : Prop where
-  /-- Without an edit the record is unchanged. -/
-  same : blank = false → ∀ b < 32, heap (row + word b) = m (row + word b)
-  /-- A blank output has the value -1 and no script. -/
-  blank : blank = true →
-    readLE heap row 8 = -1 ∧ readLE heap (row + 8) 8 = 0 ∧ readLE heap (row + 16) 8 = 0
 
 /-- All records after some of the edits. -/
 structure Rows (c : Copy) (m : Memory) (i : Nat) (ptr len : Word) (blanked cleared : Bool)

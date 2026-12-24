@@ -28,7 +28,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The state of the caller when it enters the signature helper with a
 nonempty signature and the given script code. -/
-structure SigCall [room : StackRoom] (script signature key : List UInt8)
+structure SigCall [room : StackRoom (BitVec 64)] (script signature key : List UInt8)
     (ptr address array bits : Word)
     (t : State) : Prop where
   /-- The script code is nonempty and within the interpreter's limit. -/
@@ -70,7 +70,7 @@ theorem VectorAtSigCall.toSigCall {ctx : LoopFrame}
     exact checkArgs call.args call.bind
   omega
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- Writes confined to the helper frame and its buffer keep both operands. -/
 theorem SigCall.storeAfter {script : List UInt8} {bits : Word} {heap : Memory}

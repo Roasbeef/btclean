@@ -37,7 +37,7 @@ variable {m : Memory} {c t w z out : State} {sig pk signature key : List UInt8} 
   {items : Items} {ok empty : Bool}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The helper leaves both operands and the array in place. -/
 theorem Reply.store (reply : Reply pk ok c w)

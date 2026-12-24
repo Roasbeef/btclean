@@ -31,7 +31,7 @@ open VerifySequenceFixture (kept)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- At the linked return the inline object encodes precisely the
 original signature and the helper still has its entire locking script. -/

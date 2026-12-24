@@ -90,7 +90,8 @@ theorem image_after {stop cursor buf : Word} {cap n : Nat} {stack : Items}
   exact KeyHash.byte_of_read same
 
 /-- The handler's state at OP_CHECKSIG with the arguments of the helper. -/
-structure AtCheckSig [room : StackRoom] (script signature key : List UInt8) (p q array : Word)
+structure AtCheckSig [room : StackRoom (BitVec 64)]
+    (script signature key : List UInt8) (p q array : Word)
     (flags : Flags) (z t : State) : Prop where
   /-- The handler reaches the helper without a request. -/
   path : CheckedTrace permissions z t
@@ -118,9 +119,9 @@ theorem AtLock.checkSig {n : Nat} (h : AtLock flags sig pk tokens array capacity
     (enough : 2 ≤ room) (most : room ≤ 2000) (signed : 0 < signature.length)
     (change : z.mem = charged c.mem (child sp) n) (held : Eval.DispatchRegs 172 n c.regs z.regs)
     (pc : z.pc = 0 + coreRV64EvalScriptBase + chargedOffset 172) :
-    letI : StackRoom := ⟨room, reader cap, cap, enough, most⟩
+    letI : StackRoom (BitVec 64) := ⟨room, reader cap, cap, enough, most⟩
     ∃ u, AtCheckSig pk signature key p q fresh flags z u := by
-  let _ : StackRoom := ⟨room, reader cap, cap, enough, most⟩
+  let _ : StackRoom (BitVec 64) := ⟨room, reader cap, cap, enough, most⟩
   have ctx := h.context small nonempty
   obtain ⟨_, _, dst, _, bits, checker, _, data, status, _⟩ := h.call
   have err : t.regs 16 = 0x4000 := status

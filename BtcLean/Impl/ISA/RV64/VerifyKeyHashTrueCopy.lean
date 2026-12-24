@@ -37,7 +37,7 @@ open Eval.Dup (LoopRegs)
 
 variable {a b c d out x y z : State}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The short copy reads one from the linked true vector and writes
 that byte to the new allocation before rejoining stack publication. -/

@@ -42,7 +42,7 @@ theorem HelperReads.builder (h : BuilderReads m heap) : HelperReads m heap :=
     (low.storeField 0x5c8 32 (by decide))
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The copy of the script code goes to the helper's object or buffer. -/
 theorem HelperReads.copied (h : KeyHash.AtBuilder script signature key ptr address array t b ctx)

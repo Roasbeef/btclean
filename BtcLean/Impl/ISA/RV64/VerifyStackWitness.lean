@@ -49,7 +49,7 @@ theorem scriptImage_install :
   exact ⟨fun h a fixed => (h a fixed).trans (same a fixed),
     fun h a fixed => (h a fixed).trans (same a fixed).symm⟩
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The helper's call is the same with the bare transaction image. -/
 theorem AtCheckSig.bare

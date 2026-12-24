@@ -34,7 +34,7 @@ open Eval.Payload.Sequence (Store)
 
 variable {cap total : Nat} {keep : Word → Prop} {out : Memory}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The grown object goes through the same shift, size update,
 copy and return as an inline object, with a biased count. -/

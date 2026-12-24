@@ -1,11 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CloneTables
-import BtcLean.Impl.ISA.RV64.ExecuteCloneActive
-import BtcLean.Impl.ISA.RV64.ExecuteCloneByte
-import BtcLean.Impl.ISA.RV64.ExecuteCloneOutputCopy
-import BtcLean.Impl.ISA.RV64.ExecuteCloneOutputPut
-import BtcLean.Impl.ISA.RV64.ExecuteClonePut
-import BtcLean.Impl.ISA.RV64.ExecuteCloneRecord
-import BtcLean.Impl.ISA.Spend.TablePass
+import BtcLean.Impl.ISA.RV64.CloneInputsAt
 
 /-!
   # The two copy loops of RV64 shallowCopyTx
@@ -29,102 +22,7 @@ open BtcLean.Impl.ISA.Spend.TxRead (count entry)
 variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call} {m heap out : Memory}
   {spent n k j : Nat} {a b x row table : Word} {s t : State}
 
-/-- The copy of the inputs into a new array. -/
-def inputs (c : Call) (m : Memory) (row table : Word) : TableCopy :=
-  ⟨row, table, 96, count m (c.tx + 8), entry m (c.tx + 8)⟩
-
-/-- The copy of the outputs into a new array. -/
-def outputs (c : Call) (m : Memory) (row table : Word) : TableCopy :=
-  ⟨row, table, 32, count m (c.tx + 32), entry m (c.tx + 32)⟩
-
-/-- What a loop needs from its surroundings. The memory m is the one at the
-entry of the routine, and heap the one at the start of the loop. -/
-structure Loop (p : Permissions) (H : GoHeap) (c : Call) (d : TableCopy) (from_ : Word)
-    (m heap : Memory) : Prop where
-  /-- The array of records. -/
-  rows : Block p H m heap d.rows (d.width * d.size)
-  /-- The table of pointers. -/
-  table : Block p H m heap d.table (8 * d.size)
-  /-- They do not overlap. -/
-  apart : DisjointRead d.rows (d.width * d.size) d.table (8 * d.size)
-  /-- The original table. -/
-  origin : Span (Input p H c m) from_ (8 * d.size)
-  /-- It is aligned. -/
-  lined : from_.toNat % 8 = 0
-  /-- It leads to the originals. -/
-  lead : ∀ j < d.size, readLE m (from_ + word (8 * j)) 8 = d.src j
-  /-- The originals. -/
-  src : ∀ j < d.size, Span (Input p H c m) (d.src j) d.width
-  /-- They are aligned. -/
-  srcLined : ∀ j < d.size, (d.src j).toNat % 8 = 0
-
 variable {d : TableCopy} {from_ : Word}
-
-private theorem Loop.fresh (loop : Loop p H c d from_ m heap) :
-    ∀ r ∈ d.writes, ∀ i < r.2, ¬H.live m (r.1 + word i) := by
-  intro r mem
-  simp only [TableCopy.writes, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl
-  · exact loop.rows.fresh
-  exact loop.table.fresh
-
-/-- The arrays lie apart from the originals. -/
-theorem Loop.gap (loop : Loop p H c d from_ m heap) : d.Apart where
-  rows := by have := loop.rows.read.1; omega
-  table := by have := loop.table.read.1; omega
-  gap := loop.apart
-  src j hj r mem := GoHeap.free_apart (loop.fresh r mem)
-    ((loop.src j hj).mono fun _ h => h.safe.live)
-
-/-- What holds after some writes to the arrays. -/
-structure Mid (p : Permissions) (H : GoHeap) (c : Call) (m heap out : Memory) (spent : Nat) :
-    Prop where
-  /-- Nothing else changed. -/
-  still : Still H c spent m out
-  /-- The frame is the same. -/
-  same : c.Same heap out
-  /-- The code and the data are in place. -/
-  site : Site p H c m out
-  /-- What was in use stays in use. -/
-  live : ∀ x, H.live heap x → H.live out x
-
-/-- Writes to the arrays keep everything that the loop reads. -/
-theorem Loop.mid (loop : Loop p H c d from_ s.mem heap) (entry : Entry p H c s)
-    (still : Still H c spent s.mem heap) (writes : Changes d.writes heap out) :
-    Mid p H c s.mem heap out spent := by
-  have next := still.fill loop.fresh writes
-  have view := H.view _ _ fun x mine => spare loop.fresh writes (H.self _ _ mine)
-  exact ⟨next, fun i hi => spare loop.fresh writes (entry.area.2 i hi).live, entry.site next,
-    fun x used => by rwa [view.1]⟩
-
-/-- An aligned table can be read at each entry. -/
-theorem slot_access {P : Word → Prop} {t : Word} {n : Nat} (table : Span P t (8 * n))
-    (even : t.toNat % 8 = 0) (lt : j < n) : DataAccess P (t + word (8 * j)) 8 := by
-  refine ⟨?_, table.field (8 * j) 8 (by omega)⟩
-  rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
-  omega
-
-/-- The first loop at its test. -/
-structure InputsAt (c : Call) (m heap : Memory) (row table : Word) (j : Nat) (t : State) :
-    Prop where
-  /-- Execution is at the test. -/
-  pc : t.pc = btcdRV64ShallowCopyTxBase + 234
-  /-- The stack pointer. -/
-  stack : t.regs 2 = c.sp
-  /-- The goroutine. -/
-  thread : t.regs 27 = c.thread
-  /-- The transaction. -/
-  tx : t.regs 5 = c.tx
-  /-- The next entry of the original table. -/
-  next : t.regs 6 = readLE m (c.tx + 8) 8 + word (8 * j)
-  /-- The number of inputs, and the length of the new array. -/
-  size : t.regs 7 = word (count m (c.tx + 8)) ∧ t.regs 8 = word (count m (c.tx + 8))
-  /-- The counter. -/
-  cursor : t.regs 9 = word j
-  /-- The new array. -/
-  rows : t.regs 10 = row
-  /-- The visited records are copied. -/
-  done : (inputs c m row table).Done heap j t.mem
 
 /-- The second loop at its test. -/
 structure OutputsAt (c : Call) (m heap : Memory) (row table : Word) (j : Nat) (t : State) :

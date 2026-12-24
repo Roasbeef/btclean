@@ -43,7 +43,7 @@ variable {bit : Bool}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- From the decision-specific address the real constructor skips
 allocation, writes a null header and skips the copy. It retains every

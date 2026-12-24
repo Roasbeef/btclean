@@ -42,7 +42,7 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- Before a possible byte copy, the destination header and temporary
 length already describe the selected Boolean. -/

@@ -41,7 +41,7 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The stack slot receives begin, initial end and allocation end,
 with the first two equal until publication. -/

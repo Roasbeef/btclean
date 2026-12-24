@@ -55,7 +55,7 @@ variable {n : Nat} {q : Nat → Word}
 
 section AnyRoom
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The original signature header carries its end pointer and the two
 naturally aligned reads that the builder repeats after insertion. -/

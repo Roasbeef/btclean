@@ -52,7 +52,7 @@ structure Exited (cap : Nat) (z out : State) : Prop where
   /-- The status word is clear and nothing else has changed. -/
   mem : out.mem = storeLE 4 z.mem 0x4000 0
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- From the dispatch to the published decision, every read outside scratch
 memory, the first slot, the end of the stack and one byte is unchanged. -/

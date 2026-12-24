@@ -51,7 +51,7 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 omit room in
 /-- The low byte of a machine length stored at offset 29 is exactly

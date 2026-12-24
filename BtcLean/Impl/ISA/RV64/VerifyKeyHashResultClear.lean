@@ -42,7 +42,7 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The constructor clears the first available slot and records
 the byte count of the selected Boolean in a temporary word. -/

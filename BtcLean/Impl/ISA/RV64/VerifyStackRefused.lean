@@ -61,7 +61,7 @@ theorem Home.finishFailed (h : Home flags pk items empty out) (no : out.regs 10 
     ⟨before, result, run, ret, step, rfl⟩, link, restore, answer, ?_, keptMem⟩
   rw [keptMem.read (show Span live 0x4000 4 from kept (by decide)), held, mem]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- From the helper's refusal to the return of VerifyScript. -/
 structure Refused (flags : Flags) (items : Items) (signature key : List UInt8) (p q : Word)

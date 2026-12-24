@@ -35,7 +35,7 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The checker holds a complete copy of the key. -/
 structure KeyCopied (script code signature key : List UInt8) (buffer ptr address array : Word)

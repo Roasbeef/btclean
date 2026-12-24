@@ -33,9 +33,9 @@ theorem operands (at' : Position permissions lockLive (0 + coreRV64EvalScriptBas
       0x6028 0xc0ffee stop r m [(p, signature), (q, key)] array room buf cap cursor c index)
     (dst : r 10 = sp + 56) (enough : 2 ≤ room) (most : room ≤ 2000)
     (signed : 0 < signature.length) :
-    letI : StackRoom := ⟨room, buf, cap, enough, most⟩
+    letI : StackRoom (BitVec 64) := ⟨room, buf, cap, enough, most⟩
     SignatureStore c.mem signature key p q array := by
-  let _ : StackRoom := ⟨room, buf, cap, enough, most⟩
+  let _ : StackRoom (BitVec 64) := ⟨room, buf, cap, enough, most⟩
   have full := KeyHash.slots_of_store at'.stack
   rw [dst] at full
   obtain ⟨pos, fits, header, ⟨bytes, owned, slots⟩, buffer⟩ := full

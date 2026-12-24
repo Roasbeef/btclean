@@ -20,7 +20,7 @@ open BtcLean.Impl.Btcd.RiscV
 open Core.SequencePool (headers headers_nat)
 open VerifySequencePool (permissions)
 
-variable [room : StackRoom] {off a : Word} {n k : Nat}
+variable [room : StackRoom (BitVec 64)] {off a : Word} {n k : Nat}
 
 /-- The address of a field in the first two slots. -/
 theorem slot_nat (low : off.toNat ≤ 48) :
@@ -96,7 +96,7 @@ theorem baseWritable : DataAccess permissions.writable (headers room.slots) 8 :=
   rwa [show headers room.slots + 0 = headers room.slots from BitVec.add_zero _] at this
 
 /-- Prove that a store goes to the frame, the pool or the array. -/
-scoped macro "slot_writable" : tactic =>
+scoped macro (name := slotTactic) "slot_writable" : tactic =>
   `(tactic| first
     | exact writableAt (by decide) | exact baseWritable | exact slotWritable (by decide))
 

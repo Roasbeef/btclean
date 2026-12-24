@@ -30,7 +30,7 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 variable {dst : Word}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The complete checked suffix from the resumed size update through
 the copy loop, guard check and return. -/

@@ -35,7 +35,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {r : Nat → Word} {m heap : Memory} {version buffer ptr address array base : Word}
   {script code signature key : List UInt8} {n : Nat}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- What the encoding checks and the checker read. The executed program and
 the signed script code are independent of each other. -/
@@ -70,7 +70,7 @@ def Spare (base : Word) (n : Nat) : Prop :=
   (0x4000 ≤ base.toNat ∧ base.toNat + n ≤ 0x4004) ∨
     (0x6030 ≤ base.toNat ∧ base.toNat + n ≤ checkFrame.toNat)
 
-omit supplied in
+omit supplied room in
 /-- A single write to spare memory misses the helper's frame and everything above it. -/
 theorem Spare.apart (h : Spare base n) {p : Word} {k : Nat} (low : checkFrame.toNat ≤ p.toNat)
     (fit : p.toNat + k < 2 ^ 64) : DisjointRead base n p k := by
@@ -118,11 +118,11 @@ theorem ScriptMemory.after (h : ScriptMemory version script code signature key b
     exact away (by omega)
   simpa [word] using frame.byte one (by decide : 0 < 1)
 
-omit supplied in
+omit supplied room in
 /-- The scan and encoding frames lie below the helper. -/
 theorem spareScratch : Spare deleteScratch 336 := .inr (by decide)
 
-omit supplied in
+omit supplied room in
 /-- The caller's status word is spare. -/
 theorem spareStatus : Spare 0x4000 4 := .inl (by decide)
 

@@ -43,7 +43,7 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The checker releases its signature copy and returns the verifier's answer. -/
 theorem Digested.release (h : Digested script code signature key buffer ptr address array r
@@ -66,7 +66,7 @@ theorem Digested.release (h : Digested script code signature key buffer ptr addr
     .of_restored keep, mem.symm ▸ inputs, mem.symm ▸
       h.confined.trans fun p k low _ => frame p k (low.storeField 0 1168 (by decide))⟩
 
-omit supplied in
+omit supplied room in
 /-- The release is a checked run, one answered request and a checked return. -/
 theorem releaseSteps (h : CheckerRelease n q y t) : Steps y t := by
   obtain ⟨call, back, path, _, _, _, _, _, _, _, _, _, _, _, _, _, reply, _, _, ret, _⟩ := h

@@ -29,7 +29,7 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 open VerifySequenceFixture (kept writable)
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- A complete inline signature append resumes at the capacity path,
 uses the checked empty suffix move and returns after the copy. -/

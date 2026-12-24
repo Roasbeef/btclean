@@ -42,12 +42,13 @@ open BtcLean.Impl.ISA.SpendImages
 open VerifySequenceFixture (readable)
 
 /-- The interpreter stores a one-byte true vector or an empty false vector. -/
-def resultStack [room : StackRoom] (ok : Bool) (m : Memory) : Memory :=
+def resultStack [room : StackRoom (BitVec 64)] (ok : Bool) (m : Memory) : Memory :=
   if ok then trueStack m else falseStack m
 
 /-- Both decision branches preserve reads outside the result header, scratch,
 stack end and the payload allocated only by the true branch. -/
-theorem resultStack_read [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (m : Memory)
+theorem resultStack_read [room : StackRoom (BitVec 64)] {a : Word} {k : Nat} (ok : Bool)
+    (m : Memory)
     (slot : DisjointRead (headers room.slots) 24 a k)
     (scratch : DisjointRead (child sp + 120) 8 a k)
     (endAt : DisjointRead (sp + 64) 8 a k) (byte : DisjointRead (payload 2) 1 a k) :
@@ -58,7 +59,8 @@ theorem resultStack_read [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (m 
 
 /-- A complete caller region disjoint from the four result writes survives
 both branches of CHECKSIG publication. -/
-theorem resultStack_region [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (m : Memory)
+theorem resultStack_region [room : StackRoom (BitVec 64)] {a : Word} {k : Nat} (ok : Bool)
+    (m : Memory)
     (slot : DisjointRead (headers room.slots) 24 a k)
     (scratch : DisjointRead (child sp + 120) 8 a k)
     (endAt : DisjointRead (sp + 64) 8 a k) (byte : DisjointRead (payload 2) 1 a k) :
@@ -68,7 +70,7 @@ theorem resultStack_region [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (
 
 /-- The selected witness cursors survive release of the operands and the
 replacement of the first stack item by the decision. -/
-theorem resultStack_view [room : StackRoom] (ok : Bool)
+theorem resultStack_view [room : StackRoom (BitVec 64)] (ok : Bool)
     (h : WitnessView permissions m 0x4900 empty) :
     WitnessView permissions (resultStack ok m) 0x4900 empty := by
   have both := resultStack_region (a := 0x4900) (k := 16) ok m

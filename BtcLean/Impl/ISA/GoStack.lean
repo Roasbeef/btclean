@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.GoHeap
+import BtcLean.Impl.ISA.StackInput
 
 /-!
   # The stack area of one routine and of its callees
@@ -21,53 +21,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- A stack area around the base of a frame. -/
-structure StackArea where
-  /-- The base of the frame. -/
-  sp : Word
-  /-- The number of bytes below the base that callees may use. -/
-  depth : Nat
-  /-- The number of bytes from the base that the routine may use. This covers
-  the frame and the argument slots. -/
-  top : Nat
-
 namespace StackArea
-
-/-- A byte outside the area. -/
-def Off (a : StackArea) (x : Word) : Prop :=
-  a.depth + a.top ≤ (x - (a.sp - word a.depth)).toNat
-
-/-- The area of a callee whose frame base lies `k` bytes lower. -/
-def callee (a : StackArea) (k depth top : Nat) : StackArea := ⟨a.sp - word k, depth, top⟩
-
-/-- The facts about an area that do not depend on the memory. -/
-structure Held (p : Permissions) (H : GoHeap) (a : StackArea) : Prop where
-  /-- The area stays inside the goroutine's stack. -/
-  deep : H.floor + a.depth ≤ a.sp.toNat
-  /-- It can be written. -/
-  write : Span p.writable (a.sp - word a.depth) (a.depth + a.top)
-  /-- It can be read. -/
-  read : Span p.readable (a.sp - word a.depth) (a.depth + a.top)
-  /-- The runtime's records lie elsewhere. -/
-  records : ∀ x, H.records x → a.Off x
-
-/-- What the runtime knows about the area. -/
-structure Used (H : GoHeap) (a : StackArea) (m : Memory) : Prop where
-  /-- The frame and the argument slots are in use, and a runtime call leaves
-  them alone. -/
-  area : Span (H.Safe a.sp m) a.sp a.top
-  /-- The whole stack counts as in use. -/
-  whole : ∀ x : Word, H.floor ≤ x.toNat → x.toNat < a.sp.toNat → H.live m x
-
-/-- A byte that the routine reads, or must leave alone. -/
-structure Input (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (x : Word) :
-    Prop where
-  /-- The byte can be read. -/
-  read : p.readable x
-  /-- It lies outside the area. -/
-  away : a.Off x
-  /-- A runtime call leaves it alone. -/
-  safe : H.Safe a.sp m x
 
 /-- What a step of the routine may do to the memory. -/
 structure Step (H : GoHeap) (a : StackArea) (spent : Nat) (m heap : Memory) : Prop where

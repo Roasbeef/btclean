@@ -1,7 +1,4 @@
-import BtcLean.Impl.ISA.LegacyCheckImages
-import BtcLean.Impl.ISA.RV64.EcdsaCall
-import BtcLean.Impl.ISA.RV64.LegacyEnv
-import BtcLean.Impl.ISA.RV64.RemovalSite
+import BtcLean.Impl.ISA.RV64.BaseVerifyReceiver
 
 /-!
   # The surroundings of one RV64 base signature check
@@ -27,86 +24,6 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
 open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned)
-
-/-- The addresses and the index of one call. -/
-structure Call where
-  /-- The base of the 160-byte frame. -/
-  sp : Word
-  /-- The current goroutine. -/
-  thread : Word
-  /-- The return link. -/
-  back : Word
-  /-- The base verifier. -/
-  ptr : Word
-  /-- The script engine. -/
-  vm : Word
-  /-- The first byte of the script code. -/
-  src : Word
-  /-- The capacity of the script slice. -/
-  cap : Nat
-  /-- The first byte of the signature. -/
-  sig : Word
-  /-- The first byte of the signature without its hash type. -/
-  der : Word
-  /-- The capacity of that slice. -/
-  derCap : Nat
-  /-- The first byte of the public key. -/
-  key : Word
-  /-- The capacity of the key slice. -/
-  keyCap : Nat
-  /-- The signed input. -/
-  index : Nat
-
-/-- The stack area of the call. The hash routine needs 240 bytes for its
-frame, and the depth covers the hash and the ECDSA call below it. -/
-def Call.area (c : Call) (S V : Service) : StackArea := ⟨c.sp, 240 + S.depth + V.depth, 176⟩
-
-/-- All linked code of the call. -/
-def texts : List (Word × Array (BitVec 8)) :=
-  [(btcdRV64BaseSigVerifierVerifyBase, btcdRV64BaseSigVerifierVerify),
-    (btcdRV64CheckSignatureBase, btcdRV64CheckSignature),
-    (btcdRV64VerifySigCheckBase, btcdRV64VerifySigCheck),
-    (btcdRV64ECDSAVerifyBase, btcdRV64ECDSAVerify)] ++ (Removal.texts ++ Legacy.texts)
-
-/-- The facts of one call that do not depend on the memory. -/
-structure Frame (p : Permissions) (H : GoHeap) (S V : Service) (c : Call) (size width : Nat) :
-    Prop where
-  /-- The link is even. -/
-  even : c.back &&& ~~~1 = c.back
-  /-- The frame, the receiver, the engine and the goroutine are aligned. -/
-  aligned : c.sp.toNat % 8 = 0 ∧ c.ptr.toNat % 8 = 0 ∧ c.vm.toNat % 8 = 0 ∧
-    (c.thread + 16).toNat % 8 = 0
-  /-- The stack area is available. -/
-  held : (c.area S V).Held p H
-  /-- The hash call covers the frames of the earlier steps. -/
-  deep : 296 ≤ S.depth
-  /-- The script fits its capacity, which is a valid Go slice capacity. -/
-  room : size ≤ c.cap ∧ c.cap < 2 ^ 63
-  /-- The script length is in the range of the byte routines. -/
-  small : size < 2 ^ 31
-  /-- The signature is within the element limit. -/
-  limit : width ≤ 520
-  /-- All linked code is executable. -/
-  code : ∀ t ∈ texts, TextAccess p t.1 t.2.size
-
-/-- The fields of the base verifier. -/
-structure Receiver (c : Call) (code sig key : List UInt8) (method : UInt8) (m : Memory) :
-    Prop where
-  /-- The engine. -/
-  engine : readLE m c.ptr 8 = c.vm
-  /-- The whole signature. -/
-  sigAt : readLE m (c.ptr + 8) 8 = c.sig ∧ readLE m (c.ptr + 16) 8 = word sig.length
-  /-- The signature without its hash type. -/
-  derAt : readLE m (c.ptr + 32) 8 = c.der ∧ readLE m (c.ptr + 40) 8 = word sig.dropLast.length ∧
-    readLE m (c.ptr + 48) 8 = word c.derCap
-  /-- The public key. -/
-  keyAt : readLE m (c.ptr + 56) 8 = c.key ∧ readLE m (c.ptr + 64) 8 = word key.length ∧
-    readLE m (c.ptr + 72) 8 = word c.keyCap
-  /-- The script code. -/
-  scriptAt : readLE m (c.ptr + 80) 8 = c.src ∧ readLE m (c.ptr + 88) 8 = word code.length ∧
-    readLE m (c.ptr + 96) 8 = word c.cap
-  /-- The hash type. -/
-  method : readLE m (c.ptr + 104) 4 = method.toBitVec.zeroExtend 64
 
 /-- The memory facts that hold during the whole call. The signature cache is
 off. -/

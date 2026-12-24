@@ -34,7 +34,7 @@ variable {c z u v w : State} {pk signature key : List UInt8} {flags : Flags}
   {p q array buffer : Word} {n : Nat} {ctx : LoopFrame}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- A refusal of the helper resumes the interpreter after its call. -/
 theorem AtCheckSig.refusal (call : AtCheckSig pk signature key p q array flags z u)

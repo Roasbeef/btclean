@@ -34,7 +34,7 @@ variable {m heap : Memory} {hash signature key : List UInt8} {ptr address array 
   {items : Items} {p : Permissions} {keep : Word → Prop} {stack buf cursor : Word}
   {count cap position : Nat} {s t : State} {ctx : LoopFrame}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The caller's two operands with a nonempty signature. The key may be
 null, in which case its header is present but no payload is allocated. -/
@@ -88,6 +88,7 @@ theorem VectorActive.toOwned (h : VectorActive hash items array position count c
     Active hash items array position count cursor s ctx :=
   ⟨h.image, h.control, h.baseVersion, h.caller, h.current, h.vector, store_of_slots h.store full⟩
 
+omit room in
 /-- The original CHECKSIG call is also a call on the two vectors. -/
 theorem AtSigCall.toVector (h : AtSigCall hash signature key ptr address array s t ctx) :
     VectorAtSigCall hash signature key ptr address array s t ctx := by
@@ -101,6 +102,7 @@ theorem AtSigCall.signed (h : AtSigCall hash signature key ptr address array s t
     0 < signature.length :=
   h.active.store.contents.2.1.head.1
 
+omit room in
 /-- With two nonempty operands, a vector call has the original owned form. -/
 theorem VectorAtSigCall.toOwned
     (h : VectorAtSigCall hash signature key ptr address array s t ctx)

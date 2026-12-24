@@ -57,7 +57,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 section AnyRoom
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The signature builder receives an empty inline destination and the complete
 unlocking signature vector. Its caller retains the script code and both inputs. -/

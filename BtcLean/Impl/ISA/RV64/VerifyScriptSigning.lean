@@ -45,7 +45,7 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {signed : BtcLean.Scri
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64}
   {P : State → Prop}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- Every reply sequence of the signing routine returns this digest. SINGLE
 without an output of the same index copies a constant and calls no writer. -/
@@ -146,6 +146,7 @@ theorem AtChecker.decides
     exact .inl ⟨Spend.verifyEncoded_of_failed_parse (.inl (Spend.keyParses_of_bad_shape good)),
       good, y, t, steps, done⟩
 
+omit room in
 /-- The statement is inhabited: some reply sequence returns the decision. -/
 theorem Decides.witness (h : Decides encode compact tx i signed signature key r w ok) :
     ∃ y t, Decided ok r w y t := by

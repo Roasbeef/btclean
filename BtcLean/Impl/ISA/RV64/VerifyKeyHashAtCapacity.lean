@@ -28,7 +28,7 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- The RV64 builder state immediately after the capacity test.
 The original header and operands remain in the previous memory. -/

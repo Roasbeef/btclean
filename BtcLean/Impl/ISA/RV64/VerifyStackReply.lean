@@ -59,7 +59,7 @@ structure Reply (script : List UInt8) (ok : Bool) (c w : State) : Prop where
   /-- The linked image is intact. -/
   image : ScriptImage script w.mem
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- A decision of the helper resumes the interpreter after its call. -/
 theorem AtCheckSig.reply (call : AtCheckSig pk signature key p q array flags z u)

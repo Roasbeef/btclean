@@ -30,7 +30,7 @@ open Core.SequencePool (signatureBuffer)
 
 variable {data : Word} {out : State}
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 omit room in
 /-- Restoring the callee-saved registers restores the interpreter

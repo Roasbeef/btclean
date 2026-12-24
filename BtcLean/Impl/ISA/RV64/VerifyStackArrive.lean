@@ -157,7 +157,7 @@ theorem AtLock.home (h : AtLock flags sig pk tokens array capacity items t)
   rw [keep (by simpa using fields.field 0 8 (by decide)) (.inr (.inl (by decide))), second]
   exact view.2.2
 
-variable [room : StackRoom]
+variable [room : StackRoom (BitVec 64)]
 
 /-- Outside these addresses nothing changes after the dispatch. -/
 theorem Reply.untouched (h : Reply pk ok c w)
