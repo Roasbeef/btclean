@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.Spend.Box
 import BtcLean.Impl.ISA.TokenizerImages
+import BtcLean.Impl.ISA.X86.GoInputs
 import BtcLean.Impl.ISA.X86.GoKept
 import BtcLean.Impl.ISA.X86.GoNested
 import BtcLean.Impl.ISA.X86.GoNew
@@ -54,6 +55,18 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout}
 theorem NewError.before (h : NewError p H value code ptr len m heap)
     (grown : H.Grown cost start m) : NewError p H value code ptr len start heap :=
   ⟨h.1, h.2.1.before grown, h.2.2⟩
+
+/-- The later steps of a routine keep the error that a callee returned. -/
+theorem NewError.after (h : NewError p H value code ptr len m heap)
+    (f : GoFrame p H ⟨sp, depth, L.top⟩ g I start m)
+    (k : Kept p H L sp g depth I start heap l cost out) :
+    NewError p H value code ptr len m out := by
+  obtain ⟨lined, new, first, second, third⟩ := h
+  have own := Source.owned (new.owned f)
+  have zero := k.load own 0 8 (by decide)
+  rw [BitVec.add_zero] at zero
+  exact ⟨lined, new.after k.effect.grown, zero.trans first,
+    (k.load own 8 8 (by decide)).trans second, (k.load own 16 8 (by decide)).trans third⟩
 
 /-- The routine converts a script error of its frame at the state `u` and
 continues with the new object. -/

@@ -32,6 +32,26 @@ def Issue (p : Permissions) (H : GoHeap) (out : Parsed) (tag value : Word) (m he
   | .malformed => tag = btcdAMD64ErrorStringITabBase ∧ value = btcdAMD64ECDSAParseErrorBase
   | .ready => tag = 0 ∧ value = 0
 
+/-- The error is new also since an earlier time. -/
+theorem Issue.before {p : Permissions} {H : GoHeap} {out : Parsed} {tag value : Word}
+    {start m heap : Memory} {cost : Nat} (h : Issue p H out tag value m heap)
+    (grown : H.Grown cost start m) : Issue p H out tag value start heap := by
+  cases out with
+  | encoding failure => exact Outcome.before (fault := some failure) h grown
+  | malformed => exact h
+  | ready => exact h
+
+/-- The later steps of a routine keep the error that a callee returned. -/
+theorem Issue.after {p : Permissions} {H : GoHeap} {L : Layout} {sp g : Word} {depth cost : Nat}
+    {I : Word → Prop} {start m heap last : Memory} {l : Segwit.Fields} {out : Parsed}
+    {tag value : Word} (h : Issue p H out tag value m heap)
+    (f : GoFrame p H ⟨sp, depth, L.top⟩ g I start m)
+    (k : Kept p H L sp g depth I start heap l cost last) : Issue p H out tag value m last := by
+  cases out with
+  | encoding failure => exact ⟨h.1, h.2.after f k⟩
+  | malformed => exact h
+  | ready => exact h
+
 /-- What the parser takes from the heap at most. -/
 def parseCost (H : GoHeap) (fee : Nat) : Nat := H.charge 24 + (fee + fee)
 

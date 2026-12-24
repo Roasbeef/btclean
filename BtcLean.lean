@@ -8764,3 +8764,9 @@ import BtcLean.Impl.ISA.X86.ExecuteResumed
 import BtcLean.Impl.ISA.X86.ExecuteTopCheck
 import BtcLean.Impl.ISA.X86.ExecuteTopItem
 import BtcLean.Impl.ISA.X86.Responds
+import BtcLean.Impl.ISA.X86.ScriptAt
+import BtcLean.Impl.ISA.X86.VerifierNeeds
+import BtcLean.Impl.ISA.X86.VerifierBlocks
+import BtcLean.Impl.ISA.X86.VerifierRun
+import BtcLean.Impl.ISA.X86.ConstructBlocks
+import BtcLean.Impl.ISA.X86.ConstructRun

@@ -1,30 +1,17 @@
-import BtcLean.Impl.ISA.RV64.ExecuteDerRecord
-import BtcLean.Impl.ISA.RV64.ExecuteParseSlice
-import BtcLean.Impl.ISA.RV64.ExecuteParserSaved
-import BtcLean.Impl.ISA.RV64.ExecuteRecordClear
-import BtcLean.Impl.ISA.RV64.ExecuteRecordFill
-import BtcLean.Impl.ISA.RV64.ExecuteRecordReturn
-import BtcLean.Impl.ISA.RV64.ParserRun
+import BtcLean.Impl.ISA.StackInput
 
 /-!
-  # The current script of the RV64 script engine
+  # The current script of the btcd script engine
 
   The engine keeps all scripts in a table, with the index of the current one
   and the position after the last executed OP_CODESEPARATOR. The script code
-  starts at that position.
+  starts at that position. Both targets use the same record.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.SigParse
 
-open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
-open BtcLean.Impl.ISA.Scan (Framed)
-open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.Execute
-
-set_option maxRecDepth 32768
 
 /-- The script that the engine runs, and how far it may reach back. -/
 structure Cursor where
