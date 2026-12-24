@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.ProgramScript
 import BtcLean.Impl.ISA.RV64.TreeSteps
+import BtcLean.Impl.ISA.Spend.KeyHash
 
 /-!
   # payToPubKeyHashScript of btcd on RV64
@@ -67,20 +68,17 @@ structure PayTools (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → 
 /-- The room that the function takes from the heap. -/
 def payCost (H : GoHeap) : Nat := H.charge 3 + H.charge 24 + H.charge 32
 
-/-- The script of 25 bytes. -/
-def keyHashScript (digest : List UInt8) : List UInt8 := [0x76, 0xa9, 0x14] ++ digest ++ [0x88, 0xac]
-
 /-- The return of the function. -/
 def Paid (p : Permissions) (H : GoHeap) (digest : List UInt8) (s t : State) : Prop :=
   Back s t ∧ t.regs 11 = 25 ∧ t.regs 12 = 32 ∧ t.regs 13 = 0 ∧ Gives p H 32 s t ∧
-    Stored (t.regs 10) (keyHashScript digest) t.mem ∧
+    Stored (t.regs 10) (Script.payToPubKeyHashScript digest) t.mem ∧
     GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 8)] (payCost H) s.mem t.mem
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {s : State}
   {D e : Nat} {digest : List UInt8}
 
 /-- A slice with known contents holds each of its bytes. -/
-private theorem stored_of {b : Word} {bytes : List UInt8} {m : Memory} {n : Nat}
+theorem stored_of {b : Word} {bytes : List UInt8} {m : Memory} {n : Nat}
     (value : ShaReply.argument m b (word n) = bytes) : Stored b bytes m := by
   intro i hi
   subst value
@@ -228,8 +226,11 @@ theorem payRun (tools : PayTools p lib H I s.mem e) (pc : s.pc = pay)
     rw [w10, wm]
     exact ⟨read, write, fun i hi was => free i hi (earlier.live _ was), live⟩
   · rw [w10, wm]
+    have shape : Script.payToPubKeyHashScript digest =
+        [0x76, 0xa9, 0x14] ++ digest ++ [0x88, 0xac] := by rw [Spend.keyHashEncoding length]; simp
+    rw [shape]
     intro i hi
-    have hi' : i < 25 := by simpa [keyHashScript, length] using hi
+    have hi' : i < 25 := by simpa [length] using hi
     rw [copied i (by omega), v2, vm]
     exact held i hi
   rw [wm]
