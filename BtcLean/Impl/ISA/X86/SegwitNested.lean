@@ -42,7 +42,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.Linked.widen {t : Word × Array (BitVec 8)}
   ⟨h.1, h.2.1.mono fun _ => .inl, h.now f⟩
 
 /-- Constants stay constant for a callee with more inputs. -/
-theorem _root_.BtcLean.Impl.ISA.Constant.widen {t : Word × Array (BitVec 8)}
+theorem _root_.BtcLean.Impl.ISA.Constant.widenX86 {t : Word × Array (BitVec 8)}
     (h : Constant p I start t) (f : GoFrame p H A g I start m) :
     Constant p (fun x => I x ∨ J x) m t :=
   ⟨h.1, h.2.1.mono fun _ => .inl, h.now f⟩
@@ -119,7 +119,7 @@ theorem Stage.nested (h : Stage' a l cost size msg s)
   refine .bind (HashDriver.run (bytes := chosen start v i) (more := fee) (d := depth - 120)
     (f := btcdAMD64WitnessSingleOutputFuncBase) (sp := b) (depth := depth - 112) (start := u.mem)
     (I := fun x => I x ∨ J x) (fun t mem => (env.driver t mem).widen frame) env.user
-    (fun t mem => (env.tables t mem).widen frame) inner (by rw [← entry]; exact at_.1)
+    (fun t mem => (env.tables t mem).widenX86 frame) inner (by rw [← entry]; exact at_.1)
     (by rw [← entry, num]; bv_omega) (by rw [link]; decide) seat.cached env.makes
     env.sha (by omega) (by omega) (by rw [a0]; exact arg)
     (by rw [a0]; exact code') (by decide) (by rw [a0]; exact serial) small

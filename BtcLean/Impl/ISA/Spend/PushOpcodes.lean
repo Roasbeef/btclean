@@ -30,7 +30,7 @@ theorem PushSequence.opcodes (seq : PushSequence bytes tokens) (mem : token ∈ 
       exact ih rest mem
 
 /-- The last push ends at the end of the script. -/
-theorem PushSequence.last (seq : PushSequence bytes (prior ++ [token])) :
+theorem PushSequence.lastSize (seq : PushSequence bytes (prior ++ [token])) :
     (prior.map Token.byteSize).sum + token.byteSize = bytes.length := by
   have := seq.parses
   rw [Parses, seq.readAll] at this

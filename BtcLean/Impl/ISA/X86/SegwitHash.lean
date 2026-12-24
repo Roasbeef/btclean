@@ -182,7 +182,7 @@ theorem run (env : Env p lib H (depth - 432) I start e fee v raw i) (hashed : Ha
   refine .bind (HashDriver.run (f := Segwit.here) (sp := b) (depth := depth - 240)
     (d := depth - 248) (start := x.mem) (I := fun x => I x ∨ Near (sp + 40) 72 x)
     (fun t mem => (env.driver t mem).widen hf) user
-    (fun t mem => (env.tables t mem).widen hf) inner (by rw [← entry]; exact at_.1)
+    (fun t mem => (env.tables t mem).widenX86 hf) inner (by rw [← entry]; exact at_.1)
     (by rw [← entry, num]; bv_omega) (by rw [link]; decide) hx'.cached env.makes env.sha
     (by omega) (by omega) (by rw [x0]; exact arg) (by rw [x0]; exact target) (by decide)
     (by rw [x0]; exact serial) small left) fun y ⟨yr, _, result, effect⟩ => ?_

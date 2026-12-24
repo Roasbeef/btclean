@@ -104,7 +104,7 @@ theorem execute_served
   have call := at_.2.1
   have sigItem := (items.top).keep earlier (by omega) arrived.kept
   have opcodes := unlock.opcodes (token := sig) (by simp)
-  have last := unlock.last
+  have last := unlock.lastSize
   have fit := first.fits
   have keyKind : (1 ≤ key.opcode.toNat ∧ key.opcode.toNat ≤ 78) ∨ key = ⟨0, []⟩ := lock.kind
   have keyFits : 0 + key.byteSize ≤ (r 12).toNat := by
