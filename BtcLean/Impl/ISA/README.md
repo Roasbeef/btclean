@@ -5850,3 +5850,41 @@ contracts. The caller supplies 64 KiB of stack and enough remaining
 storage requests. A request is at most 32 KiB, which bounds the script
 code. A signature has at most 520 bytes. The index must name an input.
 A transaction has at most 2^15 inputs and 2^17 outputs.
+
+## Core P2SH spends on x86-64
+
+VerifyScript runs the unlocking script, the locking script and the redeem
+script. The theorems below follow the linked code of EvalScript and of
+VerifyScript from entry to return, at any stack and heap address.
+
+* [X86.ScriptHash.agree_scriptHashPubKey](X86/ScriptHashAgree.lean) and
+  `agree_scriptHashKeyHash` in the same module cover P2SH around P2PK and
+  around P2PKH. RAX is one exactly if `scriptCheck` accepts. The status
+  word is the code of the reference error. The signature, the key and the
+  script hash are arbitrary.
+* [X86.ScriptHash.verifyScriptHash](X86/ScriptHashVerify.lean) is the
+  general form. The unlocking script and the redeem script may be any
+  simple scripts.
+* [X86.Interpreter.evalScript](X86/InterpreterEval.lean) proves EvalScript
+  for BASE and WITNESS_V0. [SimpleScript](Spend/SimpleScript.lean) allows
+  data pushes, OP_DUP, OP_HASH160, OP_EQUAL, OP_EQUALVERIFY and
+  OP_CHECKSIG. The script may end in a truncated push.
+* [X86.Interpreter.loopRuns](X86/InterpreterLoop.lean) follows the loop and
+  [X86.Interpreter.Stage](X86/InterpreterStage.lean) describes its memory.
+* [X86.ScriptHash.runScript](X86/ScriptHashRun.lean) covers all three
+  EvalScript calls of VerifyScript.
+* [X86.ScriptHash.copyStack](X86/ScriptHashSnapshot.lean) proves the copy
+  of the script stack. [placeScript](X86/ScriptHashPlace.lean) and
+  [holdScript](X86/ScriptHashHeld.lean) build the redeem script object.
+* [X86.ScriptHash.programFalse](X86/ScriptHashProgram.lean) and
+  [hashTest](X86/ScriptHashTest.lean) prove IsWitnessProgram, for scripts
+  that are not one, and IsPayToScriptHash.
+* [X86.ScriptHash.slotSpendLibrary_covers](X86/ScriptHashLibrary.lean)
+  shows that one library meets all contracts together.
+
+The storage functions, SHA-256, RIPEMD-160, libsecp256k1, memcmp and
+IsPushOnly are contracts. The P2SH rule must be active. If the witness
+rules are active, the redeem script is not a witness program. No script is
+empty. The elements on the stack and the tokens of a script are together at
+most 682. The static variables of EvalScript and VerifyScript have been
+initialised by an earlier call.

@@ -38,9 +38,10 @@ theorem HeapWork.poke (h : HeapWork H S base m mine k) (own : H.Owned base a n) 
     HeapWork H S (storeLE n base a v) (storeLE n m a v) mine k := by
   have own2 : H.Owned m a n := fun i lt => h.old (own i lt)
   obtain ⟨taken, block, room⟩ := Heap.same_store (v := v) own2
-  obtain ⟨taken0, -, -⟩ := Heap.same_store (v := v) own
+  obtain ⟨taken0, block0, -⟩ := Heap.same_store (v := v) own
   refine ⟨fun i lt => taken ▸ h.stack i lt, fun x mem out => ?_, fun b mem => block ▸ h.live b mem,
-    fun b mem x hit => taken0 ▸ h.fresh b mem x hit, h.away, h.apart, h.usable, room ▸ h.room⟩
+    fun b mem x hit => taken0 ▸ h.fresh b mem x hit, h.away, h.apart, h.usable, room ▸ h.room,
+    fun b j pos old => block ▸ h.older b j pos (block0 ▸ old)⟩
   rw [taken0] at mem
   have old := h.keeps x mem out
   refine ⟨?_, taken ▸ old.2⟩
