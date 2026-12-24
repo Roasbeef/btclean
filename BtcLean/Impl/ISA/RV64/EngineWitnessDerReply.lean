@@ -11,6 +11,7 @@ import BtcLean.Impl.ISA.RV64.EngineResponderPositive
   The reply exposes its heap copy, link and reads at the actual call.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The service sees the pinned helper and a 24-byte error type.
   * The conversion result carries all three caller-supplied fields.
   * Every read outside the heap copy, two spills and scratch is preserved.
@@ -65,10 +66,11 @@ structure DerReply (fault : DerFailure) (scratch : Memory) (z c back : State) : 
   copied : Copies (prior 5) permissions.readable
     c.mem back.mem (c.regs 2) (c.regs 11) (window 5)
 
-/-- The runtime responder copies the three received words to a fresh
-allocation and may use its private stack for arbitrary scratch. -/
-theorem DerBoxCall.reply (box : DerBoxCall fault z c)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method)
+/-- The conversion service copies the reached descriptor and error
+words while preserving the caller outside its private scratch. -/
+theorem DerBoxCall.replyWithFrame (box : DerBoxCall fault z c)
+    (run : DerErrorEntry u z fault)
+    (entry : SignatureEncodingFrame m flags i signature t u method)
     (drop : DropImages permissions live old m) (route : RouteCode m) (scratch : Memory) :
     ∃ back, DerReply fault scratch z c back := by
   have kept := run.kept.trans box.kept
@@ -102,6 +104,14 @@ theorem DerBoxCall.reply (box : DerBoxCall fault z c)
   dsimp only [resume]
   exact copies_effect copied (c.regs 10) scratch (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide)) (separate (by decide) (by decide) (by decide))
+
+/-- The runtime responder copies the three received words to a fresh
+allocation and may use its private stack for arbitrary scratch. -/
+theorem DerBoxCall.reply (box : DerBoxCall fault z c)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method)
+    (drop : DropImages permissions live old m) (route : RouteCode m) (scratch : Memory) :
+    ∃ back, DerReply fault scratch z c back :=
+  box.replyWithFrame run entry.signatureFrame drop route scratch
 
 /-- The converted object has the selected code and string header. -/
 theorem DerReply.fields (reply : DerReply fault scratch z c back) :

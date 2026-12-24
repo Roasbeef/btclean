@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessFlagRoute
   verifier copies, the positive classification and all outer returns.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * Each allocator and assignment response leads back to the original caller.
   * The public caller observes the error from that very execution.
 -/
@@ -40,23 +41,23 @@ def DerPropagation (m : Memory) (fault : DerFailure) (signature : Script.Token)
     DerAnswer assignment c p ∧ DerHandler m fault a p out ∧ EqualReturns out result ∧
     DerRejected m fault result final
 
-/-- The original parser, verifier and handler receive the signature
-error and retain its concrete object through every admitted service reply. -/
-theorem DerReturned.execute (returned : DerReturned fault box u z c back y)
+/-- The parser, constructor and handler propagate the checked DER
+error through every permitted service reply to Execute. -/
+theorem DerReturned.executeWithFrame (returned : DerReturned fault box u z c back y)
     (check : ReachedCheckSig m flags i sig h signature key start done left right a)
     (verifier : VerifierCall m flags i sig signature key a s)
-    (parser : ParserCall m flags i signature key s t)
-    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : SignatureParserFrame m flags i signature s t)
+    (entry : SignatureEncodingFrame m flags i signature t u method)
     (images : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments))
     (digest : Segment.Installed m (DigestLayout.parts i count sig pk))
     (allocation assignment : Memory) :
     ∃ final, DerPropagation m fault signature a t y allocation assignment final := by
   have code := routeCode digest (verifierText images) (parserData images) (routeExtras images)
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
-  obtain ⟨w, parsed⟩ := returned.parse entry parser
-  obtain ⟨b, record⟩ := parsed.record returned entry parser
-  obtain ⟨d, built⟩ := record.construct parsed returned entry parser
-  obtain ⟨q, copies⟩ := built.copies parser verifier code
+  obtain ⟨w, parsed⟩ := returned.parseWithFrame entry parser
+  obtain ⟨b, record⟩ := parsed.recordWithFrame returned entry parser
+  obtain ⟨d, built⟩ := record.constructWithFrame parsed returned entry parser
+  obtain ⟨q, copies⟩ := built.copiesWithFrame parser verifier code
   obtain ⟨r, issue⟩ := copies.request code
   obtain ⟨v, fresh⟩ := issue.allocate allocation
   obtain ⟨site, classify⟩ := issue.classify fresh
@@ -69,6 +70,20 @@ theorem DerReturned.execute (returned : DerReturned fault box u z c back y)
     (Segment.Installed.mapped (i := 55) digest rfl)
   exact ⟨final, w, b, d, q, r, v, site, p, out, result, parsed, record, built, copies, issue,
     fresh, classify, answer, handler, step, rejected⟩
+
+/-- The original parser, verifier and handler receive the signature
+error and retain its concrete object through every admitted service reply. -/
+theorem DerReturned.execute (returned : DerReturned fault box u z c back y)
+    (check : ReachedCheckSig m flags i sig h signature key start done left right a)
+    (verifier : VerifierCall m flags i sig signature key a s)
+    (parser : ParserCall m flags i signature key s t)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (images : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments))
+    (digest : Segment.Installed m (DigestLayout.parts i count sig pk))
+    (allocation assignment : Memory) :
+    ∃ final, DerPropagation m fault signature a t y allocation assignment final :=
+  returned.executeWithFrame check verifier parser.signatureFrame entry.signatureFrame
+    images digest allocation assignment
 
 /-- The nil test rejects the typed error at the original public caller. -/
 theorem DerPropagation.observed

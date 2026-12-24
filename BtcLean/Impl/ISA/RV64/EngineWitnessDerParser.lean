@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.DerFrame
   stays separate from the parser's generic failure interface.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The parser resumes through the link it received from its caller.
   * It returns the original boxed error and keeps all higher frames.
 -/
@@ -49,13 +50,20 @@ theorem DerReturned.frame (result : DerReturned fault scratch u z c back y) :
     (DerFrame.slotGap gap (by decide) (by decide))
     (DerFrame.slotGap gap (by decide) (by decide)) boxed
 
+/-- The frame above the parser arguments survives the checker
+return and the conversion service. -/
+theorem DerReturned.callerWithFrame (result : DerReturned fault scratch u z c back y)
+    (entry : SignatureEncodingFrame m flags i signature t u method) :
+    DerFrame t.mem y.mem (parserSP + 64) :=
+  (DerFrame.stack entry.call.frame (by decide) (by decide)).trans
+    (result.frame.extend (by decide))
+
 /-- Both checked segments and the conversion preserve the parser
 caller's memory above its argument area. -/
 theorem DerReturned.caller (result : DerReturned fault scratch u z c back y)
     (entry : EncodingRequest m flags i signature key t u method) :
     DerFrame t.mem y.mem (parserSP + 64) :=
-  (DerFrame.stack entry.call.frame (by decide) (by decide)).trans
-    (result.frame.extend (by decide))
+  result.callerWithFrame entry.signatureFrame
 
 /-- The value parser forwards the same non-nil error and nil method
 through its actual return to parseBaseSigVerifier. -/
@@ -73,11 +81,11 @@ structure DerParsed (t y w : State) : Prop where
   /-- The parser reports no method and forwards the concrete pair. -/
   result : w.regs 10 = 0 ∧ w.regs 11 = btcdRV64ErrorITabBase ∧ w.regs 12 = window 5
 
-/-- A checked DER rejection returns the boxed error directly to the
-enclosing parser through the saved verifier link. -/
-theorem DerReturned.parse (result : DerReturned fault scratch u z c back y)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t) :
+/-- The byte parser returns the same encoding error through the
+original verifier link without parsing a public key. -/
+theorem DerReturned.parseWithFrame (result : DerReturned fault scratch u z c back y)
+    (entry : SignatureEncodingFrame m flags i signature t u method)
+    (parser : SignatureParserFrame m flags i signature s t) :
     ∃ w, DerParsed t y w := by
   have fn := (entry.code (base := btcdRV64ParseBaseSigAndPubkeyBase)
     (bytes := btcdRV64ParseBaseSigAndPubkey) 5 rfl).after result.kept
@@ -97,5 +105,13 @@ theorem DerReturned.parse (result : DerReturned fault scratch u z c back y)
   obtain ⟨pre, w, trace, ret, step, addr, top, thread, mem, zero, tag, obj⟩ := done
   exact ⟨w, ⟨pre, w, trace, ret, step, rfl⟩, addr, top, thread.trans result.thread,
     mem, zero, tag, obj.trans result.object⟩
+
+/-- A checked DER rejection returns the boxed error directly to the
+enclosing parser through the saved verifier link. -/
+theorem DerReturned.parse (result : DerReturned fault scratch u z c back y)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t) :
+    ∃ w, DerParsed t y w :=
+  result.parseWithFrame entry.signatureFrame parser.signatureFrame
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

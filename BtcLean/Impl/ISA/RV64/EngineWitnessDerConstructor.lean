@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierBack
   parser path. The only extra writable memory is the conversion box.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The error and constructor return use the original saved links.
   * Both the boxed object and the higher opcode caller survive.
 -/
@@ -47,14 +48,14 @@ structure DerConstructed (m : Memory) (fault : DerFailure) (t b d : State) : Pro
   /-- The protected dispatch link stays in the gap before the caller output. -/
   dispatch : readLE d.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760
 
-/-- The constructor returns the original pair through the opcode link
-and preserves the error at its actual heap address. -/
-theorem DerRecord.construct (record : DerRecord w b)
+/-- The verifier constructor forwards the parser's error through
+the original opcode link and preserves the boxed fields. -/
+theorem DerRecord.constructWithFrame (record : DerRecord w b)
     (parsed : DerParsed t y w) (result : DerReturned fault scratch u z c back y)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t) :
+    (entry : SignatureEncodingFrame m flags i signature t u method)
+    (parser : SignatureParserFrame m flags i signature s t) :
     ∃ d, DerConstructed m fault t b d := by
-  have caller := result.caller entry
+  have caller := result.callerWithFrame entry
   have first := result.kept
   rw [← parsed.memory] at caller first
   have changed := (entry.kept.trans first).trans record.kept
@@ -91,5 +92,14 @@ theorem DerRecord.construct (record : DerRecord w b)
     caller _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))]
   exact parser.path.links.2.2.2
+
+/-- The constructor returns the original pair through the opcode link
+and preserves the error at its actual heap address. -/
+theorem DerRecord.construct (record : DerRecord w b)
+    (parsed : DerParsed t y w) (result : DerReturned fault scratch u z c back y)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t) :
+    ∃ d, DerConstructed m fault t b d :=
+  record.constructWithFrame parsed result entry.signatureFrame parser.signatureFrame
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

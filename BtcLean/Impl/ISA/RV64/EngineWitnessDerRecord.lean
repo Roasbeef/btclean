@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessRecordFrame
   It clears the verifier record without entering script selection.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The original constructor receives the script-error pair unchanged.
   * The 112-byte record clear preserves the boxed error and the links.
 -/
@@ -57,12 +58,12 @@ theorem DerRecord.kept (record : DerRecord w b) :
     Core.Heap.Preserved live old 296 w.mem b.mem :=
   fun _ _ held gap => record.frame _ _ (outside (by decide) (by decide) held gap)
 
-/-- The checked non-nil branch returns the script-error pair to the
-original constructor through its saved return address. -/
-theorem DerParsed.record (parsed : DerParsed t y w)
+/-- The nonnil parser result reaches the verifier constructor
+with the same script error and saved link. -/
+theorem DerParsed.recordWithFrame (parsed : DerParsed t y w)
     (result : DerReturned fault scratch u z c back y)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t) :
+    (entry : SignatureEncodingFrame m flags i signature t u method)
+    (parser : SignatureParserFrame m flags i signature s t) :
     ∃ b, DerRecord w b := by
   have code := (entry.code (base := btcdRV64ParseBaseSigVerifierBase)
     (bytes := btcdRV64ParseBaseSigVerifier) 6 rfl).after result.kept
@@ -101,6 +102,15 @@ theorem DerParsed.record (parsed : DerParsed t y w)
     thread.trans ((rest 27 (by decide)).trans parsed.thread), same.trans cleared,
     tag.trans ((rest 11 (by decide)).trans parsed.result.2.1),
     obj.trans ((rest 12 (by decide)).trans parsed.result.2.2)⟩
+
+/-- The checked non-nil branch returns the script-error pair to the
+original constructor through its saved return address. -/
+theorem DerParsed.record (parsed : DerParsed t y w)
+    (result : DerReturned fault scratch u z c back y)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t) :
+    ∃ b, DerRecord w b :=
+  parsed.recordWithFrame result entry.signatureFrame parser.signatureFrame
 
 /-- The constructor still sees the original converted error object. -/
 theorem DerRecord.fields (record : DerRecord w b) (parsed : DerParsed t y w)

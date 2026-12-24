@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessSigOrigin
   must leave the dispatcher, Step and Execute frames intact.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * CHECKSIG takes its error branch with the same three-word box.
   * The handler still has its caller and original dispatch link.
 -/
@@ -51,10 +52,10 @@ structure DerCopied (m : Memory) (fault : DerFailure) (signature : Script.Token)
   /-- The active handler still holds the original dispatch return address. -/
   dispatch : readLE q.mem checkSigSP 8 = btcdRV64DispatchOpcodeBase + 2760
 
-/-- Only the two stack records change before the handler tests the
-actual returned interface and selects the non-nil branch. -/
-theorem DerConstructed.copies (built : DerConstructed m fault t b d)
-    (parser : ParserCall m flags i signature key s t)
+/-- The verifier's two stack copies precede the checked branch
+on the nonnil error tag. -/
+theorem DerConstructed.copiesWithFrame (built : DerConstructed m fault t b d)
+    (parser : SignatureParserFrame m flags i signature s t)
     (verifier : VerifierCall m flags i sig signature key a s)
     (route : RouteCode m) : ∃ q, DerCopied m fault signature a d q := by
   have moved := built.frame
@@ -112,5 +113,13 @@ theorem DerConstructed.copies (built : DerConstructed m fault t b d)
     (copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans guard, higher,
     (keep.read _ _ (by decide) (by decide)).trans pops.dispatch, ?_⟩
   exact (copy.frame _ _ (separate (by decide) (by decide) (by decide))).trans built.dispatch
+
+/-- Only the two stack records change before the handler tests the
+actual returned interface and selects the non-nil branch. -/
+theorem DerConstructed.copies (built : DerConstructed m fault t b d)
+    (parser : ParserCall m flags i signature key s t)
+    (verifier : VerifierCall m flags i sig signature key a s)
+    (route : RouteCode m) : ∃ q, DerCopied m fault signature a d q :=
+  built.copiesWithFrame parser.signatureFrame verifier route
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

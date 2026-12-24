@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteDerReject
   pair back through that link.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The runtime may use every private stack byte without disturbing
     the parser link or the boxed object.
   * Every checked epilogue returns the error to the same parser.
@@ -31,9 +32,10 @@ open DerFailure
 
 variable {fault : DerFailure} {c back y : State} {scratch : Memory}
 
-/-- The return link after the service is the original parser call's link. -/
-theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+/-- The conversion leaves the encoding frame's original parser link intact. -/
+theorem DerReply.linkToParserWithFrame (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault)
+    (entry : SignatureEncodingFrame m flags i signature t u method) :
     readLE back.mem policySP 8 = btcdRV64ParseBaseSigAndPubkeyBase + 222 := by
   rw [reply.read _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))
@@ -46,6 +48,12 @@ theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
     show policySP + 0 = policySP from add_zero _,
     Scan.read_eight,
     entry.call.link]
+
+/-- The return link after the service is the original parser call's link. -/
+theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+    readLE back.mem policySP 8 = btcdRV64ParseBaseSigAndPubkeyBase + 222 :=
+  reply.linkToParserWithFrame run entry.signatureFrame
 
 /-- Every checked segment and the concrete runtime reply belong to a
 single invocation of the encoding method. -/
@@ -69,10 +77,11 @@ structure DerReturned (fault : DerFailure) (scratch : Memory) (u z c back y : St
   /-- The object is the conversion's actual return value. -/
   object : y.regs 11 = window 5
 
-/-- The epilogue selected by the conversion link returns the concrete
-error through the parser's saved call site. -/
-theorem DerReply.reject (reply : DerReply fault scratch z c back)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+/-- The selected epilogue returns the boxed error to the saved
+parser call site for either public key length. -/
+theorem DerReply.rejectWithFrame (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault)
+    (entry : SignatureEncodingFrame m flags i signature t u method) :
     ∃ y, DerReturned fault scratch u z c back y := by
   have fn := (entry.code (base := btcdRV64CheckSignatureEncodingBase)
     (bytes := btcdRV64CheckSignatureEncoding) 3 rfl).after
@@ -84,12 +93,19 @@ theorem DerReply.reject (reply : DerReply fault scratch z c back)
     rw [reply.result]
     exact reply.box.stack
   have done := derReject (r := back.regs) fault fn.1 fn.2.1
-    sp (reply.linkToParser run entry) (by decide) ⟨by decide, readable (by decide)⟩
+    sp (reply.linkToParserWithFrame run entry) (by decide) ⟨by decide, readable (by decide)⟩
   rw [← pc] at done
   obtain ⟨pre, y, trace, ret, step, addr, top, thread, mem, tag, obj⟩ := done
   rw [reply.result] at thread obj
   exact ⟨y, run, reply, ⟨pre, y, trace, ret, step, rfl⟩, addr, top,
     thread.trans reply.guard.1, mem, tag, obj⟩
+
+/-- The epilogue selected by the conversion link returns the concrete
+error through the parser's saved call site. -/
+theorem DerReply.reject (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+    ∃ y, DerReturned fault scratch u z c back y :=
+  reply.rejectWithFrame run entry.signatureFrame
 
 /-- The conversion's three error fields are available at parser re-entry. -/
 theorem DerReturned.fields (result : DerReturned fault scratch u z c back y) :

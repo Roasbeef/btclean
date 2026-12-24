@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessDerBranch
   # The RV64 checked nil return under DERSIG
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * The DER decision leaves both saved frame words intact.
   * A successful encoding test returns nil through the actual
     parser link and retains the selected method's stack slot.
@@ -30,11 +31,11 @@ theorem DerBranch.link
   conv_lhs => arg 2; rw [← add_zero policySP]
   simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]
 
-/-- On a valid body, the linked nil return starts at the final branch of
-this exact DERSIG trace and restores the parser's frame. -/
-theorem DerBranch.pass (run : DerBranch m flags i signature method t u v z)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t)
+/-- A prefix that passes DER checking reaches the nil return
+through the saved parser frame regardless of the key length. -/
+theorem DerBranch.passWithFrame (run : DerBranch m flags i signature method t u v z)
+    (entry : SignatureEncodingFrame m flags i signature t u method)
+    (parser : SignatureParserFrame m flags i signature s t)
     (ok : DerFailure.classify signature.data = none) :
     ∃ y, Returns permissions z (· = y) ∧ CheckedPolicy u y := by
   obtain ⟨pc, top, thread, wordAt, mem⟩ := run.result
@@ -53,5 +54,14 @@ theorem DerBranch.pass (run : DerBranch m flags i signature method t u v z)
   rw [same, mem, run.length.spills] at result
   exact ⟨y, ⟨pre, y, trace, ret, step, rfl⟩,
     ⟨pre, y, run.length.trace.trans (run.trace.trans trace), ret, step, rfl⟩, result⟩
+
+/-- On a valid body, the linked nil return starts at the final branch of
+this exact DERSIG trace and restores the parser's frame. -/
+theorem DerBranch.pass (run : DerBranch m flags i signature method t u v z)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t)
+    (ok : DerFailure.classify signature.data = none) :
+    ∃ y, Returns permissions z (· = y) ∧ CheckedPolicy u y :=
+  run.passWithFrame entry.signatureFrame parser.signatureFrame ok
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

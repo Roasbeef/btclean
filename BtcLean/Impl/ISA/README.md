@@ -3740,6 +3740,11 @@ Checked claims:
   both btcd constructors. Unexpected witness data selects the
   constructor error. Otherwise both returned states carry the
   selected input index and the active witness count.
+* [SignatureEncodingFrame.length](RV64/EngineWitnessFlagLength.lean)
+  reads the original RV64 signature length. With DERSIG set,
+  [ReachedCheckSig.derZeroKey](RV64/EngineWitnessZeroKeyParseDer.lean)
+  returns the classified signature fault. Otherwise a permitted
+  signature reaches the empty-key parser via `SignatureEncodingFrame.keyCall`.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

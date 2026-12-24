@@ -1277,6 +1277,12 @@ btcd constructor. With witness checking enabled, the two count slots
 at `0x4048` agree with that input's witness. Unexpected witness data
 returns error 63 before either Execute call.
 
+The RV64 [encoding check](../../BtcLean/Impl/ISA/RV64/EngineWitnessDerParser.lean)
+uses the same saved frame as the ordinary two-push caller.
+[Successful encoding](../../BtcLean/Impl/ISA/RV64/EngineWitnessDerPass.lean)
+continues to the key request. On failure the classified error
+propagates to the Execute caller before key parsing.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

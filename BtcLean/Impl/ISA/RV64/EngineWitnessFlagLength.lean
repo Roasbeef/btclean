@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessSignatureEncodingFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessFlagEncoding
 import BtcLean.Impl.ISA.RV64.ExecuteSignatureLength
 import BtcLean.Impl.ISA.RV64.EngineWitnessPolicyFrame
@@ -11,6 +12,7 @@ import BtcLean.Impl.ISA.Spend.SignatureFlags
   second saves the signature pointer.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * Both signed comparisons use the represented signature prefix length.
   * The method byte, return link, slice and selected engine fields survive.
 -/
@@ -60,10 +62,11 @@ structure SignatureLength (m : Memory) (flags : Script.Flags) (i : Nat)
   code : Loaded live old v.mem btcdRV64CheckSignatureEncodingBase btcdRV64CheckSignatureEncoding
     (TextAccess permissions btcdRV64CheckSignatureEncodingBase btcdRV64CheckSignatureEncoding.size)
 
-/-- On the original DERSIG word, the mapped checker follows the two
-length comparisons using the selected signature without its method byte. -/
-theorem EncodingRequest.length (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t) (on : flags.derSig = true) :
+/-- A signature frame under DERSIG reaches the actual comparison
+of the signature length after dropping its hash-type byte. -/
+theorem SignatureEncodingFrame.length
+    (entry : SignatureEncodingFrame m flags i signature t u method)
+    (parser : SignatureParserFrame m flags i signature s t) (on : flags.derSig = true) :
     ∃ v, SignatureLength m flags i signature method t u v := by
   have code := entry.code (base := btcdRV64CheckSignatureEncodingBase)
     (bytes := btcdRV64CheckSignatureEncoding) 3 rfl
@@ -105,5 +108,12 @@ theorem EncodingRequest.length (entry : EncodingRequest m flags i signature key 
   intro addr n read
   exact held.1 _ _ (read.apart (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide)))
+
+/-- On the original DERSIG word, the mapped checker follows the two
+length comparisons using the selected signature without its method byte. -/
+theorem EncodingRequest.length (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t) (on : flags.derSig = true) :
+    ∃ v, SignatureLength m flags i signature method t u v :=
+  entry.signatureFrame.length parser.signatureFrame on
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

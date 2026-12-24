@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteDropRuntime
   the signature checker.
 
   Checked claims:
+  * The reached signature frame suffices for either public key length.
   * Every measured failure site reaches the same pinned runtime entry.
   * The code, pointer and length are readable at the passed address.
   * The conversion arguments leave the caller's live bytes intact.
@@ -62,10 +63,10 @@ theorem DerErrorEntry.kept (run : DerErrorEntry u z fault) :
   rw [run.spills]
   exact PolicyFrame.kept policyFrame_spills
 
-/-- The measured constructor reaches conversion with the checked
-local object, the correct descriptor and the selected return link. -/
-theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
-    (entry : EncodingRequest m flags i signature key t u method)
+/-- The signature checker sends the selected script error and
+return link to the runtime conversion helper. -/
+theorem DerErrorEntry.requestWithFrame (run : DerErrorEntry u z fault)
+    (entry : SignatureEncodingFrame m flags i signature t u method)
     (drop : DropImages permissions live old m) :
     ∃ c, DerBoxCall fault z c := by
   have image := (entry.code (base := btcdRV64CheckSignatureEncodingBase)
@@ -78,6 +79,14 @@ theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
       (writable (by decide) (by decide)) (by decide) run.stack
   rw [← run.pc] at trace
   exact ⟨c, trace, pc, link, sp, g, desc, obj, mem⟩
+
+/-- The measured constructor reaches conversion with the checked
+local object, the correct descriptor and the selected return link. -/
+theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (drop : DropImages permissions live old m) :
+    ∃ c, DerBoxCall fault z c :=
+  run.requestWithFrame entry.signatureFrame drop
 
 /-- The checker writes only its local 48-byte conversion frame. -/
 theorem DerBoxCall.frame (box : DerBoxCall fault z c) :
