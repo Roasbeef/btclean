@@ -21,8 +21,8 @@ structure Operand (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base 
     (vec ptr : Word) (bytes : List UInt8) : Prop where
   /-- The first two fields can be read. -/
   read : Span p.readable vec 16
-  /-- The vector is aligned. -/
-  align : vec.toNat % 8 = 0
+  /-- They are aligned. -/
+  even : vec.toNat % 8 = 0
   /-- They are in use. -/
   own : H.Owned base vec 16
   /-- They are not on the stack. -/
