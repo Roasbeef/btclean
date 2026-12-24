@@ -73,6 +73,15 @@ theorem one (m : Memory) (a v : Word) :
     readLE (storeLE 1 m a v) a 1 = (v.truncate 8).zeroExtend 64 := by
   simp [readLE, storeLE]
 
+/-- The upper half of a cleared slot is zero. -/
+theorem cleared (m : Memory) (sp o : Word) :
+    readLE (storeLE 8 m (sp + o) 0#64) (sp + (o + 4#64)) 4 = 0#64 := by
+  have addr (i : Nat) : sp + (o + 4#64) + BitVec.ofNat 64 i - (sp + o) =
+      4#64 + BitVec.ofNat 64 i := by
+    rw [← BitVec.add_assoc, BitVec.add_assoc (sp + o), BitVec.add_comm (sp + o),
+      BitVec.add_sub_cancel]
+  simp (config := { decide := true }) only [readLE, storeLE, addr, ↓reduceIte]
+
 variable {heap : Memory} {rs : List (Word × Nat)}
 
 /-- One more store to the routine's stack changes nothing else. -/

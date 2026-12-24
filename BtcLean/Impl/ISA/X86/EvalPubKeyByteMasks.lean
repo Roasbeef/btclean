@@ -35,19 +35,20 @@ theorem derMask_decode :
   decide +kernel
 
 /-- The decoder requires DL or REX-prefixed SIL with immediate four,
-or AL with immediate two. The high-byte, memory, other immediate and
+or AL with immediate two or four. The high-byte, memory, other immediate and
 incomplete or trailing forms are excluded. -/
 theorem derMask_forms :
     decodeExact [0x80, 0xe2, 4] = some (.andByte4 false) ∧
     decodeExact [0x40, 0x80, 0xe6, 4] = some (.andByte4 true) ∧
     decodeExact [0xa8, 2] = some (.testRegMask 0 false 2) ∧
+    decodeExact [0xa8, 4] = some (.testRegMask 0 false 4) ∧
     decodeExact [0x80, 0xe6, 4] = none ∧
     decodeExact [0x40, 0x80, 0xe2, 4] = none ∧
     decodeExact [0x41, 0x80, 0xe6, 4] = none ∧
     decodeExact [0x80, 0x22, 4] = none ∧
     decodeExact [0x80, 0xe2, 2] = none ∧
     decodeExact [0x40, 0x80, 0xe6, 8] = none ∧
-    decodeExact [0xa8, 4] = none ∧
+    decodeExact [0xa8, 8] = none ∧
     decodeExact [0x80, 0xe2] = none ∧
     decodeExact [0x40, 0x80, 0xe6] = none ∧
     decodeExact [0xa8] = none ∧

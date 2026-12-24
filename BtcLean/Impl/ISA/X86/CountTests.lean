@@ -76,6 +76,14 @@ theorem differ (a : Word) (pos : 0 < n) (small : n < 2 ^ 64) : (a + word n == a)
   rw [none] at this
   exact absurd this (by simpa using pos.ne)
 
+/-- Removing the bias of an external length. -/
+theorem unbias (n : Nat) : word (n + 29) + 18446744073709551587#64 = word n := by
+  rw [← add, BitVec.add_assoc]
+  exact BitVec.add_zero _
+
+/-- A biased length is never inline. -/
+theorem biased (n : Nat) : decide (n + 29 ≤ 28) = false := by simp
+
 /-- Small counts survive sign extension from 32 bits. -/
 theorem signed (small : n < 2 ^ 31) : ((word n).truncate 32).signExtend 64 = word n := by
   have low : ((word n).truncate 32).toNat = n := by
