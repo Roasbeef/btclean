@@ -96,7 +96,8 @@ theorem removeSeparators_run {d : Nat}
     (enter' : GoEnter p H depth 40 here btcdAMD64RemoveOpcodeRaw I start s)
     (needs : Needs p lib H d I start) (deep : 192 + d ≤ depth)
     (given : Given p H ⟨s.regs 4, depth, 40⟩ s.mem src code cap) (ptr : s.regs 0 = src)
-    (len : s.regs 3 = word code.length) (room : s.regs 1 = word cap) (op : s.regs 7 = 171) :
+    (len : s.regs 3 = word code.length) (room : s.regs 1 = word cap)
+    (op : (s.regs 7).truncate 8 = (171 : BitVec 8)) :
     Served p lib (fun t => Back s t ∧
       Shortened p H src code (removeCodeSeparators code) cap t.regs s.mem t.mem ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 32)] (H.charge code.length) s.mem

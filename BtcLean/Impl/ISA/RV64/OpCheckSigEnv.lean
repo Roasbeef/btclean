@@ -126,10 +126,4 @@ theorem Env.tx_after (env : Env p H S V E a c flags script sig key m)
   refine ⟨env.tx.body fun _ => step.byte, ins, ?_⟩
   rw [Legacy.callCost, Legacy.callCost, Clone.cost, Clone.cost, ins, outs]
 
-/-- The policy bit that forbids OP_CODESEPARATOR in legacy scripts is clear. -/
-theorem flagWord_separator (flags : Script.Flags) :
-    SigParse.flagWord flags &&& 1048576 = 0 := by
-  cases flags
-  decide +revert +kernel
-
 end BtcLean.Impl.ISA.RV64.OpCheckSig

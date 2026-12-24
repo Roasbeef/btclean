@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.LegacyFinish
-import BtcLean.Impl.ISA.Spend.LegacySigning
+import BtcLean.Impl.ISA.Spend.SigningHash
 
 /-!
   # The legacy signature hash of btcd on RV64
@@ -35,24 +35,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Digest.Service} {c 
 theorem Answer.more (done : Answer p H c hash cost m t) (le : cost ≤ bound) :
     Answer p H c hash bound m t :=
   { done with grown := ⟨done.grown.live, by have := done.grown.room; omega⟩ }
-
-/-- The fixed value of the SIGHASH_SINGLE case in memory. -/
-private theorem one_stored {out : Word} (zero : ∀ i < 32, m (out + word i) = 0) :
-    ShaReply.argument (storeLE 1 m out 1) out 32 = one.val := by
-  have bytes : one.val = 1 :: List.replicate 31 0 := one_bytes
-  rw [bytes]
-  refine ShaReply.reads rfl (by decide) fun i hi => ?_
-  have small : i < 32 := hi
-  by_cases first : i = 0
-  · subst first
-    simp [storeLE, word]
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  rw [List.getElem_cons_succ, List.getElem_replicate]
-  refine Eq.trans ?_ (zero _ small)
-  unfold storeLE
-  refine ite_eq_right ?_
-  simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
-  omega
 
 /-- The SIGHASH_SINGLE case without an output. -/
 private theorem Begun.single (begun : Begun p H S c code method m s)
@@ -134,21 +116,6 @@ script, the transaction copy, the result and the hash call. -/
 def callCost (H : GoHeap) (S : Digest.Service) (size : Nat) (m : Memory) (tx : Word) : Nat :=
   H.charge size + (Clone.cost H m tx + (H.charge 32 + S.fee))
 
-/-- The preimage of the edited transaction gives the legacy signature hash. -/
-private theorem signed_digest {body : TxBody} {index : Nat} {hashType : UInt32}
-    (parses : Parses code) (bound : (removeCodeSeparators code).length < 2 ^ 64)
-    (valid : index < body.inputs.val.length)
-    (regular : ¬(isSingle hashType = true ∧ body.outputs.val.length ≤ index)) :
-    digest (Codec.encode (Spend.LegacySigning.modified body index
-      (Spend.strippedScript code bound) hashType) ++ Codec.encode hashType) =
-      legacyBody code body index hashType := by
-  rw [Spend.LegacySigning.preimage valid regular (parses.encode bound), ← parses.legacy, legacyBody]
-  refine (ite_eq_left ?_).symm
-  by_cases single : isSingle hashType = true
-  · have : ¬body.outputs.val.length ≤ index := fun h => regular ⟨single, h⟩
-    simp [legacyHashes, valid, single, this]
-  simp [legacyHashes, valid, single]
-
 /-- Every run of calcSignatureHash returns the legacy signature hash. -/
 theorem calcSignatureHash_run (entry : Entry c code method s) (env : Env p H S c code s.mem)
     (frame : Frame p H S c code.length) (parses : Parses code)
@@ -163,12 +130,7 @@ theorem calcSignatureHash_run (entry : Entry c code method s) (env : Env p H S c
   refine Served.block (entry.begin env frame valid) fun t begun => ?_
   by_cases missing : isSingle method.toUInt32 = true ∧ count s.mem (c.tx + 32) ≤ c.index
   · refine (begun.single env frame missing (by omega) make).mono fun u done => ?_
-    have value : legacyBody code (Spend.TxRead.body s.mem c.tx) c.index method.toUInt32 = one := by
-      have few : (Spend.TxRead.body s.mem c.tx).outputs.val.length ≤ c.index := by
-        rw [Spend.TxRead.body_outputs]
-        exact missing.2
-      simp [legacyBody, legacyHashes, missing.1, few]
-    rw [value]
+    rw [one_hash missing.1 (by rw [Spend.TxRead.body_outputs]; exact missing.2)]
     exact done.more (by omega)
   refine (begun.filter env frame parses missing (by omega) moves alloc).bind fun u done => ?_
   have here := env.after frame done.calm
@@ -202,7 +164,7 @@ theorem calcSignatureHash_run (entry : Entry c code method s) (env : Env p H S c
   have rest := hash.calm.grown.room
   refine (hash.finish now frame (by omega) hashes).mono fun z answer => ?_
   have final := (answer.after edited frame env.area.1).after total frame env.area.1
-  have value := signed_digest (index := c.index) (hashType := method.toUInt32)
+  have value := signed_hash (index := c.index) (hashType := method.toUInt32)
     (body := Spend.TxRead.body m c.tx) parses (src.short.trans (by decide))
     (by rw [Spend.TxRead.body_inputs]; exact src.valid)
     (by rw [Spend.TxRead.body_outputs]; exact src.regular)

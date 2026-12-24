@@ -16,24 +16,9 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.Spend (DerFailure keyParses signatureParses)
+open BtcLean.Impl.ISA.Spend (DerFailure Parsed)
 
 set_option maxRecDepth 32768
-
-/-- What the parser makes of a signature and a key. -/
-inductive Parsed where
-  /-- The signature breaks a DER rule, and the script fails. -/
-  | encoding (failure : DerFailure)
-  /-- The key or the signature does not parse, and the check is false. -/
-  | malformed
-  /-- Both parse, and the check goes on. -/
-  | ready
-
-/-- The result of the parser. -/
-def parsed (flags : Script.Flags) (sig key : List UInt8) : Parsed :=
-  match fault flags sig with
-  | some failure => .encoding failure
-  | none => if keyParses key && signatureParses sig.dropLast then .ready else .malformed
 
 /-- The Go error value for a result. -/
 def Issue (p : Permissions) (H : GoHeap) (out : Parsed) (tag value : Word) (m heap : Memory) :

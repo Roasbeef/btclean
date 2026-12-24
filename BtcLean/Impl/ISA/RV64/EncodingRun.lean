@@ -20,7 +20,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.Spend (DerFailure ErrorAt)
+open BtcLean.Impl.ISA.Spend (DerFailure ErrorAt derFault flagWord flagWord_bits)
 
 set_option maxRecDepth 32768
 
@@ -127,10 +127,6 @@ theorem keyEncoding_run {size : Nat}
     outcome := ⟨tag, value⟩
     step := by rw [umem]; exact begun.step
     link := by rw [umem]; exact begun.caller }
-
-/-- The first broken DER rule of a signature, when DERSIG applies. -/
-def fault (flags : Script.Flags) (sig : List UInt8) : Option DerFailure :=
-  if flags.derSig then DerFailure.classify sig else none
 
 /-- The three length branches and the content checks give the first broken
 rule. -/
@@ -294,7 +290,7 @@ theorem signatureEncoding_run
     (world : World p H a thread vm flags s.mem) (place : Place p H a thread vm)
     (bytes : Bytes p H a s.mem ptr sig) (top : 72 ≤ a.top) (limit : sig.length ≤ 520)
     (room : H.charge 24 ≤ H.room s.mem) (boxes : Boxes p lib H) :
-    Served p lib (Checked p H a thread back (fault flags sig) (H.charge 24) s.mem) s := by
+    Served p lib (Checked p H a thread back (derFault flags sig) (H.charge 24) s.mem) s := by
   have main : (btcdRV64CheckSignatureEncodingBase, btcdRV64CheckSignatureEncoding) ∈ texts :=
     .head _
   refine Served.block (asked.begin (.inl ⟨rfl, rfl⟩) main world place top) fun t begun => ?_
@@ -318,7 +314,7 @@ theorem signatureEncoding_run
         exact ⟨⟨begun.step.grown.live, by omega⟩, begun.step.kept⟩
       link := by rw [vmem]; exact begun.caller }
   by_cases on : flags.derSig = true
-  · rw [fault, ite_eq_left on]
+  · rw [derFault, ite_eq_left on]
     refine Served.block (begun.classify world place bytes on limit) fun u stop => ?_
     cases kind : DerFailure.classify sig with
     | some failure =>
@@ -333,7 +329,7 @@ theorem signatureEncoding_run
         ⟨place.aligned.1, read⟩
       rw [← show u.pc = btcdRV64CheckSignatureEncodingBase + 374 from pc] at ret
       exact finish g (umem ▸ ret)
-  rw [fault, ite_eq_right on]
+  rw [derFault, ite_eq_right on]
   have clear : flagWord flags &&& 64 = 0 := by
     have := der
     rw [Bool.eq_false_of_not_eq_true on, bne_eq_false_iff_eq] at this
@@ -343,16 +339,5 @@ theorem signatureEncoding_run
     begun.link asked.even ⟨place.aligned.1, read⟩
   rw [← begun.pc] at ret
   exact finish begun.thread ret
-
-/-- The first broken rule decides the encoding check of the Script
-interpreter. -/
-theorem fault_answer (ne : sig ≠ []) : Script.Interpreter.checkSignatureEncoding flags sig =
-    if fault flags sig = none then .ok () else .error .sigDer := by
-  have valid := DerFailure.classify_none_iff sig
-  have filled : sig.isEmpty = false := by simpa using ne
-  unfold Script.Interpreter.checkSignatureEncoding fault
-  rw [Script.isValidSignatureEncoding_eq_der]
-  cases flags.derSig <;> cases kind : Secp256k1.Der.isValidSignatureEncoding sig <;>
-    simp_all
 
 end BtcLean.Impl.ISA.RV64.SigParse

@@ -13,7 +13,8 @@ namespace BtcLean.Impl.ISA.RV64.OpCheckSig
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.SigParse (Parsed Issue)
+open BtcLean.Impl.ISA.RV64.SigParse (Issue)
+open BtcLean.Impl.ISA.Spend (Parsed)
 
 /-- The state after the return of errors.As. -/
 structure Classified (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (c : Call)

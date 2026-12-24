@@ -19267,3 +19267,20 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.SegwitHash.digest_eq
 
 end Tests.AxiomAudit
+#assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.execute_served
+#assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.agree_keyScript
+#assert_axioms BtcLean.Impl.ISA.RV64.Taproot.version
+#assert_axioms BtcLean.Impl.ISA.RV64.Taproot.annexOption
+#assert_axioms BtcLean.Impl.ISA.X86.Taproot.run
+#assert_axioms BtcLean.Impl.ISA.X86.Taproot.version
+#assert_axioms BtcLean.Impl.ISA.X86.Taproot.annexOption
+#assert_axioms BtcLean.Impl.ISA.X86.Separators.removeSeparators_run
+#assert_axioms BtcLean.Impl.ISA.X86.OpEnd.opEnd_run
+#assert_axioms BtcLean.Impl.ISA.X86.Deletion.findAndDelete_run
+#assert_axioms BtcLean.Impl.ISA.X86.Push.pushEncoding_run
+#assert_axioms BtcLean.Impl.ISA.X86.Removal.removeSignature_run
+#assert_axioms BtcLean.Impl.ISA.X86.Clone.shallowCopyTx_run
+#assert_axioms BtcLean.Impl.ISA.X86.Legacy.calcSignatureHash_run
+#assert_axioms BtcLean.Impl.ISA.X86.BaseVerify.verify_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigParse.keyEncoding_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigParse.signatureEncoding_run

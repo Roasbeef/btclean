@@ -24,7 +24,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.RV64.SigParse (Starting flagWord)
+open BtcLean.Impl.ISA.RV64.SigParse (Starting)
+open BtcLean.Impl.ISA.Spend (flagWord flagWord_separator)
 
 set_option maxRecDepth 32768
 

@@ -20,7 +20,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.RV64.SigParse (Asked flagWord keyEncoding_run)
+open BtcLean.Impl.ISA.RV64.SigParse (Asked keyEncoding_run)
+open BtcLean.Impl.ISA.Spend (flagWord flagWord_separator)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : StackArea}
   {c : Call} {flags : Script.Flags} {script key : List UInt8} {m : Memory} {spent : Nat}
