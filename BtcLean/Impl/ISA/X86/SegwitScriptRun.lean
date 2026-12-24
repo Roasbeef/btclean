@@ -94,7 +94,7 @@ private theorem Stage.varBytes (h : Stage' (here + 980) l cost size msg s)
     (by
       have := h.seat.effect.grown.room
       have := at_.room frame env.push
-      omega)).run fun t ⟨back, stream, effect⟩ => next t ?_
+      omega)).run fun t ⟨back, _, stream, effect⟩ => next t ?_
   have effect := at_.effect (qs := [(d, 120), (sp, 48)]) frame env.push effect fun r one => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl

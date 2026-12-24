@@ -253,7 +253,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (user : Canonica
     (by rw [u6, ptrAt, lenAt]; exact at_.source f1 deep' (by decide : 40 ≤ 8 + 64) (source lock))
     (by rw [u3, u6, ptrAt, lenAt]; exact apart lock)
     (by have := e0.grown.room; omega)).run
-    fun w ⟨back, stream, e2⟩ => ?_
+    fun w ⟨back, _, stream, e2⟩ => ?_
   have e2 := at_.effect (qs := [(s.regs 3, 120), (sp, 32)]) f1 some' e2 fun r one => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
     rcases one with rfl | rfl

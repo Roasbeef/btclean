@@ -51,20 +51,20 @@ theorem writer (code : ∀ t ∈ texts, Linked p I start t)
   refine .block (Execute.driverAssertion (r := t.regs) text driver.1 |> from_pc pc)
     fun u ⟨upc, desc, usp, ug, um⟩ => ?_
   rw [← um] at h stream text
-  have cell := h.cached.1
+  have cell := (h.cached _ (.head _)).1
   obtain ⟨-, step, eq⟩ := Execute.driverAcquire (r := u.regs) text driver.1 desc
     ⟨cell.1, cell.2.1⟩
   rw [eq] at step
   refine .block (from_pc upc ⟨_, .single step, rfl⟩) fun v hv => ?_
   subst hv
   have hash := consts (btcdRV64HashITabBase, btcdRV64HashITab) (.tail _ (.head _))
-  have cache := h.cached.2.1
+  have cache := (h.cached _ (.head _)).2.1
   refine .block (loadMask (r := put u.regs 5 (readLE u.mem btcdRV64WriterAssertBase 8)) text
     driver.1 ⟨by decide, hash.1.field 16 4 (by decide)⟩ ⟨cache.1, cache.2.1⟩)
     fun w ⟨wpc, w6, w7, w5, w10, wsp, wg, wm⟩ => ?_
   rw [typeHash (hash.now h.frame)] at w6
   rw [← wm] at h stream text
-  obtain ⟨n, probes⟩ := h.cached.2.2
+  obtain ⟨n, probes⟩ := (h.cached _ (.head _)).2.2
   refine .block (probe (H := H) text driver.1 n w.regs (by
     rw [w5, w7, w6, wm]
     rw [wm] at probes
@@ -86,7 +86,9 @@ theorem writer (code : ∀ t ∈ texts, Linked p I start t)
     loaded := object.now h.frame
     even := by rw [yl]; decide
     frame := by rw [ysp, yg, spx, gx]; exact h.frame.enter deep (by decide : 24 ≤ 152) }
-  refine (calls.assertion I start y enter (by rw [y10, x10, w10]; exact desc) (y11.trans x11)
+  refine (calls.assertion I start y enter (by
+      rw [y10, x10, w10]
+      exact List.mem_cons.mpr (.inl desc)) (y11.trans x11)
     h.cached (by have := h.effect.grown.room; omega)).run
     fun z ⟨⟨zpc, zsp, zg⟩, table, effect⟩ => ?_
   rw [yl] at zpc

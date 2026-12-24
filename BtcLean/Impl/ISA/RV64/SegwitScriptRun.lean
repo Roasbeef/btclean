@@ -91,7 +91,7 @@ private theorem Stage.varBytes (h : Stage' (here + 770) l cost size msg s)
     (by
       have := h.seat.effect.grown.room
       rw [um]
-      omega)).run fun t ⟨⟨tpc, t2, t27⟩, stream, effect⟩ => next t ?_
+      omega)).run fun t ⟨⟨tpc, t2, t27⟩, _, stream, effect⟩ => next t ?_
   rw [u2, u11, um] at effect
   rw [u11] at stream
   refine h.move effect ?_ (h.seat.sent effect stream (by decide) avoid)

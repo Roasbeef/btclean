@@ -3,8 +3,9 @@ import BtcLean.Impl.ISA.GoHeap
 /-!
   # The type assertion of a hash to a writer
 
-  DoubleHashRaw asserts that its digest implements io.Writer. The compiled
-  code first probes a small cache that belongs to the runtime. The runtime
+  DoubleHashRaw and the BIP341 signature hash assert that their digest
+  implements io.Writer. The compiled code first probes a small cache that
+  belongs to the runtime. Each of the two sites has its own cache. The runtime
   replaces that cache now and then, so its contents are not fixed. This module
   states what a valid cache is. Both 64-bit targets use the same layout.
 
@@ -18,10 +19,11 @@ namespace BtcLean.Impl.ISA
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 
-/-- The linked addresses and constants of one assertion. -/
+/-- The linked addresses and constants of one assertion, which can occur at
+several sites. -/
 structure GoAssert where
-  /-- The word that points to the cache. -/
-  cell : Word
+  /-- The words that point to the caches, one for each site. -/
+  cells : List Word
   /-- The descriptor of the concrete digest pointer type. -/
   type : Word
   /-- The hash of that type. -/
@@ -54,10 +56,14 @@ def Probe (C : GoAssert) (p : Permissions) (H : GoHeap) (m : Memory) (b k : Word
   | n + 1, t => Kept p H (slot b k t) 16 ∧ readLE m (slot b k t) 8 ≠ 0 ∧
       readLE m (slot b k t) 8 ≠ C.type ∧ Probe C p H m b k n (t + 1)
 
-/-- The cache is valid if every probe for the digest type ends. -/
+/-- The cache of one site is valid if every probe for the digest type ends. -/
+def CachedAt (C : GoAssert) (p : Permissions) (H : GoHeap) (m : Memory) (cell : Word) : Prop :=
+  Kept p H cell 8 ∧ Kept p H (readLE m cell 8) 8 ∧
+    ∃ n, C.Probe p H m (readLE m cell 8) (readLE m (readLE m cell 8) 8) n C.hash
+
+/-- The caches of all sites are valid. -/
 def Cached (C : GoAssert) (p : Permissions) (H : GoHeap) (m : Memory) : Prop :=
-  Kept p H C.cell 8 ∧ Kept p H (readLE m C.cell 8) 8 ∧
-    ∃ n, C.Probe p H m (readLE m C.cell 8) (readLE m (readLE m C.cell 8) 8) n C.hash
+  ∀ cell ∈ C.cells, C.CachedAt p H m cell
 
 /-- A read of the runtime's records keeps its value. -/
 theorem read_same (same : ∀ x, H.records x → heap x = m x) (span : Span H.records a n) :
@@ -93,10 +99,11 @@ private theorem probe_same (same : ∀ x, H.records x → heap x = m x) :
     intro t h
     exact ⟨h.1, by rw [first h.1]; exact h.2.1, by rw [first h.1]; exact h.2.2.1, ih _ h.2.2.2⟩
 
-/-- The cache stays valid while the records stay the same. -/
+/-- The caches stay valid while the records stay the same. -/
 theorem Cached.same (h : C.Cached p H m) (same : ∀ x, H.records x → heap x = m x) :
     C.Cached p H heap := by
-  obtain ⟨cell, base, n, probe⟩ := h
+  intro site mem
+  obtain ⟨cell, base, n, probe⟩ := h site mem
   have eq := read_same same cell.2.2
   refine ⟨cell, by rwa [eq], n, ?_⟩
   rw [eq, read_same same base.2.2]

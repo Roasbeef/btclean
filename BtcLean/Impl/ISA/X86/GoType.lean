@@ -7,8 +7,9 @@ import BtcLean.Impl.ISA.StackImages
 /-!
   # The Go allocation of a fixed-size object on x86-64
 
-  The signature hashes ask runtime.newobject for a SHA-256 digest and for
-  byte arrays of four sizes. The contract covers all five types. The new
+  The signature hashes ask runtime.newobject for a SHA-256 digest, for
+  byte arrays of four sizes, for a buffer and for the options of the BIP341
+  hash. The contract covers all seven types. The new
   object is zero, and no byte of it was in use before.
 
   Checked claims:
@@ -27,6 +28,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 inductive GoType where
   /-- The SHA-256 digest. -/
   | digest
+  /-- The options of the BIP341 signature hash. -/
+  | options
+  /-- A buffer of the package bytes. -/
+  | buffer
   /-- An array of 32 bytes. -/
   | hash
   /-- An array of eight bytes. -/
@@ -41,6 +46,8 @@ namespace GoType
 /-- The linked descriptor. -/
 def base : GoType → Word
   | digest => btcdAMD64ShaDigestTypeBase
+  | options => btcdAMD64TaprootOptionsTypeBase
+  | buffer => btcdAMD64BufferTypeBase
   | hash => btcdAMD64SingleTypeBase
   | eight => btcdAMD64Bytes8TypeBase
   | four => btcdAMD64Bytes4TypeBase
@@ -49,6 +56,8 @@ def base : GoType → Word
 /-- The bytes of the descriptor. -/
 def image : GoType → Array (BitVec 8)
   | digest => btcdAMD64ShaDigestType
+  | options => btcdAMD64TaprootOptionsType
+  | buffer => btcdAMD64BufferType
   | hash => btcdAMD64SingleType
   | eight => btcdAMD64Bytes8Type
   | four => btcdAMD64Bytes4Type
@@ -57,6 +66,8 @@ def image : GoType → Array (BitVec 8)
 /-- The size of an object. -/
 def size : GoType → Nat
   | digest => 120
+  | options => 64
+  | buffer => 40
   | hash => 32
   | eight => 8
   | four => 4

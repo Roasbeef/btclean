@@ -234,7 +234,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
     (by rw [u2, u14, um, ptrAt, lenAt]; exact (source lock).enter f1 deep' (by decide : 40 ≤ 64))
     (by rw [u11, u14, um, ptrAt, lenAt]; exact apart lock)
     (by have := e1.grown.room; rw [um]; omega)).run
-    fun w ⟨⟨wpc, w2, w27⟩, stream, e2⟩ => ?_
+    fun w ⟨⟨wpc, w2, w27⟩, _, stream, e2⟩ => ?_
   rw [u1] at wpc
   rw [u2] at w2
   rw [u27] at w27
