@@ -128,7 +128,8 @@ theorem getStack_run (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
   have live := frame.mono fun x safe => GoHeap.Safe.live safe
   have own (off : Nat) (fits : off + 8 ≤ 56) :
       readLE u.mem (a.sp - word 40 + word off) 8 = readLE s.mem (a.sp - word 40 + word off) 8 :=
-    Taproot.read_kept (fun x safe => reply.kept x (by rw [ask.stack]; exact safe)) (frame.field off 8 fits)
+    Taproot.read_kept (fun x safe => reply.kept x (by rw [ask.stack]; exact safe))
+      (frame.field off 8 fits)
   have first : readLE u.mem (a.sp - word 40) 8 = r 1 := by
     have h := own 0 (by decide)
     simp only [word, BitVec.add_zero] at h
