@@ -8801,3 +8801,5 @@ import BtcLean.Impl.ISA.RV64.SavedStackNew
 import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
 import BtcLean.Impl.ISA.RV64.ScriptHashRestoreRun
 import BtcLean.Impl.ISA.RV64.ScriptHashRestored
+import BtcLean.Impl.ISA.RV64.ScriptHashParsed
+import BtcLean.Impl.ISA.RV64.ScriptHashRedeemRun
