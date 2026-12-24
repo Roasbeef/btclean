@@ -40,6 +40,8 @@ structure Filtered (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call
   bytes : Stored (t.regs 10) (removeCodeSeparators code) t.mem
   /-- The result is not longer than the script. -/
   short : (removeCodeSeparators code).length ≤ code.length
+  /-- The result fits its capacity. -/
+  full : (removeCodeSeparators code).length ≤ (t.regs 12).toNat
   /-- The result stays in place during the rest of the call. -/
   own : Span (Input p H S c t.mem) (t.regs 10) (removeCodeSeparators code).length
   /-- The saved words. -/
@@ -109,12 +111,21 @@ theorem Begun.filter (begun : Begun p H S c code method m s) (env : Env p H S c 
     len := done.len
     bytes := done.bytes
     short := done.short
+    full := ?_
     own := ?_
     slots := by
       have slots := begun.slots
       rw [← mem] at slots
       exact slots.after still
     calm := by simpa using quiet.trans step }
+  · have small := frame.small
+    rcases Nat.lt_or_eq_of_le done.short with lt | eq
+    · rw [(done.fresh lt).1, word, BitVec.toNat_ofNat,
+        Nat.mod_eq_of_lt (small.trans (by decide))]
+      exact done.short
+    rw [(done.same eq).2, eq, show c.filter.cap = c.cap from rfl, word, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (frame.room.2.trans (by decide))]
+    exact frame.room.1
   rcases Nat.lt_or_eq_of_le done.short with lt | eq
   · obtain ⟨_, read, _, fresh⟩ := done.fresh lt
     refine ⟨by have := read.1; have := done.short; omega, fun i hi => ?_⟩

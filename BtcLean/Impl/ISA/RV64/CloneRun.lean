@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.Spend.TxRead (count entry)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call} {m heap out : Memory}
-  {spent n k j : Nat} {a b back sp : Word} {r : Nat → Word} {s t : State} {x : Blocks}
+  {spent n k j : Nat} {a b back sp : Word} {r : Nat → Word} {s t : State} {x : Spend.CopyBlocks}
 
 /-- The return loads the eight fields and goes to the saved link. -/
 theorem deliverExit (mapped : Mapped btcdRV64ShallowCopyTxBase btcdRV64ShallowCopyTx m)
@@ -57,8 +57,8 @@ theorem OutputStart.loop (h : OutputStart p H c s x t) (enter : Entry p H c s) :
   table := h.blocks _ (.tail _ (.head _))
   apart := by
     have all := h.apart
-    simp only [Blocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true] at all
+    simp only [Spend.CopyBlocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil,
+      or_false, forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true] at all
     exact all.2.1.2.flip
   origin := enter.tx.outs
   lined := enter.lined.outs
@@ -67,8 +67,8 @@ theorem OutputStart.loop (h : OutputStart p H c s x t) (enter : Entry p H c s) :
   srcLined := enter.lined.output
 
 /-- What holds once the header lies in the return area. -/
-structure Ending (H : GoHeap) (c : Call) (x : Blocks) (m heap out : Memory) (spent : Nat) :
-    Prop where
+structure Ending (H : GoHeap) (c : Call) (x : Spend.CopyBlocks) (m heap out : Memory)
+    (spent : Nat) : Prop where
   /-- All blocks were taken from the heap. -/
   still : Still H c spent m out
   /-- Only the frame changed. -/
@@ -133,7 +133,8 @@ theorem OutputStart.finish (h : OutputStart p H c s x t) (enter : Entry p H c s)
   have safe := Deletion.codeApart enter.write text.2
   have loop := h.loop enter
   have pairs := h.apart
-  simp only [Blocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Spend.CopyBlocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil,
+      or_false,
     forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true] at pairs
   refine Served.block (h.start.run loop enter h.still h.head) fun u at_ => ?_
   have mid := loop.mid enter h.still at_.done.writes

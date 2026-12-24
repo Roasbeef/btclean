@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.LegacyHeld
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
@@ -22,7 +23,7 @@ open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned)
 open BtcLean.Script.Sighash BtcLean.Serialize
 
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
-  {method : UInt8} {m heap : Memory} {ptr len cap x : Word} {s t : State} {b : Clone.Blocks}
+  {method : UInt8} {m heap : Memory} {ptr len cap x : Word} {s t : State} {b : Spend.CopyBlocks}
   {q j : Nat}
 
 /-- What the edits start from: the surroundings of the call, the filtered
@@ -66,8 +67,8 @@ theorem Ready.spared (ready : Ready p H S c method ptr len cap m b s) (frame : F
   rcases mem with rfl | rfl | rfl
   · have away := frame.off_high (off := 0) (n := 296) off (by decide)
     rwa [show c.sp + word 0 = c.sp from BitVec.add_zero _] at away
-  · exact spare (r := (b.inRow, 96 * count m (c.tx + 8))) (by simp [Clone.Blocks.ranges])
-  exact spare (r := (b.outRow, 32 * count m (c.tx + 32))) (by simp [Clone.Blocks.ranges])
+  · exact spare (r := (b.inRow, 96 * count m (c.tx + 8))) (by simp [Spend.CopyBlocks.ranges])
+  exact spare (r := (b.outRow, 32 * count m (c.tx + 32))) (by simp [Spend.CopyBlocks.ranges])
 
 /-- Bytes that were in use before the copy keep their value. -/
 theorem Ready.edited (ready : Ready p H S c method ptr len cap m b s) (frame : Frame p H S c size)

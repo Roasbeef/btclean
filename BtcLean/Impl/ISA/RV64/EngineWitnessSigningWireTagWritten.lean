@@ -47,8 +47,7 @@ theorem TagMethod.write (call : TagMethod baseMem method prior k) :
   obtain ⟨t, stores, addr, top, thread, mem⟩ :=
     wireTagBytes code.1 code.2.1
       (by rw [ptr]; exact separate (by decide) (by decide +kernel) (by decide))
-      (by rw [ptr]; exact live.held.fresh.2.1)
-      (by rw [ptr]; exact live.held.fresh.2.2.1) value
+      (by rw [ptr]; exact live.held.fresh.2.1) value
   rw [← pc] at stores
   rw [ptr] at mem
   have frame : Framed s.mem t.mem tagPtr 4 := mem.symm ▸ versionBytes_frame _ _

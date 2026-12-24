@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.LegacyBlanksLoop
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed)
@@ -54,7 +55,7 @@ theorem SequencesAt.run {none : Bool} (start : SequencesAt c m none i g 0 s) (at
     (SequencesAt c m none i g) s start fun j hj u h => by
       have writes : Changes c.rows m u.mem := by
         rw [h.mem]
-        exact Copy.writes_in (edits.array at_.fitsIn hj.le)
+        exact Copy.writes_in (edits.array at_.room.fitsIn hj.le)
       have live := fixed.after at_ (Copy.writes_rows writes)
       have number := (at_.word writes 88 8 (by decide)).trans count
       have base := (at_.word writes 80 8 (by decide)).trans table
@@ -80,7 +81,7 @@ theorem SequencesAt.run {none : Bool} (start : SequencesAt c m none i g 0 s) (at
       rw [ite_eq_right (fun eq => same ((word_eq small (by omega)).mp eq)), ite_eq_right same]
   have writes : Changes c.rows m t.mem := by
     rw [last.mem]
-    exact Copy.writes_in (edits.array at_.fitsIn le_rfl)
+    exact Copy.writes_in (edits.array at_.room.fitsIn le_rfl)
   obtain ⟨u, test, pc, regs, mem⟩ := signingSequenceExit (r := t.regs) none
     (fixed.after at_ (Copy.writes_rows writes)).code at_.text (last.cursor.trans last.count.symm)
   rw [← last.pc] at test

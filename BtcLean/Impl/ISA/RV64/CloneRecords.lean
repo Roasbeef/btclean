@@ -23,7 +23,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call} {m heap out :
   {spent n k j : Nat} {a b x row : Word} {s t : State} {d : TableCopy}
 
 /-- The state at the start of the second loop. -/
-structure OutputStart (p : Permissions) (H : GoHeap) (c : Call) (s : State) (x : Clone.Blocks)
+structure OutputStart (p : Permissions) (H : GoHeap) (c : Call) (s : State) (x : Spend.CopyBlocks)
     (t : State) : Prop where
   /-- The loop is at its test. -/
   start : OutputsAt c s.mem t.mem x.outRow x.outs 0 t
@@ -40,7 +40,7 @@ structure OutputStart (p : Permissions) (H : GoHeap) (c : Call) (s : State) (x :
   apart : (x.ranges (count s.mem (c.tx + 8)) (count s.mem (c.tx + 32))).Pairwise
     fun a b => DisjointRead a.1 a.2 b.1 b.2
   /-- The inputs are copied. -/
-  inputs : Copied (inputs c s.mem x.inRow x.ins) s.mem t.mem
+  inputs : (inputs c s.mem x.inRow x.ins).Copied s.mem t.mem
 
 /-- The fourth allocation. -/
 theorem InputStart.outputStart (h : InputStart p H c s a b row t) (enter : Entry p H c s)
@@ -129,15 +129,16 @@ theorem InputStart.outputStart (h : InputStart p H c s a b row t) (enter : Entry
     still := next
     blocks := by
       intro r mem
-      simp only [Blocks.ranges, List.mem_cons, List.not_mem_nil, or_false] at mem
+      simp only [Spend.CopyBlocks.ranges, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl
       · exact ins
       · exact outs
       · exact rows
       exact last
     apart := by
-      simp only [Blocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
-        forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true, List.Pairwise.nil, and_true]
+      simp only [Spend.CopyBlocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil,
+        or_false, forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true,
+        List.Pairwise.nil, and_true]
       exact ⟨⟨h.apart.1, h.apart.2.1, insApart⟩, ⟨h.apart.2.2, outsApart⟩, rowsApart⟩
     inputs := copied }⟩)
 

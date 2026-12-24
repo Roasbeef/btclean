@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSave
   Checked claims:
   * The handler calls the key encoding check with the original key.
   * An empty signature bypasses the signature constructor and parser.
+  * A nil answer of the check leads to the push of false.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Execute
@@ -75,5 +76,17 @@ theorem callEmptyEncoding
     Spend.rvSlot read align (by decide) (by decide) (by decide),
     Spend.rvSlot read align (by decide) (by decide) (by decide),
     _, .refl, rfl, top, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- A nil answer of the key encoding check leads to the push of false. -/
+theorem passEmptyEncoding
+    (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+    (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
+    (nil : r 10 = 0) :
+    CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2380, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpcodeCheckSigBase + 2384 ∧ t.regs 2 = r 2 ∧
+      t.regs 27 = r 27 ∧ t.mem = m) := by
+  rv_block mapped
+  rw [nil, ite_eq_right (by decide)]
+  exact ⟨_, .refl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

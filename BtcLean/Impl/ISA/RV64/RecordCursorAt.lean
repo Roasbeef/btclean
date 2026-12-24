@@ -1,3 +1,10 @@
+import BtcLean.Impl.ISA.RV64.ExecuteDerRecord
+import BtcLean.Impl.ISA.RV64.ExecuteParseSlice
+import BtcLean.Impl.ISA.RV64.ExecuteParserSaved
+import BtcLean.Impl.ISA.RV64.ExecuteRecordClear
+import BtcLean.Impl.ISA.RV64.ExecuteRecordFill
+import BtcLean.Impl.ISA.RV64.ExecuteRecordReturn
+import BtcLean.Impl.ISA.RV64.ParserRun
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
 
 /-!
@@ -17,6 +24,7 @@ namespace BtcLean.Impl.ISA.RV64.SigParse
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.Scan (Framed)
+open BtcLean.Impl.ISA.Spend (Parsed)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)

@@ -22,7 +22,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute
-open BtcLean.Impl.ISA.Spend (DerFailure keyParses signatureParses)
+open BtcLean.Impl.ISA.Spend (DerFailure Parsed derFault flagWord flagWord_bits keyParses
+  parsed signatureParses)
 
 set_option maxRecDepth 32768
 
@@ -386,7 +387,7 @@ theorem parser_run (entered : Entered a thread vm q key.length sig.length s)
   have second := first.after place step keeps
   unfold parsed
   have issue := checked.outcome
-  cases broken : fault flags sig with
+  cases broken : derFault flags sig with
   | some failure =>
     rw [broken] at issue
     have ret := derParser (r := u.regs) (second.inputs.loaded _ mem).2 (place.code _ mem) usp

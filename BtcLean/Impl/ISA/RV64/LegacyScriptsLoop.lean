@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.RV64.LegacyCopy
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed)
@@ -50,16 +51,6 @@ theorem Place.inputs (at_ : Place p c) : c.numIn < 2 ^ 58 := by
 
 /-- The number of outputs is small. -/
 theorem Place.outputs (at_ : Place p c) : c.numOut < 2 ^ 60 := by
-  have := at_.outRow.1
-  omega
-
-/-- The input arrays do not wrap. -/
-theorem Place.fitsIn (at_ : Place p c) : 96 * c.numIn ≤ 2 ^ 64 := by
-  have := at_.inRow.1
-  omega
-
-/-- The output arrays do not wrap. -/
-theorem Place.fitsOut (at_ : Place p c) : 32 * c.numOut ≤ 2 ^ 64 := by
   have := at_.outRow.1
   omega
 
@@ -117,7 +108,7 @@ theorem ScriptsAt.run (start : ScriptsAt c m i ptr len cap g 0 s) (at_ : Place p
     (ScriptsAt c m i ptr len cap g) s start fun j hj u h => by
       have writes : Changes c.rows m u.mem := by
         rw [h.mem]
-        exact Copy.writes_in (edits.array at_.fitsIn hj.le)
+        exact Copy.writes_in (edits.array at_.room.fitsIn hj.le)
       have live := fixed.after at_ (Copy.writes_rows writes)
       have number := (at_.word writes 88 8 (by decide)).trans count
       have base := (at_.word writes 80 8 (by decide)).trans table
@@ -145,7 +136,7 @@ theorem ScriptsAt.run (start : ScriptsAt c m i ptr len cap g 0 s) (at_ : Place p
           ⟨x6.trans h.script.1, x7.trans h.script.2.1, x8.trans h.script.2.2⟩, x9.trans h.index,
           by rw [x10, h.cursor, word_next],
           by rw [mem, h.script.1, h.script.2.1, h.script.2.2, h.mem, pass, scriptEdit,
-            ite_eq_left rfl]⟩
+            ite_eq_left rfl]; rfl⟩
       have other : ¬word j = word i := fun eq => same ((word_eq small (by omega)).mp eq)
       rw [ite_eq_right other] at vpc
       obtain ⟨w, step, pc, sp, x27, x5, x6, x7, x8, x9, x10, mem⟩ :=
@@ -160,10 +151,10 @@ theorem ScriptsAt.run (start : ScriptsAt c m i ptr len cap g 0 s) (at_ : Place p
       exact ⟨w, test.trans step, pc, sp, x27.trans h.thread, x5.trans h.count,
         ⟨x6.trans h.script.1, x7.trans h.script.2.1, x8.trans h.script.2.2⟩, x9.trans h.index,
         by rw [x10, h.cursor, word_next],
-        by rw [mem, h.mem, pass, scriptEdit, ite_eq_right same]⟩
+        by rw [mem, h.mem, pass, scriptEdit, ite_eq_right same]; rfl⟩
   have writes : Changes c.rows m t.mem := by
     rw [last.mem]
-    exact Copy.writes_in (edits.array at_.fitsIn le_rfl)
+    exact Copy.writes_in (edits.array at_.room.fitsIn le_rfl)
   obtain ⟨u, test, pc, regs, mem⟩ := signingTest (r := t.regs)
     (fixed.after at_ (Copy.writes_rows writes)).code at_.text (last.cursor.trans last.count.symm)
   rw [← last.pc] at test
