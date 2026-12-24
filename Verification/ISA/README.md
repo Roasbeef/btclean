@@ -1189,6 +1189,14 @@ returns to `0x5000` with btcd error 21 and the EQUALVERIFY message.
 The equal branch reaches CHECKSIG through the measured dispatcher
 with both items intact and the code separator reset.
 
+After equality, the
+[x86-64 empty-signature path](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyTerminal.lean)
+returns to `0x5000` with `ErrEvalFalse` when both items are empty.
+For a nonempty signature the
+[legacy verifier call](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyVerifier.lean)
+retains the signature bytes, its length and capacity, the key pointer
+and zero key length. Both paths start at the same CHECKSIG entry.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

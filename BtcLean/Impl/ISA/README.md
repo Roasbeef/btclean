@@ -3675,6 +3675,12 @@ Checked claims:
   returns error 21 on mismatch. On equality,
   `ComparedHash.checkSigZeroKey` reaches CHECKSIG with the original
   signature and empty key.
+* [ReachedCheckSig.zeroExecuteZeroKey](X86/EngineWitnessZeroKeyTerminal.lean)
+  returns `ErrEvalFalse` on x86-64 when the commitment matches and
+  both pushes are empty.
+  [ReachedCheckSig.invokeZeroKey](X86/EngineWitnessZeroKeyVerifier.lean)
+  enters the legacy verifier for a nonempty signature with the
+  original bytes, empty key descriptor and live constructor fields.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
