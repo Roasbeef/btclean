@@ -8778,3 +8778,8 @@ import BtcLean.Impl.ISA.X86.OpCheckSigNeeds
 import BtcLean.Impl.ISA.X86.OpCheckSigStart
 import BtcLean.Impl.ISA.X86.OpCheckSigBlocks
 import BtcLean.Impl.ISA.X86.OpCheckSigRun
+import BtcLean.Impl.ISA.RV64.SavedStackCopy
+import BtcLean.Impl.ISA.RV64.SavedStackDrop
+import BtcLean.Impl.ISA.RV64.SavedStackFill
+import BtcLean.Impl.ISA.RV64.SavedStackRun
+import BtcLean.Impl.ISA.SavedStackImages
