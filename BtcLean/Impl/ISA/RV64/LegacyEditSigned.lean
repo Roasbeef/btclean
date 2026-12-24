@@ -5,16 +5,12 @@ import BtcLean.Impl.ISA.RV64.LegacyEditHeader
 
   This module states the registers, the records and the slice headers after
   all edits.
-
-  Checked claims:
-  * The base type word is two exactly for SIGHASH_NONE and three exactly for
-    SIGHASH_SINGLE.
-  * The two base types exclude each other.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute
@@ -46,24 +42,5 @@ structure Signed (c : Copy) (m : Memory) (i : Nat) (ptr len g : Word) (method : 
     if anyoneCanPay method.toUInt32 then 1 else word c.numIn
   /-- The number of outputs that the copy keeps. -/
   numOut : readLE t.mem (c.sp + 112) 8 = word (keptOutputs c i method)
-
-/-- The mode word is two exactly for SIGHASH_NONE. -/
-theorem mode_none (method : UInt8) :
-    method.toBitVec.zeroExtend 64 &&& 31 = (2 : Word) ↔ isNone method.toUInt32 = true := by
-  simp only [isNone, baseType, beq_iff_eq, ← UInt32.toBitVec_inj, UInt32.toBitVec_and,
-    UInt8.toBitVec_toUInt32]
-  bv_decide
-
-/-- The mode word is three exactly for SIGHASH_SINGLE. -/
-theorem mode_single (method : UInt8) :
-    method.toBitVec.zeroExtend 64 &&& 31 = (3 : Word) ↔ isSingle method.toUInt32 = true :=
-  eq_comm.trans (signingSingle method)
-
-/-- The two base types exclude each other. -/
-theorem none_single (method : UInt8) (none : isNone method.toUInt32 = true) :
-    isSingle method.toUInt32 = false := by
-  simp only [isNone, isSingle, beq_iff_eq, beq_eq_false_iff_ne] at none ⊢
-  rw [none]
-  decide
 
 end BtcLean.Impl.ISA.RV64.Legacy

@@ -7862,7 +7862,6 @@ import BtcLean.Impl.ISA.RV64.BaseVerifyRemoved
 import BtcLean.Impl.ISA.RV64.BaseVerifyRun
 import BtcLean.Impl.ISA.RV64.BaseVerifySite
 import BtcLean.Impl.ISA.RV64.CloneBlock
-import BtcLean.Impl.ISA.RV64.CloneBlocks
 import BtcLean.Impl.ISA.RV64.CloneCall
 import BtcLean.Impl.ISA.RV64.CloneCopied
 import BtcLean.Impl.ISA.RV64.CloneEntry
@@ -7998,10 +7997,8 @@ import BtcLean.Impl.ISA.RV64.LegacyHash
 import BtcLean.Impl.ISA.RV64.LegacyHashing
 import BtcLean.Impl.ISA.RV64.LegacyHeld
 import BtcLean.Impl.ISA.RV64.LegacyInput
-import BtcLean.Impl.ISA.RV64.LegacyInputRow
 import BtcLean.Impl.ISA.RV64.LegacyLoops
 import BtcLean.Impl.ISA.RV64.LegacyMemory
-import BtcLean.Impl.ISA.RV64.LegacyOutputRow
 import BtcLean.Impl.ISA.RV64.LegacyReady
 import BtcLean.Impl.ISA.RV64.LegacyReturn
 import BtcLean.Impl.ISA.RV64.LegacyRows
@@ -8280,3 +8277,12 @@ import BtcLean.Impl.ISA.X86.CloneReply
 import BtcLean.Impl.ISA.X86.CloneTables
 import BtcLean.Impl.ISA.X86.CloneInputs
 import BtcLean.Impl.ISA.X86.CloneRun
+import BtcLean.Impl.ISA.Spend.SigningCopy
+import BtcLean.Impl.ISA.Spend.SigningEdited
+import BtcLean.Impl.ISA.Spend.SigningEdits
+import BtcLean.Impl.ISA.Spend.SigningInputRow
+import BtcLean.Impl.ISA.Spend.SigningMode
+import BtcLean.Impl.ISA.Spend.SigningOutputRow
+import BtcLean.Impl.ISA.Spend.SigningRoom
+import BtcLean.Impl.ISA.Spend.SigningRows
+import BtcLean.Impl.ISA.Spend.SigningWork

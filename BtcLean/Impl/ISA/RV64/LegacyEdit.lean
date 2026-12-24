@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.LegacyEditSigned
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute
@@ -88,11 +89,11 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
       at_ again (by omega) ins numIn
     have last : Changes c.rows b.mem t.mem := by
       rw [tmem]
-      exact Copy.writes_in (sequenceEdit_local.array at_.fitsIn le_rfl)
+      exact Copy.writes_in (sequenceEdit_local.array at_.room.fitsIn le_rfl)
     refine ⟨t, (choose.trans cut).trans clear, tpc, tsp, t27, t9,
       quiet.trans (from_rows last), ?_, ?_⟩
     · rw [none, other, tmem]
-      exact staged_rows.sequences at_
+      exact staged_rows.sequences at_.room
     rw [show readLE t.mem (c.sp + 112) 8 = readLE b.mem (c.sp + 112) 8 from
       at_.word last 112 8 (by decide), bmem, Scan.read_eight, keptOutputs, ite_eq_left none]
     rfl
@@ -130,10 +131,10 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
         rfl⟩ at_ again below outs count
     have blanked : Changes c.rows b.mem d.mem := by
       rw [dmem]
-      exact Copy.writes_out (blankEdit_local.array at_.fitsOut below.le)
+      exact Copy.writes_out (blankEdit_local.array at_.room.fitsOut below.le)
     have blank_rows : Rows c m i ptr len true false d.mem := by
       rw [dmem]
-      exact staged_rows.blanks at_ below.le
+      exact staged_rows.blanks at_.room below.le
     have ready := again.after at_ (Copy.writes_rows blanked)
     obtain ⟨t, clear, tpc, tsp, t27, t9, tmem⟩ := SequencesAt.run (s := d) (m := d.mem)
       (none := false) (i := i) (g := g) ⟨dpc, dsp, d27, d5.trans numIn, d6, d9, rfl⟩
@@ -141,14 +142,14 @@ private theorem staged (at_ : Place p c) (fixed : Fixed c m) (head : Header c me
       ((at_.word blanked 88 8 (by decide)).trans numIn)
     have last : Changes c.rows d.mem t.mem := by
       rw [tmem]
-      exact Copy.writes_in (sequenceEdit_local.array at_.fitsIn le_rfl)
+      exact Copy.writes_in (sequenceEdit_local.array at_.room.fitsIn le_rfl)
     have quiet : Changes ((c.sp + 112, 8) :: c.rows) m b.mem := by
       rw [bmem]
       exact (from_rows writes).trans (count_write _)
     refine ⟨t, ((choose.trans cut).trans blank).trans clear, tpc, tsp, t27, t9,
       quiet.trans (from_rows (blanked.trans last)), ?_, ?_⟩
     · rw [none', single, tmem]
-      exact blank_rows.sequences at_
+      exact blank_rows.sequences at_.room
     rw [show readLE t.mem (c.sp + 112) 8 = readLE b.mem (c.sp + 112) 8 from
       at_.word (blanked.trans last) 112 8 (by decide), count, keptOutputs, ite_eq_right none,
       ite_eq_left single]
@@ -201,8 +202,8 @@ theorem edits_run (at_ : Place p c) (fixed : Fixed c m) (head : Header c method 
   obtain ⟨a, scripts, apc, asp, a27, a9, amem⟩ :=
     start.run at_ fixed (by omega) head.ins head.numIn
   obtain ⟨b, stage, h⟩ := staged at_ fixed head inside regular apc asp a27 a9
-    (by rw [amem]; exact Copy.writes_in (edits.array at_.fitsIn le_rfl))
-    (by rw [amem]; exact Rows.scripts at_ enough)
+    (by rw [amem]; exact Copy.writes_in (edits.array at_.room.fitsIn le_rfl))
+    (by rw [amem]; exact Rows.scripts at_.room enough)
   have live := fixed.after at_ (edits_writes (edits_of h.writes))
   obtain ⟨d, test, dpc, dsp, _, d9, d27, dmem⟩ := signingAnyone (r := b.regs) live.code at_.text
     h.stack at_.read at_.aligned ((h.word at_ 272 4 (by decide)).trans head.kind)

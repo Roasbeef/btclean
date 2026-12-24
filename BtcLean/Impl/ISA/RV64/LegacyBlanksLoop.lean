@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.LegacyScriptsLoop
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed)
@@ -49,7 +50,7 @@ theorem BlanksAt.run (start : BlanksAt c m i g 0 s) (at_ : Place p c) (fixed : F
     (BlanksAt c m i g) s start fun j hj u h => by
       have writes : Changes c.rows m u.mem := by
         rw [h.mem]
-        exact Copy.writes_out (edits.array at_.fitsOut (by omega))
+        exact Copy.writes_out (edits.array at_.room.fitsOut (by omega))
       have live := fixed.after at_ (Copy.writes_rows writes)
       have number := (at_.word writes 112 8 (by decide)).trans count
       have base := (at_.word writes 104 8 (by decide)).trans table
@@ -70,10 +71,10 @@ theorem BlanksAt.run (start : BlanksAt c m i g 0 s) (at_ : Place p c) (fixed : F
           code frame entry at_.barrier live.barrier flag
       rw [← h.pc] at step
       exact ⟨w, step, pc, sp, x27.trans h.thread, by rw [x5, h.cursor, word_next],
-        x9.trans h.index, by rw [mem, h.mem, pass, blankEdit]⟩
+        x9.trans h.index, by rw [mem, h.mem, pass, blankEdit]; rfl⟩
   have writes : Changes c.rows m t.mem := by
     rw [last.mem]
-    exact Copy.writes_out (edits.array at_.fitsOut inside.le)
+    exact Copy.writes_out (edits.array at_.room.fitsOut inside.le)
   obtain ⟨u, test, pc, sp, x5, x6, x9, x27, mem⟩ := signingBlankExit (r := t.regs)
     (fixed.after at_ (Copy.writes_rows writes)).code at_.text last.stack at_.read at_.aligned
     (last.cursor.trans last.index.symm)

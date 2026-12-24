@@ -19,6 +19,7 @@ import BtcLean.Impl.ISA.Spend.LegacySigning
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -113,7 +114,7 @@ private theorem Begun.single (begun : Begun p H S c code method m s)
   exact (done.after begun.calm frame env.area.1).more (by omega)
 
 /-- The edits write none of the saved words. -/
-private theorem Ready.slots_after {ptr len cap : Word} {b : Clone.Blocks}
+private theorem Ready.slots_after {ptr len cap : Word} {b : Spend.CopyBlocks}
     (ready : Ready p H S c method ptr len cap m b s)
     (signed : Signed (c.copy b m) s.mem c.index ptr len c.thread method t) :
     Slots c method t.mem := by

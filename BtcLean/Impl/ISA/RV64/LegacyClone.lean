@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.RV64.LegacyStart
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -108,13 +109,13 @@ theorem Env.clone_entry (env : Env p H S c code m) (frame : Frame p H S c code.l
     room := room }
 
 /-- The copy in terms of the edit loops. -/
-def Call.copy (c : Call) (b : Clone.Blocks) (m : Memory) : Copy :=
+def Call.copy (c : Call) (b : Spend.CopyBlocks) (m : Memory) : Copy :=
   ⟨c.sp, b.ins, b.outs, b.inRow, b.outRow, count m (c.tx + 8), count m (c.tx + 32)⟩
 
 /-- The state before the first edit loop. The memory m is the one before the
 copy. -/
 structure Ready (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (method : UInt8)
-    (ptr len cap : Word) (m : Memory) (b : Clone.Blocks) (t : State) : Prop where
+    (ptr len cap : Word) (m : Memory) (b : Spend.CopyBlocks) (t : State) : Prop where
   /-- The loop starts at the first input. -/
   start : ScriptsAt (c.copy b m) t.mem c.index ptr len cap c.thread 0 t
   /-- The copy has room of its own. -/
