@@ -86,16 +86,6 @@ structure Entry (p : Permissions) (c : Call) (code pattern : List UInt8) (s : St
 variable {p : Permissions} {lib : Library} {c : Call} {code pattern : List UInt8}
   {own keep : Word → Prop} {m heap : Memory} {s : State} {a : Word} {n : Nat}
 
-/-- A read of protected bytes keeps its value. -/
-theorem read_kept (kept : ∀ x, keep x → heap x = m x) (span : Span keep a n) :
-    readLE heap a n = readLE m a n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [readLE, readLE, ih ⟨by have := span.1; omega, fun i hi => span.2 i (by omega)⟩]
-    exact congrArg (fun b : BitVec 8 => readLE m a n ||| (b.zeroExtend 64 <<< (8 * n)))
-      (kept _ (span.2 n (Nat.lt_succ_self n)))
-
 /-- The allocation leaves every fact about the caller's memory in place. -/
 theorem Held.kept (held : Held c code pattern m) (kept : ∀ x, keep x → heap x = m x)
     (owned : Owned own keep c code.length pattern.length) : Held c code pattern heap := by

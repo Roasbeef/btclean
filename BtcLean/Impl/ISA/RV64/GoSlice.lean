@@ -72,7 +72,7 @@ structure Allocates (p : Permissions) (lib : Library) (own keep : Word → Prop)
   effect : ∀ s t, SliceCall p link cap s → lib.reply s t → SliceReply p own keep cap s t
 
 variable {p : Permissions} {lib : Library} {post : State → Prop} {s : State}
-  {own keep : Word → Prop} {link a b : Word} {cap n k : Nat}
+  {own keep : Word → Prop} {link a b : Word} {cap n k : Nat} {m heap : Memory}
 
 /-- A run continues from every return of the allocation. -/
 theorem Allocates.run (h : Allocates p lib own keep link cap) (call : SliceCall p link cap s)
@@ -87,6 +87,16 @@ theorem fresh_apart (fresh : ∀ i, i < n → ¬own (a + BitVec.ofNat 64 i)) (ow
   have bad := fresh _ inside
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm a, BitVec.sub_add_cancel] at bad
   exact bad (owned.2 i hi)
+
+/-- A read of protected bytes keeps its value. -/
+theorem read_kept (kept : ∀ x, keep x → heap x = m x) (span : Span keep a n) :
+    readLE heap a n = readLE m a n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [readLE, readLE, ih ⟨by have := span.1; omega, fun i hi => span.2 i (by omega)⟩]
+    exact congrArg (fun b : BitVec 8 => readLE m a n ||| (b.zeroExtend 64 <<< (8 * n)))
+      (kept _ (span.2 n (Nat.lt_succ_self n)))
 
 /-- The library that returns one given buffer. -/
 def sliceLibrary (p : Permissions) (own keep : Word → Prop) (link : Word) (cap : Nat) :
