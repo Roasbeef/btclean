@@ -4230,6 +4230,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.signaturePrefix
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.AnswerState.returnsWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ParserResult.fixedWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ParserResult.chooseWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.KeyParserCall.executeZeroKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.EmptyKeyParserReturn.observed
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ParserResult.buildWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.VerifierResult.routeWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.HandlerRoute.stepWithFrame
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

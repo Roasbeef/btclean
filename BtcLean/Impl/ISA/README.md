@@ -3711,6 +3711,12 @@ Checked claims:
   [EmptyKeyParserCall.returnFrame](X86/EngineWitnessZeroKeyFrame.lean)
   and `EmptyKeyEncodingRequest.returnFrame` supply the same fields
   for an empty key. The signature prefix fits the original slice.
+* [KeyParserCall.executeZeroKey](X86/EngineWitnessZeroKeyParserReturn.lean)
+  returns btcd error 10 for a failed empty-key parse.
+  The [parser result](X86/EngineWitnessZeroKeyParserResult.lean)
+  and [handler route](X86/EngineWitnessZeroKeyParserRoute.lean) use
+  the same engine, stored method byte and saved caller frames.
+  `EmptyKeyParserReturn.observed` reads the rejected interface.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

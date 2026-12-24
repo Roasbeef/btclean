@@ -1235,6 +1235,14 @@ also follow from the
 These projections retain the measured links, receiver and signature
 slice needed by the x86-64 caller after a failed key parse.
 
+For a nonempty signature reaching the key parser, a rejected empty
+key follows the
+[record construction](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParserResult.lean)
+and the [handler](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParserRoute.lean)
+back to the [Execute caller](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParserReturn.lean).
+For every parser, allocation and assignment scratch choice, the
+observed x86-64 error is 10 and the final stack depth is zero.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
