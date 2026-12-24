@@ -24,11 +24,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m : Memory} {fs sp data script tx amount cache : Word} {k need cap i : Nat}
   {code : List UInt8} {body : TxBody} {last : UInt8} {post : State → Prop}
 
-/-- A transaction that the caller owns outside the shared stack. -/
-abbrev HeldTx (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory) (tx : Word)
-    (body : TxBody) : Prop :=
-  Core.Legacy.Object (Held p H base) (0#64, S.2) S.1 base tx body
-
 /-- SignatureHash meets the digest condition for a legacy signature. -/
 theorem legacyDigest (cover : lib.Covers (CoreSha.library p)) (ses : Session p H lib S base fs)
     (frame : StackFrame S 61440 224 sp) (inside : Part (sp + 272#64, 32) S)

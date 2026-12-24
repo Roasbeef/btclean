@@ -92,6 +92,11 @@ theorem hashEnv (ses : Session p H lib S base fs) (frame : StackFrame S 61440 22
 def Held (p : Permissions) (H : Heap (Data p)) (base : Memory) (x : Word) : Prop :=
   (x.toNat < 2 ^ 47 ∧ p.readable x) ∧ H.taken base x
 
+/-- A transaction that the caller owns outside the shared stack. -/
+abbrev HeldTx (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory) (tx : Word)
+    (body : TxBody) : Prop :=
+  Core.Legacy.Object (Held p H base) (0#64, S.2) S.1 base tx body
+
 /-- What the caller owns outside the shared stack is unchanged at the
 digest call. -/
 theorem heldMove (work : HeapWork H S base m mine k) (frame : StackFrame S 61440 224 sp) :
