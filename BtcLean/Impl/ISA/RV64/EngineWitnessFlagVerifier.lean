@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.CheckSigFlags
   loops reach the constructor call with the original two slices.
 
   Checked claims:
+  * The legacy call permits an empty key when the signature is nonempty.
   * Both pops preserve the selected engine before the signature length test.
   * Both received pointers address exactly the selected scriptSig bytes.
   * The constructor code, thread guard and original fields remain available.
@@ -73,18 +74,19 @@ theorem ReachedCheckSig.popAndView
   exact pops.read (fixed.apart (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))) fixed.away.2.2.1
 
-/-- For every consensus word the linked pops and the checked bit test
-select the legacy constructor with both original argument slices. -/
-theorem ReachedCheckSig.invoke
+/-- The linked pops select the legacy verifier for a nonempty
+signature. The public key slice can be empty. -/
+theorem ReachedCheckSig.invokeSignature
     (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
     (seen : ConstructorView m a.mem flags i)
     (ok : Segment.Installed m (SplitFixture.parts i count sig (Script.payToPubKeyHashScript hash)
       verifierSegments))
-    (seq : PushSequence sig [signature, key]) :
+    (sizeSig : 0 < signature.data.length ∧ signature.data.length ≤ 520) :
     ∃ t, VerifierCall m flags i sig signature key a t := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
   obtain ⟨_, pops, after⟩ := check.popAndView seen
-  obtain ⟨_, ready⟩ := pops.selectWith check.loaded seq after.witness after.argument
+  obtain ⟨_, ready⟩ := pops.selectSignatureWith check.loaded sizeSig after.witness
+    after.argument
     (btcdFlagArgument_legacy flags).1 after.taproot
   obtain ⟨t, run⟩ := pops.invokeReady check.loaded ready after.witness
   have kept := run.keptFrom call
@@ -96,5 +98,16 @@ theorem ReachedCheckSig.invoke
   have fixed : FixedRead (window 0) (window 1) addr n := .inl read
   exact run.read (fixed.apart (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide))) fixed.away.2.2.1
+
+/-- For every consensus word the linked pops and the checked bit test
+select the legacy constructor with both original argument slices. -/
+theorem ReachedCheckSig.invoke
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
+    (seen : ConstructorView m a.mem flags i)
+    (ok : Segment.Installed m (SplitFixture.parts i count sig (Script.payToPubKeyHashScript hash)
+      verifierSegments))
+    (seq : PushSequence sig [signature, key]) :
+    ∃ t, VerifierCall m flags i sig signature key a t :=
+  check.invokeSignature seen ok (seq.bounds signature (by simp))
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

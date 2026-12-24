@@ -3717,6 +3717,13 @@ Checked claims:
   and [handler route](X86/EngineWitnessZeroKeyParserRoute.lean) use
   the same engine, stored method byte and saved caller frames.
   `EmptyKeyParserReturn.observed` reads the rejected interface.
+* [ReachedCheckSig.invokeSignature](RV64/EngineWitnessFlagVerifier.lean)
+  passes a nonempty bounded signature to the legacy verifier.
+  [VerifierCall.parseZeroKey](RV64/EngineWitnessZeroKeyParser.lean)
+  keeps the empty slice and the constructor fields.
+  [KeyParserCall.answerZeroKey](RV64/EngineWitnessZeroKeyParseExit.lean)
+  uses the checked zero-length service and the measured branch to reach
+  the key failure block.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

@@ -59,12 +59,12 @@ def LegacyReady (s t : State) : Prop :=
   t.regs 10 = s.regs 10 ∧ t.regs 11 = s.regs 11 ∧ t.regs 12 = s.regs 12 ∧
   t.regs 5 = checkSigSP + 432 ∧ t.regs 6 = checkSigSP + 688 ∧ t.mem = savedSignature s
 
-/-- When both input pushes are nonempty, the signature returned by the
-second pop passes the length check on the selected legacy branch. -/
-theorem CheckSigPopped.selectWith {bits : Word}
+/-- A bounded nonempty signature selects the legacy branch after
+the two pops, even if the public key has length zero. -/
+theorem CheckSigPopped.selectSignatureWith {bits : Word}
     (pops : CheckSigPopped sig signature key a s)
     (code : CheckSigCode a.mem)
-    (unlock : PushSequence sig [signature, key])
+    (sizeSig : 0 < signature.data.length ∧ signature.data.length ≤ 520)
     (program : readLE s.mem (window 0 + 392) 8 = 0)
     (flags : readLE s.mem (window 0 + 0) 4 = bits) (clear : bits &&& 1048576 = 0)
     (taproot : readLE s.mem (window 0 + 424) 8 = 0) :
@@ -81,7 +81,7 @@ theorem CheckSigPopped.selectWith {bits : Word}
   have keep : Framed s.mem u.mem (checkSigSP + 360) 64 :=
     heap ▸ signatureSaved_framed _ _ _ _ _
   have nz : u.regs 11 ≠ 0 := by
-    obtain ⟨pos, bound⟩ := unlock.bounds signature (by simp)
+    obtain ⟨pos, bound⟩ := sizeSig
     rw [size, len]
     intro zero
     have eq := congrArg BitVec.toNat zero
@@ -98,6 +98,18 @@ theorem CheckSigPopped.selectWith {bits : Word}
   rw [sp, heap] at more
   exact ⟨t, run.trans choose, after, st.trans sp, tg.trans (thread.trans g), vm,
     ptr.trans data, n.trans size, space.trans cap, more⟩
+
+/-- When both input pushes are nonempty, the signature returned by the
+second pop passes the length check on the selected legacy branch. -/
+theorem CheckSigPopped.selectWith {bits : Word}
+    (pops : CheckSigPopped sig signature key a s)
+    (code : CheckSigCode a.mem)
+    (unlock : PushSequence sig [signature, key])
+    (program : readLE s.mem (window 0 + 392) 8 = 0)
+    (flags : readLE s.mem (window 0 + 0) 4 = bits) (clear : bits &&& 1048576 = 0)
+    (taproot : readLE s.mem (window 0 + 424) 8 = 0) :
+    ∃ t, LegacyReady s t :=
+  pops.selectSignatureWith code (unlock.bounds signature (by simp)) program flags clear taproot
 
 /-- The clear-flags second pop enters the legacy branch on a nonempty signature. -/
 theorem CheckSigPopped.select (pops : CheckSigPopped sig signature key a s)

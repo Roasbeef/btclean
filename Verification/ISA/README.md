@@ -1243,6 +1243,17 @@ back to the [Execute caller](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyPars
 For every parser, allocation and assignment scratch choice, the
 observed x86-64 error is 10 and the final stack depth is zero.
 
+The RV64 [legacy selector](../../BtcLean/Impl/ISA/RV64/EngineWitnessCheckSigLegacy.lean)
+still accepts the original two nonempty pushes. Its length bound also
+covers the signature in a pair ending in an empty key. The
+[parser](../../BtcLean/Impl/ISA/RV64/EngineWitnessSignatureParserFrame.lean)
+and [encoding frames](../../BtcLean/Impl/ISA/RV64/EngineWitnessSignatureEncodingFrame.lean)
+retain the measured caller. The
+[key request](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyParseCall.lean)
+selects a [zero-length reply](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyParseReply.lean).
+Its guard excludes the earlier positive-length service. RV64 resumes
+at offset 252 and takes the checked branch to offset 320.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
