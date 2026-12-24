@@ -60,7 +60,8 @@ theorem beginZero
   obtain ⟨pc, args, ver, index, active, last, refs, depth, count, policy, cur,
     reader, alt, endAlt⟩ := wait
   refine ⟨array, s, run, pc, ⟨args, ver, index, active, last⟩,
-    ⟨refs, depth, count, mask, policy.trans setup.off, alt, endAlt, prior,
+    ⟨refs, depth, count, ⟨_, _, setup.prog.storage, by have := setup.small; omega, mask⟩,
+      policy.trans setup.off, alt, endAlt, prior,
       exit.check, saved, exit.saved, exit.kept⟩,
     alloc, header, empty, reader, cur, ?_⟩
   intro a code image ex span

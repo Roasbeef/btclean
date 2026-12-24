@@ -64,7 +64,8 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
       Current p live base sp guard canary stop r m [(ptr, token.data)] array 1 buf
         token.data.length (data + word token.byteSize) u := by
   obtain ⟨_, link, ⟨top, gp, tp, stack, obj, err⟩, dst, _, src, ver, index, _, last,
-    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept, mask⟩ := ready
+    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept, mask,
+    zero⟩ := ready
   obtain ⟨pc, regs, after⟩ := t
   obtain ⟨addr, restored, header, item, preserve⟩ := filled
   dsimp only at addr restored header item preserve
@@ -77,7 +78,7 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
   have keep : Eval.Copy.Kept live sp (r 10) s.mem after :=
     fun a n span => preserve a n (span.mono (fun _ h => .inl h))
   have slot := Eval.Copy.slot keep copy.reserved
-  obtain ⟨_, st, g, th, _, stk, object, error, _, _, version, old, _, _, _, endReg⟩ := restored
+  obtain ⟨_, st, g, th, _, stk, object, error, _, base', version, old, _, _, _, endReg⟩ := restored
   have cur := stk.trans stack
   have head : Output.Header after (regs 9) array (array + 24) (array + 24) := cur.symm ▸ header
   obtain ⟨inv, read⟩ := Eval.Copy.inverse copy args keep
@@ -94,8 +95,9 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
   have stable : Stable p live base sp guard canary r m after :=
     ⟨by simp (disch := decide) only [References, slot]; exact refs,
       (slot _ (by decide)).trans depth, (slot _ (by decide)).trans count,
-      (slot _ (by decide)).trans mask, (slot _ (by decide)).trans (policy.trans setup.off),
-      alt, endAlt,
+      ⟨_, _, setup.prog.storage, by have := setup.small; omega, mask.after (slot _ (by decide))
+        ⟨slot _ (by decide), slot _ (by decide), slot _ (by decide), slot _ (by decide)⟩⟩,
+      (slot _ (by decide)).trans (policy.trans setup.off), alt, endAlt,
       copiedReads frame kept keep, canaryAfter copy exit.check kept keep, saved, exit.saved,
       fun off lo hi => (same off (by omega) hi).trans (exit.kept off lo hi)⟩
   have image := images setup.prog.ready.text exit.exec copy.reserved.image
@@ -116,7 +118,8 @@ theorem firstAdvance (setup : Setup p live m r bias fn sp guard canary data stop
     all_goals simp (disch := decide) only [held, spAt, g, th, cur, object, error,
       gp, tp, obj, err, version, ver, old, index, endReg, last]
     rfl
-  obtain ⟨u, next, pc, result⟩ := advance setup site state (by decide) stable
+  obtain ⟨u, next, pc, result⟩ := advance setup site state (by decide)
+      ((held 21 (by decide)).trans (base'.trans zero)) stable
     (singletonStore pos reader alloc storage header item) rfl
     (readerIntact copy env.child reader vec preserve).1 ((slot 208 (by decide)).trans cursor)
     (setup.source.drop parse) images

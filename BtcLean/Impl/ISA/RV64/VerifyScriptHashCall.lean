@@ -33,7 +33,8 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {method : UInt8}
   {r q : Nat → Word} {s t entry : State}
 
 /-- Control is at the entry with a script object and all other arguments. -/
-structure HashCall [supplied : Core.CallerMemory (BitVec 64)] (method : UInt8) (script code : List UInt8)
+structure HashCall [supplied : Core.CallerMemory (BitVec 64)] (method : UInt8)
+    (script code : List UInt8)
     (base : Word) (entry : State) : Prop where
   /-- The next instruction is the first of the routine. -/
   pc : entry.pc = coreRV64SignatureHashBase

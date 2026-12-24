@@ -70,7 +70,7 @@ def Ready (p : Permissions) (live : Word → Prop) (base sp guard canary data st
   Output.Holds t.mem (t.regs 12) ptr (ptr + word token.data.length) token.data ∧
   StackCopy.Inputs p live t.mem t.regs (base + -0x4b752) (sp + -112) guard canary ∧
   ∃ heap saved, AfterRead r m heap sp ∧ ExitFrame p saved heap base sp guard canary r ∧
-    Kept live sp heap t.mem ∧ readLE t.mem (sp + 64) 8 = enabledMask
+    Kept live sp heap t.mem ∧ Constants r sp data t.mem ∧ t.regs 21 = 0
 
 /-- The copy entry retains the reader references and policy word
 for subsequent iterations, along with all the payload arguments. -/
@@ -88,7 +88,7 @@ theorem readyWithRefs (prog : Program p m base sp guard canary r data stop (op :
       References t.mem sp ∧ readLE t.mem (sp + 112) 8 = r 12 &&& 64 := by
   obtain ⟨buf, ⟨pc, rs, mem⟩, run, site, ⟨top, gp, tp, stack, obj, err⟩, ok, ver, idx,
     active, last, refs, depth, count, minimal, cursor, opcode, fresh, vec,
-    before, saved, frame, exit, kept, mask⟩ := first prog env readable small parse pos runtime
+    before, saved, frame, exit, kept, mask, zero⟩ := first prog env readable small parse pos runtime
   dsimp only at site top gp tp stack obj err ok ver idx active last refs depth count minimal
   dsimp only at cursor opcode vec kept
   subst pc
@@ -123,7 +123,7 @@ theorem readyWithRefs (prog : Program p m base sp guard canary r data stop (op :
   refine ⟨buf, _, all, ⟨rfl, link, ⟨start, ?_, ?_, (held _ (by decide)).trans stk, ?_, ?_⟩,
     arg, point, src, ?_, ?_, ?_, ?_, depth, count, cursor, empty, fresh, ?_,
     setup copy maximum all frame exit kept start link arg point src,
-    before, saved, frame, exit, kept, mask⟩, refs, minimal⟩
+    before, saved, frame, exit, kept, mask, ?_⟩, refs, minimal⟩
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans gp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans tp)
   · exact (held _ (by decide)).trans ((keep _ (by decide)).trans obj)
@@ -135,6 +135,7 @@ theorem readyWithRefs (prog : Program p m base sp guard canary r data stop (op :
   · dsimp only
     rw [src]
     exact vec
+  · exact (held _ (by decide)).trans ((keep _ (by decide)).trans zero)
 
 /-- A represented base script beginning with a push of 1 to 520 bytes
 reaches the linked stack copy with precisely those bytes after a single

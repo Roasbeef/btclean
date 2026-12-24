@@ -33,6 +33,8 @@ set_option maxRecDepth 65536
 variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Word}
   {flags : Flags} {script code signature key : List UInt8} {s t : State}
 
+variable [room : StackRoom]
+
 /-- A finite return is a run of checked instructions. -/
 theorem returned (h : Returns permissions s (· = t)) : CheckedTrace permissions s t := by
   obtain ⟨u, _, path, _, step, rfl⟩ := h

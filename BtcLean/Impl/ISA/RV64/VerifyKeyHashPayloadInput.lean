@@ -32,6 +32,8 @@ open VerifyWitness (sp)
 open Eval.Payload.Sequence (Store)
 open Core.SequencePool (reader)
 
+variable [room : StackRoom]
+
 /-- The original vector is a nonempty readable signature range,
 disjoint from every low live region. -/
 structure PayloadInput (m : Memory) (ptr : Word) (signature : List UInt8) : Prop where

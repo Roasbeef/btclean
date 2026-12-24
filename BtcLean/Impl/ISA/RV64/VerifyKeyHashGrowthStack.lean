@@ -34,6 +34,8 @@ open Eval.Payload.Sequence (Store)
 
 variable {cap total : Nat} {keep : Word → Prop} {out : Memory}
 
+variable [room : StackRoom]
+
 /-- Every request that reserves space outside the retained regions
 is disjoint from the entire original signature. -/
 theorem bufferSeparate

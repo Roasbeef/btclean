@@ -40,6 +40,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The checker calls the signing routine on its stored script code. -/
 theorem AtDigest.hashCall (h : AtDigest script code signature key buffer ptr address array r
     method s t) (pos : 0 < code.length) (tokens : Spend.SeparatorFree code 0) :

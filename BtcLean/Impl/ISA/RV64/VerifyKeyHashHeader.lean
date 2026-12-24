@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [room : StackRoom]
+
 /-- A direct push resumes at the first payload block. PUSHDATA1 has a
 separate payload block. PUSHDATA2 jumps back to the direct one. -/
 def headerLink (n : Nat) : Word :=

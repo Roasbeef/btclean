@@ -37,17 +37,19 @@ open Eval.Dup (LoopRegs)
 
 variable {a b c d out x y z : State}
 
+variable [room : StackRoom]
+
 /-- The short copy reads one from the linked true vector and writes
 that byte to the new allocation before rejoining stack publication. -/
 theorem copyTrueResult
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
     (dst : r 15 = booleanDestination true) (src : r 11 = booleanStart true)
-    (one : r 14 = 1) (len : r 26 = booleanLength true) (slot : r 25 = headers 4)
+    (one : r 14 = 1) (len : r 26 = booleanLength true) (slot : r 25 = headers room.slots)
     (value : readLE m 0x13000 1 = 1) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7562, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 7580 ∧ t.regs 15 = booleanDestination true ∧
-      t.regs 26 = booleanLength true ∧ t.regs 25 = headers 4 ∧
+      t.regs 26 = booleanLength true ∧ t.regs 25 = headers room.slots ∧
       DepthRegs r t.regs ∧ t.mem = copiedBoolean m true) := by
   rv_window mapped ex
   rv_window mapped ex

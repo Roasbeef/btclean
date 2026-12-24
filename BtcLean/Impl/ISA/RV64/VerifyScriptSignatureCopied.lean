@@ -35,6 +35,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The method holds copies of the key and the whole signature. -/
 structure SignatureCopied (script code signature key : List UInt8)
     (buffer ptr address array : Word) (r : Nat → Word) (s t : State) : Prop where

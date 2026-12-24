@@ -34,6 +34,8 @@ variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Wor
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- A refused signature has returned zero with the DER error. -/
 structure BadEncoding (flags : Flags) (signature : List UInt8) (r : Nat → Word)
     (s t : State) : Prop where

@@ -54,22 +54,22 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
-/-- With a twenty-byte reader, cleanup releases its original
-allocation and checks the guard. The interpreter restores its
-caller, returns the saved verdict and leaves the status untouched. -/
-theorem releaseReaderFrom {finish : Word} {q : Nat → Word}
+/-- Cleanup releases the reader's allocation and checks the guard. The
+interpreter restores its caller, returns the saved verdict and leaves the status untouched. -/
+theorem releaseReaderFrom {finish buf : Word} {q : Nat → Word} {script : List UInt8}
+    {cap : Nat} (nz : buf ≠ 0)
     (call : ∃ u, Verify.EvalCall coreRV64VerifyScriptBase sp 0x6028 q 328 (q 11) 344 u ∧
       u.regs = r)
     (inner : ∃ saved, Eval.Saved saved (child sp) 0xc0ffee r ∧
       Verify.Keeps (child sp) 1624 1744 saved s.mem)
     (cell : readLE s.mem (coreRV64EvalScriptBase + 0x6bba48) 8 = 0x6028)
     (key : readLE s.mem 0x6028 8 = 0xc0ffee)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 538) (top : s.regs 2 = child sp)
     (gp : s.regs 3 = r 3) (tp : s.regs 4 = r 4)
     (first : s.regs 26 = 0) (last : s.regs 25 = 0)
-    (vec : Core.Output.Header s.mem (child sp + 312) (reader 20) finish (reader 20 + 20)) :
-    ∃ back, DeleteAt (reader 20) 20 (coreRV64EvalScriptBase + 606) s back ∧
+    (vec : Core.Output.Header s.mem (child sp + 312) buf finish (buf + word cap)) :
+    ∃ back, DeleteAt buf cap (coreRV64EvalScriptBase + 606) s back ∧
       Returns permissions back (fun u =>
         u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = s.regs 8 ∧ u.mem = s.mem) := by
   obtain ⟨u, args, rfl⟩ := call
@@ -79,12 +79,12 @@ theorem releaseReaderFrom {finish : Word} {q : Nat → Word}
     mapped ex rfl (by decide) (by decide) (by decide +kernel)
   change Text.Mapped coreRV64EvalScriptBase Eval.body s.mem at code
   change TextAccess permissions coreRV64EvalScriptBase Eval.body.size at exec
-  obtain ⟨call, path, target, ra, base, global, thread, bit, ptr, cap, mem⟩ :=
-    Eval.Payload.release (n := 20) code (readable (by decide)) (by decide)
-      top first last vec.1 (by decide) vec.2.2 exec
+  obtain ⟨call, path, target, ra, base, global, thread, bit, ptr, cap', mem⟩ :=
+    Eval.Payload.release (n := cap) code (readable (by decide)) (by decide)
+      top first last vec.1 nz vec.2.2 exec
   rw [← pc] at path
-  have free := image.deleteAt (length := 20) size path target ra (by decide)
-    base ptr (by decide) cap
+  have free := image.deleteAt (length := cap) size path target ra (by decide)
+    base ptr nz cap'
   obtain ⟨saved, before, same⟩ := inner
   have stack : u.regs 2 = child sp + 1744 := live.1
   have even : u.regs 1 &&& ~~~1 = u.regs 1 := by rw [link]; decide
@@ -106,7 +106,7 @@ theorem Caller.releaseReader {finish : Word}
     ∃ back, DeleteAt (reader 20) 20 (coreRV64EvalScriptBase + 606) s back ∧
       Returns permissions back (fun u =>
         u.pc = r 1 ∧ GetOp.Restored r u.regs ∧ u.regs 10 = s.regs 8 ∧ u.mem = s.mem) :=
-  releaseReaderFrom caller.call caller.inner caller.cell caller.key image size pc top gp tp
-    first last vec
+  releaseReaderFrom (cap := 20) (by decide) caller.call caller.inner caller.cell caller.key image size pc
+    top gp tp first last vec
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

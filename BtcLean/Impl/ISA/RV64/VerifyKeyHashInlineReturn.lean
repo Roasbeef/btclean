@@ -31,6 +31,8 @@ open VerifySequenceFixture (kept)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- At the linked return the inline object encodes precisely the
 original signature and the helper still has its entire locking script. -/
 theorem InlinePayload.returned {ctx : LoopFrame}

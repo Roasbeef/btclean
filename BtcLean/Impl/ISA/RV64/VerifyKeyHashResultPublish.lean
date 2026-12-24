@@ -42,11 +42,13 @@ open Eval.Dup (LoopRegs)
 
 variable {bit : Bool}
 
+variable [room : StackRoom]
+
 /-- Publish the exact length of the new first element, then advance
 the main stack end by a single slot. -/
 def appendResult (m : Memory) (bit : Bool) : Memory :=
-  store64 (store64 m (headers 4 + 8) (booleanDestination bit + booleanLength bit))
-    (sp + 64) (headers 4 + 24)
+  store64 (store64 m (headers room.slots + 8) (booleanDestination bit + booleanLength bit))
+    (sp + 64) (headers room.slots + 24)
 
 /-- The linked publication advances the main stack by one slot and
 takes the CHECKSIG branch because the original opcode is 172. -/
@@ -54,8 +56,8 @@ theorem appendCheckSig
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
     (top : r 2 = child sp) (head : r 9 = sp + 56) (dst : r 15 = booleanDestination bit)
-    (len : r 26 = booleanLength bit) (slot : r 25 = headers 4)
-    (last : readLE m (sp + 64) 8 = headers 4)
+    (len : r 26 = booleanLength bit) (slot : r 25 = headers room.slots)
+    (last : readLE m (sp + 64) 8 = headers room.slots)
     (code : readLE m (child sp + 204) 4 = 172) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7580, r, m⟩ (fun t =>
       t.pc = coreRV64EvalScriptBase + 3884 ∧ DepthRegs r t.regs ∧
@@ -63,17 +65,19 @@ theorem appendCheckSig
   rv_window mapped ex
   rw [head, show sp + 56 + 8 = sp + 64 from rfl, last]
   refine ⟨access (by decide), ?_⟩
-  rv_stores mapped ex as written with [slot, head, dst, len]
+  rv_slots mapped ex as written with [slot, head, dst, len]
   rw [top]
   refine ⟨access (by decide), ?_⟩
   have first : DisjointRead (sp + 64) 8 (child sp + 204) 4 := away (by decide)
-  have second : DisjointRead (headers 4 + 8) 8 (child sp + 204) 4 := away (by decide)
+  have second : DisjointRead (headers room.slots + 8) 8 (child sp + 204) 4 :=
+    slotAway (by decide)
   erw [first.read_store, second.read_store, code, ite_eq_left (by decide)]
   refine ⟨_, .refl, rfl, ⟨?_, rfl⟩, rfl⟩
   intro j hj
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
   rcases hj with (rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl) <;> rfl
 
+omit room in
 /-- CHECKSIG leaves one slot active. The real depth computation
 counts that slot, includes the empty altstack and continues the loop. -/
 theorem checkResultDepth {last : Word}

@@ -30,6 +30,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 variable {dst : Word}
 
+variable [room : StackRoom]
+
 /-- The complete checked suffix from the resumed size update through
 the copy loop, guard check and return. -/
 structure PayloadWritten (r : Nat → Word) (ptr dst : Word) (count n : Nat)

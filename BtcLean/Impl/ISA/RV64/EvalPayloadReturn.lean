@@ -97,7 +97,7 @@ theorem returns_single
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, reader, payload,
     inputs, heap, saved, frame, exit, kept⟩ := setup
   obtain ⟨header, bytes⟩ := allocations _ _ first rfl reader
-  have bulk := lib.after first copy.copy.write frame kept reader
+  have bulk := lib.after first copy.copy.write frame kept.1 reader
   obtain ⟨fresh, ptr, t, calls, alloc, storage, filled⟩ :=
     insert inputs (dst.symm ▸ empty) payload reader pos size header bytes bulk
   have endAt : data + word token.byteSize = stop := by

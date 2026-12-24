@@ -49,20 +49,22 @@ theorem Context.firstWithStack
       protectSpan env.key, protectSpan env.reader, ⟨protectSpan env.alloc.1, env.alloc.2⟩,
       ⟨protectSpan env.release.1, env.release.2⟩⟩
   obtain ⟨buf, t, path, pc, regs, ok, ver, index, active, last, refs, depth, countReg,
-      policy, cursor, opcode, fresh, vec, heap, saved, frame, exit, keep, mask⟩ :=
+      policy, cursor, opcode, fresh, vec, heap, saved, frame, exit, keep, mask,
+      zero⟩ :=
     first ctx.prog reader ctx.readable ctx.small parse pos runtime
   have kept : Kept live sp heap t.mem := keep.prior fun _ h => .inl (.inl h)
   have same (off : Word) (lo : 336 ≤ off.toNat) (hi : off.toNat + 8 ≤ 1744) :=
     kept.slot env.caller off hi (by omega) (by omega)
   have stable : Stable p live base sp guard canary r m t.mem :=
-    ⟨refs, depth, countReg, mask, policy.trans ctx.off,
+    ⟨refs, depth, countReg, ⟨_, _, ctx.prog.storage, by have := ctx.small; omega, mask⟩,
+      policy.trans ctx.off,
       (same 336 (by decide) (by decide)).trans exit.alt,
       (same 344 (by decide) (by decide)).trans exit.last,
       copiedReads frame kept (fun _ _ _ _ _ => rfl),
       canaryAt ctx.copy exit.check kept (fun _ _ _ _ _ => rfl),
       saved, exit.saved, fun off lo hi => (same off (by omega) hi).trans (exit.kept off lo hi)⟩
   refine ⟨buf, t, path, pc, ok, opcode, vec, ⟨regs, ver, index, active, last⟩, stable,
-    prior.read ctx.copy frame keep fresh, ⟨_, vec.1⟩, cursor, ?_⟩
+    prior.read ctx.copy frame keep fresh, ⟨_, vec.1⟩, cursor, ?_, zero⟩
   intro a code image ex span
   unfold Allocated at path
   exact path.mapped image ex (protectSpan span)

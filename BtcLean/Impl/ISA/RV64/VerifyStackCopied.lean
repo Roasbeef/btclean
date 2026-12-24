@@ -257,7 +257,8 @@ theorem copied (h : Unlocked flags sig pk tokens array capacity items s)
     rw [place, ite_eq_right (List.ne_nil_of_length_pos pos)] at held ⊢
     exact ⟨held.1.after fun i hi => write _ _ (cellGap.flip.field i 8 hi),
       fun i hi => (write.byte areaGap.flip hi).trans (held.2 i hi)⟩
-  exact ⟨t, ⟨u, v, alloc, loop, path⟩, atJoin, regs, chosen.trans (witness'.trans (key.trans witness)),
+  exact ⟨t, ⟨u, v, alloc, loop, path⟩, atJoin, regs,
+    chosen.trans (witness'.trans (key.trans witness)),
     original.trans (main'.trans both), flag, stack', savedStack sized few installed final,
     copy_saved spill change write saved,
     fun a k ok => (copy_protected (r := registers flags) spill change write ok).trans (keep a k ok)⟩

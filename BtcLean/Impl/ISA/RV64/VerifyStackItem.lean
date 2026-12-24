@@ -119,7 +119,8 @@ theorem copyItem (code : BackupCode s.mem) (pc : s.pc = coreRV64VerifyScriptBase
   have move : DisjointRead (cell i) 24 (0 + coreRV64MemmoveSlot) 8 :=
     (cellBefore (n := 0) legal (by decide) (by decide)).1
   obtain ⟨call, path, target, link, arg, held, len, keep, _, clear⟩ :=
-    requestCopyPayload (buf := buf) (n := xs.length) code.text (dst.symm ▸ text) (source.symm ▸ item.read)
+    requestCopyPayload (buf := buf) (n := xs.length) code.text
+      (dst.symm ▸ text) (source.symm ▸ item.read)
       (source.symm ▸ item.align) (dst.symm ▸ write.1) (dst.symm ▸ write.2) live item.pos
       item.bound (by rw [source]; exact item.holds.1.1)
       (by rw [source]; exact item.holds.1.2.1) code.ex

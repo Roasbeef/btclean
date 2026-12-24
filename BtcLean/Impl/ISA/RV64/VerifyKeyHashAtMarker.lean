@@ -54,6 +54,8 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The first header byte and the live RV64 builder state after the
 nested prevector insertion has actually returned. -/
 structure AtMarker (script signature key : List UInt8) (ptr address array : Word)

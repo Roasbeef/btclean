@@ -36,7 +36,8 @@ variable {sig : List UInt8} {fresh : Word}
 
 /-- The stack, its backing array, its two items and its reader are all
 below the dedicated storage for the first signature push. -/
-def BeforeBuffer (ptr address array : Word) (signature key : List UInt8) : Prop :=
+def BeforeBuffer [room : StackRoom] (ptr address array : Word)
+    (signature key : List UInt8) : Prop :=
   ∀ x, retained ptr address array signature key x → x.toNat < signatureBuffer.toNat
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
@@ -83,7 +84,7 @@ theorem CheckSigThrough.withSpace {P Q : Word → Word → Word → State → Pr
 omit supplied in
 /-- The growth request reserves fresh, non-wrapping, readable and
 writable storage outside every live byte of the actual caller. -/
-theorem BeforeBuffer.allocate (h : BeforeBuffer ptr address array signature key)
+theorem BeforeBuffer.allocate [room : StackRoom] (h : BeforeBuffer ptr address array signature key)
     (large : 28 < n) (small : n ≤ 523) :
     Core.Heap.Fresh (retained ptr address array signature key)
       permissions.readable permissions.writable 0 0 signatureBuffer (Spend.signatureCapacity n) :=

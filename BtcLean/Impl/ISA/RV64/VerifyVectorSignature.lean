@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.VerifyStackRoom
 import BtcLean.Impl.ISA.RV64.VerifyVectorBound
 import BtcLean.Impl.ISA.RV64.EvalInitialPublished
 
@@ -33,11 +34,13 @@ variable {m heap : Memory} {hash signature key : List UInt8} {ptr address array 
   {items : Items} {p : Permissions} {keep : Word → Prop} {stack buf cursor : Word}
   {count cap position : Nat} {s t : State} {ctx : LoopFrame}
 
+variable [room : StackRoom]
+
 /-- The caller's two operands with a nonempty signature. The key may be
 null, in which case its header is present but no payload is allocated. -/
 structure SignatureStore (m : Memory) (signature key : List UInt8) (ptr address array : Word) :
     Prop extends Slots permissions live m (sp + 56) [(ptr, signature), (address, key)]
-      array 4 (reader 20) 20 where
+      array room.slots room.buffer room.size where
   /-- The builder and both encoding calls dereference the signature. -/
   signed : 0 < signature.length
 
@@ -46,16 +49,18 @@ the pair, whether or not the key has an allocation. -/
 theorem SignatureStore.after (h : SignatureStore m signature key ptr address array)
     (header : ∀ i, i + 8 ≤ 24 →
       readLE heap (sp + 56 + word i) 8 = readLE m (sp + 56 + word i) 8)
-    (same : ∀ a k, Span (protect live [(ptr, signature), (address, key)] array 4) a k →
+    (same : ∀ a k, Span (protect live [(ptr, signature), (address, key)] array room.slots) a k →
       (∀ b n, Span live b n → DisjointRead b n a k) → readLE heap a k = readLE m a k) :
     SignatureStore heap signature key ptr address array :=
   ⟨⟨h.pos, h.fits, h.header.after header, h.toSlots.afterReads same, h.reader⟩, h.signed⟩
 
+omit room in
 /-- A stack in which every item owns an allocation also has the vector form. -/
 theorem slots_of_store (h : Store p keep m stack items array count buf cap) :
     Slots p keep m stack items array count buf cap :=
   ⟨h.pos, h.fits, h.header, ⟨h.contents.1, h.contents.2.1.backed, h.contents.2.2⟩, h.reader⟩
 
+omit room in
 /-- If no item is empty, every vector owns its allocation again. -/
 theorem store_of_slots (h : Slots p keep m stack items array count buf cap)
     (full : ∀ item ∈ items, 0 < item.2.length) :
@@ -88,6 +93,7 @@ theorem AtSigCall.toVector (h : AtSigCall hash signature key ptr address array s
   exact ⟨⟨pc, op, saved, byte, reader, active.toVector⟩, h.trace, h.args, h.image, h.exec,
     h.active.toVector, h.mem, h.preserved, h.inverse⟩
 
+omit room in
 /-- Every vector passed by the original CHECKSIG call is nonempty. -/
 theorem AtSigCall.signed (h : AtSigCall hash signature key ptr address array s t ctx) :
     0 < signature.length :=

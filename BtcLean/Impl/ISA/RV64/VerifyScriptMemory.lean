@@ -34,6 +34,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {r : Nat → Word} {m heap : Memory} {version buffer ptr address array base : Word}
   {script code signature key : List UInt8} {n : Nat}
 
+variable [room : StackRoom]
+
 /-- What the encoding checks and the checker read. The executed program and
 the signed script code are independent of each other. -/
 structure ScriptMemory (version : Word) (script code signature key : List UInt8)

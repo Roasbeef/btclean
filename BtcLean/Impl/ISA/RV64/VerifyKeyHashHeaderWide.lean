@@ -53,6 +53,8 @@ open Tokenizer (Keeps)
 
 variable {heap : Memory}
 
+variable [room : StackRoom]
+
 /-- An update confined to the destination leaves the saved builder registers intact. -/
 theorem BuilderSaved.object (h : BuilderSaved r m) (frame : Framed m heap pushObject 32) :
     BuilderSaved r heap := by

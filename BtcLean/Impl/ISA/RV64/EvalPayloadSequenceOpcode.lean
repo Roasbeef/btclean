@@ -124,7 +124,8 @@ theorem Position.readOpcode
   refine ⟨before, t, path.trans run, ret, step, loc, ok, opcode, vec,
     h.regs.afterRead args restored,
     h.frame.afterRead ctx.copy env.caller (all.prior fun _ h => .inl (.inl h)),
-    h.stack.afterRead ctx.copy all h.stack.reader, ⟨_, vec.1⟩, advance, ?_⟩
+    h.stack.afterRead ctx.copy all h.stack.reader, ⟨_, vec.1⟩, advance, ?_,
+    versionAfterRead args restored h.version⟩
   intro a code image ex span
   have pass : CheckedTrace p _ t := (path.trans run).tail step
   exact pass.mapped (h.images image ex span) ex.2
@@ -147,6 +148,7 @@ theorem Position.dispatch
   dsimp only at pc
   subst site
   have prog := ctx.prog
+  obtain ⟨_, _, _, _, held⟩ := h.frame.constants
   have top : rs 2 = sp := h.regs.1.1
   dsimp only at ok opcode vec
   have none : (readLE heap (rs 2 + 320) 8 - readLE heap (rs 2 + 312) 8).toNat ≤ 520 := by
@@ -161,7 +163,7 @@ theorem Position.dispatch
       (top.symm ▸ table.safe.1) (fun _ _ le => table.read _ le)
       (top.symm ▸ prog.access) (top.symm ▸ prog.write) (top.symm ▸ prog.aligned) ok h.regs.2.1
       h.regs.2.2.2.1 none (top.symm ▸ opcode) (fun h => absurd h ordinary)
-      (top.symm ▸ h.frame.mask) (top.symm ▸ h.frame.count) (by decide)
+      (top.symm ▸ held.mask) (top.symm ▸ h.frame.count) (by decide)
   refine ⟨t, path, ?_, ?_, regs⟩
   · rw [target, opcodeOffset, ite_eq_right (by omega), ite_eq_right (by omega),
       ite_eq_left (by decide)]

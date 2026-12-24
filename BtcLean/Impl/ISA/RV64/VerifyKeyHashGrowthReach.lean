@@ -31,7 +31,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The capacity branch calls the linked routine with the measured
 request and returns with the new header in the reserved buffer. -/
-def AtGrowth (signature key : List UInt8) (ptr address array : Word) (b v w : State) : Prop :=
+def AtGrowth [room : StackRoom] (signature key : List UInt8) (ptr address array : Word)
+    (b v w : State) : Prop :=
   BeforeBuffer ptr address array signature key ∧
   ∃ a, CheckedTrace permissions v a ∧ a.mem = v.mem ∧
     GrowthArgs b.regs ptr signature.length (Spend.signatureHeader signature).length
@@ -41,7 +42,7 @@ def AtGrowth (signature key : List UInt8) (ptr address array : Word) (b v w : St
 
 /-- The header, stack guard and original layout establish the growth
 callee's preconditions at the actual call site. -/
-theorem AtCapacity.grown (h : AtCapacity signature ptr b u v)
+theorem AtCapacity.grown [room : StackRoom] (h : AtCapacity signature ptr b u v)
     (space : BeforeBuffer ptr address array signature key)
     (entered : AtInsert signature array b z)
     (head : AtHeader script signature array b y u)

@@ -52,6 +52,8 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The zero-count call for a PUSHDATA2 header returns with the
 unaltered marker, original length and its two-byte store cursor. -/
 theorem AtMarker.shiftTwo (h : AtMarker script signature key ptr address array b z y)

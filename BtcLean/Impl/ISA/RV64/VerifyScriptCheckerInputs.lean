@@ -33,6 +33,8 @@ set_option maxRecDepth 65536
 variable {r q : Nat → Word} {m heap out : Memory} {array version buffer ptr address base : Word}
   {flags : Flags} {script code signature key : List UInt8} {s t u w : State} {n : Nat}
 
+variable [room : StackRoom]
+
 /-- None of the new requests was answered before, so the earlier replies stand. -/
 theorem respond_kept (old : respond s = some t) : respondDelete s = some t := by
   have none₁ : ¬(s.pc = 0x5500 ∧ (s.regs 1 = coreRV64FindAndDeleteBase + 490 ∨

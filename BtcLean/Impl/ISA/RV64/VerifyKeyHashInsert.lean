@@ -54,6 +54,8 @@ open Tokenizer (Keeps)
 
 variable {n : Nat} {heap : Memory}
 
+variable [room : StackRoom]
+
 /-- The three possible local bytes lie in the same eight-byte scratch word. -/
 theorem MarkArgs.scratch (h : MarkArgs r array m n t) :
     Framed m t.mem (builderFrame + 24) 8 := by

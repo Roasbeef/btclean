@@ -53,6 +53,8 @@ open Tokenizer (Keeps)
 
 variable {bytes : List UInt8} {p q thirdByte : UInt8}
 
+variable [room : StackRoom]
+
 /-- An inline header records both the length field and all payload bytes
 in the exact order read by Core. -/
 def InlineHeader (m : Memory) (bytes : List UInt8) : Prop :=

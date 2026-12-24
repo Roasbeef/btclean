@@ -30,6 +30,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {data : Word} {out : State}
 
+variable [room : StackRoom]
+
 /-- Restoring the callee-saved registers restores the interpreter
 arguments held across the two script helper calls. -/
 theorem CheckLive.restored {bits : Word}

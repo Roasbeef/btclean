@@ -31,6 +31,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable {data : Word} {out : State}
 
+variable [room : StackRoom]
+
 /-- The prevector biases the count when the encoded pattern exceeds
 the inline capacity. -/
 def patternCount (n : Nat) : Nat := if n ≤ 28 then n else n + 29

@@ -53,6 +53,8 @@ open Tokenizer (Keeps)
 
 variable {n : Nat} {q : Nat → Word}
 
+variable [room : StackRoom]
+
 /-- The original signature header carries its end pointer and the two
 naturally aligned reads that the builder repeats after insertion. -/
 def SignatureHeader (m : Memory) (array ptr : Word) (n : Nat) : Prop :=

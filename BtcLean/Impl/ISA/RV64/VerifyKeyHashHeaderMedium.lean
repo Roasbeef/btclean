@@ -51,6 +51,8 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [room : StackRoom]
+
 /-- The low byte of a machine length stored at offset 29 is exactly
 the one-byte length of the independent PUSHDATA1 header. -/
 theorem lengthByte (m : Memory) (n : Nat) :

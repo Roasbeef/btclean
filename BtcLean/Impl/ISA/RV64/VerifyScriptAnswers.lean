@@ -51,6 +51,8 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {signed : BtcLean.Scri
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64}
   {ctx : LoopFrame} {ok : Bool}
 
+variable [room : StackRoom]
+
 /-- The helper's run from its entry `t` ends with this answer. -/
 def Answers (encode : Point → Vector UInt8 64) (compact : Nat → Nat → Vector UInt8 64)
     (flags : Flags) (tx : Tx) (i : Nat) (signed : BtcLean.Script) (signature key : List UInt8)

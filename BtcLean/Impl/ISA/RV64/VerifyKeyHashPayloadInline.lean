@@ -29,6 +29,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 open VerifySequenceFixture (kept writable)
 
+variable [room : StackRoom]
+
 /-- A complete inline signature append resumes at the capacity path,
 uses the checked empty suffix move and returns after the copy. -/
 def InlinePayload (r : Nat → Word) (ptr : Word) (n : Nat) (s t : State) : Prop :=

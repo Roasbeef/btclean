@@ -41,6 +41,8 @@ variable {a b c d out x y z : State}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {keep : Word → Prop}
 
+variable [room : StackRoom]
+
 /-- From the allocator return, the pointer stores and byte copy fill
 one slot at the base of the current array. -/
 theorem ResultAllocation.fill (alloc : ResultAllocation keep s t)
@@ -48,7 +50,7 @@ theorem ResultAllocation.fill (alloc : ResultAllocation keep s t)
     (top : s.regs 2 = child sp) :
     CheckedArrives permissions t (fun a =>
       a.pc = coreRV64EvalScriptBase + 7580 ∧ a.regs 15 = booleanDestination true ∧
-      a.regs 26 = booleanLength true ∧ a.regs 25 = headers 4 ∧
+      a.regs 26 = booleanLength true ∧ a.regs 25 = headers room.slots ∧
       DepthRegs s.regs a.regs ∧ a.mem = trueSlot s.mem) := by
   have current := alloc.image image
   obtain ⟨_, site, ptr, dest, vec, regs, same⟩ := alloc
@@ -73,20 +75,21 @@ selects the depth check with the computed memory and saved registers. -/
 theorem ResultAllocation.publish (alloc : ResultAllocation keep s t)
     (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (top : s.regs 2 = child sp) (head : s.regs 9 = sp + 56)
-    (empty : s.mem = emptyItems m (headers 4)) (op : readLE m (child sp + 204) 4 = 172) :
+    (empty : s.mem = emptyItems m (headers room.slots))
+    (op : readLE m (child sp + 204) 4 = 172) :
     CheckedArrives permissions t (fun y =>
       y.pc = coreRV64EvalScriptBase + 3884 ∧ DepthRegs s.regs y.regs ∧
       y.mem = trueStack m) := by
   obtain ⟨a, init, loc, dst, len, pos, saved, written⟩ := alloc.fill image size top
-  have last : readLE a.mem (sp + 64) 8 = headers 4 := by
+  have last : readLE a.mem (sp + 64) 8 = headers room.slots := by
     rw [written, trueSlot, copiedBoolean, ite_eq_left rfl,
       DisjointRead.read_store (away (by decide)),
-      initializedSlot_read _ _ (away (by decide)) (away (by decide)),
+      initializedSlot_read _ _ (baseAway (by decide)) (away (by decide)),
       empty, emptyItems, readLE_store64]
   have code : readLE a.mem (child sp + 204) 4 = 172 := by
     rw [written, trueSlot, copiedBoolean, ite_eq_left rfl,
       DisjointRead.read_store (away (by decide)),
-      initializedSlot_read _ _ (away (by decide)) (away (by decide)),
+      initializedSlot_read _ _ (baseAway (by decide)) (away (by decide)),
       empty, emptyItems, store64, DisjointRead.read_store (away (by decide)), op]
   obtain ⟨mapped, ex⟩ := ((alloc.image image).trace init).interpreter size
   obtain ⟨y, steps, depth, kept, after⟩ :=

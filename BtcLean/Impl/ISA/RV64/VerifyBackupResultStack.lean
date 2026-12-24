@@ -37,18 +37,18 @@ open Core.SequencePool (signatureBuffer)
 variable {x y p final : State} {ok empty : Bool}
 
 open Core.SequencePool (headers payload reader)
-open KeyHash (trueStack falseStack AtResult ImageAt OperandsReleased TrueDepth)
+open KeyHash (StackRoom trueStack falseStack AtResult ImageAt OperandsReleased TrueDepth)
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequenceFixture (readable)
 
 /-- The interpreter stores a one-byte true vector or an empty false vector. -/
-def resultStack (ok : Bool) (m : Memory) : Memory :=
+def resultStack [room : StackRoom] (ok : Bool) (m : Memory) : Memory :=
   if ok then trueStack m else falseStack m
 
 /-- Both decision branches preserve reads outside the result header, scratch,
 stack end and the payload allocated only by the true branch. -/
-theorem resultStack_read {a : Word} {k : Nat} (ok : Bool) (m : Memory)
-    (slot : DisjointRead (headers 4) 24 a k) (scratch : DisjointRead (child sp + 120) 8 a k)
+theorem resultStack_read [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (m : Memory)
+    (slot : DisjointRead (headers room.slots) 24 a k) (scratch : DisjointRead (child sp + 120) 8 a k)
     (endAt : DisjointRead (sp + 64) 8 a k) (byte : DisjointRead (payload 2) 1 a k) :
     readLE (resultStack ok m) a k = readLE m a k := by
   cases ok
@@ -57,8 +57,8 @@ theorem resultStack_read {a : Word} {k : Nat} (ok : Bool) (m : Memory)
 
 /-- A complete caller region disjoint from the four result writes survives
 both branches of CHECKSIG publication. -/
-theorem resultStack_region {a : Word} {k : Nat} (ok : Bool) (m : Memory)
-    (slot : DisjointRead (headers 4) 24 a k) (scratch : DisjointRead (child sp + 120) 8 a k)
+theorem resultStack_region [room : StackRoom] {a : Word} {k : Nat} (ok : Bool) (m : Memory)
+    (slot : DisjointRead (headers room.slots) 24 a k) (scratch : DisjointRead (child sp + 120) 8 a k)
     (endAt : DisjointRead (sp + 64) 8 a k) (byte : DisjointRead (payload 2) 1 a k) :
     KeepsRegion m (resultStack ok m) a k :=
   fun i n hi => resultStack_read _ _ (slot.field i n hi) (scratch.field i n hi)
@@ -66,10 +66,10 @@ theorem resultStack_region {a : Word} {k : Nat} (ok : Bool) (m : Memory)
 
 /-- The selected witness cursors survive release of the operands and the
 replacement of the first stack item by the decision. -/
-theorem resultStack_view (ok : Bool) (h : WitnessView permissions m 0x4900 empty) :
+theorem resultStack_view [room : StackRoom] (ok : Bool) (h : WitnessView permissions m 0x4900 empty) :
     WitnessView permissions (resultStack ok m) 0x4900 empty := by
   have both := resultStack_region (a := 0x4900) (k := 16) ok m
-    (away (by decide)) (away (by decide)) (away (by decide)) (away (by decide))
+    (KeyHash.baseAway (by decide)) (away (by decide)) (away (by decide)) (away (by decide))
   refine ⟨h.1, h.2.1, ?_⟩
   have start : readLE (resultStack ok m) 0x4900 8 = readLE m 0x4900 8 :=
     both 0 8 (by decide)

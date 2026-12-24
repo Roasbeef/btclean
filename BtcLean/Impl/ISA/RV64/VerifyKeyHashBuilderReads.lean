@@ -53,6 +53,8 @@ open Tokenizer (Keeps)
 
 variable {k : Word} {heap final : Memory}
 
+variable [room : StackRoom]
+
 /-- While the header stays inline, the builder writes only its own frame,
 the nested 64-byte frame, and the destination prevector. -/
 def BuilderReads (before after : Memory) : Prop :=

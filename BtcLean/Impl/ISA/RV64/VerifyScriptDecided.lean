@@ -38,6 +38,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The store of the decision byte keeps every input of the helper. -/
 theorem ScriptMemory.decision (h : ScriptMemory version script code signature key buffer ptr
     address array r m) (result : Bool) :

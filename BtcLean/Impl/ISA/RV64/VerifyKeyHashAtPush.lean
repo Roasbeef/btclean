@@ -34,6 +34,8 @@ open Core.SequencePool (reader)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The helper has its original operands and the exact CScript for
 FindAndDelete at the instruction after the builder returns. -/
 structure AtPush (script signature key : List UInt8) (ptr address array data : Word)

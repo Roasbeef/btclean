@@ -67,8 +67,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A reached delete request with the original mapped entry
 receives a finite response on the common pool. -/
-theorem ImageAt.deleteAt {buf link : Word} {length : Nat}
-    (h : ImageAt hash s.mem) (size : hash.length = 20)
+theorem ScriptImage.deleteAt {script : List UInt8} {buf link : Word} {length : Nat}
+    (h : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (path : CheckedTrace permissions s t) (pc : t.pc = coreRV64SizedDeleteBase)
     (ret : t.regs 1 = link) (even : link &&& ~~~1 = link)
     (top : t.regs 2 = child sp) (arg : t.regs 10 = buf) (nz : buf ≠ 0)
@@ -82,8 +82,9 @@ theorem ImageAt.deleteAt {buf link : Word} {length : Nat}
   exact executable .delete (by decide)
 
 /-- A delete return retains the entire static image. -/
-theorem DeleteAt.image {buf link : Word} {length : Nat}
-    (h : DeleteAt buf length link s t) (before : ImageAt hash s.mem) : ImageAt hash t.mem := by
+theorem DeleteAt.image {script : List UInt8} {buf link : Word} {length : Nat}
+    (h : DeleteAt buf length link s t) (before : ScriptImage script s.mem) :
+    ScriptImage script t.mem := by
   obtain ⟨call, path, _, _, _, _, _, _, _, _, _, _, _, rfl⟩ := h
   exact before.trace (t := call) path
 

@@ -28,6 +28,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
   {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
+variable [room : StackRoom]
+
 /-- The RV64 builder state immediately after the capacity test.
 The original header and operands remain in the previous memory. -/
 structure AtCapacity (signature : List UInt8) (ptr : Word) (b u v : State) : Prop where

@@ -45,6 +45,8 @@ variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {signed : BtcLean.Scri
   {encode : Point → Vector UInt8 64} {compact : Nat → Nat → Vector UInt8 64}
   {P : State → Prop}
 
+variable [room : StackRoom]
+
 /-- Every reply sequence of the signing routine returns this digest. SINGLE
 without an output of the same index copies a constant and calls no writer. -/
 def DigestReturn (tx : Tx) (i : Nat) (signed : BtcLean.Script) (method : UInt8) (q : State)

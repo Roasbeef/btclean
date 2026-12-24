@@ -29,6 +29,8 @@ set_option maxRecDepth 65536
 variable {q r : Nat → Word} {m : Memory} {array version buffer ptr address : Word}
   {script code signature key : List UInt8} {s : State} {n : Nat}
 
+variable [room : StackRoom]
+
 /-- The loaded size word exceeds 28 exactly for an external script code. -/
 theorem countTest (bound : n ≤ 10000) :
     (28 : Word).toNat < (((word (codeCount n)).truncate 32).signExtend 64).toNat ↔ 28 < n := by

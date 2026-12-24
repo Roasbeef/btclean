@@ -40,6 +40,13 @@ theorem Registers.afterRead (state : Registers r sp stop n s.regs)
     simp (disch := decide) only [st, g, th, stk, loc, status, version, pos, flag, endReg,
       held, top, gp, tp, obj, script, err, ver, idx, active, last]
 
+/-- The reader also keeps the register that selects the signature version. -/
+theorem versionAfterRead (args : ReaderCall base s.regs s.mem t)
+    (keep : GetOp.Restored t.regs regs) (zero : s.regs 21 = 0) : regs 21 = 0 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, same, _⟩ := keep
+  have held := args.2.2.2.2.2.2.2
+  simp (disch := decide) only [same, held, zero]
+
 /-- The stable memory fields exclude the updated reader and main stack. -/
 structure Stable (p : Permissions) (live : Word → Prop) (base sp guard canary : Word)
     (r : Nat → Word) (m heap : Memory) : Prop where
@@ -49,8 +56,8 @@ structure Stable (p : Permissions) (live : Word → Prop) (base sp guard canary 
   depth : readLE heap (sp + 96) 8 = 0
   /-- Pushes do not consume the operation budget. -/
   count : readLE heap (sp + 72) 8 = 0
-  /-- The mask of enabled opcodes keeps its initial value. -/
-  mask : readLE heap (sp + 64) 8 = enabledMask
+  /-- The opcode mask and the arguments of a signature check keep their values. -/
+  constants : ∃ data n, Storage m (r 11) data n ∧ n < 2 ^ 31 ∧ Constants r sp data heap
   /-- The minimal-data check stays disabled. -/
   minimal : readLE heap (sp + 112) 8 = 0
   /-- The alternative stack has no backing store. -/
@@ -73,11 +80,14 @@ theorem Stable.afterRead (prev : Stable p live base sp guard canary r m heap)
     (frame : Span live sp 1744) (keep : Kept live sp heap out) :
     Stable p live base sp guard canary r m out := by
   obtain ⟨saved, save, words⟩ := prev.saved
+  obtain ⟨_, _, store, size, held⟩ := prev.constants
   have slot := keep.slot frame
   refine ⟨keep.refs frame prev.refs,
     (slot _ (by decide) (by decide) (by decide)).trans prev.depth,
     (slot _ (by decide) (by decide) (by decide)).trans prev.count,
-    (slot _ (by decide) (by decide) (by decide)).trans prev.mask,
+    ⟨_, _, store, size, held.after (slot _ (by decide) (by decide) (by decide))
+      ⟨slot _ (by decide) (by decide) (by decide), slot _ (by decide) (by decide) (by decide),
+        slot _ (by decide) (by decide) (by decide), slot _ (by decide) (by decide) (by decide)⟩⟩,
     (slot _ (by decide) (by decide) (by decide)).trans prev.minimal,
     (slot _ (by decide) (by decide) (by decide)).trans prev.alt,
     (slot _ (by decide) (by decide) (by decide)).trans prev.last,
@@ -92,9 +102,12 @@ theorem Stable.insertAt (prev : Stable p live base sp guard canary r m heap)
     (keep : Eval.Copy.Kept live sp (r 10) heap out) :
     Stable p live base sp guard canary r m out := by
   obtain ⟨saved, save, words⟩ := prev.saved
+  obtain ⟨_, _, store, size, held⟩ := prev.constants
   have slot := Eval.Copy.slot keep copy.reserved
   refine ⟨?_, (slot _ (by decide)).trans prev.depth, (slot _ (by decide)).trans prev.count,
-    (slot _ (by decide)).trans prev.mask, (slot _ (by decide)).trans prev.minimal,
+    ⟨_, _, store, size, held.after (slot _ (by decide))
+      ⟨slot _ (by decide), slot _ (by decide), slot _ (by decide), slot _ (by decide)⟩⟩,
+    (slot _ (by decide)).trans prev.minimal,
     (slot _ (by decide)).trans prev.alt, (slot _ (by decide)).trans prev.last,
     fun _ _ span low high stack =>
       (keep _ _ span low stack).trans (prev.prior _ _ span low high stack),

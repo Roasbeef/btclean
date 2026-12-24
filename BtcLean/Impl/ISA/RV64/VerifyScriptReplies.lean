@@ -43,6 +43,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom]
+
 /-- The checker releases its signature copy and returns the verifier's answer. -/
 theorem Digested.release (h : Digested script code signature key buffer ptr address array r
     digest s x) (args : CheckerArgs flags 0 array s.regs) (parse : AtPubParse key x v w)

@@ -40,6 +40,8 @@ variable {a b c d out x y z : State}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 variable {keep : Word → Prop}
 
+variable [room : StackRoom]
+
 /-- The allocation separates two checked traces. The operator runs
 at a loaded entry and may reuse only a fresh one-byte region. -/
 def ResultAllocation (keep : Word → Prop) (s t : State) : Prop :=
@@ -52,7 +54,7 @@ def ResultAllocation (keep : Word → Prop) (s t : State) : Prop :=
     Core.Heap.Fresh keep permissions.readable permissions.writable 0 0 (payload 2) 1 ∧
     t = VerifyWitness.allocate call (payload 2)) ∧
   t.pc = coreRV64EvalScriptBase + 7526 ∧ t.regs 10 = payload 2 ∧
-  t.regs 25 = headers 4 ∧ t.regs 26 = booleanVector true ∧
+  t.regs 25 = headers room.slots ∧ t.regs 26 = booleanVector true ∧
   DepthRegs s.regs t.regs ∧ t.mem = clearResultSlot s.mem true
 
 /-- The result slot is cleared, the checked call requests one byte
@@ -60,7 +62,7 @@ and the scoped allocator resumes at the linked return address. -/
 theorem allocateTrueResult
     (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64EvalScriptBase + 7474)
-    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers 4)
+    (top : s.regs 2 = child sp) (slot : s.regs 25 = headers room.slots)
     (source : s.regs 26 = booleanVector true)
     (space : Core.Heap.Fresh keep permissions.readable permissions.writable 0 0 (payload 2) 1) :
     ∃ t, ResultAllocation keep s t := by

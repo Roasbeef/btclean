@@ -64,7 +64,8 @@ theorem failedRead (setup : Setup p live m r bias fn sp guard canary data stop p
   have run := path.trans (steps.tail step)
   refine ⟨t, run, loc, result.1, result.2.1, prev.regs.afterRead args restored,
     prev.frame.afterRead setup.copy.site env.caller (keep.prior (fun _ h => .inl (.inl h))),
-    prev.stack.afterRead setup.copy.site keep prev.stack.reader, ⟨_, vec.1⟩, result.2.2, ?_⟩
+    prev.stack.afterRead setup.copy.site keep prev.stack.reader, ⟨_, vec.1⟩, result.2.2, ?_,
+    Sequence.versionAfterRead args restored prev.version⟩
   intro a code image ex liveAt
   exact CheckedTrace.mapped run (prev.images image ex liveAt) ex.2
 
