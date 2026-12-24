@@ -112,7 +112,7 @@ theorem pieceInline (linked : Linked p m) (room : Room p 4096 224 0 sp)
 theorem pieceBlock (linked : Linked p m) (room : Room p 4096 224 0 sp)
     (waits : PieceWaits g r sp script pattern last src found n) (field : r 22 = word (size + 29))
     (ptr : readLE m (sp + 72#64) 8 = data) (limit : readLE m (sp + 80#64) 4 = word cap)
-    (large : 28 < cap) (small : cap < 2 ^ 29) (fits : size ≤ cap) (many : n < 2 ^ 29) :
+    (large : 28 < cap) (small : cap < 2 ^ 31) (few : size < 2 ^ 29) (many : n < 2 ^ 29) :
     CheckedArrives p ⟨delete + 316, r, m⟩ (fun t =>
       size + n ≤ cap ∧ PieceCall g sp script pattern last src (data + word size) found n t ∧
         t.mem = m ∨

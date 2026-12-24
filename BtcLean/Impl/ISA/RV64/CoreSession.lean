@@ -49,9 +49,23 @@ structure Session (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wor
   guard : H.Owned base cell 8
   /-- It is not on the stack. -/
   away : Apart S (cell, 8)
+  /-- The last byte of the address space cannot be read. So the end of a
+  readable range is an address. -/
+  last : ¬ p.readable 18446744073709551615#64
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S r : Word × Nat}
   {base m : Memory} {cell : Word} {mine : List (Word × Nat)} {k : Nat} {permit : Word → Prop}
+
+/-- The end of a readable range does not wrap around. -/
+theorem Session.ends (h : Session p H lib S base cell) {a : Word} {n : Nat}
+    (read : Span p.readable a n) : a.toNat + n < 2 ^ 64 := by
+  have := a.isLt
+  have fit := read.1
+  by_contra! wraps
+  refine h.last ?_
+  have at_ := read.2 (n - 1) (by omega)
+  rwa [show a + BitVec.ofNat 64 (n - 1) = 18446744073709551615#64 from
+    BitVec.eq_of_toNat_eq (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)] at at_
 
 /-- The code is still mapped. -/
 theorem Session.code (h : Session p H lib S base cell) (work : HeapWork H S base m mine k) :

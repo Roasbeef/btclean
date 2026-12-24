@@ -30,33 +30,6 @@ variable {p : Permissions} {m : Memory} {r g : Nat → Word}
 /-- The table entry of the stack guard, relative to the function. -/
 theorem deleteGuard : coreRV64FindAndDeleteBase + 7064122#64 = guardSlot := by decide
 
-/-- The slots that the setup writes. -/
-def startSpots : List (Word × Nat) := [(0, 16), (64, 48), (120, 104)]
-
-/-- The state of the scan before the first opcode. -/
-structure DeleteStart (m : Memory) (g : Nat → Word) (sp guard back script pattern ptr : Word)
-    (size : Nat) (t : State) : Prop where
-  /-- The insertion of nothing comes first. -/
-  pc : t.pc = delete + 114
-  /-- The registers of the scan. -/
-  live : DeleteLive g t.regs sp script pattern (ptr + word size) 0
-  /-- S0: the start of the kept bytes. -/
-  first : t.regs 8 = ptr
-  /-- S11: the iterator. -/
-  cur : t.regs 27 = ptr
-  /-- S6: the size field of the result. -/
-  size : t.regs 22 = word 0
-  /-- The written slots. -/
-  keep : Changes (spots sp startSpots) m t.mem
-  /-- The saved words. -/
-  saved : Slots t.mem sp (deleteSaved g guard back)
-  /-- The spilled addresses. -/
-  args : Slots t.mem sp (deleteArgs sp)
-  /-- The iterator in memory. -/
-  iter : readLE t.mem (sp + 64#64) 8 = ptr
-  /-- The empty result. -/
-  empty : readLE t.mem (sp + 100#64) 4 = word 0
-
 /-- The prologue finds a nonempty pattern. -/
 theorem deleteEnter (code : Linked p m) (room : Room p 4096 224 0 sp)
     (top : r 2 = sp + 224#64) (kept : ∀ j ∈ saved, r j = g j) (link : r 1 = back)
