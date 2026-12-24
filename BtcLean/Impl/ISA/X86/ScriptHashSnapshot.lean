@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.SameStore
 import BtcLean.Impl.ISA.X86.ScriptHashCopy
 
 /-!
@@ -90,14 +91,6 @@ private theorem copyAbove (n : Nat) : Above (copyCells out n) := by
 
 /-- An empty stack has no blocks. -/
 theorem noBlocks : stackBlocks 0#64 0 [] = [] := rfl
-
-/-- A store of the old value changes nothing. -/
-private theorem store_same {a v : Word} (old : readLE m a 8 = v) : storeLE 8 m a v = m := by
-  funext x
-  by_cases inside : (x - a).toNat < 8
-  · simp only [storeLE, ite_eq_left inside, ← old, readLE_byte m a (by decide) inside]
-    rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
-  · simp only [storeLE, ite_eq_right inside]
 
 /-- The stack is copied. -/
 theorem copyStack (fixed : VerifyFixed p H lib S base start fs R)
