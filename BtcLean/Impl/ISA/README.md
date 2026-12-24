@@ -3772,6 +3772,11 @@ Checked claims:
   bounded data pushes and a twenty-byte P2PKH commitment.
   `GoBoundedKeyHashObserved.readbacks` identifies both return PCs
   and the active nil tests.
+* [zeroKeyTrace_of_weight](RV64/VerifyZeroKeyTraceAll.lean)
+  joins the loaded Core RV64 VerifyScript caller to its actual return
+  for a mismatched empty-key hash. A single guarded runtime service
+  covers the allocator and both hash methods. The caller sees a
+  restored register frame, a false result and script error 11.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

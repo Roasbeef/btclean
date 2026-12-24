@@ -6238,6 +6238,15 @@ import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyErrors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyObserved
 import BtcLean.Impl.ISA.Spend.KeyHashBoundedReads
 import BtcLean.Impl.ISA.Spend.KeyHashGoBounded
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTrace
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceAll
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceCompare
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceDigest
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceLock
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTracePool
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTracePublish
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceReject
+import BtcLean.Impl.ISA.RV64.VerifyZeroKeyTraceUnlock
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour

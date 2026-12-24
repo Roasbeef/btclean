@@ -1323,6 +1323,13 @@ witness flag requires P2SH. The conclusion retains each case's
 execution and service conditions, both returns at `0x5000` and their
 register comparisons against the selected Script verdict.
 
+The [Core RV64 trace](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTrace.lean)
+uses the selected transaction and witness from the original loader.
+It joins the unlock, lock, digest, publication, commitment comparison
+and [rejection](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceReject.lean)
+under the same guarded responses. The mismatch path reaches `0x6200`
+with a zero return bit and error 11 at `0x4000`.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
