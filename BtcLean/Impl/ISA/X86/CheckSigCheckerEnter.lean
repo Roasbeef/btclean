@@ -152,12 +152,12 @@ theorem checkerTag (linked : Linked p m) {tag : UInt8} (val : m (r 6) = tag.toBi
 /-- A key that is refused gives the answer zero. -/
 theorem checkerZero (linked : Linked p m) :
     CheckedArrives p ⟨checkRule + 91, r, f, m, fs⟩ (fun t => t.pc = checkRule + 461 ∧
-      t.fsBase = fs ∧ t.mem = m ∧ t.regs 4 = r 4 ∧ t.regs 0 = 0) := by
+      t.fsBase = fs ∧ t.mem = m ∧ t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 0 = 0) := by
   have ex := (linked .checker).2
   replace linked := (linked .checker).1
   simp only [Code.base, Code.image] at linked ex
   x86_block linked 461
-  exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Disjoint ranges that do not wrap lie one after the other. -/
 private theorem ordered {a b : Word} {n : Nat} (away : DisjointRead a n b n) :
@@ -218,8 +218,9 @@ theorem checkerKey (linked : Linked p m) (room : StackRoom p 61440 224 0 sp) (to
     (away : DisjointRead (sp - BitVec.ofNat 64 61440) 61664 ptr key.length)
     (data : ShaReply.argument m ptr (word key.length) = key) :
     CheckedArrives p ⟨checkRule + 54, r, f, m, fs⟩ (fun t => t.fsBase = fs ∧ t.regs 4 = sp ∧
+      t.regs 5 = sp + 208#64 ∧
       ((¬Spend.HasKeyShape key ∧ t.pc = checkRule + 461 ∧ t.regs 0 = 0 ∧ t.mem = m) ∨
-        (Spend.HasKeyShape key ∧ t.pc = checkRule + 167 ∧ t.regs 5 = sp + 208#64 ∧
+        (Spend.HasKeyShape key ∧ t.pc = checkRule + 167 ∧
           t.regs 12 = r 12 ∧ t.regs 3 = r 7 ∧ t.regs 14 = r 1 ∧ t.regs 15 = sp + 80#64 ∧
           t.regs 13 = ((r 8).truncate 32).zeroExtend 64 ∧
           Changes (spots sp [(80, 65)]) m t.mem ∧
@@ -236,10 +237,12 @@ theorem checkerKey (linked : Linked p m) (room : StackRoom p 61440 224 0 sp) (to
     (fs := fs) linked val (first ▸ span_part (S := (ptr, _)) read (Part.head (by simp)) (by simp))
   have refuse {t : State} (path : CheckedTrace p ⟨checkRule + 54, r, f, m, fs⟩ t)
       (pc : t.pc = checkRule + 91) (tls : t.fsBase = fs) (mem : t.mem = m) (stack : t.regs 4 = sp)
+      (frame : t.regs 5 = sp + 208#64)
       (bad : ¬Spend.HasKeyShape (tag :: rest)) :
       CheckedArrives p ⟨checkRule + 54, r, f, m, fs⟩ (fun t => t.fsBase = fs ∧ t.regs 4 = sp ∧
+        t.regs 5 = sp + 208#64 ∧
         ((¬Spend.HasKeyShape (tag :: rest) ∧ t.pc = checkRule + 461 ∧ t.regs 0 = 0 ∧ t.mem = m) ∨
-        (Spend.HasKeyShape (tag :: rest) ∧ t.pc = checkRule + 167 ∧ t.regs 5 = sp + 208#64 ∧
+        (Spend.HasKeyShape (tag :: rest) ∧ t.pc = checkRule + 167 ∧
           t.regs 12 = r 12 ∧ t.regs 3 = r 7 ∧ t.regs 14 = r 1 ∧ t.regs 15 = sp + 80#64 ∧
           t.regs 13 = ((r 8).truncate 32).zeroExtend 64 ∧
           Changes (spots sp [(80, 65)]) m t.mem ∧ ShaReply.argument t.mem (sp + 80#64)
@@ -247,11 +250,13 @@ theorem checkerKey (linked : Linked p m) (room : StackRoom p 61440 224 0 sp) (to
     obtain ⟨pc0, r0, f0, m0, fs0⟩ := t
     dsimp only at *
     subst pc tls mem
-    obtain ⟨-, v, path2, pc, tls, mem, stack2, zero⟩ := checkerZero (r := r0) (f := f0) (fs := fs0)
-      linked
-    exact ⟨by dsimp only; decide, v, path.trans path2, tls, stack2.trans stack, .inl ⟨bad, pc, zero, mem⟩⟩
+    obtain ⟨-, v, path2, pc, tls, mem, stack2, five, zero⟩ := checkerZero (r := r0) (f := f0)
+      (fs := fs0) linked
+    exact ⟨by dsimp only; decide, v, path.trans path2, tls, stack2.trans stack,
+      five.trans frame, .inl ⟨bad, pc, zero, mem⟩⟩
   by_cases known : Spend.keySize tag = 0
-  · refine refuse path1 ?_ tls1 mem1 (a4.trans top) (by simp [Spend.HasKeyShape, known])
+  · refine refuse path1 ?_ tls1 mem1 (a4.trans top) (a5.trans bp)
+      (by simp [Spend.HasKeyShape, known])
     rw [pc1]
     simp [Eval.Checker.keyRoute, known, word]
   obtain ⟨pc0, r1, f1, m1, fs1⟩ := a
@@ -330,7 +335,7 @@ theorem checkerKey (linked : Linked p m) (room : StackRoom p 61440 224 0 sp) (to
     obtain ⟨-, w, path6, pc6, tls6, mem6, w4, w5, w3, w12, w13, w14, w15⟩ :=
       Eval.Checker.copiedTag (f := f5) (fs := fs5) code5 ex (e5.trans d5) tag val5
         (room.load 80 1 (by decide)) tags
-    refine ⟨by dsimp only; decide, w, path5.trans path6, tls6, ?_, .inr ⟨shape, pc6, w5, ?_, ?_,
+    refine ⟨by dsimp only; decide, w, path5.trans path6, tls6, ?_, w5, .inr ⟨shape, pc6, ?_, ?_,
       ?_, w15.trans (e15.trans d15), ?_, mem6 ▸ keep, ?_⟩⟩
     · exact w4.trans (e4.trans (d4.trans stack3))
     · exact w12.trans (e12.trans (d12.trans ((keep3 12 (by simp)).trans a12)))
@@ -341,7 +346,8 @@ theorem checkerKey (linked : Linked p m) (room : StackRoom p 61440 224 0 sp) (to
       exact bytes
   · have size : ¬(tag :: rest).length = Spend.keySize tag := shape
     rw [ite_eq_right (fun eq => size ?_)] at pc3
-    · exact refuse path pc3 tls3 mem3 stack3 shape
+    · exact refuse path pc3 tls3 mem3 stack3
+        ((ck 5 (by decide)).trans ((bk 5 (by simp)).trans (a5.trans bp))) shape
     · have := congrArg BitVec.toNat eq
       simp only [word, BitVec.toNat_ofNat] at this
       omega
