@@ -131,7 +131,7 @@ theorem deleteScratch (sp : Word) : ∃ r ∈ [deleteRange sp], Part (callRange 
     (by simp [spots, callRange])⟩
 
 /-- The two groups of slots survive a storage call. -/
-private theorem DeleteMemory.slots
+theorem DeleteMemory.slots
     (h : DeleteMemory H S base start mine news k g sp fs back script cur m)
     (frame : StackFrame S 4112 192 sp) {rs : List (Word × Nat)} (keep : H.Keeps rs m heap)
     (gap : ∀ r ∈ rs, r = callRange sp ∨ Apart r S) :
