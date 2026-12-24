@@ -1,0 +1,156 @@
+import BtcLean.Impl.ISA.HeapKeeps
+import BtcLean.Impl.ISA.HeapRegrant
+import BtcLean.Impl.ISA.HeapRelease
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Range
+
+/-!
+  # A small allocator that meets the storage contract
+
+  The storage contract leaves the allocator abstract. This model shows
+  that the contract can be met. It has 64 slots of 64 KiB. A slot holds a
+  block of at most 32 KiB, followed by the size of the block. A size of
+  zero means that the slot is free.
+
+  Checked claims:
+  * The model is an allocator in the sense of the contract.
+  * A request, a release and a change of size each have a result that the
+    contract allows.
+-/
+
+namespace BtcLean.Impl.ISA.SlotHeap
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.Tokenizer (word)
+
+variable {ok : Word → Prop} {arena x : Word} {m heap : Memory} {i j k n : Nat}
+  {rs : List (Word × Nat)}
+
+/-- The address of a slot. -/
+def slot (arena : Word) (i : Nat) : Word := arena + word (65536 * i)
+
+/-- The address of the size of a slot. -/
+def label (arena : Word) (i : Nat) : Word := arena + word (65536 * i + 32768)
+
+/-- The size of the block in a slot. A size out of range counts as zero. -/
+def size (arena : Word) (m : Memory) (i : Nat) : Nat :=
+  if i < 64 ∧ (readLE m (label arena i) 8).toNat ≤ 32768 then (readLE m (label arena i) 8).toNat
+  else 0
+
+/-- A byte is taken unless it is an unused byte of the arena. -/
+def Taken (arena : Word) (m : Memory) (x : Word) : Prop :=
+  (x - arena).toNat < 2 ^ 22 →
+    (x - arena).toNat % 65536 < size arena m ((x - arena).toNat / 65536)
+
+/-- The slots without a block. -/
+def free (arena : Word) (m : Memory) : Finset Nat :=
+  (Finset.range 64).filter fun i => size arena m i = 0
+
+theorem size_le : size arena m i ≤ 32768 := by
+  unfold size
+  split
+  · rename_i h
+    exact h.2
+  · omega
+
+theorem distance {d : Nat} (small : d < 2 ^ 22) : (arena + word d - arena).toNat = d := by
+  rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
+  omega
+
+/-- The bytes of a size are never taken. -/
+theorem label_free (lt : i < 64) (small : j < 8) :
+    ¬Taken arena m (label arena i + word j) := by
+  have at_ : label arena i + word j = arena + word (65536 * i + 32768 + j) := by
+    rw [label, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+  have most := size_le (arena := arena) (m := m) (i := i)
+  intro taken
+  have := taken (by rw [at_, distance] <;> omega)
+  rw [at_, distance (by omega), show (65536 * i + 32768 + j) % 65536 = 32768 + j by omega,
+    show (65536 * i + 32768 + j) / 65536 = i by omega] at this
+  omega
+
+/-- Memories that agree on the bytes that are not taken have the same
+sizes. -/
+theorem size_same (same : ∀ x, ¬Taken arena m x → heap x = m x) :
+    size arena heap = size arena m := by
+  funext i
+  by_cases lt : i < 64
+  · have read : readLE heap (label arena i) 8 = readLE m (label arena i) 8 := by
+      have byte (j : Nat) (small : j < 8) := same _ (label_free (m := m) lt small)
+      simp only [word] at byte
+      simp only [readLE, byte 0 (by omega), byte 1 (by omega), byte 2 (by omega),
+        byte 3 (by omega), byte 4 (by omega), byte 5 (by omega), byte 6 (by omega),
+        byte 7 (by omega)]
+    rw [size, size, read]
+  · simp [size, lt]
+
+/-- The model as an allocator. -/
+def slotHeap (ok : Word → Prop) (arena : Word) (own : ∀ i < 2 ^ 22, ok (arena + word i)) :
+    Heap ok where
+  taken := Taken arena
+  block m a n := ∃ i < 64, a = slot arena i ∧ 0 < n ∧ size arena m i = n
+  room m k := k ≤ (free arena m).card
+  room_less _ _ h := Nat.le_of_succ_le h
+  usable m x h := by
+    have lt : (x - arena).toNat < 2 ^ 22 := by
+      by_contra far
+      exact h fun near => absurd near far
+    have := own _ lt
+    rwa [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+      at this
+  inside m a n := by
+    rintro ⟨i, lt, rfl, -, rfl⟩ j small
+    have most := size_le (arena := arena) (m := m) (i := i)
+    have at_ : slot arena i + word j = arena + word (65536 * i + j) := by
+      rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+    intro _
+    rw [at_, distance (by omega), show (65536 * i + j) % 65536 = j by omega,
+      show (65536 * i + j) / 65536 = i by omega]
+    exact small
+  taken_eq m heap same := by
+    funext x
+    rw [Taken, Taken, size_same same]
+  block_eq m heap same := by rw [size_same same]
+  room_eq m heap same := by rw [free, free, size_same same]
+
+/-- The memory with a new size in one slot. -/
+def resize (arena : Word) (m : Memory) (i n : Nat) : Memory :=
+  storeLE 8 m (label arena i) (word n)
+
+private theorem labels_apart (one : i < 64) (two : j < 64) (other : j ≠ i) {b : Nat}
+    (small : b < 8) : 8 ≤ (label arena j + word b - label arena i).toNat := by
+  have at_ : label arena j + word b - label arena i =
+      word (65536 * j + 32768 + b) - word (65536 * i + 32768) := by
+    rw [label, label, BitVec.add_assoc, show word (65536 * j + 32768) + word b =
+      word (65536 * j + 32768 + b) by rw [word, word, word, ← BitVec.ofNat_add],
+      ← BitVec.sub_sub, BitVec.add_comm arena, BitVec.add_sub_cancel]
+  rw [at_, word, word, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
+
+/-- Only one size has changed. -/
+theorem size_resize (lt : i < 64) (small : n ≤ 32768) :
+    size arena (resize arena m i n) j = if j = i then n else size arena m j := by
+  by_cases same : j = i
+  · subst same
+    have value : (word n).toNat = n := by
+      rw [word, BitVec.toNat_ofNat]
+      omega
+    rw [size, resize, Scan.read_eight, value, ite_eq_left ⟨lt, small⟩, ite_eq_left rfl]
+  · rw [ite_eq_right same]
+    by_cases valid : j < 64
+    · have read : readLE (resize arena m i n) (label arena j) 8 = readLE m (label arena j) 8 :=
+        DisjointRead.read_store (fun b le => labels_apart lt valid same le) _ _
+      rw [size, size, read]
+    · simp [size, valid]
+
+/-- No taken byte has changed. -/
+theorem resize_kept (lt : i < 64) (taken : Taken arena m x) :
+    resize arena m i n x = m x := by
+  have far : 8 ≤ (x - label arena i).toNat := by
+    by_contra near
+    have back : label arena i + word (x - label arena i).toNat = x := by
+      rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+    exact label_free (m := m) lt (j := (x - label arena i).toNat) (by omega) (back ▸ taken)
+  exact ite_eq_right (by omega)
+
+end BtcLean.Impl.ISA.SlotHeap

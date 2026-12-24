@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.X86.EvalLegacyModeBlank
 import BtcLean.Impl.ISA.X86.EvalLegacyModeBlankNext
 import BtcLean.Impl.ISA.X86.EvalLegacyOutputCall
 import BtcLean.Impl.ISA.X86.LegacyHashInputs
+import BtcLean.Impl.ISA.X86.LegacyHashRows
+import BtcLean.Impl.ISA.X86.LegacyHashTail
 
 /-!
   # The output vector of the x86-64 legacy signature hash
@@ -38,41 +40,6 @@ variable {p : Permissions} {sp fs script tx dst off back row : Word}
 theorem start {m : Memory} {rs : List (Word × Nat)} {g : Nat → Word}
     (h : Point sp fs m rs g off t) : (⟨here + off, t.regs, t.flags, t.mem, fs⟩ : State) = t := by
   rw [← h.pc, ← h.tls]
-
-/-- The live registers in the output loop. -/
-structure Rows (sp tx : Word) (method : UInt8) (j n : Nat) (g : Nat → Word) : Prop where
-  /-- The position. -/
-  index : g 3 = word j
-  /-- The distance of the record. -/
-  dist : g 5 = word (40 * j)
-  /-- The number of outputs that are written. -/
-  count : g 12 = word n
-  /-- The hash context. -/
-  hash : g 13 = sp + mainAt
-  /-- Whether the mode is SINGLE. -/
-  flag : (g 14).truncate 8 = LegacyHash.singleFlag method
-  /-- The transaction. -/
-  tx : g 15 = tx
-
-/-- These registers are callee-saved. -/
-theorem Rows.saved {a b : Nat → Word} (h : Rows sp tx method j n a)
-    (same : ∀ q ∈ saved, b q = a q) : Rows sp tx method j n b :=
-  ⟨(same 3 (by decide)).trans h.index, (same 5 (by decide)).trans h.dist,
-    (same 12 (by decide)).trans h.count, (same 13 (by decide)).trans h.hash,
-    (same 14 (by decide)).symm ▸ h.flag, (same 15 (by decide)).trans h.tx⟩
-
-/-- The state after the inputs, with the message so far. The script is no
-longer needed. -/
-structure Tail (sp fs : Word) (base : Memory) (tx : Word) (bytes : List UInt8) (off : Word)
-    (t : State) : Prop where
-  /-- Control and the changes since the loops started. -/
-  point : Point sp fs base (spots sp hot) t.regs off t
-  /-- The hash context. -/
-  hash : t.regs 13 = sp + mainAt
-  /-- The transaction. -/
-  tx : t.regs 15 = tx
-  /-- The message so far. -/
-  data : Buffered t.mem (sp + mainAt) bytes
 
 /-- The count of the effective outputs is written first. -/
 theorem outputStart (sg : Signing p sp fs script data tx dst code body i method base)

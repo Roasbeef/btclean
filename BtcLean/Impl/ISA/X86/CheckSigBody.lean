@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Spend.CheckSigRule
 import BtcLean.Impl.ISA.X86.CheckSigBodyCalls
 import BtcLean.Impl.ISA.X86.CheckSigDelete
+import BtcLean.Impl.ISA.X86.CheckSigHelperMemory
 import BtcLean.Impl.ISA.X86.CheckSigPush
 
 /-!
@@ -26,23 +27,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m heap : Memory} {fs sp back checker data vec ptr err : Word} {rs mine : List (Word × Nat)}
   {k cap : Nat} {g q : Nat → Word} {u : State} {post : State → Prop} {code sig : List UInt8}
   {flags : Script.Flags} {version : SigVersion} {vecSig : Word}
-
-/-- The words that the helper's epilogue reads. -/
-def bodySaved (g : Nat → Word) (guard : Word) : List (Word × Word) :=
-  [(120, guard), (136, g 3), (144, g 5), (152, g 12), (160, g 13), (168, g 14), (176, g 15)]
-
-/-- What the memory satisfies between two calls of the helper. -/
-structure HelperMemory (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (mine : List (Word × Nat)) (k : Nat) (g : Nat → Word) (sp fs checker data : Word) (cap : Nat)
-    (code : List UInt8) (m : Memory) : Prop where
-  /-- The storage in use. -/
-  work : HeapWork H S base m (scriptBlocks data cap ++ mine) k
-  /-- The script code. -/
-  script : HeapScript m (sp + 48#64) data cap code
-  /-- The checker object. -/
-  checker : readLE m sp 8 = checker
-  /-- The caller's registers and the guard. -/
-  saved : Slots m sp (bodySaved g (readLE base (fs + 40#64) 8))
 
 /-- The frame of the helper survives steps that miss its slots. -/
 theorem HelperMemory.keeps

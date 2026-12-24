@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.CheckSigDeleteTailReady
 import BtcLean.Impl.ISA.X86.CheckSigDeleteTailReserve
 import BtcLean.Impl.ISA.X86.PieceTactic
 
@@ -32,21 +33,6 @@ private def Moved (p : Permissions) (m : Memory) (r : Nat → Word) (f : Flags) 
   CheckedArrives p ⟨delete + 1467, r, f, m, fs⟩ (fun t => t.pc = delete + 1520 ∧ t.fsBase = fs ∧
     (∀ j ∈ 4 :: calleeSaved, t.regs j = r j) ∧ t.regs 1 = a ∧ t.regs 0 = word k ∧
     PieceCopy m t.mem a obj k fun _ => True)
-
-/-- The conditions for the copy. -/
-private structure Ready (p : Permissions) (m : Memory) (r : Nat → Word) (sp obj a : Word)
-    (k : Nat) : Prop where
-  code : Linked p m
-  top : r 4 = sp
-  block : r 0 = a
-  source : sp + 80#64 = obj
-  length : readLE m (sp + 8#64) 4 = word k
-  nonzero : a ≠ 0
-  read : UserSpan p.readable obj k
-  stack : UserSpan p.readable sp 80
-  write : UserSpan p.writable a k
-  apart : DisjointRead a k obj k
-  off : DisjointRead a k (sp + 8#64) 4
 
 /-- The spilled length survives the copy. -/
 private theorem spilled {heap : Memory} {v : Word} {w : Nat} (off : DisjointRead a k (sp + 8#64) 4)
@@ -98,19 +84,19 @@ local macro "run_copy" : tactic => `(tactic| (
         | with_reducible refine And.intro (UserSpan.head stack _ (by decide)) ?_)))
 
 private theorem moved2 (lt : k < 2) :
-    Ready p m r sp obj a k → Moved p m r f fs obj a k := by
+    TailReady p m r sp obj a k → Moved p m r f fs obj a k := by
   interval_cases k <;> run_copy
 
 private theorem moved4 (le : 2 ≤ k) (lt : k < 4) :
-    Ready p m r sp obj a k → Moved p m r f fs obj a k := by
+    TailReady p m r sp obj a k → Moved p m r f fs obj a k := by
   interval_cases k <;> run_copy
 
 private theorem moved6 (le : 4 ≤ k) (lt : k < 6) :
-    Ready p m r sp obj a k → Moved p m r f fs obj a k := by
+    TailReady p m r sp obj a k → Moved p m r f fs obj a k := by
   interval_cases k <;> run_copy
 
 private theorem moved8 (le : 6 ≤ k) (lt : k < 8) :
-    Ready p m r sp obj a k → Moved p m r f fs obj a k := by
+    TailReady p m r sp obj a k → Moved p m r f fs obj a k := by
   interval_cases k <;> run_copy
 
 /-- The registers during the copy of eight or more bytes. -/
@@ -127,7 +113,7 @@ private theorem wide_end (lt : k < 29) :
 
 /-- The last eight bytes are copied first. -/
 private theorem wideFirst (room : StackRoom p 4112 192 0 sp) (le : 8 ≤ k) (lt : k < 29)
-    (ready : Ready p m r sp obj a k) :
+    (ready : TailReady p m r sp obj a k) :
     CheckedArrives p ⟨delete + 1467, r, f, m, fs⟩ (fun t => t.fsBase = fs ∧
       Wide t.regs r obj a k ∧ PieceCopy m t.mem a obj k (fun j => k - 8 ≤ j) ∧
       (k = 8 ∧ t.pc = delete + 1520 ∨
@@ -224,7 +210,7 @@ private theorem wideStep {heap : Memory} {i lim : Nat} (code : Linked p heap)
 
 /-- Eight or more bytes are moved by whole words. -/
 private theorem wide (room : StackRoom p 4112 192 0 sp) (le : 8 ≤ k) (lt : k < 29)
-    (ready : Ready p m r sp obj a k) : Moved p m r f fs obj a k := by
+    (ready : TailReady p m r sp obj a k) : Moved p m r f fs obj a k := by
   have linked := ready.code
   have read := ready.read
   have write := ready.write
@@ -271,7 +257,7 @@ theorem tailPieces (linked : Linked p m) (room : StackRoom p 4112 192 0 sp) (top
     CheckedArrives p ⟨delete + 1467, r, f, m, fs⟩ (fun t => t.pc = delete + 1520 ∧ t.fsBase = fs ∧
       (∀ j ∈ 4 :: calleeSaved, t.regs j = r j) ∧ t.regs 1 = a ∧ t.regs 0 = word k ∧
       PieceCopy m t.mem a (sp + 80#64) k fun _ => True) := by
-  have ready : Ready p m r sp (sp + 80#64) a k :=
+  have ready : TailReady p m r sp (sp + 80#64) a k :=
     ⟨linked, top, block, rfl, length, nonzero,
       (room.load 80#64 32 (by decide)).head k (by omega), room.loadTop 80 (by decide), write, apart,
       off⟩

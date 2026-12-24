@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.HeapScriptSnoc
 import BtcLean.Impl.ISA.X86.CheckSigGrow
 import BtcLean.Impl.ISA.X86.CheckSigInsertTail
+import BtcLean.Impl.ISA.X86.CheckSigSourceByte
 
 /-!
   # Appending one byte to a script on x86-64
@@ -45,18 +46,6 @@ structure Extended (H : Heap (Data p)) (S : Word × Nat) (base before after : Me
 old block. -/
 def insertRanges (sp obj data : Word) (cap : Nat) : List (Word × Nat) :=
   (sp - BitVec.ofNat 64 4160, 4224) :: (obj, 32) :: scriptBlocks data cap
-
-/-- The byte to append, as the caller holds it. -/
-structure SourceByte (p : Permissions) (H : Heap (Data p)) (m : Memory) (rs : List (Word × Nat))
-    (src : Word) (b : UInt8) : Prop where
-  /-- It can be read. -/
-  read : UserSpan p.readable src 1
-  /-- It is in use. -/
-  own : H.Owned m src 1
-  /-- The call does not change it. -/
-  gap : ∀ r ∈ rs, Apart r (src, 1)
-  /-- Its value. -/
-  value : m src = b.toBitVec
 
 /-- The whole frame of the call, seen from the caller. -/
 theorem insertFrame (sp : Word) {os : List (Word × Nat)}

@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.ScriptBlock
 import BtcLean.Impl.ISA.X86.CheckSigGrowEnter
+import BtcLean.Impl.ISA.X86.CheckSigInsertLive
+import BtcLean.Impl.ISA.X86.CheckSigInsertReady
 import BtcLean.Impl.ISA.X86.PieceTactic
 import BtcLean.Impl.ISA.X86.Slots
 
@@ -25,49 +27,8 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-/-- The linked address of prevector::insert. -/
-abbrev insert : Word := coreAMD64PrevectorInsertBase
-
-/-- The capacity requested for `n` bytes. -/
-def slack (n : Nat) : Nat := n / 2 + n
-
 variable {p : Permissions} {m : Memory} {r g : Nat → Word} {f : Flags}
   {sp fs obj data back guard src : Word} {n c : Nat}
-
-/-- The words that the epilogue reads. -/
-def insertSaved (g : Nat → Word) (guard back : Word) : List (Word × Word) :=
-  [(8, guard), (16, g 3), (24, g 5), (32, g 12), (40, g 13), (48, g 14), (56, back)]
-
-/-- The registers at the insertion of a byte from `src`. -/
-structure InsertLive (r g : Nat → Word) (obj src : Word) (n : Nat) : Prop where
-  /-- RBX: the position. -/
-  index : r 3 = word n
-  /-- RBP: the object. -/
-  obj : r 5 = obj
-  /-- R14: the address of the new byte. -/
-  src : r 14 = src
-  /-- R15 is not used. -/
-  rest : r 15 = g 15
-
-/-- The state at +59. -/
-structure InsertReady (p : Permissions) (m : Memory) (g : Nat → Word)
-    (sp fs guard back obj data src : Word) (n : Nat) (t : State) : Prop where
-  /-- The program counter. -/
-  pc : t.pc = insert + 59
-  /-- The stack pointer. -/
-  top : t.regs 4 = sp
-  /-- The thread base. -/
-  tls : t.fsBase = fs
-  /-- The saved arguments. -/
-  live : InsertLive t.regs g obj src n
-  /-- R13: the address of the new byte's place. -/
-  place : t.regs 13 = data + word n
-  /-- RDX: the length. -/
-  length : t.regs 2 = word n
-  /-- The written slots. -/
-  keep : Changes (spots sp [(8, 48)]) m t.mem
-  /-- The saved words. -/
-  saved : Slots t.mem sp (insertSaved g guard back)
 
 /-- The call that grows the object. -/
 structure InsertGrow (p : Permissions) (m : Memory) (g : Nat → Word)
