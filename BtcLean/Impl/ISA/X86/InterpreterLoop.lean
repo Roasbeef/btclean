@@ -51,6 +51,13 @@ def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
   | .error e => ∀ a,
       Failing p H lib post S base start fs (E.at_ a) mine k (Spend.statusCode e).toNat
 
+/-- What follows the top of the loop with bytes left to read. -/
+def Looping (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
+    (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
+    (mine : List (Word × Nat)) (k n : Nat) (stack : List (List UInt8)) : Prop :=
+  ∀ v old room last out cap rows, EvalSite fs E (evalEntry + 490) v → stackItems rows = stack →
+    Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v
+
 /-- Unused requests do not matter. -/
 theorem Failing.more {status : Nat} (h : Failing p H lib post S base start fs E mine k status) :
     Failing p H lib post S base start fs E mine (k + j) status :=
@@ -100,9 +107,7 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
 private theorem again (fixed : EvalFixed p H lib S base start fs E)
     (cursor : E.cursor = E.data + word pos) (inside : pos < E.code.length)
     (few : stack.length ≤ 1000)
-    (next : ∀ v old room last out cap rows, EvalSite fs E (evalEntry + 490) v →
-      stackItems rows = stack →
-      Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v) :
+    (next : Looping p H lib post S base start fs E mine k n stack) :
     Checking p H lib post S base start fs E mine k n stack := by
   intro u old room last out cap rows site r13 r15 r2 items h
   have linked := fixed.linked.work fixed.ses h.work
@@ -173,6 +178,8 @@ theorem loopRuns (services : Services p H lib S base encode pair)
       E.cursor = E.data + word pos → stack.length + tokens ≤ 682 → n ≤ 201 →
       Ended p H lib post S base start fs E mine k
         (run c rest (simpleState stack n position weight)) →
+      (rest ≠ [] →
+        Looping p H lib post S base start fs E mine (k + 23 * tokens) n stack) ∧
       Checking p H lib post S base start fs E mine (k + 23 * tokens) n stack := by
   have lengths {op : UInt8} {tail : List UInt8} {E : EvalCall} {pos : Nat}
       (drop : E.code.drop pos = op :: tail) (inside : pos ≤ E.code.length) :
@@ -188,14 +195,15 @@ theorem loopRuns (services : Services p H lib S base encode pair)
       rw [List.length_drop, List.length_nil] at this
       omega
     rw [run] at next
-    exact finished fixed (cursor.trans (by rw [all]; rfl)) (by omega) fun a => (next a).more
+    exact ⟨fun some => absurd rfl some,
+      finished fixed (cursor.trans (by rw [all]; rfl)) (by omega) fun a => (next a).more⟩
   | @broken tokens op tail read =>
     intro E pos n position stack fixed spend code drop inside cursor few counted next
     have size := lengths drop inside
     rw [List.length_cons] at size
-    have start_ := again (n := n) fixed cursor (by omega) (stack := stack) (by omega)
-      (k := k + 23 * (tokens + 1)) (post := post) (mine := mine) (lib := lib)
-    refine start_ fun v old room last out cap rows site items h => ?_
+    suffices top : Looping p H lib post S base start fs E mine (k + 23 * (tokens + 1)) n stack from
+      ⟨fun _ => top, again fixed cursor (by omega) (by omega) top⟩
+    intro v old room last out cap rows site items h
     have len : rows.length ≤ 682 := by rw [← stackItems_length, items]; omega
     refine oneToken (k := k + 23 * tokens) services fixed spend h len counted site cursor inside
       drop (fun some => absurd read some) ?_
@@ -214,10 +222,9 @@ theorem loopRuns (services : Services p H lib S base encode pair)
     intro E pos n position stack fixed spend code drop inside cursor few counted next
     have size := lengths drop inside
     obtain ⟨-, -, afterEq, sizes⟩ := Token.read_consumes read
-    have start_ := again (n := n) fixed cursor (by rw [List.length_cons] at size; omega)
-      (stack := stack) (by omega) (k := k + 23 * (tokens + 1)) (post := post) (mine := mine)
-      (lib := lib)
-    refine start_ fun v old room last out cap rows site items h => ?_
+    suffices top : Looping p H lib post S base start fs E mine (k + 23 * (tokens + 1)) n stack from
+      ⟨fun _ => top, again fixed cursor (by rw [List.length_cons] at size; omega) (by omega) top⟩
+    intro v old room last out cap rows site items h
     have len : rows.length ≤ 682 := by rw [← stackItems_length, items]; omega
     refine oneToken (k := k + 23 * tokens) services fixed spend h len counted site cursor inside
       drop (fun _ => simple) ?_
@@ -238,7 +245,8 @@ theorem loopRuns (services : Services p H lib S base encode pair)
       · exact ⟨Spend.simpleEffect_length done, by omega⟩
     have drop' : E.code.drop (pos + t.byteSize) = after := by
       rw [← List.drop_drop, drop, ← afterEq]
-    exact ih (E.at_ _) (pos + t.byteSize) (nextCount op n) (position + 1) rows' (fixed.at_ _)
-      (spend.at_ _) code drop' (by change _ ≤ E.code.length; omega) rfl (by omega) fewer.2 next'
+    exact (ih (E.at_ (E.data + word (pos + t.byteSize))) (pos + t.byteSize) (nextCount op n)
+      (position + 1) rows' (fixed.at_ _) (spend.at_ _) code drop' (by change _ ≤ E.code.length; omega) rfl (by omega) fewer.2
+      next').2
 
 end BtcLean.Impl.ISA.X86.Interpreter
