@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.HeapScriptSnoc
   Checked claims:
   * The new bytes lie in the object or its block.
   * After the size store and the copy the object holds both parts.
+  * Another local of the routine may change at the same time.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -97,5 +98,58 @@ theorem HeapScript.append (h : HeapScript m obj data cap bytes)
     refine ⟨?_, ptr.trans f.2.ptr, (field 8 4 (by decide)).trans f.2.room, ?_, f.2.small⟩
     · rw [size, List.length_append, sizeField, ite_eq_right (by omega)]
     · rwa [List.length_append]
+
+/-- One range of a bound can be taken out as a last step. -/
+theorem Changes.last {rs : List (Word × Nat)} {side : Word × Nat}
+    (h : Changes (side :: rs) m heap) : ∃ mid, Changes rs m mid ∧ Changes [side] mid heap := by
+  refine ⟨fun x => if (x - side.1).toNat < side.2 then m x else heap x, fun x gap => ?_,
+    fun x gap => ?_⟩
+  · dsimp only
+    split
+    · rfl
+    · rename_i out
+      exact h x (List.forall_mem_cons.mpr ⟨not_lt.mp out, gap⟩)
+  · exact (ite_eq_right (not_lt.mpr (gap side List.mem_cons_self))).symm
+
+/-- The same while a local elsewhere also changes. -/
+theorem HeapScript.append_beside {side : Word × Nat} (h : HeapScript m obj data cap bytes)
+    (fits : ScriptFits cap (bytes.length + new.length))
+    (apart : 28 < cap → Apart (data, cap) (obj, 32)) (gap : Apart side (obj, 32))
+    (gap' : 28 < cap → Apart side (data, cap))
+    (keep : Changes [side, (obj + 28#64, 4), (data + word bytes.length, new.length)] m heap)
+    (size : readLE heap (obj + 28#64) 4 = word (sizeField cap (bytes.length + new.length)))
+    (tail : ShaReply.argument heap (data + word bytes.length) (word new.length) = new) :
+    HeapScript heap obj data cap (bytes ++ new) := by
+  obtain ⟨mid, one, two⟩ := keep.last
+  have short := h.short
+  have fit : bytes.length + new.length < 2 ^ 31 := by
+    rcases fits with ⟨-, le⟩ | ⟨some, le⟩
+    · omega
+    · rcases h.form with ⟨-, -, rfl, -⟩ | ⟨-, block⟩
+      · omega
+      · exact lt_of_le_of_lt le block.small
+  have value := place (n := new.length) (by omega)
+  have total := place fit
+  obtain ⟨r, mem, part⟩ := h.tail_part fits
+  have gapTail : Apart side (data + word bytes.length, new.length) := by
+    rcases List.mem_cons.mp mem with rfl | mem
+    · exact gap.mono_right part
+    · rcases h.form with ⟨-, -, rfl, -⟩ | ⟨some, -⟩
+      · simp [scriptBlocks] at mem
+      · rw [scriptBlocks_some some, List.mem_singleton] at mem
+        exact (mem ▸ gap' some).mono_right part
+  have whole := h.append fits apart one
+    ((two.read (.single (gap.mono_right
+      (.at_ (s := (obj, 32)) 28#64 4 (by norm_num))).reads)).symm.trans size)
+    ((two.argument (.single (value.symm ▸ gapTail.reads))).symm.trans tail)
+  refine whole.after two (.single gap.reads) (.single ?_)
+  rw [List.length_append]
+  rcases h.form with ⟨-, rfl, rfl, -⟩ | ⟨some, block⟩
+  · rcases fits with ⟨-, le⟩ | ⟨bad, -⟩
+    · exact gap.heads le_rfl (by omega)
+    · omega
+  · rcases fits with ⟨bad, -⟩ | ⟨-, le⟩
+    · omega
+    · exact (gap' some).heads le_rfl le
 
 end BtcLean.Impl.ISA
