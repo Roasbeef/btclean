@@ -3767,6 +3767,11 @@ Checked claims:
   `BoundedKeyHashReads.pair_iff` and `KeyHashPushes.not_zeroKeyPush`
   distinguish the existing push cases from an empty public key.
   `BoundedKeyHashReads.length` bounds the input script at 1,050 bytes.
+* [agree_go_boundedKeyHash_of_reads](Spend/KeyHashGoBounded.lean)
+  proves both btcd callers return the Script verdict for two complete
+  bounded data pushes and a twenty-byte P2PKH commitment.
+  `GoBoundedKeyHashObserved.readbacks` identifies both return PCs
+  and the active nil tests.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

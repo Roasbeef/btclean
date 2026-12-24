@@ -1314,6 +1314,15 @@ check all 16 empty pairs, either single empty push and a nonempty
 pair. They also check payload boundaries and reject extra tokens,
 malformed tails and small-integer opcodes.
 
+For a transaction in a weight-bounded block, ordered spent outputs
+and a selected P2PKH input, the
+[bounded agreement](../../BtcLean/Impl/ISA/Spend/KeyHashGoBounded.lean)
+requires two complete data reads with opcodes at most 78 and at most
+520 bytes per payload. It includes both pushes empty. The active
+witness flag requires P2SH. The conclusion retains each case's
+execution and service conditions, both returns at `0x5000` and their
+register comparisons against the selected Script verdict.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

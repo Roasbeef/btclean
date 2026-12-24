@@ -6237,6 +6237,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyErrors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyObserved
 import BtcLean.Impl.ISA.Spend.KeyHashBoundedReads
+import BtcLean.Impl.ISA.Spend.KeyHashGoBounded
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
