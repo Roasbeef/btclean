@@ -23,6 +23,8 @@ structure Call where
   thread : Word
   /-- The return link of the opcode. -/
   back : Word
+  /-- The return link that the caller has saved in its own frame. -/
+  outer : Word
   /-- The script engine. -/
   vm : Word
   /-- The key and the signature. -/

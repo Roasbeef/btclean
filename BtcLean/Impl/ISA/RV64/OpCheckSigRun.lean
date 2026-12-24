@@ -57,7 +57,7 @@ private theorem Verdict.raise
 
 private theorem Rejected.raise (h : Rejected p H a c failure spent m s) (le : spent ≤ more) :
     Rejected p H a c failure more m s :=
-  ⟨h.pc, h.stack, h.thread, h.outcome,
+  ⟨h.pc, h.stack, h.thread, h.outer, h.outcome,
     ⟨h.step.grown.live, by have := h.step.grown.room; omega⟩, h.step.kept⟩
 
 /-- A signature that the parsers refuse does not verify. -/
