@@ -175,8 +175,8 @@ theorem rootCount (code : Linked p I start (root, btcdRV64TapscriptRootHash))
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
     tauto)⟩, rfl, rfl⟩
 
-/-- A signed comparison of two small numbers. -/
-private theorem small_int {n : Nat} (small : n < 2 ^ 63) : (word n).toInt = n := by
+/-- A small number stays the same as a signed number. -/
+theorem small_int {n : Nat} (small : n < 2 ^ 63) : (word n).toInt = n := by
   have num : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
   rw [BitVec.toInt_eq_toNat_of_lt (by omega), num]
 

@@ -27,9 +27,11 @@ open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.Taproot
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The code that the commitment check runs or enters. -/
+/-- The code that the control block parser and the commitment check run or
+enter. -/
 def treeTexts : List (Word × Array (BitVec 8)) :=
-  [(btcdRV64VerifyTaprootLeafCommitmentBase, btcdRV64VerifyTaprootLeafCommitment),
+  [(btcdRV64ParseControlBlockFieldsBase, btcdRV64ParseControlBlockFields),
+    (btcdRV64VerifyTaprootLeafCommitmentBase, btcdRV64VerifyTaprootLeafCommitment),
     (btcdRV64TapscriptRootHashBase, btcdRV64TapscriptRootHash),
     (btcdRV64TapLeafHashBase, btcdRV64TapLeafHash),
     (btcdRV64TapBranchHashBase, btcdRV64TapBranchHash),

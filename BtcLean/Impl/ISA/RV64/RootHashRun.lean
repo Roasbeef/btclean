@@ -105,7 +105,7 @@ theorem rootLoop (tools : TreeTools p lib H I start e fee most) (deep : 8 ≤ e 
         (Nat.le_refl _) (by dsimp only; decide)
     · rw [t13, t14]
       exact (frame.argument (len := 32) (node.mono fun _ h => h.2)).trans
-        (node_bytes size (by omega) more held)
+        (node_bytes (by omega) more held)
     · exact wide
     have hu := ht.reply t1 back effect (of_decide_eq_true rfl) (by decide) (by decide)
     rw [ht.stack] at hash

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.Bip143.Copy
+import BtcLean.Script.Taproot.ControlBlock
 import BtcLean.Script.Taproot.Hash
 
 /-!
@@ -11,6 +12,7 @@ import BtcLean.Script.Taproot.Hash
   Checked claims:
   * The bytes at the offset of a node are the node.
   * One round of the loop is one step along the path of the reference.
+  * The BIP341 parser splits a block into its first byte, its key and its nodes.
 -/
 
 namespace BtcLean.Impl.ISA.Taproot
@@ -39,18 +41,47 @@ theorem node_length (size : proof.length = 32 * n) (less : i < n) :
   rw [List.length_take, List.length_drop, size]
   omega
 
-/-- The bytes at the offset of a node. -/
-theorem node_bytes (size : proof.length = 32 * n) (small : 32 * n < 2 ^ 64) (less : i < n)
-    (bytes : ShaReply.argument m src (word (32 * n)) = proof) :
-    ShaReply.argument m (src + word (32 * i)) 32 = (proof.drop (32 * i)).take 32 := by
+/-- A part of a byte string in memory. -/
+theorem argument_part {bytes : List UInt8} {size k l : Nat} (small : size < 2 ^ 64)
+    (fits : k + l ≤ size) (whole : ShaReply.argument m src (word size) = bytes) :
+    ShaReply.argument m (src + word k) (word l) = (bytes.drop k).take l := by
   have part (k : Nat) (le : k < 2 ^ 64) (a : Word) : (ShaReply.argument m a (word k)).length = k :=
     by
     rw [ShaReply.argument, List.length_ofFn]
     exact Nat.mod_eq_of_lt le
-  have cut := Core.Bip143.argument_add m src (32 * i) (32 + 32 * (n - i - 1)) (by omega)
-  have rest := Core.Bip143.argument_add m (src + word (32 * i)) 32 (32 * (n - i - 1)) (by omega)
-  rw [show 32 * i + (32 + 32 * (n - i - 1)) = 32 * n by omega, bytes] at cut
-  rw [cut, List.drop_left' (part _ (by omega) _), rest, List.take_left' (part _ (by decide) _)]
-  rfl
+  have cut := Core.Bip143.argument_add m src k (l + (size - k - l)) (by omega)
+  have rest := Core.Bip143.argument_add m (src + word k) l (size - k - l) (by omega)
+  rw [show k + (l + (size - k - l)) = size by omega, whole] at cut
+  rw [cut, List.drop_left' (part _ (by omega) _), rest, List.take_left' (part _ (by omega) _)]
+
+/-- The bytes at the offset of a node. -/
+theorem node_bytes (small : 32 * n < 2 ^ 64) (less : i < n)
+    (bytes : ShaReply.argument m src (word (32 * n)) = proof) :
+    ShaReply.argument m (src + word (32 * i)) 32 = (proof.drop (32 * i)).take 32 :=
+  argument_part (l := 32) small (by omega) bytes
+
+/-- A block of a valid length parses to its first byte, its key and its
+nodes. -/
+theorem parse_block {bytes : List UInt8} (size : bytes.length = 33 + 32 * n) (small : n ≤ 128) :
+    ControlBlock.parse bytes = some
+      { leafVersion := bytes.headD 0 &&& 0xfe
+        outputKeyOddY := bytes.headD 0 &&& 1 == 1
+        internalKey := (bytes.drop 1).take 32
+        path := proofNodes (bytes.drop 33) n } := by
+  have valid : ControlBlock.ValidLength bytes.length :=
+    (ControlBlock.validLength_iff _).mpr ⟨n, small, size⟩
+  have count : (bytes.length - 33) / 32 = n := by omega
+  unfold ControlBlock.parse
+  rw [ite_eq_left valid, count]
+  match bytes, size with
+  | _ :: rest, _ => simp [proofNodes, List.drop_drop]
+
+/-- A block of any other length does not parse. -/
+theorem parse_wrong {bytes : List UInt8}
+    (bad : bytes.length < 33 ∨ 4129 < bytes.length ∨ (bytes.length - 33) % 32 ≠ 0) :
+    ControlBlock.parse bytes = none :=
+  ControlBlock.parse_eq_none_of_length fun m le eq => by
+    have : m ≤ 128 := le
+    omega
 
 end BtcLean.Impl.ISA.Taproot
