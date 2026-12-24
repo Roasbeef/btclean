@@ -74,7 +74,7 @@ theorem deleteSkip (linked : Linked p m) (room : Room p 4096 224 0 sp)
   have readq : Span p.readable (ptr + word q) pat.length := readc.field q _ (by omega)
   obtain ⟨t2, path2, mem2, kept2, ⟨all, pc2⟩ | ⟨bad, pc2⟩⟩ :=
     matchBytes linked some (by omega) a5 a1 a4 readp readq
-  · have seek2 := seek1.same fun j mem => kept2 j (by simp at mem ⊢; omega)
+  · have seek2 := seek1.same fun j mem => kept2 j (List.mem_cons_of_mem _ mem)
     have a0 := (kept2 10 (by simp)).trans a0
     obtain ⟨pc, r2, m2⟩ := t2
     dsimp only at *
@@ -108,7 +108,7 @@ theorem deleteSkip (linked : Linked p m) (room : Room p 4096 224 0 sp)
     rw [dropRepeatedPrefix, dite_eq_left ⟨List.length_pos_iff.mp some,
       (prefix_test pats codes (by omega)).mpr all⟩, List.drop_drop]
     exact drop4
-  · have seek2 := seek1.same fun j mem => kept2 j (by simp at mem ⊢; omega)
+  · have seek2 := seek1.same fun j mem => kept2 j (List.mem_cons_of_mem _ mem)
     refine ⟨t2, path1.trans path2, 0, pc2, mem2 ▸ .refl, by simpa using within,
       by simpa using seek2, by simpa [mem2] using iter, ?_⟩
     rw [dropRepeatedPrefix, dite_eq_right]

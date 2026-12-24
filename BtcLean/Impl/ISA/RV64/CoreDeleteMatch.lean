@@ -33,6 +33,8 @@ structure DeleteSeek (g r : Nat → Word) (sp script pattern last cur pdata z : 
   cur : r 8 = cur
   /-- S2: the remaining length. -/
   rest : r 18 = word rem
+  /-- S1: the same before the sign extension. -/
+  raw : r 9 = word rem
   /-- S6: the size field of the result. -/
   result : r 22 = z
   /-- A6: the size field of the pattern. -/
@@ -42,15 +44,19 @@ structure DeleteSeek (g r : Nat → Word) (sp script pattern last cur pdata z : 
       r 29 = pattern + word size) ∨
     (pcap ≠ 0 ∧ r 6 = word size ∧ r 28 = word size)
 
+/-- The registers that the comparison leaves alone. -/
+def seekKept : List Nat := [2, 3, 4, 6, 8, 9, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29]
+
 /-- The comparison only uses scratch registers. -/
 theorem DeleteSeek.same {t : Nat → Word}
     (h : DeleteSeek g r sp script pattern last cur pdata z pcap size rem found)
-    (same : ∀ j ∈ [2, 3, 4, 6, 8, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29], t j = r j) :
+    (same : ∀ j ∈ seekKept, t j = r j) :
     DeleteSeek g t sp script pattern last cur pdata z pcap size rem found := by
-  simp only [List.forall_mem_cons] at same
-  obtain ⟨r2, r3, r4, r6, r8, r16, r17, r18, r19, r20, r21, r22, r23, r24, r26, r28, r29, -⟩ := same
-  refine ⟨h.live.same (by simp [*]), r8.trans h.cur, r18.trans h.rest, r22.trans h.result,
-    r16.trans h.field, ?_⟩
+  simp only [seekKept, List.forall_mem_cons] at same
+  obtain ⟨r2, r3, r4, r6, r8, r9, r16, r17, r18, r19, r20, r21, r22, r23, r24, r26,
+    r28, r29, -⟩ := same
+  refine ⟨h.live.same (by simp [*]), r8.trans h.cur, r18.trans h.rest, r9.trans h.raw,
+    r22.trans h.result, r16.trans h.field, ?_⟩
   rw [r17, r29, r6, r28]
   exact h.form
 
@@ -77,7 +83,7 @@ theorem seekEnter {pat : List UInt8} (linked : Linked p m) (room : Room p 4096 2
     have sign := Counts.signed (n := pat.length) (by omega)
     rv_steps 1 linked ex room [top, r20, r21, r23, iter, field, value, sign, signed, short,
       shifts (n := pat.length) (by omega), Counts.distance]
-    refine ⟨_, .refl, rfl, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_,
+    refine ⟨_, .refl, rfl, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
       .inl ⟨rfl, rfl, short, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, sizeField, *]
   · have field := block.size
     have value := Counts.value (n := pat.length + 29) (by omega)
@@ -92,7 +98,7 @@ theorem seekEnter {pat : List UInt8} (linked : Linked p m) (room : Room p 4096 2
       less, shifts (n := pat.length + 29) (by omega), shifts (n := pat.length) (by omega),
       Counts.distance, Nat.not_le.mpr (by omega : 28 < pat.length + 29)]
     refine ⟨_, .refl, (ite_eq_right none).symm, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_,
-      ?_, ?_, .inr ⟨none, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, sizeField, *]
+      ?_, ?_, ?_, .inr ⟨none, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, sizeField, *]
 
 /-- Too few bytes remain, or the comparison starts at the first byte. -/
 theorem seekFirst (linked : Linked p m)
@@ -121,7 +127,7 @@ theorem seekFirst (linked : Linked p m)
       exact ⟨_, .refl, seek, rfl, .inl ⟨trivial, rfl⟩⟩
     · simp only [few, decide_false, Bool.false_eq_true, ↓reduceIte]
       rv_steps 3 linked ex linked [r17, r29, seek.live.pattern, seek.cur, differ] 270
-      exact ⟨_, .refl, seek.same (by simp [put_apply]), rfl,
+      exact ⟨_, .refl, seek.same (by simp [seekKept, put_apply]), rfl,
         .inr ⟨by omega, rfl, by simp [put_apply], by simp [put_apply], by simp [put_apply],
           by simp [put_apply]⟩⟩
   · simp only [seekHead, none, ↓reduceIte]
@@ -131,7 +137,7 @@ theorem seekFirst (linked : Linked p m)
       exact ⟨_, .refl, seek, rfl, .inl ⟨trivial, rfl⟩⟩
     · simp only [few, decide_false, Bool.false_eq_true, ↓reduceIte]
       rv_steps 2 linked ex linked [r6, r28, seek.live.pattern, seek.cur, ptr none, differ] 270
-      exact ⟨_, .refl, seek.same (by simp [put_apply]), rfl,
+      exact ⟨_, .refl, seek.same (by simp [seekKept, put_apply]), rfl,
         .inr ⟨by omega, rfl, by simp [put_apply], by simp [put_apply], by simp [put_apply],
           by simp [put_apply]⟩⟩
 

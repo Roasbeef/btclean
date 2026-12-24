@@ -69,7 +69,8 @@ def insertHead (cap : Nat) : Word := if cap = 0 then delete + 114 else delete + 
 theorem deleteFound (linked : Linked p m) (room : Room p 4096 224 0 sp)
     (live : DeleteLive g r sp script pattern last found)
     (yes : r 10 = 1) (iter : readLE m (sp + 64#64) 8 = cur)
-    (field : r 22 = word (sizeField cap size)) (small : size < 2 ^ 31) (form : cap = 0 → size ≤ 28) :
+    (field : r 22 = word (sizeField cap size)) (small : size < 2 ^ 31)
+    (form : cap = 0 → size ≤ 28) :
     CheckedArrives p ⟨delete + 308, r, m⟩ (fun t => t.pc = insertHead cap ∧ t.mem = m ∧
       t.regs 27 = cur ∧ ∀ j ∈ [2, 3, 4, 8, 19, 20, 21, 22, 23, 24, 26], t.regs j = r j) := by
   have ex := (linked .delete).2

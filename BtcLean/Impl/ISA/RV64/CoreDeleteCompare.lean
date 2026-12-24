@@ -26,7 +26,7 @@ private theorem matchStep {i : Nat} (linked : Linked p m) (lt : i < size)
     (r14 : r 14 = cur + word i) (readp : Span p.readable pdata size)
     (readc : Span p.readable cur size) :
     CheckedArrives p ⟨delete + 270, r, m⟩ (fun t => t.mem = m ∧
-      (∀ j ∈ [2, 3, 4, 6, 8, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 10], t.regs j = r j) ∧
+      (∀ j ∈ 10 :: seekKept, t.regs j = r j) ∧
       (m (pdata + word i) ≠ m (cur + word i) ∧ t.pc = delete + 282 ∨
         m (pdata + word i) = m (cur + word i) ∧
           t.pc = (if i + 1 = size then delete + 370 else delete + 270) ∧
@@ -52,27 +52,27 @@ private theorem matchStep {i : Nat} (linked : Linked p m) (lt : i < size)
     simp only [eq, decide_true, ↓reduceIte]
     rv_steps 1 linked ex linked [r15, r11, r14, next,
       same_place pdata (i := size) (j := i + 1) (by omega) (by omega)] 270
-    refine ⟨_, .refl, rfl, by simp [put_apply], .inr ⟨?_, ?_, ?_, ?_⟩⟩
+    refine ⟨_, .refl, rfl, by simp [seekKept, put_apply], .inr ⟨?_, ?_, ?_, ?_⟩⟩
     · by_cases h : i + 1 = size
       · simp [h]
       · simp [h, Ne.symm h]
     all_goals simp [put_apply, r11]
   · simp only [eq, decide_false, Bool.false_eq_true, ↓reduceIte]
-    exact ⟨_, .refl, rfl, by simp [put_apply], .inl ⟨eq, rfl⟩⟩
+    exact ⟨_, .refl, rfl, by simp [seekKept, put_apply], .inl ⟨eq, rfl⟩⟩
 
 /-- The whole comparison of one candidate. -/
 theorem matchBytes (linked : Linked p m) (some : 0 < size) (small : size < 2 ^ 31)
     (r15 : r 15 = pdata) (r11 : r 11 = pdata + word size) (r14 : r 14 = cur)
     (readp : Span p.readable pdata size) (readc : Span p.readable cur size) :
     CheckedArrives p ⟨delete + 270, r, m⟩ (fun t => t.mem = m ∧
-      (∀ j ∈ [2, 3, 4, 6, 8, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 10], t.regs j = r j) ∧
+      (∀ j ∈ 10 :: seekKept, t.regs j = r j) ∧
       ((∀ i < size, m (pdata + word i) = m (cur + word i)) ∧ t.pc = delete + 370 ∨
         ¬(∀ i < size, m (pdata + word i) = m (cur + word i)) ∧ t.pc = delete + 282)) := by
   suffices ∀ d i, i + d = size → 0 < d → ∀ r, r 15 = pdata + word i →
       r 11 = pdata + word size → r 14 = cur + word i →
       (∀ j < i, m (pdata + word j) = m (cur + word j)) →
       CheckedArrives p ⟨delete + 270, r, m⟩ (fun t => t.mem = m ∧
-        (∀ j ∈ [2, 3, 4, 6, 8, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 10],
+        (∀ j ∈ 10 :: seekKept,
           t.regs j = r j) ∧
         ((∀ i < size, m (pdata + word i) = m (cur + word i)) ∧ t.pc = delete + 370 ∨
           ¬(∀ i < size, m (pdata + word i) = m (cur + word i)) ∧ t.pc = delete + 282)) from
@@ -110,7 +110,7 @@ theorem seekAdvance {rest : Nat} (linked : Linked p m) (room : Room p 4096 224 0
   have ex := (linked .delete).2
   replace linked := (linked .delete).1
   simp only [Code.base, Code.image] at linked ex
-  obtain ⟨⟨top, r19, r20, r21, r23, r24, r26, gp, tp⟩, r8, r18, r22, r16, form⟩ := seek
+  obtain ⟨⟨top, r19, r20, r21, r23, r24, r26, gp, tp⟩, r8, r18, r9, r22, r16, form⟩ := seek
   have signed := Counts.signed (n := rest) (by omega)
   have next : word found + 1#64 = word (found + 1) := Counts.add found 1
   have sign := Counts.signed few
@@ -122,12 +122,12 @@ theorem seekAdvance {rest : Nat} (linked : Linked p m) (room : Room p 4096 224 0
   · have le2 : ¬ 28 < sizeField 0 size := by rw [sizeField, ite_eq_left rfl]; omega
     rv_steps 2 linked ex room [top, length, r8, r19, r20, r23, r16, next, dist, sign, signed,
       value, le2]
-    refine ⟨_, .refl, rfl, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_,
+    refine ⟨_, .refl, rfl, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
       .inl ⟨rfl, rfl, le, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, *]
   · have gt : 28 < sizeField pcap size := by rw [sizeField, ite_eq_right some]; omega
     rv_steps 2 linked ex room [top, length, r8, r19, r20, r23, r16, next, dist, sign, signed,
       value, gt]
     refine ⟨_, .refl, (ite_eq_right some).symm, ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_,
-      ?_, ?_, .inr ⟨some, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, *]
+      ?_, ?_, ?_, .inr ⟨some, ?_, ?_⟩⟩, rfl⟩ <;> simp [put_apply, *]
 
 end BtcLean.Impl.ISA.RV64.CoreSpend
