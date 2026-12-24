@@ -33,6 +33,7 @@ open KeyHash.Bip66 (argument)
 open ScriptDelete (Steps respondDelete resultBuffer reallocEntry resultObject)
 open Verify (child)
 open BtcLean.Secp256k1
+open Core.SecpParse
 
 set_option maxRecDepth 65536
 
@@ -45,7 +46,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The checker releases its signature copy and returns the verifier's answer. -/
 theorem Digested.release (h : Digested script code signature key buffer ptr address array r
     digest s x) (args : CheckerArgs flags 0 array s.regs) (parse : AtPubParse key x v w)
-    (bound : signature.length ≤ 520) (keyBound : key.length ≤ 65)
+    (bound : signature.length ≤ 520)
     (pc : y.pc = coreRV64CheckECDSASignatureBase + 342)
     (restore : GetOp.Restored v.regs y.regs) (writes : PubWrites x.mem y.mem)
     (value : y.regs 10 = if result then 1 else 0) :
@@ -110,10 +111,10 @@ theorem Digested.replies (h : Digested script code signature key buffer ptr addr
       (pc : y.pc = coreRV64CheckECDSASignatureBase + 342)
       (restore : GetOp.Restored v.regs y.regs) (writes : PubWrites x.mem y.mem)
       (value : y.regs 10 = if bit then 1 else 0) : ∃ t, Decided bit r s y t := by
-    obtain ⟨a, release, answer⟩ := h.release args parse bound keyBound pc restore writes value
+    obtain ⟨a, release, answer⟩ := h.release args parse bound pc restore writes value
     obtain ⟨t, done⟩ := answer.finish top even fixed
     obtain ⟨u, steps, ret⟩ := done.path
-    exact ⟨t, ⟨u, (releaseSteps release).append steps, ret⟩, done.pc, done.restored,
+    exact ⟨t, ⟨u, (releaseSteps release).trans steps, ret⟩, done.pc, done.restored,
       done.success, done.decision, done.writes⟩
   by_cases bad : Spend.keyParses key = false ∨ Der.parseLax signature.dropLast = none
   · have no : ok = false := Spend.verifyEncoded_of_failed_parse

@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.VerifyBackupMethodWeight
 import BtcLean.Impl.ISA.RV64.VerifyBackupWriterReturn
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterResumed
 import BtcLean.Impl.ISA.RV64.VerifyBackupMethodReplies
+import BtcLean.Impl.ISA.RV64.VerifyScriptHashCall
 
 /-!
   # The flagged RV64 checker returns the ordinary signing result
@@ -95,7 +96,10 @@ theorem reachRegularResult_of_weight (flags : Flags) (rep : Faithful encode comp
   refine ⟨q, request, ?_⟩
   obtain ⟨a, b, _, _, call⟩ := request.path
   have prior := writerCall (tx := tx) (i := i) (coin := coin) (empty := empty) call
-  apply writerReturn (hashCall prior size) (Spend.TxLimits.of_weight weight member) selected regular
+  apply writerReturn (signed := Spend.LegacyInputs.keyHashScript hash signature.data size)
+    (letI := Core.Legacy.caller tx i coin; KeyHash.LegacyWriter.hashCall prior size)
+    (Spend.TxLimits.of_weight weight member)
+    selected regular
   intro x post
   have start := post.resume call size good (seq.bounds signature (by simp)).2
   have agrees := start.test ordered selected spent seq pk size same good request.last

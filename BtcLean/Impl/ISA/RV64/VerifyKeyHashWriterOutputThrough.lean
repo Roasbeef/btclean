@@ -71,7 +71,7 @@ theorem writeOutput (image : ScriptImage (supplied := caller tx i coin) script s
     (size : script.length ≤ 10000) (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < tx.body.outputs.val.length) (stream : Core.Sha.Buffered s.mem context bytes)
-    (bound : bytes.length ≤ 2 ^ 24)
+    (bound : bytes.length ≤ 2 ^ 30)
     (pc : s.pc = coreRV64OutputWriterBase) (ret : s.regs 1 = coreRV64SignatureHashBase + 1168)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 10 = context)
     (amount : s.regs 11 = readLE s.mem (outputRow j) 8) (obj : s.regs 12 = outputRow j + 8) :

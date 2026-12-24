@@ -36,7 +36,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
+variable {tx : Tx} {input : TxIn} {coin : Coin}
 variable {P Q : State → Prop} {n : Nat}
 
 /-- A substituted output writes the local blank. Otherwise the
@@ -71,6 +71,7 @@ and reaches the next cursor with the exact independent prefix. -/
 theorem AtOutput.step
     (h : AtOutput entry tx.body i j method (outputs tx.body i j method signed) s)
     (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (limits : TxLimits tx.body)
     (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
@@ -81,7 +82,7 @@ theorem AtOutput.step
         (outputs tx.body i (j + 1) method signed)) := by
   refine ⟨active.trans_le (Core.Legacy.outputCount_valid regular), ?_⟩
   split
-  · exact h.substitute image guard limits small selected regular active (by assumption)
-  exact h.original image guard limits small selected regular active (by assumption)
+  · exact h.substitute image size guard limits small selected regular active (by assumption)
+  exact h.original image size guard limits small selected regular active (by assumption)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes

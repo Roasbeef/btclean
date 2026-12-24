@@ -79,6 +79,8 @@ theorem prepare {ctx : LoopFrame}
 theorem Prepared.args (h : Prepared script signature key ptr address array buffer t v ctx)
     (bits : ctx.flags = argument flags) : Args flags 0 array v.regs := by
   obtain ⟨_, _, _, _, _, _, _, _, cleared⟩ := h.path
-  exact bits ▸ cleared.live
+  have live := cleared.live
+  rw [bits] at live
+  exact .ofLive live
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck

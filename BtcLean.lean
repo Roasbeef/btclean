@@ -7567,6 +7567,7 @@ import BtcLean.Impl.ISA.RV64.VerifyScriptDeletePublish
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteRead
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteRealloc
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteReturn
+import BtcLean.Impl.ISA.RV64.VerifyScriptDeleted
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteRoom
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteScan
 import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteService

@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -54,7 +54,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The cleared result and retained message lead through both
 Finalize calls, reset and rehash to the measured checker return. -/
 theorem OutputLive.doubleHashAt
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee) (fits : bytes.length < 2 ^ 61)
     (cleared : ∃ t, ClearPath s t ∧ t.pc = coreRV64SignatureHashBase + 758 ∧
       DigestFrame entry t ∧ Core.Sha.Buffered t.mem context bytes)

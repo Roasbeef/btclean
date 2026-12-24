@@ -69,7 +69,7 @@ theorem reachRegular_of_weight (rep : Faithful encode sig)
   obtain ⟨a, b, checker, grant, copy, hashCall⟩ := history.path
   obtain ⟨pos, bound⟩ := seq.bounds sign (by simp)
   have start := post.resume hashCall size shape bound
-  obtain ⟨v, p, verified⟩ := verify start rep size shape bound good pair
+  obtain ⟨v, p, verified⟩ := verify start.after rep size shape bound good pair
   rw [test] at verified
   refine ⟨v, p, verified, ?_⟩
   intro n o actual

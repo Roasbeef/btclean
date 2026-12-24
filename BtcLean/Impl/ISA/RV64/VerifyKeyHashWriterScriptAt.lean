@@ -65,7 +65,7 @@ theorem ScanAt.read (h : ScanAt base entry body i bytes code second pos s)
   obtain ⟨pc, len, cursor, live⟩ := h
   obtain ⟨mapped, ex⟩ := (live.live.writes.image source.image).signatureHash source.size
   obtain ⟨call, path, target, args, regs, held, mem⟩ :=
-    scanCall mapped ex live.live.regs live.regs len second
+    scanCall mapped ex live.live.regs live.regs len (source.ready live.live.writes fit).1 second
   rw [← pc] at path
   have atCall := live.move regs held mem
   obtain ⟨t, run, ret, save, keep, res⟩ := scanRead source atCall.live.writes args fit

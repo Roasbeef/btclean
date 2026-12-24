@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes locking : List UInt8}
   {signed : Script} {base : Word}
   {entry : State}
 
@@ -60,7 +60,7 @@ original input despite any change in serialized position. -/
 theorem Cursor.script
     (h : Cursor entry tx.body i j method
       (pointBytes (records tx.body i j method signed) input) s)
-    (source : ScriptSource (supplied := caller tx i coin) script
+    (source : ScriptSource (supplied := caller tx i coin) locking
       signed.code.val base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (pc : s.pc = pointReturn method)

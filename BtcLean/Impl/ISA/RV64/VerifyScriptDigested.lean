@@ -60,7 +60,7 @@ theorem AtDigest.hashCall (h : AtDigest script code signature key buffer ptr add
   · intro long
     rw [heldData, ite_eq_right (by omega)]
     exact inputs.pointer long
-  rw [scriptAt, scriptAt, show word 0 = 0 from rfl, BitVec.add_zero]
+  rw [scriptAt, scriptAt, show word 0 = 0#64 from rfl, BitVec.add_zero]
   exact inputs.bytes
 
 /-- The digest is in place and the verifier can start. -/

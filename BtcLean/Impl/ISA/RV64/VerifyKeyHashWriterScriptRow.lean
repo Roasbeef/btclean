@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes script hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes locking hash signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -80,7 +80,7 @@ and resumes after the exact original sequence. -/
 theorem InputCursor.script (size : hash.length = 20)
     (h : InputCursor entry tx.body i i
       (pointBytes (inputBytes tx.body i i hash signature size) input) s)
-    (source : ScriptSource (supplied := caller tx i coin) script
+    (source : ScriptSource (supplied := caller tx i coin) locking
       (Spend.keyHashCode hash signature) base entry)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (pc : s.pc = coreRV64SignatureHashBase + 588) :
@@ -90,7 +90,9 @@ theorem InputCursor.script (size : hash.length = 20)
   let supplied := caller tx i coin
   obtain ⟨valid, eq⟩ := List.getElem?_eq_some_iff.mp selected
   have fits := inputBytes_fit (i := i) (j := i) (signature := signature) limits size
-  have bound := source.held.1.bound
+  have bound : (Spend.keyHashCode hash signature).length ≤ 25 := by
+    rw [Spend.keyHashCode_length size]
+    split <;> omega
   have room : (CompactSize.encode (UInt64.ofNat
       (Spend.keyHashCode hash signature).length)).length = 1 := by
     rw [Spend.keyHashCode_length size]

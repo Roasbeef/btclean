@@ -73,7 +73,7 @@ theorem reachOutputCount_of_weight (weight : b.WeightWithinLimit) (member : tx �
   intro ptr address array r q v entry s hashCall _ pc cursor _
   have image := hashCall.memory.inputs.image
   obtain ⟨call, run, live, ready⟩ :=
-    cursor.outputSite pc image hashCall.memory.inputs.guard limits
+    cursor.outputSite pc image size hashCall.memory.inputs.guard limits
       (scriptSource hashCall size).held.1.bound selected regular
   refine ⟨call, run, live, (ready.run (live.writes.image image) size).extend ?_⟩
   intro out post _

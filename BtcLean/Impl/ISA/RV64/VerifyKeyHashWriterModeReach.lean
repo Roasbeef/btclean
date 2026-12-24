@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModePoint
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptSource
 
 /-!
   # From the selected RV64 hash entry to the first outpoint

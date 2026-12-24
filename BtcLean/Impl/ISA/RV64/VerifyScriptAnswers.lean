@@ -31,13 +31,14 @@ open VerifyWitness (away sp allocate)
 open Tokenizer (word)
 open Scan (Framed)
 open KeyHash
-open KeyHash.Bip66 (argument)
+open KeyHash.Bip66 (argument rule_result)
 open ScriptDelete (Steps respondDelete resultBuffer reallocEntry resultObject)
 open Verify (child)
 open BtcLean.Secp256k1
 open BtcLean.Script (ecdsaScriptCode findAndDelete pushEncoding)
 open Spend (checkSigAnswer CheckSigReturned)
 open Core.Legacy (caller)
+open Core.SecpParse (Faithful)
 
 set_option maxRecDepth 65536
 
@@ -57,7 +58,7 @@ def Answers (encode : Point → Vector UInt8 64) (compact : Nat → Nat → Vect
   match answer with
   | .error _ => ∃ u, BadEncoding flags signature r v u
   | .ok ok => ∃ w, CheckedTrace permissions v w ∧ w.pc = coreRV64CheckECDSASignatureBase ∧
-      Framed v.mem w.mem ScriptDelete.deleteScratch 336 ∧
+      Framed v.mem w.mem deleteScratch 336 ∧
       Decides encode compact tx i signed signature key r w ok
 
 /-- For every script code within the interpreter's limits the linked helper
@@ -69,7 +70,8 @@ theorem checkSig (call : SigCall (supplied := caller tx i coin) script signature
     (clean : Spend.Clean script)
     (pos : 0 < (ecdsaScriptCode .base script signature).length)
     (space : BeforeBuffer ptr address array signature key) (bound : signature.length ≤ 520)
-    (keyPos : 0 < key.length) (keyBound : key.length ≤ 520) :
+    (keyPos : 0 < key.length) (keyBound : key.length ≤ 520)
+    (even : t.regs 1 &&& ~~~1 = t.regs 1) :
     ∃ signed : BtcLean.Script, signed.code.val = ecdsaScriptCode .base script signature ∧
       ∃ buffer v, Prepared (supplied := caller tx i coin) script signature key ptr address array
         buffer t v ctx ∧
@@ -77,13 +79,14 @@ theorem checkSig (call : SigCall (supplied := caller tx i coin) script signature
           (checkSigAnswer flags ⟨spent, i, tx⟩ .base script signature key) := by
   let _ := caller tx i coin
   obtain ⟨buffer, v, ready⟩ := prepare call bound space
-    (by rw [bits]; cases flags; decide +revert +kernel)
+    (by rw [bits]; clear * -; rcases flags with ⟨⟩; decide +revert +kernel)
   obtain ⟨_, _, _, _, _, _, _, _, cleared⟩ := ready.path
   have small := ready.memory.bound
-  refine ⟨⟨⟨findAndDelete script (pushEncoding signature), small.trans (by decide)⟩⟩, rfl,
-    buffer, v, ready, ?_⟩
-  have top : t.regs 2 = child sp := call.args.2.2.1
-  have even : t.regs 1 &&& ~~~1 = t.regs 1 := by rw [call.args.2.1]; decide
+  have tokens : Spend.Clean (ecdsaScriptCode .base script signature) := clean.scriptCode bound
+  have fits : (findAndDelete script (pushEncoding signature)).length < 2 ^ 64 :=
+    small.trans_lt (by decide)
+  refine ⟨⟨⟨findAndDelete script (pushEncoding signature), fits⟩⟩, rfl, buffer, v, ready, ?_⟩
+  have top : t.regs 2 = child sp := call.args.2.1
   have test := ready.memory.encodings (flags := flags) cleared.pc (ready.args bits) bound top even
     ready.globals
   rw [checkSigAnswer, rule_result]
@@ -92,8 +95,8 @@ theorem checkSig (call : SigCall (supplied := caller tx i coin) script signature
     obtain ⟨w, atChecker⟩ := test
     rw [ite_eq_left yes]
     exact ⟨w, atChecker.path, atChecker.pc, atChecker.writes,
-      atChecker.decides (signed := ⟨⟨_, small.trans (by decide)⟩⟩) rep limits selected
-        (clean.scriptCode bound).separatorFree pos
+      atChecker.decides (signed := ⟨⟨_, fits⟩⟩) rep limits selected
+        tokens.separatorFree pos
         space bound keyPos keyBound top even ready.globals⟩
   rename_i no
   rw [ite_eq_right no]
@@ -101,7 +104,7 @@ theorem checkSig (call : SigCall (supplied := caller tx i coin) script signature
 
 /-- A decision is read back as success, the stored byte and the old status. -/
 theorem Decided.returned (h : Decided ok r w y u) (frame : Framed v.mem w.mem
-      ScriptDelete.deleteScratch 336) :
+      deleteScratch 336) :
     CheckSigReturned (.ok ok) (u.regs 10 = 1) (readLE u.mem (child sp + 202) 1 = 1)
       ((readLE v.mem 0x4000 4).truncate 32) ((readLE u.mem 0x4000 4).truncate 32) := by
   refine ⟨by simp [h.success, Except.isOk, Except.toBool], ?_, by simp⟩

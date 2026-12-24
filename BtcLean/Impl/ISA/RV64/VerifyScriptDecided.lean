@@ -120,7 +120,7 @@ theorem Answered.finish (h : Answered flags script code signature key buffer ptr
     ((fixed.trans h.globals).trans ⟨gp, tp⟩)
   obtain ⟨u, steps, ret⟩ := left.path
   have same : t.mem = decisionMemory y.mem result := left.mem.trans mem
-  refine ⟨t, ⟨u, (Steps.checked store).append steps, ret⟩, left.pc, left.restored, left.value,
+  refine ⟨t, ⟨u, (Steps.checked store).trans steps, ret⟩, left.pc, left.restored, left.value,
     ?_, ?_⟩
   · rw [same]
     cases result <;> simp [decisionMemory, readLE, storeLE]
