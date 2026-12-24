@@ -3762,6 +3762,11 @@ Checked claims:
   gives both states at `0x5000`. [GoZeroKeyObserved.errors](Spend/KeyHashZeroKeyErrors.lean)
   identifies the first error and `GoZeroKeyObserved.sameError` equates
   the loaded error numbers and description lengths.
+* [boundedKeyHash_of_reads](Spend/KeyHashBoundedReads.lean)
+  classifies two complete data pushes of at most 520 bytes each.
+  `BoundedKeyHashReads.pair_iff` and `KeyHashPushes.not_zeroKeyPush`
+  distinguish the existing push cases from an empty public key.
+  `BoundedKeyHashReads.length` bounds the input script at 1,050 bytes.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

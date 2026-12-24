@@ -60,6 +60,7 @@ import Tests.Networks
 import Tests.SignetBlocks
 import Tests.VersionBits
 import Tests.P2pkhSpend
+import Tests.P2pkhBoundedReads
 import Tests.FullTruncated
 import Tests.P2shMalformed
 import Tests.P2wpkhSpend

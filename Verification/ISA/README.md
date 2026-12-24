@@ -1307,6 +1307,13 @@ signature fault or 10. The
 [readbacks](../../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyErrors.lean)
 compare each binary's actual returned error fields.
 
+The [two-read proof](../../BtcLean/Impl/ISA/Spend/KeyHashBoundedReads.lean)
+covers OP_0 and all three PUSHDATA encodings of empty data.
+The 25 pairs in [the fixtures](../../Tests/P2pkhBoundedReads.lean)
+check all 16 empty pairs, either single empty push and a nonempty
+pair. They also check payload boundaries and reject extra tokens,
+malformed tails and small-integer opcodes.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

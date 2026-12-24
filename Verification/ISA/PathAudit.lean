@@ -4002,6 +4002,7 @@ import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyRV64
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyAgreement
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyErrors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyObserved
+import BtcLean.Impl.ISA.Spend.KeyHashBoundedReads
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -33918,6 +33919,42 @@ run_cmd do
         ``ISA.X86.EngineWitness.WithWitness.ZeroKeyExecuted, ``ISA.X86.State])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the complete two-token read, the payload bounds and the disjoint cases.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.BoundedKeyHashReads, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.opcode,
+        ``BtcLean.Script.Token.readAll, ``ISA.Spend.Parses]),
+      (``ISA.Spend.BoundedKeyHashReads.length, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.readAll,
+        ``ISA.Spend.BoundedKeyHashReads, ``ISA.Spend.BoundedKeyHashReads.pair_iff,
+        ``ISA.Spend.KeyHashPushes, ``ISA.Spend.KeyHashPushes.pairLength, ``ISA.Spend.Parses,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.length]),
+      (``ISA.Spend.BoundedKeyHashReads.pair_iff, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.readAll,
+        ``ISA.Spend.BoundedKeyHashReads, ``ISA.Spend.KeyHashPushes,
+        ``ISA.Spend.KeyHashPushes.keyOpcode, ``ISA.Spend.KeyHashPushes.pair_iff,
+        ``ISA.Spend.Parses, ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.pair_iff]),
+      (``ISA.Spend.KeyHashPushes.keyOpcode, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read, ``ISA.Spend.KeyHashPushes,
+        ``ISA.Spend.KeyHashPushes.first, ``ISA.Spend.KeyHashPushes.nil_iff,
+        ``ISA.Spend.PushSequence, ``ISA.Spend.PushSequence.nil_iff,
+        ``ISA.Spend.PushSequence.read, ``ISA.Spend.pushBounds]),
+      (``ISA.Spend.KeyHashPushes.not_zeroKeyPush, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.readAll, ``ISA.Spend.KeyHashPushes,
+        ``ISA.Spend.KeyHashPushes.keyBounds, ``ISA.Spend.KeyHashPushes.readAll,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.readAll]),
+      (``ISA.Spend.boundedKeyHash_of_reads, [
+        ``BtcLean.Script.Token, ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.opcode,
+        ``BtcLean.Script.Token.readAll, ``ISA.Spend.BoundedKeyHashReads,
+        ``ISA.Spend.BoundedKeyHashReads.pair_iff, ``ISA.Spend.KeyHashPushes,
+        ``ISA.Spend.Parses, ``ISA.Spend.ZeroKeyPush])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -33934,6 +33971,11 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.Spend.KeyHashPushes.keyOpcode,
+    ``ISA.Spend.BoundedKeyHashReads.pair_iff,
+    ``ISA.Spend.boundedKeyHash_of_reads,
+    ``ISA.Spend.KeyHashPushes.not_zeroKeyPush,
+    ``ISA.Spend.BoundedKeyHashReads.length,
     ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.errors,
     ``ISA.Spend.FlaggedConstructors.GoZeroKeyObserved.sameError,
     ``ISA.Spend.FlaggedConstructors.GoZeroKey.witness,
@@ -37236,6 +37278,64 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``Btcd.RiscV.readLE,
           ``ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.fields,
           ``ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.fields] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.KeyHashPushes.keyOpcode then
+      for part in [
+          ``ISA.Spend.KeyHashPushes.first,
+          ``ISA.Spend.KeyHashPushes.nil_iff,
+          ``ISA.Spend.PushSequence.read,
+          ``ISA.Spend.PushSequence.nil_iff,
+          ``ISA.Spend.pushBounds,
+          ``BtcLean.Script.Token.read] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.BoundedKeyHashReads.pair_iff then
+      for part in [
+          ``ISA.Spend.KeyHashPushes.keyOpcode,
+          ``ISA.Spend.KeyHashPushes.pair_iff,
+          ``ISA.Spend.ZeroKeyPush.pair_iff,
+          ``BtcLean.Script.Token.readAll] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.boundedKeyHash_of_reads then
+      for part in [
+          ``ISA.Spend.BoundedKeyHashReads.pair_iff,
+          ``ISA.Spend.KeyHashPushes.pair_iff,
+          ``ISA.Spend.ZeroKeyPush.pair_iff,
+          ``BtcLean.Script.Token.readAll,
+          ``ISA.Spend.Parses] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.KeyHashPushes.not_zeroKeyPush then
+      for part in [
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.Spend.KeyHashPushes.readAll,
+          ``ISA.Spend.KeyHashPushes.keyBounds] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.BoundedKeyHashReads.length then
+      for part in [
+          ``ISA.Spend.BoundedKeyHashReads.pair_iff,
+          ``ISA.Spend.KeyHashPushes.pairLength,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``ISA.Spend.Parses,
+          ``BtcLean.Script.Token.byteSize] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.X86.Execute.firstZero,
