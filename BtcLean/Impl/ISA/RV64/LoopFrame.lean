@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.FrameQuad
 import BtcLean.Impl.ISA.ObjectFields
 import BtcLean.Impl.ISA.RV64.ByteLoop
 
@@ -11,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.ByteLoop
 
   Checked claims:
   * A copy loop adds the four words of its source to the known words.
-  * Four equal words are 32 equal bytes.
+  * A copy loop to a new object leaves the 32 bytes of the source in it.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Taproot
@@ -20,6 +21,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64.ByteLoop
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
+open BtcLean.Impl.ISA.Taproot
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {H : GoHeap} {sp g a b base src : Word} {depth cost top off o : Nat}
@@ -46,44 +48,6 @@ theorem _root_.BtcLean.Impl.ISA.RV64.CheckedArrives.next {post out : State → P
   obtain ⟨t, path, done⟩ := h
   obtain ⟨u, more, last⟩ := k t done
   exact ⟨u, path.trans more, last⟩
-
-/-- The four words of 32 bytes at offset `o` of a frame. -/
-abbrev quad (o : Nat) (w : Nat → Word) : Fields :=
-  [(o, 8, w 0), (o + 8, 8, w 1), (o + 16, 8, w 2), (o + 24, 8, w 3)]
-
-/-- The four words at an address. -/
-def words (m : Memory) (a : Word) (i : Nat) : Word := readLE m (a + word (8 * i)) 8
-
-/-- Four equal words are 32 equal bytes. -/
-theorem argument_words (same : ∀ i, i < 4 → words m a i = words q b i) :
-    ShaReply.argument m a 32 = ShaReply.argument q b 32 := by
-  have byte (m : Memory) (a : Word) (i j : Nat) (hj : j < 8) :
-      m (a + word (8 * i + j)) = ((words m a i) >>> (8 * j)).truncate 8 := by
-    have at_ : a + word (8 * i + j) = a + word (8 * i) + word j := by
-      rw [BitVec.add_assoc]
-      exact congrArg (a + ·) (BitVec.ofNat_add _ _)
-    rw [at_, words]
-    simp only [readLE, word]
-    interval_cases j <;> bv_decide
-  unfold ShaReply.argument
-  congr 1
-  funext i
-  have lt : i.val < 32 := i.isLt
-  have split : i.val = 8 * (i.val / 8) + i.val % 8 := (Nat.div_add_mod _ _).symm
-  have left := byte m a (i.val / 8) (i.val % 8) (Nat.mod_lt _ (by decide))
-  have right := byte q b (i.val / 8) (i.val % 8) (Nat.mod_lt _ (by decide))
-  rw [← split] at left right
-  exact congrArg UInt8.ofBitVec (left.trans ((congrArg (fun w : Word =>
-    (w >>> (8 * (i.val % 8))).truncate 8) (same _ (by omega))).trans right.symm))
-
-/-- The four known words of a frame are the words at that place. -/
-theorem quad_words (holds : ∀ f ∈ quad o w, readLE m (sp + word f.1) f.2.1 = f.2.2) (i : Nat)
-    (hi : i < 4) : words m (sp + word o) i = w i := by
-  have at_ : sp + word o + word (8 * i) = sp + word (o + 8 * i) := by
-    rw [BitVec.add_assoc]
-    exact congrArg (sp + ·) (BitVec.ofNat_add _ _).symm
-  rw [words, at_]
-  exact holds (o + 8 * i, 8, w i) (by interval_cases i <;> simp)
 
 /-- Four stores to the frame. -/
 theorem _root_.BtcLean.Impl.ISA.GoLocals.fill

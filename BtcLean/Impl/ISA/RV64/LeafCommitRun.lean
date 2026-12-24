@@ -29,9 +29,6 @@ open BtcLean.Script.Taproot (merkleRootOfPath tapLeafHash tweakPubKey)
 
 set_option maxRecDepth 32768
 
-/-- The heap that the check takes at most. -/
-def commitCost (H : GoHeap) (fee n : Nat) : Nat := rootCost H fee n + keyCost H fee + H.charge 24
-
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link err data odd a b : Word}
   {D depth e fee cost most n : Nat} {I : Word → Prop} {start first m : Memory} {s : State}
   {l : Fields} {r w : Nat → Word} {post : State → Prop}

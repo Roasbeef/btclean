@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.TreeCost
 import BtcLean.Impl.ISA.RV64.BranchHash
 
 /-!
@@ -21,9 +22,6 @@ open BtcLean.Impl.ISA.Taproot
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
-
-/-- The heap that the hash of a pair of nodes takes at most. -/
-def pairCost (H : GoHeap) (fee : Nat) : Nat := H.charge 64 + fee
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link a b : Word}
   {D depth e fee cost most : Nat} {I : Word → Prop} {start first : Memory} {s : State} {l : Fields}

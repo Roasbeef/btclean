@@ -45,11 +45,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link kind src le
   {D depth e fee cost size most : Nat} {I : Word → Prop} {start : Memory} {s : State} {l : Fields}
   {post : State → Prop} {msg : List UInt8}
 
-/-- A stored byte is the low byte of the word. -/
-theorem read_low (m : Memory) (a w : Word) : readLE (storeLE 1 m a w) a 1 = w &&& 0xff := by
-  simp only [storeLE, readLE, BitVec.add_zero, Nat.mul_zero]
-  bv_decide
-
 /-- The prologue saves the arguments. -/
 theorem leafEnter (code : Linked p I start (leaf, btcdRV64TapLeafHash))
     (h : GoLocals writerAssert p H ⟨S, D, 72⟩ g I start start [(8, 64)] [] 0 s.mem)

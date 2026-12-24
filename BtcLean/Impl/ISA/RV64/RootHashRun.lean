@@ -24,9 +24,6 @@ open BtcLean.Script.Taproot (merkleRootOfPath tapLeafHash)
 
 set_option maxRecDepth 32768
 
-/-- The heap that the root of a proof with `n` nodes takes at most. -/
-def rootCost (H : GoHeap) (fee n : Nat) : Nat := H.charge 32 + leafCost H fee + n * pairCost H fee
-
 /-- The return of the function: a new slice with the root. -/
 def Rooted (p : Permissions) (H : GoHeap) (hash : List UInt8) (cost : Nat) (s t : State) : Prop :=
   Back s t ∧ t.regs 11 = 32 ∧ t.regs 12 = 32 ∧ Span p.readable (t.regs 10) 32 ∧

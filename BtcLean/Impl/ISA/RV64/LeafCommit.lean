@@ -50,31 +50,6 @@ abbrev InCommit := ReadyIn 264 commitArea
 variable {p : Permissions} {H : GoHeap} {S sp g link src err data odd : Word} {D depth cost n : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {l : Fields} {r : Nat → Word}
 
-/-- The current words at a place in the frame are known words. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Taproot.ReadyIn.known {a : Word} {top : Nat}
-    {area : List (Nat × Nat)} (h : ReadyIn top area p H sp g depth I start first a l cost s)
-    (o : Nat) (inner : o + 32 ≤ top) :
-    ReadyIn top area p H sp g depth I start first a (quad o (words s.mem (sp + word o)) ++ l) cost
-      s := by
-  have at_ (i : Nat) : readLE s.mem (sp + word (o + 8 * i)) 8 = words s.mem (sp + word o) i := by
-    rw [words, BitVec.add_assoc]
-    exact congrArg (fun x => readLE s.mem (sp + x) 8) (BitVec.ofNat_add _ _)
-  have cases_ {q : Nat × Nat × Word} (mem : q ∈ quad o (words s.mem (sp + word o)) ++ l) :
-      q ∈ l ∨ ∃ i, i < 4 ∧ q = (o + 8 * i, 8, words s.mem (sp + word o) i) := by
-    rcases List.mem_append.mp mem with mem | mem
-    · simp only [quad, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl
-      exacts [.inr ⟨0, by decide, rfl⟩, .inr ⟨1, by decide, rfl⟩, .inr ⟨2, by decide, rfl⟩,
-        .inr ⟨3, by decide, rfl⟩]
-    exact .inl mem
-  refine { h with locals := { h.locals with holds := fun q mem => ?_, inside := fun q mem => ?_ } }
-  · rcases cases_ mem with mem | ⟨i, _, rfl⟩
-    exacts [h.locals.holds q mem, at_ i]
-  · rcases cases_ mem with mem | ⟨i, small, rfl⟩
-    · exact h.locals.inside q mem
-    dsimp only
-    omega
-
 /-- A field of the parsed control block has its first value. -/
 theorem fieldRead (f : GoFrame p H ⟨sp, depth, n⟩ g I start first)
     (data : Span (fun x => p.readable x ∧ I x) src 56) (line : src.toNat % 8 = 0) (k size : Nat)
@@ -186,7 +161,8 @@ theorem commitSave (code : Linked p I start (commit, btcdRV64VerifyTaprootLeafCo
         u.regs 8 = sp + word 8 ∧ u.regs 7 = sp + word 128 ∧ u.regs 6 = sp + word 8 + 32 ∧
         u.regs 11 = s.regs 11 ∧ u.regs 12 = s.regs 12 ∧
         ShaReply.argument u.mem (sp + word 8) 32 = ShaReply.argument s.mem (sp + word 8) 32 := by
-  have h := h.known 8 (by decide)
+  have h : InCommit p H sp g depth I start first (commit + 112) _ cost s :=
+    { h with locals := h.locals.known 8 (by dsimp only; decide) }
   refine from_pc h.pc ?_
   have text := code.now h.locals.frame
   have ex := code.1

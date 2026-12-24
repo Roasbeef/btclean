@@ -24,9 +24,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-/-- The heap that the output key takes at most. -/
-def keyCost (H : GoHeap) (fee : Nat) : Nat := fee + pairCost H fee + fee
-
 /-- What the caller knows after the call. -/
 def Keyed (p : Permissions) (H : GoHeap) (key : Option (Bool × List UInt8)) (cost : Nat)
     (s t : State) : Prop :=
