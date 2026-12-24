@@ -62,6 +62,9 @@ theorem Apart.mono (h : Apart s q) (k : Part r s) : Apart r q := fun x hit => h 
 /-- The relation is symmetric. -/
 theorem Apart.symm (h : Apart r s) : Apart s r := fun x hit other => h x other hit
 
+/-- The same for a part of the second range. -/
+theorem Apart.mono_right (h : Apart r s) (k : Part q s) : Apart r q := (h.symm.mono k).symm
+
 /-- The byte at an offset lies in the range. -/
 theorem hits_offset {i : Nat} (lt : i < n) : Hits (a, n) (a + word i) := by
   rw [Hits, BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
@@ -77,6 +80,14 @@ theorem Apart.reads (h : Apart (a, n) r) : DisjointRead a n r.1 r.2 := by
   intro i lt
   by_contra! hit
   exact h _ hit (hits_offset lt)
+
+/-- The start of a range is a part. -/
+theorem Part.head {k : Nat} (le : k ≤ n) : Part (a, k) (a, n) := fun _ hit => lt_of_lt_of_le hit le
+
+/-- The starts of two apart ranges are disjoint. -/
+theorem Apart.heads {b : Word} {k i j : Nat} (h : Apart (a, n) (b, k)) (left : i ≤ n)
+    (right : j ≤ k) : DisjointRead a i b j :=
+  ((h.mono (Part.head left)).symm.mono (Part.head right)).symm.reads
 
 /-- Disjoint reads and stores have no common address. -/
 theorem Apart.of_reads (h : DisjointRead a n r.1 r.2) : Apart (a, n) r := by

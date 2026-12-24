@@ -105,4 +105,14 @@ theorem spotTop (h : Changes (StackBlock.spots sp os) m heap)
     Changes (StackBlock.spots sp os) m (storeLE k heap sp v) := by
   simpa using spot (v := v) h 0 fit
 
+/-- A store to a field changes only its object. -/
+theorem field (h : Changes [(a, n)] m heap) (o : Word) (fit : o.toNat + k ≤ n) :
+    Changes [(a, n)] m (storeLE k heap (a + o) v) :=
+  h.trans (.store (List.mem_singleton.mpr rfl) fit (by simp) heap v)
+
+/-- So does a store to the first field. -/
+theorem fieldTop (h : Changes [(a, n)] m heap) (fit : k ≤ n) :
+    Changes [(a, n)] m (storeLE k heap a v) := by
+  simpa using field (v := v) h 0 (by simpa using fit)
+
 end BtcLean.Impl.ISA.X86.StackReads

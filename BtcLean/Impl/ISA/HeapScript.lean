@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Core.Storage
 import BtcLean.Impl.ISA.Ranges
+import BtcLean.Impl.ISA.ScriptBlock
 import BtcLean.Impl.ISA.ShaReply
 
 /-!
@@ -24,10 +25,8 @@ fit inline has a block of `cap` bytes. -/
 structure HeapScript (m : Memory) (obj data : Word) (cap : Nat) (bytes : List UInt8) :
     Prop where
   /-- The inline form or the external form. -/
-  form : (bytes.length ≤ 28 ∧ data = obj ∧ readLE m (obj + 28) 4 = word bytes.length) ∨
-    (28 < bytes.length ∧ readLE m (obj + 28) 4 = word (bytes.length + 29) ∧
-      readLE m obj 8 = data ∧ readLE m (obj + 8) 4 = word cap ∧ bytes.length ≤ cap ∧
-      cap < 2 ^ 31)
+  form : (bytes.length ≤ 28 ∧ data = obj ∧ readLE m (obj + 28#64) 4 = word bytes.length) ∨
+    (28 < bytes.length ∧ ScriptBlock m obj data cap bytes.length)
   /-- The contents. -/
   bytes : ShaReply.argument m data (word bytes.length) = bytes
 
@@ -41,12 +40,25 @@ variable {m heap : Memory} {obj data : Word} {cap : Nat} {bytes : List UInt8}
 /-- The storage form without the capacity. -/
 theorem HeapScript.storage (h : HeapScript m obj data cap bytes) :
     Core.Storage m obj data bytes.length := by
-  rcases h.form with ⟨small, rfl, size⟩ | ⟨-, size, ptr, -⟩
+  rcases h.form with ⟨small, rfl, size⟩ | ⟨-, block⟩
   · exact .inl ⟨size, small, rfl⟩
-  · exact .inr ⟨size, ptr⟩
+  · exact .inr ⟨block.size, block.ptr⟩
 
 /-- Every script fits in 31 bits. -/
 theorem HeapScript.short (h : HeapScript m obj data cap bytes) : bytes.length < 2 ^ 31 := by
-  rcases h.form with ⟨small, -⟩ | ⟨-, -, -, -, le, lt⟩ <;> omega
+  rcases h.form with ⟨small, -⟩ | ⟨-, block⟩
+  · omega
+  · exact lt_of_le_of_lt block.fits block.small
+
+/-- The object survives changes that miss it and its contents. -/
+theorem HeapScript.after (h : HeapScript m obj data cap bytes) (keep : Changes rs m heap)
+    (gap : Clear rs obj 32) (gap' : Clear rs data bytes.length) :
+    HeapScript heap obj data cap bytes := by
+  have value : (word bytes.length).toNat = bytes.length := by
+    have := h.short
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  refine ⟨h.form.imp (fun f => ⟨f.1, f.2.1, ?_⟩) fun f => ⟨f.1, f.2.after keep gap⟩,
+    (keep.argument (value.symm ▸ gap')).trans h.bytes⟩
+  exact (keep.read (gap.field 28 4 (by decide))).trans f.2.2
 
 end BtcLean.Impl.ISA

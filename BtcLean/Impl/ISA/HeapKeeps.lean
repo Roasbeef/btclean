@@ -99,6 +99,15 @@ theorem Heap.Release.keeps (h : H.Release rs m heap a n) : H.Keeps ((a, n) :: rs
 theorem Heap.Regrant.keeps (h : H.Regrant rs m heap b k n a) : H.Keeps ((b, k) :: rs) m heap :=
   fun x own gap => ⟨h.kept x own gap, h.taken x own (gap _ List.mem_cons_self)⟩
 
+/-- The new place holds the old contents. -/
+theorem Heap.Regrant.argument {len : Word} (h : H.Regrant rs m heap b k n a)
+    (old : len.toNat ≤ k) (new : len.toNat ≤ n) :
+    ShaReply.argument heap a len = ShaReply.argument m b len := by
+  unfold ShaReply.argument
+  congr 1
+  funext i
+  rw [h.copied i.val (lt_of_lt_of_le i.isLt old) (lt_of_lt_of_le i.isLt new)]
+
 /-- Changes to a block that was not in use before do not show. -/
 theorem Heap.Keeps.drop (h : H.Keeps rs m heap) (k : H.Keeps ((a, n) :: rs) heap out)
     (fresh : ∀ i < n, ¬H.taken m (a + word i)) : H.Keeps rs m out := fun x own gap =>
