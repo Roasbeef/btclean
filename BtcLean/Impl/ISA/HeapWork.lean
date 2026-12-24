@@ -63,6 +63,13 @@ theorem HeapWork.perm (h : HeapWork H S base m mine k) (order : mine.Perm rest) 
     (order.pairwise_iff fun h => h.symm).mp h.apart,
     fun b mem => h.usable b (order.mem_iff.mpr mem), h.room, h.older⟩
 
+/-- A routine may leave some of its blocks out of the account. -/
+theorem HeapWork.sub (h : HeapWork H S base m mine k) (part : rest.Sublist mine) :
+    HeapWork H S base m rest k :=
+  ⟨h.stack, h.keeps, fun b mem => h.live b (part.subset mem),
+    fun b mem => h.fresh b (part.subset mem), fun b mem => h.away b (part.subset mem),
+    h.apart.sublist part, fun b mem => h.usable b (part.subset mem), h.room, h.older⟩
+
 /-- Fewer requests are needed than the state allows. -/
 theorem HeapWork.fewer (h : HeapWork H S base m mine (k + n)) : HeapWork H S base m mine k := by
   induction n with
