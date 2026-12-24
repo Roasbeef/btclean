@@ -35,10 +35,10 @@ def Kept (r : Nat → Word) (t : State) : Prop :=
   t.regs 4 = r 4 ∧ t.regs 5 = r 5 ∧ t.regs 15 = r 15
 
 /-- The status pointer is not null. -/
-private theorem present (some : err ≠ 0) : (err == 0#64) = false := by simpa using some
+theorem present (some : err ≠ 0) : (err == 0#64) = false := by simpa using some
 
 /-- The low half of zero. -/
-private theorem zeroLow : BitVec.zeroExtend 64 (BitVec.truncate 32 0#64) = 0#64 := by decide
+theorem zeroLow : BitVec.zeroExtend 64 (BitVec.truncate 32 0#64) = 0#64 := by decide
 
 /-- A false top element after the second call. -/
 theorem falseExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
