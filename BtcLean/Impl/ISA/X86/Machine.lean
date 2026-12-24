@@ -282,6 +282,10 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .neg w d =>
     let x := source fall w d
     write { fall with flags := .compare w 0 x } w d (-x)
+  | .sbb d r => do
+    let borrow : Word := if ← s.flags.test 2 then 1 else 0
+    return { discarded with regs := put s.regs d (s.regs d - (s.regs r + borrow)) }
+  | .notReg d => some { fall with regs := put s.regs d (~~~(s.regs d)) }
   | .dec w d =>
     let result := resize w (source fall w d - 1)
     write { fall with flags := .shift result } w d result

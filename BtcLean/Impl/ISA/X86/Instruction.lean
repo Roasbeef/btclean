@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.Operand
   and MOVDQU loads share the same unaligned 128-bit transfer. MOVDQA
   requires an aligned RIP-relative or stack memory source. MOVQ can
   load an integer register into XMM or store its low word to the stack.
-  PUNPCKLQDQ interleaves the low 64 bits of two XMM registers.
+  PUNPCKLQDQ interleaves the low 64 bits of two XMM registers. SBB and NOT
+  have 64-bit register operands.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -52,6 +53,8 @@ inductive Instruction where
   | xor (wide : Bool) (dst src : Operand)
   | band (wide : Bool) (dst src : Operand)
   | neg (wide : Bool) (dst : Operand)
+  | sbb (dst src : Nat)
+  | notReg (dst : Nat)
   | shl (dst : Operand) (count : Nat)
   | sar (dst : Operand) (count : Nat)
   | shr (dst : Operand) (count : Nat)

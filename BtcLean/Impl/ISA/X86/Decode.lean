@@ -148,6 +148,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     return .cmpByteReg operand r
   | 0x21 => return .band wide operand (.reg r)
   | 0x29 => return .sub wide operand (.reg r)
+  | 0x19 =>
+    guard wide
+    let .reg d := operand | failure
+    return .sbb d r
   | 0x31 => return .xor wide operand (.reg r)
   | 0x01 => return .add wide operand (.reg r)
   | 0x03 => return .add wide (.reg r) operand
@@ -197,6 +201,10 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     return .mov wide operand (.imm (← signed 4))
   | 0xf7 =>
     if group == 0 then return .test wide operand (.imm (← signed 4))
+    if group == 2 then
+      guard wide
+      let .reg d := operand | failure
+      return .notReg d
     guard (group == 3)
     return .neg wide operand
   | 0xff =>

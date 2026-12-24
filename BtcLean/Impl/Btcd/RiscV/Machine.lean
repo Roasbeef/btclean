@@ -116,6 +116,7 @@ def execute (op : Instruction) (width : Nat) (s : State) : State :=
   | .slliw d a n => set d ((((r a).truncate 32) <<< n).signExtend 64)
   | .srliw d a n => set d ((((r a).truncate 32) >>> n).signExtend 64)
   | .sraiw d a n => set d ((((r a).truncate 32).sshiftRight n).signExtend 64)
+  | .sll d a b => set d (r a <<< ((r b) &&& 63).toNat)
   | .srl d a b => set d (r a >>> ((r b) &&& 63).toNat)
   | .sra d a b => set d ((r a).sshiftRight ((r b) &&& 63).toNat)
   -- One hart observes the acquired RAM value. No supported instruction can

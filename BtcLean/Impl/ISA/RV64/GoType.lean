@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SpendImages
@@ -10,8 +11,9 @@ import BtcLean.Impl.ISA.RV64.Tactic
 
   The signature hashes ask runtime.newobject for a SHA-256 digest, for
   byte arrays of four sizes, for a buffer and for the options of the BIP341
-  hash. The contract covers all seven types. The new
-  object is zero, and no byte of it was in use before.
+  hash. opcodeCheckMultiSig asks for a record of each signature. The contract
+  covers all eight types. The new object is zero, and no byte of it was in use
+  before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -24,7 +26,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The types that the signature hashes allocate. -/
+/-- The types that the signature hashes and OP_CHECKMULTISIG allocate. -/
 inductive GoType where
   /-- The SHA-256 digest. -/
   | digest
@@ -40,6 +42,8 @@ inductive GoType where
   | four
   /-- An array of one byte. -/
   | one
+  /-- A signature of OP_CHECKMULTISIG with two bytes for its parse result. -/
+  | parsed
 
 namespace GoType
 
@@ -52,6 +56,7 @@ def base : GoType → Word
   | eight => btcdRV64Bytes8TypeBase
   | four => btcdRV64Bytes4TypeBase
   | one => btcdRV64TrueTypeBase
+  | parsed => btcdRV64ParsedSigTypeBase
 
 /-- The bytes of the descriptor. -/
 def image : GoType → Array (BitVec 8)
@@ -62,6 +67,7 @@ def image : GoType → Array (BitVec 8)
   | eight => btcdRV64Bytes8Type
   | four => btcdRV64Bytes4Type
   | one => btcdRV64TrueType
+  | parsed => btcdRV64ParsedSigType
 
 /-- The size of an object. -/
 def size : GoType → Nat
@@ -72,6 +78,7 @@ def size : GoType → Nat
   | eight => 8
   | four => 4
   | one => 1
+  | parsed => 32
 
 /-- The first word of the descriptor is the size of the type. -/
 theorem size_eq (k : GoType) :

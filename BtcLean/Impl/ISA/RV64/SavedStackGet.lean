@@ -105,7 +105,8 @@ theorem getStack_run (alloc : MakesTables p lib H) (f : GoFrame p H a g I m m)
   rw [thread] at ask
   have call : TableCall p ⟨btcdRV64ByteSliceTypeBase, btcdRV64ByteSliceType, 24⟩ n s :=
     ⟨ask.pc, body.now f0, by rw [ask.link]; decide, by simp [elements],
-      ⟨ask.elem, f0.mapped desc.2.1 desc.2.2⟩, desc.1, ask.size.1, ask.size.2, by omega⟩
+      ⟨ask.elem, f0.mapped desc.2.1 desc.2.2⟩, desc.1, ⟨n, le_rfl, ask.size.1⟩, ask.size.2,
+      by omega⟩
   have enough : H.charge (24 * n) ≤ H.room s.mem := room.trans (by simpa using step0.grown.room)
   refine .call (alloc.ready _ _ _ call enough) (alloc.some _ _ _ call enough) fun u answer => ?_
   obtain ⟨reply, lined⟩ := alloc.effect _ _ _ _ call answer
