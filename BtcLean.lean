@@ -6282,6 +6282,11 @@ import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
 import BtcLean.Impl.ISA.Spend.CheckSigRule
+import BtcLean.Impl.ISA.Spend.DataPushes
+import BtcLean.Impl.ISA.Spend.ScriptAnswer
+import BtcLean.Impl.ISA.Spend.AnswerVerdict
+import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Impl.ISA.Spend.WitnessRules
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyCall
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyOrigin
 import BtcLean.Impl.ISA.RV64.EngineWitnessEmptyReturn
