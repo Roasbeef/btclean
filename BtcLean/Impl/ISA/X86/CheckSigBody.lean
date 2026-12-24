@@ -222,7 +222,7 @@ theorem apart_under {a b o : Word} {n k : Nat} (at_ : a + BitVec.ofNat 64 k = b)
   exact this.symm
 
 /-- The frame of a callee may change. -/
-private theorem HelperMemory.below
+theorem HelperMemory.below
     (h : HelperMemory H S base mine k g sp fs checker data cap code m)
     (frame : StackFrame S 65536 184 sp) {a : Word} {n : Nat} (at_ : a + BitVec.ofNat 64 n = sp)
     (le : n ≤ 65536) : Beside sp data cap (a, n) := by

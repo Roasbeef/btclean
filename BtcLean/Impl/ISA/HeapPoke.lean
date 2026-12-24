@@ -49,4 +49,13 @@ theorem HeapWork.poke (h : HeapWork H S base m mine k) (own : H.Owned base a n) 
   · rfl
   · exact old.1
 
+/-- Seen from the old start, the routine changed its stack and the variable. -/
+theorem HeapWork.unpoke (h : HeapWork H S (storeLE n base a v) m mine k)
+    (own : H.Owned base a n) : H.Keeps [S, (a, n)] base m := by
+  obtain ⟨taken, -, -⟩ := Heap.same_store (v := v) own
+  intro x mem out
+  simp only [outside_iff, List.forall_mem_cons] at out
+  have old := h.keeps x (taken ▸ mem) (outside_iff.mpr (by simpa using out.1))
+  exact ⟨old.1.trans (storeLE_changes x (outside_iff.mpr (by simpa using out.2.1))), old.2⟩
+
 end BtcLean.Impl.ISA
