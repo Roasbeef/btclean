@@ -88,15 +88,26 @@ private theorem LaxMemory.step (h : LaxMemory p S fs start sp obj guard back g m
   exact (inside r mem).elim (fun part => ⟨_, List.mem_cons_self, part.trans low⟩)
     fun part => ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, part⟩
 
+/-- The first word boundary after a right-aligned copy starts. -/
+private theorem nextWord (a w : Word) (low : a &&& 15 = 0) :
+    (a + w + 8) &&& (-8) = a + w + (8 - (w &&& 7)) := by
+  bv_decide
+
 /-- The slot of a right-aligned copy. -/
 private theorem slotAligned (aligned : sp.toNat % 16 = 0) (pos : 0 < k) (le : k ≤ 32) :
     SlotAligned sp k ∧ SlotAligned (sp + 32) k := by
-  have low : sp &&& 15 = 0 := by
+  have low (a : Word) (h : a.toNat % 16 = 0) : a &&& 15 = 0 := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_and]
-    exact (Nat.and_two_pow_sub_one_eq_mod sp.toNat 4).trans aligned
-  unfold SlotAligned firstWidth
-  constructor <;> interval_cases k <;> simp only [word] <;> norm_num <;> bv_decide
+    exact (Nat.and_two_pow_sub_one_eq_mod a.toNat 4).trans h
+  have width : (8 : Word) - (word (32 - k) &&& 7) = word (firstWidth k) := by
+    interval_cases k <;> decide
+  unfold SlotAligned
+  refine ⟨?_, ?_⟩
+  · rw [nextWord sp _ (low _ aligned), width]
+  · rw [nextWord (sp + 32) _ (low _ ?_), width]
+    rw [BitVec.toNat_add, show (32 : Word).toNat = 32 from rfl]
+    omega
 
 /-- A range of the frame, from the bottom of the stack to the saved words. -/
 private theorem lowSlot (o : Word) (n : Nat) (fit : (o + 53248#64).toNat + n ≤ 53312) :
@@ -262,7 +273,7 @@ private theorem wide_zero {a b : List UInt8} {x y : Nat} (pair : LaxFields body 
   decide +kernel
 
 /-- The bytes behind an equation of lists. -/
-private theorem fieldAt {a : Word} {bytes : List UInt8}
+theorem byteField {a : Word} {bytes : List UInt8}
     (h : ShaReply.argument m a (word bytes.length) = bytes) :
     FieldAt m a bytes := by
   intro j lt
@@ -431,7 +442,7 @@ theorem parseLax (cover : lib.Covers (secpLibrary p encode sig)) (ses : KeySessi
     obtain ⟨-, u3, path3, site4, tls4, keep4, slots, marker, r4, r12, r13, r14, r15⟩ :=
       laxFill (f := f2) (fs := fs2) bytes2 bound pair code3.1 code3.2 three five read pair3
         (span_part ses.write pairPart (by norm_num)) (fun h => (aligned _ h).1)
-        (fun h => (aligned _ h).2) (fieldAt pair2) (away.mono pairPart).reads
+        (fun h => (aligned _ h).2) (byteField pair2) (away.mono pairPart).reads
     have h3 := h2.step (heap := u3.mem) frame objStack objAway
       (Changes.framed (rs := [(sp, 64)]) keep4 List.mem_cons_self) fun r mem => by
         obtain rfl : r = (sp, 64) := by simpa using mem
