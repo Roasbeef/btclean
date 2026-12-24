@@ -120,7 +120,10 @@ Script supplies its own verdict and the last step compares the two.
    Require both caller-owned Core status words, both btcd error
    interfaces and all four return PCs. Do not silently restrict the key
    back to a positive length.
-3. State CHECKSIG for an arbitrary script code. About 250 RV64 modules
+3. Prove the signature helper against
+   [`checkSigAnswer`](../BtcLean/Impl/ISA/Spend/CheckSigRule.lean), which
+   takes an arbitrary script code. `CheckSigReturned` names the values each
+   caller reads back. About 250 RV64 modules
    name the 25-byte P2PKH script. Core copies a script code of at most
    28 bytes inline. A P2PK script has 35 or 67 bytes, so its copy goes
    through the heap and needs new binary intervals.

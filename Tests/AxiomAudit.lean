@@ -4435,6 +4435,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged.ZeroKeyDerReturned.trace
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
+#assert_axioms BtcLean.Impl.ISA.Spend.checkSignature_answer
+#assert_axioms BtcLean.Impl.ISA.Spend.checkSig_answer
+#assert_axioms BtcLean.Impl.ISA.Spend.checkSigAnswer_emptySignature
+#assert_axioms BtcLean.Impl.ISA.Spend.checkSigAnswer_emptyKey
+#assert_axioms BtcLean.Impl.ISA.Spend.CheckSigReturned.answer
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_zeroSignature_four_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.FourZeroSignatureObserved.readbacks
