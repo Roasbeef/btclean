@@ -53,19 +53,31 @@ private theorem slotAway {a : Word} (h : Span reserved a n) :
   exact (not_le_of_gt (lt_of_lt_of_le loc.2 (by decide))) lo
 
 /-- The pop, replacement, concrete import response and final
-release together preserve every unaffected caller read. -/
-theorem publishedFrame {array fresh : Word}
-    (drop : Dropped signature key ptr address array fresh result returned)
+release together preserve every unaffected caller read. The pop
+may write its saved link and the occupied end only. -/
+theorem publishedFrameAt {array fresh : Word} (slots : array = Core.SequencePool.headers 4)
+    (drop : ∀ a k, DisjointRead (sp - 8) 8 a k → DisjointRead (sp + 1992#64) 8 a k →
+      readLE returned.mem a k = readLE result.mem a k)
     (reuse : Recycled signature key ptr address array fresh returned request alloc)
     (transfer : AtTransfer array fresh alloc stub)
     (copy : Tokenizer.Keeps reserved stub.mem copied.mem)
     (release : Released signature key ptr address array fresh copied released after)
     (depth : DepthChecked after ended) : PublishedFrame result.mem ended.mem := by
   intro a k area link spill main
-  have slot : DisjointRead (array + 48#64) 24 a k := drop.slots.symm ▸ slotAway area
+  have slot : DisjointRead (array + 48#64) 24 a k := slots.symm ▸ slotAway area
   rw [depth.2.2.1, release.readAt link spill main (slot.storeField 8 8 (by decide)),
     copy.read area, transfer.frame _ _ link slot, reuse.frame _ _ link slot,
-    drop.readAt link main]
+    drop _ _ link main]
+
+/-- Releasing the key copy keeps the reads required by publication. -/
+theorem publishedFrame {array fresh : Word}
+    (drop : Dropped signature key ptr address array fresh result returned)
+    (reuse : Recycled signature key ptr address array fresh returned request alloc)
+    (transfer : AtTransfer array fresh alloc stub)
+    (copy : Tokenizer.Keeps reserved stub.mem copied.mem)
+    (release : Released signature key ptr address array fresh copied released after)
+    (depth : DepthChecked after ended) : PublishedFrame result.mem ended.mem :=
+  publishedFrameAt drop.slots (fun _ _ => drop.readAt) reuse transfer copy release depth
 
 /-- The signature checker, execution record, locking script
 origin and complete flag word survive the publication writes. -/

@@ -3965,6 +3965,30 @@ Checked claims:
   appends it while preserving the empty slot. On a successful
   return, [Loop.returned](RV64/EvalInitialPublished.lean) recovers
   both the stack and the protected caller inputs.
+* [zeroKeyReturn_of_weight](X86/VerifyZeroKeyPublic.lean) proves
+  rejection on x86-64 Core for a signature push followed by an empty
+  key. The signature may be empty. Every permitted service reply ends
+  at the original caller with its saved registers and RAX zero.
+  [Three theorems](X86/VerifyZeroKeyStatus.lean) give the status word:
+  11 for a hash mismatch, 23 for a malformed signature under DERSIG
+  and 2 for a permitted one.
+* [verifyZeroKeyReturn](X86/VerifyZeroKeyOutcome.lean) joins the
+  branches from the installed x86-64 `VerifyScript` entry.
+  [The mismatch](X86/VerifyZeroKeyReturn.lean) releases both stacks
+  after EQUALVERIFY. [The encoding error](X86/VerifyZeroKeyDerReturn.lean)
+  leaves both operands on the stack for the destructor.
+* [ItemAtMethod.missing](X86/VerifyItemMethodKey.lean) takes the
+  linked x86-64 `CheckECDSASignature` to its false block when the key
+  vector has equal bounds. The `VerifyItem` modules repeat the push
+  builder, `FindAndDelete` and the encoding checks for operands that
+  may be null.
+* [ZeroKeyPost.consume](X86/VerifyZeroKeyPopped.lean) discards both
+  operands after a false x86-64 CHECKSIG. The null key skips its
+  delete call. A nonempty signature is released once.
+* [emptyGrowth](X86/VerifyZeroKeyDupService.lean) fixes the
+  allocator replies for the empty OP_DUP copy on x86-64. `reserveCopy`
+  also reserves the payload index that the copy leaves unused, so the
+  digest keeps the pool address it has for a nonempty key.
 * [NullFalseResult.finish](X86/VerifyNullFalseReturn.lean) proves that
   the x86-64 verifier reads the empty result as false, releases the
   active array and any backup, restores the saved registers and
