@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
-open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned count)
+open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized count)
 
 /-- The memory facts that hold during the whole call. The script is a legacy
 script, and the signature cache is off. -/
@@ -48,6 +48,8 @@ structure Env (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea) (
   tx : Spans (a.Input p H m) m (c.vm + 8)
   /-- Its parts are aligned. -/
   lined : Aligned m (c.vm + 8)
+  /-- Its scripts fit their capacities, and it is shorter than 1 GiB. -/
+  sized : Sized m (c.vm + 8)
   /-- The pointer to the opcode table. -/
   slot : Span (a.Input p H m) btcdRV64Slot 8
   /-- The opcode table. -/
@@ -91,6 +93,7 @@ theorem Env.after (env : Env p H S V E a c flags script sig key m)
     index := (step.read (env.engine.field 72 8 (by decide))).trans env.index
     tx := Legacy.spans_mono (fun _ h => h.after step) (env.tx.kept fun _ => step.byte)
     lined := Legacy.aligned_after (fun _ => step.byte) env.tx env.lined
+    sized := env.sized.kept (fun _ => step.byte) env.tx
     slot := wide env.slot
     records := wide env.records
     hits := wide env.hits

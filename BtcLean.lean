@@ -148,10 +148,15 @@ import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.Region
 import BtcLean.Impl.ISA.RegionLiteral
 import BtcLean.Impl.ISA.Dispatch
+import BtcLean.Impl.ISA.RV64.DoubleHashImage
+import BtcLean.Impl.ISA.RV64.DoubleHashParts
+import BtcLean.Impl.ISA.RV64.DoubleHashRun
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.Memset
 import BtcLean.Impl.ISA.RV64.Memmove
 import BtcLean.Impl.ISA.RV64.MemmoveRuntime
+import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
+import BtcLean.Impl.ISA.RV64.OpCheckSigLinked
 import BtcLean.Impl.ISA.RV64.StackSpill
 import BtcLean.Impl.ISA.RV64.VerifyEntry
 import BtcLean.Impl.ISA.RV64.VerifyGuard
@@ -372,6 +377,7 @@ import BtcLean.Impl.ISA.RV64.VerifyBackupDerWitness
 import BtcLean.Impl.ISA.RV64.VerifyBackupEncodingThrough
 import BtcLean.Impl.ISA.RV64.VerifyBackupEncodingWitness
 import BtcLean.Impl.ISA.RV64.VerifyBackupPairCleanup
+import BtcLean.Impl.ISA.Spend.BodySized
 import BtcLean.Impl.ISA.Spend.KeyHashFlagDerCore
 import BtcLean.Impl.ISA.RV64.VerifyBackupEncodingResult
 import BtcLean.Impl.ISA.RV64.VerifyBackupEncodingSite

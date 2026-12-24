@@ -194,7 +194,7 @@ private theorem Staged.word (at_ : Place p c) (h : Staged c m i ptr len g method
 with the copy that the hash type signs. -/
 theorem edits_run (at_ : Place p c) (fixed : Fixed c m) (head : Header c method m)
     (inside : i < c.numIn) (regular : ¬(isSingle method.toUInt32 ∧ c.numOut ≤ i))
-    (start : ScriptsAt c m i ptr len cap g 0 s) :
+    (enough : len.toNat ≤ cap.toNat) (start : ScriptsAt c m i ptr len cap g 0 s) :
     CheckedArrives p s (Signed c m i ptr len g method) := by
   have few := at_.inputs
   have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
@@ -202,7 +202,7 @@ theorem edits_run (at_ : Place p c) (fixed : Fixed c m) (head : Header c method 
     start.run at_ fixed (by omega) head.ins head.numIn
   obtain ⟨b, stage, h⟩ := staged at_ fixed head inside regular apc asp a27 a9
     (by rw [amem]; exact Copy.writes_in (edits.array at_.fitsIn le_rfl))
-    (by rw [amem]; exact Rows.scripts at_)
+    (by rw [amem]; exact Rows.scripts at_ enough)
   have live := fixed.after at_ (edits_writes (edits_of h.writes))
   obtain ⟨d, test, dpc, dsp, _, d9, d27, dmem⟩ := signingAnyone (r := b.regs) live.code at_.text
     h.stack at_.read at_.aligned ((h.word at_ 272 4 (by decide)).trans head.kind)

@@ -129,7 +129,8 @@ theorem Env.after (env : Env p H S c code m) (frame : Frame p H S c code.length)
     image := fun x mem => ⟨(env.image x mem).1.after step,
       (step.byte (env.image x mem).1).trans (env.image x mem).2⟩
     tx := spans_mono (fun _ h => h.after step) (env.tx.kept fun _ => step.byte)
-    lined := aligned_after (fun _ => step.byte) env.tx env.lined }
+    lined := aligned_after (fun _ => step.byte) env.tx env.lined
+    sized := env.sized.kept (fun _ => step.byte) env.tx }
 
 /-- The decoded transaction stays the same. -/
 theorem Env.body (env : Env p H S c code m) (step : Calm H S c spent m heap) :

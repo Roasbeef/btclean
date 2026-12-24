@@ -181,6 +181,7 @@ theorem Env.verify (env : Env p H S V E a c flags script sig key m)
     tx := Legacy.spans_mono (fun _ h => h.callee held (k := 184) (d := 240 + S.depth + V.depth)
       (n := 176) (by omega) (by omega)) env.tx
     lined := env.lined
+    sized := env.sized
     index := ⟨engine 72 8 (by decide), env.index⟩
     cache := ⟨engine 88 8 (by decide), env.cache⟩
     slot := wide env.slot

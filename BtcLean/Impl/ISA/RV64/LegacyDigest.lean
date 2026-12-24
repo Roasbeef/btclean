@@ -185,8 +185,11 @@ theorem calcSignatureHash_run (entry : Entry c code method s) (env : Env p H S c
     short := done.short.trans_lt small
     valid := by rw [counts.1]; exact valid
     regular := by rw [counts.2]; exact missing }
+  have enough : (word (removeCodeSeparators code).length).toNat ≤ (u.regs 12).toNat := by
+    rw [word_small (src.short.trans (by decide))]
+    exact done.full
   refine Served.block (edits_run ready.place ready.fixed ready.head src.valid src.regular
-    ready.start) fun w signed => ?_
+    enough ready.start) fun w signed => ?_
   have edited := ready.edited frame signed
   have now := start.after frame edited
   have work := ready.work src frame signed

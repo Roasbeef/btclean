@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.LegacyEdited
+import BtcLean.Impl.ISA.Spend.SerializerSize
 
 /-!
   # The edited transaction inside RV64 calcSignatureHash
@@ -16,7 +17,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.Spend (strippedScript)
-open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned)
+open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned Full)
 open BtcLean.Script.Sighash BtcLean.Serialize
 
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
@@ -437,6 +438,23 @@ private theorem At.lined (h : At p H S c code method ptr m b mid heap)
   rw [show entry heap (c.work + 32) j = _ from h.entry_out src hj]
   exact row_aligned h.place.outAligned (by decide)
 
+private theorem At.full (h : At p H S c code method ptr m b mid heap)
+    (src : Source p H S c code method ptr m) : Full heap c.work := by
+  refine ⟨fun j hj => ?_, fun j hj => ?_⟩
+  · rw [show entry heap (c.work + 8) j = _ from h.entry_in src hj, count, BitVec.add_assoc]
+    exact (h.rows.input _ (h.origin_lt src hj)).full
+  rw [show entry heap (c.work + 32) j = _ from h.entry_out src hj, count, BitVec.add_assoc]
+  have old := h.numOut_le src hj
+  rcases h.out_cases src hj with ⟨_, _, len⟩ | ⟨_, through⟩
+  · rw [show readLE heap ((c.copy b m).output j + (8 + 8)) 8 = 0 from len]
+    exact Nat.zero_le _
+  rw [show readLE heap ((c.copy b m).output j + (8 + 8)) 8 = _ from
+      read_through (off := 16) (n := 8) through (by decide),
+    show readLE heap ((c.copy b m).output j + 24) 8 = _ from
+      read_through (off := 24) (n := 8) through (by decide)]
+  have full := src.env.sized.full.lock j old
+  rwa [count, BitVec.add_assoc] at full
+
 /-- After the edits the copy is the transaction that the legacy hash signs. -/
 theorem Ready.work (ready : Ready p H S c method ptr
       (word (removeCodeSeparators code).length) cap m b s)
@@ -446,6 +464,12 @@ theorem Ready.work (ready : Ready p H S c method ptr
     Work p H S c (Spend.LegacySigning.modified (Spend.TxRead.body m c.tx) c.index src.script
       method.toUInt32) t.mem :=
   have h := ready.at_ src frame signed
-  ⟨(h.edited src).body src.valid src.regular, h.spans src frame, h.lined src⟩
+  have few := src.short
+  have small := src.env.sized.short
+  have size := Spend.SerializerSize.modified (body := Spend.TxRead.body m c.tx) (index := c.index)
+    (code := src.script) (hashType := method.toUInt32)
+  have length : src.script.code.val.length = (removeCodeSeparators code).length := rfl
+  ⟨(h.edited src).body src.valid src.regular, h.spans src frame, h.lined src, h.full src,
+    by omega⟩
 
 end BtcLean.Impl.ISA.RV64.Legacy

@@ -14,7 +14,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.Spend (strippedScript)
-open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned)
+open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned Full)
 open BtcLean.Script.Sighash BtcLean.Serialize
 
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
@@ -30,5 +30,9 @@ structure Work (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (t
   spans : Spans (Held p H S c m) m c.work
   /-- It is aligned. -/
   lined : Aligned m c.work
+  /-- Its scripts fit their capacities. -/
+  full : Full m c.work
+  /-- Its serialization is shorter than 4 GiB. -/
+  short : (Codec.encode tx).length < 2 ^ 32
 
 end BtcLean.Impl.ISA.RV64.Legacy

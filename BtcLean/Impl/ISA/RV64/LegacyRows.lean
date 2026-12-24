@@ -35,6 +35,10 @@ private theorem InputRow.after {row : Word} {clear : Bool} (h : InputRow m heap 
   outpoint b hb := (same b (by omega)).trans (h.outpoint b hb)
   ptr := (read_same (off := 40) (count := 8) same (by decide)).trans h.ptr
   len := (read_same (off := 48) (count := 8) same (by decide)).trans h.len
+  full := by
+    rw [show readLE out (row + 48) 8 = _ from read_same (off := 48) (count := 8) same (by decide),
+      show readLE out (row + 56) 8 = _ from read_same (off := 56) (count := 8) same (by decide)]
+    exact h.full
   sequence := (read_same (off := 88) (count := 4) same (by decide)).trans h.sequence
 
 private theorem OutputRow.after {row : Word} {blank : Bool} (h : OutputRow m heap row blank)
@@ -56,10 +60,15 @@ theorem Rows.frame (rows : Rows c m i ptr len blanked cleared heap) (at_ : Place
     writes.byte (.single (row_clear (at_.frame (c.outRow, _) (by simp [Copy.rows])) hq).flip) hb
 
 /-- The fields of an input record after its script is replaced. -/
-private theorem written (row : Word) : InputRow m (signingWrite m row ptr len cap) row ptr len
-    false := by
+private theorem written (row : Word) (enough : len.toNat ≤ cap.toNat) :
+    InputRow m (signingWrite m row ptr len cap) row ptr len false := by
   unfold signingWrite
-  refine ⟨fun b hb => ?_, Scan.read_eight _ _ _, ?_, ?_⟩
+  have len_ : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (row + 48) len) (row + 56) cap) (row + 40)
+      ptr) (row + 48) 8 = len := by
+    rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
+      DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
+    exact Scan.read_eight _ _ _
+  refine ⟨fun b hb => ?_, Scan.read_eight _ _ _, len_, ?_, ?_⟩
   · have outside (off : Nat) (low : 40 ≤ off ∧ off < 96) (m : Memory) (v : Word) :
         storeLE 8 m (row + BitVec.ofNat 64 off) v (row + word b) = m (row + word b) := by
       unfold storeLE
@@ -68,16 +77,16 @@ private theorem written (row : Word) : InputRow m (signingWrite m row ptr len ca
       omega
     exact (outside 40 (by decide) _ _).trans
       ((outside 56 (by decide) _ _).trans (outside 48 (by decide) _ _))
-  · rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
-      DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
-    exact Scan.read_eight _ _ _
+  · rw [len_, DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
+      show readLE _ (row + 56) 8 = cap from Scan.read_eight _ _ _]
+    exact enough
   rw [DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
     DisjointRead.read_field _ _ _ _ _ _ _ (by decide),
     DisjointRead.read_field _ _ _ _ _ _ _ (by decide)]
   rfl
 
 /-- The records after the first loop. -/
-theorem Rows.scripts (at_ : Place p c) :
+theorem Rows.scripts (at_ : Place p c) (enough : len.toNat ≤ cap.toNat) :
     Rows c m i ptr len false false (pass (scriptEdit c i ptr len cap) m c.numIn) where
   input q hq := by
     have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
@@ -86,9 +95,9 @@ theorem Rows.scripts (at_ : Place p c) :
     unfold scriptEdit
     by_cases same : q = i
     · simp only [same, ↓reduceIte, decide_true, Bool.not_true, Bool.and_false]
-      exact written _
+      exact written _ enough
     simp only [same, ↓reduceIte, decide_false, Bool.not_false, Bool.and_true]
-    exact written _
+    exact written _ le_rfl
   output q hq := by
     have edits := scriptEdit_local (c := c) (i := i) (ptr := ptr) (len := len) (cap := cap)
     refine ⟨fun _ b hb => ?_, nofun⟩
@@ -149,12 +158,15 @@ theorem Rows.sequences (rows : Rows c m i ptr len blanked false heap) (at_ : Pla
     simp only [same, ↓reduceIte, decide_false, Bool.not_false,
       Bool.and_true] at before ⊢
     refine ⟨fun b hb => ?_, (kept 40 8 (by decide)).trans before.ptr,
-      (kept 48 8 (by decide)).trans before.len, ?_⟩
+      (kept 48 8 (by decide)).trans before.len, ?_, ?_⟩
     · refine Eq.trans ?_ (before.outpoint b hb)
       unfold storeLE
       refine ite_eq_right ?_
       simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]
       omega
+    · rw [show readLE _ (c.input q + 48) 8 = _ from kept 48 8 (by decide),
+        show readLE _ (c.input q + 56) 8 = _ from kept 56 8 (by decide)]
+      exact before.full
     simp [readLE, storeLE]
   output q hq := (rows.output q hq).after fun b hb =>
     ((sequenceEdit_local (c := c) (i := i)).array at_.fitsIn le_rfl).byte

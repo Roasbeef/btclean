@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.DoubleHashInput
+import BtcLean.Impl.ISA.Spend.BodyFull
 
 /-!
   # The entry of the RV64 double hash
@@ -46,6 +47,8 @@ structure Entry (p : Permissions) (H : GoHeap) (S : Service) (c : Call) (hashTyp
   whole : ∀ x : Word, H.floor ≤ x.toNat → x.toNat < c.sp.toNat → H.live s.mem x
   /-- The stack bound of the goroutine can be read. -/
   guard : (c.thread + 16).toNat % 8 = 0 ∧ Span (Input p H S c s.mem) (c.thread + 16) 8
+  /-- The stack below the caller belongs to the goroutine. -/
+  deep : H.floor + S.depth ≤ c.sp.toNat
   /-- The stack has room. -/
   bound : (readLE s.mem (c.thread + 16) 8).toNat + S.depth ≤ c.sp.toNat
   /-- The write barrier flag can be read and is off. -/
@@ -62,6 +65,10 @@ structure Entry (p : Permissions) (H : GoHeap) (S : Service) (c : Call) (hashTyp
   tx : Spans (Input p H S c s.mem) s.mem c.work
   /-- Its parts are aligned. -/
   lined : Aligned s.mem c.work
+  /-- Its scripts fit their capacities. -/
+  full : Full s.mem c.work
+  /-- Its serialization is shorter than 4 GiB. -/
+  short : (Codec.encode (body s.mem c.work)).length < 2 ^ 32
   /-- The heap has room. -/
   room : S.fee ≤ H.room s.mem
 
