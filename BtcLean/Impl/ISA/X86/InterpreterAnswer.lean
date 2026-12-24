@@ -27,7 +27,7 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap out' : Memory} {fs old out a b back : Word} {E : EvalCall}
-  {mine temp : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
+  {mine temp os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row : StackRow} {g : Nat → Word} {u : State} {post Q : State → Prop}
 
 /-- Every element can be read, and its contents are not on the shared stack. -/
@@ -60,39 +60,77 @@ theorem Stage.header (fixed : EvalFixed p H lib S base start fs E)
   exact fixed.ses.readable h.work (r := (out + word (24 * i), 24))
     ⟨b, List.mem_cons_of_mem _ own, part⟩ (by decide : 24 < 2 ^ 47)
 
+/-- The slot of the opcode survives steps that miss it. -/
+theorem Stage.opcode (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine k m n old room last out cap rows temp)
+    {rs : List (Word × Nat)} (keep : H.Keeps rs m heap)
+    (gap : ∀ r ∈ rs, Apart r (E.sp + 180#64, 4)) :
+    readLE heap (E.sp + 180#64) 4 = readLE m (E.sp + 180#64) 4 :=
+  keep.read (h.work.owned (r := (E.sp + 180#64, 4))
+    ⟨S, List.mem_cons_self, fixed.frame.slot 180#64 4 (by decide)⟩)
+    (Clear.apart (r := (E.sp + 180#64, 4)) gap)
+
+/-- The header of the stack is not in that slot. -/
+theorem vec_opcode (fixed : EvalFixed p H lib S base start fs E) :
+    Apart (E.vec + 8#64, 8) (E.sp + 180#64, 4) :=
+  ((fixed.apart.mono (E.slot 180#64 4 (by decide))).mono_right (vecEnd E)).symm
+
+/-- The return link is not in that slot. -/
+theorem link_opcode : ∀ q ∈ spots E.sp [(18446744073709551608#64, 8)],
+    Apart q (E.sp + 180#64, 4) :=
+  List.forall_mem_singleton.mpr (SlotsApart.spots (r := (18446744073709551608#64, 8))
+    (s := (180#64, 4)) (by decide))
+
+/-- Nor is the stack of a called function. -/
+theorem below_opcode : Apart (callRange E.sp) (E.sp + 180#64, 4) :=
+  SlotsApart.spots (r := (18446744073709547512#64, 4096)) (s := (180#64, 4)) (by decide)
+
 /-- The code removes the top element. An element with a block needs a
 release. -/
 theorem Stage.popped (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) [])
-    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47)
-    (run : CheckedArrives p u (fun t => ∃ heap, Changes [(E.vec + 8#64, 8)] u.mem heap ∧
+    (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) {x : Word}
+    (opcode : readLE u.mem (E.sp + 180#64) 4 = x)
+    (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)
+    (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
+    (miss : ∀ o ∈ os, SlotsApart o (180#64, 4))
+    (run : CheckedArrives p u (fun t => ∃ heap, Changes (dropRanges E os) u.mem heap ∧
       readLE heap (E.vec + 8#64) 8 = nextPlace out rows ∧
       if row.ptr = 0 then Q t ∧ t.mem = heap
       else Calling E.sp fs g heap (HeapService.delete).base back t ∧ t.regs 7 = row.ptr ∧
         t.regs 6 = word row.cap))
-    (none : ∀ t, t.directionFlag = false → Q t →
+    (none : ∀ t, t.directionFlag = false → Q t → readLE t.mem (E.sp + 180#64) 4 = x →
       Stage H S base start E mine k t.mem n old room last out cap rows [] → Served p lib post t)
-    (some : ∀ v, CallSite E.sp fs g back v →
+    (some : ∀ v, CallSite E.sp fs g back v → readLE v.mem (E.sp + 180#64) 4 = x →
       Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v) :
     Served p lib post u := by
   obtain ⟨header, -⟩ := h.top fixed
   obtain ⟨-, w, path, heap, keep, ended, rest⟩ := run
-  have dropped := h.drop (os := []) fixed keep (by simp) (by simp) ended
+  have dropped := h.drop fixed keep gap fit ended
   have dfW := path.direction.trans df
+  have code1 := (keep.read (Clear.apart (r := (E.sp + 180#64, 4))
+    (List.forall_mem_cons.mpr ⟨vec_opcode fixed, List.forall_mem_map.mpr fun o mem =>
+      (miss o mem).spots⟩))).trans opcode
   refine .code path ?_
   by_cases null : row.ptr = 0
   · rw [ite_eq_left null] at rest
     have empty : row.blocks = [] := by
       rw [StackRow.blocks, header.null.mpr null, scriptBlocks_none]
     rw [empty, List.nil_append, ← rest.2] at dropped
-    exact none w dfW rest.1 dropped
+    exact none w dfW rest.1 (by rw [rest.2]; exact code1) dropped
   · rw [ite_eq_right null] at rest
     obtain ⟨call, dst, count⟩ := rest
     rw [StackRow.blocks, blocks_some fun eq => null (header.null.mp eq),
       List.singleton_append] at dropped
-    exact (dropped.changes fixed (link_changes call) (by decide) (by decide)).destroy fixed call dfW
-      user dst count (lt_of_le_of_lt header.small (by decide)) fun v site _ stage =>
-        some v site stage
+    have link := link_changes call
+    have stage := dropped.changes fixed link (by decide) (by decide)
+    have code2 := (link.read (Clear.apart (r := (E.sp + 180#64, 4)) link_opcode)).trans code1
+    refine stage.destroy fixed call dfW user dst count (lt_of_le_of_lt header.small (by decide))
+      fun v site keepV stageV => some v site ?_ stageV
+    refine (stage.opcode fixed keepV (List.forall_mem_cons.mpr ⟨?_,
+      List.forall_mem_singleton.mpr below_opcode⟩)).trans code2
+    exact (stage.tempAway (r := (row.ptr, row.cap)) (by simp)).mono_right
+      (fixed.frame.slot 180#64 4 (by decide))
 
 /-- A false answer needs no block. -/
 theorem Stage.answeredFalse (fixed : EvalFixed p H lib S base start fs E)

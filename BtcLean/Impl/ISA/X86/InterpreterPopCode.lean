@@ -39,6 +39,35 @@ theorem verifyCall (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl, by rw [linkSlot_eq]; rfl,
     by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl⟩
 
+/-- The elements that are left are counted. -/
+theorem verifyCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : r 3 = vec)
+    (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 1365)
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
+    CheckedArrives p ⟨evalEntry + 12725, r, f, m, fs⟩ (fun t =>
+      t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 2 = word count ∧
+      t.mem = m) := by
+  have full := linked
+  have ex := (linked.piece .verify).2
+  replace linked := (linked.piece .verify).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 12725 = Piece.verify.base + 15 by decide]
+  have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
+  have r0 : UserSpan p.readable vec 8 := by simpa using read.field 0 8 (by decide)
+  x86_steps 1 linked ex room [top, frame, at_, alt, altEnd]
+  refine enterPiece .loop 169 full (by decide) fun code exT => ?_
+  simp only [Piece.image] at code exT
+  x86_steps 1 code exT room [first, last] 194
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl,
+    rfl, ?_, rfl⟩
+  have := RV64.Eval.count out (n := count) (by omega)
+  refine Eq.trans ?_ this
+  change (out + (word (24 * count) + -out)).sshiftRight 3 * _ = _
+  rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
+  rfl
+
 /-- The stack slots of the function. -/
 def popSlots : List (Word × Nat) := [(18446744073709551576#64, 32)]
 
