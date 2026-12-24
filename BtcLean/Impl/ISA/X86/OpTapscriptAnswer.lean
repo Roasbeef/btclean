@@ -130,7 +130,8 @@ theorem settle (tools : OpTools p lib H (depth - 496) I start e fee most)
     refine hu.convert (tools.build.parse.texts _ (by simp)) tools.build.parse.type
       tools.build.parse.errors deep u0 u3 (by decide) (by decide) (of_decide_eq_true rfl)
       (by decide) room fun v hv => ?_
-    refine Served.block (leaveRefusal user code hv canonical) fun w ⟨wr, w0, wm⟩ => .done ⟨⟨wr, w0⟩, ?_⟩
+    refine Served.block (leaveRefusal user code hv canonical) fun w ⟨wr, w0, wm⟩ =>
+      .done ⟨⟨wr, w0⟩, ?_⟩
     rw [wm]
     exact hv.locals
 

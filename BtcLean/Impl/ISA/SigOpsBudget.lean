@@ -83,7 +83,8 @@ theorem Budget.charge (h : Budget p H a I first x w) (v : BitVec 32)
   effect := by
     have early := h.spare first v
     have late := h.spare m v
-    have undo : ∀ y, H.records y → first y = tallied first x v y := fun y mine => (early y mine).symm
+    have undo : ∀ y, H.records y → first y = tallied first x v y := fun y mine =>
+      (early y mine).symm
     refine ⟨?_, fun y safe off => ?_, fun tab t => (k.effect.tables tab (t.same undo)).same late,
       fun c => (k.effect.cached (c.same undo)).same late⟩
     · simpa using (GoHeap.Grown.plain undo).trans (k.effect.grown.then late)
