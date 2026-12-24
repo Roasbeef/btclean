@@ -8387,3 +8387,7 @@ import BtcLean.Impl.ISA.X86.OpCheckSigPops
 import BtcLean.Impl.ISA.X86.OpCheckSigPush
 import BtcLean.Impl.ISA.X86.OpCheckSigAnswer
 import BtcLean.Impl.ISA.X86.OpCheckSigOpcode
+import BtcLean.Impl.ISA.GoBump
+import BtcLean.Impl.ISA.GoBumpAlloc
+import BtcLean.Impl.ISA.X86.GoServices
+import BtcLean.Impl.ISA.X86.GoServicesCalls
