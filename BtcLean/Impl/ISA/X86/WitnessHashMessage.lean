@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.X86.WitnessHashScript
+import BtcLean.Impl.ISA.X86.WitnessHashOperands
+import BtcLean.Impl.ISA.X86.WitnessHashBank
 import BtcLean.Impl.ISA.SerializerAmount
 import BtcLean.Script.Sighash.WitnessV0
 
@@ -32,86 +34,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {sp fs : Word} {m : Memory} {os : List (Word × Nat)}
   {g : Nat → Word} {t : State} {bytes : List UInt8} {off back o v : Word}
   {post : State → Prop}
-
-/-- A caller range that can be read and lies outside the stack block. -/
-def Foreign (p : Permissions) (sp a : Word) (n : Nat) : Prop :=
-  UserSpan p.readable a n ∧ Away sp a n
-
-/-- Part of a caller range is a caller range. -/
-theorem Foreign.field {a : Word} {n : Nat} (h : Foreign p sp a n) (o k : Nat)
-    (fits : o + k ≤ n) : Foreign p sp (a + BitVec.ofNat 64 o) k :=
-  ⟨h.1.field o k fits, DisjointRead.field h.2 o k fits⟩
-
-/-- The start of a caller range. -/
-theorem Foreign.head {a : Word} {n : Nat} (h : Foreign p sp a n) (k : Nat) (fits : k ≤ n) :
-    Foreign p sp a k := by
-  simpa using h.field 0 k (by omega)
-
-/-- The caller's transaction, script and amount as the routine reads them.
-The script has either storage form. -/
-structure Operands (p : Permissions) (sp : Word) (m : Memory) (tx row script data amt : Word)
-    (i : Nat) (body : TxBody) (input : TxIn) (code : List UInt8) (amount : UInt64) :
-    Prop where
-  /-- The transaction header is a caller range. -/
-  header : Foreign p sp tx 56
-  /-- The version is at offset 48. -/
-  version : (readLE m (tx + 48#64) 4).truncate 32 = body.version.toBitVec
-  /-- The lock time is at offset 52. -/
-  lockTime : (readLE m (tx + 52#64) 4).truncate 32 = body.lockTime.toBitVec
-  /-- The input vector starts at the first header word. -/
-  rows : readLE m tx 8 + word (104 * i) = row
-  /-- The signed input is in the transaction. -/
-  signed : body.inputs.val[i]? = some input
-  /-- The input record is a caller range. -/
-  record : Foreign p sp row 76
-  /-- The outpoint hash is at the start of the record. -/
-  txid : ShaReply.argument m row 32#64 = input.prevout.txid.bytes
-  /-- The output number follows it. -/
-  vout : (readLE m (row + 32#64) 4).truncate 32 = input.prevout.vout.toBitVec
-  /-- The sequence is at offset 72. -/
-  sequence : (readLE m (row + 72#64) 4).truncate 32 = input.sequence.toBitVec
-  /-- The script object is a caller range. -/
-  object : Foreign p sp script 32
-  /-- The object has the inline or the external form. -/
-  form : readLE m (script + 28#64) 4 = word code.length ∧ code.length ≤ 28 ∧ script = data ∨
-    readLE m (script + 28#64) 4 = word (code.length + 29) ∧ readLE m script 8 = data
-  /-- The script length fits the object. -/
-  small : code.length < 2 ^ 31
-  /-- The script bytes are a caller range. -/
-  payload : Foreign p sp data code.length
-  /-- They are the script code. -/
-  script : ShaReply.argument m data (word code.length) = code
-  /-- The amount is a caller range. -/
-  money : Foreign p sp amt 8
-  /-- It holds the spent amount. -/
-  amount : readLE m amt 8 = amount.toBitVec
-
-/-- The caller's values survive every write in the block. -/
-theorem Operands.after {tx row script data amt : Word} {i : Nat} {body : TxBody} {input : TxIn}
-    {code : List UInt8} {amount : UInt64} {heap : Memory}
-    (h : Operands p sp m tx row script data amt i body input code amount)
-    (keep : Changes (spots sp os) m heap) (fit : Within os) :
-    Operands p sp heap tx row script data amt i body input code amount := by
-  have same {a : Word} {n : Nat} (away : Foreign p sp a n) : readLE heap a n = readLE m a n :=
-    keep.read (away.2.clear fit)
-  have copy {a len : Word} (away : Foreign p sp a len.toNat) :
-      ShaReply.argument heap a len = ShaReply.argument m a len :=
-    keep.argument (away.2.clear fit)
-  have len : (word code.length).toNat = code.length := by
-    have := h.small
-    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  have size := same (h.object.field 28 4 (by decide))
-  have lead := same (h.object.head 8 (by decide))
-  exact { h with
-    version := same (h.header.field 48 4 (by decide)) ▸ h.version
-    lockTime := same (h.header.field 52 4 (by decide)) ▸ h.lockTime
-    rows := same (h.header.head 8 (by decide)) ▸ h.rows
-    txid := (copy (h.record.head 32 (by decide))).trans h.txid
-    vout := same (h.record.field 32 4 (by decide)) ▸ h.vout
-    sequence := same (h.record.field 72 4 (by decide)) ▸ h.sequence
-    form := by rw [size, lead]; exact h.form
-    script := (copy (by rw [len]; exact h.payload)).trans h.script
-    amount := (same h.money).trans h.amount }
 
 /-- The ranges changed while the preimage is written: the stack below,
 two groups of temporaries and the hash context. -/
@@ -223,19 +145,6 @@ private theorem copy8 {g' : Nat → Word} (env : Env p sp m) (h : At sp fs m g b
     (DisjointRead.atOffsets sp (by decide))
     fits user (fun u next' _ => next u next')
   rw [Scan.read_eight, val]
-
-/-- The live registers when the first field is written. -/
-structure Bank (g : Nat → Word) (sp tx script amt : Word) (i : Nat) : Prop where
-  /-- RBX holds the script object. -/
-  script : g 3 = script
-  /-- RBP holds the hash context. -/
-  ctx : g 5 = sp + ctxAt
-  /-- R13 holds the amount pointer. -/
-  amount : g 13 = amt
-  /-- R14 holds the input index. -/
-  index : g 14 = word i
-  /-- R15 holds the transaction. -/
-  tx : g 15 = tx
 
 /-- From an empty context the eleven writes produce the BIP143 preimage.
 The locals at 176, 208 and 240 supply its three hashes. -/

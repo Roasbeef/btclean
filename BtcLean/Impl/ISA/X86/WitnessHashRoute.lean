@@ -1,5 +1,8 @@
 import BtcLean.Impl.ISA.X86.WitnessHashModes
 import BtcLean.Impl.ISA.X86.WitnessHashSingle
+import BtcLean.Impl.ISA.X86.WitnessHashCached
+import BtcLean.Impl.ISA.X86.WitnessHashSeat
+import BtcLean.Impl.ISA.X86.WitnessHashPrimed
 
 /-!
   # The three hashes before the x86-64 BIP143 preimage
@@ -32,71 +35,6 @@ variable {p : Permissions} {sp fs cache tx : Word} {m heap : Memory} {G : Nat �
   {x : UInt32} {i : Nat} {body : TxBody} {off : Word} {t u : State} {a b c : List UInt8}
   {post : State → Prop}
 
-/-- A prepared PrecomputedTransactionData object. Its ready byte is at
-offset 257 and the three hashes are at 161, 193 and 225. -/
-structure Cached (p : Permissions) (sp : Word) (m : Memory) (cache : Word) (body : TxBody) :
-    Prop where
-  /-- The pointer is not null. -/
-  some : cache ≠ 0
-  /-- The hashes and the ready byte are a caller range. -/
-  area : Foreign p sp (cache + 161#64) 97
-  /-- The BIP143 hashes are ready. -/
-  ready : readLE m (cache + 257#64) 1 = 1
-  /-- The first hash covers every outpoint. -/
-  prevouts : argument m (cache + 161#64) 32#64 =
-    Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.fst))
-  /-- The second hash covers every sequence number. -/
-  sequences : argument m (cache + 193#64) 32#64 =
-    Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.snd))
-  /-- The third hash covers every output. -/
-  outputs : argument m (cache + 225#64) 32#64 = Sha256.sha256d (encodeElems body.outputs.val)
-
-/-- A part of the cached area at an offset from the object. -/
-theorem Cached.part (h : Cached p sp m cache body) (o k : Nat) (low : 161 ≤ o)
-    (fits : o + k ≤ 258) : Foreign p sp (cache + BitVec.ofNat 64 o) k := by
-  have := h.area.field (o - 161) k (by omega)
-  rwa [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_sub_of_le low] at this
-
-/-- The cache survives writes in the block. -/
-theorem Cached.after {os : List (Word × Nat)} (h : Cached p sp m cache body)
-    (keep : Changes (spots sp os) m heap) (fit : Within os) : Cached p sp heap cache body := by
-  have at_ (o : Nat) (low : 161 ≤ o) (fits : o + 32 ≤ 258) :
-      argument heap (cache + BitVec.ofNat 64 o) 32#64 =
-        argument m (cache + BitVec.ofNat 64 o) 32#64 :=
-    keep.argument ((h.part o 32 low fits).2.clear fit)
-  exact ⟨h.some, h.area,
-    ((h.part 257 1 (by decide) (by decide)).keep keep fit).trans h.ready,
-    (at_ 161 (by decide) (by decide)).trans h.prevouts,
-    (at_ 193 (by decide) (by decide)).trans h.sequences,
-    (at_ 225 (by decide) (by decide)).trans h.outputs⟩
-
-/-- The three local hashes. -/
-structure Slots (m : Memory) (sp : Word) (a b c : List UInt8) : Prop where
-  /-- The outpoint hash. -/
-  prevouts : argument m (sp + 176#64) 32#64 = a
-  /-- The sequence hash. -/
-  sequences : argument m (sp + 208#64) 32#64 = b
-  /-- The output hash. -/
-  outputs : argument m (sp + 240#64) 32#64 = c
-
-/-- Copying into the first slot. -/
-theorem Slots.first (h : Slots m sp a b c) (src : Word) :
-    Slots (fetch m (sp + 176#64) src) sp (argument m src 32#64) b c :=
-  ⟨put32_copy, (hash_other _ sp 176#64 208#64 _ _ _ _ (by decide)).trans h.sequences,
-    (hash_other _ sp 176#64 240#64 _ _ _ _ (by decide)).trans h.outputs⟩
-
-/-- Copying into the second slot. -/
-theorem Slots.second (h : Slots m sp a b c) (src : Word) :
-    Slots (fetch m (sp + 208#64) src) sp a (argument m src 32#64) c :=
-  ⟨(hash_other _ sp 208#64 176#64 _ _ _ _ (by decide)).trans h.prevouts, put32_copy,
-    (hash_other _ sp 208#64 240#64 _ _ _ _ (by decide)).trans h.outputs⟩
-
-/-- Copying into the third slot. -/
-theorem Slots.third (h : Slots m sp a b c) (src : Word) :
-    Slots (fetch m (sp + 240#64) src) sp a b (argument m src 32#64) :=
-  ⟨(hash_other _ sp 240#64 176#64 _ _ _ _ (by decide)).trans h.prevouts,
-    (hash_other _ sp 240#64 208#64 _ _ _ _ (by decide)).trans h.sequences, put32_copy⟩
-
 /-- The facts that hold from the cleared slots to the constructor. -/
 structure Route (p : Permissions) (sp : Word) (m : Memory) (G : Nat → Word) (cache tx : Word)
     (x : UInt32) (i : Nat) (body : TxBody) : Prop where
@@ -125,30 +63,6 @@ structure Route (p : Permissions) (sp : Word) (m : Memory) (G : Nat → Word) (c
   count : body.outputs.val.length ≤ 2 ^ 17
   /-- The index is a 32-bit value. -/
   small : i < 2 ^ 32
-
-/-- The routine on the way to the constructor. -/
-structure Seat (sp fs : Word) (m : Memory) (G : Nat → Word) (regs : List Nat)
-    (a b c : List UInt8) (off : Word) (t : State) : Prop where
-  /-- The program counter in SignatureHash. -/
-  pc : t.pc = here + off
-  /-- The live registers. -/
-  live : ∀ j ∈ regs, t.regs j = G j
-  /-- The thread base. -/
-  tls : t.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : t.directionFlag = false
-  /-- Only the three slots have changed. -/
-  mem : Changes (spots sp [hashes]) m t.mem
-  /-- Their contents. -/
-  slots : Slots t.mem sp a b c
-
-/-- A checked block that keeps memory moves the seat. -/
-theorem Seat.move {off' : Word} {rs qs : List Nat} (h : Seat sp fs m G rs a b c off t)
-    (path : CheckedTrace p t u) (pc : u.pc = here + off') (tls : u.fsBase = t.fsBase)
-    (sub : ∀ j ∈ qs, j ∈ rs) (regs : ∀ j ∈ qs, u.regs j = t.regs j) (mem : u.mem = t.mem) :
-    Seat sp fs m G qs a b c off' u :=
-  ⟨pc, fun j q => (regs j q).trans (h.live j (sub j q)), tls.trans h.tls,
-    path.direction.trans h.direction, mem ▸ h.mem, mem ▸ h.slots⟩
 
 /-- The end of the selection: every slot is right, or SINGLE still has
 to hash the output at the signed index. -/
@@ -319,46 +233,6 @@ theorem Route.run (r : Route p sp m G cache tx x i body)
         path3.direction.trans d2, ?_, s3⟩
       rw [mem]
       exact m2.trans (hash_changes _ sp 208#64 _ _ _ _ (by decide))
-
-/-- A bound on the changed ranges carries over to ranges that enclose them. -/
-theorem spots_cover {os qs : List (Word × Nat)} (h : Changes (spots sp os) m heap)
-    (inside : ∀ q ∈ os, ∃ r ∈ qs, (q.1 - r.1).toNat + q.2 ≤ r.2) :
-    Changes (spots sp qs) m heap := by
-  intro y gap
-  refine h y fun q mem => ?_
-  obtain ⟨o, listed, rfl⟩ := List.mem_map.mp mem
-  obtain ⟨r, own, fits⟩ := inside o listed
-  have outside := gap (sp + r.1, r.2) (List.mem_map.mpr ⟨r, own, rfl⟩)
-  have apart : DisjointRead (sp + r.1) r.2 y 1 := by
-    intro j lt
-    obtain rfl : j = 0 := by omega
-    simpa using outside
-  have := apart.storeField (o.1 - r.1).toNat o.2 fits 0 (by decide)
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc, BitVec.add_comm r.1,
-    BitVec.sub_add_cancel] at this
-  simpa using this
-
-/-- The ranges changed on the way to the main constructor. -/
-def selecting : List (Word × Nat) := [below, hashes, (368#64, 32), (400#64, 104)]
-
-/-- The state in front of the main constructor with all three hashes. -/
-structure Primed (sp fs : Word) (m : Memory) (G : Nat → Word) (body : TxBody) (i : Nat)
-    (x : UInt32) (t : State) : Prop where
-  /-- The program counter in SignatureHash. -/
-  pc : t.pc = here + 1493#64
-  /-- The stack pointer is at the bottom of the frame. -/
-  top : t.regs 4 = sp
-  /-- The script, amount, index and transaction are still in place. -/
-  live : ∀ j ∈ [3, 13, 14, 15], t.regs j = G j
-  /-- The thread base. -/
-  tls : t.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : t.directionFlag = false
-  /-- Only listed ranges have changed. -/
-  mem : Changes (spots sp selecting) m t.mem
-  /-- The slots hold the three BIP143 hashes. -/
-  slots : Slots t.mem sp (hashPrevouts (inputCommitments body) x)
-    (hashSequence (inputCommitments body) x) (hashOutputs body.outputs.val i x)
 
 /-- Every hash type reaches the main constructor with all three hashes.
 For SINGLE this includes the calls that hash one output. -/
