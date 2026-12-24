@@ -106,7 +106,7 @@ theorem Head.call (head : Head p H c code m pos out changed buf s)
   have writes : Changes c.writes s.mem t.mem := by rw [mem]; exact local_changes _
   have held := head.held.after frame writes
   refine ⟨t, path, ⟨⟨sp, g.trans head.thread, held, fun x k off =>
-    (writes x (Call.off_outside off)).trans (head.kept x k off),
+    (writes x (Call.spared_outside off)).trans (head.kept x k off),
     head.output.after owned (head.plan.room.trans inside) writes⟩, pc, link, arg, ?_, ?_⟩⟩
   · have view := head.input.view
     refine ⟨⟨?_, ?_, ?_, held.script⟩, held.tables, ?_, ?_, held.barrier⟩

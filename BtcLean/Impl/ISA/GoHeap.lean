@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Access
   * Writes that avoid the records keep the bytes in use and the room left.
   * Costs add up over consecutive steps.
   * A buffer that was free is outside every range in use.
+  * A new buffer is among the bytes that later runtime calls leave alone.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -108,6 +109,16 @@ theorem free_spare (free : ∀ i, i < n → ¬H.live m (a + BitVec.ofNat 64 i))
   have bad := free _ inside
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
   exact bad used
+
+/-- A new buffer is safe from the next runtime calls. The whole stack of the
+goroutine counts as in use, so the buffer lies outside it. -/
+theorem fresh_safe (stack : ∀ x : Word, H.floor ≤ x.toNat → x.toNat < sp.toNat → H.live m x)
+    (free : ¬H.live m x) (used : H.live heap x) : H.Safe sp heap x where
+  live := used
+  user mine := free (H.self _ _ mine)
+  high := by
+    by_contra! inside
+    exact free (stack x inside.1 inside.2)
 
 end GoHeap
 

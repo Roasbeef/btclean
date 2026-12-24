@@ -73,6 +73,12 @@ structure Reads (K : Word → Prop) (c : Call) (size : Nat) : Prop where
 routine's frame and the argument slots. -/
 def Call.Off (c : Call) (x : Word) : Prop := 329 ≤ (x - (c.sp - 104)).toNat
 
+/-- A byte that the call leaves to its caller. It lies outside both frames and
+the argument slots. The caller's own link slot, between the frame and the
+argument slots, is such a byte. -/
+def Call.Spared (c : Call) (x : Word) : Prop :=
+  296 ≤ (x - (c.sp - 104)).toNat ∧ 25 ≤ (x - (c.sp + 200)).toNat
+
 /-- The permissions and distances that the caller provides for a script of the
 given length. -/
 structure Frame (p : Permissions) (c : Call) (size : Nat) : Prop where
@@ -201,6 +207,17 @@ theorem Call.off_outside {x : Word} (off : c.Off x) : Outside c.writes x := by
   have place := x.isLt
   rcases mem with rfl | rfl <;>
     simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at off ⊢ <;>
+    omega
+
+/-- A byte that belongs to the caller is not written by a loop step. -/
+theorem Call.spared_outside {x : Word} (off : c.Spared x) : Outside c.writes x := by
+  intro r mem
+  simp only [Call.writes, List.mem_cons, List.not_mem_nil, or_false] at mem
+  have low := off.1
+  have bound := c.sp.isLt
+  have place := x.isLt
+  rcases mem with rfl | rfl <;>
+    simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at low ⊢ <;>
     omega
 
 /-- The return link and the arguments are not written either. -/

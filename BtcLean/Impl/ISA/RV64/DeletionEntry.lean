@@ -107,6 +107,37 @@ theorem Held.kept (held : Held c code pattern m)
     loaded := fun t mem i hi =>
       (kept _ ((owned.code t mem).2 i hi)).trans (held.loaded t mem i hi) }
 
+/-- A byte that the call leaves to its caller. It lies outside the frame area
+and the argument slots. The caller's own link slot, between the frame and the
+argument slots, is such a byte. -/
+def Spared (c : Call) (x : Word) : Prop :=
+  128 ≤ (x - (c.sp - 8)).toNat ∧ 40 ≤ (x - (c.sp + 128)).toNat
+
+/-- A byte outside the whole stack area belongs to the caller. -/
+theorem Spared.outer {x : Word} (off : 176 ≤ (x - (c.sp - 8)).toNat) : Spared c x := by
+  have bound := c.sp.isLt
+  have place := x.isLt
+  unfold Spared
+  simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at off ⊢
+  omega
+
+/-- The prologue writes the link slot of the frame and the argument slots. -/
+theorem findSaved_writes {sp : Word} {r : Nat → Word} :
+    Changes [(sp, 8), (sp + 128, 40)] m (findSaved m sp r) := by
+  have slot (off : Nat) (fits : off + 8 ≤ 40) (m : Memory) (v : Word) :
+      Changes [(sp, 8), (sp + 128, 40)] m (storeLE 8 m (sp + 128 + BitVec.ofNat 64 off) v) :=
+    .store (by simp) fits rfl _ _
+  have a : Changes [(sp, 8), (sp + 128, 40)] m (storeLE 8 m (sp + 0) (r 1)) :=
+    .store (by simp) (by decide : 0 + 8 ≤ 8) rfl _ _
+  have b := a.trans (slot 0 (by decide) _ (r 10))
+  have c := b.trans (slot 24 (by decide) _ (r 13))
+  have d := c.trans (slot 8 (by decide) _ (r 11))
+  have e := d.trans (slot 0 (by decide) _ (r 10))
+  have f := e.trans (slot 32 (by decide) _ (r 14))
+  have g := f.trans (slot 24 (by decide) _ (r 13))
+  have h := g.trans (slot 16 (by decide) _ (r 12))
+  simpa only [findSaved, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] using h
+
 /-- The caller's view after the return. A result as long as the script is the
 script slice itself, and a shorter one is a new buffer. -/
 structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List UInt8)
@@ -132,8 +163,8 @@ structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List U
       H.live t.mem (t.regs 10 + BitVec.ofNat 64 i)
   /-- At most this buffer was taken from the heap. -/
   grown : H.Grown (H.charge code.length) m t.mem
-  /-- Safe bytes outside the frame area are unchanged. -/
-  kept : ∀ x, H.Safe c.sp m x → 176 ≤ (x - (c.sp - 8)).toNat → t.mem x = m x
+  /-- Safe bytes that belong to the caller are unchanged. -/
+  kept : ∀ x, H.Safe c.sp m x → Spared c x → t.mem x = m x
 
 /-- The spills of the prologue establish the memory facts of the loop. -/
 theorem Entry.saved (entry : Entry p c code pattern s)
@@ -278,15 +309,19 @@ theorem findAndDelete_run (entry : Entry p c code pattern s)
     (alloc : Allocates p lib H) :
     Served p lib (Answer p H c code (findAndDelete code pattern) s.mem) s := by
   refine Served.block (entry.request frame) fun u ⟨call, link, sp, g, mem⟩ => ?_
-  have spill (x : Word) (off : 176 ≤ (x - (c.sp - 8)).toNat) : u.mem x = s.mem x := by
-    have framed : Scan.Framed s.mem u.mem c.sp 168 := by rw [mem]; exact findSaved_frame
-    refine Changes.framed framed (List.mem_singleton_self (c.sp, 168)) x fun r mem => ?_
-    obtain rfl := List.mem_singleton.mp mem
-    have bound := c.sp.isLt
-    have range := x.isLt
-    simp only [BitVec.toNat_sub, BitVec.reduceToNat] at off ⊢
-    omega
-  have before : H.Grown 0 s.mem u.mem := .plain fun x mine => spill x (owned.records x mine)
+  have spill (x : Word) (off : Spared c x) : u.mem x = s.mem x := by
+    rw [mem]
+    refine findSaved_writes x fun r mem => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · have low := off.1
+      have bound := c.sp.isLt
+      have range := x.isLt
+      simp only [BitVec.toNat_sub, BitVec.reduceToNat] at low ⊢
+      omega
+    exact off.2
+  have before : H.Grown 0 s.mem u.mem :=
+    .plain fun x mine => spill x (.outer (owned.records x mine))
   refine alloc.run call (by have := before.room; have := owned.room; omega) fun v reply => ?_
   have pc : v.pc = btcdRV64FindAndDeleteBase + 84 := reply.pc.trans link
   have safe {x : Word} (h : H.Safe c.sp s.mem x) : v.mem x = u.mem x :=
@@ -315,22 +350,23 @@ theorem findAndDelete_run (entry : Entry p c code pattern s)
   refine Served.block (enterLoop (c := { c with dst := v.regs 10 }) held fits pc
     (reply.stack.trans sp) (reply.thread.trans g) rfl) fun w head => ?_
   refine (head.returned moves fits held).mono fun t done => ?_
-  have spare (x : Word) (used : H.live s.mem x) (gap : 176 ≤ (x - (c.sp - 8)).toNat) :
+  have spare (x : Word) (used : H.live s.mem x) (gap : Spared c x) :
       t.mem x = v.mem x := by
     refine done.writes x fun r mem => ?_
     have bound := c.sp.isLt
     have range := x.isLt
     simp only [Site.writes, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl
-    · exact le_trans (show 8 ≤ 176 by decide) gap
-    · simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at gap ⊢
+    · exact le_trans (show 8 ≤ 128 by decide) gap.1
+    · have low := gap.1
+      simp only [BitVec.toNat_sub, BitVec.toNat_add, BitVec.reduceToNat] at low ⊢
       omega
     by_contra! inside
     have bad := fresh _ inside
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
     exact bad used
   have quiet : H.Grown 0 v.mem t.mem := .plain fun x mine =>
-    spare x (H.self _ x mine) (owned.records x mine)
+    spare x (H.self _ x mine) (.outer (owned.records x mine))
   exact {
     pc := done.pc
     stack := done.stack

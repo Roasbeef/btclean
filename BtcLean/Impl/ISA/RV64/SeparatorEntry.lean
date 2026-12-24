@@ -131,6 +131,28 @@ theorem prepared_frame : Scan.Framed m (prepared m sp r) sp 225 := by
   iterate 5 apply Scan.Framed.write (by decide)
   exact stripSaved_frame
 
+/-- It leaves the caller's link slot alone. -/
+theorem prepared_writes : Changes [(sp, 192), (sp + 200, 25)] m (prepared m sp r) := by
+  have low {k off : Nat} (fits : off + k ≤ 192) (m : Memory) (v : Word) :
+      Changes [(sp, 192), (sp + 200, 25)] m (storeLE k m (sp + BitVec.ofNat 64 off) v) :=
+    .store (by simp) fits rfl _ _
+  have high {k off : Nat} (fits : off + k ≤ 25) (m : Memory) (v : Word) :
+      Changes [(sp, 192), (sp + 200, 25)] m (storeLE k m (sp + 200 + BitVec.ofNat 64 off) v) :=
+    .store (by simp) fits rfl _ _
+  have saved : Changes [(sp, 192), (sp + 200, 25)] m (stripSaved m sp r) := by
+    have a := low (off := 0) (k := 8) (by decide) m (r 1)
+    have b := a.trans (high (off := 0) (k := 8) (by decide) _ (r 10))
+    have c := b.trans (high (off := 24) (k := 1) (by decide) _ (r 13))
+    have d := c.trans (high (off := 16) (k := 8) (by decide) _ (r 12))
+    have e := d.trans (high (off := 8) (k := 8) (by decide) _ (r 11))
+    have f := e.trans (high (off := 0) (k := 8) (by decide) _ (r 10))
+    simpa only [stripSaved, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] using f
+  unfold prepared stripInit
+  exact (((saved.trans (low (off := 88) (k := 88) (by decide) _ _)).trans
+    (low (off := 88) (k := 8) (by decide) _ _)).trans
+    (low (off := 96) (k := 8) (by decide) _ _)).trans
+    (low (off := 104) (k := 8) (by decide) _ _) |>.trans (low (off := 120) (k := 4) (by decide) _ _)
+
 /-- The record holds the script header at offset zero. -/
 theorem prepared_fresh : Scan.Fresh (prepared m sp r) (sp + 88) (r 10) (r 11) (r 12) := by
   have fresh := tokenizer_fresh (stripSaved m sp r) (sp - 88) (r 10) (r 11) (r 12)
@@ -176,6 +198,19 @@ private theorem off_frame {x : Word} (off : c.Off x) : 225 ≤ (x - c.sp).toNat 
   have place := x.isLt
   simp only [BitVec.toNat_sub, BitVec.reduceToNat] at off ⊢
   omega
+
+/-- The prologue does not write a byte that belongs to the caller. -/
+private theorem spared_prologue {x : Word} (off : c.Spared x) :
+    Outside [(c.sp, 192), (c.sp + 200, 25)] x := by
+  intro r mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl
+  · have low := off.1
+    have bound := c.sp.isLt
+    have place := x.isLt
+    simp only [BitVec.toNat_sub, BitVec.reduceToNat] at low ⊢
+    omega
+  exact off.2
 
 /-- The memory facts hold in the first loop state. -/
 private theorem Entry.held (entry : Entry c code s) (frame : Frame p c code.length) :
@@ -250,7 +285,7 @@ private theorem Entry.head (entry : Entry c code s) (frame : Frame p c code.leng
     stack := stack
     thread := by rw [thread, regs]; exact g.trans entry.thread
     held := held
-    kept := fun x _ off => ?_
+    kept := fun x _ off => by rw [state]; exact prepared_writes x (spared_prologue off)
     output := ⟨by simp, nofun, nofun, nofun, nofun, .plain fun x mine =>
       Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
         obtain rfl := List.mem_singleton.mp mem
@@ -264,9 +299,6 @@ private theorem Entry.head (entry : Entry c code s) (frame : Frame p c code.leng
     bufAt := nil
     capAt := nofun
     lenAt := nofun }⟩
-  exact Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
-    obtain rfl := List.mem_singleton.mp mem
-    exact off_frame off
 
 /-- Every run of removeOpcodeRaw returns the script without its separators. -/
 theorem removeSeparators_run (entry : Entry c code s) (parses : Parses code)
@@ -304,9 +336,14 @@ theorem removeSeparators_run (entry : Entry c code s) (parses : Parses code)
             exact off_frame (owned.records x mine)
         exact ⟨quiet.live, quiet.room.trans (by simp)⟩
       kept := fun x _ off => by
-        exact Changes.framed framed (List.mem_singleton_self (c.sp, 225)) x fun r mem => by
-          obtain rfl := List.mem_singleton.mp mem
-          exact off_frame off }
+        rw [mem]
+        have first : Changes [(c.sp, 192), (c.sp + 200, 25)] s.mem
+            (storeLE 8 s.mem (c.sp + 0) (s.regs 1)) :=
+          .store (by simp) (by decide : 0 + 8 ≤ 192) rfl _ _
+        have second : Changes [(c.sp, 192), (c.sp + 200, 25)] _
+            (storeLE 8 (storeLE 8 s.mem (c.sp + 0) (s.regs 1)) (c.sp + 200) (s.regs 10)) :=
+          .store (by simp) (by decide : 0 + 8 ≤ 25) (BitVec.add_zero _).symm _ _
+        exact (first.trans second) x (spared_prologue off) }
   exact Served.block (entry.head frame owned empty parses) fun t head =>
     head.returned moves alloc frame owned
 

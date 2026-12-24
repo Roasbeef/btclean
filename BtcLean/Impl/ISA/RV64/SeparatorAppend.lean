@@ -164,7 +164,7 @@ theorem Arm.append (arm : Arm p H c code m pos next out true buf s) (moves : Mov
   have held := arm.held.after frame (spots_locals writes)
   rw [ite_eq_left (by omega : pos < c.cap)] at src
   refine copied (first := false) moves frame owned ⟨sp, g.trans arm.thread, held,
-    fun x k off => (spots_locals writes x (Call.off_outside off)).trans (arm.kept x k off),
+    fun x k off => (spots_locals writes x (Call.spared_outside off)).trans (arm.kept x k off),
     arm.output.after owned (by omega) (spots_locals writes)⟩
     (input_kept arm.input held writes (spots_record frame)) ?_ at_ link dst src
     (by rw [width]; exact size) (by rw [width]; exact frame.reads.script.field _ _ (by omega))
@@ -239,7 +239,7 @@ theorem Arm.reserve (arm : Arm p H c code m pos next out false buf s) (moves : M
     final writes (spots_record frame)
   refine Served.mono (copied (first := true) (out := []) (chunk := out) (buf := v.regs 10)
     (m := m) moves frame owned ⟨sp', g'.trans (reply.thread.trans (g.trans arm.thread)), final,
-      fun x k off => (spots_locals writes x (Call.off_outside off)).trans
+      fun x k off => (spots_locals writes x (Call.spared_outside off)).trans
         ((spared x k).trans (arm.kept x k off)),
       ⟨⟨fun _ => rfl, fun _ => some⟩, fun _ => reply.read, fun _ => reply.write,
         fun _ i hi old => reply.fresh i hi (before.live _ old),

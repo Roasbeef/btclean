@@ -180,7 +180,7 @@ private theorem reply (call : Called p H c code m pos out changed buf s)
     stack := sp.trans call.stack
     thread := g.trans call.thread
     held := call.held.after frame writes
-    kept := fun x k off => (writes x (Call.off_outside off)).trans (call.kept x k off)
+    kept := fun x k off => (writes x (Call.spared_outside off)).trans (call.kept x k off)
     output := call.output.after owned room writes
     pc := pc.trans call.link
     result := result

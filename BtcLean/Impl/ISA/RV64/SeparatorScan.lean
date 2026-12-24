@@ -49,8 +49,8 @@ structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List U
       H.live t.mem (t.regs 10 + BitVec.ofNat 64 i)
   /-- At most this buffer was taken from the heap. -/
   grown : H.Grown (H.charge code.length) m t.mem
-  /-- Safe bytes outside the stack area are unchanged. -/
-  kept : ∀ x, H.Safe c.sp m x → c.Off x → t.mem x = m x
+  /-- Safe bytes that belong to the caller are unchanged. -/
+  kept : ∀ x, H.Safe c.sp m x → c.Spared x → t.mem x = m x
 
 /-- The exhausted loop returns the result of the Script rule. -/
 theorem Replied.returned (reply : Replied p H c code m code.length out changed buf 0 s)

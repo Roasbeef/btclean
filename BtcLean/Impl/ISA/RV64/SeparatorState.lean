@@ -67,8 +67,8 @@ structure Running (p : Permissions) (H : GoHeap) (c : Call) (code : List UInt8)
   thread : s.regs 27 = c.thread
   /-- The memory facts of the call. -/
   held : Held c code s.mem
-  /-- Safe bytes outside the stack area are unchanged. -/
-  kept : ∀ x, H.Safe c.sp m x → c.Off x → s.mem x = m x
+  /-- Safe bytes that belong to the caller are unchanged. -/
+  kept : ∀ x, H.Safe c.sp m x → c.Spared x → s.mem x = m x
   /-- The output so far. -/
   output : Output p H m buf code.length out changed s.mem
 
