@@ -104,7 +104,8 @@ theorem empty (h : Kept p H layout sp g depth I start first [(192, 8, link)] 0 s
 theorem enter (h : Kept p H layout sp g depth I start first [(192, 8, link)] 0 s.mem)
     (code : Linked p I start (here, btcdAMD64RemoveOpcodeRaw)) (user : Canonical p)
     (run : Runs here (sp + word 192) g s) (ptr : s.regs 0 = src) (len : s.regs 3 = word size)
-    (room : s.regs 1 = word cap) (op : s.regs 7 = 171) (positive : word size ≠ 0) :
+    (room : s.regs 1 = word cap) (op : (s.regs 7).truncate 8 = (171 : BitVec 8))
+    (positive : word size ≠ 0) :
     CheckedArrives p s fun u => Runs (here + 168) sp g u ∧ Loads sp 0 0 0 0 u.regs ∧
       Kept p H layout sp g depth I start first (tokens 80 src size cap 0 ++ args link src size cap)
         0 u.mem := by
@@ -118,7 +119,11 @@ theorem enter (h : Kept p H layout sp g depth I start first [(192, 8, link)] 0 s
   x86_block text
   simp only [zero_add_word, run.stack]
   refine h.put user code 224 1 (x := 171) (of_decide_eq_true rfl) (by decide)
-    (fun q => by rw [r7, op, readByte]; simp [storeLE]) fun q0 h text => ?_
+    (fun q => by
+      rw [r7, readByte]
+      simp only [storeLE, BitVec.sub_self, BitVec.toNat_zero, Nat.zero_lt_one, ↓reduceIte,
+        Nat.mul_zero, BitVec.ushiftRight_zero]
+      bv_decide) fun q0 h text => ?_
   go_store user code h text run 216 8 (word cap) (r1.trans room)
   go_store user code h text run 208 8 (word size) (r3.trans len)
   go_forget h [(208, 8, word size), (216, 8, word cap), (224, 1, 171), (192, 8, link)]

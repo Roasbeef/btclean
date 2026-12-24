@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.CloneBlocks
-import BtcLean.Impl.ISA.X86.ExecuteCloneByte
 import BtcLean.Impl.ISA.X86.ExecuteCloneResult
+import BtcLean.Impl.ISA.X86.GoHeader
 
 /-!
   # Between the loops of shallowCopyTx and its return on x86-64
@@ -112,18 +112,6 @@ theorem enterOutputs (h : Kept p H layout sp g depth I start mem
     by dsimp only; decide, _, .refl,
     ⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, rows, rfl, rfl, rfl, rfl, h⟩
 
-/-- Equal bytes give equal words. -/
-private theorem read_moved {m heap : Memory} {a b : Word} {size : Nat}
-    (same : ∀ i < size, heap (a + word i) = m (b + word i)) (off k : Nat) (fits : off + k ≤ size) :
-    readLE heap (a + word off) k = readLE m (b + word off) k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have byte := same (off + k) (by omega)
-    rw [word, BitVec.ofNat_add, ← BitVec.add_assoc, ← BitVec.add_assoc] at byte
-    rw [readLE, readLE, ih (by omega)]
-    exact congrArg (fun x : BitVec 8 => _ ||| (x.zeroExtend 64 <<< (8 * k))) byte
-
 /-- The result area of the copy. -/
 abbrev result (ins outs : Word) (numIn numOut : Nat) (version time : BitVec 32) : Fields :=
   [(64, 4, version.zeroExtend 64), (72, 8, ins), (80, 8, word numIn), (88, 8, word numIn),
@@ -155,45 +143,13 @@ theorem deliver (h : Kept p H layout sp g depth I start mem
     (h.get user 128 64 (by decide)) (h.grant user 64 64 (by decide)) v11 v2)) ?_
   rintro w ⟨wpc, w4, w14, -, w46, w47, wmem⟩
   rw [vmem, tmem] at wmem
-  have writes : Changes [(sp + word 64, 64)] s.mem w.mem := by
-    rw [wmem]
-    exact Changes.framed (Execute.copyFields_span _ _ _ 8 8 le_rfl (by decide))
-      (List.mem_singleton_self _)
-  have kept := h.wrote (k := 0) (rs := [(64, 64)]) writes (Nat.zero_le _)
-    (fun w mem => .inr ⟨_, .head _, by obtain rfl := List.mem_singleton.mp mem; exact .refl _⟩)
-    (of_decide_eq_true rfl) (by decide)
-  have moved (off k : Nat) (x : Word) (fits : off + k ≤ 64)
-      (mem : (128 + off, k, x) ∈ header ins outs numIn numOut version time ++ args link tx) :
-      readLE w.mem (sp + word (64 + off)) k = x := by
-    have bytes : ∀ i < 64, w.mem (sp + word 64 + word i) = s.mem (sp + word 128 + word i) := by
-      intro i hi
-      rw [wmem]
-      exact Execute.cloneByte (n := 8) (by decide) (by omega)
-    have eq := read_moved bytes off k fits
-    rw [BitVec.add_assoc, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add,
-      ← BitVec.ofNat_add] at eq
-    exact eq.trans (h.holds _ mem)
-  refine ⟨⟨wpc, w4.trans (v4.trans (BitVec.sub_add_cancel _ _)), w14.trans (v14.trans run.thread),
-    w46.trans (v46.trans run.low), w47.trans (v47.trans run.high)⟩, { kept with
-    holds := fun q mem => ?_
-    inside := fun q mem => ?_ }⟩
-  · rcases List.mem_append.mp mem with mem | mem
-    · simp only [result, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact moved 0 4 _ (by decide) (by field_mem)
-      · exact moved 8 8 _ (by decide) (by field_mem)
-      · exact moved 16 8 _ (by decide) (by field_mem)
-      · exact moved 24 8 _ (by decide) (by field_mem)
-      · exact moved 32 8 _ (by decide) (by field_mem)
-      · exact moved 40 8 _ (by decide) (by field_mem)
-      · exact moved 48 8 _ (by decide) (by field_mem)
-      exact moved 56 4 _ (by decide) (by field_mem)
-    exact kept.holds q (List.mem_append_right _ mem)
-  rcases List.mem_append.mp mem with mem | mem
-  · simp only [result, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      exact of_decide_eq_true rfl
-  exact kept.inside q (List.mem_append_right _ mem)
+  have kept := h.transfer (src := 128) (dst := 64) (size := 8)
+    [(0, 4, version.zeroExtend 64), (8, 8, ins), (16, 8, word numIn), (24, 8, word numIn),
+      (32, 8, outs), (40, 8, word numOut), (48, 8, word numOut), (56, 4, time.zeroExtend 64)]
+    wmem (by decide) (of_decide_eq_true rfl) (by decide) (by moved_mem)
+  go_forget kept (result ins outs numIn numOut version time ++ args link tx)
+  exact ⟨⟨wpc, w4.trans (v4.trans (BitVec.sub_add_cancel _ _)), w14.trans (v14.trans run.thread),
+    w46.trans (v46.trans run.low), w47.trans (v47.trans run.high)⟩, kept⟩
 
 /-- The routine returns the header of the copy. -/
 theorem leave (h : Kept p H layout sp g depth I start mem
