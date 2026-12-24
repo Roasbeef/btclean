@@ -9,13 +9,21 @@ import BtcLean.Impl.ISA.TaprootChosen
 
   Checked claims:
   * The contract names the registers of the call and the new selection.
+
+  The garbage collector is not marking during the call, so the write barrier
+  flag is off.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Taproot
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Taproot
+open BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
+
+/-- The write barrier flag is an input, and it is off. -/
+def Quiet (p : Permissions) (I : Word → Prop) (start : Memory) : Prop :=
+  Span (fun x => p.readable x ∧ I x) btcdRV64Barrier 4 ∧ readLE start btcdRV64Barrier 4 = 0
 
 /-- The closure at `c` changes the selection by `f`. It may use `depth` bytes
 of stack and takes at most `price` from the heap. -/
