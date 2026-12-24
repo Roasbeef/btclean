@@ -36,7 +36,7 @@ structure Copied (H : Heap (Data p)) (S : Word × Nat) (base m heap : Memory)
   /-- The object. -/
   script : HeapScript heap (sp + 48#64) data cap code
   /-- The helper's storage. -/
-  work : HeapWork H S base heap (scriptBlocks data cap code ++ mine) k
+  work : HeapWork H S base heap (scriptBlocks data cap ++ mine) k
   /-- The written slots. -/
   keeps : H.Keeps (spots sp copySpots) m heap
   /-- The signature version. -/
@@ -78,10 +78,10 @@ theorem copyCode (cover : lib.Covers (heapLibrary H)) (linked : Linked p s.mem)
   · have run := copyInline (f := f) (fs := tls) linked room top first last short read away
     obtain ⟨-, t, path, pc, fs, top', kept', keep, size, kind, copied⟩ := run
     refine .code path (next t (sp + 48#64) 0 ⟨pc, top', fun j mem => (kept' j mem).trans
-      (kept j mem), fs, path.direction.trans df⟩ ⟨⟨.inl ⟨short, rfl, ?_⟩, copied.trans bytes⟩,
+      (kept j mem), fs, path.direction.trans df⟩ ⟨⟨.inl ⟨short, rfl, rfl, ?_⟩, copied.trans bytes⟩,
       ?_, .changes keep ?_, kind⟩)
     · rwa [BitVec.add_assoc]
-    · rw [scriptBlocks, ite_eq_left short]
+    · rw [scriptBlocks_none]
       exact (work.changes keep fun q mem =>
         ⟨S, List.mem_cons_self, slots_part inside (by decide) q mem⟩).fewer
     · exact fun q mem => work.owned ⟨S, List.mem_cons_self, slots_part inside (by decide) q mem⟩
@@ -167,7 +167,7 @@ theorem copyCode (cover : lib.Covers (heapLibrary H)) (linked : Linked p s.mem)
     · exact (after (48, 8) (by decide)).trans k48
     · rw [BitVec.add_assoc]
       exact (after (56, 4) (by decide)).trans k56
-    · rw [scriptBlocks, ite_eq_right short]
+    · rw [scriptBlocks_some long]
       exact work4
     · have own1 : ∀ q ∈ spots sp copySpots, H.Owned m q.1 q.2 := fun q mem =>
         work.owned (slots _ (by decide) q mem)

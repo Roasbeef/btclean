@@ -69,4 +69,18 @@ theorem differ (a : Word) (pos : 0 < n) (small : n < 2 ^ 64) : (a + word n == a)
   rw [none] at this
   exact absurd this (by simpa using pos.ne)
 
+/-- Small counts survive sign extension from 32 bits. -/
+theorem signed (small : n < 2 ^ 31) : ((word n).truncate 32).signExtend 64 = word n := by
+  have low : ((word n).truncate 32).toNat = n := by
+    simp only [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, word, BitVec.toNat_ofNat]
+    omega
+  apply BitVec.eq_of_toInt_eq
+  rw [BitVec.toInt_signExtend_of_le (by decide), BitVec.toInt_eq_toNat_of_lt (by omega),
+    BitVec.toInt_eq_toNat_of_lt (by rw [value (by omega)]; omega), low, value (by omega)]
+
+/-- Halving a count by a shift. -/
+theorem half (small : n < 2 ^ 64) : word n >>> 1 = word (n / 2) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, value small, value (by omega), Nat.shiftRight_eq_div_pow, pow_one]
+
 end BtcLean.Impl.ISA.X86.Counts

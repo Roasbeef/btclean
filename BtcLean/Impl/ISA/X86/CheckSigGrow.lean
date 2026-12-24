@@ -34,10 +34,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 structure Grown (H : Heap (Data p)) (S : Word × Nat) (base before after : Memory)
     (mine rs : List (Word × Nat)) (k : Nat) (obj data : Word) (cap : Nat) (bytes : List UInt8) :
     Prop where
-  /-- The fields of the object. -/
-  block : ScriptBlock after obj data cap bytes.length
-  /-- The contents. -/
-  bytes : ShaReply.argument after data (word bytes.length) = bytes
+  /-- The object. -/
+  script : HeapScript after obj data cap bytes
   /-- The storage in use. -/
   work : HeapWork H S base after ((data, cap) :: mine) k
   /-- The bound on the changes. -/
@@ -57,8 +55,8 @@ theorem GrowSaved.after {heap : Memory} {guard : Word} (h : GrowSaved m sp g gua
 
 /-- The ranges that a call may change: the object, the stack below the
 caller and the old block. -/
-def growRanges (sp obj data : Word) (cap : Nat) (bytes : List UInt8) : List (Word × Nat) :=
-  (sp - BitVec.ofNat 64 4112, 4160) :: (obj, 32) :: scriptBlocks data cap bytes
+def growRanges (sp obj data : Word) (cap : Nat) : List (Word × Nat) :=
+  (sp - BitVec.ofNat 64 4112, 4160) :: (obj, 32) :: scriptBlocks data cap
 
 /-- The whole frame of the function, seen from the caller. -/
 theorem growFrame (sp : Word) {os : List (Word × Nat)}
@@ -71,7 +69,7 @@ theorem growFrame (sp : Word) {os : List (Word × Nat)}
   rwa [BitVec.sub_eq_add_neg]
 
 /-- An inline script moves to its first block. -/
-theorem growFirst (ses : Session p H lib S base fs) (frame : StackFrame S 4112 48 sp)
+private theorem growFirst (ses : Session p H lib S base fs) (frame : StackFrame S 4112 48 sp)
     (call : Calling (sp + 48#64) fs g m grow back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (work : HeapWork H S base u.mem mine (k + 1))
     (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4112, 4160) (obj, 32))
@@ -79,7 +77,7 @@ theorem growFirst (ses : Session p H lib S base fs) (frame : StackFrame S 4112 4
     (short : bytes.length ≤ 28) (field : readLE u.mem (obj + 28#64) 4 = word bytes.length)
     (contents : ShaReply.argument u.mem obj (word bytes.length) = bytes)
     (next : ∀ v d, CallSite (sp + 48#64) fs g back v →
-      Grown H S base u.mem v.mem mine (growRanges sp obj obj 0 bytes) k obj d c bytes →
+      Grown H S base u.mem v.mem mine (growRanges sp obj obj 0) k obj d c bytes →
       Served p lib post v) :
     Served p lib post u := by
   have small : c < 2 ^ 31 := lt_of_le_of_lt limit (by decide)
@@ -89,10 +87,6 @@ theorem growFirst (ses : Session p H lib S base fs) (frame : StackFrame S 4112 4
   have read : UserSpan p.readable obj 32 := span_part ses.read own (by norm_num)
   have link := call.link
   have top := call.top
-  have ranges : growRanges sp obj obj 0 bytes =
-      [(sp - BitVec.ofNat 64 4112, 4160), (obj, 32)] := by
-    rw [growRanges, scriptBlocks, ite_eq_left short]
-  rw [ranges] at next
   have canary := ses.canary work
   obtain ⟨pc, r, f, m1, tls⟩ := u
   obtain ⟨rfl, rfl, -, -, kept⟩ := call
@@ -203,10 +197,10 @@ theorem growFirst (ses : Session p H lib S base fs) (frame : StackFrame S 4112 4
   refine .code path3 (.code path4 (.code path5 (next v5 (r2 0) ⟨pc5, top5, kept5, fs5, ?_⟩ ?_)))
   · exact path5.direction.trans (path4.direction.trans (path3.direction.trans df2))
   · rw [mem5]
-    exact ⟨block4, contents4, work4, trail4⟩
+    exact ⟨⟨.inr ⟨large, block4⟩, contents4⟩, work4, trail4⟩
 
 /-- An external script gets a block of the new size. -/
-theorem growAgain (ses : Session p H lib S base fs) (frame : StackFrame S 4112 48 sp)
+private theorem growAgain (ses : Session p H lib S base fs) (frame : StackFrame S 4112 48 sp)
     (call : Calling (sp + 48#64) fs g m grow back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47)
     (work : HeapWork H S base u.mem ((data, cap) :: mine) (k + 1))
@@ -313,6 +307,26 @@ theorem growAgain (ses : Session p H lib S base fs) (frame : StackFrame S 4112 4
   · exact path5.direction.trans (path4.direction.trans df2)
   · rw [mem5]
     subst len
-    exact ⟨block4, contents4, work4, trail4⟩
+    exact ⟨⟨.inr ⟨large, block4⟩, contents4⟩, work4, trail4⟩
+
+/-- Growing keeps the script and replaces its storage. -/
+theorem growScript (ses : Session p H lib S base fs) (frame : StackFrame S 4112 48 sp)
+    (call : Calling (sp + 48#64) fs g m grow back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47)
+    (work : HeapWork H S base u.mem (scriptBlocks data cap ++ mine) (k + 1))
+    (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4112, 4160) (obj, 32))
+    (script : HeapScript u.mem obj data cap bytes)
+    (dst : u.regs 7 = obj) (want : u.regs 6 = word c) (large : 28 < c) (limit : c ≤ heapLimit)
+    (fits : bytes.length ≤ c)
+    (next : ∀ v d, CallSite (sp + 48#64) fs g back v →
+      Grown H S base u.mem v.mem mine (growRanges sp obj data cap) k obj d c bytes →
+      Served p lib post v) :
+    Served p lib post u := by
+  rcases script.form with ⟨short, rfl, rfl, field⟩ | ⟨some, block⟩
+  · exact growFirst ses frame call df user work own gap dst want large limit short field
+      script.bytes next
+  · rw [growRanges, scriptBlocks_some some] at *
+    exact growAgain ses frame call df user work own gap dst want large limit block fits
+      script.bytes rfl next
 
 end BtcLean.Impl.ISA.X86.CheckSig
