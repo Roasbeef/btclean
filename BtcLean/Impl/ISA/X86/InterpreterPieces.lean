@@ -25,6 +25,8 @@ private def loopRaw := isa_region coreAMD64EvalScript 490 1746
 private def tailRaw := isa_region coreAMD64EvalScript 8016 647
 private def dupRaw := isa_region coreAMD64EvalScript 6656 258
 private def midRaw := isa_region coreAMD64EvalScript 9663 744
+private def hashRaw := isa_region coreAMD64EvalScript 2564 534
+private def digestRaw := isa_region coreAMD64EvalScript 9523 140
 
 /-- The loop, the push opcodes and the common exit. -/
 def loopCode := loopRaw.val
@@ -38,6 +40,12 @@ def dupCode := dupRaw.val
 /-- The short copies of DUP and the exit for a short stack. -/
 def midCode := midRaw.val
 
+/-- The hash opcodes. -/
+def hashCode := hashRaw.val
+
+/-- The two digests of HASH160. -/
+def digestCode := digestRaw.val
+
 /-- The parts of EvalScript that a simple script can reach. -/
 inductive Piece where
   /-- The loop, the push opcodes and the common exit. -/
@@ -48,6 +56,10 @@ inductive Piece where
   | dup
   /-- The short copies of DUP and the exit for a short stack. -/
   | mid
+  /-- The hash opcodes. -/
+  | hash
+  /-- The two digests of HASH160. -/
+  | digest
 
 /-- The offset of the part. -/
 def Piece.offset : Piece → Nat
@@ -55,6 +67,8 @@ def Piece.offset : Piece → Nat
   | .tail => 8016
   | .dup => 6656
   | .mid => 9663
+  | .hash => 2564
+  | .digest => 9523
 
 /-- The linked address of the part. -/
 def Piece.base (k : Piece) : Word := coreAMD64EvalScriptBase + BitVec.ofNat 64 k.offset
@@ -65,6 +79,8 @@ def Piece.image : Piece → Array (BitVec 8)
   | .tail => tailCode
   | .dup => dupCode
   | .mid => midCode
+  | .hash => hashCode
+  | .digest => digestCode
 
 /-- Each part is a slice of the function. -/
 private theorem Piece.slice (k : Piece) :
@@ -75,6 +91,8 @@ private theorem Piece.slice (k : Piece) :
   · exact ⟨_, by decide +kernel, tailRaw.property⟩
   · exact ⟨_, by decide +kernel, dupRaw.property⟩
   · exact ⟨_, by decide +kernel, midRaw.property⟩
+  · exact ⟨_, by decide +kernel, hashRaw.property⟩
+  · exact ⟨_, by decide +kernel, digestRaw.property⟩
 
 variable {p : Permissions} {m : Memory}
 

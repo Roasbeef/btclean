@@ -92,7 +92,7 @@ theorem Stage.sha {s : CoreSha.Service} (sha : lib.Covers (CoreSha.library p))
       entry.scratch, ?_⟩
     rw [obj]
     exact ⟨room'.load _ _ (by decide), room'.store _ _ (by decide),
-      obj ▸ Calling.belowSlot call (by decide)⟩
+      Calling.belowSlot call (by decide)⟩
   exact .cover sha ⟨s, full, needs⟩ fun v reply => by
     obtain ⟨keep, effect⟩ := reply.2 s call.pc
     exact next v (call.returned reply.1) keep effect
