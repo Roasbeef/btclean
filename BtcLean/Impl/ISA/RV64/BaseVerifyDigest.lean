@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteLegacyDigestCall
 import BtcLean.Impl.ISA.RV64.LegacyDigest
 import BtcLean.Impl.ISA.RV64.RemovalRun
-import BtcLean.Impl.ISA.RV64.VerifySite
+import BtcLean.Impl.ISA.RV64.BaseVerifySite
 import BtcLean.Impl.ISA.Spend.DeletionParses
 
 /-!
@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.Spend.DeletionParses
     keep their values.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Verify
+namespace BtcLean.Impl.ISA.RV64.BaseVerify
 
 open BtcLean.Script (pushEncoding findAndDelete)
 open BtcLean.Script.Sighash (legacyBody)
@@ -338,4 +338,4 @@ theorem Removed.digest (at_ : Removed p H S V c result spent m t)
     own := ⟨done.read.1, fun i hi => ⟨done.read.2 i hi, here.used.free_off held (done.fresh i hi),
       GoHeap.fresh_safe here.used.whole (done.fresh i hi) (done.live i hi)⟩⟩ }
 
-end BtcLean.Impl.ISA.RV64.Verify
+end BtcLean.Impl.ISA.RV64.BaseVerify

@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.RV64.RemovalSite
     calcSignatureHash.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Verify
+namespace BtcLean.Impl.ISA.RV64.BaseVerify
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
@@ -373,4 +373,4 @@ theorem Env.legacy {buf : Word} {cap : Nat} {result : List UInt8}
     tx := Legacy.spans_mono (fun _ => each) env.tx
     lined := env.lined }
 
-end BtcLean.Impl.ISA.RV64.Verify
+end BtcLean.Impl.ISA.RV64.BaseVerify

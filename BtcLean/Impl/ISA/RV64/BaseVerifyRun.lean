@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteProofInvoke
 import BtcLean.Impl.ISA.RV64.ExecuteProofLeave
 import BtcLean.Impl.ISA.RV64.ExecuteProofReturn
 import BtcLean.Impl.ISA.RV64.ExecuteProofRoute
-import BtcLean.Impl.ISA.RV64.VerifyRecord
+import BtcLean.Impl.ISA.RV64.BaseVerifyRecord
 
 /-!
   # The whole RV64 call of the base verifier
@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.RV64.VerifyRecord
   * Only the stack area and free heap memory change.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Verify
+namespace BtcLean.Impl.ISA.RV64.BaseVerify
 
 open BtcLean.Script (pushEncoding findAndDelete)
 open BtcLean.Script.Sighash (legacyBody)
@@ -442,4 +442,4 @@ theorem verdict_checkEcdsa {ctx : Script.SpendContext} (last : sig.getLast? = so
   rw [last, body, index]
   rfl
 
-end BtcLean.Impl.ISA.RV64.Verify
+end BtcLean.Impl.ISA.RV64.BaseVerify

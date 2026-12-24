@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteProofDer
 import BtcLean.Impl.ISA.RV64.ExecuteProofDigest
 import BtcLean.Impl.ISA.RV64.ExecuteProofSubmit
-import BtcLean.Impl.ISA.RV64.VerifyDigest
+import BtcLean.Impl.ISA.RV64.BaseVerifyDigest
 
 /-!
   # The RV64 base verifier fills its verification record
@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.VerifyDigest
     this record and with no signature cache.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Verify
+namespace BtcLean.Impl.ISA.RV64.BaseVerify
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
@@ -281,4 +281,4 @@ theorem Digested.submit (at_ : Digested p H S V c msg spent m t)
     bytes := by rw [vmem]; exact ⟨at_.bytes.1, stored_after at_.bytes.2 at_.bytes.1 at_.own step⟩
     own := by rw [vmem]; exact at_.own.mono fun _ h => h.after step }
 
-end BtcLean.Impl.ISA.RV64.Verify
+end BtcLean.Impl.ISA.RV64.BaseVerify
