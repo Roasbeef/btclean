@@ -99,9 +99,10 @@ theorem Route.last (r : Route p sp m G cache tx x i body)
   · have : j ∈ live := (by decide : ∀ j ∈ rest, j ∈ live) j q
     exact (regs j this).trans (h.live j this)
   · rw [mem]
-    exact h.mem.trans (hash_changes _ sp 240#64 _ _ _ _ (by decide))
+    exact h.mem.trans (hash_block (fetch_changes _ sp 240#64 _) (by decide))
   · rw [mem]
-    have s := h.slots.third (cache + 225#64)
+    have s := h.slots.third (fetch_changes _ sp 240#64 (cache + 225#64))
+      (fetch_copy _ _ _)
     rw [cached.outputs] at s
     obtain ⟨one, two⟩ := Bool.or_eq_false_iff.mp full
     rw [hashOutputs, one, two]
@@ -189,7 +190,8 @@ theorem Route.run (r : Route p sp m G cache tx x i body)
     · rw [h1.mem.read (clearSpot sp 44#64 4 (by decide))]
       exact r.kind
     obtain ⟨pc, tls, regs, rax, mem⟩ := hu
-    have s2 := h1.slots.first (cache + 161#64)
+    have s2 := h1.slots.first (fetch_changes _ sp 176#64 (cache + 161#64))
+      (fetch_copy _ _ _)
     rw [c1.prevouts, ← mem] at s2
     have hp : hashPrevouts (inputCommitments body) x =
         Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.fst)) := by
@@ -197,7 +199,7 @@ theorem Route.run (r : Route p sp m G cache tx x i body)
     rw [← hp] at s2
     have m2 : Changes (spots sp [hashes]) m t2.mem := by
       rw [mem]
-      exact h1.mem.trans (hash_changes _ sp 176#64 _ _ _ _ (by decide))
+      exact h1.mem.trans (hash_block (fetch_changes _ sp 176#64 _) (by decide))
     have l2 : ∀ j ∈ live, t2.regs j = G j := fun j q => (regs j q).trans (h1.live j q)
     have d2 := path2.direction.trans h1.direction
     have e2 := r.env.within m2 (by decide)
@@ -227,12 +229,13 @@ theorem Route.run (r : Route p sp m G cache tx x i body)
       · rw [l2 12 (by decide), r.part]
         exact (part_test x).trans some
       obtain ⟨pc, tls', regs, mem⟩ := hu
-      have s3 := s2.second (cache + 193#64)
+      have s3 := s2.second (fetch_changes _ sp 208#64 (cache + 193#64))
+        (fetch_copy _ _ _)
       rw [c2.sequences, ← mem, ← hs] at s3
       refine r.last some ⟨pc, fun j q => (regs j q).trans (l2 j q), (tls'.trans tls).trans h1.tls,
         path3.direction.trans d2, ?_, s3⟩
       rw [mem]
-      exact m2.trans (hash_changes _ sp 208#64 _ _ _ _ (by decide))
+      exact m2.trans (hash_block (fetch_changes _ sp 208#64 _) (by decide))
 
 /-- Every hash type reaches the main constructor with all three hashes.
 For SINGLE this includes the calls that hash one output. -/

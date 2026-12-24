@@ -168,8 +168,8 @@ theorem signatureHash {tx row script data amt cache : Word} {input : TxIn} {code
   have anyone := live2.anyone
   have partly := live2.partly
   rw [type_load kind] at anyone partly
-  obtain ⟨blanked, z1, z2, z3⟩ := blank_spec s1.mem sp
-  rw [← mem2] at blanked z1 z2 z3
+  obtain ⟨blanked, zeros⟩ := blank_spec s1.mem sp
+  rw [← mem2] at blanked zeros
   have route : Route p sp s1.mem s2.regs cache tx x i body := {
     env := env1
     top := top2
@@ -184,7 +184,7 @@ theorem signatureHash {tx row script data amt cache : Word} {input : TxIn} {code
     count := r.outputCount
     small := by omega }
   refine .code (path1.trans path2) (route.primed (fs := s.fsBase) anyone
-    ⟨pc2, fun _ _ => rfl, tls2, path2.direction.trans d1, blanked, ⟨z1, z2, z3⟩⟩
+    ⟨pc2, fun _ _ => rfl, tls2, path2.direction.trans d1, blanked, zeros⟩
     (fun out single at_ => ?_) fun s3 h3 => ?_)
   · obtain ⟨row, data, eq, rec⟩ := r.output out single at_
     exact ⟨row, data, by rw [out24.keep done in0]; exact eq, rec.after done in0⟩

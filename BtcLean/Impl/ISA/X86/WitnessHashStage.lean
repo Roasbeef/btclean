@@ -103,21 +103,6 @@ theorem writes_in (call : Call k sp fs g' tmp ctx back u) (kind : k ≠ .finaliz
   · exact .inr rfl
   · exact .inl own
 
-/-- A message in the receiver survives changes elsewhere. -/
-theorem buffered_after {heap : Memory} {qs : List (Word × Nat)} (h : Buffered m ctx bytes)
-    (keep : Changes qs m heap) (gap : Clear qs ctx 104) : Buffered heap ctx bytes := by
-  refine ⟨?_, (keep.read (gap.field 96 8 (by decide))).trans h.count, h.fits, ?_⟩
-  · rw [← h.state]
-    unfold Core.Sha.chaining
-    congr 1
-    funext i
-    rw [keep.read (gap.field (4 * i.val) 4 (by omega))]
-  intro i hi
-  have fit : 32 + (Core.Sha.pending bytes).length ≤ 104 := by
-    rw [Core.Sha.pending_length]
-    omega
-  exact (keep.byte (gap.field 32 _ fit) hi).trans (h.buffer i hi)
-
 /-- The routine at a fixed offset with a message in its context. -/
 structure Stage (sp fs : Word) (m : Memory) (rs : List (Word × Nat)) (ctx : Word)
     (g : Nat → Word) (bytes : List UInt8) (off : Word) (t : State) : Prop
@@ -145,7 +130,7 @@ theorem entry_data (h : Stage sp fs m rs ctx g bytes off t)
     {ts : List (Word × Nat)} (temps : Changes ts t.mem tmp) (gap : Clear ts ctx 104) :
     Buffered u.mem (u.regs 7) bytes := by
   rw [call.mem, call.obj]
-  exact buffered_after (buffered_after h.data temps gap)
+  exact (h.data.changes temps gap).changes
     (linkIn (rs := [(sp + below.1, below.2)]) sp _ tmp (by simp))
     (Clear.single w.usable.apart)
 

@@ -90,11 +90,6 @@ theorem live_all {P : Nat → Prop} :
     (∀ j ∈ live, P j) ↔ P 2 ∧ P 3 ∧ P 4 ∧ P 12 ∧ P 13 ∧ P 14 ∧ P 15 := by
   simp [live]
 
-/-- A caller hash copied into a local slot. -/
-def fetch (m : Memory) (a b : Word) : Memory :=
-  put32 m a (readLE m b 8) (readLE m (b + 8#64) 8) (readLE m (b + 16#64) 8)
-    (readLE m (b + 24#64) 8)
-
 /-- A repeated 32-bit move has no further effect. -/
 theorem twice (y : Word) : BitVec.zeroExtend 64 (BitVec.truncate 32
     (BitVec.zeroExtend 64 (BitVec.truncate 32 y))) =
