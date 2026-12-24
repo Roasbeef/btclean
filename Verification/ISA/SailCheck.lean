@@ -53,6 +53,7 @@ private def normalize : instruction → Option Instruction
   | .ITYPE (i, a, d, .ADDI) => some (.addi (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .SLTIU) => some (.sltiu (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .XORI) => some (.xori (regNo d) (regNo a) (i.signExtend 64))
+  | .ITYPE (i, a, d, .ORI) => some (.ori (regNo d) (regNo a) (i.signExtend 64))
   | .ITYPE (i, a, d, .ANDI) => some (.andi (regNo d) (regNo a) (i.signExtend 64))
   | .ADDIW (i, a, d) => some (.addiw (regNo d) (regNo a) (i.signExtend 64))
   | .RTYPEW (b, a, d, .ADDW) => some (.addw (regNo d) (regNo a) (regNo b))
@@ -966,7 +967,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
-  | .addi .. | .andi .. | .xori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
+  | .addi .. | .andi .. | .xori .. | .ori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
   | .sltiu .. | .srl .. | .mul .. | .mulhu .. | .mulw ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..

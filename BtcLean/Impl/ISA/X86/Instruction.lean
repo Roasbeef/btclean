@@ -43,6 +43,7 @@ inductive Instruction where
   | setcc (condition : Nat) (dst : Operand)
   | orByte (dst src : Nat)
   | bor (wide : Bool) (dst src : Nat)
+  | borImm (wide : Bool) (dst : Nat) (imm : BitVec 64)
   | cmp (wide : Bool) (a b : Operand)
   | bt (reg bit : Nat)
   | cmov (condition dst : Nat) (src : Operand)
