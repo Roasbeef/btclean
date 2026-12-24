@@ -8305,3 +8305,13 @@ import BtcLean.Impl.ISA.X86.LegacyWorked
 import BtcLean.Impl.ISA.X86.LegacyPrepare
 import BtcLean.Impl.ISA.X86.LegacyDeliver
 import BtcLean.Impl.ISA.X86.LegacyRun
+import BtcLean.Impl.ISA.X86.EcdsaVerifies
+import BtcLean.Impl.ISA.X86.EcdsaNeeds
+import BtcLean.Impl.ISA.X86.EcdsaRecord
+import BtcLean.Impl.ISA.X86.EcdsaCheck
+import BtcLean.Impl.ISA.X86.EcdsaDispatch
+import BtcLean.Impl.ISA.X86.BaseVerifyCall
+import BtcLean.Impl.ISA.X86.BaseVerifyBlocks
+import BtcLean.Impl.ISA.X86.BaseVerifyNeeds
+import BtcLean.Impl.ISA.X86.BaseVerifyGiven
+import BtcLean.Impl.ISA.X86.BaseVerifyRun

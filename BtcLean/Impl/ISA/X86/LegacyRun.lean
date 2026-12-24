@@ -39,7 +39,7 @@ def charge (H : GoHeap) (fee size : Nat) (m : Memory) (tx : Word) : Nat :=
   H.charge size + (Clone.charge H m tx + (H.charge 32 + fee))
 
 /-- The transaction copy costs the same after steps that keep the transaction. -/
-private theorem charge_kept {P : Word → Prop} {m heap : Memory}
+theorem charge_kept {P : Word → Prop} {m heap : Memory}
     (same : ∀ x, P x → heap x = m x) (spans : Spans P m tx) :
     count heap (tx + 8) = count m (tx + 8) ∧ count heap (tx + 32) = count m (tx + 32) ∧
       Clone.charge H heap tx = Clone.charge H m tx := by

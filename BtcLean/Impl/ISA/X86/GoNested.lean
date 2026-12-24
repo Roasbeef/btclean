@@ -98,11 +98,19 @@ theorem Shortened.source {src : Word} {code result : List UInt8} {cap : Nat} {r 
   exact Reads.source (by simpa using (Source.owned (new.owned f)).reads.field 0 _ (by omega))
 
 /-- The result fits in its slice. -/
+theorem Shortened.capacity {src : Word} {code result : List UInt8} {cap : Nat} {r : Nat → Word}
+    (h : Shortened p H src code result cap r m heap) (fits : code.length ≤ cap)
+    (limit : cap < 2 ^ 63) : ∃ n, r 1 = word n ∧ result.length ≤ n ∧ n < 2 ^ 63 := by
+  rcases h.place with ⟨rfl, _, room⟩ | ⟨size, le, few, _, room, _⟩
+  · exact ⟨cap, room, fits, limit⟩
+  exact ⟨size, room, le, by omega⟩
+
+/-- The length register does not exceed the capacity register. -/
 theorem Shortened.enough {src : Word} {code result : List UInt8} {cap : Nat} {r : Nat → Word}
     (h : Shortened p H src code result cap r m heap) (fits : code.length ≤ cap)
     (limit : cap < 2 ^ 63) : (r 3).toNat ≤ (r 1).toNat := by
-  rw [h.len]
-  rcases h.place with ⟨rfl, _, room⟩ | ⟨size, le, few, _, room, _⟩ <;>
-    rw [room, word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat] <;> omega
+  obtain ⟨n, room, le, small⟩ := h.capacity fits limit
+  rw [h.len, room, word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
 
 end BtcLean.Impl.ISA.X86
