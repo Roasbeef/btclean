@@ -19284,3 +19284,4 @@ end Tests.AxiomAudit
 #assert_axioms BtcLean.Impl.ISA.X86.BaseVerify.verify_run
 #assert_axioms BtcLean.Impl.ISA.X86.SigParse.keyEncoding_run
 #assert_axioms BtcLean.Impl.ISA.X86.SigParse.signatureEncoding_run
+#assert_axioms BtcLean.Impl.ISA.X86.SigParse.parser_run
