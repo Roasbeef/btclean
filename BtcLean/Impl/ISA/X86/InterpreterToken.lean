@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.InterpreterReaderGrow
   * For any script suffix the call returns the reference result, and the
     vector holds the payload.
   * At most one request is used. The old block is replaced or kept.
-  * No other storage of the caller changes.
+  * No other storage of the caller changes, and a new block was free.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -34,7 +34,7 @@ theorem replaceBlock (ses : Session p H lib S base fs) (frame : StackFrame S 657
     (push : Payload op tail cap' n) (fit : n ≤ (tail.drop cap').length)
     (filled : Filled H S base sp fs old ptr new cap mine k u op tail cap' n s)
     (next : ∀ v, CallSite sp fs g back v →
-      H.Keeps (tokenRanges sp old cap) u.mem v.mem →
+      HeapTrail H (tokenRanges sp old cap) u.mem v.mem [(new, n)] →
       HeapWork H S base v.mem ((new, n) :: mine) k →
       TokenRead sp ptr new n (op :: tail) v → Served p lib post v) :
     Served p lib post s := by
@@ -52,7 +52,7 @@ theorem replaceBlock (ses : Session p H lib S base fs) (frame : StackFrame S 657
     refine publishToken ses frame h user work work3 (h.script trail3.keeps) push fit mid3 ready
       nonnull List.mem_cons_self df3 data3 fun v site keep read => next v site ?_
         (frame.changes work3 keep fitSlots) read
-    refine (trail3.changes keep (frame.owned work3 fitSlots) fun q mem => ?_).keeps
+    refine trail3.changes keep (frame.owned work3 fitSlots) fun q mem => ?_
     obtain ⟨z, own, part⟩ := spots_parts (sp := sp) (os := publishSlots) (zs := tokenSlots)
       (by decide) q mem
     exact ⟨z, List.mem_append_left _ (List.mem_append_left _ own), part⟩
@@ -194,7 +194,7 @@ theorem readToken (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
     (h : TokenCall p H fs sp g m back ptr old cap prev bytes u) (user : back.toNat < 2 ^ 47)
     (work : HeapWork H S base u.mem (scriptBlocks old cap ++ mine) (k + 1))
     (next : ∀ v new cap', CallSite sp fs g back v →
-      H.Keeps (tokenRanges sp old cap) u.mem v.mem →
+      HeapTrail H (tokenRanges sp old cap) u.mem v.mem (scriptBlocks new cap') →
       HeapWork H S base v.mem (scriptBlocks new cap' ++ mine) k →
       TokenRead sp ptr new cap' bytes v → Served p lib post v) :
     Served p lib post u := by
@@ -206,7 +206,10 @@ theorem readToken (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
       rcases List.mem_append.mp mem with mem | mem
       · exact ⟨S, List.mem_cons_self, frame.slots (os := tokenSlots) (by decide) r mem⟩
       · exact ⟨r, List.mem_cons_of_mem _ (List.mem_append_left _ mem), .refl⟩
-    exact next v old cap site (.changes keep fun r mem => work.owned (inside r mem))
+    have trail := (HeapTrail.start.changes keep (fun r mem => work.owned (inside r mem))
+      fun r mem => ⟨r, List.mem_append_left _ mem, .refl⟩).listed fun b mem =>
+        List.mem_append_right (spots sp tokenSlots) mem
+    exact next v old cap site (List.append_nil (scriptBlocks old cap) ▸ trail)
       (work.changes keep inside).fewer read
   · obtain ⟨s, op, tail, cap', n, path, rfl, len, large⟩ :=
       parseLarge ses frame h work (not_le.mp fits)
@@ -214,6 +217,7 @@ theorem readToken (ses : Session p H lib S base fs) (frame : StackFrame S 65760 
       replaceBlock ses frame h user work large.push large.fit filled
         fun w site keep work2 read => ?_)
     have pos := (work2.usable _ List.mem_cons_self).2
+    rw [← blocks_some (ptr := new) (cap := n) (by simp only at pos; omega)] at keep
     refine next w new n site keep ?_ read
     rwa [blocks_some (by simp only at pos; omega)]
 

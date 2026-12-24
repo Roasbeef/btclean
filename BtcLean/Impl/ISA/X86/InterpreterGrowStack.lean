@@ -11,7 +11,7 @@ import BtcLean.Impl.ISA.X86.InterpreterGrowMoved
     vector, and all other elements are unchanged.
   * The new outer block has room for twice as many headers. The old one
     has been released.
-  * At most two requests are used.
+  * At most two requests are used, and their blocks were free before.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -33,7 +33,8 @@ def Grown (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
     (cap : Nat) (rows : List StackRow) (bytes : List UInt8) (mine : List (Word × Nat)) (k : Nat)
     (start : Memory) : Prop :=
   ∀ v array a, CallSite (sp + 112#64) fs g back v →
-    H.Keeps (growRanges sp vec out cap) start v.mem →
+    HeapTrail H (growRanges sp vec out cap) start v.mem
+      (scriptBlocks a bytes.length ++ [(array, 24 * grown rows.length)]) →
     HeapWork H S base v.mem (stackBlocks array (grown rows.length)
       (rows ++ [⟨a, bytes.length, bytes⟩]) ++ mine) k →
     StackVector v.mem vec array (grown rows.length) (rows ++ [⟨a, bytes.length, bytes⟩]) →
@@ -48,7 +49,8 @@ private theorem growReturn (ses : Session p H lib S base fs) (linked : Linked p 
       rows.length) (growEntry + 433) t)
     (work : HeapWork H S base t.mem (stackBlocks array (grown rows.length)
       (rows ++ [⟨a, bytes.length, bytes⟩]) ++ mine) k)
-    (trail : HeapTrail H (growRange sp :: scriptBlocks out (24 * cap)) u.mem t.mem news)
+    (trail : HeapTrail H (growRange sp :: scriptBlocks out (24 * cap)) u.mem t.mem
+      (scriptBlocks a bytes.length ++ [(array, 24 * grown rows.length)]))
     (room : readLE t.mem (sp + 16#64) 8 = word (grown rows.length))
     (saved : Slots t.mem sp (growSaved g (readLE base (fs + 40#64) 8) back))
     (headers : RowsAt t.mem array (rows ++ [⟨a, bytes.length, bytes⟩])) (some : array ≠ 0)
@@ -96,7 +98,7 @@ private theorem growReturn (ses : Session p H lib S base fs) (linked : Linked p 
   obtain ⟨-, w, path2, pc2, top2, kept2, tls2, mem2⟩ :=
     growLeave (f := f1) (code.trace path1) space top1 ses.tls (ses.canary work1) saved1 user
   refine .code (path1.trans path2) (next w array a ⟨pc2, top2, kept2, tls2,
-    path2.direction.trans (path1.direction.trans df)⟩ (mem2 ▸ trail1.keeps) (mem2 ▸ work1) ?_)
+    path2.direction.trans (path1.direction.trans df)⟩ (mem2 ▸ trail1) (mem2 ▸ work1) ?_)
   rw [mem2]
   exact ⟨first, by simpa using last, stop, by omega, by unfold grown; omega,
     ⟨fun eq => absurd eq pos, fun eq => absurd eq some⟩, headers1⟩
