@@ -19205,5 +19205,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyFalse_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptDelete.remove
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptDelete.Removed.cleanup
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.lock
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.handled
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.checkSig
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.answer
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.AtLock.refuse
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.keyRun
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.KeyRun.witness
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.Returned.readback
+#assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.StackBackup.agree_pubKey
+#assert_axioms BtcLean.Impl.ISA.Spend.scriptCode_pos
 
 end Tests.AxiomAudit

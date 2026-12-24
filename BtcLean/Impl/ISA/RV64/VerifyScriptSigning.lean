@@ -105,7 +105,7 @@ def Decides (encode : Point → Vector UInt8 64) (compact : Nat → Nat → Vect
     (tx : Tx) (i : Nat) (signed : BtcLean.Script) (signature key : List UInt8) (r : Nat → Word)
     (w : State) (ok : Bool) : Prop :=
   (ok = false ∧ ¬Spend.HasKeyShape key ∧ ∃ y t, Steps w y ∧ Decided false r w y t) ∨
-  ∃ method q, signature.getLast? = some method ∧ Steps w q ∧
+  Spend.HasKeyShape key ∧ ∃ method q, signature.getLast? = some method ∧ Steps w q ∧
     q.pc = coreRV64SignatureHashBase ∧
     DigestReturn tx i signed method q fun x =>
       VerifyReplies encode compact signature key x ok fun y => ∃ t, Decided ok r w y t
@@ -136,7 +136,7 @@ theorem AtChecker.decides
       obtain ⟨a, copied⟩ := h.copyKey good
       obtain ⟨b, taken⟩ := copied.copySignature h.args good space bound
       obtain ⟨q, call⟩ := taken.callHash h.args last bound width
-      exact .inr ⟨method, q, last, call.path, call.pc,
+      exact .inr ⟨good, method, q, last, call.path, call.pc,
         call.digest limits selected codePos tokens bound width fun ready =>
           ready.replies rep h.args bound good top even fixed'⟩
     obtain ⟨y, steps, answer⟩ := h.reject keyPos keyBound good
@@ -145,12 +145,12 @@ theorem AtChecker.decides
       good, y, t, steps, done⟩
 
 /-- The statement is inhabited: some reply sequence returns the decision. -/
-theorem Decides.witness (h : Decides encode compact tx i signed signature key r w ok)
-    (keyBound : key.length ≤ 65) : ∃ y t, Decided ok r w y t := by
-  rcases h with ⟨no, _, y, t, _, done⟩ | ⟨_, _, _, _, _, run⟩
+theorem Decides.witness (h : Decides encode compact tx i signed signature key r w ok) :
+    ∃ y t, Decided ok r w y t := by
+  rcases h with ⟨no, _, y, t, _, done⟩ | ⟨good, _, _, _, _, _, run⟩
   · exact ⟨y, t, no ▸ done⟩
   obtain ⟨x, replies⟩ := run.witness
-  obtain ⟨y, t, done⟩ := replies.witness keyBound
+  obtain ⟨y, t, done⟩ := replies.witness (by have := keyCopyLength good; omega)
   exact ⟨y, t, done⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck

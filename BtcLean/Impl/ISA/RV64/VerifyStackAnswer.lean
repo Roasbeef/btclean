@@ -165,8 +165,8 @@ theorem AtLock.answer (h : AtLock flags sig pk tokens array capacity items t)
   cases ok with
   | false =>
     obtain ⟨head, item⟩ := falseItem store mem
-    obtain ⟨result, finished⟩ := home.finishFalse exited.success small sized nonempty limit head item
-      (by omega) (Eval.Payload.freshPrior store.contents.2.2 fun x old => .inl old)
+    obtain ⟨result, finished⟩ := home.finishFalse exited.success small sized nonempty limit
+      head item (by omega) (Eval.Payload.freshPrior store.contents.2.2 fun x old => .inl old)
     exact ⟨result, ⟨z, out, done, exited, finished⟩⟩
   | true =>
     obtain ⟨result, finished⟩ := home.finishTrue exited.success small sized nonempty limit

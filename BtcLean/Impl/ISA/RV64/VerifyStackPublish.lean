@@ -118,8 +118,8 @@ theorem Reply.publish (h : Reply pk ok c w) (small : pk.length ≤ 10000)
   obtain ⟨text, _⟩ := loaded.interpreter small
   obtain ⟨d, choose, loc, slot, source, _, kept, still⟩ :=
     selectResult (r := b.regs) (m := b.mem) ok
-      (last := headers room.slots + word (24 * room.slots)) spare text ex ((held.1 2 (by decide)).trans top)
-      ((held.1 9 (by decide)).trans dst) value header
+      (last := headers room.slots + word (24 * room.slots)) spare text ex
+      ((held.1 2 (by decide)).trans top) ((held.1 9 (by decide)).trans dst) value header
   rw [← ret] at choose
   have now := loaded.trace choose
   have all := held.trans kept

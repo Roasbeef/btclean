@@ -147,7 +147,8 @@ theorem leaveMain {s : State}
 
 /-- An empty item returns failure with error two. -/
 theorem Home.finishFalse (h : Home flags script items empty out) (yes : out.regs 10 = 1)
-    (small : script.length ≤ 10000) (sized : Sized items) (nonempty : items ≠ []) (limit : items.length ≤ 1000)
+    (small : script.length ≤ 10000) (sized : Sized items) (nonempty : items ≠ [])
+    (limit : items.length ≤ 1000)
     (stack : Output.Header out.mem (sp + 56) array (array + 24) (array + word (24 * capacity)))
     (item : Output.Header out.mem array 0 0 0) (room : 0 < capacity)
     (slots : Heap.Fresh live permissions.readable permissions.writable 0 0 array
@@ -212,7 +213,8 @@ theorem Home.finishFalse (h : Home flags script items empty out) (yes : out.regs
 
 /-- A true item returns success, or an unexpected witness its own error. -/
 theorem Home.finishTrue (h : Home flags script items empty out) (yes : out.regs 10 = 1)
-    (small : script.length ≤ 10000) (sized : Sized items) (nonempty : items ≠ []) (limit : items.length ≤ 1000)
+    (small : script.length ≤ 10000) (sized : Sized items) (nonempty : items ≠ [])
+    (limit : items.length ≤ 1000)
     (other : Nonmatching permissions out.mem 0x3000
       (Slots (templateLow sp) sp (fun _ _ => True)))
     (stack : MainStack permissions live out.mem sp array capacity [(ptr, [1])])

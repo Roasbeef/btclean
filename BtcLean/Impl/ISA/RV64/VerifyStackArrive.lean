@@ -43,7 +43,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A script in the fixture's heap form that is neither P2SH nor a witness
 program passes both template tests. -/
 theorem noTemplate {script : List UInt8} (h : ScriptImage script m) (small : script.length ≤ 10000)
-    (hash : Script.isPayToScriptHash script = false) (program : Script.witnessProgram? script = none) :
+    (hash : Script.isPayToScriptHash script = false)
+    (program : Script.witnessProgram? script = none) :
     Nonmatching permissions m 0x3000 (Slots (templateLow sp) sp (fun _ _ => True)) := by
   have lay := ordered small
   have storage : Core.Storage m 0x3000 0x10000 script.length := by
@@ -109,7 +110,8 @@ theorem AtLock.home (h : AtLock flags sig pk tokens array capacity items t)
       cursor c index)
     (view : WitnessView permissions (memory sig pk) 0x4900 empty)
     (carry : ∀ {a k}, Untouched a k → readLE out.mem a k = readLE c.mem a k)
-    (back : out.pc = coreRV64VerifyScriptBase + 328) (restore : GetOp.Restored t.regs out.regs) (image : ScriptImage pk out.mem) :
+    (back : out.pc = coreRV64VerifyScriptBase + 328)
+    (restore : GetOp.Restored t.regs out.regs) (image : ScriptImage pk out.mem) :
     Home flags pk items empty out := by
   have same {a : Word} {k : Nat} (safe : Untouched a k) : readLE out.mem a k = readLE t.mem a k :=
     (carry safe).trans (h.untouched at' safe)
