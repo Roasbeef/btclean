@@ -1,14 +1,14 @@
 import BtcLean.Impl.ISA.X86.ScriptHashCopyCode
 
 /-!
-  # The release code of VerifyScript on x86-64
+  # The release of the stack copy on x86-64
 
-  At the end VerifyScript releases the copy of the stack and then the stack.
-  In each it releases the elements first and then the outer block.
+  At the end VerifyScript releases the copy of the stack. It releases the
+  elements first and then the outer block.
 
   Checked claims:
   * Each element with a block is released with its capacity.
-  * The function returns its verdict and restores its caller's registers.
+  * After that, or without a copy, the release of the stack starts.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
