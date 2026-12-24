@@ -69,7 +69,8 @@ theorem growLeave (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top 
   x86_steps 1 linked ex room [top, s40, canary, BitVec.sub_self, beq_self_eq_true, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte]
   x86_block linked
-  simp only [top, BitVec.ofNat_eq_ofNat, BitVec.reduceAdd, s56, s64, s72, s80, s88, s96, s104, calleeSaved_all]
+  simp only [top, BitVec.ofNat_eq_ofNat, BitVec.reduceAdd, s56, s64, s72, s80, s88, s96,
+    s104, calleeSaved_all]
   refine ⟨by stack_access room, by stack_access room, by stack_access room, by stack_access room,
     by stack_access room, by stack_access room, by stack_access room, user, trivial, trivial, ?_⟩
   simp
