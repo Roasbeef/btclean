@@ -59,22 +59,44 @@ theorem dupRoom (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     by simp [calleeSaved, put_apply]⟩, rfl⟩
 
 /-- Memory after the header of the empty copy has been cleared three times. -/
-private def blank (m : Memory) (place : Word) : Memory :=
+def blank (m : Memory) (place : Word) : Memory :=
   storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m (place + 16#64)
     0#64) place 0#64) (place + 8#64) 0#64) (place + 16#64) 0#64) place 0#64) (place + 8#64) 0#64)
     (place + 8#64) 0#64
 
 /-- The whole header is zero. -/
-private theorem blank_zero (m : Memory) (place : Word) : readLE (blank m place) place 8 = 0#64 ∧
+theorem blank_zero (m : Memory) (place : Word) : readLE (blank m place) place 8 = 0#64 ∧
     readLE (blank m place) (place + 8#64) 8 = 0#64 ∧
     readLE (blank m place) (place + 16#64) 8 = 0#64 := by
   unfold blank
   refine ⟨?_, ?_, ?_⟩ <;> x86_norm [BitVec.add_zero]
 
 /-- Only the header has changed. -/
-private theorem blank_changes : Changes [(place, 24)] m (blank m place) := by
+theorem blank_changes : Changes [(place, 24)] m (blank m place) := by
   unfold blank
   field_changes
+
+/-- The new header and the end of the stack after an empty push. -/
+theorem blank_pushed (apart : Apart (place, 24) (vec, 24)) :
+    Changes [(place, 24), (vec + 8#64, 8)] m
+        (storeLE 8 (blank m place) (vec + 8#64) (place + 24#64)) ∧
+      readLE (storeLE 8 (blank m place) (vec + 8#64) (place + 24#64)) place 8 = 0 ∧
+      readLE (storeLE 8 (blank m place) (vec + 8#64) (place + 24#64)) (place + 8#64) 8 = 0 ∧
+      readLE (storeLE 8 (blank m place) (vec + 8#64) (place + 24#64)) (place + 16#64) 8 = 0 ∧
+      readLE (storeLE 8 (blank m place) (vec + 8#64) (place + 24#64)) (vec + 8#64) 8 =
+        place + 24#64 := by
+  have slot : (vec + 8#64, 8) ∈ [(place, 24), (vec + 8#64, 8)] := by simp
+  obtain ⟨z0, z8, z16⟩ := blank_zero m place
+  have gap' : DisjointRead vec 24 place 24 := apart.symm.reads
+  have h8 : DisjointRead (vec + 8#64) 8 (place + 8#64) 8 :=
+    (gap'.storeField 8 8 (by decide)).field 8 8 (by decide)
+  have h0 : DisjointRead (vec + 8#64) 8 place 8 := by
+    simpa using (gap'.storeField 8 8 (by decide)).field 0 8 (by decide)
+  have h16 : DisjointRead (vec + 8#64) 8 (place + 16#64) 8 :=
+    (gap'.storeField 8 8 (by decide)).field 16 8 (by decide)
+  exact ⟨(Changes.wider blank_changes).trans (.store slot (off := 0) (by decide) (by simp) _ _),
+    (h0.read_store _ _).trans z0, (h8.read_store _ _).trans z8, (h16.read_store _ _).trans z16,
+    StackReads.eight _ _ _⟩
 
 /-- The copy of an empty element needs no block. -/
 theorem dupEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)

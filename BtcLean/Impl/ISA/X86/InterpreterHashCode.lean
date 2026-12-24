@@ -128,7 +128,7 @@ private theorem hashFill {d e : Word} (linked : Linked p m) (zero : r 0 = 0#64)
       fun j n0 n1 => by simp [put_apply, n0, n1], high⟩
 
 /-- Storing the value that is already there changes nothing. -/
-private theorem same_store {a : Word} (at_ : readLE m a 8 = vec) : storeLE 8 m a vec = m := by
+theorem same_store {a : Word} (at_ : readLE m a 8 = vec) : storeLE 8 m a vec = m := by
   funext x
   simp only [storeLE]
   split
