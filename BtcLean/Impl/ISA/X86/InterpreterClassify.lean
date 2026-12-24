@@ -154,7 +154,7 @@ theorem tokenCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (counted : readLE m (sp + 100#64) 4 = word count) :
     CheckedArrives p ⟨evalEntry + 533, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 1008 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 6 = word op ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 1 ∧ t.regs 6 = word op ∧
       t.mem = storeLE 4 m (sp + 100#64) (word (count + 1))) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
@@ -169,7 +169,7 @@ theorem tokenCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     Counts.span, Counts.distance, Counts.value (n := n) (by omega), under, Bool.not_true] 518
   have slot := room.store 100#64 4 (by decide)
   refine ⟨⟨room.load _ _ (by decide), slot⟩, ?_⟩
-  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl,
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl, rfl,
     congrArg (storeLE 4 m _) (Counts.add count 1)⟩
 
 /-- The 202nd counted opcode leaves the loop. -/

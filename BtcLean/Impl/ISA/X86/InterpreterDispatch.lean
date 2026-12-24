@@ -74,7 +74,7 @@ private theorem direct (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
     (enabled : readLE m (sp + 112#64) 4 = 4294967295#64) :
     CheckedArrives p ⟨evalEntry + 1008, r, f, m, fs⟩ (fun t =>
       t.pc = handler op ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 6 = word op ∧ t.mem = m) := by
+      t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧ t.regs 6 = word op ∧ t.mem = m) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -92,15 +92,15 @@ private theorem direct (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
   · run_blocks 7 []
     refine jump 39 table read (by decide) (by decide) ?_
     exact ⟨by dsimp only; decide +kernel, _, .refl, by dsimp only; decide +kernel, rfl, top,
-      frame, rfl, code, rfl⟩
+      frame, rfl, rfl, code, rfl⟩
   · run_blocks 7 []
     refine jump 90 table read (by decide) (by decide) ?_
     exact ⟨by dsimp only; decide +kernel, _, .refl, by dsimp only; decide +kernel, rfl, top,
-      frame, rfl, code, rfl⟩
+      frame, rfl, rfl, code, rfl⟩
   · run_blocks 7 []
     refine jump 93 table read (by decide) (by decide) ?_
     exact ⟨by dsimp only; decide +kernel, _, .refl, by dsimp only; decide +kernel, rfl, top,
-      frame, rfl, code, rfl⟩
+      frame, rfl, rfl, code, rfl⟩
 
 /-- The two comparisons lie between the disabled opcodes. -/
 private theorem listed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -111,7 +111,7 @@ private theorem listed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
     (enabled : readLE m (sp + 112#64) 4 = 4294967295#64) :
     CheckedArrives p ⟨evalEntry + 1008, r, f, m, fs⟩ (fun t =>
       t.pc = handler op ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 6 = word op ∧ t.mem = m) := by
+      t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧ t.regs 6 = word op ∧ t.mem = m) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -132,11 +132,11 @@ private theorem listed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
   · run_blocks 5 [clear, Bool.false_eq_true]
     refine jump 56 table read (by decide) (by decide) ?_
     exact ⟨by dsimp only; decide +kernel, _, .refl, by dsimp only; decide +kernel, rfl, top,
-      frame, rfl, code, rfl⟩
+      frame, rfl, rfl, code, rfl⟩
   · run_blocks 5 [clear, Bool.false_eq_true]
     refine jump 57 table read (by decide) (by decide) ?_
     exact ⟨by dsimp only; decide +kernel, _, .refl, by dsimp only; decide +kernel, rfl, top,
-      frame, rfl, code, rfl⟩
+      frame, rfl, rfl, code, rfl⟩
 
 /-- The counted opcode jumps to its handler. -/
 theorem tokenNamed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -147,7 +147,7 @@ theorem tokenNamed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (enabled : readLE m (sp + 112#64) 4 = 4294967295#64) :
     CheckedArrives p ⟨evalEntry + 1008, r, f, m, fs⟩ (fun t =>
       t.pc = handler op ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 6 = word op ∧ t.mem = m) := by
+      t.regs 12 = r 12 ∧ t.regs 13 = r 13 ∧ t.regs 6 = word op ∧ t.mem = m) := by
   by_cases mid : op ∈ [0x87, 0x88]
   · exact listed linked room table read top frame code mid counted few enabled
   · refine direct linked room table read top frame code ?_ counted few enabled

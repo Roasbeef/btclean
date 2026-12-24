@@ -27,6 +27,12 @@ private def dupRaw := isa_region coreAMD64EvalScript 6656 258
 private def midRaw := isa_region coreAMD64EvalScript 9663 744
 private def hashRaw := isa_region coreAMD64EvalScript 2564 534
 private def digestRaw := isa_region coreAMD64EvalScript 9523 140
+private def startRaw := isa_region coreAMD64EvalScript 0 490
+private def equalRaw := isa_region coreAMD64EvalScript 3342 146
+private def shortRaw := isa_region coreAMD64EvalScript 10860 540
+private def compareRaw := isa_region coreAMD64EvalScript 17729 459
+private def verifyRaw := isa_region coreAMD64EvalScript 12710 37
+private def checkRaw := isa_region coreAMD64EvalScript 13627 505
 
 /-- The loop, the push opcodes and the common exit. -/
 def loopCode := loopRaw.val
@@ -46,6 +52,24 @@ def hashCode := hashRaw.val
 /-- The two digests of HASH160. -/
 def digestCode := digestRaw.val
 
+/-- The prologue. -/
+def startCode := startRaw.val
+
+/-- The size tests of EQUAL, EQUALVERIFY and CHECKSIG. -/
+def equalCode := equalRaw.val
+
+/-- Exits for a short stack. -/
+def shortCode := shortRaw.val
+
+/-- The body of EQUAL and EQUALVERIFY. -/
+def compareCode := compareRaw.val
+
+/-- The end of a VERIFY opcode that succeeds. -/
+def verifyCode := verifyRaw.val
+
+/-- The body of CHECKSIG. -/
+def checkCode := checkRaw.val
+
 /-- The parts of EvalScript that a simple script can reach. -/
 inductive Piece where
   /-- The loop, the push opcodes and the common exit. -/
@@ -60,6 +84,18 @@ inductive Piece where
   | hash
   /-- The two digests of HASH160. -/
   | digest
+  /-- The prologue. -/
+  | start
+  /-- The size tests of EQUAL, EQUALVERIFY and CHECKSIG. -/
+  | equal
+  /-- Exits for a short stack. -/
+  | short
+  /-- The body of EQUAL and EQUALVERIFY. -/
+  | compare
+  /-- The end of a VERIFY opcode that succeeds. -/
+  | verify
+  /-- The body of CHECKSIG. -/
+  | check
 
 /-- The offset of the part. -/
 def Piece.offset : Piece → Nat
@@ -69,6 +105,12 @@ def Piece.offset : Piece → Nat
   | .mid => 9663
   | .hash => 2564
   | .digest => 9523
+  | .start => 0
+  | .equal => 3342
+  | .short => 10860
+  | .compare => 17729
+  | .verify => 12710
+  | .check => 13627
 
 /-- The linked address of the part. -/
 def Piece.base (k : Piece) : Word := coreAMD64EvalScriptBase + BitVec.ofNat 64 k.offset
@@ -81,6 +123,12 @@ def Piece.image : Piece → Array (BitVec 8)
   | .mid => midCode
   | .hash => hashCode
   | .digest => digestCode
+  | .start => startCode
+  | .equal => equalCode
+  | .short => shortCode
+  | .compare => compareCode
+  | .verify => verifyCode
+  | .check => checkCode
 
 /-- Each part is a slice of the function. -/
 private theorem Piece.slice (k : Piece) :
@@ -93,6 +141,12 @@ private theorem Piece.slice (k : Piece) :
   · exact ⟨_, by decide +kernel, midRaw.property⟩
   · exact ⟨_, by decide +kernel, hashRaw.property⟩
   · exact ⟨_, by decide +kernel, digestRaw.property⟩
+  · exact ⟨_, by decide +kernel, startRaw.property⟩
+  · exact ⟨_, by decide +kernel, equalRaw.property⟩
+  · exact ⟨_, by decide +kernel, shortRaw.property⟩
+  · exact ⟨_, by decide +kernel, compareRaw.property⟩
+  · exact ⟨_, by decide +kernel, verifyRaw.property⟩
+  · exact ⟨_, by decide +kernel, checkRaw.property⟩
 
 variable {p : Permissions} {m : Memory}
 
