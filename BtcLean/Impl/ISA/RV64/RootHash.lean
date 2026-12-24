@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ControlWords
 import BtcLean.Impl.ISA.RV64.JoinWindow
 import BtcLean.Impl.ISA.RV64.LeafHashRun
 import BtcLean.Impl.ISA.RV64.TreeSteps
@@ -174,11 +175,6 @@ theorem rootCount (code : Linked p I start (root, btcdRV64TapscriptRootHash))
     intro q mem
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
     tauto)⟩, rfl, rfl⟩
-
-/-- A small number stays the same as a signed number. -/
-theorem small_int {n : Nat} (small : n < 2 ^ 63) : (word n).toInt = n := by
-  have num : (word n).toNat = n := Nat.mod_eq_of_lt (by omega)
-  rw [BitVec.toInt_eq_toNat_of_lt (by omega), num]
 
 /-- With another node the function calls the branch hash. -/
 theorem rootNode (code : Linked p I start (root, btcdRV64TapscriptRootHash))

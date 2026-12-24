@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.TreeCost
 import BtcLean.Impl.ISA.RV64.LeafHash
 
 /-!
@@ -29,9 +30,6 @@ def Hashed (p : Permissions) (H : GoHeap) (n : Nat) (hash : List UInt8) (cost : 
     (s t : State) : Prop :=
   Back s t ∧ ShaReply.argument t.mem (s.regs 2 + 8) 32 = hash ∧
     GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, n)] cost s.mem t.mem
-
-/-- The heap that the leaf hash takes at most. -/
-def leafCost (H : GoHeap) (fee : Nat) : Nat := H.charge 40 + fee + fee + fee
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link kind src len cap o d : Word}
   {D depth e fee cost size most : Nat} {I : Word → Prop} {start : Memory} {s : State} {l : Fields}
