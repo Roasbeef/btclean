@@ -1213,6 +1213,14 @@ the parser reaches the public-key primitive with the original empty
 slice and the return word for +331. The existing positive-key reply
 declines this zero-length input for every scratch choice.
 
+The additive [empty-key response](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParseReply.lean)
+uses the existing parser memory effect. Its three checks are the
+public-key primitive's PC, the +331 link and the zero key length.
+The Script length check rejects the empty argument. For every scratch
+choice, the [x86-64 caller](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParseExit.lean)
+observes zero in AL, preserves its return word and branches to +398
+without a signature parser call. This is the internal key error path.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

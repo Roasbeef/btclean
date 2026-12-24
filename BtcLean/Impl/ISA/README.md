@@ -3693,6 +3693,12 @@ Checked claims:
   [checked request](X86/EngineWitnessZeroKeyParseCall.lean) preserves
   the signature and the readable zero-length key descriptor.
   `KeyParserCall.emptyKeyArguments` proves the old reply declines it.
+* [zeroKeyParseReply_iff](X86/EngineWitnessZeroKeyParseReply.lean)
+  characterizes the x86-64 reply at the public-key parser by its
+  entry, return word and zero key length. `zeroKeyParseReply_disjoint`
+  excludes the previous service.
+  [KeyParserCall.answerZeroKey](X86/EngineWitnessZeroKeyParseExit.lean)
+  returns a zero byte and reaches the key error branch at +398.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
