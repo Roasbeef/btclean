@@ -47,28 +47,27 @@ instance (depth size : Nat) (iter code : Word) : Decidable (ReadFrame depth size
   unfold ReadFrame
   infer_instance
 
-/-- One token of the suffix `bytes` at `ptr` is read. -/
-theorem readTokenAt {size : Nat} {it op : Word} (fits : ReadFrame depth size it op)
+/-- The arguments of one call meet the entry conditions of the reader. -/
+theorem reader_entry {size : Nat} {it op : Word} (fits : ReadFrame depth size it op)
     (code : Linked p u.mem)
-    (call : Calling sp fs g m coreAMD64GetOpBase back u) (df : u.directionFlag = false)
-    (user : back.toNat < 2 ^ 47) (room : StackRoom p depth size 0 sp)
+    (call : Calling sp fs g m coreAMD64GetOpBase back u) (room : StackRoom p depth size 0 sp)
     (tls : UserSpan p.readable (fs + 40#64) 8)
     (away : DisjointRead (sp - BitVec.ofNat 64 depth) (depth + size) (fs + 40#64) 8)
-    (iter : u.regs 7 = sp + it) (dst : u.regs 2 = sp + op) (null : u.regs 1 = 0)
+    (iter : u.regs 7 = sp + it) (dst : u.regs 2 = sp + op)
     (stop : u.regs 6 = ptr + word bytes.length) (cursor : readLE u.mem (sp + it) 8 = ptr)
     (gap : DisjointRead (sp - BitVec.ofNat 64 depth) (depth + size) ptr bytes.length)
     (read : UserSpan p.readable ptr bytes.length) (small : bytes.length < 2 ^ 31)
     (data : ShaReply.argument u.mem ptr (word bytes.length) = bytes) :
-    ∃ v, CheckedTrace p u v ∧ CallSite sp fs g back v ∧
-      Changes (spots sp (readSlots it op)) u.mem v.mem ∧
-      Core.ReadResult bytes ptr (readLE v.mem (sp + it) 8) (readLE v.mem (sp + op) 4)
-        (v.regs 0) := by
+    GetOp.area u.regs = ⟨sp + 18446744073709551520#64, sp + it, sp + op⟩ ∧
+      u.regs 4 = sp + 18446744073709551608#64 ∧
+      (GetOp.area u.regs).Entry 88 coreAMD64GetOpBase coreAMD64GetOp u.mem ptr (u.regs 6) bytes ∧
+      (GetOp.area u.regs).Clear 88 (fs + 40) 8 ∧ (GetOp.area u.regs).Clear 88 (u.regs 4) 8 ∧
+      GetOp.ReaderAccess p coreAMD64GetOpBase fs u.regs ptr bytes.length := by
   obtain ⟨parts, -, -, itOp, scratchIt, scratchOp, linkIt, linkOp⟩ := fits
   have low96 := parts _ List.mem_cons_self
   have one := parts _ (List.mem_cons_of_mem _ List.mem_cons_self)
   have two := parts _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   dsimp only at low96 one two
-  have link := call.link
   have ex := (code .read).2
   have image := (code .read).1
   simp only [Code.base, Code.image] at ex image
@@ -109,31 +108,52 @@ theorem readTokenAt {size : Nat} {it op : Word} (fits : ReadFrame depth size it 
     · have low := (read.2 0 (by omega)).1
       simp only [BitVec.add_zero] at low
       omega
-  have entry : (GetOp.area r).Entry 88 coreAMD64GetOpBase coreAMD64GetOp m1 ptr (r 6) bytes := by
-    refine ⟨?_, ?_, ?_, clear fun i lt => ?_, image, clear gap, ⟨?_, small, fun i lt => ?_⟩, ?_⟩
-    · rw [area]
-      exact DisjointRead.atOffsets sp fun i => le_trans (show 88 ≤ 96 by decide) (scratchIt i)
-    · rw [area]
-      exact DisjointRead.atOffsets sp fun i => le_trans (show 88 ≤ 96 by decide) (scratchOp i)
-    · rw [area]
-      exact DisjointRead.atOffsets sp itOp
-    · exact (UserSpan.apart (n := depth + size) room.write ex) i lt
-    · rw [stop, span]
-    · exact slice_byte data lt
-    · rw [area]
-      exact cursor
-  have caller : (GetOp.area r).Clear 88 (r 4) 8 := by
-    rw [area, top2]
+  refine ⟨area, top2, ⟨?_, ?_, ?_, clear fun i lt => ?_, image, clear gap,
+    ⟨?_, small, fun i lt => ?_⟩, ?_⟩, clear away, ?_, ⟨ex, tls, ?_, ?_, ⟨read, ?_, ?_, ?_⟩⟩⟩
+  · rw [area]
+    exact DisjointRead.atOffsets sp fun i => le_trans (show 88 ≤ 96 by decide) (scratchIt i)
+  · rw [area]
+    exact DisjointRead.atOffsets sp fun i => le_trans (show 88 ≤ 96 by decide) (scratchOp i)
+  · rw [area]
+    exact DisjointRead.atOffsets sp itOp
+  · exact (UserSpan.apart (n := depth + size) room.write ex) i lt
+  · rw [stop, span]
+  · exact slice_byte data lt
+  · rw [area]
+    exact cursor
+  · rw [area, top2]
     exact ⟨DisjointRead.atOffsets sp (by decide), DisjointRead.atOffsets sp linkIt,
       DisjointRead.atOffsets sp linkOp⟩
-  have access : GetOp.ReaderAccess p coreAMD64GetOpBase fs1 r ptr bytes.length := by
-    refine ⟨ex, tls, ?_, ?_, ⟨read, ?_, ?_, ?_⟩⟩ <;> rw [area]
-    · exact room.load _ _ (by omega)
-    · exact room.store _ _ (by omega)
-    · exact room.load _ _ (by omega)
-    · exact room.store _ _ one
-    · exact room.store _ _ two
-  obtain ⟨b, v, path, -, last, result⟩ := GetOp.checked_getScriptOp (f := f) entry (clear away)
+  all_goals rw [area]
+  · exact room.load _ _ (by omega)
+  · exact room.store _ _ (by omega)
+  · exact room.load _ _ (by omega)
+  · exact room.store _ _ one
+  · exact room.store _ _ two
+
+/-- One token of the suffix `bytes` at `ptr` is read. -/
+theorem readTokenAt {size : Nat} {it op : Word} (fits : ReadFrame depth size it op)
+    (code : Linked p u.mem)
+    (call : Calling sp fs g m coreAMD64GetOpBase back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (room : StackRoom p depth size 0 sp)
+    (tls : UserSpan p.readable (fs + 40#64) 8)
+    (away : DisjointRead (sp - BitVec.ofNat 64 depth) (depth + size) (fs + 40#64) 8)
+    (iter : u.regs 7 = sp + it) (dst : u.regs 2 = sp + op) (null : u.regs 1 = 0)
+    (stop : u.regs 6 = ptr + word bytes.length) (cursor : readLE u.mem (sp + it) 8 = ptr)
+    (gap : DisjointRead (sp - BitVec.ofNat 64 depth) (depth + size) ptr bytes.length)
+    (read : UserSpan p.readable ptr bytes.length) (small : bytes.length < 2 ^ 31)
+    (data : ShaReply.argument u.mem ptr (word bytes.length) = bytes) :
+    ∃ v, CheckedTrace p u v ∧ CallSite sp fs g back v ∧
+      Changes (spots sp (readSlots it op)) u.mem v.mem ∧
+      Core.ReadResult bytes ptr (readLE v.mem (sp + it) 8) (readLE v.mem (sp + op) 4)
+        (v.regs 0) := by
+  obtain ⟨area, -, entry, guard, caller, access⟩ := reader_entry fits code call room tls away iter
+    dst stop cursor gap read small data
+  have link := call.link
+  obtain ⟨pc, r, f, m1, fs1⟩ := u
+  obtain ⟨rfl, rfl, -, top, kept⟩ := call
+  dsimp only at *
+  obtain ⟨b, v, path, -, last, result⟩ := GetOp.checked_getScriptOp (f := f) entry guard
     caller access (by rw [link]; exact user) null
   have path : CheckedTrace p _ v := path.tail last
   obtain ⟨pc, tls2, ⟨r4, r3, r5, r12, r13, r14, r15⟩, same, result⟩ := result
