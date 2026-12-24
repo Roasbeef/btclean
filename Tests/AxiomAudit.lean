@@ -4302,6 +4302,13 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.Mismatch.observedZeroKey
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerObserved.zeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofEmpty
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.checkedZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.Constructed.executeZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.Mismatch.observedZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ZeroKeyObserved.ofFalse
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.DerObserved.zeroKey
+#assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.Returned.executeZeroKeyRV64
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

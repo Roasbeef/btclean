@@ -1291,6 +1291,13 @@ A strict signature fault takes priority over key parsing. The
 [return fields](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyObserved.lean)
 include the interface, error code, message address and length.
 
+The RV64 [engine](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyExecuted.lean)
+takes the observed hash comparison. Equality reaches
+[CHECKSIG](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyChecked.lean),
+where the original signature bytes and DERSIG bit select the first
+fault. The [returned error](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyObserved.lean)
+has the linked type table, box fields and nil comparison at `0x5000`.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

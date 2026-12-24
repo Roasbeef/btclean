@@ -3750,6 +3750,10 @@ Checked claims:
   [Returned.executeZeroKeyX86](Spend/KeyHashZeroKeyX86.lean) returns
   the x86-64 Execute state for every hash comparison, signature
   and service scratch choice. `ZeroKeyObserved` reads the exact error.
+* [Returned.executeZeroKeyRV64](Spend/KeyHashZeroKeyRV64.lean) returns
+  a rejected RV64 Execute state for every comparison and signature.
+  The selected input and original flags determine whether the error
+  is EQUALVERIFY, a signature encoding error or a false final stack.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old
