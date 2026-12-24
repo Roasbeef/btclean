@@ -4255,6 +4255,17 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.zeroKeyParseAnswer
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.KeyHash.EncodingState.emptyAnswer
 #assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.VerifierCall.parseZeroKey
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerErrorEntry.requestWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerRecord.constructWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerConstructed.copiesWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerBranch.errorEntryWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerReturned.callerWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerReturned.parseWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerReturned.executeWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerParsed.recordWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerBoxCall.replyWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerReply.linkToParserWithFrame
+#assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.WithWitness.DerReply.rejectWithFrame
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight

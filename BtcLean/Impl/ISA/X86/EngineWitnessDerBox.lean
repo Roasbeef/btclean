@@ -67,10 +67,10 @@ theorem DerErrorEntry.kept (run : DerErrorEntry u z fault) :
     exact fun _ _ _ => rfl
   exact fun _ _ span gap => frame _ _ (outside (by decide) (by decide) span gap)
 
-/-- The measured constructor reaches conversion with the checked
-local object, the correct descriptor and the selected return link. -/
-theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
-    (entry : EncodingRequest m flags i signature key t u method) :
+/-- The checker image preserved in the encoding frame executes the linked
+runtime call for this exact error. -/
+theorem DerErrorEntry.requestWithFrame (run : DerErrorEntry u z fault)
+    (entry : EncodingReturnFrame m t u method) :
     ∃ c, DerBoxCall fault z c := by
   have image := (entry.code (base := btcdAMD64CheckSignatureEncodingBase)
     (bytes := btcdAMD64CheckSignatureEncoding) 2 rfl).after run.kept
@@ -79,6 +79,13 @@ theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
       fault image.1 image.2.1 (writable (by decide) (by decide)) run.stack.1
   rw [← run.pc] at trace
   exact ⟨c, trace, pc, sp, ⟨bp, g, fs, lo, hi⟩, desc, obj, mem⟩
+
+/-- The measured constructor reaches conversion with the checked
+local object, the correct descriptor and the selected return link. -/
+theorem DerErrorEntry.request (run : DerErrorEntry u z fault)
+    (entry : EncodingRequest m flags i signature key t u method) :
+    ∃ c, DerBoxCall fault z c := by
+  exact run.requestWithFrame entry.returnFrame
 
 /-- The checker writes only its local 48-byte conversion frame. -/
 theorem DerBoxCall.frame (box : DerBoxCall fault z c) :

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingReturnFrame
 import BtcLean.Impl.ISA.X86.EngineWitnessDerBranch
 
 /-!
@@ -40,11 +41,11 @@ structure DerErrorEntry (u z : State) (fault : DerFailure) : Prop where
   thread : z.regs 14 = u.regs 14 ∧ z.fsBase = u.fsBase ∧
     z.regs 46 = u.regs 46 ∧ z.regs 47 = u.regs 47
 
-/-- The selected DER failure reaches its constructor through the exact
-checked prefix, leaving the stack and two spills intact. -/
-theorem DerBranch.errorEntry {fault : DerFailure}
+/-- The saved encoding frame and the measured DER branch supply the error
+entry for the field selected by the independent classifier. -/
+theorem DerBranch.errorEntryWithFrame {fault : DerFailure}
     (run : DerBranch m flags i signature method t u v z)
-    (entry : EncodingRequest m flags i signature key t u method)
+    (entry : EncodingReturnFrame m t u method)
     (bad : DerFailure.classify signature.data = some fault) :
     DerErrorEntry u z fault := by
   obtain ⟨pc, top, bp, g, fs, lo, hi, _, mem⟩ := run.result
@@ -53,5 +54,14 @@ theorem DerBranch.errorEntry {fault : DerFailure}
   exact ⟨run.length.trace.trans run.trace, pc, ⟨top.trans run.length.stack.1,
     bp.trans run.length.stack.2⟩, mem.trans run.length.spills,
     g.trans (thread.trans entry.state.g.symm), fs.trans base, lo.trans b, hi.trans c⟩
+
+/-- The selected DER failure reaches its constructor through the exact
+checked prefix, leaving the stack and two spills intact. -/
+theorem DerBranch.errorEntry {fault : DerFailure}
+    (run : DerBranch m flags i signature method t u v z)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (bad : DerFailure.classify signature.data = some fault) :
+    DerErrorEntry u z fault := by
+  exact run.errorEntryWithFrame entry.returnFrame bad
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

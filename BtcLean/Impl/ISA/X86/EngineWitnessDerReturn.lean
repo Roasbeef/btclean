@@ -43,9 +43,10 @@ theorem DerReply.base (reply : DerReply fault scratch z c back)
     reply.box.frame _ _ (separate (by decide) (by decide) (by decide)), run.spills]
   simp (disch := decide) only [encodingWrites, DisjointRead.read_field, Scan.read_eight]
 
-/-- The return link after the service is the original parser call's link. -/
-theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+/-- The saved encoding link remains in its original slot after the
+runtime reply. -/
+theorem DerReply.linkToParserWithFrame (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingReturnFrame m t u method) :
     readLE back.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 269 := by
   rw [reply.read _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))
@@ -53,6 +54,12 @@ theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
       (separate (by decide) (by decide) (by decide)),
     reply.box.frame _ _ (separate (by decide) (by decide) (by decide)), run.spills]
   simp (disch := decide) only [encodingWrites, DisjointRead.read_field, entry.link]
+
+/-- The return link after the service is the original parser call's link. -/
+theorem DerReply.linkToParser (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+    readLE back.mem (valueFrame + 48) 8 = btcdAMD64ParseBaseSigAndPubkeyBase + 269 := by
+  exact reply.linkToParserWithFrame run entry.returnFrame
 
 /-- Every checked segment and the concrete runtime reply belong to a
 single invocation of the encoding method. -/
@@ -84,10 +91,10 @@ structure DerReturned (fault : DerFailure) (scratch : Memory) (u z c back y : St
   /-- The object is the conversion's actual return value. -/
   object : y.regs 3 = window 5
 
-/-- The epilogue selected by the conversion link returns the concrete
-error through the parser's saved call site. -/
-theorem DerReply.reject (reply : DerReply fault scratch z c back)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+/-- The error return reloads the original checker state and reaches the
+parser through the encoding frame's saved link. -/
+theorem DerReply.rejectWithFrame (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingReturnFrame m t u method) :
     ∃ y, DerReturned fault scratch u z c back y := by
   have fn := (entry.code (base := btcdAMD64CheckSignatureEncodingBase)
     (bytes := btcdAMD64CheckSignatureEncoding) 2 rfl).after
@@ -101,7 +108,7 @@ theorem DerReply.reject (reply : DerReply fault scratch z c back)
     rw [reply.box.stack]
     rfl
   have done := derReject (r := back.regs) (f := back.flags) (fs := back.fsBase) fault fn.1 fn.2.1
-    (readable (by decide)) sp (reply.base run) (reply.linkToParser run entry) (by decide)
+    (readable (by decide)) sp (reply.base run) (reply.linkToParserWithFrame run entry) (by decide)
   rw [← pc] at done
   obtain ⟨pre, y, trace, ret, step, addr, top, bp, thread, fs, lo, hi, mem, tag, obj⟩ := done
   rw [reply.result] at thread obj fs lo hi
@@ -109,6 +116,13 @@ theorem DerReply.reject (reply : DerReply fault scratch z c back)
   exact ⟨y, run, reply, ⟨pre, y, trace, ret, step, rfl⟩, addr, top, bp,
     thread.trans reply.guard.1, fs.trans (base.trans run.thread.2.1),
     lo.trans (l.trans run.thread.2.2.1), hi.trans (h.trans run.thread.2.2.2), mem, tag, obj⟩
+
+/-- The epilogue selected by the conversion link returns the concrete
+error through the parser's saved call site. -/
+theorem DerReply.reject (reply : DerReply fault scratch z c back)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method) :
+    ∃ y, DerReturned fault scratch u z c back y := by
+  exact reply.rejectWithFrame run entry.returnFrame
 
 /-- The conversion's three error fields are available at parser re-entry. -/
 theorem DerReturned.fields (result : DerReturned fault scratch u z c back y) :

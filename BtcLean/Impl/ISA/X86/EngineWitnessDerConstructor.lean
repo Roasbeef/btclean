@@ -49,15 +49,15 @@ structure DerConstructed (m : Memory) (fault : DerFailure) (t b d : State) : Pro
   /-- The parser path and constructor write below the opcode's inputs. -/
   frame : DerFrame t.mem d.mem (constructorSP + 696)
 
-/-- The constructor returns the original pair through the opcode link
-and preserves the error at its actual heap address. -/
-theorem DerRecord.construct {sig : List UInt8} (record : DerRecord t w b)
+/-- The constructor receives the same DER record and saved links through
+the two verified return frames. -/
+theorem DerRecord.constructWithFrame {sig : List UInt8} (record : DerRecord t w b)
     (parsed : DerParsed t y w) (result : DerReturned fault scratch u z c back y)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t)
+    (entry : EncodingReturnFrame m t u method)
+    (parser : ParserReturnFrame m flags i signature s t)
     (verifier : VerifierCall m flags i sig signature key a s) :
     ∃ d, DerConstructed m fault t b d := by
-  have caller := result.caller entry
+  have caller := result.callerWithFrame entry
   have first := result.kept
   rw [← parsed.memory] at caller first
   have changed := (entry.kept.trans first).trans record.kept
@@ -86,5 +86,15 @@ theorem DerRecord.construct {sig : List UInt8} (record : DerRecord t w b)
     ⟨tag.trans record.pair.1, obj.trans record.pair.2⟩,
     data.after built.frame (separate (by decide) (by decide) (by decide)), changed.trans kept,
     frame.trans (DerFrame.stack built.frame (by decide) (by decide))⟩
+
+/-- The constructor returns the original pair through the opcode link
+and preserves the error at its actual heap address. -/
+theorem DerRecord.construct {sig : List UInt8} (record : DerRecord t w b)
+    (parsed : DerParsed t y w) (result : DerReturned fault scratch u z c back y)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t)
+    (verifier : VerifierCall m flags i sig signature key a s) :
+    ∃ d, DerConstructed m fault t b d := by
+  exact record.constructWithFrame parsed result entry.returnFrame parser.returnFrame verifier
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

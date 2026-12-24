@@ -48,6 +48,34 @@ def DerPropagation (m : Memory) (fault : DerFailure) (signature : Script.Token)
     DerAnswer assignment c p ∧ DerHandler fault a p out ∧ EqualReturns out result ∧
     DerRejected m fault result final
 
+/-- The returned DER error reaches the selected Execute caller through
+the original verifier and the two live return frames. -/
+theorem DerReturned.executeWithFrame (returned : DerReturned fault box u z c back y)
+    (check : ReachedCheckSig m sig h signature key start done left right a)
+    (verifier : VerifierCall m flags i sig signature key a s)
+    (parser : ParserReturnFrame m flags i signature s t)
+    (entry : EncodingReturnFrame m t u method)
+    (images : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments))
+    (digest : Segment.Installed m (DigestLayout.parts i count sig pk))
+    (allocation assignment : Memory) :
+    ∃ final, DerPropagation m fault signature a t y allocation assignment final := by
+  have code := routeCode digest (parserData images) (routeExtras images)
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
+  obtain ⟨w, parsed⟩ := returned.parseWithFrame entry parser verifier
+  obtain ⟨b, record⟩ := parsed.recordWithFrame returned entry parser verifier
+  obtain ⟨d, built⟩ := record.constructWithFrame parsed returned entry parser verifier
+  obtain ⟨q, copies⟩ := built.copiesWithFrame parser verifier call code
+  obtain ⟨r, issue⟩ := copies.request code
+  obtain ⟨v, fresh⟩ := issue.allocate allocation
+  obtain ⟨site, classify⟩ := issue.classify fresh
+  obtain ⟨p, answer⟩ := classify.serve assignment
+  obtain ⟨out, handler⟩ := answer.leave classify fresh issue copies
+  obtain ⟨result, step⟩ := handler.step call (DigestLayout.dispatchCodeIn digest)
+  obtain ⟨final, rejected⟩ := handler.reject step call (DigestLayout.executeCodeIn digest)
+    (DigestLayout.dropCodeIn digest)
+  exact ⟨final, w, b, d, q, r, v, site, p, out, result, parsed, record, built, copies, issue,
+    fresh, classify, answer, handler, step, rejected⟩
+
 /-- The original parser, verifier and handler receive the signature
 error and retain its concrete object through every admitted service reply. -/
 theorem DerReturned.execute (returned : DerReturned fault box u z c back y)
@@ -59,22 +87,8 @@ theorem DerReturned.execute (returned : DerReturned fault box u z c back y)
     (digest : Segment.Installed m (DigestLayout.parts i count sig pk))
     (allocation assignment : Memory) :
     ∃ final, DerPropagation m fault signature a t y allocation assignment final := by
-  have code := routeCode digest (parserData images) (routeExtras images)
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, call⟩ := check.path
-  obtain ⟨w, parsed⟩ := returned.parse entry parser verifier
-  obtain ⟨b, record⟩ := parsed.record returned entry parser verifier
-  obtain ⟨d, built⟩ := record.construct parsed returned entry parser verifier
-  obtain ⟨q, copies⟩ := built.copies parser verifier call code
-  obtain ⟨r, issue⟩ := copies.request code
-  obtain ⟨v, fresh⟩ := issue.allocate allocation
-  obtain ⟨site, classify⟩ := issue.classify fresh
-  obtain ⟨p, answer⟩ := classify.serve assignment
-  obtain ⟨out, handler⟩ := answer.leave classify fresh issue copies
-  obtain ⟨result, step⟩ := handler.step call (DigestLayout.dispatchCodeIn digest)
-  obtain ⟨final, rejected⟩ := handler.reject step call (DigestLayout.executeCodeIn digest)
-    (DigestLayout.dropCodeIn digest)
-  exact ⟨final, w, b, d, q, r, v, site, p, out, result, parsed, record, built, copies, issue,
-    fresh, classify, answer, handler, step, rejected⟩
+  exact returned.executeWithFrame check verifier parser.returnFrame entry.returnFrame
+    images digest allocation assignment
 
 /-- The nil test rejects the typed error at the original public caller. -/
 theorem DerPropagation.observed

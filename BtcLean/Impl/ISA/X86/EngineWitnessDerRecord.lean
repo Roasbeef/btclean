@@ -63,18 +63,18 @@ theorem DerRecord.kept (record : DerRecord t w b) :
     Core.Heap.Preserved live old 296 w.mem b.mem :=
   fun _ _ held gap => record.frame _ _ (outside (by decide) (by decide) held gap)
 
-/-- The checked non-nil branch returns the script-error pair to the
-original constructor through its saved return address. -/
-theorem DerParsed.record {sig : List UInt8} (parsed : DerParsed t y w)
+/-- The linked verifier returns the DER error using just the live frames,
+original call and reached parser result. -/
+theorem DerParsed.recordWithFrame {sig : List UInt8} (parsed : DerParsed t y w)
     (result : DerReturned fault scratch u z c back y)
-    (entry : EncodingRequest m flags i signature key t u method)
-    (parser : ParserCall m flags i signature key s t)
+    (entry : EncodingReturnFrame m t u method)
+    (parser : ParserReturnFrame m flags i signature s t)
     (verifier : VerifierCall m flags i sig signature key a s) :
     ∃ b, DerRecord t w b := by
   have code := (entry.code (base := btcdAMD64ParseBaseSigVerifierBase)
     (bytes := btcdAMD64ParseBaseSigVerifier) 4 rfl).after result.kept
   rw [← parsed.memory] at code
-  have frame := result.caller entry
+  have frame := result.callerWithFrame entry
   rw [← parsed.memory] at frame
   obtain ⟨_, _, base⟩ := verifier.path
   obtain ⟨_, bp, ret, _⟩ := parser.path.links base.link
@@ -100,6 +100,16 @@ theorem DerParsed.record {sig : List UInt8} (parsed : DerParsed t y w)
   exact ⟨b, Returns.prepend path reply, addr, top, bp.trans caller,
     ⟨fs.trans (seg.trans parsed.abi.1), lo, hi⟩, g.trans parsed.thread, same,
     tag.trans parsed.result.2.1, obj.trans parsed.result.2.2⟩
+
+/-- The checked non-nil branch returns the script-error pair to the
+original constructor through its saved return address. -/
+theorem DerParsed.record {sig : List UInt8} (parsed : DerParsed t y w)
+    (result : DerReturned fault scratch u z c back y)
+    (entry : EncodingRequest m flags i signature key t u method)
+    (parser : ParserCall m flags i signature key s t)
+    (verifier : VerifierCall m flags i sig signature key a s) :
+    ∃ b, DerRecord t w b := by
+  exact parsed.recordWithFrame result entry.returnFrame parser.returnFrame verifier
 
 /-- The constructor still sees the original converted error object. -/
 theorem DerRecord.fields (record : DerRecord t w b) (parsed : DerParsed t y w)

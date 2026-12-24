@@ -1254,6 +1254,12 @@ selects a [zero-length reply](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyPa
 Its guard excludes the earlier positive-length service. RV64 resumes
 at offset 252 and takes the checked branch to offset 320.
 
+The [signature error path](../../BtcLean/Impl/ISA/X86/EngineWitnessDerParser.lean)
+passes the saved parser and encoding fields to the common x86-64
+[record constructor](../../BtcLean/Impl/ISA/X86/EngineWitnessDerConstructor.lean).
+The original `ReachedCheckSig.der_execute` call retains its signature
+and the same checked parser, copy and handler path.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

@@ -3724,6 +3724,10 @@ Checked claims:
   [KeyParserCall.answerZeroKey](RV64/EngineWitnessZeroKeyParseExit.lean)
   uses the checked zero-length service and the measured branch to reach
   the key failure block.
+* [The x86-64 encoding failure](X86/EngineWitnessDerErrorEntry.lean)
+  accepts the measured encoding return frame. The original parser
+  caller projects this frame and still returns the same classified
+  [error record](X86/EngineWitnessDerPropagation.lean).
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

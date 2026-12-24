@@ -56,10 +56,10 @@ structure DerCopied (m : Memory) (fault : DerFailure) (signature : Script.Token)
   /-- The active handler still holds the original dispatch return address. -/
   dispatch : readLE q.mem (resultSP + 1056) 8 = btcdAMD64DispatchOpcodeBase + 2543
 
-/-- Only the two stack records change before the handler tests the
-actual returned interface and selects the non-nil branch. -/
-theorem DerConstructed.copies (built : DerConstructed m fault t b d)
-    (parser : ParserCall m flags i signature key s t)
+/-- The restored parser frame and CHECKSIG call give the handler its
+original stack and the returned DER error. -/
+theorem DerConstructed.copiesWithFrame (built : DerConstructed m fault t b d)
+    (parser : ParserReturnFrame m flags i signature s t)
     (verifier : VerifierCall m flags i sig signature key a s)
     (call : CheckSigCall m sig h signature key z a)
     (route : RouteCode m) : ∃ q, DerCopied m fault signature a d q := by
@@ -110,5 +110,14 @@ theorem DerConstructed.copies (built : DerConstructed m fault t b d)
     ((moved _ _ (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide))).trans
       ((init _ _ (separate (by decide) (by decide) (by decide))).trans start.2.2.2))
+
+/-- Only the two stack records change before the handler tests the
+actual returned interface and selects the non-nil branch. -/
+theorem DerConstructed.copies (built : DerConstructed m fault t b d)
+    (parser : ParserCall m flags i signature key s t)
+    (verifier : VerifierCall m flags i sig signature key a s)
+    (call : CheckSigCall m sig h signature key z a)
+    (route : RouteCode m) : ∃ q, DerCopied m fault signature a d q := by
+  exact built.copiesWithFrame parser.returnFrame verifier call route
 
 end BtcLean.Impl.ISA.X86.EngineWitness.WithWitness

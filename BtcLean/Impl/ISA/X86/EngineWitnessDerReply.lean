@@ -70,10 +70,10 @@ structure DerReply (fault : DerFailure) (scratch : Memory) (z c back : State) : 
   copied : Copies (prior 5) (fun x => x.toNat < 2 ^ 47 ∧ permissions.readable x)
     c.mem back.mem (c.regs 4) (c.regs 3) (window 5)
 
-/-- The runtime responder copies the three received words to a fresh
-allocation and may use its private stack for arbitrary scratch. -/
-theorem DerBoxCall.reply (box : DerBoxCall fault z c)
-    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method)
+/-- The live encoding frame fixes the checked runtime response and the
+preserved caller bytes for every permitted scratch choice. -/
+theorem DerBoxCall.replyWithFrame (box : DerBoxCall fault z c)
+    (run : DerErrorEntry u z fault) (entry : EncodingReturnFrame m t u method)
     (drop : DropImages permissions live old m) (route : RouteCode m) (scratch : Memory) :
     ∃ back, DerReply fault scratch z c back := by
   have kept := run.kept.trans box.kept
@@ -107,6 +107,14 @@ theorem DerBoxCall.reply (box : DerBoxCall fault z c)
   dsimp only [resume]
   exact copies_effect copied (c.regs 0) scratch (separate (by decide) (by decide) (by decide))
     (separate (by decide) (by decide) (by decide)) (separate (by decide) (by decide) (by decide))
+
+/-- The runtime responder copies the three received words to a fresh
+allocation and may use its private stack for arbitrary scratch. -/
+theorem DerBoxCall.reply (box : DerBoxCall fault z c)
+    (run : DerErrorEntry u z fault) (entry : EncodingRequest m flags i signature key t u method)
+    (drop : DropImages permissions live old m) (route : RouteCode m) (scratch : Memory) :
+    ∃ back, DerReply fault scratch z c back := by
+  exact box.replyWithFrame run entry.returnFrame drop route scratch
 
 /-- The converted object has the selected code and string header. -/
 theorem DerReply.fields (reply : DerReply fault scratch z c back) :
