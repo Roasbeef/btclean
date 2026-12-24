@@ -328,6 +328,23 @@ private def parse : Parser Instruction := do
   if first == 0xa8 && (← get).head? == some 2 then
     let _ ← byte
     return .testRegMask 0 false 2
+  -- The inline script copies in FindAndDelete test the four-byte bit in AL.
+  if first == 0xa8 && (← get).head? == some 4 then
+    let _ ← byte
+    return .testRegMask 0 false 4
+  -- FindAndDelete halves the length of its result in R14D.
+  if first == 0x41 && (← get).take 2 == [0xd1, 0xee] then
+    let _ ← byte
+    let _ ← byte
+    return .shrOne32 14
+  -- The script serializer forms the length before a separator in EDX.
+  if first == 0xf7 && (← get).head? == some 0xd2 then
+    let _ ← byte
+    return .notEdx
+  -- It widens the script length in EAX before adding the block address.
+  if first == 0x48 && (← get).head? == some 0x98 then
+    let _ ← byte
+    return .movsxd 0 (.reg 0)
   -- The uncompressed tag check compares AL with a byte immediate.
   if first == 0x3c then return .cmpByte (.reg 0) (BitVec.ofNat 8 (← byte))
   -- The checker pushes its cache pointer using RBX and a signed disp8.

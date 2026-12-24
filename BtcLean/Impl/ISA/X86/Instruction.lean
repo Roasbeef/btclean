@@ -85,6 +85,8 @@ inductive Instruction where
   | andByte4 (sil : Bool)
   -- The strict signature gate extracts the top bit of DL.
   | shrDl7
+  -- The separator serializer subtracts one from a negated length in EDX.
+  | notEdx
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86
