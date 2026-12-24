@@ -3732,6 +3732,9 @@ Checked claims:
   returns btcd error 10 to the original RV64 Execute caller after a
   rejected empty key. `EmptyKeyParserReturn.observed` recovers the
   caller's rejected verdict for every scratch choice.
+* [ReachedCheckSig.derZeroKey](X86/EngineWitnessZeroKeyDerReturn.lean)
+  returns the classified signature encoding error on x86-64 before
+  the empty-key parser can run.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

@@ -3987,6 +3987,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParseExit
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParser
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParserReturn
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDerReturn
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -32870,6 +32871,43 @@ run_cmd do
         ``ISA.SpendImages.btcdRV64SigVerifierVerifyBase])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the x86-64 DER return selected by the original signature.
+open ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``EngineWitness.WithWitness.ReachedCheckSig.derZeroKey, [
+        ``BtcLean.Script.Token.data, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.payToPubKeyHashScript, ``ISA.RV64.EngineWitness.Segment.Installed,
+        ``ISA.Spend.DerFailure, ``ISA.Spend.DerFailure.classify,
+        ``ISA.Spend.SplitFixture.parts, ``EngineWitness.DigestLayout.dropCodeIn,
+        ``EngineWitness.DigestLayout.parts, ``EngineWitness.KeyHash.RouteCode,
+        ``EngineWitness.KeyHash.routeCode, ``EngineWitness.KeyHash.verifierSegments,
+        ``EngineWitness.WithWitness.DerBoxCall,
+        ``EngineWitness.WithWitness.DerBoxCall.replyWithFrame,
+        ``EngineWitness.WithWitness.DerBranch,
+        ``EngineWitness.WithWitness.DerBranch.errorEntryWithFrame,
+        ``EngineWitness.WithWitness.DerErrorEntry,
+        ``EngineWitness.WithWitness.DerErrorEntry.requestWithFrame,
+        ``EngineWitness.WithWitness.DerExecution, ``EngineWitness.WithWitness.DerObserved,
+        ``EngineWitness.WithWitness.DerPropagation,
+        ``EngineWitness.WithWitness.DerPropagation.observed,
+        ``EngineWitness.WithWitness.DerReply,
+        ``EngineWitness.WithWitness.DerReply.rejectWithFrame,
+        ``EngineWitness.WithWitness.DerReturned,
+        ``EngineWitness.WithWitness.DerReturned.executeWithFrame,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.length,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.parser,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame,
+        ``EngineWitness.WithWitness.EncodingReturnFrame,
+        ``EngineWitness.WithWitness.ReachedCheckSig,
+        ``EngineWitness.WithWitness.SignatureLength,
+        ``EngineWitness.WithWitness.SignatureLength.branch,
+        ``EngineWitness.WithWitness.VerifierCall, ``EngineWitness.WithWitness.parserData,
+        ``EngineWitness.WithWitness.routeExtras])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -38783,6 +38821,7 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey,
     ``ISA.X86.EngineWitness.WithWitness.DerErrorEntry.requestWithFrame,
     ``ISA.X86.EngineWitness.WithWitness.DerRecord.constructWithFrame,
     ``ISA.X86.EngineWitness.WithWitness.DerConstructed.copiesWithFrame,
@@ -70380,6 +70419,37 @@ private def forEachSpendPath
           ``ISA.RV64.Execute.firstZero,
           ``ISA.RV64.EngineWitness.WithWitness.ParserCall.signatureFrame,
           ``ISA.RV64.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.derZeroKey then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.length,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame,
+          ``ISA.X86.EngineWitness.WithWitness.SignatureLength.branch,
+          ``ISA.X86.EngineWitness.WithWitness.DerBranch.errorEntryWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerErrorEntry.requestWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerBoxCall.replyWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerReply.rejectWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerReturned.executeWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerConstructed.copiesWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerParsed.recordWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerRecord.constructWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerReturned.parseWithFrame,
+          ``ISA.X86.EngineWitness.WithWitness.DerObserved,
+          ``ISA.X86.Execute.derParser,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.Spend.ErrorAt] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.EngineWitness.WithWitness.DerReturned.execute,
+          ``ISA.X86.EngineWitness.WithWitness.DerReply.reject,
+          ``ISA.X86.EngineWitness.WithWitness.ParserCall.returnFrame,
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.returnFrame] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [
