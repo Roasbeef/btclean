@@ -18,7 +18,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The memory `heap` when the handler that started at the memory `m` has left
 `d` items on the stack. Heap calls took at most `cost` from the room. -/
-structure Popped (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
+structure Popped (p : Permissions) (H : GoHeap) (a : StackArea) (g ret : Word) (I : Word → Prop)
     (vm main : Word) (d cost : Nat) (m heap : Memory) : Prop where
   /-- The inputs and the frame. -/
   frame : GoFrame p H a g I m heap
@@ -27,7 +27,7 @@ structure Popped (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : 
   /-- The remaining items. -/
   header : SliceAt heap (vm + 288) main (word d) 1003
   /-- The return address of the handler. -/
-  back : readLE heap a.sp 8 = btcdRV64DispatchOpcodeBase + 1658
+  back : readLE heap a.sp 8 = ret
   /-- The saved engine pointer. -/
   engine : readLE heap (a.sp + 160) 8 = vm
   /-- The return address of the dispatcher is unchanged. -/

@@ -25,7 +25,7 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {post : State → Prop}
-  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main g : Word}
+  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main g ret : Word}
   {d cost : Nat} {bit : Bool}
 
 /-- Every run from the common push site returns with the Boolean on the stack. -/
@@ -36,10 +36,10 @@ theorem equalPush {heap : Memory} (f : GoFrame p H a g I m m)
     (code : Linked p I m (btcdRV64OpcodeEqualBase, btcdRV64OpcodeEqual))
     (barrier : Span I btcdRV64Barrier 4 ∧ DataAccess p.readable btcdRV64Barrier 4 ∧
       readLE m btcdRV64Barrier 4 = 0)
-    (h : Popped p H a g I vm main d cost m heap) (cheap : cost ≤ H.charge 1)
+    (h : Popped p H a g ret I vm main d cost m heap) (cheap : cost ≤ H.charge 1)
     (object : bit = true → GoOwned p H a I (r 10) 1 heap ∧ ¬H.live m (r 10) ∧ heap (r 10) = 1)
-    (top : r 2 = a.sp) (thread : r 27 = g) (len : r 5 = word bit.toNat)
-    (next : ∀ t, t.pc = btcdRV64DispatchOpcodeBase + 1658 → t.regs 2 = a.sp + 120 →
+    (even : ret &&& ~~~1 = ret) (top : r 2 = a.sp) (thread : r 27 = g) (len : r 5 = word bit.toNat)
+    (next : ∀ t, t.pc = ret → t.regs 2 = a.sp + 120 →
       t.regs 27 = g → t.regs 10 = 0 ∧ t.regs 11 = 0 →
       Equaled p H a g I vm main (r 10) bit d m t.mem → Served p lib post t) :
     Served p lib post ⟨btcdRV64OpcodeEqualBase + 144, r, heap⟩ := by
@@ -101,7 +101,7 @@ theorem equalPush {heap : Memory} (f : GoFrame p H a g I m m)
     have := f.load (off := 0) (by omega) (by decide)
     rwa [zero] at this
   refine Served.block (OpCheckSig.returns_arrive (leaveEqual (frame.mapped code.2.1 code.2.2)
-    code.1 (sp2.trans sp1) (back.trans h.back) (by decide) access)) ?_
+    code.1 (sp2.trans sp1) (back.trans h.back) even access)) ?_
   rintro ⟨pc, r3, m3⟩ ⟨at3, sp3, g3, mem3, nil3, zero3⟩
   dsimp only at at3 sp3 g3 mem3 nil3 zero3
   subst pc m3

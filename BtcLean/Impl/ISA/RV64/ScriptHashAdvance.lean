@@ -28,7 +28,7 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I live J : Word → Prop} {m before heap : Memory}
   {old g vm pair main ra data cap index : Word} {bytes rest : List UInt8} {t step h : State}
-  {depth pos d e ordinal count cost same spent : Nat} {token : Script.Token}
+  {depth pos d e ordinal count cost same spent reach : Nat} {token : Script.Token}
 
 /-- The state after an opcode refers to any memory only for the inputs. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Execute.PushAfter.rebase {n : Nat}
@@ -89,12 +89,10 @@ theorem dispatch_below : dispatchBase old = base old - word 176 := by
   simp only [dispatchBase, base, word]
   bv_omega
 
-private theorem above (y : Word) (i : Nat) :
-    y + word i - (y - word 256) = word (256 + i) := by
-  rw [show word (256 + i) = word 256 + word i from BitVec.ofNat_add _ _]
-  generalize word i = z
-  generalize word 256 = k
-  bv_omega
+private theorem above (y : Word) (i k : Nat) :
+    y + word i - (y - word k) = word (k + i) := by
+  rw [show word (k + i) = word k + word i from BitVec.ofNat_add _ _]
+  grind
 
 /-- A byte outside the engine is not in the stack length. -/
 theorem length_apart {x : Word} (h : DisjointRead vm 440 x 1) :
@@ -108,14 +106,15 @@ theorem slot_apart {x : Word} (lt : e < 1003) (gap : DisjointRead main (24 * 100
   have h := gap.storeField (24 * e) 24 (by omega) 0 Nat.one_pos
   rwa [show x + BitVec.ofNat 64 0 = x from BitVec.add_zero x] at h
 
-/-- A handler that writes only below the dispatcher, the length and the top of
-the stack and free memory keeps what its callers need. -/
-theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 432 ≤ depth)
+/-- A handler that writes only `reach` bytes below the dispatcher, 48 bytes
+above, the length and the top of the stack and free memory keeps what its
+callers need. -/
+theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
     (lt : e < 1003) (apart : DisjointRead main (24 * 1003) vm 440)
     (kept : ∀ x, I x → heap x = m x)
     (link : readLE heap (dispatchBase old) 8 = readLE m (dispatchBase old) 8)
     (rest : ∀ x, H.Safe (dispatchBase old) m x →
-      304 ≤ (x - (dispatchBase old - word 256)).toNat → 8 ≤ (x - (vm + 296)).toNat →
+      reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat → 8 ≤ (x - (vm + 296)).toNat →
       24 ≤ (x - StackPush.slot main e).toNat → heap x = m x) :
     CallersKept I old vm m heap ∧
       (∀ off n : Nat, off + n ≤ 440 → off + n ≤ 296 ∨ 304 ≤ off →
@@ -136,16 +135,16 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 432 ≤
     · rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
     · rw [word, word, BitVec.ofNat_add, BitVec.add_assoc]
-  have far (x : Word) (gap : 304 ≤ (x - (base old - word 432)).toNat) :
-      304 ≤ (x - (dispatchBase old - word 256)).toNat := by
-    rwa [show dispatchBase old - word 256 = base old - word 432 by
-      rw [dispatch_below, BitVec.sub_sub]; rfl]
+  have far (x : Word) (gap : reach + 48 ≤ (x - (base old - word (176 + reach))).toNat) :
+      reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat := by
+    rwa [show dispatchBase old - word reach = base old - word (176 + reach) by
+      rw [dispatch_below, BitVec.sub_sub, word, word, word, ← BitVec.ofNat_add]]
   have least : (dispatchBase old).toNat ≤ (base old).toNat := by rw [place]; omega
   have engine (off n : Nat) (fits : off + n ≤ 440) (gap : off + n ≤ 296 ∨ 304 ≤ off) :
       readLE heap (vm + word off) n = readLE m (vm + word off) n := by
     refine read (size := 440) w.engine.read.1 fits fun i lo' hi' => ?_
     refine rest _ ((w.engine.safe.2 i (by omega)).deeper least) (far _
-      (w.frame.held.off_low (w.engine.off.2 i (by omega)) (k := 432) (n := 304) deep
+      (w.frame.held.off_low (w.engine.off.2 i (by omega)) (k := 176 + reach) (n := reach + 48) deep
         (by dsimp only; omega))) ?_ (item (apart.field i 1 (by omega)))
     simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]
     omega
@@ -166,7 +165,11 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 432 ≤
       rwa [show (StackArea.callee ⟨base old, depth, 392⟩ 176 0 568).sp = dispatchBase old from
         dispatch_below.symm] at this
     refine rest _ safe ?_ ?_ ?_
-    · rw [above, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    · have := (base old).isLt
+      have top := w.frame.held.write.1
+      dsimp only at top
+      rw [StackArea.below_nat (by omega)] at top
+      rw [above, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
       omega
     · have h := (own.frame f (off := i) (l := 1) (by dsimp only [StackArea.callee]; omega)).flip
       rw [show (StackArea.callee ⟨base old, depth, 392⟩ 176 0 568).sp = dispatchBase old from
@@ -182,7 +185,7 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 432 ≤
   rw [eq]
   refine read (size := 24 * 1003) w.items.read.1 (by omega) fun j lo' hi' => ?_
   refine rest _ ((w.items.safe.2 j (by omega)).deeper least) (far _
-    (w.frame.held.off_low (w.items.off.2 j (by omega)) (k := 432) (n := 304) deep
+    (w.frame.held.off_low (w.items.off.2 j (by omega)) (k := 176 + reach) (n := reach + 48) deep
       (by dsimp only; omega))) ?_ ?_
   · exact length_apart (apart.flip.field j 1 (by omega))
   · rw [StackPush.slot, ← BitVec.sub_sub, BitVec.add_comm main, BitVec.add_sub_cancel, word,
@@ -192,7 +195,7 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 432 ≤
     omega
 
 /-- After a nil return of a handler to the dispatcher, the opcode is done. -/
-theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 432 ≤ depth)
+theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
     (script : ParseInput p I m old g data cap bytes)
     (at_ : HandlerFrame p (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
       cap.toNat d ordinal count step h)
@@ -210,7 +213,7 @@ theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 432 
     (grown : H.Grown cost h.mem t.mem)
     (link : readLE t.mem (dispatchBase old) 8 = readLE h.mem (dispatchBase old) 8)
     (rest : ∀ x, H.Safe (dispatchBase old) h.mem x →
-      304 ≤ (x - (dispatchBase old - word 256)).toNat → 8 ≤ (x - (vm + 296)).toNat →
+      reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat → 8 ≤ (x - (vm + 296)).toNat →
       24 ≤ (x - StackPush.slot main e).toNat → t.mem x = h.mem x)
     (header : SliceAt t.mem (vm + 288) main (word same) 1003) :
     CheckedArrives p t (fun u => u.mem = t.mem ∧

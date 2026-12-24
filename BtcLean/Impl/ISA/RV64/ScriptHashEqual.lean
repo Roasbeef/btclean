@@ -33,7 +33,7 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {post : State → Prop}
-  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g : Word}
+  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g ret : Word}
   {d e : Nat}
 
 /-- Every run of the handler returns nil with the Boolean on the stack. -/
@@ -54,7 +54,8 @@ theorem equalRun (makes : GoType.Makes p lib H e)
       Mapped btcdRV64TrueTypeBase btcdRV64TrueType m)
     (barrier : Span I btcdRV64Barrier 4 ∧ DataAccess p.readable btcdRV64Barrier 4 ∧
       readLE m btcdRV64Barrier 4 = 0)
-    (link : r 1 = btcdRV64DispatchOpcodeBase + 1658) (top : r 2 = a.sp + 120) (thread : r 27 = g)
+    (link : r 1 = ret) (even : ret &&& ~~~1 = ret) (top : r 2 = a.sp + 120)
+    (thread : r 27 = g)
     (receiver : r 14 = vm) (bound : d + 2 ≤ 1000)
     (header : SliceAt m (vm + 288) main (word (d + 2)) 1003)
     (second : SliceAt m (StackPush.slot main (d + 1)) right 20 rcap)
@@ -62,7 +63,7 @@ theorem equalRun (makes : GoType.Makes p lib H e)
     (lefts : Span I left 20 ∧ Span p.readable left 20)
     (rights : Span I right 20 ∧ Span p.readable right 20) (distinct : right ≠ left)
     (room : H.charge 1 ≤ H.room m)
-    (next : ∀ t ptr, t.pc = btcdRV64DispatchOpcodeBase + 1658 → t.regs 2 = a.sp + 120 →
+    (next : ∀ t ptr, t.pc = ret → t.regs 2 = a.sp + 120 →
       t.regs 27 = g → t.regs 10 = 0 ∧ t.regs 11 = 0 →
       Equaled p H a g I vm main ptr
         (decide (∀ j : Nat, j < 20 → m (right + word j) = m (left + word j))) d m t.mem →
@@ -106,7 +107,7 @@ theorem equalRun (makes : GoType.Makes p lib H e)
         exact absurd one (by decide)
     rw [differ] at next
     exact equalPush (bit := false) f own align items mainAligned apart slots (by omega) code
-      barrier popped (Nat.zero_le _) nofun (sp7.trans sp6') (g7.trans g6') b7
+      barrier popped (Nat.zero_le _) nofun even (sp7.trans sp6') (g7.trans g6') b7
       fun t => next t (r7 10)
   -- A true result needs a byte from the allocator.
   rw [decide_eq_true (result.mp yes)] at next
@@ -164,7 +165,7 @@ theorem equalRun (makes : GoType.Makes p lib H e)
       exact (own.frame f (off := 8) (l := 8) (by omega)).field o 8 ho
   have back9 := word_ 0 (by decide) (by decide)
   rw [zero] at back9
-  have pushed : Popped p H a g I vm main d (H.charge 1) m m9 := {
+  have pushed : Popped p H a g ret I vm main d (H.charge 1) m m9 := {
     frame := popped.frame.after whole spareI
     grown := by have := popped.grown.trans whole.grown; rwa [Nat.zero_add] at this
     header := by
@@ -187,7 +188,7 @@ theorem equalRun (makes : GoType.Makes p lib H e)
       rw [eq] at this
       simpa using this }
   refine equalPush (bit := true) f own align items mainAligned apart slots (by omega) code
-    barrier pushed le_rfl (fun _ => ?_) (sp9.trans sp8) (g9.trans (g8.trans (g7.trans g6'))) b9
+    barrier pushed le_rfl (fun _ => ?_) even (sp9.trans sp8) (g9.trans (g8.trans (g7.trans g6'))) b9
     fun t => next t (r9 10)
   rw [a9]
   have at0 : r8 10 + word 0 = r8 10 := BitVec.add_zero _

@@ -139,8 +139,8 @@ theorem hashStep (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
       (dispatchBase old).toNat := handler_base_le (j := 112) rfl (by omega)
   have link := done.link
   rw [show _ + word 112 = dispatchBase old from sp] at link
-  refine Served.block (handlerAdvance (t := t) (h := ⟨_, r, m1⟩) (cost := H.charge 20 + fee)
-    w deep.1 script at_ (e := d)
+  refine Served.block (handlerAdvance (reach := 256) (t := t) (h := ⟨_, r, m1⟩)
+    (cost := H.charge 20 + fee) w deep.1 script at_ (e := d)
     (by omega) apart (fun {r heap} eq mapped rsp saved access => ?_) (top.trans sp) tg nil
     done.frame.same done.grown link (fun x safe a b c => done.rest x (safe.deeper place)
       (handler_gap (j := 112) (n := 296) sp (by decide) a) b c) done.header) ?_
@@ -213,8 +213,8 @@ theorem equalStep (makes : GoType.Makes p lib H e)
   refine equalRun makes f own aligned.1 items aligned.2 apart
     ⟨show 136 ≤ depth - 296 by omega, show e ≤ depth - 296 by omega⟩ (show 168 ≤ 688 by decide)
     code1.equal code1.nip code1.compareJump code1.compare code1.newJump code1.new code1.byte
-    code1.barrier link (top.trans sp.symm) thread receiver bound at_.header second1 first1 lefts
-    rights distinct (by have := grown1.room; dsimp only at this ⊢; omega)
+    code1.barrier link (by decide) (top.trans sp.symm) thread receiver bound at_.header second1
+    first1 lefts rights distinct (by have := grown1.room; dsimp only at this ⊢; omega)
     fun t ptr tpc top tg nil done => ?_
   dsimp only at answer
   rw [answer] at done
@@ -222,8 +222,8 @@ theorem equalStep (makes : GoType.Makes p lib H e)
       (dispatchBase old).toNat := handler_base_le (j := 120) rfl (by omega)
   have link := done.link
   rw [show _ + word 120 = dispatchBase old from sp] at link
-  refine Served.block (handlerAdvance (t := t) (h := ⟨_, r, m1⟩) (cost := H.charge 1)
-    w deep.1 script at_ (e := d)
+  refine Served.block (handlerAdvance (reach := 256) (t := t) (h := ⟨_, r, m1⟩)
+    (cost := H.charge 1) w deep.1 script at_ (e := d)
     (by omega) apart (fun {r heap} eq mapped rsp saved access => ?_) (top.trans sp) tg nil
     done.frame.same done.grown link (fun x safe a b c => done.rest x (safe.deeper place)
       (handler_gap (j := 120) (n := 304) sp (by decide) a) b c) done.header) ?_

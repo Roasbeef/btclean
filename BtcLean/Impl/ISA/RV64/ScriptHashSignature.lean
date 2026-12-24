@@ -293,8 +293,9 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     obtain ⟨rest, grown3, header3, ptr, item3, object⟩ :=
       pushed.seen engine2 items2 apart (by omega) topHeader
     have all := grown2.trans grown3
-    refine Served.block (handlerAdvance (t := t) (h := h) (cost := budget) w (by omega) script at_
-      (e := d) (by omega) apart (fun {r heap} eq mapped rsp saved access => ?_)
+    refine Served.block (handlerAdvance (reach := 256) (t := t) (h := h) (cost := budget)
+      w (by omega) script at_ (e := d) (by omega) apart
+      (fun {r heap} eq mapped rsp saved access => ?_)
       (pushed.stack.trans around.place) pushed.thread pushed.nil (fun x mem => ?_)
       ⟨all.live, all.room.trans
         (Nat.add_le_add_left ((Nat.zero_add _).trans_le spent) _)⟩ ?_ (fun x safe a b c => ?_)

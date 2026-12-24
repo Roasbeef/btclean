@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.ScriptHashJudge
-import BtcLean.Impl.ISA.RV64.ScriptHashSpendRun
+import BtcLean.Impl.ISA.RV64.ScriptHashSign
 import BtcLean.Impl.ISA.Spend.ScriptAnswer
 
 /-!
@@ -135,12 +135,13 @@ theorem keyRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     have s16 := at_.items d (Nat.lt_succ_self d) 16 (by simp)
     exact ⟨s0.trans sigItem.1, s8.trans sigItem.2.1, s16.trans sigItem.2.2⟩
   have left := adv.grown.room
-  refine signatureStep (slices := ⟨keyPtr, keyCap, sigPtr, sigCap⟩) (flags := flags) (ctx := ctx)
-    (sig := sig) (key := key.data) (budget := budget) covers calls adv.world deep aligned apart
-    script1 ready bound (by decide) (by omega) (by omega) (last _) images1 depths inputs2
+  refine signRun (slices := ⟨keyPtr, keyCap, sigPtr, sigCap⟩) (flags := flags) (ctx := ctx)
+    (sig := sig) (key := key.data) (budget := budget) boxes covers calls adv.world deep aligned
+    apart ((tools.after at_.frame wide).after adv.frame fun _ => id) script1 ready bound (by decide)
+    (by omega) total (last _) images1 depths inputs2 (by rw [field 0 4 (by decide)]; exact clean)
     ⟨(near 128 8 (by decide) (by decide) (by decide) (by decide) (by decide)).trans at_.scripts.1,
       (near 136 8 (by decide) (by decide) (by decide) (by decide) (by decide)).trans
-        at_.scripts.2.1, ready.fields.1,
+        at_.scripts.2.1,
       (near 168 8 (by decide) (by decide) (by decide) (by decide) (by decide)).trans
         at_.scripts.2.2⟩
     ⟨listed, at_.list.1, at_.list.2.1, record⟩ (kept_slice slots2 (by omega) keyItem)
@@ -149,28 +150,7 @@ theorem keyRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     ⟨sigRead.1.mono wide, sigRead.2.1, fun i hi =>
       (same _ (sigRead.1.2 i hi)).trans (sigRead.2.2 i hi)⟩
     ⟨sizes.1, key_.2⟩ ⟨sizes.2, keyFit, keyLimit⟩ (fun h body => cost h _ body) (by omega) even
-    (fun u ptr bit answer done own top => ?_) fun u failure err answer _ pc sp g' no kept => ?_
-  · have script3 := script1.rebase (J := fun x => I x ∨ Inner arr 96 x) done.frame.same
-      fun _ => id
-    have after := done.after
-    rw [total] at after
-    have left3 := done.grown.room
-    have tools1 := ((tools.after at_.frame wide).after adv.frame fun _ => id).after done.frame
-      fun _ => id
-    have far (off k : Nat) (fits : off + k ≤ 104 ∨ 392 ≤ off ∧ off + k ≤ 440) :
-        readLE u.mem (vm + word off) k = readLE m (vm + word off) k :=
-      (done.engine off k (by omega) (by omega) (by omega) (by omega)).trans (field off k fits)
-    refine closeRun boxes done.world tools1 script3 (by omega) (by omega) apart after
-      (((done.engine 136 8 (by decide) (by decide) (by decide) (by decide)).trans
-        (near 136 8 (by decide) (by decide) (by decide) (by decide) (by decide))).trans
-        at_.scripts.2.1) even ((far 392 8 (by decide)).trans inputs.legacy.1)
-      (by rw [far 0 4 (by decide)]; exact clean) own top (by omega)
-      fun v pc sp g' eq' kept => next v pc sp g' ?_ fun x mem => ?_
-    · rw [eq', answer]
-      cases bit <;> simp
-    · exact (kept x (.inl mem)).trans ((done.frame.same x (.inl mem)).trans (same x mem))
-  · refine next u pc sp g' ?_ fun x mem => (kept x (.inl mem)).trans (same x mem)
-    rw [answer]
-    simpa using no
+    fun u pc sp g' iff_ kept => next u pc sp g' iff_ fun x mem =>
+      (kept x (.inl mem)).trans (same x mem)
 
 end BtcLean.Impl.ISA.RV64.ScriptHash

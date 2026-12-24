@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.EnginePushComplete
 import BtcLean.Impl.ISA.RV64.Responds
-import BtcLean.Impl.ISA.RV64.ScriptHashExecute
+import BtcLean.Impl.ISA.RV64.ScriptHashArrive
+import BtcLean.Impl.ISA.RV64.ScriptHashSignature
 import BtcLean.Impl.ISA.Spend.AnswerVerdict
 
 /-!
@@ -29,7 +30,7 @@ structure HashEntry (p : Permissions) (live I : Word → Prop) (respond : State 
     (H : GoHeap) (S V E : Service) (depth e fee e' fee' k budget : Nat) (m : Memory)
     (r : Nat → Word) (old ra : Word) {i count : Nat} {unlocking : List UInt8}
     (at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count unlocking.length)
-    (digest : List UInt8) (flags : Script.Flags) (ctx : SpendContext) (n : Nat)
+    (digest : List UInt8) (flags : Script.Flags) (ctx : SpendContext) (need : Nat)
     (sig redeem : Script.Token) : Prop where
   /-- The stack pointer of the caller. -/
   top : r 2 = old + 200
@@ -103,11 +104,11 @@ structure HashEntry (p : Permissions) (live I : Word → Prop) (respond : State 
   /-- The Go runtime, Hash160, the hash functions and the secp256k1 package. -/
   services : Services p (Responds respond) H S V E e fee e' fee' k
   /-- For every returned engine, the heap and the stack are ready for Execute.
-  There are `n` items below the signature. -/
+  The scripts need `need` units of the heap, and OP_CHECKSIG needs `budget`. -/
   later : ∀ vm pair main alt s, ReturnedHash p live respond old vm pair main alt r m at_.script
       (word unlocking.length) at_.cap s →
     Execute.World p H (fun x => I x ∨ Inner pair 48 x) s.mem old (r 27) vm pair main depth ∧
-      spendCost H (n + 2) fee budget ≤ H.room s.mem ∧
+      need ≤ H.room s.mem ∧
       ∀ arr data cap heap slices, Spend.TxRead.body heap (vm + 8) = ctx.tx.body →
         OpCheckSig.checkCost H S V E (checkArea old depth)
           (redeemCall (r 27) vm arr data cap slices ctx.index) redeem.data sig.data heap +

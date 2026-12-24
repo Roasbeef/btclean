@@ -32,7 +32,7 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {post : State → Prop}
-  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g : Word}
+  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g ret : Word}
   {value len cap : Word} {d : Nat}
 
 /-- Equal reads of one byte. -/
@@ -65,10 +65,10 @@ theorem Popped.of {heap : Memory} (f : GoFrame p H a g I m m) (own : GoOwned p H
     (deep : 136 ≤ a.depth) (slots : 168 ≤ a.top)
     (rest : ∀ x, 304 ≤ (x - (a.sp - word 136)).toNat → 8 ≤ (x - (vm + 296)).toNat → heap x = m x)
     (header : SliceAt heap (vm + 288) main (word d) 1003)
-    (back : readLE heap a.sp 8 = btcdRV64DispatchOpcodeBase + 1658)
+    (back : readLE heap a.sp 8 = ret)
     (engine : readLE heap (a.sp + 160) 8 = vm)
     (link : readLE heap (a.sp + word 120) 8 = readLE m (a.sp + word 120) 8) :
-    Popped p H a g I vm main d 0 m heap := by
+    Popped p H a g ret I vm main d 0 m heap := by
   have farOff {x : Word} (away : a.Off x) : 304 ≤ (x - (a.sp - word 136)).toNat :=
     f.held.off_low away deep (by omega)
   have count {x : Word} (h : 440 ≤ (x - vm).toNat) : 8 ≤ (x - (vm + 296)).toNat := by
@@ -81,7 +81,7 @@ theorem Popped.of {heap : Memory} (f : GoFrame p H a g I m m) (own : GoOwned p H
 
 /-- A read outside the area and the count of the stack. -/
 theorem Popped.read {cost k : Nat} {heap : Memory} {b : Word}
-    (h : Popped p H a g I vm main d cost m heap) (safe : Span (H.Safe a.sp m) b k)
+    (h : Popped p H a g ret I vm main d cost m heap) (safe : Span (H.Safe a.sp m) b k)
     (gap : DisjointRead (a.sp - word 136) 304 b k) (far : DisjointRead (vm + 296) 8 b k) :
     readLE heap b k = readLE m b k :=
   Taproot.read_kept (P := fun x => H.Safe a.sp m x ∧ 304 ≤ (x - (a.sp - word 136)).toNat ∧
@@ -91,8 +91,8 @@ theorem Popped.read {cost k : Nat} {heap : Memory} {b : Word}
 /-- The writes of the internal pop. -/
 private theorem Popped.nip {heap : Memory} {l : Word} (f : GoFrame p H a g I m m)
     (own : GoOwned p H a I vm 440 m) (deep : 136 ≤ a.depth) (slots : 168 ≤ a.top)
-    (h : Popped p H a g I vm main (d + 1) 0 m heap) :
-    Popped p H a g I vm main d 0 m (nippedAt heap (a.sp - word 136) (vm + 288) l d) ∧
+    (h : Popped p H a g ret I vm main (d + 1) 0 m heap) :
+    Popped p H a g ret I vm main d 0 m (nippedAt heap (a.sp - word 136) (vm + 288) l d) ∧
       ∀ k, k + 8 ≤ 168 → readLE (nippedAt heap (a.sp - word 136) (vm + 288) l d)
         (a.sp + word k) 8 = readLE heap (a.sp + word k) 8 := by
   have low := f.held.deep
@@ -162,12 +162,12 @@ theorem popStep {heap : Memory} (f : GoFrame p H a g I m m)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (deep : 136 ≤ a.depth) (slots : 168 ≤ a.top)
     (nip : Linked p I m (btcdRV64NipNBase, btcdRV64NipN)) (bound : d + 1 ≤ 1000)
-    (h : Popped p H a g I vm main (d + 1) 0 m heap)
+    (h : Popped p H a g ret I vm main (d + 1) 0 m heap)
     (item : SliceAt m (StackPush.slot main d) value len cap)
     (even : r 1 &&& ~~~1 = r 1) (top : r 2 = a.sp) (thread : r 27 = g)
     (ptr : r 10 = vm + 288) (zero : r 11 = 0)
     (next : ∀ r' out, r' 2 = a.sp → r' 27 = g → r' 10 = value → r' 11 = len → r' 13 = 0 →
-      Popped p H a g I vm main d 0 m out →
+      Popped p H a g ret I vm main d 0 m out →
       (∀ k, k + 8 ≤ 168 → readLE out (a.sp + word k) 8 = readLE heap (a.sp + word k) 8) →
       Served p lib post ⟨r 1, r', out⟩) :
     Served p lib post ⟨btcdRV64NipNBase, r, heap⟩ := by

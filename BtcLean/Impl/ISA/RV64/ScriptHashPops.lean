@@ -31,7 +31,7 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {post : State → Prop}
-  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g : Word}
+  {I : Word → Prop} {m : Memory} {r : Nat → Word} {vm main left right lcap rcap g ret : Word}
   {d e : Nat}
 
 /-- Every run of the handler reaches the comparison with both operands. -/
@@ -42,13 +42,13 @@ theorem popsRun (f : GoFrame p H a g I m m)
     (deep : 136 ≤ a.depth) (slots : 168 ≤ a.top)
     (code : Linked p I m (btcdRV64OpcodeEqualBase, btcdRV64OpcodeEqual))
     (nip : Linked p I m (btcdRV64NipNBase, btcdRV64NipN))
-    (link : r 1 = btcdRV64DispatchOpcodeBase + 1658) (top : r 2 = a.sp + 120) (thread : r 27 = g)
+    (link : r 1 = ret) (top : r 2 = a.sp + 120) (thread : r 27 = g)
     (receiver : r 14 = vm) (bound : d + 2 ≤ 1000)
     (header : SliceAt m (vm + 288) main (word (d + 2)) 1003)
     (second : SliceAt m (StackPush.slot main (d + 1)) right 20 rcap)
     (first : SliceAt m (StackPush.slot main d) left 20 lcap)
     (next : ∀ r' heap, r' 2 = a.sp → r' 27 = g → r' 10 = left → r' 11 = 20 → r' 13 = 0 →
-      Popped p H a g I vm main d 0 m heap → readLE heap (a.sp + 80) 8 = 20 →
+      Popped p H a g ret I vm main d 0 m heap → readLE heap (a.sp + 80) 8 = 20 →
       readLE heap (a.sp + 104) 8 = right → Served p lib post
       ⟨btcdRV64OpcodeEqualBase + 82, r', heap⟩) :
     Served p lib post ⟨btcdRV64OpcodeEqualBase, r, m⟩ := by
@@ -88,7 +88,7 @@ theorem popsRun (f : GoFrame p H a g I m m)
   have engine1 (o : Nat) (ho : o + 8 ≤ 440) :
       readLE m1 (vm + word o) 8 = readLE m (vm + word o) 8 :=
     frame1 _ _ (low168 (own.off.field o 8 ho))
-  have back1 : readLE m1 (a.sp + 0) 8 = btcdRV64DispatchOpcodeBase + 1658 := by
+  have back1 : readLE m1 (a.sp + 0) 8 = ret := by
     rw [mem1, link]
     simp (disch := decide) only [equalSpills, DisjointRead.read_field, Scan.read_eight]
   have saved1 : readLE m1 (a.sp + 160) 8 = vm ∧ readLE m1 (a.sp + 112) 8 = vm + 288 := by
@@ -97,7 +97,7 @@ theorem popsRun (f : GoFrame p H a g I m m)
   have link1' : readLE m1 (a.sp + word 120) 8 = readLE m (a.sp + word 120) 8 := by
     rw [mem1, word]
     simp (disch := decide) only [equalSpills, DisjointRead.read_field]
-  have start : Popped p H a g I vm main (d + 2) 0 m m1 := by
+  have start : Popped p H a g ret I vm main (d + 2) 0 m m1 := by
     refine .of f own deep slots (fun x far _ => byte_of_read (frame1 _ _ (offArea far))) ?_
       (by simpa using back1) saved1.1 link1'
     obtain ⟨h0, h1, h2⟩ := header
@@ -133,7 +133,7 @@ theorem popsRun (f : GoFrame p H a g I m m)
       readLE m3 (vm + word o) 8 = readLE m2 (vm + word o) 8 :=
     frame3 _ _ (low168 (own.off.field o 8 ho))
   rw [show a.sp + 0 = a.sp from BitVec.add_zero _] at keep3
-  have two : Popped p H a g I vm main (d + 1) 0 m m3 := by
+  have two : Popped p H a g ret I vm main (d + 1) 0 m m3 := by
     obtain ⟨frame, grown⟩ := one.frame.quiet
       (fun x mine => byte_of_read (frame3 x 1 (offArea (f.held.off_low
         (f.held.records x mine) deep (by omega)))))
