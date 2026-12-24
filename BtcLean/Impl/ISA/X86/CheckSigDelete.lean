@@ -34,8 +34,8 @@ theorem deletePattern (ses : Session p H lib S base fs) (frame : StackFrame S 41
     (away : Apart (deleteRange sp) (script, 32))
     (target : HeapScript u.mem pattern pdata pcap pat) (inside2 : Part (pattern, 32) S)
     (away2 : Apart (deleteRange sp) (pattern, 32))
-    (block2 : ∀ b ∈ scriptBlocks pdata pcap, b ∈ rest) (some : 0 < pat.length) (limit : slack code.length ≤ heapLimit)
-    (one : u.regs 7 = script) (two : u.regs 6 = pattern)
+    (block2 : ∀ b ∈ scriptBlocks pdata pcap, b ∈ rest) (some : 0 < pat.length)
+    (limit : slack code.length ≤ heapLimit) (one : u.regs 7 = script) (two : u.regs 6 = pattern)
     (next : ∀ v d c, CallSite (sp + 192#64) fs g back v →
       Extended H S base u.mem v.mem rest (deleteRanges sp script data cap) k script d c
         (findAndDelete code pat) → Served p lib post v) :
