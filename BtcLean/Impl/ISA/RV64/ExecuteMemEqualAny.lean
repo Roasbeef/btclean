@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteMemEqual
 
   Checked claims:
   * For every length below 2^31 the routine returns one exactly if all bytes
-    agree, and zero otherwise.
+    agree, and zero otherwise. Equal pointers take the same return.
   * Word loads are aligned, stay within the two ranges and leave memory
     unchanged.
 -/
@@ -56,22 +56,51 @@ theorem sameBytes_split :
   have eq := last (j - k) (by omega)
   rwa [word_step, word_step, Nat.add_sub_of_le (by omega)] at eq
 
+private theorem read_bit (n i : Nat) : (readLE m a (n + 1)).getLsbD i =
+    ((readLE m a n).getLsbD i ||
+      (decide (i < 64) && !decide (i < 8 * n) && (m (a + word n)).getLsbD (i - 8 * n))) := by
+  rw [readLE, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, BitVec.zeroExtend,
+    BitVec.getLsbD_setWidth]
+  by_cases inside : i < 64
+  · simp [inside, show i - 8 * n < 64 by omega]
+  simp [inside]
+
+private theorem read_high (n i : Nat) (high : 8 * n ≤ i) :
+    (readLE m a n).getLsbD i = false := by
+  induction n with
+  | zero => simp [readLE]
+  | succ n ih =>
+    rw [read_bit, ih (by omega), BitVec.getLsbD_of_ge (m (a + word n)) _ (by omega)]
+    simp
+
 /-- Little-endian reads of one width agree exactly if their bytes do. -/
 theorem read_sameBytes (width : n ≤ 8) :
     readLE m a n = readLE m b n ↔ SameBytes m a b n := by
-  constructor
-  · intro same j hj
-    have byte (x : Word) : ∀ w ≤ 8, j < w →
-        (readLE m x w >>> (8 * j)).setWidth 8 = m (x + word j) := by
-      intro w hw lt
-      interval_cases w <;> interval_cases j <;>
-        simp only [readLE, word] <;> bv_decide
-    rw [← byte a n width hj, ← byte b n width hj, same]
-  intro all
   induction n with
-  | zero => rfl
+  | zero => exact iff_of_true rfl fun j hj => absurd hj (Nat.not_lt_zero j)
   | succ n ih =>
-    rw [readLE, readLE, ih (by omega) (fun j hj => all j (by omega))]
+    specialize ih (by omega)
+    constructor
+    · intro same
+      have bits (i : Nat) := congrArg (BitVec.getLsbD · i) same
+      simp only [read_bit] at bits
+      have front : readLE m a n = readLE m b n := by
+        apply BitVec.eq_of_getLsbD_eq
+        intro i _
+        by_cases low : i < 8 * n
+        · simpa [low] using bits i
+        rw [read_high n i (by omega), read_high n i (by omega)]
+      intro j hj
+      by_cases last : j = n
+      · subst j
+        apply BitVec.eq_of_getLsbD_eq
+        intro i hi
+        have eq := bits (8 * n + i)
+        rw [read_high n _ (by omega), read_high n _ (by omega)] at eq
+        simpa [show 8 * n + i < 64 by omega] using eq
+      exact ih.mp front j (by omega)
+    intro all
+    rw [readLE, readLE, ih.mpr (fun j hj => all j (by omega))]
     exact congrArg (fun x : BitVec 8 => _ ||| x.zeroExtend 64 <<< (8 * n)) (all n (by omega))
 
 /-- After a checked prefix that agrees, comparing the remainder decides the
@@ -584,14 +613,18 @@ def vectorFlag : Word := btcdRV64MemEqualBase + (18 + (0xa8a000 + -0x261))
 if the two ranges agree. -/
 theorem equalAny (mapped : Mapped btcdRV64MemEqualBase btcdRV64MemEqual m)
     (ex : TextAccess p btcdRV64MemEqualBase btcdRV64MemEqual.size)
-    (small : n < 2 ^ 31) (left : Span p.readable a n)
-    (right : Span p.readable b n) (distinct : a ≠ b)
+    (small : n < 2 ^ 31) (left : Span p.readable a n) (right : Span p.readable b n)
     (flag : p.readable vectorFlag) (scalar : m vectorFlag = 0)
     (fst : r 10 = a) (snd : r 11 = b) (count : r 12 = word n) :
     CheckedArrives p ⟨btcdRV64MemEqualBase, r, m⟩
       (EqualEnd ⟨btcdRV64MemEqualBase, r, m⟩ a b n) := by
   rv_block mapped
-  rw [fst, snd, ite_eq_left (bne_iff_ne.mpr distinct)]
+  rw [fst, snd]
+  by_cases distinct : a = b
+  · rw [ite_eq_right (by simpa using distinct)]
+    rv_block mapped 354
+    exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, fun _ _ _ => by rw [distinct], fun _ => rfl⟩
+  rw [ite_eq_left (bne_iff_ne.mpr distinct)]
   rv_block mapped
   rw [count]
   by_cases empty : n = 0
@@ -623,15 +656,14 @@ theorem equalAny (mapped : Mapped btcdRV64MemEqualBase btcdRV64MemEqual m)
 if all bytes agree, and zero otherwise. -/
 theorem memEqualAny (mapped : Mapped btcdRV64MemEqualBase btcdRV64MemEqual m)
     (ex : TextAccess p btcdRV64MemEqualBase btcdRV64MemEqual.size)
-    (small : n < 2 ^ 31) (left : Span p.readable a n)
-    (right : Span p.readable b n) (distinct : a ≠ b)
+    (small : n < 2 ^ 31) (left : Span p.readable a n) (right : Span p.readable b n)
     (flag : p.readable vectorFlag) (scalar : m vectorFlag = 0)
     (fst : r 10 = a) (snd : r 11 = b) (count : r 12 = word n) (even : r 1 &&& ~~~1 = r 1) :
     Returns p ⟨btcdRV64MemEqualBase, r, m⟩ (fun t =>
       t.pc = r 1 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧ t.mem = m ∧
       (t.regs 10 = 0 ∨ t.regs 10 = 1) ∧ (t.regs 10 = 1 ↔ SameBytes m a b n)) := by
   obtain ⟨⟨pc, q, h⟩, run, done, link, top, g, mem, zero⟩ :=
-    equalAny mapped ex small left right distinct flag scalar fst snd count
+    equalAny mapped ex small left right flag scalar fst snd count
   dsimp only at done link top g mem zero
   subst done mem
   have last : RunToRet (some p) ⟨btcdRV64MemEqualBase + 354, q, h⟩ (fun t =>
