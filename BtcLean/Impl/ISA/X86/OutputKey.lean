@@ -45,19 +45,6 @@ abbrev InKey := ReadyIn 216 keyArea
 variable {p : Permissions} {H : GoHeap} {S sp g link : Word} {D depth cost : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {l : Fields} {r : Nat → Word}
 
-/-- Run two vector moves from offset `i` of the frame to offset `o`. The facts
-`a` and `b` tell the words at offset `i`. -/
-local macro "vec_move " run:ident user:ident seat:ident text:ident code:ident a:ident b:ident
-    i:num o:num m:ident : tactic =>
-  `(tactic|
-    (x86_block $text
-     simp only [zeroAdd, addZero, ($run).stack]
-     rw [$a:ident, $b:ident]
-     have entry := view $user (o := $i) (n := 16) ($seat).frame (by dsimp only; decide)
-     refine ⟨by simpa using entry, putWordsAt $user $seat $code $o (by simp only [word]; bv_decide)
-       (by simp only [word]; bv_decide) (of_decide_eq_true rfl) (by decide)
-       fun $m $seat $text => ?_⟩))
-
 /-- The prologue saves the arguments, clears the result and calls the parser. -/
 theorem keyEnter (user : Canonical p) (code : Linked p I start (outKey, btcdAMD64TaprootOutputKey))
     (h : GoLocals writerAssert p H ⟨S, D, 80⟩ g I start start [(0, 80)] [] 0 s.mem)
@@ -179,7 +166,7 @@ theorem keyCurve (user : Canonical p) (code : Linked p I start (outKey, btcdAMD6
     (deep : 8 ≤ depth) :
     CheckedArrives p s fun u =>
       InKey p H sp g depth I start first
-        (Calls btcdAMD64TaprootOutputKeyFromTweakBase (outKey + 229) sp g) 
+        (Calls btcdAMD64TaprootOutputKeyFromTweakBase (outKey + 229) sp g)
         (quad 0 (words s.mem (sp + word 0)) ++ keyFields link r) cost u ∧ u.regs 0 = r 0 ∧
         u.regs 3 = r 3 ∧ u.regs 1 = r 1 := by
   have run := h.run

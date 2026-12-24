@@ -123,4 +123,17 @@ theorem putWordsAt {pc fs a a' : Word} {r : Nat → Word} {f : Flags} (user : Ca
   subst at_ next
   exact putWords user h linked off avoid fits (fun q seat _ text => run q seat text) inner
 
+/-- Run two vector moves from offset `i` of the frame to offset `o`. The facts
+`a` and `b` tell the words at offset `i`. -/
+macro "vec_move " run:ident user:ident seat:ident text:ident code:ident a:ident b:ident
+    i:num o:num m:ident : tactic =>
+  `(tactic|
+    (x86_block $text
+     simp only [zeroAdd, addZero, ($run).stack]
+     rw [$a:ident, $b:ident]
+     have entry := view $user (o := $i) (n := 16) ($seat).frame (by dsimp only; decide)
+     refine ⟨by simpa using entry, putWordsAt $user $seat $code $o (by simp only [word]; bv_decide)
+       (by simp only [word]; bv_decide) (of_decide_eq_true rfl) (by decide)
+       fun $m $seat $text => ?_⟩))
+
 end BtcLean.Impl.ISA.X86.Taproot
