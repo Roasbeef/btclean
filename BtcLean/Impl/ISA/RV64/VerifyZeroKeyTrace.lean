@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.RV64.VerifyZeroKeyRejectWitness
 namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.TokenizerImages BtcLean.Impl.ISA.EvalImages
 open VerifySequencePool (permissions)
 open VerifyWitness (fill)
 open KeyHash (EmptyWriting EmptyFinalizing EmptyRipemdWriting EmptyRipemdFinalizing
@@ -26,6 +26,13 @@ open KeyHash (EmptyWriting EmptyFinalizing EmptyRipemdWriting EmptyRipemdFinaliz
 set_option maxRecDepth 65536
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
+
+/-- A signature push that does not fit inline uses one malloc, one header
+copy and one free. Each is measured at its own link. -/
+def SignatureSite (s : State) : Prop :=
+  (s.pc = 0x5500 ∧ s.regs 1 = coreRV64PrevectorChangeBase + 112) ∨
+  (s.pc = 0x5700 ∧ s.regs 1 = coreRV64PrevectorChangeBase + 134) ∨
+  (s.pc = 0x5600 ∧ s.regs 1 = coreRV64EvalCheckSigBase + 604)
 
 /-- An interval executes checked instructions or takes one external
 response at its measured entry. All allocations, copies, fills and
@@ -37,6 +44,9 @@ inductive ZeroKeyStep : State → State → Prop where
   | pool {s t : State}
       (site : s.pc = coreRV64OperatorNewBase ∨ s.pc = coreRV64SizedDeleteBase ∨
         s.pc = fill ∨ s.pc = 0x5300)
+      (reply : zeroKeyReply s = some t) : ZeroKeyStep s t
+  /-- The same service answers the three requests of an external push. -/
+  | signature {s t : State} (site : SignatureSite s)
       (reply : zeroKeyReply s = some t) : ZeroKeyStep s t
   /-- The first method receives the null key at length zero. -/
   | shaWrite {sig hash xs : List UInt8} {x t : State}
@@ -81,5 +91,10 @@ theorem ZeroKeyTrace.pool
       s.pc = fill ∨ s.pc = 0x5300)
     (reply : zeroKeyReply s = some t) : ZeroKeyTrace s t :=
   .service (.pool site reply)
+
+/-- A request for the external push occupies one trace interval. -/
+theorem ZeroKeyTrace.signature (site : SignatureSite s)
+    (reply : zeroKeyReply s = some t) : ZeroKeyTrace s t :=
+  .service (.signature site reply)
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged

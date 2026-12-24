@@ -45,10 +45,9 @@ theorem afterStatus (memory : CodeMemory hash xs key ptr address array r m)
     CodeMemory hash xs key ptr address array r heap := by
   have old := memory.store
   have low : DisjointRead 0x4000 4 (sp + 56) 24 := away (by decide)
-  have store : Store permissions live heap (sp + 56)
-      [(ptr, xs), (address, key)] array 4 (reader 20) 20 :=
-    ⟨old.pos, old.fits, old.header.after fun i hi => writes _ _ (low.field i 8 hi),
-      old.afterReads fun _ _ _ sep => writes _ _ (sep _ _ (kept (by decide))), old.reader⟩
+  have store : SignatureStore heap xs key ptr address array :=
+    old.after (fun i hi => writes _ _ (low.field i 8 hi))
+      fun _ _ _ sep => writes _ _ (sep _ _ (kept (by decide)))
   have save : CheckSaved r heap := by
     unfold Framed at writes
     simpa (disch := exact away (by decide)) only [CheckSaved, writes] using memory.saved

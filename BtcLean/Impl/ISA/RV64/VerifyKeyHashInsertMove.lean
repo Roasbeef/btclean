@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -82,7 +82,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The actual trailing iterator makes the shift a zero-count move.
 The library resumes with the seven saved words and the cursor for the
 inserted byte still in place. -/
-theorem shiftInline (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem shiftInline (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (entry : s.pc = coreRV64PrevectorInsertBase)
     (top : s.regs 2 = builderFrame) (dst : s.regs 10 = pushObject)
     (endAt : s.regs 11 = pushObject + k) (small : k = 0 ∨ k = 1)

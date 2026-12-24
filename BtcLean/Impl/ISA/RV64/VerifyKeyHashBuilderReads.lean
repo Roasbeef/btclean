@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -72,33 +72,26 @@ theorem builderReads_frame (frame : Framed m heap builderFrame 128) : BuilderRea
 theorem Inserted.reads (h : Inserted k z y) : BuilderReads z.mem y.mem :=
   fun _ _ lo hi => h.same (lo.storeField 0 64 (by decide)) hi
 
-/-- Reads outside both regions still observe the original locking script. -/
-theorem BuilderReads.locking (h : BuilderReads m heap)
-    (src : Core.ScriptRange m (checkFrame + 56) (checkFrame + 81)
-      (118 :: 169 :: 20 :: (hash ++ [136, 172]))) :
-    Core.ScriptRange heap (checkFrame + 56) (checkFrame + 81)
-      (118 :: 169 :: 20 :: (hash ++ [136, 172])) := by
-  apply src.after
-  intro i hi
-  have lt : i < 25 :=
-    hi.trans_eq (Nat.add_left_cancel (src.span.symm.trans (by decide)))
-  have low : DisjointRead insertFrame 192 (checkFrame + 56) 25 := away (by decide)
-  have high : DisjointRead pushObject 32 (checkFrame + 56) 25 := away (by decide)
-  have eq := h _ _ (low.field i 1 lt) (high.field i 1 lt)
-  rw [readByte, readByte] at eq
-  simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+/-- Reads outside both regions still observe the stored script code. -/
+theorem BuilderReads.code (h : BuilderReads m heap) (src : StoredCode script m) :
+    StoredCode script heap := by
+  have low : DisjointRead insertFrame 192 codeObject 32 := away (by decide)
+  have high : DisjointRead pushObject 32 codeObject 32 := away (by decide)
+  have below : DisjointRead insertFrame 192 codeBuffer 10000 := away (by decide)
+  have above : DisjointRead pushObject 32 codeBuffer 10000 := away (by decide)
+  have bound := src.bound
+  exact src.after ⟨h _ _ (away (by decide)) (away (by decide)),
+    fun i k fit => h _ _ (low.field i k fit) (high.field i k fit),
+    fun _ i hi => h _ _ (below.field i 1 (by omega)) (above.field i 1 (by omega))⟩
 
 /-- The same interpreter stack, both original input vectors and the
 reader allocation are live after the builder's inline writes. -/
 theorem BuilderReads.store (h : BuilderReads m heap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead insertFrame 192 (sp + 56) 24 := away (by decide)
   have high : DisjointRead pushObject 32 (sp + 56) 24 := away (by decide)
-  exact ⟨old.pos, old.fits, old.header.after fun i hi => h _ _
-    (low.field i 8 hi) (high.field i 8 hi), old.afterReads fun _ _ _ sep =>
-    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide))), old.reader⟩
+  exact old.after (fun i hi => h _ _ (low.field i 8 hi) (high.field i 8 hi)) fun _ _ _ sep =>
+    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

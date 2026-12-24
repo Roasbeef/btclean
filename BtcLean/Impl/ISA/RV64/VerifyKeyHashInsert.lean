@@ -29,7 +29,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -101,16 +101,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The builder reads the length of the original signature, constructs
 the marker byte and calls the first insertion with its guard intact. -/
-theorem AtBuilder.insertWith {ctx : LoopFrame}
-    (h : AtBuilder hash signature key ptr address array t b ctx)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
-    (cellAt : readLE t.mem 0xd04a98 8 = 0x6028) (guardAt : readLE t.mem 0x6028 8 = 0xc0ffee)
-    (size : hash.length = 20) (limit : signature.length ≤ 520) :
+theorem AtBuilder.insert {ctx : LoopFrame}
+    (h : AtBuilder script signature key ptr address array t b ctx)
+    (size : script.length ≤ 10000) (limit : signature.length ≤ 520) :
     ∃ z, AtInsert signature array b z := by
-  have cell : readLE b.mem 0xd04a98 8 = 0x6028 :=
-    (h.frame _ _ (away (by decide))).trans cellAt
-  have guard : readLE b.mem 0x6028 8 = 0xc0ffee :=
-    (h.frame _ _ (away (by decide))).trans guardAt
+  obtain ⟨cell, guard⟩ := h.guards
   have text := h.image
   have ex := h.exec
   rw [h.call.1] at text ex
@@ -128,20 +123,11 @@ theorem AtBuilder.insertWith {ctx : LoopFrame}
   have trace := init.trans put
   have frame : Framed b.mem z.mem builderFrame 128 :=
     fun a k gap => (args.scratch _ _ (gap.storeField 24 8 (by decide))).trans (written a k gap)
-  have image := call.active.image.trace (h.trace.trans trace)
+  have image := h.loaded.trace trace
   exact ⟨z, trace, ⟨_, args⟩, args.head limit, saved.scratch args.scratch, frame,
     h.blank.beforeInsert frame, ⟨(frame _ _ (away (by decide))).trans cell,
     (frame _ _ (away (by decide))).trans guard⟩,
     image.mapped size (imageIndex coreRV64PrevectorInsertBase) rfl (by decide +kernel),
     executable .prevectorInsert (by decide +kernel)⟩
-
-/-- The helper's signature header supplies both actual vector reads,
-and the linked builder passes the correct first byte by reference. -/
-theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b)
-    (call : AtSigCall hash signature key ptr address array s t)
-    (size : hash.length = 20) (limit : signature.length ≤ 520) :
-    ∃ z, AtInsert signature array b z := by
-  obtain ⟨_, _, _, caller, _⟩ := call.active.caller
-  exact h.insertWith call caller.cell caller.key size limit
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

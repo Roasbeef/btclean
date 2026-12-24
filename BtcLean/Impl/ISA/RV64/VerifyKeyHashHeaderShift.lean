@@ -27,7 +27,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -54,8 +54,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The zero-count call for a PUSHDATA2 header returns with the
 unaltered marker, original length and its two-byte store cursor. -/
-theorem AtMarker.shiftTwo (h : AtMarker hash signature key ptr address array b z y)
-    (size : hash.length = 20) (bound : signature.length ≤ 520)
+theorem AtMarker.shiftTwo (h : AtMarker script signature key ptr address array b z y)
+    (size : script.length ≤ 10000) (bound : signature.length ≤ 520)
     (big : ¬ signature.length ≤ 255) :
     ∃ back, ZeroMove (coreRV64BuildSignatureScriptBase + 440) builderFrame
       (pushObject + 1) (pushObject + 3) y back ∧

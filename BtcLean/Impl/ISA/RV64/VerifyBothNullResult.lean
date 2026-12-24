@@ -52,13 +52,13 @@ with the original witness and saved registers. -/
 theorem ZeroKeySigCall.bothResult {empty : Bool}
     (h : ZeroKeySigCall flags hash [] s w z call) (size : hash.length = 20)
     (view : WitnessView permissions call.mem 0x4900 empty) :
-    ∃ u v, NullSigResult call u v ∧
+    ∃ u v, NullSigResult call u v ∧ KeyHash.EmptyKeySigPath call u ∧
       VectorFramedResult hash [] [] 0 0 (headers 4) false v (lockingFrame flags s v) ∧
       ZeroKeyReturnState flags [] s v.mem ∧ WitnessView permissions v.mem 0x4900 empty := by
-  obtain ⟨u, v, back⟩ := h.both.finishEmptyKey size
+  obtain ⟨u, v, back, direct⟩ := h.both.finishEmptyKey size
   have reads : KeyHash.FullReads call.mem u.mem :=
     fun a n gap _ => back.frame a n (gap.storeField 1056 576 (by decide))
-  refine ⟨u, v, back, back.resumeAt (dst := lockingFrame flags s v) h.entry rfl rfl ?_,
+  refine ⟨u, v, back, direct, back.resumeAt (dst := lockingFrame flags s v) h.entry rfl rfl ?_,
     h.saved.onResult (by decide) view reads back.helper⟩
   intro r prior
   exact ⟨prior.1, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩

@@ -92,7 +92,7 @@ theorem methodRelease
     (loc.trans link) (saved.restored keep) (slot.trans one) (bit.trans value)
     (fixed.trans (.of_restored keep)) inputs
   refine ⟨u, final, release, ret, full,
-    ret.resumeAt (dst := lockingFrame flags s final) origin
+    ret.resumeAt (dst := lockingFrame flags s final) origin grant.keyed
       (ret.resultReads origin full) rfl rfl ?_ inputs⟩
   intro r h
   exact ⟨h.1, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyBackupSigCall
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashPushReach
+import BtcLean.Impl.ISA.RV64.VerifyVectorSignaturePush
 
 /-!
   # Building the signature push in the flagged RV64 call
@@ -49,21 +49,9 @@ theorem HashEntry.signaturePush
   obtain ⟨call, entry, _, _, frame⟩ := h.invoke size start
   have saved := h.returnState (v := call) seq pub frame
   have bound := (seq.bounds signature (by simp)).2
-  obtain ⟨b, built⟩ := entry.builderWith saved.cell saved.key size
-  obtain ⟨a, inserted⟩ := built.insertWith entry saved.cell saved.key size bound
-  obtain ⟨p, marked⟩ := inserted.marker entry built size
-  obtain ⟨u, head⟩ := marked.header inserted size bound
-  obtain ⟨v, branch⟩ := head.capacity built size bound
-  by_cases short : signature.data.length ≤ 27
-  · obtain ⟨last, path, pushed⟩ := branch.inlineReturn built inserted head size short
-    exact ⟨pushObject, call, b, last, entry, built, ⟨a, p, u, v, inserted, marked, head, branch,
-      Or.inl ⟨short, rfl, path⟩⟩, pushed⟩
-  have long := Nat.lt_of_not_ge short
   have space := (h.history size done).beforeBuffer bound (seq.bounds key (by simp)).2
-  obtain ⟨g, grown⟩ := branch.grown space inserted head size long bound
-  obtain ⟨back, last, path⟩ := grown.write built inserted head branch size long bound
-  obtain ⟨pushed, capacity⟩ := path.returned built head branch grown long bound
-  exact ⟨signatureBuffer, call, b, last, entry, built, ⟨a, p, u, v, inserted, marked, head, branch,
-    Or.inr ⟨long, rfl, capacity, g, back, grown, path⟩⟩, pushed⟩
+  obtain ⟨data, b, last, built⟩ :=
+    entry.toVector.push entry.signed bound space saved.key size
+  exact ⟨data, call, b, last, built⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged

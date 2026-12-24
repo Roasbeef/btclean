@@ -62,12 +62,12 @@ theorem reachSignatureMarker {input : TxIn} {coin : Coin} {signature key : Scrip
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z y,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z ∧
-        AtMarker hash signature.data key.data ptr address array b z y) := by
+        AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y) := by
   apply (reachSignatureInsert seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, call, built, inserted⟩
-  obtain ⟨y, marked⟩ := inserted.marker call built size
+  obtain ⟨y, marked⟩ := inserted.marker built (keyHashSmall size)
   exact ⟨t, b, z, y, call, built, inserted, marked⟩
 
 /-- A matching spend admits a concrete first insertion return even when
@@ -78,9 +78,9 @@ theorem existsSignatureMarker {input : TxIn} {coin : Coin} {signature key : Scri
     (size : hash.length = 20) (matchKey : Hash160.hash160 key.data = hash) :
     ∃ ptr address array s t b z y,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z ∧
-      AtMarker hash signature.data key.data ptr address array b z y :=
+      AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y :=
   (reachSignatureMarker seq pk size matchKey).witness
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

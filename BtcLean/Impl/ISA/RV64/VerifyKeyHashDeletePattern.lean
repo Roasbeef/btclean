@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -49,8 +49,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The count is always the true encoded size plus the bias only for
 the allocated case. The actual header cannot represent an empty pattern. -/
-theorem BuiltPush.pattern {ctx : LoopFrame}
-    (h : BuiltPush hash signature key ptr address array data s t b out ctx)
+theorem ScriptPush.pattern {ctx : LoopFrame}
+    (h : ScriptPush script signature key ptr address array data t b out ctx)
     (bound : signature.length ≤ 520) :
     PatternAt out.mem data (Script.pushEncoding signature).length := by
   have total := Spend.signatureTotal bound

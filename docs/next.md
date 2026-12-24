@@ -4,14 +4,12 @@
 
 ## ISA handoff, December 24, 2026 (UTC)
 
-**Paused at the user's request.** Resume on `isa-p2pkh-rattle` in
-`Roasbeef/btclean`. The last proof commit is
-`cecc33c39c993e3637192779d311513230caa1e7`. The next job is to replay
-that tree, then connect the RV64 Core returns for **two empty pushes and
-a matching key hash**. All 21 queued patches and the 13 remaining RV64
-modules are in Git. There is nothing to apply from the previous scratch
-trees. This branch is local. No push, PR or hosted CI run is part of
-this checkpoint.
+**Core RV64 now covers every empty-key P2PKH spend with two data pushes.**
+The remaining gap in the bounded P2PKH result is the empty key on **Core
+x86-64**. Once that return exists, join all four binaries for pushes of 0
+to 520 bytes each. Then replace the P2PKH-specific CHECKSIG proofs with
+one theorem over any script code, so that P2PK, P2SH and the witness
+programs can use it.
 
 The target remains four Lean refinements to
 `BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
@@ -28,7 +26,8 @@ of spends. General Script agreement is open.
 | Two complete data pushes, each 0 to 520 bytes | Both btcd calls agree with Script. This includes all four empty encodings of either argument. | [`agree_go_boundedKeyHash_of_reads`](../BtcLean/Impl/ISA/Spend/KeyHashGoBounded.lean) |
 | Empty key, arbitrary bounded signature | The independent rule rejects for every flag set. Both btcd binaries agree on the first error under the flag condition below. | [Script rule](../BtcLean/Impl/ISA/Spend/KeyHashZeroKey.lean), [error fields](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyErrors.lean) |
 | Empty key, commitment differs from `HASH160([])` | Core RV64 runs from the loaded VerifyScript caller through RET. The caller observes zero, restored registers and error 11. | [`zeroKeyTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceAll.lean) |
-| Empty key, commitment equals `HASH160([])` | Core RV64 reaches the linked EvalChecksig entry. When the signature is empty too, separate lemmas cover the checker, both pops and returns through error 2. The selected-input theorem still ends at helper entry. | [Entry](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigTrace.lean), [helper return](../BtcLean/Impl/ISA/RV64/VerifyBothNullResult.lean), [verifier return](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultReturned.lean) |
+| Two empty pushes, commitment equals `HASH160([])` | Core RV64 runs from the loaded VerifyScript caller through RET. The caller observes zero, restored registers and error 2. | [`zeroKeyBothNullTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyBothNullTrace.lean) |
+| Nonempty signature, empty key, commitment equals `HASH160([])` | The same caller observes zero with error 23 if DERSIG refuses the signature encoding, and error 2 otherwise. Both P2SH settings are covered. | [`zeroKeySignedTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySignedTrace.lean) |
 | Empty key on Core x86-64 | A selected public return is still missing on both comparison branches. The positive-key proof supplies a reference for the caller layout. | [Core x86-64](../BtcLean/Impl/ISA/X86/VerifySavedPairShapePublic.lean) |
 
 The two-push results live in `BtcLean.Impl.ISA.Spend.FlaggedConstructors`.
@@ -88,64 +87,46 @@ addresses for some of the same descriptions.
 4. The remaining cases end in ErrEvalFalse, code 10. An empty signature
    skips the DER check.
 
-### The next RV64 proof, in dependency order
+### How the RV64 empty-key returns fit together
 
 Use `BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged` and its sibling
-`KeyHash`. Work on the match with `signature.data = []` first. The
-signature and key are both null vectors here. The independent rule
-already supplies the false verdict. Derive the machine outcome from the
-actual states before comparing the two.
+`KeyHash`. Both headline theorems start from
+[`zeroKeySigCall_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigSelected.lean)
+and extend its universal continuation over the admitted digest and
+comparison replies. The machine outcome comes from the reached states.
+Script supplies its own verdict and the last step compares the two.
 
-1. Start from [`zeroKeySigCall_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigSelected.lean).
-   Keep `ZeroKeyHashEntry` and the universal continuation over the
-   admitted digest and comparison replies. Use `ZeroKeyCheckSigThrough.extend`
-   to carry the next observation. [`zeroKeySigTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigTrace.lean)
-   is the concrete witness. The call PC is `coreRV64EvalCheckSigBase`
-   and register 1 links back to `coreRV64EvalScriptBase + 7352`.
-   Preserve the same `s`, `w`, `z` and `call`, the body readback, input
-   index and witness. The entry exposes the witness at `s.regs 18`.
-   Use the locking caller's `lock.witness` fact to identify `0x4900`
-   before dropping the entry evidence.
-2. Apply [`ZeroKeySigCall.bothResult`](../BtcLean/Impl/ISA/RV64/VerifyBothNullResult.lean).
-   The [empty interval check](../BtcLean/Impl/ISA/RV64/VerifyBothNullStart.lean)
-   compares the header pointers before any payload read.
-   [`NullSigCall.finishEmptyKey`](../BtcLean/Impl/ISA/RV64/VerifyBothNullReturn.lean)
-   gets a false checker result. EvalChecksig itself succeeds and writes
-   zero at `child sp + 202`. Keep the returned frame and witness.
-3. Use [`VectorFramedResult.selectBothNull`](../BtcLean/Impl/ISA/RV64/VerifyBothNullConsume.lean).
-   The null key skips the delete and the following reload. The next
-   instruction is at offset **7402**, with the bounds in registers
-   13 and 15. A nonempty key resumes at 7398. Both empty operands pop
-   without a delete. Carry the actual false selection into
-   [`ZeroKeyResultDepth.of_selected`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultDepth.lean).
-4. [`ZeroKeyResultDepth.exit`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultExit.lean)
-   returns from EvalScript successfully with a singleton false item
-   and status zero. [`ZeroKeyResultExit.reject`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultTest.lean)
-   reads that item. `ZeroKeyResultExit.finishFalse` expects a proved exit,
-   a 20-byte commitment and a signature length bound. It releases the
-   optional saved copy and the active array, restores the caller and
-   returns zero with error **2**. Error **11** belongs to the earlier
-   mismatch branch.
-5. Compose these intervals through the same caller and service replies.
-   [`ZeroKeyTrace`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTrace.lean)
-   uses `zeroKeyReply` for allocation, release, fill and move. Four
-   hash method calls and the comparison have separate contracts.
-   Account for [`NullDeletePath`](../BtcLean/Impl/ISA/RV64/VerifyKeyHashNullEncodingSite.lean),
-   the builder, FindAndDelete and the checker return. Check each move
-   against the service used at that site. Preserve the actual stack
-   objects, read back the return PC, registers and status, and prove
-   agreement for the original indexed input. Follow the
-   [mismatch trace](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceAll.lean)
-   for the shape of the outer theorem.
+1. The helper lemmas used to require a nonempty key.
+   [`SignatureStore`](../BtcLean/Impl/ISA/RV64/VerifyVectorSignature.lean)
+   now requires only a nonempty signature. The key header may be null.
+   The positive-key proofs use the same lemmas through `AtSigCall.toVector`.
+2. [`ZeroKeySigCall.encoding`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyEncoding.lean)
+   splits on the measured DER test. A refusal takes
+   [`ZeroKeyDerExit`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyDerExit.lean).
+   Any other signature reaches the checker, which
+   [returns zero](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyShape.lean).
+3. [`selectZeroKey`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyConsume.lean)
+   skips the null key and frees the signature. The null key resumes at
+   EvalScript offset **7402**. A nonempty key resumes at 7398.
+4. [`ZeroKeyTrace`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTrace.lean)
+   admits three more sites for a push longer than 28 bytes. They are the
+   malloc at `0x5500`, the header copy at `0x5700` and the free at
+   `0x5600`, each with its exact return link.
 
-Then handle a nonempty signature with an empty key. Split strict DER
-failure before the checker from the route that reaches key rejection.
-Only the signature can own payload storage. `ZeroKeyRemoval` names the
-permitted removal. Its definition alone supplies no execution. Repeat
-both comparison cases on Core x86-64, then join the two Core results
-with `agree_go_boundedKeyHash_of_reads`. Require both caller-owned Core
-status words, both btcd error interfaces and all four return PCs.
-Do not silently restrict the key back to a positive length.
+### Next steps
+
+1. Repeat both comparison cases on Core x86-64.
+2. Join the two Core results with `agree_go_boundedKeyHash_of_reads`.
+   Require both caller-owned Core status words, both btcd error
+   interfaces and all four return PCs. Do not silently restrict the key
+   back to a positive length.
+3. Prove the signature helper against
+   [`checkSigAnswer`](../BtcLean/Impl/ISA/Spend/CheckSigRule.lean), which
+   takes an arbitrary script code. `CheckSigReturned` names the values each
+   caller reads back. About 250 RV64 modules
+   name the 25-byte P2PKH script. Core copies a script code of at most
+   28 bytes inline. A P2PK script has 35 or 67 bytes, so its copy goes
+   through the heap and needs new binary intervals.
 
 ### Commit and verification ledger
 

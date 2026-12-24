@@ -110,24 +110,38 @@ theorem checkSave_frame (m : Memory) (r : Nat → Word) :
     · decide
   exact fun _ _ _ => rfl
 
+/-- The helper's arguments at entry, for a script code of n bytes. -/
+def CheckArgs (array bits : Word) (n : Nat) (t : State) : Prop :=
+  t.pc = coreRV64EvalCheckSigBase ∧ t.regs 2 = child sp ∧
+  t.regs 10 = array ∧ t.regs 11 = array + 24 ∧
+  t.regs 12 = 0x10000 ∧ t.regs 13 = 0x10000 + word n ∧
+  t.regs 15 = bits ∧ t.regs 16 = 0x4800 ∧ t.regs 17 = 0 ∧
+  readLE t.mem (child sp) 8 = 0x4000 ∧ readLE t.mem (child sp + 8) 8 = child sp + 202
+
+/-- The interpreter's P2PKH call has these arguments at length 25. -/
+theorem checkArgs {old : Memory} {version bits : Word} {t : State}
+    (entry : SigArgs old array version t) (ctx : SigContext t bits) :
+    CheckArgs array bits 25 t := by
+  obtain ⟨pc, _, top, _, ⟨sig, pub, _⟩, _, _, status, result, _⟩ := entry
+  obtain ⟨start, stop, _, flags, checker, base⟩ := ctx
+  rw [top] at status result
+  exact ⟨pc, top, sig, pub, start, stop, flags, checker, base, status, result⟩
+
 set_option maxHeartbeats 2200000 in
 -- Check fourteen decoded stores and recover the two stacked arguments.
 /-- The pinned helper creates its private frame, reads both stacked arguments
-and takes the base-version branch with the entire locking program. -/
-theorem saveCheck {old : Memory} {version bits : Word}
+and takes the base-version branch with the entire script code. -/
+theorem saveCheck {bits : Word} {n : Nat}
     (mapped : Text.Mapped coreRV64EvalCheckSigBase coreRV64EvalCheckSig m)
     (ex : TextAccess permissions coreRV64EvalCheckSigBase coreRV64EvalCheckSig.size)
-    (entry : SigArgs old array version ⟨coreRV64EvalCheckSigBase, r, m⟩)
-    (ctx : SigContext ⟨coreRV64EvalCheckSigBase, r, m⟩ bits)
+    (entry : CheckArgs array bits n ⟨coreRV64EvalCheckSigBase, r, m⟩)
     (cell : readLE m 0xd04a98 8 = 0x6028) (guard : readLE m 0x6028 8 = 0xc0ffee) :
     CheckedArrives permissions ⟨coreRV64EvalCheckSigBase, r, m⟩ (fun u =>
       u.pc = coreRV64EvalCheckSigBase + 278 ∧ CheckLive array u.regs bits ∧
-      u.regs 12 = 0x10000 ∧ u.regs 13 = 0x10000 + 25 ∧ u.regs 3 = r 3 ∧ u.regs 4 = r 4 ∧
+      u.regs 12 = 0x10000 ∧ u.regs 13 = 0x10000 + word n ∧ u.regs 3 = r 3 ∧ u.regs 4 = r 4 ∧
       CheckSaved r u.mem ∧ Framed m u.mem checkFrame 240) := by
-  obtain ⟨_, _, top, _, ⟨sig, pub, _⟩, _, _, status, result, _⟩ := entry
-  obtain ⟨start, stop, _, flags, checker, base⟩ := ctx
+  obtain ⟨_, top, sig, pub, start, stop, flags, checker, base, status, result⟩ := entry
   dsimp only at top sig pub status result start stop flags checker base
-  rw [top] at status result
   rv_window mapped ex
   rv_stores mapped ex as first with [top]
   refine ⟨access (by decide), ?_⟩

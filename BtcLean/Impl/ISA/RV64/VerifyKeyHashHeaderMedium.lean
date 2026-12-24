@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -69,10 +69,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- For 76 through 255 bytes the builder returns from a second nested
 insertion with both the marker and the exact one-byte length. -/
-theorem AtMarker.medium (h : AtMarker hash signature key ptr address array b z y)
-    (initial : AtInsert signature array b z) (size : hash.length = 20)
+theorem AtMarker.medium (h : AtMarker script signature key ptr address array b z y)
+    (initial : AtInsert signature array b z) (size : script.length ≤ 10000)
     (lo : ¬ signature.length ≤ 75) (mid : signature.length ≤ 255) :
-    ∃ u, AtHeader hash signature array b y u := by
+    ∃ u, AtHeader script signature array b y u := by
   have bound : signature.length ≤ 520 := by omega
   have form := Spend.signatureHeader_eq bound
   rw [ite_eq_right lo, ite_eq_left mid] at form

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashFramedResult
+import BtcLean.Impl.ISA.RV64.VerifyVectorFramedResult
 
 /-!
   # The interpreter state after EvalChecksig
@@ -71,9 +72,10 @@ theorem FramedResult.plain
   ⟨h.pc, h.success, h.byte, h.op, h.readerHeader, h.inverse, h.active⟩
 
 /-- The original stack, flags, cursor and decision survive a change of caller
-frame when it retains the same protected region and the saved flag word. -/
-theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
+frame when it retains the same protected region and the saved flag word.
+The key may be a null vector. -/
+theorem HelperReturned.resumeVectorAt {ctx dst : LoopFrame} (h : HelperReturned result t u v)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
     (read : ∀ {a : Word} {k : Nat},
       DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
       DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
@@ -81,7 +83,7 @@ theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result
     (flags : dst.flags = ctx.flags) (region : dst.reserved = ctx.reserved)
     (carry : ∀ r, ctx.caller r s.mem → dst.caller r v.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
-    FramedResult hash signature key ptr address array result v dst := by
+    VectorFramedResult hash signature key ptr address array result v dst := by
   obtain ⟨_, _, _, op, header, entry⟩ := call.entry
   have keep : LoopRegs s.regs v.regs :=
     fun j hj => (h.loop j hj).trans (call.preserved j hj)
@@ -109,7 +111,7 @@ theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result
     obtain ⟨pre, out, trace, _, last, rfl⟩ := h.path
     exact memory.image.trace (trace.tail last)
   obtain ⟨⟨a, b, c⟩, mask, cost, depth, policy, first, last, slots⟩ := entry.control
-  have storage : Store permissions dst.reserved v.mem (sp + 56)
+  have storage : Eval.Payload.Initial.Slots permissions dst.reserved v.mem (sp + 56)
       [(ptr, signature), (address, key)] array 4 (reader 20) 20 := by
     rw [region]
     have old := entry.store
@@ -130,10 +132,27 @@ theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result
   exact (read (away (by decide)) (away (by decide))
     (away (by decide)) (away (by decide))).trans op
 
+/-- With a nonempty key the same return restores the original owned stack. -/
+theorem HelperReturned.resumeAt {ctx dst : LoopFrame} (h : HelperReturned result t u v)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
+    (keyed : 0 < key.length)
+    (read : ∀ {a : Word} {k : Nat},
+      DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
+      DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
+      readLE v.mem a k = readLE s.mem a k)
+    (flags : dst.flags = ctx.flags) (region : dst.reserved = ctx.reserved)
+    (carry : ∀ r, ctx.caller r s.mem → dst.caller r v.mem)
+    (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
+    FramedResult hash signature key ptr address array result v dst := by
+  have back := h.resumeVectorAt call read flags region carry memory
+  exact ⟨back.pc, back.success, back.byte, back.op, back.readerHeader, back.inverse,
+    back.active.toOwned (by simp [memory.store.signed, keyed])⟩
+
 /-- The interpreter resumes with its original control fields, both
 vectors, empty reader, cursor and the one new signature result. -/
 theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
+    (keyed : 0 < key.length)
     (read : ∀ {a : Word} {k : Nat},
       DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
       DisjointRead (child sp + 202) 1 a k → DisjointRead Core.SequencePool.signatureBuffer 784 a k →
@@ -141,17 +160,17 @@ theorem HelperReturned.resumeWith (h : HelperReturned result t u v)
     (callerFrame : PreservesCaller s.mem v.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     AtResult hash signature key ptr address array result v := by
-  exact (h.resumeAt (dst := plainLoop) call read rfl rfl
+  exact (h.resumeAt (dst := plainLoop) call keyed read rfl rfl
     (fun _ caller => Caller.change caller callerFrame) memory).plain
 
 /-- A helper using only the retired scanner frame and temporary
 allocation can resume the same interpreter with its decision. -/
 theorem HelperReturned.resume (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t)
-    (before : HelperReads t.mem u.mem)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
+    (keyed : 0 < key.length) (before : HelperReads t.mem u.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     AtResult hash signature key ptr address array result v := by
-  apply h.resumeWith call _ (h.caller call before) memory
+  apply h.resumeWith call keyed _ (h.caller call before) memory
   exact fun gap => h.read call before (gap.storeField 1056 576 (by decide))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

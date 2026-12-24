@@ -65,6 +65,6 @@ theorem AtPubParse.result {method : UInt8} {p : State} (h : AtPubParse key x v p
   rw [← mem] at inputs
   obtain ⟨z, ret⟩ := finishHelper result origin size (loc.trans link) (live.restored keep)
     (slot.trans one) (bit.trans value) fixed inputs
-  exact ⟨u, z, release, ret, ret.resumeFull origin reads inputs⟩
+  exact ⟨u, z, release, ret, ret.resumeFull origin grant.keyed reads inputs⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -102,7 +102,7 @@ theorem HashEntry.shapeResult (h : HashEntry flags sig hash signature key ptr ad
     (((fixed.trans accepted.globals).trans more).trans (.of_restored keep)) inputs
   have current := caller.onResult sa kb saved full ret
   refine ⟨final, entered, ⟨u, ⟨pre, u, path, decoded, step, rfl⟩, pc, zero, ret⟩,
-    ret.resumeAt (dst := lockingFrame flags s final) origin
+    ret.resumeAt (dst := lockingFrame flags s final) origin pos
       (ret.resultReads origin full) rfl rfl ?_ inputs, current.1, current.2⟩
   intro r prior
   exact ⟨prior.1, fun _ _ _ => rfl, fun _ _ _ _ => rfl⟩

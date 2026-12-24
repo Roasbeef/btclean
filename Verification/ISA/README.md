@@ -1347,9 +1347,24 @@ offset 7402 with the two bounds in registers 13 and 15.
 [EvalScript returns](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultExit.lean)
 one in register 10, a single false item and status zero.
 [VerifyScript](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultReturned.lean)
-then returns zero with error 2 at `0x4000`. These conditional results
-still need a single trace from the selected matching input through
-the helper and both returns. See [the handoff](../../docs/next.md).
+then returns zero with error 2 at `0x4000`.
+[One trace](../../BtcLean/Impl/ISA/RV64/VerifyBothNullTrace.lean)
+runs from the selected matching input through the helper and both returns.
+
+With a nonempty signature the helper still builds the
+[signature push](../../BtcLean/Impl/ISA/RV64/VerifyVectorSignaturePush.lean),
+deletes it from the script code and tests its encoding.
+A push longer than 28 bytes adds one malloc, one header copy and one free.
+If DERSIG refuses the encoding, EvalScript
+[returns zero](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyDerExit.lean)
+with error 23 before the checker runs. Otherwise the
+[checker](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeyShape.lean)
+refuses the key without copying a byte and VerifyScript ends in error 2.
+The [combined trace](../../BtcLean/Impl/ISA/RV64/VerifyZeroKeySignedTrace.lean)
+covers both exits for every signature of at most 520 bytes.
+Together with the mismatch path, every P2PKH spend with two complete
+data pushes and an empty key now has a Core RV64 return.
+Core x86-64 is open. See [the handoff](../../docs/next.md).
 
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,

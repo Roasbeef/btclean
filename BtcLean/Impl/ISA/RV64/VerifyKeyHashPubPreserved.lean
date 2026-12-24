@@ -51,13 +51,11 @@ theorem AtPubParse.preserved (h : AtPubParse key s v t) (old : CheckerLive q s.r
 /-- The stack array and both operand ranges remain available after
 the nested verifier, including the ownership facts needed for delete. -/
 theorem PubWrites.store (h : PubWrites m heap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead 0x7000 (deleteFrame.toNat - 0x7000) (sp + 56) 24 := away (by decide)
-  exact ⟨old.pos, old.fits, old.header.after fun i hi => h _ _ (low.field i 8 hi),
-    old.afterReads fun _ _ _ sep => h _ _ (sep _ _ (kept (by decide))), old.reader⟩
+  exact old.after (fun i hi => h _ _ (low.field i 8 hi))
+    fun _ _ _ sep => h _ _ (sep _ _ (kept (by decide)))
 
 /-- The saved checker words retain their entry values. -/
 theorem PubWrites.saved (h : PubWrites m heap) (old : CheckerSaved q m) :

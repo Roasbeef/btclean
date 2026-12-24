@@ -52,7 +52,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Reads outside the nested frames, the two outgoing words, the
 Boolean destination and the temporary allocation survive the whole call. -/
 theorem HelperReturned.read {a : Word}
-    (h : HelperReturned result t u v) (call : AtSigCall hash signature key ptr address array s t)
+    (h : HelperReturned result t u v)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
     (before : HelperReads t.mem u.mem)
     (nested : DisjointRead deleteScratch 576 a n)
     (out : DisjointRead (child sp) 16 a n)
@@ -64,7 +65,7 @@ theorem HelperReturned.read {a : Word}
 
 /-- The signature helper leaves the entire verification caller intact. -/
 theorem HelperReturned.caller (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
     (before : HelperReads t.mem u.mem) : PreservesCaller s.mem v.mem := by
   intro a fit low gap
   apply h.read call before
@@ -74,11 +75,10 @@ theorem HelperReturned.caller (h : HelperReturned result t u v)
 the helper returns. Only its Boolean output was written on this last leg. -/
 theorem HelperReturned.store (h : HelperReturned result t u v)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
-    Store permissions live v.mem (sp + 56) [(ptr, signature), (address, key)]
-      array 4 (reader 20) 20 := by
+    SignatureStore v.mem signature key ptr address array := by
   have old := memory.store
   rw [h.mem]
-  refine ⟨old.pos, old.fits, old.header.after ?_, old.afterReads ?_, old.reader⟩
+  refine old.after ?_ ?_
   · intro i hi
     exact ((show DisjointRead (child sp + 202) 1 (sp + 56) 24 from away (by decide)).field
       i 8 hi).read_store ..

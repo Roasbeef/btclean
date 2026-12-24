@@ -61,8 +61,7 @@ def SignatureHeader (m : Memory) (array ptr : Word) (n : Nat) : Prop :=
 
 /-- Ownership of the two interpreter entries supplies the two pointer
 loads from the first entry. -/
-theorem signatureHeader (store : Store permissions live m (sp + 56)
-    [(ptr, signature), (address, key)] array 4 (reader 20) 20) :
+theorem signatureHeader (store : SignatureStore m signature key ptr address array) :
     SignatureHeader m array ptr signature.length := by
   obtain ⟨contents, _, slots⟩ := store.contents
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega

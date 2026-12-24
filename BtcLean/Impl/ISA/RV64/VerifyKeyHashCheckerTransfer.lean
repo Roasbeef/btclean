@@ -53,9 +53,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The second owned vector supplies the bytes of the key, disjoint
 from the caller's protected ranges. -/
 theorem CodeMemory.keyInput (h : CodeMemory hash signature key ptr address array r m)
-    (bound : key.length ≤ 520) : PayloadInput m address key := by
+    (pos : 0 < key.length) (bound : key.length ≤ 520) : PayloadInput m address key := by
   obtain ⟨contents, owned, _⟩ := h.store.contents
-  obtain ⟨pos, fresh⟩ := owned.tail.head
+  have fresh := owned.tail.head pos
   have fits := fresh.2.2.2.1
   refine ⟨pos, fresh.1.2.1, ⟨?_, by omega, contents.tail.head.2⟩, ?_⟩
   · rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,

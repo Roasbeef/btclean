@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (reader signatureBuffer)
@@ -55,11 +55,11 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 source separation and the guard for the common return instructions. -/
 theorem AtGrowth.write {ctx : LoopFrame}
     (h : AtGrowth signature key ptr address array b v w)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
+    (built : AtBuilder script signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
-    (head : AtHeader hash signature array b y u)
+    (head : AtHeader script signature array b y u)
     (branch : AtCapacity signature ptr b u v)
-    (size : hash.length = 20) (long : 27 < signature.length)
+    (size : script.length ≤ 10000) (long : 27 < signature.length)
     (bound : signature.length ≤ 520) :
     ∃ back out, ExternalPayload b.regs ptr (Spend.signatureHeader signature).length
       signature.length w back out := by
@@ -80,7 +80,7 @@ theorem AtGrowth.write {ctx : LoopFrame}
   obtain ⟨saved, guard⟩ := reads.saved small head.saved (head.guard entered)
   have frame := bufferGap small (by decide : builderFrame.toNat + 128 ≤ signatureBuffer.toNat)
   have cell := bufferGap small (by decide : (0x6028 : Word).toNat + 8 ≤ signatureBuffer.toNat)
-  obtain ⟨out, written⟩ := ready.write built (ready.call.image (grown.mapped hash loaded)) size
+  obtain ⟨out, written⟩ := ready.write built (ready.call.image (grown.mapped script loaded)) size
     (ready.mem.symm ▸ saved) (by rw [ready.mem]; exact guard)
     (by rw [ready.mem]; exact fields.1) (by omega) original.read
     (fresh.2.1.field _ _ room.le) ((bufferSeparate fresh store).storeField _ _ room.le)

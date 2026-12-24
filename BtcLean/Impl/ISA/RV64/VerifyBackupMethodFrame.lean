@@ -45,7 +45,7 @@ theorem methodFrame
     (call : KeyHash.AtSignatureHash hash left right ptr address array first.regs v.regs
       method b q)
     (bound : left.length ≤ 520) :
-    KeyHash.AtSigCall hash left right ptr address array z first ctx ∧
+    KeyHash.VectorAtSigCall hash left right ptr address array z first ctx ∧
     KeyHash.HelperReads first.mem q.mem ∧ KeyHash.GlobalRegs first.regs v.regs := by
   obtain ⟨invoked, reads, fixed⟩ := enc.preserved bound
   obtain ⟨p, accepted, _, mem, more⟩ := entered.path

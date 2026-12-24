@@ -5479,6 +5479,60 @@ instruction and data permissions through return on both branches.
 The trace uses only checked steps for a fitting payload. On growth
 the new header names the exact allocation from the reached call.
 
+## Single-key and multisig spend rules
+
+These rules belong to the independent Script side. Each one reduces
+`scriptCheck` for a selected input to one signature or multisig answer, so
+a proof about a binary's CHECKSIG helper can serve every single-key
+template. No binary is involved yet. The matching helper result for an
+arbitrary script code is still open.
+
+Checked claims:
+
+* [DataPushes](Spend/DataPushes.lean) covers unlocking scripts of data
+  pushes with 0 to 520 bytes each and keeps the original push opcodes.
+* [KeyScript.answers and keyHash_answers](Spend/ScriptAnswer.lean) run
+  the P2PK and P2PKH scripts for base and witness v0 with other items
+  below the operands.
+* [verifyScript_answer, verifyScript_scriptHashAnswer,
+  verifyScript_nativeProgram and
+  verifyScript_nestedProgram](Spend/AnswerVerdict.lean) keep the exact
+  error of each place a script can appear.
+* [scriptCheck_pubKey, scriptCheck_keyHashAnswer and their P2SH
+  forms](Spend/LegacyRules.lean) decide legacy spends. The key may have
+  any length from 0 to 520 bytes.
+* [scriptCheck_witnessKeyHash, scriptCheck_witnessPubKey and
+  scriptCheck_witnessScriptKeyHash](Spend/WitnessRules.lean) decide
+  P2WPKH and single-key P2WSH. The nested theorems add the redeem
+  script's hash and its canonical push.
+* [scriptCheck_keyPath and scriptCheck_tapscriptPubKey](Spend/TaprootRules.lean)
+  decide the P2TR key path and the tapscript leaf `<key> OP_CHECKSIG`,
+  with or without an annex. These end in a Schnorr check rather than
+  `checkSigAnswer`.
+* [passes_multisigAnswer_iff and
+  checkMultiSig_answer](Spend/MultisigAnswer.lean) state one
+  CHECKMULTISIG for any script code. It passes exactly if the signatures
+  verify in order against some of the keys, with DERSIG and NULLDUMMY.
+* [MultisigScript.answers](Spend/MultisigScript.lean) runs the m-of-n
+  script with 0 to 20 keys and either spelling of the counts.
+* [scriptCheck_multisigAnswer, scriptCheck_scriptHashMultisig,
+  scriptCheck_witnessMultisig and
+  scriptCheck_nestedMultisig](Spend/MultisigRules.lean) decide bare, P2SH
+  and P2WSH multisig. The number of supplied signatures must match the
+  script.
+* The fixtures sign [the ten ECDSA
+  forms](../../../Tests/SingleKeyRules.lean), [both Taproot
+  paths](../../../Tests/TaprootRules.lean) and [the four multisig
+  forms](../../../Tests/MultisigRules.lean). They check that the
+  hypotheses hold for honest and damaged spends.
+
+The rules assume the operand counts of an ordinary spend. A P2PK input
+with no push, or a P2WSH input with the script alone, needs its own rule.
+
+Why it matters: the four binaries agree with Script on P2PKH only because
+that verdict has a closed form. These forms give the later spend types the
+same target.
+
 ## Write-barrier reservations on both fork builds
 
 The two Go builds share a [buffer layout](Barrier.lean). The
