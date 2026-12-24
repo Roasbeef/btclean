@@ -29,28 +29,6 @@ theorem vecField (vec : Word) : Part (vec + 8#64, 8) (vec, 24) := by
   have fits : (8#64 : Word).toNat + 8 ≤ 24 := by decide
   exact Part.at_ (s := (vec, 24)) 8#64 8 fits
 
-/-- memmove has filled the temporary vector. -/
-theorem dupHeld (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (size : r 14 = word n) (block : r 0 = b)
-    (pos : n ≠ 0) (vecAt : readLE m (sp + 160#64) 8 = vec)
-    (read : UserSpan p.readable vec 24)
-    (awayVec : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24)) :
-    CheckedArrives p ⟨evalEntry + 6813, r, f, m, fs⟩ (fun t =>
-      Tested fs sp vec n r m t ∧ t.mem = storeLE 8 m (sp + 744#64) (b + word n)) := by
-  have ex := (linked.piece .dup).2
-  replace linked := (linked.piece .dup).1
-  simp only [Piece.image] at linked ex
-  rw [show evalEntry + 6813 = Piece.dup.base + 157 by decide]
-  have lowVec : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 vec 24 := awayVec.reads
-  have v8 := lowVec.field 8 8 (by decide)
-  have v16 := lowVec.field 16 8 (by decide)
-  have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
-  have r16 : UserSpan p.readable (vec + 16#64) 8 := read.field 16 8 (by decide)
-  x86_steps 2 linked ex room [top, frame, size, block, vecAt] 175 185
-  exact ⟨by dsimp only; decide, _, .refl,
-    ⟨by simp only [dupTest, pos, ↓reduceIte]; decide, rfl, top, frame, rfl, size,
-      fun none => absurd none pos, rfl, rfl⟩, rfl⟩
-
 /-- A stack with room gets an empty header first. A nonempty element needs
 another block. -/
 theorem dupRoom (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)

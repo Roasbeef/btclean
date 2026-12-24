@@ -99,6 +99,19 @@ theorem dupEnter {head : Word} (linked : Linked p m) (room : StackRoom p 65760 1
       rfl, by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl,
       by simp [calleeSaved, put_apply]⟩, rfl⟩
 
+/-- The new block goes to another register. -/
+theorem dupMoved (linked : Linked p m) :
+    CheckedArrives p ⟨evalEntry + 6749, r, f, m, fs⟩ (fun t =>
+      t.pc = evalEntry + 6752 ∧ t.fsBase = fs ∧ t.regs 1 = r 0 ∧
+      (∀ j, j ≠ 1 → t.regs j = r j) ∧ t.mem = m) := by
+  have ex := (linked.piece .dup).2
+  replace linked := (linked.piece .dup).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 6749 = Piece.dup.base + 93 by decide]
+  x86_block linked 96
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl,
+    fun j ne => by simp [put_apply, ne], rfl⟩
+
 /-- The code compares the end of the stack with the end of its block here. An
 empty element takes another path. -/
 def dupTest (n : Nat) : Word := if n = 0 then evalEntry + 9697 else evalEntry + 6841
@@ -196,5 +209,27 @@ theorem dupHold {head : Word} (linked : Linked p m) (room : StackRoom p 65760 18
     · x86_norm [block]
     · x86_norm [block, BitVec.add_comm b]
     · dsimp only [HeapService.base]; decide
+
+/-- memmove has filled the temporary vector. -/
+theorem dupHeld (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (size : r 14 = word n) (block : r 0 = b)
+    (pos : n ≠ 0) (vecAt : readLE m (sp + 160#64) 8 = vec)
+    (read : UserSpan p.readable vec 24)
+    (awayVec : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24)) :
+    CheckedArrives p ⟨evalEntry + 6813, r, f, m, fs⟩ (fun t =>
+      Tested fs sp vec n r m t ∧ t.mem = storeLE 8 m (sp + 744#64) (b + word n)) := by
+  have ex := (linked.piece .dup).2
+  replace linked := (linked.piece .dup).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 6813 = Piece.dup.base + 157 by decide]
+  have lowVec : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 vec 24 := awayVec.reads
+  have v8 := lowVec.field 8 8 (by decide)
+  have v16 := lowVec.field 16 8 (by decide)
+  have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
+  have r16 : UserSpan p.readable (vec + 16#64) 8 := read.field 16 8 (by decide)
+  x86_steps 2 linked ex room [top, frame, size, block, vecAt] 175 185
+  exact ⟨by dsimp only; decide, _, .refl,
+    ⟨by simp only [dupTest, pos, ↓reduceIte]; decide, rfl, top, frame, rfl, size,
+      fun none => absurd none pos, rfl, rfl⟩, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Interpreter
