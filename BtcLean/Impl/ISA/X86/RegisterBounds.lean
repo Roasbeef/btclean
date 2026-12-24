@@ -26,7 +26,7 @@ def Instruction.Bounded : Instruction → Prop
   | .neg _ d | .inc _ d | .dec _ d | .shl d _ | .sar d _ | .shr d _ => d.Bounded
   | .pop d | .movdqu d _ | .movdqaRip d _ | .movdqaStack d _ | .movq d _ | .punpcklqdq d _
   | .clearXmm d | .movzx _ d _ | .movsxd d _ | .lea _ d _ | .bor _ d _ | .orByte d _
-  | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _ => d < 16
+  | .borImm _ d _ | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _ => d < 16
   | _ => True
 
 open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing parseWriter from BtcLean.Impl.ISA.X86.Decode
@@ -118,7 +118,11 @@ private theorem safeRegular (fs : Bool) (rex code : Nat) :
       | split
   all_goals
     simp only [Instruction.Bounded, Operand.Bounded] at *
-  all_goals first | trivial | exact extended hg _ | omega
+  all_goals first
+    | trivial
+    | exact extended hg _
+    | omega
+    | (rename_i eq; cases eq; exact ha)
 
 private theorem safeEscape (rex : Nat) : Ensures (escape rex) Instruction.Bounded := by
   unfold escape
