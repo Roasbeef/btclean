@@ -102,6 +102,21 @@ theorem Stage.vectorSlots (h : Stage H S base start E mine k m n old room last o
   obtain ⟨z, own', rfl⟩ := List.mem_map.mp mem
   exact (gap z own').spots
 
+/-- The skip counter survives the push of an element. -/
+theorem Stage.skipKept (h : Stage H S base start E mine k m n old room last out cap rows temp)
+    (fixed : EvalFixed p H lib S base start fs E) (some : rows.length < cap)
+    (keep : Changes (pushRanges E out rows os) m heap)
+    (gap : ∀ o ∈ os, SlotsApart o (112#64, 4)) :
+    readLE heap (E.sp + 112#64) 4 = 4294967295#64 := by
+  have part := E.slot 112#64 4 (by decide)
+  refine (keep.read (Clear.apart (r := (E.sp + 112#64, 4)) (List.forall_mem_cons.mpr
+    ⟨(nextPlace_apart h some).1.mono_right (part.trans fixed.frame.inside),
+      List.forall_mem_cons.mpr ⟨((fixed.apart.mono part).mono_right (vecEnd E)).symm, ?_⟩⟩))).trans
+    (h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells]))
+  intro r mem
+  obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
+  exact (gap z own).spots
+
 /-- A filled temporary block with a finished header becomes the top. -/
 theorem Stage.publish (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out cap rows (scriptBlocks b c ++ temp))

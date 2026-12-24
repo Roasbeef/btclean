@@ -66,8 +66,8 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
   simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at keptV
   obtain ⟨-, z, pathZ, pcZ, tlsZ, topZ, frameZ, scriptZ, r13, r15, r2, keep, cond⟩ :=
     pushGrown (f := fV) (fs := fsW) linkedV room' topV (keptV.2.1.trans frame) keptV.1 readVec
-      stageV.stack.first (count := rows.length + 1) (by simpa using stageV.stack.last) (by omega) fixed.apart alt
-      altEnd
+      stageV.stack.first (count := rows.length + 1) (by simpa using stageV.stack.last) (by omega)
+      fixed.apart alt altEnd
   refine .code pathZ (next z old room last array _
     (rows ++ [{ ptr := a, cap := last.length, bytes := last }]) ⟨pcZ, topZ, frameZ,
     scriptZ.trans (keptV.2.2.1.trans script), tlsZ, pathZ.direction.trans dfV⟩ r13 r15
