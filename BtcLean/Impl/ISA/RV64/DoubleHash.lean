@@ -20,7 +20,7 @@ import BtcLean.Impl.ISA.Spend.BodySpan
 namespace BtcLean.Impl.ISA.RV64.Digest
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend.TxRead
 open BtcLean.Serialize

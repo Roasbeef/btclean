@@ -171,7 +171,8 @@ theorem Call.inner_frame (h : Changes c.inner m heap) : Changes [(c.sp, 296)] m 
 /-- It takes nothing from the heap and keeps the facts of the call. -/
 theorem Frame.inner (frame : Frame p H S c size) (h : Changes c.inner m heap) :
     Calm H S c 0 m heap := by
-  refine .stack frame.records fun x off => Call.inner_frame h x fun r mem => ?_
+  refine .stack frame.records (fun x off => Call.inner_frame h x fun r mem => ?_)
+    fun i hi => Call.quiet_inner h _ (by omega) (by omega)
   obtain rfl := List.mem_singleton.mp mem
   have away := frame.off_high (off := 0) (n := 296) off (by decide)
   rwa [show c.sp + word 0 = c.sp from BitVec.add_zero _] at away

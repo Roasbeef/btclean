@@ -41,9 +41,12 @@ private theorem copy_calm (env : Env p H S c code m) (frame : Frame p H S c size
     convert off.2 using 3
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     rfl
-  refine ⟨⟨reply.grown, fun x safe off => spared safe ⟨?_, ?_⟩⟩, fun i hi off => ?_⟩
-  · exact frame.off_low off (by omega) (by decide)
-  · exact frame.off_high (off := 8) (n := 8) off (by decide)
+  suffices still : ∀ i < 296, i < 8 ∨ 16 ≤ i → v.mem (c.sp + word i) = m (c.sp + word i) by
+    refine ⟨⟨reply.grown, fun x safe off => spared safe ⟨?_, ?_⟩,
+      fun i hi => still _ (by omega) (by omega)⟩, still⟩
+    · exact frame.off_low off (by omega) (by decide)
+    exact frame.off_high (off := 8) (n := 8) off (by decide)
+  intro i hi off
   refine spared (env.area.2 i hi) ?_
   have bound := c.sp.isLt
   have top := (frame.high (off := 0) (n := 296) frame.write (by decide)).1

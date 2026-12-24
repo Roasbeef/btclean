@@ -136,6 +136,9 @@ structure Calm (H : GoHeap) (S : Digest.Service) (c : Call) (spent : Nat) (m hea
   grown : H.Grown spent m heap
   /-- Safe bytes outside the stack area stay the same. -/
   kept : ∀ x, H.Safe c.sp m x → c.Off S x → heap x = m x
+  /-- The slot above the frame, where the caller keeps its own link, stays the
+  same too. -/
+  link : ∀ i < 8, heap (c.sp + word (240 + i)) = m (c.sp + word (240 + i))
 
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
   {m heap out : Memory} {x a : Word} {n spent more size : Nat}
@@ -145,12 +148,16 @@ theorem Calm.trans (h : Calm H S c spent m heap) (k : Calm H S c more heap out) 
     Calm H S c (spent + more) m out where
   grown := h.grown.trans k.grown
   kept x safe off := (k.kept x (safe.grown h.grown) off).trans (h.kept x safe off)
+  link i hi := (k.link i hi).trans (h.link i hi)
 
 /-- A step that writes only the stack area. -/
 theorem Calm.stack (records : ∀ x, H.records x → c.Off S x)
-    (same : ∀ x, c.Off S x → heap x = m x) : Calm H S c 0 m heap where
+    (same : ∀ x, c.Off S x → heap x = m x)
+    (link : ∀ i < 8, heap (c.sp + word (240 + i)) = m (c.sp + word (240 + i))) :
+    Calm H S c 0 m heap where
   grown := .plain fun x mine => same x (records x mine)
   kept x _ off := same x off
+  link := link
 
 /-- An input stays an input. -/
 theorem Input.after (h : Input p H S c m x) (step : Calm H S c spent m heap) :
@@ -174,7 +181,7 @@ private theorem mapped_after {t : Word × Array (BitVec 8)} {K : Word → Prop}
     Mapped t.1 t.2 heap := fun i hi => (same _ (span.2 i hi)).trans (image i hi)
 
 /-- The alignment of the transaction depends only on its bytes. -/
-private theorem aligned_after {P : Word → Prop} {base : Word} (same : ∀ x, P x → heap x = m x)
+theorem aligned_after {P : Word → Prop} {base : Word} (same : ∀ x, P x → heap x = m x)
     (span : Spans P m base) (lined : Aligned m base) : Aligned heap base := by
   have field (off : Nat) (fits : off + 8 ≤ 64) :=
     Spend.TxRead.Spans.keep same (span.header.field off 8 fits)
@@ -198,7 +205,7 @@ private theorem aligned_after {P : Word → Prop} {base : Word} (same : ∀ x, P
   exact lined.output j hj
 
 /-- The ranges of the transaction keep a property that a step preserves. -/
-private theorem spans_mono {P Q : Word → Prop} {base : Word} (h : ∀ x, P x → Q x)
+theorem spans_mono {P Q : Word → Prop} {base : Word} (h : ∀ x, P x → Q x)
     (span : Spans P m base) : Spans Q m base :=
   ⟨span.header.mono h, span.ins.mono h, span.outs.mono h, fun j hj => (span.input j hj).mono h,
     fun j hj => (span.output j hj).mono h, fun j hj => (span.unlock j hj).mono h,

@@ -96,6 +96,17 @@ theorem Ready.edited (ready : Ready p H S c method ptr len cap m b s) (frame : F
   grown := ready.calm.grown.then fun x mine =>
     ready.spared frame signed (H.self _ _ mine) (frame.records x mine)
   kept x safe off := (ready.spared frame signed safe.live off).trans (ready.calm.kept x safe off)
+  link i hi := by
+    refine (signed.writes _ fun r mem => ?_).trans (ready.calm.link i hi)
+    simp only [Copy.edits, List.mem_cons] at mem
+    rcases mem with rfl | rfl | mem
+    · simp only [Call.copy, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat,
+        BitVec.reduceToNat]
+      omega
+    · simp only [Call.copy, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat,
+        BitVec.reduceToNat]
+      omega
+    exact ready.place.frame r mem _ (by omega)
 
 /-- Everything known at the allocation of the result. -/
 private structure At (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call)

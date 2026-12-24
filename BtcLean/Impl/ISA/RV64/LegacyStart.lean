@@ -122,13 +122,32 @@ theorem Entry.slots (entry : Entry c code method s) :
   exact (Scan.read_eight _ _ _).trans entry.index
 
 /-- A write to the frame and the argument slots keeps the facts of the call. -/
-theorem Frame.calm (frame : Frame p H S c size) (writes : Scan.Framed m heap c.sp 296) :
+theorem Frame.calm (frame : Frame p H S c size) (writes : Scan.Framed m heap c.sp 296)
+    (link : ∀ i < 8, heap (c.sp + word (240 + i)) = m (c.sp + word (240 + i))) :
     Calm H S c 0 m heap := by
-  refine .stack frame.records fun x off => ?_
+  refine .stack frame.records (fun x off => ?_) link
   refine Changes.framed writes (List.mem_singleton_self (c.sp, 296)) x fun r mem => ?_
   obtain rfl := List.mem_singleton.mp mem
   have away := frame.off_high (off := 0) (n := 296) off (by decide)
   rwa [show c.sp + word 0 = c.sp from BitVec.add_zero _] at away
+
+/-- The prologue spares the slot of the caller's link. -/
+private theorem saved_link {r : Nat → Word} {sp : Word} {i : Nat} (hi : i < 8) :
+    signingSaved m sp r (sp + word (240 + i)) = m (sp + word (240 + i)) := by
+  have spare (off n : Nat) (away : off + n ≤ 240 ∨ 248 ≤ off) (fits : off + n ≤ 296)
+      (m : Memory) (v : Word) : storeLE n m (sp + BitVec.ofNat 64 off) v (sp + word (240 + i)) =
+        m (sp + word (240 + i)) := by
+    unfold storeLE
+    refine ite_eq_right ?_
+    simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  unfold signingSaved
+  refine (spare 52 4 (by decide) (by decide) _ _).trans ?_
+  refine (spare 288 8 (by decide) (by decide) _ _).trans ?_
+  refine (spare 280 8 (by decide) (by decide) _ _).trans ?_
+  refine (spare 272 4 (by decide) (by decide) _ _).trans ?_
+  refine (spare 248 8 (by decide) (by decide) _ _).trans ?_
+  exact spare 0 8 (by decide) (by decide) _ _
 
 /-- The number of inputs and outputs is small. -/
 theorem Env.counts (env : Env p H S c code m) :
@@ -181,7 +200,7 @@ theorem Entry.begin (entry : Entry c code method s) (env : Env p H S c code s.me
   rw [← entry.pc] at save
   have calm : Calm H S c 0 s.mem a.mem := by
     rw [mem]
-    exact frame.calm signingSaved_frame
+    exact frame.calm signingSaved_frame fun i hi => saved_link hi
   have later := env.after frame calm
   have outs := calm.read (a := c.tx + BitVec.ofNat 64 40) (n := 8)
     (env.tx.header.field 40 8 (by decide))
@@ -276,11 +295,6 @@ theorem Begun.filter (begun : Begun p H S c code method m s) (env : Env p H S c 
     convert off.2 using 3
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     rfl
-  have step : Calm H S c (H.charge code.length) u.mem t.mem := by
-    refine ⟨done.grown, fun x safe off => spared safe ⟨?_, ?_⟩⟩
-    · exact frame.off_low off (by omega) (by decide)
-    exact frame.off_high (off := 8) (n := 25) off (by decide)
-  have later := here.after frame step
   have still : c.Quiet u.mem t.mem := by
     intro i hi off
     refine spared (here.area.2 i hi) ?_
@@ -292,6 +306,12 @@ theorem Begun.filter (begun : Begun p H S c code method m s) (env : Env p H S c 
       omega
     simp only [word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
+  have step : Calm H S c (H.charge code.length) u.mem t.mem := by
+    refine ⟨done.grown, fun x safe off => spared safe ⟨?_, ?_⟩,
+      fun i hi => still _ (by omega) (by omega)⟩
+    · exact frame.off_low off (by omega) (by decide)
+    exact frame.off_high (off := 8) (n := 25) off (by decide)
+  have later := here.after frame step
   refine {
     pc := done.pc
     stack := done.stack.trans (BitVec.sub_add_cancel _ _)
