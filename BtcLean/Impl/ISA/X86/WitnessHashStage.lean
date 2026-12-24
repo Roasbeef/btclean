@@ -188,7 +188,7 @@ structure Writer (p : Permissions) (sp ctx : Word) (m : Memory) (rs : List (Word
   usable : Receiver p sp ctx
 
 /-- The stack range below the frame. -/
-private theorem below_gap (call : Call k sp fs g' tmp ctx back u) {a : Word} {n : Nat}
+theorem below_gap (call : Call k sp fs g' tmp ctx back u) {a : Word} {n : Nat}
     (gap : DisjointRead (sp + below.1) 4104 a n) : CoreSha.Below u a n := by
   unfold CoreSha.Below
   rwa [call.top, below_eq]
@@ -202,7 +202,7 @@ private theorem pushed_argument (call : Call k sp fs g' tmp ctx back u)
     (Clear.single gap)
 
 /-- The context keeps its message up to the service entry. -/
-private theorem entry_data (h : Stage sp fs m rs ctx g bytes off t)
+theorem entry_data (h : Stage sp fs m rs ctx g bytes off t)
     (w : Writer p sp ctx m rs) (call : Call k sp fs g' tmp ctx back u)
     {ts : List (Word × Nat)} (temps : Changes ts t.mem tmp) (gap : Clear ts ctx 104) :
     Buffered u.mem (u.regs 7) bytes := by

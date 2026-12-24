@@ -109,7 +109,8 @@ theorem Env.writer (env : Env p sp m) : Writer p (sp + ctxAt) (sp := sp) m (spot
   obtain ⟨q, inside, rfl⟩ := List.mem_map.mp mem
   exact env.store q.1 q.2 ((by decide : Within writing) q inside)
 
-private abbrev At (sp fs : Word) (m : Memory) := Stage sp fs m (spots sp writing) (sp + ctxAt)
+/-- A stage while the main context receives input. -/
+abbrev At (sp fs : Word) (m : Memory) := Stage sp fs m (spots sp writing) (sp + ctxAt)
 
 private theorem temp_clear (sp : Word) :
     Clear (spots sp [(112#64, 24), (160#64, 8)]) (sp + ctxAt) 104 :=
@@ -165,7 +166,7 @@ private theorem hash32 {g' : Nat → Word} (env : Env p sp m) (h : At sp fs m g 
   simpa [ShaReply.argument] using fits
 
 /-- A caller range is appended in place. -/
-private theorem direct {g' : Nat → Word} {src len : Word} (env : Env p sp m)
+theorem direct {g' : Nat → Word} {src len : Word} (env : Env p sp m)
     (h : At sp fs m g bytes off t)
     (run : CheckedArrives p t (fun u => Call .write sp fs g' t.mem
       (sp + ctxAt) back u ∧ u.regs 6 = src ∧ u.regs 2 = len))
