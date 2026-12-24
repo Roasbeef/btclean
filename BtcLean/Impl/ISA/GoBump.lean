@@ -5,8 +5,8 @@ import BtcLean.Impl.ISA.GoAssert
 
   The proofs about btcd's opcodes assume a view of the Go heap. This module
   describes a simple allocator that gives such a view. It hands out words from
-  one arena and never takes them back. Its records are one counter, the cache of
-  a type assertion and one method table.
+  one arena and never takes them back. Its records are one counter, the cells of
+  a type assertion with two sites, their common cache and one method table.
 -/
 
 namespace BtcLean.Impl.ISA
@@ -15,9 +15,13 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The addresses of the allocator for the assertion `C`. The four records and
+/-- The addresses of the allocator for the assertion `C`. The five records and
 the arena follow each other with gaps, so no table can cover two records. -/
 structure GoBump (C : GoAssert) where
+  /-- The cell of the first site. -/
+  first : Word
+  /-- The cell of the second site. -/
+  last : Word
   /-- The word that counts the words in use. -/
   slot : Word
   /-- The assertion cache. It has a mask and one entry of two words. -/
@@ -30,10 +34,14 @@ structure GoBump (C : GoAssert) where
   size : Nat
   /-- The lowest address of the stack. -/
   floor : Nat
+  /-- The assertion has these two sites. -/
+  cells : C.cells = [first, last]
   /-- The records are aligned. -/
-  aligned : C.cell.toNat % 8 = 0 ∧ cache.toNat % 8 = 0 ∧ table.toNat % 8 = 0 ∧ low % 8 = 0
+  aligned : (first.toNat % 8 = 0 ∧ last.toNat % 8 = 0) ∧ cache.toNat % 8 = 0 ∧
+    table.toNat % 8 = 0 ∧ low % 8 = 0
   /-- The records lie below the arena. -/
-  order : C.cell.toNat + 8 < slot.toNat ∧ slot.toNat + 8 < cache.toNat ∧
+  order : first.toNat + 8 < last.toNat ∧ last.toNat + 8 < slot.toNat ∧
+    slot.toNat + 8 < cache.toNat ∧
     cache.toNat + 24 < table.toNat ∧ table.toNat + 32 ≤ low
   /-- The arena lies below the stack. -/
   stop : low + 8 * size ≤ floor ∧ floor < 2 ^ 64
@@ -42,9 +50,10 @@ namespace GoBump
 
 variable {C : GoAssert} {A : GoBump C}
 
-/-- The addresses of the four records. -/
+/-- The addresses of the five records. -/
 def Record (A : GoBump C) (x : Word) : Prop :=
-  C.cell.toNat ≤ x.toNat ∧ x.toNat < C.cell.toNat + 8 ∨
+  A.first.toNat ≤ x.toNat ∧ x.toNat < A.first.toNat + 8 ∨
+    A.last.toNat ≤ x.toNat ∧ x.toNat < A.last.toNat + 8 ∨
     A.slot.toNat ≤ x.toNat ∧ x.toNat < A.slot.toNat + 8 ∨
     A.cache.toNat ≤ x.toNat ∧ x.toNat < A.cache.toNat + 24 ∨
     A.table.toNat ≤ x.toNat ∧ x.toNat < A.table.toNat + 32

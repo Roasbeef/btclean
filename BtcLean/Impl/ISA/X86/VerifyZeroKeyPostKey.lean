@@ -84,7 +84,7 @@ theorem ZeroKeyPost.popKey (h : ZeroKeyPost flags hash signature origin done)
   have item : Core.Output.Holds done.mem (Core.SequencePool.headers 4 + 24) 0 (0 + word 0) [] :=
     h.stack.storage.1 1 (by simp)
   have run := popNullKey (f := done.flags) (fs := done.fsBase) text fetch rfl
-    top bp h.result.1 h.control.fields.main h.stack.header item.1.1
+    top bp (by rw [h.result.1]; rfl) h.control.fields.main h.stack.header item.1.1
     (readable (by decide)) (readable (by decide)) (writable (by decide) (by decide))
     h.resources.2.1.2.1
   rw [show coreAMD64EvalScriptBase + 13704#64 + 0 = done.pc from h.pc.symm] at run

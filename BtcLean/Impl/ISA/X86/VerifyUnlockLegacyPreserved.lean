@@ -43,18 +43,18 @@ the helper preserve its stack, script code and initial result. -/
 theorem CheckerData.belowAt {deep next : Bool} [supplied : Core.CallerMemory (BitVec 64)]
     (h : CheckerData hash signature key array ptr address m deep)
     (nested : Bool) (source : Source hash heap next)
-    (frame : Scan.Framed m heap (if nested then 0x6058 else scratchAt (sp - 8))
+    (frame : Scan.Framed m heap (if nested then 0x26058 else scratchAt (sp - 8))
       (if nested then 5256 else 3880))
     (size : hash.length = 20) (bound : signature.length ≤ 520) :
     CheckerData hash signature key array ptr address heap next := by
-  have script : DisjointRead (if nested then 0x6058 else scratchAt (sp - 8))
+  have script : DisjointRead (if nested then 0x26058 else scratchAt (sp - 8))
       (if nested then 5256 else 3880) scriptCode 32 := by
     cases nested <;> exact separate (by decide) (by decide) (by decide)
   refine ⟨source, ?_, ?_, ?_, ?_, ?_⟩
   · apply h.stack.after
     · apply h.stack.header.after
       intro j hj
-      have gap : DisjointRead (if nested then 0x6058 else scratchAt (sp - 8))
+      have gap : DisjointRead (if nested then 0x26058 else scratchAt (sp - 8))
           (if nested then 5256 else 3880) (sp + 1984#64) 24 := by
         cases nested <;> exact separate (by decide) (by decide) (by decide)
       exact frame _ _ (gap.field j _ hj)
@@ -91,7 +91,7 @@ theorem CheckerData.belowHelper {deep : Bool} [supplied : Core.CallerMemory (Bit
 the live part of the original interpreter's external data. -/
 theorem CheckerData.belowWriter [supplied : Core.CallerMemory (BitVec 64)]
     (h : CheckerData hash signature key array ptr address m)
-    (frame : Scan.Framed m heap 0x6058 5256)
+    (frame : Scan.Framed m heap 0x26058 5256)
     (size : hash.length = 20) (bound : signature.length ≤ 520) :
     CheckerData hash signature key array ptr address heap true := by
   apply h.belowAt true _ frame size bound

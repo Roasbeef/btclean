@@ -50,12 +50,12 @@ open BtcLean.Secp256k1
 /-- The original signature without its method lies entirely outside the
 parser frame and supplies up to 519 bytes after compact initialization. -/
 theorem AtDerEntry.laxFields (entry : AtDerEntry signature y b e)
-    (bound : signature.length ≤ 520) (frame : Scan.Framed e.mem m 0x7000 984) :
+    (bound : signature.length ≤ 520) (frame : Scan.Framed e.mem m 0x27000 984) :
     UserSpan permissions.readable (payload 4) signature.dropLast.length ∧
       FieldAt m (payload 4) signature.dropLast ∧ signature.dropLast.length ≤ 520 := by
   have input := entry.data.2
   rw [entry.args.2.1] at input
-  have gap : DisjointRead 0x7000 984 (payload 4) 520 :=
+  have gap : DisjointRead 0x27000 984 (payload 4) 520 :=
     separate (by decide) (by decide) (by decide)
   have small : signature.dropLast.length ≤ 520 := by rw [List.length_dropLast]; omega
   have wide : UserSpan permissions.readable (payload 4) 520 := readable (by decide)

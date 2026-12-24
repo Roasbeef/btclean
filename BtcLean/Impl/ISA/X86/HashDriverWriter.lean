@@ -52,15 +52,15 @@ theorem writer (code : ∀ t ∈ texts, Linked p I start t) (user : Canonical p)
   have driver := code _ (.head _)
   have some' : 8 ≤ depth := by omega
   have text := driver.now h.frame
-  have cell := h.cached.1
+  have cell := (h.cached _ (.head _)).1
   have hash := consts (btcdAMD64HashITabBase, btcdAMD64HashITab) (.tail _ (.head _))
   refine .block (loadMask (r := t.regs) (f := t.flags) (fs := t.fsBase) text driver.1
-    (user.read cell.2.1) (user.read h.cached.2.1.2.1)
+    (user.read cell.2.1) (user.read (h.cached _ (.head _)).2.1.2.1)
     (user.read (hash.1.field 16 4 (by decide : 16 + 4 ≤ btcdAMD64HashITab.size)))
     |> from_pc run.pc) fun u ⟨upc, keep, u1, u2, u3, um⟩ => ?_
   rw [typeHash (hash.now h.frame)] at u3
   rw [← um] at h stream text u1 u2
-  obtain ⟨n, probes⟩ := h.cached.2.2
+  obtain ⟨n, probes⟩ := (h.cached _ (.head _)).2.2
   refine .block (probe (H := H) text user driver.1 n u.regs u.flags u.fsBase (by
     rw [u1, u2, u3]
     exact probes) |> from_pc upc) fun x ⟨keep', xm, route⟩ => ?_
@@ -81,7 +81,8 @@ theorem writer (code : ∀ t ∈ texts, Linked p I start t) (user : Canonical p)
     ⟨⟨ypc, ysp, yg.trans xr.thread, y46.trans xr.low, y47.trans xr.high⟩, ym⟩
   have hidden := pushed (ret := here + 140) h.frame some'
   rw [← ym] at hidden
-  refine (calls.assertion I start y (at_.enter h.frame object deep (by decide) (by decide)) y0
+  refine (calls.assertion I start y (at_.enter h.frame object deep (by decide) (by decide))
+    (by rw [y0]; exact .head _)
     (y3.trans x8) (hidden.cached h.cached) (by
       have := h.effect.grown.room
       have := hidden.grown.room

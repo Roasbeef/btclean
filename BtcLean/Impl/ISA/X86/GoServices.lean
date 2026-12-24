@@ -30,6 +30,8 @@ def width (type : Word) : Nat :=
 /-- The size of an object for its type descriptor. -/
 def object (type : Word) : Nat :=
   if type = btcdAMD64ShaDigestTypeBase then 120
+  else if type = btcdAMD64TaprootOptionsTypeBase then 64
+  else if type = btcdAMD64BufferTypeBase then 40
   else if type = btcdAMD64SingleTypeBase then 32
   else if type = btcdAMD64Bytes8TypeBase then 8
   else if type = btcdAMD64Bytes4TypeBase then 4

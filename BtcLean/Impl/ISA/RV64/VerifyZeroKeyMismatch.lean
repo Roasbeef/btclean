@@ -77,7 +77,8 @@ theorem ZeroKeyHashEntry.mismatch
     have gap : DisjointRead 0x4000 4 (child sp + 312) 24 := away (by decide)
     exact vec.after fun i hi => (gap.field i 8 hi).read_store ..
   obtain ⟨back, drop, prior, out, run, ret, step, pc, restore, no, same⟩ :=
-    releaseReaderFrom (r := s.regs) (q := registers flags) ⟨s, now.call, rfl⟩ now.inner
+    releaseReaderFrom (cap := 20) (by decide) (r := s.regs) (q := registers flags)
+      ⟨s, now.call, rfl⟩ now.inner
       now.cell now.key current size loc stack (global.trans gp) (thread.trans tp) empty stop head
   have loaded := (drop.image current).trace (run.tail step)
   refine ⟨out, ⟨a, back, path, loc, drop, prior, out, run, ret, step, rfl⟩,

@@ -27,13 +27,13 @@ set_option maxRecDepth 16384
 /-- The two script pointers, null witness, zero flags, checker, error
 pointer and incoming RSP follow the SysV replay. -/
 def regs : Nat → Word
-  | 4 => 0x8008
+  | 4 => 0x28008
   | 7 => 0x2000
   | 6 => 0x3000
   | 2 | 1 => 0
   | 8 => 0x4800
   | 9 => 0x4000
-  | j => BitVec.ofNat 64 (0x9010 + j)
+  | j => BitVec.ofNat 64 (0x29010 + j)
 
 /-- Segments for the short scripts, caller data, stack and linked code.
 The spare stack starts with the replay's nonzero fill byte. -/
@@ -43,8 +43,8 @@ def parts : List Segment :=
    .field 0x301c 1,
    .field 0x4000 0xffffffff,
    .field 0x6028 0xc0ffee,
-   ⟨0x7000, 4096, fun _ => 0x5a⟩,
-   .field 0x8008 0x5000,
+   ⟨0x27000, 4096, fun _ => 0x5a⟩,
+   .field 0x28008 0x5000,
    .image coreAMD64StackCopyBase coreAMD64StackCopy,
    .image coreAMD64StackMoveBase coreAMD64StackMove,
    .image coreAMD64ScriptNumBase coreAMD64ScriptNum,

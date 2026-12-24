@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.GoSource
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.RV64.Block
 import BtcLean.Impl.ISA.RV64.Served
+import BtcLean.Impl.ISA.TaprootImages
 
 /-!
   # The call of a Go library function from RV64 code
@@ -51,9 +52,10 @@ inputs, and its bytes are loaded. -/
 def Linked (p : Permissions) (I : Word → Prop) (start : Memory) (t : Word × Array (BitVec 8)) :
     Prop := TextAccess p t.1 t.2.size ∧ Span I t.1 t.2.size ∧ Mapped t.1 t.2 start
 
-/-- The assertion of the digest type to io.Writer in DoubleHashRaw. -/
+/-- The assertion of the digest type to io.Writer in DoubleHashRaw and in the
+BIP341 signature hash. -/
 def writerAssert : GoAssert where
-  cell := btcdRV64WriterAssertBase
+  cells := [btcdRV64WriterAssertBase, btcdRV64TaprootWriterAssertBase]
   type := btcdRV64ShaDigestPointerTypeBase
   hash := 0xdd48ddc6
   write := btcdRV64ShaWriteBase

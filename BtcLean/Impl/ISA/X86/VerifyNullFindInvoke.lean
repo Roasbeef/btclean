@@ -45,11 +45,11 @@ theorem NullFindObjects.reader (input : NullFindObjects hash m)
   refine ⟨?_, ?_, ?_, ⟨?_, ?_, ?_⟩, code, ?_, tail, pos⟩
   all_goals try exact separate (by decide) (by decide +kernel) (by decide +kernel)
   rw [List.length_drop, len]
-  have addr : (lockAt i).toNat = 0x7510 + i := by
-    simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x7510 from rfl,
+  have addr : (lockAt i).toNat = 0x27510 + i := by
+    simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x27510 from rfl,
       word, BitVec.toNat_ofNat]
     omega
-  have clear (a : Word) (k : Nat) (low : a.toNat + k ≤ 0x7510) :
+  have clear (a : Word) (k : Nat) (low : a.toNat + k ≤ 0x27510) :
       DisjointRead a k (lockAt i) (25 - i) :=
     separate (by omega) (by omega) (Or.inl (by omega))
   exact ⟨clear _ _ (by decide), clear _ _ (by decide), clear _ _ (by decide)⟩

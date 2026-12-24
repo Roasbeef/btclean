@@ -79,6 +79,23 @@ private theorem spare (h : Supply s.mem d) (depth : d ≤ 1000)
   obtain ⟨back, copy, path⟩ := transfer
   exact (after.moved copy).path path
 
+/-- The growth or in-place insertion returns the designated array and payload
+and records one more payload. -/
+theorem Supply.placed (h : Supply s.mem d) (depth : d ≤ 1000) (bound : count ≤ 2000)
+    (prior : old = Core.SequencePool.headers count)
+    (via : Placed permissions keep respond 0 move sp low 0x6000 stack old array buf ptr
+      d count next n s t) :
+    array = Core.SequencePool.headers next ∧ next ≤ 2000 ∧
+      ptr = Core.SequencePool.payload d ∧ Supply t.mem (d + 1) := by
+  unfold Placed at via
+  split at via
+  · obtain ⟨rfl, full⟩ := via
+    obtain ⟨new, addr, ready⟩ := doubled h depth full
+    exact ⟨new, by omega, addr, ready⟩
+  obtain ⟨rfl, rfl, calls⟩ := via
+  obtain ⟨addr, ready⟩ := spare h depth calls
+  exact ⟨prior, bound, addr, ready⟩
+
 /-- Appending at any legal prior depth preserves the indexed layout
 and supplies the next payload at that depth's reserved address. -/
 theorem Supply.added (h : Supply s.mem d) (depth : d ≤ 1000) (bound : count ≤ 2000)
@@ -88,13 +105,7 @@ theorem Supply.added (h : Supply s.mem d) (depth : d ≤ 1000) (bound : count �
     array = Core.SequencePool.headers next ∧ next ≤ 2000 ∧
       ptr = Core.SequencePool.payload d ∧ Supply t.mem (d + 1) := by
   obtain ⟨u, placed, tail, _⟩ := via
-  unfold Placed at placed
-  split at placed
-  · obtain ⟨rfl, full⟩ := placed
-    obtain ⟨new, addr, ready⟩ := doubled h depth full
-    exact ⟨new, by omega, addr, ready.path tail⟩
-  obtain ⟨rfl, rfl, calls⟩ := placed
-  obtain ⟨addr, ready⟩ := spare h depth calls
-  exact ⟨prior, bound, addr, ready.path tail⟩
+  obtain ⟨array, bound, addr, ready⟩ := h.placed depth bound prior placed
+  exact ⟨array, bound, addr, ready.path tail⟩
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool

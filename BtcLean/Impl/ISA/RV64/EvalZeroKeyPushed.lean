@@ -54,7 +54,7 @@ theorem signatureFirst (low : Low live)
   dsimp only at loc
   subst site
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, allocBuf, source,
-    inputs, _, _, frame, _, kept⟩ := id state
+    inputs, _, _, frame, _, kept, _⟩ := id state
   obtain ⟨header, bytes⟩ := VerifySequencePool.initial low bound sp _ _ _ first rfl allocBuf
   have lib : Library permissions live respond 0 0x5300 sp r m signature.data.length := by
     intro many

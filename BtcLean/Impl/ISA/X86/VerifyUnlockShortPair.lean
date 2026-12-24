@@ -41,7 +41,7 @@ theorem AtCompact.shortPair [supplied : Core.CallerMemory (BitVec 64)]
     (reply : CompactReply w q) :
     ∃ s, AtPair (compactField left) (compactField right) b e q s := by
   have post := reply.zeroes
-  have frame : Scan.Framed e.mem q.mem 0x7000 984 := fun a n gap =>
+  have frame : Scan.Framed e.mem q.mem 0x27000 984 := fun a n gap =>
     (h.request.frame reply a n gap).trans (h.frame a n gap)
   have fields := entry.shortFields pair frame
   have images := (source.afterVerifier (nestedFrame entry.frame frame)).parsers size
@@ -67,9 +67,9 @@ theorem AtCompact.shortPair [supplied : Core.CallerMemory (BitVec 64)]
   have path : CheckedTrace permissions q t := ran
   have pt : t.regs 12 = verifySP + 64 :=
     output.trans (r12.trans (h.pointers.2.1.trans entry.args.1))
-  have low : Scan.Framed q.mem t.mem 0x7000 784 :=
+  have low : Scan.Framed q.mem t.mem 0x27000 784 :=
     fun a n clear => slots a n (clear.storeField 720 64 (by decide))
-  have under : Scan.Framed e.mem t.mem 0x7000 984 := fun a n clear =>
+  have under : Scan.Framed e.mem t.mem 0x27000 984 := fun a n clear =>
     (low a n (fun j hj => (by decide : 784 ≤ 984).trans (clear j hj))).trans (frame a n clear)
   have current := (source.afterVerifier (nestedFrame entry.frame under)).parsers size
   obtain ⟨_, s, called, target, thread, mem, sp, ctx, dest, input, _, _, _, _, a14, a15⟩ :=
@@ -80,9 +80,9 @@ theorem AtCompact.shortPair [supplied : Core.CallerMemory (BitVec 64)]
   have push : Scan.Framed t.mem s.mem (derSP - 8) 8 := by
     rw [mem]
     exact fun _ _ clear => clear.read_store _ _
-  have below : Scan.Framed t.mem s.mem 0x7000 784 :=
+  have below : Scan.Framed t.mem s.mem 0x27000 784 :=
     fun a n clear => push a n (clear.storeField 712 8 (by decide))
-  have final : Scan.Framed e.mem s.mem 0x7000 984 := fun a n clear =>
+  have final : Scan.Framed e.mem s.mem 0x27000 984 := fun a n clear =>
     (below a n (fun j hj => (by decide : 784 ≤ 984).trans (clear j hj))).trans (under a n clear)
   have after := (source.afterVerifier (nestedFrame entry.frame final)).parsers size
   have kept := (h.saved.afterReply h.request reply).afterClear low

@@ -64,7 +64,7 @@ theorem context : Context permissions (memory sig pk) 0 sp 0x6000 (registers 9) 
     no := guarded (apart (by decide)) h.no
     yes := guarded (apart (by decide)) h.yes }
 
-/-- The witness guard and the original caller link at 0x8008 are unchanged. -/
+/-- The witness guard and the original caller link at 0x28008 are unchanged. -/
 theorem original :
     WitnessReady permissions (memory sig pk) 0 sp ∧
     Link permissions (memory sig pk) sp (registers 9) 0x5000 := by

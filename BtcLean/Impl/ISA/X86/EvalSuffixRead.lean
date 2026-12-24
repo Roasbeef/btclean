@@ -41,7 +41,7 @@ theorem Current.failedRead
         (base + 533) (h.cursor + word (failedAdvance (op :: tail))) h.items.length [] t ∧
       t.regs 0 = 0 ∧ readLE t.mem (sp + 180#64) 4 = 0xff := by
   obtain ⟨_, view, _⟩ := remaining.ready state.1.frame prog env object
-  obtain ⟨loop, advance, point⟩ := state.1.advance env prog state.2 view.live
+  obtain ⟨loop, advance, point, _⟩ := state.1.advance env prog state.2 view.live
   rw [Nat.sub_add_cancel state.1.storage.depth] at point
   obtain ⟨endAt, script, nextEnv, reader, safe⟩ := remaining.ready point.frame prog env object
   obtain ⟨_, call, path, args⟩ := point.invoke prog

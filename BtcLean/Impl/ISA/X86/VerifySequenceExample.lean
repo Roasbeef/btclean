@@ -58,12 +58,12 @@ theorem readbacks :
     ∃ s t u,
       CheckedTrace permissions ⟨coreAMD64VerifyScriptBase, regs, .unknown, memory, 0x6000⟩ s ∧
       SequencePushed permissions live respond 0 0x5300 sp low 0x6000 0x4000
-        (regs 6) (regs 6 + 5) PushExample.bytes 0x9400 2 values PushExample.tokens s t ∧
-      readLE t.mem (s.regs 7) 8 = 0x9400 ∧ readLE t.mem (s.regs 7 + 8) 8 = 0x9430 ∧
-      readLE t.mem (s.regs 7 + 16) 8 = 0x9430 ∧
-      readLE t.mem 0x9400 8 = 0x5800 ∧ readLE t.mem 0x9418 8 = 0x9600 ∧
-      t.mem 0x5800 = 0 ∧ t.mem 0x9600 = 1 ∧ CheckedTrace permissions t u ∧
-      ThroughStack permissions live respond coreAMD64VerifyScriptBase sp 0x9400 2 values u
+        (regs 6) (regs 6 + 5) PushExample.bytes 0x29400 2 values PushExample.tokens s t ∧
+      readLE t.mem (s.regs 7) 8 = 0x29400 ∧ readLE t.mem (s.regs 7 + 8) 8 = 0x29430 ∧
+      readLE t.mem (s.regs 7 + 16) 8 = 0x29430 ∧
+      readLE t.mem 0x29400 8 = 0x5800 ∧ readLE t.mem 0x29418 8 = 0x29600 ∧
+      t.mem 0x5800 = 0 ∧ t.mem 0x29600 = 1 ∧ CheckedTrace permissions t u ∧
+      ThroughStack permissions live respond coreAMD64VerifyScriptBase sp 0x29400 2 values u
         (fun out => Returned regs live memory sp low 0x6000 0x5000 true 0 out ∧
           out.pc = 0x5000 ∧ out.regs 0 = 1 ∧ (readLE out.mem 0x4000 4).truncate 32 = 0) := by
   obtain ⟨s, t, u, array, capacity, items, start, run, scan, finish⟩ := accepted

@@ -39,7 +39,7 @@ theorem SecpCall.resume {site off : Word} {image : Array (BitVec 8)}
     (kept : t.regs 3 = s.regs 3 ∧ t.regs 5 = s.regs 5 ∧ t.regs 12 = s.regs 12 ∧
       t.regs 13 = s.regs 13 ∧ t.regs 14 = s.regs 14 ∧ t.regs 15 = s.regs 15)
     (thread : t.fsBase = s.fsBase ∧ t.directionFlag = false)
-    (frame : Scan.Framed s.mem t.mem 0x7000 984) :
+    (frame : Scan.Framed s.mem t.mem 0x27000 984) :
     AtParserTest y t off ∧ t.regs 3 = verifySP + 64 ∧ t.regs 5 = y.regs 12 ∧
       t.regs 12 = verifySP := by
   obtain ⟨bx, bp, key, high, next, last⟩ := kept

@@ -43,7 +43,7 @@ theorem verifier : Mapped coreAMD64VerifyScriptBase coreAMD64VerifyScript (memor
   Segment.mappedWith (i := imageIndex coreAMD64VerifyScriptBase) (ordered small) rfl
 
 private theorem guard {i : Nat} (idx : (parts bytes)[i]? = some (.field a 1))
-    (start : 0x9000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
+    (start : 0x29000 ≤ a.toNat) (stop : a.toNat + 1 ≤ 0x1000000) :
     Verify.Guard permissions (memory bytes) sp (registers 9) a := by
   have first : (memory bytes) (a + 0#64) = 1 :=
     Segment.installedWith (ordered small) (Segment.listed idx) 0 (by decide : 0 < 8)
@@ -98,7 +98,7 @@ theorem empty : Verify.EmptyScript permissions (memory bytes) sp (registers 9) (
 
 omit small supplied in
 private theorem clear (fit : a.toNat + n ≤ 2 ^ 64)
-    (away : a.toNat + n ≤ 0x7000 ∨ 0x9000 ≤ a.toNat) :
+    (away : a.toNat + n ≤ 0x27000 ∨ 0x29000 ≤ a.toNat) :
     (Eval.slots sp).Clear 96 a n := by
   refine ⟨separate (by decide) fit ?_, separate (by decide) fit ?_, separate (by decide) fit ?_⟩
   all_goals
@@ -111,7 +111,8 @@ private theorem readerInput : Eval.Reader permissions (memory bytes) coreAMD64Ev
   code := Segment.mappedWith (i := imageIndex coreAMD64GetOpBase) (ordered small) rfl
   exec := executable (by decide) (by decide +kernel)
   safe := clear (by decide +kernel) (by decide +kernel)
-  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega) (.inr (by decide))
+  script := clear (by change 0x10000 + bytes.length ≤ 2 ^ 64; omega)
+      (.inl (by change 0x10000 + bytes.length ≤ 0x27000; omega))
   byte := readable (by decide)
   read := readable (by decide)
   write := writable (by decide) (by decide)
@@ -131,7 +132,10 @@ theorem locking : Verify.Locking permissions (memory bytes) coreAMD64EvalScriptB
     have fit : data.toNat + bytes.length ≤ 2 ^ 64 := by
       change 0x10000 + bytes.length ≤ 2 ^ 64
       omega
-    exact ⟨separate (by decide) fit (.inl (by decide)),
+    have below : data.toNat + bytes.length ≤ sp.toNat := by
+      change 0x10000 + bytes.length ≤ 0x275c0
+      omega
+    exact ⟨separate (by decide) fit (.inr below),
       fun _ => separate (by decide) fit (.inl (by decide))⟩
   reader := readerInput small
 

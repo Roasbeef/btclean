@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashClear
+import BtcLean.Impl.ISA.RV64.VerifyStackRoom
 
 /-!
   # Reusing the third payload slot for HASH160
@@ -44,10 +45,11 @@ open VerifySequencePool (respond atNew allocation)
 open VerifySequenceFixture (bounded)
 
 /-- The digest source remains live together with both original
-items and all four array slots while the copy is constructed. -/
-def retained (ptr address array : Word) (signature key : List UInt8) : Word → Prop :=
-  Eval.Payload.Sequence.protect (withRegion live (reader 20) 20)
-    [(ptr, signature), (address, key)] array 4
+items and all the array slots while the copy is constructed. -/
+def retained [room : StackRoom (BitVec 64)] (ptr address array : Word)
+    (signature key : List UInt8) : Word → Prop :=
+  Eval.Payload.Sequence.protect (withRegion live room.buffer room.size)
+    [(ptr, signature), (address, key)] array room.slots
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 

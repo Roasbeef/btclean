@@ -63,7 +63,7 @@ theorem verifySaved {r : Nat → Word}
     [VerifySaved, saves, DisjointRead.read_store, Scan.read_eight, bx, bp, result, link, and_self]
 
 /-- The two local objects and all lower calls end below the saved words. -/
-theorem VerifySaved.after (h : VerifySaved y m) (change : Scan.Framed m heap 0x7000 984) :
+theorem VerifySaved.after (h : VerifySaved y m) (change : Scan.Framed m heap 0x27000 984) :
     VerifySaved y heap := by
   unfold Scan.Framed at change
   simpa (disch := exact separate (by decide) (by decide) (by decide)) only
@@ -72,22 +72,22 @@ theorem VerifySaved.after (h : VerifySaved y m) (change : Scan.Framed m heap 0x7
 /-- The key parser may change scratch and its own first local object. -/
 theorem PublicRequest.frame {code : Nat} {output : List UInt8}
     (h : PublicRequest key s) (reply : ParserReply s t code output) :
-    Scan.Framed s.mem t.mem 0x7000 984 := by
+    Scan.Framed s.mem t.mem 0x27000 984 := by
   intro a n gap
   apply reply.frame
   · rw [h.2.1]
-    exact fun j hj => (by decide : (verifySP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj)
+    exact fun j hj => (by decide : (verifySP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj)
   rw [h.2.2.1]
   exact gap.storeField 848 64 (by decide)
 
 /-- The initializer may change lower scratch and the second local
 object. Its scratch stops below the DER link and all DER saves. -/
 theorem CompactRequest.frame (h : CompactRequest s) (reply : CompactReply s t) :
-    Scan.Framed s.mem t.mem 0x7000 984 := by
+    Scan.Framed s.mem t.mem 0x27000 984 := by
   intro a n gap
   apply reply.zeroes.frame
   · rw [h.2.1]
-    exact fun j hj => (by decide : (derSP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj)
+    exact fun j hj => (by decide : (derSP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj)
   rw [h.2.2.1]
   exact gap.storeField 912 64 (by decide)
 

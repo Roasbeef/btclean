@@ -33,6 +33,9 @@ set_option maxRecDepth 65536
 variable {r q : Nat → Word} {m heap out : Memory} {array version buffer ptr address base : Word}
   {flags : Flags} {script code signature key : List UInt8} {s t u w : State} {n : Nat}
 
+variable [room : StackRoom (BitVec 64)]
+
+omit room in
 /-- None of the new requests was answered before, so the earlier replies stand. -/
 theorem respond_kept (old : respond s = some t) : respondDelete s = some t := by
   have none₁ : ¬(s.pc = 0x5500 ∧ (s.regs 1 = coreRV64FindAndDeleteBase + 490 ∨
@@ -66,13 +69,16 @@ def Local (m heap : Memory) : Prop :=
   ∀ a k, DisjointRead 0x7000 1632 a k → DisjointRead signatureBuffer 784 a k →
     readLE heap a k = readLE m a k
 
+omit room in
 theorem Local.trans (h : Local m heap) (tail : Local heap out) : Local m out :=
   fun a k x y => (tail a k x y).trans (h a k x y)
 
+omit room in
 /-- The checker's frame lies in the interpreter's stack area. -/
 theorem Local.frame (h : Framed m heap deleteFrame 224) : Local m heap :=
   fun a k x _ => h a k (x.storeField 1168 224 (by decide))
 
+omit room in
 /-- The signature copy fits its allocation. -/
 theorem Local.payload (h : Framed m heap signatureBuffer n) (small : n ≤ 784) : Local m heap :=
   fun a k _ y => h a k (by simpa using y.storeField 0 n (by omega))
@@ -108,10 +114,11 @@ theorem ScriptMemory.keyHeader (h : ScriptMemory version script code signature k
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have read := slots.1.2.1
   have second := contents.tail.head.1
+  have two := room.two
   refine ⟨second.1, second.2.1,
-    Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+    Spend.rvSlot read align (by change 24 + 8 ≤ _; omega) (by decide) (by decide), ?_⟩
   rw [BitVec.add_assoc]
-  exact Spend.rvSlot read align (by decide) (by decide) (by decide)
+  exact Spend.rvSlot read align (by change 32 + 8 ≤ _; omega) (by decide) (by decide)
 
 /-- The key's payload is readable and misses the caller's other data. -/
 theorem ScriptMemory.keyInput (h : ScriptMemory version script code signature key buffer ptr

@@ -43,11 +43,11 @@ def allocation (s : State) : Option State :=
     some (resume s (readerPtr (s.regs 7)))
   else if s.regs 4 = low + 16 ∧ link = coreAMD64StackCopyBase + 540 then
     if s.regs 7 = 24 then some (reserve s 0x5600)
-    else if s.regs 7 = 48 then some (reserve s 0x9400)
+    else if s.regs 7 = 48 then some (reserve s 0x29400)
     else none
   else if s.regs 4 = low + 16 ∧ link = coreAMD64StackCopyBase + 206 ∧ s.regs 7 = 1 then
     if s.mem tag = 24 then some (resume s 0x5800)
-    else if s.mem tag = 48 then some (resume s 0x9600)
+    else if s.mem tag = 48 then some (resume s 0x29600)
     else none
   else none
 
@@ -63,9 +63,9 @@ def respond (s : State) : Option State :=
        (s.regs 4 = sp - 8 ∧ link = coreAMD64EvalScriptBase + 1438 ∧
         s.regs 7 = 0x4900 ∧ s.regs 6 = 1) ∨
        (s.regs 4 = sp + 1864 ∧ link = coreAMD64VerifyScriptBase + 798 ∧
-        (s.regs 7 = 0x5800 ∨ s.regs 7 = 0x9600) ∧ s.regs 6 = 1) ∨
+        (s.regs 7 = 0x5800 ∨ s.regs 7 = 0x29600) ∧ s.regs 6 = 1) ∨
        (s.regs 4 = sp + 1864 ∧ link = coreAMD64VerifyScriptBase + 836 ∧
-        s.regs 7 = 0x9400 ∧ s.regs 6 = 48)) then
+        s.regs 7 = 0x29400 ∧ s.regs 6 = 48)) then
     some (resume s 0)
   else none
 

@@ -51,6 +51,9 @@ open EngineWitness (Segment)
 open Core.StackItems (Items)
 open Tokenizer (Keeps)
 
+variable [room : StackRoom (BitVec 64)]
+
+omit room in
 /-- The low byte of a machine length stored at offset 29 is exactly
 the one-byte length of the independent PUSHDATA1 header. -/
 theorem lengthByte (m : Memory) (n : Nat) :
@@ -60,6 +63,7 @@ theorem lengthByte (m : Memory) (n : Nat) :
   rw [word, BitVec.truncate, BitVec.setWidth_ofNat_of_le (by decide)]
   rfl
 
+omit room in
 /-- A one-byte length on the builder stack leaves all other regions intact. -/
 theorem lengthScratch (m : Memory) (n : Nat) :
     Framed m (storeLE 1 m (builderFrame + 29) (word n)) (builderFrame + 24) 8 :=

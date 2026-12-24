@@ -55,13 +55,13 @@ structure AtParserTest (y b : State) (off : Word) : Prop where
   /-- The saved guard, three registers and link remain readable. -/
   saved : VerifySaved y b.mem
   /-- The caller frame and both operand copies remain undisturbed. -/
-  frame : Scan.Framed y.mem b.mem 0x7000 1024
+  frame : Scan.Framed y.mem b.mem 0x27000 1024
 
 /-- A nested call can change its own stack without compromising the
 unchanged frame above the verifier's five saved words. -/
-theorem nestedFrame (outer : Scan.Framed m heap 0x7000 1024)
-    {next : Memory} (inner : Scan.Framed heap next 0x7000 984) :
-    Scan.Framed m next 0x7000 1024 := fun _ _ gap =>
+theorem nestedFrame (outer : Scan.Framed m heap 0x27000 1024)
+    {next : Memory} (inner : Scan.Framed heap next 0x27000 984) :
+    Scan.Framed m next 0x27000 1024 := fun _ _ gap =>
   (inner _ _ (fun j hj => (by decide : 984 ≤ 1024).trans (gap j hj))).trans (outer _ _ gap)
 
 /-- For every parser reply the original key determines EAX at +138.

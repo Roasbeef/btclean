@@ -62,7 +62,7 @@ theorem NullFindObjects.compare
     (by rw [atByte]; exact bytes)
     (by rw [first]; exact readable (by decide))
     (by rw [atByte, length]; apply readable
-        simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x7510 from rfl,
+        simp only [lockAt, BitVec.toNat_add, show scriptCode.toNat = 0x27510 from rfl,
           word, BitVec.toNat_ofNat]
         omega)
     (by decide) length.symm

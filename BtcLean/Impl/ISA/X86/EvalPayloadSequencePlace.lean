@@ -37,13 +37,14 @@ variable {suffix : List UInt8} {start loop call : State} {finish cursor : Word}
 
 namespace Sequence
 
-variable {program : List UInt8} {h : Mark} {dest : Word}
+variable {program : List UInt8} {h : Mark} {dest : Word} {position : Nat}
 
 /-- The linked insertion reaches the combined depth test with one
-additional vector, all earlier bytes, and the reader preserved. -/
+additional vector, all earlier bytes, and the reader preserved. The
+stack may hold more items than the script has pushed so far. -/
 theorem place
     (state : Point p live r m low sp fs err ret stop array count items buf cap
-      (bias + coreAMD64EvalScriptBase + 533) cursor items.length token.data s)
+      (bias + coreAMD64EvalScriptBase + 533) cursor position token.data s)
     (prog : Program p m (bias + coreAMD64EvalScriptBase) sp fs err canary ret r data stop program)
     (env : Inputs p live s.mem r (bias + coreAMD64EvalScriptBase) sp low fs err canary data k)
     (parse : Script.Token.read op tail = some (token, rest))
@@ -58,7 +59,8 @@ theorem place
         array fresh buf ptr items.length count next token.data.length s t ∧
       SpareReady base sp fs (r 6) items.length t ∧
       Point p live r m low sp fs err ret stop fresh next (items ++ [(ptr, token.data)]) buf cap
-        (base + 684) cursor items.length token.data t := by
+        (base + 684) cursor position token.data t ∧
+      Updated live low sp (r 7) s.mem t.mem := by
   obtain ⟨pc, rs, flags, heap, seg⟩ := s
   have loc := state.site
   have thread := state.tls
@@ -86,7 +88,7 @@ theorem place
       state.active
     refine ⟨fresh, _, ptr, t, ?_, ready, state.updated prog env ready.1 ready.2.1
       ⟨ready.2.2.1, ready.2.2.2.1, ready.2.2.2.2.2.2.2⟩ keep active result.reader
-        result.head (by omega) added⟩
+        result.head (by omega) added, keep⟩
     rw [Placed, ite_eq_left rfl]
     exact ⟨rfl, calls⟩
   rw [AddRuntime, ite_eq_right room.ne] at runtime
@@ -130,7 +132,7 @@ theorem place
       size.1 room slots payload).1
   refine ⟨array, count, ptr, t, ?_, ready, state.updated prog env ready.1 ready.2.1
     ⟨ready.2.2.1, ready.2.2.2.1, ready.2.2.2.2.2.2.2⟩ keep result.active result.reader
-      result.head room added⟩
+      result.head room added, keep⟩
   rw [Placed, ite_eq_right room.ne]
   exact ⟨rfl, rfl, calls⟩
 

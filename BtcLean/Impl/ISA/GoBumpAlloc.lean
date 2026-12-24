@@ -25,8 +25,8 @@ variable {C : GoAssert} {A : GoBump C} {p : Permissions} {m : Memory} {x sp : Wo
 
 /-- Write the records with `k` words in use. -/
 def settle (A : GoBump C) (m : Memory) (k : Nat) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m A.slot (word k)) C.cell A.cache)
-    A.cache 0) (A.cache + 8) 0) (A.table + 24) C.write
+  storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 (storeLE 8 m A.slot (word k))
+    A.first A.cache) A.last A.cache) A.cache 0) (A.cache + 8) 0) (A.table + 24) C.write
 
 /-- The next free word. -/
 def top (A : GoBump C) (m : Memory) : Word := word (A.low + 8 * A.used m)
@@ -36,8 +36,9 @@ def take (A : GoBump C) (m : Memory) (n : Nat) (f : Nat → BitVec 8) : Memory :
   if (x - A.top m).toNat < n then f (x - A.top m).toNat
   else A.settle m (A.used m + (n + 7) / 8) x
 
-private theorem ranges (A : GoBump C) : A.slot.toNat + 8 < 2 ^ 64 ∧ C.cell.toNat + 8 < 2 ^ 64 ∧
-    A.cache.toNat + 24 < 2 ^ 64 ∧ A.table.toNat + 32 < 2 ^ 64 := by
+private theorem ranges (A : GoBump C) : A.slot.toNat + 8 < 2 ^ 64 ∧
+    A.first.toNat + 8 < 2 ^ 64 ∧ A.last.toNat + 8 < 2 ^ 64 ∧ A.cache.toNat + 24 < 2 ^ 64 ∧
+    A.table.toNat + 32 < 2 ^ 64 := by
   have := A.order
   have := A.stop
   omega
@@ -51,17 +52,21 @@ theorem settle_off (off : ¬A.Record x) : A.settle m k x = m x := by
     rw [BitVec.toNat_sub]
     omega
   unfold Record at off
-  have outside : Outside [(A.slot, 8), (C.cell, 8), (A.cache, 24), (A.table, 32)] x := by
+  have outside : Outside [(A.slot, 8), (A.first, 8), (A.last, 8), (A.cache, 24), (A.table, 32)]
+      x := by
     intro r one
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
-    rcases one with rfl | rfl | rfl | rfl
+    rcases one with rfl | rfl | rfl | rfl | rfl
     · exact away (a := A.slot) (n := 8) (by omega) (by tauto)
-    · exact away (a := C.cell) (n := 8) (by omega) (by tauto)
+    · exact away (a := A.first) (n := 8) (by omega) (by tauto)
+    · exact away (a := A.last) (n := 8) (by omega) (by tauto)
     · exact away (a := A.cache) (n := 24) (by omega) (by tauto)
     exact away (a := A.table) (n := 32) (by omega) (by tauto)
   have zero (a : Word) : a = a + BitVec.ofNat 64 0 := (BitVec.add_zero a).symm
-  exact (((((Changes.store (rs := [(A.slot, 8), (C.cell, 8), (A.cache, 24), (A.table, 32)])
+  exact ((((((Changes.store
+    (rs := [(A.slot, 8), (A.first, 8), (A.last, 8), (A.cache, 24), (A.table, 32)])
     (off := 0) (size := 8) (by simp) (by decide) (zero _) _ _).trans
+    (.store (off := 0) (size := 8) (by simp) (by decide) (zero _) _ _)).trans
     (.store (off := 0) (size := 8) (by simp) (by decide) (zero _) _ _)).trans
     (.store (off := 0) (size := 24) (by simp) (by decide) (zero _) _ _)).trans
     (.store (off := 8) (size := 24) (by simp) (by decide) rfl _ _)).trans
@@ -79,7 +84,8 @@ private theorem back (a v : Word) : readLE (storeLE 8 m a v) a 8 = v :=
 
 /-- The values of the records. -/
 theorem settle_read (A : GoBump C) (m : Memory) (k : Nat) :
-    readLE (A.settle m k) A.slot 8 = word k ∧ readLE (A.settle m k) C.cell 8 = A.cache ∧
+    readLE (A.settle m k) A.slot 8 = word k ∧ (readLE (A.settle m k) A.first 8 = A.cache ∧
+      readLE (A.settle m k) A.last 8 = A.cache) ∧
       readLE (A.settle m k) A.cache 8 = 0 ∧ readLE (A.settle m k) (A.cache + 8) 8 = 0 ∧
       readLE (A.settle m k) (A.table + 24) 8 = C.write := by
   have r := A.ranges
@@ -91,7 +97,9 @@ theorem settle_read (A : GoBump C) (m : Memory) (k : Nat) :
     simp only [BitVec.toNat_add, BitVec.reduceToNat]
     omega
   unfold settle
-  refine ⟨?_, ?_, ?_, ?_, back _ _⟩
+  refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, back _ _⟩
+  · iterate 5 rw [miss (by omega) (by omega) (by omega)]
+    exact back _ _
   · iterate 4 rw [miss (by omega) (by omega) (by omega)]
     exact back _ _
   · iterate 3 rw [miss (by omega) (by omega) (by omega)]
@@ -115,13 +123,10 @@ private theorem own {a : Word} {n : Nat} (fits : a.toNat + n < 2 ^ 64)
 theorem settled (read : ∀ x, A.Record x → p.readable x) :
     C.Cached p A.heap (A.settle m k) ∧ C.Table p A.heap (A.settle m k) A.table := by
   have r := A.ranges
-  obtain ⟨cell, cache, table, -⟩ := A.aligned
-  obtain ⟨-, at_, mask, entry, write⟩ := A.settle_read m k
-  refine ⟨⟨own (by omega) (fun x h => .inl h) read cell, ?_, 0, ?_⟩,
-    own (by omega) (fun x h => .inr (.inr (.inr h))) read table, write⟩
-  · rw [at_]
-    exact own (by omega) (fun x h => .inr (.inr (.inl ⟨h.1, by omega⟩))) read cache
-  rw [at_, mask]
+  obtain ⟨⟨one, two⟩, cache, table, -⟩ := A.aligned
+  obtain ⟨-, ⟨left, right⟩, mask, entry, write⟩ := A.settle_read m k
+  have tab : C.Table p A.heap (A.settle m k) A.table :=
+    ⟨own (by omega) (fun x h => .inr (.inr (.inr (.inr h)))) read table, write⟩
   have slot : GoAssert.slot A.cache 0 C.hash = A.cache + 8 := by
     unfold GoAssert.slot
     rw [show C.hash &&& 0 = 0 from BitVec.and_zero, show (0 : Word) <<< 4 + 8 = 8 by decide,
@@ -129,10 +134,21 @@ theorem settled (read : ∀ x, A.Record x → p.readable x) :
   have place : (A.cache + 8).toNat = A.cache.toNat + 8 := by
     simp only [BitVec.toNat_add, BitVec.reduceToNat]
     omega
-  unfold GoAssert.Probe
-  rw [slot]
-  exact ⟨own (by omega) (fun x h => .inr (.inr (.inl ⟨by omega, by omega⟩))) read (by omega),
-    .inl entry⟩
+  have site {cell : Word} (at_ : readLE (A.settle m k) cell 8 = A.cache)
+      (kept : GoAssert.Kept p A.heap cell 8) : C.CachedAt p A.heap (A.settle m k) cell := by
+    refine ⟨kept, ?_, 0, ?_⟩
+    · rw [at_]
+      exact own (by omega) (fun x h => .inr (.inr (.inr (.inl ⟨h.1, by omega⟩)))) read cache
+    rw [at_, mask]
+    unfold GoAssert.Probe
+    rw [slot]
+    exact ⟨own (by omega) (fun x h => .inr (.inr (.inr (.inl ⟨by omega, by omega⟩)))) read
+      (by omega), .inl entry⟩
+  refine ⟨fun cell mem => ?_, tab⟩
+  rw [A.cells, List.mem_cons, List.mem_singleton] at mem
+  rcases mem with rfl | rfl
+  · exact site left (own (by omega) (fun x h => .inl h) read one)
+  exact site right (own (by omega) (fun x h => .inr (.inl h)) read two)
 
 /-- There is only one place for a method table. -/
 theorem table_eq {tab : Word} (h : C.Table p A.heap m tab) : tab = A.table := by
@@ -140,7 +156,8 @@ theorem table_eq {tab : Word} (h : C.Table p A.heap m tab) : tab = A.table := by
   have r := A.ranges
   have o := A.order
   have at_ (i : Nat) (hi : i < 32) :
-      C.cell.toNat ≤ tab.toNat + i ∧ tab.toNat + i < C.cell.toNat + 8 ∨
+      A.first.toNat ≤ tab.toNat + i ∧ tab.toNat + i < A.first.toNat + 8 ∨
+        A.last.toNat ≤ tab.toNat + i ∧ tab.toNat + i < A.last.toNat + 8 ∨
         A.slot.toNat ≤ tab.toNat + i ∧ tab.toNat + i < A.slot.toNat + 8 ∨
         A.cache.toNat ≤ tab.toNat + i ∧ tab.toNat + i < A.cache.toNat + 24 ∨
         A.table.toNat ≤ tab.toNat + i ∧ tab.toNat + i < A.table.toNat + 32 := by
@@ -151,7 +168,8 @@ theorem table_eq {tab : Word} (h : C.Table p A.heap m tab) : tab = A.table := by
   apply BitVec.eq_of_toNat_eq
   have first := at_ 0 (by decide)
   have last := at_ 31 (by decide)
-  have a := at_ (C.cell.toNat + 8 - tab.toNat)
+  have z := at_ (A.first.toNat + 8 - tab.toNat)
+  have a := at_ (A.last.toNat + 8 - tab.toNat)
   have b := at_ (A.slot.toNat + 8 - tab.toNat)
   have c := at_ (A.cache.toNat + 24 - tab.toNat)
   omega

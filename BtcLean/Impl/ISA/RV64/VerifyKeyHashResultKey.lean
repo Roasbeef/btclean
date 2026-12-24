@@ -44,13 +44,13 @@ def signatureOnly (m : Memory) (array : Word) : Memory :=
 
 /-- On operation success the linked interpreter drops the key and calls
 sized delete on precisely its original backing storage and capacity. -/
-theorem releaseKey
+theorem releaseKey {last : Word} {width : Nat} (wide : 48 ≤ width)
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript m)
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
     (ok : r 10 = 1) (head : r 9 = sp + 56)
-    (stack : Core.Output.Header m (sp + 56) array (array + 48) (array + 96))
-    (slots : Span permissions.readable array 96) (align : array.toNat % 8 = 0)
-    (gap : DisjointRead (sp + 64) 8 array 96)
+    (stack : Core.Output.Header m (sp + 56) array (array + 48) last)
+    (slots : Span permissions.readable array width) (align : array.toNat % 8 = 0)
+    (gap : DisjointRead (sp + 64) 8 array width)
     (item : Core.Output.Holds m (array + 24) address (address + word key.length) key)
     (nz : address ≠ 0) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7352, r, m⟩ (fun call =>
@@ -65,17 +65,19 @@ theorem releaseKey
   rw [stack.1, stack.2.1, ite_eq_left (by simp)]
   rv_window mapped ex
   rw [head, show (48 : Word) + -24 = 24 from rfl]
-  refine ⟨Spend.rvSlot slots align (by decide) (by decide) (by decide), ?_⟩
+  refine ⟨Spend.rvSlot slots align (le_trans (by decide) wide) (by decide)
+    (by decide), ?_⟩
   refine resumeStore ex ⟨by decide, writable (by decide) (by decide)⟩ mapped ?_
   intro changed
   rv_window changed ex
   rw [item.1.1, ite_eq_right (by simpa only [beq_iff_eq] using nz)]
   rv_window changed ex
   rw [show (48 : Word) + -8 = 40 from rfl]
-  refine ⟨Spend.rvSlot slots align (by decide) (by decide) (by decide), ?_⟩
+  refine ⟨Spend.rvSlot slots align (le_trans (by decide) wide) (by decide)
+    (by decide), ?_⟩
   have cap := item.1.2.2
   rw [BitVec.add_assoc, show (24 : Word) + 16 = 40 from rfl] at cap
-  erw [(gap.field 40 8 (by decide)).read_store, cap, BitVec.add_comm address,
+  erw [(gap.field 40 8 (by omega)).read_store, cap, BitVec.add_comm address,
     BitVec.add_sub_cancel]
   refine ⟨_, .refl, rfl, rfl, rfl, rfl, ⟨?_, rfl⟩, rfl⟩
   intro j hj

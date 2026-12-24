@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
-variable {stack ptr : Word}
+variable {stack ptr limit : Word}
 
 private def secondPop := isa_region coreAMD64EvalScript 13778 52
 
@@ -43,7 +43,7 @@ theorem popSignature (mapped : Mapped base signatureCode m)
     (site : base = coreAMD64EvalScriptBase + 13778)
     (top : r 4 = sp) (bp : r 5 = sp + 1840) (saved : r 3 = stack)
     (arg : readLE m (sp + 160#64) 8 = stack)
-    (head : Output.Header m stack array (array + 24#64) (array + 96#64))
+    (head : Output.Header m stack array (array + 24#64) limit)
     (item : Output.Header m array ptr (ptr + word n) (ptr + word n))
     (nonnull : ptr ≠ 0)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)

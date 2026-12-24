@@ -22,7 +22,7 @@ open VerifySequenceFixture (access executable imageIndex)
 open VerifyWitness (sp)
 open Verify (child)
 open Scan (Framed)
-open KeyHash (GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
+open KeyHash (StackRoom GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
   payloadInput keySpills keySpills_frame returnKeyEncoding deleteFrames)
 open KeyHash.Bip66 (argument allowed report Caller Linked Returned returns_encoding rule_result
   keyEncoding)
@@ -35,6 +35,9 @@ variable {r : Nat → Word} {m : Memory} {array version buffer ptr address : Wor
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
+omit room in
 /-- The checker object still names the linked ECDSA method. -/
 theorem checkerCode (h : KeyHash.ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m 0x4800 8 = coreRV64TransactionCheckerVTableBase + 16 ∧

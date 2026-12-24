@@ -104,7 +104,7 @@ theorem toSuccess
   dsimp only at loc
   subst site
   obtain ⟨_, _, _, dst, _, _, _, _, _, _, _, _, _, empty, reader, payload,
-    inputs, _, _, frame, _, kept⟩ := id state
+    inputs, _, _, frame, _, kept, _⟩ := id state
   obtain ⟨header, bytes⟩ := runtime.alloc _ _ rfl _ _ first rfl reader
   have lib := runtime.library setup member
   have bulk := lib.after first setup.copy.copy.write frame kept reader

@@ -22,7 +22,7 @@ open VectorFrame (zeroAdd addZero)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
+variable {limit : Word} {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
 /-- The interpreter selects the true vector and enters the linked
@@ -32,7 +32,8 @@ theorem startTrue (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript s.
     (ex : UserSpan p.executable coreAMD64EvalScriptBase coreAMD64EvalScript.size)
     (bp : s.regs 5 = sp + 1840) (saved : s.regs 14 = stack)
     (arg : readLE s.mem (sp + 160#64) 8 = stack)
-    (head : Output.Header s.mem stack array array (array + 96#64))
+    (head : Output.Header s.mem stack array array limit)
+    (more : array ≠ limit)
     (bit : readLE s.mem (sp + 178) 1 = 1)
     (truth : Output.Header s.mem coreAMD64TrueVector data (data + 1) (data + 1))
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)
@@ -47,7 +48,7 @@ theorem startTrue (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript s.
   have sel := region_mapped image 13830 50
   have fetch := region_span ex (by decide +kernel : 13830 + 50 ≤ coreAMD64EvalScript.size)
   rw [← select_eq] at sel fetch
-  have run := selectTrue (f := s.flags) (fs := s.fsBase) sel rfl fetch bp saved arg head bit
+  have run := selectTrue (f := s.flags) (fs := s.fsBase) sel rfl fetch bp saved arg head more bit
     frame read
   rw [show coreAMD64EvalScriptBase + 13830#64 + 0 = s.pc from pc.symm] at run
   obtain ⟨user, u, trace, loc, mem, tls, top, frameBase, script, dst, src⟩ := run

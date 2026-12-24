@@ -46,6 +46,7 @@ theorem Classified.reject
     pc := pc
     stack := sp
     thread := g.trans at_.thread
+    outer := by rw [mem]; exact at_.paused.slots.outer
     outcome := by
       rw [t10, t11, at_.words.1, at_.words.2, mem]
       exact at_.issue

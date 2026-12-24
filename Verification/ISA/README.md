@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 481
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 516
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2978,6 +2978,11 @@ the address of its dynamic jump slot. These identify the call boundary,
 leaving the resolved library function to the loader. Function arrays
 come from executable segments.
 The first checked constructor return is described below.
+
+[SavedStackImages](../../BtcLean/Impl/ISA/SavedStackImages.lean) records
+`getStack` and `setStack` on both btcd targets, `runtime.growslice` and its
+RV64 trampoline. `Step` saves the stack of a P2SH unlocking script with
+the first function and restores it with the second.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
@@ -3041,7 +3046,9 @@ Replay with `lake build BtcLean.Impl.ISA.SegwitImages`.
 [TaprootImages](../../BtcLean/Impl/ISA/TaprootImages.lean) binds
 `calcTaprootSignatureHashRaw`, its digest extensions, the key and
 script path verifiers, the leaf commitment check and the functions
-at the Schnorr boundary in both btcd executables. The Core functions
+at the Schnorr boundary in both btcd executables. It also binds the
+buffer methods, HashB, type descriptors, tag and static errors that the BIP341
+sighash uses. The Core functions
 for this path are not pinned yet. These bytes identify call targets.
 They make no claim about a digest or a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.TaprootImages`.

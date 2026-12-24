@@ -32,6 +32,8 @@ open VerifyWitness (sp)
 open Eval.Payload.Sequence (Store)
 open Core.SequencePool (reader)
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The original vector is a nonempty readable signature range,
 disjoint from every low live region. -/
 structure PayloadInput (m : Memory) (ptr : Word) (signature : List UInt8) : Prop where
@@ -57,6 +59,7 @@ theorem payloadInput (store : SignatureStore m signature key ptr address array)
       Nat.mod_eq_of_lt (by omega : signature.length < 2 ^ 64), Nat.mod_eq_of_lt fits]
   exact fun _ _ span => (fresh.apart span).flip
 
+omit room in
 /-- The checked builder prologue already had the same guard as
 the first insertion call. -/
 theorem AtInsert.entryGuard (h : AtInsert signature array b z) :
@@ -65,6 +68,7 @@ theorem AtInsert.entryGuard (h : AtInsert signature array b z) :
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+omit room in
 /-- The whole header path keeps the live guard for the epilogue. -/
 theorem AtHeader.guard (h : AtHeader script signature array b y u)
     (entered : AtInsert signature array b z) : readLE u.mem 0x6028 8 = 0xc0ffee :=

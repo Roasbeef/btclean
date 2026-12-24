@@ -25,11 +25,13 @@ structure Slots (sp : Word) (c : Call) (keyLen sigLen : Nat) (m : Memory) : Prop
   /-- The key slice. -/
   keyAt : readLE m (sp + 424) 8 = c.slices.key ∧ readLE m (sp + 368) 8 = word keyLen ∧
     readLE m (sp + 400) 8 = word c.slices.keyCap
+  /-- The return link in the caller's frame. -/
+  outer : readLE m (sp + 1056) 8 = c.outer
   /-- The engine. -/
   engine : readLE m (sp + 1096) 8 = c.vm
 
 /-- The offsets of the saved words. -/
-def offsets : List Nat := [0, 360, 368, 400, 424, 1096]
+def offsets : List Nat := [0, 360, 368, 400, 424, 1056, 1096]
 
 /-- A step spares the saved words. -/
 def Quiet (sp : Word) (m heap : Memory) : Prop :=
@@ -61,6 +63,7 @@ theorem Slots.after (slots : Slots sp c keyLen sigLen m) (quiet : Quiet sp m hea
   keyAt := ⟨(quiet.read (off := 424) (by decide)).trans slots.keyAt.1,
     (quiet.read (off := 368) (by decide)).trans slots.keyAt.2.1,
     (quiet.read (off := 400) (by decide)).trans slots.keyAt.2.2⟩
+  outer := (quiet.read (off := 1056) (by decide)).trans slots.outer
   engine := (quiet.read (off := 1096) (by decide)).trans slots.engine
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

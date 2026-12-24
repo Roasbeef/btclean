@@ -43,11 +43,13 @@ structure Position (p : Permissions) (live : Word → Prop) (base sp guard canar
   cur : readLE s.mem (sp + 208) 8 = cursor
   /-- The live executable images are still mapped. -/
   images : Images p live m s.mem
+  /-- The interpreter runs under the base signature version. -/
+  version : s.regs 21 = 0
 
 /-- Each push from an empty stack increments both counters once. -/
 theorem Current.position
     (h : Current p live base sp guard canary stop r m items array count buf cap cursor s) :
     Position p live base sp guard canary stop r m items array count buf cap cursor s items.length :=
-  ⟨h.regs, h.frame, h.stack, h.vector, h.cur, h.images⟩
+  ⟨h.regs, h.frame, h.stack, h.vector, h.cur, h.images, h.version⟩
 
 end BtcLean.Impl.ISA.RV64.Eval.Payload.Sequence

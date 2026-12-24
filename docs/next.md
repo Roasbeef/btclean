@@ -5,9 +5,10 @@
 ## ISA handoff, December 24, 2026 (UTC)
 
 **All four binaries agree with Script on every P2PKH spend with two data
-pushes of 0 to 520 bytes each.** The next goal is one CHECKSIG theorem
-over any script code, so that P2PK, P2SH and the witness programs can
-use it.
+pushes of 0 to 520 bytes each. Bitcoin Core on both architectures and btcd
+on RV64 also agree with Script on every P2PK spend with one nonempty push
+of at most 520 bytes.** btcd on x86-64 has the same P2PK result under one
+extra condition, which is the contract of its OP_CHECKSIG routine.
 
 The target remains four Lean refinements to
 `BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
@@ -29,6 +30,9 @@ of spends. General Script agreement is open.
 | Nonempty signature, empty key, commitment equals `HASH160([])` | The same caller observes zero with error 23 if DERSIG refuses the signature encoding, and error 2 otherwise. Both P2SH settings are covered. | [`zeroKeySignedTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySignedTrace.lean) |
 | Empty key on Core x86-64 | The public caller observes zero and the first error for both comparison branches and every bounded signature. | [`existsZeroKeyReturn_of_weight`](../BtcLean/Impl/ISA/X86/VerifyZeroKeyPublic.lean) |
 | Empty key on both Core binaries | Both callers read the same status word: 11 for a wrong commitment, 23 for a refused signature encoding and 2 otherwise. | [`agree_core_zeroKey_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyCore.lean) |
+| P2PK, one nonempty push of at most 520 bytes, key 1 to 520 bytes | Core agrees with Script on acceptance and rejection, and the caller reads the matching status word. WITNESS implies P2SH. An empty signature is open. | [RV64](../BtcLean/Impl/ISA/RV64/VerifyStackPubKey.lean), [x86-64](../BtcLean/Impl/ISA/X86/VerifyStackAgree.lean) |
+| One key push and OP_CHECKSIG, unlocked by 1 to 901 nonempty pushes | btcd RV64 agrees with Script on acceptance and rejection. The conditions on the caller, the image and the Go runtime are fields of `KeyEntry`. No concrete state meets all of them yet. | [`agree_keyScript`](../BtcLean/Impl/ISA/RV64/OpCheckSigAgree.lean) |
+| The same spends on btcd x86-64 | NewEngine and Execute agree with Script if `opcodeCheckSig` returns the answer of the rule. That contract is the hypothesis `KeyRuns`. | [`agree_keyScript_of_runs`](../BtcLean/Impl/ISA/X86/ExecuteKeyAgree.lean) |
 
 The two-push results live in `BtcLean.Impl.ISA.Spend.FlaggedConstructors`.
 Read the statement before reusing a theorem. The transaction belongs to a
@@ -127,13 +131,36 @@ Script supplies its own verdict and the last step compares the two.
    linked code from the digest to the verdict and
    [`verdict_checkEcdsa`](../BtcLean/Impl/ISA/RV64/BaseVerifyRun.lean)
    relates the verdict to the rule. It assumes the double hash
-   (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`), the calls
-   into the Go runtime (`Moves`, `Allocates`, `Creates`, `MakesTables`) and
-   no signature cache. No concrete state meets all of these at once yet.
-   The parsing and encoding checks before this point are separate work.
-3. Prove the helper on x86-64 for Core and btcd.
-4. Join each helper with its VerifyScript for P2PK, then for P2SH and the
-   witness programs.
+   (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`,
+   `Ecdsa.Parses`), the calls into the Go runtime (`Moves`, `Allocates`,
+   `Creates`, `MakesTables`, `Boxes`) and no signature cache. No concrete
+   state meets all of these at once yet.
+   [`execute_served`](../BtcLean/Impl/ISA/RV64/OpCheckSigExecute.lean) joins
+   it with OP_CHECKSIG's pops and its boolean push.
+3. **btcd x86-64 needs `KeyRuns`.** The opcode routine is proved from the
+   end of its two pops to its answer in
+   [`checkSig_run`](../BtcLean/Impl/ISA/X86/OpCheckSigRun.lean), with the
+   verify method, the signature parser and the verifier constructor.
+   Open is the link to Execute: the pops, the push of the Boolean and the
+   memory facts of the loop. That link replaces the hypothesis of `agree_keyScript_of_runs`.
+4. Exhibit a state that meets `KeyEntry` on btcd RV64. Then P2PK with an
+   empty signature.
+5. **P2SH on btcd RV64: Step's own work is proved, the scripts are not joined.**
+   [`saveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashSaveRun.lean) goes from the
+   end of the unlocking script to the header of the locking script. It
+   contains the whole call to getStack.
+   [`turnRun`](../BtcLean/Impl/ISA/RV64/ScriptHashTurn.lean) goes from the
+   end of the locking script to the header of the redeem script. It contains
+   CheckErrorCondition, checkScriptParses, growslice and setStack. It needs a
+   true result, a redeem script that parses and at least one item below the
+   result. The Go allocator and growslice are contracts
+   (`MakesTables`, `GrowsList`).
+   Next, run HASH160, the push and EQUAL from the state of `saveRun`, and the
+   redeem script from the state of `turnRun`. The lemmas for the opcode loop
+   fix the script count at two (`Plain`, `PushFields`), so they need the count
+   as a parameter. Start with a redeem script that is one key push and
+   OP_CHECKSIG.
+6. P2SH on the other binaries, then P2WPKH, P2WSH and P2TR on all four.
 
 ### Commit and verification ledger
 
@@ -159,8 +186,16 @@ is now a chain through the shared lemma. One edge has no replacement:
 `ZeroKeySigCall.encoding` no longer uses `ZeroKeyReturnState.cell`,
 because `VectorAtSigCall.push` dropped that hypothesis.
 
-**What did not run there.** GoProof, the btcd replay, the negative
-controls and plain `lake test` are open on that commit. The default
+**What ran on the commit that adds `agree_pubKey`.** The same checks: the
+full library build, the test modules with every axiom assertion, the
+module audit, the path audit and the linter. The caller image is now
+stated for any locking script and any stack above the helper's room, so
+the path audit names the generalised lemmas (`ScriptImage`, `AfterHash`,
+`HashCall`, `recordFillWith` and similar) where it named the P2PKH
+forms.
+
+**What did not run on either commit.** GoProof, the btcd replay, the negative
+controls and plain `lake test` are open on both commits. The default
 `lake test` run downloads fixtures from mempool.space and
 blockstream.info, which the checkout could not reach. The model replays
 have not run since `e1e706f1`. Human review is open.

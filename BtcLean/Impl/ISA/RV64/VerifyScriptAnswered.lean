@@ -33,6 +33,8 @@ variable {r q : Nat → Word} {m heap out : Memory} {array buffer ptr address : 
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The method has returned its decision to the helper. -/
 structure Answered (flags : Flags) (script code signature key : List UInt8)
     (buffer ptr address array : Word) (r : Nat → Word) (result : Bool) (s t : State) : Prop where

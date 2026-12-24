@@ -33,6 +33,8 @@ open Core.SequencePool (signatureBuffer)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- The two storage choices share an actual builder call, the three
 header encodings and the return with a canonical push. -/
 structure ScriptPush (script signature key : List UInt8) (ptr address array data : Word)

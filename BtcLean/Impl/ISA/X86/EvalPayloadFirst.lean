@@ -67,24 +67,27 @@ def Counters (sp : Word) (m : Memory) : Prop :=
   (readLE m (sp + 108#64) 4).truncate 32 = 0
 
 /-- The linked interpreter calls GetScriptOp and returns with the
-fresh push data before advancing either of its two counters. -/
-theorem firstWithCounters (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+fresh push data before advancing either of its two counters. The saved
+checker, execution data, script start and flag word are still in place. -/
+theorem firstWithInputs (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
     (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
     (small : (op :: tail).length ≤ 10000)
     (parse : Script.Token.read op tail = some (token, rest))
     (pos : 0 < token.data.length)
     (runtime : Runtime p live response base sp low ⟨base, r, f, m, fs⟩) :
     ∃ buf t, Allocated p live response base sp low buf token.data.length ⟨base, r, f, m, fs⟩ t ∧
-      Counters sp t.mem ∧ FirstRead p live r m base sp low fs ret err data stop buf token t := by
-  obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, init, first, count, index, saved, frame⟩ :=
+      Counters sp t.mem ∧ InputSlots t.mem sp data (r 1) r ∧
+      FirstRead p live r m base sp low fs ret err data stop buf token t := by
+  obtain ⟨_, ⟨pc, rs, flags, mem, seg⟩, init, first, count, index, saved, frame, inputs⟩ :=
     firstIterationCounters (f := f) prog.ready prog.access prog.write prog.aligned prog.stack
       prog.version prog.arg prog.slot prog.caller prog.outputs prog.size prog.ptr prog.storage
       prog.object.1
       small (by rw [← prog.view.distance, BitVec.add_comm, BitVec.sub_add_cancel]) prog.view.live
+      true
   obtain ⟨atLoop, thread, activeRegs, refs, depth, active, minimal, cursor, last, slot, stack, ver,
     yes, empty, alt, endAlt⟩ := first
   dsimp only at atLoop thread activeRegs refs depth active minimal cursor last slot stack ver yes
-  dsimp only at empty alt endAlt count index saved frame
+  dsimp only at empty alt endAlt count index saved frame inputs
   subst pc seg
   obtain ⟨top, bp, script⟩ := activeRegs
   have view := prog.view.after (scriptAfter frame prog.script.1 prog.script.2)
@@ -114,16 +117,31 @@ theorem firstWithCounters (prog : Program p m base sp fs err canary ret r data s
   have exit : ExitFrame p mem base sp fs ret err r :=
     ⟨image, prog.ready.exec, prog.access, prog.write, prog.stack, saved, safe, prog.outputs.2.2,
       fun nz => ⟨key.2.2 nz, link.2.2 nz⟩, slot, yes, empty.1, alt, endAlt⟩
-  refine ⟨buf, t, Numeric.ViaNew.prepend run init, ?_, mem, state, frame, exit, ?_, ?_, ?_,
+  refine ⟨buf, t, Numeric.ViaNew.prepend run init, ?_, ?_, mem, state, frame, exit, ?_, ?_, ?_,
     (same _ _ (by decide) (by decide) (by decide)).trans last,
     (same _ _ (by decide) (by decide) (by decide)).trans stack, ?_, ?_⟩
   · simp (disch := decide) only [Counters, same, count, index, and_self]
+  · simp (disch := decide) only [InputSlots, same]
+    exact inputs
   · rw [same _ _ (by decide) (by decide) (by decide), depth]
   · rw [same _ _ (by decide) (by decide) (by decide), active]
   · rw [same _ _ (by decide) (by decide) (by decide), minimal]
   · rw [same _ _ (by decide) (by decide) (by decide), ver]
   simp (disch := decide) only [References, same]
   exact refs
+
+/-- The first read leaves both loop counters at zero. -/
+theorem firstWithCounters
+    (prog : Program p m base sp fs err canary ret r data stop (op :: tail))
+    (env : Inputs p live m r base sp low fs err canary data (op :: tail).length)
+    (small : (op :: tail).length ≤ 10000)
+    (parse : Script.Token.read op tail = some (token, rest))
+    (pos : 0 < token.data.length)
+    (runtime : Runtime p live response base sp low ⟨base, r, f, m, fs⟩) :
+    ∃ buf t, Allocated p live response base sp low buf token.data.length ⟨base, r, f, m, fs⟩ t ∧
+      Counters sp t.mem ∧ FirstRead p live r m base sp low fs ret err data stop buf token t := by
+  obtain ⟨buf, t, path, counters, _, state⟩ := firstWithInputs prog env small parse pos runtime
+  exact ⟨buf, t, path, counters, state⟩
 
 /-- From the linked entry, every nonempty push in the base size
 limit returns through GetScriptOp with its exact fresh buffer. -/

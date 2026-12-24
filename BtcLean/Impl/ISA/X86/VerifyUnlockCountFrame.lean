@@ -76,7 +76,7 @@ theorem CountWritten.legacy (h : CountWritten tx i hash signature s start out fi
     apply separate
     · decide
     · omega
-    · change 0x6088 + 4896 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x6088
+    · change 0x26088 + 4896 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x26088
       omega
   have eq := h.frame _ _ gap
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq

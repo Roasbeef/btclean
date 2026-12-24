@@ -25,7 +25,7 @@ open BtcLean.Serialize
 
 /-- The library serves both calls for a writer that is a SHA-256 digest. -/
 structure WireCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : Nat) : Prop where
-  /-- WriteVarBytes appends the length and the bytes of a slice. -/
+  /-- WriteVarBytes appends the length and the bytes of a slice. Its error is nil. -/
   script : ∀ (I : Word → Prop) (start : Memory) (msg input : List UInt8) (s : State),
     GoEnter p H depth 56 btcdAMD64WriteVarBytesBase btcdAMD64WriteVarBytes I start s →
     writerAssert.Table p H s.mem (s.regs 0) →
@@ -36,10 +36,10 @@ structure WireCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : 
     Clear [(s.regs 3, 120)] (s.regs 7) input.length →
     ShaReply.argument s.mem (s.regs 7) (s.regs 6) = input →
     fee ≤ H.room s.mem →
-    Answers lib s fun t => Back s t ∧
+    Answers lib s fun t => Back s t ∧ t.regs 0 = 0 ∧
       ShaStream.At t.mem (s.regs 3) (msg ++ Script.Sighash.serializeScriptCode input) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 3, 120), (s.regs 4 + 8, 48)] fee s.mem t.mem
-  /-- WriteTxOut appends the serialization of one output. -/
+  /-- WriteTxOut appends the serialization of one output. Its error is nil. -/
   output : ∀ (I : Word → Prop) (start : Memory) (msg : List UInt8) (s : State),
     GoEnter p H depth 40 btcdAMD64WriteTxOutBase btcdAMD64WriteTxOut I start s →
     writerAssert.Table p H s.mem (s.regs 0) →
@@ -53,7 +53,7 @@ structure WireCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : 
     Clear [(s.regs 3, 120)] (readLE s.mem (s.regs 6 + 8) 8)
       (TxRead.count s.mem (s.regs 6 + 8)) →
     fee ≤ H.room s.mem →
-    Answers lib s fun t => Back s t ∧
+    Answers lib s fun t => Back s t ∧ t.regs 0 = 0 ∧
       ShaStream.At t.mem (s.regs 3) (msg ++ Codec.encode (TxRead.output s.mem (s.regs 6))) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 3, 120), (s.regs 4 + 8, 32)] fee s.mem t.mem
 

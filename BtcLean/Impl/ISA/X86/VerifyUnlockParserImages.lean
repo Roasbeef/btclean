@@ -113,7 +113,7 @@ theorem Source.parsers (h : Source hash m deep) (size : hash.length = 20) : Pars
 
 /-- Writes in the 1024 bytes below the checker retain its original source. -/
 theorem Source.afterVerifier (h : Source hash m deep)
-    (frame : Scan.Framed m heap 0x7000 1024) : Source hash heap deep :=
+    (frame : Scan.Framed m heap 0x27000 1024) : Source hash heap deep :=
   h.after fun _ _ gap => frame _ _ (gap.2.storeField 2632 1024 (by decide))
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash

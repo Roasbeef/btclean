@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
-variable {stack ptr : Word}
+variable {stack ptr limit : Word}
 
 /-- At the concrete sized delete, the selected item is no longer
 occupied. The arguments expose its original byte capacity. -/
@@ -49,9 +49,9 @@ arguments, shortens the stack and calls sized delete on the public key. -/
 theorem popKey (mapped : Mapped base keyCode m)
     (ex : UserSpan p.executable base keyCode.size)
     (site : base = coreAMD64EvalScriptBase + 13704)
-    (top : r 4 = sp - 32) (bp : r 5 = sp + 1840) (ok : r 0 = 1)
+    (top : r 4 = sp - 32) (bp : r 5 = sp + 1840) (ok : (r 0).truncate 8 = 1)
     (arg : readLE m (sp + 160#64) 8 = stack)
-    (head : Output.Header m stack array (array + 48#64) (array + 96#64))
+    (head : Output.Header m stack array (array + 48#64) limit)
     (item : Output.Header m (array + 24#64) ptr (ptr + word n) (ptr + word n))
     (nonnull : ptr ≠ 0)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)

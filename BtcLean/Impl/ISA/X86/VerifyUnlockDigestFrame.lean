@@ -79,7 +79,7 @@ theorem DigestWrites.caller (h : DigestWrites m heap) :
     apply separate
     · decide
     · omega
-    · change 0x60c8 + 5000 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x60c8
+    · change 0x260c8 + 5000 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x260c8
       omega
   have same := h.span _ _ gap
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at same

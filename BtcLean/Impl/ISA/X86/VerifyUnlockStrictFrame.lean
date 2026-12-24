@@ -46,12 +46,12 @@ structure StrictFrame (b e t : State) : Prop where
   /-- All 64 public key bytes remain those supplied by SEC1 parsing. -/
   key : ShaReply.argument t.mem verifySP 64 = ShaReply.argument b.mem verifySP 64
   /-- The writes remain inside the established verifier footprint. -/
-  frame : Scan.Framed e.mem t.mem 0x7000 984
+  frame : Scan.Framed e.mem t.mem 0x27000 984
 
 /-- The stores to the local input and the nested return link preserve
 the parser's saved frame and verifier key for the next call. -/
 theorem StrictFrame.advance (h : StrictFrame b e t) (path : CheckedTrace permissions t s)
-    (low : Scan.Framed t.mem s.mem 0x7000 784)
+    (low : Scan.Framed t.mem s.mem 0x27000 784)
     (output : s.regs 12 = t.regs 12) (input : s.regs 13 = t.regs 13)
     (a : s.regs 14 = t.regs 14) (d : s.regs 15 = t.regs 15)
     (fs : s.fsBase = t.fsBase) : StrictFrame b e s := by
@@ -65,11 +65,11 @@ theorem StrictFrame.advance (h : StrictFrame b e t) (path : CheckedTrace permiss
 signature after the initialization response. -/
 theorem AtDerEntry.strictFields (entry : AtDerEntry signature y b e)
     (pair : StrictFields signature.dropLast left right x z)
-    (frame : Scan.Framed e.mem m 0x7000 984) :
+    (frame : Scan.Framed e.mem m 0x27000 984) :
     ShortInput m (payload 4) left right x z := by
   have input := entry.data.2
   rw [entry.args.2.1] at input
-  have gap : DisjointRead 0x7000 984 (payload 4) 130 :=
+  have gap : DisjointRead 0x27000 984 (payload 4) 130 :=
     separate (by decide) (by decide) (by decide)
   have fit := pair.fit
   have len := pair.length

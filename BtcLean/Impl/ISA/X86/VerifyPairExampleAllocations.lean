@@ -60,7 +60,7 @@ theorem readerAddress (path : Eval.Payload.Allocated permissions live respond
 /-- A header request determines both the header and payload addresses. -/
 def Layout (size slots data : Word) : Prop :=
   (size = 24 ∧ slots = 0x5600 ∧ data = 0x5800) ∨
-  (size = 48 ∧ slots = 0x9400 ∧ data = 0x9600)
+  (size = 48 ∧ slots = 0x29400 ∧ data = 0x29600)
 
 variable {size slots data : Word}
 
@@ -113,7 +113,7 @@ theorem addresses (h : Layout size slots data)
 theorem small : Layout 24 0x5600 0x5800 := .inl ⟨rfl, rfl, rfl⟩
 
 /-- The second insertion uses a 48-byte array and a separate one-byte payload. -/
-theorem large : Layout 48 0x9400 0x9600 := .inr ⟨rfl, rfl, rfl⟩
+theorem large : Layout 48 0x29400 0x29600 := .inr ⟨rfl, rfl, rfl⟩
 
 /-- The first stack copy receives the reserved header and payload. -/
 theorem allocations (start : State) : Eval.Payload.Allocations permissions live respond

@@ -46,7 +46,8 @@ theorem entry (seq : Spend.PushSequence sig tokens) (short : sig.length ≤ 3840
       (.inr (le_trans (by omega : src.toNat + sig.length ≤ 0x3000) (by decide))),
       readable (by omega)⟩,
     Split.locking small, ⟨held (by decide), separate (by decide) (by decide) (by decide)⟩,
-    ⟨held (by omega), separate (by decide) (by omega) (.inl (by decide)), readable (by omega)⟩,
+    ⟨held (by omega), separate (by decide) (by omega)
+      (.inr (by change 0x10000 + _ ≤ 0x27538; omega)), readable (by omega)⟩,
     held (by decide +kernel), (Split.caller small).1, Split.guards, held (by decide), ?_⟩
   intro s path call
   have start : Supply s.mem 0 := supply.frame (fun _ safe => path.frame safe)

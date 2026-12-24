@@ -29,6 +29,8 @@ variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
 
 open VerifySequenceFixture (kept writable)
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- A complete inline signature append resumes at the capacity path,
 uses the checked empty suffix move and returns after the copy. -/
 def InlinePayload (r : Nat → Word) (ptr : Word) (n : Nat) (s t : State) : Prop :=
@@ -63,7 +65,7 @@ theorem AtCapacity.writeInline {ctx : LoopFrame}
     (cell.storeField 1 _ (by omega)) input.pos bound
   exact ⟨out, back, ready, written⟩
 
-omit supplied in
+omit supplied room in
 /-- No writes escape the 32-byte object from the inline capacity test
 through the return to the signature helper. -/
 theorem InlinePayload.frame (h : InlinePayload r ptr n v w) (short : n ≤ 27) :

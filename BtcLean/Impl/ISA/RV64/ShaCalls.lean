@@ -59,7 +59,7 @@ structure ShaCalls (p : Permissions) (lib : Library) (H : GoHeap) (depth fee : N
   install a new cache. -/
   assertion : ∀ (I : Word → Prop) (start : Memory) (s : State),
     GoEnter p H depth 24 btcdRV64TypeAssertBase btcdRV64TypeAssert I start s →
-    s.regs 10 = btcdRV64WriterAssertBase → s.regs 11 = btcdRV64ShaDigestPointerTypeBase →
+    s.regs 10 ∈ writerAssert.cells → s.regs 11 = btcdRV64ShaDigestPointerTypeBase →
     writerAssert.Cached p H s.mem → fee ≤ H.room s.mem →
     Answers lib s fun t => Back s t ∧ writerAssert.Table p H t.mem (t.regs 10) ∧
       GoEffect p writerAssert H (s.regs 2) [(s.regs 2 + 8, 16)] fee s.mem t.mem
