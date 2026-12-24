@@ -19,6 +19,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 hash. -/
 def texts : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64OpcodeCheckSigBase, btcdAMD64OpcodeCheckSig),
+    (btcdAMD64NipNBase, btcdAMD64NipN),
     (btcdAMD64NewBaseSigVerifierBase, btcdAMD64NewBaseSigVerifier),
     (btcdAMD64ParseBaseSigVerifierBase, btcdAMD64ParseBaseSigVerifier),
     (btcdAMD64ParseBaseSigAndPubkeyBase, btcdAMD64ParseBaseSigAndPubkey),
@@ -48,6 +49,7 @@ def texts : List (Word × Array (BitVec 8)) :=
 /-- The type descriptors and the error value of the signature check. -/
 def tables : List (Word × Array (BitVec 8)) :=
   [(GoType.hash.base, GoType.hash.image),
+    (GoType.one.base, GoType.one.image),
     (btcdAMD64ScriptErrorTypeBase, btcdAMD64ScriptErrorType),
     (btcdAMD64ScriptErrorPointerTypeBase, btcdAMD64ScriptErrorPointerType),
     (btcdAMD64ErrECDSAParseBase, btcdAMD64ErrECDSAParse),

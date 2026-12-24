@@ -8380,3 +8380,10 @@ import BtcLean.Impl.ISA.X86.DoubleHashRun
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 import BtcLean.Impl.ISA.X86.OpCheckSigLinked
+import BtcLean.Impl.ISA.X86.GoStage
+import BtcLean.Impl.ISA.X86.PopRun
+import BtcLean.Impl.ISA.X86.OpCheckSigItems
+import BtcLean.Impl.ISA.X86.OpCheckSigPops
+import BtcLean.Impl.ISA.X86.OpCheckSigPush
+import BtcLean.Impl.ISA.X86.OpCheckSigAnswer
+import BtcLean.Impl.ISA.X86.OpCheckSigOpcode
