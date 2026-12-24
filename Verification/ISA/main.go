@@ -104,6 +104,18 @@ type image struct{ symbol, suffix string }
 
 const bufferWrite = "bytes.(*Buffer).Write"
 
+// The Taproot sighash writes its message to a bytes.Buffer. It reads the
+// tag and its two static errors from writable package variables.
+const (
+	bufferWriteByte  = "bytes.(*Buffer).WriteByte"
+	taprootAssert    = script + ".typeAssert.0"
+	tapSighashTag    = "github.com/btcsuite/btcd/chainhash/v2.TagTapSighash"
+	tapSighashText   = "github.com/btcsuite/btcd/chainhash/v2..gobytes.4"
+	errSighashIndex  = script + "errSigHashInputIndex"
+	errSighashType   = script + "errInvalidTaprootSigHashType"
+	errSighashSingle = script + "errSigHashSingleNoOutput"
+)
+
 // The version-zero signing path. The sighash callback reads the midstate
 // record filled by newTxSigHashes and its three byte-stream helpers.
 var segwitSymbols = []image{
@@ -143,6 +155,14 @@ var taprootSymbols = []image{
 	{script + "tapLeafHash", "TapLeafHash"},
 	{script + "tapBranchHash", "TapBranchHash"},
 	{"github.com/btcsuite/btcd/chainhash/v2.TaggedHash", "TaggedHash"},
+	{bufferWriteByte, "BufferWriteByte"},
+	{wire + "WriteOutPoint", "WriteOutPoint"},
+	{taprootAssert, "TaprootWriterAssert"},
+	{tapSighashTag, "TapSighashTag"},
+	{tapSighashText, "TapSighashText"},
+	{errSighashIndex, "ErrSighashIndex"},
+	{errSighashType, "ErrSighashType"},
+	{errSighashSingle, "ErrSighashSingle"},
 	{scriptCrypto + "SchnorrSignatureParse", "SchnorrSignatureParse"},
 	{scriptCrypto + "SchnorrVerify", "SchnorrVerify"},
 	{scriptCrypto + "TapTweakHash", "TapTweakHash"},
@@ -176,7 +196,7 @@ var rv64Trampolines = []string{
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
 	"runtime.newobject-tramp1", "runtime.makeslice-tramp1", "runtime.memmove-tramp1",
-	bufferWrite + "-tramp0",
+	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -322,6 +342,9 @@ var allocationTypes = []allocation{
 	{"SingleType", 0x4e33c0, 0xa0a820, 32, 0, 1, 17},
 	{"Bytes4Type", 0x4ab340, 0x9d2640, 4, 0, 1, 17},
 	{"Bytes8Type", 0x4ac620, 0x9d3920, 8, 0, 1, 17},
+	{"BufferType", 0x521b80, 0xa491c0, 40, 8, 8, 25},
+	{"TaprootOptionsType", 0x53e020, 0xa65720, 64, 40, 8, 25},
+	{"Int32Type", 0x4a1b00, 0x9c8dc0, 4, 0, 4, 5},
 	txInType,
 	txOutType,
 	{"TxInPointerType", 0x4c1240, 0x9e8660, 8, 8, 8, 22},
@@ -501,7 +524,7 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected a seven-method interface table", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
-	case writerAssert:
+	case writerAssert, taprootAssert:
 		if s.Size != 24 {
 			return nil, fmt.Errorf("%s: expected three assertion words", s.Name)
 		}
@@ -511,7 +534,17 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected a five-method interface table", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
-	case errECDSAParse, "ECDSAParseError":
+	case tapSighashTag:
+		if s.Size != 24 {
+			return nil, fmt.Errorf("%s: expected three slice words", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case tapSighashText:
+		if s.Size != 10 {
+			return nil, fmt.Errorf("%s: expected ten tag bytes", s.Name)
+		}
+		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
+	case errECDSAParse, "ECDSAParseError", errSighashIndex, errSighashType, errSighashSingle:
 		if s.Size != 16 {
 			return nil, fmt.Errorf("%s: expected two error words", s.Name)
 		}
@@ -652,6 +685,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = signature, "ErrorsAsTrampoline"
 	case "Bytes4Type", "Bytes8Type":
 		dst, suffix = segwit, symbol
+	case "BufferType", "TaprootOptionsType", "Int32Type":
+		dst, suffix = taproot, symbol
+	case bufferWriteByte + "-tramp0":
+		dst, suffix = taproot, "BufferWriteByteTrampoline"
 	case bufferWrite + "-tramp0":
 		dst, suffix = segwit, "BufferWriteTrampoline"
 	case "ECDSAParseError", "ECDSAParseText", "ScriptErrorType", "ScriptErrorPointerType":
