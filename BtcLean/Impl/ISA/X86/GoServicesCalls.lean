@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.GoServices
+import BtcLean.Impl.ISA.X86.ServedSegment
 
 /-!
   # One library meets the contracts of btcd's CHECKSIG on x86-64
@@ -10,6 +11,7 @@ import BtcLean.Impl.ISA.X86.GoServices
   Checked claims:
   * For every arena and every image, one library and one view of the heap meet
     all contracts of the opcode.
+  * This library also keeps the segment base.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Services
@@ -295,5 +297,12 @@ theorem calls (u : Usable p A) {fee shaFee checkFee askFee : Nat} (enough : 32 â
   signatures := signatures
   verifies := verifies
   classifies := classifies
+
+/-- The library keeps the segment base. -/
+theorem steady (A : GoBump writerAssert) : Steady (library A) := by
+  rintro s _ - rfl
+  unfold next
+  dsimp only
+  simp only [apply_ite State.fsBase, ret, ite_self]
 
 end BtcLean.Impl.ISA.X86.Services
