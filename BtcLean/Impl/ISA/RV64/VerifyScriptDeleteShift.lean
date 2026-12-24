@@ -51,6 +51,25 @@ theorem rangeCopy {src dst stop : Word} (range : Core.ScriptRange m src stop kep
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+/-- The scan has made room for n bytes after the kept bytes. -/
+structure Shifted (script code pattern kept : List UInt8) (data : Word) (r : Nat → Word)
+    (idx n removed : Nat) (t : State) : Prop where
+  /-- The registers name both ends of the pending bytes. -/
+  site : AtShift r code.length idx kept.length n removed t
+  /-- Both arguments and the linked image are intact. -/
+  inputs : Inputs script code pattern data t.mem
+  /-- The caller's registers can be restored. -/
+  saved : DeleteSaved r t.mem
+  /-- The cursor is in memory. -/
+  locals : Locals t.mem code.length (idx + n)
+  /-- Adding n to the stored size will give the new tagged size. -/
+  count : readLE t.mem (deleteFrame + 100) 4 = word (codeCount (kept.length + n) - n)
+  /-- A long result will live in the allocated buffer. -/
+  external : 28 < kept.length + n → Allocated t.mem (kept.length + n)
+  /-- The kept bytes are already at their final place. -/
+  bytes : Core.ScriptRange t.mem (resultData (kept.length + n))
+    (resultData (kept.length + n) + word kept.length) kept
+
 /-- The linked code of the deletion routine at any point of the scan. -/
 theorem Inputs.mapped (h : Inputs script code pattern data m) :
     Text.Mapped coreRV64FindAndDeleteBase coreRV64FindAndDelete m :=

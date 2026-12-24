@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteState
+import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteInputs
 
 /-!
   # Appending bytes that fit in the current result
