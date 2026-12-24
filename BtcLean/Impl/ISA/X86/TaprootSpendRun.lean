@@ -64,30 +64,9 @@ def spendCost (H : GoHeap) (fee : Nat) (annex : Option (List UInt8)) : Nat :=
   buildCost H fee + verifyCost H fee annex + H.charge 24
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {A : StackArea} {S sp g link : Word}
-  {D depth cost e fee most : Nat} {I J : Word → Prop} {start m : Memory} {s : State}
+  {D depth cost e fee most : Nat} {I : Word → Prop} {start m : Memory} {s : State}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8}
   {post : State → Prop} {w : Nat → Word}
-
-/-- The tools also work with more inputs. -/
-theorem BuildTools.widen (h : BuildTools p lib H depth I start e fee most)
-    (f : GoFrame p H A g I start m) :
-    BuildTools p lib H depth (fun x => I x ∨ J x) m e fee most where
-  verify := { h.verify with
-    hash := h.verify.hash.widen f
-    texts := fun t mem => (h.verify.texts t mem).widen f
-    table := h.verify.table.widen f
-    quiet := ⟨h.verify.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
-      (f.read (h.verify.quiet.1.mono fun _ h => h.2)).trans h.verify.quiet.2⟩ }
-  parse := { h.parse with
-    texts := fun t mem => (h.parse.texts t mem).widen f
-    type := h.parse.type.widen f }
-  text := h.text.widen f
-
-/-- The tools stay valid while the inputs do. -/
-theorem BuildTools.now (h : BuildTools p lib H depth I start e fee most)
-    (f : GoFrame p H A g I start m) : BuildTools p lib H depth I m e fee most := by
-  have := h.widen (J := fun _ => False) f
-  rwa [show (fun x => I x ∨ False) = I from funext fun x => or_false _] at this
 
 /-- The state at the call of the constructor. -/
 private abbrev Reached (p : Permissions) (H : GoHeap) (S g link : Word) (D : Nat) (I : Word → Prop)
