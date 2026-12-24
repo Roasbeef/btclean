@@ -1,0 +1,38 @@
+import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Impl.ISA.TaprootChosen
+
+/-!
+  # One option of the btcd BIP341 signature hash on RV64
+
+  An option is a closure that takes the options object. The function calls the
+  options of its caller in their order.
+
+  Checked claims:
+  * The contract names the registers of the call and the new selection.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Taproot
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.ISA.Taproot
+open BtcLean.Impl.ISA.Tokenizer (word)
+
+/-- The closure at `c` changes the selection by `f`. It may use `depth` bytes
+of stack and takes at most `price` from the heap. -/
+structure Choice (p : Permissions) (lib : Library) (H : GoHeap) (depth price : Nat)
+    (I : Word → Prop) (start : Memory) (c : Word) (f : Picked → Picked) : Prop where
+  /-- The closure is an aligned input. -/
+  closure : c.toNat % 8 = 0 ∧ Span p.readable c 8 ∧ Span I c 8
+  /-- Its code starts at an even address. -/
+  even : readLE start c 8 &&& ~~~1 = readLE start c 8
+  /-- A call of the code returns with the new selection. -/
+  run : ∀ (a : StackArea) (first : Memory) (os : List (Word × Nat)) (q : Word) (x : Picked)
+    (s : State), s.pc = readLE start c 8 → s.regs 26 = c → s.regs 10 = q →
+    s.regs 1 &&& ~~~1 = s.regs 1 → s.regs 2 = a.sp → depth ≤ a.depth → 24 ≤ a.top →
+    GoFrame p H a (s.regs 27) I start s.mem → writerAssert.Cached p H s.mem →
+    Chosen p H a I first os q x s.mem → (∀ x, H.live first x → H.live s.mem x) →
+    price ≤ H.room s.mem →
+    Served p lib (fun t => Back s t ∧ ∃ os', Chosen p H a I first os' q (f x) t.mem ∧
+      GoEffect p writerAssert H a.sp (os ++ GoLocals.parts a [(8, 16)]) price s.mem t.mem) s
+
+end BtcLean.Impl.ISA.RV64.Taproot
