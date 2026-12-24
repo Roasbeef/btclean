@@ -1271,6 +1271,12 @@ With DERSIG set, a nonempty malformed signature takes the
 The measured x86-64 return carries that signature error even when the
 public key is empty.
 
+The [selected input](../../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyConstructors.lean)
+fixes both scripts, the spent output and the witness count in each
+btcd constructor. With witness checking enabled, the two count slots
+at `0x4048` agree with that input's witness. Unexpected witness data
+returns error 63 before either Execute call.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

@@ -3735,6 +3735,11 @@ Checked claims:
 * [ReachedCheckSig.derZeroKey](X86/EngineWitnessZeroKeyDerReturn.lean)
   returns the classified signature encoding error on x86-64 before
   the empty-key parser can run.
+* [zeroKey_construct_of_weight](Spend/KeyHashZeroKeyConstructors.lean)
+  proves Script rejects the selected empty-key input and supplies
+  both btcd constructors. Unexpected witness data selects the
+  constructor error. Otherwise both returned states carry the
+  selected input index and the active witness count.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

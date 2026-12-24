@@ -3988,6 +3988,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParser
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParserReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDerReturn
+import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyConstructors
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -32908,6 +32909,38 @@ run_cmd do
         ``EngineWitness.WithWitness.routeExtras])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check both constructors using the same selected input, coin, flags and witness.
+run_cmd do
+  for (caller, parts) in [
+      (``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight, [
+        ``BtcLean.Block, ``BtcLean.Block.WeightWithinLimit, ``BtcLean.Block.txs,
+        ``BtcLean.Coin, ``BtcLean.Coin.output, ``BtcLean.Script.Flags,
+        ``BtcLean.Script.Flags.p2sh, ``BtcLean.Script.Flags.witness, ``BtcLean.Script.Token,
+        ``BtcLean.Script.code, ``BtcLean.Script.isPayToScriptHash,
+        ``BtcLean.Script.isPayToScriptHash_keyHashScript,
+        ``BtcLean.Script.payToPubKeyHashScript, ``BtcLean.Script.scriptCheck,
+        ``BtcLean.Script.witnessProgram?, ``BtcLean.Script.witnessProgram?_keyHashScript,
+        ``BtcLean.Tx, ``BtcLean.Tx.body, ``BtcLean.Tx.inputWitness, ``BtcLean.TxBody.inputs,
+        ``BtcLean.TxIn, ``BtcLean.TxIn.scriptSig, ``BtcLean.TxOut.scriptPubKey,
+        ``Btcd.RiscV.Memory, ``Btcd.RiscV.State, ``Btcd.RiscV.Word, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.EngineWitness.Segment.Installed, ``ISA.RV64.EngineWitness.WithWitness.fits,
+        ``ISA.RV64.EngineWitness.WithWitness.segments, ``ISA.Spend.ConstructorCaller,
+        ``ISA.Spend.ConstructorCaller.installed, ``ISA.Spend.ConstructorCaller.loader,
+        ``ISA.Spend.ConstructorCaller.place, ``ISA.Spend.FlaggedConstructors.Observed,
+        ``ISA.Spend.FlaggedConstructors.Returned,
+        ``ISA.Spend.FlaggedConstructors.Returned.observed,
+        ``ISA.Spend.FlaggedConstructors.construct, ``ISA.Spend.Parses,
+        ``ISA.Spend.SplitFixture.parts, ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+        ``ISA.Spend.TxFixture.Loader.complete, ``ISA.Spend.TxFixture.memory,
+        ``ISA.Spend.TxLimits, ``ISA.Spend.TxLimits.of_weight,
+        ``ISA.Spend.UnexpectedWitness.Agreement, ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.length,
+        ``ISA.Spend.ZeroKeyPush.parses, ``ISA.Spend.keyHashLength, ``ISA.Spend.keyHashParses,
+        ``ISA.Spend.scriptCheck_keyHashZeroKey, ``ISA.Tokenizer.word,
+        ``ISA.X86.EngineWitness.WithWitness.fits, ``ISA.X86.EngineWitness.WithWitness.segments,
+        ``ISA.X86.State])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -40496,6 +40529,7 @@ private def forEachClassifiedPath
     ``ISA.Spend.FlaggedConstructors.signing_modes_of_weight,
     ``ISA.Spend.FlaggedConstructors.SigningModes.execute,
     ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight,
+    ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight,
     ``ISA.Spend.Candidate.core_of_limits,
     ``ISA.Spend.Candidate.agree_four_of_weight,
     ``ISA.Spend.Candidate.both_notPushOnly_of_weight,
@@ -70450,6 +70484,37 @@ private def forEachSpendPath
           ``ISA.X86.EngineWitness.WithWitness.DerReply.reject,
           ``ISA.X86.EngineWitness.WithWitness.ParserCall.returnFrame,
           ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.returnFrame] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.Spend.FlaggedConstructors.zeroKey_construct_of_weight then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.returns_block,
+          ``ISA.X86.finishes_block,
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.Spend.scriptCheck_keyHashZeroKey,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``ISA.Spend.keyHashLength,
+          ``ISA.Spend.keyHashParses,
+          ``ISA.Spend.UnexpectedWitness.agree_of_weight,
+          ``ISA.Spend.TxLimits.of_weight,
+          ``ISA.Spend.ConstructorCaller.place,
+          ``ISA.Spend.FlaggedConstructors.construct,
+          ``ISA.Spend.FlaggedConstructors.Returned.observed,
+          ``ISA.RV64.EngineWitness.WithWitness.fits,
+          ``ISA.X86.EngineWitness.WithWitness.fits,
+          ``ISA.Spend.ErrorAt,
+          ``ISA.Spend.TxFixture.BodyAt.witnessCaller,
+          ``BtcLean.Tx.inputWitness,
+          ``BtcLean.Script.scriptCheck] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.RV64.Execute.firstZero] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

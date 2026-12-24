@@ -6222,6 +6222,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParser
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyParserReturn
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyDerReturn
+import BtcLean.Impl.ISA.Spend.KeyHashZeroKeyConstructors
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
