@@ -10,7 +10,8 @@ import Mathlib.Data.Finset.Range
   The storage contract leaves the allocator abstract. This model shows
   that the contract can be met. It has 64 slots of 64 KiB. A slot holds a
   block of at most 32 KiB, followed by the size of the block. A size of
-  zero means that the slot is free.
+  zero means that the slot is free. Sizes are stored relative to a given
+  memory, so that the arena can start with any contents.
 
   Checked claims:
   * The model is an allocator in the sense of the contract.
@@ -23,7 +24,7 @@ namespace BtcLean.Impl.ISA.SlotHeap
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {ok : Word → Prop} {arena x : Word} {m heap : Memory} {i j k n : Nat}
+variable {ok : Word → Prop} {arena x : Word} {blank m heap : Memory} {i j k n : Nat}
   {rs : List (Word × Nat)}
 
 /-- The address of a slot. -/
@@ -32,22 +33,23 @@ def slot (arena : Word) (i : Nat) : Word := arena + word (65536 * i)
 /-- The address of the size of a slot. -/
 def label (arena : Word) (i : Nat) : Word := arena + word (65536 * i + 32768)
 
-/-- The size of the block in a slot. A size out of range counts as zero. -/
-def size (arena : Word) (m : Memory) (i : Nat) : Nat :=
-  if i < 64 ∧ (readLE m (label arena i) 8).toNat ≤ 32768 then (readLE m (label arena i) 8).toNat
-  else 0
+/-- The size of the block in a slot. The record is relative to the memory
+`blank`, in which every slot is free. A size out of range counts as zero. -/
+def size (blank : Memory) (arena : Word) (m : Memory) (i : Nat) : Nat :=
+  let kept := readLE m (label arena i) 8 - readLE blank (label arena i) 8
+  if i < 64 ∧ kept.toNat ≤ 32768 then kept.toNat else 0
 
 /-- A byte is taken unless it is an unused byte of the arena. -/
-def Taken (arena : Word) (m : Memory) (x : Word) : Prop :=
+def Taken (blank : Memory) (arena : Word) (m : Memory) (x : Word) : Prop :=
   (x - arena).toNat < 2 ^ 22 →
-    (x - arena).toNat % 65536 < size arena m ((x - arena).toNat / 65536)
+    (x - arena).toNat % 65536 < size blank arena m ((x - arena).toNat / 65536)
 
 /-- The slots without a block. -/
-def free (arena : Word) (m : Memory) : Finset Nat :=
-  (Finset.range 64).filter fun i => size arena m i = 0
+def free (blank : Memory) (arena : Word) (m : Memory) : Finset Nat :=
+  (Finset.range 64).filter fun i => size blank arena m i = 0
 
-theorem size_le : size arena m i ≤ 32768 := by
-  unfold size
+theorem size_le : size blank arena m i ≤ 32768 := by
+  dsimp only [size]
   split
   · rename_i h
     exact h.2
@@ -59,10 +61,10 @@ theorem distance {d : Nat} (small : d < 2 ^ 22) : (arena + word d - arena).toNat
 
 /-- The bytes of a size are never taken. -/
 theorem label_free (lt : i < 64) (small : j < 8) :
-    ¬Taken arena m (label arena i + word j) := by
+    ¬Taken blank arena m (label arena i + word j) := by
   have at_ : label arena i + word j = arena + word (65536 * i + 32768 + j) := by
     rw [label, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
-  have most := size_le (arena := arena) (m := m) (i := i)
+  have most := size_le (blank := blank) (arena := arena) (m := m) (i := i)
   intro taken
   have := taken (by rw [at_, distance] <;> omega)
   rw [at_, distance (by omega), show (65536 * i + 32768 + j) % 65536 = 32768 + j by omega,
@@ -71,8 +73,8 @@ theorem label_free (lt : i < 64) (small : j < 8) :
 
 /-- Memories that agree on the bytes that are not taken have the same
 sizes. -/
-theorem size_same (same : ∀ x, ¬Taken arena m x → heap x = m x) :
-    size arena heap = size arena m := by
+theorem size_same (same : ∀ x, ¬Taken blank arena m x → heap x = m x) :
+    size blank arena heap = size blank arena m := by
   funext i
   by_cases lt : i < 64
   · have read : readLE heap (label arena i) 8 = readLE m (label arena i) 8 := by
@@ -84,12 +86,17 @@ theorem size_same (same : ∀ x, ¬Taken arena m x → heap x = m x) :
     rw [size, size, read]
   · simp [size, lt]
 
+/-- In the memory `blank` every slot is free. -/
+theorem free_blank : (free m arena m).card = 64 := by
+  rw [free, Finset.filter_true_of_mem fun i _ => ?_, Finset.card_range]
+  simp [size]
+
 /-- The model as an allocator. -/
-def slotHeap (ok : Word → Prop) (arena : Word) (own : ∀ i < 2 ^ 22, ok (arena + word i)) :
+def slotHeap (ok : Word → Prop) (blank : Memory) (arena : Word) (own : ∀ i < 2 ^ 22, ok (arena + word i)) :
     Heap ok where
-  taken := Taken arena
-  block m a n := ∃ i < 64, a = slot arena i ∧ 0 < n ∧ size arena m i = n
-  room m k := k ≤ (free arena m).card
+  taken := Taken blank arena
+  block m a n := ∃ i < 64, a = slot arena i ∧ 0 < n ∧ size blank arena m i = n
+  room m k := k ≤ (free blank arena m).card
   room_less _ _ h := Nat.le_of_succ_le h
   usable m x h := by
     have lt : (x - arena).toNat < 2 ^ 22 := by
@@ -100,7 +107,7 @@ def slotHeap (ok : Word → Prop) (arena : Word) (own : ∀ i < 2 ^ 22, ok (aren
       at this
   inside m a n := by
     rintro ⟨i, lt, rfl, -, rfl⟩ j small
-    have most := size_le (arena := arena) (m := m) (i := i)
+    have most := size_le (blank := blank) (arena := arena) (m := m) (i := i)
     have at_ : slot arena i + word j = arena + word (65536 * i + j) := by
       rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
     intro _
@@ -114,8 +121,8 @@ def slotHeap (ok : Word → Prop) (arena : Word) (own : ∀ i < 2 ^ 22, ok (aren
   room_eq m heap same := by rw [free, free, size_same same]
 
 /-- The memory with a new size in one slot. -/
-def resize (arena : Word) (m : Memory) (i n : Nat) : Memory :=
-  storeLE 8 m (label arena i) (word n)
+def resize (blank : Memory) (arena : Word) (m : Memory) (i n : Nat) : Memory :=
+  storeLE 8 m (label arena i) (word n + readLE blank (label arena i) 8)
 
 private theorem labels_apart (one : i < 64) (two : j < 64) (other : j ≠ i) {b : Nat}
     (small : b < 8) : 8 ≤ (label arena j + word b - label arena i).toNat := by
@@ -129,23 +136,23 @@ private theorem labels_apart (one : i < 64) (two : j < 64) (other : j ≠ i) {b 
 
 /-- Only one size has changed. -/
 theorem size_resize (lt : i < 64) (small : n ≤ 32768) :
-    size arena (resize arena m i n) j = if j = i then n else size arena m j := by
+    size blank arena (resize blank arena m i n) j = if j = i then n else size blank arena m j := by
   by_cases same : j = i
   · subst same
     have value : (word n).toNat = n := by
       rw [word, BitVec.toNat_ofNat]
       omega
-    rw [size, resize, Scan.read_eight, value, ite_eq_left ⟨lt, small⟩, ite_eq_left rfl]
+    rw [size, resize, Scan.read_eight, BitVec.add_sub_cancel, value, ite_eq_left ⟨lt, small⟩, ite_eq_left rfl]
   · rw [ite_eq_right same]
     by_cases valid : j < 64
-    · have read : readLE (resize arena m i n) (label arena j) 8 = readLE m (label arena j) 8 :=
+    · have read : readLE (resize blank arena m i n) (label arena j) 8 = readLE m (label arena j) 8 :=
         DisjointRead.read_store (fun b le => labels_apart lt valid same le) _ _
       rw [size, size, read]
     · simp [size, valid]
 
 /-- No taken byte has changed. -/
-theorem resize_kept (lt : i < 64) (taken : Taken arena m x) :
-    resize arena m i n x = m x := by
+theorem resize_kept (lt : i < 64) (taken : Taken blank arena m x) :
+    resize blank arena m i n x = m x := by
   have far : 8 ≤ (x - label arena i).toNat := by
     by_contra near
     have back : label arena i + word (x - label arena i).toNat = x := by

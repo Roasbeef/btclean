@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open CoreSha (Back)
 
-variable {p : Permissions} {arena : Word} {s : State}
+variable {p : Permissions} {arena : Word} {blank : Memory} {s : State}
 
 /-- One reply for a given result and final memory. -/
 private def respond (s : State) (a : Word) (m : Memory) : State :=
@@ -42,16 +42,16 @@ private def moved (m : Memory) (dst src : Word) (n : Nat) : Memory :=
 theorem slotLibrary_replies (own : ∀ i < 2 ^ 22, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     (fit : arena.toNat + 2 ^ 22 ≤ 2 ^ 47)
-    (h : (heapLibrary (slotHeap (Data p) arena own)).ready s) :
-    ∃ t, (heapLibrary (slotHeap (Data p) arena own)).reply s t := by
+    (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
+    ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t := by
   obtain ⟨k, pc, -, needs⟩ := h
-  suffices ∃ a m, k.effect (slotHeap (Data p) arena own) s (respond s a m) by
+  suffices ∃ a m, k.effect (slotHeap (Data p) blank arena own) s (respond s a m) by
     obtain ⟨a, m, effect⟩ := this
     refine ⟨respond s a m, respond_back a m, fun j at_ => ?_⟩
     obtain rfl := HeapService.base_inj (pc.symm.trans at_)
     exact effect
-  have unique {b : Word} {n n' : Nat} (one : (slotHeap (Data p) arena own).block s.mem b n)
-      (two : (slotHeap (Data p) arena own).block s.mem b n') : n = n' := by
+  have unique {b : Word} {n n' : Nat} (one : (slotHeap (Data p) blank arena own).block s.mem b n)
+      (two : (slotHeap (Data p) blank arena own).block s.mem b n') : n = n' := by
     obtain ⟨i, lt, eq, -, size⟩ := one
     obtain ⟨j, lt', eq', -, size'⟩ := two
     obtain rfl := SlotHeap.slot_inj fit lt lt' (eq.symm.trans eq')

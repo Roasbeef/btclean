@@ -68,10 +68,10 @@ theorem checkSigLibrary_covers
 
 /-- With the slot allocator the library covers all three contracts. The
 conditions on the outside functions can be met together. -/
-theorem slotLibrary_covers {arena : Word} (own : ∀ i < 2 ^ 22, Data p (arena + word i))
-    (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
+theorem slotLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word}
+    (own : ∀ i < 2 ^ 22, Data p (arena + word i)) (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     (fit : arena.toNat + 2 ^ 22 ≤ 2 ^ 47) :
-    ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) arena own)) ∧
+    ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) :=
   ⟨_, checkSigLibrary_covers fun _ => slotLibrary_replies own even low fit⟩
 
