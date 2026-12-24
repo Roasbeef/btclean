@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.TaprootVerifier
+import BtcLean.Impl.ISA.X86.FrameBeside
 import BtcLean.Impl.ISA.X86.ReadyCall
 import BtcLean.Impl.ISA.X86.TaprootAnnexOption
 import BtcLean.Impl.ISA.X86.TaprootEntry
@@ -43,24 +44,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g c link o ptr len
 
 /-- The state of the method with one control state. -/
 abbrev InMethod := ReadyIn 264 methodArea
-
-/-- A vector store changes two words of the frame that have no known value. -/
-theorem putPair {pc fs : Word} {r : Nat → Word} {f : Flags} (user : Canonical p)
-    (h : GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost m)
-    (linked : Linked p I start (base, code)) (off : Nat)
-    (avoid : Avoid l [(off, 8)] top ∧ Avoid l [(off + 8, 8)] top)
-    (fits : Within [(off, 8)] area ∧ Within [(off + 8, 8)] area)
-    (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost q →
-      Mapped base code q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post)
-    (inner : off + 16 ≤ top := by decide) :
-    UserSpan p.writable (sp + word off) 16 ∧
-      CheckedArrives p ⟨pc, r, f, storeLE 8 (storeLE 8 m (sp + word off) w)
-        (sp + word (off + 8)) w', fs⟩ post := by
-  have one := (h.save (w := w) off 8 avoid.1 fits.1 (by dsimp only; omega)
-    (Scan.read_eight _ _ _)).forget (l' := l) fun _ => .tail _
-  have two := (one.save (w := w') (off + 8) 8 avoid.2 fits.2 (by dsimp only; omega)
-    (Scan.read_eight _ _ _)).forget (l' := l) fun _ => .tail _
-  exact ⟨user.write (h.frame.held.high h.frame.held.write inner), run _ two (linked.now two.frame)⟩
 
 /-- The prologue saves the record and tests the annex. -/
 theorem methodEnter (user : Canonical p)
@@ -218,64 +201,6 @@ theorem methodAsk (user : Canonical p)
   exact ⟨below user seat.frame deep, by dsimp only; decide, _, .refl,
     ⟨.of (m := m2) (enters% run) (by decide), by exact seat.called deep⟩,
     by change _ + _ = _; decide⟩
-
-/-- A store to the frame keeps the fields of an object. -/
-private theorem beside {heap : Memory} {fs : Fields} {n : Nat} {w : Word}
-    (h : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea l cost m)
-    (own : GoOwned p H ⟨sp, depth, 264⟩ I o n heap) (live : H.Grown 0 heap m)
-    (fields : Holds m o fs) (within : ∀ f ∈ fs, f.1 + f.2.1 ≤ n) (off : Nat)
-    (inner : off + 8 ≤ 264) :
-    H.Grown 0 heap (storeLE 8 m (sp + word off) w) ∧
-      Holds (storeLE 8 m (sp + word off) w) o fs := by
-  have step := h.stored (w := w) off 8 inner
-  refine ⟨live.trans step.grown, fun f mem => ?_⟩
-  exact (step.read (((own.after live).safe).field f.1 f.2.1 (within f mem))
-    (((own.after live).parts (rs := [(off, 8)]) h.frame (by simpa using inner)).field f.1 f.2.1
-      (within f mem))).trans (fields f mem)
-
-/-- A store to the frame that also keeps the fields of an object. -/
-private theorem putBeside {pc fs : Word} {r : Nat → Word} {f : Flags} {heap : Memory}
-    {known : Fields} {n : Nat} (user : Canonical p)
-    (h : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea l cost m)
-    (own : GoOwned p H ⟨sp, depth, 264⟩ I o n heap) (live : H.Grown 0 heap m)
-    (fields : Holds m o known) (within : ∀ f ∈ known, f.1 + f.2.1 ≤ n)
-    (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (off : Nat)
-    (avoid : Avoid l [(off, 8)] 264) (fits : Within [(off, 8)] methodArea)
-    (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea
-      ((off, 8, w) :: l) cost q → H.Grown 0 heap q → Holds q o known →
-      Mapped method btcdAMD64TaprootSigVerifierVerify q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post)
-    (inner : off + 8 ≤ 264 := by decide) :
-    UserSpan p.writable (sp + word off) 8 ∧
-      CheckedArrives p ⟨pc, r, f, storeLE 8 m (sp + word off) w, fs⟩ post := by
-  have next := h.save (w := w) off 8 avoid fits inner (Scan.read_eight _ _ _)
-  have kept := beside (w := w) h own live fields within off inner
-  exact ⟨user.write (h.frame.held.high h.frame.held.write inner),
-    run _ next kept.1 kept.2 (code.now next.frame)⟩
-
-/-- A vector store to the frame that also keeps the fields of an object. -/
-private theorem pairBeside {pc fs : Word} {r : Nat → Word} {f : Flags} {heap : Memory}
-    {known : Fields} {n : Nat} (user : Canonical p)
-    (h : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea l cost m)
-    (own : GoOwned p H ⟨sp, depth, 264⟩ I o n heap) (live : H.Grown 0 heap m)
-    (fields : Holds m o known) (within : ∀ f ∈ known, f.1 + f.2.1 ≤ n)
-    (code : Linked p I start (method, btcdAMD64TaprootSigVerifierVerify)) (off : Nat)
-    (avoid : Avoid l [(off, 8)] 264 ∧ Avoid l [(off + 8, 8)] 264)
-    (fits : Within [(off, 8)] methodArea ∧ Within [(off + 8, 8)] methodArea)
-    (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea l cost q →
-      H.Grown 0 heap q → Holds q o known →
-      Mapped method btcdAMD64TaprootSigVerifierVerify q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post)
-    (inner : off + 16 ≤ 264 := by decide) :
-    UserSpan p.writable (sp + word off) 16 ∧
-      CheckedArrives p ⟨pc, r, f, storeLE 8 (storeLE 8 m (sp + word off) w)
-        (sp + word (off + 8)) w', fs⟩ post := by
-  have one := (h.save (w := w) off 8 avoid.1 fits.1 (by dsimp only; omega)
-    (Scan.read_eight _ _ _)).forget (l' := l) fun _ => .tail _
-  have first := beside (w := w) h own live fields within off (by omega)
-  have two := (one.save (w := w') (off + 8) 8 avoid.2 fits.2 (by dsimp only; omega)
-    (Scan.read_eight _ _ _)).forget (l' := l) fun _ => .tail _
-  have second := beside (w := w') one own first.1 first.2 within (off + 8) (by omega)
-  exact ⟨user.write (h.frame.held.high h.frame.held.write inner),
-    run _ two second.1 second.2 (code.now two.frame)⟩
 
 /-- The fields of the closure that holds an annex. -/
 abbrev closure (ptr len cap : Word) : Fields :=
