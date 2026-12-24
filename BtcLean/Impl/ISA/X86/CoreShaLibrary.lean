@@ -1,6 +1,5 @@
-import BtcLean.Impl.ISA.CoreCompactImages
-import BtcLean.Impl.ISA.CoreWriterImages
-import BtcLean.Impl.ISA.CoreHashImages
+import BtcLean.Impl.ISA.X86.CoreShaEntry
+import BtcLean.Impl.ISA.X86.CoreShaBack
 import BtcLean.Impl.ISA.Core.ShaAbsorb
 import BtcLean.Impl.ISA.Changes
 import BtcLean.Impl.ISA.X86.Served
@@ -22,8 +21,6 @@ import BtcLean.Serialize.Codec
   the caller-saved registers except the documented results in RAX.
 
   Checked claims:
-  * The six entries have distinct linked addresses, so the program
-    counter selects one service.
   * Every admitted call has at least one reply.
 -/
 
@@ -35,45 +32,6 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Serialize
-
-/-- The six linked functions reached from SignatureHash. -/
-inductive Service where
-  /-- CSHA256::CSHA256. -/
-  | construct
-  /-- CSHA256::Write. -/
-  | write
-  /-- CSHA256::Finalize. -/
-  | finalize
-  /-- CSHA256::Reset. -/
-  | reset
-  /-- WriteCompactSize for a HashWriter. -/
-  | count
-  /-- SerializeMany for the amount and script of one output. -/
-  | output
-  deriving DecidableEq
-
-/-- The linked entry of each service. -/
-def Service.base : Service → Word
-  | .construct => coreAMD64Sha256CtorBase
-  | .write => coreAMD64Sha256WriteBase
-  | .finalize => coreAMD64Sha256FinalizeBase
-  | .reset => coreAMD64Sha256ResetBase
-  | .count => coreAMD64WriteCompactSizeBase
-  | .output => coreAMD64OutputWriterBase
-
-/-- The linked bytes of each service. -/
-def Service.code : Service → Array (BitVec 8)
-  | .construct => coreAMD64Sha256Ctor
-  | .write => coreAMD64Sha256Write
-  | .finalize => coreAMD64Sha256Finalize
-  | .reset => coreAMD64Sha256Reset
-  | .count => coreAMD64WriteCompactSize
-  | .output => coreAMD64OutputWriter
-
-/-- The entry address identifies the service. -/
-theorem Service.base_inj {a b : Service} (h : a.base = b.base) : a = b := by
-  revert h
-  cases a <;> cases b <;> decide
 
 /-- The script length encoded by a prevector header. Lengths above 28
 use the external form with a bias of 29. -/
@@ -91,29 +49,6 @@ def outputBytes (m : Memory) (amount obj : Word) : List UInt8 :=
   Codec.encode (UInt64.ofBitVec amount) ++
     CompactSize.encode (UInt64.ofNat (scriptLength m obj)) ++
     ShaReply.argument m (scriptData m obj) (word (scriptLength m obj))
-
-/-- The private stack below the return link and the link itself. -/
-def Below (s : State) (a : Word) (n : Nat) : Prop :=
-  DisjointRead (s.regs 4 - 4096) 4104 a n
-
-/-- The conditions shared by every entry. RDI is the receiver. -/
-structure Entry (p : Permissions) (s : State) (k : Service) : Prop where
-  /-- Control has reached the linked entry. -/
-  pc : s.pc = k.base
-  /-- The linked bytes are mapped and executable. -/
-  text : Mapped k.base k.code s.mem ∧ UserSpan p.executable k.base k.code.size
-  /-- The stack has the SysV alignment after the call. -/
-  aligned : (s.regs 4).toNat % 16 = 8
-  /-- The return link is readable and canonical. -/
-  link : UserSpan p.readable (s.regs 4) 8 ∧ (readLE s.mem (s.regs 4) 8).toNat < 2 ^ 47
-  /-- The direction flag is clear. -/
-  direction : s.directionFlag = false
-  /-- The service may use 4 KiB below the link. -/
-  scratch : UserSpan p.readable (s.regs 4 - 4096) 4096 ∧
-    UserSpan p.writable (s.regs 4 - 4096) 4096
-  /-- The receiver is readable, writable and apart from that stack. -/
-  receiver : UserSpan p.readable (s.regs 7) 104 ∧ UserSpan p.writable (s.regs 7) 104 ∧
-    Below s (s.regs 7) 104
 
 /-- A source range can be read and overlaps nothing that the call writes. -/
 def Source (p : Permissions) (s : State) (a : Word) (n : Nat) : Prop :=
@@ -147,19 +82,6 @@ def Service.effect (s t : State) : Service → Prop
   | .output => Absorbed s t (outputBytes s.mem (s.regs 6) (s.regs 2))
   | .finalize => ∀ bytes, Core.Sha.Buffered s.mem (s.regs 7) bytes →
       ShaReply.argument t.mem (s.regs 6) 32 = Sha256.sha256 bytes
-
-/-- The SysV return from a service. -/
-structure Back (s t : State) : Prop where
-  /-- Control resumes at the pushed link. -/
-  pc : t.pc = readLE s.mem (s.regs 4) 8
-  /-- The link is popped. -/
-  top : t.regs 4 = s.regs 4 + 8
-  /-- RBX, RBP and R12 to R15 keep their values. -/
-  kept : ∀ j ∈ [3, 5, 12, 13, 14, 15], t.regs j = s.regs j
-  /-- The thread base is unchanged. -/
-  tls : t.fsBase = s.fsBase
-  /-- The direction flag is clear. -/
-  direction : t.directionFlag = false
 
 /-- The contract for the six services. The effect is the one of the
 service at the current program counter. -/

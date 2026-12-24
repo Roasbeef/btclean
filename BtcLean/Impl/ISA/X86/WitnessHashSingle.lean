@@ -56,12 +56,6 @@ structure OutputRow (p : Permissions) (sp : Word) (m : Memory) (row data : Word)
   script : ShaReply.argument m data (word out.scriptPubKey.code.val.length) =
     out.scriptPubKey.code.val
 
-/-- A caller range survives every write in the block. -/
-theorem Foreign.keep {os : List (Word × Nat)} {heap : Memory} {a : Word} {n : Nat}
-    (h : Foreign p sp a n) (keep : Changes (spots sp os) m heap) (fit : Within os) :
-    readLE heap a n = readLE m a n :=
-  keep.read (h.2.clear fit)
-
 /-- The record survives every write in the block. -/
 theorem OutputRow.after {os : List (Word × Nat)} {heap : Memory} {row data : Word} {out : TxOut}
     (h : OutputRow p sp m row data out) (keep : Changes (spots sp os) m heap) (fit : Within os) :

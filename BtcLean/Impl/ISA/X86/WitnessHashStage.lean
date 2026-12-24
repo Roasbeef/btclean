@@ -1,4 +1,6 @@
-import BtcLean.Impl.ISA.X86.WitnessHashFrame
+import BtcLean.Impl.ISA.X86.WitnessHashPoint
+import BtcLean.Impl.ISA.X86.WitnessHashCall
+import BtcLean.Impl.ISA.X86.WitnessHashWriter
 
 /-!
   # Calls to the hash services from x86-64 SignatureHash
@@ -28,60 +30,9 @@ open Core.Sha (Buffered)
 
 set_option maxRecDepth 65536
 
-/-- The registers that every service returns unchanged. -/
-def saved : List Nat := [3, 5, 12, 13, 14, 15]
-
-/-- The routine's control state at a fixed offset, with a bound on all
-bytes changed since the memory `m`. -/
-structure Point (sp fs : Word) (m : Memory) (rs : List (Word × Nat)) (g : Nat → Word)
-    (off : Word) (t : State) : Prop where
-  /-- The program counter in SignatureHash. -/
-  pc : t.pc = here + off
-  /-- The stack pointer is at the bottom of the frame. -/
-  top : t.regs 4 = sp
-  /-- The live pointers in callee-saved registers. -/
-  kept : ∀ j ∈ saved, t.regs j = g j
-  /-- The thread base. -/
-  tls : t.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : t.directionFlag = false
-  /-- Only the listed ranges have changed. -/
-  mem : Changes rs m t.mem
-
-/-- The state at a service entry. The memory is `tmp` with the return
-link pushed on top. -/
-structure Call (k : Service) (sp fs : Word) (g : Nat → Word) (tmp : Memory) (obj back : Word)
-    (u : State) : Prop where
-  /-- The linked entry of the service. -/
-  pc : u.pc = k.base
-  /-- The thread base. -/
-  tls : u.fsBase = fs
-  /-- The only further write is the return link. -/
-  mem : u.mem = storeLE 8 tmp (sp - 8) (here + back)
-  /-- The stack pointer addresses the link. -/
-  top : u.regs 4 = sp - 8
-  /-- RDI is the receiver. -/
-  obj : u.regs 7 = obj
-  /-- The live pointers in callee-saved registers. -/
-  kept : ∀ j ∈ saved, u.regs j = g j
-
 variable {p : Permissions} {sp fs ctx off back src len : Word} {m tmp : Memory}
   {rs : List (Word × Nat)} {g g' : Nat → Word} {bytes input : List UInt8} {s t u : State}
   {k : Service} {post : State → Prop} {extra : State → Prop}
-
-/-- Four KiB under the pushed link is the lowest part of the block. -/
-theorem below_eq (sp : Word) : sp - 8 - 4096 = sp + below.1 := by
-  rw [BitVec.sub_sub, BitVec.sub_eq_add_neg]
-  exact congrArg (sp + ·) (by decide)
-
-/-- The hash receiver is usable by a service called from this frame. -/
-structure Receiver (p : Permissions) (sp ctx : Word) : Prop where
-  /-- The receiver is readable. -/
-  read : UserSpan p.readable ctx 104
-  /-- The receiver is writable. -/
-  write : UserSpan p.writable ctx 104
-  /-- The receiver is apart from the stack used by calls. -/
-  apart : DisjointRead (sp + below.1) 4104 ctx 104
 
 /-- The pushed return link lies in the stack range below the frame. -/
 theorem linkIn (sp v : Word) (m : Memory) (low : (sp + below.1, below.2) ∈ rs) :
@@ -173,20 +124,6 @@ structure Stage (sp fs : Word) (m : Memory) (rs : List (Word × Nat)) (ctx : Wor
     extends Point sp fs m rs g off t where
   /-- The context represents the bytes written so far. -/
   data : Buffered t.mem ctx bytes
-
-/-- The static facts shared by all writes to one context. -/
-structure Writer (p : Permissions) (sp ctx : Word) (m : Memory) (rs : List (Word × Nat)) :
-    Prop where
-  /-- The mapped code and stack block. -/
-  env : Env p sp m
-  /-- All changed ranges are writable. -/
-  own : ∀ r ∈ rs, UserSpan p.writable r.1 r.2
-  /-- The stack below the frame may change. -/
-  low : (sp + below.1, below.2) ∈ rs
-  /-- The context may change. -/
-  obj : (ctx, 104) ∈ rs
-  /-- The context can be passed to a service. -/
-  usable : Receiver p sp ctx
 
 /-- The stack range below the frame. -/
 theorem below_gap (call : Call k sp fs g' tmp ctx back u) {a : Word} {n : Nat}
