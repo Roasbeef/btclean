@@ -164,6 +164,20 @@ theorem not_above_words {a b : Nat} (le : a ≤ b) (small : b < 2 ^ 63) :
   · simp
   simp [lt]
 
+/-- An instruction that sets one byte from a condition keeps the other bytes
+of the register. -/
+theorem low_flag (x : Word) (c : Prop) [Decidable c] :
+    (x &&& ~~~255 ||| if c then 1 else 0).truncate 8 = if c then 1 else 0 := by
+  split_ifs <;> bv_decide
+
+/-- Two sizes are equal if their words are. -/
+theorem word_eq_iff {a b : Nat} (left : a < 2 ^ 63) (right : b < 2 ^ 63) :
+    word a = word b ↔ a = b := by
+  refine ⟨fun same => ?_, congrArg _⟩
+  have value := congrArg BitVec.toNat same
+  rw [word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat] at value
+  omega
+
 /-- A Go bool as a word. -/
 abbrev mark (b : Bool) : Word := if b then 1 else 0
 

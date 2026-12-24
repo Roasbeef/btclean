@@ -8258,3 +8258,10 @@ import BtcLean.Impl.ISA.X86.DeletionHeld
 import BtcLean.Impl.ISA.X86.DeletionCopies
 import BtcLean.Impl.ISA.X86.DeletionLoop
 import BtcLean.Impl.ISA.X86.DeletionRun
+import BtcLean.Impl.ISA.X86.GoStores
+import BtcLean.Impl.ISA.X86.PushBlocks
+import BtcLean.Impl.ISA.X86.PushNeeds
+import BtcLean.Impl.ISA.X86.PushRun
+import BtcLean.Impl.ISA.X86.RemovalBlocks
+import BtcLean.Impl.ISA.X86.RemovalNeeds
+import BtcLean.Impl.ISA.X86.RemovalRun
