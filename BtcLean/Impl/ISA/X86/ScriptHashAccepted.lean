@@ -95,4 +95,175 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start fs R)
     exact release fixed (same.symm ▸ h) le (site _ (pcT.trans (ite_eq_right le))) (by decide)
       (fun linked r4 r5 cell => acceptedFree linked room r4 r5 cell) acceptedJoin finish
 
+/-- Stores to other slots keep the script. -/
+private theorem HeldScript.slots (held : HeldScript m R dst code)
+    (h : HeldStage H S base start R mine k m dst code.length out cap rows out' cap' rows'
+      (heldBlocks dst code.length))
+    (fixed : VerifyFixed p H lib S base start fs R) {os : List (Word × Nat)} {heap : Memory}
+    (keep : Changes (spots R.sp os) m heap)
+    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (gap : ∀ o ∈ os, ∀ z ∈ [((240#64 : Word), 28)], SlotsApart o z) :
+    HeldScript heap R dst code := by
+  have inside (r : Word × Nat) (mem : r ∈ spots R.sp os) : Part r S :=
+    (R.slots fit r mem).trans fixed.frame.inside
+  exact held.after h fixed (.changes keep fun r mem => h.work.owned ⟨S, List.mem_cons_self,
+    inside r mem⟩) fun r mem => h.heldAway held.short (inside r mem)
+      (spots_apart gap r mem _ (List.mem_singleton_self _))
+
+/-- With the witness flag the redeem script is tested for a witness program.
+It is not one. -/
+private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
+    (h : HeldStage H S base start R mine k u.mem dst code.length out cap rows out' cap' rows'
+      (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
+    (none : Script.witnessProgram? code = none) (site : RunSite fs R (verifyEntry + 2917) u)
+    (next : ∀ v, RunSite fs R (verifyEntry + 3584) v →
+      HeldStage H S base start R mine k v.mem dst code.length out cap rows out' cap' rows'
+        (heldBlocks dst code.length) → Served p lib post v) : Served p lib post u := by
+  have room := fixed.frame.room fixed.ses (by decide)
+  obtain ⟨pc, r, f, m, fsU⟩ := u
+  obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
+  dsimp only at *
+  subst pcE tls
+  obtain ⟨-, c, path, call, c7⟩ := heldCall (f := f) (fs := fsU)
+    (fixed.linked.work fixed.ses h.work) room r4 r5
+    (h.cells (24#64, 8, R.sp + 240#64) (by simp [heldCells, placeCells]))
+  have h2 := h.put fixed 16#64 8 (fun m a => StackReads.eight ..) (w := R.sp + 176#64)
+    (by decide) (by decide) fun z mem =>
+      (show ∀ z ∈ heldSlots, SlotsApart (16#64, 8) z by decide) z (heldSlots_all z mem)
+  have h2' := h2.forget (news := heldCells R dst code.length out' rows'.length cap')
+    fun v mem => List.mem_cons_of_mem _ mem
+  have held2 := held.slots h fixed (os := [(16#64, 8)])
+    (storeLE_changes (v := R.sp + 176#64)) (by decide) (by decide)
+  have h3 := h2'.link fixed heldAbove call
+  have held3 := held2.slots h2' fixed (linkChanges call) (by decide) (by decide)
+  obtain ⟨room', top', link, away, canary, full, part⟩ := h3.leafReady fixed call rfl
+    (o := 18446744073709551536#64) (n := 80) (by decide) (by decide) (by decide) (by decide)
+  have kept' := call.kept
+  have dfC := path.direction.trans df
+  have inS := part.trans fixed.frame.inside
+  obtain ⟨pcC, rC, fC, mC, fsC⟩ := c
+  obtain ⟨pcE, tlsC, -, -, -⟩ := call
+  dsimp only at *
+  subst pcE tlsC
+  obtain ⟨-, w, path2, pcW, tlsW, topW, keptW, valueW, keepW⟩ := programFalse (f := fC)
+    (fixed.linked.work fixed.ses h3.work) room' top' c7 fixed.ses.tls away canary link
+    (by decide) (h3.heldAt fixed held3)
+    (show SlotsApart (18446744073709551536#64, 80) (240#64, 32) by decide).spots
+    (h3.heldAway held3.short inS
+      (show SlotsApart (18446744073709551536#64, 80) (240#64, 28) by decide).spots) none
+  have h4 := h3.leaf fixed heldAbove (by decide) (by decide) keepW
+  rw [calleeSaved_all] at keptW kept'
+  obtain ⟨w3, w5, w12, w13, w14, w15⟩ := keptW
+  obtain ⟨c3, c5, c12, c13, c14, c15⟩ := kept'
+  have dfW := path2.direction.trans dfC
+  obtain ⟨pcX, rW, fW, mW, fsW⟩ := w
+  dsimp only at *
+  subst pcW tlsW
+  obtain ⟨-, x, path3, pcX, tlsX, ⟨x4, x5, x15⟩, x12, same⟩ := heldReturn (f := fW)
+    (fs := fsW) (fixed.linked.work fixed.ses h4.work) room (w5.trans (c5.trans r5)) valueW
+  exact .code (path.trans (path2.trans path3)) (next x ⟨⟨pcX, tlsX, path3.direction.trans dfW,
+    x4.trans (topW.trans full), x5.trans (w5.trans (c5.trans r5)),
+    x15.trans (w15.trans (c15.trans r15))⟩, x12.trans (w12.trans (c12.trans r12))⟩
+    (same.symm ▸ h4))
+
+/-- Then the witness must be empty. -/
+private theorem acceptWitness (fixed : VerifyFixed p H lib S base start fs R)
+    (h : HeldStage H S base start R mine k u.mem dst l out cap rows out' cap' rows'
+      (heldBlocks dst l)) (small : l ≤ 520) (clean : R.flags &&& 256#64 = 0)
+    (site : RunSite fs R (verifyEntry + 3584) u)
+    (next : ∀ v, (R.items = [] → VerifyDone p H S base start fs R mine k 1 0 v) →
+      (R.items ≠ [] → VerifyDone p H S base start fs R mine k 0 42 v) → Served p lib post v) :
+    Served p lib post u := by
+  have room := fixed.frame.room fixed.ses (by decide)
+  have finish (v : State) (site : RunSite fs R (verifyEntry + 3593) v)
+      (h : HeldStage H S base start R mine k v.mem dst l out cap rows out' cap' rows' []) :
+      Served p lib post v := by
+    obtain ⟨pc, r, f, m, fsU⟩ := v
+    obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
+    dsimp only at *
+    subst pcE tls
+    obtain ⟨b0, b1, -⟩ := h.stackBounds
+    obtain ⟨-, t, path, pcT, tlsT, ⟨t4, t5, t15⟩, t12, t0, t2, same⟩ := heldExit (f := f)
+      (fs := fsU) (fixed.linked.work fixed.ses h.work) room r5 (h.cells (88#64, 4, R.flags) (by
+        simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells])) clean b0 b1
+    have dfT := path.direction.trans df
+    obtain ⟨pcU, g, f', m', fs'⟩ := t
+    dsimp only at *
+    subst pcT tlsT same
+    obtain ⟨names, trail, -⟩ := h.trail
+    have gap : Clear R.ranges R.witness 16 :=
+      Clear.apart (r := (R.witness, 16)) fixed.witnessClear
+    have w0 := trail.keeps.read (fixed.witnessOwned.head 8 (by decide))
+      (by simpa using gap.field 0 8 (by decide))
+    have w1 := trail.keeps.read (fixed.witnessOwned.field 8 8 (by decide))
+      (gap.field 8 8 (by decide))
+    obtain ⟨-, w, path2, pcW, tlsW, ⟨w4, w5, w15⟩, x0, x2, w12, same⟩ := witnessTest (f := f')
+      (fs := fs') (fixed.linked.work fixed.ses h.work) room (t5.trans r5)
+      (h.cells (8#64, 1, 0) (by simp [heldCells, placeCells, swapCells, ruleCells]))
+      (h.cells (80#64, 8, R.witness) (by
+        simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells]))
+      fixed.witnessRead w0 w1
+    have late := h.forget fun v mem => heldLeave v
+      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))
+    refine .code (path.trans path2) ?_
+    have site (pc : Word) (at_ : w.pc = pc) : VerifySite fs' R pc w := ⟨at_, tlsW,
+      path2.direction.trans dfT, w4.trans (t4.trans r4), w5.trans (t5.trans r5),
+      w15.trans (t15.trans r15)⟩
+    by_cases empty : R.items = []
+    · exact leaveAccept fixed (same.symm ▸ late)
+        (site _ (pcW.trans (ite_eq_left (fixed.witnessEmpty.mpr empty)))) (x0.trans t0)
+        (x2.trans t2) (w12.trans (t12.trans r12)) fun v done =>
+          next v (fun _ => done) fun some => absurd empty some
+    · exact leaveWitness fixed (same.symm ▸ late)
+        (site _ (pcW.trans (ite_eq_right (mt fixed.witnessEmpty.mp empty)))) (x0.trans t0)
+        (x2.trans t2) fun v done => next v (fun none => absurd none empty) fun _ => done
+  obtain ⟨pc, r, f, m, fsU⟩ := u
+  obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
+  dsimp only at *
+  subst pcE tls
+  obtain ⟨-, t, path, pcT, tlsT, ⟨t4, t5, t15⟩, t12, same⟩ := heldSizeTest (f := f) (fs := fsU)
+    (fixed.linked.work fixed.ses h.work) room r5 small (h.cells _ List.mem_cons_self)
+  have site (pc : Word) (at_ : t.pc = pc) : RunSite fsU R pc t := ⟨⟨at_, tlsT,
+    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩
+  refine .code path ?_
+  by_cases le : l ≤ 28
+  · rw [show heldBlocks dst l = [] from ite_eq_left le] at h
+    exact finish t (site _ (pcT.trans (ite_eq_left le))) (same.symm ▸ h)
+  · rw [show heldBlocks dst l = [(dst, l)] from ite_eq_right le] at h
+    exact release fixed (same.symm ▸ h) le (site _ (pcT.trans (ite_eq_right le))) (by decide)
+      (fun linked r4 r5 cell => heldFree linked room r4 r5 cell) heldJoin finish
+
+/-- The end after a true top element. -/
+theorem afterSuccess (fixed : VerifyFixed p H lib S base start fs R)
+    (h : HeldStage H S base start R mine k u.mem dst code.length out cap rows out' cap' rows'
+      (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
+    (none : witnessFlag R.flags ≠ 0 → Script.witnessProgram? code = none)
+    (clean : R.flags &&& 256#64 = 0) (site : RunSite fs R (verifyEntry + 2760) u)
+    (accept : witnessFlag R.flags = 0 ∨ R.items = [] → ∀ v,
+      VerifyDone p H S base start fs R mine k 1 0 v → Served p lib post v)
+    (reject : witnessFlag R.flags ≠ 0 → R.items ≠ [] → ∀ v,
+      VerifyDone p H S base start fs R mine k 0 42 v → Served p lib post v) :
+    Served p lib post u := by
+  have room := fixed.frame.room fixed.ses (by decide)
+  obtain ⟨pc, r, f, m, fsU⟩ := u
+  obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
+  dsimp only at *
+  subst pcE tls
+  obtain ⟨-, t, path, pcT, tlsT, ⟨t4, t5, t15⟩, t12, same⟩ := acceptedFlag (f := f) (fs := fsU)
+    (fixed.linked.work fixed.ses h.work) room r5
+    (h.cells (32#64, 4, witnessFlag R.flags) (by
+      simp [heldCells, placeCells, swapCells, ruleCells]))
+  have site (pc : Word) (at_ : t.pc = pc) : RunSite fsU R pc t := ⟨⟨at_, tlsT,
+    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩
+  refine .code path ?_
+  by_cases off : witnessFlag R.flags = 0
+  · exact acceptPlain fixed (same.symm ▸ h) held.small clean
+      (site _ (pcT.trans (ite_eq_left off))) (accept (.inl off))
+  · refine acceptProgram fixed (same.symm ▸ h) (same.symm ▸ held) (none off)
+      (site _ (pcT.trans (ite_eq_right off))) fun v site h => ?_
+    refine acceptWitness fixed h held.small clean site fun v one two => ?_
+    by_cases empty : R.items = []
+    · exact accept (.inr empty) v (one empty)
+    · exact reject off empty v (two empty)
+
 end BtcLean.Impl.ISA.X86.ScriptHash
