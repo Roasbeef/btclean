@@ -50,7 +50,7 @@ theorem SplitCondition.observeAt
   have view := item.2.2 pos
   let d := 1
   have fits : d + 1 ≤ 1000 := by decide
-  have slot := ((pushStackOfReturn h env context free clear frame array).atDepth
+  have slot := ((pushStackOfReturn (.of h) env context free clear frame array).atDepth
     (show d < 1003 by omega)).slot
   have high : DisjointRead (base old) 296 (StackPush.slot main d) 24 := by
     rw [← pushTop]

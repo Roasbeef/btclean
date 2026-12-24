@@ -36,7 +36,7 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
 /-- The engine remains on the selected script with an empty
 alternate stack and no conditional, Taproot or minimal-push checks. -/
 def PushFields (m : Memory) (vm index : Word) : Prop :=
-  readLE m (vm + 152) 8 = index ∧ readLE m (vm + 136) 8 = 2 ∧
+  readLE m (vm + 152) 8 = index ∧ readLE m (vm + 136) 8 = scriptCount index ∧
   readLE m (vm + 424) 8 = 0 ∧ readLE m (vm + 360) 8 = 0 ∧
   readLE m (vm + 312) 1 = 0 ∧ readLE m (vm + 328) 8 = 0
 
@@ -56,8 +56,9 @@ theorem AtStep.pushFields
   have keep (off : Word) (fits : off.toNat + 8 ≤ 440) :
       readLE step.mem (vm + off) 8 = readLE s.mem (vm + off) 8 :=
     stored _ _ (by simpa using separate.field off.toNat 8 fits)
+  have two : readLE s.mem (vm + 136) 8 = 2 := by simpa [BitVec.add_assoc] using scripts.2.1
   exact ⟨(keep 152 (by decide)).trans idx,
-    (keep 136 (by decide)).trans (by simpa [BitVec.add_assoc] using scripts.2.1),
+    (keep 136 (by decide)).trans (two.trans (scriptCount_first (by split <;> simp)).symm),
     tap, depth, minimal,
     (keep 328 (by decide)).trans (by simpa [BitVec.add_assoc] using alternate.2.1)⟩
 
@@ -78,7 +79,7 @@ theorem ReadEffects.pushFields
 /-- Another invocation of Step refreshes its own link and receiver
 and preserves the three older loop and wrapper slots. -/
 theorem ReadEffects.refreshCalls (effects : ReadEffects heap t.mem sp vm)
-    (calls : SavedCalls heap sp vm ra) (apart : DisjointRead sp 296 vm 440) :
+    (calls : LoopCalls heap sp vm ra) (apart : DisjointRead sp 296 vm 440) :
     SavedCalls t.mem sp vm ra := by
   have tok := (apart.field 176 88 (by decide)).flip
   have keep (off : Nat) (fits : off + 8 ≤ 296)

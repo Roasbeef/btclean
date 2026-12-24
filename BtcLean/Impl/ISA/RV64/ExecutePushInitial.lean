@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteObjects
 import BtcLean.Impl.ISA.RV64.ExecutePushPath
 import BtcLean.Impl.ISA.RV64.ExecuteReadFirst
 import BtcLean.Impl.ISA.RV64.ExecuteZeroFrame
@@ -84,14 +85,14 @@ theorem pushApart (low : DisjointRead (dispatchBase old) 136 a n)
 /-- The fresh engine and main allocation supply the capacity and
 memory permissions for pushing into the first stack slot. -/
 theorem pushStackOfReturn
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (ctx : ParseInput p live m old (r 27) data capacity bytes)
     (free : StackClear live old) (clear : Clear old vm 440)
     (frame : DispatchStack p live old vm main)
     (array : DisjointRead (dispatchBase old) 472 main (24 * 1003)) :
     PushStack p (dispatchBase old) vm main 0 1003 := by
-  have engine := (returnedFrame success).engine
-  have items := success.2.2.2.2.2.2.2.1
+  have engine := held.engine
+  have items := held.items
   have flag := pushApart (frame.outside _ _ env.protectedFlag env.separate)
     (free _ _ env.protectedFlag env.separate)
   exact ⟨pushRegion frame.read ctx.access.layout.read,

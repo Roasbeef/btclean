@@ -130,7 +130,7 @@ theorem PushAfter.condition
       PushCondition p live m old vm main ra (r 27) (r 10) (r 12).toNat tokens u := by
   have engine := (returnedFrame h).engine
   have data := state.pushData items control h clean
-  have apart := (pushStackOfReturn h env ctx free clear frame array).away
+  have apart := (pushStackOfReturn (.of h) env ctx free clear frame array).away
   have support := frameAccess image ctx
   obtain ⟨w, run, call⟩ := state.drop ctx env images engine size bound
   obtain ⟨a, via, dropped⟩ := call.run (path.trans run)

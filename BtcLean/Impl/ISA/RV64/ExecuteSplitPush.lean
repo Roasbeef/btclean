@@ -55,7 +55,7 @@ theorem PushReady.splitPush
       SplitStack p live m old vm main ra script sigCap (r 10) (r 12) 1 token next t.mem) := by
   obtain ⟨inside, parsed, ⟨lo, hi⟩, _, bound⟩ := lock.singleRead
   obtain ⟨_, _, t, path, post, item, prior, kept⟩ :=
-    ready.pushControl (.inr rfl) h env images image ctx code dispatch table clear free
+    ready.pushControl (.inr rfl) (.of h) env images image ctx code dispatch table clear free
       frame array (by decide) size inside (by simpa using lock.parses) parsed lo hi bound
   have full : 0 + next.byteSize = pk.length := by
     have consumed := (Script.Token.read_consumes parsed).2.2.2

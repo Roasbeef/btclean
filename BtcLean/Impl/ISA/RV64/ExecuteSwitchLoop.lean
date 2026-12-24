@@ -62,7 +62,7 @@ theorem FirstPush.beforeSwitchHolding
     req.beginHolding success env image ctx clear free clearPair away frame array
       nonempty size parsed
   rw [suffix] at seq
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   have engine := (returnedFrame success).engine
   obtain ⟨v, loop, cursor, _, within, tailSeq, done, items, next, final⟩ :=
     state.loopKeeping (prior := [token]) (tokens := tokens) (more := []) item.singleton
@@ -76,7 +76,7 @@ theorem FirstPush.beforeSwitchHolding
           found.nextStep ctx env images image engine clear size inside enough
         have same := mem.trans stored
         obtain ⟨remaining, _, after, push, post, slot, prev, ctrl, out, effects, pushed⟩ :=
-          ready.pushEffects (.inl rfl) success env images image ctx code dispatch table
+          ready.pushEffects (.inl rfl) (.of success) env images image ctx code dispatch table
             clear free frame array (by omega) size inside whole read lo hi bounded
         have stack := h.atDepth (i := depth) (by omega)
         have extra := pushed.switchStored effects (initial := u.mem)

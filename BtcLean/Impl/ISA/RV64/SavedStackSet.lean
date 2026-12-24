@@ -51,7 +51,8 @@ private theorem setEnter (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack 
       t.regs 1 = btcdRV64SetStackBase + 52 ∧ t.regs 2 = w + 192 ∧ t.regs 27 = r 27 ∧
       t.regs 10 = st ∧ t.regs 11 = word k ∧ Framed m t.mem w 336 ∧
       readLE t.mem (w + 192) 8 = r 1 ∧ readLE t.mem (w + 312) 8 = st ∧
-      readLE t.mem (w + 320) 8 = data ∧ readLE t.mem (w + 328) 8 = word n := by
+      readLE t.mem (w + 320) 8 = data ∧ readLE t.mem (w + 328) 8 = word n ∧
+      readLE t.mem (w + 304) 8 = readLE m (w + 304) 8 := by
   have base : btcdRV64SetStackBase = btcdRV64SetStackBase + 0 := (plus_zero _).symm
   rw [base]
   rv_window mapped ex
@@ -87,7 +88,7 @@ private theorem setEnter (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack 
   have now := (kept _ _ away).trans count
   simp only [BitVec.ofNat_eq_ofNat] at now ⊢
   rw [now]
-  refine ⟨_, .refl, rfl, rfl, rfl, rfl, arg, rfl, kept, ?_, ?_, ?_, Scan.read_eight _ _ _⟩ <;>
+  refine ⟨_, .refl, rfl, rfl, rfl, rfl, arg, rfl, kept, ?_, ?_, ?_, Scan.read_eight _ _ _, ?_⟩ <;>
     simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]
 
 /-- After DropN, setStack reads its arguments back, pushes the headers and
@@ -174,7 +175,7 @@ theorem setStack_run (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
       DisjointRead (st + 8) 8 data (24 * n)) :
     CheckedArrives p ⟨btcdRV64SetStackBase, r, m⟩ fun t => t.pc = r 1 ∧ t.regs 2 = w + 304 ∧
       t.regs 27 = r 27 ∧ readLE t.mem (st + 8) 8 = word n ∧ Refilled m t.mem w st q n ∧
-      Placed m t.mem q data n := by
+      Placed m t.mem q data n ∧ readLE t.mem (w + 304) 8 = readLE m (w + 304) 8 := by
   have ordered : (w + 128).toNat ≤ (w + 192).toNat ∧ (w + 192).toNat ≤ (w + 304).toNat := by
     have := write.1
     simp only [BitVec.toNat_add, BitVec.reduceToNat]
@@ -188,11 +189,11 @@ theorem setStack_run (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
     simpa using h.storeField 0 208 (by decide)
   have length8 : DisjointRead w 336 (st + 8) 8 := away.field 8 8 (by decide)
   obtain ⟨⟨pc, r1, m1⟩, enter, at_, link1, sp1, g1, arg1, count1, frame, ret, slot1, slot2,
-      slot3⟩ :=
+      slot3, outer0⟩ :=
     setEnter mapped ex safe stack arg src size write site.aligned site.guard.1
       (room.trans_le (ordered.1.trans ordered.2)) (Spend.rvSlot site.record.1 site.record.2.1
           (by decide) (by decide) (by decide)) length8 fields.2.1
-  dsimp only at at_ link1 sp1 g1 arg1 count1 frame ret slot1 slot2 slot3
+  dsimp only at at_ link1 sp1 g1 arg1 count1 frame ret slot1 slot2 slot3 outer0
   subst pc
   obtain ⟨⟨pc, r2, m2⟩, empty, at_, sp2, g2, length, outer, cleared⟩ :=
     dropN_run (m := m1) (r := r1) (n := k) (by rw [g1]; exact site)
@@ -229,7 +230,9 @@ theorem setStack_run (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
       ((now barrier.1 barrier.2.2).trans off) source sourceAligned target site.array.2 code
       barrier.2 header ⟨out, linkAway⟩ apart.2
   refine ⟨t, enter.trans (empty.trans fill), pc, sp, thread.trans (g2.trans g1), count,
-    fun a j one two three => (filled a j three two).trans (now one two), fun j lt x mem => ?_⟩
+    fun a j one two three => (filled a j three two).trans (now one two), fun j lt x mem => ?_,
+    (filled _ _ (frameAway.field 304 8 (by decide)) (length8.flip.field 304 8 (by decide))).trans
+      ((own (off := 304) (by decide) (by decide)).trans outer0)⟩
   have ⟨fit, _, _⟩ := small_x mem
   refine (placed j lt x mem).trans ?_
   rw [cell mem]

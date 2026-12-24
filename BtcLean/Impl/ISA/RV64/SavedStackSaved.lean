@@ -24,5 +24,7 @@ structure Saved (m heap : Memory) (f ra st : Word) (n : Nat) : Prop where
   count : readLE heap (f + 32) 8 = word n
   /-- The stack object. -/
   arg : readLE heap (f + 48) 8 = st
+  /-- The return address of the caller is unchanged. -/
+  outer : readLE heap (f + 40) 8 = readLE m (f + 40) 8
 
 end BtcLean.Impl.ISA.RV64.SavedStack

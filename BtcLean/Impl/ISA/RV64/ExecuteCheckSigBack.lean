@@ -36,12 +36,20 @@ def CallersKept (live : Word → Prop) (old vm : Word) (m heap : Memory) : Prop 
     readLE heap (vm + word off) n = readLE m (vm + word off) n) ∧
   Preserved live old 296 m heap
 
-/-- After a nil return of the opcode, Step continues behind the opcode with the
-new stack depth. -/
-theorem HandlerFrame.back
+/-- After a nil return of an opcode to any site of the dispatcher, Step
+continues behind the opcode with the new stack depth. -/
+theorem HandlerFrame.returned
     (at_ : HandlerFrame p live m old vm main ra g data index bytes pos capacity.toNat d
       ordinal count step w)
-    (pc : t.pc = btcdRV64DispatchOpcodeBase + 2760) (top : t.regs 2 = dispatchBase old)
+    (leave : ∀ {r : Nat → Word} {heap : Memory}, t = ⟨t.pc, r, heap⟩ →
+      Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode heap →
+      r 2 = dispatchBase old →
+      readLE heap (dispatchBase old) 8 = btcdRV64ExecuteOpcodeBase + 690 →
+      DataAccess p.readable (dispatchBase old) 8 →
+      RunToRet (some p) ⟨t.pc, r, heap⟩ (fun u =>
+        u.pc = btcdRV64ExecuteOpcodeBase + 690 ∧ u.regs 2 = dispatchBase old + 104 ∧
+        u.regs 27 = r 27 ∧ u.mem = heap ∧ u.regs 10 = r 10 ∧ u.regs 11 = r 11))
+        (top : t.regs 2 = dispatchBase old)
     (thread : t.regs 27 = g) (nil : t.regs 10 = 0 ∧ t.regs 11 = 0)
     (callers : CallersKept live old vm w.mem t.mem)
     (header : SliceAt t.mem (vm + 288) main (word depth) 1003)
@@ -55,8 +63,7 @@ theorem HandlerFrame.back
     CheckedArrives p t (fun u => u.mem = t.mem ∧ PushAfter live m old vm main ra g data index
       bytes (pos + 1) capacity.toNat depth ordinal (count + 1) u) := by
   obtain ⟨pc', r, heap⟩ := t
-  dsimp only at pc top thread nil callers header ⊢
-  subst pc
+  dsimp only at top thread nil callers header ⊢
   obtain ⟨link, upper, engine, same⟩ := callers
   have kept : Preserved live old 296 m heap := at_.kept.trans same
   have second : readLE heap (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 :=
@@ -69,8 +76,8 @@ theorem HandlerFrame.back
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   obtain ⟨before1, ⟨_, r1, m1⟩, path1, -, last1, pc1, sp1, g1, mem1, tag1, val1⟩ :=
-    leaveSigDispatch (r := r) (dispatch.after kept).1 dispatch.2.1 top (link.trans at_.links.1)
-      (by decide) (by simpa using read 0 (by decide) (by decide))
+    leave (r := r) (heap := heap) rfl (dispatch.after kept).1 top (link.trans at_.links.1)
+      (by simpa using read 0 (by decide) (by decide))
   dsimp only at pc1 sp1 g1 mem1 tag1 val1
   subst pc1 mem1
   obtain ⟨before2, ⟨_, r2, m2⟩, path2, -, last2, pc2, sp2, g2, mem2, tag2, val2⟩ :=
@@ -123,5 +130,28 @@ theorem HandlerFrame.back
     exact at_.current
   · exact (field _ _ (by decide) (by decide)).trans at_.opcode
   · exact (field _ _ (by decide) (by decide)).trans at_.charged
+
+/-- After a nil return of OP_CHECKSIG, Step continues behind the opcode with the
+new stack depth. -/
+theorem HandlerFrame.back
+    (at_ : HandlerFrame p live m old vm main ra g data index bytes pos capacity.toNat d
+      ordinal count step w)
+    (pc : t.pc = btcdRV64DispatchOpcodeBase + 2760) (top : t.regs 2 = dispatchBase old)
+    (thread : t.regs 27 = g) (nil : t.regs 10 = 0 ∧ t.regs 11 = 0)
+    (callers : CallersKept live old vm w.mem t.mem)
+    (header : SliceAt t.mem (vm + 288) main (word depth) 1003)
+    (env : Setup p live old m) (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (frame : DispatchStack p live old vm main) :
+    CheckedArrives p t (fun u => u.mem = t.mem ∧ PushAfter live m old vm main ra g data index
+      bytes (pos + 1) capacity.toNat depth ordinal (count + 1) u) := by
+  refine at_.returned (fun {r heap} _ mapped top saved link => ?_) top thread nil callers header
+    env image ctx code dispatch frame
+  rw [pc]
+  exact leaveSigDispatch mapped dispatch.2.1 top saved (by decide) link
 
 end BtcLean.Impl.ISA.RV64.Execute

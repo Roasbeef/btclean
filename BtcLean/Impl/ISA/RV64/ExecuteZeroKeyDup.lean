@@ -89,13 +89,15 @@ theorem executeZeroKeyPairDupHolding {sig : Script.Token} {op : UInt8}
   obtain ⟨_, _, _, _, h⟩ := ret
   have read : Script.Token.read 118 pk = some (⟨118, []⟩, pk) := rfl
   obtain ⟨w, path, post, original, copy, prev, ctrl, preserved⟩ :=
-    ready.dupHolding top (.inr rfl) h env images image second code dispatch helper table clear free
+    ready.dupHolding top (.inr rfl) (.of h) env images image second code dispatch helper table clear
+    free
       frame array deep extra space (by decide) (by decide) small (by simp) read rfl
-  have stack := (pushStackOfReturn h env first free clear frame array).atDepth (i := 2) (by decide)
+  have stack := (pushStackOfReturn (.of h) env first free clear frame array).atDepth (i := 2)
+    (by decide)
   have fixed : Locked vm pair s.mem u.mem := ⟨locked, separator⟩
   have allItems := items.keep prev post.kept
   have engine := (returnedFrame h).engine
-  have sep := (pushStackOfReturn h env first free clear frame array).away
+  have sep := (pushStackOfReturn (.of h) env first free clear frame array).away
   obtain ⟨x, run, step, slots, kept, mem⟩ :=
     post.resumeEffect second env images image engine clear sep small
       (by change 1 < (118 :: pk).length; simpa using nextByte) (by simp)

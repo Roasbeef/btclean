@@ -33,8 +33,8 @@ and the newly selected slice, including OP_0 above an existing prefix. -/
 theorem PushReady.pushDataEffects
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -61,18 +61,18 @@ theorem PushReady.pushDataEffects
         AfterPush out (dispatchBase old) vm main (r 27) data d 1003 pos
           capacity.toNat token w) := by
   rcases kind with ⟨lo, hi⟩ | nil
-  · exact ready.pushEffects valid success env images image ctx code dispatch table
+  · exact ready.pushEffects valid held env images image ctx code dispatch table
       clear free frame array space size inside whole parsed lo hi bounded
   have hi : token.opcode.toNat ≤ 78 := by rw [nil]; decide
   obtain ⟨pc, rs, out⟩ := step
   have addr : pc = btcdRV64EngineStepBase := ready.pc
   subst pc
   have tg : rs 27 = r 27 := ready.thread
-  have engine := (returnedFrame success).engine
-  have items := success.2.2.2.2.2.2.2.1
+  have engine := held.engine
+  have items := held.items
   have layout := ReadLayout.ofParser env images image ctx engine clear free
   have access : ReadLayout p (base old) vm (rs 27) data bytes := by rw [tg]; exact layout
-  have h := (pushStackOfReturn success env ctx free clear frame array).atDepth space
+  have h := (pushStackOfReturn held env ctx free clear frame array).atDepth space
   have guard : readLE out (r 27 + 16) 8 = readLE m (r 27 + 16) 8 :=
     ready.kept _ _ image.guard image.apart
   have room : (readLE out (rs 27 + 16) 8).toNat < (base old).toNat := by

@@ -66,7 +66,7 @@ theorem FirstPush.switch
   have engine := (returnedFrame h).engine
   have pairArray := (returnedFrame h).array
   have data := state.pushData item.singleton control h clean
-  have apart := (pushStackOfReturn h env first free clear frame array).away
+  have apart := (pushStackOfReturn (.of h) env first free clear frame array).away
   obtain ⟨v, run, call⟩ := state.drop first env images engine size (by decide)
   obtain ⟨a, via, dropped⟩ := call.run (path.trans run)
     (engine.preserved state.kept (Framed.write (by decide) (fun _ _ _ => rfl)))

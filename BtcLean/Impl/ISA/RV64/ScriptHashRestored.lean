@@ -46,8 +46,9 @@ structure Restored (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I 
   /-- The other engine fields are unchanged. -/
   other : ∀ off k, off + k ≤ 440 → (off + k ≤ 128 ∨ 152 ≤ off) → (off + k ≤ 168 ∨ 176 ≤ off) →
     (off + k ≤ 296 ∨ 304 ≤ off) → readLE heap (vm + word off) k = readLE m (vm + word off) k
-  /-- The part of Step's frame above the argument space is unchanged. -/
-  slots : ∀ off, 48 ≤ off → off + 8 ≤ 296 →
+  /-- The return address of Step and the part of its frame above the argument
+  space are unchanged. -/
+  slots : ∀ off, off = 0 ∨ 48 ≤ off → off + 8 ≤ 296 →
     readLE heap (a.sp + word off) 8 = readLE m (a.sp + word off) 8
 
 end BtcLean.Impl.ISA.RV64.ScriptHash

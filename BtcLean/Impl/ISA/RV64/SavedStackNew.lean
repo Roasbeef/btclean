@@ -19,6 +19,8 @@ structure New (p : Permissions) (H : GoHeap) (a : StackArea) (data : Word) (n : 
     (m heap : Memory) (q : Word) : Prop where
   /-- The array can be read and is aligned. -/
   read : Span p.readable q (24 * n) ∧ q.toNat % 8 = 0
+  /-- The array can be written. -/
+  write : Span p.writable q (24 * n)
   /-- It was free. -/
   fresh : ∀ i, i < 24 * n → ¬H.live m (q + word i)
   /-- It is now in use. -/
@@ -28,5 +30,7 @@ structure New (p : Permissions) (H : GoHeap) (a : StackArea) (data : Word) (n : 
   /-- It holds the headers. -/
   copied : ∀ j, j < n → ∀ x ∈ [(0 : Word), 8, 16],
     readLE heap (q + word (24 * j) + x) 8 = readLE m (data + word (24 * j) + x) 8
+  /-- The word at the stack pointer, the caller's return address, is unchanged. -/
+  link : readLE heap a.sp 8 = readLE m a.sp 8
 
 end BtcLean.Impl.ISA.RV64.SavedStack

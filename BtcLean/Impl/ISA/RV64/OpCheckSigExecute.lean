@@ -120,7 +120,7 @@ theorem execute_served
   refine Responds.conversion via (.code path (result.bind fun t done => ?_))
   have data := returnedFrame success
   have engine := data.engine
-  have stack := (pushStackOfReturn success env second free clear frame array).atDepth
+  have stack := (pushStackOfReturn (.of success) env second free clear frame array).atDepth
     (i := prior.length) (by omega)
   have mainItems := success.2.2.2.2.2.2.2.1
   have around := (here.around.stored 296 (word prior.length) (by decide)).1

@@ -84,7 +84,7 @@ theorem executeKeyPushPairDupHolding {sig key : Script.Token}
   have clear := (objectsClear ret apart).1
   obtain ⟨_, _, _, _, h⟩ := ret
   have engine := (returnedFrame h).engine
-  have sep := (pushStackOfReturn h env first free clear frame array).away
+  have sep := (pushStackOfReturn (.of h) env first free clear frame array).away
   obtain ⟨x, run, step, slots, kept, mem⟩ :=
     post.resumeEffect second env images image engine clear sep small (by simp [nextByte])
       (by simp)

@@ -30,7 +30,7 @@ open BtcLean.Impl.ISA.RV64.SavedStack
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop} {m heap : Memory}
+variable {p : Permissions} {H : GoHeap} {a : StackArea} {I J : Word → Prop} {m heap : Memory}
   {r : Nat → Word} {vm main q data cap g buf icap : Word} {n d : Nat} {item bytes : List UInt8}
 
 /-- The opcode tables among the inputs. -/
@@ -54,6 +54,14 @@ theorem Tables.after (t : Tables p I data bytes m) (same : ∀ x, I x → heap x
       btcdRV64OpcodesBase btcdRV64SuccessBase 0 :=
     ⟨front t.records (by decide), front t.records (by decide), t.slot, t.records, t.hits⟩
   exact { t with live := input.tables same t.live }
+
+/-- More inputs. -/
+theorem Tables.mono (t : Tables p I data bytes m) (wide : ∀ x, I x → J x) :
+    Tables p J data bytes m :=
+  { t with
+    slot := t.slot.mono wide
+    records := t.records.mono wide
+    hits := t.hits.mono wide }
 
 /-- The parser can work below Step's frame. -/
 theorem parseAccess (f : GoFrame p H a g I m m) (deep : 328 ≤ a.depth) (slots : 296 ≤ a.top)
@@ -89,16 +97,6 @@ theorem parseAccess (f : GoFrame p H a g I m m) (deep : 328 ≤ a.depth) (slots 
   · exact tiny f.guard.2.2
   · exact ⟨tiny script, tiny tables.slot, tiny tables.records, tiny tables.hits⟩
   · exact tiny barrier
-
-private theorem popped_link {w link : Word} (apart : DisjointRead w 208 vm 440) :
-    readLE (popped m w vm link d) (w + 160) 8 = link := by
-  have frame : DisjointRead w 160 (w + 160) 8 := by
-    simpa using DisjointRead.atOffsets w (dst := 0) (src := 160) (width := 160) (count := 8)
-      (by decide)
-  have length : DisjointRead (vm + 288 + 8) 8 (w + 160) 8 := by
-    rw [BitVec.add_assoc]
-    exact (apart.flip.storeField 296 8 (by decide)).field 160 8 (by decide)
-  exact (Execute.poppedAt_read d frame length _ _).trans (Scan.read_eight ..)
 
 private theorem popped_count {w link : Word} :
     readLE (popped m w vm link d) (vm + 296) 8 = word d := by
@@ -175,12 +173,13 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
     rw [StackPush.slot, word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have engine1 : SliceAt m1 (vm + 288) main (word (d + 1)) 1003 ∧ readLE m1 (vm + 152) 8 = 2 ∧
-      readLE m1 (vm + 136) 8 = 2 ∧ readLE m1 (vm + 424) 8 = 0 := by
+      readLE m1 (vm + 136) 8 = 2 ∧ readLE m1 (vm + 424) 8 = 0 ∧
+      readLE m1 (vm + 160) 8 = 0 ∧ readLE m1 (vm + 376) 8 = 0 := by
     rw [mem1]
     simp only [SliceAt, BitVec.add_assoc] at stack ⊢
     simp (disch := decide) only [checking, Execute.resetCounters, DisjointRead.read_field,
       Scan.read_eight]
-    exact ⟨stack, trivial, index.2, untapped⟩
+    exact ⟨stack, trivial, index.2, untapped, trivial, trivial⟩
   have last1 : SliceAt m1 (StackPush.slot main d) buf (word item.length) icap := by
     have h := rowGap
     refine ⟨(keep1 (h.field 0 8 (by decide))).trans last.1,
@@ -196,7 +195,7 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
     (cap := icap) (item := item) (check.now f1) check.1 (under (off check.2.1)) (pop.now f1) pop.1
     (under (off pop.2.1)) (nip.now f1) nip.1 (under (off nip.2.1)) low208 view208 align1
     (sp1.trans (down 208).symm) ?_ ?_ ?_ guard1 own.read own.write align (under own.off) a10 a11
-    ⟨engine1.2.1, engine1.2.2.1⟩ engine1.2.2.2 bound engine1.1 row rowAligned (under rowOff) last1
+    ⟨engine1.2.1, engine1.2.2.1⟩ engine1.2.2.2.1 bound engine1.1 row rowAligned (under rowOff) last1
     result.2 limit (under (off result.1)) (code result.1)
     fun j hj => (f1.same _ (result.1.2 j hj)).trans (view j hj)) ?_
   · rw [base 208 (by omega)]
@@ -303,7 +302,7 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
   have access := parseAccess f4.rebase deep slots ⟨parser.1, parser.2.1, parser.now f4⟩
     ⟨next.1, next.2.1, next.now f4⟩ tables4 barrier.1 barrier.2.1 script
   have g4' : r4 27 = g := g4.trans (g3.trans (g2.trans (g1.trans thread)))
-  obtain ⟨before, t, run, -, final, ⟨back, sp5, g5, nil, -⟩, -, kept⟩ :=
+  obtain ⟨before, t, run, -, final, ⟨back, sp5, g5, nil, -⟩, outer, kept⟩ :=
     Parse.returns_complete (sp := a.sp - word 224) (r := r4) (m := m4) (bytes := bytes)
       (by rw [g4', d11]; exact access) (parser.now f4) (next.now f4) (sp4.trans (down 224).symm)
       d10 d12 (by rw [link4]; decide) (by
@@ -350,8 +349,8 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
     (slot5 off above fits).trans h
   refine ⟨t, run.tail final, back.trans link4, sp5.trans (down 224), g5.trans g4', nil, f5,
     by simpa using ((grown1.trans grown2).trans grown4).trans grown5,
-    fun x away far => ?_, ?_, ?_, fun off k fits x1 x2 x3 => ?_, ⟨?_, ?_, ?_⟩,
-    fun off lo fits => ?_⟩
+    fun x away far => ?_, ?_, ?_, ⟨?_, ?_⟩, fun off k fits x1 x2 x3 => ?_, ⟨?_, ?_, ?_⟩,
+    ?_, fun off lo fits => ?_⟩
   · refine (byte5 x away).trans ((spare4 x away).trans ((outer2 x away far).trans ?_))
     refine Changes.framed writes1 (List.mem_singleton_self _) x fun r mem => ?_
     obtain rfl := List.mem_singleton.mp mem
@@ -359,6 +358,10 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
   · exact (field5 152 8 (by decide)).trans
       ((field2 152 8 (by decide) (by decide)).trans engine1.2.1)
   · exact (field5 296 8 (by decide)).trans count2
+  · exact (field5 160 8 (by decide)).trans
+      ((field2 160 8 (by decide) (by decide)).trans engine1.2.2.2.2.1)
+  · exact (field5 376 8 (by decide)).trans
+      ((field2 376 8 (by decide) (by decide)).trans engine1.2.2.2.2.2)
   · exact (field5 off k fits).trans (field off k fits x1 x2 x3)
   · refine own4 216 _ ?_ (by decide) (by decide)
     rw [mem4]
@@ -371,6 +374,14 @@ theorem redeemRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m)
   · refine own4 112 _ ?_ (by decide) (by decide)
     rw [mem4]
     simp (disch := decide) only [redeeming, Scan.read_eight, word, BitVec.ofNat_eq_ofNat]
+  · rw [show (224 : Word) = word 224 from rfl, down 224] at outer
+    have first := slot2 0 (by decide)
+    rw [show a.sp + word 0 = a.sp + 0 from rfl] at first
+    refine outer.trans (Eq.trans ?_ (by simpa using first))
+    have at_ : readLE m4 (a.sp + 0) 8 = readLE m2 (a.sp + 0) 8 := by
+      rw [mem4]
+      simp (disch := decide) only [redeeming, DisjointRead.read_field]
+    simpa using at_
   · refine (slot5 off (by omega) fits).trans (Eq.trans ?_ (slot2 off fits))
     have away (c : Nat) (hc : c + 8 ≤ 224) :
         DisjointRead (a.sp + BitVec.ofNat 64 c) 8 (a.sp + word off) 8 := by

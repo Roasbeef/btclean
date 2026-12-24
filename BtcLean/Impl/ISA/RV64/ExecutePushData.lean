@@ -73,11 +73,12 @@ theorem PushAfter.pushData
     (items : PushItems p live m old main data n tokens t.mem)
     (control : PushControl vm s.mem t.mem)
     (h : Success p live old vm pair m r script len sigCap main alt s)
-    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0) :
+    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
+    (two : scriptCount index = 2 := by decide) :
     PushData p live m old vm main ra data index n tokens t.mem := by
   have model := (returnedFrame h).bytes
   obtain ⟨flags, mark⟩ := modelFlags m vm pair script len sigCap r main alt
-  refine ⟨state.calls, ⟨state.fields.1, state.fields.2.1, ?_, ?_, state.fields.2.2.1⟩,
+  refine ⟨state.calls, ⟨state.fields.1, state.fields.2.1.trans two, ?_, ?_, state.fields.2.2.1⟩,
     ?_, state.header, items, state.kept⟩
   · exact control.2.1.trans ((model.read 82 1 (by decide)).trans mark)
   · exact control.2.2.trans ((model.read 392 8 (by decide)).trans (completed_noWitness ..))

@@ -111,8 +111,8 @@ theorem PushAfter.loopUntil {more : List Script.Token}
     (done : PushAfter live m old vm main ra (r 27) data index bytes pos capacity.toNat
       prior.length (prior.length - 1) 0 t)
     (items : PushItems p live m old main data capacity.toNat prior t.mem)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -136,14 +136,14 @@ theorem PushAfter.loopUntil {more : List Script.Token}
         (prior ++ tokens).length ((prior ++ tokens).length - 1) 0 w ∧
       PushItems p live m old main data capacity.toNat (prior ++ tokens) w.mem ∧
       PushControl vm t.mem w.mem) := by
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn held env ctx free clear frame array
   obtain ⟨w, path, atByte, sum, within, tailSeq, after, allItems, ctrl, _⟩ :=
     done.loopKeeping items offset fits positive seq count (fun _ => True) trivial (by
       intro u atByte depth item tail found _ enough inside whole read lo hi bounded
       obtain ⟨v, path, ready, prev, first⟩ := found.resumeControl ctx env images image
-        (returnedFrame success).engine clear h.away size inside enough
+        held.engine clear h.away size inside enough
       obtain ⟨remaining, _, w, run, after, slot, earlier, second⟩ :=
-        ready.pushControl valid success env images image ctx code dispatch table clear free
+        ready.pushControl valid held env images image ctx code dispatch table clear free
           frame array (by omega) size inside whole read lo hi bounded
       exact ⟨remaining, w, path.trans run, after, slot,
         fun i hi off fits => (earlier i hi off fits).trans (prev i hi off fits),
@@ -157,8 +157,8 @@ theorem PushAfter.loopControl
     (done : PushAfter live m old vm main ra (r 27) data index bytes pos capacity.toNat
       prior.length (prior.length - 1) 0 t)
     (items : PushItems p live m old main data capacity.toNat prior t.mem)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -181,7 +181,7 @@ theorem PushAfter.loopControl
       PushItems p live m old main data capacity.toNat (prior ++ tokens) w.mem ∧
       PushControl vm t.mem w.mem) := by
   obtain ⟨w, run, cursor, _, within, suffix, after, allItems, ctrl⟩ :=
-    done.loopUntil (tokens := tokens) (more := []) items valid success env images image ctx code
+    done.loopUntil (tokens := tokens) (more := []) items valid held env images image ctx code
       dispatch table clear free frame array size offset fits positive
       (by simpa using seq) (by omega)
   have endPos := congrArg List.length (suffix.nil_iff.mpr rfl)
@@ -196,8 +196,8 @@ theorem PushAfter.loop
     (done : PushAfter live m old vm main ra (r 27) data index bytes pos capacity.toNat
       prior.length (prior.length - 1) 0 t)
     (items : PushItems p live m old main data capacity.toNat prior t.mem)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -219,7 +219,7 @@ theorem PushAfter.loop
         (prior ++ tokens).length ((prior ++ tokens).length - 1) 0 w ∧
       PushItems p live m old main data capacity.toNat (prior ++ tokens) w.mem) := by
   obtain ⟨w, path, result, stack, _⟩ :=
-    done.loopControl items valid success env images image ctx code dispatch table clear free
+    done.loopControl items valid held env images image ctx code dispatch table clear free
       frame array size offset fits positive seq count
   exact ⟨w, path, result, stack⟩
 

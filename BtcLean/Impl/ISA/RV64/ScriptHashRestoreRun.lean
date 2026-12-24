@@ -141,9 +141,19 @@ theorem restoreRun (grow : GrowsList p lib H) (f : GoFrame p H a g I m m)
   have field (off k : Nat) (fits : off + k ≤ 440) :
       readLE u (vm + word off) k = readLE m (vm + word off) k :=
     same (own.safe.field off k fits) (own.off.field off k fits)
-  have slot (off : Nat) (low : 48 ≤ off) (fits : off + 8 ≤ 296) :
-      readLE u (a.sp + word off) 8 = readLE m (a.sp + word off) 8 :=
-    frameKept f keep low (by omega)
+  have slot (off : Nat) (low : off = 0 ∨ 48 ≤ off) (fits : off + 8 ≤ 296) :
+      readLE u (a.sp + word off) 8 = readLE m (a.sp + word off) 8 := by
+    rcases low with rfl | low
+    · refine Taproot.read_kept (P := fun x => ∃ i, i < 8 ∧ x = a.sp + word i) ?_
+        ⟨(area 0 8 (by decide)).2.1, fun i hi => ⟨i, hi, by simp [word]⟩⟩
+      rintro x ⟨i, hi, rfl⟩
+      refine reply.kept _ (by dsimp only; rw [sp1]; exact f.used.area.2 i (by omega)) ?_
+      have := a.sp.isLt
+      dsimp only
+      rw [sp1, word, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_add,
+        BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+      omega
+    exact frameKept f keep low (by omega)
   have wide : StackArea.Step H a (H.charge 96) m u :=
     ⟨keep.grown, fun x safe off => keep.kept x safe (narrow x off)⟩
   have f2 := GoFrame.stepped f wide
@@ -290,10 +300,10 @@ theorem restoreRun (grow : GrowsList p lib H) (f : GoFrame p H a g I m m)
   · exact itemsEngine.field 288 24 (by decide)
   · exact (below336 (front items.off (by omega))).flip
   · exact ⟨below336 (off source.1), itemsText source.1, length (code source.1)⟩
-  rintro ⟨pc, r4, z⟩ ⟨at4, sp4, g4, count, rest, placed⟩
-  dsimp only at at4 sp4 g4 count rest placed
+  rintro ⟨pc, r4, z⟩ ⟨at4, sp4, g4, count, rest, placed, outerZ⟩
+  dsimp only at at4 sp4 g4 count rest placed outerZ
   rw [link3] at at4
-  rw [down] at sp4
+  rw [down] at sp4 outerZ
   subst pc
   have byteZ (x : Word) (away : a.Off x) (far : 440 ≤ (x - vm).toNat)
       (miss : 24 * n ≤ (x - main).toNat) : z x = v x := by
@@ -308,9 +318,10 @@ theorem restoreRun (grow : GrowsList p lib H) (f : GoFrame p H a g I m m)
   obtain ⟨f4, grown4⟩ := f3.quiet
     (fun x mine => byteZ x (f.held.records x mine) (own2.records mine) (big (items2.records mine)))
     fun x mem => byteZ x (f.off x mem) (own.apart x mem) (big (items.apart x mem))
-  have slotZ (off : Nat) (low : 48 ≤ off) (fits : off + 8 ≤ 296) :
+  have slotZ (off : Nat) (low : off = 0 ∨ 48 ≤ off) (fits : off + 8 ≤ 296) :
       readLE z (a.sp + word off) 8 = readLE m (a.sp + word off) 8 := by
-    have clear : DisjointRead (a.sp - word 304) 336 (a.sp + word off) 8 := by
+    have clear (low : 48 ≤ off) :
+        DisjointRead (a.sp - word 304) 336 (a.sp + word off) 8 := by
       have := f.held.base f.held.read |>.1
       intro i hi
       rw [BitVec.toNat_sub, base, BitVec.toNat_add, BitVec.toNat_add, word, BitVec.toNat_ofNat,
@@ -320,8 +331,11 @@ theorem restoreRun (grow : GrowsList p lib H) (f : GoFrame p H a g I m m)
     have headers : DisjointRead main (24 * n) (a.sp + word off) 8 := by
       simpa using (items.frame f (off := off) (l := 8) (by omega)).flip.storeField 0 (24 * n)
         (by omega)
-    refine (rest _ _ clear (length engine) headers).trans
-      (Eq.trans ?_ (slot off low fits))
+    have same : readLE z (a.sp + word off) 8 = readLE v (a.sp + word off) 8 := by
+      rcases low with rfl | low
+      · simpa [word] using outerZ
+      exact rest _ _ (clear low) (length engine) headers
+    refine same.trans (Eq.trans ?_ (slot off low fits))
     exact Taproot.read_kept (P := fun x => 440 ≤ (x - vm).toNat ∧ 96 ≤ (x - arr).toNat)
       (fun x mem => byte x mem.1 (small mem.2))
       ⟨(area off 8 fits).2.1, fun i hi => ⟨engine i hi, by

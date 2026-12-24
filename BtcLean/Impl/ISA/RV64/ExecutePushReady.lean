@@ -48,7 +48,7 @@ structure PushReady (live : Word → Prop) (m : Memory)
   /-- The selected script and push conditions are unchanged. -/
   fields : PushFields t.mem vm index
   /-- The saved caller links and receiver slots are intact. -/
-  calls : SavedCalls t.mem (base old) vm ra
+  calls : LoopCalls t.mem (base old) vm ra
   /-- The main header records the new stack depth. -/
   header : SliceAt t.mem (vm + 288) main (word d) 1003
   /-- The tokenizer is ready at the cursor after the push. -/
@@ -92,8 +92,8 @@ theorem PushAfter.updated
   refine ⟨pc, link, top, ptr, tg, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp (disch := decide) only [PushFields, same, DisjointRead.read_field]
     exact h.fields
-  · simp (disch := decide) only [SavedCalls, saved]
-    exact h.calls
+  · simp (disch := decide) only [LoopCalls, saved]
+    exact ⟨h.calls.2.1, h.calls.2.2.2⟩
   · simp (disch := decide) only [same, SliceAt, BitVec.add_assoc, DisjointRead.read_field]
     simpa only [SliceAt, BitVec.add_assoc] using h.header
   · rw [same]

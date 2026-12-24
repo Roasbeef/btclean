@@ -70,13 +70,13 @@ theorem FirstPush.beforeSwitchPair {op : UInt8} {tail : List UInt8}
     exact (Spend.parses_cons op tail).mpr ⟨_, _, second, Spend.parses_nil⟩
   rw [List.drop_eq_getElem_cons inside] at suffix
   obtain ⟨rfl, rfl⟩ := List.cons.inj suffix
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   have engine := (returnedFrame success).engine
   obtain ⟨_, _, path, _, last, _, _, _, _, _, _, stored, step, go, mem, ready⟩ :=
     state.nextStep ctx env images image engine clear size inside (by decide)
   have same := mem.trans stored
   obtain ⟨remaining, _, after, push, post, slot, prev, ctrl, out, effects, pushed⟩ :=
-    ready.pushDataEffects (.inl rfl) success env images image ctx code dispatch table
+    ready.pushDataEffects (.inl rfl) (.of success) env images image ctx code dispatch table
       clear free frame array (by decide) size inside whole second kind bound
   have stack := h.atDepth (i := 1) (by decide)
   have extra := pushed.switchStored effects (initial := w.mem)
