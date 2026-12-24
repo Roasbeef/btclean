@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.BufferNew
 import BtcLean.Impl.ISA.RV64.BlockWindow
 import BtcLean.Impl.ISA.RV64.TaprootStage
 import BtcLean.Impl.ISA.TaprootModes
@@ -89,29 +90,8 @@ theorem allocate (h : Ready p H sp g depth I start start (here + 142) (saved lin
       (cost + H.charge 40) 0 [] t → Served p lib post t) : Served p lib post s := by
   refine .block (check h env) fun u ⟨hu, u1, u10⟩ => ?_
   refine hu.make env.texts .buffer (env.types _) env.makes env.deep u1 (by decide) u10
-    (of_decide_eq_true rfl) room fun t o t10 align own _ zero _ ht => next t o t10 ?_
-  obtain ⟨own, free⟩ := own _ (List.mem_singleton_self _)
-  have clear (off : Nat) (fits : off + 8 ≤ 40) : readLE t.mem (o + word off) 8 = 0 := by
-    have byte (j : Nat) (hj : j < 8) : t.mem (o + word off + BitVec.ofNat 64 j) = 0 := by
-      rw [BitVec.add_assoc, show word off + BitVec.ofNat 64 j = word (off + j) from
-        (BitVec.ofNat_add off j).symm]
-      exact zero _ (by change off + j < 40; omega)
-    simp only [readLE, byte 0 (by decide), byte 1 (by decide), byte 2 (by decide),
-      byte 3 (by decide), byte 4 (by decide), byte 5 (by decide), byte 6 (by decide),
-      byte 7 (by decide)]
-    decide
-  have none {P : Word → Prop} : Span P 0 (0 : Word).toNat :=
-    ⟨by decide, fun _ no => absurd no (Nat.not_lt_zero _)⟩
-  refine ⟨ht.pc, ht.stack, ht.thread, ⟨ht.locals, 0, 0, ?_⟩, Nat.le_refl _⟩
-  exact {
-    head := own
-    data := ⟨none, none, none, none, fun _ _ => Nat.zero_le _⟩
-    aligned := align (by decide)
-    apart := fun _ no => absurd no (Nat.not_lt_zero _)
-    newHead := free
-    newData := fun _ no => absurd no (Nat.not_lt_zero _)
-    holds := ⟨(congrArg (readLE t.mem · 8) (BitVec.add_zero o)).symm.trans (clear 0 (by decide)),
-      clear 8 (by decide), clear 16 (by decide), clear 24 (by decide), Nat.zero_le _, by decide,
-      rfl⟩ }
+    (of_decide_eq_true rfl) room fun t o t10 align own _ zero _ ht => next t o t10
+      ⟨ht.pc, ht.stack, ht.thread, ⟨ht.locals, 0, 0, .empty own (align (by decide)) zero⟩,
+        Nat.le_refl _⟩
 
 end BtcLean.Impl.ISA.RV64.Taproot

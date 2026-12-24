@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.TaprootSeat
 
 namespace BtcLean.Impl.ISA.Taproot
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.Sighash (ScriptPathExtension)
@@ -39,6 +39,10 @@ structure Chosen (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pr
   object : (q, 64) ∈ os
   /-- Its contents. -/
   holds : OptionsAt (fun x => p.readable x ∧ Among I os x) m q x.1 x.2
+  /-- The hash of the annex lies outside the object. -/
+  annex : x.1 ≠ none → DisjointRead q 64 (readLE m (q + 8) 8) 32
+  /-- The leaf hash lies outside the object. -/
+  leaf : x.2 ≠ none → DisjointRead q 64 (readLE m (q + 32) 8) 32
 
 variable {C : GoAssert} {p : Permissions} {H : GoHeap} {a : StackArea} {g q : Word}
   {I : Word → Prop} {start first m heap : Memory} {os rs : List (Word × Nat)} {x : Picked}
@@ -56,6 +60,8 @@ theorem Chosen.empty (own : GoLocals.Fresh p H a I first m [(q, 64)]) (align : q
     Chosen p H a I first [(q, 64)] q (none, none) m where
   fresh := own
   object := .head _
+  annex := fun no => absurd rfl no
+  leaf := fun no => absurd rfl no
   holds := {
     object := Chosen.span own (.head _)
     aligned := align
@@ -75,10 +81,8 @@ theorem Chosen.empty (own : GoLocals.Fresh p H a I first m [(q, 64)]) (align : q
 /-- The selection stays the same if an effect spares the objects. -/
 theorem Chosen.kept (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I start m)
     (e : GoEffect p C H a.sp rs cost m heap) (inputs : ∀ x, I x → ∀ r ∈ rs, r.2 ≤ (x - r.1).toNat)
-    (spare : ∀ r ∈ os, Clear rs r.1 r.2) : Chosen p H a I first os q x heap where
-  fresh r mem := ⟨(h.fresh r mem).1.after e.grown, (h.fresh r mem).2⟩
-  object := h.object
-  holds := h.holds.kept fun y mem => by
+    (spare : ∀ r ∈ os, Clear rs r.1 r.2) : Chosen p H a I first os q x heap := by
+  have same : ∀ y, p.readable y ∧ Among I os y → heap y = m y := fun y mem => by
     rcases mem.2 with mem | ⟨r, mem, near⟩
     · exact e.kept y (f.safe y mem) (inputs y mem)
     have safe := (h.fresh r mem).1.safe.2 _ near
@@ -86,6 +90,18 @@ theorem Chosen.kept (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I s
     rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
       at safe out
     exact e.kept y safe out
+  exact {
+    fresh := fun r mem => ⟨(h.fresh r mem).1.after e.grown, (h.fresh r mem).2⟩
+    object := h.object
+    holds := h.holds.kept same
+    annex := fun some => by
+      rw [show readLE heap (q + 8) 8 = _ from
+        read_kept same (h.holds.object.field 8 8 (by decide))]
+      exact h.annex some
+    leaf := fun some => by
+      rw [show readLE heap (q + 32) 8 = _ from
+        read_kept same (h.holds.object.field 32 8 (by decide))]
+      exact h.leaf some }
 
 /-- The objects become inputs. -/
 theorem Chosen.frame (h : Chosen p H a I first os q x m) (f : GoFrame p H a g I start m) :

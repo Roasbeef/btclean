@@ -108,6 +108,7 @@ const bufferWrite = "bytes.(*Buffer).Write"
 // tag and its two static errors from writable package variables.
 const (
 	bufferWriteByte  = "bytes.(*Buffer).WriteByte"
+	bufferBytes      = "bytes.(*Buffer).Bytes"
 	taprootAssert    = script + ".typeAssert.0"
 	tapSighashTag    = "github.com/btcsuite/btcd/chainhash/v2.TagTapSighash"
 	tapSighashText   = "github.com/btcsuite/btcd/chainhash/v2..gobytes.4"
@@ -155,7 +156,9 @@ var taprootSymbols = []image{
 	{script + "tapLeafHash", "TapLeafHash"},
 	{script + "tapBranchHash", "TapBranchHash"},
 	{"github.com/btcsuite/btcd/chainhash/v2.TaggedHash", "TaggedHash"},
+	{"github.com/btcsuite/btcd/chainhash/v2.HashB", "HashB"},
 	{bufferWriteByte, "BufferWriteByte"},
+	{bufferBytes, "BufferBytes"},
 	{wire + "WriteOutPoint", "WriteOutPoint"},
 	{taprootAssert, "TaprootWriterAssert"},
 	{tapSighashTag, "TapSighashTag"},
@@ -196,7 +199,7 @@ var rv64Trampolines = []string{
 	"runtime.concatstring4-tramp1", "runtime.convT-tramp1",
 	"runtime.morestack_noctxt-tramp1",
 	"runtime.newobject-tramp1", "runtime.makeslice-tramp1", "runtime.memmove-tramp1",
-	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0",
+	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -689,6 +692,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = taproot, symbol
 	case bufferWriteByte + "-tramp0":
 		dst, suffix = taproot, "BufferWriteByteTrampoline"
+	case bufferBytes + "-tramp0":
+		dst, suffix = taproot, "BufferBytesTrampoline"
 	case bufferWrite + "-tramp0":
 		dst, suffix = segwit, "BufferWriteTrampoline"
 	case "ECDSAParseError", "ECDSAParseText", "ScriptErrorType", "ScriptErrorPointerType":

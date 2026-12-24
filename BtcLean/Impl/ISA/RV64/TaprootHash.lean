@@ -31,7 +31,7 @@ open BtcLean.Script.Sighash.Taproot BtcLean.Serialize
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link list : Word}
-  {D depth e fee price cost i most : Nat} {I J : Word → Prop} {start m : Memory} {s : State}
+  {D depth e low fee price cost i most : Nat} {I J : Word → Prop} {start m : Memory} {s : State}
   {v : Args} {kind : UInt8} {outs : List TxOut} {cs : Choices} {A : StackArea} {tx : Tx}
 
 /-- The program parts serve a callee with more inputs. -/
@@ -120,13 +120,14 @@ private theorem rest {q : Word} {os : List (Word × Nat)} {x : Picked}
       fun j hj was => free j hj (grown.live _ was), hash⟩
 
 /-- calcTaprootSignatureHashRaw returns the BIP341 signature hash of the
-reference, or an error if there is none. -/
+reference, or an error if there is none. Its options may use `low` bytes of
+stack. -/
 theorem run (tools : Tools p lib H (D - 192) I s.mem e fee most)
     (args : Given p I s.mem v kind i outs most) (body_ : tx.body = TxRead.body s.mem v.tx)
-    (offers : Offers p lib H e price I s.mem list cs)
+    (offers : Offers p lib H low price I s.mem list cs)
     (passes : Passes v list (word cs.length) s.regs) (pc : s.pc = here) (stack : s.regs 2 = S)
     (frame : GoFrame p H ⟨S, D, 88⟩ (s.regs 27) I s.mem s.mem)
-    (cached : writerAssert.Cached p H s.mem) (deep : e + 256 ≤ D)
+    (cached : writerAssert.Cached p H s.mem) (deep : e + 256 ≤ D ∧ low + 192 ≤ D)
     (even : s.regs 1 &&& ~~~1 = s.regs 1) (room : totalCost H fee price cs ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       Returned p H ⟨S, D, 88⟩ I s.mem (Script.Sighash.taproot outs tx i kind (picked cs).1
