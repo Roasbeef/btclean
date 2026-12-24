@@ -1197,6 +1197,15 @@ For a nonempty signature the
 retains the signature bytes, its length and capacity, the key pointer
 and zero key length. Both paths start at the same CHECKSIG entry.
 
+With the verifier image installed and the signature nonempty, the
+[x86-64 parser](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParser.lean)
+retains the original three return addresses. Its
+[encoding call](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyEncoding.lean)
+spills the empty key pointer, length and capacity. When DERSIG is set,
+the [length test](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyLength.lean)
+distinguishes prefixes below 8 bytes, above 72 bytes and in between.
+All three sizes exclude the final method byte.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

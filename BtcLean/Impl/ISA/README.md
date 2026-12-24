@@ -3681,6 +3681,12 @@ Checked claims:
   [ReachedCheckSig.invokeZeroKey](X86/EngineWitnessZeroKeyVerifier.lean)
   enters the legacy verifier for a nonempty signature with the
   original bytes, empty key descriptor and live constructor fields.
+* [VerifierCall.parseZeroKey](X86/EngineWitnessZeroKeyParser.lean)
+  follows both x86-64 verifier calls to the byte parser.
+  [EmptyKeyParserCall.encoding](X86/EngineWitnessZeroKeyEncoding.lean)
+  saves the three empty-key words and splits off the method byte.
+  [EmptyKeyEncodingRequest.length](X86/EngineWitnessZeroKeyLength.lean)
+  selects the DERSIG length branch on the remaining signature bytes.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

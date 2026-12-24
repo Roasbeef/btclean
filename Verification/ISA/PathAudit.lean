@@ -3965,6 +3965,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyEqual
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyNext
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyTerminal
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyVerifier
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyEncoding
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyLength
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParser
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -30836,6 +30839,165 @@ run_cmd do
         ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.firstDecode])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the x86-64 parser links, empty-key spills and the DERSIG length test.
+open ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``EngineWitness.WithWitness.EmptyKeyEncodingRequest, [
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.mk]),
+      (``EngineWitness.WithWitness.EmptyKeyEncodingRequest.keySlots, [
+        ``BtcLean.Script.Token.byteSize, ``Btcd.RiscV.readLE,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase, ``ISA.Tokenizer.sliceBase,
+        ``ISA.Tokenizer.sliceCapacity, ``EngineWitness.KeyHash.EncodingSaved,
+        ``EngineWitness.KeyHash.EncodingState.saved, ``EngineWitness.KeyHash.valueFrame,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.parser,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.state,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.keyWords, ``EngineWitness.permissions,
+        ``ISA.X86.State.mem, ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.EmptyKeyEncodingRequest.length, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved, ``ISA.RV64.EngineWitness.Segment,
+        ``ISA.RV64.EngineWitness.outside, ``ISA.RV64.EngineWitness.separate,
+        ``ISA.RV64.Execute.LockRead.apart, ``ISA.RV64.NewEngine.Loaded,
+        ``ISA.RV64.NewEngine.Loaded.after, ``ISA.RV64.Span, ``ISA.Scan.Framed,
+        ``ISA.Scan.Framed.byte, ``ISA.Scan.Framed.write, ``ISA.Spend.ConstructorView.after,
+        ``ISA.Spend.ConstructorView.argument, ``ISA.Spend.btcdFlagArgument,
+        ``ISA.Spend.btcdFlagArgument_der, ``ISA.Spend.btcdFlagArgument_stored,
+        ``ISA.SpendImages.btcdAMD64CheckPubKeyEncoding,
+        ``ISA.SpendImages.btcdAMD64CheckPubKeyEncodingBase,
+        ``ISA.SpendImages.btcdAMD64CheckSignatureEncoding,
+        ``ISA.SpendImages.btcdAMD64CheckSignatureEncodingBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase, ``ISA.X86.CheckedArrives,
+        ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace, ``EngineWitness.KeyHash.EncodingState.g,
+        ``EngineWitness.KeyHash.EncodingState.saved, ``EngineWitness.KeyHash.ParserSlice,
+        ``EngineWitness.KeyHash.valueFrame, ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.call,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.code,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.engine,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.fields,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.guard,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.kept,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.link,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.parser,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.prefixBytes,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.sigBytes,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.state,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.signatureGap,
+        ``EngineWitness.WithWitness.SignatureLength,
+        ``EngineWitness.WithWitness.SignatureLength.mk, ``EngineWitness.permissions,
+        ``EngineWitness.readable, ``EngineWitness.writable, ``Execute.EncodingCall,
+        ``Execute.EncodingSite, ``Execute.EncodingSite.load, ``Execute.encodingStack,
+        ``Execute.encodingWrites, ``Execute.signatureLength, ``ISA.X86.State.flags,
+        ``ISA.X86.State.fsBase, ``ISA.X86.State.mem, ``ISA.X86.State.mk, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.EmptyKeyEncodingRequest.mk, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved,
+        ``ISA.RV64.EngineWitness.Segment, ``ISA.RV64.EngineWitness.Segment.image,
+        ``ISA.RV64.NewEngine.Loaded, ``ISA.Spend.ConstructorView,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``EngineWitness.KeyHash.EncodingState, ``EngineWitness.KeyHash.ParserSlice,
+        ``EngineWitness.KeyHash.valueFrame, ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall, ``EngineWitness.permissions,
+        ``Execute.EncodingCall, ``ISA.X86.State.mem, ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.EmptyKeyParserCall, [
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.mk]),
+      (``EngineWitness.WithWitness.EmptyKeyParserCall.encoding, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.Text.Mapped,
+        ``Btcd.RiscV.readLE, ``ISA.RV64.EngineWitness.Segment,
+        ``ISA.RV64.EngineWitness.Segment.image, ``ISA.RV64.EngineWitness.separate,
+        ``ISA.RV64.Execute.LockRead.apart, ``ISA.RV64.NewEngine.Loaded,
+        ``ISA.RV64.NewEngine.Loaded.after, ``ISA.RV64.Span, ``ISA.Spend.ConstructorView.after,
+        ``ISA.Spend.ConstructorView.argument, ``ISA.Spend.btcdFlagArgument,
+        ``ISA.Spend.btcdFlagArgument_hashType,
+        ``ISA.SpendImages.btcdAMD64CheckSignatureEncodingBase,
+        ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase,
+        ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkey,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase, ``ISA.X86.CheckedTrace,
+        ``EngineWitness.KeyHash.EncodingSaved, ``EngineWitness.KeyHash.EncodingState,
+        ``EngineWitness.KeyHash.EncodingState.kept, ``EngineWitness.KeyHash.EncodingState.mk,
+        ``EngineWitness.KeyHash.ParserSlice, ``EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+        ``EngineWitness.KeyHash.ParserSlice.kept, ``EngineWitness.KeyHash.ParserSlice.last,
+        ``EngineWitness.KeyHash.encodingSaved, ``EngineWitness.KeyHash.parserFrame,
+        ``EngineWitness.KeyHash.valueFrame, ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.mk,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.code,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.engine,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.entry,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.fields,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.guard,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.kept,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.links,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.sigBytes,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.signatureGap,
+        ``EngineWitness.permissions, ``EngineWitness.readable, ``EngineWitness.writable,
+        ``Execute.EncodingCall, ``Execute.EncodingCall.frame, ``Execute.callEncodingWith,
+        ``Execute.encodingStack, ``ISA.X86.State.fsBase, ``ISA.X86.State.mem,
+        ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.EmptyKeyParserCall.mk, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved,
+        ``ISA.RV64.EngineWitness.Segment, ``ISA.RV64.EngineWitness.Segment.image,
+        ``ISA.RV64.NewEngine.Loaded, ``ISA.Spend.ConstructorView,
+        ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase,
+        ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase, ``ISA.Tokenizer.sliceBase,
+        ``ISA.Tokenizer.sliceCapacity, ``EngineWitness.KeyHash.ParserPath,
+        ``EngineWitness.KeyHash.ParserSlice, ``EngineWitness.KeyHash.parserFrame,
+        ``EngineWitness.KeyHash.verifierImages, ``EngineWitness.WithWitness.EmptyKeyParserCall,
+        ``EngineWitness.permissions, ``ISA.X86.State.mem, ``ISA.X86.State.pc,
+        ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.VerifierCall.parseZeroKey, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved,
+        ``ISA.RV64.EngineWitness.Segment, ``ISA.RV64.EngineWitness.Segment.Installed,
+        ``ISA.RV64.EngineWitness.Segment.image, ``ISA.RV64.EngineWitness.separate,
+        ``ISA.RV64.Execute.LockRead.apart, ``ISA.RV64.NewEngine.Loaded.after,
+        ``ISA.Scan.Framed, ``ISA.Scan.Framed.byte, ``ISA.Spend.ConstructorView.after,
+        ``ISA.Spend.SplitFixture.parts, ``ISA.Spend.ZeroKeyPush,
+        ``ISA.Spend.ZeroKeyPush.length, ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase,
+        ``ISA.SpendImages.btcdAMD64NipNBase, ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifier,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase, ``ISA.Tokenizer.sliceBase,
+        ``ISA.Tokenizer.sliceCapacity, ``ISA.X86.CheckedStep, ``ISA.X86.CheckedTrace,
+        ``EngineWitness.KeyHash.CheckSigCode.guard, ``EngineWitness.KeyHash.CheckSigPopped,
+        ``EngineWitness.KeyHash.CheckSigPopped.first,
+        ``EngineWitness.KeyHash.CheckSigPopped.invokeParser,
+        ``EngineWitness.KeyHash.CheckSigPopped.path, ``EngineWitness.KeyHash.CheckTake,
+        ``EngineWitness.KeyHash.CheckTaken, ``EngineWitness.KeyHash.KeyTaken,
+        ``EngineWitness.KeyHash.ParserPath, ``EngineWitness.KeyHash.ParserPath.kept,
+        ``EngineWitness.KeyHash.ParserPath.links, ``EngineWitness.KeyHash.ParserPath.saved,
+        ``EngineWitness.KeyHash.ParserSlice, ``EngineWitness.KeyHash.beforeSignature,
+        ``EngineWitness.KeyHash.checkFrame, ``EngineWitness.KeyHash.parserFrame,
+        ``EngineWitness.KeyHash.verifierCode, ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.KeyHash.verifierSegments,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.mk,
+        ``EngineWitness.WithWitness.VerifierCall,
+        ``EngineWitness.WithWitness.VerifierCall.contents,
+        ``EngineWitness.WithWitness.VerifierCall.fields,
+        ``EngineWitness.WithWitness.VerifierCall.kept,
+        ``EngineWitness.WithWitness.VerifierCall.loaded,
+        ``EngineWitness.WithWitness.VerifierCall.path,
+        ``EngineWitness.WithWitness.VerifierCall.words, ``EngineWitness.permissions,
+        ``Execute.BaseCall, ``Execute.BaseCall.engine, ``Execute.BaseCall.frame,
+        ``Execute.BaseCall.link, ``Execute.BaseParserCall, ``Execute.ParserArgs,
+        ``Execute.PushItem.readable, ``Execute.PushItem.source, ``Execute.ValueParserCall,
+        ``Execute.nippedWith, ``Execute.parserSaved, ``Instruction.ret, ``ISA.X86.State.fsBase,
+        ``ISA.X86.State.mem, ``ISA.X86.State.pc, ``ISA.X86.State.regs, ``ISA.X86.UserSpan,
+        ``ISA.X86.firstDecode])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -30852,6 +31014,7 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.keySlots,
     ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.argumentsZeroKey,
     ``ISA.X86.EngineWitness.WithWitness.installedInputsZeroKey,
     ``ISA.X86.EngineWitness.WithWitness.ReturnedZeroKeyHash.origin,
@@ -33540,6 +33703,18 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.Tokenizer.sliceBase,
           ``ISA.Tokenizer.sliceCapacity,
           ``ISA.Scan.Framed.byte] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.keySlots then
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.parser,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.keyWords,
+          ``ISA.Tokenizer.sliceBase,
+          ``ISA.Tokenizer.sliceCapacity] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.X86.Execute.firstZero,
@@ -36330,6 +36505,9 @@ private def xInterpreter : List Name :=
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.keyCallWith,
     ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.encoding,
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.length,
+    ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parseZeroKey,
     ``ISA.X86.EngineWitness.KeyHash.SigStep.rejectZeroKey,
     ``ISA.X86.EngineWitness.WithWitness.ReachedCheckSig.zeroExecuteZeroKey,
     ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.enterWithBound,
@@ -67253,6 +67431,59 @@ private def forEachSpendPath
           ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.callZero,
           ``ISA.X86.EngineWitness.KeyHash.SigStep.rejectZeroKey,
           ``ISA.X86.EngineWitness.ZeroNop.rejectLive,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.encoding then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall,
+          ``ISA.X86.EngineWitness.KeyHash.ParserSlice.last,
+          ``ISA.X86.EngineWitness.KeyHash.ParserSlice.checkedPrefix,
+          ``ISA.X86.EngineWitness.KeyHash.encodingSaved,
+          ``ISA.X86.Execute.callEncodingWith,
+          ``ISA.X86.Execute.EncodingCall.frame,
+          ``ISA.Spend.btcdFlagArgument_hashType] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.Execute.signatureLength,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.length then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.X86.Execute.EncodingSite.load,
+          ``ISA.X86.Execute.signatureLength,
+          ``ISA.Spend.btcdFlagArgument_der,
+          ``ISA.Spend.btcdFlagArgument_stored,
+          ``ISA.Spend.ConstructorView.argument,
+          ``ISA.Scan.Framed.byte] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.Spend.DerFailure.classify,
+          ``ISA.X86.EngineWitness.KeyHash.EncodingEntry.parseKeyAfter,
+          ``ISA.X86.EngineWitness.KeyHash.shaReply,
+          ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.VerifierCall.parseZeroKey then
+      for part in [
+          ``ISA.X86.checked_of_decodeAt,
+          ``ISA.X86.checked_arrives_block,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``ISA.X86.EngineWitness.KeyHash.CheckSigPopped.invokeParser,
+          ``ISA.X86.EngineWitness.KeyHash.ParserPath.links,
+          ``ISA.X86.EngineWitness.KeyHash.ParserPath.saved,
+          ``ISA.X86.EngineWitness.KeyHash.ParserPath.kept,
+          ``ISA.X86.EngineWitness.KeyHash.verifierCode,
+          ``ISA.Spend.ConstructorView.after] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
           ``ISA.X86.EngineWitness.KeyHash.shaReply,
           ``ISA.X86.EngineWitness.KeyHash.parseReply] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
