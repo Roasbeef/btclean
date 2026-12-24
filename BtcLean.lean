@@ -8358,3 +8358,12 @@ import BtcLean.Impl.ISA.X86.WireBodyLoops
 import BtcLean.Impl.ISA.X86.WireBodyInputs
 import BtcLean.Impl.ISA.X86.WireBodyOutputs
 import BtcLean.Impl.ISA.X86.WireBody
+import BtcLean.Impl.ISA.X86.GoParts
+import BtcLean.Impl.ISA.X86.GoGifts
+import BtcLean.Impl.ISA.X86.WirePool
+import BtcLean.Impl.ISA.X86.WireDefer
+import BtcLean.Impl.ISA.X86.WireLend
+import BtcLean.Impl.ISA.X86.WireLends
+import BtcLean.Impl.ISA.X86.WireEncodeBlocks
+import BtcLean.Impl.ISA.X86.WireBorrow
+import BtcLean.Impl.ISA.X86.WireEncode

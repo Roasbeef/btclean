@@ -41,8 +41,9 @@ theorem Kept.above (h : Kept p H L sp g depth I start first l cost m) (low : k <
 
 /-- The stack bound is below the lowest address that the routine tests. -/
 theorem Kept.beyond {j : Nat} (h : Kept p H L sp g depth I start first l cost m) (low : k < L.top)
-    (small : j < k) : (readLE m (g + 16) 8).toNat < (sp + word k - word j).toNat := by
+    (small : j < k) : (readLE m (g + 16) 8).toNat < (sp + word k + -word j).toNat := by
   have bound := h.guard low
+  rw [← BitVec.sub_eq_add_neg]
   have eq : (sp + word k - word j).toNat = (sp + word k).toNat - j :=
     StackArea.below_nat (by omega)
   omega
@@ -74,6 +75,28 @@ macro (name := goOpen) "go_open " user:ident code:ident h:ident text:ident run:i
     l:term:max : tactic =>
   `(tactic| (
     have low := Kept.above (k := $F) $h (by decide) (by decide)
+    have bp : ∀ a : Word, a + word $F - 8 = a + word $B := fun a => below_frame a $B
+    have down : ∀ a : Word, a + word $B - word $B = a := fun a => below_words' a $B
+    x86_block $text
+    simp only [zero_add_word, Runs.stack $run, Runs.thread $run]
+    refine ⟨Canonical.read $user (GoFrame.guard (Kept.frame $h)).2.1, ?_⟩
+    erw [ite_eq_right (Execute.above low)]
+    x86_block $text
+    simp only [Runs.stack $run, bp]
+    refine Kept.put $user $h $code $B 8 (of_decide_eq_true rfl) (by decide)
+      (fun q => read_word _ _ q) fun _ $h $text => ?_
+    go_forget $h $l
+    x86_block $text
+    simp only [zero_add_word, add_zero_word, show ∀ a : Word, a + word $B - ($B : Word) = a from
+      down]
+    clear low bp down))
+
+/-- `go_deep user code h text run F B J l` is `go_open` for a routine that
+compares the address `J` bytes below its stack pointer with the stack bound. -/
+macro (name := goDeep) "go_deep " user:ident code:ident h:ident text:ident run:ident F:num B:num
+    J:num l:term:max : tactic =>
+  `(tactic| (
+    have low := Kept.beyond (k := $F) (j := $J) $h (by decide) (by decide)
     have bp : ∀ a : Word, a + word $F - 8 = a + word $B := fun a => below_frame a $B
     have down : ∀ a : Word, a + word $B - word $B = a := fun a => below_words' a $B
     x86_block $text
