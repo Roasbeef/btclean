@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.AnswerVerdict
+import BtcLean.Impl.ISA.Spend.DataPushes
 import BtcLean.Impl.ISA.Spend.SimpleStep
 import BtcLean.Script.SigOps.Templates
 
@@ -12,7 +13,7 @@ import BtcLean.Script.SigOps.Templates
   Checked claims:
   * `eval_simple_length`: a simple script adds at most one element for each
     token.
-  * The three output scripts are simple.
+  * The three output scripts and all sequences of data pushes are simple.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -98,10 +99,24 @@ theorem SimpleScript.opcode {op : UInt8} (rest : SimpleScript n tail)
     SimpleScript (n + 1) (op :: tail) :=
   .token (Token.read_of_lt (by revert op; decide) tail) (.inr mem) rest
 
+/-- Data pushes. -/
+theorem DataPushes.simple {tokens : List Token} (seq : DataPushes code tokens) :
+    SimpleScript tokens.length code := by
+  induction tokens generalizing code with
+  | nil => exact seq.nil_iff.mpr rfl ▸ .done
+  | cons token tokens ih =>
+    cases code with
+    | nil => exact absurd (seq.nil_iff.mp rfl) (by simp)
+    | cons op rest =>
+      obtain ⟨head, after, more, eq, read, push, _, next⟩ := seq.read
+      obtain ⟨-, rfl⟩ := List.cons.inj eq
+      exact .token read (.inl push) (ih next)
+
 /-- An output that pays to a key. -/
-theorem keyScript_simple (short : data.length < 0x4c) :
-    SimpleScript 2 (pushEncoding data ++ [0xac]) :=
-  (SimpleScript.done.opcode (n := 0) (by decide)).push short
+theorem KeyScript.simple {key : Token} (lock : KeyScript code key) : SimpleScript 2 code := by
+  have push := lock.2.2.1
+  obtain ⟨tail, rfl, read⟩ := lock.read
+  exact .token read (.inl push) (SimpleScript.done.opcode (n := 0) (by decide))
 
 /-- An output that pays to a key hash. -/
 theorem keyHashScript_simple (size : data.length = 20) :
