@@ -68,6 +68,20 @@ theorem Stage.scriptData (fixed : EvalFixed p H lib S base start fs E)
   exact ⟨trail.keeps.owned fixed.owned clear,
     (trail.keeps.argument (size.symm ▸ fixed.owned) (size.symm ▸ clear)).trans fixed.bytes⟩
 
+/-- The same call with another position of the script reader. -/
+def EvalCall.at_ (E : EvalCall) (c : Word) : EvalCall := { E with cursor := c }
+
+/-- The position is no part of the fixed facts. -/
+theorem EvalFixed.at_ (h : EvalFixed p H lib S base start fs E) (c : Word) :
+    EvalFixed p H lib S base start fs (E.at_ c) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
+    h20⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
+    h20⟩
+
+/-- The variables that the script reader leaves alone. -/
+def stillCells (E : EvalCall) : List (Word × Nat × Word) := E.cells.take 25
+
 /-- The payload local gets a new vector. -/
 theorem Stage.payloadRead (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out cap rows [])
@@ -75,7 +89,8 @@ theorem Stage.payloadRead (fixed : EvalFixed p H lib S base start fs E)
     (work : HeapWork H S base heap
       (scriptBlocks new cap' ++ (stackBlocks out cap rows ++ [] ++ mine)) j)
     (payload : ByteVector heap (E.sp + 288#64) new cap' data) :
-    Stage H S base start E mine j heap n new cap' data out cap rows [] := by
+    Stage H S base start (E.at_ (readLE heap (E.sp + 184#64) 8)) mine j heap n new cap' data out
+      cap rows [] := by
   have slots : ∀ r ∈ spots E.sp tokenSlots, Part r E.range := E.slots (by decide)
   have gap (os : List (Word × Nat)) (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
       (far : ∀ o ∈ tokenSlots, ∀ z ∈ os, SlotsApart o z) :
@@ -104,13 +119,23 @@ theorem Stage.payloadRead (fixed : EvalFixed p H lib S base start fs E)
     · exact (h.away ((slots r mem).trans fixed.frame.inside)).2 b (List.mem_append_right _ mem2)
     · exact first r mem b mem2
   obtain ⟨news, before, listed⟩ := h.trail
-  have fit : ∀ o ∈ cellSlots E.cells, (o.1 + 65760#64).toNat + o.2 ≤ 67616 := by
-    simp only [cellSlots, EvalCall.cells, List.map_cons, List.map_nil]
+  have fit : ∀ o ∈ cellSlots (stillCells E), (o.1 + 65760#64).toNat + o.2 ≤ 67616 := by
+    simp only [cellSlots, stillCells, EvalCall.cells, List.take, List.map_cons, List.map_nil]
     decide
-  have far : ∀ o ∈ tokenSlots, ∀ z ∈ cellSlots E.cells, SlotsApart o z := by
-    simp only [cellSlots, EvalCall.cells, List.map_cons, List.map_nil]
+  have far : ∀ o ∈ tokenSlots, ∀ z ∈ cellSlots (stillCells E), SlotsApart o z := by
+    simp only [cellSlots, stillCells, EvalCall.cells, List.take, List.map_cons, List.map_nil]
     decide
-  refine ⟨h.cells.keeps trail.keeps (own _ fit) (gap _ fit far),
+  have still : Cells heap E.sp (stillCells E) :=
+    Cells.keeps (fun v mem => h.cells v (List.mem_of_mem_take mem)) trail.keeps (own _ fit)
+      (gap _ fit far)
+  have cells : Cells heap E.sp (E.at_ (readLE heap (E.sp + 184#64) 8)).cells := by
+    intro v mem
+    change v ∈ stillCells E ++ [(184#64, 8, readLE heap (E.sp + 184#64) 8)] at mem
+    rcases List.mem_append.mp mem with mem | mem
+    · exact still v mem
+    · obtain rfl := List.mem_singleton.mp mem
+      rfl
+  refine ⟨cells,
     (trail.keeps.read (own [(100#64, 4)] (by decide) (E.sp + 100#64, 4) (by simp [spots]))
       (Clear.apart (r := (E.sp + 100#64, 4)) fun r mem =>
         gap [(100#64, 4)] (by decide) (by decide) r mem _ (by simp [spots]))).trans h.count,
@@ -187,12 +212,12 @@ theorem Stage.tokenCall (fixed : EvalFixed p H lib S base start fs E)
 theorem Stage.token (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows [])
     (site : EvalSite fs E (evalEntry + 490) u)
-    (cursor : readLE u.mem (E.sp + 184#64) 8 = E.data + word pos) (inside : pos ≤ E.code.length)
-    (next : ∀ v new cap', EvalSite fs E (evalEntry + 533) v →
-      ReadResult (E.code.drop pos) (E.data + word pos) (readLE v.mem (E.sp + 184#64) 8)
-        (readLE v.mem (E.sp + 180#64) 4) (v.regs 0) →
-      Stage H S base start E mine k v.mem n new cap' (Output.payload (E.code.drop pos)) out cap
-        rows [] → Served p lib post v) : Served p lib post u := by
+    (cursor : E.cursor = E.data + word pos) (inside : pos ≤ E.code.length)
+    (next : ∀ v new cap' c, EvalSite fs E (evalEntry + 533) v →
+      ReadResult (E.code.drop pos) (E.data + word pos) c (readLE v.mem (E.sp + 180#64) 4)
+        (v.regs 0) →
+      Stage H S base start (E.at_ c) mine k v.mem n new cap' (Output.payload (E.code.drop pos))
+        out cap rows [] → Served p lib post v) : Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
   have room' := fixed.frame.room fixed.ses (by decide)
   have object := h.object fixed
@@ -207,17 +232,13 @@ theorem Stage.token (fixed : EvalFixed p H lib S base start fs E)
     (h.cells (136#64, 8, E.sp + 288#64) (by simp [EvalCall.cells])) (f := f) (fs := fsV)
   have keep := link_changes call
   have h1 := h.changes fixed keep (by decide) (by decide)
-  have cursor1 : readLE t.mem (E.sp + 184#64) 8 = E.data + word pos := by
-    refine (keep.read ?_).trans cursor
-    exact Clear.apart (r := (E.sp + 184#64, 8)) fun q mem =>
-      spots_apart (os := [(18446744073709551608#64, 8)]) (zs := [(184#64, 8)]) (by decide) q mem
-        _ (by simp [spots])
+  have cursor1 := (h1.cells (184#64, 8, E.cursor) (by simp [EvalCall.cells])).trans cursor
   have token := h1.tokenCall fixed call (path.direction.trans df) r7 r6 r2 r1 cursor1 inside
   have work := h1.work
   rw [stageBlocks, List.append_assoc] at work
   refine .code path (readToken fixed.ses fixed.frame token (by decide) work
     fun v new cap' back trail work2 read => ?_)
-  exact next v new cap' (.back back frame script) read.result
+  exact next v new cap' _ (.back back frame script) read.result
     (h1.payloadRead fixed trail work2 read.payload)
 
 end BtcLean.Impl.ISA.X86.Interpreter

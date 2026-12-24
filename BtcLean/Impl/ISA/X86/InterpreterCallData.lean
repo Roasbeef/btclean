@@ -46,6 +46,8 @@ structure EvalCall where
   version : Word
   /-- The status word. -/
   err : Word
+  /-- The position of the script reader. -/
+  cursor : Word
 
 namespace EvalCall
 
@@ -60,7 +62,8 @@ def ranges (E : EvalCall) : List (Word × Nat) :=
   E.range :: (E.vec, 24) :: (E.err, 4) :: E.blocks
 
 /-- The local variables that do not change after the prologue. The three
-pointers at 320 belong to the alternative stack, which stays empty. -/
+pointers at 320 belong to the alternative stack, which stays empty. Only
+the script reader changes the cursor at 184. -/
 def cells (E : EvalCall) : List (Word × Nat × Word) :=
   [(66#64, 1, 1), (68#64, 4, 0), (72#64, 8, E.checker), (88#64, 8, E.data), (96#64, 4, 0),
     (104#64, 4, E.flags), (112#64, 4, 4294967295#64), (120#64, 8, E.sp + 184#64),
@@ -68,7 +71,7 @@ def cells (E : EvalCall) : List (Word × Nat × Word) :=
     (152#64, 8, E.err), (160#64, 8, E.vec), (168#64, 4, E.version), (320#64, 8, 0),
     (328#64, 8, 0), (336#64, 8, 0), (1784#64, 8, E.guard), (1800#64, 8, E.g 3),
     (1808#64, 8, E.g 12), (1816#64, 8, E.g 13), (1824#64, 8, E.g 14), (1832#64, 8, E.g 15),
-    (1840#64, 8, E.g 5), (1848#64, 8, E.back)]
+    (1840#64, 8, E.g 5), (1848#64, 8, E.back), (184#64, 8, E.cursor)]
 
 end EvalCall
 

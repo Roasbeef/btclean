@@ -55,7 +55,7 @@ structure Stage {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base st
 /-- The slots that no handler changes before the state is restored. -/
 def coreSlots : List (Word × Nat) :=
   [(66#64, 1), (68#64, 4), (72#64, 8), (88#64, 8), (96#64, 4), (104#64, 4), (120#64, 48),
-    (168#64, 4), (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4), (288#64, 24)]
+    (168#64, 4), (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4), (288#64, 24), (184#64, 8)]
 
 /-- The slots that hold the state. The first one says that no conditional is
 open. The push handler uses it for a moment. -/
@@ -88,7 +88,7 @@ private theorem cells_slots : ∀ v ∈ E.cells, v = (112#64, 4, 4294967295#64) 
   simp only [EvalCall.cells, List.forall_mem_cons, true_or, true_and]
   simp only [List.not_mem_nil, false_imp_iff, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_⟩ <;> exact .inr (by decide)
+    ?_, ?_, ?_⟩ <;> exact .inr (by decide)
 
 /-- Fewer requests are needed than the state allows. -/
 theorem Stage.fewer (h : Stage H S base start E mine (k + j) m n old room last out cap rows temp) :

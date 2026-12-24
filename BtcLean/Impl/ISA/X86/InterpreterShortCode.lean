@@ -129,7 +129,8 @@ theorem shortTwo (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       ↓reduceIte]
     have built : Changes (StackBlock.spots sp [(56#64, 8)]) m
         (storeLE 8 m (sp + 56#64) (out + word (24 * count))) := by spot_changes
-    have now := linked.changes built (List.forall_mem_singleton.mpr (room.store 56#64 8 (by decide)))
+    have now := linked.changes built
+      (List.forall_mem_singleton.mpr (room.store 56#64 8 (by decide)))
     rw [show Piece.equal.base + 8012#64 = evalEntry + BitVec.ofNat 64 11354 by decide]
     exact shortLeave now room 11354 (by simp) built top frame (by x86_norm [errAt])
       (by x86_norm [alt]) (by x86_norm [altEnd]) some write
