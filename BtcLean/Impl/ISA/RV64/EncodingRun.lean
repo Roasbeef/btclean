@@ -51,13 +51,25 @@ structure Asked (base : Word) (a : StackArea) (thread vm back ptr : Word) (size 
   /-- The slice. -/
   slice : s.regs 11 = ptr ∧ s.regs 12 = word size
 
-/-- An error value in two registers: nil, or a script error on the heap. -/
-def Outcome (p : Permissions) (H : GoHeap) (a : StackArea) (fault : Option DerFailure)
-    (tag value : Word) (m : Memory) : Prop :=
+/-- A byte of an object that the runtime handed out between two memories, and
+that the program may read. -/
+structure Fresh (p : Permissions) (H : GoHeap) (m heap : Memory) (x : Word) : Prop where
+  /-- The byte can be read. -/
+  read : p.readable x
+  /-- It was free before. -/
+  free : ¬H.live m x
+  /-- It is now in use. -/
+  live : H.live heap x
+
+/-- An error value in two registers after some steps: nil, or a script error
+in a new heap object. -/
+def Outcome (p : Permissions) (H : GoHeap) (fault : Option DerFailure) (tag value : Word)
+    (m heap : Memory) : Prop :=
   match fault with
   | none => tag = 0 ∧ value = 0
-  | some fault => tag = btcdRV64ErrorITabBase ∧ Span (a.Input p H m) value 24 ∧
-      ErrorAt m value (word fault.code) fault.message.1 fault.message.2.2
+  | some fault => tag = btcdRV64ErrorITabBase ∧ value.toNat % 8 = 0 ∧
+      Span (Fresh p H m heap) value 24 ∧
+      ErrorAt heap value (word fault.code) fault.message.1 fault.message.2.2
 
 /-- The state after the return of a check. -/
 structure Checked (p : Permissions) (H : GoHeap) (a : StackArea) (thread back : Word)
@@ -69,7 +81,7 @@ structure Checked (p : Permissions) (H : GoHeap) (a : StackArea) (thread back : 
   /-- The goroutine register is unchanged. -/
   thread : t.regs 27 = thread
   /-- The error value. -/
-  outcome : Outcome p H a fault (t.regs 10) (t.regs 11) t.mem
+  outcome : Outcome p H fault (t.regs 10) (t.regs 11) m t.mem
   /-- Only the stack area changed, and at most the cost was taken from the
   heap. -/
   step : a.Step H spent m t.mem
@@ -320,9 +332,9 @@ private theorem Begun.reject {failure : DerFailure}
     thread := wg.trans (reply.thread.trans (ug.trans g))
     outcome := by
       rw [w11, wmem]
-      refine ⟨w10, ⟨reply.read.2.1, fun i hi => ⟨reply.read.2.2 i hi,
-        here.used.free_off held (reply.fresh i hi),
-        GoHeap.fresh_safe here.used.whole (reply.fresh i hi) (reply.live i hi)⟩⟩, ?_⟩
+      have early := (begun.step.trans first).grown
+      refine ⟨w10, reply.read.1, ⟨reply.read.2.1, fun i hi => ⟨reply.read.2.2 i hi,
+        fun used => reply.fresh i hi (early.live _ used), reply.live i hi⟩⟩, ?_⟩
       have copied := reply.copied
       rw [u11] at copied
       have at_ (off : Nat) (fits : off + 8 ≤ 24) := read_copied (off := off) (n := 8) copied fits

@@ -70,6 +70,8 @@ structure World (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word
   guard : Span (a.Input p H m) (thread + 16) 8
   /-- The stack has room. -/
   bound : (readLE m (thread + 16) 8).toNat + a.depth ≤ a.sp.toNat
+  /-- The write barrier is off. -/
+  barrier : Span (a.Input p H m) btcdRV64Barrier 4 ∧ readLE m btcdRV64Barrier 4 = 0
   /-- The script flags of the engine. -/
   flags : Span (a.Input p H m) vm 4 ∧ readLE m vm 4 = flagWord flags
   /-- The data. -/
@@ -118,6 +120,7 @@ theorem World.callee (world : World p H a thread vm flags m) (held : a.Held p H)
       change _ + d ≤ (a.sp - word k).toNat
       rw [StackArea.below_nat (by omega)]
       omega
+    barrier := ⟨wide world.barrier.1, world.barrier.2⟩
     flags := ⟨wide world.flags.1, world.flags.2⟩
     data := fun t mem => ⟨wide (world.data t mem).1, (world.data t mem).2⟩
     loaded := fun t mem => ⟨(world.loaded t mem).1.mono fun _ safe =>
@@ -132,6 +135,7 @@ theorem World.after (world : World p H a thread vm flags m) (place : Place p H a
     used := world.used.after step
     guard := wide world.guard
     bound := by rw [step.read world.guard]; exact world.bound
+    barrier := ⟨wide world.barrier.1, (step.read world.barrier.1).trans world.barrier.2⟩
     flags := ⟨wide world.flags.1, (step.read world.flags.1).trans world.flags.2⟩
     data := fun t mem => ⟨wide (world.data t mem).1, fun i hi =>
       (step.byte ((world.data t mem).1.2 i hi)).trans ((world.data t mem).2 i hi)⟩
