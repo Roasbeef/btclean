@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RangeOffsets
 import BtcLean.Impl.ISA.X86.GetOpFresh
 import BtcLean.Impl.ISA.X86.InterpreterReaderPublish
+import BtcLean.Impl.ISA.X86.InterpreterTooLarge
 
 /-!
   # Filling a larger block with a payload
@@ -26,29 +27,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m heap : Memory} {fs sp back ptr old cur new : Word} {mine rs : List (Word × Nat)}
   {k n i cap cap' : Nat} {g : Nat → Word} {u s : State} {post : State → Prop}
   {bytes prev tail : List UInt8} {op : UInt8}
-
-/-- The reader's own stack pointer. -/
-abbrev inner (sp : Word) : Word := sp + 18446744073709551520#64
-
-/-- The reader has parsed a push that does not fit. The vector is empty
-and nothing has been requested yet. -/
-structure TooLarge (sp fs old ptr : Word) (cap : Nat) (u : State) (op : UInt8)
-    (tail : List UInt8) (cap' n : Nat) (s : State) : Prop where
-  /-- The registers at the request. -/
-  selected : GetOp.Selected coreAMD64GetOpBase (sp + 288#64) (ptr + word (1 + cap')) old fs
-    (tokenArea sp) s.mem op n cap s
-  /-- The payload in the script. -/
-  push : Payload op tail cap' n
-  /-- It is complete. -/
-  fit : n ≤ (tail.drop cap').length
-  /-- It does not fit in the old block. -/
-  large : cap < n
-  /-- The frame. -/
-  mid : Midway sp fs old (ptr + word (1 + cap')) cap u s.mem
-  /-- Only the reader's frame and the three locals have changed. -/
-  keep : Changes (spots sp tokenSlots) u.mem s.mem
-  /-- The direction flag is clear. -/
-  direction : s.directionFlag = false
 
 /-- The parser finds the payload and compares it with the capacity. -/
 theorem parseLarge (ses : Session p H lib S base fs) (frame : StackFrame S 65760 1856 sp)

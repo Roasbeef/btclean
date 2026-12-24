@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.X86.CheckSigReader
 import BtcLean.Impl.ISA.X86.CheckSigVectorStorage
 import BtcLean.Impl.ISA.X86.GetOpCheckedExpand
 import BtcLean.Impl.ISA.X86.GetOpVector
+import BtcLean.Impl.ISA.X86.InterpreterTokenCall
 
 /-!
   # Reading one opcode with its payload
@@ -46,39 +47,6 @@ theorem slice_of_bytes {a : Word} {data : List UInt8} (small : data.length < 2 ^
     ShaReply.argument m a (word data.length) = data := by
   refine List.ext_getElem (slice_length m a small) fun i lt lt' => ?_
   simp [ShaReply.argument, each i lt']
-
-/-- What the reader needs from its caller's frame and from the script. -/
-structure TokenCall (p : Permissions) (H : Heap (Data p)) (fs sp : Word) (g : Nat → Word)
-    (m : Memory) (back ptr old : Word) (cap : Nat) (prev bytes : List UInt8) (u : State) :
-    Prop where
-  /-- The call. -/
-  call : Calling sp fs g m coreAMD64GetOpBase back u
-  /-- The direction flag is clear. -/
-  direction : u.directionFlag = false
-  /-- The first argument is the iterator. -/
-  iter : u.regs 7 = sp + 184#64
-  /-- The second argument is the end of the script. -/
-  stop : u.regs 6 = ptr + word bytes.length
-  /-- The third argument is the opcode. -/
-  opcode : u.regs 2 = sp + 180#64
-  /-- The fourth argument is the payload vector. -/
-  vector : u.regs 1 = sp + 288#64
-  /-- The iterator points to the rest of the script. -/
-  cursor : readLE u.mem (sp + 184#64) 8 = ptr
-  /-- The vector holds the previous payload. -/
-  payload : ByteVector u.mem (sp + 288#64) old cap prev
-  /-- The script can be read. -/
-  read : UserSpan p.readable ptr bytes.length
-  /-- The script is short. -/
-  small : bytes.length ≤ 10000
-  /-- The script is not in the frame. -/
-  gap : DisjointRead (sp - BitVec.ofNat 64 65760) (65760 + 1856) ptr bytes.length
-  /-- Nor in the block of the vector. -/
-  apart : ∀ b ∈ scriptBlocks old cap, Apart b (ptr, bytes.length)
-  /-- The script bytes are in use. -/
-  owned : H.Owned u.mem ptr bytes.length
-  /-- The script bytes. -/
-  data : ShaReply.argument u.mem ptr (word bytes.length) = bytes
 
 /-- The slots that the reader may change. -/
 def tokenSlots : List (Word × Nat) :=

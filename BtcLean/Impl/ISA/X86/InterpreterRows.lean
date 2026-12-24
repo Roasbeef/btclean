@@ -1,15 +1,14 @@
 import BtcLean.Impl.ISA.X86.InterpreterStorage
 
 /-!
-  # Adding and removing the top of the script stack on x86-64
+  # Adding the top of the script stack on x86-64
 
-  Each handler writes a new header behind the last one and moves the end of
-  the stack, or moves the end back by one header. The blocks of the changed
-  element pass between the stack and the temporary blocks.
+  A handler writes a new header behind the last one and moves the end of the
+  stack. The block of the new element passes from the temporary blocks to
+  the stack.
 
   Checked claims:
   * `Stage.push`: the element whose header has been written is the top.
-  * `Stage.drop`: without its header the block of the top is temporary.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
