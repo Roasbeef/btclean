@@ -59,7 +59,7 @@ theorem checkRange_slot (o : Word) (n : Nat) (fit : (o + 61440#64).toNat + n ≤
     rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this
 
 /-- Two slots with separate offsets are apart. -/
-theorem slots_apart {a b : Word} {i j : Nat} (one : i ≤ (b - a).toNat)
+theorem offsets_apart {a b : Word} {i j : Nat} (one : i ≤ (b - a).toNat)
     (two : (b - a).toNat + j ≤ 2 ^ 64) : Apart (sp + a, i) (sp + b, j) := by
   have := Apart.behind (a := sp + a) (n := j) (k := i) (b - a) one two
   rw [BitVec.add_assoc, BitVec.add_comm a, BitVec.sub_add_cancel] at this
@@ -102,7 +102,7 @@ theorem CheckMemory.keeps (h : CheckMemory H S base start mine news k g sp guard
     · obtain ⟨b, mem, part⟩ := own r mem
       exact ((h.work.away b (List.mem_append_left _ mem)).mono part).mono_right (frame.slot z j fit)
     · obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
-      exact slots_apart (each o own).1 (each o own).2
+      exact offsets_apart (each o own).1 (each o own).2
   obtain ⟨saved, copy⟩ := h.held frame small
     (.changes keep fun r mem => h.work.owned (inside r mem))
     (gap 80 65 (by decide) fun o mem => ⟨(free o mem).2.1.2, (free o mem).2.1.1⟩)

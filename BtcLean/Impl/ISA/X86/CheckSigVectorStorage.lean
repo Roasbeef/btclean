@@ -34,7 +34,8 @@ theorem createBlock (ses : Session p H lib S base fs) (frame : StackFrame S dept
     (work : HeapWork H S base u.mem mine (k + 1)) (trail : HeapTrail H rs start u.mem news)
     (scratch : ∃ r ∈ rs, Part (callRange sp) r)
     (count : u.regs 7 = word n) (pos : 0 < n) (limit : n ≤ heapLimit)
-    (next : ∀ v, CallSite sp fs g back v → H.Keeps [callRange sp] u.mem v.mem →
+    (next : ∀ v, CallSite sp fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps [callRange sp] u.mem v.mem →
       HeapWork H S base v.mem ((v.regs 0, n) :: mine) k →
       HeapTrail H rs start v.mem ((v.regs 0, n) :: news) → Served p lib post v) :
     Served p lib post u := by
@@ -43,7 +44,7 @@ theorem createBlock (ses : Session p H lib S base fs) (frame : StackFrame S dept
     ⟨by rwa [count, value], by rwa [count, value], k, work.room⟩ fun v site effect => ?_
   have effect : H.Grant [callRange sp] u.mem v.mem n (v.regs 0) := by
     simpa only [HeapService.effect, count, value, call.scratch, callRange] using effect
-  exact next v site effect.keeps (work.grant effect (frame.scratch (by omega)) pos)
+  exact next v site effect.nonzero effect.keeps (work.grant effect (frame.scratch (by omega)) pos)
     (trail.grant effect fun q mem => List.mem_singleton.mp mem ▸ scratch)
 
 /-- The sized delete removes the block. -/

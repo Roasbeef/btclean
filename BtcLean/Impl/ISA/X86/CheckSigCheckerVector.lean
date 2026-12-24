@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.HeapPoke
 import BtcLean.Impl.ISA.X86.CheckSigChecker
+import BtcLean.Impl.ISA.X86.CheckSigCheckerObject
 
 /-!
   # The shorter signature of the x86-64 ECDSA checker
@@ -23,12 +24,15 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs sp back guard vecSig ptr checker version script a : Word}
+  {table tx index cache : Word}
   {mine : List (Word × Nat)} {k n : Nat} {g : Nat → Word} {u : State}
   {post : State → Prop} {key sig body : List UInt8} {last : UInt8}
 
 /-- The vector after the copy: the start, the end and the end of the
 block. The block has one more byte than the contents. -/
 structure Shortened (sp a : Word) (body : List UInt8) (m : Memory) : Prop where
+  /-- The block is not null. -/
+  some : a ≠ 0
   /-- The start. -/
   first : readLE m (sp + 16#64) 8 = a
   /-- The end. -/
@@ -38,23 +42,12 @@ structure Shortened (sp a : Word) (body : List UInt8) (m : Memory) : Prop where
   /-- The contents. -/
   body : ShaReply.argument m a (word body.length) = body
 
-/-- The amount field of the checker object. -/
-structure AmountField (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (checker : Word) : Prop where
-  /-- It can be read. -/
-  read : UserSpan p.readable (checker + 24#64) 8
-  /-- It is in use. -/
-  own : H.Owned base (checker + 24#64) 8
-  /-- It is not on the stack. -/
-  away : Apart S (checker + 24#64, 8)
-  /-- It is not negative. -/
-  small : (readLE base (checker + 24#64) 8).toNat < 2 ^ 63
-
 /-- The last byte leaves the vector. -/
 private theorem takeType (ses : Session p H lib S base fs) (frame : StackFrame S 61440 224 sp)
     (h : CheckMemory H S base start mine [(a, body.length + 1)] k g sp guard back key u.mem)
-    (small : key.length ≤ 65) (short : body.length < 520)
-    (field : AmountField p H S base checker) (pc : u.pc = checkRule + 299) (tls : u.fsBase = fs)
+    (small : key.length ≤ 65) (short : body.length < 520) (some : a ≠ 0)
+    (object : CheckerObject p H S base checker table tx index cache)
+    (pc : u.pc = checkRule + 299) (tls : u.fsBase = fs)
     (df : u.directionFlag = false) (top : u.regs 4 = sp)
     (stop : u.regs 12 = a + word (body.length + 1)) (block : u.regs 7 = a)
     (kept : ∀ j ∈ calleeSaved, j ≠ 12 → u.regs j = checking sp checker version script vecSig j)
@@ -84,7 +77,8 @@ private theorem takeType (ses : Session p H lib S base fs) (frame : StackFrame S
     have := congrArg BitVec.toNat zero
     rw [Counts.value (by omega)] at this
     simp at this
-  have amount := h.work.read field.own field.away.reads
+  have amount : readLE u.mem (checker + 24#64) 8 = readLE base (checker + 24#64) 8 :=
+    object.field h.work 24 8 (by decide)
   obtain ⟨pc0, r0, f0, m0, fs0⟩ := u
   dsimp only at *
   subst pc tls
@@ -93,10 +87,10 @@ private theorem takeType (ses : Session p H lib S base fs) (frame : StackFrame S
     (by rw [back1]; exact usable.field _ 1 (by omega))
     (by rw [back1]; exact ((away.mono (Part.at_ (s := (a, _)) (word body.length) 1 (by
         rw [Counts.value (by omega)]))).symm).reads)
-    (kept 3 (by simp [calleeSaved]) (by decide)) field.read
-    (field.away.mono stackPart).reads (by
+    (kept 3 (by simp [calleeSaved]) (by decide)) (object.read.field 24 8 (by norm_num))
+    ((object.away.mono stackPart).reads.field 24 8 (by norm_num)) (by
         change (readLE m0 (checker + 24#64) 8).toNat < 2 ^ 63
-        rw [amount]; exact field.small)
+        rw [amount]; exact object.amount)
   have keep : Changes ([] ++ spots sp [(24, 8)]) m0 v.mem := by
     rw [mem1]
     exact (StackBlock.spotStore (r := (24, 8)) (by simp) (by decide) _ _).trans
@@ -105,7 +99,8 @@ private theorem takeType (ses : Session p H lib S base fs) (frame : StackFrame S
     (List.forall_mem_singleton.mpr (by decide))
   rw [back1] at mem1 eight slot1
   refine .code path (next v (a + word body.length) ⟨pc1, (kept1 4 (by simp) (by decide)).trans top,
-    fun j own => ?_, tls1, path.direction.trans df⟩ (by rw [eight, lastByte]) h1 ⟨?_, ?_, ?_, ?_⟩)
+    fun j own => ?_, tls1, path.direction.trans df⟩ (by rw [eight, lastByte]) h1
+    ⟨some, ?_, ?_, ?_, ?_⟩)
   · by_cases eq : j = 12
     · subst eq; exact slot1
     · rw [kept1 j (List.mem_cons_of_mem _ own) eq, kept j own eq]
@@ -144,7 +139,7 @@ theorem callRange_part : Part (callRange sp) (checkRange sp) :=
 theorem copySig (ses : Session p H lib S base fs) (frame : StackFrame S 61440 224 sp)
     (h : CheckMemory H S base start mine [] (k + 1) g sp guard back key u.mem)
     (small : key.length ≤ 65) (vec : Operand p H S base vecSig ptr sig) (short : sig.length ≤ 520)
-    (field : AmountField p H S base checker)
+    (object : CheckerObject p H S base checker table tx index cache)
     (site : CallSite sp fs (checking sp checker version script vecSig) (checkRule + 167) u)
     (none : sig = [] → ∀ v, v.pc = checkRule + 461 → v.fsBase = fs → v.regs 5 = sp + 208#64 →
       v.regs 0 = 0 → v.directionFlag = false →
@@ -185,7 +180,7 @@ theorem copySig (ses : Session p H lib S base fs) (frame : StackFrame S 61440 22
   have h1 := h.keeps frame small wide (by simp) (List.forall_mem_singleton.mpr (by decide))
   refine createBlock ses frame (by decide) (by decide) call1 df1 (by decide) h1.work h1.trail
     ⟨_, by simp, callRange_part⟩ count1 (by omega) (by unfold heapLimit; omega)
-    fun u2 site2 keep2 work2 trail2 => ?_
+    fun u2 site2 some2 keep2 work2 trail2 => ?_
   have h2 := h1.called (more := [(u2.regs 0, body.length + 1)]) frame small keep2 work2 trail2
   have size2 : readLE u2.mem (sp + 8#64) 8 = word (body.length + 1) :=
     (keep2.read (h1.work.owned (r := (sp + 8#64, 8)) ⟨S, by simp, frame.slot _ _ (by decide)⟩)
@@ -229,7 +224,7 @@ theorem copySig (ses : Session p H lib S base fs) (frame : StackFrame S 61440 22
       Clear.apart (r := (sp + o, 8)) fun q mem => by
         obtain rfl : q = (r2 0, 1) := by simpa [spots] using mem
         exact (h3.work.away _ (by simp)).mono_right (frame.slot o 8 fit)
-    refine takeType ses frame h4 small (by simp) field pc4 tls4 df3 top4 slot4 block4
+    refine takeType ses frame h4 small (by simp) some2 object pc4 tls4 df3 top4 slot4 block4
       (fun j mem no => (kept4 j mem no).trans (kept2 j mem))
       ((keep4.read (clear 16 (by decide))).trans first3)
       ((keep4.read (clear 32 (by decide))).trans stop3) ?_ (next [] last (r2 0) rfl)
@@ -269,9 +264,9 @@ theorem copySig (ses : Session p H lib S base fs) (frame : StackFrame S 61440 22
     rw [← mem6] at h5
     have keep5 : Changes ([(r2 0, body.length + 1)] ++ spots sp [(18446744073709547512#64, 4096)])
       u3.mem u6.mem := mem6 ▸ keep5
-    refine .code path6 (takeType (vecSig := vecSig) ses frame h5 small (by omega) field pc6 tls6
-      (path6.direction.trans df5) ((kept6 4 (by simp)).trans top5) ?_ block6 (fun j mem no => ?_)
-      ?_ ?_ ?_ (next body last (r2 0) rfl))
+    refine .code path6 (takeType (vecSig := vecSig) ses frame h5 small (by omega) some2 object pc6
+      tls6 (path6.direction.trans df5) ((kept6 4 (by simp)).trans top5) ?_ block6
+      (fun j mem no => ?_) ?_ ?_ ?_ (next body last (r2 0) rfl))
     · rw [kept6 12 (by simp [calleeSaved]), kept5 12 (by simp [calleeSaved])]
       rfl
     · rw [kept6 j (List.mem_cons_of_mem _ mem), kept5 j mem, put_apply, ite_eq_right no]
