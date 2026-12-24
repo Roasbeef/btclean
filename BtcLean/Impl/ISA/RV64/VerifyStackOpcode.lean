@@ -97,8 +97,9 @@ theorem AtLock.handled (h : AtLock flags sig (op :: tail) tokens array capacity 
       pos bound (insertion early (by omega) most bound bound fun spare => same.trans (mark spare))
   rw [Eval.Payload.Sequence.nextPC, ite_eq_right (List.cons_ne_nil _ _)] at location
   obtain ⟨before, c, run, ret, step, at', yes, byte, empty, there⟩ :=
-    after.readOpcode ctx (by rw [script]; exact (kept (by decide)).mono moreLive)
-      (by rw [script]; exact away (by decide)) (by rw [script, dst]; exact away (by decide))
+    after.readOpcode ctx (by dsimp only; rw [script]; exact (kept (by decide)).mono moreLive)
+      (by dsimp only; rw [script]; exact away (by decide))
+      (by dsimp only; rw [script, dst]; exact away (by decide))
       location suffix plain
   obtain ⟨z, trace, handler, change, held⟩ :=
     there.dispatch ctx table at' yes byte empty high ordinary

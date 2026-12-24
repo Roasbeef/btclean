@@ -24,12 +24,13 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (Flags)
 open SequencePool (headers Earlier)
+open Flagged
 open StackItems (Items)
 open Eval.Payload.Sequence (Context Inherited Table)
 open VerifySequenceFixture (live frames range regs kept bounded)
 open VerifySequencePool (permissions respond index)
 open VerifyWitness (sp low away)
-open Verify (child Fields)
+open Verify (child Fields setupLockingScript)
 
 set_option maxRecDepth 65536
 

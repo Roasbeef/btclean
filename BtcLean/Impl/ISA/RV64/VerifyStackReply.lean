@@ -73,13 +73,14 @@ theorem AtCheckSig.reply (call : AtCheckSig pk signature key p q array flags z u
   have saved := done.restored
   have reads : ReplyReads c.mem w.mem := by
     intro a k low count byte high
+    have first : DisjointRead (child sp) 8 a k := low.storeField 0x660 8 (by decide)
+    have second : DisjointRead (child sp + 8) 8 a k := low.storeField 0x668 8 (by decide)
     have inner := low.storeField 0 1632 (by decide)
     rw [show (0x7000 : Word) + word 0 = 0x7000 from rfl] at inner
     rw [done.writes a k inner (by simpa using high.storeField 0 784 (by decide)) byte,
       frame a k (low.storeField 0x420 336 (by decide)), helper a k inner high, call.mem,
-      KeyHash.sigMemory, KeyHash.sigStack, KeyHash.sigPointer, byte.read_store,
-      (low.storeField 0x668 8 (by decide)).read_store,
-      (low.storeField 0x660 8 (by decide)).read_store, change, charged, count.read_store]
+      KeyHash.sigMemory, KeyHash.sigStack, KeyHash.sigPointer, byte.read_store, store64,
+      first.read_store, second.read_store, change, charged, count.read_store]
   refine ⟨done.pc.trans call.link, done.success, done.decision, fun j hj => ?_, ?_, reads, ?_⟩
   · refine Eq.trans ?_ ((call.loop j hj).trans (start j hj))
     obtain ⟨_, h2, h3, h4, _, h9, h18, h19, _, h21, h22, h23, h24, _, _, h27⟩ := saved
@@ -89,7 +90,9 @@ theorem AtCheckSig.reply (call : AtCheckSig pk signature key p q array flags z u
     exact h20.trans call.inverse
   refine ready.memory.image.after fun a loc => KeyHash.byte_of_read ?_
   unfold KeyHash.staticByte at loc
-  rw [done.writes a 1 (away (by omega)) (away (by
+  rw [done.writes a 1 (away (by
+    have : (0x7000 : Word).toNat = 0x7000 := rfl
+    omega)) (away (by
     have : signatureBuffer.toNat = 0x4600000 := rfl
     omega)) (away (by
     have : (child sp + 202).toNat = 0x772a := rfl

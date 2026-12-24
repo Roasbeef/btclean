@@ -32,8 +32,7 @@ open VerifySequenceFixture (live kept imageIndex executable)
 open VerifySequencePool (permissions respond index)
 open VerifyWitness (sp low away)
 open Verify (child)
-open KeyHash (ScriptImage StackRoom SignatureStore staticByte LoopFrame CheckArgs)
-open VerifySplitFixture.ScriptCheck (SigCall)
+open KeyHash (ScriptImage StackRoom SignatureStore SigCall staticByte LoopFrame CheckArgs)
 
 set_option maxRecDepth 65536
 
@@ -63,16 +62,17 @@ theorem AtLock.image (h : AtLock flags sig pk tokens array capacity items t) :
       0x4900 ≤ b.toNat ∧ b.toNat + k ≤ 0x8000) : DisjointRead b k a 1 :=
     away (by omega)
   have same : readLE t.mem a 1 = readLE (memory sig pk) a 1 := by
-    refine h.keep a 1 ⟨span, gap (by decide), gap (by decide), fun _ => gap (by decide)⟩
+    refine h.keep a 1 ⟨span, gap (by decide), gap (by decide), gap (by decide),
+      fun _ => (gap (by decide) : DisjointRead 0x4000 4 a 1)⟩
   apply KeyHash.byte_of_read
   rw [same]
   exact SplitScript.frame _ _ _ _ (SplitScript.apart (by omega))
 
 /-- The interpreter's writes miss the static image. -/
-theorem image_after {stop cursor buf : Word} {cap n : Nat}
+theorem image_after {stop cursor buf : Word} {cap n : Nat} {stack : Items}
     (h : AtLock flags sig pk tokens array capacity items t)
     (at' : Position permissions lockLive (0 + coreRV64EvalScriptBase) (child sp) 0x6028 0xc0ffee
-      stop t.regs t.mem items fresh room buf cap cursor z n) : ScriptImage pk z.mem := by
+      stop t.regs t.mem stack fresh room buf cap cursor z n) : ScriptImage pk z.mem := by
   refine h.image.after fun a loc => ?_
   unfold staticByte at loc
   have span : Span live a 1 := VerifySequenceFixture.keptRegion (by omega)
@@ -90,8 +90,8 @@ theorem image_after {stop cursor buf : Word} {cap n : Nat}
   exact KeyHash.byte_of_read same
 
 /-- The handler's state at OP_CHECKSIG with the arguments of the helper. -/
-structure AtCheckSig (script signature key : List UInt8) (p q array : Word) (flags : Flags)
-    (z t : State) : Prop where
+structure AtCheckSig [room : StackRoom] (script signature key : List UInt8) (p q array : Word)
+    (flags : Flags) (z t : State) : Prop where
   /-- The handler reaches the helper without a request. -/
   path : CheckedTrace permissions z t
   /-- The helper owns its arguments and may use its buffer. -/
@@ -120,7 +120,7 @@ theorem AtLock.checkSig {n : Nat} (h : AtLock flags sig pk tokens array capacity
     (pc : z.pc = 0 + coreRV64EvalScriptBase + chargedOffset 172) :
     letI : StackRoom := ⟨room, reader cap, cap, enough, most⟩
     ∃ u, AtCheckSig pk signature key p q fresh flags z u := by
-  letI : StackRoom := ⟨room, reader cap, cap, enough, most⟩
+  let _ : StackRoom := ⟨room, reader cap, cap, enough, most⟩
   have ctx := h.context small nonempty
   obtain ⟨_, _, dst, _, bits, checker, _, data, status, _⟩ := h.call
   have err : t.regs 16 = 0x4000 := status
@@ -147,7 +147,7 @@ theorem AtLock.checkSig {n : Nat} (h : AtLock flags sig pk tokens array capacity
   have keep := fun j (hj : j ∉ [8, 11, 12, 13, 14, 15]) =>
     held.2.2 j hj (fun no => absurd no (by decide))
   obtain ⟨code, ex⟩ := KeyHash.ScriptImage.interpreter image small
-  have inv := KeyHash.ScriptImage.inverse image small
+  have inv := KeyHash.ScriptImage.factor image small
   obtain ⟨first, finish, _⟩ := at'.stack.header
   rw [dst] at first finish
   have start : z = ⟨coreRV64EvalScriptBase + 2240, z.regs, z.mem⟩ := by
@@ -185,14 +185,14 @@ theorem AtLock.checkSig {n : Nat} (h : AtLock flags sig pk tokens array capacity
       (two : DisjointRead (child sp + 8) 8 a k) (three : DisjointRead (child sp + 202) 1 a k)
       (four : DisjointRead (child sp + 72) 8 a k) : readLE w.mem a k = readLE c.mem a k := by
     rw [memw, KeyHash.sigMemory, KeyHash.sigStack, KeyHash.sigPointer, three.read_store,
-      two.read_store, one.read_store, change, charged, four.read_store]
+      store64, one.read_store, two.read_store, change, charged, four.read_store]
   refine ⟨w, all, ⟨⟨nonempty, small⟩, ⟨pcw, topw, sigAt, keyAt, ?_, stopAt, ?_, ?_, verAt, ?_, ?_⟩,
     image2, ?_, ?_, ?_⟩, link, memw, ?_, ?_, one⟩
   · exact startAt.trans ((slot (away (by decide))).trans s48)
   · exact flagAt.trans ((slot (away (by decide))).trans (s56.trans bits))
   · exact checkAt.trans ((slot (away (by decide))).trans (s88.trans checker))
   · rw [← topw]; exact statusAt
-  · rw [← topw]; exact resultAt
+  · rwa [topw] at resultAt
   · have old := operands at' dst enough most signed
     refine old.after (fun i hi => ?_) fun a k _ sep => ?_
     · have gap {b : Word} {n : Nat} (safe : DisjointRead b n (sp + 56) 24) :=

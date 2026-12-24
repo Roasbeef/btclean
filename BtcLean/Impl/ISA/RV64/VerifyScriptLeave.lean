@@ -21,15 +21,14 @@ open VerifySequenceFixture (access executable imageIndex)
 open VerifyWitness (sp)
 open Verify (child)
 open Tokenizer (word)
-open KeyHash (GlobalRegs CheckSaved checkFrame codeObject codeCount codeBuffer respondCode)
+open KeyHash (StackRoom GlobalRegs CheckSaved checkFrame codeObject codeCount codeBuffer
+  respondCode)
 open ScriptDelete (Steps respondDelete resultBuffer)
 
 set_option maxRecDepth 65536
 
 variable {q r : Nat → Word} {m : Memory} {array version buffer ptr address : Word}
   {script code signature key : List UInt8} {s : State} {n : Nat}
-
-variable [room : StackRoom]
 
 /-- The loaded size word exceeds 28 exactly for an external script code. -/
 theorem countTest (bound : n ≤ 10000) :
@@ -144,6 +143,8 @@ structure Left (value : Word) (r : Nat → Word) (s t : State) : Prop where
   value : t.regs 10 = value
   /-- The release changes no visible byte. -/
   mem : t.mem = s.mem
+
+variable [room : StackRoom]
 
 /-- After the size test every script code leads to the caller. -/
 theorem ScriptMemory.leave (h : ScriptMemory version script code signature key buffer ptr address

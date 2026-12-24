@@ -48,12 +48,14 @@ theorem AtCheckSig.refusal (call : AtCheckSig pk signature key p q array flags z
   obtain ⟨heap, frame, mem⟩ := done.writes
   have reads : RefusalReads c.mem w.mem := by
     intro a k low count byte high status
+    have first : DisjointRead (child sp) 8 a k := low.storeField 0x660 8 (by decide)
+    have second : DisjointRead (child sp + 8) 8 a k := low.storeField 0x668 8 (by decide)
     have inner := low.storeField 0 1632 (by decide)
     rw [show (0x7000 : Word) + word 0 = 0x7000 from rfl] at inner
     rw [mem, status.read_store, frame a k (low.storeField 0x420 336 (by decide)),
       helper a k inner high, call.mem, KeyHash.sigMemory, KeyHash.sigStack, KeyHash.sigPointer,
-      byte.read_store, (low.storeField 0x668 8 (by decide)).read_store,
-      (low.storeField 0x660 8 (by decide)).read_store, change, charged, count.read_store]
+      byte.read_store, store64,
+      first.read_store, second.read_store, change, charged, count.read_store]
   refine ⟨done.pc.trans call.link, done.failed, fun j hj => ?_, reads, done.status, ?_⟩
   · refine Eq.trans ?_ ((call.loop j hj).trans (start j hj))
     obtain ⟨_, h2, h3, h4, _, h9, h18, h19, _, h21, h22, h23, h24, _, _, h27⟩ := saved

@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.RV64.VerifyStackSingle
 import BtcLean.Impl.ISA.RV64.VerifyStackRefused
 import BtcLean.Impl.ISA.RV64.VerifyStackWitness
 import BtcLean.Impl.ISA.Spend.ScriptCodeKept
+import BtcLean.Impl.ISA.Spend.LegacyRules
+import BtcLean.Script.Interpreter.Skip
 
 /-!
   # P2PK through Bitcoin Core's VerifyScript on RV64
@@ -122,8 +124,8 @@ theorem keyRun (flags : Flags) (limits : Spend.TxLimits tx.body)
     apply BitVec.eq_of_toNat_eq
     simp [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  letI := keyRoom key.data.length
-  letI := witnessed tx i coin empty
+  let _ := keyRoom key.data.length
+  let _ := witnessed tx i coin empty
   obtain ⟨op, more, rfl⟩ := List.exists_cons_of_ne_nil
     (show sig ≠ [] from fun nil => by cases seq.nil_iff.mp nil)
   have short : (op :: more).length ≤ 3840 := by
@@ -141,11 +143,12 @@ theorem keyRun (flags : Flags) (limits : Spend.TxLimits tx.body)
   obtain ⟨p, rfl, rfl⟩ := atLock.single
   subst place
   obtain ⟨fresh, q, slots, z, handled⟩ := atLock.handled seq (by simp) small read
-    (Script.Token.read_of_lt (by decide) []) keyed kbound (by simp) (by decide) (by decide)
+    (Script.Interpreter.Token.read_of_lt (by decide) []) keyed kbound (by simp)
+    (by decide) (by decide)
   obtain ⟨rfl, rfl, _, early⟩ := handled.layout rfl before rfl (by simp) kbound
   obtain ⟨⟨_, _, c, _, _, _, _, at', opcode, change, held⟩, site⟩ := id handled
-  obtain ⟨u, call⟩ := atLock.checkSig small (by simp) at' early rfl (by decide) (by decide) spos
-    change held site
+  obtain ⟨u, call⟩ := atLock.checkSig small (by simp) at' early rfl (Nat.le_refl 2)
+    (show 2 ≤ 2000 by decide) spos change held site
   have start : Eval.Dup.LoopRegs c.regs z.regs := by
     intro j hj
     refine held.2.2 j ?_ (fun no => absurd no (by decide))
@@ -155,13 +158,15 @@ theorem keyRun (flags : Flags) (limits : Spend.TxLimits tx.body)
   have even : u.regs 1 &&& ~~~1 = u.regs 1 := by rw [call.link]; decide
   have pure := call.bare
   obtain ⟨signed, code, buffer, v, prepared, answers⟩ := ScriptCheck.checkSig (spent := spent)
-    (ctx := flagFrame flags) pure.call rfl rep limits selected clean
+    (ctx := flagFrame flags) (AtCheckSig.call (supplied := caller tx i coin) pure) rfl rep
+    limits selected clean
     (Spend.scriptCode_pos sbound member) (keySpace early kbound) sbound keyed kbound even
   refine ⟨signed, p, q, buffer, t, z, u, v, code, atLock, handled, call, prepared, answers, ?_⟩
   have view := (Flagged.witness (Core.Legacy.image tx.body i coin) empty flags (op :: more)
     small).2.2.2
   have fits : Sized [(p, signature.data)] := by simpa [Sized] using ⟨spos, sbound⟩
-  have store := operands at' atLock.call.2.2.1 (by decide) (by decide) spos
+  have store := operands at' atLock.call.2.2.1 (Nat.le_refl 2)
+    (show 2 ≤ 2000 by decide) spos
   generalize checkSigAnswer flags ⟨spent, i, tx⟩ .base (key.opcode :: tail) signature.data
     key.data = answer
   intro w back

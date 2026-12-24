@@ -17,8 +17,8 @@ namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.ScriptCheck
 open BtcLean.Impl.Btcd.RiscV
 open Core.SequencePool (signatureBuffer)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open KeyHash (StackRoom LoopFrame insertFrame pushObject deleteScratch checkFrame codeObject
-  BuilderReads)
+open KeyHash (ScriptPush StackRoom LoopFrame insertFrame pushObject deleteScratch checkFrame
+  codeObject BuilderReads)
 open ScriptDelete (resultBuffer)
 
 set_option maxRecDepth 65536
@@ -61,7 +61,7 @@ theorem HelperReads.pushed (h : ScriptPush script signature key ptr address arra
   · intro a k low _
     have object := low.storeField 0x5c8 32 (by decide)
     rw [written.copied.1 a k ?_, KeyHash.countFrame _ _ a k object, ready.mem]
-    simpa using object.storeField 1 signature.length (by omega)
+    exact object.storeField 1 signature.length (by omega)
   intro a k low high
   have object := low.storeField 0x5c8 32 (by decide)
   have total := Spend.signatureTotal bound

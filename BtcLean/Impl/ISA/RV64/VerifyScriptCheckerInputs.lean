@@ -110,10 +110,11 @@ theorem ScriptMemory.keyHeader (h : ScriptMemory version script code signature k
   have align : array.toNat % 8 = 0 := by have := slots.2.2.1; omega
   have read := slots.1.2.1
   have second := contents.tail.head.1
+  have two := room.two
   refine ⟨second.1, second.2.1,
-    Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
+    Spend.rvSlot read align (by change 24 + 8 ≤ _; omega) (by decide) (by decide), ?_⟩
   rw [BitVec.add_assoc]
-  exact Spend.rvSlot read align (by decide) (by decide) (by decide)
+  exact Spend.rvSlot read align (by change 32 + 8 ≤ _; omega) (by decide) (by decide)
 
 /-- The key's payload is readable and misses the caller's other data. -/
 theorem ScriptMemory.keyInput (h : ScriptMemory version script code signature key buffer ptr

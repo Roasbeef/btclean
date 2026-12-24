@@ -73,7 +73,8 @@ def SignatureAllocation (keep : Word → Prop) (n : Nat) (s t : State) : Prop :=
 
 /-- All original caller objects lie below the region returned by
 the linked request for the actual signature. -/
-theorem BeforeBuffer.allocateSignature (h : BeforeBuffer ptr address array signature key)
+theorem BeforeBuffer.allocateSignature [room : StackRoom]
+    (h : BeforeBuffer ptr address array signature key)
     (pc : s.pc = coreRV64OperatorNewBase)
     (link : s.regs 1 = coreRV64CheckECDSASignatureBase + 224) (top : s.regs 2 = deleteFrame)
     (arg : s.regs 10 = word signature.length)

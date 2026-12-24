@@ -21,7 +21,7 @@ open VerifySequenceFixture (access executable imageIndex)
 open VerifyWitness (sp)
 open Verify (child)
 open Scan (Framed)
-open KeyHash (GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
+open KeyHash (StackRoom GlobalRegs checkFrame deleteScratch encodingInside signatureSpills_first
   payloadInput keySpills keySpills_frame returnKeyEncoding deleteFrames)
 open KeyHash.Bip66 (argument allowed report Caller Linked Returned returns_encoding rule_result
   keyEncoding)
