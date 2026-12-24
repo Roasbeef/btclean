@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoNest
 import BtcLean.Impl.ISA.RV64.LegacyEnv
 import BtcLean.Impl.ISA.RV64.SegwitAmount
 import BtcLean.Impl.ISA.RV64.SegwitCopy
@@ -83,41 +84,11 @@ theorem Stage.nested (h : Stage' a l cost size msg s)
   obtain ⟨b, base⟩ : ∃ b, b = sp - word 104 := ⟨_, rfl⟩
   have num : b.toNat = sp.toNat - 104 := by rw [base]; exact StackArea.below_nat (by omega)
   have stack : sp = b + 104 := by rw [base]; exact (BitVec.sub_add_cancel _ _).symm
-  let J : Word → Prop := fun x => (x - (sp + 152)).toNat < 24
-  have spanJ : Span J (sp + 152) 24 := by
-    refine ⟨(frame.held.high frame.held.read (off := 152) (n := 24) (by decide : 152 + 24 ≤ 224)).1,
-      fun j hj => ?_⟩
-    change (sp + 152 + BitVec.ofNat 64 j - (sp + 152)).toNat < 24
-    rw [BitVec.add_comm (sp + 152), BitVec.add_sub_cancel, BitVec.toNat_ofNat]
-    omega
-  have below := frame.callee (k := 104) (d := depth - 104) (top := 152) (by dsimp only; omega)
-    (by decide : 152 ≤ 104 + 224) rfl
-  have away : ∀ x, J x → ((StackArea.mk sp depth 224).callee 104 (depth - 104) 152).Off x := by
-    intro x near
-    change depth - 104 + 152 ≤ (x - (sp - word 104 - word (depth - 104))).toNat
-    change (x - (sp + 152)).toNat < 24 at near
-    have top := (frame.held.base frame.held.write).1
-    dsimp only at top
-    have lx := x.isLt
-    have n1 : (sp - word 104 - word (depth - 104)).toNat = sp.toNat - 104 - (depth - 104) := by
-      rw [StackArea.below_nat (by rw [StackArea.below_nat (by omega)]; omega),
-        StackArea.below_nat (by omega)]
-    have n2 : (sp + 152).toNat = sp.toNat + 152 := by
-      rw [BitVec.toNat_add]
-      change (sp.toNat + 152) % 2 ^ 64 = _
-      omega
-    rw [BitVec.toNat_sub, n2] at near
-    rw [BitVec.toNat_sub, n1]
-    omega
-  have safeJ : ∀ x, J x → H.Safe ((StackArea.mk sp depth 224).callee 104 (depth - 104) 152).sp
-      s.mem x := by
-    intro x near
-    have safe := (frame.slot (off := 152) (k := 24) (by decide : 152 + 24 ≤ 224)).2 _ near
-    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm] at safe
-    dsimp only at safe
-    rw [show sp + word 152 = sp + 152 from rfl, BitVec.sub_add_cancel] at safe
-    exact frame.held.safe safe (by dsimp only; omega)
-  have inner := below.rebase.protect away safeJ
+  let J : Word → Prop := Near (sp + 152) 24
+  have spanJ : Span J (sp + 152) 24 :=
+    Near.span (frame.held.high frame.held.read (off := 152) (by decide : 152 + 24 ≤ 224))
+  have inner := frame.nest (k := 104) (d := depth - 104) (top := 152) 152 24 (by dsimp only; omega)
+    (by decide) (by decide : 152 + 24 ≤ 224) rfl
   change GoFrame p H ⟨sp - word 104, depth - 104, 152⟩ g (fun x => I x ∨ J x) s.mem s.mem at inner
   rw [← base] at inner
   have same : ∀ x, (p.readable x ∧ I x) → s.mem x = start x := fun x mem => frame.same x mem.2
