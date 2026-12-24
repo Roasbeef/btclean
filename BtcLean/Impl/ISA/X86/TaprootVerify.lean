@@ -283,8 +283,8 @@ private theorem offer {annex : List UInt8} {ptr len cap o : Word} {m : Memory} {
   have fourth : readLE m (o + 16) 8 = len := holds (16, 8, _) (.tail _ (.tail _ (.head _)))
   have option := annexOption (script := false) tools.hash.user (wide (tools.texts _ (by simp)))
     (fun t mem => wide (tools.hash.texts t mem)) (wide (tools.texts _ (by simp)))
-    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) (tools.table.widen frame)
-    ((tools.hash.types .buffer).widen frame) tools.hash.makes tools.annex deep
+    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) (tools.table.widenX86 frame)
+    ((tools.hash.types .buffer).widenX86 frame) tools.hash.makes tools.annex deep
     (Among.span (r := (o, 32)) own.read (.tail _ (.head _))) first second
     (fourth.trans (size.trans slice.size)) (by rw [third, room]; exact slice.room)
     (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
