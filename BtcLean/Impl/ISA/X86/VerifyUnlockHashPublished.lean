@@ -81,14 +81,12 @@ theorem Released.header
 
 /-- The spare slot's end now equals its limit and its 20 owned
 bytes contain HASH160 of the original unlocking key. -/
-theorem Released.item
+theorem Released.itemAt
     (h : Released signature key ptr address array fresh copied released after)
     (transfer : Transferred signature key ptr address array fresh stub copied)
-    (base : Dropped signature key ptr address array fresh result returned) :
+    (slots : array = headers 4) (ptrEq : fresh = payload 2) :
     Core.Output.Holds after.mem (array + 48#64) fresh (fresh + 20#64)
       (Hash160.hash160 key) := by
-  have slots := base.slots
-  have ptrEq := base.dup
   subst array fresh
   refine ⟨?_, ?_⟩
   · rw [h.mem, Eval.Hash.stackUpdate, Hash160.hash160_length, show word 20 = 20 from rfl]
@@ -117,5 +115,14 @@ theorem Released.item
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at eq
   apply Eq.trans _ (transfer.digest i hi)
   simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+
+/-- The released key copy supplies the array and payload identities. -/
+theorem Released.item
+    (h : Released signature key ptr address array fresh copied released after)
+    (transfer : Transferred signature key ptr address array fresh stub copied)
+    (base : Dropped signature key ptr address array fresh result returned) :
+    Core.Output.Holds after.mem (array + 48#64) fresh (fresh + 20#64)
+      (Hash160.hash160 key) :=
+  h.itemAt transfer base.slots base.dup
 
 end BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash
