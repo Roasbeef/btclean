@@ -82,7 +82,7 @@ theorem Duplicated.dispatch (path : Duplicated m sig hash signature key s t)
   obtain ⟨_, _, _, _, _, ready, first, top, copy, fixed⟩ := id path
   obtain ⟨v, run, call⟩ :=
     PushReady.hash (r := registers flags i (Script.payToPubKeyHashScript hash))
-      (capacity := word 25) ready (.inr rfl) success (DigestLayout.setupIn ok).1
+      (capacity := word 25) ready (.inr rfl) (.of success) (DigestLayout.setupIn ok).1
       (execution ok) (DigestLayout.imageIn ok) second
       (DigestLayout.codeIn ok 26 rfl (by decide +kernel))
       (DigestLayout.codeIn ok 37 rfl (by decide +kernel))

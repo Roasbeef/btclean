@@ -78,7 +78,7 @@ theorem CommitmentPush.compare (push : CommitmentPush m sig hash signature key s
     simpa [List.head?_drop, List.getElem?_eq_getElem inside] using got
   obtain ⟨b, steps, handler⟩ :=
     PushReady.equalVerify (r := registers flags i (Script.payToPubKeyHashScript hash))
-      (capacity := word 25) ready (.inr rfl) success env images image ctx
+      (capacity := word 25) ready (.inr rfl) (.of success) env images image ctx
       (DigestLayout.codeIn ok 26 rfl (by decide +kernel))
       (DigestLayout.codeIn ok 37 rfl (by decide +kernel)) (readable (by decide))
       clear stackClear frame array (by decide) (by decide) small inside byte

@@ -91,8 +91,9 @@ theorem PushedHash.dispatchHolding (pushed : PushedHash m i sig h signature key 
   have byte : (Script.payToPubKeyHashScript h)[23] = 136 := by
     have got := congrArg List.head? tail
     simpa [List.head?_drop, List.getElem?_eq_getElem inside] using got
-  obtain ⟨v, trace, call⟩ := PushReady.equalVerify (capacity := word 25) ready (.inr rfl)
-    success env images image ctx code dispatch (readable (by decide)) clear stackClear
+  obtain ⟨v, trace, call⟩ := PushReady.equalVerify (capacity := word 25)
+    (r := Split.regs i (Script.payToPubKeyHashScript h)) ready (.inr rfl)
+    (.of success) env images image ctx code dispatch (readable (by decide)) clear stackClear
     frame array (by decide) (by decide) small inside byte
   have keep (start : FromConstructor m i sig h w.mem) : FromConstructor m i sig h v.mem := by
     obtain ⟨_, read, _, mem⟩ := call.1
