@@ -102,14 +102,14 @@ theorem Lock.answer
   have nonnull : p ≠ 0 ∧ Core.SequencePool.payload 1 ≠ 0 :=
     ⟨(owned.fresh (by simp : (p, signature) ∈ _)).1.1, by decide⟩
   have code := (opcodeCode (sig := sig) m empty small).after (heap := w.mem)
-    fun a k hi => reply.static lock at' hi
+    fun a k hi => reply.reads.static lock at' hi
   have pool (i k : Nat) (fit : i + k ≤ 48) :
       readLE w.mem (headers next + BitVec.ofNat 64 i) k =
         readLE c.mem (headers next + BitVec.ofNat 64 i) k := by
     have loc : (headers next + BitVec.ofNat 64 i).toNat = (headers next).toNat + i := by
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       omega
-    exact reply.above (by omega) (by omega)
+    exact reply.reads.above (by omega) (by omega)
   have first : Core.Output.Header w.mem (headers next) p (p + word signature.length)
       (p + word signature.length) := by
     have old := (stored.stored.1 0 (by simp)).1
@@ -124,7 +124,7 @@ theorem Lock.answer
       (BitVec.ofNat_add ..).symm]
     exact pool _ 8 (by omega)
   have main : readLE w.mem (sp + 160#64) 8 = sp + 1984#64 :=
-    (reply.slot 160#64 8 (by decide) (by decide) (by decide) (by decide)).trans
+    (reply.reads.slot 160#64 8 (by decide) (by decide) (by decide) (by decide)).trans
       (frame.stack.trans dst)
   have header : Core.Output.Header w.mem (sp + 1984#64) (headers next) (headers next + 48)
       (headers next + word (24 * next)) := head.after fun i hi => by
@@ -133,10 +133,10 @@ theorem Lock.answer
       rw [BitVec.toNat_add, BitVec.toNat_ofNat]
       change (1984 + i % 2 ^ 64) % 2 ^ 64 = _
       omega
-    exact reply.slot _ 8 (by omega) (by omega) (by omega) (by omega)
+    exact reply.reads.slot _ 8 (by omega) (by omega) (by omega) (by omega)
   obtain ⟨b, popped⟩ := reply.pop code two few nonnull main header first second
   obtain ⟨z, decided⟩ := popped.push reply code two few main
-    ((reply.slot 180#64 4 (by decide) (by decide) (by decide) (by decide)).trans at'.code)
+    ((reply.reads.slot 180#64 4 (by decide) (by decide) (by decide) (by decide)).trans at'.code)
   have final : data + word token.byteSize + 1 = data + word (op :: tail).length := by
     have total := (Script.Token.read_consumes parse).2.2.2
     simp only [List.length_cons, List.length_nil] at total ⊢

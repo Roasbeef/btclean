@@ -80,7 +80,7 @@ theorem Decided.slot (h : Decided ok next b z) (popped : Popped signature key p 
     separate (by omega) (by omega) (.inr (by omega))
   rw [h.reads _ _ low high (separate (by omega) (by omega) (.inr (by omega)))
       (separate (by omega) (by omega) (.inr (by omega))), popped.reads _ _ low high,
-    reply.slot off n (by omega) one two three]
+    reply.reads.slot off n (by omega) one two three]
 
 /-- The interpreter returns after the last opcode. -/
 theorem Decided.exit (h : Decided ok next b z) (popped : Popped signature key p q next w b)
@@ -106,7 +106,7 @@ theorem Decided.exit (h : Decided ok next b z) (popped : Popped signature key p 
       separate (by decide) (by omega) (.inl (le_trans (by decide) hi.1))
     rw [h.reads a k link finish (separate (by omega) (by omega) (.inr (by omega)))
       (separate (by decide) (by omega) (.inr (hi.2.trans (by decide)))),
-      popped.reads a k link finish, reply.static lock at' hi]
+      popped.reads a k link finish, reply.reads.static lock at' hi]
   have code := (opcodeCode (sig := sig) m empty small).after (heap := z.mem) fun a k hi => high hi
   have near := region_mapped code.text 0 2048
   have fetch := region_span evalEx (by decide +kernel : 0 + 2048 ≤ coreAMD64EvalScript.size)

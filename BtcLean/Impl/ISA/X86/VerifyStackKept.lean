@@ -45,28 +45,21 @@ def Quiet (m heap : Memory) : Prop :=
     DisjointRead (sp + 1984#64) 24 a k → DisjointRead (sp + 2304#64) 40 a k →
     DisjointRead (registers 9) 4 a k → readLE heap a k = readLE m a k
 
-/-- The whole run from the interpreter's entry to its return. -/
-theorem Exited.quiet (h : Exited cap z out) (decided : Decided ok next b z)
-    (popped : Popped signature key p q next w b) (reply : Reply ok c w)
-    (lock : Lock flags pk capacity items m s)
-    (at' : Handled flags pk token capacity items next s c t) : Quiet s.mem out.mem := by
+/-- The bytes between the status word and the end of the interpreter's frame. -/
+private theorem frameSlot {a : Word} {k : Nat} (frame : DisjointRead helperLow (helperSize + 1848) a k)
+    (off n : Nat) (fit : off + n ≤ 1848) : DisjointRead (sp + BitVec.ofNat 64 off) n a k := by
+  have := frame.storeField (helperSize + off) n (by omega)
+  rwa [BitVec.ofNat_add, ← BitVec.add_assoc,
+    show helperLow + BitVec.ofNat 64 helperSize = sp from by decide] at this
+
+/-- The run from the interpreter's entry to the helper's return. -/
+theorem ReplyReads.quiet (h : ReplyReads c.mem heap) (lock : Lock flags pk capacity items m s)
+    (at' : Handled flags pk token capacity items next s c t) : Quiet s.mem heap := by
   intro a k settled frame head record status
   have few := at'.most
   have place := Core.SequencePool.headers_nat few
   have low : a.toNat + k ≤ 0x4500000 := by unfold Settled at settled; omega
-  have slot (off : Nat) (n : Nat) (fit : off + n ≤ 1848) :
-      DisjointRead (sp + BitVec.ofNat 64 off) n a k := by
-    have := frame.storeField (helperSize + off) n (by omega)
-    rwa [BitVec.ofNat_add, ← BitVec.add_assoc,
-      show helperLow + BitVec.ofNat 64 helperSize = sp from by decide] at this
-  have link : DisjointRead (sp - 8) 8 a k := by
-    have := frame.storeField (helperSize - 8) 8 (by decide)
-    rwa [show helperLow + BitVec.ofNat 64 (helperSize - 8) = sp - 8 from by decide] at this
-  have finish : DisjointRead (sp + 1984#64 + 8) 8 a k := head.storeField 8 8 (by decide)
-  have pool {x : Word} {n : Nat} (lo : 0x4000000 ≤ x.toNat) (hi : x.toNat + n ≤ 0x4300000) :
-      DisjointRead x n a k := by
-    unfold Settled at settled
-    exact separate (by omega) (by omega) (by omega)
+  have slot := frameSlot frame
   have whole : DisjointRead sp 1848 a k := by simpa using slot 0 1848 (by decide)
   have span : Span lockLive a k := by
     apply RV64.EngineWitness.interval (by omega)
@@ -83,10 +76,7 @@ theorem Exited.quiet (h : Exited cap z out) (decided : Decided ok next b z)
     have := frame.storeField (helperSize - 136) 136 (by decide)
     rwa [show helperLow + BitVec.ofNat 64 (helperSize - 136) = VerifyWitness.low from
       by decide] at this
-  rw [h.reads a k (by omega) link (slot 108 4 (by decide)) status,
-    decided.reads a k link finish (pool (by omega) (by omega)) (pool (by decide) (by decide)),
-    popped.reads a k link finish,
-    reply.reads a k low (fun i hi => le_trans (by omega) (frame i hi)) status
+  rw [h a k low (fun i hi => le_trans (by omega) (frame i hi)) status
       (slot 56 8 (by decide)) (slot 100 4 (by decide)) (slot 178 1 (by decide)),
     at'.point.frame.prior a k (by rw [dst]; exact ⟨span, scratch, head⟩) whole, data,
     Eval.pending_read _ ⟨?_, ?_, fun _ => status⟩]
@@ -94,6 +84,32 @@ theorem Exited.quiet (h : Exited cap z out) (decided : Decided ok next b z)
     exact this
   have := record.storeField 33 1 (by decide)
   exact this
+
+/-- The interpreter's link slot is in the same range. -/
+theorem linkSlot {a : Word} {k : Nat} (frame : DisjointRead helperLow (helperSize + 1848) a k) :
+    DisjointRead (sp - 8) 8 a k := by
+  have := frame.storeField (helperSize - 8) 8 (by decide)
+  rwa [show helperLow + BitVec.ofNat 64 (helperSize - 8) = sp - 8 from by decide] at this
+
+/-- The whole run from the interpreter's entry to its return. -/
+theorem Exited.quiet (h : Exited cap z out) (decided : Decided ok next b z)
+    (popped : Popped signature key p q next w b) (reply : Reply ok c w)
+    (lock : Lock flags pk capacity items m s)
+    (at' : Handled flags pk token capacity items next s c t) : Quiet s.mem out.mem := by
+  intro a k settled frame head record status
+  have few := at'.most
+  have place := Core.SequencePool.headers_nat few
+  have low : a.toNat + k ≤ 0x4500000 := by unfold Settled at settled; omega
+  have link := linkSlot frame
+  have finish : DisjointRead (sp + 1984#64 + 8) 8 a k := head.storeField 8 8 (by decide)
+  have pool {x : Word} {n : Nat} (lo : 0x4000000 ≤ x.toNat) (hi : x.toNat + n ≤ 0x4300000) :
+      DisjointRead x n a k := by
+    unfold Settled at settled
+    exact separate (by omega) (by omega) (by omega)
+  rw [h.reads a k (by omega) link (frameSlot frame 108 4 (by decide)) status,
+    decided.reads a k link finish (pool (by omega) (by omega)) (pool (by decide) (by decide)),
+    popped.reads a k link finish]
+  exact reply.reads.quiet lock at' a k settled frame head record status
 
 /-- Reads below the pool that avoid all stack frames return the loaded bytes. -/
 theorem Quiet.source (h : Quiet s.mem heap)

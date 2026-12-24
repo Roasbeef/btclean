@@ -36,7 +36,7 @@ open KeyHash (flagMemory flagRegisters booleanData)
 open StackItems (Items)
 
 variable {flags : Script.Flags} {sig pk key signature : List UInt8} {token : Script.Token}
-  {items : Items} {m : Memory} {empty : Bool} {s c z w : State} {a : Word}
+  {items : Items} {m heap : Memory} {empty : Bool} {s c z w : State} {a : Word}
   {capacity next k : Nat} {ok : Bool}
 
 /-- The lowest stack byte that EvalChecksig may write. -/
@@ -110,10 +110,10 @@ theorem constants (m : Memory) (empty : Bool) (small : pk.length ≤ 10000) :
   exact no
 
 /-- A slot of the interpreter's frame outside the three exceptions. -/
-theorem Reply.slot (h : Reply ok c w) (off : Word) (n : Nat) (fit : off.toNat + n ≤ 2640)
+theorem ReplyReads.slot (h : ReplyReads m heap) (off : Word) (n : Nat) (fit : off.toNat + n ≤ 2640)
     (one : off.toNat + n ≤ 56 ∨ 64 ≤ off.toNat) (two : off.toNat + n ≤ 100 ∨ 104 ≤ off.toNat)
     (three : off.toNat + n ≤ 178 ∨ 179 ≤ off.toNat) :
-    readLE w.mem (sp + off) n = readLE c.mem (sp + off) n := by
+    readLE heap (sp + off) n = readLE m (sp + off) n := by
   have base : sp.toNat = 0x75c0 := rfl
   have loc : (sp + off).toNat = sp.toNat + off.toNat := by
     rw [BitVec.toNat_add]
@@ -123,24 +123,24 @@ theorem Reply.slot (h : Reply ok c w) (off : Word) (n : Nat) (fit : off.toNat + 
   have third : (sp + 178).toNat = sp.toNat + 178 := rfl
   have low : helperLow.toNat + helperSize = sp.toNat := by decide
   have err : (registers 9).toNat + 4 ≤ sp.toNat := by decide
-  exact h.reads _ _ (by omega) (separate (by decide) (by omega) (by omega))
+  exact h _ _ (by omega) (separate (by decide) (by omega) (by omega))
     (separate (by decide) (by omega) (by omega)) (separate (by decide) (by omega) (by omega))
     (separate (by decide) (by omega) (by omega)) (separate (by decide) (by omega) (by omega))
 
 /-- Everything above the stack page and below the reader buffers is intact. -/
-theorem Reply.above (h : Reply ok c w) (lo : 0x50000 ≤ a.toNat) (hi : a.toNat + k ≤ 0x4500000) :
-    readLE w.mem a k = readLE c.mem a k := by
+theorem ReplyReads.above (h : ReplyReads m heap) (lo : 0x50000 ≤ a.toNat) (hi : a.toNat + k ≤ 0x4500000) :
+    readLE heap a k = readLE m a k := by
   have gap {b : Word} {n : Nat} (low : b.toNat + n ≤ 0x50000) : DisjointRead b n a k :=
     separate (by omega) (by omega) (.inl (low.trans lo))
-  exact h.reads a k hi (gap (by decide)) (gap (by decide)) (gap (by decide)) (gap (by decide))
+  exact h a k hi (gap (by decide)) (gap (by decide)) (gap (by decide)) (gap (by decide))
     (gap (by decide))
 
 /-- The linked images and constants have their original contents. -/
-theorem Reply.static (h : Reply ok c w)
+theorem ReplyReads.static (h : ReplyReads c.mem heap)
     (lock : Lock flags pk capacity items (flagMemory m empty sig pk) s)
     (at' : Handled flags pk token capacity items next s c z)
     (hi : 0x50000 ≤ a.toNat ∧ a.toNat + k ≤ 0x4000000) :
-    readLE w.mem a k = readLE (flagMemory m empty sig pk) a k := by
+    readLE heap a k = readLE (flagMemory m empty sig pk) a k := by
   obtain ⟨_, _, _, _, _, dst, _, _, _, _, record, _⟩ := lock.call
   have gap {b : Word} {n : Nat} (low : b.toNat + n ≤ 0x50000) : DisjointRead b n a k :=
     separate (by omega) (by omega) (.inl (low.trans hi.1))
@@ -153,11 +153,11 @@ theorem Reply.static (h : Reply ok c w)
     fun _ => gap (by decide)⟩
 
 /-- An image of the caller's memory is still loaded. -/
-theorem Reply.image {code : Array (BitVec 8)} (h : Reply ok c w)
+theorem ReplyReads.image {code : Array (BitVec 8)} (h : ReplyReads c.mem heap)
     (lock : Lock flags pk capacity items (flagMemory m empty sig pk) s)
     (at' : Handled flags pk token capacity items next s c z)
     (old : Mapped a code (flagMemory m empty sig pk))
-    (hi : 0x50000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x4000000) : Mapped a code w.mem :=
+    (hi : 0x50000 ≤ a.toNat ∧ a.toNat + code.size ≤ 0x4000000) : Mapped a code heap :=
   mapped_of_reads old fun i less => h.static lock at' (by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega)
