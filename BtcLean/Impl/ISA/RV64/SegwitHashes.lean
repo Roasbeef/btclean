@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (TxRead.body)
 open BtcLean.Script BtcLean.Script.Sighash BtcLean.Serialize
@@ -28,15 +29,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g tab d o z a link :
 
 /-- The state after a step, at an offset from the entry of the serializer. -/
 local notation "Stage'" => Stage p H sp g tab d depth I start first o z
-
-/-- The three cached hashes belong to this transaction. -/
-def Hashed (start : Memory) (v : Args) : Prop :=
-  let body := TxRead.body start v.tx
-  ShaReply.argument start v.hashes 32 =
-      Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.fst)) ∧
-    ShaReply.argument start (v.hashes + 32) 32 =
-      Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.snd)) ∧
-    ShaReply.argument start (v.hashes + 64) 32 = Sha256.sha256d (encodeElems body.outputs.val)
 
 /-- The zero object holds the zero hash. -/
 theorem Stage.zeros (h : Stage' a l cost size msg s) : ShaReply.argument s.mem z 32 = zeroHash := by
@@ -78,25 +70,6 @@ theorem Stage.zeroed (h : Stage' a l cost size msg s)
   exact h.write (input := zeroHash) env.sha env.deep env.append rfl at_ args even le_rfl
     (.owned h.zero.1)
     h.zero.2.1.flip h.zeros small avoid next
-
-private theorem anyone (v : Args) : typeWord v &&& 128 = 0 ↔ ¬anyoneCanPay v.hashType := by
-  simp only [typeWord, anyoneCanPay, bne_iff_ne, ne_eq, not_not, ← UInt32.toBitVec_inj]
-  rw [UInt32.toBitVec_and, show (0x80 : UInt32).toBitVec = 0x80#32 from rfl,
-    show (0 : UInt32).toBitVec = 0#32 from rfl]
-  generalize v.hashType.toBitVec = x
-  constructor <;> intro h <;> bv_decide
-
-private theorem plainType (v : Args) : typeWord v &&& 31 ||| 1 ≠ 3 ↔
-    ¬isSingle v.hashType ∧ ¬isNone v.hashType := by
-  simp only [typeWord, isSingle, isNone, baseType, beq_iff_eq, ← UInt32.toBitVec_inj]
-  rw [UInt32.toBitVec_and, show (0x1f : UInt32).toBitVec = 0x1f#32 from rfl,
-    show (3 : UInt32).toBitVec = 3#32 from rfl, show (2 : UInt32).toBitVec = 2#32 from rfl]
-  generalize v.hashType.toBitVec = x
-  constructor
-  · intro h
-    constructor <;> intro k <;> apply h <;> bv_decide
-  rintro ⟨h, k⟩ all
-  bv_decide
 
 /-- The serializer appends `hashPrevouts`. -/
 theorem Stage.prevouts (h : Stage' (here + 170) (base link tab d o z v) cost size msg s)

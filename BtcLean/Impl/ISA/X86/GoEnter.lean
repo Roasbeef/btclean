@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.GoOwned
 import BtcLean.Impl.ISA.GoSource
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.GoRuns
 
 /-!
@@ -57,9 +58,10 @@ inputs, and its bytes are loaded. -/
 def Linked (p : Permissions) (I : Word → Prop) (start : Memory) (t : Word × Array (BitVec 8)) :
     Prop := UserSpan p.executable t.1 t.2.size ∧ Span I t.1 t.2.size ∧ Mapped t.1 t.2 start
 
-/-- The assertion of the digest type to io.Writer in DoubleHashRaw. -/
+/-- The assertion of the digest type to io.Writer in DoubleHashRaw and in the
+BIP341 signature hash. -/
 def writerAssert : GoAssert where
-  cell := btcdAMD64WriterAssertBase
+  cells := [btcdAMD64WriterAssertBase, btcdAMD64TaprootWriterAssertBase]
   type := btcdAMD64ShaDigestPointerTypeBase
   hash := 0xdd48ddc6
   write := btcdAMD64ShaWriteBase

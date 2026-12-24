@@ -18,6 +18,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Core.Copy (Prefix)
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize BtcLean.Script.Sighash
 
@@ -33,35 +34,6 @@ local notation "fields" => (120, 8, row start v i) :: base link tab d o z v
 
 /-- The fields with the output mode and its odd successor. -/
 local notation "modes" => (72, 4, mode v ||| 1) :: (76, 4, mode v) :: fields
-
-private theorem odd (v : Args) : mode v ||| 1 = 3 ↔ isSingle v.hashType ∨ isNone v.hashType := by
-  simp only [mode, typeWord, isSingle, isNone, baseType, beq_iff_eq, ← UInt32.toBitVec_inj]
-  rw [UInt32.toBitVec_and, show (0x1f : UInt32).toBitVec = 0x1f#32 from rfl,
-    show (3 : UInt32).toBitVec = 3#32 from rfl, show (2 : UInt32).toBitVec = 2#32 from rfl]
-  generalize v.hashType.toBitVec = x
-  constructor
-  · intro h
-    by_contra no
-    rw [not_or] at no
-    obtain ⟨h1, h2⟩ := no
-    bv_decide
-  rintro (h | h) <;> bv_decide
-
-private theorem three (v : Args) : mode v = 3 ↔ isSingle v.hashType := by
-  simp only [mode, typeWord, isSingle, baseType, beq_iff_eq, ← UInt32.toBitVec_inj]
-  rw [UInt32.toBitVec_and, show (0x1f : UInt32).toBitVec = 0x1f#32 from rfl,
-    show (3 : UInt32).toBitVec = 3#32 from rfl]
-  generalize v.hashType.toBitVec = x
-  constructor <;> intro h <;> bv_decide
-
-/-- The signed comparison decides whether the output exists. -/
-private theorem signed {n k : Nat} (hn : n ≤ 2 ^ 61) (hk : k ≤ 2 ^ 61) {c : Word}
-    (size : c.toNat = k) : (word n).toInt < c.toInt ↔ n < k := by
-  have wn : (word n).toNat = n := by
-    rw [word, BitVec.toNat_ofNat]
-    omega
-  rw [BitVec.toInt_eq_toNat_of_lt (by omega), BitVec.toInt_eq_toNat_of_lt (by omega)]
-  omega
 
 /-- The serializer appends `hashOutputs`. -/
 theorem Stage.outputs (h : Stage' (here + 932) modes cost size msg s)

@@ -17,6 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {g : Word} {depth e fee i : Nat}

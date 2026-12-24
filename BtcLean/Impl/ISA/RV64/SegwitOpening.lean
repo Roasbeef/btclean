@@ -18,23 +18,13 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend (TxRead.body)
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g tab d o z b c : Word}
   {depth e fee cost i : Nat} {I : Word → Prop} {start first m : Memory} {v : Args}
   {raw msg : List UInt8} {l : Fields} {s u : State} {post : State → Prop}
-
-/-- The captured values are inputs. -/
-theorem Args.Captured.now {A : StackArea} (h : v.Captured start c) (span : Span I c 72)
-    (f : GoFrame p H A g I start m) : v.Captured m c := by
-  have keep (off k : Nat) (fits : off + k ≤ 72) :
-      readLE m (c + word off) k = readLE start (c + word off) k := f.read (span.field off k fits)
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ := h
-  exact ⟨(keep 8 8 (by decide)).trans h1, (keep 16 4 (by decide)).trans h2,
-    (keep 24 8 (by decide)).trans h3, (keep 32 8 (by decide)).trans h4,
-    (keep 40 8 (by decide)).trans h5, (keep 48 8 (by decide)).trans h6,
-    (keep 56 8 (by decide)).trans h7, (keep 64 8 (by decide)).trans h8⟩
 
 /-- The serializer asks for an object before the stage begins. -/
 private theorem Seat.ask (h : Seat p H sp g tab d depth I start first l cost msg s.mem)

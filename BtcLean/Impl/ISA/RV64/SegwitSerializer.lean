@@ -19,6 +19,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize BtcLean.Script.Sighash
 

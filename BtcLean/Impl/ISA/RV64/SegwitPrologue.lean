@@ -1,4 +1,7 @@
-import BtcLean.Impl.ISA.RV64.SegwitArgs
+import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Impl.ISA.RV64.GoSlot
+import BtcLean.Impl.ISA.SegwitArgs
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SpendImages
 
 /-!
@@ -18,6 +21,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768

@@ -21,7 +21,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.Segwit (Fields Holds Avoid Args)
+open BtcLean.Impl.ISA.Segwit
 
 set_option maxRecDepth 32768
 

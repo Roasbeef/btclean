@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.SegwitHash
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.Segwit (Fields Holds Avoid)
+open BtcLean.Impl.ISA.Segwit
 
 /-- The bytes that the function may write: its frame and the argument slots.
 The caller's link lies between them. -/
