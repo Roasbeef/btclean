@@ -3048,7 +3048,9 @@ Replay with `lake build BtcLean.Impl.ISA.SegwitImages`.
 script path verifiers, the leaf commitment check and the functions
 at the Schnorr boundary in both btcd executables. It also binds the
 buffer methods, HashB, type descriptors, tag and static errors that the BIP341
-sighash uses. The Core functions
+sighash uses. For the script path it binds the parser of the control block, the
+byte and interface comparisons, the tags of the three tree hashes and the two
+static errors of the key tweak. The Core functions
 for this path are not pinned yet. These bytes identify call targets.
 They make no claim about a digest or a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.TaprootImages`.

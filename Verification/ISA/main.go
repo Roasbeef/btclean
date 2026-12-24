@@ -106,17 +106,33 @@ const bufferWrite = "bytes.(*Buffer).Write"
 const growSlice = "runtime.growslice"
 
 // The Taproot sighash writes its message to a bytes.Buffer. It reads the
-// tag and its two static errors from writable package variables.
+// tag and its two static errors from writable package variables. The leaf
+// commitment check reads three more tags and two more errors the same way.
 const (
 	bufferWriteByte  = "bytes.(*Buffer).WriteByte"
 	bufferBytes      = "bytes.(*Buffer).Bytes"
 	taprootAssert    = script + ".typeAssert.0"
 	tapSighashTag    = "github.com/btcsuite/btcd/chainhash/v2.TagTapSighash"
 	tapSighashText   = "github.com/btcsuite/btcd/chainhash/v2..gobytes.4"
+	tapLeafTag       = "github.com/btcsuite/btcd/chainhash/v2.TagTapLeaf"
+	tapLeafText      = "github.com/btcsuite/btcd/chainhash/v2..gobytes.5"
+	tapBranchTag     = "github.com/btcsuite/btcd/chainhash/v2.TagTapBranch"
+	tapBranchText    = "github.com/btcsuite/btcd/chainhash/v2..gobytes.6"
+	tapTweakTag      = "github.com/btcsuite/btcd/chainhash/v2.TagTapTweak"
+	tapTweakText     = "github.com/btcsuite/btcd/chainhash/v2..gobytes.7"
 	errSighashIndex  = script + "errSigHashInputIndex"
 	errSighashType   = script + "errInvalidTaprootSigHashType"
 	errSighashSingle = script + "errSigHashSingleNoOutput"
+	errTweakRange    = scriptCrypto + "ErrTapTweakOutOfRange"
+	errTweakInfinity = scriptCrypto + "ErrTapTweakInfinity"
 )
+
+// The linked name of a tag does not show which tag it is, so the extractor
+// checks the length of each.
+var tagSizes = map[string]int{
+	tapSighashText: len("TapSighash"), tapLeafText: len("TapLeaf"),
+	tapBranchText: len("TapBranch"), tapTweakText: len("TapTweak"),
+}
 
 // The version-zero signing path. The sighash callback reads the midstate
 // record filled by newTxSigHashes and its three byte-stream helpers.
@@ -156,6 +172,9 @@ var taprootSymbols = []image{
 	{script + "tapscriptRootHash", "TapscriptRootHash"},
 	{script + "tapLeafHash", "TapLeafHash"},
 	{script + "tapBranchHash", "TapBranchHash"},
+	{script + "parseControlBlockFields", "ParseControlBlockFields"},
+	{"internal/bytealg.Compare", "BytesCompare"},
+	{"runtime.ifaceeq", "InterfaceEqual"},
 	{"github.com/btcsuite/btcd/chainhash/v2.TaggedHash", "TaggedHash"},
 	{"github.com/btcsuite/btcd/chainhash/v2.HashB", "HashB"},
 	{bufferWriteByte, "BufferWriteByte"},
@@ -164,6 +183,14 @@ var taprootSymbols = []image{
 	{taprootAssert, "TaprootWriterAssert"},
 	{tapSighashTag, "TapSighashTag"},
 	{tapSighashText, "TapSighashText"},
+	{tapLeafTag, "TapLeafTag"},
+	{tapLeafText, "TapLeafText"},
+	{tapBranchTag, "TapBranchTag"},
+	{tapBranchText, "TapBranchText"},
+	{tapTweakTag, "TapTweakTag"},
+	{tapTweakText, "TapTweakText"},
+	{errTweakRange, "ErrTweakRange"},
+	{errTweakInfinity, "ErrTweakInfinity"},
 	{errSighashIndex, "ErrSighashIndex"},
 	{errSighashType, "ErrSighashType"},
 	{errSighashSingle, "ErrSighashSingle"},
@@ -209,6 +236,7 @@ var rv64Trampolines = []string{
 	"runtime.morestack_noctxt-tramp1",
 	"runtime.newobject-tramp1", "runtime.makeslice-tramp1", "runtime.memmove-tramp1", growSlice + "-tramp1",
 	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
+	"internal/bytealg.Compare-tramp1", "runtime.ifaceeq-tramp1",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -357,6 +385,7 @@ var allocationTypes = []allocation{
 	{"BufferType", 0x521b80, 0xa491c0, 40, 8, 8, 25},
 	{"TaprootOptionsType", 0x53e020, 0xa65720, 64, 40, 8, 25},
 	{"AnnexClosureType", 0x4f35c0, 0xa1aa20, 32, 16, 8, 25},
+	{"VersionClosureType", 0x519c80, 0xa412c0, 40, 16, 8, 25},
 	{"TaprootVerifierType", 0x559ca0, 0xa81200, 160, 144, 8, 25},
 	{"Int32Type", 0x4a1b00, 0x9c8dc0, 4, 0, 4, 5},
 	txInType,
@@ -548,17 +577,18 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 			return nil, fmt.Errorf("%s: expected a five-method interface table", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R
-	case tapSighashTag:
+	case tapSighashTag, tapLeafTag, tapBranchTag, tapTweakTag:
 		if s.Size != 24 {
 			return nil, fmt.Errorf("%s: expected three slice words", s.Name)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
-	case tapSighashText:
-		if s.Size != 10 {
-			return nil, fmt.Errorf("%s: expected ten tag bytes", s.Name)
+	case tapSighashText, tapLeafText, tapBranchText, tapTweakText:
+		if want := uint64(tagSizes[s.Name]); s.Size != want {
+			return nil, fmt.Errorf("%s: expected %d tag bytes", s.Name, want)
 		}
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
-	case errECDSAParse, "ECDSAParseError", errSighashIndex, errSighashType, errSighashSingle:
+	case errECDSAParse, "ECDSAParseError", errSighashIndex, errSighashType, errSighashSingle,
+		errTweakRange, errTweakInfinity:
 		if s.Size != 16 {
 			return nil, fmt.Errorf("%s: expected two error words", s.Name)
 		}
@@ -699,10 +729,15 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = signature, "ErrorsAsTrampoline"
 	case "Bytes4Type", "Bytes8Type":
 		dst, suffix = segwit, symbol
-	case "BufferType", "TaprootOptionsType", "AnnexClosureType", "TaprootVerifierType", "Int32Type":
+	case "BufferType", "TaprootOptionsType", "AnnexClosureType", "VersionClosureType",
+		"TaprootVerifierType", "Int32Type":
 		dst, suffix = taproot, symbol
 	case bufferWriteByte + "-tramp0":
 		dst, suffix = taproot, "BufferWriteByteTrampoline"
+	case "internal/bytealg.Compare-tramp1":
+		dst, suffix = taproot, "BytesCompareTrampoline"
+	case "runtime.ifaceeq-tramp1":
+		dst, suffix = taproot, "InterfaceEqualTrampoline"
 	case bufferBytes + "-tramp0":
 		dst, suffix = taproot, "BufferBytesTrampoline"
 	case bufferWrite + "-tramp0":
