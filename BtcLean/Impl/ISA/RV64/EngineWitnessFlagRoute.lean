@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierClassified
   Success calls the linked verifier on the measured receiver.
 
   Checked claims:
+  * The proof uses the saved signature and parser frame for either key length.
   * The selected flags and transaction survive both copies and calls.
   * The nil arm enters the verifier with all the expected fields.
   * Every classifier reply on failure supplies a false Boolean.
@@ -57,11 +58,12 @@ structure HandlerRoute (m : Memory) (flags : Script.Flags) (i : Nat)
   /-- Both copies and the next call preserve all protected caller bytes. -/
   kept : Core.Heap.Preserved live old 296 m r.mem
 
-/-- Both constructor outcomes reach the corresponding real CHECKSIG
-callee. The error arm takes the checked bypass after two service calls. -/
-theorem VerifierResult.route (back : VerifierResult m flags i signature key method p w y b d)
+/-- The selected record and saved parser frame reach the checked
+CHECKSIG caller with its original engine and live memory. -/
+theorem VerifierResult.routeWithFrame
+    (back : VerifierResult m flags i signature key method p w y b d)
     (choice : VerifierSelected p w y) (result : ParserResult m flags i signature key method p u w)
-    (parser : ParserCall m flags i signature key t p)
+    (parser : SignatureParserFrame m flags i signature t p)
     (verifier : VerifierCall m flags i sig signature key a t)
     (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
     (images : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments))
@@ -89,5 +91,17 @@ theorem VerifierResult.route (back : VerifierResult m flags i signature key meth
   rw [arm.2]
   refine (savedIssue_read _ _ _ _ (read.apart ?_ ?_) (read.apart ?_ ?_)).trans prior
   all_goals exact separate (by decide) (by decide) (by decide)
+
+/-- Both constructor outcomes reach the corresponding real CHECKSIG
+callee. The error arm takes the checked bypass after two service calls. -/
+theorem VerifierResult.route (back : VerifierResult m flags i signature key method p w y b d)
+    (choice : VerifierSelected p w y) (result : ParserResult m flags i signature key method p u w)
+    (parser : ParserCall m flags i signature key t p)
+    (verifier : VerifierCall m flags i sig signature key a t)
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
+    (images : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments))
+    (digest : Segment.Installed m (DigestLayout.parts i count sig pk)) :
+    ∃ q r, HandlerRoute m flags i signature key method p d q r :=
+  back.routeWithFrame choice result parser.signatureFrame verifier check images digest
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

@@ -1260,6 +1260,12 @@ passes the saved parser and encoding fields to the common x86-64
 The original `ReachedCheckSig.der_execute` call retains its signature
 and the same checked parser, copy and handler path.
 
+The RV64 [parser result](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagParserResult.lean)
+and [handler return](../../BtcLean/Impl/ISA/RV64/EngineWitnessFlagTerminal.lean)
+use the signature frame for both parser callers. A matching hash
+with a nonempty signature that reaches the empty-key parser returns
+to `0x5000` with a nonnil error interface and zero stack depth.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.NullFailFlags
   clear, so the handler pushes a nil slice and returns to Step.
 
   Checked claims:
+  * The proof uses the saved signature and parser frame for either key length.
   * Every pair of classifier scratch choices reaches the public
     return with error 10, a zero stack depth and the live heap intact.
   * Successful parses retain the checked call to the verifier.
@@ -37,14 +38,13 @@ def ParseErrorReturn (m : Memory) (last : State) (ok : Bool) : Prop :=
     PushReturned live m old (window 0) 0x5000 0x6000 0 false t ∧
     (t.regs 10 == 0) = ok
 
-/-- A parse error for either field returns through the real Execute
-epilogue for every permitted scratch value. The other arm reaches
-the actual verifier call with its checked return link. -/
-theorem HandlerRoute.terminal
+/-- The classified error follows the checked false-result path to the
+original Execute caller for either public key length. -/
+theorem HandlerRoute.terminalWithFrame
     (route : HandlerRoute m flags i signature key method p d q r)
     (back : VerifierResult m flags i signature key method p w y b d)
     (choice : VerifierSelected p w y) (result : ParserResult m flags i signature key method p u w)
-    (parser : ParserCall m flags i signature key t p)
+    (parser : SignatureParserFrame m flags i signature t p)
     (verifier : VerifierCall m flags i sig signature key a t)
     (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
     (ok : Segment.Installed m
@@ -64,5 +64,24 @@ theorem HandlerRoute.terminal
     skip.stepWith orig (btcdFlagArgument_nullFailRV64 flags) call check.loaded ok size
   obtain ⟨before, out, link, decode, ret, returned⟩ := step.rejectWith ok size
   exact ⟨f, last, step, before, out, link, decode, ret, returned, returned.2.2.2.2.2.2⟩
+
+/-- A parse error for either field returns through the real Execute
+epilogue for every permitted scratch value. The other arm reaches
+the actual verifier call with its checked return link. -/
+theorem HandlerRoute.terminal
+    (route : HandlerRoute m flags i signature key method p d q r)
+    (back : VerifierResult m flags i signature key method p w y b d)
+    (choice : VerifierSelected p w y) (result : ParserResult m flags i signature key method p u w)
+    (parser : ParserCall m flags i signature key t p)
+    (verifier : VerifierCall m flags i sig signature key a t)
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
+    (ok : Segment.Installed m
+      (DigestLayout.parts i count sig (Script.payToPubKeyHashScript hash)))
+    (size : hash.length = 20) :
+    ClassifiedThrough signature key q r fun e =>
+      ∃ f last, SigStep m i sig hash a e f last
+        (registers flags i (Script.payToPubKeyHashScript hash)) (btcdFlagArgument flags) ∧
+        ParseErrorReturn m last false :=
+  route.terminalWithFrame back choice result parser.signatureFrame verifier check ok size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

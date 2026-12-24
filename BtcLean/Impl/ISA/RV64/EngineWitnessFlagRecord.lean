@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessVerifierConstructed
   only on success and returns the original error interface.
 
   Checked claims:
+  * The proof uses the saved signature and parser frame for either key length.
   * Both callees return through their checked links.
   * The 288-byte result is zero on failure. On success its tag, slices
     and hash method come from the original arguments.
@@ -52,10 +53,10 @@ structure VerifierResult (m : Memory) (flags : Script.Flags) (i : Nat)
   /-- All protected caller memory survives both returns. -/
   kept : Core.Heap.Preserved live old 296 m d.mem
 
-/-- The checked parser and constructor links return the actual verifier
-record or a cleared result for every computed parse response. -/
-theorem ParserResult.build (result : ParserResult m flags i signature key method p u w)
-    (choice : VerifierSelected p w y) (parser : ParserCall m flags i signature key t p)
+/-- The parser frame and selected branch produce the actual returned
+verifier record, including the cleared result on failure. -/
+theorem ParserResult.buildWithFrame (result : ParserResult m flags i signature key method p u w)
+    (choice : VerifierSelected p w y) (parser : SignatureParserFrame m flags i signature t p)
     (data : Segment.Installed m verifierData) :
     ∃ b d, VerifierResult m flags i signature key method p w y b d := by
   have code := (parser.code (base := btcdRV64ParseBaseSigVerifierBase)
@@ -77,5 +78,13 @@ theorem ParserResult.build (result : ParserResult m flags i signature key method
   exact done.throughWith back choice result.run _ _
     (read.apart (separate (by decide) (by decide) (by decide))
       (separate (by decide) (by decide) (by decide)))
+
+/-- The checked parser and constructor links return the actual verifier
+record or a cleared result for every computed parse response. -/
+theorem ParserResult.build (result : ParserResult m flags i signature key method p u w)
+    (choice : VerifierSelected p w y) (parser : ParserCall m flags i signature key t p)
+    (data : Segment.Installed m verifierData) :
+    ∃ b d, VerifierResult m flags i signature key method p w y b d :=
+  result.buildWithFrame choice parser.signatureFrame data
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

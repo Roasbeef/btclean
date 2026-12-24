@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.Spend.VerifierScript
   index one and checks that the shortened signature fits its capacity.
 
   Checked claims:
+  * The proof uses the saved signature and parser frame for either key length.
   * The two parser services preserve the active script and separator.
   * The returned tag controls the checked record branch.
   * Neither selection changes the protected engine or caller memory.
@@ -27,10 +28,10 @@ set_option maxRecDepth 65536
 variable {i : Nat} {signature key : Script.Token} {method : UInt8}
   {m left right : Memory} {s z a t p u w : State} {flags : Script.Flags} {sig hash : List UInt8}
 
-/-- The script index and fixed reads at the parser's actual return
-come from the charged CHECKSIG call on this same constructor. -/
-theorem ParserResult.fixed (result : ParserResult m flags i signature key method p u w)
-    (parser : ParserCall m flags i signature key t p)
+/-- The actual parser return retains the locking script index and the
+original constructor fields through both parser prologues. -/
+theorem ParserResult.fixedWithFrame (result : ParserResult m flags i signature key method p u w)
+    (parser : SignatureParserFrame m flags i signature t p)
     (verifier : VerifierCall m flags i sig signature key a t)
     (check : ReachedCheckSig m flags i sig hash signature key s z left right a) :
     Locked (window 0) (window 1) s.mem w.mem ∧ readLE w.mem (window 0 + 152) 8 = 1 := by
@@ -48,17 +49,28 @@ theorem ParserResult.fixed (result : ParserResult m flags i signature key method
     ((verifier.path.read ?_ ?_).trans call.2.1.2.2.fields.1))
   all_goals exact separate (by decide) (by decide) (by decide)
 
-/-- A non-nil tag reaches the preparation of the error record. A nil
-tag selects the whole locking program and the original signature prefix. -/
-theorem ParserResult.choose (result : ParserResult m flags i signature key method p u w)
+/-- The script index and fixed reads at the parser's actual return
+come from the charged CHECKSIG call on this same constructor. -/
+theorem ParserResult.fixed (result : ParserResult m flags i signature key method p u w)
     (parser : ParserCall m flags i signature key t p)
+    (verifier : VerifierCall m flags i sig signature key a t)
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a) :
+    Locked (window 0) (window 1) s.mem w.mem ∧ readLE w.mem (window 0 + 152) 8 = 1 :=
+  result.fixedWithFrame parser.signatureFrame verifier check
+
+/-- With room for the selected signature prefix, the returned tag
+selects the error record or signing branch on the original locking script. -/
+theorem ParserResult.chooseWithFrame (result : ParserResult m flags i signature key method p u w)
+    (parser : SignatureParserFrame m flags i signature t p)
     (verifier : VerifierCall m flags i sig signature key a t)
     (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
     (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
-    (unlock : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    (fitsPrefix : (word signature.data.dropLast.length).toNat ≤
+      (sliceCapacity 0 sig.length signature.opcode).toNat)
+    (size : hash.length = 20) :
     ∃ y, VerifierSelected p w y ∧ VerifierScript y.mem ∧ ConstructorView m y.mem flags i ∧
       Core.Heap.Preserved live old 296 m y.mem := by
-  obtain ⟨held, active⟩ := result.fixed parser verifier check
+  obtain ⟨held, active⟩ := result.fixedWithFrame parser verifier check
   obtain ⟨_, _, _, _, success⟩ := built
   have script : SliceAt s.mem (window 1 + 24) 0x9000
       (word (Script.payToPubKeyHashScript hash).length)
@@ -68,11 +80,23 @@ theorem ParserResult.choose (result : ParserResult m flags i signature key metho
   have fits : (p.regs 14 + -1).toNat ≤ (p.regs 15).toNat := by
     obtain ⟨_, _, _, _, _, _, _, capacity⟩ := parser.path.args
     rw [parser.sigBytes.lastOffset.1, capacity, verifier.path.signatureWords.2.2]
-    exact unlock.signaturePrefix
+    exact fitsPrefix
   obtain ⟨y, selected⟩ := result.run.chooseWith parser.path parser.engine (parser.code 6 rfl)
     fits seen.headers seen.active seen.locking seen.reset
   refine ⟨y, selected, ?_⟩
   rw [selected.mem]
   exact ⟨seen, result.fields, result.kept⟩
+
+/-- A non-nil tag reaches the preparation of the error record. A nil
+tag selects the whole locking program and the original signature prefix. -/
+theorem ParserResult.choose (result : ParserResult m flags i signature key method p u w)
+    (parser : ParserCall m flags i signature key t p)
+    (verifier : VerifierCall m flags i sig signature key a t)
+    (check : ReachedCheckSig m flags i sig hash signature key s z left right a)
+    (built : Constructed m flags i sig (Script.payToPubKeyHashScript hash) s)
+    (unlock : PushSequence sig [signature, key]) (size : hash.length = 20) :
+    ∃ y, VerifierSelected p w y ∧ VerifierScript y.mem ∧ ConstructorView m y.mem flags i ∧
+      Core.Heap.Preserved live old 296 m y.mem :=
+  result.chooseWithFrame parser.signatureFrame verifier check built unlock.signaturePrefix size
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness

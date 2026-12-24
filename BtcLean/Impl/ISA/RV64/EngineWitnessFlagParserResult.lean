@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EngineWitnessSignatureParserFrame
 import BtcLean.Impl.ISA.RV64.EngineWitnessFlagAnswers
 import BtcLean.Impl.ISA.RV64.EngineWitnessParseReturn
 
@@ -9,6 +10,7 @@ import BtcLean.Impl.ISA.RV64.EngineWitnessParseReturn
   the saved method with a nil interface, even when the method is zero.
 
   Checked claims:
+  * The proof uses the saved signature and parser frame for either key length.
   * The real parser return selects the enclosing verifier's saved link.
   * The error word distinguishes failure independently of the method byte.
   * A failure excludes independent ECDSA verification for every digest.
@@ -61,10 +63,10 @@ structure ParserResult (m : Memory) (flags : Script.Flags) (i : Nat)
   /-- The caller's live regions are outside every permitted write. -/
   kept : Core.Heap.Preserved live old 296 m w.mem
 
-/-- For every reached key failure or signature reply, the mapped
-parser returns the corresponding method and full error interface. -/
-theorem AnswerState.returns (exit : AnswerState m flags i signature key method t u)
-    (parser : ParserCall m flags i signature key s t)
+/-- The saved parser frame and reached exit determine the method byte,
+error interface and return to the verifier for either key length. -/
+theorem AnswerState.returnsWithFrame (exit : AnswerState m flags i signature key method t u)
+    (parser : SignatureParserFrame m flags i signature s t)
     (ok : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
     ∃ w, ParserResult m flags i signature key method t u w := by
   obtain ⟨w, run⟩ := exit.exit.returns parser.kept (parser.code 5 rfl)
@@ -82,5 +84,13 @@ theorem AnswerState.returns (exit : AnswerState m flags i signature key method t
     exact exit.fields
   rw [heap]
   exact exit.kept
+
+/-- For every reached key failure or signature reply, the mapped
+parser returns the corresponding method and full error interface. -/
+theorem AnswerState.returns (exit : AnswerState m flags i signature key method t u)
+    (parser : ParserCall m flags i signature key s t)
+    (ok : Segment.Installed m (SplitFixture.parts i count sig pk verifierSegments)) :
+    ∃ w, ParserResult m flags i signature key method t u w :=
+  exit.returnsWithFrame parser.signatureFrame ok
 
 end BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness
