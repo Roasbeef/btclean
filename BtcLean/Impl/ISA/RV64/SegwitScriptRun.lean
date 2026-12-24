@@ -17,6 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.Sighash BtcLean.Serialize
 
@@ -59,47 +60,6 @@ private theorem Stage.byte (h : Stage' a l cost size msg s)
   simp only [storeLE, BitVec.sub_self]
   change [UInt8.ofBitVec ((x >>> 0).truncate 8)] = _
   rw [BitVec.ushiftRight_zero, same]
-
-/-- A byte of the script code in memory. -/
-private theorem rawByte (env : Env p lib H depth I start e fee v raw i) {j : Nat}
-    (hj : j < raw.length) : raw[j]? = some (UInt8.ofBitVec (start (v.script + word j))) := by
-  have small := env.size.2.2
-  have fits : (word raw.length).toNat = raw.length := Nat.mod_eq_of_lt (by omega)
-  conv_lhs => rw [← env.bytes]
-  simp only [ShaReply.argument, List.getElem?_ofFn, fits, hj, ↓reduceDIte]
-  rfl
-
-/-- The test of the program form agrees with the bytes of the script code. -/
-private theorem form (env : Env p lib H depth I start e fee v raw i) :
-    KeyHash start v.script v.size ↔ WitnessScriptCode.KeyHash raw := by
-  have small := env.size.2.2
-  have load (q : Word) (k : UInt8) :
-      readLE start q 1 = k.toBitVec.zeroExtend 64 ↔ UInt8.ofBitVec (start q) = k := by
-    have one : readLE start q 1 = (start q).zeroExtend 64 := by simp [readLE]
-    rw [one]
-    constructor
-    · intro h
-      have low := congrArg (BitVec.truncate 8) h
-      simp only [BitVec.truncate, BitVec.zeroExtend] at low
-      have eq : start q = k.toBitVec := by bv_decide
-      rw [eq]
-    rintro rfl
-    rfl
-  have len : v.size = 22 ↔ raw.length = 22 := by
-    rw [env.size.1]
-    constructor
-    · intro h
-      have := congrArg BitVec.toNat h
-      rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
-      exact this
-    intro h
-    rw [h]
-    rfl
-  rw [KeyHash, WitnessScriptCode.KeyHash, len]
-  refine and_congr_right fun size => ?_
-  rw [rawByte env (by omega), rawByte env (by omega), Option.some_inj, Option.some_inj, ← load,
-    ← load, show v.script + word 0 = v.script from BitVec.add_zero _]
-  exact Iff.rfl
 
 /-- A script code of any other form goes to WriteVarBytes. -/
 private theorem Stage.varBytes (h : Stage' (here + 770) l cost size msg s)
@@ -162,7 +122,7 @@ private theorem Stage.program (h : Stage' (here + 478) fields cost size msg s)
     (next : ∀ t, Stage' (here + 782) fields (cost + 6 * H.charge 1) (size + 26)
       (msg ++ serializeScriptCode (WitnessScriptCode.expand raw)) t → Served p lib post t) :
     Served p lib post s := by
-  have bytes := (form env).mp keyhash
+  have bytes := (form env.bytes env.size.1 env.size.2.2).mp keyhash
   have len := bytes.1
   refine .block (saveExcess (r := s.regs) h.seat env.code h.stack h.thread |> from_pc h.pc)
     fun t1 ⟨tpc, sp1, g1, tm⟩ => ?_
@@ -211,7 +171,7 @@ private theorem Stage.program (h : Stage' (here + 478) fields cost size msg s)
     refine List.ext_getElem? fun j => ?_
     rw [List.getElem?_drop]
     by_cases lt : j < 20
-    · rw [rawByte env (by omega)]
+    · rw [rawByte env.bytes env.size.2.2 (by omega)]
       have fits : j < (word 20).toNat := lt
       simp only [ShaReply.argument, List.getElem?_ofFn, fits, ↓reduceDIte]
       rw [show word (2 + j) = 2 + BitVec.ofNat 64 j from BitVec.ofNat_add _ _, ← BitVec.add_assoc]
@@ -294,7 +254,8 @@ theorem Stage.scriptCode (h : Stage' (here + 432) fields cost size msg s)
     (by rw [tm]; exact h.seat.holds (216, 8, d) (by field_mem))
     (by rw [tm]; exact h.seat.holds (88, 8, v.cap) (by field_mem)) (by omega) (by omega)
     (of_decide_eq_true rfl) fun u hu => next u ?_
-  rw [WitnessScriptCode.expand, ite_eq_right fun yes => key (same.mpr ((form env).mpr yes))]
+  rw [WitnessScriptCode.expand, ite_eq_right fun yes =>
+    key (same.mpr ((form env.bytes env.size.1 env.size.2.2).mpr yes))]
   exact hu.weaken (by omega) (by omega)
 
 end BtcLean.Impl.ISA.RV64.Segwit

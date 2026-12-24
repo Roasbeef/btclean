@@ -24,7 +24,8 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.Segwit (Fields Holds Avoid Args Env Hashed)
+open BtcLean.Impl.ISA.Segwit
+open BtcLean.Impl.ISA.RV64.Segwit (Env)
 open BtcLean.Script.Sighash
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth e fee i : Nat}

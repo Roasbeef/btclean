@@ -16,6 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768

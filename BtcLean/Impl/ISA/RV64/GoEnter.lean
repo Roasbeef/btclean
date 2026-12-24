@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.GoOwned
+import BtcLean.Impl.ISA.GoSource
 import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.RV64.Block
 import BtcLean.Impl.ISA.RV64.Served
@@ -50,14 +51,6 @@ inputs, and its bytes are loaded. -/
 def Linked (p : Permissions) (I : Word → Prop) (start : Memory) (t : Word × Array (BitVec 8)) :
     Prop := TextAccess p t.1 t.2.size ∧ Span I t.1 t.2.size ∧ Mapped t.1 t.2 start
 
-/-- Linked constants that a routine or its callees read. -/
-def Constant (p : Permissions) (I : Word → Prop) (start : Memory) (t : Word × Array (BitVec 8)) :
-    Prop := Span p.readable t.1 t.2.size ∧ Span I t.1 t.2.size ∧ Mapped t.1 t.2 start
-
-/-- The slice at `src` lies in readable memory in use, outside the stack area. -/
-def Source (p : Permissions) (H : GoHeap) (a : StackArea) (m : Memory) (src : Word) (n : Nat) :
-    Prop := Span p.readable src n ∧ Span (H.Safe a.sp m) src n ∧ Span a.Off src n
-
 /-- The assertion of the digest type to io.Writer in DoubleHashRaw. -/
 def writerAssert : GoAssert where
   cell := btcdRV64WriterAssertBase
@@ -66,7 +59,7 @@ def writerAssert : GoAssert where
   write := btcdRV64ShaWriteBase
 
 variable {p : Permissions} {lib : Library} {s : State} {result post : State → Prop}
-  {H : GoHeap} {a : StackArea} {I : Word → Prop} {m start : Memory} {src g : Word} {n k d top : Nat}
+  {H : GoHeap} {a : StackArea} {I : Word → Prop} {m start : Memory} {g : Word}
 
 /-- The run continues from every return. -/
 theorem Answers.run (h : Answers lib s result) (next : ∀ t, result t → Served p lib post t) :
@@ -76,32 +69,5 @@ theorem Answers.run (h : Answers lib s result) (next : ∀ t, result t → Serve
 /-- Linked code is loaded during the whole routine. -/
 theorem Linked.now {t : Word × Array (BitVec 8)} (h : Linked p I start t)
     (f : GoFrame p H a g I start m) : Mapped t.1 t.2 m := f.mapped h.2.1 h.2.2
-
-/-- Constants are loaded during the whole routine. -/
-theorem Constant.now {t : Word × Array (BitVec 8)} (h : Constant p I start t)
-    (f : GoFrame p H a g I start m) : Mapped t.1 t.2 m := f.mapped h.2.1 h.2.2
-
-/-- The inputs of a routine are slices for its callees. -/
-theorem Source.input (f : GoFrame p H a g I start m) (read : Span p.readable src n)
-    (span : Span I src n) : Source p H a m src n :=
-  ⟨read, span.mono f.safe, span.mono f.off⟩
-
-/-- An object of the routine is a slice for its callees. -/
-theorem Source.owned (h : GoOwned p H a I src n m) : Source p H a m src n :=
-  ⟨h.read, h.safe, h.off⟩
-
-/-- A slice stays one for a callee. -/
-theorem Source.callee (h : Source p H a m src n) (held : StackArea.Held p H a)
-    (deep : k + d ≤ a.depth) (fits : top ≤ k + a.top) :
-    Source p H (a.callee k d top) m src n :=
-  ⟨h.1, h.2.1.mono fun _ s => held.safe s (by omega),
-    h.2.2.mono fun _ s => held.off_callee s deep fits⟩
-
-/-- A slice stays one for a callee at the same stack pointer. -/
-theorem Source.enter (h : Source p H a m src n) (f : GoFrame p H a g I start m)
-    (deep : d ≤ a.depth) (fits : top ≤ a.top) : Source p H ⟨a.sp, d, top⟩ m src n := by
-  have c := h.callee f.held (k := 0) (d := d) (top := top) (by omega) (by omega)
-  rwa [show a.callee 0 d top = ⟨a.sp, d, top⟩ from
-    congrArg (fun b => (⟨b, d, top⟩ : StackArea)) (BitVec.sub_zero _)] at c
 
 end BtcLean.Impl.ISA.RV64

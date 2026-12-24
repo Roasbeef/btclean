@@ -17,6 +17,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The control state at the entry of a call. -/

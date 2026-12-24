@@ -16,6 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (TxRead.input TxRead.body)
 open BtcLean.Serialize
@@ -29,9 +30,6 @@ local notation "Stage'" => Stage p H sp g tab d depth I start first o z
 
 /-- The fields that are known in this part of the run. -/
 local notation "fields" => (120, 8, row start v i) :: base link tab d o z v
-
-/-- The output mode of the hash type. -/
-def mode (v : Args) : Word := typeWord v &&& 31
 
 /-- The fields with the output mode and its odd successor. -/
 local notation "modes" => (72, 4, mode v ||| 1) :: (76, 4, mode v) :: fields

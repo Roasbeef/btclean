@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.SegwitSeat
 namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {H : GoHeap} {sp g tab d link w x : Word} {depth cost k : Nat}

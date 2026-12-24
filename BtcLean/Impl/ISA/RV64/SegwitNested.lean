@@ -22,6 +22,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Spend
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Serialize
 
@@ -39,29 +40,10 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Linked.widen {t : Word × Array (BitVec 8)}
   ⟨h.1, h.2.1.mono fun _ => .inl, h.now f⟩
 
 /-- Constants stay constant for a callee with more inputs. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.Constant.widen {t : Word × Array (BitVec 8)}
+theorem _root_.BtcLean.Impl.ISA.Constant.widen {t : Word × Array (BitVec 8)}
     (h : Constant p I start t) (f : GoFrame p H A g I start m) :
     Constant p (fun x => I x ∨ J x) m t :=
   ⟨h.1, h.2.1.mono fun _ => .inl, h.now f⟩
-
-/-- The output that the hash type SINGLE selects. -/
-def chosen (start : Memory) (v : Args) (i : Nat) : List UInt8 :=
-  Codec.encode (TxRead.output start (TxRead.entry start (v.tx + 32) i))
-
-/-- The encoding of an output with a short script is short. -/
-private theorem output_small {q : Word} (short : TxRead.count m (q + 8) < 2 ^ 60) :
-    (Codec.encode (TxRead.output m q)).length < 2 ^ 61 := by
-  obtain ⟨out, same⟩ : ∃ out, out = TxRead.output m q := ⟨_, rfl⟩
-  have size : out.scriptPubKey.code.val.length = TxRead.count m (q + 8) := by
-    rw [same]
-    exact List.length_ofFn
-  have eight : (Codec.encode out.value).length = 8 := rfl
-  have nine := CompactSize.encode_length_le (UInt64.ofNat out.scriptPubKey.code.val.length)
-  rw [← same]
-  change (Codec.encode out.value ++ Codec.encode out.scriptPubKey).length < _
-  rw [← Script.Sighash.serializeScriptCode_eq_encode, Script.Sighash.serializeScriptCode,
-    List.length_append, List.length_append, eight]
-  omega
 
 /-- The nested call returns the hash of the selected output. -/
 theorem Stage.nested (h : Stage' a l cost size msg s)

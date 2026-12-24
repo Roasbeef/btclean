@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.SegwitCalls
 import BtcLean.Impl.ISA.RV64.SegwitPrologue
+import BtcLean.Impl.ISA.SegwitModes
 
 /-!
   # The branches of the btcd BIP143 serializer on RV64
@@ -17,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
@@ -163,10 +165,6 @@ theorem loadRow (h : Seat p H sp g tab d depth I start first l cost msg m)
   rv_window text ex
   simp only [stack, rowAt]
   exact ⟨read, entry, h.grant (by decide), _, .refl, by dsimp only; decide, stack, thread, rfl, rfl⟩
-
-/-- The script code has the P2WPKH form: OP_0 and a push of 20 bytes. -/
-def KeyHash (m : Memory) (script size : Word) : Prop :=
-  size = 22 ∧ readLE m script 1 = 0 ∧ readLE m (script + 1) 1 = 20
 
 private theorem away (ne : size ≠ 22) : size + -22 ≠ 0 := by bv_decide
 

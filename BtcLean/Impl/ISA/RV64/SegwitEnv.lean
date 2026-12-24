@@ -1,8 +1,8 @@
-import BtcLean.Impl.ISA.RV64.SegwitArgs
 import BtcLean.Impl.ISA.RV64.SegwitOutput
 import BtcLean.Impl.ISA.RV64.SegwitRequests
 import BtcLean.Impl.ISA.RV64.SegwitStage
 import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.SegwitModes
 
 /-!
   # The surroundings of the btcd BIP143 serializer on RV64
@@ -21,6 +21,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Spend (TxRead.Spans TxRead.Aligned TxRead.count TxRead.entry)
+open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The code, the services and the inputs of one run of the serializer. -/
@@ -74,16 +75,6 @@ structure Env (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I : 
 /-- The fields that stay in the frame from the first write to the last. -/
 def base (link tab d o z : Word) (v : Args) : Fields :=
   (184, 8, o) :: (176, 8, z) :: saved link tab d v
-
-/-- The hash type as the frame holds it. -/
-def typeWord (v : Args) : Word := v.hashType.toBitVec.zeroExtend 64
-
-/-- A listed field is a known field. -/
-macro (name := fieldMem) "field_mem" : tactic =>
-  `(tactic| repeat first | exact List.Mem.head _ | apply List.Mem.tail)
-
-/-- The record of the signed input. -/
-def row (start : Memory) (v : Args) (i : Nat) : Word := TxRead.entry start (v.tx + 8) i
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g tab d o z a : Word}
   {depth e fee cost size i : Nat} {I : Word → Prop} {start first m : Memory} {v : Args}
