@@ -176,15 +176,6 @@ private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e
   rw [wm]
   exact all.weaken (by omega)
 
-/-- A new object lies outside a larger part of the frame. -/
-theorem _root_.BtcLean.Impl.ISA.GoOwned.taller {J : Word → Prop} {m heap : Memory} {top n : Nat}
-    {a : StackArea} {o : Word} (own : GoOwned p H ⟨a.sp, a.depth, top⟩ J o n heap)
-    (f : GoFrame p H a g I start m) (free : ∀ j, j < n → ¬H.live m (o + word j))
-    (sub : ∀ x, I x → J x) : GoOwned p H a I o n heap :=
-  { own with
-    off := ⟨own.off.1, fun j hj => f.used.free_off f.held (free j hj)⟩
-    apart := fun x mem => own.apart x (sub x mem) }
-
 /-- The method computes the signature hash and returns the verdict. -/
 private theorem hashed (tools : VerifierTools p lib H (depth - 192) I start e fee most)
     (h : InMethod p H sp g depth I start start here (kept link c) cost s)

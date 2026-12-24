@@ -111,6 +111,16 @@ theorem _root_.BtcLean.Impl.ISA.GoFrame.sources {p : RV64.Permissions} {H : GoHe
   have safe := one.2.1.2 _ near
   rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at safe
 
+/-- A new object lies outside a larger part of the frame. -/
+theorem _root_.BtcLean.Impl.ISA.GoOwned.taller {p : RV64.Permissions} {H : GoHeap}
+    {a : StackArea} {g o : Word} {I J : Word → Prop} {start : Memory} {top n : Nat}
+    (own : GoOwned p H ⟨a.sp, a.depth, top⟩ J o n heap) (f : GoFrame p H a g I start m)
+    (free : ∀ j, j < n → ¬H.live m (o + word j)) (sub : ∀ x, I x → J x) :
+    GoOwned p H a I o n heap :=
+  { own with
+    off := ⟨own.off.1, fun j hj => f.used.free_off f.held (free j hj)⟩
+    apart := fun x mem => own.apart x (sub x mem) }
+
 /-- The callee may read these slices. -/
 theorem Among.span {p : RV64.Permissions} {I : Word → Prop} {os : List (Word × Nat)}
     {r : Word × Nat} (read : Span p.readable r.1 r.2) (mem : r ∈ os) :

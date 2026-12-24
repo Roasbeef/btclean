@@ -118,8 +118,9 @@ private theorem reach (code : Linked p I s.mem (spend, btcdRV64VerifyTaprootKeyS
     rw [ite_eq_right empty] at hu
     have pos := List.length_pos_iff.mpr empty
     rw [annex_item two last pos] at next
-    exact .block (spendTag hu code keep u5 u6 (args.witnessAt.aligned two) (args.witnessAt.header two)
-      (args.witnessAt.item bytes two last) pos (args.witnessAt.place bytes two last empty))
+    exact .block (spendTag hu code keep u5 u6 (args.witnessAt.aligned two)
+      (args.witnessAt.header two) (args.witnessAt.item bytes two last) pos
+      (args.witnessAt.place bytes two last empty))
       fun v ⟨hv, asks⟩ => next v hv asks
   rw [ite_eq_right two] at ht
   rw [Script.Taproot.annex?_eq_none_of_length_lt_two (by omega)] at next
