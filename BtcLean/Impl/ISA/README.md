@@ -3705,6 +3705,12 @@ Checked claims:
   [commitment push](RV64/EngineWitnessZeroKeyNext.lean) uses the
   [same Step cursor](RV64/EngineWitnessFlagNext.lean) for empty and
   nonempty keys. Both original items remain after the comparison.
+* [ParserCall.returnFrame](X86/EngineWitnessParserReturnFrame.lean)
+  and [EncodingRequest.returnFrame](X86/EngineWitnessEncodingReturnFrame.lean)
+  project the saved x86-64 parser and encoding fields.
+  [EmptyKeyParserCall.returnFrame](X86/EngineWitnessZeroKeyFrame.lean)
+  and `EmptyKeyEncodingRequest.returnFrame` supply the same fields
+  for an empty key. The signature prefix fits the original slice.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

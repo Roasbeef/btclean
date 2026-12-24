@@ -1228,6 +1228,13 @@ from DUP through HASH160 and EQUALVERIFY.
 leaves the two original slots and the computed digest beneath the
 twenty-byte commitment. The measured bit selects the next branch.
 
+The ordinary [parser frame](../../BtcLean/Impl/ISA/X86/EngineWitnessParserReturnFrame.lean)
+and [encoding frame](../../BtcLean/Impl/ISA/X86/EngineWitnessEncodingReturnFrame.lean)
+also follow from the
+[empty-key requests](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyFrame.lean).
+These projections retain the measured links, receiver and signature
+slice needed by the x86-64 caller after a failed key parse.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

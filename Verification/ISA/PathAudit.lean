@@ -3974,6 +3974,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseExit
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseReply
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyCompare
 import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyNext
+import BtcLean.Impl.ISA.X86.EngineWitnessEncodingReturnFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessParserReturnFrame
+import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyFrame
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -31436,6 +31439,88 @@ run_cmd do
         ``ISA.TokenizerImages.btcdRV64SuccessBase])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the x86-64 projections for both positive and zero-length keys.
+open ISA.X86 in
+run_cmd do
+  for (caller, parts) in [
+      (``EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame, [
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.call,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.code,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.guard,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.kept,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.link,
+        ``EngineWitness.WithWitness.EmptyKeyEncodingRequest.state,
+        ``EngineWitness.WithWitness.EncodingReturnFrame,
+        ``EngineWitness.WithWitness.EncodingReturnFrame.mk]),
+      (``EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame, [
+        ``EngineWitness.WithWitness.EmptyKeyParserCall,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.code,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.engine,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.fields,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.guard,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.kept,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.links,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.path,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.sigBytes,
+        ``EngineWitness.WithWitness.ParserReturnFrame,
+        ``EngineWitness.WithWitness.ParserReturnFrame.mk]),
+      (``EngineWitness.WithWitness.EmptyKeyParserCall.signaturePrefix, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.lengthFieldSize, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``BtcLean.Script.Token.readAll, ``BtcLean.Script.Token.read_consumes,
+        ``ISA.Spend.ZeroKeyPush, ``ISA.Spend.ZeroKeyPush.length,
+        ``ISA.Spend.ZeroKeyPush.parses, ``ISA.Spend.ZeroKeyPush.readAll,
+        ``ISA.Tokenizer.sliceCapacity, ``EngineWitness.WithWitness.EmptyKeyParserCall,
+        ``EngineWitness.WithWitness.EmptyKeyParserCall.sigBytes, ``EngineWitness.permissions,
+        ``ISA.X86.State.mem, ``ISA.X86.State.regs, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.EncodingRequest.returnFrame, [
+        ``EngineWitness.WithWitness.EncodingRequest,
+        ``EngineWitness.WithWitness.EncodingRequest.call,
+        ``EngineWitness.WithWitness.EncodingRequest.code,
+        ``EngineWitness.WithWitness.EncodingRequest.guard,
+        ``EngineWitness.WithWitness.EncodingRequest.kept,
+        ``EngineWitness.WithWitness.EncodingRequest.link,
+        ``EngineWitness.WithWitness.EncodingRequest.state,
+        ``EngineWitness.WithWitness.EncodingReturnFrame,
+        ``EngineWitness.WithWitness.EncodingReturnFrame.mk]),
+      (``EngineWitness.WithWitness.EncodingReturnFrame, [
+        ``EngineWitness.WithWitness.EncodingReturnFrame.mk]),
+      (``EngineWitness.WithWitness.EncodingReturnFrame.mk, [
+        ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved, ``ISA.RV64.EngineWitness.Segment,
+        ``ISA.RV64.EngineWitness.Segment.image, ``ISA.RV64.NewEngine.Loaded,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigAndPubkeyBase,
+        ``EngineWitness.KeyHash.EncodingState, ``EngineWitness.KeyHash.valueFrame,
+        ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.WithWitness.EncodingReturnFrame, ``EngineWitness.permissions,
+        ``Execute.EncodingCall, ``ISA.X86.State.mem, ``ISA.X86.UserSpan]),
+      (``EngineWitness.WithWitness.ParserCall.returnFrame, [
+        ``EngineWitness.WithWitness.ParserCall, ``EngineWitness.WithWitness.ParserCall.code,
+        ``EngineWitness.WithWitness.ParserCall.engine,
+        ``EngineWitness.WithWitness.ParserCall.fields,
+        ``EngineWitness.WithWitness.ParserCall.guard,
+        ``EngineWitness.WithWitness.ParserCall.kept,
+        ``EngineWitness.WithWitness.ParserCall.links,
+        ``EngineWitness.WithWitness.ParserCall.path,
+        ``EngineWitness.WithWitness.ParserCall.sigBytes,
+        ``EngineWitness.WithWitness.ParserReturnFrame,
+        ``EngineWitness.WithWitness.ParserReturnFrame.mk]),
+      (``EngineWitness.WithWitness.ParserReturnFrame, [
+        ``EngineWitness.WithWitness.ParserReturnFrame.mk]),
+      (``EngineWitness.WithWitness.ParserReturnFrame.mk, [
+        ``BtcLean.Script.Token.data, ``Btcd.RiscV.readLE, ``ISA.Core.Heap.Preserved,
+        ``ISA.RV64.EngineWitness.Segment, ``ISA.RV64.EngineWitness.Segment.image,
+        ``ISA.RV64.NewEngine.Loaded, ``ISA.Spend.ConstructorView,
+        ``ISA.SpendImages.btcdAMD64NewBaseSigVerifierBase,
+        ``ISA.SpendImages.btcdAMD64OpcodeCheckSigBase,
+        ``ISA.SpendImages.btcdAMD64ParseBaseSigVerifierBase,
+        ``EngineWitness.KeyHash.ParserPath, ``EngineWitness.KeyHash.ParserSlice,
+        ``EngineWitness.KeyHash.parserFrame, ``EngineWitness.KeyHash.verifierImages,
+        ``EngineWitness.WithWitness.ParserReturnFrame, ``EngineWitness.permissions,
+        ``ISA.X86.State.mem, ``ISA.X86.State.regs, ``ISA.X86.UserSpan])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -31452,6 +31537,11 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.returnFrame,
+    ``ISA.X86.EngineWitness.WithWitness.ParserCall.returnFrame,
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame,
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame,
+    ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.signaturePrefix,
     ``ISA.RV64.EngineWitness.WithWitness.hashReturnContext,
     ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.reset,
     ``ISA.X86.EngineWitness.KeyHash.zeroKeyParseReply_iff,
@@ -34284,6 +34374,56 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
       for part in [
           ``ISA.RV64.Execute.firstZero,
           ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.ParserCall.returnFrame then
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.ParserReturnFrame.mk,
+          ``ISA.X86.EngineWitness.WithWitness.ParserCall.path,
+          ``ISA.X86.EngineWitness.WithWitness.ParserCall.sigBytes] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.returnFrame then
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.EncodingReturnFrame.mk,
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.kept,
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.link] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.returnFrame then
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.ParserReturnFrame.mk,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.path,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.sigBytes] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.EngineWitness.WithWitness.ParserCall.returnFrame] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.returnFrame then
+      for part in [
+          ``ISA.X86.EngineWitness.WithWitness.EncodingReturnFrame.mk,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.kept,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyEncodingRequest.link] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero,
+          ``ISA.X86.EngineWitness.WithWitness.EncodingRequest.returnFrame] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.signaturePrefix then
+      for part in [
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``ISA.Spend.ZeroKeyPush.readAll,
+          ``ISA.Spend.ZeroKeyPush.length,
+          ``BtcLean.Script.Token.read_consumes,
+          ``ISA.X86.EngineWitness.WithWitness.EmptyKeyParserCall.sigBytes,
+          ``ISA.Tokenizer.sliceCapacity] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.X86.Execute.firstZero] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
