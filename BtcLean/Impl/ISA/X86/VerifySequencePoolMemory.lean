@@ -177,14 +177,14 @@ theorem scripts (small : bytes.length ≤ 10000) :
   exact ⟨Core.SequenceScript.readSizeWith (i := 0) (n := 0) ok rfl (by decide),
     .inr ⟨Core.SequenceScript.readSizeWith (i := 3) ok rfl (by omega),
       Segment.readFieldWith (i := 1) ok rfl⟩,
-    Core.SequenceScript.scriptWith (i := 9) ok rfl small (by decide)⟩
+    Core.SequenceScript.scriptWith (i := 7) ok rfl small (by decide)⟩
 
 /-- The canary and original caller return word match the replay frame. -/
 theorem caller (small : bytes.length ≤ 10000) :
     readLE (memory bytes) (0x6000 + 40) 8 = 0xc0ffee ∧
       readLE (memory bytes) (sp + 2632) 8 = 0x5000 :=
   ⟨Segment.readFieldWith (i := 6) (ordered small) rfl,
-    Segment.readFieldWith (i := 8) (ordered small) rfl⟩
+    Segment.readFieldWith (i := 9) (ordered small) rfl⟩
 
 /-- The first call starts with zero issued payloads, a mapped stub
 and a readable, resolved jump slot. -/
