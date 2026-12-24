@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.Changes
-import BtcLean.Impl.ISA.Spend.ScriptDeletion
+import BtcLean.Impl.ISA.Spend.DeletionWalk
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
 import BtcLean.Impl.ISA.RV64.ExecuteOpEndAny
 

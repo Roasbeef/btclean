@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 variable {sig : Nat → Nat → Vector UInt8 64} {out j k l n o : State} {ok : Bool}
@@ -71,14 +71,14 @@ a result equal to the signature test on its original three operands. -/
 theorem Checked.verified
     (run : Checked encode sig signature key left right pad skip s v t)
     (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (shape : Spend.HasKeyShape key)
+    (start : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key)
     (limit : signature.length ≤ 520)
     (pair : LaxFields signature.dropLast left right pad skip) :
     Verified encode sig signature key left right pad skip s v t (returnedTest s) := by
   refine ⟨run, ?_⟩
   intro a g out parsed
-  have source := start.memory.inputs.image
+  have source := start.image
   obtain ⟨j, call⟩ := parsed.normalize run.1 source size
   refine ⟨j, call, call.reply parsed pair.compactPair, ?_⟩
   intro k reply
@@ -89,8 +89,8 @@ theorem Checked.verified
 
 /-- A valid key and a measured lax signature give the original checker
 its independent test result on every admissible verifier response. -/
-theorem verify (start : CheckerResumed hash signature key ptr address array
-    r q digest s) (rep : Faithful encode sig) (size : hash.length = 20)
+theorem verify (start : AfterHash script signature key q digest s) (rep : Faithful encode sig)
+    (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (good : Spend.keyParses key = true)
     (pair : LaxFields signature.dropLast left right pad skip) :

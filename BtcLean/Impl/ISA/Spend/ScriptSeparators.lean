@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Spend.KeyHashTokens
-import BtcLean.Impl.ISA.Spend.ScriptDeletion
+import BtcLean.Impl.ISA.Spend.DeletionWalk
 
 /-!
   # Separator removal as a walk over opcode boundaries

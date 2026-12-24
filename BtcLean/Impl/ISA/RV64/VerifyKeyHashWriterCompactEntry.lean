@@ -28,7 +28,7 @@ set_option maxRecDepth 65536
 
 variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
+variable {script bytes : List UInt8} {ret : Word} {n : Nat}
 
 /-- The output writer adds 48 bytes above a nested count call.
 The input and output vector counts use the signing frame directly. -/
@@ -64,7 +64,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The selected caller supplies the complete executable image of
 the linked CompactSize writer. -/
-theorem compactText (image : ImageAt hash m) (size : hash.length = 20) :
+theorem compactText (image : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64WriteCompactSizeBase coreRV64WriteCompactSize m ∧
       TextAccess permissions coreRV64WriteCompactSizeBase coreRV64WriteCompactSize.size :=
   ⟨image.mapped size (imageIndex coreRV64WriteCompactSizeBase) rfl (by decide +kernel),

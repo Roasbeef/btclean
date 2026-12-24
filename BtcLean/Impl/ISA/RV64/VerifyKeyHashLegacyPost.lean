@@ -30,7 +30,7 @@ open Core.Legacy (caller)
 open Script.Sighash (isSingle)
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {hash signature key : List UInt8}
+  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {script signature key : List UInt8}
   {method : UInt8} {s t u v w : State}
 
 open VerifySequencePool (respond move)
@@ -58,7 +58,7 @@ structure HashPost (s t : State) (digest : Hash256) : Prop where
 
 /-- The result buffer is disjoint from the protected code and caller data. -/
 theorem ConstantCopied.image [supplied : Core.CallerMemory (BitVec 64)]
-    (h : ConstantCopied s t) (old : ImageAt hash s.mem) : ImageAt hash t.mem := by
+    (h : ConstantCopied s t) (old : ScriptImage script s.mem) : ScriptImage script t.mem := by
   intro p loc
   have gap : DisjointRead hashResult 32 p 1 := by
     apply away
@@ -81,7 +81,7 @@ variable {body : TxBody}
 linked return with the same result pointer and all 32 copied bytes. -/
 theorem ConstantCopied.finish [supplied : Core.CallerMemory (BitVec 64)]
     (h : ConstantCopied t u) (first : AtHashChoice body i method s t)
-    (origin : ImageAt hash s.mem) (size : hash.length = 20)
+    (origin : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (args : HashArgs method s.mem s.regs) (guard : readLE s.mem 0x6028 8 = 0xc0ffee) :
     Returns permissions u (fun out => HashPost s out Script.Sighash.one) := by
   have image := h.image (origin.trace first.path)

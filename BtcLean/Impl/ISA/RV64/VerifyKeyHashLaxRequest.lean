@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 open VerifySequenceFixture (access)
@@ -59,14 +59,14 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The two fitting slots reach a checked compact request with their
 right-aligned bytes and all earlier saved words. -/
 theorem Staged.filled (state : Staged left right skip a d e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (fit : left.length ≤ 32 ∧ right.length ≤ 32) :
+    (size : script.length ≤ 10000) (fit : left.length ≤ 32 ∧ right.length ≤ 32) :
     ∃ f, Request false (compactField left) (compactField right) a e f := by
   have ready := state.ready
   rw [ite_eq_left fit] at ready
   have image := (h.writesBelow (der.scratch.trans state.frame.scratch)).image
-    start.memory.inputs.image
+    start.image
   obtain ⟨f, path, pc, link, ctx, dst, src, held, mem⟩ :=
     filledCall (empty := skip + right.length = 0) (image.pubKey size).2.2
       state.held ready.2.1 (image.context size).2.1

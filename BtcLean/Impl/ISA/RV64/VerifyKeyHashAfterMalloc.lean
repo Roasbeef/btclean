@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -50,7 +50,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- One checked call, stub and allocator response preserve all the
 linked bytes required by the subsequent header copy. -/
 theorem AfterMalloc.image {cap : Nat} (h : AfterMalloc keep width cap s t)
-    (image : ImageAt hash s.mem) : ImageAt hash t.mem := by
+    (image : ScriptImage script s.mem) : ScriptImage script t.mem := by
   obtain ⟨_, path, _, stub, _, _, _, _, _, _, _, _, mem, _⟩ := h.path
   rw [mem]
   exact (image.trace path).trace stub
@@ -58,7 +58,7 @@ theorem AfterMalloc.image {cap : Nat} (h : AfterMalloc keep width cap s t)
 /-- A large signature reaches the real malloc continuation with an
 allocation sized from the actual total and disjoint from the caller. -/
 theorem GrowthArgs.allocate (h : GrowthArgs r ptr n width total s)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (count : readLE s.mem (pushObject + 28) 4 = word width)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (few : width ≤ 3) (large : 28 < total) (limit : total ≤ 523)

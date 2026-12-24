@@ -26,7 +26,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -61,7 +61,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A zero result at either parser continuation gives a finite
 verifier return with no further service call. -/
 theorem AtPubParse.failedReturn (h : AtPubParse key s v t)
-    (initial : ImageAt hash s.mem) (size : hash.length = 20)
+    (initial : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (site : w.pc = coreRV64PubKeyVerifyBase + 124 ∨ w.pc = coreRV64PubKeyVerifyBase + 140)
     (failed : w.regs 10 = 0) (live : PubLive v.regs w.regs)
@@ -80,7 +80,7 @@ theorem AtPubParse.failedReturn (h : AtPubParse key s v t)
 /-- If the actual key fails SEC1 parsing, every admitted crypto reply
 causes the linked verifier to return zero to the checker. -/
 theorem AtPubParse.badKey (h : AtPubParse key s v t)
-    (initial : ImageAt hash s.mem) (size : hash.length = 20)
+    (initial : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee)
     (request : PublicRequest key t) (bound : key.length ≤ 65)
     (bad : Spend.keyParses key = false) (reply : PublicReply encode t w) :

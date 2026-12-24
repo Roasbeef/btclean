@@ -35,7 +35,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -73,14 +73,14 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The actual filled temporary and both read spans reach the normal
 compact service whenever the two significant lengths fit. -/
 theorem Staged.filled (state : Staged left right pad skip a d e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (fit : left.length ≤ 32 ∧ right.length ≤ 32) :
+    (size : script.length ≤ 10000) (fit : left.length ≤ 32 ∧ right.length ≤ 32) :
     ∃ f, Request false (compactField left) (compactField right) a e f := by
   have ready := state.ready
   rw [ite_eq_left fit] at ready
   have image := (h.writesBelow (der.scratch.trans state.frame.scratch)).image
-    start.memory.inputs.image
+    start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨f, path, pc, link, ctx, dst, src, held, mem⟩ :=
     filledCall mapped ex state.held ready.2.1 (image.context size).2.1
@@ -91,16 +91,16 @@ theorem Staged.filled (state : Staged left right pad skip a d e)
 /-- Every out-of-range compact reply returns zero and takes the
 linked branch to the clearing code, keeping the original pointers. -/
 theorem Request.failed (call : Request false left right a e f)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : Pair32 body left right)
+    (size : script.length ≤ 10000) (pair : Pair32 body left right)
     (bad : ¬ (natOfBytes left < groupOrder ∧ natOfBytes right < groupOrder))
     (reply : PairReply sig f g) : Clears a g := by
   obtain ⟨code, bytes, ok, post⟩ := reply
   rw [call.input pair] at ok
   obtain ⟨rfl, rfl⟩ := (pair.compact_overflow bad).1.mp ok
   have frame := call.frame.trans (post.derWrites call.held.1.1 call.dest)
-  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.memory.inputs.image
+  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.image
   have old := post.derSaved call.held.1.1 call.dest call.saved
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨z, path, pc, held, mem⟩ := declined mapped ex (call.held.after post.kept) post.result
@@ -112,12 +112,12 @@ theorem Request.failed (call : Request false left right a e f)
 /-- The same reset call follows both width failures and range failures.
 The request reads the 64 zeros written by the clearing code. -/
 theorem Clears.filled (state : Clears a e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) :
+    (size : script.length ≤ 10000) :
     ∃ f, Request true (compactField []) (compactField []) a e f := by
   obtain ⟨z, prior, atClear, before, old, frame⟩ := state
-  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.memory.inputs.image
+  have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨f, path, pc, link, ctx, dst, src, held, mem⟩ :=
     clearCall mapped ex before (image.context size).2.1

@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable [supplied : Core.CallerMemory (BitVec 64)]
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 /-- The parser has both checked payloads in the original source,
@@ -45,9 +45,9 @@ def Lower (left right : List UInt8) (pad skip : Nat) (a c z : State) : Prop :=
 /-- Both original INTEGERs are read after the actual compact initialization.
 The checked lower scan preserves the original upper cursor. -/
 theorem reachLower (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (limit : signature.length ≤ 520)
+    (size : script.length ≤ 10000) (limit : signature.length ≤ 520)
     (fields : LaxFields signature.dropLast left right pad skip) (reply : CompactReply b c) :
     ∃ z, Lower left right pad skip a c z := by
   obtain ⟨image, pc, held, total, data⟩ := entry init start h der size limit reply

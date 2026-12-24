@@ -56,7 +56,8 @@ theorem DeleteLoop.append (h : DeleteLoop hash signature kept data r idx (idx + 
       DeleteRegs r t.regs (lockAt (idx + n)) (kept.length + n) removed ∧
       DeleteView hash signature (kept ++ lockSlice hash idx n) data r (idx + n) t.mem := by
   obtain ⟨a, move, pc, mem, args⟩ := h.move size dst
-  have code := (move.image h.inputs.image).mapped size (imageIndex coreRV64FindAndDeleteBase)
+  have code := (move.image h.inputs.image).mapped (keyHashSmall size)
+      (imageIndex coreRV64FindAndDeleteBase)
     rfl (by decide +kernel)
   obtain ⟨t, run, last, regs, body⟩ :=
     deleteCopy code (executable .findAndDelete (by decide +kernel)) args

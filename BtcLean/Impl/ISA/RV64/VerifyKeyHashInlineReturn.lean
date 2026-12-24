@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open VerifySequenceFixture (kept)
@@ -35,10 +35,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 original signature and the helper still has its entire locking script. -/
 theorem InlinePayload.returned {ctx : LoopFrame}
     (h : InlinePayload b.regs ptr signature.length v w)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
-    (head : AtHeader hash signature array b y u)
+    (built : AtBuilder script signature key ptr address array t b ctx)
+    (head : AtHeader script signature array b y u)
     (branch : AtCapacity signature ptr b u v) (short : signature.length ≤ 27) :
-    AtPush hash signature key ptr address array pushObject t b w := by
+    AtPush script signature key ptr address array pushObject t b w := by
   have bound : signature.length ≤ 520 := by omega
   have width : (Spend.signatureHeader signature).length = 1 := by
     rw [Spend.signatureHeader_length bound, ite_eq_left (by omega)]
@@ -52,7 +52,7 @@ theorem InlinePayload.returned {ctx : LoopFrame}
   have same := ready.mem.trans branch.mem
   have input := payloadInput (head.reads.store built.store) bound
   refine ⟨written.back.1.trans built.call.2, written.back.2, ?_, ?_,
-    reads.locking built.code, reads.lengths built.lengths, reads.saved built.saved,
+    reads.code built.code, reads.saved built.saved,
     reads.store built.store, image⟩
   · have room : DisjointRead (pushObject + 1) 27 (pushObject + 28) 4 := away (by decide)
     have enough : DisjointRead (pushObject + 1) signature.length (pushObject + 28) 4 := by
@@ -76,12 +76,12 @@ theorem InlinePayload.returned {ctx : LoopFrame}
 builder at the original helper with a checked canonical push. -/
 theorem AtCapacity.inlineReturn {ctx : LoopFrame}
     (h : AtCapacity signature ptr b u v)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
+    (built : AtBuilder script signature key ptr address array t b ctx)
     (entered : AtInsert signature array b z)
-    (head : AtHeader hash signature array b y u)
-    (size : hash.length = 20) (short : signature.length ≤ 27) :
+    (head : AtHeader script signature array b y u)
+    (size : script.length ≤ 10000) (short : signature.length ≤ 27) :
     ∃ w, InlinePayload b.regs ptr signature.length v w ∧
-      AtPush hash signature key ptr address array pushObject t b w := by
+      AtPush script signature key ptr address array pushObject t b w := by
   obtain ⟨w, path⟩ := h.writeInline built entered head size short
   exact ⟨w, path, path.returned built head h short⟩
 

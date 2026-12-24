@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -58,8 +58,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A successful parse of the original key reaches the signature parser
 with the exact post-copy bytes on every admitted SEC1 return. -/
 theorem AtPubParse.der (h : AtPubParse key s v t)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (bound : key.length ≤ 65) (limit : signature.length ≤ 520)
+    (start : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (bound : key.length ≤ 65) (limit : signature.length ≤ 520)
     (request : PublicRequest key t) (good : Spend.keyParses key = true)
     (reply : PublicReply encode t w) : ∃ a, AtDer encode signature key v t w a := by
   have post := request.answer bound reply
@@ -68,7 +68,7 @@ theorem AtPubParse.der (h : AtPubParse key s v t)
   have shorter := start.shorter
   rw [start.locals.2.1] at shorter
   have copy := frame.shorter limit shorter
-  obtain ⟨mapped, ex, _⟩ := (frame.image start.memory.inputs.image).pubKey size
+  obtain ⟨mapped, ex, _⟩ := (frame.image start.image).pubKey size
   obtain ⟨_, link, _, dst, _, _, held⟩ := h.entry
   obtain ⟨a, path, entry, mem⟩ := pubDerCall mapped ex (held.after post.kept)
     (by rw [post.result, keyCode, good]; rfl) copy

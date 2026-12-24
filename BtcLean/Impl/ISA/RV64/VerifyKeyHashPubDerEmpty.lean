@@ -27,7 +27,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -51,15 +51,15 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- With an empty body, every admitted initialization leads through both
 checked return instructions and reaches the checker with result zero. -/
 theorem AtCompact.empty (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (empty : signature.dropLast = [])
+    (size : script.length ≤ 10000) (empty : signature.dropLast = [])
     (reply : CompactReply b c) : Returns permissions c (PubFailed s v) := by
   obtain ⟨pc, kept, saved, frame, _⟩ := init.resumed reply
   have after := der.scratch.trans frame.scratch
   have writes := h.writesBelow after
-  have image := start.memory.inputs.image
-  have guard := start.memory.inputs.guard
+  have image := start.image
+  have guard := start.guard
   obtain ⟨mapped, ex⟩ := ((writes.image image).pubKey size).2.2
   obtain ⟨_, link, _, _, count, held⟩ := der.entry
   have zeroLen : c.regs 8 = 0 := by rw [kept.2.1, count, empty]; rfl

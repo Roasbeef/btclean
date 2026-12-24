@@ -26,7 +26,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -57,21 +58,22 @@ theorem PairThrough.witness (h : PairThrough bytes input method s P) : ∃ t, P 
 
 /-- Both linked writes submit the original outpoint in order.
 Their continuation is the selected script or the index test. -/
-theorem Cursor.writePoint (size : hash.length = 20)
-    (h : Cursor entry tx.body i j method (records tx.body i j method hash signature size) s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
-    (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
+theorem Cursor.writePoint (size : script.length ≤ 10000)
+    (h : Cursor entry tx.body i j method (records tx.body i j method signed) s)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (limits : Spend.TxLimits tx.body)
+    (small : signed.code.val.length ≤ 10000) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < inputCount tx.body method.toUInt32)
     (pc : s.pc = coreRV64SignatureHashBase + 312) (indirect : Offset method i s.mem) :
     let valid := (List.getElem?_eq_some_iff.mp selected).choose
     let pos := Core.Legacy.inputSource_valid valid active
-    let first := records tx.body i j method hash signature size
+    let first := records tx.body i j method signed
     let x := tx.body.inputs.val[inputSource i j method.toUInt32]'pos
     PairThrough first x method s fun out => out.pc = pointReturn method ∧
       (anyoneCanPay method.toUInt32 → readLE out.mem hashFrame 8 = word (104 * i)) ∧
       Cursor entry tx.body i j method (pointBytes first x) out := by
   intro valid pos first x
-  have fits : first.length ≤ 2 ^ 22 := Spend.SerializerInputs.bound limits size j
+  have fits : first.length ≤ 2 ^ 29 := Spend.LegacySigning.input_bound limits small j
   apply (h.writeId image size limits selected pos pc indirect
     (by unfold first at fits; omega)).extend
   rintro mid ⟨back, addr, off, cursor⟩
@@ -83,13 +85,14 @@ theorem Cursor.writePoint (size : hash.length = 20)
 
 /-- The same prefix through the outpoint is the corresponding
 prefix of the independently signed message. -/
-theorem point_prefix (size : hash.length = 20)
+theorem point_prefix {hash signature : List UInt8} (size : hash.length = 20)
     (valid : i < body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
     (active : j < inputCount body method.toUInt32) :
     let x := body.inputs.val[inputSource i j method.toUInt32]'(Core.Legacy.inputSource_valid
       valid active)
-    let first := records body i j method hash signature size
+    let first := records body i j method
+      (Spend.LegacyInputs.keyHashScript hash signature size)
     Cursor entry body i j method (pointBytes first x) s →
       Core.Sha.Buffered s.mem context
         ((Script.Sighash.legacyPreimage (Spend.keyHashCode hash signature) body i

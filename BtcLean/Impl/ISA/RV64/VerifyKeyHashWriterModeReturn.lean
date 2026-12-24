@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -48,7 +48,7 @@ def Position (entry : State) (body : TxBody) (i j : Nat) (method : UInt8)
 record exists on the isolated-input branch after this increment. -/
 theorem Cursor.next [Core.CallerMemory (BitVec 64)]
     (h : Cursor entry body i j method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (active : j < inputCount body method.toUInt32)
     (pc : s.pc = coreRV64SignatureHashBase + 678) :
     ∃ t, CheckedTrace permissions s t ∧ Position entry body i (j + 1) method bytes t := by
@@ -65,7 +65,8 @@ theorem Cursor.next [Core.CallerMemory (BitVec 64)]
 the original four bytes to the selected stream. -/
 theorem Cursor.writeSequence (h : Cursor entry tx.body i j method bytes s)
     (pc : s.pc = coreRV64SignatureHashBase + 656) (slot : readLE s.mem hashFrame 8 = word (104 * k))
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < inputCount tx.body method.toUInt32)
     (source : k < tx.body.inputs.val.length) (fits : bytes.length + 4 < 2 ^ 64) :

@@ -30,7 +30,7 @@ open Core.Legacy (caller)
 open Script.Sighash (isSingle)
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {hash signature key : List UInt8}
+  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {script signature key : List UInt8}
   {method : UInt8} {s t u v w : State}
 
 open VerifySequenceFixture (imageIndex executable readable writable)
@@ -43,7 +43,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Loading both pointers follows the linked indirection to the
 208-byte context, which the caller can read and cannot write. -/
-theorem ImageAt.context (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.context (h : ScriptImage script m) (size : script.length ≤ 10000) :
     readLE m coreRV64SecpContextGOTBase 8 = coreRV64SecpContextSlotBase ∧
     readLE m coreRV64SecpContextSlotBase 8 = coreRV64SecpContextBase ∧
     Text.Mapped coreRV64SecpContextBase coreRV64SecpContextLoaded m ∧
@@ -64,7 +64,7 @@ theorem ImageAt.context (h : ImageAt hash m) (size : hash.length = 20) :
 
 /-- The two parser entries, the normalization entry and verification
 entry retain their pinned bodies in the protected image. -/
-theorem ImageAt.crypto (h : ImageAt hash m) (size : hash.length = 20) :
+theorem ScriptImage.crypto (h : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64SecpPubKeyParseBase coreRV64SecpPubKeyParse m ∧
     Text.Mapped coreRV64SecpParseCompactBase coreRV64SecpParseCompact m ∧
     Text.Mapped coreRV64SecpSignatureNormalizeBase coreRV64SecpSignatureNormalize m ∧

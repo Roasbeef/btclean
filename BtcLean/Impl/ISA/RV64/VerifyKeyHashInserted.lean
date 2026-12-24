@@ -28,7 +28,7 @@ variable {r : Nat → Word} {m : Memory}
 open VerifySequenceFixture (kept live)
 open Core.SequencePool (reader)
 
-variable {sig hash signature key : List UInt8} {ptr address array fresh : Word}
+variable {sig script hash signature key : List UInt8} {ptr address array fresh : Word}
   {x z v w u y t : State} {one two three : Memory}
 open Eval.Dup (LoopRegs)
 open BtcLean.Impl.ISA.TokenizerImages
@@ -73,14 +73,14 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A trace to the zero-count service and its concrete reply preserve
 the static image used by the continuation. -/
 theorem ZeroMove.image {link top src dst : Word} (h : ZeroMove link top src dst z y)
-    (image : ImageAt hash z.mem) : ImageAt hash y.mem := by
+    (image : ScriptImage script z.mem) : ScriptImage script y.mem := by
   obtain ⟨a, run, _, _, _, _, _, _, _, _, _, _, _, _, eq⟩ := h
   rw [eq]
   exact image.trace run
 
 /-- The first or second header byte follows an actual insertion call
 through its linked service and guard check, for either accepted offset. -/
-theorem insertInline (image : ImageAt hash z.mem) (size : hash.length = 20)
+theorem insertInline (image : ScriptImage script z.mem) (size : script.length ≤ 10000)
     (entry : z.pc = coreRV64PrevectorInsertBase) (even : z.regs 1 &&& ~~~1 = z.regs 1)
     (top : z.regs 2 = builderFrame) (dst : z.regs 10 = pushObject)
     (endAt : z.regs 11 = pushObject + k) (small : k = 0 ∨ k = 1)

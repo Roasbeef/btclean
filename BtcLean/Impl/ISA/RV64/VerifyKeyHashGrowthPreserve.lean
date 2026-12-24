@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -43,8 +43,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Writes inside the first allocation leave the original static
 bytes, linkage cells and script untouched. -/
-theorem ImageAt.buffer (h : ImageAt hash m) (frame : Framed m heap signatureBuffer width)
-    (small : width ≤ 784) : ImageAt hash heap := by
+theorem ScriptImage.buffer (h : ScriptImage script m) (frame : Framed m heap signatureBuffer width)
+    (small : width ≤ 784) : ScriptImage script heap := by
   intro p hp
   refine Eq.trans ?_ (h p hp)
   have gap : DisjointRead signatureBuffer width p 1 :=

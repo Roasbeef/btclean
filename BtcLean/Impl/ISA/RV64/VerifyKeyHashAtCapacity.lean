@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 /-- The RV64 builder state immediately after the capacity test.
@@ -49,9 +49,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The real capacity branch uses the independent push length computed
 from the signature vector still owned by the interpreter. -/
 theorem AtHeader.capacity {ctx : LoopFrame}
-    (h : AtHeader hash signature array b y u)
-    (built : AtBuilder hash signature key ptr address array t b ctx)
-    (size : hash.length = 20) (bound : signature.length ≤ 520) :
+    (h : AtHeader script signature array b y u)
+    (built : AtBuilder script signature key ptr address array t b ctx)
+    (size : script.length ≤ 10000) (bound : signature.length ≤ 520) :
     ∃ v, AtCapacity signature ptr b u v := by
   have width := (headerWidth bound).2
   have loaded := h.image.mapped size (imageIndex coreRV64BuildSignatureScriptBase)

@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -81,8 +81,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A parsed key and two full-width, in-range DER fields reach the
 verifier with both measured objects for every admitted reply. -/
-theorem CheckerResumed.parsePair (start : CheckerResumed hash signature key ptr address array
-    r q digest s) (rep : Faithful encode sig) (size : hash.length = 20)
+theorem AfterHash.parsePair (start : AfterHash script signature key q digest s)
+    (rep : Faithful encode sig) (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (good : Spend.keyParses key = true) (pair : Pair32 signature.dropLast left right)
     (first : left.head? ≠ some 0) (second : right.head? ≠ some 0)
@@ -90,7 +90,7 @@ theorem CheckerResumed.parsePair (start : CheckerResumed hash signature key ptr 
     ∃ v t, PairChecked encode sig signature key left right s v t := by
   have bound : key.length ≤ 65 := by have := keyCopyLength shape; omega
   obtain ⟨v, t, h⟩ := start.parse size shape
-  have request := h.request start.memory.inputs.image size bound
+  have request := h.request start.image size bound
   refine ⟨v, t, h, request, request.reply bound encode, ?_⟩
   intro w pub
   obtain ⟨a, der⟩ := h.der start size bound limit request good pub

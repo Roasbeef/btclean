@@ -81,7 +81,7 @@ theorem ParsedSingle.verified
   refine ⟨u, w, x, v, t, route, ?_⟩
   obtain ⟨_, _, _, _, _, _, _, _, _, _, start, test⟩ := route
   rw [← test]
-  exact parsed.verified rep start size shape pair
+  exact parsed.verified rep start.after size shape pair
 
 /-- For two in-range full-width scalar fields, the verifier returns
 the selected Script verdict under the missing-output SINGLE conditions. -/

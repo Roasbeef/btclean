@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -41,7 +41,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A checked four-byte call uses a readable disjoint local and the
 receiver for this prefix. Its reply returns to the actual link. -/
 theorem Sending.trailer (h : Sending entry body i method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (path : CheckedArrives permissions s (TrailerCall s.regs ret addr heap))
     (link : TextAccess permissions ret 2)
     (frame : Framed s.mem heap (hashFrame + 72) 536)

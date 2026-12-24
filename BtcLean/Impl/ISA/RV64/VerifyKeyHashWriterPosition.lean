@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open BtcLean.Serialize
@@ -50,7 +50,7 @@ def OutputPosition (body : TxBody) (j : Nat) (s : State) : Prop :=
 /-- The zero-output test skips both the first row and its setup.
 Otherwise the first record has index and byte offset zero. -/
 theorem OutputLive.first (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body) (pc : s.pc = coreRV64SignatureHashBase + 1126) :
     CheckedArrives permissions s fun t =>
       OutputPosition body 0 t ∧ OutputLive entry body bytes t := by

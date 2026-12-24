@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModeSlots
+import BtcLean.Impl.ISA.Spend.ScriptCodeBytes
 
 /-!
   # A common input cursor for RV64 signing methods
@@ -26,7 +27,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -35,10 +37,9 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 
 /-- The effective input prefix after exactly j records. -/
-def records (body : TxBody) (i j : Nat) (method : UInt8) (hash signature : List UInt8)
-    (size : hash.length = 20) : List UInt8 :=
+def records (body : TxBody) (i j : Nat) (method : UInt8) (signed : Script) : List UInt8 :=
   Spend.SerializerInputs.bytes
-    (Spend.LegacySigning.modified body i (Spend.LegacyInputs.keyHashScript hash signature size)
+    (Spend.LegacySigning.modified body i signed
       method.toUInt32) j
 
 /-- The live source, effective position and selected script stay tied
@@ -71,10 +72,10 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The first test sees the measured header prefix and the
 selected byte offset, including on the one-input path. -/
 theorem firstCursor (h : AtInputs body i method entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
-    (valid : i < body.inputs.val.length) (signature : List UInt8) :
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
+    (valid : i < body.inputs.val.length) (signed : Script) :
     ∃ t, CheckedTrace permissions s t ∧ t.pc = coreRV64SignatureHashBase + 312 ∧
-      Cursor entry body i 0 method (records body i 0 method hash signature size) t ∧
+      Cursor entry body i 0 method (records body i 0 method signed) t ∧
       readLE t.mem (hashFrame + 72) 8 = word (104 * i) := by
   obtain ⟨mapped, ex⟩ := (h.live.writes.image image).signatureHash size
   obtain ⟨t, path, pc, regs, mem⟩ := beginLoop mapped ex h.live.top h.live.platform.1

@@ -51,7 +51,7 @@ theorem HashEntry.signaturePush
   have bound := (seq.bounds signature (by simp)).2
   have space := (h.history size done).beforeBuffer bound (seq.bounds key (by simp)).2
   obtain ⟨data, b, last, built⟩ :=
-    entry.toVector.push entry.signed bound space saved.cell saved.key size
+    entry.toVector.push entry.signed bound space saved.key size
   exact ⟨data, call, b, last, built⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged

@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -72,12 +72,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The call after both copies satisfies the compact parser contract
 using the actual context, executable image and stack arguments. -/
 theorem AfterRight.request (second : AfterRight left right a d e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : Pair32 signature.dropLast left right) :
+    (size : script.length ≤ 10000) (pair : Pair32 signature.dropLast left right) :
     ∃ f, AtPair left right a e f := by
   have frame := h.writesBelow (der.scratch.trans second.frame.scratch)
-  have image := frame.image start.memory.inputs.image
+  have image := frame.image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨f, path, pc, link, ctx, dst, src, live, mem⟩ := derPairCall mapped ex
     second.held.1 second.held.2 (image.context size).2.1

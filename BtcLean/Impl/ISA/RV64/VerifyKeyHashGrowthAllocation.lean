@@ -26,7 +26,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -73,8 +73,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The real PLT load preserves the measured width and capacity,
 and the resolved call returns non-null storage without a memory write. -/
-theorem AtMalloc.invoke (h : AtMalloc r m width cap s) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) (lo : 43 ≤ cap) (hi : cap ≤ 784)
+theorem AtMalloc.invoke (h : AtMalloc r m width cap s) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) (lo : 43 ≤ cap) (hi : cap ≤ 784)
     (fresh : Core.Heap.Fresh keep permissions.readable permissions.writable 0 0
       signatureBuffer cap) :
     ∃ t, MallocPath keep cap s t ∧ t.pc = coreRV64PrevectorChangeBase + 112 ∧

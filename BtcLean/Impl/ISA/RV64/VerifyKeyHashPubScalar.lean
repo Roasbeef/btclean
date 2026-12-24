@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -88,8 +88,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The measured call reaches memcpy with the same arguments and returns
 with all 32 bytes copied from the selected integer. -/
 theorem ScalarArgs.invoke (args : ScalarArgs second s.regs)
-    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ImageAt hash s.mem)
-    (size : hash.length = 20) : ∃ t, ScalarMoved second s t := by
+    (pc : s.pc = coreRV64MemcpyPLTBase) (image : ScriptImage script s.mem)
+    (size : script.length ≤ 10000) : ∃ t, ScalarMoved second s t := by
   obtain ⟨call, path, entry, mem, kept⟩ := image.memcpy size s.regs
   rw [← pc] at path
   have reached : ScalarArgs second call.regs := by

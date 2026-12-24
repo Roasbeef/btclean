@@ -23,7 +23,8 @@ open KeyHash (HandlerHistory Compared PairRemoved AfterPair Decided AtCompare)
 set_option maxRecDepth 65536
 
 variable {m heap : Memory} {s t u v w z out call reply result : State}
-  {sig hash left right : List UInt8} {flags : Flags} {signature key : Script.Token}
+  {script : List UInt8}
+  {signed : Script} {base : Word} {flags : Flags} {signature key : Script.Token}
   {array ptr address fresh : Word} {method : UInt8} {a b q first site : State}
 
 open KeyHash (deleteFrame)
@@ -33,7 +34,7 @@ open BtcLean.Secp256k1
 variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {coins : List Coin}
   {block : BtcLean.Block}
 
-open KeyHash (AtSignatureHash ImageAt)
+open KeyHash (AtSignatureHash ScriptImage)
 open Core.Legacy (caller)
 variable {empty : Bool} {r rs : Nat → Word}
 
@@ -43,7 +44,7 @@ open BtcLean.Script.Sighash (isSingle)
 open BtcLean.Serialize
 open KeyHash.LegacyWriter
 open KeyHash.LegacyWriter.Modes
-variable {entry x y p : State} {size : hash.length = 20} {P Q : State → Prop}
+variable {entry x y p : State} {P Q : State → Prop}
 
 variable {bytes code : List UInt8} {ret : Word} {n j : Nat} {nested : Bool}
   {body : TxBody} {output : TxOut}
@@ -88,7 +89,7 @@ theorem otherTrace (h : Modes.OtherThrough bytes input method s P) :
 
 /-- There is a contiguous writer trace for the entire input range,
 including the empty interval. -/
-theorem rowsTrace (h : Modes.Rows body i method hash left size j n s P) :
+theorem rowsTrace (h : Modes.Rows body i method signed j n s P) :
     ∃ t, WriterTrace s t ∧ P t := by
   induction n generalizing j s with
   | zero =>
@@ -107,7 +108,7 @@ theorem rowsTrace (h : Modes.Rows body i method hash left size j n s P) :
 
 /-- The version, count and every input share a checked path from
 the exact SignatureHash entry to its output test. -/
-theorem WriterInputs.trace (h : WriterInputs tx i hash left method size entry P) :
+theorem WriterInputs.trace (h : WriterInputs tx i signed method entry P) :
     ∃ t, WriterTrace entry t ∧ P t := by
   obtain ⟨_, _, choice, version, req, _, ⟨s, reply⟩, resume⟩ := h
   obtain ⟨_, _, toCtor, _, ctor, _, issue⟩ := version.path

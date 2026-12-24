@@ -95,7 +95,7 @@ theorem reject_of_weight (encode : Point → Vector UInt8 64)
   obtain ⟨a, b, checker, grant, copy, call⟩ := history.path
   obtain ⟨pos, bound⟩ := seq.bounds token (by simp)
   have start := post.resume call size shape bound
-  refine ⟨start.rejectParse encode size shape bound bad, ?_⟩
+  refine ⟨start.after.rejectParse encode size shape bound bad, ?_⟩
   intro v p y parsed back
   obtain ⟨u, z, release, ret, result⟩ := finishChecker parsed checker grant copy call
     post start size pos bound back.pc back.restored back.frame false back.result

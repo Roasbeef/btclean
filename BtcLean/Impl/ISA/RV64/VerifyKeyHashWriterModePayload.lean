@@ -27,7 +27,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
+  {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -47,22 +48,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The second pass gives the actual script payload to SHA and
 returns to the sequence lookup for the original selected row. -/
-theorem ReaderDone.write (h : ReaderDone entry body i j method bytes code true s)
-    (source : ScriptSource hash code entry) (fits : bytes.length + code.length < 2 ^ 64) :
+theorem ReaderDone.write (h : ReaderDone base entry body i j method bytes code true s)
+    (source : ScriptSource script code base entry) (fits : bytes.length + code.length < 2 ^ 64) :
     PayloadThrough bytes code s (AtSelectedSequence entry body i j method (bytes ++ code)) := by
   obtain ⟨pc, iter, live⟩ := h
   obtain ⟨mapped, ex⟩ := (live.live.writes.image source.image).signatureHash source.size
   obtain ⟨len, contents⟩ := source.ready live.live.writes (Nat.zero_le _)
   rw [List.drop_zero] at contents
   obtain ⟨call, run, target, link, ctx, addr, count, regs, mem⟩ :=
-    scanWriteAt mapped ex live.live.regs live.regs len source.bound iter
+    scanWriteAt mapped ex live.live.regs live.regs len source.pos iter
   rw [← pc] at run
   have cursor : Cursor entry body i j method bytes call :=
     ⟨regs, by rw [mem]; exact live.live.saved, by rw [mem]; exact live.live.slots,
       by rw [mem]; exact live.live.writes, by rw [mem]; exact live.live.stream⟩
   have request : Request bytes code (coreRV64SignatureHashBase + 548) call := by
     refine cursor.request source.image source.size target link
-      ⟨by decide, ex.2.field 548 2 (by decide)⟩ ctx addr ?_ fits (scanSlice source.bound.2) ?_
+      ⟨by decide, ex.2.field 548 2 (by decide)⟩ ctx addr ?_ fits (scanSlice source.held.1) ?_
     · rw [count]
       exact Nat.mod_eq_of_lt (by omega)
     rw [mem]

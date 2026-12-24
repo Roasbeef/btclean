@@ -29,7 +29,7 @@ theorem BuiltPush.encodingSite {ctx : LoopFrame}
     (clear : (ctx.flags >>> 16) &&& 1 = 0)
     (size : hash.length = 20) (bound : signature.length ≤ 520) :
     ∃ u, AtEncoding hash signature key ptr address array s t u ctx := by
-  obtain ⟨a, invoked⟩ := built.invoke size
+  obtain ⟨a, invoked⟩ := built.invoke (keyHashSmall size)
   have input := built.inputs invoked bound
   obtain ⟨loop, path, frame, init⟩ := invoked.begin input size
   obtain ⟨test, run, same, pc, regs, view⟩ := init.first size

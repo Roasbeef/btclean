@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -60,7 +60,7 @@ theorem OutputLive.clearResultAt (live : Core.Sha.Buffered s.mem context bytes)
 /-- Clearing the result leaves the complete signing message intact
 and reaches the setup of the first Finalize call. -/
 theorem OutputLive.clearResult (h : OutputLive entry body bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 740) (dest : entry.regs 10 = hashResult) :
     ∃ t, ClearPath s t ∧ t.pc = coreRV64SignatureHashBase + 758 ∧ DigestFrame entry t ∧
       Core.Sha.Buffered t.mem context bytes :=

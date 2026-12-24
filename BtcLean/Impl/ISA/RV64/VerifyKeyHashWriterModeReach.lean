@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterModePoint
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterCountWitness
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptSource
 
 /-!
   # From the selected RV64 hash entry to the first outpoint
@@ -50,7 +51,7 @@ theorem reachPoint_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.t
     (regular : ¬ (Script.Sighash.isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i)) :
     let valid := (List.getElem?_eq_some_iff.mp selected).choose
     let active := Nat.zero_lt_of_lt (Core.Legacy.selectedInput_valid valid method.toUInt32)
-    let bytes := records tx.body i 0 method hash token.data size
+    let bytes := records tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size)
     let pos := Core.Legacy.inputSource_valid valid active
     let x := tx.body.inputs.val[inputSource i 0 method.toUInt32]'pos
     CountThrough tx i coin input hash token key method (Script.scriptCheck .none coins i tx)
@@ -70,9 +71,11 @@ theorem reachPoint_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b.t
     last regular).extend
   intro ptr address array r q v entry out hashCall _ ready _
   have image := hashCall.memory.inputs.image
-  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor ready image size valid token.data
+  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor ready image size valid
+    (Spend.LegacyInputs.keyHashScript hash token.data size)
   refine ⟨start, path, pc,
-    (cursor.writePoint size image limits selected active pc (fun _ => off)).extend ?_⟩
+    (cursor.writePoint size image limits (scriptSource hashCall size).held.1.bound
+      selected active pc (fun _ => off)).extend ?_⟩
   rintro t ⟨back, saved, live⟩
   refine ⟨back, saved, live, ?_⟩
   have preimage := point_prefix size valid regular active live

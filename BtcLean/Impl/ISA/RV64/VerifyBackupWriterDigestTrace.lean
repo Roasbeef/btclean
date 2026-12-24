@@ -23,7 +23,8 @@ open KeyHash (HandlerHistory Compared PairRemoved AfterPair Decided AtCompare)
 set_option maxRecDepth 65536
 
 variable {m heap : Memory} {s t u v w z out call reply result : State}
-  {sig hash left right : List UInt8} {flags : Flags} {signature key : Script.Token}
+  {script : List UInt8}
+  {signed : Script} {base : Word} {flags : Flags} {signature key : Script.Token}
   {array ptr address fresh : Word} {method : UInt8} {a b q first site : State}
 
 open KeyHash (deleteFrame)
@@ -33,7 +34,7 @@ open BtcLean.Secp256k1
 variable {tx : Tx} {i : Nat} {coin : Coin} {input : TxIn} {coins : List Coin}
   {block : BtcLean.Block}
 
-open KeyHash (AtSignatureHash ImageAt)
+open KeyHash (AtSignatureHash ScriptImage)
 open Core.Legacy (caller)
 variable {empty : Bool} {r rs : Nat → Word}
 
@@ -43,7 +44,7 @@ open BtcLean.Script.Sighash (isSingle)
 open BtcLean.Serialize
 open KeyHash.LegacyWriter
 open KeyHash.LegacyWriter.Modes
-variable {entry x y p : State} {size : hash.length = 20} {P Q : State → Prop}
+variable {entry x y p : State} {P Q : State → Prop}
 
 variable {bytes code : List UInt8} {ret : Word} {n j : Nat} {nested : Bool}
   {body : TxBody} {output : TxOut}
@@ -64,10 +65,10 @@ theorem digestTrace (h : KeyHash.LegacyWriter.DigestThrough entry bytes s P) :
 /-- A single path runs the original transaction writer and both SHA
 rounds, then returns the independently specified legacy digest to the
 checker. Its continuation starts at that exact returned state. -/
-theorem WriterReturn.trace (h : WriterReturn tx i hash left method size entry P) :
+theorem WriterReturn.trace (h : WriterReturn tx i signed method entry P) :
     ∃ last x, WriterTrace entry last ∧ Returns permissions last (· = x) ∧
       MessagePost entry x
-        (Script.Sighash.legacy (Spend.keyHashCode hash left) tx i method.toUInt32) ∧ P x := by
+        (Script.Sighash.legacy signed.code.val tx i method.toUInt32) ∧ P x := by
   obtain ⟨_, outputs, lock⟩ := WriterOutputs.trace h
   obtain ⟨_, lockTime, methodWrite⟩ := writeTrace lock
   obtain ⟨_, tag, _, _, run⟩ := writeTrace methodWrite

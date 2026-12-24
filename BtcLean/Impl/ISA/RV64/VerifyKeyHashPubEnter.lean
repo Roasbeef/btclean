@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 /-- The invocation of the public key verifier and the call from
 that invocation to the key parser are connected by checked steps. -/
@@ -57,22 +57,22 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The post-hash checker calls the SEC1 service on exactly the
 public key supplied by the second unlocking push. -/
-theorem CheckerResumed.parse
-    (h : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (shape : Spend.HasKeyShape key) :
+theorem AfterHash.parse
+    (h : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key) :
     ∃ v t, AtPubParse key s v t := by
   cases key with
   | nil => exact False.elim shape
   | cons tag rest =>
-    have image := h.memory.inputs.image
+    have image := h.image
     obtain ⟨v, dispatch, site, same, link, pub, dst, vec, live, test⟩ := h.dispatch size
     have here := image.trace dispatch
     obtain ⟨mapped, ex, _⟩ := here.pubKey size
-    have copy := h.memory.bytes
+    have copy := h.key
     rw [← same] at copy
     obtain ⟨a, start, pc, args, first, one, saved⟩ :=
-      pubStart (tag := tag) mapped ex live.1 pub dst vec copy.opcode (here.header size).2
-        (by rw [same]; exact h.memory.inputs.guard)
+      pubStart (tag := tag) mapped ex live.1 pub dst vec copy.opcode (here.guardSlot size)
+        (by rw [same]; exact h.guard)
     rw [← site] at start
     obtain ⟨b, pick, loc, ready, width, unchanged⟩ :=
       pubWidth (start.mapped mapped ex.2) ex args first one shape

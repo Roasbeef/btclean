@@ -74,7 +74,7 @@ theorem methodRelease
   obtain ⟨origin, reads, fixed⟩ := methodFrame enc entered grant copy call bound
   obtain ⟨link, _, _, _, _, _, one, live⟩ := entered.args
   have saved : KeyHash.CheckLive array v.regs (lockingFrame flags s w).flags := live
-  obtain ⟨u, release⟩ := parse.release start size pos bound saved.1 (by rw [link]; decide)
+  obtain ⟨u, release⟩ := parse.release start.after size pos bound saved.1 (by rw [link]; decide)
     pc restored frame
   have ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, loc, keep, bit, mem⟩ :=
     release

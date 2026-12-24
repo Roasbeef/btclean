@@ -26,14 +26,14 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 
 
 variable [supplied : Core.CallerMemory (BitVec 64)] in
 /-- The transaction caller supplies the original executable output writer. -/
-theorem outputText (image : ImageAt hash m) (size : hash.length = 20) :
+theorem outputText (image : ScriptImage script m) (size : script.length ≤ 10000) :
     Text.Mapped coreRV64OutputWriterBase coreRV64OutputWriter m ∧
       TextAccess permissions coreRV64OutputWriterBase coreRV64OutputWriter.size :=
   ⟨image.mapped size (imageIndex coreRV64OutputWriterBase) rfl (by decide +kernel),

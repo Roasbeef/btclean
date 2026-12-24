@@ -31,7 +31,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -59,12 +59,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The right scan and copy leave both exact compact values in the
 temporary array, independently of the number of leading zeros. -/
 theorem Left.copyRight (first : Left left right pad skip a c d)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : ShortPair signature.dropLast left right pad skip) :
+    (size : script.length ≤ 10000) (pair : ShortPair signature.dropLast left right pad skip) :
     ∃ e, Right left right pad skip a d e := by
   have frame := h.writesBelow (der.scratch.trans first.frame.scratch)
-  have image := frame.image start.memory.inputs.image
+  have image := frame.image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   have fit := pair.fit
   have pos := pair.right.1

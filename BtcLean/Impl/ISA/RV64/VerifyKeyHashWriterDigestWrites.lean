@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -48,7 +48,7 @@ def DigestChanges (m heap : Memory) : Prop :=
 /-- The private stack and result may change without altering
 the loaded code, transaction or other static data. -/
 theorem ResultWrites.image [supplied : Core.CallerMemory (BitVec 64)]
-    (h : ResultWrites m heap) (old : ImageAt hash m) : ImageAt hash heap := by
+    (h : ResultWrites m heap) (old : ScriptImage script m) : ScriptImage script heap := by
   intro p inside
   have low : (0x7000 : Word).toNat = 0x7000 := rfl
   have a : deleteFrame.toNat = 29840 := rfl

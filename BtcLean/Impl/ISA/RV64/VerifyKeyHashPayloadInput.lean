@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open VerifySequenceFixture (kept live)
@@ -66,7 +66,7 @@ theorem AtInsert.entryGuard (h : AtInsert signature array b z) :
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The whole header path keeps the live guard for the epilogue. -/
-theorem AtHeader.guard (h : AtHeader hash signature array b y u)
+theorem AtHeader.guard (h : AtHeader script signature array b y u)
     (entered : AtInsert signature array b z) : readLE u.mem 0x6028 8 = 0xc0ffee :=
   (h.reads _ _ (away (by decide)) (away (by decide))).trans entered.entryGuard
 

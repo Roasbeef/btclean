@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -54,16 +54,16 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Every reached DER call supplies the linked compact parser with
 a writable signature object and the full 64-byte zero input. -/
 theorem AtDer.initialize (der : AtDer encode signature key v t w a)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (h : AtPubParse key s v t) (size : hash.length = 20) :
+    (start : AfterHash script signature key q digest s)
+    (h : AtPubParse key s v t) (size : script.length ≤ 10000) :
     ∃ b, AtCompact a b := by
   have frame := h.writesBelow der.scratch
-  have image := frame.image start.memory.inputs.image
+  have image := frame.image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨got, slot, _⟩ := image.context size
   obtain ⟨pc, _, dst, _, _, held⟩ := der.entry
   obtain ⟨b, path, entry, mem⟩ := derCompactCall mapped ex held.1.1 dst got slot
-    (image.header size).2 (frame.guard start.memory.inputs.guard)
+    (image.guardSlot size) (frame.guard start.guard)
   rw [← pc] at path
   have installed := image.trace path
   have ⟨site, link, ctx, dest, src, live⟩ := entry

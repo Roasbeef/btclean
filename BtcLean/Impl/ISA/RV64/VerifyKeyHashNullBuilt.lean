@@ -40,6 +40,28 @@ def NullBuildPath (t out : State) : Prop :=
     ZeroMove (coreRV64BuildSignatureScriptBase + 138) builderFrame (pushObject + 1)
       (pushObject + 1) y back ∧ Returns permissions back (· = out)
 
+/-- Reads outside both regions still observe the original locking script. -/
+theorem BuilderReads.locking (h : BuilderReads m heap)
+    (src : Core.ScriptRange m (checkFrame + 56) (checkFrame + 81)
+      (118 :: 169 :: 20 :: (hash ++ [136, 172]))) :
+    Core.ScriptRange heap (checkFrame + 56) (checkFrame + 81)
+      (118 :: 169 :: 20 :: (hash ++ [136, 172])) := by
+  apply src.after
+  intro i hi
+  have lt : i < 25 :=
+    hi.trans_eq (Nat.add_left_cancel (src.span.symm.trans (by decide)))
+  have low : DisjointRead insertFrame 192 (checkFrame + 56) 25 := away (by decide)
+  have high : DisjointRead pushObject 32 (checkFrame + 56) 25 := away (by decide)
+  have eq := h _ _ (low.field i 1 lt) (high.field i 1 lt)
+  rw [readByte, readByte] at eq
+  simpa [word, BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
+
+/-- The builder leaves both version and length fields of the script code unchanged. -/
+theorem BuilderReads.lengths (h : BuilderReads m heap) (len : CheckLengths m) :
+    CheckLengths heap :=
+  ⟨(h _ _ (away (by decide)) (away (by decide))).trans len.1,
+    (h _ _ (away (by decide)) (away (by decide))).trans len.2⟩
+
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The builder returns an inline OP_0 search object, preserves the

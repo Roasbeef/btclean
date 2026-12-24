@@ -62,13 +62,13 @@ theorem reachSignatureHeader {input : TxIn} {coin : Coin} {signature key : Scrip
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z y u,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z ∧
-        AtMarker hash signature.data key.data ptr address array b z y ∧
-        AtHeader hash signature.data array b y u) := by
+        AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+        AtHeader (keyHashScript hash) signature.data array b y u) := by
   apply (reachSignatureMarker seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, y, call, built, inserted, marked⟩
-  obtain ⟨u, head⟩ := marked.header inserted size (seq.bounds signature (by simp)).2
+  obtain ⟨u, head⟩ := marked.header inserted (keyHashSmall size) (seq.bounds signature (by simp)).2
   exact ⟨t, b, z, y, u, call, built, inserted, marked, head⟩
 
 /-- Every matching pair has a concrete path through the header calls
@@ -79,10 +79,10 @@ theorem existsSignatureHeader {input : TxIn} {coin : Coin} {signature key : Scri
     (size : hash.length = 20) (matchKey : Hash160.hash160 key.data = hash) :
     ∃ ptr address array s t b z y u,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z ∧
-      AtMarker hash signature.data key.data ptr address array b z y ∧
-      AtHeader hash signature.data array b y u :=
+      AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+      AtHeader (keyHashScript hash) signature.data array b y u :=
   (reachSignatureHeader seq pk size matchKey).witness
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

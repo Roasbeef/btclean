@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script hash signature key : List UInt8}
   {s t u v w x y z b : State}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
@@ -44,8 +44,8 @@ callee's preconditions at the actual call site. -/
 theorem AtCapacity.grown (h : AtCapacity signature ptr b u v)
     (space : BeforeBuffer ptr address array signature key)
     (entered : AtInsert signature array b z)
-    (head : AtHeader hash signature array b y u)
-    (size : hash.length = 20) (long : 27 < signature.length)
+    (head : AtHeader script signature array b y u)
+    (size : script.length ≤ 10000) (long : 27 < signature.length)
     (bound : signature.length ≤ 520) :
     ∃ w, AtGrowth signature key ptr address array b v w := by
   obtain ⟨a, trace, args, mem⟩ := h.grow head size long bound
@@ -67,16 +67,16 @@ theorem reachSignatureGrowth {input : TxIn} {coin : Coin} {signature key : Scrip
     CheckSigThrough input.scriptSig.code.val hash signature.data key.data
       (fun ptr address array s => ∃ t b z y u v w,
         AtSigCall hash signature.data key.data ptr address array s t ∧
-        AtBuilder hash signature.data key.data ptr address array t b ∧
+        AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
         AtInsert signature.data array b z ∧
-        AtMarker hash signature.data key.data ptr address array b z y ∧
-        AtHeader hash signature.data array b y u ∧
+        AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+        AtHeader (keyHashScript hash) signature.data array b y u ∧
         AtCapacity signature.data ptr b u v ∧
         AtGrowth signature.data key.data ptr address array b v w) := by
   have bound := (seq.bounds signature (by simp)).2
   apply (reachSignatureCapacity seq pk size matchKey).withSpace bound (seq.bounds key (by simp)).2
   rintro ptr address array s space ⟨t, b, z, y, u, v, call, built, inserted, marked, head, branch⟩
-  obtain ⟨w, grown⟩ := branch.grown space inserted head size long bound
+  obtain ⟨w, grown⟩ := branch.grown space inserted head (keyHashSmall size) long bound
   exact ⟨t, b, z, y, u, v, w, call, built, inserted, marked, head, branch, grown⟩
 
 /-- Every represented pair over the inline limit with a matching key
@@ -88,10 +88,10 @@ theorem existsSignatureGrowth {input : TxIn} {coin : Coin} {signature key : Scri
     (long : 27 < signature.data.length) :
     ∃ ptr address array s t b z y u v w,
       AtSigCall hash signature.data key.data ptr address array s t ∧
-      AtBuilder hash signature.data key.data ptr address array t b ∧
+      AtBuilder (keyHashScript hash) signature.data key.data ptr address array t b ∧
       AtInsert signature.data array b z ∧
-      AtMarker hash signature.data key.data ptr address array b z y ∧
-      AtHeader hash signature.data array b y u ∧
+      AtMarker (keyHashScript hash) signature.data key.data ptr address array b z y ∧
+      AtHeader (keyHashScript hash) signature.data array b y u ∧
       AtCapacity signature.data ptr b u v ∧
       AtGrowth signature.data key.data ptr address array b v w :=
   (reachSignatureGrowth seq pk size matchKey long).witness

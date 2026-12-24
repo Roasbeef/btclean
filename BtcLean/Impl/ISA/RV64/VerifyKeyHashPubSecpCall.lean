@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -76,7 +76,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- At either linked call the unchanged memory supplies the mapped
 context, complete signature and disjoint writable scratch. -/
-theorem ImageAt.secpCall (source : ImageAt hash s.mem) (size : hash.length = 20)
+theorem ScriptImage.secpCall (source : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (path : CheckedTrace permissions a s) (mem : s.mem = a.mem)
     (pc : s.pc = site) (mapped : Text.Mapped site image s.mem)
     (ex : TextAccess permissions site image.size)

@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -46,8 +46,8 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- On a nonselected row the two checked caller blocks and the
 actual count encoder append a single zero byte before the sequence. -/
 theorem Cursor.skip (h : Cursor entry body i j method bytes s)
-    (image : ImageAt hash entry.mem) (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
-    (size : hash.length = 20) (chosen : i < 2 ^ 15) (walk : j < 2 ^ 15) (other : j ≠ i)
+    (image : ScriptImage script entry.mem) (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
+    (size : script.length ≤ 10000) (chosen : i < 2 ^ 15) (walk : j < 2 ^ 15) (other : j ≠ i)
     (pc : s.pc = coreRV64SignatureHashBase + 588) (fits : bytes.length + 5 < 2 ^ 64) :
     SkipThrough bytes s (OtherSequence entry body i j method (bytes ++ CompactSize.encode 0)) := by
   obtain ⟨mapped, ex⟩ := (h.writes.image image).signatureHash size

@@ -24,7 +24,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -61,13 +61,13 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- If the right payload also starts with a nonzero byte then the second
 copy appends all its bytes after the first payload in the temporary array. -/
 theorem AfterLeft.copyRight (first : AfterLeft left right a c d)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : Pair32 signature.dropLast left right)
+    (size : script.length ≤ 10000) (pair : Pair32 signature.dropLast left right)
     (nonzero : right.head? ≠ some 0) :
     ∃ e, AfterRight left right a d e := by
   have trace := h.writesBelow (der.scratch.trans first.frame.scratch)
-  have image := trace.image start.memory.inputs.image
+  have image := trace.image start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨z, path, site, args, regs, flag, eq⟩ :=
     derRightCall mapped ex first.held first.offset.1 first.offset.2

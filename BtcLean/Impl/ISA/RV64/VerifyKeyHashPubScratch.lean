@@ -26,7 +26,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -89,7 +89,8 @@ theorem PubHeld.after {p : Nat → Word} (h : PubHeld r q) (keep : ParserKept q 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- Private verifier writes leave the linked text and static data unchanged. -/
-theorem PubWrites.image (h : PubWrites m heap) (old : ImageAt hash m) : ImageAt hash heap := by
+theorem PubWrites.image (h : PubWrites m heap) (old : ScriptImage script m) :
+    ScriptImage script heap := by
   intro p inside
   have lo : (0x7000 : Word).toNat = 28672 := rfl
   have hi : deleteFrame.toNat = 29840 := rfl

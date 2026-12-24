@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -36,7 +36,8 @@ variable {tx : Tx} {coin : Coin} {input : TxIn}
 /-- The load at +572 and the second SHA write append the output
 number from the very same row used for the preceding txid. -/
 theorem InputCursor.writeVout (h : InputCursor entry tx.body i j bytes s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
+    (size : script.length ≤ 10000)
     (limits : Spend.TxLimits tx.body) (selected : tx.body.inputs.val[i]? = some input)
     (active : j < tx.body.inputs.val.length) (pc : s.pc = coreRV64SignatureHashBase + 572)
     (addr : s.regs 23 = row j) (fits : bytes.length + 4 < 2 ^ 64) :

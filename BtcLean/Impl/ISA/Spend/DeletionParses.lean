@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.ScriptDeletion
+import BtcLean.Impl.ISA.Spend.DeletionWalk
 import BtcLean.Impl.ISA.Spend.ScriptTokens
 import BtcLean.Impl.ISA.Spend.SignaturePush
 

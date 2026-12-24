@@ -26,7 +26,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -72,11 +73,11 @@ theorem OtherThrough.witness (h : OtherThrough bytes input method s P) :
 /-- Every nonselected input retains its original outpoint, emits
 an empty script and changes only the mode-specific sequence bytes. -/
 theorem otherBytes (valid : i < body.inputs.val.length)
-    (size : hash.length = 20) (active : j < body.inputs.val.length)
+    (active : j < body.inputs.val.length)
     (full : ¬anyoneCanPay method.toUInt32) (other : j ≠ i) :
     let x := body.inputs.val[j]
-    records body i (j + 1) method hash signature size =
-      pointBytes (records body i j method hash signature size) x ++ CompactSize.encode 0 ++
+    records body i (j + 1) method signed =
+      pointBytes (records body i j method signed) x ++ CompactSize.encode 0 ++
         Codec.encode (if clears method then 0 else x.sequence) := by
   intro x
   have active' : j < inputCount body method.toUInt32 := by rwa [inputCount, ite_eq_right full]
