@@ -77,7 +77,9 @@ theorem GrowFilled.moved (h : GrowFilled H S base start fs sp g guard back vec o
   refine ⟨all, RowsAt.snoc (RowsAt.moved (m := storeLE 8 v.mem
     (array + word (24 * rows.length) + 8#64) (a + word bytes.length)) (fun i lt => ?_) move
     fun i lt => ?_) ?_⟩
-  · exact stack.kept (.changes one ownArray) blocks (List.forall_mem_singleton.mpr apart2) i lt
+  · exact stack.kept (.changes one ownArray) blocks
+      (List.forall_mem_singleton.mpr (stack.apartFront apart2))
+      (List.forall_mem_singleton.mpr fun b mem => apart2 b (List.mem_append_right _ mem)) i lt
   · exact (stack.rows i lt).kept (.changes all ownArray)
       (fun b mem => blocks b (row_block (List.getElem_mem lt) mem))
       (List.forall_mem_singleton.mpr fun b mem => apart2 b (row_block (List.getElem_mem lt) mem))
