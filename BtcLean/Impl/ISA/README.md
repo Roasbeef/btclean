@@ -3669,6 +3669,12 @@ Checked claims:
   [empty request](RV64/EngineWitnessZeroKeyShaReply.lean) uses the
   existing memory effect. Step resumes at +214 with HASH160 of the
   empty vector above the signature and original empty key.
+* [ReturnedZeroKeyHash.compareZeroKey](X86/EngineWitnessZeroKeyEqual.lean)
+  tests the empty key's digest against the installed commitment on
+  x86-64. [ComparedHash.rejectZeroKey](X86/EngineWitnessZeroKeyBranches.lean)
+  returns error 21 on mismatch. On equality,
+  `ComparedHash.checkSigZeroKey` reaches CHECKSIG with the original
+  signature and empty key.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

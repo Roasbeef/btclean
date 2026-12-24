@@ -1181,6 +1181,14 @@ three replies, the [RV64 handler](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroK
 publishes the digest, returns through the dispatcher and resumes
 Step at +214 with the original signature and key still present.
 
+The [x86-64 comparison](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyEqual.lean)
+uses the commitment from the installed locking script and the digest
+that HASH160 just published. The
+[unequal branch](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyBranches.lean)
+returns to `0x5000` with btcd error 21 and the EQUALVERIFY message.
+The equal branch reaches CHECKSIG through the measured dispatcher
+with both items intact and the code separator reset.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both
