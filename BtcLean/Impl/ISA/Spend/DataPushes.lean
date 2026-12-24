@@ -120,15 +120,28 @@ theorem run (seq : DataPushes bytes tokens) (ctx : Context) (s : ExecState)
       simp only [List.length_cons]
       omega
 
-/-- On an empty stack at most 19 data pushes leave exactly their payloads,
-the last one on top, for every flag set and checker. -/
-theorem eval (seq : DataPushes bytes tokens) (flags : Flags) (checker : SignatureChecker)
-    (count : tokens.length ≤ 19) :
+/-- At most 19 data pushes always fit the 10,000-byte script limit. -/
+theorem fits (seq : DataPushes bytes tokens) (count : tokens.length ≤ 19) :
+    bytes.length ≤ 10000 := by
+  have := seq.length_le
+  omega
+
+/-- On an empty stack, data pushes within the script and stack limits leave
+exactly their payloads, the last one on top, for every flag set and
+checker. -/
+theorem eval_of_fits (seq : DataPushes bytes tokens) (flags : Flags) (checker : SignatureChecker)
+    (size : bytes.length ≤ 10000) (count : tokens.length ≤ 1000) :
     Script.eval flags .base checker 0 bytes [] = .ok (tokens.map Token.data).reverse := by
-  have size := seq.length_le
   simp only [Script.eval, evalState]
   rw [ite_eq_right (by simp; omega), seq.run _ _ rfl (by simp [ExecState.initial]; omega)]
   simp [Except.map, ExecState.initial]
+
+/-- On an empty stack at most 19 data pushes of any size leave exactly their
+payloads, the last one on top, for every flag set and checker. -/
+theorem eval (seq : DataPushes bytes tokens) (flags : Flags) (checker : SignatureChecker)
+    (count : tokens.length ≤ 19) :
+    Script.eval flags .base checker 0 bytes [] = .ok (tokens.map Token.data).reverse :=
+  seq.eval_of_fits flags checker (seq.fits count) (by omega)
 
 /-- Data pushes satisfy the P2SH push-only rule. -/
 theorem pushOnly (seq : DataPushes bytes tokens) : isPushOnly bytes = true := by

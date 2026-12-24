@@ -5455,13 +5455,13 @@ instruction and data permissions through return on both branches.
 The trace uses only checked steps for a fitting payload. On growth
 the new header names the exact allocation from the reached call.
 
-## Single-key spend rules
+## Single-key and multisig spend rules
 
 These rules belong to the independent Script side. Each one reduces
-`scriptCheck` for a selected input to one signature answer, so a proof
-about a binary's CHECKSIG helper can serve every template. No binary is
-involved yet. The matching helper result for an arbitrary script code is
-still open.
+`scriptCheck` for a selected input to one signature or multisig answer, so
+a proof about a binary's CHECKSIG helper can serve every single-key
+template. No binary is involved yet. The matching helper result for an
+arbitrary script code is still open.
 
 Checked claims:
 
@@ -5485,10 +5485,22 @@ Checked claims:
   decide the P2TR key path and the tapscript leaf `<key> OP_CHECKSIG`,
   with or without an annex. These end in a Schnorr check rather than
   `checkSigAnswer`.
+* [passes_multisigAnswer_iff and
+  checkMultiSig_answer](Spend/MultisigAnswer.lean) state one
+  CHECKMULTISIG for any script code. It passes exactly if the signatures
+  verify in order against some of the keys, with DERSIG and NULLDUMMY.
+* [MultisigScript.answers](Spend/MultisigScript.lean) runs the m-of-n
+  script with 0 to 20 keys and either spelling of the counts.
+* [scriptCheck_multisigAnswer, scriptCheck_scriptHashMultisig,
+  scriptCheck_witnessMultisig and
+  scriptCheck_nestedMultisig](Spend/MultisigRules.lean) decide bare, P2SH
+  and P2WSH multisig. The number of supplied signatures must match the
+  script.
 * The fixtures sign [the ten ECDSA
-  forms](../../../Tests/SingleKeyRules.lean) and [both Taproot
-  paths](../../../Tests/TaprootRules.lean). They check that the hypotheses
-  hold for honest and damaged spends.
+  forms](../../../Tests/SingleKeyRules.lean), [both Taproot
+  paths](../../../Tests/TaprootRules.lean) and [the four multisig
+  forms](../../../Tests/MultisigRules.lean). They check that the
+  hypotheses hold for honest and damaged spends.
 
 The rules assume the operand counts of an ordinary spend. A P2PK input
 with no push, or a P2WSH input with the script alone, needs its own rule.

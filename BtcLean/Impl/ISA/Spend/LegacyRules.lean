@@ -37,7 +37,8 @@ and no witness is unexpected, when the unlocking script pushes the operands. -/
 theorem scriptCheck_answer (flags : Flags)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
-    (unlock : DataPushes input.scriptSig.code.val tokens) (count : tokens.length ≤ 19)
+    (unlock : DataPushes input.scriptSig.code.val tokens)
+    (fits : input.scriptSig.code.val.length ≤ 10000) (count : tokens.length ≤ 1000)
     (operands : (tokens.map Token.data).reverse = items)
     (ask : Answers flags (inputSpend coins i tx) .base coin.output.scriptPubKey.code.val items
       answer)
@@ -45,7 +46,8 @@ theorem scriptCheck_answer (flags : Flags)
       isPayToScriptHash coin.output.scriptPubKey.code.val = false) :
     scriptCheck flags coins i tx =
       (passes answer && (!flags.witness || (tx.inputWitness i).isEmpty)) := by
-  have first := unlock.eval flags ((inputSpend coins i tx).signatureChecker none none) count
+  have first := unlock.eval_of_fits flags ((inputSpend coins i tx).signatureChecker none none)
+    fits count
   rw [operands, ← List.append_nil items] at first
   rw [scriptCheck_eq flags ordered selected spent,
     verifyScript_answer ask first (by simp) plain, spendVerdict_bind, spendVerdict_answer,
@@ -58,7 +60,8 @@ theorem scriptCheck_scriptHashAnswer (flags : Flags)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (unlock : DataPushes input.scriptSig.code.val (tokens ++ [redeem]))
-    (count : tokens.length ≤ 18) (operands : (tokens.map Token.data).reverse = items)
+    (fits : input.scriptSig.code.val.length ≤ 10000) (count : tokens.length ≤ 900)
+    (operands : (tokens.map Token.data).reverse = items)
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
     (size : hash.length = 20)
     (ask : Answers flags (inputSpend coins i tx) .base redeem.data items answer)
@@ -66,14 +69,14 @@ theorem scriptCheck_scriptHashAnswer (flags : Flags)
     scriptCheck flags coins i tx =
       (decide (Hash160.hash160 redeem.data = hash) && (!flags.p2sh || passes answer) &&
         (!flags.witness || (tx.inputWitness i).isEmpty)) := by
-  have first := unlock.eval flags ((inputSpend coins i tx).signatureChecker none none)
-    (by simp; omega)
-  have short : items.length ≤ 18 := by rw [← operands]; simpa using count
+  have first := unlock.eval_of_fits flags ((inputSpend coins i tx).signatureChecker none none)
+    fits (by simp; omega)
+  have short : items.length ≤ 900 := by rw [← operands]; simpa using count
   rw [List.map_append, List.reverse_append, operands] at first
   simp only [List.map_cons, List.map_nil, List.reverse_singleton, List.singleton_append] at first
   rw [← List.append_nil items] at first
   rw [scriptCheck_eq flags ordered selected spent, pk,
-    verifyScript_scriptHashAnswer ask first unlock.pushOnly (by simp; omega) plain size]
+    verifyScript_scriptHashAnswer ask first unlock.pushOnly (by simpa using short) plain size]
   by_cases same : Hash160.hash160 redeem.data = hash
   swap
   · rw [ite_eq_right same, decide_eq_false same]
@@ -98,7 +101,8 @@ theorem scriptCheck_pubKey (flags : Flags)
       (passes (checkSigAnswer flags (inputSpend coins i tx) .base
           coin.output.scriptPubKey.code.val signature.data key.data) &&
         (!flags.witness || (tx.inputWitness i).isEmpty)) :=
-  scriptCheck_answer flags ordered selected spent unlock (by simp) rfl
+  scriptCheck_answer flags ordered selected spent unlock (unlock.fits (by simp))
+    (by simp) rfl
     (lock.answers (by decide)) lock.noTemplates
 
 /-- A signature and a P2PK redeem script spend a P2SH output exactly if the
@@ -117,7 +121,7 @@ theorem scriptCheck_scriptHashPubKey (flags : Flags)
           signature.data key.data)) &&
         (!flags.witness || (tx.inputWitness i).isEmpty)) :=
   scriptCheck_scriptHashAnswer (tokens := [signature]) flags ordered selected spent unlock
-    (by simp) rfl pk size (lock.answers (by decide)) lock.noTemplates.1
+    (unlock.fits (by simp)) (by simp) rfl pk size (lock.answers (by decide)) lock.noTemplates.1
 
 /-! ## A key hash -/
 
@@ -132,7 +136,8 @@ theorem scriptCheck_keyHashAnswer (flags : Flags)
     scriptCheck flags coins i tx =
       (passes (keyHashAnswer flags (inputSpend coins i tx) .base hash signature.data key.data) &&
         (!flags.witness || (tx.inputWitness i).isEmpty)) :=
-  scriptCheck_answer flags ordered selected spent unlock (by simp) rfl
+  scriptCheck_answer flags ordered selected spent unlock (unlock.fits (by simp))
+    (by simp) rfl
     (by rw [pk]; exact keyHash_answers size (by decide))
     (by rw [pk]; exact keyHash_noTemplates size)
 
@@ -152,7 +157,8 @@ theorem scriptCheck_scriptHashKeyHash (flags : Flags)
           signature.data key.data)) &&
         (!flags.witness || (tx.inputWitness i).isEmpty)) :=
   scriptCheck_scriptHashAnswer (tokens := [signature, key]) flags ordered selected spent unlock
-    (by simp) rfl pk size (by rw [lock]; exact keyHash_answers width (by decide))
+    (unlock.fits (by simp)) (by simp) rfl pk size
+    (by rw [lock]; exact keyHash_answers width (by decide))
     (by rw [lock]; exact (keyHash_noTemplates width).1)
 
 end BtcLean.Impl.ISA.Spend
