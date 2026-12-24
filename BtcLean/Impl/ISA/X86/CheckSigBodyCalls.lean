@@ -188,4 +188,17 @@ theorem bodyRefuse (linked : Linked p m) (fail : r 0 = 0) :
   x86_block linked 594
   exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, by simp [calleeSaved, put_apply], rfl, rfl⟩
 
+/-- The second rule passed, so the checker is asked next. -/
+theorem bodyPass (linked : Linked p m) (room : Room p sp) (top : r 4 = sp) (pass : r 0 = 1) :
+    CheckedArrives p ⟨here + 685, r, f, m, fs⟩ (fun t => t.pc = here + 693 ∧ t.fsBase = fs ∧
+      t.regs = r ∧ t.mem = storeLE 1 m (sp + 8#64) 1) := by
+  have ex := (linked .helper).2
+  replace linked := (linked .helper).1
+  simp only [Code.base, Code.image] at linked ex
+  x86_steps 1 linked ex room [top, pass]
+  x86_block linked 693
+  rw [pass]
+  simp (config := { decide := true }) only [↓reduceIte]
+  exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl⟩
+
 end BtcLean.Impl.ISA.X86.CheckSig
