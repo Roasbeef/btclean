@@ -5481,8 +5481,14 @@ Checked claims:
   scriptCheck_witnessScriptKeyHash](Spend/WitnessRules.lean) decide
   P2WPKH and single-key P2WSH. The nested theorems add the redeem
   script's hash and its canonical push.
-* [The fixtures](../../../Tests/SingleKeyRules.lean) sign all ten forms
-  and check that the hypotheses hold for honest and damaged spends.
+* [scriptCheck_keyPath and scriptCheck_tapscriptPubKey](Spend/TaprootRules.lean)
+  decide the P2TR key path and the tapscript leaf `<key> OP_CHECKSIG`,
+  with or without an annex. These end in a Schnorr check rather than
+  `checkSigAnswer`.
+* The fixtures sign [the ten ECDSA
+  forms](../../../Tests/SingleKeyRules.lean) and [both Taproot
+  paths](../../../Tests/TaprootRules.lean). They check that the hypotheses
+  hold for honest and damaged spends.
 
 The rules assume the operand counts of an ordinary spend. A P2PK input
 with no push, or a P2WSH input with the script alone, needs its own rule.
