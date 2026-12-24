@@ -57,7 +57,9 @@ theorem extendFramed (m : Memory) (ctx src len : Word) :
   exact (saveFramed _ _ _ _ _ kept).trans (((gap.storeField 96 8 (by decide)).read_store
     _ _).trans (installFramed _ _ _ _ _ (gap.storeField 32 _ fit)))
 
-private theorem publishBuffered (m : Memory) (ctx : Word) (bytes : List UInt8)
+/-- Publishing the chaining words, count and pending bytes of a message
+gives a receiver that represents it. -/
+theorem publishBuffered (m : Memory) (ctx : Word) (bytes : List UInt8)
     (bound : bytes.length < 2 ^ 64) :
     Buffered (save (storeLE 8 (install m (ctx + 32) (pending bytes)) (ctx + 96)
       (word bytes.length)) ctx (rounds initialHash (complete bytes))) ctx bytes := by
