@@ -75,12 +75,12 @@ theorem BuildTools.widen (h : BuildTools p lib H depth I start e fee most)
   verify := { h.verify with
     hash := h.verify.hash.widen f
     texts := fun t mem => (h.verify.texts t mem).widen f
-    table := h.verify.table.widen f
+    table := h.verify.table.widenX86 f
     quiet := ⟨h.verify.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
       (f.read (h.verify.quiet.1.mono fun _ h => h.2)).trans h.verify.quiet.2⟩ }
   parse := { h.parse with
     texts := fun t mem => (h.parse.texts t mem).widen f
-    type := h.parse.type.widen f }
+    type := h.parse.type.widenX86 f }
   text := h.text.widen f
 
 /-- The tools stay valid while the inputs do. -/
