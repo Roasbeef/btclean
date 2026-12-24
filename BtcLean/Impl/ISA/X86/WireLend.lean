@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.WireBench
 
   Checked claims:
   * An unused buffer becomes an object of the routine.
-  * After the routine gave it back, no trace of the buffer is left.
+  * After the routine gave it back, no trace of the buffer is left. The same
+    holds if the routine drops a new buffer.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Wire
@@ -76,6 +77,18 @@ theorem restore (h : Bench p H L (.bare tab digest) sp g depth I start first l c
       (sink.safe.2 i hi).high⟩⟩ }, sink.aligned, ?_⟩, nofun, nofun⟩
   exact GoSink.stream_same sink.stream fun i hi =>
     gift.kept _ (sink.safe.2 i hi) (clear i hi) fun _ mem => by cases mem
+
+/-- The routine leaves a buffer that its caller does not know. -/
+theorem abandon (h : Bench p H L (.bare tab digest) sp g depth I start first l cost msg m)
+    (new : New p H b n first m)
+    (k : Bench p H L (.lent tab digest b n) sp g depth I start m l' more out m') :
+    Bench p H L (.bare tab digest) sp g depth I start first l' (cost + more) out m' where
+  kept := k.kept
+  effect := h.effect.absorb new.free (k.effect.mono fun r mem => ⟨r, by
+    simp only [Port.area, List.mem_cons, List.mem_append, List.not_mem_nil, or_false,
+      false_or] at mem ⊢
+    tauto, .refl r⟩)
+  desk := ⟨k.desk.table, k.desk.sink, nofun, nofun⟩
 
 end Bench
 

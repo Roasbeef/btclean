@@ -8367,3 +8367,11 @@ import BtcLean.Impl.ISA.X86.WireLends
 import BtcLean.Impl.ISA.X86.WireEncodeBlocks
 import BtcLean.Impl.ISA.X86.WireBorrow
 import BtcLean.Impl.ISA.X86.WireEncode
+import BtcLean.Impl.ISA.X86.WirePut
+import BtcLean.Impl.ISA.X86.WireSize
+import BtcLean.Impl.ISA.X86.WireTags
+import BtcLean.Impl.ISA.X86.WireFast
+import BtcLean.Impl.ISA.X86.WireTagBlocks
+import BtcLean.Impl.ISA.X86.WireTag
+import BtcLean.Impl.ISA.X86.WireClosureBlocks
+import BtcLean.Impl.ISA.X86.WireClosure

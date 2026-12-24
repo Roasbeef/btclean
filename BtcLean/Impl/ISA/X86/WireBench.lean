@@ -38,12 +38,17 @@ structure Bench (p : Permissions) (H : GoHeap) (L : Layout) (w : Port) (sp g : W
   /-- The writer and the buffer. -/
   desk : Desk p H ⟨sp, depth, L.top⟩ I w msg m
 
+/-- The memory after a routine that uses the port. The digest holds `out`, and
+the caller sees a change only in the objects and in `n` bytes of its frame. -/
+def Wired (p : Permissions) (H : GoHeap) (w : Port) (n cost : Nat) (out : List UInt8)
+    (s t : State) : Prop :=
+  ShaStream.At t.mem w.digest out ∧
+    GoEffect p writerAssert H (s.regs 4) (w.seen (s.regs 4 + 8) n) cost s.mem t.mem
+
 /-- What a wire writer has done at its return. It has appended bytes, so that
 the digest holds `out`, and the error in the result registers is nil. -/
 def Wrote (p : Permissions) (H : GoHeap) (w : Port) (n cost : Nat) (out : List UInt8)
-    (s t : State) : Prop :=
-  Back s t ∧ t.regs 0 = 0 ∧ ShaStream.At t.mem w.digest out ∧
-    GoEffect p writerAssert H (s.regs 4) (w.seen (s.regs 4 + 8) n) cost s.mem t.mem
+    (s t : State) : Prop := Back s t ∧ t.regs 0 = 0 ∧ Wired p H w n cost out s t
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {w : Port}
   {sp g base ret a v pc fs o src : Word} {depth d cost more n slots k size : Nat}
@@ -143,16 +148,23 @@ theorem lend (b : Bench p H L w sp g depth I start first l cost msg m)
     (at_ : Enters base ret sp g m u) (deep : 8 + d ≤ depth) (fits : slots ≤ 8 + L.top) :
     Desk p H ⟨u.regs 4, d, slots⟩ I w msg u.mem := b.desk.enter at_ b.kept.frame deep fits
 
-/-- The return of a callee that wrote to the same port. -/
-theorem nest (b : Bench p H L w sp g depth I start first l cost msg m)
-    (at_ : Enters base ret sp g m u) (some' : 8 ≤ depth) (wrote : Wrote p H w n more out u t)
+/-- The return of a callee that used the same port. -/
+theorem pass (b : Bench p H L w sp g depth I start first l cost msg m)
+    (at_ : Enters base ret sp g m u) (some' : 8 ≤ depth) (wired : Wired p H w n more out u t)
     (avoid : Avoid l [(0, n)] L.top) (fits : n ≤ L.frame) :
     Bench p H L w sp g depth I start first l (cost + more) out t.mem := by
-  obtain ⟨_, _, stream, e⟩ := wrote
+  obtain ⟨stream, e⟩ := wired
   refine b.step (at_.effect (qs := w.seen sp n) b.kept.frame some' e fun q mem => .inr ?_) avoid
     fits stream
   rw [at_.up] at mem
   exact ⟨q, mem, .refl q⟩
+
+/-- The return of a callee that wrote to the same port. -/
+theorem nest (b : Bench p H L w sp g depth I start first l cost msg m)
+    (at_ : Enters base ret sp g m u) (some' : 8 ≤ depth) (wrote : Wrote p H w n more out u t)
+    (avoid : Avoid l [(0, n)] L.top) (fits : n ≤ L.frame) :
+    Bench p H L w sp g depth I start first l (cost + more) out t.mem :=
+  b.pass at_ some' wrote.2.2 avoid fits
 
 /-- The first bytes of an object are a slice that does not meet the digest. -/
 theorem source (b : Bench p H L w sp g depth I start first l cost msg m)
@@ -232,12 +244,11 @@ theorem fill (user : Canonical p) (b : Bench p H L w sp g depth I start first l 
   exact ⟨user.write (own.write.field _ _ room), run _ next next.kept (text.now next.kept.frame)
     (stored_append stored width bytes (by omega))⟩
 
-/-- The return of a wire writer. -/
+/-- The changes of the routine as its caller sees them. -/
 theorem finish (e : GoEnter p H depth (8 + L.args) base code J start s)
     (b : Bench p H L w (s.regs 4 - word L.frame) g d I first s.mem l cost out t.mem)
-    (deep : L.frame ≤ depth) (back : Back s t) (ok : t.regs 0 = 0) :
-    Wrote p H w L.args cost out s t := by
-  refine ⟨back, ok, b.desk.sink.stream, e.frame.lift (k := L.frame) deep b.effect fun q mem => ?_⟩
+    (deep : L.frame ≤ depth) : Wired p H w L.args cost out s t := by
+  refine ⟨b.desk.sink.stream, e.frame.lift (k := L.frame) deep b.effect fun q mem => ?_⟩
   rcases List.mem_cons.mp mem with rfl | mem
   · exact .inr ⟨_, .head _, .refl _⟩
   rcases List.mem_append.mp mem with mem | mem
@@ -249,6 +260,22 @@ theorem finish (e : GoEnter p H depth (8 + L.args) base code J start s)
   rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc, BitVec.sub_add_cancel]
   exact .refl _
 
+/-- The frame of a routine that uses the port, from its entry to its return. -/
+theorem place (e : GoEnter p H depth (8 + L.args) base code I start s)
+    (desk : Desk p H ⟨s.regs 4, depth, 8 + L.args⟩ I w msg s.mem) (deep : L.frame + d ≤ depth)
+    (even : L.frame % 8 = 0) :
+    ∃ sp, s.regs 4 - word L.frame = sp ∧ Runs base (sp + word L.frame) (s.regs 14) s ∧
+      Bench p H L w sp (s.regs 14) d I start s.mem
+        [(L.frame, 8, readLE s.mem (s.regs 4) 8)] 0 msg s.mem ∧
+      ∀ {l : Fields} {cost : Nat} {out : List UInt8} {t : State},
+        Bench p H L w sp (s.regs 14) d I start s.mem l cost out t.mem →
+        Runs (readLE s.mem (s.regs 4) 8) (sp + word (L.frame + 8)) (s.regs 14) t →
+        Back s t ∧ Wired p H w L.args cost out s t := by
+  have top : s.regs 4 - word L.frame + word L.frame = s.regs 4 := BitVec.sub_add_cancel _ _
+  refine ⟨s.regs 4 - word L.frame, rfl, by rw [top]; exact e.run, .opening e desk deep even,
+    fun h run => ⟨?_, h.finish e (by omega)⟩⟩
+  rwa [word, word, BitVec.ofNat_add, ← BitVec.add_assoc, ← word, top] at run
+
 /-- The frame of a wire writer, from its entry to its return. -/
 theorem seat (e : GoEnter p H depth (8 + L.args) base code I start s)
     (desk : Desk p H ⟨s.regs 4, depth, 8 + L.args⟩ I w msg s.mem) (deep : L.frame + d ≤ depth)
@@ -259,11 +286,9 @@ theorem seat (e : GoEnter p H depth (8 + L.args) base code I start s)
       ∀ {l : Fields} {cost : Nat} {out : List UInt8} {t : State},
         Bench p H L w sp (s.regs 14) d I start s.mem l cost out t.mem →
         Runs (readLE s.mem (s.regs 4) 8) (sp + word (L.frame + 8)) (s.regs 14) t → t.regs 0 = 0 →
-        Wrote p H w L.args cost out s t := by
-  have top : s.regs 4 - word L.frame + word L.frame = s.regs 4 := BitVec.sub_add_cancel _ _
-  refine ⟨s.regs 4 - word L.frame, by rw [top]; exact e.run, .opening e desk deep even,
-    fun h run ok => h.finish e (by omega) ?_ ok⟩
-  rwa [word, word, BitVec.ofNat_add, ← BitVec.add_assoc, ← word, top] at run
+        Wrote p H w L.args cost out s t :=
+  have ⟨sp, _, run, bench, close⟩ := place e desk deep even
+  ⟨sp, run, bench, fun h run ok => ⟨(close h run).1, ok, (close h run).2⟩⟩
 
 end Bench
 
