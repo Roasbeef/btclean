@@ -52,6 +52,18 @@ theorem Stage.top (fixed : EvalFixed p H lib S base start fs E)
   rw [h.stack.last, nextPlace, BitVec.add_assoc, List.length_append, List.length_singleton]
   exact congrArg (out + ·) (Counts.add (24 * rows.length) 24).symm
 
+/-- The header of the stack is apart from the top header. -/
+theorem Stage.topVec (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine k m n old room last out cap (rows ++ [row]) temp) :
+    Apart (E.vec, 24) (nextPlace out rows, 24) := by
+  have fits := h.stack.fits
+  rw [List.length_append, List.length_singleton] at fits
+  obtain ⟨b, mem, part⟩ := h.stack.header (i := rows.length) (by omega)
+  have own : b ∈ stageBlocks old room out cap (rows ++ [row]) temp ++ mine :=
+    List.mem_append_left _ (List.mem_append_right _ (List.mem_append_left _
+      (List.mem_append_left _ mem)))
+  exact (((h.work.away b own).mono part).mono_right fixed.inside).symm
+
 /-- The contents of the top element can be read. -/
 theorem Stage.topBytes (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out cap (rows ++ [row]) temp)
@@ -65,6 +77,16 @@ theorem Stage.topBytes (fixed : EvalFixed p H lib S base start fs E)
   exact ⟨fixed.ses.readable h.work (r := (row.ptr, row.bytes.length))
     ⟨b, List.mem_cons_of_mem _ own, part⟩ (by dsimp only; omega),
     ((h.work.away b own).mono part).symm⟩
+
+/-- An empty top element also has a valid address. -/
+theorem Stage.topSpan (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine k m n old room last out cap (rows ++ [row]) temp) :
+    UserSpan p.readable row.ptr row.bytes.length ∧ Apart S (row.ptr, row.bytes.length) := by
+  by_cases none : row.bytes = []
+  · rw [none]
+    exact ⟨⟨by simp; omega, fun i lt => absurd lt (Nat.not_lt_zero i)⟩,
+      fun x _ hit => absurd hit (Nat.not_lt_zero _)⟩
+  · exact h.topBytes fixed none
 
 /-- The continuation after a handler. -/
 def Going (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
