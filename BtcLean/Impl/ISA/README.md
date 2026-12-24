@@ -5881,6 +5881,11 @@ VerifyScript from entry to return, at any stack and heap address.
   that are not one, and IsPayToScriptHash.
 * [X86.ScriptHash.slotSpendLibrary_covers](X86/ScriptHashLibrary.lean)
   shows that one library meets all contracts together.
+* [X86.ScriptHash.Loaded.exists_scriptHashPubKey](X86/ScriptHashLoaded.lean)
+  and `exists_scriptHashKeyHash` in the same module start the call in one
+  concrete memory with the program image, the transaction and both scripts.
+  No condition on the machine state remains. The module also shows outside
+  functions that meet their contracts there.
 
 The storage functions, SHA-256, RIPEMD-160, libsecp256k1, memcmp and
 IsPushOnly are contracts. The P2SH rule must be active. If the witness

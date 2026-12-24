@@ -96,8 +96,8 @@ theorem spendLibrary_covers
 
 /-- With the slot allocator one library covers all contracts. -/
 theorem slotSpendLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word}
-    (own : ∀ i < 2 ^ 22, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 22 ≤ 2 ^ 47) :
+    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) :
     ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧
       lib.Covers (CoreRipemd.library p) ∧ lib.Covers (compareLibrary p) ∧

@@ -39,9 +39,9 @@ private def moved (m : Memory) (dst src : Word) (n : Nat) : Memory :=
   fun x => if (x - dst).toNat < n then m (src + (x - dst)) else m x
 
 /-- Every admitted call of a storage function has a reply. -/
-theorem slotLibrary_replies (own : ∀ i < 2 ^ 22, Data p (arena + word i))
+theorem slotLibrary_replies (own : ∀ i < 2 ^ 26, Data p (arena + word i))
     (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 22 ≤ 2 ^ 47)
+    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
     (h : (heapLibrary (slotHeap (Data p) blank arena own)).ready s) :
     ∃ t, (heapLibrary (slotHeap (Data p) blank arena own)).reply s t := by
   obtain ⟨k, pc, -, needs⟩ := h
