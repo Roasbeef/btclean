@@ -49,7 +49,7 @@ registers never change and all client writes are in the helper scratch
 or its designated temporary allocation. -/
 theorem BadKey.preserved (h : BadKey hash signature key ptr address array s t u)
     (bound : signature.length ≤ 520) :
-    AtSigCall hash signature key ptr address array s t ∧
+    VectorAtSigCall hash signature key ptr address array s t ∧
     HelperReads t.mem u.mem ∧ GlobalRegs t.regs u.regs := by
   obtain ⟨w, check, _, restore, frame⟩ := h.path
   obtain ⟨a, v, entry, enc, _, mem, fixed⟩ := check.path

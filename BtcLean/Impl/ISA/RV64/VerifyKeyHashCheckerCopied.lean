@@ -103,7 +103,7 @@ theorem CheckerReady.copyKey {bits : Word}
   have bytes := (keptRegs 12 (by decide) (by decide)).trans n
   have copy := movePrefix call bytes (by omega)
   rw [dest, addr, mem] at copy
-  have input := inputs.keyInput (by omega)
+  have input := inputs.keyInput (by simp) (by omega)
   have startAddr : checkedKey.toNat = 29904 := rfl
   have transfer : KeyTransfer address (tag :: rest).length u (move call) :=
     ⟨call, stub, atCopy, ra, top, by decide, dest, addr, bytes, len, input.read,

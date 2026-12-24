@@ -56,7 +56,7 @@ theorem AtChecker.fullReads {method : UInt8}
     (post : HashPost c x digest) (frame : PubWrites x.mem y.mem)
     (unchanged : out.mem = y.mem) (restore : GetOp.Restored w.regs out.regs)
     (bound : signature.length ≤ 520) :
-    AtSigCall hash signature key ptr address array s t ∧
+    VectorAtSigCall hash signature key ptr address array s t ∧
       FullReads t.mem out.mem ∧ GlobalRegs t.regs out.regs := by
   obtain ⟨_, _, entry, enc, _, mem, fixed⟩ := h.path
   obtain ⟨origin, reads, globals⟩ := entry.preserved bound
@@ -76,7 +76,7 @@ theorem AtChecker.fullReads {method : UInt8}
 arguments and the single decision byte. -/
 theorem HelperReturned.resultReads {ctx : LoopFrame} {result : Bool}
     (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
     (before : FullReads t.mem u.mem) :
     ∀ {a : Word} {k : Nat},
       DisjointRead 0x7000 1632 a k → DisjointRead (child sp) 16 a k →
@@ -89,11 +89,11 @@ theorem HelperReturned.resultReads {ctx : LoopFrame} {result : Bool}
 /-- The actual decision byte and the rest of the interpreter state
 are available after all nested calls, including signature verification. -/
 theorem HelperReturned.resumeFull {result : Bool} (h : HelperReturned result t u v)
-    (call : AtSigCall hash signature key ptr address array s t)
-    (before : FullReads t.mem u.mem)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
+    (keyed : 0 < key.length) (before : FullReads t.mem u.mem)
     (memory : CodeMemory hash signature key ptr address array t.regs u.mem) :
     AtResult hash signature key ptr address array result v := by
-  apply h.resumeWith call (h.resultReads call before) _ memory
+  apply h.resumeWith call keyed (h.resultReads call before) _ memory
   intro a fit low stack
   apply h.resultReads call before
   all_goals exact callerAway fit low stack (by decide)

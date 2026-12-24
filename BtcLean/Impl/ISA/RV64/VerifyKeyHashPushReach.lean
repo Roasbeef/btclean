@@ -37,7 +37,7 @@ header encodings and the return with a canonical push. -/
 structure BuiltPush (hash signature key : List UInt8) (ptr address array data : Word)
     (s t b out : State) (ctx : LoopFrame := plainLoop) : Prop where
   /-- The helper was called with the exact interpreter arguments. -/
-  call : AtSigCall hash signature key ptr address array s t ctx
+  call : VectorAtSigCall hash signature key ptr address array s t ctx
   /-- The helper supplied the original signature and an empty object. -/
   built : AtBuilder hash signature key ptr address array t b ctx
   /-- The checked header and storage decision lead to the chosen return. -/
@@ -68,7 +68,7 @@ theorem reachSignaturePush {input : TxIn} {coin : Coin} {signature key : Script.
   · apply (reachSignatureInline seq pk size matchKey short).extend
     rintro ptr address array s _ ⟨t, b, z, y, u, v, out, call, built, entered,
       marked, head, branch, path, pushed⟩
-    exact ⟨pushObject, t, b, out, call, built, ⟨z, y, u, v, entered, marked, head, branch,
+    exact ⟨pushObject, t, b, out, call.toVector, built, ⟨z, y, u, v, entered, marked, head, branch,
       Or.inl ⟨short, rfl, path⟩⟩, pushed⟩
   have long := Nat.lt_of_not_ge short
   have bound := (seq.bounds signature (by simp)).2
@@ -77,8 +77,8 @@ theorem reachSignaturePush {input : TxIn} {coin : Coin} {signature key : Script.
     marked, head, branch, grown⟩
   obtain ⟨back, out, path⟩ := grown.write built entered head branch size long bound
   obtain ⟨pushed, capacity⟩ := path.returned built head branch grown long bound
-  exact ⟨signatureBuffer, t, b, out, call, built, ⟨z, y, u, v, entered, marked, head, branch,
-    Or.inr ⟨long, rfl, capacity, w, back, grown, path⟩⟩, pushed⟩
+  exact ⟨signatureBuffer, t, b, out, call.toVector, built,
+    ⟨z, y, u, v, entered, marked, head, branch, Or.inr ⟨long, rfl, capacity, w, back, grown, path⟩⟩, pushed⟩
 
 /-- Every represented pair with a matching key has a finite checked
 builder return, independently of the signature's validity. -/

@@ -67,7 +67,7 @@ theorem reachSignatureMarker {input : TxIn} {coin : Coin} {signature key : Scrip
         AtMarker hash signature.data key.data ptr address array b z y) := by
   apply (reachSignatureInsert seq pk size matchKey).extend
   rintro ptr address array s _ ⟨t, b, z, call, built, inserted⟩
-  obtain ⟨y, marked⟩ := inserted.marker call built size
+  obtain ⟨y, marked⟩ := inserted.marker call.toVector built size
   exact ⟨t, b, z, y, call, built, inserted, marked⟩
 
 /-- A matching spend admits a concrete first insertion return even when

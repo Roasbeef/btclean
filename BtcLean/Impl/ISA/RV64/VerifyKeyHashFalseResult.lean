@@ -54,7 +54,7 @@ theorem reachFalseResult {input : TxIn} {coin : Coin} {signature key : Script.To
   have bound := (seq.bounds signature (by simp)).2
   obtain ⟨call, frame, _⟩ := failed.preserved bound
   obtain ⟨v, ret⟩ := failed.finish size bound
-  exact ⟨t, u, v, failed, ret, ret.resume call frame failed.memory⟩
+  exact ⟨t, u, v, failed, ret, ret.resume call (seq.bounds key (by simp)).1 frame failed.memory⟩
 
 /-- Each matching malformed input has an execution returning false
 to the interpreter, with both arguments still present. -/

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.StackItemsBackedFrame
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerEntry
 import BtcLean.Impl.ISA.Spend.KeyShape
 
@@ -56,7 +57,8 @@ theorem CodeMemory.keyTag {tag : UInt8} {rest : List UInt8}
     (bound : (tag :: rest).length ≤ 520) :
     DataAccess permissions.readable address 1 ∧ readLE m address 1 = word tag.toNat := by
   obtain ⟨contents, owned, _⟩ := h.store.contents
-  obtain ⟨pos, fresh⟩ := owned.tail.head
+  have pos : 0 < (tag :: rest).length := by simp
+  have fresh := owned.tail.head pos
   have fits := fresh.2.2.2.1
   have source : Core.ScriptRange m address (address + word (tag :: rest).length)
       (tag :: rest) := by

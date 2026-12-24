@@ -78,7 +78,7 @@ outside the helper area, regardless of the signature's allocation path. -/
 theorem AtEncoding.preserved {ctx : LoopFrame}
     (h : AtEncoding hash signature key ptr address array s t u ctx)
     (bound : signature.length ≤ 520) :
-    AtSigCall hash signature key ptr address array s t ctx ∧
+    VectorAtSigCall hash signature key ptr address array s t ctx ∧
     HelperReads t.mem u.mem ∧ GlobalRegs t.regs u.regs := by
   obtain ⟨data, b, out, a, back, push, call, del, clean⟩ := h.path
   obtain ⟨reads, fixed⟩ := push.preserved bound

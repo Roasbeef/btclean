@@ -46,16 +46,16 @@ structure PayloadInput (m : Memory) (ptr : Word) (signature : List UInt8) : Prop
 
 /-- The actual interpreter stack supplies all source obligations for
 the copy, without taking the source bytes as an extra assumption. -/
-theorem payloadInput (store : Store permissions live m (sp + 56)
-    [(ptr, signature), (address, key)] array 4 (reader 20) 20)
+theorem payloadInput (store : SignatureStore m signature key ptr address array)
     (bound : signature.length ≤ 520) : PayloadInput m ptr signature := by
   obtain ⟨contents, owned, _⟩ := store.contents
-  obtain ⟨pos, fresh⟩ := owned.head
+  have pos := store.signed
+  have fresh := owned.fresh (ptr := ptr) (by simp) pos
   have fits := fresh.2.2.2.1
   refine ⟨pos, fresh.1.2.1, ⟨?_, by omega, contents.head.2⟩, ?_⟩
   · rw [BitVec.toNat_add, word, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt (by omega : signature.length < 2 ^ 64), Nat.mod_eq_of_lt fits]
-  exact fun _ _ span => (fresh.apart (span.mono fun _ hx => .inl hx)).flip
+  exact fun _ _ span => (fresh.apart span).flip
 
 /-- The checked builder prologue already had the same guard as
 the first insertion call. -/

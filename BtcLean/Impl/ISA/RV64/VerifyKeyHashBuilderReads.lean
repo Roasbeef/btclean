@@ -91,14 +91,11 @@ theorem BuilderReads.locking (h : BuilderReads m heap)
 /-- The same interpreter stack, both original input vectors and the
 reader allocation are live after the builder's inline writes. -/
 theorem BuilderReads.store (h : BuilderReads m heap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead insertFrame 192 (sp + 56) 24 := away (by decide)
   have high : DisjointRead pushObject 32 (sp + 56) 24 := away (by decide)
-  exact ⟨old.pos, old.fits, old.header.after fun i hi => h _ _
-    (low.field i 8 hi) (high.field i 8 hi), old.afterReads fun _ _ _ sep =>
-    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide))), old.reader⟩
+  exact old.after (fun i hi => h _ _ (low.field i 8 hi) (high.field i 8 hi)) fun _ _ _ sep =>
+    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

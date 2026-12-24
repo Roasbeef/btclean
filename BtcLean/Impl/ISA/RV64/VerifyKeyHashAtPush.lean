@@ -55,8 +55,7 @@ structure AtPush (hash signature key : List UInt8) (ptr address array data : Wor
   /-- The helper's saved registers and guard survive the builder call. -/
   saved : CheckSaved t.regs out.mem
   /-- The stack still owns both inputs and its reader allocation. -/
-  store : Store permissions live out.mem (sp + 56) [(ptr, signature), (address, key)] array 4
-    (reader 20) 20
+  store : SignatureStore out.mem signature key ptr address array
   /-- The original linked image remains available. -/
   image : ImageAt hash out.mem
 

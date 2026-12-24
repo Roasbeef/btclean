@@ -70,15 +70,12 @@ theorem HashWrites.shortened (h : HashWrites m heap)
 /-- The two original vectors, their ownership and the interpreter's stack
 header survive the writes into the checker stack. -/
 theorem HashWrites.store (h : HashWrites m heap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead hashFrame 832 (sp + 56) 24 := away (by decide)
   have high : DisjointRead hashResult 32 (sp + 56) 24 := away (by decide)
-  exact ⟨old.pos, old.fits, old.header.after fun j hj => h _ _
-    (low.field j 8 hj) (high.field j 8 hj), old.afterReads fun _ _ _ sep =>
-    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide))), old.reader⟩
+  exact old.after (fun j hj => h _ _ (low.field j 8 hj) (high.field j 8 hj)) fun _ _ _ sep =>
+    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
 
 /-- The two writable regions miss every byte of the static image. -/
 theorem HashWrites.image [supplied : Core.CallerMemory (BitVec 64)]

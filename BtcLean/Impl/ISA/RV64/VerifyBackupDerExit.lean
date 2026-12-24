@@ -33,7 +33,7 @@ variable {m heap : Memory} {s t u v w z out call reply result : State}
   {array ptr address fresh : Word} [supplied : Core.CallerMemory (BitVec 64)]
 
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
-open KeyHash (AtSigCall HelperReads releaseReaderFrom ImageAt)
+open KeyHash (VectorAtSigCall HelperReads releaseReaderFrom ImageAt)
 open Eval.Payload.Sequence (Store)
 open VerifySequenceFixture (live)
 
@@ -59,7 +59,7 @@ theorem HashEntry.derExit
     (size : hash.length = 20)
     (seq : Spend.PushSequence sig [signature, key])
     (pub : Published flags hash signature.data key.data ptr address array fresh s t out w)
-    (invoke : AtSigCall hash signature.data key.data ptr address array z call
+    (invoke : VectorAtSigCall hash signature.data key.data ptr address array z call
       (lockingFrame flags s w))
     (before : HelperReads call.mem u.mem)
     (bad : KeyHash.Bip66.Rejected flags hash signature.data key.data ptr address array
@@ -84,8 +84,10 @@ theorem HashEntry.derExit
       now.cell now.key current size loc spEq (gpEq.trans (global.trans gp))
       (tpEq.trans (thread.trans tp)) empty stop head
   have saved := finalMem.trans mem
+  have owned := KeyHash.store_of_slots bad.memory.store.toSlots
+    (by simp [(seq.bounds signature (by simp)).1, (seq.bounds key (by simp)).1])
   exact ⟨back, ⟨a, last, path, loc, release, beforeRet, back, run, ret, step, rfl⟩,
     pc.trans caller.call.2.1, no.trans failed, saved.symm ▸ caller, restore, saved.symm ▸ image,
-    saved.symm ▸ bad.status, saved.symm ▸ bad.memory.store, saved⟩
+    saved.symm ▸ bad.status, saved.symm ▸ owned, saved⟩
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged

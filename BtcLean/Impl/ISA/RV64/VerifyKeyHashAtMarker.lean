@@ -76,8 +76,7 @@ structure AtMarker (hash signature key : List UInt8) (ptr address array : Word)
   code : Core.ScriptRange y.mem (checkFrame + 56) (checkFrame + 81)
     (118 :: 169 :: 20 :: (hash ++ [136, 172]))
   /-- The two supplied operands are still live, along with the reader. -/
-  store : Store permissions live y.mem (sp + 56) [(ptr, signature), (address, key)] array 4
-    (reader 20) 20
+  store : SignatureStore y.mem signature key ptr address array
   /-- The checked continuation runs in the same loaded image. -/
   image : ImageAt hash y.mem
 
@@ -85,7 +84,7 @@ structure AtMarker (hash signature key : List UInt8) (ptr address array : Word)
 the first canonical push byte inside the adjacent script. -/
 theorem AtInsert.marker {ctx : LoopFrame}
     (h : AtInsert signature array b z)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
     (built : AtBuilder hash signature key ptr address array t b ctx)
     (size : hash.length = 20) : ∃ y, AtMarker hash signature key ptr address array b z y := by
   obtain ⟨_, entry, link, held, dst, pos, src, _⟩ := h.call

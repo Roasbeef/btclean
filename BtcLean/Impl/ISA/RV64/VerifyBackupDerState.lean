@@ -32,7 +32,7 @@ variable {m heap : Memory} {s t u v w z out call reply result : State}
   {sig hash left right : List UInt8} {flags : Flags} {signature key : Script.Token}
   {array ptr address fresh : Word} [supplied : Core.CallerMemory (BitVec 64)]
 
-open KeyHash (AtSigCall HelperReads deleteScratch)
+open KeyHash (VectorAtSigCall HelperReads deleteScratch)
 
 /-- The helper's scratch writes and error publication preserve the interpreter
 frames, the two empty cursors and the allocated reader header. -/
@@ -40,7 +40,7 @@ theorem HashEntry.afterDer
     (h : HashEntry flags sig hash signature key ptr address array fresh s t)
     (seq : Spend.PushSequence sig [signature, key])
     (pub : Published flags hash signature.data key.data ptr address array fresh s t out w)
-    (invoke : AtSigCall hash signature.data key.data ptr address array z call
+    (invoke : VectorAtSigCall hash signature.data key.data ptr address array z call
       (lockingFrame flags s w))
     (before : HelperReads call.mem u.mem)
     (bad : KeyHash.Bip66.Rejected flags hash signature.data key.data ptr address array

@@ -57,7 +57,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- If NULLFAIL is clear in the saved flag word, the actual decision reaches EvalScript. -/
 theorem finishHelperWith {ctx : LoopFrame} (result : Bool)
     (clear : ctx.flags >>> 14 &&& 1 = 0)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
     (size : hash.length = 20) (pc : u.pc = coreRV64EvalCheckSigBase + 530)
     (live : CheckLive array u.regs ctx.flags) (one : u.regs 24 = 1)
     (value : u.regs 10 = if result then 1 else 0) (fixed : GlobalRegs t.regs u.regs)
@@ -87,7 +87,7 @@ theorem finishHelperWith {ctx : LoopFrame} (result : Bool)
 /-- Given the actual Boolean and caller frame, the linked helper
 publishes the decision and returns successfully to EvalScript. -/
 theorem finishHelper (result : Bool)
-    (call : AtSigCall hash signature key ptr address array s t)
+    (call : VectorAtSigCall hash signature key ptr address array s t)
     (size : hash.length = 20) (pc : u.pc = coreRV64EvalCheckSigBase + 530)
     (live : CheckLive array u.regs) (one : u.regs 24 = 1)
     (value : u.regs 10 = if result then 1 else 0) (fixed : GlobalRegs t.regs u.regs)

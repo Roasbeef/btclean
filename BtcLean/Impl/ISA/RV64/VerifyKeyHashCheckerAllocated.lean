@@ -118,4 +118,12 @@ theorem AtChecker.allocateSignature (h : AtChecker hash signature key ptr addres
     ∃ out, CheckerAllocated hash signature key ptr address array t.regs w out := by
   exact h.ready.allocateSignature size good space pos bound
 
+/-- The copy preceding this allocation moved a key of a supported size,
+so the key owns a payload. -/
+theorem CheckerAllocated.keyed
+    (h : CheckerAllocated hash signature key ptr address array r s t) : 0 < key.length := by
+  obtain ⟨_, _, copied, _⟩ := h.path
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, len, _⟩ := copied.path
+  omega
+
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

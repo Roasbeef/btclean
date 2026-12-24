@@ -103,7 +103,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 the marker byte and calls the first insertion with its guard intact. -/
 theorem AtBuilder.insertWith {ctx : LoopFrame}
     (h : AtBuilder hash signature key ptr address array t b ctx)
-    (call : AtSigCall hash signature key ptr address array s t ctx)
+    (call : VectorAtSigCall hash signature key ptr address array s t ctx)
     (cellAt : readLE t.mem 0xd04a98 8 = 0x6028) (guardAt : readLE t.mem 0x6028 8 = 0xc0ffee)
     (size : hash.length = 20) (limit : signature.length ≤ 520) :
     ∃ z, AtInsert signature array b z := by
@@ -142,6 +142,6 @@ theorem AtBuilder.insert (h : AtBuilder hash signature key ptr address array t b
     (size : hash.length = 20) (limit : signature.length ≤ 520) :
     ∃ z, AtInsert signature array b z := by
   obtain ⟨_, _, _, caller, _⟩ := call.active.caller
-  exact h.insertWith call caller.cell caller.key size limit
+  exact h.insertWith call.toVector caller.cell caller.key size limit
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

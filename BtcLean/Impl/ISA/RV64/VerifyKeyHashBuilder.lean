@@ -78,8 +78,7 @@ structure AtBuilder (hash signature key : List UInt8) (ptr address array : Word)
   /-- The builder destination starts empty. -/
   blank : BlankPush b.mem
   /-- The interpreter still owns both original inputs and the reader. -/
-  store : Store permissions live b.mem (sp + 56) [(ptr, signature), (address, key)] array 4
-    (reader 20) 20
+  store : SignatureStore b.mem signature key ptr address array
   /-- The linked builder remains mapped at the reached destination. -/
   image : Text.Mapped b.pc coreRV64BuildSignatureScript b.mem
   /-- Every byte of the builder lies in an executable range. -/
@@ -89,8 +88,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The signature helper saves the actual flag word and transfers the
 two live script objects to the builder without disturbing the saved caller. -/
-theorem AtSigCall.builderWith {ctx : LoopFrame}
-    (h : AtSigCall hash signature key ptr address array s t ctx)
+theorem VectorAtSigCall.builderWith {ctx : LoopFrame}
+    (h : VectorAtSigCall hash signature key ptr address array s t ctx)
+    (signed : 0 < signature.length)
     (cell : readLE t.mem 0xd04a98 8 = 0x6028) (guard : readLE t.mem 0x6028 8 = 0xc0ffee)
     (size : hash.length = 20) : ∃ b, AtBuilder hash signature key ptr address array t b ctx := by
   have text := h.image
@@ -123,7 +123,7 @@ theorem AtSigCall.builderWith {ctx : LoopFrame}
       (same 4 (by decide)).trans (tp2.trans (tp1.trans tp))⟩, ?_,
     saved.after lower, frame, lengths.after copied.1 writes,
     inlineLock (h.active.image.trace (init.trans ready)) size copied writes,
-    blank, h.afterFrame frame, ?_, ?_⟩
+    blank, h.afterFrame signed frame, ?_, ?_⟩
   · simpa (disch := decide) only [CheckLive, same] using liveAtCall
   · rw [pc]
     exact image.mapped size (imageIndex coreRV64BuildSignatureScriptBase) rfl (by decide +kernel)
@@ -135,6 +135,6 @@ signature builder with the same input vectors and the original checker address. 
 theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s t)
     (size : hash.length = 20) : ∃ b, AtBuilder hash signature key ptr address array t b := by
   obtain ⟨_, _, _, caller, _⟩ := h.active.caller
-  exact h.builderWith caller.cell caller.key size
+  exact h.toVector.builderWith h.signed caller.cell caller.key size
 
 end BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash

@@ -58,8 +58,7 @@ structure CodeMemory (hash signature key : List UInt8) (ptr address array : Word
   code : Core.ScriptRange m (lockAt 0) (lockAt (Spend.keyHashCode hash signature).length)
     (Spend.keyHashCode hash signature)
   /-- The original arguments remain intact and owned by the caller. -/
-  store : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-    (reader 20) 20
+  store : SignatureStore m signature key ptr address array
   /-- The fixed program, vtable and checker pointer have not changed. -/
   image : ImageAt hash m
 
@@ -67,15 +66,12 @@ omit supplied in
 /-- Neither script deletion nor a nested call changes either stack
 vector, its storage or the header linking to the original array. -/
 theorem DeleteFrame.store (h : DeleteFrame m heap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead deleteScratch 336 (sp + 56) 24 := away (by decide)
   have high : DisjointRead (lockAt 0) 32 (sp + 56) 24 := away (by decide)
-  exact ⟨old.pos, old.fits, old.header.after fun i hi => h _ _
-    (low.field i 8 hi) (high.field i 8 hi), old.afterReads fun _ _ _ sep =>
-    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide))), old.reader⟩
+  exact old.after (fun i hi => h _ _ (low.field i 8 hi) (high.field i 8 hi)) fun _ _ _ sep =>
+    h _ _ (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
 
 omit supplied in
 /-- The saved caller state lies above the output object. -/

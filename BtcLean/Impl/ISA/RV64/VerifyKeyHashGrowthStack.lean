@@ -39,8 +39,8 @@ is disjoint from the entire original signature. -/
 theorem bufferSeparate
     (fresh : Core.Heap.Fresh (retained ptr address array signature key)
       permissions.readable permissions.writable 0 0 signatureBuffer cap)
-    (store : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) : DisjointRead signatureBuffer cap ptr signature.length := by
+    (store : SignatureStore m signature key ptr address array) :
+    DisjointRead signatureBuffer cap ptr signature.length := by
   have span := store.contents.2.1.span (ptr := ptr) (bytes := signature) (by simp)
   exact fresh.apart (span.mono fun _ hx => .inl (Core.StackItems.mono (fun _ h => .inl h) hx))
 
@@ -49,15 +49,13 @@ both payloads in the dynamic part of the live set. -/
 theorem GrowthReads.store (h : GrowthReads cap m heap) (small : cap ≤ 784)
     (fresh : Core.Heap.Fresh (retained ptr address array signature key)
       permissions.readable permissions.writable 0 0 signatureBuffer cap)
-    (old : Store permissions live m (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20) :
-    Store permissions live heap (sp + 56) [(ptr, signature), (address, key)] array 4
-      (reader 20) 20 := by
+    (old : SignatureStore m signature key ptr address array) :
+    SignatureStore heap signature key ptr address array := by
   have low : DisjointRead insertFrame 64 (sp + 56) 24 := away (by decide)
   have high : DisjointRead pushObject 32 (sp + 56) 24 := away (by decide)
   have buf : DisjointRead signatureBuffer cap (sp + 56) 24 := bufferGap small (by decide)
-  refine ⟨old.pos, old.fits, old.header.after fun i hi => h _ _
-    (low.field i 8 hi) (high.field i 8 hi) (buf.field i 8 hi), old.afterReads ?_, old.reader⟩
+  refine old.after (fun i hi => h _ _
+    (low.field i 8 hi) (high.field i 8 hi) (buf.field i 8 hi)) ?_
   intro p k span sep
   apply h p k (sep _ _ (kept (by decide))) (sep _ _ (kept (by decide)))
   exact fresh.apart (span.mono fun _ hx => hx.imp_left (Core.StackItems.mono (fun _ v => .inl v)))
