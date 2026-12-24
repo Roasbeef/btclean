@@ -3699,6 +3699,12 @@ Checked claims:
   excludes the previous service.
   [KeyParserCall.answerZeroKey](X86/EngineWitnessZeroKeyParseExit.lean)
   returns a zero byte and reaches the key error branch at +398.
+* [Constructed.compareZeroKey](RV64/EngineWitnessZeroKeyCompare.lean)
+  starts at the returned btcd engine and compares the hash of the
+  empty key against the locking commitment. The
+  [commitment push](RV64/EngineWitnessZeroKeyNext.lean) uses the
+  [same Step cursor](RV64/EngineWitnessFlagNext.lean) for empty and
+  nonempty keys. Both original items remain after the comparison.
 * [StackCopy.returns_nullGrowth](RV64/StackCopyEmptyGrowth.lean)
   checks the RV64 helper that grows a full vector for an empty push.
   It moves the old headers, appends a null header and releases the old

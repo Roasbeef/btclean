@@ -3972,6 +3972,8 @@ import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseCall
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseDer
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseExit
 import BtcLean.Impl.ISA.X86.EngineWitnessZeroKeyParseReply
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyCompare
+import BtcLean.Impl.ISA.RV64.EngineWitnessZeroKeyNext
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
@@ -31274,6 +31276,166 @@ run_cmd do
         ``ISA.X86.UserSpan])] do
     checkDirectEdges (parts.map (caller, ·))
 
+-- Check the RV64 hash return, commitment push and both results of the comparison.
+open ISA.RV64 in
+run_cmd do
+  for (caller, parts) in [
+      (``EngineWitness.WithWitness.Constructed.compareZeroKey, [
+        ``BtcLean.Script.Token.mk, ``BtcLean.Script.payToPubKeyHashScript,
+        ``EngineWitness.DigestLayout.parts, ``EngineWitness.Segment.Installed,
+        ``EngineWitness.WithWitness.CommitmentPush,
+        ``EngineWitness.WithWitness.CommitmentPush.compare,
+        ``EngineWitness.WithWitness.ComparedHash, ``EngineWitness.WithWitness.Constructed,
+        ``EngineWitness.WithWitness.Constructed.duplicateZeroKey,
+        ``EngineWitness.WithWitness.Dispatched, ``EngineWitness.WithWitness.Dispatched.digest,
+        ``EngineWitness.WithWitness.Duplicated,
+        ``EngineWitness.WithWitness.Duplicated.dispatch,
+        ``EngineWitness.WithWitness.EnteredHash,
+        ``EngineWitness.WithWitness.EnteredHash.shaZeroKey,
+        ``EngineWitness.WithWitness.ReachedZeroKeySha,
+        ``EngineWitness.WithWitness.ReachedZeroKeySha.finishHashZeroKey,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.push, ``ISA.Spend.ZeroKeyPush]),
+      (``EngineWitness.WithWitness.ReturnedHash.advance, [
+        ``BtcLean.Script.payToPubKeyHashScript, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``ISA.RV64.CheckedTrace, ``EngineWitness.DigestLayout.parts,
+        ``EngineWitness.KeyHash.HashItems, ``EngineWitness.Segment.Installed,
+        ``EngineWitness.WithWitness.Constructed, ``EngineWitness.WithWitness.ReturnedHash,
+        ``EngineWitness.WithWitness.ReturnedHash.context,
+        ``EngineWitness.WithWitness.ReturnedHash.stack,
+        ``EngineWitness.WithWitness.advanceHashStack, ``EngineWitness.live,
+        ``EngineWitness.old, ``EngineWitness.permissions, ``EngineWitness.window,
+        ``Execute.PushReady, ``ISA.RV64.Returns, ``ISA.SpendImages.btcdRV64ExecuteLoopBase]),
+      (``EngineWitness.WithWitness.ReturnedHash.context, [
+        ``BtcLean.Script.payToPubKeyHashScript, ``EngineWitness.DigestLayout.parts,
+        ``EngineWitness.KeyHash.AfterHash, ``EngineWitness.KeyHash.AfterRipemd,
+        ``EngineWitness.KeyHash.AfterSum, ``EngineWitness.KeyHash.AfterWrite,
+        ``EngineWitness.KeyHash.HashReturns, ``EngineWitness.KeyHash.PlacedHash,
+        ``EngineWitness.KeyHash.SumAt, ``EngineWitness.KeyHash.WriteAt,
+        ``EngineWitness.KeyHash.shaReply, ``EngineWitness.KeyHash.sumReply,
+        ``EngineWitness.KeyHash.writeReply, ``EngineWitness.Segment.Installed,
+        ``EngineWitness.WithWitness.ReachedSha.path, ``EngineWitness.WithWitness.ReturnedHash,
+        ``EngineWitness.WithWitness.ReturnedHash.held,
+        ``EngineWitness.WithWitness.ReturnedHash.path,
+        ``EngineWitness.WithWitness.ReturnedHash.stack,
+        ``EngineWitness.WithWitness.ReturnedHash.start,
+        ``EngineWitness.WithWitness.hashReturnContext, ``EngineWitness.live,
+        ``EngineWitness.old, ``EngineWitness.permissions, ``EngineWitness.window,
+        ``Execute.PushAfter, ``NewEngine.ParseInput]),
+      (``EngineWitness.WithWitness.ReturnedZeroKeyHash.push, [
+        ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
+        ``BtcLean.Script.Token.lengthFieldSize, ``BtcLean.Script.Token.mk,
+        ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
+        ``BtcLean.Script.payToPubKeyHashScript, ``Btcd.RiscV.DisjointRead,
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``ISA.RV64.CheckedArrives,
+        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``EngineWitness.DigestLayout.codeIn,
+        ``EngineWitness.DigestLayout.imageIn, ``EngineWitness.DigestLayout.parts,
+        ``EngineWitness.DigestLayout.setupIn, ``EngineWitness.KeyHash.AfterHash,
+        ``EngineWitness.KeyHash.AfterRipemd, ``EngineWitness.KeyHash.AfterSum,
+        ``EngineWitness.KeyHash.AfterWrite, ``EngineWitness.KeyHash.DigestAt,
+        ``EngineWitness.KeyHash.DigestAt.push, ``EngineWitness.KeyHash.HashItems,
+        ``EngineWitness.KeyHash.HashItems.digest, ``EngineWitness.KeyHash.HashItems.keep,
+        ``EngineWitness.KeyHash.HashReturns, ``EngineWitness.KeyHash.PlacedHash,
+        ``EngineWitness.KeyHash.SumAt, ``EngineWitness.KeyHash.WriteAt,
+        ``EngineWitness.KeyHash.expectedRead, ``EngineWitness.KeyHash.fixedDispatch,
+        ``EngineWitness.KeyHash.lockingContextIn, ``EngineWitness.KeyHash.sumReply,
+        ``EngineWitness.KeyHash.writeReply, ``EngineWitness.KeyHash.zeroKeyShaReply,
+        ``EngineWitness.Segment, ``EngineWitness.Segment.Installed,
+        ``EngineWitness.Split.callsAt, ``EngineWitness.WithWitness.CommitmentPush,
+        ``EngineWitness.WithWitness.CommitmentPush.mk, ``EngineWitness.WithWitness.Constructed,
+        ``EngineWitness.WithWitness.ReachedZeroKeySha.path,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.fixed,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.held,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.path,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.reset,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.stack,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.start,
+        ``EngineWitness.WithWitness.advanceHashStack,
+        ``EngineWitness.WithWitness.hashReturnContext, ``EngineWitness.WithWitness.registers,
+        ``EngineWitness.WithWitness.tokenRead, ``EngineWitness.apart, ``EngineWitness.live,
+        ``EngineWitness.old, ``EngineWitness.permissions, ``EngineWitness.readable,
+        ``EngineWitness.respond, ``EngineWitness.separate, ``EngineWitness.stackClear,
+        ``EngineWitness.window, ``Execute.AfterPush, ``Execute.DispatchStack,
+        ``Execute.FixedRead, ``Execute.FixedRead.apart, ``Execute.FixedRead.away,
+        ``Execute.Images, ``Execute.LockFields, ``Execute.Locked, ``Execute.Locked.after,
+        ``Execute.PriorSlots, ``Execute.PushAfter, ``Execute.PushAfter.kept,
+        ``Execute.PushControl, ``Execute.PushItem, ``Execute.PushReady,
+        ``Execute.PushReady.pushEffects, ``Execute.ReadEffects, ``Execute.SplitPushCalls,
+        ``Execute.afterPayload, ``Execute.afterPayload_read, ``Execute.base,
+        ``Execute.dispatchBase, ``Execute.invoke, ``Execute.objectsClear, ``NewEngine.Clear,
+        ``NewEngine.ParseInput, ``NewEngine.Returned, ``NewEngine.Setup, ``NewEngine.SliceAt,
+        ``NewEngine.StackSetup, ``NewEngine.Success, ``NewEngine.ViaStacks, ``ISA.RV64.Returns,
+        ``ISA.RV64.fetch, ``ISA.Spend.keyHashLength, ``ISA.SpendImages.btcdRV64DispatchOpcode,
+        ``ISA.SpendImages.btcdRV64DispatchOpcodeBase, ``ISA.SpendImages.btcdRV64EngineStepBase,
+        ``ISA.SpendImages.btcdRV64ExecuteLoopBase, ``ISA.SpendImages.btcdRV64ExecuteOpcode,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase, ``ISA.StackPush.slot,
+        ``ISA.Tokenizer.sliceBase, ``ISA.Tokenizer.sliceCapacity,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase]),
+      (``EngineWitness.WithWitness.ReturnedZeroKeyHash.reset, [
+        ``BtcLean.Script.Token.mk, ``Btcd.RiscV.DisjointRead, ``Btcd.RiscV.State.mem,
+        ``Btcd.RiscV.State.regs, ``Btcd.RiscV.readLE, ``EngineWitness.KeyHash.ShaCall,
+        ``EngineWitness.KeyHash.ShaCall.memory, ``EngineWitness.KeyHash.fixedSpan,
+        ``EngineWitness.KeyHash.hashScratch, ``EngineWitness.WithWitness.EnteredHash,
+        ``EngineWitness.WithWitness.EnteredHash.fixed,
+        ``EngineWitness.WithWitness.ReachedZeroKeySha.path,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.held,
+        ``EngineWitness.WithWitness.ReturnedZeroKeyHash.start, ``EngineWitness.old,
+        ``EngineWitness.separate, ``EngineWitness.window, ``Execute.FixedRead,
+        ``Execute.FixedRead.away, ``Execute.LockFields, ``Execute.LockRead, ``Execute.hashBase,
+        ``Execute.shaStores, ``Execute.shaStores_framed, ``ISA.Scan.Framed]),
+      (``EngineWitness.WithWitness.advanceHashStack, [
+        ``BtcLean.Script.payToPubKeyHashScript, ``Btcd.RiscV.DisjointRead,
+        ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc,
+        ``Btcd.RiscV.State.regs, ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep,
+        ``ISA.RV64.CheckedTrace, ``EngineWitness.DigestLayout.imageIn,
+        ``EngineWitness.DigestLayout.parts, ``EngineWitness.DigestLayout.setupIn,
+        ``EngineWitness.KeyHash.DigestAt, ``EngineWitness.KeyHash.DigestAt.advance,
+        ``EngineWitness.KeyHash.HashItems, ``EngineWitness.KeyHash.HashItems.digest,
+        ``EngineWitness.KeyHash.HashItems.keep, ``EngineWitness.KeyHash.PublishedStack,
+        ``EngineWitness.KeyHash.PublishedStack.items, ``EngineWitness.KeyHash.lockingContextIn,
+        ``EngineWitness.Segment.Installed, ``EngineWitness.WithWitness.Constructed,
+        ``EngineWitness.WithWitness.registers, ``EngineWitness.apart, ``EngineWitness.live,
+        ``EngineWitness.old, ``EngineWitness.permissions, ``EngineWitness.respond,
+        ``EngineWitness.separate, ``EngineWitness.window, ``Execute.Images,
+        ``Execute.PriorSlots, ``Execute.PushAfter, ``Execute.PushAfter.nextStep,
+        ``Execute.PushReady, ``Execute.PushReady.kept, ``Execute.base, ``Execute.objectsClear,
+        ``Execute.priorSlots_index, ``Execute.returnedFrame, ``NewEngine.Allocated,
+        ``NewEngine.Clear, ``NewEngine.FrameData.engine, ``NewEngine.ParseInput,
+        ``NewEngine.Returned, ``NewEngine.Setup, ``NewEngine.StackSetup, ``NewEngine.Success,
+        ``NewEngine.ViaStacks, ``NewEngine.completed, ``ISA.RV64.Returns, ``ISA.RV64.fetch,
+        ``ISA.Spend.keyHashLength, ``ISA.SpendImages.btcdRV64ExecuteLoopBase]),
+      (``EngineWitness.WithWitness.hashReturnContext, [
+        ``BtcLean.Script.payToPubKeyHashScript, ``Btcd.RiscV.DisjointRead,
+        ``Btcd.RiscV.State.mem, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
+        ``Btcd.RiscV.readLE, ``EngineWitness.DigestLayout.imageIn,
+        ``EngineWitness.DigestLayout.parts, ``EngineWitness.DigestLayout.setupIn,
+        ``EngineWitness.KeyHash.HashKept, ``EngineWitness.KeyHash.HashKept.read,
+        ``EngineWitness.KeyHash.HashReturns, ``EngineWitness.KeyHash.PublishedStack,
+        ``EngineWitness.KeyHash.PublishedStack.charge,
+        ``EngineWitness.KeyHash.PublishedStack.head,
+        ``EngineWitness.KeyHash.PublishedStack.index,
+        ``EngineWitness.KeyHash.PublishedStack.kept, ``EngineWitness.KeyHash.ShaCall,
+        ``EngineWitness.KeyHash.hashScratch, ``EngineWitness.Segment.Installed,
+        ``EngineWitness.WithWitness.Dispatched, ``EngineWitness.WithWitness.Dispatched.call,
+        ``EngineWitness.WithWitness.EnteredHash, ``EngineWitness.live, ``EngineWitness.old,
+        ``EngineWitness.permissions, ``EngineWitness.window, ``Execute.AtHash.calls,
+        ``Execute.AtHash.current, ``Execute.AtHash.fields, ``Execute.AtHash.input,
+        ``Execute.PushAfter, ``Execute.PushAfter.mk, ``Execute.PushFields,
+        ``Execute.SavedCalls, ``Execute.base, ``NewEngine.ParseInput,
+        ``NewEngine.ParseInput.backing, ``NewEngine.ParseInput.contents,
+        ``NewEngine.ParseInput.outside, ``NewEngine.ParserImage,
+        ``NewEngine.ParserImage.afterTables, ``NewEngine.Setup, ``NewEngine.Setup.after,
+        ``NewEngine.Setup.disabled, ``NewEngine.StackSetup, ``ISA.RV64.Returns,
+        ``ISA.SpendImages.btcdRV64DispatchOpcodeBase, ``ISA.SpendImages.btcdRV64EngineStepBase,
+        ``ISA.SpendImages.btcdRV64ExecuteBase, ``ISA.SpendImages.btcdRV64ExecuteLoopBase,
+        ``ISA.SpendImages.btcdRV64ExecuteOpcodeBase, ``ISA.TokenizerImages.btcdRV64Barrier,
+        ``ISA.TokenizerImages.btcdRV64OpcodesBase, ``ISA.TokenizerImages.btcdRV64Slot,
+        ``ISA.TokenizerImages.btcdRV64SuccessBase])] do
+    checkDirectEdges (parts.map (caller, ·))
+
 private def constructors : List Name := [``ISA.RV64.NewEngine.returns_empty, ``ISA.X86.NewEngine.returns_empty]
 
 -- Check the independent layouts before classifying the execution paths.
@@ -31290,6 +31452,8 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
   -- Layout proofs establish the bytes consumed by the execution proofs.
   -- They must be independent of stepping and of either block executor.
   let layouts : List Name := [
+    ``ISA.RV64.EngineWitness.WithWitness.hashReturnContext,
+    ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.reset,
     ``ISA.X86.EngineWitness.KeyHash.zeroKeyParseReply_iff,
     ``ISA.X86.EngineWitness.KeyHash.zeroKeyParseReply_disjoint,
     ``ISA.X86.EngineWitness.KeyHash.emptyKeyParses,
@@ -34098,6 +34262,29 @@ private def checkIndependentLayouts : Lean.Elab.Command.CommandElabM (List (Name
           ``ISA.X86.EngineWitness.KeyHash.shaReply,
           ``ISA.X86.EngineWitness.KeyHash.parseReply] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.hashReturnContext then
+      for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.HashKept.read,
+          ``ISA.RV64.EngineWitness.KeyHash.PublishedStack.head,
+          ``ISA.RV64.EngineWitness.KeyHash.PublishedStack.kept,
+          ``ISA.RV64.Execute.AtHash.current,
+          ``ISA.RV64.Execute.AtHash.fields,
+          ``ISA.RV64.Execute.AtHash.calls] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.reset then
+      for part in [
+          ``ISA.RV64.EngineWitness.KeyHash.ShaCall.memory,
+          ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.held,
+          ``ISA.RV64.Execute.shaStores_framed] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.SerializerOutputs.bound then
       for (caller, parts) in [
           (``ISA.Spend.SerializerOutputs.record, [
@@ -35549,6 +35736,9 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.KeyHash.EncodingState.checkWith,
     ``ISA.RV64.EngineWitness.KeyHash.EncodingEntry.parseKeyWith,
     ``ISA.RV64.EngineWitness.WithWitness.EncodingRequest.parseKey,
+    ``ISA.RV64.EngineWitness.WithWitness.advanceHashStack,
+    ``ISA.RV64.EngineWitness.WithWitness.Constructed.compareZeroKey,
+    ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.push,
     ``ISA.RV64.VerifySplitFixture.Flagged.zeroKeyHashSelected,
     ``ISA.RV64.VerifySplitFixture.Flagged.finishZeroKeyMismatch,
     ``ISA.RV64.Verify.NullTail.finishTwo,
@@ -67986,6 +68176,66 @@ private def forEachSpendPath
           ``ISA.X86.EngineWitness.KeyHash.signatureAnswer,
           ``ISA.X86.EngineWitness.KeyHash.shaReply,
           ``ISA.X86.EngineWitness.KeyHash.parseReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.advanceHashStack then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.RV64.EngineWitness.KeyHash.DigestAt.advance,
+          ``ISA.RV64.EngineWitness.KeyHash.HashItems.keep,
+          ``ISA.RV64.EngineWitness.KeyHash.lockingContextIn,
+          ``ISA.RV64.Execute.PushAfter.nextStep,
+          ``ISA.RV64.Execute.returnedFrame,
+          ``ISA.RV64.Execute.priorSlots_index] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.Constructed.compareZeroKey then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.RV64.EngineWitness.WithWitness.Constructed.duplicateZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.Duplicated.dispatch,
+          ``ISA.RV64.EngineWitness.WithWitness.Dispatched.digest,
+          ``ISA.RV64.EngineWitness.WithWitness.EnteredHash.shaZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReachedZeroKeySha.finishHashZeroKey,
+          ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.push,
+          ``ISA.RV64.EngineWitness.WithWitness.CommitmentPush.compare,
+          ``ISA.RV64.EngineWitness.WithWitness.hashReturnContext,
+          ``ISA.RV64.EngineWitness.WithWitness.advanceHashStack,
+          ``ISA.RV64.EngineWitness.KeyHash.zeroKeyShaReply,
+          ``ISA.RV64.EngineWitness.KeyHash.EqualBranch,
+          ``ISA.RV64.EngineWitness.KeyHash.TestedEqual.branch,
+          ``ISA.Spend.ZeroKeyPush.parses,
+          ``BtcLean.Hash160.hash160] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
+        if used.contains part then throwError "{n} unexpectedly uses {part}"
+    if n == ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.push then
+      for part in [
+          ``ISA.RV64.checked_of_decodeAt,
+          ``ISA.RV64.checked_arrives_block,
+          ``ISA.RV64.returns_block,
+          ``ISA.RV64.finishes_block,
+          ``ISA.RV64.EngineWitness.WithWitness.hashReturnContext,
+          ``ISA.RV64.EngineWitness.WithWitness.advanceHashStack,
+          ``ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.reset,
+          ``ISA.RV64.EngineWitness.KeyHash.expectedRead,
+          ``ISA.RV64.EngineWitness.KeyHash.DigestAt.push,
+          ``ISA.RV64.Execute.PushReady.pushEffects,
+          ``ISA.RV64.Execute.Locked.after] do
+        unless used.contains part do throwError "{n} omits {part}"
+      for part in [
+          ``ISA.RV64.Execute.firstZero,
+          ``ISA.RV64.EngineWitness.KeyHash.shaReply] do
         if used.contains part then throwError "{n} unexpectedly uses {part}"
     if n == ``ISA.Spend.FlaggedConstructors.signing_execute_of_weight then
       for (caller, parts) in [

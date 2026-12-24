@@ -1221,6 +1221,13 @@ choice, the [x86-64 caller](../../BtcLean/Impl/ISA/X86/EngineWitnessZeroKeyParse
 observes zero in AL, preserves its return word and branches to +398
 without a signature parser call. This is the internal key error path.
 
+On RV64 the [empty-key caller](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyCompare.lean)
+uses the same constructor, script bytes and three scratch choices
+from DUP through HASH160 and EQUALVERIFY.
+[The locking push](../../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyNext.lean)
+leaves the two original slots and the computed digest beneath the
+twenty-byte commitment. The measured bit selects the next branch.
+
 [The btcd unlocking loop](../../BtcLean/Impl/ISA/Spend/KeyHashPushes.lean)
 distinguishes OP_0 from a data push with a zero length field. On each ISA,
 DUP preserves the key and the start of its token in scriptSig. Both

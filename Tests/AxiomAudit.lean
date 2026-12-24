@@ -4220,6 +4220,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.emptyKeyParses
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.zeroKeyParseAnswer
 #assert_axioms BtcLean.Impl.ISA.X86.EngineWitness.KeyHash.ParseHeld.emptyAnswer
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.hashReturnContext
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.advanceHashStack
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.Constructed.compareZeroKey
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.reset
+#assert_axioms BtcLean.Impl.ISA.RV64.EngineWitness.WithWitness.ReturnedZeroKeyHash.push
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.Constructors.readbacks
 #assert_axioms BtcLean.Impl.ISA.Spend.Malformed.both_of_weight
 #assert_axioms BtcLean.Impl.ISA.Spend.FlaggedConstructors.agree_core_zeroSignature_of_weight
