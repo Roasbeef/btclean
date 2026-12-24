@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.RV64.DeletionLocals
-import BtcLean.Impl.ISA.RV64.ExecutePatternMove
-import BtcLean.Impl.ISA.RV64.GoMove
+import BtcLean.Impl.ISA.RV64.DeletionTesting
 
 /-!
   # The loop states of RV64 findAndDelete
@@ -23,63 +21,6 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.Spend (scriptChunk scriptChunk_length scriptChunk_get)
-
-/-- The output buffer starts with these bytes. -/
-def Stored (dst : Word) (out : List UInt8) (m : Memory) : Prop :=
-  ∀ i (hi : i < out.length), m (dst + word i) = out[i].toBitVec
-
-/-- What holds at every place of the loop: only the writable ranges changed
-since the start `m`, the frame is current and the output is stored. -/
-structure Running (c : Site) (size : Nat) (out : List UInt8) (m : Memory) (s : State) :
-    Prop where
-  /-- Only the ranges of the loop changed. -/
-  writes : Changes (c.writes size) m s.mem
-  /-- The stack pointer is the frame base. -/
-  stack : s.regs 2 = c.sp
-  /-- The goroutine register is unchanged. -/
-  thread : s.regs 27 = c.thread
-  /-- The buffer holds the output so far. -/
-  stored : Stored c.dst out s.mem
-
-/-- The loop head before a copy. -/
-structure Head (c : Site) (code pattern : List UInt8) (m : Memory) (pos cut : Nat)
-    (out : List UInt8) (changed : Bool) (s : State) : Prop
-    extends Running c code.length out m s where
-  /-- The removal invariant. -/
-  plan : Spend.Deletion code pattern pos cut out changed
-  /-- Execution is at the loop head. -/
-  pc : s.pc = btcdRV64FindAndDeleteBase + 122
-  /-- The current boundary. -/
-  posAt : s.regs 5 = word pos
-  /-- The start of the pending bytes. -/
-  cutAt : s.regs 6 = word cut
-  /-- The output capacity. -/
-  roomAt : s.regs 7 = word code.length
-  /-- The output length. -/
-  lenAt : s.regs 8 = word out.length
-  /-- The removal flag. -/
-  flagAt : s.regs 9 = bit changed
-  /-- The output pointer. -/
-  dstAt : s.regs 10 = c.dst
-
-/-- The occurrence test at an opcode boundary, with no bytes pending. -/
-structure Testing (c : Site) (code pattern : List UInt8) (m : Memory) (pos : Nat)
-    (out : List UInt8) (changed : Bool) (s : State) : Prop
-    extends Running c code.length out m s where
-  /-- The removal invariant. -/
-  plan : Spend.Deletion code pattern pos pos out changed
-  /-- Execution is at the test. -/
-  pc : s.pc = btcdRV64FindAndDeleteBase + 230
-  /-- The pattern length. -/
-  widthAt : s.regs 5 = word pattern.length
-  /-- The script length. -/
-  sizeAt : s.regs 6 = word code.length
-  /-- The current boundary. -/
-  posAt : s.regs 7 = word pos
-  /-- The removal flag. -/
-  flagAt : s.regs 8 = bit changed
-  /-- The saved output header. -/
-  header : Header c.sp c.dst code.length out.length s.mem
 
 /-- The call of the opcode reader at a boundary without an occurrence. -/
 structure Reading (c : Site) (code pattern : List UInt8) (m : Memory) (pos : Nat)

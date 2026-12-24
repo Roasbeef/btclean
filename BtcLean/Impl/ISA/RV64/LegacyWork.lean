@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.LegacyReady
-import BtcLean.Impl.ISA.Spend.ScriptTokens
+import BtcLean.Impl.ISA.RV64.LegacyEdited
 
 /-!
   # The edited transaction inside RV64 calcSignatureHash
@@ -23,90 +22,6 @@ open BtcLean.Script.Sighash BtcLean.Serialize
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
   {method : UInt8} {m heap : Memory} {ptr len cap x : Word} {s t : State} {b : Clone.Blocks}
   {q j : Nat}
-
-/-- A byte of the edited copy. The hash call can read it and leaves it alone,
-and the closure is built elsewhere. -/
-structure Held (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (m : Memory)
-    (x : Word) : Prop where
-  /-- The byte can be read. -/
-  read : p.readable x
-  /-- A runtime call leaves it alone. -/
-  safe : H.Safe c.sp m x
-  /-- It lies outside the ranges that the hash call writes. -/
-  away : S.depth + 48 ≤ (x - (c.sp - word S.depth)).toNat
-  /-- It lies outside the closure and the slot of the result pointer. -/
-  apart : 32 ≤ (x - (c.sp + 208)).toNat
-
-/-- A byte outside the stack area is far from the closure too. -/
-private theorem off_held (frame : Frame p H S c size) (read : p.readable x)
-    (safe : H.Safe c.sp m x) (off : c.Off S x) : Held p H S c m x where
-  read := read
-  safe := safe
-  away := by unfold Call.Off at off; omega
-  apart := frame.off_high (off := 208) (n := 32) off (by decide)
-
-/-- What the edits start from: the surroundings of the call, the filtered
-script, and the ordinary case of the hash type. The memory is the one before
-the transaction copy. -/
-structure Source (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call)
-    (code : List UInt8) (method : UInt8) (ptr : Word) (m : Memory) : Prop where
-  /-- The surroundings of the call. -/
-  env : Env p H S c code m
-  /-- The filtered script. -/
-  bytes : Stored ptr (removeCodeSeparators code) m
-  /-- It stays in place. -/
-  own : Span (Input p H S c m) ptr (removeCodeSeparators code).length
-  /-- The script is short. -/
-  short : (removeCodeSeparators code).length < 2 ^ 31
-  /-- The signed input exists. -/
-  valid : c.index < count m (c.tx + 8)
-  /-- SIGHASH_SINGLE has its output. -/
-  regular : ¬(isSingle method.toUInt32 = true ∧ count m (c.tx + 32) ≤ c.index)
-
-/-- The address of the edited copy. -/
-def Call.work (c : Call) : Word := c.sp + 72
-
-/-- The script that the signed input receives. -/
-def Source.script (src : Source p H S c code method ptr m) : Script :=
-  strippedScript code (src.short.trans (by decide))
-
-/-- The edits write only the frame and the new records. -/
-theorem Ready.spared (ready : Ready p H S c method ptr len cap m b s) (frame : Frame p H S c size)
-    (signed : Signed (c.copy b m) s.mem c.index ptr len c.thread method t)
-    (used : H.live m x) (off : c.Off S x) : t.mem x = s.mem x := by
-  refine edits_writes signed.writes x fun r mem => ?_
-  have spare {r : Word × Nat} (mem : r ∈ b.ranges (count m (c.tx + 8)) (count m (c.tx + 32))) :
-      r.2 ≤ (x - r.1).toNat := by
-    have gap := GoHeap.free_apart (H := H) (b := x) (k := 1) (ready.fresh r mem)
-      ⟨by have := x.isLt; omega, fun i hi => by
-        obtain rfl : i = 0 := by omega
-        simpa using used⟩ 0 (by decide)
-    simpa using gap
-  simp only [Copy.writes, Copy.rows, Call.copy, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl
-  · have away := frame.off_high (off := 0) (n := 296) off (by decide)
-    rwa [show c.sp + word 0 = c.sp from BitVec.add_zero _] at away
-  · exact spare (r := (b.inRow, 96 * count m (c.tx + 8))) (by simp [Clone.Blocks.ranges])
-  exact spare (r := (b.outRow, 32 * count m (c.tx + 32))) (by simp [Clone.Blocks.ranges])
-
-/-- Bytes that were in use before the copy keep their value. -/
-theorem Ready.edited (ready : Ready p H S c method ptr len cap m b s) (frame : Frame p H S c size)
-    (signed : Signed (c.copy b m) s.mem c.index ptr len c.thread method t) :
-    Calm H S c (Clone.cost H m c.tx) m t.mem where
-  grown := ready.calm.grown.then fun x mine =>
-    ready.spared frame signed (H.self _ _ mine) (frame.records x mine)
-  kept x safe off := (ready.spared frame signed safe.live off).trans (ready.calm.kept x safe off)
-  link i hi := by
-    refine (signed.writes _ fun r mem => ?_).trans (ready.calm.link i hi)
-    simp only [Copy.edits, List.mem_cons] at mem
-    rcases mem with rfl | rfl | mem
-    · simp only [Call.copy, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat,
-        BitVec.reduceToNat]
-      omega
-    · simp only [Call.copy, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat,
-        BitVec.reduceToNat]
-      omega
-    exact ready.place.frame r mem _ (by omega)
 
 /-- Everything known at the allocation of the result. -/
 private structure At (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call)
@@ -521,16 +436,6 @@ private theorem At.lined (h : At p H S c code method ptr m b mid heap)
     exact row_aligned h.place.inAligned (by decide)
   rw [show entry heap (c.work + 32) j = _ from h.entry_out src hj]
   exact row_aligned h.place.outAligned (by decide)
-
-/-- The edited copy at the allocation of the result. -/
-structure Work (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (tx : TxBody)
-    (m : Memory) : Prop where
-  /-- It decodes to the transaction that is signed. -/
-  body : Spend.TxRead.body m c.work = tx
-  /-- All its bytes stay in place until the hash is computed. -/
-  spans : Spans (Held p H S c m) m c.work
-  /-- It is aligned. -/
-  lined : Aligned m c.work
 
 /-- After the edits the copy is the transaction that the legacy hash signs. -/
 theorem Ready.work (ready : Ready p H S c method ptr

@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.GoHeap
-import BtcLean.Impl.ISA.RV64.Served
-import BtcLean.Impl.ISA.SpendImages
+import BtcLean.Impl.ISA.RV64.GoByteSliceReply
 
 /-!
   # The Go byte-slice allocation called from RV64 code
@@ -21,45 +19,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-/-- The entry condition of an allocation of bytes. -/
-structure SliceCall (p : Permissions) (cap : Nat) (s : State) : Prop where
-  /-- Execution is at the linked entry. -/
-  pc : s.pc = btcdRV64MakeSliceBase
-  /-- The entry bytes are loaded. -/
-  loaded : Mapped btcdRV64MakeSliceBase btcdRV64MakeSlice s.mem
-  /-- The return address is even. -/
-  even : s.regs 1 &&& ~~~1 = s.regs 1
-  /-- The element type is the linked descriptor of the byte type. -/
-  type : s.regs 10 = btcdRV64ByteTypeBase ∧ Mapped btcdRV64ByteTypeBase btcdRV64ByteType s.mem
-  /-- The descriptor can be read. -/
-  read : Span p.readable btcdRV64ByteTypeBase btcdRV64ByteType.size
-  /-- The slice starts empty. -/
-  empty : s.regs 11 = 0
-  /-- The requested capacity. -/
-  size : s.regs 12 = word cap ∧ cap < 2 ^ 63
-
-/-- The return of the allocation. Only the stack pointer and the goroutine
-register are known to survive. -/
-structure SliceReply (p : Permissions) (H : GoHeap) (cap : Nat) (s t : State) : Prop where
-  /-- Execution resumes at the link. -/
-  pc : t.pc = s.regs 1
-  /-- The stack pointer is unchanged. -/
-  stack : t.regs 2 = s.regs 2
-  /-- The goroutine register is unchanged. -/
-  thread : t.regs 27 = s.regs 27
-  /-- The buffer can be read. -/
-  read : Span p.readable (t.regs 10) cap
-  /-- The buffer can be written. -/
-  write : Span p.writable (t.regs 10) cap
-  /-- The buffer was free. -/
-  fresh : ∀ i, i < cap → ¬H.live s.mem (t.regs 10 + BitVec.ofNat 64 i)
-  /-- The buffer is now in use. -/
-  live : ∀ i, i < cap → H.live t.mem (t.regs 10 + BitVec.ofNat 64 i)
-  /-- The bytes in use stay in use, and the room shrinks by the charge. -/
-  grown : H.Grown (H.charge cap) s.mem t.mem
-  /-- Bytes in use outside the records and the unused stack are unchanged. -/
-  kept : ∀ x, H.Safe (s.regs 2) s.mem x → t.mem x = s.mem x
 
 /-- The library serves every allocation of bytes for which there is room. -/
 structure Allocates (p : Permissions) (lib : Library) (H : GoHeap) : Prop where

@@ -1,7 +1,4 @@
-import BtcLean.Impl.ISA.RV64.DeletionState
-import BtcLean.Impl.ISA.RV64.GoMove
-import BtcLean.Impl.ISA.RV64.GoSliceCall
-import BtcLean.Impl.ISA.RV64.PushHeader
+import BtcLean.Impl.ISA.RV64.PushEncodingReply
 
 /-!
   # The whole RV64 call of pushEncoding
@@ -31,127 +28,8 @@ open BtcLean.Impl.ISA.Spend
 
 set_option maxRecDepth 32768
 
-/-- The addresses of one call. -/
-structure Call where
-  /-- The base of the 88-byte frame. -/
-  sp : Word
-  /-- The current goroutine. -/
-  thread : Word
-  /-- The return link. -/
-  back : Word
-  /-- The first byte of the signature. -/
-  src : Word
-
-/-- All linked code of the call. -/
-def texts : List (Word × Array (BitVec 8)) :=
-  [(btcdRV64PushEncodingBase, btcdRV64PushEncoding),
-    (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline),
-    (btcdRV64MakeSliceBase, btcdRV64MakeSlice),
-    (btcdRV64MemmoveTrampolineBase, btcdRV64MemmoveTrampoline),
-    (btcdRV64MemmoveBase, btcdRV64Memmove)]
-
-/-- A byte that belongs to the caller. The caller keeps its own link between
-the frame and the argument slots. -/
-def Call.Spared (c : Call) (x : Word) : Prop :=
-  88 ≤ (x - c.sp).toNat ∧ 16 ≤ (x - (c.sp + 96)).toNat
-
-/-- The state at the entry, with everything that the call relies on. -/
-structure Entry (p : Permissions) (H : GoHeap) (c : Call) (sig : List UInt8) (s : State) :
-    Prop where
-  /-- Execution is at the first instruction. -/
-  pc : s.pc = btcdRV64PushEncodingBase
-  /-- The return link. -/
-  back : s.regs 1 = c.back
-  /-- The link is even. -/
-  even : c.back &&& ~~~1 = c.back
-  /-- The caller's stack pointer. -/
-  stack : s.regs 2 = c.sp + 88
-  /-- The goroutine. -/
-  thread : s.regs 27 = c.thread
-  /-- The signature slice. Its capacity is not used. -/
-  slice : s.regs 10 = c.src ∧ s.regs 11 = word sig.length
-  /-- The frame is aligned. -/
-  aligned : c.sp.toNat % 8 = 0
-  /-- The frame and the argument slots can be written. -/
-  write : Span p.writable c.sp 112
-  /-- They can be read. -/
-  read : Span p.readable c.sp 112
-  /-- They are in use, and an allocation leaves them alone. -/
-  area : Span (H.Safe c.sp s.mem) c.sp 112
-  /-- The runtime's records lie elsewhere. -/
-  records : ∀ x, H.records x → 112 ≤ (x - c.sp).toNat
-  /-- The stack bound of the goroutine can be read. -/
-  guard : DataAccess p.readable (c.thread + 16) 8
-  /-- The stack has room. -/
-  bound : (readLE s.mem (c.thread + 16) 8).toNat < (c.sp + 88).toNat
-  /-- The signature can be read. -/
-  source : Span p.readable c.src sig.length
-  /-- It lies outside the frame. -/
-  apart : DisjointRead c.sp 112 c.src sig.length
-  /-- An allocation leaves it alone. -/
-  owned : Span (H.Safe c.sp s.mem) c.src sig.length
-  /-- The slice holds the signature. -/
-  bytes : Stored c.src sig s.mem
-  /-- The signature is within the element limit. -/
-  limit : sig.length ≤ 520
-  /-- The byte type descriptor is loaded and readable. -/
-  type : Mapped btcdRV64ByteTypeBase btcdRV64ByteType s.mem ∧
-    Span p.readable btcdRV64ByteTypeBase btcdRV64ByteType.size ∧
-    DisjointRead c.sp 112 btcdRV64ByteTypeBase btcdRV64ByteType.size
-  /-- The code is executable and loaded, and an allocation leaves it alone. -/
-  code : ∀ t ∈ texts, TextAccess p t.1 t.2.size ∧ Span (H.Safe c.sp s.mem) t.1 t.2.size ∧
-    Mapped t.1 t.2 s.mem
-  /-- There is room for the push. -/
-  room : H.charge (pushEncoding sig).length ≤ H.room s.mem
-
-/-- The state after the return. -/
-structure Reply (p : Permissions) (H : GoHeap) (c : Call) (sig : List UInt8) (m : Memory)
-    (t : State) : Prop where
-  /-- Execution is at the return link. -/
-  pc : t.pc = c.back
-  /-- The caller's stack pointer is restored. -/
-  stack : t.regs 2 = c.sp + 88
-  /-- The goroutine register is unchanged. -/
-  thread : t.regs 27 = c.thread
-  /-- The length and the capacity of the push. -/
-  size : t.regs 11 = word (pushEncoding sig).length ∧ t.regs 12 = word (pushEncoding sig).length
-  /-- The bytes of the push. -/
-  bytes : Stored (t.regs 10) (pushEncoding sig) t.mem
-  /-- The buffer can be read. -/
-  read : Span p.readable (t.regs 10) (pushEncoding sig).length
-  /-- The buffer was free. -/
-  fresh : ∀ i < (pushEncoding sig).length, ¬H.live m (t.regs 10 + word i)
-  /-- The buffer is in use. -/
-  live : ∀ i < (pushEncoding sig).length, H.live t.mem (t.regs 10 + word i)
-  /-- Only the buffer was taken from the heap. -/
-  grown : H.Grown (H.charge (pushEncoding sig).length) m t.mem
-  /-- Safe bytes that belong to the caller are unchanged. -/
-  kept : ∀ x, H.Safe c.sp m x → c.Spared x → t.mem x = m x
-
 variable {p : Permissions} {lib : Library} {H : GoHeap} {c : Call} {sig : List UInt8}
   {m heap out : Memory} {x ptr total : Word} {r : Nat → Word} {s t : State}
-
-/-- The return restores the saved result and goes to the saved link. -/
-theorem leave {sp back : Word} (mapped : Mapped btcdRV64PushEncodingBase btcdRV64PushEncoding m)
-    (ex : TextAccess p btcdRV64PushEncodingBase btcdRV64PushEncoding.size)
-    (read : Span p.readable sp 112) (aligned : sp.toNat % 8 = 0) (stack : r 2 = sp)
-    (link : readLE m sp 8 = back) (even : back &&& ~~~1 = back)
-    (head : readLE m (sp + 80) 8 = ptr) (len : readLE m (sp + 64) 8 = total)
-    (cap : readLE m (sp + 72) 8 = total) :
-    RunToRet (some p) ⟨btcdRV64PushEncodingBase + 300, r, m⟩ (fun t =>
-      t.pc = back ∧ t.mem = m ∧ t.regs 2 = sp + 88 ∧ t.regs 27 = r 27 ∧ t.regs 10 = ptr ∧
-      t.regs 11 = total ∧ t.regs 12 = total) := by
-  have access : Need (some p) (fun p => TextAccess p btcdRV64PushEncodingBase
-      btcdRV64PushEncoding.size) := Need.some.mpr ex
-  rv_block mapped
-  rw [stack, link, head, len, cap]
-  refine ⟨?_, ?_, ?_, ?_, even, ?_⟩
-  · exact Spend.rvSlot read aligned (by decide) (by decide) (by decide)
-  · exact Spend.rvSlot read aligned (by decide) (by decide) (by decide)
-  · exact Spend.rvSlot read aligned (by decide) (by decide) (by decide)
-  · simpa using Spend.rvSlot (off := 0) (n := 8) read aligned (by decide) (by decide)
-      (by decide)
-  simp
 
 /-- The state after the allocation. -/
 structure Allocated (p : Permissions) (H : GoHeap) (c : Call) (sig : List UInt8) (m : Memory)

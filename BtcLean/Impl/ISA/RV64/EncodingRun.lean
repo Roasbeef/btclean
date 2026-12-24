@@ -1,9 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ExecuteDerBody
-import BtcLean.Impl.ISA.RV64.ExecuteDerBox
-import BtcLean.Impl.ISA.RV64.ExecuteDerReject
-import BtcLean.Impl.ISA.RV64.ExecuteDerReturn
-import BtcLean.Impl.ISA.RV64.ParseEnv
-import BtcLean.Script.Spend.Reconcile
+import BtcLean.Impl.ISA.RV64.EncodingChecked
 
 /-!
   # The RV64 encoding checks for any signature and key
@@ -31,62 +26,6 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {thread vm back ptr : Word}
   {flags : Script.Flags} {m heap : Memory} {spent : Nat} {sig : List UInt8} {s t : State}
-
-/-- The registers at the entry of either check. The slice is the signature
-without its hash type, or the key. -/
-structure Asked (base : Word) (a : StackArea) (thread vm back ptr : Word) (size : Nat)
-    (s : State) : Prop where
-  /-- Execution is at the first instruction. -/
-  pc : s.pc = base
-  /-- The return link. -/
-  link : s.regs 1 = back
-  /-- The link is even. -/
-  even : back &&& ~~~1 = back
-  /-- The caller's stack pointer. -/
-  stack : s.regs 2 = a.sp + 48
-  /-- The goroutine. -/
-  goroutine : s.regs 27 = thread
-  /-- The engine. -/
-  engine : s.regs 10 = vm
-  /-- The slice. -/
-  slice : s.regs 11 = ptr ∧ s.regs 12 = word size
-
-/-- A byte of an object that the runtime handed out between two memories, and
-that the program may read. -/
-structure Fresh (p : Permissions) (H : GoHeap) (m heap : Memory) (x : Word) : Prop where
-  /-- The byte can be read. -/
-  read : p.readable x
-  /-- It was free before. -/
-  free : ¬H.live m x
-  /-- It is now in use. -/
-  live : H.live heap x
-
-/-- An error value in two registers after some steps: nil, or a script error
-in a new heap object. -/
-def Outcome (p : Permissions) (H : GoHeap) (fault : Option DerFailure) (tag value : Word)
-    (m heap : Memory) : Prop :=
-  match fault with
-  | none => tag = 0 ∧ value = 0
-  | some fault => tag = btcdRV64ErrorITabBase ∧ value.toNat % 8 = 0 ∧
-      Span (Fresh p H m heap) value 24 ∧
-      ErrorAt heap value (word fault.code) fault.message.1 fault.message.2.2
-
-/-- The state after the return of a check. -/
-structure Checked (p : Permissions) (H : GoHeap) (a : StackArea) (thread back : Word)
-    (fault : Option DerFailure) (spent : Nat) (m : Memory) (t : State) : Prop where
-  /-- Execution is at the return link. -/
-  pc : t.pc = back
-  /-- The caller's stack pointer is restored. -/
-  stack : t.regs 2 = a.sp + 48
-  /-- The goroutine register is unchanged. -/
-  thread : t.regs 27 = thread
-  /-- The error value. -/
-  outcome : Outcome p H fault (t.regs 10) (t.regs 11) m t.mem
-  /-- Only the stack area changed, and at most the cost was taken from the
-  heap. -/
-  step : a.Step H spent m t.mem
-  /-- The slot of the caller's own link is unchanged. -/
-  link : ∀ i < 8, t.mem (a.sp + word (48 + i)) = m (a.sp + word (48 + i))
 
 /-- The state after the prologue of either check. -/
 structure Begun (H : GoHeap) (a : StackArea) (thread vm back ptr : Word) (flags : Script.Flags)

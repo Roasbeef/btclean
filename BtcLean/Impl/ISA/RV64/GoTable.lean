@@ -1,16 +1,13 @@
-import BtcLean.Impl.ISA.LegacyImages
-import BtcLean.Impl.ISA.RV64.GoSliceCall
+import BtcLean.Impl.ISA.RV64.GoTableCall
 
 /-!
   # The RV64 allocation of tables and records
 
   shallowCopyTx allocates two tables of pointers and two arrays of records.
-  It calls the same Go routine as the byte buffers, with other element types
-  and a length equal to the capacity.
+  The instructions of the Go runtime stay outside the proof, and this contract
+  takes their place.
 
   Checked claims:
-  * The linked type descriptors have the sizes and the alignment that the
-    contract uses.
   * From the linked jump, a run continues from every return of the allocation.
 -/
 
@@ -21,45 +18,6 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-/-- The element type of an allocation. -/
-structure Element where
-  /-- The address of its linked descriptor. -/
-  base : Word
-  /-- The bytes of the descriptor. -/
-  image : Array (BitVec 8)
-  /-- The size of one element. -/
-  width : Nat
-
-/-- The four element types of the transaction copy. -/
-def elements : List Element :=
-  [⟨btcdRV64TxInPointerTypeBase, btcdRV64TxInPointerType, 8⟩,
-    ⟨btcdRV64TxOutPointerTypeBase, btcdRV64TxOutPointerType, 8⟩,
-    ⟨btcdRV64TxInTypeBase, btcdRV64TxInType, 96⟩,
-    ⟨btcdRV64TxOutTypeBase, btcdRV64TxOutType, 32⟩]
-
-/-- Each descriptor starts with the size of the element, and its byte 21 is
-the alignment. -/
-theorem elements_described : ∀ e ∈ elements,
-    e.image.toList.take 8 = BitVec.ofNat 8 e.width :: List.replicate 7 0 ∧
-      e.image[21]? = some 8 := by decide
-
-/-- The entry condition of an allocation of n elements. -/
-structure TableCall (p : Permissions) (e : Element) (n : Nat) (s : State) : Prop where
-  /-- Execution is at the linked entry. -/
-  pc : s.pc = btcdRV64MakeSliceBase
-  /-- The entry bytes are loaded. -/
-  loaded : Mapped btcdRV64MakeSliceBase btcdRV64MakeSlice s.mem
-  /-- The return address is even. -/
-  even : s.regs 1 &&& ~~~1 = s.regs 1
-  /-- The element type is linked. -/
-  known : e ∈ elements
-  /-- The argument is its descriptor. -/
-  type : s.regs 10 = e.base ∧ Mapped e.base e.image s.mem
-  /-- The descriptor can be read. -/
-  read : Span p.readable e.base e.image.size
-  /-- The length and the capacity. -/
-  size : s.regs 11 = word n ∧ s.regs 12 = word n ∧ n < 2 ^ 63
 
 /-- The library serves every allocation for which there is room. -/
 structure MakesTables (p : Permissions) (lib : Library) (H : GoHeap) : Prop where

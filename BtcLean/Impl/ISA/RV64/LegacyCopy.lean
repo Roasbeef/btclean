@@ -1,8 +1,4 @@
-import BtcLean.Impl.ISA.RV64.DeletionSite
-import BtcLean.Impl.ISA.RV64.ExecuteSigningBlankStep
-import BtcLean.Impl.ISA.RV64.ExecuteSigningSelectRow
-import BtcLean.Impl.ISA.RV64.ExecuteSigningSequenceStep
-import BtcLean.Impl.ISA.Spend.RowPass
+import BtcLean.Impl.ISA.RV64.LegacyCopyPlace
 
 /-!
   # The working copy of a transaction in RV64 calcSignatureHash
@@ -25,75 +21,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute (signingWrite blankRow)
 open BtcLean.Impl.ISA.RV64.Deletion (codeApart)
 open BtcLean.Impl.ISA.Spend (rowAt RowEdit store_point)
-
-/-- The addresses and sizes of one working copy. -/
-structure Copy where
-  /-- The base of the 240-byte frame. -/
-  sp : Word
-  /-- The table of input pointers. -/
-  ins : Word
-  /-- The table of output pointers. -/
-  outs : Word
-  /-- The first input record. -/
-  inRow : Word
-  /-- The first output record. -/
-  outRow : Word
-  /-- The number of inputs. -/
-  numIn : Nat
-  /-- The number of outputs. -/
-  numOut : Nat
-
-/-- The address of an input record. -/
-def Copy.input (c : Copy) (j : Nat) : Word := rowAt c.inRow 96 j
-
-/-- The address of an output record. -/
-def Copy.output (c : Copy) (j : Nat) : Word := rowAt c.outRow 32 j
-
-/-- The two arrays of records. -/
-def Copy.rows (c : Copy) : List (Word × Nat) :=
-  [(c.inRow, 96 * c.numIn), (c.outRow, 32 * c.numOut)]
-
-/-- The frame with the argument slots, and the two arrays. -/
-def Copy.writes (c : Copy) : List (Word × Nat) := (c.sp, 296) :: c.rows
-
-/-- The permissions and distances of a working copy. -/
-structure Place (p : Permissions) (c : Copy) : Prop where
-  /-- The routine is executable. -/
-  text : TextAccess p btcdRV64CalcSignatureHashBase btcdRV64CalcSignatureHash.size
-  /-- The frame is aligned. -/
-  aligned : c.sp.toNat % 8 = 0
-  /-- The frame and the argument slots can be written. -/
-  write : Span p.writable c.sp 296
-  /-- They can be read. -/
-  read : Span p.readable c.sp 296
-  /-- The input table can be read. -/
-  ins : Span p.readable c.ins (8 * c.numIn)
-  /-- It is aligned. -/
-  insAligned : c.ins.toNat % 8 = 0
-  /-- The output table can be read. -/
-  outs : Span p.readable c.outs (8 * c.numOut)
-  /-- It is aligned. -/
-  outsAligned : c.outs.toNat % 8 = 0
-  /-- The input records can be written. -/
-  inRow : Span p.writable c.inRow (96 * c.numIn)
-  /-- They are aligned. -/
-  inAligned : c.inRow.toNat % 8 = 0
-  /-- The output records can be written. -/
-  outRow : Span p.writable c.outRow (32 * c.numOut)
-  /-- They are aligned. -/
-  outAligned : c.outRow.toNat % 8 = 0
-  /-- The write barrier flag can be read. -/
-  barrier : DataAccess p.readable btcdRV64Barrier 4
-  /-- The records do not overlap the frame. -/
-  frame : Clear c.rows c.sp 296
-  /-- No write reaches the input table. -/
-  insAway : Clear c.writes c.ins (8 * c.numIn)
-  /-- No write reaches the output table. -/
-  outsAway : Clear c.writes c.outs (8 * c.numOut)
-  /-- No write reaches the barrier flag. -/
-  barrierAway : Clear c.writes btcdRV64Barrier 4
-  /-- The two arrays do not overlap. -/
-  apart : DisjointRead c.inRow (96 * c.numIn) c.outRow (32 * c.numOut)
 
 /-- The memory contents that no edit changes. -/
 structure Fixed (c : Copy) (m : Memory) : Prop where
