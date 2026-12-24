@@ -29,7 +29,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {hash : List UInt8}
+variable {method : UInt8} {script : List UInt8}
 
 /-- The first measured call follows the actual constructor path and
 preserves the live registers for the input-count branch. -/
@@ -67,7 +67,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A reachable ordinary signing branch enters Write with the version
 copied from the actual transaction and the selected mode in x19. -/
-theorem startVersion (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem startVersion (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 166)
     (top : s.regs 2 = hashFrame) (tx : s.regs 21 = transaction)
     (mode : readLE s.mem (hashFrame + 48) 8 = word method.toNat)

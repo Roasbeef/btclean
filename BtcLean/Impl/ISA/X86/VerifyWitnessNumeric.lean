@@ -27,7 +27,7 @@ variable {a pc base : Word} {n size : Nat}
 
 private theorem image {i : Nat} {code : Array (BitVec 8)} {keep : Word → Prop}
     (idx : parts[i]? = some (.image a code)) (extent : a.toNat + code.size ≤ 2 ^ 64)
-    (start : 0x9000 ≤ a.toNat) (top : base.toNat + size ≤ 0x9000)
+    (start : 0x29000 ≤ a.toNat) (top : base.toNat + size ≤ 0x29000)
     (extend : ∀ x, live x → keep x) :
     Core.Heap.Image keep base size (pushLink memory low pc) a code := by
   have earlier : DisjointRead low 136 a code.size :=
@@ -48,15 +48,15 @@ private theorem canonical (bound : pc.toNat < 2 ^ 47) :
   exact bound
 
 private theorem extra (fit : a.toNat + n ≤ 2 ^ 64)
-    (away : (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x7528) ∨ 0x7558 ≤ a.toNat) :
+    (away : (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x27528) ∨ 0x27558 ≤ a.toNat) :
     Span (serializerLive live low) a n :=
   (held fit (.inr away)).mono (fun _ v => .inl v)
 
 private theorem numberFrame : Span (serializerLive live low) low 136 := by
   apply interval (by decide)
   intro x lower _
-  have bottom : low.toNat = 0x7538 := rfl
-  by_cases inside : x.toNat < 0x7558
+  have bottom : low.toNat = 0x27538 := rfl
+  by_cases inside : x.toNat < 0x27558
   · right
     rw [BitVec.toNat_sub]
     omega
@@ -103,7 +103,7 @@ private theorem move : StackMove.Inputs permissions live
     separate (by decide) (by decide) (by decide)⟩
 
 private theorem stable (fit : a.toNat + n ≤ 2 ^ 64)
-    (start : (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x7528) ∨ 0x7558 ≤ a.toNat)
+    (start : (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x27528) ∨ 0x27558 ≤ a.toNat)
     (stack : a.toNat + n ≤ low.toNat ∨ sp.toNat ≤ a.toNat)
     (slot : a.toNat + n ≤ (sp + 352#64).toNat ∨ (sp + 352#64).toNat + 24 ≤ a.toNat) :
     Outside live low (sp + 352#64) a n :=

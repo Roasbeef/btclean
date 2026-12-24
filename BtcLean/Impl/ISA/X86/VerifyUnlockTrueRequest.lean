@@ -86,7 +86,7 @@ theorem TrueInputs.request
   have space : UserSpan permissions.writable array 24 := by
     simpa [UserSpan] using h.start.stack.storage.2.2.2.1.field 0 24 (by decide)
   obtain ⟨_, req, trace, loc, seg, top, bp, script, dst, source, one, len, mem⟩ :=
-    startTrue image two.pc ex two.regs.2.1 two.stack head h.head bit truth
+    startTrue image two.pc ex two.regs.2.1 two.stack head h.head (by simp) bit truth
       (readable (by decide)) (readable (by decide)) (readable (by decide)) space
       (by rw [two.regs.1]; exact writable (by decide) (by decide))
   rw [two.regs.1] at top mem

@@ -29,7 +29,7 @@ open Core.Legacy (caller)
 open Script.Sighash (isSingle)
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {hash signature key : List UInt8}
+  {tx : Tx} {input : TxIn} {i : Nat} {coin : Coin} {script signature key : List UInt8}
   {method : UInt8} {s t u v w : State}
 
 open VerifySequencePool (respond move)
@@ -63,7 +63,7 @@ structure ConstantCopied (s t : State) : Prop where
 /-- The linked pointer, service arguments and copied bytes all come from
 the same machine state reached on the missing-output branch. -/
 theorem copyLegacyOne [supplied : Core.CallerMemory (BitVec 64)]
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 1278) (top : s.regs 2 = hashFrame)
     (dest : s.regs 10 = hashResult) : ∃ t, ConstantCopied s t := by
   obtain ⟨mapped, ex⟩ := image.signatureHash size

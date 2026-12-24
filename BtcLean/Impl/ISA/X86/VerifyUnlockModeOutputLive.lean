@@ -63,7 +63,7 @@ theorem ModeOutputSource.install (h : ModeOutputSource method body i coin m) (bl
       apply separate
       · decide
       · omega
-      · change 0x72d0 + 40 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x72d0
+      · change 0x272d0 + 40 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x272d0
         omega
     have same := frame _ _ gap
     rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at same

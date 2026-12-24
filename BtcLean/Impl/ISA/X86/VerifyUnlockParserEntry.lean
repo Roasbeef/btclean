@@ -58,7 +58,7 @@ structure AtVerifyTag (y a : State) : Prop where
   /-- The five saved words agree with the checker. -/
   saved : VerifySaved y a.mem
   /-- All writes stay strictly below the checker's frame. -/
-  frame : Scan.Framed y.mem a.mem 0x7000 1024
+  frame : Scan.Framed y.mem a.mem 0x27000 1024
 
 /-- The installed checker reaches the tag test in the linked public
 key verifier with its original operands and digest still in memory. -/

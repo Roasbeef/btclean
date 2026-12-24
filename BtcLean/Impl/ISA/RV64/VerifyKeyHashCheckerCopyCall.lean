@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashCheckerInspect
-import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthStubs
+import BtcLean.Impl.ISA.RV64.VerifyKeyHashGrowthRequest
+import BtcLean.Impl.ISA.RV64.VerifyScriptImage
 
 /-!
   # The RV64 checker calls memcpy on the original key

@@ -23,24 +23,24 @@ open BtcLean.Impl.ISA.RV64.EngineWitness (interval)
 open Eval.Numeric (serializerLive owned)
 
 /-- The interpreter frame begins 2632 bytes below the incoming link. -/
-def sp : Word := 0x75c0
+def sp : Word := 0x275c0
 
 /-- The number serializer reserves another 136 bytes. -/
-def low : Word := 0x7538
+def low : Word := 0x27538
 
 /-- Code, runtime data and stack all lie in canonical user space.
 The writable region ends below the linked text. -/
 def permissions : Permissions where
   executable x := 0x700000 ≤ x.toNat ∧ x.toNat < 0xc00000
   readable x := x.toNat < 0x1000000
-  writable x := 0x4000 ≤ x.toNat ∧ x.toNat < 0x9000
+  writable x := 0x4000 ≤ x.toNat ∧ x.toNat < 0x29000
   protectedCode := by intro x code data; omega
 
 /-- The base live set excludes the heap and the scratch range from
 the first allocator's frame to the start of StackMove. The serializer
 adds its own lower 32 bytes to this set for the first call only. -/
 def live (x : Word) : Prop :=
-  x.toNat < 0x5500 ∨ (0x6000 ≤ x.toNat ∧ x.toNat < 0x7528) ∨ 0x7558 ≤ x.toNat
+  x.toNat < 0x5500 ∨ (0x6000 ≤ x.toNat ∧ x.toNat < 0x27528) ∨ 0x27558 ≤ x.toNat
 
 variable {a : Word} {n : Nat}
 
@@ -52,7 +52,7 @@ theorem readable (fit : a.toNat + n ≤ 0x1000000) :
   exact ⟨by omega, bound.trans_le fit⟩
 
 /-- The writable interval covers the error slot, heap and stack. -/
-theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x9000) :
+theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x29000) :
     UserSpan permissions.writable a n := by
   apply interval (by omega)
   intro x lower upper
@@ -67,8 +67,8 @@ theorem executable (start : 0x700000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xc0000
 
 /-- Ranges outside the heap area and allocator scratch belong to the live set. -/
 theorem held (fit : a.toNat + n ≤ 2 ^ 64)
-    (away : a.toNat + n ≤ 0x5500 ∨ (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x7528) ∨
-      0x7558 ≤ a.toNat) :
+    (away : a.toNat + n ≤ 0x5500 ∨ (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x27528) ∨
+      0x27558 ≤ a.toNat) :
     Span live a n := by
   apply interval fit
   intro x lower upper
@@ -83,22 +83,22 @@ theorem scratch :
   constructor
   · apply interval (by decide)
     intro x lower upper
-    change 0x7528 ≤ x.toNat at lower
-    change x.toNat < 0x7528 + 16 at upper
+    change 0x27528 ≤ x.toNat at lower
+    change x.toNat < 0x27528 + 16 at upper
     rintro (caller | extra)
     · unfold live at caller
       omega
     · rw [BitVec.toNat_sub] at extra
-      have bottom : low.toNat = 0x7538 := rfl
+      have bottom : low.toNat = 0x27538 := rfl
       omega
   · apply interval (by decide)
     intro x lower upper
-    change 0x7548 ≤ x.toNat at lower
-    change x.toNat < 0x7548 + 16 at upper
+    change 0x27548 ≤ x.toNat at lower
+    change x.toNat < 0x27548 + 16 at upper
     rintro (caller | rfl)
     · unfold live at caller
       omega
-    · exact (by decide : ¬0x7548 ≤ (0x5500 : Word).toNat) lower
+    · exact (by decide : ¬0x27548 ≤ (0x5500 : Word).toNat) lower
 
 /-- The first response provides a one-byte allocation outside all
 live memory, including the serializer's extra stack slots. -/

@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
-variable {stack : Word}
+variable {stack limit : Word}
 
 /-- The two batches of stores clear the old first slot. -/
 def initialized (m : Memory) (slot : Word) : Memory :=
@@ -52,7 +52,8 @@ theorem startFalse (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript s
     (ex : UserSpan p.executable coreAMD64EvalScriptBase coreAMD64EvalScript.size)
     (bp : s.regs 5 = sp + 1840) (saved : s.regs 14 = stack)
     (arg : readLE s.mem (sp + 160#64) 8 = stack)
-    (head : Output.Header s.mem stack array array (array + 96#64))
+    (head : Output.Header s.mem stack array array limit)
+    (more : array ≠ limit)
     (bit : readLE s.mem (sp + 178) 1 = 0)
     (empty : Output.Header s.mem coreAMD64FalseVector 0 0 0)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)
@@ -66,7 +67,7 @@ theorem startFalse (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript s
   have sel := region_mapped image 13830 50
   have fetch := region_span ex (by decide +kernel : 13830 + 50 ≤ coreAMD64EvalScript.size)
   rw [← select_eq] at sel fetch
-  have run := selectFalse (f := s.flags) (fs := s.fsBase) sel rfl fetch bp saved arg head bit
+  have run := selectFalse (f := s.flags) (fs := s.fsBase) sel rfl fetch bp saved arg head more bit
     frame read
   rw [show coreAMD64EvalScriptBase + 13830#64 + 0 = s.pc from pc.symm] at run
   obtain ⟨user, u, trace, loc, mem, tls, top, frameBase, script, dst, src⟩ := run

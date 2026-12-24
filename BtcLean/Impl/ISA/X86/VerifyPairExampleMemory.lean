@@ -33,15 +33,15 @@ set_option maxRecDepth 65536
 def permissions : Permissions where
   executable x := 0x700000 ≤ x.toNat ∧ x.toNat < 0xc00000
   readable x := x.toNat < 0x81000000
-  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0xa000) ∨
+  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x2a000) ∨
     (0x1000000 ≤ x.toNat ∧ x.toNat < 0x81000000)
   protectedCode := by intro x code data; omega
 
 /-- The reader, the first header and payload, then the larger array
 and second payload are outside the caller's live memory. -/
 def live (x : Word) : Prop :=
-  x.toNat < 0x4900 ∨ (0x6000 ≤ x.toNat ∧ x.toNat < 0x9000) ∨
-    (0xa000 ≤ x.toNat ∧ x.toNat < 0x1000000)
+  x.toNat < 0x4900 ∨ (0x6000 ≤ x.toNat ∧ x.toNat < 0x29000) ∨
+    (0x2a000 ≤ x.toNat ∧ x.toNat < 0x1000000)
 
 variable {a : Word} {n : Nat}
 
@@ -53,7 +53,7 @@ theorem readable (fit : a.toNat + n ≤ 0x81000000) :
   exact ⟨by omega, bound.trans_le fit⟩
 
 /-- The low memory interval covers status, stack and the small allocations. -/
-theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xa000) :
+theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x2a000) :
     UserSpan permissions.writable a n := by
   apply interval (by omega)
   intro x lower upper
@@ -66,8 +66,8 @@ theorem executable (start : 0x700000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xc0000
 
 /-- The caller keeps the input, canary, frames and mapped images live. -/
 theorem held (fit : a.toNat + n ≤ 2 ^ 64)
-    (away : a.toNat + n ≤ 0x4900 ∨ (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x9000) ∨
-      (0xa000 ≤ a.toNat ∧ a.toNat + n ≤ 0x1000000)) :
+    (away : a.toNat + n ≤ 0x4900 ∨ (0x6000 ≤ a.toNat ∧ a.toNat + n ≤ 0x29000) ∨
+      (0x2a000 ≤ a.toNat ∧ a.toNat + n ≤ 0x1000000)) :
     Span live a n := by
   apply interval fit
   intro x lower upper

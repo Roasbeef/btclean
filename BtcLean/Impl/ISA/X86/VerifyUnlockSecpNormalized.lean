@@ -72,11 +72,11 @@ theorem NormalizeRequest.resume (call : NormalizeRequest y out s)
     (h : ParsedDer sig left right y b e u out) (reply : NormalizeReply sig s t) :
     Normalized sig y b out t := by
   obtain ⟨r, z, code, output, result, abi⟩ := reply
-  have frame : Scan.Framed s.mem t.mem 0x7000 984 := by
+  have frame : Scan.Framed s.mem t.mem 0x27000 984 := by
     intro a n gap
     apply abi.frame
     · rw [call.1.link.1]
-      exact fun j hj => (by decide : (verifySP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj)
+      exact fun j hj => (by decide : (verifySP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj)
     rw [call.1.object.1]
     exact gap.storeField 912 64 (by decide)
   obtain ⟨test, args⟩ := call.1.resume abi.link abi.kept abi.thread frame

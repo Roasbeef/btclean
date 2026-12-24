@@ -60,10 +60,10 @@ theorem readbacks :
     ∃ s t u,
       CheckedTrace permissions ⟨coreAMD64VerifyScriptBase, regs, .unknown, memory, 0x6000⟩ s ∧
       PairPushed permissions live respond 0 0x5300 sp low 0x6000 0x4000
-        0x5800 0x4900 0x9400 0x9600 [0] [1] s t ∧
-      readLE t.mem 0x9400 8 = 0x5800 ∧ readLE t.mem 0x9418 8 = 0x9600 ∧
-      t.mem 0x5800 = 0 ∧ t.mem 0x9600 = 1 ∧ CheckedTrace permissions t u ∧
-      ThroughPair permissions live respond coreAMD64VerifyScriptBase sp 0x9400 0x5800 0x9600 1 1 u
+        0x5800 0x4900 0x29400 0x29600 [0] [1] s t ∧
+      readLE t.mem 0x29400 8 = 0x5800 ∧ readLE t.mem 0x29418 8 = 0x29600 ∧
+      t.mem 0x5800 = 0 ∧ t.mem 0x29600 = 1 ∧ CheckedTrace permissions t u ∧
+      ThroughPair permissions live respond coreAMD64VerifyScriptBase sp 0x29400 0x5800 0x29600 1 1 u
         (fun out => Returned regs live memory sp low 0x6000 0x5000 true 0 out ∧
           out.pc = 0x5000 ∧ out.regs 0 = 1 ∧ (readLE out.mem 0x4000 4).truncate 32 = 0) := by
   obtain ⟨s, t, u, ptr, dest, block, addr, start, run, scan, finish⟩ := accepted

@@ -30,14 +30,14 @@ set_option maxRecDepth 65536
 
 variable {nested : Bool}
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {hash bytes : List UInt8} {ret : Word} {n : Nat}
+variable {script bytes : List UInt8} {ret : Word} {n : Nat}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The loaded helper reaches the first exact request and retains
 both the count and the receiver needed by a larger encoding. -/
 theorem CompactEntry.first (h : CompactEntry bytes n ret s nested)
-    (image : ImageAt hash s.mem) (size : hash.length = 20) :
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000) :
     ∃ t, CheckedTrace permissions s t ∧ CompactLive nested s bytes t ∧
       Request bytes (firstChunk n) (firstLink n) t ∧ t.regs 8 = word n ∧
       (253 ≤ n → t.regs 9 = context) := by
@@ -66,7 +66,7 @@ theorem CompactEntry.first (h : CompactEntry bytes n ret s nested)
 /-- After any permitted reply to the marker the helper uses the
 saved count to submit its low two or four bytes from the next slot. -/
 theorem CompactEntry.payload (h : CompactEntry bytes n ret s nested)
-    (image : ImageAt hash s.mem) (size : hash.length = 20)
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (live : CompactLive nested s bytes t) (marker : Request bytes (firstChunk n) (firstLink n) t)
     (count : t.regs 8 = word n) (receiver : t.regs 9 = context)
     (large : 253 ≤ n) (reply : Reply t u) :

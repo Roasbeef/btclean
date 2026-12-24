@@ -29,7 +29,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {f : Flags} {r : Nat → Word}
   {base bias sp fs old stack script : Word} {s t : State}
 
-variable {array left right fn : Word}
+variable {array left right fn limit : Word}
 
 private def first := isa_region coreAMD64EvalScript 3420 68
 
@@ -47,7 +47,7 @@ theorem locate (code : Mapped base bounds m)
     (save : UserSpan p.writable (sp + 56) 8)
     (obj : readLE m (sp + 160#64) 8 = stack)
     (read : UserSpan p.readable stack 24)
-    (head : Output.Header m stack array (array + 48) (array + 96))
+    (head : Output.Header m stack array (array + 48) limit)
     (target : (base + 10207).toNat < 2 ^ 47) :
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
       t.pc = base + 10207 ∧ t.mem = storeLE 8 m (sp + 56) (array + 48) ∧

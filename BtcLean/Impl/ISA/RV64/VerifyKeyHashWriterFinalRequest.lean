@@ -28,7 +28,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -82,7 +82,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The original caller's image, current registers and receiver
 establish the entire Finalize request. -/
 theorem DigestFrame.finalRequest (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64Sha256FinalizeBase) (link : s.regs 1 = ret)
     (accessLink : TextAccess permissions ret 2)
     (ctx : s.regs 10 = context) (dest : s.regs 11 = hashResult)

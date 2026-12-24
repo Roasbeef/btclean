@@ -47,7 +47,8 @@ variable {req start main : State} {code : Word} {yes empty : Bool}
 
 variable {m : Memory}
 
-private theorem cleanClear (flags : Script.Flags) : Spend.coreFlagWord flags &&& 256 = 0 := by
+/-- The policy bit for a clean stack is not a consensus flag. -/
+theorem cleanClear (flags : Script.Flags) : Spend.coreFlagWord flags &&& 256 = 0 := by
   have clear := (Spend.coreFlagWord_masks flags).2.2.2.2.2.2.2
   have mask : (~~~(0x20e15 : BitVec 32) &&& 256) = 256 := by decide
   calc

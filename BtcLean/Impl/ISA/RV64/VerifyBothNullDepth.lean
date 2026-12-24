@@ -32,7 +32,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 the interpreter image whether the signature owns storage or not. -/
 theorem ZeroKeySelectedFalse.image (h : ZeroKeySelectedFalse xs v x w)
     (image : ImageAt hash v.mem) : ImageAt hash w.mem := by
-  apply ImageAt.trace _ h.select
+  apply ScriptImage.trace _ h.select
   have pop := h.pop
   unfold ZeroKeyRemoval at pop
   split at pop

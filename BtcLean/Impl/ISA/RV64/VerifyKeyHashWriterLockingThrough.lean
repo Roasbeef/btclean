@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script : List UInt8}
   {entry : State} {p : Word} {x : TxOut}
 open BtcLean.Serialize
 variable {ptr : Word} {n : Nat} {code : List UInt8}
@@ -78,7 +78,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Both branches after the count call execute to the loop.
 Every SHA response permits the guard check and register restoration. -/
 theorem OutputWork.locking (h : OutputWork entry p bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (stack : entry.regs 2 = hashFrame) (ret : entry.regs 1 = coreRV64SignatureHashBase + 1168)
     (pc : s.pc = coreRV64OutputWriterBase + 66)

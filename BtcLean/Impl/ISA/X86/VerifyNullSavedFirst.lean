@@ -92,8 +92,9 @@ theorem dropSavedAfterNull (mapped : Mapped base part m)
   have address : DisjointRead (sp + 1960#64) 8 (dst + 24) 8 := by
     simpa using key.field 0 8 (by decide)
   have limit : DisjointRead (sp + 1960#64) 8 (dst + 24 + 16) 8 := key.field 16 8 (by decide)
-  have run := dropSavedSecond (f := mid.flags) (fs := mid.fsBase) image access write kept
-    baseReg cur (by rw [same, Scan.read_eight])
+  have run := dropSavedSecond (stop := dst + 48) (size := 48) (f := mid.flags) (fs := mid.fsBase)
+    image access write kept
+    baseReg cur (by simp) (by rw [same, Scan.read_eight])
     (by rw [same]; simp (disch := decide) only [DisjointRead.read_field, size])
     (read.field 24 24 (by decide)) (by rw [same, address.read_store, value]) nz
     (by rw [same, limit.read_store, cap]) target ex

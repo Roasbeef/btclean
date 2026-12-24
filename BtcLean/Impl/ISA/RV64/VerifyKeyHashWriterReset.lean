@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 
 
@@ -50,7 +50,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The checked Reset invocation visits the guard, all eight
 stores and the return, leaving an empty receiver in x10. -/
-theorem resetReceiver (image : ImageAt hash s.mem) (size : hash.length = 20)
+theorem resetReceiver (image : ScriptImage script s.mem) (size : script.length ≤ 10000)
     (pc : s.pc = coreRV64SignatureHashBase + 766)
     (top : s.regs 2 = hashFrame) (ctx : s.regs 20 = context)
     (guard : readLE s.mem 0x6028 8 = 0xc0ffee) :

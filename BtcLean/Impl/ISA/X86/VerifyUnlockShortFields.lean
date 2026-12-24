@@ -45,7 +45,7 @@ theorem CompactRequest.padding (h : CompactRequest w) (reply : CompactReply w q)
     FieldAt q.mem derSP zero := by
   have input := h.1.source.2
   rw [h.2.2.2] at input
-  have low : DisjointRead 0x7000 ((w.regs 4).toNat - 0x7000) derSP 64 := by
+  have low : DisjointRead 0x27000 ((w.regs 4).toNat - 0x27000) derSP 64 := by
     rw [h.2.1]
     exact separate (by decide) (by decide) (by decide)
   have high : DisjointRead (w.regs 6) 64 derSP 64 := by
@@ -62,11 +62,11 @@ theorem CompactRequest.padding (h : CompactRequest w) (reply : CompactReply w q)
 header and both initial payloads after the first compact reply. -/
 theorem AtDerEntry.shortFields (entry : AtDerEntry signature y b e)
     (pair : ShortPair signature.dropLast left right x z)
-    (frame : Scan.Framed e.mem m 0x7000 984) :
+    (frame : Scan.Framed e.mem m 0x27000 984) :
     ShortInput m (payload 4) left right x z := by
   have input := entry.data.2
   rw [entry.args.2.1] at input
-  have gap : DisjointRead 0x7000 984 (payload 4) 130 :=
+  have gap : DisjointRead 0x27000 984 (payload 4) 130 :=
     separate (by decide) (by decide) (by decide)
   have fit := pair.fit
   have len := pair.length

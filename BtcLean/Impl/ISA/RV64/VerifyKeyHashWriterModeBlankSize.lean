@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -34,7 +34,7 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 open BtcLean.Script.Sighash (blankOutput)
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
@@ -43,7 +43,7 @@ open private unchanged from BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterOutputSize
 /-- An inline zero bypasses the subtraction and reaches the
 nested count call with the original receiver. -/
 theorem blankSize (h : OutputWork entry (hashFrame + 512) bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (pc : s.pc = coreRV64OutputWriterBase + 42)
     (tag : (readLE entry.mem (hashFrame + 540) 4).truncate 32 = 0)

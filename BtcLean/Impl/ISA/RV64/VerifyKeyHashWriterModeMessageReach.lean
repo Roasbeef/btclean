@@ -38,9 +38,8 @@ variable {tx : Tx} {coin : Coin} {input : TxIn} {token key : Script.Token}
 open Core.Legacy (outputCount)
 
 /-- The complete byte sequence for this regular signing call. -/
-def message (body : TxBody) (i : Nat) (hash token : List UInt8) (method : UInt8) :
-    List UInt8 :=
-  Script.Sighash.legacyPreimage (Spend.keyHashCode hash token) body i method.toUInt32
+def message (body : TxBody) (i : Nat) (code : List UInt8) (method : UInt8) : List UInt8 :=
+  Script.Sighash.legacyPreimage code body i method.toUInt32
 
 /-- The last output leads to two measured writes. All their returns
 must reach the digest setup with this exact signing preimage. -/
@@ -49,14 +48,15 @@ def MessageThrough (tx : Tx) (i : Nat) (coin : Coin) (input : TxIn)
     (size : hash.length = 20)
     (verdict : Bool) (next : State → State → Prop) : Prop :=
   let prefixBytes := outputs tx.body i (outputCount tx.body i method.toUInt32) method
-    hash token.data size
+    (Spend.LegacyInputs.keyHashScript hash token.data size)
   OutputsThrough tx i coin input hash token key method size verdict fun entry s =>
     WriteThrough prefixBytes (Codec.encode tx.body.lockTime) (coreRV64SignatureHashBase + 726)
       s fun back =>
         WriteThrough (prefixBytes ++ Codec.encode tx.body.lockTime) (Codec.encode method.toUInt32)
           (coreRV64SignatureHashBase + 740) back fun out =>
             out.pc = coreRV64SignatureHashBase + 740 ∧
-            Sending entry tx.body i method (message tx.body i hash token.data method) out ∧
+            Sending entry tx.body i method
+              (message tx.body i (Spend.keyHashCode hash token.data) method) out ∧
               next entry out
 
 /-- Every permitted execution through the regular writes reaches
@@ -76,7 +76,7 @@ theorem reachMessage_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ b
   have valid := (List.getElem?_eq_some_iff.mp selected).choose
   have bound :
       (outputs tx.body i (outputCount tx.body i method.toUInt32) method
-    hash token.data size).length ≤ 2 ^ 24 :=
+        (Spend.LegacyInputs.keyHashScript hash token.data size)).length ≤ 2 ^ 24 :=
     Spend.SerializerOutputs.bound limits size _
   apply (reachOutputs_of_weight weight member ordered selected spent seq pk size same shape
     last regular).extend
@@ -102,7 +102,8 @@ theorem MessageThrough.extend
         ptr address array r q method v entry →
       SelectedHash tx i coin hash token.data method entry →
       out.pc = coreRV64SignatureHashBase + 740 →
-      Sending entry tx.body i method (message tx.body i hash token.data method) out →
+      Sending entry tx.body i method
+        (message tx.body i (Spend.keyHashCode hash token.data) method) out →
       P entry out → Q entry out) :
     MessageThrough tx i coin input hash token key method size verdict Q := by
   apply OutputsThrough.extend h
@@ -119,7 +120,8 @@ theorem MessageThrough.witness
     (h : MessageThrough tx i coin input hash token key method size verdict P) :
     ∃ entry out : State, SelectedHash tx i coin hash token.data method entry ∧
       localTest entry = verdict ∧ out.pc = coreRV64SignatureHashBase + 740 ∧
-      Sending entry tx.body i method (message tx.body i hash token.data method) out ∧
+      Sending entry tx.body i method
+        (message tx.body i (Spend.keyHashCode hash token.data) method) out ∧
       P entry out := by
   obtain ⟨entry, _, origin, test, _, _, locked⟩ := OutputsThrough.witness h
   obtain ⟨_, _, _, _, _, tagged⟩ := locked.witness

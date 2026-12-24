@@ -59,7 +59,7 @@ structure ParserReply (s t : State) (code : Nat) (output : List UInt8) : Prop wh
   object : output.length = 64 ∧
     ∀ j, ∀ hj : j < output.length, t.mem (s.regs 6 + word j) = output[j].toBitVec
   /-- No read outside the parser's scratch and destination can change. -/
-  frame : ∀ p n, DisjointRead 0x7000 ((s.regs 4).toNat - 0x7000) p n →
+  frame : ∀ p n, DisjointRead 0x27000 ((s.regs 4).toNat - 0x27000) p n →
     DisjointRead (s.regs 6) 64 p n → readLE t.mem p n = readLE s.mem p n
 
 /-- A public key reply uses exactly the key and byte count passed in RDX and RCX. -/

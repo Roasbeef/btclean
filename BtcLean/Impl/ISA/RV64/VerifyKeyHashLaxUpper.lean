@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable [supplied : Core.CallerMemory (BitVec 64)]
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 /-- The second scan has its original source, all lower bytes if they fit and
@@ -54,9 +54,9 @@ structure Upper (left right : List UInt8) (pad skip : Nat) (a c d : State) : Pro
 /-- The first decision leads through the checked copy and its return
 when the significant bytes fit. Every other width selects the marker. -/
 theorem Lower.next (first : Lower left right pad skip a c z) (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (reply : CompactReply b c) :
+    (size : script.length ≤ 10000) (reply : CompactReply b c) :
     ∃ d, Upper left right pad skip a c d := by
   obtain ⟨u, i, j, run, _, _, _, _, hi, count, loSrc, hiSrc, trace, held, same, branch⟩ := first
   obtain ⟨_, _, saved, frame, _⟩ := init.resumed reply
@@ -64,7 +64,7 @@ theorem Lower.next (first : Lower left right pad skip a c z) (init : AtCompact a
   by_cases fit : left.length ≤ 32
   · rw [ite_eq_left fit] at branch
     obtain ⟨pc, args, idx, len⟩ := branch
-    have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.memory.inputs.image
+    have image := (h.writesBelow (der.scratch.trans frame.scratch)).image start.image
     obtain ⟨d, copy⟩ := Strict.invoke args pc (same.symm ▸ image) size fit loSrc.span
     obtain ⟨ret, keep, saves, write⟩ := copy.after (same.symm ▸ saved)
     obtain ⟨lower, zero, data⟩ := copy.lower (same.symm ▸ low) (same.symm ▸ high)

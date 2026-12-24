@@ -89,7 +89,7 @@ theorem HashEntry.methodChecked (rep : Faithful encode compact)
     MethodChecked encode compact flags hash signature.data key.data left right pad skip
       ptr address array s first v x (tx.inputWitness i).isEmpty (KeyHash.returnedTest x) := by
   have limit := (seq.bounds signature (by simp)).2
-  obtain ⟨entered, p, checked⟩ := KeyHash.Lax.verify start rep size shape limit good pair
+  obtain ⟨entered, p, checked⟩ := KeyHash.Lax.verify start.after rep size shape limit good pair
   refine ⟨entered, p, checked, ?_⟩
   intro n y actual
   have back := actual.1

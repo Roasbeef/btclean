@@ -25,7 +25,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
+  {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -40,20 +41,20 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- A selected outpoint reaches the second exhausted reader with
 the independent script length appended to its signing prefix. -/
 theorem Cursor.scan (h : Cursor entry body i j method bytes s)
-    (source : ScriptSource hash code entry) (pc : s.pc = pointReturn method)
+    (source : ScriptSource script code base entry) (pc : s.pc = pointReturn method)
     (off : anyoneCanPay method.toUInt32 → readLE s.mem hashFrame 8 = word (104 * i))
     (chosen : j = selectedInput i method.toUInt32)
     (fits : bytes.length + 5 < 2 ^ 64) :
-    ScannedThrough bytes code s (ReaderDone entry body i j method
+    ScannedThrough bytes code s (ReaderDone base entry body i j method
       (bytes ++ CompactSize.encode (UInt64.ofNat code.length)) code true) := by
   obtain ⟨t, path, site, _, live⟩ := h.firstScan source pc off chosen
   obtain ⟨mapped, ex⟩ := (live.live.writes.image source.image).signatureHash source.size
   have len := (source.ready live.live.writes (Nat.zero_le _)).1
   obtain ⟨call, run, target, link, ctx, arg, regs, held, mem⟩ :=
-    scanLengthAt mapped ex live.live.regs live.regs len source.bound.2
+    scanLengthAt mapped ex live.live.regs live.regs len
   rw [← site] at run
   have atCall := live.move regs held mem
-  have bound := source.bound.2
+  have bound := source.held.1.bound
   have request : CompactEntry bytes code.length (coreRV64SignatureHashBase + 460) call :=
     ⟨target, regs.1, ⟨link, by decide, ex.2.field 460 2 (by decide)⟩, ⟨ctx, arg⟩,
       by omega, atCall.live.stream, fits, atCall.live.writes.guard source.guard⟩

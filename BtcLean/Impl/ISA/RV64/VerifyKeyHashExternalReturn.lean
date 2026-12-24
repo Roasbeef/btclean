@@ -35,6 +35,8 @@ variable {cap total : Nat} {keep : Word → Prop} {out : Memory}
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+variable [room : StackRoom (BitVec 64)]
+
 /-- A completed external copy returns to the original caller with the
 full push and the exact allocated capacity, preserving the live inputs. -/
 theorem ExternalPayload.returned {ctx : LoopFrame}

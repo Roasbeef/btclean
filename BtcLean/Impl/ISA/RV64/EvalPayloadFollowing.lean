@@ -60,7 +60,7 @@ theorem following
     CheckedArrives p t (Following p live base sp guard canary (data + word token.byteSize)
       stop buf fresh ptr r token.data m) := by
   obtain ⟨_, link, ⟨top, gp, tp, stack, obj, err⟩, dst, _, src, ver, index, _, last,
-    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept⟩ := ready
+    depth, count, cursor, _, reader, vec, args, prior, saved, frame, exit, kept, _⟩ := ready
   obtain ⟨pc, regs, after⟩ := t
   obtain ⟨addr, restored, header, item, preserve⟩ := filled
   dsimp only at addr restored header item preserve

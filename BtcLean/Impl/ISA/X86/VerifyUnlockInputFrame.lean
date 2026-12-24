@@ -82,7 +82,7 @@ theorem keepsInput (frame : Scan.Framed m heap (scratchAt compactLink) 4896) :
     apply separate
     · decide
     · omega
-    · change 0x6088 + 4896 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x6088
+    · change 0x26088 + 4896 ≤ a.toNat ∨ a.toNat + 1 ≤ 0x26088
       omega
   have same := frame _ _ gap
   rw [Btcd.RiscV.readByte, Btcd.RiscV.readByte] at same

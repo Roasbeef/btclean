@@ -26,19 +26,19 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable [supplied : Core.CallerMemory (BitVec 64)]
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 /-- After the upper decision both fitting fields reach the normal
 compact path, including empty fields. An excessive width on either
 side reaches the same clearing block under the original caller. -/
 theorem Upper.stage (first : Upper left right pad skip a c d)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (fields : LaxFields signature.dropLast left right pad skip) :
+    (size : script.length ≤ 10000) (fields : LaxFields signature.dropLast left right pad skip) :
     ∃ e, Staged left right skip a d e := by
   have image := (h.writesBelow (der.scratch.trans first.frame.scratch)).image
-    start.memory.inputs.image
+    start.image
   have linked : Linked d.mem := (image.pubKey size).2.2
   by_cases empty : skip + right.length = 0
   · exact first.empty linked empty
@@ -63,7 +63,7 @@ theorem Upper.stage (first : Upper left right pad skip a c d)
         (same.symm ▸ first.first lower) lower⟩
     rw [ite_eq_right lower] at flag
     have installed := (h.writesBelow (der.scratch.trans changes.scratch)).image
-      start.memory.inputs.image
+      start.image
     obtain ⟨current, access⟩ := (installed.pubKey size).2.2
     obtain ⟨e, back, reset, held', eq⟩ := Strict.marked current access live flag
     rw [← pc] at back
@@ -81,9 +81,9 @@ theorem Upper.stage (first : Upper left right pad skip a c d)
 
 /-- Every admitted initializer reaches the two measured decision paths. -/
 theorem stage (init : AtCompact a b)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (limit : signature.length ≤ 520)
+    (size : script.length ≤ 10000) (limit : signature.length ≤ 520)
     (fields : LaxFields signature.dropLast left right pad skip) (reply : CompactReply b c) :
     ∃ d e, Upper left right pad skip a c d ∧ Staged left right skip a d e := by
   obtain ⟨z, first⟩ := reachLower init start h der size limit fields reply

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.VerifyScriptDeleteReturn
+import BtcLean.Impl.ISA.RV64.VerifyScriptDeleted
 import BtcLean.Impl.ISA.RV64.VerifyKeyHashReleaseBranches
 
 /-!

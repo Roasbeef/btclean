@@ -85,7 +85,7 @@ theorem NullFindObjects.slice (input : NullFindObjects hash m)
     omega
   refine ⟨len, ?_, by omega, ?_⟩
   · rw [lockAt, lockAt, len]
-    simp only [BitVec.toNat_add, show scriptCode.toNat = 0x7510 from rfl,
+    simp only [BitVec.toNat_add, show scriptCode.toNat = 0x27510 from rfl,
       word, BitVec.toNat_ofNat]
     omega
   intro j hj

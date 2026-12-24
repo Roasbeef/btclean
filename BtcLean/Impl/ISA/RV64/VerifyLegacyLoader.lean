@@ -52,7 +52,7 @@ theorem legacyEntry (short : sig.length ≤ 3840) (small : pk.length ≤ 10000) 
       (regs 10) (regs 11) (regs 14) (coreRV64TransactionCheckerVTableBase + 16)
       coreRV64CheckECDSASignatureBase 0x64ed34 coreRV64CheckECDSASignature :=
   Core.Legacy.Loader.entry (VerifySequenceFixture.ordered small) (legacySpace small) short small
-    rfl rfl rfl rfl (j := imageIndex (coreRV64TransactionCheckerVTableBase + 16))
+    (d := 9) rfl rfl rfl rfl (j := imageIndex (coreRV64TransactionCheckerVTableBase + 16))
     (k := imageIndex ((coreRV64TransactionCheckerVTableBase + 16) + 48))
     (l := imageIndex coreRV64CheckECDSASignatureBase) rfl rfl rfl
     (by decide +kernel) (by decide +kernel)

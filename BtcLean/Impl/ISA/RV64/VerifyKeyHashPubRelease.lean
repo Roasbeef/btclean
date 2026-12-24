@@ -26,7 +26,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open Core.SequencePool (signatureBuffer headers reader)
 open VerifySequenceFixture (imageIndex executable)
@@ -57,13 +57,13 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 capacity select sized delete. The final checker return preserves the
 result and the verifier's entire output memory. -/
 theorem AtPubParse.release (h : AtPubParse key s v t)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (pos : 0 < signature.length) (bound : signature.length ≤ 520)
+    (start : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (pos : 0 < signature.length) (bound : signature.length ≤ 520)
     (top : q 2 = checkFrame) (even : q 1 &&& ~~~1 = q 1)
     (pc : w.pc = coreRV64CheckECDSASignatureBase + 342)
     (restore : GetOp.Restored v.regs w.regs) (writes : PubWrites s.mem w.mem) :
     ∃ out, CheckerRelease signature.length q w out := by
-  have image := writes.image start.memory.inputs.image
+  have image := writes.image start.image
   have code := image.mapped size (imageIndex coreRV64CheckECDSASignatureBase)
     (code := coreRV64CheckECDSASignature) rfl (by decide +kernel)
   have ex := executable .checkECDSA (by decide +kernel)
@@ -75,8 +75,8 @@ theorem AtPubParse.release (h : AtPubParse key s v t)
   rw [← pc] at path
   obtain ⟨before, out, steps, ret, last, loc, abi, status, same⟩ :=
     checkerDisposed (path.mapped code ex.2) ex live
-      (mem.symm ▸ writes.saved start.memory.saved) top even
-      (by rw [mem]; exact writes.guard start.memory.inputs.guard)
+      (mem.symm ▸ writes.saved start.saved) top even
+      (by rw [mem]; exact writes.guard start.guard)
   rw [← link] at steps
   refine ⟨out, call, ⟨call.regs 1, call.regs, call.mem⟩, path, site, ?_, ?_, link, live.1,
     by decide, arg, by decide, len, pos, bound, saved, mem, VerifySequencePool.atDelete site,

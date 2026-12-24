@@ -69,7 +69,7 @@ theorem reachSingle_of_weight (rep : Faithful encode sig)
       route, post, start, agrees⟩
   obtain ⟨pos, bound⟩ := seq.bounds sign (by simp)
   have kb := (seq.bounds pub (by simp)).2
-  obtain ⟨v, p, verified⟩ := verify start rep size shape bound good pair
+  obtain ⟨v, p, verified⟩ := verify start.after rep size shape bound good pair
   rw [agrees] at verified
   refine ⟨d, e, s, test, pass, path, site, t, w, x,
     ⟨a, b, entry, byte, checker, grant, copy, hashCall, route, post, start, agrees⟩,

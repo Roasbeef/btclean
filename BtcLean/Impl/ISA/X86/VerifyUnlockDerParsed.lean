@@ -59,11 +59,11 @@ structure ParsedDer (sig : Nat → Nat → Vector UInt8 64) (left right : List U
 /-- The compact parser may change only lower scratch and the signature object. -/
 theorem PairRequest.frame {input : List UInt8} (h : PairRequest input s)
     (post : ParserReply s u code output) :
-    Scan.Framed s.mem u.mem 0x7000 984 := by
+    Scan.Framed s.mem u.mem 0x27000 984 := by
   intro a n gap
   apply post.frame
   · rw [h.2.1]
-    exact fun j hj => (by decide : (derSP - 8).toNat - 0x7000 ≤ 984).trans (gap j hj)
+    exact fun j hj => (by decide : (derSP - 8).toNat - 0x27000 ≤ 984).trans (gap j hj)
   rw [h.2.2.1]
   exact gap.storeField 912 64 (by decide)
 

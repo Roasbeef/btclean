@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {n width : Nat}
-  {ptr address array : Word} {hash signature key : List UInt8}
+  {ptr address array : Word} {script signature key : List UInt8}
   {s t u v w x y z b : State}
 
 open Core.SequencePool (signatureBuffer)
@@ -51,7 +51,7 @@ allocation, then joins signature encoding without modifying the caller. -/
 theorem freePattern {bits : Word} (site : s.pc = coreRV64EvalCheckSigBase + 594)
     (live : CheckLive array s.regs bits) (count : s.regs 24 = 0)
     (ptr : readLE s.mem pushObject 8 = signatureBuffer)
-    (image : ImageAt hash s.mem) (size : hash.length = 20) :
+    (image : ScriptImage script s.mem) (size : script.length ≤ 10000) :
     ∃ t, ReleasedPattern s t ∧ t.pc = coreRV64EvalCheckSigBase + 484 ∧
       CheckLive array t.regs bits ∧ GlobalRegs s.regs t.regs ∧ t.mem = s.mem := by
   have code := image.mapped size (imageIndex coreRV64EvalCheckSigBase) rfl (by decide +kernel)

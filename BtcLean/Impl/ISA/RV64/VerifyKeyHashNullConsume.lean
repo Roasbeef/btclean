@@ -61,7 +61,8 @@ theorem VectorFramedResult.consumeNull
   have pub := (owned.fresh (ptr := payload 1) (by simp) pos).1.1
   obtain ⟨image, ex⟩ := entry.active.image.interpreter size
   obtain ⟨a, path, pc, link, arg, count, keep, mem⟩ :=
-    releaseKey image ex entry.success head entry.active.store.header slots.1.2.1 (by decide)
+    releaseKey (by decide) image ex entry.success head entry.active.store.header slots.1.2.1
+      (by decide)
       gap contents.tail.head pub
   rw [← entry.pc] at path
   have release := entry.active.image.deleteAt (length := key.length) size path pc link

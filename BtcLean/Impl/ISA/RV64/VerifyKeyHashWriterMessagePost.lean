@@ -27,7 +27,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {bytes hash : List UInt8} {ret : Word} {entry : State} {body : TxBody}
+variable {bytes script : List UInt8} {ret : Word} {entry : State} {body : TxBody}
 open BtcLean.Sha256
 open BtcLean.Impl.ISA.SpendImages
 open VerifySequencePool (respond)
@@ -60,7 +60,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- After the second Finalize for any method, the loaded epilogue checks
 the guard and returns the exact double hash to the original checker. -/
 theorem DigestFrame.finishAt {method : UInt8} (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (args : HashArgs method entry.mem entry.regs)
     (pc : s.pc = coreRV64SignatureHashBase + 788)
@@ -79,7 +79,7 @@ theorem DigestFrame.finishAt {method : UInt8} (h : DigestFrame entry s)
 /-- From the second Finalize return, the loaded epilogue checks
 the guard and returns the exact double hash to the original checker. -/
 theorem DigestFrame.finish (h : DigestFrame entry s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee)
     (args : HashArgs 1 entry.mem entry.regs)
     (pc : s.pc = coreRV64SignatureHashBase + 788)

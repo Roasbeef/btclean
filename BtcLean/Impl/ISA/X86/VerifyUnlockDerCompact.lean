@@ -64,9 +64,9 @@ structure AtCompact (e w : State) : Prop where
   /-- The DER routine can later check its guard and restore its caller. -/
   saved : DerSaved e w.mem
   /-- The DER saves and zeroed input stop below the public key. -/
-  beforeKey : Scan.Framed e.mem w.mem 0x7000 848
+  beforeKey : Scan.Framed e.mem w.mem 0x27000 848
   /-- Nothing above the local scratch and output region changed. -/
-  frame : Scan.Framed e.mem w.mem 0x7000 984
+  frame : Scan.Framed e.mem w.mem 0x27000 984
 
 /-- The actual DER call issues a compact request on exactly 64 cleared
 bytes, with the original signature length retained in RBX. -/
@@ -95,16 +95,16 @@ theorem AtDerEntry.compact [supplied : Core.CallerMemory (BitVec 64)]
   have trace : CheckedTrace permissions e w := first.trans (second.trans p3)
   rw [here] at sp' mem3
   rw [h.thread.1] at mem1
-  have low : Scan.Framed a.mem w.mem 0x7000 784 := by
+  have low : Scan.Framed a.mem w.mem 0x27000 784 := by
     rw [mem3, mem2]
     intro addr width gap
     exact ((gap.storeField 712 8 (by decide)).read_store _ _).trans
       (Eval.PubKey.cleared_frame a.mem derSP addr width (gap.storeField 720 64 (by decide)))
-  have beforeKey : Scan.Framed e.mem w.mem 0x7000 848 := by
+  have beforeKey : Scan.Framed e.mem w.mem 0x27000 848 := by
     intro addr width gap
     rw [low _ _ (fun j hj => (by decide : 784 ≤ 848).trans (gap j hj)), mem1]
     exact derSaves_frame _ derSP _ _ _ _ (gap.storeField 720 120 (by decide))
-  have frame : Scan.Framed e.mem w.mem 0x7000 984 := fun _ _ clear =>
+  have frame : Scan.Framed e.mem w.mem 0x27000 984 := fun _ _ clear =>
     beforeKey _ _ (fun j hj => (by decide : 848 ≤ 984).trans (clear j hj))
   have after := (source.afterVerifier (nestedFrame h.frame frame)).parsers size
   have result := output.trans (dst.trans (obj.trans h.args.1))

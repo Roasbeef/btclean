@@ -32,7 +32,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -63,12 +63,12 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 or sends the caller to the shared clearing code. A wide lower
 field selects that code after any fitting upper copy. -/
 theorem AtUpper.stage (first : AtUpper left right pad skip a c d)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : StrictFields signature.dropLast left right pad skip) :
+    (size : script.length ≤ 10000) (pair : StrictFields signature.dropLast left right pad skip) :
     ∃ e, Staged left right pad skip a d e := by
   have image := (h.writesBelow (der.scratch.trans first.frame.scratch)).image
-    start.memory.inputs.image
+    start.image
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   have fit := pair.fit
   have lo : 0x4000000 ≤ (secondPtr left pad).toNat := by
@@ -102,7 +102,7 @@ theorem AtUpper.stage (first : AtUpper left right pad skip a c d)
         (same.symm ▸ first.first lower) lower⟩
     rw [ite_eq_right lower] at flag
     have installed := (h.writesBelow (der.scratch.trans changes.scratch)).image
-      start.memory.inputs.image
+      start.image
     obtain ⟨current, access⟩ := (installed.pubKey size).2.2
     obtain ⟨e, back, reset, held', eq⟩ := marked current access live flag
     rw [← pc] at back

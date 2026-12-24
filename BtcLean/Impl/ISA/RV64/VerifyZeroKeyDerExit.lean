@@ -103,7 +103,8 @@ theorem ZeroKeySigCall.derExit (h : ZeroKeySigCall flags hash xs s w z call)
   have now : ZeroKeyReturnState flags xs s a.mem := mem.symm ▸ caller
   rw [← mem] at head
   obtain ⟨last, release, beforeRet, back, run, ret, step, pc, restore, zero, finalMem⟩ :=
-    releaseReaderFrom (r := s.regs) (q := registers flags) ⟨s, now.call, rfl⟩ now.inner
+    releaseReaderFrom (cap := 20) (by decide) (r := s.regs) (q := registers flags)
+      ⟨s, now.call, rfl⟩ now.inner
       now.cell now.key current size loc spEq (gpEq.trans (global.trans gp))
       (tpEq.trans (thread.trans tp)) empty stop head
   have saved := finalMem.trans mem

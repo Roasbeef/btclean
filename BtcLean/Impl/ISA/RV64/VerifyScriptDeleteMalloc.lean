@@ -45,7 +45,8 @@ theorem grown_word (bound : total ≤ 10000) :
     Tokenizer.extend_small (by omega : total + total / 2 < 2 ^ 31), grown]
 
 /-- A store at a named offset stays inside the frame that starts at another offset. -/
-theorem frameStore {base p v off : Word} {heap : Memory} {width total : Nat} (place : p = base + off)
+theorem frameStore {base p v off : Word} {heap : Memory} {width total : Nat}
+    (place : p = base + off)
     (fits : off.toNat + width ≤ total) (prev : Framed m heap base total) :
     Framed m (storeLE width heap p v) base total :=
   place ▸ Framed.write fits prev

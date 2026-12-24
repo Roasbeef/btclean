@@ -101,7 +101,7 @@ theorem returns_zeroOverLimit
       StackMove.Allocation live p fresh ∧ OverItem live r m sp fresh 0 0 after := by
   have first := prog
   rw [show 202 = 201 + 1 from rfl, List.replicate_succ] at first
-  obtain ⟨s, fresh, via, alloc, item, header, prior, waiting, _, exit⟩ :=
+  obtain ⟨s, fresh, via, alloc, item, header, prior, waiting, _, _, exit⟩ :=
     beginSuffix first env off (by simp) runtime
   have code := Numeric.ViaNew.mapped via prog.reader.code prog.reader.exec extra.reader
   obtain ⟨before, after, run, ret, step, pc, saved, failed, out, frame, done⟩ :=

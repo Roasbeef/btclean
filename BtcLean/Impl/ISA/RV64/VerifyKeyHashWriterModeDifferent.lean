@@ -25,7 +25,8 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script : List UInt8}
+  {signed : Script} {base : Word}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -37,10 +38,11 @@ variable {tx : Tx} {coin : Coin} {input : TxIn}
 
 /-- The two outpoint calls and empty script write are followed
 by the checked sequence branch on the saved signing mode. -/
-theorem Cursor.other (size : hash.length = 20)
-    (h : Cursor entry tx.body i j method (records tx.body i j method hash signature size) s)
-    (image : ImageAt (supplied := caller tx i coin) hash entry.mem)
+theorem Cursor.other (size : script.length ≤ 10000)
+    (h : Cursor entry tx.body i j method (records tx.body i j method signed) s)
+    (image : ScriptImage (supplied := caller tx i coin) script entry.mem)
     (guard : readLE entry.mem 0x6028 8 = 0xc0ffee) (limits : Spend.TxLimits tx.body)
+    (small : signed.code.val.length ≤ 10000)
     (selected : tx.body.inputs.val[i]? = some input)
     (active : j < inputCount tx.body method.toUInt32)
     (pc : s.pc = coreRV64SignatureHashBase + 312)
@@ -48,9 +50,9 @@ theorem Cursor.other (size : hash.length = 20)
     let valid := (List.getElem?_eq_some_iff.mp selected).choose
     let pos := Core.Legacy.inputSource_valid valid active
     let x := tx.body.inputs.val[inputSource i j method.toUInt32]'pos
-    OtherThrough (records tx.body i j method hash signature size) x method s
+    OtherThrough (records tx.body i j method signed) x method s
       (Position entry tx.body i (j + 1) method
-        (records tx.body i (j + 1) method hash signature size)) := by
+        (records tx.body i (j + 1) method signed)) := by
   let supplied := caller tx i coin
   intro valid pos x
   have full : ¬anyoneCanPay method.toUInt32 := by
@@ -61,19 +63,20 @@ theorem Cursor.other (size : hash.length = 20)
     omega
   have row : j < tx.body.inputs.val.length := by simpa [inputSource, full] using pos
   have ne : j ≠ i := by simpa [selectedInput, full] using other
-  have fits : (records tx.body i j method hash signature size).length ≤ 2 ^ 22 :=
-    Spend.SerializerInputs.bound limits size j
-  apply (h.writePoint size image limits selected active pc (fun one => (full one).elim)).extend
+  have fits : (records tx.body i j method signed).length ≤ 2 ^ 29 :=
+    Spend.LegacySigning.input_bound limits small j
+  apply (h.writePoint size image limits small selected active pc
+    (fun one => (full one).elim)).extend
   rintro mid ⟨atTest, _, live⟩
   rw [pointReturn, ite_eq_right full] at atTest
   apply (live.skip image guard size (valid.trans_le limits.inputs)
     (row.trans_le limits.inputs) ne atTest (by rw [pointBytes_length]; omega)).extend
   rintro call ⟨site, saved, current⟩
-  have room : (pointBytes (records tx.body i j method hash signature size) x ++
+  have room : (pointBytes (records tx.body i j method signed) x ++
       CompactSize.encode 0).length + 4 < 2 ^ 64 := by
     rw [List.length_append, pointBytes_length, show (CompactSize.encode 0).length = 1 by rfl]
     omega
-  rw [otherBytes valid size row full ne]
+  rw [otherBytes valid row full ne]
   by_cases clear : clears method
   · rw [ite_eq_left clear] at site
     simp only [ite_eq_left clear]

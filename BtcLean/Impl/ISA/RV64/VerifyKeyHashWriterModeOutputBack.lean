@@ -25,7 +25,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -34,13 +34,13 @@ open Core.Legacy (inputCount inputSource selectedInput)
 open BtcLean.Script.Sighash (anyoneCanPay isNone isSingle)
 open Core.Legacy (outputCount outputValue)
 open Spend
-variable {tx : Tx} {input : TxIn} {coin : Coin} {size : hash.length = 20}
+variable {tx : Tx} {input : TxIn} {coin : Coin} {size : script.length ≤ 10000}
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- The comparison after an original row uses the measured
 count to repeat or finish at the lock-time writer. -/
 theorem Sending.rowBack (h : Sending entry body i method bytes s)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (limits : Spend.TxLimits body)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
     (nonempty : ¬isNone method.toUInt32) (fit : j ≤ outputCount body i method.toUInt32)

@@ -49,7 +49,7 @@ private theorem duplicateZero (m : Memory) (empty : Bool) (flags : Script.Flags)
     have loc : data.toNat = 0x10000 := rfl
     have bytes : Span live data pk.length := held (by omega)
     have gap : DisjointRead low 136 data pk.length :=
-      separate (by decide) (by omega) (.inl (by decide))
+      separate (by decide) (by omega) (.inr (by change 0x10000 + _ ≤ 0x27538; omega))
     have reader : Span live (0 + coreAMD64EvalScriptBase + 0xd3b0) coreAMD64GetOp.size :=
       held (by decide +kernel)
     have object : Span live (registers 6) 32 := held (by decide)

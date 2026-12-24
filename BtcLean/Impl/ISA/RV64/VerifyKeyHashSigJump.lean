@@ -68,26 +68,31 @@ theorem sigMemory_slots (m : Memory) :
       DisjointRead.read_store (away (by decide)), sigPointer, readLE_store64]
   simp [sigMemory, readLE, storeLE]
 
-/-- The helper receives eight register arguments and the two
-outgoing pointers. The version and four spill words refer to the
-original reached state, before any outgoing stores. -/
-def SigArgs (m : Memory) (array version : Word) (t : State) : Prop :=
+/-- The registers and stacked arguments at the helper entry, for a script
+that ends at `stop`. -/
+def SigArgsAt (stop : Word) (m : Memory) (array version : Word) (t : State) : Prop :=
   t.pc = coreRV64EvalCheckSigBase ∧ t.regs 1 = coreRV64EvalScriptBase + 7352 ∧
   t.regs 2 = child sp ∧ (child sp).toNat % 16 = 0 ∧
-  SigWords m array t.regs ∧ t.regs 13 = 0x10000 + 25 ∧ t.regs 17 = version ∧
+  SigWords m array t.regs ∧ t.regs 13 = stop ∧ t.regs 17 = version ∧
   readLE t.mem (t.regs 2) 8 = 0x4000 ∧
   readLE t.mem (t.regs 2 + 8) 8 = child sp + 202 ∧
   readLE t.mem (child sp + 202) 1 = 1
 
+/-- The helper receives eight register arguments and the two
+outgoing pointers. The version and four spill words refer to the
+original reached state, before any outgoing stores. -/
+abbrev SigArgs (m : Memory) (array version : Word) (t : State) : Prop :=
+  SigArgsAt (0x10000 + 25) m array version t
+
 /-- The last byte store, two moves and the linked jump establish
 all ten arguments and the return link at the helper entry. -/
-theorem sigJump {before : Memory}
+theorem sigJump {before : Memory} {stop : Word}
     (mapped : Text.Mapped coreRV64EvalScriptBase coreRV64EvalScript (sigStack before))
     (ex : TextAccess permissions coreRV64EvalScriptBase coreRV64EvalScript.size)
-    (top : r 2 = child sp) (endAt : r 27 = 0x10000 + 25)
+    (top : r 2 = child sp) (endAt : r 27 = stop)
     (inputs : SigWords before array r) :
     CheckedArrives permissions ⟨coreRV64EvalScriptBase + 7338, r, sigStack before⟩ (fun t =>
-      SigArgs before array (r 21) t ∧ DepthRegs r t.regs ∧ t.mem = sigMemory before) := by
+      SigArgsAt stop before array (r 21) t ∧ DepthRegs r t.regs ∧ t.mem = sigMemory before) := by
   rv_window mapped ex
   rv_stores mapped ex as ready with [top]
   obtain ⟨a, b, c, d, e, f⟩ := inputs

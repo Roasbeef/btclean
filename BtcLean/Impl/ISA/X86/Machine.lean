@@ -244,6 +244,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .bor wide d r =>
     let val := resize wide (s.regs d ||| s.regs r)
     some { fall with regs := put s.regs d val, flags := .logic wide val }
+  | .borImm wide d v =>
+    let val := resize wide (s.regs d ||| v)
+    some { fall with regs := put s.regs d val, flags := .logic wide val }
   | .orByte d r =>
     let val := s.regs d ||| (s.regs r &&& 255)
     some { fall with

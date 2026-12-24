@@ -32,7 +32,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -78,9 +78,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)] {z : State}
 /-- Both lower branches reach the same upper load with the correct
 marker. Every fitting count uses the measured memcpy service. -/
 theorem AtLower.next (first : AtLower left right pad skip a c z)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (pair : StrictFields signature.dropLast left right pad skip) :
+    (size : script.length ≤ 10000) (pair : StrictFields signature.dropLast left right pad skip) :
     ∃ d, AtUpper left right pad skip a c d := by
   have route := first.route
   by_cases fit : left.length ≤ 32
@@ -94,14 +94,14 @@ theorem AtLower.next (first : AtLower left right pad skip a c z)
       simp [signatureBuffer, word]
       omega
     have image := (h.writesBelow (der.scratch.trans first.frame.scratch)).image
-      start.memory.inputs.image
+      start.image
     obtain ⟨u, copy⟩ := invoke route.2 route.1 image size fit
       ⟨by simp [signatureBuffer, word]; omega, by omega⟩
     obtain ⟨pc, keep, saved, frame⟩ := copy.after first.saved
     obtain ⟨lower, zero, tail⟩ := copy.lower first.slots.1 first.slots.2 first.raw first.tail lo
     have live := first.held.after keep
     have nextImage := (h.writesBelow (der.scratch.trans
-      (first.frame.trans frame).scratch)).image start.memory.inputs.image
+      (first.frame.trans frame).scratch)).image start.image
     obtain ⟨mapped, ex⟩ := (nextImage.pubKey size).2.2
     obtain ⟨d, go, entry, held, flag, idx, len, mem⟩ := Short.rightStart mapped ex live
       ((keep 23 (by decide)).trans first.offset.2) pair.right.2.1 (by omega)

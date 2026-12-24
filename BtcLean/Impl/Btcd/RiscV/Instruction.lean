@@ -28,6 +28,7 @@ inductive Instruction where
   | add (rd rs rt : Nat)
   | andi (rd rs : Nat) (imm : Word)
   | xori (rd rs : Nat) (imm : Word)
+  | ori (rd rs : Nat) (imm : Word)
   | sltiu (rd rs : Nat) (imm : Word)
   | sltu (rd rs rt : Nat)
   | fence
@@ -93,6 +94,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 0, _ => return some (.addi rd a imm)
     | 3, _ => return some (.sltiu rd a imm)
     | 4, _ => return some (.xori rd a imm)
+    | 6, _ => return some (.ori rd a imm)
     | 7, _ => return some (.andi rd a imm)
     | 1, 0 => return some (.slli rd a (bits w 20 6))
     | 5, 0 => return some (.srli rd a (bits w 20 6))

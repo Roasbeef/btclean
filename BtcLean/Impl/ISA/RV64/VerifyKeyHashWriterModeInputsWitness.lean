@@ -45,7 +45,8 @@ theorem InputsThrough.witness
     let n := inputCount tx.body method.toUInt32
     ∃ entry out : State, SelectedHash tx i coin hash token.data method entry ∧
       localTest entry = verdict ∧ out.pc = coreRV64SignatureHashBase + 690 ∧
-      Cursor entry tx.body i n method (records tx.body i n method hash token.data size) out ∧
+      Cursor entry tx.body i n method
+        (records tx.body i n method (Spend.LegacyInputs.keyHashScript hash token.data size)) out ∧
       P entry out := by
   obtain ⟨entry, _, _, _, _, origin, test, _, _, _, _, _, _, _, _, rows⟩ :=
     CountThrough.witness h
@@ -57,7 +58,8 @@ matching prefix of the independent signing preimage. -/
 theorem inputs_prefix (valid : i < body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i))
     (h : Cursor entry body i (inputCount body method.toUInt32) method
-      (records body i (inputCount body method.toUInt32) method hash signature size) s) :
+      (records body i (inputCount body method.toUInt32) method
+        (Spend.LegacyInputs.keyHashScript hash signature size)) s) :
     let n := (inputPrefix body method.toUInt32).length + 41 * inputCount body method.toUInt32 +
       (Spend.keyHashCode hash signature).length
     readLE s.mem (context + 96) 8 = word n ∧ Core.Sha.Buffered s.mem context

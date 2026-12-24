@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 variable {sig : Nat → Nat → Vector UInt8 64} {out j k l n o : State} {ok : Bool}
@@ -38,7 +38,7 @@ open Core.Legacy.Readback (resultTest readLocalKey readItem)
 the original key, signature body and digest, for every admitted reply. -/
 theorem verdict [supplied : Core.CallerMemory (BitVec 64)]
     (call : VerifyRequest v k l) (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (shape : Spend.HasKeyShape key)
     (limit : signature.length ≤ 520)
     (pair : LaxFields signature.dropLast left right pad skip)
@@ -55,15 +55,15 @@ theorem verdict [supplied : Core.CallerMemory (BitVec 64)]
     rw [List.length_dropLast]
     omega
   rw [abi.result, result, returnedTest, resultTest, start.locals.2.2.2.2,
-    readLocalKey shape start.memory.bytes.contents, readItem start.shorter fit, start.result]
+    readLocalKey shape start.key.contents, readItem start.shorter fit, start.result]
   split <;> rfl
 
 /-- The verified integer passes the Boolean conversion and guard,
 then the actual return restores the checker at its saved link. -/
 theorem finish [supplied : Core.CallerMemory (BitVec 64)]
     (call : VerifyRequest v k l) (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (h : AtPubParse key s v t) (size : hash.length = 20) (shape : Spend.HasKeyShape key)
+    (start : AfterHash script signature key q digest s)
+    (h : AtPubParse key s v t) (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key)
     (limit : signature.length ≤ 520)
     (pair : LaxFields signature.dropLast left right pad skip)
     (parsed : ParsedDer encode sig key (compactField (keptDigits left right))
@@ -74,10 +74,10 @@ theorem finish [supplied : Core.CallerMemory (BitVec 64)]
   obtain ⟨pc, live, scratch⟩ := call.resume norm reply
   have frame := h.writesBelow scratch
   have saved : PubSaved v.regs t.mem := by rw [h.writes]; exact pubSave_words _ _
-  obtain ⟨mapped, ex, _⟩ := (frame.image start.memory.inputs.image).pubKey size
+  obtain ⟨mapped, ex, _⟩ := (frame.image start.image).pubKey size
   obtain ⟨before, z, path, ret, step, loc, keep, value, same⟩ :=
     pubVerified mapped ex live (scratch.saved saved) h.top (by rw [h.link]; decide)
-      (frame.guard start.memory.inputs.guard) (returnedTest s) bit
+      (frame.guard start.guard) (returnedTest s) bit
   rw [← pc] at path
   exact ⟨z, ⟨before, z, path, ret, step, rfl⟩, loc.trans h.link, value, keep,
     same.symm ▸ frame⟩

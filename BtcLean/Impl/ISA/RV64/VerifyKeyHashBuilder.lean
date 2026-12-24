@@ -55,6 +55,10 @@ open Tokenizer (Keeps)
 
 variable [supplied : Core.CallerMemory (BitVec 64)]
 
+section AnyRoom
+
+variable [room : StackRoom (BitVec 64)]
+
 /-- The signature builder receives an empty inline destination and the complete
 unlocking signature vector. Its caller retains the script code and both inputs. -/
 structure AtBuilder (script signature key : List UInt8) (ptr address array : Word)
@@ -143,6 +147,8 @@ theorem SigCall.builder {ctx : LoopFrame}
     exact image.mapped small (imageIndex coreRV64BuildSignatureScriptBase) rfl (by decide +kernel)
   rw [pc]
   exact executable .buildSignature (by decide +kernel)
+
+end AnyRoom
 
 /-- The P2PKH interpreter path enters the builder with its 25-byte script code. -/
 theorem AtSigCall.builder (h : AtSigCall hash signature key ptr address array s t)

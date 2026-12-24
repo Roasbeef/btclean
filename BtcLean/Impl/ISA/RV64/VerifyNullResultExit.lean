@@ -92,7 +92,8 @@ theorem NullResultDepth.exit (h : NullResultDepth flags hash right s v z empty)
     h.start.readerHeader.after fun i hi => ((gap.field i 8 hi).read_store _ _).trans
       (region i 8 (by omega))
   obtain ⟨back, drop, prior, out, run, ret, step, pc, restore, yes, same⟩ :=
-    KeyHash.releaseReaderFrom (r := s.regs) (q := registers flags) ⟨s, now.call, rfl⟩ now.inner
+    KeyHash.releaseReaderFrom (cap := 20) (by decide) (r := s.regs) (q := registers flags)
+      ⟨s, now.call, rfl⟩ now.inner
       now.cell now.key current size rfl top gp tp front limit head
   refine ⟨out, ⟨z, start, back, h, trace, rfl, drop, prior, out, run, ret, step, rfl⟩,
     pc.trans link, yes.trans bit, same.symm ▸ now, restore,

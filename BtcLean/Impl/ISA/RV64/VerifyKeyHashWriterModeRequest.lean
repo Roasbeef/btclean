@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {method : UInt8} {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -75,7 +75,7 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- The exact slice in a reached input call establishes the complete
 service request, including stack, receiver, link and length. -/
 theorem Cursor.request (h : Cursor entry body i j method bytes t)
-    (image : ImageAt hash entry.mem) (size : hash.length = 20)
+    (image : ScriptImage script entry.mem) (size : script.length ≤ 10000)
     (pc : t.pc = coreRV64Sha256WriteBase) (link : t.regs 1 = ret)
     (accessLink : TextAccess permissions ret 2)
     (ctx : t.regs 10 = context) (ptr : t.regs 11 = addr)

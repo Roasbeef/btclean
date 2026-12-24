@@ -51,7 +51,7 @@ theorem StrictChoice.direct [supplied : Core.CallerMemory (BitVec 64)]
   have push : Scan.Framed t.mem s.mem (derSP - 8) 8 := by
     rw [mem]
     exact fun _ _ clear => clear.read_store _ _
-  have below : Scan.Framed t.mem s.mem 0x7000 784 :=
+  have below : Scan.Framed t.mem s.mem 0x27000 784 :=
     fun a n clear => push a n (clear.storeField 712 8 (by decide))
   have live := frame.advance step below (a12.trans frame.ptr.1.symm)
     (a13.trans frame.ptr.2.symm) a14 a15 thread

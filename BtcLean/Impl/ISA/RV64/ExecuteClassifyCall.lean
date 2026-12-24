@@ -46,10 +46,12 @@ theorem callErrorsAs (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeC
 
 /-- When the class test fails but the incoming interface is non-nil,
 the caller supplies zero without calling the signature verifier. -/
-theorem skipSigVerifier (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+theorem skipSigVerifierWith
+    (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
     (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
     (read : Span p.readable sp 1104) (aligned : sp.toNat % 8 = 0)
-    (top : r 2 = sp) (no : r 10 = 0) (bad : readLE m (sp + 384) 8 ≠ 0) :
+    (top : r 2 = sp) (no : r 10 &&& 0xff = 0)
+    (bad : readLE m (sp + 384) 8 ≠ 0) :
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2016, r, m⟩ (fun t =>
       t.pc = btcdRV64OpcodeCheckSigBase + 2054 ∧ t.regs 10 = 0 ∧
       t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 11 = readLE m (sp + 360) 8 ∧
@@ -65,5 +67,17 @@ theorem skipSigVerifier (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64Opco
   rw [ite_eq_right (fun h => bad (beq_iff_eq.mp h))]
   rv_block mapped
   exact ⟨_, .refl, rfl, rfl, top, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The same holds for a class test that returns zero in the whole register. -/
+theorem skipSigVerifier (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
+    (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
+    (read : Span p.readable sp 1104) (aligned : sp.toNat % 8 = 0)
+    (top : r 2 = sp) (no : r 10 = 0) (bad : readLE m (sp + 384) 8 ≠ 0) :
+    CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 2016, r, m⟩ (fun t =>
+      t.pc = btcdRV64OpcodeCheckSigBase + 2054 ∧ t.regs 10 = 0 ∧
+      t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 11 = readLE m (sp + 360) 8 ∧
+      t.regs 13 = readLE m (sp + 384) 8 ∧ t.regs 16 = readLE m (sp + 1096) 8 ∧
+      t.mem = m) :=
+  skipSigVerifierWith mapped ex read aligned top (by rw [no]; rfl) bad
 
 end BtcLean.Impl.ISA.RV64.Execute

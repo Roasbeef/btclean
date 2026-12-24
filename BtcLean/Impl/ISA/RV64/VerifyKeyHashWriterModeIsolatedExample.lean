@@ -58,7 +58,9 @@ theorem isolatedInput :
   have valid := (List.getElem?_eq_some_iff.mp bulk.selected).choose
   have count := live.stream.count
   have len :
-      (records bulk.tx.body 2 1 0x81 bulk.hash bulk.signature.data bulk.size).length = 71 := by
+      (records bulk.tx.body 2 1 0x81
+        (Spend.LegacyInputs.keyHashScript bulk.hash bulk.signature.data bulk.size)).length = 71 :=
+          by
     rw [records, Core.Legacy.record_length valid bulk.size (by decide)]
     have different : bulk.signature.data ≠ bulk.hash := fun h => by
       have n := bulk_fields.1

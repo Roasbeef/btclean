@@ -32,7 +32,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -79,13 +79,13 @@ a result equal to the signature test on its original three operands. -/
 theorem Checked.verified
     (run : Checked encode sig signature key left right pad skip s v t)
     (rep : Faithful encode sig)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
-    (size : hash.length = 20) (shape : Spend.HasKeyShape key)
+    (start : AfterHash script signature key q digest s)
+    (size : script.length ≤ 10000) (shape : Spend.HasKeyShape key)
     (pair : ShortPair signature.dropLast left right pad skip) :
     Verified encode sig signature key left right pad skip s v t (returnedTest s) := by
   refine ⟨run, ?_⟩
   intro a g out parsed
-  have source := start.memory.inputs.image
+  have source := start.image
   obtain ⟨j, call⟩ := parsed.normalize run.1 source size
   refine ⟨j, call, call.reply parsed pair.compactPair, ?_⟩
   intro k reply

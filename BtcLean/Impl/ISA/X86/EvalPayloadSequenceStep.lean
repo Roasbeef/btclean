@@ -46,14 +46,15 @@ theorem Point.check
       (base + 684) cursor n bytes s)
     (env : Inputs p live m r base sp low fs err canary data k)
     (prog : Program p m base sp fs err canary ret r data stop program)
-    (ready : SpareReady base sp fs (r 6) n s) (small : n < 1000) :
+    (ready : SpareReady base sp fs (r 6) d s) (small : d < 1000) :
     ∃ u, CheckedTrace p s u ∧ Point p live r m low sp fs err ret stop
-      array count items buf cap (base + 723) cursor n bytes u := by
+      array count items buf cap (base + 723) cursor n bytes u ∧
+      u.mem = s.mem := by
   have image := state.frame.mapped prog.ready.text prog.ready.exec env.reserved.image
   obtain ⟨u, trace, dest, tls, top, bp, obj, same⟩ :=
     ready.check small.le image prog.ready.exec
   rw [ite_eq_right small.ne] at dest
-  refine ⟨u, trace, dest, tls, ⟨top, bp, obj⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u, trace, ⟨dest, tls, ⟨top, bp, obj⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, same⟩
   all_goals rw [same]
   · exact state.frame
   · exact state.storage
@@ -91,9 +92,9 @@ theorem Current.step
     simpa [word] using read.1.frame.inputs prog env
       (show 0 + program.length ≤ program.length by omega)
   have calls := runtime.insert _ _ _ _ _ _ _ run pending parse loaded read next
-  obtain ⟨array, count, ptr, t, via, ready, point⟩ :=
+  obtain ⟨array, count, ptr, t, via, ready, point, _⟩ :=
     place read.1 prog next parse read.2.1 read.2.2 limit.le ⟨pos, bound, le_max_right ..⟩ calls
-  obtain ⟨u, check, done⟩ := point.check env prog ready limit
+  obtain ⟨u, check, done, _⟩ := point.check env prog ready limit
   let g : Mark := ⟨u, array, count, h.items ++ [(ptr, token.data)], buf,
     max h.cap token.data.length, token.data, h.cursor + word token.byteSize, rest⟩
   obtain ⟨first, beginAt, history⟩ := run

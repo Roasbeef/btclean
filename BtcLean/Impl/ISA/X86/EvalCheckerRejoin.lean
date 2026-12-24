@@ -26,7 +26,7 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m heap : Memory} {f : Flags} {r : Nat → Word}
   {base sp fs data array atByte script guard : Word} {s t : State} {n h : Nat}
 
-variable {stack : Word}
+variable {stack limit : Word}
 
 /-- The checked path from +13926 sets the slot bounds, bypasses
 the byte copy and advances the end by one empty header. -/
@@ -38,7 +38,7 @@ theorem endFalse (image : Mapped coreAMD64EvalScriptBase coreAMD64EvalScript s.m
     (zero : s.regs 1 = 0) (len : s.regs 15 = 0)
     (mem : s.mem = StackCopy.cleared m array)
     (arg : readLE m (sp + 160#64) 8 = stack)
-    (head : Output.Header m stack array array (array + 96#64))
+    (head : Output.Header m stack array array limit)
     (opcode : readLE m (sp + 180#64) 4 = 172)
     (empty : Output.Header m coreAMD64FalseVector 0 0 0)
     (frame : UserSpan p.readable sp 1848) (read : UserSpan p.readable stack 24)

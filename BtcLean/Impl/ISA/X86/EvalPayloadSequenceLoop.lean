@@ -62,7 +62,8 @@ theorem Point.advance
     (room : bytes.length ≤ cap) (more : cursor.toNat < stop.toNat) :
     ∃ loop, CheckedTrace p s loop ∧
       Point p live r m low sp fs err ret stop array count items
-        buf cap (base + 490) cursor (n + 1) bytes loop := by
+        buf cap (base + 490) cursor (n + 1) bytes loop ∧
+      loop.mem = increment s.mem sp := by
   obtain ⟨pc, regs, flags, out, seg⟩ := s
   obtain ⟨site, tls, ⟨rsp, bp, obj⟩, frame, stack, head, reader, iter, pos, active⟩ := state
   dsimp only at site tls rsp bp obj frame stack head reader iter pos active
@@ -80,8 +81,8 @@ theorem Point.advance
   have change : Scan.Framed out (increment out sp) (sp + 108#64) 4 :=
     fun _ _ gap => gap.read_store _ _
   have same := positionRead out sp
-  refine ⟨u, trace, pc, tls, ⟨(saved 4 (by decide)).trans rsp, (saved 5 (by decide)).trans bp,
-    (saved 12 (by decide)).trans obj⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u, trace, ⟨pc, tls, ⟨(saved 4 (by decide)).trans rsp, (saved 5 (by decide)).trans bp,
+    (saved 12 (by decide)).trans obj⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, memory⟩
   all_goals rw [memory]
   · apply frame.after (fun _ _ fits gap _ _ => same _ _ fits (by omega))
       (change _ _ (prog.caller.2.1.storeField 108 4 (by decide)))

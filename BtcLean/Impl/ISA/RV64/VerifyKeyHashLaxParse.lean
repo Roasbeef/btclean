@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.TokenizerImages
 open Short (Args EmptySlot)
 open Strict (Route Transfer)
 variable
-  {ptr address array : Word} {hash signature key left right : List UInt8} {digest : Hash256}
+  {ptr address array : Word} {script signature key left right : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g v w z : State} {pad skip : Nat}
 
 variable {sig : Nat → Nat → Vector UInt8 64} {out j k l n o : State} {ok : Bool}
@@ -72,15 +72,15 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- A parsed key and any lax DER encoding reach the
 verifier with both measured objects for every admitted reply. -/
-theorem parse (start : CheckerResumed hash signature key ptr address array
-    r q digest s) (rep : Faithful encode sig) (size : hash.length = 20)
+theorem parse (start : AfterHash script signature key q digest s) (rep : Faithful encode sig)
+    (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (good : Spend.keyParses key = true)
     (pair : LaxFields signature.dropLast left right pad skip) :
     ∃ v t, Checked encode sig signature key left right pad skip s v t := by
   have bound : key.length ≤ 65 := by have := keyCopyLength shape; omega
   obtain ⟨v, t, h⟩ := start.parse size shape
-  have request := h.request start.memory.inputs.image size bound
+  have request := h.request start.image size bound
   refine ⟨v, t, h, request, request.reply bound encode, ?_⟩
   intro w pub
   obtain ⟨a, der⟩ := h.der start size bound limit request good pub

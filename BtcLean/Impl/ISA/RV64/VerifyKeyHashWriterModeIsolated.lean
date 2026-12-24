@@ -42,8 +42,10 @@ prefix in the independent preimage. -/
 theorem completePrefix (valid : i < body.inputs.val.length)
     (regular : ¬(isSingle method.toUInt32 ∧ body.outputs.val.length ≤ i)) (size : hash.length = 20)
     (h : Cursor entry body i (inputCount body method.toUInt32) method
-      (records body i (inputCount body method.toUInt32) method hash signature size) s) :
-    let bytes := records body i (inputCount body method.toUInt32) method hash signature size
+      (records body i (inputCount body method.toUInt32) method
+        (Spend.LegacyInputs.keyHashScript hash signature size)) s) :
+    let bytes := records body i (inputCount body method.toUInt32) method
+      (Spend.LegacyInputs.keyHashScript hash signature size)
     Core.Sha.Buffered s.mem context
       ((Script.Sighash.legacyPreimage (Spend.keyHashCode hash signature) body i
         method.toUInt32).take bytes.length) := by
@@ -63,8 +65,9 @@ theorem reachIsolated_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ 
     (shape : Spend.HasKeyShape key.data) (last : token.data.getLast? = some method)
     (regular : ¬ (Script.Sighash.isSingle method.toUInt32 ∧ tx.body.outputs.val.length ≤ i))
     (one : anyoneCanPay method.toUInt32) :
-    let bytes := records tx.body i 0 method hash token.data size
-    let written := records tx.body i 1 method hash token.data size
+    let bytes := records tx.body i 0 method (Spend.LegacyInputs.keyHashScript hash token.data size)
+    let written := records tx.body i 1 method
+      (Spend.LegacyInputs.keyHashScript hash token.data size)
     CountThrough tx i coin input hash token key method (Script.scriptCheck .none coins i tx)
       fun entry out => ∃ start, CheckedTrace permissions out start ∧
         start.pc = coreRV64SignatureHashBase + 312 ∧
@@ -82,8 +85,9 @@ theorem reachIsolated_of_weight (weight : b.WeightWithinLimit) (member : tx ∈ 
     last regular).extend
   intro ptr address array r q v entry out hashCall _ ready _
   have source := scriptSource hashCall size
-  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor ready source.image size valid token.data
-  refine ⟨start, path, pc, (cursor.chosen size source limits selected ready.positive pc
+  obtain ⟨start, path, pc, cursor, off⟩ := firstCursor ready source.image source.size valid
+    (Spend.LegacyInputs.keyHashScript hash token.data size)
+  refine ⟨start, path, pc, (cursor.chosen source limits selected ready.positive pc
     (fun _ => off) (by rw [selectedInput, ite_eq_left one])).extend ?_⟩
   rintro t ⟨back, live, _⟩
   rw [count, ite_eq_right (by decide)] at back

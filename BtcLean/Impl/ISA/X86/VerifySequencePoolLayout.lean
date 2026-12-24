@@ -35,7 +35,7 @@ set_option maxRecDepth 32768
 def permissions : Permissions where
   executable x := (0x50000 ≤ x.toNat ∧ x.toNat < 0xc00000)
   readable x := x.toNat < 0x90000000
-  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0xa000) ∨
+  writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x2a000) ∨
     (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000)
   protectedCode := by intro x text write; omega
 
@@ -66,7 +66,7 @@ theorem readable (fit : a.toNat + n ≤ 0x90000000) :
   exact ⟨by omega, upper.trans_le fit⟩
 
 /-- The low caller region covers the stack and the status word. -/
-theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0xa000) :
+theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x2a000) :
     UserSpan permissions.writable a n := by
   apply interval (by omega)
   intro x lower upper

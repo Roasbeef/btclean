@@ -46,7 +46,22 @@ theorem failEncoding (code : Mapped base coreAMD64EvalCheckSig m)
   exact ⟨(ex.2 605 (by decide +kernel)).1, _, .refl, rfl, rfl, rfl, top, rfl⟩
 
 /-- The interpreter discards the four call arguments before taking
-the failure branch. The saved frame pointer remains available. -/
+the failure branch. The saved frame pointer remains available. Only
+the low byte of the result decides, and R14 keeps its low 32 bits. -/
+theorem failReply (mapped : Mapped base Checker.keyCode m)
+    (ex : UserSpan p.executable base Checker.keyCode.size)
+    (site : base = coreAMD64EvalScriptBase + 13704)
+    (top : r 4 = sp - 32) (bp : r 5 = sp + 1840) (zero : (r 0).truncate 8 = 0) :
+    CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
+      t.pc = coreAMD64EvalScriptBase + 14113 ∧ t.fsBase = fs ∧ t.mem = m ∧
+      t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧
+      t.regs 14 = ((r 0).truncate 32).zeroExtend 64) := by
+  x86_block mapped
+  rw [zero, ite_eq_left (by decide)]
+  simp only [top, site, BitVec.add_assoc, BitVec.sub_add_cancel]
+  exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl, bp, rfl⟩
+
+/-- A zero result takes the failure branch and puts zero in R14. -/
 theorem failCall (mapped : Mapped base Checker.keyCode m)
     (ex : UserSpan p.executable base Checker.keyCode.size)
     (site : base = coreAMD64EvalScriptBase + 13704)
@@ -54,10 +69,9 @@ theorem failCall (mapped : Mapped base Checker.keyCode m)
     CheckedArrives p ⟨base + 0, r, f, m, fs⟩ (fun t =>
       t.pc = coreAMD64EvalScriptBase + 14113 ∧ t.fsBase = fs ∧ t.mem = m ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 1840 ∧ t.regs 14 = 0) := by
-  x86_block mapped
-  rw [zero, ite_eq_left (by decide)]
-  simp only [top, site, BitVec.add_assoc, BitVec.sub_add_cancel]
-  exact ⟨by dsimp only; decide, _, .refl, rfl, rfl, rfl, rfl, bp, rfl⟩
+  have run := failReply (fs := fs) (f := f) mapped ex site top bp (by rw [zero]; rfl)
+  rw [zero] at run
+  exact run
 
 private def altReload := isa_region coreAMD64EvalScript 14113 19
 

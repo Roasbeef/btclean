@@ -31,7 +31,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -57,9 +57,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Both width failures and failed value checks execute the clearing
 call and return a fully represented pair of zeros. -/
 theorem Clears.through (clears : Clears a e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (good : Spend.keyParses key = true)
+    (size : script.length ≤ 10000) (good : Spend.keyParses key = true)
     (bad : ¬(natOfBytes left < groupOrder ∧ natOfBytes right < groupOrder)) :
     ResetThrough sig a e (Done encode sig key left right v t a) := by
   obtain ⟨f, call⟩ := clears.filled start h der size
@@ -75,9 +75,9 @@ theorem Clears.through (clears : Clears a e)
 independent parser. This includes a failed normal reply, two
 fitting zeros and either excessive width. -/
 theorem Staged.through (state : Staged left right pad skip a d e)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (good : Spend.keyParses key = true)
+    (size : script.length ≤ 10000) (good : Spend.keyParses key = true)
     (pair : StrictFields signature.dropLast left right pad skip) :
     Through sig left right a e (Done encode sig key left right v t a) := by
   unfold Through

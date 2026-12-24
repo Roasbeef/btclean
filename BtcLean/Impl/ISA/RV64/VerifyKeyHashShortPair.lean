@@ -33,7 +33,7 @@ open Core.SecpParse (ShortPair shortContent shortBody compactField shortByte)
 open VerifySequencePool (respond move)
 open BtcLean.Impl.ISA.TokenizerImages
 
-variable {ptr address array : Word} {hash signature key : List UInt8} {digest : Hash256}
+variable {ptr address array : Word} {script signature key : List UInt8} {digest : Hash256}
   {encode : Point → Vector UInt8 64} {a b c d e f g : State} {left right body : List UInt8}
   {pad skip : Nat}
 
@@ -46,9 +46,9 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 /-- Each compact parser reply for the two in-range integers reaches
 a checked return carrying the original parsed key and compact signature. -/
 theorem success (filled : AtPair (compactField left) (compactField right) a e f)
-    (start : CheckerResumed hash signature key ptr address array r q digest s)
+    (start : AfterHash script signature key q digest s)
     (h : AtPubParse key s v t) (der : AtDer encode signature key v t w a)
-    (size : hash.length = 20) (good : Spend.keyParses key = true)
+    (size : script.length ≤ 10000) (good : Spend.keyParses key = true)
     (pair : ShortPair signature.dropLast left right pad skip)
     (lo : natOfBytes left < groupOrder) (hi : natOfBytes right < groupOrder)
     (reply : PairReply sig f g) :
@@ -58,13 +58,13 @@ theorem success (filled : AtPair (compactField left) (compactField right) a e f)
   have post := filled.answer pair.compactPair lower upper reply
   have frame := filled.frame.trans (post.derWrites filled.live.1 filled.dest)
   have writes := h.writesBelow (der.scratch.trans frame.scratch)
-  have image := writes.image start.memory.inputs.image
+  have image := writes.image start.image
   have old := post.derSaved filled.live.1 filled.dest filled.saved
   obtain ⟨mapped, ex⟩ := (image.pubKey size).2.2
   obtain ⟨_, link, _, _, _, held⟩ := der.entry
   obtain ⟨before, y, path, inst, step, pc, keep, bit, same⟩ :=
     derGood mapped ex (filled.live.after post.kept) old held.1.1 (by rw [link]; decide)
-      (writes.guard start.memory.inputs.guard) post.result
+      (writes.guard start.guard) post.result
   rw [← post.link.trans filled.request.saved.1] at path
   refine ⟨y, ⟨before, y, path, inst, step, rfl⟩, pc.trans link, bit, held.restored keep,
     same.symm ▸ frame, same.symm ▸ der.scratch.trans frame.scratch, ?_, ?_⟩

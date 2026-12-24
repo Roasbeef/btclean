@@ -25,7 +25,7 @@ open Scan (Framed)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {ptr address array : Word}
-  {hash signature key : List UInt8} {s t u v w : State} {digest : Hash256}
+  {script signature key : List UInt8} {s t u v w : State} {digest : Hash256}
 
 open BtcLean.Secp256k1
 open Core.SecpParse (KeyResult keyResult keyCode keyOutput keyOutput_length ZeroResult zero)
@@ -75,19 +75,19 @@ variable [supplied : Core.CallerMemory (BitVec 64)]
 
 /-- When a recognized key fails SEC1 parsing or the DER body is
 empty, all verifier calls return zero after the hash return. -/
-theorem CheckerResumed.rejectParse (start : CheckerResumed hash signature key ptr address array
-    r q digest s) (encode : Point → Vector UInt8 64) (size : hash.length = 20)
+theorem AfterHash.rejectParse (start : AfterHash script signature key q digest s)
+    (encode : Point → Vector UInt8 64) (size : script.length ≤ 10000)
     (shape : Spend.HasKeyShape key) (limit : signature.length ≤ 520)
     (bad : Spend.keyParses key = false ∨ signature.dropLast = []) :
     RejectsParse encode signature key s := by
   have bound : key.length ≤ 65 := by have := keyCopyLength shape; omega
   obtain ⟨v, t, h⟩ := start.parse size shape
-  have image := start.memory.inputs.image
+  have image := start.image
   have request := h.request image size bound
   refine ⟨v, t, h, request, ?_⟩
   intro w reply
   cases good : Spend.keyParses key with
-  | false => exact .inl (h.badKey image size start.memory.inputs.guard request bound good reply)
+  | false => exact .inl (h.badKey image size start.guard request bound good reply)
   | true =>
     have empty := bad.resolve_left (by simp [good])
     obtain ⟨a, der⟩ := h.der start size bound limit request good reply

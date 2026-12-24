@@ -92,7 +92,8 @@ theorem NullPost.popKey (h : NullPost flags hash key origin done)
   have fetch := region_span ex (by decide +kernel : 13704 + 74 ≤ coreAMD64EvalScript.size)
   rw [← key_eq] at text fetch
   have run := Eval.Checker.popKey (f := done.flags) (fs := done.fsBase) text fetch rfl
-    top bp h.result.1 h.control.fields.main h.head h.pair.1.tail.head.1 h.allocations.1.1.1
+    top bp (by rw [h.result.1]; rfl) h.control.fields.main h.head h.pair.1.tail.head.1
+    h.allocations.1.1.1
     (readable (by decide)) (readable (by decide)) (writable (by decide) (by decide))
     h.resources.2.1.2.1 (h.resources.2.apart (held (by decide))).flip
     (writable (by decide) (by decide))

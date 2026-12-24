@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.VerifyKeyHashWriterScriptSource
   Checked claims:
   * The reader preserves the loop fields, offset and SHA state.
   * The return restores all registers in the signing cursor.
-  * Both return links are aligned.
+  * All four return links are aligned.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter
@@ -26,7 +26,7 @@ open Core.Legacy (transaction HeaderAt caller)
 set_option maxRecDepth 65536
 
 variable {r q : Nat → Word} {m heap : Memory} {s t u v w : State}
-variable {body : TxBody} {i j : Nat} {bytes hash signature : List UInt8}
+variable {body : TxBody} {i j : Nat} {bytes script signature : List UInt8}
   {entry : State}
 
 open Core.Legacy (inputPrefix)
@@ -35,38 +35,42 @@ variable {tx : Tx} {coin : Coin} {input : TxIn}
 
 open BtcLean.Impl.ISA.TokenizerImages
 variable {code : List UInt8} {pos n : Nat} {second : Bool}
-  {ptr address array : Word} {key : List UInt8} {method : UInt8}
+  {base ptr address array : Word} {key : List UInt8} {method : UInt8}
 
 
 /-- The null-output reader uses a nested stack and two local references. -/
 def scanArea : Core.Area := ⟨hashFrame + -112, hashFrame + 168, hashFrame + 156⟩
 
-/-- Each call resumes at its own success test. -/
-def scanLink (second : Bool) : Word :=
-  if second then coreRV64SignatureHashBase + 484 else coreRV64SignatureHashBase + 400
+/-- Each call resumes at its own success test. Inline and external
+scripts use separate call sites in both passes. -/
+def scanLink (n : Nat) (second : Bool) : Word :=
+  if n ≤ 28 then
+    if second then coreRV64SignatureHashBase + 484 else coreRV64SignatureHashBase + 400
+  else if second then coreRV64SignatureHashBase + 514 else coreRV64SignatureHashBase + 430
 
-/-- Both calls use the reached script end and the two actual references. -/
-def ScanCall (second : Bool) (n : Nat) (r : Nat → Word) : Prop :=
-  r 1 = scanLink second ∧ r 2 = hashFrame ∧ r 10 = hashFrame + 168 ∧
-  r 11 = lockAt n ∧ r 12 = hashFrame + 156 ∧ r 13 = 0
+/-- All calls use the reached script end and the two actual references. -/
+def ScanCall (base : Word) (second : Bool) (n : Nat) (r : Nat → Word) : Prop :=
+  r 1 = scanLink n second ∧ r 2 = hashFrame ∧ r 10 = hashFrame + 168 ∧
+  r 11 = scriptAt base n ∧ r 12 = hashFrame + 156 ∧ r 13 = 0
 
 /-- Both sets of arguments describe the same writable locations. -/
-theorem ScanCall.area (h : ScanCall second n r) : GetOp.area r = scanArea := by
+theorem ScanCall.area (h : ScanCall base second n r) : GetOp.area r = scanArea := by
   rw [GetOp.area, h.2.1, h.2.2.1, h.2.2.2.2.1]
   rfl
 
 /-- The indirect return preserves the actual return address. -/
-theorem ScanCall.aligned (h : ScanCall second n r) : r 1 &&& ~~~1 = r 1 := by
+theorem ScanCall.aligned (h : ScanCall base second n r) : r 1 &&& ~~~1 = r 1 := by
   rw [h.1]
-  cases second <;> decide
+  unfold scanLink
+  cases second <;> split <;> decide
 
 /-- Each of the three writable regions is separated from the others
-and from the complete inline signing script. -/
-theorem scanArea_fields :
+and from the complete signing script. -/
+theorem scanArea_fields (place : Place base n) :
     DisjointRead scanArea.sp 112 scanArea.iter 8 ∧ DisjointRead scanArea.sp 112 scanArea.dst 4 ∧
-    Apart scanArea.iter scanArea.dst 4 ∧ scanArea.Clear 112 (lockAt 0) 25 :=
+    Apart scanArea.iter scanArea.dst 4 ∧ scanArea.Clear 112 (scriptAt base 0) n :=
   ⟨away (by decide), away (by decide), away (by decide),
-    away (by decide), away (by decide), away (by decide)⟩
+    place.apart (by decide), place.apart (by decide), place.apart (by decide)⟩
 
 /-- The reader preserves the saved input offset and changes only
 memory allowed by the signing cursor. -/
