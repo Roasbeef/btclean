@@ -22,11 +22,13 @@ abbrev Fields := List (Nat × Nat × Word)
 def Holds (m : Memory) (sp : Word) (l : Fields) : Prop :=
   ∀ q ∈ l, readLE m (sp + word q.1) q.2.1 = q.2.2
 
-/-- The fields avoid the ranges at these offsets. -/
-def Avoid (l : Fields) (rs : List (Nat × Nat)) : Prop :=
-  ∀ q ∈ l, q.1 + q.2.1 ≤ 224 ∧ ∀ r ∈ rs, r.1 + r.2 ≤ 224 ∧ (r.1 + r.2 ≤ q.1 ∨ q.1 + q.2.1 ≤ r.1)
+/-- The fields avoid the ranges at these offsets, and all of them end below
+`top`. The frame of the RV64 serializer has 224 bytes. -/
+def Avoid (l : Fields) (rs : List (Nat × Nat)) (top : Nat := 224) : Prop :=
+  ∀ q ∈ l, q.1 + q.2.1 ≤ top ∧ ∀ r ∈ rs, r.1 + r.2 ≤ top ∧ (r.1 + r.2 ≤ q.1 ∨ q.1 + q.2.1 ≤ r.1)
 
-instance instDecidableAvoid (l : Fields) (rs : List (Nat × Nat)) : Decidable (Avoid l rs) :=
+instance instDecidableAvoid (l : Fields) (rs : List (Nat × Nat)) (top : Nat) :
+    Decidable (Avoid l rs top) :=
   inferInstanceAs (Decidable (∀ q ∈ l, _ ∧ ∀ r ∈ rs, _ ∧ _))
 
 variable {m : Memory} {sp : Word} {l : Fields}
