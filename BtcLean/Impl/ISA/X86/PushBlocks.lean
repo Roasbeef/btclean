@@ -205,8 +205,8 @@ theorem fill (h : Kept p H layout sp g depth I start first (args link src sig.le
     have lenAt : readLE s.mem (sp + 104) 8 = word sig.length := h.holds (104, 8, _) (by field_mem)
     go_step text run [lenAt]
     refine ⟨h.get user 104 8 (by decide), h.extend user code own free none [UInt8.ofNat sig.length]
-      rfl (base.trans (BitVec.add_zero _).symm) (one (low _)) (by change 0 + 1 ≤ _; omega) (by omega)
-      fun q h text own stored => ?_⟩
+      rfl (by rw [base]; exact (BitVec.add_zero _).symm) (one (low _))
+      (by change 0 + 1 ≤ _; omega) (by omega) fun q h text own stored => ?_⟩
     have capAt : readLE q (sp + 48) 8 = word total := h.holds (48, 8, _) (by field_mem)
     go_step text 247 run [capAt]
     exact ⟨h.get user 48 8 (by decide), by dsimp only; decide, _, .refl,

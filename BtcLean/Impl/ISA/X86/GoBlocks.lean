@@ -192,6 +192,24 @@ theorem read_mark (b : Bool) (a : Word) (q : Memory) : readLE (storeLE 1 q a (ma
 theorem read_word (w : Word) (off : Nat) (q : Memory) :
     readLE (storeLE 8 q (sp + word off) w) (sp + word off) 8 = w := Scan.read_eight _ _ _
 
+/-- A 4-byte word reads back as it was stored. -/
+theorem read_half_word (v : BitVec 32) (a : Word) (q : Memory) :
+    readLE (storeLE 4 q a (v.zeroExtend 64)) a 4 = v.zeroExtend 64 := by
+  have off (i : Nat) (hi : i < 4) : (a + BitVec.ofNat 64 i - a).toNat = i := by
+    rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat]
+    omega
+  simp only [readLE, storeLE, off 0 (by decide), off 1 (by decide), off 2 (by decide),
+    off 3 (by decide), Nat.reduceLT, ↓reduceIte, Nat.reduceMul]
+  bv_decide
+
+/-- `known% h off k x` is the fact that a load of `k` bytes at the offset `off`
+of the frame gives the known word `x`. -/
+macro (name := knownWord) "known% " h:ident off:num k:num x:term:max : term =>
+  `(show readLE _ (_ + $off) $k = $x from Kept.holds $h ($off, $k, $x) (by field_mem))
+
+/-- The low half of a 4-byte word. -/
+theorem low_half (v : BitVec 32) : (v.zeroExtend 64).truncate 32 = v := by simp
+
 /-- `go_store user code h text run off k x value` runs the block up to its next
 store. The store writes the `k` bytes at the offset `off`, and `value` shows
 that they read back as `x`. -/
@@ -202,6 +220,22 @@ macro (name := goStore) "go_store " user:ident code:ident h:ident text:ident run
     simp only [zero_add_word, add_zero_word, Runs.stack $run, BitVec.reduceAdd]
     refine Kept.put $user $h $code $off $k (x := $x) (of_decide_eq_true rfl) (by decide)
       (fun q => Eq.trans (read_word _ _ q) $value) fun _ $h $text => ?_))
+
+/-- `go_put user code h text off k x value` continues after a store that
+`go_step` has reached. The arguments are those of `go_store`. -/
+macro (name := goPut) "go_put " user:ident code:ident h:ident text:ident off:num k:num
+    x:term:max value:term:max : tactic =>
+  `(tactic| (
+    refine Kept.put $user $h $code $off $k (x := $x) (of_decide_eq_true rfl) (by decide)
+      (fun q => Eq.trans (read_word _ _ q) $value) fun _ $h $text => ?_))
+
+/-- `go_half user code h text off v` continues after a store of the 4-byte word
+`v` that `go_step` has reached. -/
+macro (name := goHalf) "go_half " user:ident code:ident h:ident text:ident off:num
+    v:term:max : tactic =>
+  `(tactic| (
+    refine Kept.put $user $h $code $off 4 (x := ($v).zeroExtend 64) (of_decide_eq_true rfl)
+      (by decide) (fun q => read_half_word $v _ q) fun _ $h $text => ?_))
 
 /-- `go_flag user code h text run off b value` runs the block up to its next
 store, which saves the bool `b` in one byte. -/

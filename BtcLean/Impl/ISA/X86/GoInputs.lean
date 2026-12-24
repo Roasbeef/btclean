@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.X86.GoKept
 
 namespace BtcLean.Impl.ISA.X86
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.Segwit (Fields)
@@ -42,6 +42,16 @@ theorem Kept.passes (h : Kept p H L sp g depth I start first l cost m)
   have inner := safe.callee (k := 8) (d := d) (top := slots) h.frame.held deep fits
   rwa [show (StackArea.mk sp depth L.top).callee 8 d slots = ⟨u.regs 4, d, slots⟩ from
     congrArg (fun b => (⟨b, d, slots⟩ : StackArea)) at_.1.stack.symm] at inner
+
+/-- A word of a slice is unchanged. -/
+theorem Kept.load (h : Kept p H L sp g depth I start first l cost m)
+    (source : Source p H ⟨sp, depth, L.top⟩ first src n) (off k : Nat) (fits : off + k ≤ n) :
+    readLE m (src + BitVec.ofNat 64 off) k = readLE first (src + BitVec.ofNat 64 off) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    rw [readLE, readLE, ih (by omega), BitVec.add_assoc, ← BitVec.ofNat_add,
+      show m (src + BitVec.ofNat 64 (off + k)) = _ from h.same source (off + k) (by omega)]
 
 /-- The bytes of the slice are unchanged. -/
 theorem Kept.bytes (h : Kept p H L sp g depth I start first l cost m)
