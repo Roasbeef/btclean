@@ -53,6 +53,26 @@ theorem foreignTop (away : DisjointRead (sp - BitVec.ofNat 64 depth) size a n)
     readLE (storeLE k m sp v) a n = readLE m a n := by
   simpa using foreign (m := m) (v := v) away 0 fit
 
+/-- A store to a field of an object outside the stack keeps every slot. -/
+theorem beyond {b : Word} {w : Nat} (away : DisjointRead b w (sp - BitVec.ofNat 64 depth) size)
+    (i o : Word) (fit : i.toNat + k ≤ w) (fit' : (o + BitVec.ofNat 64 depth).toNat + n ≤ size) :
+    readLE (storeLE k m (b + i) v) (sp + o) n = readLE m (sp + o) n := by
+  have gap := (away.storeField i.toNat k fit).field (o + BitVec.ofNat 64 depth).toNat n fit'
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq,
+    show sp - BitVec.ofNat 64 depth + BitVec.ofNat 64 (o + BitVec.ofNat 64 depth).toNat =
+    sp + o by
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.sub_eq_add_neg, BitVec.add_assoc,
+        BitVec.add_comm o, ← BitVec.add_assoc (-BitVec.ofNat 64 depth), BitVec.add_left_neg,
+        BitVec.zero_add]] at gap
+  exact gap.read_store m v
+
+/-- So does a store to its first field. -/
+theorem beyondTop {b : Word} {w : Nat}
+    (away : DisjointRead b w (sp - BitVec.ofNat 64 depth) size) (o : Word) (fit : k ≤ w)
+    (fit' : (o + BitVec.ofNat 64 depth).toNat + n ≤ size) :
+    readLE (storeLE k m b v) (sp + o) n = readLE m (sp + o) n := by
+  simpa using beyond (m := m) (v := v) away 0 o (by simpa using fit) fit'
+
 /-- A full slot reads back its value. -/
 theorem eight (m : Memory) (a v : Word) : readLE (storeLE 8 m a v) a 8 = v :=
   Scan.read_eight m a v

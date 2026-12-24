@@ -36,6 +36,11 @@ theorem Linked.keeps (h : Linked p m) (keep : H.Keeps rs m heap)
     exact p.protectedCode _ ((h k).2.2 i lt).2 (H.usable _ _ free).2.2)
     (fun r mem => (own r mem).apart (h k).2) (h k).1, (h k).2⟩
 
+/-- Stores to writable ranges preserve the code. -/
+theorem Linked.changes (h : Linked p m) (keep : Changes rs m heap)
+    (own : ∀ r ∈ rs, UserSpan p.writable r.1 r.2) : Linked p heap := fun k =>
+  ⟨keep.mapped (fun r mem => (own r mem).apart (h k).2) (h k).1, (h k).2⟩
+
 /-- Checked instructions preserve the code. -/
 theorem Linked.trace {s t : State} (h : Linked p s.mem) (path : CheckedTrace p s t) :
     Linked p t.mem := fun k =>

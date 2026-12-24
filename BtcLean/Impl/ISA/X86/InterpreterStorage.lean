@@ -135,4 +135,20 @@ theorem Stage.fill (fixed : EvalFixed p H lib S base start fs E)
       fun r mem => ⟨E.range, List.mem_append_left _ List.mem_cons_self, E.slots fit r mem⟩⟩)
     (h.work.changes keep inside)
 
+/-- memmove from the body fills a temporary block. -/
+theorem Stage.copy (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine k u.mem n old room last out cap rows ((a, j) :: temp))
+    (call : Calling E.sp fs g m (HeapService.move).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (short : j < 2 ^ 47) (dst : u.regs 7 = a) (from_ : u.regs 6 = src)
+    (count : u.regs 2 = word j) (read : UserSpan p.readable src j) (away : Apart S (src, j))
+    (next : ∀ v, CallSite E.sp fs g back v → v.regs 0 = a →
+      Changes ((a, j) :: spots E.sp [(18446744073709547512#64, 4096)]) u.mem v.mem →
+      ShaReply.argument v.mem a (word j) = ShaReply.argument u.mem src (word j) →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((a, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  copyBlock fixed.ses fixed.frame (by decide) (by decide) call df user h.work short dst from_ count
+    ⟨(a, j), List.mem_append_left _ (by simp [stageBlocks]), .refl⟩ read away
+    fun v site block keep data _ => next v site block keep data
+      (h.fill (os := [(18446744073709547512#64, 4096)]) fixed keep low_gap (by decide))
+
 end BtcLean.Impl.ISA.X86.Interpreter

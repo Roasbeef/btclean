@@ -52,15 +52,19 @@ structure Stage {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base st
   trail : ∃ news, HeapTrail H E.ranges start m news ∧
     ∀ b ∈ stageBlocks old room out cap rows temp, b ∈ news
 
-/-- The slots that hold the state. -/
-def stageSlots : List (Word × Nat) :=
-  [(66#64, 1), (68#64, 4), (72#64, 8), (88#64, 8), (96#64, 4), (104#64, 4), (112#64, 4),
-    (120#64, 48), (168#64, 4), (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4),
-    (288#64, 24)]
+/-- The slots that no handler changes before the state is restored. -/
+def coreSlots : List (Word × Nat) :=
+  [(66#64, 1), (68#64, 4), (72#64, 8), (88#64, 8), (96#64, 4), (104#64, 4), (120#64, 48),
+    (168#64, 4), (320#64, 24), (1784#64, 8), (1800#64, 56), (100#64, 4), (288#64, 24)]
+
+/-- The slots that hold the state. The first one says that no conditional is
+open. The push handler uses it for a moment. -/
+def stageSlots : List (Word × Nat) := (112#64, 4) :: coreSlots
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m heap : Memory} {fs old out : Word} {E : EvalCall} {mine rest temp more : List (Word × Nat)}
-  {rs os : List (Word × Nat)} {k j n room cap : Nat} {last : List UInt8} {rows : List StackRow}
+  {base start m heap : Memory} {fs old out : Word} {E : EvalCall}
+  {mine rest temp more rs os : List (Word × Nat)} {k j n room cap : Nat} {last : List UInt8}
+  {rows : List StackRow}
 
 /-- Every slot of the frame is in the range of the function. -/
 theorem EvalCall.slot (E : EvalCall) (o : Word) (n : Nat)
@@ -79,14 +83,47 @@ theorem EvalCall.slots (E : EvalCall)
   exact E.slot o.1 o.2 (fit o own)
 
 /-- The constant variables lie in the slots of the state. -/
-private theorem cells_slots : ∀ o ∈ cellSlots E.cells,
-    ∃ z ∈ stageSlots, (o.1 - z.1).toNat + o.2 ≤ z.2 := by
-  simp only [cellSlots, EvalCall.cells, List.map_cons, List.map_nil]
-  decide
+private theorem cells_slots : ∀ v ∈ E.cells, v = (112#64, 4, 4294967295#64) ∨
+    ∃ z ∈ coreSlots, (v.1 - z.1).toNat + v.2.1 ≤ z.2 := by
+  simp only [EvalCall.cells, List.forall_mem_cons, true_or, true_and]
+  simp only [List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_⟩ <;> exact .inr (by decide)
+
+/-- Fewer requests are needed than the state allows. -/
+theorem Stage.fewer (h : Stage H S base start E mine (k + j) m n old room last out cap rows temp) :
+    Stage H S base start E mine k m n old room last out cap rows temp :=
+  { h with work := h.work.fewer }
 
 /-- The slots of the state are part of the shared stack. -/
 theorem stageSlots_fit : ∀ o ∈ stageSlots, (o.1 + 65760#64).toNat + o.2 ≤ 67616 := by
   decide
+
+/-- The local variables and the payload survive steps that miss their slots. -/
+theorem Stage.locals (h : Stage H S base start E mine k m n old room last out cap rows temp)
+    (fixed : EvalFixed p H lib S base start fs E) (keep : H.Keeps rs m heap)
+    (slots : ∀ r ∈ rs, ∀ z ∈ spots E.sp coreSlots, Apart r z)
+    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64)
+    (blocks : ∀ r ∈ rs, ∀ b ∈ scriptBlocks old room, Apart r b) :
+    Cells heap E.sp E.cells ∧ readLE heap (E.sp + 100#64) 4 = word n ∧
+      ByteVector heap (E.sp + 288#64) old room last := by
+  have slotOwned (o : Word) (n : Nat) (fit : (o + 65760#64).toNat + n ≤ 67616) :
+      H.Owned m (E.sp + o) n :=
+    h.work.owned (r := (E.sp + o, n)) ⟨S, List.mem_cons_self, fixed.frame.slot o n fit⟩
+  refine ⟨fun v mem => ?_,
+    (keep.read (slotOwned 100#64 4 (by decide)) (Clear.apart (r := (E.sp + 100#64, 4))
+      fun r mem => slots r mem _ (List.mem_map.mpr ⟨(100#64, 4), by decide, rfl⟩))).trans h.count,
+    h.payload.keeps keep (slotOwned 288#64 24 (by decide))
+      (fun b mem => Heap.block_owned (h.work.live b (by simp [stageBlocks, mem])))
+      (fun r mem => slots r mem _ (List.mem_map.mpr ⟨(288#64, 24), by decide, rfl⟩)) blocks⟩
+  rcases cells_slots v mem with rfl | ⟨z, own, fits⟩
+  · exact cond
+  have part : Part (E.sp + v.1, v.2.1) (E.sp + z.1, z.2) := .offsets fits
+  refine (keep.read ?_ (Clear.apart (r := (E.sp + v.1, v.2.1)) fun r mem' =>
+    (slots r mem' (E.sp + z.1, z.2) (List.mem_map.mpr ⟨z, own, rfl⟩)).mono_right part)).trans
+      (h.cells v mem)
+  exact h.work.owned (r := (E.sp + v.1, v.2.1)) ⟨S, List.mem_cons_self,
+    part.trans (fixed.frame.slot z.1 z.2 (stageSlots_fit z (List.mem_cons_of_mem _ own)))⟩
 
 /-- Steps that miss the slots, the headers and the blocks of the payload
 and of the elements keep the state. They may add or remove temporary
@@ -103,27 +140,20 @@ theorem Stage.after (h : Stage H S base start E mine k m n old room last out cap
     Stage H S base start E rest j heap n old room last out cap rows more := by
   have owned (b : Word × Nat) (mem : b ∈ stageBlocks old room out cap rows temp) :
       H.Owned m b.1 b.2 := Heap.block_owned (h.work.live b (List.mem_append_left _ mem))
-  have slotOwned (o : Word) (n : Nat) (fit : (o + 65760#64).toNat + n ≤ 67616) :
-      H.Owned m (E.sp + o) n :=
-    h.work.owned (r := (E.sp + o, n)) ⟨S, List.mem_cons_self, fixed.frame.slot o n fit⟩
-  have cellParts := spots_parts (sp := E.sp) (cells_slots (E := E))
-  refine ⟨h.cells.keeps keep (fun q mem => ?_) (fun r mem q mem' => ?_),
-    (keep.read (slotOwned 100#64 4 (by decide)) (Clear.apart (r := (E.sp + 100#64, 4))
-      fun r mem => slots r mem _ (List.mem_map.mpr ⟨(100#64, 4), by decide, rfl⟩))).trans h.count,
-    h.payload.keeps keep (slotOwned 288#64 24 (by decide))
-      (fun b mem => owned b (List.mem_append_left _ mem))
-      (fun r mem => slots r mem _ (List.mem_map.mpr ⟨(288#64, 24), by decide, rfl⟩))
-      (fun r mem b mem' => blocks r mem b (List.mem_append_left _ mem')),
+  have cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64 := by
+    refine (keep.read ?_ (Clear.apart (r := (E.sp + 112#64, 4)) fun r mem =>
+      slots r mem _ (List.mem_map.mpr ⟨_, List.mem_cons_self, rfl⟩))).trans
+        (h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells]))
+    exact h.work.owned (r := (E.sp + 112#64, 4))
+      ⟨S, List.mem_cons_self, fixed.frame.slot 112#64 4 (by decide)⟩
+  obtain ⟨cells, count, payload⟩ := h.locals fixed keep
+    (fun r mem z mem' => slots r mem z (List.mem_cons_of_mem _ mem')) cond
+    fun r mem b mem' => blocks r mem b (List.mem_append_left _ mem')
+  exact ⟨cells, count, payload,
     h.stack.after keep (h.work.owned (r := (E.vec, 24)) ⟨S, List.mem_cons_self, fixed.inside⟩)
       (fun b mem => owned b (List.mem_append_right _ (List.mem_append_left _ mem))) header front
       (fun r mem b mem' => blocks r mem b (List.mem_append_right _ mem')),
     h.short, work, trail⟩
-  · obtain ⟨z, mem', part⟩ := cellParts q mem
-    obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem'
-    exact h.work.owned ⟨S, List.mem_cons_self,
-      part.trans (fixed.frame.slot o.1 o.2 (stageSlots_fit o own))⟩
-  · obtain ⟨z, mem'', part⟩ := cellParts q mem'
-    exact (slots r mem z mem'').mono_right part
 
 /-- Stores may also change temporary blocks and the unused part of the outer
 block. -/
