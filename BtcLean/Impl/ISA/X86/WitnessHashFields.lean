@@ -47,7 +47,7 @@ def ctxAt : Word := 512#64
 
 /-- A store in the block keeps the mapped routine. -/
 theorem Env.kept (h : Env p sp m) (o v : Word) (n : Nat)
-    (fit : (o + 4104#64).toNat + n ≤ 4896) :
+    (fit : (o - below.1).toNat + n ≤ 4896) :
     Mapped here coreAMD64SignatureHash (storeLE n m (sp + o) v) :=
   h.text.1.afterStore n v (codeAway (h.store o n fit) h.text.2)
 

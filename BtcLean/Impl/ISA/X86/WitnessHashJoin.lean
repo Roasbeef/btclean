@@ -124,24 +124,6 @@ structure Returned (sp dst : Word) (hash : List UInt8) (s u : State) : Prop wher
   /-- Only the result and the routine's stack have changed. -/
   mem : Changes [(dst, 32), (sp + below.1, 4896)] s.mem u.mem
 
-/-- Writes at offsets inside the block change only the block. -/
-theorem spots_block {os : List (Word × Nat)} (h : Changes (rs ++ spots sp os) m heap)
-    (fit : Within os) : Changes (rs ++ [(sp + below.1, 4896)]) m heap := by
-  intro y gap
-  have outside : 4896 ≤ (y - (sp + below.1)).toNat :=
-    gap (sp + below.1, 4896) (List.mem_append_right _ (List.mem_singleton.mpr rfl))
-  have zero : y + BitVec.ofNat 64 0 = y := BitVec.add_zero y
-  have away : Away sp y 1 := by
-    intro j lt
-    obtain rfl : j = 0 := by omega
-    rw [zero]
-    exact outside
-  refine h y fun q mem => ?_
-  rcases List.mem_append.mp mem with mem | mem
-  · exact gap q (List.mem_append_left _ mem)
-  · have := away.clear fit q mem 0 Nat.one_pos
-    rwa [zero] at this
-
 /-- With the guard intact the epilogue returns to the caller. -/
 theorem finish {link fs : Word} {g : Nat → Word} {f : Flags}
     (held : Kept m sp (readLE m (fs + 40) 8) s.regs)

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.WitnessHashCopy
+import BtcLean.Impl.ISA.X86.WitnessHashOperands
 import BtcLean.Impl.ISA.X86.WitnessHashFields
 
 /-!

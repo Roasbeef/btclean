@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.CoreShaEntry
+import BtcLean.Impl.ISA.Core.Bip143.OutputBytes
 import BtcLean.Impl.ISA.X86.CoreShaBack
 import BtcLean.Impl.ISA.Core.ShaAbsorb
 import BtcLean.Impl.ISA.Changes
@@ -32,23 +33,7 @@ open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Serialize
-
-/-- The script length encoded by a prevector header. Lengths above 28
-use the external form with a bias of 29. -/
-def scriptLength (m : Memory) (obj : Word) : Nat :=
-  let size := (readLE m (obj + 28) 4).toNat
-  if size ≤ 28 then size else size - 29
-
-/-- The script bytes start in the header or at its external pointer. -/
-def scriptData (m : Memory) (obj : Word) : Word :=
-  if (readLE m (obj + 28) 4).toNat ≤ 28 then obj else readLE m obj 8
-
-/-- The bytes that the output serializer appends for the amount in RSI
-and the script object in RDX. -/
-def outputBytes (m : Memory) (amount obj : Word) : List UInt8 :=
-  Codec.encode (UInt64.ofBitVec amount) ++
-    CompactSize.encode (UInt64.ofNat (scriptLength m obj)) ++
-    ShaReply.argument m (scriptData m obj) (word (scriptLength m obj))
+open Core.Bip143 (scriptLength scriptData outputBytes)
 
 /-- A source range can be read and overlaps nothing that the call writes. -/
 def Source (p : Permissions) (s : State) (a : Word) (n : Nat) : Prop :=

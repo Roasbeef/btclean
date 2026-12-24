@@ -25,24 +25,6 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {sp fs : Word} {m heap : Memory}
 
-/-- A bound on the changed ranges carries over to ranges that enclose them. -/
-theorem spots_cover {os qs : List (Word × Nat)} (h : Changes (spots sp os) m heap)
-    (inside : ∀ q ∈ os, ∃ r ∈ qs, (q.1 - r.1).toNat + q.2 ≤ r.2) :
-    Changes (spots sp qs) m heap := by
-  intro y gap
-  refine h y fun q mem => ?_
-  obtain ⟨o, listed, rfl⟩ := List.mem_map.mp mem
-  obtain ⟨r, own, fits⟩ := inside o listed
-  have outside := gap (sp + r.1, r.2) (List.mem_map.mpr ⟨r, own, rfl⟩)
-  have apart : DisjointRead (sp + r.1) r.2 y 1 := by
-    intro j lt
-    obtain rfl : j = 0 := by omega
-    simpa using outside
-  have := apart.storeField (o.1 - r.1).toNat o.2 fits 0 (by decide)
-  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc, BitVec.add_comm r.1,
-    BitVec.sub_add_cancel] at this
-  simpa using this
-
 /-- The ranges changed on the way to the main constructor. -/
 def selecting : List (Word × Nat) := [below, hashes, (368#64, 32), (400#64, 104)]
 

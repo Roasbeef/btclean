@@ -1,13 +1,12 @@
-import BtcLean.Impl.ISA.X86.WitnessHashFrame
+import BtcLean.Impl.ISA.Changes
 import BtcLean.Impl.ISA.SerializerAmount
 import BtcLean.Script.Sighash.WitnessV0
 
 /-!
-  # Moving 32-byte hashes with vector registers
+  # Moving 32-byte hashes by words
 
-  SignatureHash copies each cached hash with two 16-byte loads and two
-  aligned stores. The machine model splits those into eight-byte words.
-  Clearing a hash stores four zero words in the same way.
+  SignatureHash copies and clears its local hashes with four eight-byte
+  words. On x86-64 each vector load or store counts as two of them.
 
   Checked claims:
   * Four copied words give the destination the source's 32 bytes.
@@ -15,7 +14,7 @@ import BtcLean.Script.Sighash.WitnessV0
   * Neither changes a byte outside the 32-byte destination.
 -/
 
-namespace BtcLean.Impl.ISA.X86.Eval.WitnessHash
+namespace BtcLean.Impl.ISA.Core.Bip143
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -115,4 +114,4 @@ theorem put32_changes (m : Memory) (a w0 w1 w2 w3 : Word) :
     (Changes.store (off := 16) mem (by decide) rfl _ _)).trans
     (Changes.store (off := 24) mem (by decide) rfl _ _)
 
-end BtcLean.Impl.ISA.X86.Eval.WitnessHash
+end BtcLean.Impl.ISA.Core.Bip143
