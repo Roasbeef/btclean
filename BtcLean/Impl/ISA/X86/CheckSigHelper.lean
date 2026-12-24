@@ -83,7 +83,8 @@ theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H
       (ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version))
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
       (Spend.checkSigAnswer flags ctx version code sig key) v →
-      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) → Served p lib post v) :
+      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) →
+      (∀ x, H.taken u.mem x → H.taken v.mem x) → Served p lib post v) :
     Served p lib post u := by
   have frame : StackFrame (stackRange sp) 65536 184 sp := ⟨r.room.aligned, .refl⟩
   have ses : Session p H lib (stackRange sp) u.mem u.fsBase :=
@@ -200,8 +201,9 @@ theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H
       ⟨pc7, top7, fun _ _ => rfl, tls7, path7.direction.trans df6⟩ own7 linkClear link7 r.user
       fun v site bit work => next v ⟨site, ?_, work.room, true,
         ctx.checkEcdsa sig key (Script.ecdsaScriptCode version code sig) version, ?_, by simp,
-        fun _ => ?_, ?_⟩ fun b n pos old =>
-          work.older b n pos ((Heap.same_store r.outOwn).2.1 ▸ old))
+        fun _ => ?_, ?_⟩ (fun b n pos old =>
+          work.older b n pos ((Heap.same_store r.outOwn).2.1 ▸ old)) fun x own =>
+            work.old ((Heap.same_store r.outOwn).1 ▸ own))
     · refine (work.unpoke r.outOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(out, 1), by simp, .refl⟩⟩
@@ -225,7 +227,8 @@ theorem evalChecksigLive {ctx : SpendContext} (cover : lib.Covers (heapLibrary H
       (Heap.same_store r.errOwn).1 ▸ r.link i lt
     refine leaveHelper ses4 frame r.room h4 site4 own4 linkClear link4 r.user
       fun v site bit work => next v ⟨site, ?_, ?_, false, false, ?_, fun _ => ?_, by simp, ?_⟩
-        fun b n pos old => work.older b n pos ((Heap.same_store r.errOwn).2.1 ▸ old)
+        (fun b n pos old => work.older b n pos ((Heap.same_store r.errOwn).2.1 ▸ old)) fun x own =>
+          work.old ((Heap.same_store r.errOwn).1 ▸ own)
     · refine (work.unpoke r.errOwn).parts ?_
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
       exact ⟨⟨_, by simp, .refl⟩, ⟨(err, 4), by simp, .refl⟩⟩
@@ -251,6 +254,6 @@ theorem evalChecksig {ctx : SpendContext} (cover : lib.Covers (heapLibrary H))
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
       (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
     Served p lib post u :=
-  evalChecksigLive cover r check fun v answered _ => next v answered
+  evalChecksigLive cover r check fun v answered _ _ => next v answered
 
 end BtcLean.Impl.ISA.X86.CheckSig

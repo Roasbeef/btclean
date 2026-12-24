@@ -71,7 +71,8 @@ theorem checkSigLive (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (Core
     (spend : Spending p H (stackRange sp) u.mem checker table tx cache ctx version)
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
       (Spend.checkSigAnswer flags ctx version code sig key) v →
-      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) → Served p lib post v) :
+      (∀ b n, 0 < n → H.block u.mem b n → H.block v.mem b n) →
+      (∀ x, H.taken u.mem x → H.taken v.mem x) → Served p lib post v) :
     Served p lib post u := by
   obtain ⟨sp, rfl⟩ : ∃ x, sp = x + 224#64 := ⟨sp - 224#64, (BitVec.sub_add_cancel _ _).symm⟩
   have outer : StackFrame (stackRange (sp + 224#64)) 65536 184 (sp + 224#64) :=
@@ -102,6 +103,6 @@ theorem checkSig (heap : lib.Covers (heapLibrary H)) (sha : lib.Covers (CoreSha.
     (next : ∀ v, Answered H sp u.fsBase err out (readLE u.mem (sp + 184#64) 8) u.regs k u.mem
       (Spend.checkSigAnswer flags ctx version code sig key) v → Served p lib post v) :
     Served p lib post u :=
-  checkSigLive heap sha secp faithful r spend fun v answered _ => next v answered
+  checkSigLive heap sha secp faithful r spend fun v answered _ _ => next v answered
 
 end BtcLean.Impl.ISA.X86.CheckSig
