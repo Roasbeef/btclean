@@ -67,7 +67,7 @@ theorem hashEnter (linked : Linked p m) (room : StackRoom p 0 32 0 sp)
   have farther := Counts.same (n := code.length + 29) (k := 52) (by omega) (by decide)
   rcases own.object with ⟨size, inline, rfl⟩ | ⟨size, ptr⟩
   · replace size : readLE m (script + 28#64) 4 = word code.length := size
-    x86_steps 2 linked ex room [top, obj, StackReads.foreign away, canary,
+    x86_steps 2 linked ex room [top, obj, canary,
       StackReads.foreign a28, size, Counts.low (n := code.length) (by omega), Counts.low28,
       Counts.value (show code.length < 2 ^ 64 by omega),
       Counts.inline (show code.length < 2 ^ 64 by omega), inline, decide_true, Bool.not_true,
@@ -84,13 +84,14 @@ theorem hashEnter (linked : Linked p m) (room : StackRoom p 0 32 0 sp)
     · have test : (word code.length == 23#64) = false := exact.trans (decide_eq_false fits)
       x86_steps 1 linked ex room [fits, low, low23, test, Bool.false_eq_true, ↓reduceIte] 35
       refine ⟨by dsimp only; decide, _, .refl, by dsimp only, rfl, rfl,
-        fun no => absurd no (by simp), by simp [calleeSaved, put_apply], by dsimp only; spot_changes, ?_⟩
+        fun no => absurd no (by simp), by simp [calleeSaved, put_apply],
+        by dsimp only; spot_changes, ?_⟩
       simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
         and_true]
       stack_reads
       exact ⟨trivial, link⟩
   · replace size : readLE m (script + 28#64) 4 = word (code.length + 29) := size
-    x86_steps 2 linked ex room [top, obj, StackReads.foreign away, canary,
+    x86_steps 2 linked ex room [top, obj, canary,
       StackReads.foreign a28, size, Counts.low (n := code.length + 29) (by omega), Counts.low28,
       Counts.value (show code.length + 29 < 2 ^ 64 by omega),
       Counts.inline (show code.length + 29 < 2 ^ 64 by omega), Counts.biased, Bool.not_false,
@@ -113,7 +114,8 @@ theorem hashEnter (linked : Linked p m) (room : StackRoom p 0 32 0 sp)
         farther.trans (decide_eq_false (by omega))
       x86_steps 1 linked ex room [fits, low, low52, test, Bool.not_false, ↓reduceIte] 35
       refine ⟨by dsimp only; decide, _, .refl, by dsimp only, rfl, rfl,
-        fun no => absurd no (by simp), by simp [calleeSaved, put_apply], by dsimp only; spot_changes, ?_⟩
+        fun no => absurd no (by simp), by simp [calleeSaved, put_apply],
+        by dsimp only; spot_changes, ?_⟩
       simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
         and_true]
       stack_reads
@@ -196,7 +198,8 @@ private theorem hashBytes_eq (own : ScriptAt p m script data code) (len : code.l
     show data + 22#64 = data + word 22 from rfl, three]
   congr 1
   have test (x y : UInt8) : (x.toBitVec = y.toBitVec) = (x = y) := by rw [UInt8.toBitVec_inj]
-  simp only [Script.isPayToScriptHash, len, List.getElem?_eq_getElem (show 0 < code.length by omega),
+  simp only [Script.isPayToScriptHash, len,
+    List.getElem?_eq_getElem (show 0 < code.length by omega),
     List.getElem?_eq_getElem (show 1 < code.length by omega),
     List.getElem?_eq_getElem (show 22 < code.length by omega), Bool.and_eq_true, beq_iff_eq,
     Option.some.injEq, true_and, and_assoc, eq_iff_iff]
