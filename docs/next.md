@@ -148,8 +148,8 @@ Script supplies its own verdict and the last step compares the two.
    [`OpCheckSigAgree`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean)
    discharges the old hypothesis `KeyRuns`.
 4. Exhibit a state that meets `KeyEntry` and one that meets `HashEntry` on
-   btcd RV64. Until then nothing in Lean shows that the premises can hold
-   together. Then P2PK with an empty signature.
+   btcd RV64. `exists_services` settles the runtime contracts. Nothing in
+   Lean shows yet that the memory premises can hold with them. Then P2PK with an empty signature.
 5. **P2SH on btcd RV64 is done for one-key and key-hash redeem scripts.**
    [`arriveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashArrive.lean) runs the
    pushes, the saved stack, HASH160 and EQUAL, up to the first opcode of the
@@ -173,6 +173,8 @@ Script supplies its own verdict and the last step compares the two.
      key-hash theorem adds
      [`Concats`](../BtcLean/Impl/ISA/RV64/GoConcat.lean) for
      `runtime.concatstring2`, which builds the EQUALVERIFY error text.
+     [`exists_services`](../BtcLean/Impl/ISA/RV64/GoRuntimeExists.lean) shows
+     that one library and one heap view meet all of these contracts at once.
    * `HashEntry.later` states the memory facts of the caller for every engine
      that the constructor may return. No concrete state meets it yet.
 

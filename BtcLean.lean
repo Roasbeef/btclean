@@ -9194,3 +9194,8 @@ import BtcLean.Impl.ISA.RV64.ScriptHashVerifyCode
 import BtcLean.Impl.ISA.RV64.ScriptHashVerifyFail
 import BtcLean.Impl.ISA.RV64.ScriptHashVerifyPop
 import BtcLean.Impl.ISA.RV64.ScriptHashVerifying
+import BtcLean.Impl.ISA.GoBumpStrict
+import BtcLean.Impl.ISA.RV64.GoRuntime
+import BtcLean.Impl.ISA.RV64.GoRuntimeAlloc
+import BtcLean.Impl.ISA.RV64.GoRuntimeCalls
+import BtcLean.Impl.ISA.RV64.GoRuntimeExists
