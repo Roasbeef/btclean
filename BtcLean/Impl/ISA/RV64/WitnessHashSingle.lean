@@ -96,7 +96,8 @@ theorem single {tx row data : Word} {i : Nat} {out : TxOut} (env : Env p sp m)
     fun t2 h2 => ?_
   have e2 := env.within h2.mem inside
   refine h2.finalize w (pairFinalize h2.toPoint e2 rfl) (buffer_changes _ _)
-    (by simp [spots, pairing]) (clearSpot sp 400#64 104 (by decide)) buf gap low (by decide) fun t3 h3 d3 => ?_
+    (by simp [spots, pairing]) (clearSpot sp 400#64 104 (by decide)) buf gap low
+    (by decide) fun t3 h3 d3 => ?_
   have e3 := env.within h3.mem inside
   let os : List (Word × Nat) := [below, (400#64, 104)]
   have sub {a b : Memory} (c : Changes (spots sp os) a b) : Changes (spots sp pairing) a b :=

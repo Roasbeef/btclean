@@ -37,7 +37,7 @@ def holding (g : Nat → Word) (dst : Word) : Nat → Word := put g 8 dst
 
 /-- The result pointer is loaded from local offset 56 and passed to
 memset with a length of 32. -/
-theorem clearSite (h : Point sp m rs g 1644#64 t) (env : Env p sp t.mem)
+theorem wipeSite (h : Point sp m rs g 1644#64 t) (env : Env p sp t.mem)
     (slot : readLE t.mem (sp + 56#64) 8 = dst) :
     CheckedArrives p t (fun u =>
       Call .fill sp (holding g dst) t.mem dst 1662#64 u ∧ u.regs 12 = 32#64) := by
@@ -147,7 +147,7 @@ theorem hashed (env : Env p sp m) (h : At sp m g bytes 1644#64 t)
   have slot0 : readLE t.mem (sp + 56#64) 8 = dst :=
     (h.mem.read (clearSpot sp 56#64 8 (by decide))).trans slot
   refine (h.toPoint.rebase (storing sp dst)).fill env0 w0.own w0.low
-    (clearSite h.toPoint env0 slot0) Changes.refl (by simp [storing]) low (by decide)
+    (wipeSite h.toPoint env0 slot0) Changes.refl (by simp [storing]) low (by decide)
     fun t0 h0 delta => ?_
   have data := h.data.changes delta (qs := _) (by
     intro r mem
