@@ -2,6 +2,279 @@
 
 [Code tour](code-tour.md) · [Wiki index](../wiki/) · [Verification ladder](../wiki/verification-ladder.md) · [ISA models](../wiki/isa-models.md) · [ARM64 design note](arm64.md)
 
+## ISA handoff, December 24, 2026 (UTC)
+
+**Paused at the user's request.** Resume on `isa-p2pkh-rattle` in
+`Roasbeef/btclean`. The last proof commit is
+`cecc33c39c993e3637192779d311513230caa1e7`. The next job is to replay
+that tree, then connect the RV64 Core returns for **two empty pushes and
+a matching key hash**. All 21 queued patches and the 13 remaining RV64
+modules are in Git. There is nothing to apply from the previous scratch
+trees. This branch is local. No push, PR or hosted CI run is part of
+this checkpoint.
+
+The target remains four Lean refinements to
+`BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
+theorem for the same input. Each binary must return in finitely many
+checked, fault-free steps with the caller's frame intact. This includes
+btcd constructor errors. The current theorems cover specific families
+of spends. General Script agreement is open.
+
+### Read this first
+
+| Spend or observation | What the committed proofs establish | Where to start |
+| --- | --- | --- |
+| Two complete data pushes, signature 0 to 520 bytes, key 1 to 520 bytes | Both btcd and both Core calls agree with Script on acceptance and rejection, including the public return and error observations. | [`agree_pushedKeyHash_four_of_reads`](../BtcLean/Impl/ISA/Spend/KeyHashPushedFour.lean) |
+| Two complete data pushes, each 0 to 520 bytes | Both btcd calls agree with Script. This includes all four empty encodings of either argument. | [`agree_go_boundedKeyHash_of_reads`](../BtcLean/Impl/ISA/Spend/KeyHashGoBounded.lean) |
+| Empty key, arbitrary bounded signature | The independent rule rejects for every flag set. Both btcd binaries agree on the first error under the flag condition below. | [Script rule](../BtcLean/Impl/ISA/Spend/KeyHashZeroKey.lean), [error fields](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyErrors.lean) |
+| Empty key, commitment differs from `HASH160([])` | Core RV64 runs from the loaded VerifyScript caller through RET. The caller observes zero, restored registers and error 11. | [`zeroKeyTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceAll.lean) |
+| Empty key, commitment equals `HASH160([])` | Core RV64 reaches the linked EvalChecksig entry. When the signature is empty too, separate lemmas cover the checker, both pops and returns through error 2. The selected-input theorem still ends at helper entry. | [Entry](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigTrace.lean), [helper return](../BtcLean/Impl/ISA/RV64/VerifyBothNullResult.lean), [verifier return](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultReturned.lean) |
+| Empty key on Core x86-64 | A selected public return is still missing on both comparison branches. The positive-key proof supplies a reference for the caller layout. | [Core x86-64](../BtcLean/Impl/ISA/X86/VerifySavedPairShapePublic.lean) |
+
+The two-push results live in `BtcLean.Impl.ISA.Spend.FlaggedConstructors`.
+Read the statement before reusing a theorem. The transaction belongs to a
+block within the weight limit. The spent coins follow input order, their
+count equals the input count and both indexed lookups succeed. The spent
+output has the exact P2PKH locking script with a 20-byte commitment.
+WITNESS implies P2SH in the joint theorems. The P2SH flag can trigger a
+saved stack copy even though the output is P2PKH.
+
+For the two reads we need `Parses` as well as
+`Token.readAll scriptSig = [signature, key]`. A failed third read could
+otherwise leave the same prefix. The [bounded reader](../BtcLean/Impl/ISA/Spend/KeyHashBoundedReads.lean)
+checks the data-push opcodes through 78. OP_0, PUSHDATA1, PUSHDATA2
+and PUSHDATA4 can all encode an empty payload. Keep the original opcode
+and width. [The fixtures](../Tests/P2pkhBoundedReads.lean) cover 25
+pairs, length boundaries at 75/76, 255/256 and 520/521, truncation,
+non-push opcodes and surplus tokens.
+
+The malformed-input proof is separate.
+[`Spend.Candidate.agree_four_of_weight`](../BtcLean/Impl/ISA/Spend/CandidateFour.lean)
+covers a failed token read after 0 to 1,000 complete nonempty pushes
+of at most 520 bytes each. Both scripts fit in 10,000 bytes. The locking
+script can have any contents, including the 23-byte P2SH case.
+Core reports 15. btcd reports 48 for an active P2SH match and 27
+otherwise. The [23-byte regressions](../Tests/P2shMalformed.lean) exercise
+that distinction. The separate Rattle suffix proof has a narrower domain.
+
+### Which values the callers actually read
+
+| Caller | Return PC | Verdict observation |
+| --- | --- | --- |
+| btcd RV64 | `0x5000` | A nil interface has a zero type word in register 11 for NewEngine, 10 for Execute. The error data pointer is in 12 or 11 respectively. |
+| btcd x86-64 | `0x5000` | The type word is in register 3 for NewEngine, 0 for Execute. The data pointer is in 1 or 3 respectively. |
+| Core RV64 | `0x6200` | Register 10 equals one on success. Read four bytes of script status at `0x4000`. |
+| Core x86-64 | `0x5000` | Register 0 equals one on success. Read four bytes at `flagRegisters flags 9`. |
+
+These addresses describe the proof callers. For a nonempty key,
+`FourPushedKeyHashObserved.readbacks` and `.status` retain the actual
+observations. `agree_pushedKeyHash_four_with` accepts a faithful object
+representation and scratch choice. The reader corollary instantiates
+the concrete point and pair representations and zero scratch.
+
+For empty keys [`go_zeroKey_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyAgreement.lean)
+fixes the constructor states before quantifying over the independent
+service scratch choices. [`agree_go_zeroKey_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyObserved.lean)
+exhibits both caller states. `GoZeroKeyObserved.errors` and `.sameError`
+read the error codes and description lengths. The binaries have different
+addresses for some of the same descriptions.
+
+1. WITNESS enabled with a nonempty witness returns constructor error 63.
+2. A mismatched key hash returns EQUALVERIFY error 21 in Execute.
+3. On a match, a nonempty signature with DERSIG enabled takes its
+   [classified DER error](../BtcLean/Impl/ISA/Spend/ZeroKeyFault.lean)
+   only if the encoding check fails. A permitted encoding still reaches
+   [key parsing](../BtcLean/Impl/ISA/RV64/EngineWitnessZeroKeyParseDer.lean).
+4. The remaining cases end in ErrEvalFalse, code 10. An empty signature
+   skips the DER check.
+
+### The next RV64 proof, in dependency order
+
+Use `BtcLean.Impl.ISA.RV64.VerifySplitFixture.Flagged` and its sibling
+`KeyHash`. Work on the match with `signature.data = []` first. The
+signature and key are both null vectors here. The independent rule
+already supplies the false verdict. Derive the machine outcome from the
+actual states before comparing the two.
+
+1. Start from [`zeroKeySigCall_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigSelected.lean).
+   Keep `ZeroKeyHashEntry` and the universal continuation over the
+   admitted digest and comparison replies. Use `ZeroKeyCheckSigThrough.extend`
+   to carry the next observation. [`zeroKeySigTrace_of_weight`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeySigTrace.lean)
+   is the concrete witness. The call PC is `coreRV64EvalCheckSigBase`
+   and register 1 links back to `coreRV64EvalScriptBase + 7352`.
+   Preserve the same `s`, `w`, `z` and `call`, the body readback, input
+   index and witness. The entry exposes the witness at `s.regs 18`.
+   Use the locking caller's `lock.witness` fact to identify `0x4900`
+   before dropping the entry evidence.
+2. Apply [`ZeroKeySigCall.bothResult`](../BtcLean/Impl/ISA/RV64/VerifyBothNullResult.lean).
+   The [empty interval check](../BtcLean/Impl/ISA/RV64/VerifyBothNullStart.lean)
+   compares the header pointers before any payload read.
+   [`NullSigCall.finishEmptyKey`](../BtcLean/Impl/ISA/RV64/VerifyBothNullReturn.lean)
+   gets a false checker result. EvalChecksig itself succeeds and writes
+   zero at `child sp + 202`. Keep the returned frame and witness.
+3. Use [`VectorFramedResult.selectBothNull`](../BtcLean/Impl/ISA/RV64/VerifyBothNullConsume.lean).
+   The null key skips the delete and the following reload. The next
+   instruction is at offset **7402**, with the bounds in registers
+   13 and 15. A nonempty key resumes at 7398. Both empty operands pop
+   without a delete. Carry the actual false selection into
+   [`ZeroKeyResultDepth.of_selected`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultDepth.lean).
+4. [`ZeroKeyResultDepth.exit`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultExit.lean)
+   returns from EvalScript successfully with a singleton false item
+   and status zero. [`ZeroKeyResultExit.reject`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyResultTest.lean)
+   reads that item. `ZeroKeyResultExit.finishFalse` expects a proved exit,
+   a 20-byte commitment and a signature length bound. It releases the
+   optional saved copy and the active array, restores the caller and
+   returns zero with error **2**. Error **11** belongs to the earlier
+   mismatch branch.
+5. Compose these intervals through the same caller and service replies.
+   [`ZeroKeyTrace`](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTrace.lean)
+   uses `zeroKeyReply` for allocation, release, fill and move. Four
+   hash method calls and the comparison have separate contracts.
+   Account for [`NullDeletePath`](../BtcLean/Impl/ISA/RV64/VerifyKeyHashNullEncodingSite.lean),
+   the builder, FindAndDelete and the checker return. Check each move
+   against the service used at that site. Preserve the actual stack
+   objects, read back the return PC, registers and status, and prove
+   agreement for the original indexed input. Follow the
+   [mismatch trace](../BtcLean/Impl/ISA/RV64/VerifyZeroKeyTraceAll.lean)
+   for the shape of the outer theorem.
+
+Then handle a nonempty signature with an empty key. Split strict DER
+failure before the checker from the route that reaches key rejection.
+Only the signature can own payload storage. `ZeroKeyRemoval` names the
+permitted removal. Its definition alone supplies no execution. Repeat
+both comparison cases on Core x86-64, then join the two Core results
+with `agree_go_boundedKeyHash_of_reads`. Require both caller-owned Core
+status words, both btcd error interfaces and all four return PCs.
+Do not silently restrict the key back to a positive length.
+
+### Commit and verification ledger
+
+| Revision | What changed or ran |
+| --- | --- |
+| `fe2c4268` | Base of the local `isa-p2pkh-rattle` work. The December 17 instructions below describe an earlier branch. |
+| `d8d3a405` | Four-way P2PKH agreement with a bounded signature and a nonempty key. |
+| `109dc91a`, `a85bac73` | Malformed suffixes including P2SH and the 23-byte fixtures. |
+| `7e46e6c8` | Independent empty-key rejection. |
+| `e1e706f1` | Last full ten-stage local replay. 9,894 main jobs, module audit, PathAudit, Sail, 173 Rattle modules, 4,343 GoProof jobs, lint, original btcd replay, negative controls and default fixtures passed. |
+| `08cf15d7` through `311d55ac` | The first 19 queued commits. Both btcd architectures now cover bounded pairs including empty keys. `0ba63f73` joins the empty-key errors and `c147dd1f` adds the reader cases and tests. |
+| `77d9bd4e`, `b2daa554` | Core RV64 mismatch trace and the matching EvalChecksig entry. |
+| `cecc33c3` | 13 RV64 modules and 19 theorem registrations for the two-null continuation, false publication and returns. This is the last proof revision before pausing. |
+
+**Validation is incomplete on the new head.** The 21 patches passed
+isolated checks. The integration verified 2,171 evidence hashes and the
+preimages and postimages for all 91 affected paths. The isolated btcd
+join reused 1,902 positive-key dependency objects. Rebuild the combined
+tree to recheck those dependencies. The final 13 modules passed strict
+Lean and a focused dependency and axiom check. Ten changed observations
+failed to typecheck, including the return address, register, status word,
+result byte and witness address. These are checks on theorem statements.
+The separate executable mutation controls exercise linked instructions.
+
+The targeted Lake run started on `b2daa554`. It built the bounded-read
+fixtures and the RV64 helper-entry trace. We stopped it at the pause
+request, with 6,826 of 7,128 jobs reported, exit 130. No compiler error
+was reported before the stop. The combined build, full path audit and
+model replays have **not** passed on `cecc33c3` yet. The earlier default
+fixture run excluded opt-in full-block, network and extended vector
+jobs. A partial independent review checked registrations and the
+refactored dependency edges. A final review of the combined result
+and human review are open.
+
+### Replay from the repository root after resuming
+
+Use the existing branch. Check `git status` first, keep unrelated edits
+and use one Lake writer per build directory. The previous full replay
+took about 2 hours 25 minutes on this machine with four Lean threads.
+The targeted run can reuse completed Lake outputs. There are no worker
+PIDs to recover. Local log paths and cached input locations are in
+`.notes/next.md` on the original machine.
+
+```sh
+git status -sb
+git log -3 --oneline
+git merge-base --is-ancestor cecc33c39c993e3637192779d311513230caa1e7 HEAD
+cat lean-toolchain
+export LEAN_NUM_THREADS=4
+export GOENV=off GOWORK=off GOTOOLCHAIN=go1.26.11
+lake build BtcLean.Impl.ISA.Spend.KeyHashGoBounded Tests.P2pkhBoundedReads \
+  BtcLean.Impl.ISA.RV64.VerifyZeroKeySigTrace \
+  BtcLean.Impl.ISA.RV64.VerifyBothNullResult \
+  BtcLean.Impl.ISA.RV64.VerifyZeroKeyResultReturned
+lake build
+lake exe module-audit
+lake env lean -j2 Verification/ISA/PathAudit.lean
+lake build GoProof
+lake lint
+go -C Verification/Btcd/RiscV run ./replay
+go -C Verification/Btcd/RiscV run ./negative "$PWD/.lake/btcd-riscv64/btcd"
+lake test
+```
+
+Use Lean 4.34.1 and the existing manifest. On a new checkout populate
+the mathlib cache with `lake exe cache get` first. Check each exit
+status. A build alone cannot replace the axiom or path checks. If a
+dependency check fails, inspect the actual wrapper, its shared helper
+and the projection it uses. The new DER proofs keep the public wrapper
+types and check the moved dependencies inside the shared frame lemmas.
+Retain the original caller assertions when following that split.
+
+The [artifact instructions](../Verification/ISA/README.md#reproduce-the-inputs)
+give the four executable hashes, preparation and per-target Lean checks.
+Use btcd `4024e5693afc1284a35e3e4107b7e490ab2a666c` and Bitcoin Core
+v28.0 `110183746150428e6385880c79f8c5733b1361ba`. Keep the original
+btcd v0.26.0 RV64 replay separate. No client source or binary pin changed.
+
+With `cache` set to the prepared artifact directory, `mach` to the
+xv6iris checkout and `archive` to the pinned Rattle tarball, run these
+checks separately. The native script takes two Git repositories and a
+new output directory. Its inputs are git archives of the pinned commits.
+
+```sh
+go -C Verification/ISA test ./...
+go -C Verification/ISA vet ./...
+go -C Verification/ISA run . "$cache"
+python3 -B Verification/ISA/negative.py "$cache"
+bash Verification/ISA/sail.sh "$mach"
+bash Verification/ISA/Rattle/replay.sh "$archive"
+bash Verification/ISA/p2pkh/run.sh "$btcd" "$bitcoin" "$new_output"
+```
+
+The previous artifact replay checked the four linked images. A legal
+finality instruction change on each target changed the observed result
+from zero to one and the rebound cutoff proof failed. Earlier native
+comparisons matched 2,400 P2PKH decisions per client, 1,248 true and
+1,152 false. These are finite comparisons, separate from the Lean results.
+
+### Trust boundary and later work
+
+The local block executors check linked instructions, access conditions
+and explicit service boundaries. [Sail](../Verification/ISA/sail.sh) uses
+the model at xv6iris `5cb9df992c45829f6210b3e4176962d7b7a4c408`.
+[Rattle](../Verification/ISA/Rattle/README.md#replay) at
+`3237c1496bb7566637d2bacf51c67d8c984d4e56` independently checks the
+two x86-64 finality functions through RET and selected Script intervals.
+Those intervals include btcd signature encoding and empty signatures,
+Core cleanup and selected malformed pushes. Neither model replay
+establishes correspondence for every instruction in a full spend.
+Keep the memory layout, runtime, allocator, scratch, hashing, parsing
+and signature contracts visible. Never assume the verdict.
+
+After the empty-key join, arbitrary legacy scripts, P2SH spends, native
+and nested SegWit v0, Taproot key and script paths, upgrade cases,
+sighashes, cache behavior and the full error domain remain. The final
+theorems must account for every represented input, including the entry
+conditions, termination and memory safety. Keep the existing two ISAs
+as the priority. [ARM64](arm64.md) remains a design note. See
+[issue 7](https://github.com/Roasbeef/btclean/issues/7) and
+[issue 55](https://github.com/Roasbeef/btclean/issues/55) for the
+binary proof and framework discussions.
+
+## Historical handoffs
+
+The entries below preserve earlier checkpoints and unrelated proof
+work. For the ISA branch, the December 24 instructions above supersede
+the old patch queues, paths and restart order.
+
 ## ISA proof checkpoint on December 17, 2026 (UTC)
 
 The `isa-binary-proofs` branch contains the paused ISA work through
