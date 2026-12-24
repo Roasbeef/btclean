@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.X86
 
 open Lean
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readByte readLE storeLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
@@ -30,6 +30,12 @@ theorem arrives_bind {p : Permissions} {s : State} {mid post : State → Prop}
   obtain ⟨first, t, path, ok⟩ := h
   obtain ⟨_, u, rest, done⟩ := next t ok
   exact ⟨first, u, path.trans rest, done⟩
+
+/-- A checked path with a weaker conclusion. -/
+theorem arrives_mono {p : Permissions} {s : State} {mid post : State → Prop}
+    (h : CheckedArrives p s mid) (next : ∀ t, mid t → post t) : CheckedArrives p s post := by
+  obtain ⟨first, t, path, ok⟩ := h
+  exact ⟨first, t, path, next t ok⟩
 
 /-- The low half of an address computation without an index. -/
 theorem zero_add_word (x : Word) : 0 + x = x := BitVec.zero_add x
@@ -135,6 +141,39 @@ theorem sign_word {n : Nat} (small : n < 2 ^ 31) :
     BitVec.setWidth_ofNat_of_le (by decide), ← BitVec.ofInt_natCast]
   exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
 
+/-- The jump below or equal is not taken for a larger word. -/
+theorem above_words {a b : Nat} (lt : b < a) (small : a < 2 ^ 63) :
+    ¬(decide ((word a).toNat < (word b).toNat) || word a == word b) = true := by
+  have left : (word a).toNat = a := Nat.mod_eq_of_lt (by omega)
+  have right : (word b).toNat = b := Nat.mod_eq_of_lt (by omega)
+  have other : word a ≠ word b := fun eq => by
+    have value := congrArg BitVec.toNat eq
+    rw [left, right] at value
+    omega
+  rw [left, right]
+  simp [other]
+  omega
+
+/-- The jump above is not taken for a word that is not larger. -/
+theorem not_above_words {a b : Nat} (le : a ≤ b) (small : b < 2 ^ 63) :
+    ¬(!(decide ((word a).toNat < (word b).toNat) || word a == word b)) = true := by
+  have left : (word a).toNat = a := Nat.mod_eq_of_lt (by omega)
+  have right : (word b).toNat = b := Nat.mod_eq_of_lt (by omega)
+  rw [left, right]
+  rcases le.eq_or_lt with rfl | lt
+  · simp
+  simp [lt]
+
+/-- A Go bool as a word. -/
+abbrev mark (b : Bool) : Word := if b then 1 else 0
+
+/-- A stored bool reads back as it was stored. -/
+theorem read_mark (b : Bool) (a : Word) (q : Memory) : readLE (storeLE 1 q a (mark b)) a 1 =
+    mark b := by
+  rw [readByte, storeLE]
+  simp only [BitVec.sub_self, BitVec.toNat_zero, Nat.zero_lt_one, ↓reduceIte, Nat.mul_zero]
+  cases b <;> decide
+
 /-- An 8-byte word reads back as it was stored. -/
 theorem read_word (w : Word) (off : Nat) (q : Memory) :
     readLE (storeLE 8 q (sp + word off) w) (sp + word off) 8 = w := Scan.read_eight _ _ _
@@ -149,6 +188,16 @@ macro (name := goStore) "go_store " user:ident code:ident h:ident text:ident run
     simp only [zero_add_word, add_zero_word, Runs.stack $run, BitVec.reduceAdd]
     refine Kept.put $user $h $code $off $k (x := $x) (of_decide_eq_true rfl) (by decide)
       (fun q => Eq.trans (read_word _ _ q) $value) fun _ $h $text => ?_))
+
+/-- `go_flag user code h text run off b value` runs the block up to its next
+store, which saves the bool `b` in one byte. -/
+macro (name := goFlag) "go_flag " user:ident code:ident h:ident text:ident run:ident off:num
+    b:term:max value:term:max : tactic =>
+  `(tactic| (
+    x86_block $text
+    simp only [zero_add_word, add_zero_word, Runs.stack $run, BitVec.reduceAdd, $value:term]
+    refine Kept.put $user $h $code $off 1 (x := mark $b) (of_decide_eq_true rfl) (by decide)
+      (fun q => read_mark $b _ q) fun _ $h $text => ?_))
 
 /-- `go_wipe user code h text run off next zs` runs the block up to its next
 store of 16 zero bytes at the offset `off`. The fields `zs` become zero. -/

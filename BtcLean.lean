@@ -8244,3 +8244,17 @@ import BtcLean.Impl.ISA.X86.SeparatorState
 import BtcLean.Impl.ISA.X86.SeparatorGiven
 import BtcLean.Impl.ISA.X86.SeparatorLoop
 import BtcLean.Impl.ISA.X86.SeparatorRun
+import BtcLean.Impl.ISA.X86.OpEndTail
+import BtcLean.Impl.ISA.X86.OpEndField
+import BtcLean.Impl.ISA.X86.OpEndRun
+import BtcLean.Impl.ISA.X86.GoInputs
+import BtcLean.Impl.ISA.X86.GoCompares
+import BtcLean.Impl.ISA.X86.DeletionEntry
+import BtcLean.Impl.ISA.X86.DeletionBlocks
+import BtcLean.Impl.ISA.X86.DeletionFinish
+import BtcLean.Impl.ISA.X86.DeletionNeeds
+import BtcLean.Impl.ISA.X86.DeletionGiven
+import BtcLean.Impl.ISA.X86.DeletionHeld
+import BtcLean.Impl.ISA.X86.DeletionCopies
+import BtcLean.Impl.ISA.X86.DeletionLoop
+import BtcLean.Impl.ISA.X86.DeletionRun
