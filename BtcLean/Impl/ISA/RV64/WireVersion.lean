@@ -146,7 +146,7 @@ theorem version_run (pen : Pen p H S 64 msg s.mem) (pc : s.pc = btcdRV64TxEncode
     (by rw [four]; exact src.2) (by rw [four]; exact form) (by omega)
     fun x xpc x2 x27 x11 _ effect after => ?_
   have args := args.kept fun off w high fits =>
-    desk.pen.slot effect (off := off) (w := w) (.inl (by omega)) fits (by decide)
+    desk.hold effect (off := off) (w := w) (by omega) fits
   have desk := after
   have base := serializerBase (r := x.regs) (sp := (S.push 112).sp) (loaded desk) own.1
     (o.read 176 (by decide)) o.aligned x2 ((o.safe 176 (by decide)).storeField 96 8 (by decide))

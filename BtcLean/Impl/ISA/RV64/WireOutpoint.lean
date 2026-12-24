@@ -91,7 +91,7 @@ theorem outpoint_run (pen : Pen p H S 64 msg s.mem)
     (by rw [size]; exact desk.pen.frame.argument (id.mono fun _ h => h.2)) (by rw [size]; omega)
     fun v vpc v2 v27 v11 _ effect after => ?_
   have keep {off : Nat} (high : 40 ≤ off) (fits : off + 8 ≤ 104) :=
-    desk.pen.slot effect (off := off) (w := 8) (.inl (by omega)) fits (by decide)
+    desk.hold effect (off := off) (w := 8) (by omega) fits
   have desk := after
   have vout := (record.field 32 4 (by decide)).mono fun _ h => h.2
   have index := wireIndexRead (r := v.regs) (sp := (S.push 40).sp) (src := row) (dst := S.b)

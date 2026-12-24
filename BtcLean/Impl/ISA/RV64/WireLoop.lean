@@ -63,15 +63,6 @@ theorem small_lt {a b : Nat} (left : a < 2 ^ 32) (right : b < 2 ^ 32) :
     rw [BitVec.toInt_eq_toNat_of_lt (by omega), eq]
   rw [value left, value right, Int.ofNat_lt]
 
-/-- A slot above the frame is not in the frame. -/
-theorem above {sp : Word} {k off w : Nat} (writes : Framed m heap sp k) (high : k ≤ off)
-    (fits : off + w ≤ 2 ^ 32) : readLE heap (sp + word off) w = readLE m (sp + word off) w := by
-  refine writes _ _ fun i hi => ?_
-  have eq : sp + word off + BitVec.ofNat 64 i - sp = word (off + i) := by
-    rw [BitVec.add_assoc, BitVec.add_comm sp, BitVec.add_sub_cancel, word, word, BitVec.ofNat_add]
-  rw [eq, word, BitVec.toNat_ofNat]
-  omega
-
 /-- Saving the position keeps the frame. -/
 theorem Loop.save (h : Loop p H S link first tx table n j msg s)
     (mem : m = inputCursors s.mem S.sp (word j) (table + word (8 * j))) :

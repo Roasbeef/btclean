@@ -130,7 +130,7 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     (by omega) wm (by rw [eight]; exact src.1) (by rw [eight]; exact src.2)
     (by rw [eight]; exact form) (by omega) fun x xpc x2 x27 x11 _ effect after => ?_
   have keep {off : Nat} (high : 40 ≤ off) (fits : off + 8 ≤ 144) :=
-    (desk.pen.slot effect (off := off) (w := 8) (.inl (by omega)) fits (by decide)).trans
+    (desk.hold effect (off := off) (w := 8) (by omega) fits).trans
       (stay fits)
   have k112 := (keep (off := 112) (by decide) (by decide)).trans (f112.trans (t14.trans ptr))
   have k88 := (keep (off := 88) (by decide) (by decide)).trans (f88.trans (t10.trans asks.table))
