@@ -35,15 +35,15 @@ theorem wireTagBytes {v : BitVec 32}
     (mapped : Mapped btcdRV64PutUint32Base btcdRV64PutUint32 m)
     (ex : TextAccess p btcdRV64PutUint32Base btcdRV64PutUint32.size)
     (safe : DisjointRead (r 11) 4 btcdRV64PutUint32Base btcdRV64PutUint32.size)
-    (write : Span p.writable (r 11) 4) (aligned : (r 11).toNat % 8 = 0)
-    (value : (r 14).truncate 32 = v) :
+    (write : Span p.writable (r 11) 4) (value : (r 14).truncate 32 = v) :
     CheckedArrives p ⟨btcdRV64PutUint32Base + 58, r, m⟩ (fun t =>
       t.pc = btcdRV64PutUint32Base + 86 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
       t.mem = versionBytes m (r 11) v) := by
   rv_block mapped
   rw [putLow _ _ _ _ value]
-  have access := Spend.rvSlot (n := 1) (off := 0#64) write aligned
-    (by decide) (by decide) (by decide)
+  have byte (k : Nat) (lt : k < 4) : DataAccess p.writable (r 11 + BitVec.ofNat 64 k) 1 :=
+    ⟨Nat.mod_one _, write.field k 1 lt⟩
+  have access := byte 0 (by decide)
   rw [BitVec.add_zero] at access
   have z := safe.storeField 0 1 (by decide)
   rw [BitVec.add_zero] at z
@@ -51,15 +51,14 @@ theorem wireTagBytes {v : BitVec 32}
   have one := mapped.afterStore 1 (v.signExtend 64) z
   rv_block one
   simp only [value, BitVec.reduceAdd]
-  refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
+  refine ⟨byte 1 (by decide), ?_⟩
   have two := one.afterStore 1 ((v >>> 8).signExtend 64) (safe.storeField 1 1 (by decide))
   rv_block two
   simp only [value, BitVec.reduceAdd]
-  refine ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), ?_⟩
+  refine ⟨byte 2 (by decide), ?_⟩
   have three := two.afterStore 1 ((v >>> 16).signExtend 64) (safe.storeField 2 1 (by decide))
   rv_block three
   simp only [value, BitVec.reduceAdd]
-  exact ⟨Spend.rvSlot write aligned (by decide) (by decide) (by decide), _, .refl,
-    rfl, rfl, rfl, rfl⟩
+  exact ⟨byte 3 (by decide), _, .refl, rfl, rfl, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

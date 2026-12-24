@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteSigningEdit
 import BtcLean.Impl.ISA.RV64.ExecuteSigningMode
 import BtcLean.Impl.ISA.RV64.ExecuteSigningSelect
 import BtcLean.Impl.ISA.RV64.LegacyRows
+import BtcLean.Impl.ISA.Spend.SigningMode
 
 /-!
   # The header words that select the edits in RV64 calcSignatureHash
@@ -16,6 +17,7 @@ import BtcLean.Impl.ISA.RV64.LegacyRows
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64.Execute
@@ -47,9 +49,5 @@ structure Header (c : Copy) (method : UInt8) (m : Memory) : Prop where
 /-- The ranges that the edits write: the two slice headers of the copy and the
 records. -/
 def Copy.edits (c : Copy) : List (Word × Nat) := (c.sp + 80, 24) :: (c.sp + 112, 8) :: c.rows
-
-/-- The number of outputs that the hash type keeps. -/
-def keptOutputs (c : Copy) (i : Nat) (method : UInt8) : Nat :=
-  if isNone method.toUInt32 then 0 else if isSingle method.toUInt32 then i + 1 else c.numOut
 
 end BtcLean.Impl.ISA.RV64.Legacy

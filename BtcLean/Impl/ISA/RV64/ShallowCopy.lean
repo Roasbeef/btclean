@@ -1,4 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CloneBlocks
+import BtcLean.Impl.ISA.RV64.CloneEntry
+import BtcLean.Impl.ISA.Spend.CopyBlocks
 
 /-!
   # The interface of RV64 shallowCopyTx
@@ -22,7 +23,7 @@ open BtcLean.Impl.ISA.Spend (rowAt)
 open BtcLean.Impl.ISA.Spend.TxRead
 
 /-- The state after the return. -/
-structure Reply (p : Permissions) (H : GoHeap) (c : Call) (m : Memory) (b : Blocks)
+structure Reply (p : Permissions) (H : GoHeap) (c : Call) (m : Memory) (b : Spend.CopyBlocks)
     (t : State) : Prop where
   /-- Execution is at the return link. -/
   pc : t.pc = c.back
@@ -77,7 +78,7 @@ structure Reply (p : Permissions) (H : GoHeap) (c : Call) (m : Memory) (b : Bloc
 def Copies (p : Permissions) (lib : Library) (H : GoHeap) : Prop :=
   ∀ (c : Call) (s : State), Entry p H c s → Served p lib (fun t => ∃ b, Reply p H c s.mem b t) s
 
-variable {p : Permissions} {H : GoHeap} {c : Call} {m : Memory} {b : Blocks} {t : State}
+variable {p : Permissions} {H : GoHeap} {c : Call} {m : Memory} {b : Spend.CopyBlocks} {t : State}
 
 /-- The blocks of a copy in pairs. -/
 theorem Reply.pairs (h : Reply p H c m b t) :
@@ -87,7 +88,7 @@ theorem Reply.pairs (h : Reply p H c m b t) :
     DisjointRead b.inRow (96 * count m (c.tx + 8)) b.outs (8 * count m (c.tx + 32)) ∧
     DisjointRead b.outRow (32 * count m (c.tx + 32)) b.outs (8 * count m (c.tx + 32)) := by
   have all := h.apart
-  simp only [Blocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [Spend.CopyBlocks.ranges, List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, IsEmpty.forall_iff, implies_true] at all
   obtain ⟨⟨_, a, b⟩, ⟨c, d⟩, e, _⟩ := all
   exact ⟨e, a.flip, b.flip, c.flip, d.flip⟩

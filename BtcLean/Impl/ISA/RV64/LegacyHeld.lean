@@ -19,7 +19,7 @@ open BtcLean.Impl.ISA.Spend.TxRead (count entry Spans Aligned)
 open BtcLean.Script.Sighash BtcLean.Serialize
 
 variable {p : Permissions} {H : GoHeap} {S : Digest.Service} {c : Call} {code : List UInt8}
-  {method : UInt8} {m heap : Memory} {ptr len cap x : Word} {s t : State} {b : Clone.Blocks}
+  {method : UInt8} {m heap : Memory} {ptr len cap x : Word} {s t : State} {b : Spend.CopyBlocks}
   {q j : Nat}
 
 /-- A byte of the edited copy. The hash call can read it and leaves it alone,

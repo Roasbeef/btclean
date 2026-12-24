@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.LegacyClone
 namespace BtcLean.Impl.ISA.RV64.Legacy
 
 open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.Spend.Signing
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -22,7 +23,7 @@ open BtcLean.Script.Sighash
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S : Digest.Service} {c : Call}
   {code : List UInt8} {method : UInt8} {m heap : Memory} {x : Word} {size : Nat} {s t v : State}
-  {b : Clone.Blocks}
+  {b : Spend.CopyBlocks}
 
 /-- What the return of the copy leaves alone in terms of the outer call. -/
 private theorem copy_calm (env : Env p H S c code m) (frame : Frame p H S c size)
@@ -69,13 +70,13 @@ private theorem copy_place (env : Env p H S c code m) (frame : Frame p H S c siz
       {a : Word} {n : Nat} (used : Span (H.live m) a n) : DisjointRead r.1 r.2 a n :=
     GoHeap.free_apart (reply.fresh r mem) used
   have ins : (b.ins, 8 * count m (c.tx + 8)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have outs : (b.outs, 8 * count m (c.tx + 32)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have inRow : (b.inRow, 96 * count m (c.tx + 8)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have outRow : (b.outRow, 32 * count m (c.tx + 32)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have stack : Span (H.live m) c.sp 296 := env.area.mono fun _ safe => safe.live
   have flag : Span (H.live m) btcdRV64Barrier 4 := env.barrier.1.mono fun _ h => h.safe.live
   obtain ⟨rows, inIns, outIns, inOuts, outOuts⟩ := reply.pairs
@@ -178,13 +179,13 @@ private theorem copied (env : Env p H S c code m) (frame : Frame p H S c code.le
     step.kept _ (GoHeap.fresh_safe env.whole (reply.fresh r mem i hi) (reply.live r mem i hi))
       (env.free_off frame (reply.fresh r mem i hi))
   have ins : (b.ins, 8 * count m (c.tx + 8)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have outs : (b.outs, 8 * count m (c.tx + 32)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have inRow : (b.inRow, 96 * count m (c.tx + 8)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have outRow : (b.outRow, 32 * count m (c.tx + 32)) ∈
-      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Clone.Blocks.ranges]
+      b.ranges (count m (c.tx + 8)) (count m (c.tx + 32)) := by simp [Spend.CopyBlocks.ranges]
   have fixed : Fixed (c.copy b m) v.mem :=
     ⟨(live.loaded _ main).2, live.barrier.2, reply.inSlot, reply.outSlot⟩
   have saved := (slots.after quiet).after (Call.quiet_inner whole)

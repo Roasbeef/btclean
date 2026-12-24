@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.LegacyFrame
+import BtcLean.Impl.ISA.Spend.BodySized
 
 /-!
   # The memory facts of one RV64 calcSignatureHash call
@@ -14,7 +15,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
-open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned)
+open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized)
 
 /-- The memory facts that hold during the whole call. -/
 structure Env (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (code : List UInt8)
@@ -52,5 +53,7 @@ structure Env (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call) (co
   tx : Spans (Input p H S c m) m c.tx
   /-- Its parts are aligned. -/
   lined : Aligned m c.tx
+  /-- Its scripts fit their capacities, and it is shorter than 1 GiB. -/
+  sized : Sized m c.tx
 
 end BtcLean.Impl.ISA.RV64.Legacy

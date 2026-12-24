@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (vectorFlag)
-open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned)
+open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized)
 
 /-- The memory facts that hold during the whole call. The signature cache is
 off. -/
@@ -57,6 +57,8 @@ structure Env (p : Permissions) (H : GoHeap) (S V : Service) (c : Call)
   tx : Spans ((c.area S V).Input p H m) m (c.vm + 8)
   /-- Its parts are aligned. -/
   lined : Aligned m (c.vm + 8)
+  /-- Its scripts fit their capacities, and it is shorter than 1 GiB. -/
+  sized : Sized m (c.vm + 8)
   /-- The signed input. -/
   index : Span ((c.area S V).Input p H m) (c.vm + 72) 8 ∧ readLE m (c.vm + 72) 8 = word c.index
   /-- The signature cache is nil. -/
@@ -134,6 +136,7 @@ theorem Env.after (env : Env p H S V c code sig key method m)
     short := env.short
     tx := Legacy.spans_mono (fun _ h => h.after step) (env.tx.kept fun _ => step.byte)
     lined := Legacy.aligned_after (fun _ => step.byte) env.tx env.lined
+    sized := env.sized.kept (fun _ => step.byte) env.tx
     index := ⟨wide env.index.1, (step.read env.index.1).trans env.index.2⟩
     cache := ⟨wide env.cache.1, (step.read env.cache.1).trans env.cache.2⟩
     slot := wide env.slot
@@ -288,6 +291,7 @@ theorem Env.legacy {buf : Word} {cap : Nat} {result : List UInt8}
       frame.held.safe safe (by omega), (env.loaded t (legacy_text mem)).2⟩
     image := fun x mem => ⟨each (env.image.1 x mem).1, (env.image.1 x mem).2⟩
     tx := Legacy.spans_mono (fun _ => each) env.tx
-    lined := env.lined }
+    lined := env.lined
+    sized := env.sized }
 
 end BtcLean.Impl.ISA.RV64.BaseVerify

@@ -1,20 +1,15 @@
-import BtcLean.Impl.ISA.RV64.LegacyInputRow
+import BtcLean.Impl.ISA.Spend.RowPass
 
 /-!
-  # An edited output record of RV64 calcSignatureHash
+  # An edited output record of calcSignatureHash
 
   An output is blank, or it keeps all its bytes.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Legacy
+namespace BtcLean.Impl.ISA.Spend.Signing
 
-open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.RV64.Execute (signingWrite blankRow)
-open BtcLean.Impl.ISA.Spend (rowAt pass read_same)
-
-variable {p : Permissions} {c : Copy} {m heap out : Memory} {i q : Nat} {ptr len cap : Word}
-  {blanked cleared : Bool}
 
 /-- An edited output record relative to the memory before the edits. -/
 structure OutputRow (m heap : Memory) (row : Word) (blank : Bool) : Prop where
@@ -24,4 +19,4 @@ structure OutputRow (m heap : Memory) (row : Word) (blank : Bool) : Prop where
   blank : blank = true →
     readLE heap row 8 = -1 ∧ readLE heap (row + 8) 8 = 0 ∧ readLE heap (row + 16) 8 = 0
 
-end BtcLean.Impl.ISA.RV64.Legacy
+end BtcLean.Impl.ISA.Spend.Signing

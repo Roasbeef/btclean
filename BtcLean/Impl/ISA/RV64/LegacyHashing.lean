@@ -35,7 +35,8 @@ theorem Work.after (work : Work p H S c tx m) (same : ∀ x, Held p H S c m x �
   have still {x : Word} (h : Held p H S c m x) : Held p H S c heap x :=
     ⟨h.read, ⟨grown x h.safe.live, h.safe.user, h.safe.high⟩, h.away, h.apart⟩
   exact ⟨(work.spans.body same).trans work.body,
-    spans_mono (fun _ => still) (work.spans.kept same), aligned_after same work.spans work.lined⟩
+    spans_mono (fun _ => still) (work.spans.kept same), aligned_after same work.spans work.lined,
+    work.full.kept same work.spans, work.short⟩
 
 /-- The state before the hash call. -/
 structure Hashing (p : Permissions) (H : GoHeap) (S : Digest.Service) (c : Call)
@@ -226,6 +227,7 @@ theorem Hashing.entry {out : Word} (h : Hashing p H S c method tx m out t)
     area := prefix_span env.area (by decide)
     whole := env.whole
     guard := ⟨frame.guard, wide env.guard⟩
+    deep := deep.2
     bound := env.bound
     barrier := ⟨wide env.barrier.1, env.barrier.2⟩
     image := fun x mem => ⟨hash_input (env.image x mem).1, (env.image x mem).2⟩
@@ -261,6 +263,10 @@ theorem Hashing.entry {out : Word} (h : Hashing p H S c method tx m out t)
         ⟨h.read, h.away, h.safe⟩
       exact spans_mono (fun _ => held) h.work.spans
     lined := h.work.lined
+    full := h.work.full
+    short := by
+      rw [show Spend.TxRead.body t.mem c.hash.work = _ from h.work.body]
+      exact h.work.short
     room := room }
 
 end BtcLean.Impl.ISA.RV64.Legacy
