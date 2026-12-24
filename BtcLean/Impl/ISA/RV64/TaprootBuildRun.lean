@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.TaprootBuild
 import BtcLean.Impl.ISA.RV64.TaprootParseRun
 import BtcLean.Impl.ISA.RV64.TaprootVerify
+import BtcLean.Impl.ISA.TaprootWitness
 
 /-!
   # The whole constructor of a Taproot verifier in btcd on RV64
@@ -33,13 +34,6 @@ structure BuildTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat
   parse : ParseTools p lib H I start e fee most
   /-- The constructor. -/
   text : Linked p I start (build, btcdRV64NewTaprootSigVerifier)
-
-/-- The registers hold the slice of an optional annex. -/
-def AnnexReg (P : Word → Prop) (m : Memory) (ptr len cap : Word) (annex : Option (List UInt8)) :
-    Prop :=
-  match annex with
-  | some annex => ptr ≠ 0 ∧ SliceReg P m ptr len cap annex
-  | none => ptr = 0
 
 /-- The arguments of the signature hash among the arguments of the
 constructor. -/
