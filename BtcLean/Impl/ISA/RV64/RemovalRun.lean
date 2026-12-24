@@ -80,6 +80,8 @@ structure Answer (p : Permissions) (H : GoHeap) (c : Call) (code result : List U
   room : ∃ cap, t.regs 12 = word cap ∧ result.length ≤ cap ∧ cap < 2 ^ 63
   /-- The result stays in place while the caller goes on. -/
   own : Span (c.area.Input p H t.mem) (t.regs 10) result.length
+  /-- The result starts at the script itself, or it was free before. -/
+  origin : t.regs 10 = c.src ∨ ∀ i < result.length, ¬H.live m (t.regs 10 + word i)
   /-- Only the stack area changed, and at most the cost was taken from the
   heap. -/
   step : c.area.Step H cost m t.mem
@@ -329,6 +331,14 @@ theorem Encoded.finish (at_ : Encoded p H c code sig m t) (env : Env p H c code 
           GoHeap.fresh_safe env'.used.whole free used⟩
       rw [(done.same eq).1, eq]
       exact last.script
+    origin := by
+      rw [w10]
+      rcases Nat.lt_or_eq_of_le done.short with lt | eq
+      · obtain ⟨_, _, _, fresh⟩ := done.fresh lt
+        exact .inr fun i hi used => (fresh i (hi.trans lt)).1 (by
+          rw [umem]
+          exact at_.step.grown.live _ used)
+      exact .inl (done.same eq).1
     step := by
       rw [wmem]
       exact at_.step.trans (umem ▸ next)

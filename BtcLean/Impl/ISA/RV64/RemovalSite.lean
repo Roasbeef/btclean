@@ -175,7 +175,7 @@ theorem Env.push (env : Env p H c code sig s.mem) (frame : Frame p H c size sig.
       omega
     write := held.low held.write inner fits
     read := held.low held.read inner fits
-    area := (env.used.callee held inner fits).area
+    area := (env.used.callee (d := 0) held inner fits).area
     records := fun x mine => held.off_low (held.records x mine) inner fits
     guard := ⟨frame.guard, env.guard.mono fun _ h => h.read⟩
     bound := by
@@ -274,13 +274,13 @@ theorem Env.find_owned {buf : Word} (env : Env p H c code sig m)
     area := by
       change Span (H.live m) (c.sp - word 120 - 8) 176
       rw [find_area]
-      exact (env.used.callee held (k := 128) (Nat.le_refl _) fits).area.mono
+      exact (env.used.callee held (k := 128) (d := 0) (Nat.le_refl _) fits).area.mono
         fun _ safe => safe.live
     records := fun x mine => by
       change 176 ≤ (x - (c.sp - word 120 - 8)).toNat
       rw [find_area]
       exact held.off_low (held.records x mine) (Nat.le_refl _) fits
-    slots := (env.used.callee held (k := 120) (n := 168) (by change 120 ≤ 128; decide)
+    slots := (env.used.callee held (k := 120) (d := 0) (n := 168) (by change 120 ≤ 128; decide)
       (by change 168 ≤ 120 + 96; decide)).area
     script := env.script.mono fun _ h => safe h.safe
     pattern := pattern.safe.mono fun _ h => safe h

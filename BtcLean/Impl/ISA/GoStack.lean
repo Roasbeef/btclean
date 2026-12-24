@@ -38,7 +38,7 @@ def Off (a : StackArea) (x : Word) : Prop :=
   a.depth + a.top ≤ (x - (a.sp - word a.depth)).toNat
 
 /-- The area of a callee whose frame base lies `k` bytes lower. -/
-def callee (a : StackArea) (k top : Nat) : StackArea := ⟨a.sp - word k, a.depth - k, top⟩
+def callee (a : StackArea) (k depth top : Nat) : StackArea := ⟨a.sp - word k, depth, top⟩
 
 /-- The facts about an area that do not depend on the memory. -/
 structure Held (p : Permissions) (H : GoHeap) (a : StackArea) : Prop where
@@ -77,7 +77,7 @@ structure Step (H : GoHeap) (a : StackArea) (spent : Nat) (m heap : Memory) : Pr
   kept : ∀ x, H.Safe a.sp m x → a.Off x → heap x = m x
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {m heap out : Memory} {x b : Word}
-  {k n off spent more : Nat}
+  {k d n off spent more : Nat}
 
 /-- A lower frame base as a number. -/
 theorem below_nat {sp : Word} (fits : k ≤ sp.toNat) : (sp - word k).toNat = sp.toNat - k := by
@@ -136,43 +136,42 @@ theorem Held.off_base (held : Held p H a) (away : a.Off x) (fits : n ≤ a.top) 
   rwa [show a.sp - word 0 = a.sp from BitVec.sub_zero _] at low
 
 /-- The area of a callee is available. -/
-theorem Held.callee (held : Held p H a) (deep : k ≤ a.depth) (fits : n ≤ k + a.top) :
-    Held p H (a.callee k n) := by
+theorem Held.callee (held : Held p H a) (deep : k + d ≤ a.depth) (fits : n ≤ k + a.top) :
+    Held p H (a.callee k d n) := by
   have low := held.deep
-  have base : a.sp - word k - word (a.depth - k) = a.sp - word a.depth := by
-    rw [BitVec.sub_sub, word, word, word, ← BitVec.ofNat_add,
-      show k + (a.depth - k) = a.depth by omega]
+  have base : a.sp - word k - word d = a.sp - word (k + d) := by
+    rw [BitVec.sub_sub, word, word, word, ← BitVec.ofNat_add]
   have part {P : Word → Prop} (h : Span P (a.sp - word a.depth) (a.depth + a.top)) :
-      Span P (a.sp - word k - word (a.depth - k)) (a.depth - k + n) := by
+      Span P (a.sp - word k - word d) (d + n) := by
     rw [base]
-    exact held.low h (Nat.le_refl _) (by omega)
+    exact held.low h deep (by omega)
   refine ⟨?_, part held.write, part held.read, fun x mine => ?_⟩
-  · change H.floor + (a.depth - k) ≤ (a.sp - word k).toNat
+  · change H.floor + d ≤ (a.sp - word k).toNat
     rw [below_nat (by omega)]
     omega
-  change a.depth - k + n ≤ (x - (a.sp - word k - word (a.depth - k))).toNat
+  change d + n ≤ (x - (a.sp - word k - word d)).toNat
   rw [base]
-  exact held.off_low (held.records x mine) (Nat.le_refl _) (by omega)
+  exact held.off_low (held.records x mine) deep (by omega)
 
 /-- A byte outside the caller's area is outside the callee's. -/
-theorem Held.off_callee (held : Held p H a) (away : a.Off x) (deep : k ≤ a.depth)
-    (fits : n ≤ k + a.top) : (a.callee k n).Off x := by
-  change a.depth - k + n ≤ (x - (a.sp - word k - word (a.depth - k))).toNat
-  rw [BitVec.sub_sub, word, word, ← BitVec.ofNat_add, show k + (a.depth - k) = a.depth by omega]
-  exact held.off_low away (Nat.le_refl _) (by omega)
+theorem Held.off_callee (held : Held p H a) (away : a.Off x) (deep : k + d ≤ a.depth)
+    (fits : n ≤ k + a.top) : (a.callee k d n).Off x := by
+  change d + n ≤ (x - (a.sp - word k - word d)).toNat
+  rw [BitVec.sub_sub, word, word, ← BitVec.ofNat_add]
+  exact held.off_low away deep (by omega)
 
 /-- The runtime knows the same about the area of a callee. -/
 theorem Used.callee (used : Used H a m) (held : Held p H a) (deep : k ≤ a.depth)
-    (fits : n ≤ k + a.top) : Used H (a.callee k n) m := by
+    (fits : n ≤ k + a.top) : Used H (a.callee k d n) m := by
   have low := held.deep
   have bound := a.sp.isLt
-  have base : (a.callee k n).sp.toNat = a.sp.toNat - k := below_nat (by omega)
+  have base : (a.callee k d n).sp.toNat = a.sp.toNat - k := below_nat (by omega)
   refine ⟨⟨(held.low held.write deep fits).1, fun i hi => ?_⟩, fun x lo hi =>
     used.whole x lo (by omega)⟩
   change i < n at hi
   have top := (held.low held.write deep fits).1
   rw [below_nat (by omega)] at top
-  have place : ((a.callee k n).sp + BitVec.ofNat 64 i).toNat = a.sp.toNat - k + i := by
+  have place : ((a.callee k d n).sp + BitVec.ofNat 64 i).toNat = a.sp.toNat - k + i := by
     rw [BitVec.toNat_add, base, BitVec.toNat_ofNat]
     omega
   refine ⟨?_, fun mine => ?_, .inr (by rw [place, base]; omega)⟩
@@ -195,9 +194,9 @@ theorem Held.safe (held : Held p H a) (safe : H.Safe a.sp m x) (deep : k ≤ a.d
   omega)
 
 /-- An input of the caller is an input of a callee. -/
-theorem Input.callee (h : Input p H a m x) (held : Held p H a) (deep : k ≤ a.depth)
-    (fits : n ≤ k + a.top) : Input p H (a.callee k n) m x :=
-  ⟨h.read, held.off_callee h.away deep fits, held.safe h.safe deep⟩
+theorem Input.callee (h : Input p H a m x) (held : Held p H a) (deep : k + d ≤ a.depth)
+    (fits : n ≤ k + a.top) : Input p H (a.callee k d n) m x :=
+  ⟨h.read, held.off_callee h.away deep fits, held.safe h.safe (by omega)⟩
 
 /-- Two steps in a row. -/
 theorem Step.trans (h : Step H a spent m heap) (l : Step H a more heap out) :
@@ -212,10 +211,22 @@ theorem Step.stack (held : Held p H a) (same : ∀ x, a.Off x → heap x = m x) 
   kept x _ off := same x off
 
 /-- A step of a callee is a step of the caller. -/
-theorem Step.caller (h : Step H (a.callee k n) spent m heap) (held : Held p H a)
-    (deep : k ≤ a.depth) (fits : n ≤ k + a.top) : Step H a spent m heap where
+theorem Step.caller (h : Step H (a.callee k d n) spent m heap) (held : Held p H a)
+    (deep : k + d ≤ a.depth) (fits : n ≤ k + a.top) : Step H a spent m heap where
   grown := h.grown
-  kept x safe off := h.kept x (held.safe safe deep) (held.off_callee off deep fits)
+  kept x safe off := h.kept x (held.safe safe (by omega)) (held.off_callee off deep fits)
+
+/-- A step of a callee spares the part of the caller's frame above it. -/
+theorem Step.above (h : Step H (a.callee k d n) spent m heap) (held : Held p H a)
+    (used : Used H a m) (deep : k + d ≤ a.depth) (low : n ≤ k + off) (high : off < a.top) :
+    heap (a.sp + word off) = m (a.sp + word off) := by
+  refine h.kept _ (held.safe (used.area.2 off high) (by omega)) ?_
+  have floor := held.deep
+  have bound := (held.base held.write).1
+  change d + n ≤ (a.sp + word off - (a.sp - word k - word d)).toNat
+  rw [BitVec.sub_sub, word, word, word, ← BitVec.ofNat_add, ← word, ← word, BitVec.toNat_sub,
+    below_nat (by omega), word, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
 
 /-- An input stays an input. -/
 theorem Input.after (h : Input p H a m x) (step : Step H a spent m heap) : Input p H a heap x :=
@@ -246,7 +257,7 @@ theorem Used.free_off (used : Used H a m) (held : Held p H a) (free : ¬H.live m
   by_contra! inside
   unfold Off at inside
   push Not at inside
-  have live := ((used.callee held (Nat.le_refl _) (Nat.le_refl _)).area.2 _ inside).live
+  have live := ((used.callee (d := 0) held (Nat.le_refl _) (Nat.le_refl _)).area.2 _ inside).live
   change H.live m (a.sp - word a.depth + _) at live
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at live
   exact free live
