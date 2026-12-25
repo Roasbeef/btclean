@@ -1,10 +1,14 @@
 import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.RV64.GoConcatFour
+import BtcLean.Impl.ISA.RV64.GrowWords
+import BtcLean.Impl.ISA.RV64.HashCalls
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.ProgramCalls
 import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.LibraryOver
 import BtcLean.Impl.ISA.ShaStreamSum
 
 /-!
@@ -43,6 +47,7 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64VersionClosureTypeBase then 40
   else if type = btcdRV64TaprootVerifierTypeBase then 160
   else if type = btcdRV64SingleTypeBase then 32
+  else if type = btcdRV64Bytes32TypeBase then 32
   else if type = btcdRV64Bytes8TypeBase then 8
   else if type = btcdRV64Bytes4TypeBase then 4
   else if type = btcdRV64TrueTypeBase then 1
@@ -77,6 +82,15 @@ def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
   ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
     (readLE m (ptr + 104) 8 + word input.length)
 
+/-- The bytes of a range. -/
+def range (m : Memory) (a n : Word) : List (BitVec 8) :=
+  (List.range n.toNat).map fun i => m (a + word i)
+
+/-- The bytes of four joined strings. -/
+def joinedFour (s : State) : List (BitVec 8) :=
+  range s.mem (s.regs 11) (s.regs 12) ++ range s.mem (s.regs 13) (s.regs 14) ++
+    range s.mem (s.regs 15) (s.regs 16) ++ range s.mem (s.regs 17) (s.regs 8)
+
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   let m := s.mem
@@ -94,6 +108,8 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
       (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
   else if s.pc = btcdRV64GrowSliceBase then
     if s.regs 14 = btcdRV64ByteTypeBase then new 24 23 24 fun i => m (s.regs 10 + word i)
+    else if s.regs 14 = btcdRV64IntTypeBase then
+      new (8 * (s.regs 11).toNat) (s.regs 11) (s.regs 11) fun i => m (s.regs 10 + word i)
     else new 96 3 4 fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
@@ -124,6 +140,12 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64WriteTxOutBase then
     (0, ret s 0 0 0 (feed m (s.regs 11)
       (Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14)))))
+  else if s.pc = btcdRV64ConcatString4Base then
+    new (fourSize s.regs) 0 0 fun i => (joinedFour s)[i]!
+  else if s.pc = btcdRV64Ripemd160Base then
+    (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Ripemd160.ripemd160 (arg 10 11))))
+  else if s.pc = btcdRV64Sha1SumBase then
+    (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Sha1.sha1 (arg 10 11))))
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/
