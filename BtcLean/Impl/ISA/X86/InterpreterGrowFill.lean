@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.HeapTrailApart
 import BtcLean.Impl.ISA.X86.InterpreterGrowStart
 
 /-!
@@ -25,14 +26,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine rs news : List (Word × Nat)}
   {k cap c : Nat} {g : Nat → Word} {u v t : State} {rows : List StackRow} {bytes : List UInt8}
   {post : State → Prop}
-
-/-- A new block overlaps nothing that was in use outside the bound. -/
-theorem _root_.BtcLean.Impl.ISA.HeapTrail.apart {ok : Word → Prop} {H : Heap ok}
-    {b r : Word × Nat} (h : HeapTrail H rs m heap news) (mem : b ∈ news)
-    (own : H.Owned m r.1 r.2) (gap : ∀ q ∈ rs, Apart q r) : Apart b r := by
-  intro x hit other
-  obtain ⟨q, mem', hit'⟩ := h.fresh b mem x hit (own.hit other)
-  exact gap q mem' x hit' other
 
 /-- The stack below the function's frame, with the link of a call. -/
 def growLow (sp : Word) : Word × Nat := (sp + 18446744073709547512#64, 4104)
