@@ -5,6 +5,15 @@ import BtcLean.Impl.ISA.X86.LoopElse
 
 /-!
   # The blocks of btcd's opcodeIf and opcodeNotIf on x86-64
+
+  Both functions ask popIfBool for a value if the current branch runs. Then they
+  append a word to the array of the open conditionals, and growslice makes a
+  longer array when the old one is full.
+
+  Checked claims:
+  * Every block of the two functions runs to its next call or to its return and
+    makes only the stores of its contract.
+  * opcodeNotIf differs from opcodeIf only in the use of the value.
 -/
 
 namespace BtcLean.Impl.ISA.X86.OpIf
@@ -327,5 +336,31 @@ private theorem if_renews : Renews btcdAMD64OpIfBase btcdAMD64OpIf 147 := by
 
 private theorem not_renews : Renews btcdAMD64OpNotIfBase btcdAMD64OpNotIf 155 := by
   if_renew btcdAMD64OpNotIfBase 210 8677296
+
+/-- The code of one of the two functions. The number `join` is the place where all
+cases meet, and `next` is the return address of growslice. -/
+structure Blocks (base : Word) (code : Array (BitVec 8)) (neg : Bool) (join next : Nat) : Prop where
+  /-- The start. -/
+  opens : Opens base code join
+  /-- The return of an error. -/
+  refuses : Refuses base code
+  /-- The use of the value. -/
+  takes : Takes base code neg join
+  /-- The stores to the old array. -/
+  stores : Stores base code join
+  /-- The call of growslice. -/
+  grows : Grows base code join next
+  /-- The stores after growslice. -/
+  renews : Renews base code next
+  /-- The return addresses are canonical. -/
+  canonical : (base + word 63).toNat < 2 ^ 47 ∧ (base + word next).toNat < 2 ^ 47
+
+/-- The code of opcodeIf. -/
+theorem if_code : Blocks btcdAMD64OpIfBase btcdAMD64OpIf false 96 147 :=
+  ⟨if_opens, if_refuses, if_takes, if_stores, if_grows, if_renews, by decide⟩
+
+/-- The code of opcodeNotIf. -/
+theorem not_code : Blocks btcdAMD64OpNotIfBase btcdAMD64OpNotIf true 99 155 :=
+  ⟨not_opens, not_refuses, not_takes, not_stores, not_grows, not_renews, by decide⟩
 
 end BtcLean.Impl.ISA.X86.OpIf

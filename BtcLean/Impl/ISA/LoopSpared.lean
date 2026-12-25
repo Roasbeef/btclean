@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.FramePuts
+import BtcLean.Impl.ISA.LoopEngineArea
 import BtcLean.Impl.ISA.LoopLower
 import BtcLean.Impl.ISA.PieceCopy
 
@@ -115,11 +116,6 @@ theorem Holds.whole (h : Holds p H a I ctx pl conds room st m) {P : Word → Pro
   by_cases i < 432
   · exact part 384 48 (still (pl.vm + 384, 48) (by simp [stillWords])) (by omega) (by omega)
   exact part 432 8 (fixed (pl.vm + 432, 8) (by simp [fixedWords])) (by omega) (by omega)
-
-/-- The engine lies outside the stack area. -/
-theorem Holds.engine_off (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
-    Span a.Off pl.vm 440 :=
-  h.whole f.off (fun r mem => (h.owned r mem).off) fun r mem => (h.still r mem).off
 
 /-- A runtime call leaves the engine alone. -/
 theorem Holds.engine_safe (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
