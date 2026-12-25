@@ -161,6 +161,7 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
     (by simp) (by simp) (by simp)
     (.inl rfl) (by decide) call (path.direction.trans df) r7 (r6.trans up.symm) r8 r9 a1 a2 a3 a4
     fun v returned siteV al codeV errs oks heldV stageV => ?_)
-  exact next v returned siteV al (codeV.trans code) errs oks heldV stageV
+  exact next v returned siteV al ((tap_opcode fixed exec tap3 (.inl rfl) codeV).trans code) errs
+    oks heldV stageV
 
 end BtcLean.Impl.ISA.X86.Interpreter

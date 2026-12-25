@@ -127,6 +127,29 @@ theorem tap_opcode (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
   keep.read (Clear.apart (r := (E.sp + 180#64, 4)) fun _ mem =>
     (call_facts fixed exec tap place mem).2.2.2.1)
 
+/-- They keep each slot of the frame apart from the stack of the helper, the
+answer byte and the two stack arguments. -/
+theorem tap_slot (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
+    (tap : E.version = 3#64) (keep : Changes (callRanges E o) m heap) {q : Word} {n : Nat}
+    (fit : (q + 65760#64).toNat + n ≤ 67616)
+    (gaps : ∀ z ∈ [(18446744073709485856#64, 65720), (o, 1), (18446744073709551592#64, 8),
+      (18446744073709551584#64, 8)], SlotsApart z (q, n)) :
+    readLE heap (E.sp + q) n = readLE m (E.sp + q) n := by
+  have size : E.execSize = 121 := ite_eq_left tap
+  have apart := exec.apart
+  rw [size] at apart
+  refine keep.read (Clear.apart (r := (E.sp + q, n)) fun r mem => ?_)
+  simp only [callRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
+  · rw [helperRange]
+    exact (gaps _ List.mem_cons_self).spots
+  · exact (gaps _ (List.mem_cons_of_mem _ List.mem_cons_self)).spots
+  · exact (apart.mono (E.slot q n fit)).symm
+  · exact (gaps _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))).spots
+  · exact (gaps _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))).spots
+  · exact (fixed.errApart.mono (E.slot q n fit)).symm
+
 /-- A change inside one of the places before the tail call. -/
 private theorem into {rs : List (Word × Nat)} (E : EvalCall) (o : Word) (h : Changes rs m heap)
     (sub : ∀ r ∈ rs, r ∈ tailRanges E o) : Changes (tailRanges E o) m heap :=
@@ -253,7 +276,7 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
     (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + o)
     (next : ∀ v returned, CallSite (E.sp - 32#64) fs g back v →
       (v.regs 0).truncate 8 = (if returned then 1#8 else 0#8) →
-      readLE v.mem (E.sp + 180#64) 4 = readLE u.mem (E.sp + 180#64) 4 →
+      Changes (callRanges E o) u.mem v.mem →
       (∀ e, checkSignature c s second.bytes row.bytes = .error e →
         returned = false ∧ readLE v.mem E.err 4 = word (Spend.statusCode e).toNat) →
       (∀ bit s', checkSignature c s second.bytes row.bytes = .ok (bit, s') →
@@ -282,8 +305,6 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
   have widen {rs : List (Word × Nat)} (sub : ∀ r ∈ rs, ∃ q ∈ callRanges E o, Part r q)
       {a b : Memory} (keep : Changes rs a b) : Changes (callRanges E o) a b := keep.parts sub
   have fromTail : ∀ r ∈ tailRanges E o, ∃ q ∈ callRanges E o, Part r q := fun r mem => tail_call mem
-  have byte (v : State) (keep : Changes (callRanges E o) u.mem v.mem) :=
-    tap_opcode fixed exec tap3 place keep
   unfold TapCheckSig.Outcome at outcome
   by_cases tails : TapCheckSig.Tails second.bytes row.bytes s.validationWeight
   · rw [ite_eq_left tails] at outcome
@@ -397,7 +418,7 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
         exact (tail_link fixed exec tap3 place keepT).trans link
       · rw [topT, BitVec.add_assoc]
         exact at192
-    refine next v verdict.isOk siteV result (byte v keepV) (fun e eq => ?_) (fun bit s' eq => ?_)
+    refine next v verdict.isOk siteV result keepV (fun e eq => ?_) (fun bit s' eq => ?_)
       ?_ (h.tapChanges fixed exec tap3 place keepV)
     · rw [ref] at eq
       cases verdict with
@@ -489,7 +510,7 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
           (Part.at_ (s := (E.exec, 121)) 80#64 8 (by decide : (80#64).toNat + 8 ≤ 121))).reads)]
         exact budget
       have all := widen fromTail keepT
-      refine next t false site (by rw [r0T]; rfl) (byte t all) (fun e0 eq => ⟨rfl, ?_⟩)
+      refine next t false site (by rw [r0T]; rfl) all (fun e0 eq => ⟨rfl, ?_⟩)
         (fun bit s' eq => by rw [eq'] at eq; cases eq)
         (tailHeld exec tap3 place held keepT budgetT) (h.tapChanges fixed exec tap3 place all)
       rw [eq'] at eq
@@ -510,7 +531,7 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
         · split at ans
           · cases ans
           · cases ans; rfl
-      refine next t true site (by rw [r0T]; rfl) (byte t all)
+      refine next t true site (by rw [r0T]; rfl) all
         (fun e0 eq => by rw [ref] at eq; cases eq)
         (fun bit' s' eq => ?_) (tailHeld exec tap3 place held keepT (memT ▸ budget))
         (h.tapChanges fixed exec tap3 place all)
