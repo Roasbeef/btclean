@@ -61,7 +61,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 2 bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
       cap.toNat (d + 2) ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
@@ -115,22 +115,26 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
       u.regs 27 = g → u.regs 10 ≠ 0 → (∀ x, I x → u.mem x = m x) → Served p lib post u) :
     Served p lib post step := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   have valid : ScriptIndex 2 := by
     unfold ScriptIndex
     decide
   refine (keeps _ _ start (Served.block (PushReady.checkSig (r := fun _ => g) ready valid env.held
     env.setup env.images env.parser script1 env.code env.dispatch env.table env.clear env.free
-    env.frame env.array bound limit small inside byte) fun h done => .done h)).bind ?_
+    env.frame env.array bound limit small inside byte) fun h done => .done done)).bind ?_
   rintro h ⟨⟨-, call, at_⟩, held⟩
   obtain ⟨frame1, grown1, w1⟩ := w.stepped at_.kept script
   have low := w1.frame.held.deep
   dsimp only at low
-  have kept1 : Core.Heap.Preserved I old 296 m h.mem := fun b n span away =>
+  have kept1 : Core.Heap.Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
-  have back : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
+  have back : HandlerFrame p (Around I old) m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
       count step h := { at_ with kept := kept1 }
+  have kept0 : Core.Heap.Preserved I old 296 m h.mem := fun b n span away =>
+    at_.kept b n (span.mono fun _ => Wide.input) away
+  have back0 : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
+      count step h := { at_ with kept := kept0 }
   have writes : Framed h.mem (storeLE 8 h.mem (vm + 296) (word d)) vm 440 :=
     Framed.write (by decide) fun _ _ _ => rfl
   have frame2 := (frame1.wrote w1.engine writes).1
@@ -141,6 +145,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   have roomy := depths.deep
   have fa : GoFrame p H (checkArea old depth) g I _ _ := w2.frame.callee (k := 1232)
     (d := depth - 1232) (top := 1104) (by dsimp only; omega) (by dsimp only; omega) (by decide)
+  have fb := frame2.callee (k := 1232) (d := depth - 1232) (top := 1104)
+    (by dsimp only; omega) (by dsimp only; omega) (by decide)
   have around := w2.shared (by omega) (front list.1 (by decide))
   have area : (checkArea old depth).depth = depth - 1232 := rfl
   have mine {b : Word} {n : Nat} (span : Span I b n) (read : Span p.readable b n) :
@@ -165,7 +171,7 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
       vm 440 :=
     ⟨around.engine.1, fun i hi => (around.engine.2 i hi).input (w2.engine.read.2 i hi)⟩
   have record : arr + word 2 * 24 = arr + 48 := by rw [word]; simp
-  have tables := w.env.parser.afterTables script.outside kept2
+  have tables := w.env.parser.afterTables script.outside (Around.kept kept2)
   have third := list.2.2.2
   simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at third
   have third' (off : Nat) (fits : off + 8 ≤ 96) :
@@ -245,11 +251,13 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
       (same 16 (by decide)).trans h'.2.2⟩
   have setup := w.env.setup
   have owned := w.env.held.engine
+  have owned0 : Allocated p I old vm 440 :=
+    ⟨⟨owned.1.1, owned.1.2.1, owned.1.2.2.mono fun _ no yes => no (.inl yes)⟩, owned.2⟩
   have inner : 24 * d + 24 ≤ 24 * 1003 := by omega
   have ops := OpCheckSig.operands (c := redeemCall g vm arr data cap slices ctx.index witness)
-    (a := checkArea old depth) (sig := sig) (key := key) call back rfl rfl given good around
-    ⟨(nip.after kept1).1, nip.2.1⟩ stack bound (by omega)
-    (owned.apart (images.guard.1.mono fun _ h => h.live)) itemsIn
+    (a := checkArea old depth) (sig := sig) (key := key) call back0 rfl rfl given good around
+    ⟨(nip.after kept0).1, nip.2.1⟩ stack bound (by omega)
+    (owned.apart (images.guard.1.mono fun _ h => .inl h.live)) itemsIn
     ⟨slotAt (by omega) keyItem, slotAt (by omega) sigItem⟩
   have topHeader : SliceAt (storeLE 8 h.mem (vm + 296) (word d)) (vm + 288) main (word d) 1003 := by
     have h0 := (field_apart (vm := vm) (off := 288) (k := 8) (at_ := 296) (size := 8) (by decide)
@@ -279,12 +287,13 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     (itemsIn.field (24 * d) 24 inner)
     ⟨mine (type.1.mono fun _ h => h.live) (type.1.mono fun _ h => h.read), fun i hi =>
       (frame2.same _ (type.1.2 i hi).live).trans (type.2 i hi)⟩
-    ⟨by omega, by omega⟩ (by omega) makes (fun run => keeps _ _ held run)
-    fun t now entry env slots step => check t now (GoFrame.stepped fa step)
+    ⟨by omega, by omega⟩
+    (show _ ≤ H.room (storeLE 8 h.mem (vm + 296) (word d)) by omega) makes (fun run => keeps _ _ held run)
+    fun t now entry env slots step => check t now (GoFrame.stepped fb step)
       ((given.tx_after (size := 0) step).1.trans txs')
       (fun off k fits => (step.read (given.engine.field off k (by omega))).trans
         (field off k (by omega) (by omega) (by omega) (by omega))) entry env slots good (by
-        have := step.grown.room
+        have : H.room (storeLE 8 h.mem (vm + 296) (word d)) ≤ H.room t.mem + 0 := step.grown.room
         omega)
   change Served p lib (OpCheckSig.Returned p H _ _ main d flags sig answer _ _) h at served
   refine served.bind fun t returned => ?_
@@ -299,10 +308,10 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   | error err =>
     obtain ⟨failure, broken, rejected⟩ := returned
     have callers := rejected.callers around back.links.1.symm
-      (OpCheckSig.frames_apart w.env.frame w.env.clear) owned
+      (OpCheckSig.frames_apart w.env.frame w.env.clear) owned0
     have ⟨tag, _, _, _⟩ := rejected.outcome
     obtain ⟨v, leave, pc, sp, g', tag', -, mem⟩ := back.fail rejected.pc
-      (rejected.stack.trans around.place) rejected.thread tag callers w.env.images w.env.code
+      (rejected.stack.trans around.place) rejected.thread tag callers.around w.env.images w.env.code
       w.env.dispatch w.env.frame (front (w.frame.held.base w.frame.held.read)
         (by dsimp only; omega)) w.frame.aligned even
     refine .code leave (failed v failure err verdict broken pc sp g' (by rw [tag']; decide)
@@ -363,7 +372,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 2 bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
       cap.toNat (d + 2) ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
@@ -414,7 +423,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       exact (congrArg (fun b => ctx.index < b.inputs.val.length) now).mpr inputs.valid)
     (by
       change OpCheckSig.checkCost H S V E (checkArea old depth) _ bytes sig t.mem ≤ _
-      omega) covers calls).raise (by
+      omega) covers calls).mono fun _ done => done.raise (by
       change OpCheckSig.checkCost H S V E (checkArea old depth) _ bytes sig t.mem ≤ _
       omega)
 

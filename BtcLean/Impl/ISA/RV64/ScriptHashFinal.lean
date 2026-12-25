@@ -105,7 +105,7 @@ theorem lastPop (w : World p H I m old g vm pair main depth) (tools : Tools p I 
   subst pc out
   -- The loop calls the check.
   have loop := w.env.images.loop
-  refine follow (lastCheck ((finishedThird_framed m vm).mapped (outside loop.2.2.1) loop.1)
+  refine follow (lastCheck ((finishedThird_framed m vm).mapped (outside (Around.span loop.2.2.1 loop.2.2.2)) loop.1)
     loop.2.1 frameRead f.aligned stack ((keep 288 8 (by decide)).trans h.calls.2.2.2.2) done nil) ?_
   rintro ⟨pc, b, out⟩ ⟨at_, link, stack, g2, receiver, last, same⟩
   dsimp only at at_ link stack g2 receiver last same

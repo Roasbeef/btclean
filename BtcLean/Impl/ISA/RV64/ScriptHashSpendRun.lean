@@ -50,7 +50,7 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
     (w : World p H I t.mem old g vm pair main depth) (tools : Tools p I t.mem)
     (script : ParseInput p I t.mem old g data cap bytes) (small : bytes.length ≤ 10000)
     (bound : d + 1 ≤ 1000) (apart : DisjointRead main (24 * 1003) vm 440)
-    (after : PushAfter (fun x => I x ∨ H.records x) t.mem old vm main ra g data 2 bytes
+    (after : PushAfter (Wide H I old) t.mem old vm main ra g data 2 bytes
       bytes.length cap.toNat (d + 1) ordinal count t)
     (size : readLE t.mem (vm + word 136) 8 = 3) (even : ra &&& ~~~1 = ra)
     (closing : Closing t.mem vm d)
