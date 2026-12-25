@@ -25,6 +25,7 @@ open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
 open Core.SecpParse (Faithful)
 open Witness
+open Spend (taproot_eq taprootBit)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs checker vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}

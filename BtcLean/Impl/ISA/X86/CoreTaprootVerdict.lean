@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.ConsensusFlags
+import BtcLean.Impl.ISA.Spend.TaprootRule
 import BtcLean.Impl.ISA.X86.CoreTaprootAccept
 import BtcLean.Impl.ISA.X86.CoreTaprootAnnex
 import BtcLean.Impl.ISA.X86.CoreTaprootKeyPath
@@ -27,6 +27,7 @@ open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
 open Core.SecpParse (Faithful)
 open Witness
+open Spend (taproot_eq taprootBit oneBesides annexed_eq)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs flagsArg checker vec src : Word} {P : SchnorrPlaces} {rows : List StackRow}
@@ -69,21 +70,6 @@ theorem Spending.places {C : ProgramCall} {row : StackRow}
     index := at_ ▸ h.index
     data := at_ ▸ h.data }
 
-/-- Version 1 follows the Taproot rules when the flag is on. -/
-theorem taproot_eq {witness : List (List UInt8)} (size : program.length = 32) :
-    verifyWitnessProgram flags ctx witness 1 program false =
-      if flags.taproot then verifyTaproot flags ctx witness program else .ok () := by
-  rw [verifyWitnessProgram, ite_eq_right (by decide), ite_eq_left ⟨rfl, size, rfl⟩]
-
-/-- The flag word has the TAPROOT bit exactly when the flag is on. -/
-theorem taprootBit : Eval.Consensus.argument flags &&& 131072#64 =
-    if flags.taproot then 131072#64 else 0#64 := by
-  have mask := (Spend.coreFlagWord_masks flags).2.2.2.2.2.2.1
-  rw [Eval.Consensus.argument]
-  generalize Spend.coreFlagWord flags = w at *
-  generalize flags.taproot = on at *
-  cases on <;> simp only [Bool.false_eq_true, ↓reduceIte] at mask ⊢ <;> bv_decide
-
 /-- Without the TAPROOT flag every witness is valid. -/
 theorem runs_withoutFlag (input : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (off : flags.taproot = false) :
@@ -93,33 +79,6 @@ theorem runs_withoutFlag (input : WitnessInput p H S base vec src rows)
   subst hash
   rw [taproot_eq size, off] at next
   exact withoutFlag setting input entry size (by rw [flags', taprootBit, off]; rfl) next
-
-/-- With at least two items and at most one besides the annex, there are two
-items and the second one is the annex. -/
-theorem oneBesides {row last : StackRow} {rest : List StackRow}
-    (key : (stripAnnex ((row :: last :: rest).map StackRow.bytes)).length ≤ 1) :
-    rest = [] ∧ last.bytes.head? = some 0x50 := by
-  unfold stripAnnex at key
-  split at key
-  · rename_i has
-    obtain ⟨a, is⟩ := Option.isSome_iff_exists.mp has
-    simp only [List.length_dropLast, List.length_map, List.length_cons] at key
-    obtain rfl : rest = [] := List.length_eq_zero_iff.mp (by omega)
-    obtain ⟨-, same, first⟩ := (Script.Taproot.annex?_eq_some_iff _ _).mp is
-    simp only [List.map_cons, List.map_nil, List.getLast?_cons_cons, List.getLast?_singleton,
-      Option.some.injEq] at same
-    exact ⟨rfl, same ▸ first⟩
-  · simp only [List.length_map, List.length_cons] at key
-    omega
-
-/-- The rule for one item and an annex. -/
-theorem annexed_eq {row last : StackRow} (is : last.bytes.head? = some 0x50) :
-    verifyTaproot flags ctx ([row, last].map StackRow.bytes) program =
-      ctx.checkSchnorrSignature (some last.bytes) none row.bytes program := by
-  have has : annex? ([row, last].map StackRow.bytes) = some last.bytes :=
-    (Script.Taproot.annex?_eq_some_iff _ _).mpr ⟨by simp, by simp, is⟩
-  simp only [verifyTaproot, stripAnnex, has, Option.isSome_some, ↓reduceIte]
-  rfl
 
 /-- P2TR, key path. With the TAPROOT flag VerifyWitnessProgram has the verdict
 of the reference rule for every witness with at most one item besides the
