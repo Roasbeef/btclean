@@ -47,7 +47,7 @@ def Grown (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
 private theorem growReturn (ses : Session p H lib S base cell) (linked : Linked p base)
     (frame : StackFrame S 4096 112 sp) (inside : Part (vec, 24) S)
     (apart : Apart (growRange sp) (vec, 24)) (vecEven : vec.toNat % 8 = 0)
-    (small : rows.length ≤ 1000) (evenBack : back.toNat % 2 = 0)
+    (small : rows.length ≤ 1024) (evenBack : back.toNat % 2 = 0)
     (pc : t.pc = growEntry + 356) (hold : GrowHold sp vec out cell rows.length g t.regs)
     (r20 : t.regs 20 = array) (r23 : t.regs 23 = array + word (24 * (rows.length + 1)))
     (work : HeapWork H S base t.mem (stackBlocks array (grown rows.length)
@@ -107,7 +107,7 @@ private theorem grown_order (rest : List (Word × Nat)) :
 
 /-- The sized delete takes the old outer block. -/
 private theorem growFree (ses : Session p H lib S base cell) (frame : StackFrame S 4096 112 sp)
-    (small : rows.length ≤ 1000) (some : cap ≠ 0) (few : cap ≤ 1000)
+    (small : rows.length ≤ 1024) (some : cap ≠ 0) (few : cap ≤ 1024)
     (pc : t.pc = (HeapService.delete).base) (link : t.regs 1 = growEntry + 356)
     (top : t.regs 2 = sp) (arg : t.regs 10 = out) (count : t.regs 11 = word (24 * cap))
     (work : HeapWork H S base t.mem ((out, 24 * cap) :: (stackBlocks array (grown rows.length)
@@ -160,7 +160,7 @@ private theorem growRelease (ses : Session p H lib S base cell) (linked : Linked
       bytes mine k array a v)
     (next : Grown p H lib post S base sp g back vec out cap rows bytes mine k u.mem) :
     Served p lib post v := by
-  have small : rows.length ≤ 1000 := h.full.trans_le h.small
+  have small : rows.length ≤ 1024 := h.full.trans_le h.small
   have size : 24 * rows.length ≤ 24 * grown rows.length := by unfold grown; omega
   have ownArray : (array, 24 * grown rows.length) ∈ scriptBlocks a bytes.length ++
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp

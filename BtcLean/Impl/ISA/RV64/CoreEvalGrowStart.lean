@@ -70,8 +70,8 @@ theorem growStart (ses : Session p H lib S base cell) (linked : Linked p base)
       Slots v.mem sp (growSaved g (readLE base cell 8) back) → Served p lib post v) :
     Served p lib post u := by
   have room := frame.room ses
-  have count : rows.length ≤ 1000 := h.full.trans_le h.small
-  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2000 := by unfold grown; omega
+  have count : rows.length ≤ 1024 := h.full.trans_le h.small
+  have some : 0 < grown rows.length ∧ grown rows.length ≤ 2048 := by unfold grown; omega
   have code := linked.work ses work
   have read : Span p.readable vec 24 := span_part ses.read h.inside ⟨_, ses.last⟩
   have away {a : Word} {v : Word} (word : StaticWord p H S base a 8 v) :

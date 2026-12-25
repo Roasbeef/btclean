@@ -69,7 +69,8 @@ theorem relocateNull (env : GrowthInputs p live m r base sp guard canary old cou
   have sa : old.toNat % 8 = 0 := by have := env.array.2.2.1; omega
   have fa : dest.toNat % 8 = 0 := by unfold dest; have := array.2.2.1; omega
   obtain ⟨w, run, stop, done, result⟩ := relocate (trace.mapped mapped env.exec.2) env.exec
-    env.array.1.2.1 sa smaller fa apart bound pos start (by simpa [word] using moving)
+    env.array.1.2.1 sa smaller fa apart (bound.trans (by decide)) pos start
+    (by simpa [word] using moving)
   have same (a : Word) (k : Nat) (span : Span (beforeMove live old count) a k) :
       readLE w.mem a k = readLE heap a k :=
     (result.1 _ _ (fun j hj => le_trans (by omega) (array.apart span j hj))).trans
