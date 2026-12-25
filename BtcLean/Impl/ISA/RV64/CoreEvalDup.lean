@@ -44,7 +44,8 @@ theorem dupOpcode (fixed : EvalFixed p H lib S base start cell E)
   refine dupCopy fixed h site fun v t siteV vector stage => ?_
   have source := stage.slotItem fixed vector (by decide) (by decide) (by decide)
     fun b mem => List.mem_append_right _ mem
-  refine stage.append (os := []) (spill := []) fixed source short few ⟨by simp, by simp⟩
+  refine stage.append (os := []) (spill := []) fixed source short
+    (few.trans (by decide)) ⟨by simp, by simp⟩
     (dupAppend short vector.null (fixed.frame.room fixed.ses) siteV)
     fun w array more a done keep stageW => ?_
   exact Stage.release (slot := 648) (back := evalEntry + 4782) fixed (by simp [releasePlaces])
