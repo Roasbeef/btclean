@@ -37,6 +37,9 @@ structure Engine (p : Permissions) (I : Word → Prop) (ctx : Context) (pl : Pla
   lined : pl.vm.toNat % 8 = 0 ∧ pl.main.toNat % 8 = 0 ∧ pl.alt.toNat % 8 = 0
   /-- The engine can be read. -/
   read : Span p.readable pl.vm 440
+  /-- It can be written. The stack methods of btcd also store some fixed words,
+  with the same values. -/
+  write : Span p.writable pl.vm 440
   /-- The fixed words are inputs. -/
   fixed : ∀ r ∈ fixedWords pl.vm, Span I r.1 r.2
   /-- The script flags. -/
