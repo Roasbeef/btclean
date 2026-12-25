@@ -99717,7 +99717,27 @@ run_cmd do
         [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash],
       (``ISA.RV64.Example.runs_scriptHash,
         [``ISA.RV64.Example.programEntry,
-          ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash])] do
+          ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash]),
+      (``ISA.RV64.WitnessKeyPath.agree_taprootKey,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram,
+          ``ISA.SpendImages.btcdRV64VerifyTaprootKeySpend, ``ISA.SpendImages.btcdRV64PushInt,
+          ``ISA.RV64.WitnessKeyPath.KeyEntry.start, ``ISA.RV64.WitnessKeyPath.KeyEntry.opened,
+          ``ISA.RV64.Taproot.spendRun, ``ISA.RV64.checked_arrives_block]),
+      (``ISA.X86.PayToHash.agree_scriptHashKey,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.SpendImages.btcdAMD64OpcodeEqual,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSig]),
+      (``ISA.X86.PayToHash.agree_scriptHashKeyHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
+          ``ISA.SpendImages.btcdAMD64OpcodeHash160, ``ISA.SpendImages.btcdAMD64OpcodeEqualVerify,
+          ``ISA.SpendImages.btcdAMD64OpcodeCheckSig]),
+      (``ISA.X86.Model.hash_example,
+        [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
+          ``ISA.X86.PayToHash.agree_scriptHashKey]),
+      (``ISA.X86.Model.hash_pair_example,
+        [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
+          ``ISA.X86.PayToHash.agree_scriptHashKeyHash])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do
