@@ -67,7 +67,7 @@ theorem agree_scriptHashAny (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base R mine (k + spendRequests first n need) u)
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
     (size : hash.length = 20)
-    (runs : Runnable flags (inputSpend coins i tx) first input.scriptSig.code.val [])
+    (runs : Runnable .base flags (inputSpend coins i tx) first input.scriptSig.code.val [])
     (bound : ∀ stack, Script.eval flags .base ((inputSpend coins i tx).signatureChecker none none)
       0 input.scriptSig.code.val [] = .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (redeems : RedeemRuns flags (inputSpend coins i tx) input.scriptSig.code.val
