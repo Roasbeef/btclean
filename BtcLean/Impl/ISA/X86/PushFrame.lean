@@ -28,7 +28,7 @@ theorem pushFrame_decode :
     decodeAt coreAMD64EvalScript 13693 = some (.pushFrame (-0x6e8), 6) :=
   by decide +kernel
 
-/-- The RBP disp32 is signed. The tested prefixes, RAX base, RBP disp8,
+/-- The RBP disp32 and disp8 are signed. The tested prefixes, RAX base,
 register, SIB, RIP-relative and truncated forms fail to decode. -/
 theorem pushFrame_forms :
     decodeExact [0xff, 0xb5, 0, 0, 0, 0x80] = some (.pushFrame 0xffffffff80000000) ∧
@@ -38,7 +38,7 @@ theorem pushFrame_forms :
     decodeExact [0x48, 0xff, 0xb5, 0, 0, 0, 0] = none ∧
     decodeExact [0x41, 0xff, 0xb5, 0, 0, 0, 0] = none ∧
     decodeExact [0xff, 0xb0, 0, 0, 0, 0] = none ∧
-    decodeExact [0xff, 0x75, 0] = none ∧
+    decodeExact [0xff, 0x75, 0x80] = some (.pushFrame (-0x80)) ∧
     decodeExact [0xff, 0xf0] = none ∧
     decodeExact [0xff, 0xb4, 0x24, 0, 0, 0, 0] = none ∧
     decodeExact [0xff, 0x35, 0, 0, 0, 0] = none ∧

@@ -31,13 +31,14 @@ theorem callR11_exit :
   rw [decodeBlock, callR11_decode]
   rfl
 
-/-- The only extra register form here is R11. Neighboring targets,
+/-- The form for R11 is next to the one for R10. Other neighboring targets,
 prefixes, incomplete forms and extra bytes fail. -/
 theorem callR11_forms :
     decodeExact [0x41, 0xff, 0xd3] = some (.callReg 11) ∧
     decodeExact [0x41, 0xff] = none ∧ decodeExact [0x41, 0xff, 0xd3, 0] = none ∧
     decodeExact [0xff, 0xd3] = none ∧ decodeExact [0x40, 0xff, 0xd3] = none ∧
-    decodeExact [0x49, 0xff, 0xd3] = none ∧ decodeExact [0x41, 0xff, 0xd2] = none ∧
+    decodeExact [0x49, 0xff, 0xd3] = none ∧
+    decodeExact [0x41, 0xff, 0xd2] = some (.callReg 10) ∧
     decodeExact [0x41, 0xff, 0xd4] = none ∧ decodeExact [0x41, 0xff, 0x13] = none ∧
     decodeExact [0xff, 0x10] = some .callTable ∧
     decodeExact [0xff, 0xd1] = some .callRcx := by decide +kernel

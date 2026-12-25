@@ -86,7 +86,7 @@ private def escape (rex : Nat) : Parser Instruction := do
     guard (rex.testBit 3)
     let .reg src := operand | failure
     return .cmov 4 r (.reg src)
-  | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4f =>
+  | 0x42 | 0x43 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4f =>
     if rex == 0 && code == 0x47 then
       let .reg src := operand | failure
       return .cmova32 r src
@@ -146,9 +146,19 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard (rex == 0 && r < 4)
     let .mem .. := operand | failure
     return .cmpByteReg operand r
+  | 0x3a =>
+    -- The same restriction holds for the register on the left.
+    guard (rex != 0 || r < 4)
+    let .mem .. := operand | failure
+    return .cmpRegByte r operand
+  | 0x19 =>
+    -- Only a register minus itself is needed: the result is the borrow.
+    guard (operand == .reg r)
+    return .sbbSelf wide r
   | 0x21 => return .band wide operand (.reg r)
   | 0x29 => return .sub wide operand (.reg r)
   | 0x31 => return .xor wide operand (.reg r)
+  | 0x33 => return .xor wide (.reg r) operand
   | 0x01 => return .add wide operand (.reg r)
   | 0x03 => return .add wide (.reg r) operand
   | 0x2b => return .sub wide (.reg r) operand
@@ -247,6 +257,7 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
       match a with
       | .rip disp => return .movdqaRip group disp
       | .mem false (some 4) none 0 disp => return .movdqaStack group disp
+      | .mem false (some 5) none 0 disp => return .movdqaFrame group disp
       | _ => failure
     let .reg src := a | failure
     let dst := extend group (rex.testBit 2)
@@ -260,6 +271,7 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
     let lead ← if rex == 0 then pure b else byte
     if rex == 0x48 && lead == 0xab then return .repStosq
     if rex == 0x48 && lead == 0xa5 then return .repMovsq
+    if rex == 0 && lead == 0xab then return .repStosd
     guard (lead == 0x0f)
     let op ← byte
     if op == 0x1e && rex == 0 then
@@ -354,6 +366,12 @@ private def parse : Parser Instruction := do
   if first == 0xff && (← get).head? == some 0x73 then
     let _ ← byte
     return .pushRbx (← signed 1)
+  -- The witness code pushes the error pointer using RBP and a signed disp8.
+  if first == 0xff && (← get).head? == some 0x75 then
+    let _ ← byte
+    return .pushFrame (← signed 1)
+  -- PUSH imm8 extends its sign to one stack word.
+  if first == 0x6a then return .pushImm (← signed 1)
   -- The separator comparison reads one byte at RDX and tests it against R8B.
   if first == 0x44 then
     if (← get).take 2 == [0x38, 0x02] then
@@ -367,6 +385,11 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .callReg 8
+    -- VerifyWitnessProgram reaches the Schnorr check through R10.
+    if (← get).take 2 == [0xff, 0xd2] then
+      let _ ← byte
+      let _ ← byte
+      return .callReg 10
     if (← get).take 2 == [0xff, 0xd3] then
       let _ ← byte
       let _ ← byte

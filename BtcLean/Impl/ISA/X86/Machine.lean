@@ -85,6 +85,13 @@ def repeatWord (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory 
     let i := (x - addr).toNat
     if i < 8 * count then (value >>> (8 * (i % 8))).truncate 8 else m x
 
+/-- A completed forward REP STOSD writes the same little-endian
+doubleword across the entire destination. -/
+def repeatHalf (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory :=
+  fun x =>
+    let i := (x - addr).toNat
+    if i < 4 * count then (value >>> (8 * (i % 4))).truncate 8 else m x
+
 /-- The forward REP MOVSQ model covers disjoint, nonwrapping ranges.
 Each source word therefore still has its initial contents at its load. -/
 abbrev SeparateWords (src dst : Word) (count : Nat) : Prop :=
@@ -97,7 +104,8 @@ def copyWords (m : Memory) (src dst : Word) (count : Nat) : Memory :=
 
 /-- Execute one decoded instruction. A branch using an untracked flag
 cannot produce a successor. SSE transfers use two consecutive words.
-REP STOSQ and REP MOVSQ require DF clear and a nonwrapping destination.
+REP STOSQ, REP STOSD and REP MOVSQ require DF clear and a nonwrapping
+destination.
 REP MOVSQ also requires a separate nonwrapping source. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
@@ -137,6 +145,14 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
         regs := put (put s.regs 1 0) 7 (dst + BitVec.ofNat 64 (8 * count))
         mem := repeatWord s.mem dst count (s.regs 0) }
     else none
+  | .repStosd =>
+    let count := (s.regs 1).toNat
+    let dst := s.regs 7
+    if s.directionFlag = false ∧ dst.toNat + 4 * count ≤ 2 ^ 64 then
+      some { fall with
+        regs := put (put s.regs 1 0) 7 (dst + BitVec.ofNat 64 (4 * count))
+        mem := repeatHalf s.mem dst count (s.regs 0) }
+    else none
   | .mov w d a => write fall w d (source fall w a)
   | .storeWord (.mem f b i k v) r =>
     some { fall with mem := storeLE 2 s.mem (addressOf s f b i k v) (s.regs r) }
@@ -152,6 +168,8 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .pushFrame disp =>
     let value := readLE s.mem (s.regs 5 + disp) 8
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
+  | .pushImm value =>
+    some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
   | .push r =>
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
   | .pop d =>
@@ -165,9 +183,10 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     let low := put s.regs (16 + 2*d) (readLE s.mem addr 8)
     some { fall with regs := put low (17 + 2*d) (readLE s.mem (addr + 8) 8) }
   | .movdqu .. => none
-  | .movdqaRip d disp | .movdqaStack d disp =>
+  | .movdqaRip d disp | .movdqaStack d disp | .movdqaFrame d disp =>
     let addr := match op with
       | .movdqaStack .. => sp + disp
+      | .movdqaFrame .. => s.regs 5 + disp
       | _ => next + disp
     if addr.toNat % 16 = 0 then
       let low := put s.regs (16 + 2*d) (readLE s.mem addr 8)
@@ -218,6 +237,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .cmpByteReg a r =>
     let byte := byteSource fall a
     some { fall with flags := .compare true (byte <<< 56) (s.regs r <<< 56) }
+  | .cmpRegByte r a =>
+    let byte := byteSource fall a
+    some { fall with flags := .compare true (s.regs r <<< 56) (byte <<< 56) }
   | .andByte4 sil =>
     let r := if sil then 6 else 2
     let bit := s.regs r &&& 4
@@ -279,6 +301,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .band w d a =>
     let value := source fall w d &&& source fall w a
     write { fall with flags := .logic w value } w d value
+  | .sbbSelf w d =>
+    match s.flags.test 2 with
+    | none => none
+    | some borrow =>
+      some { discarded with regs := put s.regs d (resize w (if borrow then -1 else 0)) }
   | .neg w d =>
     let x := source fall w d
     write { fall with flags := .compare w 0 x } w d (-x)

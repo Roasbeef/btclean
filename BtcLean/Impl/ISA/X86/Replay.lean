@@ -89,9 +89,11 @@ private def region (s : State) (n : Nat) (op : Instruction) : Word × Nat :=
   | .storeByte d _ | .storeImmByte d _ | .setcc _ d => dest fall 1 d
   | .storeWord d _ => dest fall 2 d
   | .repStosq | .repMovsq => (s.regs 7, 8 * (s.regs 1).toNat)
+  | .repStosd => (s.regs 7, 4 * (s.regs 1).toNat)
   | .movups d _ | .movaps d _ => dest fall 16 d
   | .movqStack _ d => (s.regs 4 + d, 8)
-  | .push _ | .pushFrame _ | .pushRbx _ | .call _ | .callTable | .callRcx | .callReg _ =>
+  | .push _ | .pushImm _ | .pushFrame _ | .pushRbx _ | .call _ | .callTable | .callRcx
+  | .callReg _ =>
     (s.regs 4 - 8, 8)
   | _ => (0, 0)
 
@@ -140,13 +142,13 @@ private theorem execute_out {op : Instruction} {n : Nat}
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t | (split at done <;> cases done)
     exact pair_out _ _ _ out
-  case repStosq | repMovsq =>
+  case repStosq | repStosd | repMovsq =>
     simp only [execute] at done
     split at done
     · cases done
       exact ite_eq_right (Nat.not_lt.mpr out)
     contradiction
-  case push | pushFrame | pushRbx | call | callTable | callRcx | callReg | movqStack =>
+  case push | pushImm | pushFrame | pushRbx | call | callTable | callRcx | callReg | movqStack =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact store_out _ _ out

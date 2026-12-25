@@ -65,10 +65,11 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .andByte4 ..
   | .imulR12d ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
-  | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx => True
+  | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx | .sbbSelf .. => True
   | .repMovsq => UserSpan p.readable (s.regs 6) (8 * (s.regs 1).toNat) ∧
       UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
+  | .repStosd => UserSpan p.writable (s.regs 7) (4 * (s.regs 1).toNat)
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .jmpMem a => a.permitted p.readable fall 8
   | .storeWord d _ => d.permitted p.writable fall 2
@@ -77,6 +78,8 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .movdqu _ a => a.permitted p.readable fall 16
   | .movdqaStack _ disp =>
     (s.regs 4 + disp).toNat % 16 = 0 ∧ UserSpan p.readable (s.regs 4 + disp) 16
+  | .movdqaFrame _ disp =>
+    (s.regs 5 + disp).toNat % 16 = 0 ∧ UserSpan p.readable (s.regs 5 + disp) 16
   | .movdqaRip _ disp =>
     (fall.pc + disp).toNat % 16 = 0 ∧ UserSpan p.readable (fall.pc + disp) 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
@@ -87,11 +90,11 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .pushFrame disp =>
     UserSpan p.readable (s.regs 5 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .movqStack _ d => UserSpan p.writable (s.regs 4 + d) 8
-  | .push _ | .call _ | .callRcx | .callReg _ => UserSpan p.writable (s.regs 4 - 8) 8
+  | .push _ | .pushImm _ | .call _ | .callRcx | .callReg _ => UserSpan p.writable (s.regs 4 - 8) 8
   | .pop _ | .ret => UserSpan p.readable (s.regs 4) 8
   | .movzx k _ a => a.permitted p.readable fall k
   | .movsxd _ a => a.permitted p.readable fall 4
-  | .cmpByte a _ | .cmpByteReg a _ | .testByte a _ | .testMask a _ =>
+  | .cmpByte a _ | .cmpByteReg a _ | .cmpRegByte _ a | .testByte a _ | .testMask a _ =>
     a.permitted p.readable fall 1
   | .cmov _ _ a => a.permitted p.readable fall 8
   | .test w a b | .cmp w a b =>
@@ -222,11 +225,22 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
       exact out h
     contradiction
+  case repStosd =>
+    simp only [execute] at done
+    split at done
+    · cases done
+      change repeatHalf s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0) x = s.mem x
+      apply ite_eq_right
+      intro inside
+      have h := (allowed.2 _ inside).2
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
+      exact out h
+    contradiction
   case pushFrame | pushRbx | callTable =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.2.store out _ _
-  case push | call | callRcx | callReg | movqStack =>
+  case push | pushImm | call | callRcx | callReg | movqStack =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.store out _ _
