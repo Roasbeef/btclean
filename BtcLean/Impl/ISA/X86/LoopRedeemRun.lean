@@ -1,3 +1,5 @@
+import BtcLean.Impl.ISA.Spend.CandidateParse
+import BtcLean.Impl.ISA.Spend.PushOnly
 import BtcLean.Impl.ISA.X86.LoopPlugged
 import BtcLean.Impl.ISA.X86.LoopRedeemJob
 import BtcLean.Impl.ISA.X86.LoopSpendHash
@@ -131,7 +133,7 @@ theorem execute_scriptHash_spend (r : Runtime p lib H f)
         ⟨flags, .base, SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none,
           script⟩ pl') f)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
-    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (parsed : ∀ i < 2, Spend.Parses (S i).1)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = (S 0).1)
@@ -151,6 +153,11 @@ theorem execute_scriptHash_spend (r : Runtime p lib H f)
       (scriptCheck flags coins i tx = true) s) s := by
   have facts : RedeemInputs p ⟨coins.map Coin.output, i, tx⟩ pl S w.I s.mem := h.ready.extra
   have lined := (facts.inputs.entry 0 (by omega)).lined
+  have parsed (k : Nat) (lt : k < 2) : Spend.Parses (S k).1 := by
+    have : k = 0 ∨ k = 1 := by omega
+    rcases this with rfl | rfl
+    · exact Spend.parses_of_isPushOnly push
+    · exact Spend.parses_of_scriptHash lock
   exact execute_scriptHash (redeem_needs r grows facts.image.user two tap lined P more copy parsed
     size lock) (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) fresh top rich h plain limit
     rfl ordered selected spent left right size push active legacy
