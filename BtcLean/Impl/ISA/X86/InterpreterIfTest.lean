@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.X86.InterpreterIfCode
   Checked claims:
   * The test agrees with the reference function `castToBool`.
   * The rule for minimal operands is not active for the two ECDSA versions
-    under consensus flags.
+    under consensus flags. For a tapscript it always is.
+  * `ifRefused`: a tapscript fails on every other element.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -29,14 +30,20 @@ set_option maxRecDepth 65536
 private def testRaw := isa_region coreAMD64EvalScript 8248 178
 private def zeroRaw := isa_region coreAMD64EvalScript 9124 56
 private def signRaw := isa_region coreAMD64EvalScript 10978 14
+private def tapRaw := isa_region coreAMD64EvalScript 9384 42
+private def refusedRaw := isa_region coreAMD64EvalScript 19856 44
 
 private def testCode := testRaw.val
 private def zeroCode := zeroRaw.val
 private def signCode := signRaw.val
+private def tapCode := tapRaw.val
+private def refusedCode := refusedRaw.val
 
 private def testPart : Slice := ⟨8248, testCode, _, by decide +kernel, testRaw.property⟩
 private def zeroPart : Slice := ⟨9124, zeroCode, _, by decide +kernel, zeroRaw.property⟩
 private def signPart : Slice := ⟨10978, signCode, _, by decide +kernel, signRaw.property⟩
+private def tapPart : Slice := ⟨9384, tapCode, _, by decide +kernel, tapRaw.property⟩
+private def refusedPart : Slice := ⟨19856, refusedCode, _, by decide +kernel, refusedRaw.property⟩
 
 variable {p : Permissions} {m : Memory} {fs sp vec out head data v : Word}
   {r g : Nat → Word} {f : Flags} {count i left : Nat} {bytes : List UInt8} {op : UInt8}
@@ -225,10 +232,43 @@ private theorem ifLoop (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
         x86_steps 1 code' ex room [frame, at_, size, index, ends, Bool.not_false, ↓reduceIte] 145
         exact chosenTrue whole room top frame cell code hold kept'
 
-/-- The top element is tested, and the handler calls popstack. -/
+/-- The search for the first byte that is not zero starts, unless the element
+is empty. -/
+private theorem searched (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
+    (code : r 6 = word op.toNat) (at_ : r 8 = data) (size : r 7 = word bytes.length)
+    (kept : ∀ j ∈ calleeSaved, put r 3 vec j = g j) (small : bytes.length ≤ 520)
+    (can : UserSpan p.readable data bytes.length)
+    (from_ : ShaReply.argument m data (word bytes.length) = bytes) :
+    CheckedArrives p ⟨evalEntry + 8318, r, f, m, fs⟩
+      (Chosen sp fs g m vec (branchValue op (castToBool bytes))) := by
+  have whole := linked
+  rw [calleeSaved_all] at kept
+  refine enterSlice testPart testCode 70 linked rfl (by decide) fun code' ex => ?_
+  by_cases none : bytes = []
+  · subst none
+    have zero : (!word ([] : List UInt8).length == 0#64) = false := by decide
+    x86_steps 1 code' ex room [frame, vecAt, size, zero, Bool.false_eq_true, ↓reduceIte]
+    x86_steps 1 code' ex room [frame, vecAt] 883
+    exact chosenFalse whole room top frame vecAt code rfl (by
+      rw [calleeSaved_all]
+      simpa [put_apply] using kept)
+  · have pos := List.length_pos_of_ne_nil none
+    have some : (!word bytes.length == 0#64) = true := by
+      rw [show (0#64 : Word) = word 0 from rfl, Counts.same (by omega) (by decide)]
+      simp [none]
+    x86_steps 1 code' ex room [frame, vecAt, size, some, ↓reduceIte] 111
+    rw [← List.drop_zero (l := bytes)]
+    exact ifLoop (i := 0) whole room top frame at_ size rfl rfl code rfl (by
+      rw [calleeSaved_all]
+      simpa [put_apply] using kept) vecAt small can from_ (by omega) pos
+
+/-- The top element is tested, and the handler calls popstack. In a tapscript
+the element must be empty or the byte one. -/
 theorem ifTest (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
-    (version : readLE m (sp + 168#64) 4 = v) (old : v = 0 ∨ v = 1)
+    (version : readLE m (sp + 168#64) 4 = v) (known : v = 0 ∨ v = 1 ∨ v = 3)
+    (minimal : v = 3 → bytes = [] ∨ bytes = [1])
     (consensus : readLE m (sp + 104#64) 4 &&& 8192#64 = 0#64)
     (start : r 0 = out) (ended : r 3 = head + 24#64) (code : r 6 = word op.toNat)
     (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
@@ -242,43 +282,115 @@ theorem ifTest (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   have s8 : UserSpan p.readable (head + 8#64) 8 := source.field 8 8 (by decide)
   have s0 : UserSpan p.readable head 8 := by simpa using source.field 0 8 (by decide)
   obtain ⟨some, other, -⟩ := end_differs at_ few
-  have tap : (BitVec.zeroExtend 64 (BitVec.truncate 32 v) ==
-      BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = false := by
-    rcases old with rfl | rfl <;> decide
-  refine enterSlice testPart testCode 0 linked rfl (by decide) fun code' ex => ?_
-  x86_steps 2 code' ex room [frame, vecAt, start, ended, some, begin_, end_, version, tap,
-    Counts.span, Counts.distance, Bool.false_eq_true, ↓reduceIte]
   have load (f : Flags) : CheckedArrives p ⟨testPart.base + 70#64, put (put (put r 8 data) 7
       (data + word bytes.length)) 7 (word bytes.length), f, m, fs⟩
-      (Chosen sp fs (put r 3 vec) m vec (branchValue op (castToBool bytes))) := by
-    by_cases none : bytes = []
-    · subst none
-      have zero : (!word ([] : List UInt8).length == 0#64) = false := by decide
-      x86_steps 1 code' ex room [frame, vecAt, zero, Bool.false_eq_true, ↓reduceIte]
-      x86_steps 1 code' ex room [frame, vecAt] 883
-      exact chosenFalse whole room top frame vecAt code rfl (by
-        rw [calleeSaved_all]
-        simp [put_apply])
-    · have pos := List.length_pos_of_ne_nil none
-      have some : (!word bytes.length == 0#64) = true := by
-        rw [show (0#64 : Word) = word 0 from rfl, Counts.same (by omega) (by decide)]
-        simp [none]
-      x86_steps 1 code' ex room [frame, vecAt, some, ↓reduceIte] 111
-      rw [← List.drop_zero (l := bytes)]
-      exact ifLoop (i := 0) whole room top frame rfl rfl rfl rfl code rfl (by
-        rw [calleeSaved_all]
-        simp [put_apply]) vecAt small can from_ (by omega) pos
-  rcases old with rfl | rfl
-  · have test : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (0#64 : Word)) ==
+      (Chosen sp fs (put r 3 vec) m vec (branchValue op (castToBool bytes))) :=
+    searched whole room top frame vecAt code rfl rfl (by
+      rw [calleeSaved_all]
+      simp [put_apply]) small can from_
+  refine enterSlice testPart testCode 0 linked rfl (by decide) fun code' ex => ?_
+  rcases known with rfl | rfl | rfl
+  · have tap : (BitVec.zeroExtend 64 (BitVec.truncate 32 (0#64 : Word)) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = false := by decide
+    have test : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (0#64 : Word)) ==
         BitVec.zeroExtend 64 (BitVec.truncate 32 1#64)) = true := by decide
-    x86_steps 1 code' ex room [frame, version, test, ↓reduceIte] 70
+    x86_steps 3 code' ex room [frame, vecAt, start, ended, some, begin_, end_, version, tap, test,
+      Counts.span, Counts.distance, Bool.false_eq_true, ↓reduceIte] 70
     exact load _
-  · have test : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (1#64 : Word)) ==
+  · have tap : (BitVec.zeroExtend 64 (BitVec.truncate 32 (1#64 : Word)) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = false := by decide
+    have test : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (1#64 : Word)) ==
         BitVec.zeroExtend 64 (BitVec.truncate 32 1#64)) = false := by decide
     have off : (BitVec.zeroExtend 64 (BitVec.truncate 32 (0#64 : Word)) == 0#64) = true := by
       decide
-    x86_steps 2 code' ex room [frame, version, test, consensus, off, Bool.false_eq_true,
-      ↓reduceIte] 70
+    x86_steps 4 code' ex room [frame, vecAt, start, ended, some, begin_, end_, version, tap, test,
+      consensus, off, Counts.span, Counts.distance, Bool.false_eq_true, ↓reduceIte] 70
     exact load _
+  · have tap : (BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word)) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = true := by decide
+    x86_steps 2 code' ex room [frame, vecAt, start, ended, some, begin_, end_, version, tap,
+      Counts.span, Counts.distance, Bool.false_eq_true, ↓reduceIte]
+    refine enterSlice tapPart tapCode 0 whole rfl (by decide) fun code' ex => ?_
+    rcases minimal rfl with rfl | rfl
+    · have most : (decide ((word ([] : List UInt8).length).toNat < (1#64).toNat) ||
+          word ([] : List UInt8).length == 1#64) = true := by decide
+      have none : (!word ([] : List UInt8).length == 1#64) = true := by decide
+      x86_steps 2 code' ex room [frame, most, none, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      exact load _
+    · have most : (decide ((word [(1 : UInt8)].length).toNat < (1#64).toNat) ||
+          word [(1 : UInt8)].length == 1#64) = true := by decide
+      have single : (!word [(1 : UInt8)].length == 1#64) = false := by decide
+      have byte : m data = 1#8 := by simpa [word] using slice_byte from_ (i := 0) (by decide)
+      have load : UserSpan p.readable data 1 := can
+      have one : (!BitVec.zeroExtend 64 1#8 <<< 56 == BitVec.zeroExtend 64 1#8 <<< 56) = false := by
+        decide
+      x86_steps 4 code' ex room [frame, vecAt, most, single, Btcd.RiscV.readByte, byte, one,
+        Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+      exact ifLoop (i := 0) (left := 1) whole room top frame rfl rfl rfl rfl code rfl (by
+        rw [calleeSaved_all]
+        simp [put_apply]) vecAt small can from_ rfl (by decide)
+
+/-- The comparison with the byte one. -/
+private theorem otherByte (x : BitVec 8) (ne : x ≠ 1#8) :
+    (!BitVec.zeroExtend 64 x <<< 56 == BitVec.zeroExtend 64 1#8 <<< 56) = true := by
+  bv_decide
+
+/-- A tapscript fails if the element is neither empty nor the byte one. -/
+theorem ifRefused {err altHi altLo : Word} (linked : Linked p m)
+    (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
+    (version : readLE m (sp + 168#64) 4 = 3#64) (start : r 0 = out) (ended : r 3 = head + 24#64)
+    (at_ : head = out + word (24 * count)) (few : count ≤ 2047)
+    (source : UserSpan p.readable head 24) (begin_ : readLE m head 8 = data)
+    (end_ : readLE m (head + 8#64) 8 = data + word bytes.length) (small : bytes.length ≤ 520)
+    (can : UserSpan p.readable data bytes.length)
+    (from_ : ShaReply.argument m data (word bytes.length) = bytes)
+    (nonempty : bytes ≠ []) (wrong : bytes ≠ [1])
+    (errAt : readLE m (sp + 152#64) 8 = err) (alt : readLE m (sp + 320#64) 8 = altLo)
+    (altEnd : readLE m (sp + 328#64) 8 = altHi) (real : err ≠ 0)
+    (write : UserSpan p.writable err 4) :
+    CheckedArrives p ⟨evalEntry + 8248, r, f, m, fs⟩
+      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 50)) := by
+  have whole := linked
+  have s8 : UserSpan p.readable (head + 8#64) 8 := source.field 8 8 (by decide)
+  have s0 : UserSpan p.readable head 8 := by simpa using source.field 0 8 (by decide)
+  obtain ⟨some, other, -⟩ := end_differs at_ few
+  have tap : (BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word)) ==
+      BitVec.zeroExtend 64 (BitVec.truncate 32 3#64)) = true := by decide
+  have null : (err == 0#64) = false := by simpa using real
+  have pos : 0 < bytes.length := List.length_pos_of_ne_nil nonempty
+  have fails (q : Nat → Word) (g : Flags) (q4 : q 4 = sp) (q5 : q 5 = sp + 1840#64)
+      (q12 : q 12 = r 12) : CheckedArrives p ⟨evalEntry + 19856, q, g, m, fs⟩
+        (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 50)) := by
+    refine enterSlice refusedPart refusedCode 0 whole rfl (by decide) fun code' ex => ?_
+    x86_steps 3 code' ex room [q4, q5, errAt, alt, altEnd, null, Bool.false_eq_true, ↓reduceIte]
+    exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, q4, q5, q12, rfl, rfl,
+      rfl, rfl⟩
+  refine enterSlice testPart testCode 0 linked rfl (by decide) fun code' ex => ?_
+  x86_steps 2 code' ex room [frame, start, ended, some, begin_, end_, version, tap,
+    Counts.span, Counts.distance, Bool.false_eq_true, ↓reduceIte]
+  refine enterSlice tapPart tapCode 0 whole rfl (by decide) fun code' ex => ?_
+  by_cases more : 1 < bytes.length
+  · have most : (decide ((word bytes.length).toNat < (1#64).toNat) ||
+        word bytes.length == 1#64) = false := by
+      rw [Counts.value (n := bytes.length) (by omega)]
+      exact (Counts.upTo (n := bytes.length) (k := 1) (by omega) (by decide)).trans
+        (decide_eq_false (by omega))
+    x86_steps 1 code' ex room [most, Bool.not_false, ↓reduceIte]
+    exact fails _ _ top frame rfl
+  obtain ⟨b, rfl⟩ := List.length_eq_one_iff.mp (by omega : bytes.length = 1)
+  have most : (decide ((word [b].length).toNat < (1#64).toNat) || word [b].length == 1#64) =
+      true := by
+    change (decide ((word 1).toNat < (1#64).toNat) || word 1 == 1#64) = true
+    decide
+  have single : (!word [b].length == 1#64) = false := by
+    change (!word 1 == 1#64) = false
+    decide
+  have byte : m data = b.toBitVec := by simpa [word] using slice_byte from_ (i := 0) (by simp)
+  have load : UserSpan p.readable data 1 := can
+  have bad := otherByte b.toBitVec fun eq => wrong (by
+    rw [show b = 1 from UInt8.toBitVec_inj.mp eq])
+  x86_steps 3 code' ex room [most, single, Btcd.RiscV.readByte, byte, bad, Bool.not_true,
+    Bool.false_eq_true, ↓reduceIte]
+  exact fails _ _ top frame rfl
 
 end BtcLean.Impl.ISA.X86.Interpreter

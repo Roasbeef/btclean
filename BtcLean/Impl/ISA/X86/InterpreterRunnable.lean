@@ -29,7 +29,7 @@ open BtcLean.Secp256k1 (Point)
 enough, and the reference does not stop at a number that is too long. -/
 def Runnable (version : SigVersion) (flags : Script.Flags) (ctx : SpendContext) (need : Nat)
     (code : List UInt8) (stack : List (List UInt8)) : Prop :=
-  ∃ (P : UInt8 → Prop) (cost : UInt8 → Nat), (∀ op, P op → OpcodeRuns (cost op) op) ∧
+  ∃ (P : UInt8 → Prop) (cost : UInt8 → Nat), (∀ op, P op → EcdsaRuns (cost op) op) ∧
     Budgeted P cost need code ∧
     Script.eval flags version (ctx.signatureChecker none none) 0 code stack ≠
       .error .invalidNumber
@@ -52,7 +52,7 @@ theorem runnable_simple (simple : SimpleScript n code)
 
 /-- If every opcode has a proof with the same bound, only the numbers are
 left to check. -/
-theorem runnable_all (table : ∀ op, OpcodeRuns price op)
+theorem runnable_all (table : ∀ op, EcdsaRuns price op)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) 0 code stack ≠
       .error .invalidNumber) :
     Runnable version flags ctx ((price + 1) * code.length) code stack :=

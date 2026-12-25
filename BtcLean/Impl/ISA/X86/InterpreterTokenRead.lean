@@ -62,7 +62,7 @@ theorem Stage.scriptData (fixed : EvalFixed p H lib S base start fs E)
       ShaReply.argument m E.data (word E.code.length) = E.code := by
   obtain ⟨news, trail, -⟩ := h.trail
   have size : (word E.code.length).toNat = E.code.length :=
-    Counts.value (by have := fixed.small; omega)
+    Counts.value (by have := fixed.fits; omega)
   have clear : Clear E.ranges E.data E.code.length :=
     Clear.apart (r := (E.data, E.code.length)) fixed.clear
   exact ⟨trail.keeps.owned fixed.owned clear,
@@ -178,7 +178,7 @@ theorem Stage.tokenCall (fixed : EvalFixed p H lib S base start fs E)
     (inside : pos ≤ E.code.length) :
     TokenCall p H fs E.sp g heap back (E.data + word pos) old room last (E.code.drop pos) u := by
   obtain ⟨ownData, data⟩ := h.scriptData fixed
-  have small := fixed.small
+  have small := fixed.fits
   have len : (E.code.drop pos).length = E.code.length - pos := List.length_drop
   have value : (word pos).toNat = pos := Counts.value (by omega)
   have fit : (word pos).toNat + (E.code.drop pos).length ≤ E.code.length := by omega
@@ -226,7 +226,7 @@ theorem Stage.token (fixed : EvalFixed p H lib S base start fs E)
   dsimp only at *
   subst pcE tls
   obtain ⟨-, t, path, call, r7, r6, r2, r1⟩ := fetchToken linked room' top frame script
-    fixed.objectRead object fixed.small
+    fixed.objectRead object fixed.fits
     (h.cells (120#64, 8, E.sp + 184#64) (by simp [EvalCall.cells]))
     (h.cells (128#64, 8, E.sp + 180#64) (by simp [EvalCall.cells]))
     (h.cells (136#64, 8, E.sp + 288#64) (by simp [EvalCall.cells])) (f := f) (fs := fsV)

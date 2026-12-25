@@ -8,9 +8,11 @@ import BtcLean.Impl.ISA.Spend.OpcodeRule
   the processor.
 
   Checked claims:
-  * `step_bounds`: a successful step before Tapscript keeps the opcode count
-    at most 201, opens at most one conditional, counts one position and
-    leaves at most 1000 elements on both stacks.
+  * `step_bounds`: a successful step keeps the opcode count at most 201,
+    opens at most one conditional, counts one position and leaves at most
+    1000 elements on both stacks.
+  * `step_weight`: a successful step does not raise the signature budget,
+    and a budget that is not negative stays so.
 -/
 
 namespace BtcLean.Impl.ISA.Spend
@@ -65,18 +67,23 @@ private theorem conditional_depth {o : Opcode} {live : Bool} (h : conditional c 
     s'.conditions.length ≤ s.conditions.length + 1 := by
   unfold conditional at h; aesop (add safe (by omega))
 
-private theorem execute_count {o : Opcode} (old : c.sigVersion.isPreTapscript = true)
+private theorem checkSigAdd_count (h : checkSigAdd c s = .ok s') : s'.opCount = s.opCount := by
+  unfold checkSigAdd at h
+  split at h
+  · cases h
+  split at h
+  · obtain ⟨v, -, h⟩ := bind_eq_ok.mp h
+    obtain ⟨⟨bit, s1⟩, answer, done⟩ := bind_eq_ok.mp h
+    have := signature_count answer
+    cases done
+    exact this
+  · cases h
+
+private theorem execute_count {o : Opcode}
     (counted : s.opCount ≤ 201) (h : execute c data n o s = .ok s') : s'.opCount ≤ 201 := by
   cases o
   case checkMultiSig verify => exact multisig_count (by simpa only [execute] using h)
-  case checkSigAdd =>
-    simp only [execute, checkSigAdd] at h
-    split at h
-    · cases h
-    · rename_i other
-      have : c.sigVersion = .tapscript := not_not.mp other
-      rw [this] at old
-      cases old
+  case checkSigAdd => exact (checkSigAdd_count (by simpa only [execute] using h)).trans_le counted
   case numEqual verify =>
     simp only [execute] at h
     obtain ⟨s1, first, h⟩ := bind_eq_ok.mp h
@@ -103,7 +110,35 @@ private theorem execute_count {o : Opcode} (old : c.sigVersion.isPreTapscript = 
         | (cases h; rfl)
         | split at h)
 
-private theorem execute_depth {o : Opcode} (old : c.sigVersion.isPreTapscript = true)
+private theorem signature_depth {sig key : List UInt8} {r : Bool × ExecState}
+    (h : checkSignature c s sig key = .ok r) : r.2.conditions = s.conditions := by
+  unfold checkSignature at h
+  aesop (add norm simp [bind, Except.bind, checkSignatureEncoding])
+
+private theorem signing_depth {o : Opcode} (signing : Signing o)
+    (h : execute c data n o s = .ok s') : s'.conditions = s.conditions := by
+  cases o <;> try exact signing.elim
+  case checkSig verify =>
+    simp only [execute, checkSig] at h
+    split at h
+    · obtain ⟨⟨bit, s1⟩, answer, done⟩ := bind_eq_ok.mp h
+      have := signature_depth answer
+      clear h
+      aesop
+    · cases h
+  case checkSigAdd =>
+    simp only [execute, checkSigAdd] at h
+    split at h
+    · cases h
+    split at h
+    · obtain ⟨v, -, h⟩ := bind_eq_ok.mp h
+      obtain ⟨⟨bit, s1⟩, answer, done⟩ := bind_eq_ok.mp h
+      have := signature_depth answer
+      cases done
+      exact this
+    · cases h
+
+private theorem execute_depth {o : Opcode}
     (h : execute c data n o s = .ok s') : s'.conditions.length ≤ s.conditions.length + 1 := by
   by_cases special : Special o
   · cases o <;> try exact special.elim
@@ -114,12 +149,15 @@ private theorem execute_depth {o : Opcode} (old : c.sigVersion.isPreTapscript = 
         | (cases h; done)
         | (cases h; exact Nat.le_succ _)
         | split at h
-  · rw [execute_plain old special h]
+  by_cases signing : Signing o
+  · rw [signing_depth signing h]
+    exact Nat.le_succ _
+  · rw [execute_only special (fun yes => (signing yes).elim) h]
     exact Nat.le_succ _
 
 /-- A successful step counts the opcode, runs the handler or skips it, and
 counts the position. -/
-private theorem step_inv (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount ≤ 201)
+private theorem step_inv (counted : s.opCount ≤ 201)
     (done : step c t n s = .ok s') : ∃ m s1, m ≤ 201 ∧
       (handle c t.opcode t.data n { s with opCount := m } = .ok s1 ∨
         s1 = { s with opCount := m }) ∧
@@ -129,7 +167,7 @@ private theorem step_inv (old : c.sigVersion.isPreTapscript = true) (counted : s
     unfold checkStackSize at last
     split at last <;> cases last
     rfl
-  rw [step_eq old counted] at done
+  rw [step_any counted] at done
   split at done
   · cases done
   split at done
@@ -142,21 +180,114 @@ private theorem step_inv (old : c.sigVersion.isPreTapscript = true) (counted : s
     exact ⟨_, s1, not_lt.mp few, .inl first, finish last⟩
   · exact ⟨_, _, not_lt.mp few, .inr rfl, finish done⟩
 
-/-- A successful step before Tapscript keeps the bounds that the machine
-needs. -/
-theorem step_bounds (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount ≤ 201)
-    (done : step c t n s = .ok s') :
+/-- A successful step keeps the bounds that the machine needs. -/
+theorem step_bounds (counted : s.opCount ≤ 201) (done : step c t n s = .ok s') :
     s'.opCount ≤ 201 ∧ s'.conditions.length ≤ s.conditions.length + 1 ∧
       s'.opcodePosition = s.opcodePosition + 1 ∧
       s'.stack.length + s'.altStack.length ≤ 1000 := by
   have few := step_stackCount_le done
   have position := step_pos done
-  obtain ⟨m, s1, small, first | rfl, rfl⟩ := step_inv old counted done
+  obtain ⟨m, s1, small, first | rfl, rfl⟩ := step_inv counted done
   · unfold handle at first
     split at first
-    · exact ⟨(execute_count old small first :), (execute_depth old first :), position, few⟩
+    · exact ⟨(execute_count small first :), (execute_depth first :), position, few⟩
     · exact ⟨(conditional_count first).trans_le small, (conditional_depth first :),
         position, few⟩
   · exact ⟨small, Nat.le_succ _, position, few⟩
+
+/-- What a step may do to the budget. -/
+private def Lighter (a b : Int) : Prop := b ≤ a ∧ (0 ≤ a → 0 ≤ b)
+
+private theorem Lighter.same {a b : Int} (h : b = a) : Lighter a b :=
+  ⟨h.le, fun pos => h.symm ▸ pos⟩
+
+private theorem signature_weight {sig key : List UInt8} {r : Bool × ExecState}
+    (h : checkSignature c s sig key = .ok r) :
+    Lighter s.validationWeight r.2.validationWeight := by
+  unfold checkSignature at h
+  split at h
+  · obtain ⟨_, -, h⟩ := bind_eq_ok.mp h
+    cases h
+    exact .same rfl
+  · obtain ⟨_, -, h⟩ := bind_eq_ok.mp h
+    cases h
+    exact .same rfl
+  · unfold Lighter
+    cases empty : sig.isEmpty <;> simp only [empty, Bool.not_true, Bool.not_false, Bool.false_and,
+      Bool.true_and, Bool.and_true, Bool.and_false, decide_eq_true_eq, Bool.false_eq_true,
+      ↓reduceIte] at h
+    · split at h
+      · cases h
+      rename_i enough
+      split at h
+      · cases h
+      split at h
+      · obtain ⟨_, -, h⟩ := bind_eq_ok.mp h
+        cases h
+        dsimp only
+        omega
+      · cases h
+        dsimp only
+        omega
+    · split at h <;> cases h
+      dsimp only
+      omega
+
+private theorem execute_weight {o : Opcode} (h : execute c data n o s = .ok s') :
+    Lighter s.validationWeight s'.validationWeight := by
+  by_cases signing : Signing o
+  · cases o <;> try exact signing.elim
+    case checkSig verify =>
+      simp only [execute, checkSig] at h
+      split at h
+      · obtain ⟨⟨bit, s1⟩, answer, done⟩ := bind_eq_ok.mp h
+        have := signature_weight answer
+        clear h
+        dsimp only at done
+        split at done
+        · split at done <;> cases done
+          exact this
+        · cases done
+          exact this
+      · cases h
+    case checkSigAdd =>
+      simp only [execute, checkSigAdd] at h
+      split at h
+      · cases h
+      split at h
+      · obtain ⟨v, -, h⟩ := bind_eq_ok.mp h
+        obtain ⟨⟨bit, s1⟩, answer, done⟩ := bind_eq_ok.mp h
+        have := signature_weight answer
+        cases done
+        exact this
+      · cases h
+  by_cases special : Special o
+  · refine .same ?_
+    cases o <;> try exact special.elim
+    all_goals simp only [execute, conditional] at h
+    all_goals
+      repeat' first
+        | (cases h; done)
+        | (cases h; rfl)
+        | split at h
+  · rw [execute_only special (fun yes => (signing yes).elim) h]
+    exact .same rfl
+
+/-- A successful step does not raise the budget and keeps it from getting
+negative. -/
+theorem step_weight (counted : s.opCount ≤ 201) (done : step c t n s = .ok s') :
+    s'.validationWeight ≤ s.validationWeight ∧
+      (0 ≤ s.validationWeight → 0 ≤ s'.validationWeight) := by
+  obtain ⟨m, s1, small, first | rfl, rfl⟩ := step_inv counted done
+  · unfold handle at first
+    split at first
+    · exact (execute_weight first :)
+    · refine Lighter.same ?_
+      unfold conditional at first
+      repeat' first
+        | (cases first; done)
+        | (cases first; rfl)
+        | split at first
+  · exact Lighter.same rfl
 
 end BtcLean.Impl.ISA.Spend

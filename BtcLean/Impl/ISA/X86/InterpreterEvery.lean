@@ -26,18 +26,26 @@ import BtcLean.Impl.ISA.X86.InterpreterVerifyRun
   EvalScript needs no condition on the opcodes of the script.
 
   Checked claims:
-  * `everyRuns`: the handler of each of the 256 bytes has the result of the
-    reference in a legacy or a version-zero witness script. A number operand
-    that is too long is excluded, because Core reports it with a C++
-    exception.
-  * One handler makes at most 402 requests for storage. OP_CHECKMULTISIG
-    needs the most.
+  * `commonRuns`: the handler of each byte has the result of the reference
+    in every signature version, except for OP_CHECKSIG, OP_CHECKSIGVERIFY
+    and OP_CHECKSIGADD. A number operand that is too long is excluded,
+    because Core reports it with a C++ exception.
+  * `everyRuns`: before tapscript the same holds for all of the 256 bytes.
+  * `tapRuns`: proofs for the three signature opcodes in one call are enough
+    for all opcodes of a tapscript.
+  * One of these handlers makes at most 402 requests for storage.
+    OP_CHECKMULTISIG needs the most.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
-open BtcLean.Impl.ISA.Spend (SimpleOpcode Special)
-open BtcLean.Script (Opcode)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (Special)
+open BtcLean.Impl.ISA.X86.CheckSig
+open BtcLean.Script (Context Opcode SpendContext)
+open BtcLean.Secp256k1 (Point)
 
 set_option maxRecDepth 65536
 
@@ -52,12 +60,16 @@ private def moveBytes : List UInt8 :=
 /-- The opcodes for conditionals and the alternative stack, and the others
 with a handler of their own. -/
 private def ownBytes : List UInt8 :=
-  [0x61, 0x63, 0x64, 0x67, 0x68, 0x6a, 0x6b, 0x6c, 0x87, 0x88, 0xab, 0xae, 0xaf, 0xba]
+  [0x61, 0x63, 0x64, 0x67, 0x68, 0x6a, 0x6b, 0x6c, 0x87, 0x88, 0xab, 0xae, 0xaf]
+
+/-- OP_CHECKSIG, OP_CHECKSIGVERIFY and OP_CHECKSIGADD. A tapscript checks a
+Schnorr signature with them, the older versions an ECDSA signature. -/
+def signingOpcodes : List UInt8 := [0xac, 0xad, 0xba]
 
 /-- Each byte is in one of the groups. -/
 private theorem groups : ∀ n < 256,
-    n ≤ 0x4e ∨ UInt8.ofNat n ∈ arithmeticOpcodes ∨ UInt8.ofNat n ∈ spendOpcodes ∨
-      UInt8.ofNat n ∈ moveBytes ∨ UInt8.ofNat n ∈ ownBytes ∨
+    UInt8.ofNat n ∈ signingOpcodes ∨ n ≤ 0x4e ∨ UInt8.ofNat n ∈ arithmeticOpcodes ∨
+      UInt8.ofNat n ∈ dataOpcodes ∨ UInt8.ofNat n ∈ moveBytes ∨ UInt8.ofNat n ∈ ownBytes ∨
       Opcode.ofByte (.ofNat n) = .invalid ∨ Opcode.ofByte (.ofNat n) = .verIf ∨
       Opcode.ofByte (.ofNat n) = .upgradableNop ∨
       (Opcode.ofByte (.ofNat n)).isDisabled = true := by
@@ -93,8 +105,7 @@ private theorem moveRuns (listed : op ∈ moveBytes) : OpcodeRuns 9 op := by
 
 private theorem ownRuns (listed : op ∈ ownBytes) : OpcodeRuns 402 op := by
   simp only [ownBytes, List.mem_cons, List.not_mem_nil, or_false] at listed
-  rcases listed with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-    rfl
+  rcases listed with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact OpcodeRuns.more nopRuns (by decide)
   · exact OpcodeRuns.more (ifRuns (.inl rfl)) (by decide)
   · exact OpcodeRuns.more (ifRuns (.inr rfl)) (by decide)
@@ -108,22 +119,52 @@ private theorem ownRuns (listed : op ∈ ownBytes) : OpcodeRuns 402 op := by
   · exact OpcodeRuns.more separatorRuns (by decide)
   · exact StackRuns.opcode id (Multi.multisigRuns false)
   · exact StackRuns.opcode id (Multi.multisigRuns true)
-  · exact OpcodeRuns.more sigAddRuns (by decide)
 
-/-- The handler of every opcode has the result of the reference and makes at
-most 402 requests for storage. -/
-theorem everyRuns (op : UInt8) : OpcodeRuns 402 op := by
+/-- The pushes keep the contract in the short form. -/
+private theorem push_plain : ∀ n ≤ 0x4e, ¬Special (Opcode.ofByte (.ofNat n)) := by
+  intro n le
+  interval_cases n <;> exact id
+
+/-- The handler of every other opcode has the result of the reference in all
+signature versions and makes at most 402 requests for storage. -/
+theorem commonRuns (other : op ∉ signingOpcodes) : OpcodeRuns 402 op := by
   have group := groups op.toNat op.toNat_lt
-  rw [UInt8.ofNat_toNat] at group
-  rcases group with push | number | spend | move | own | none | none | none | off
-  · exact @OpcodeRuns.more _ _ 402 (simpleRuns (.inl push)) (by decide)
+  have plain := push_plain op.toNat
+  rw [UInt8.ofNat_toNat] at group plain
+  rcases group.resolve_left other with push | number | data | move | own | none | none | none | off
+  · exact @OpcodeRuns.more _ _ 402 (StackRuns.opcode (plain push) (pushRuns push)) (by decide)
   · exact @OpcodeRuns.more _ _ 402 (arithmeticRuns number) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (spendRuns spend) (by decide)
+  · exact @OpcodeRuns.more _ _ 402 (dataRuns data) (by decide)
   · exact @OpcodeRuns.more _ _ 402 (moveRuns move) (by decide)
   · exact @ownRuns op own
   · exact @OpcodeRuns.more _ _ 402 (invalidRuns none) (by decide)
   · exact @OpcodeRuns.more _ _ 402 (verIfRuns none) (by decide)
   · exact @OpcodeRuns.more _ _ 402 (upgradableNopRuns none) (by decide)
   · exact @OpcodeRuns.more _ _ 402 (disabledRuns off) (by decide)
+
+/-- Before tapscript the handler of every opcode has the result of the
+reference and makes at most 402 requests for storage. -/
+theorem everyRuns (op : UInt8) : EcdsaRuns 402 op := by
+  by_cases signing : op ∈ signingOpcodes
+  · simp only [signingOpcodes, List.mem_cons, List.not_mem_nil, or_false] at signing
+    rcases signing with rfl | rfl | rfl
+    · exact EcdsaRuns.more (EcdsaStackRuns.opcode id checkSigRuns) (by decide)
+    · exact EcdsaRuns.more (EcdsaStackRuns.opcode id checkSigVerifyRuns) (by decide)
+    · exact EcdsaRuns.more sigAddRuns (by decide)
+  · exact OpcodeRuns.ecdsa (commonRuns signing)
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+  {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
+  {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {mine : List (Word × Nat)} {cost : Nat}
+
+/-- In one call, for example of a tapscript, only the three signature
+opcodes need a proof of their own. -/
+theorem tapRuns (around : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)
+    (signing : ∀ op ∈ signingOpcodes, OpcodeRun p H lib S base start fs E c mine cost op)
+    (op : UInt8) : OpcodeRun p H lib S base start fs E c mine (max 402 cost) op := by
+  by_cases mem : op ∈ signingOpcodes
+  · exact (signing op mem).more (Nat.le_max_right _ _)
+  · exact (OpcodeRuns.run (commonRuns mem) around).more (Nat.le_max_left _ _)
 
 end BtcLean.Impl.ISA.X86.Interpreter

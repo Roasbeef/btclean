@@ -44,7 +44,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- A script whose opcodes have a proof has the result of the reference
 interpreter, unless the reference stops at a number that is too long. -/
 theorem evalRuns {P : UInt8 → Prop} {price : UInt8 → Nat}
-    (runs : ∀ op, P op → OpcodeRuns (price op) op) (services : Services p H lib S base encode pair)
+    (runs : ∀ op, P op → EcdsaRuns (price op) op) (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
     (covered : Budgeted P price cost code) (few : items.length ≤ 1000) (weight : Int)

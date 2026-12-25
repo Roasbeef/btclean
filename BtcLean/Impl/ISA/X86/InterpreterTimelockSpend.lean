@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterFixed
 import BtcLean.Impl.ISA.X86.InterpreterSequenceCode
-import BtcLean.Impl.ISA.X86.InterpreterSpend
+import BtcLean.Impl.ISA.X86.InterpreterTimelockArgs
 import BtcLean.Impl.ISA.X86.InterpreterTimelockCode
 
 /-!
@@ -22,13 +22,13 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (SigVersion SpendContext)
+open BtcLean.Script (SpendContext)
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m : Memory} {fs sp table tx cache num a obj rows back guard : Word} {E : EvalCall}
-  {mine : List (Word × Nat)} {k n i : Nat} {ctx : SpendContext} {flags : Script.Flags}
-  {version : SigVersion} {input : TxIn} {v : Int} {r : Nat → Word} {f : Flags}
+  {base start m : Memory} {fs sp table tx num a obj rows back guard : Word} {E : EvalCall}
+  {mine : List (Word × Nat)} {k n i : Nat} {ctx : SpendContext} {input : TxIn} {v : Int}
+  {r : Nat → Word} {f : Flags}
   {vers lock sequence : BitVec 32}
 
 /-- The answer of the reference for the fields of the transaction. -/
@@ -59,7 +59,7 @@ theorem Timelock.body (c : Timelock) (helpers : StackHelpers p m)
 
 /-- A range of the caller's transaction can be read, is in use and is not on
 the stack. -/
-private theorem held_range (own : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 a n) :
+theorem held_range (own : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 a n) :
     UserSpan p.readable a n ∧ H.Owned base a n ∧ Apart S (a, n) := by
   refine ⟨⟨own.1.1, fun i lt => (own.1.2 i lt).1⟩, fun i lt => (own.1.2 i lt).2, ?_⟩
   have := Apart.of_reads (r := (a, n)) own.2
@@ -73,7 +73,7 @@ private theorem slots_away (fixed : EvalFixed p H lib S base start fs E) (away :
 
 /-- The two checks read the fields of the reference transaction. -/
 theorem timelockReads (fixed : EvalFixed p H lib S base start fs E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (args : TimelockArgs p H S base E.checker table tx ctx)
     (work : HeapWork H S base m mine k) (found : ctx.input = some input)
     (numRead : UserSpan p.readable num 8) (number : readLE m num 8 = BitVec.ofInt 64 v)
     (pos : 0 ≤ v) (less : v < 2 ^ 63) :
@@ -81,21 +81,20 @@ theorem timelockReads (fixed : EvalFixed p H lib S base start fs E)
         ctx.tx.body.version.toBitVec ctx.tx.body.lockTime.toBitVec input.sequence.toBitVec v ∧
       Clear (spots E.sp timelockSlots) E.checker 40 ∧ Clear (spots E.sp timelockSlots) tx 56 ∧
       Clear (spots E.sp timelockSlots) (readLE base tx 8 + word (104 * ctx.index) + 72#64) 4 := by
-  have object := spend.spend.object
-  have body := spend.spend.transaction
-  have valid := spend.spend.valid
-  have row := body.input ctx.index input found
-  obtain ⟨headRead, headOwn, headAway⟩ := held_range body.header
-  obtain ⟨rowRead, rowOwn, rowAway⟩ := held_range (row.record.field 72 4 (by decide))
+  obtain ⟨objRead, objOwn, objAway⟩ := held_range args.object
+  obtain ⟨headRead, headOwn, headAway⟩ := held_range args.header
+  obtain ⟨rowRead, rowOwn, rowAway⟩ := held_range args.row
+  have field (o n : Nat) (fit : o + n ≤ 40) :
+      readLE m (E.checker + BitVec.ofNat 64 o) n = readLE base (E.checker + BitVec.ofNat 64 o) n :=
+    work.read (objOwn.field o n fit) (objAway.reads.field o n fit)
   have head (o n : Nat) (fit : o + n ≤ 56) :
       readLE m (tx + BitVec.ofNat 64 o) n = readLE base (tx + BitVec.ofNat 64 o) n :=
     work.read (headOwn.field o n fit) (headAway.reads.field o n fit)
-  have count := body.inputCount
-  refine ⟨⟨object.read, (object.field work 8 8 (by decide)).trans object.tx,
-    (object.field work 20 4 (by decide)).trans object.index, by omega, headRead,
-    by simpa using head 0 8 (by decide), head 48 4 (by decide) ▸ body.version,
-    head 52 4 (by decide) ▸ body.lockTime, rowRead, ?_, numRead, number, pos, less⟩,
-    slots_away fixed object.away, slots_away fixed headAway, slots_away fixed rowAway⟩
-  exact work.read rowOwn rowAway.reads ▸ row.sequence
+  refine ⟨⟨objRead, (field 8 8 (by decide)).trans args.txAt,
+    (field 20 4 (by decide)).trans args.index, args.small, headRead,
+    by simpa using head 0 8 (by decide), head 48 4 (by decide) ▸ args.version,
+    head 52 4 (by decide) ▸ args.lockTime, rowRead, ?_, numRead, number, pos, less⟩,
+    slots_away fixed objAway, slots_away fixed headAway, slots_away fixed rowAway⟩
+  exact work.read rowOwn rowAway.reads ▸ args.sequence input found
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -35,7 +35,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The new conditional is counted and the loop goes on. The variable for the
 first false conditional already has its new value. -/
 private theorem openBranch (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (h : Between H S base start E mine k m s L) (few : s.conditions.length < 10000)
+    (h : Between H S base start E mine k m s L) (few : s.conditions.length < 32768)
     (keep : Changes (spots E.sp [(112#64, 4)]) m u.mem)
     (closed : readLE u.mem (E.sp + 112#64) 4 = closedWord (.ofList (bit :: s.conditions)))
     (site : EvalSite fs E (evalEntry + 3781) u)
@@ -87,11 +87,13 @@ private theorem minimalPolicy (flags : Script.Flags) :
   decide +revert +kernel
 
 /-- The result of the reference. -/
-private theorem if_eq {c : Context} {data : List UInt8} {next : Nat} (is : op = 0x63 ∨ op = 0x64)
-    (old : c.sigVersion ≠ .tapscript) :
+private theorem if_eq {c : Context} {data : List UInt8} {next : Nat}
+    (is : op = 0x63 ∨ op = 0x64) :
     handle c op data next s = if s.conditions.all id then match s.stack with
         | [] => .error .unbalancedConditional
-        | top :: rest => .ok { s with
+        | top :: rest =>
+          if c.sigVersion = .tapscript ∧ top ≠ [] ∧ top ≠ [1] then .error .tapscriptMinimalIf
+          else .ok { s with
             stack := rest, conditions := branchValue op (castToBool top) :: s.conditions }
       else .ok { s with conditions := false :: s.conditions } := by
   rw [handle]
@@ -107,15 +109,13 @@ private theorem if_eq {c : Context} {data : List UInt8} {next : Nat} (is : op = 
     rw [place, Script.Interpreter.execute, Script.Interpreter.conditional]
     cases s.stack with
     | nil => rfl
-    | cons top rest => simp [old, value]
+    | cons top rest => simp only [value, ↓reduceIte]
 
 /-- OP_IF and OP_NOTIF. -/
 theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
     around at_ _ done
-  have old : c.sigVersion ≠ .tapscript := by
-    rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
-  rw [if_eq is old] at done
+  rw [if_eq is] at done
   have fixed := around.fixed
   have h := at_.between
   have linked := fixed.linked.work fixed.ses h.stage.work
@@ -124,8 +124,8 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ (E.during s L).cells) :
       readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem
-  have open_ : s.conditions.length < 10000 := by
-    have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+  have open_ : s.conditions.length < 32768 := by
+    have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
     omega
   have closed := cell 112#64 4 (E.during s L).closed (by simp [EvalCall.cells])
   have vecAt := cell 160#64 8 E.vec (by simp [EvalCall.cells, EvalCall.during])
@@ -166,7 +166,7 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
         (cell 320#64 8 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
         (cell 328#64 8 (L.altOut + word (24 * L.altRows.length))
           (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome (err_write fixed)
-      exact .code path2 (Between.failed (j := 0) fixed h done (siteT.script ▸ failed)
+      exact .code path2 (Between.failed (j := 0) fixed at_.exec h done (siteT.script ▸ failed)
         (path2.direction.trans siteT.direction))
     have stage : Stage H S base mT ((E.during s L).owning L.blocks) (L.altBlocks ++ mine) k mT
         s.opCount L.old L.room L.last L.out L.cap L.rows [] := h.stage.restart
@@ -181,17 +181,33 @@ theorem ifRuns (is : op = 0x63 ∨ op = 0x64) : OpcodeRuns 0 op := by
     have can := (stage.topSpan fixed').1
     have off : readLE mT (E.sp + 104#64) 4 &&& 8192#64 = 0#64 := by
       rw [cell 104#64 4 E.flags (by simp [EvalCall.cells, EvalCall.during]),
-        around.spend.flagsArg]
+        around.flagsArg]
       exact minimalPolicy _
+    have versionAt := cell 168#64 4 E.version (by simp [EvalCall.cells, EvalCall.during])
+    have ended := r3.trans (h.stage.stack.last.symm.trans last)
+    by_cases bad : c.sigVersion = .tapscript ∧ row.bytes ≠ [] ∧ row.bytes ≠ [1]
+    · rw [ite_eq_left bad] at done
+      obtain ⟨-, v, path2, failed⟩ := ifRefused (f := g) (fs := fsU) linked room siteT.top
+        siteT.frame (versionAt.trans (around.tap.mpr bad.1)) r0 ended rfl few source header.first
+        header.last short can header.data bad.2.1 bad.2.2
+        (cell 152#64 8 E.err (by simp [EvalCall.cells, EvalCall.during]))
+        (cell 320#64 8 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
+        (cell 328#64 8 (L.altOut + word (24 * L.altRows.length))
+          (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome (err_write fixed)
+      exact .code path2 (Between.failed (j := 0) fixed at_.exec h done (siteT.script ▸ failed)
+        (path2.direction.trans siteT.direction))
+    rw [ite_eq_right bad] at done
+    have minimal : E.version = 3#64 → row.bytes = [] ∨ row.bytes = [1] := fun tap => by
+      by_contra none
+      rw [not_or] at none
+      exact bad ⟨around.tap.mp tap, none⟩
     obtain ⟨-, w, path2, call, arg⟩ := ifTest (f := g) (fs := fsU) linked room siteT.top
-      siteT.frame vecAt (cell 168#64 4 E.version (by simp [EvalCall.cells, EvalCall.during]))
-      around.spend.versions off r0
-      (r3.trans (h.stage.stack.last.symm.trans last))
+      siteT.frame vecAt versionAt around.versions minimal off r0 ended
       ((regs 6 (by decide) (by decide)).trans code) rfl few source header.first header.last short
       can header.data
     refine .code path2 (stage.popCall (row := row) fixed' call arg
       (path2.direction.trans siteT.direction) (by split <;> decide) fun v siteV stageV => ?_)
-    have between := h.resume (z := E.cursor) fixed rfl stageV
+    have between := h.resume (z := E.cursor) fixed at_.exec rfl stageV
     have linkedV := fixed.linked.work fixed.ses between.stage.work
     have lastV := between.stage.stack.last
     have vecAtV : readLE v.mem (E.sp + 160#64) 8 = E.vec :=

@@ -31,7 +31,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {s : ExecState} {L : Layout} {g : Nat → Word} {u : State} {post : State → Prop}
 
 /-- Stores to slots that hold no part of the state keep it. -/
-theorem Between.quiet (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.quiet (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) (keep : Changes (spots E.sp os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ (320#64, 24) :: sideSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
@@ -50,7 +50,7 @@ theorem Between.quiet (fixed : EvalFixed p H lib S base start fs E)
         (List.mem_map.mpr ⟨(320#64, 24), List.mem_cons_self, rfl⟩))
       fun r mem b mem' => ((h.stage.work.away b (side b mem')).mono_right
         ((inner r mem).trans fixed.frame.inside)).symm
-  exact h.withAlt fixed keeps (fun r mem => .inl mem)
+  exact h.withAlt fixed exec keeps (fun r mem => .inl mem)
     (fun o mem z mem' => gap o mem z (List.mem_cons_of_mem _ mem')) fit alt h.altShort h.altItems
     (fixed.frame.changes h.stage.work keep fit)
     ⟨news, trail.next keeps fun q mem => ⟨E.range, by simp [EvalCall.ranges], inner q mem⟩, listed⟩
@@ -109,7 +109,7 @@ theorem Between.topOwned (h : Between H S base start E mine k m s L)
 
 /-- The growing insertion adds the top element of the main stack to the
 alternative stack. -/
-theorem Between.altGrow (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.altGrow (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine (k + 2) u.mem s L) (rows : L.rows = front ++ [row])
     (call : Calling E.sp fs g m growEntry back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (dst : u.regs 7 = E.sp + 320#64)
@@ -177,7 +177,7 @@ theorem Between.altGrow (fixed : EvalFixed p H lib S base start fs E)
   have size : 24 * grown L.altRows.length ≠ 0 := by unfold grown; omega
   have keep := trail.keeps
   rw [ranges] at keep
-  refine h.withAlt fixed keep (fun r mem => ?_) (by decide) fits stack ?_ ?_ (work.perm ?_)
+  refine h.withAlt fixed exec keep (fun r mem => ?_) (by decide) fits stack ?_ ?_ (work.perm ?_)
     ⟨_, before.trans trail ?_, ?_⟩
   · exact (List.mem_append.mp mem).imp_right fun mem =>
       ⟨r, List.mem_append_left _ (outer r mem), .refl⟩

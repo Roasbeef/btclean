@@ -48,7 +48,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {r : Except ScriptError ExecState}
 
 /-- Stores to the status word keep the state. -/
-theorem Between.status (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.status (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) {heap : Memory}
     (keep : Changes [(E.err, 4)] m heap) : Between H S base start E mine k heap s L := by
   have owned : ∀ r ∈ [(E.err, 4)], H.Owned m r.1 r.2 := List.forall_mem_singleton.mpr
@@ -66,10 +66,12 @@ theorem Between.status (fixed : EvalFixed p H lib S base start fs E)
       (List.forall_mem_singleton.mpr fun b mem =>
         ((h.stage.work.away b (side mem)).mono_right fixed.errInside).symm)
     trail := ⟨news, trail.next keeps (List.forall_mem_singleton.mpr
-      ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩), listed⟩ }
+      ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩), listed⟩
+    held := exec.held h.stage.work keeps (List.forall_mem_singleton.mpr (.inr (.inr (.inl rfl))))
+      h.held }
 
 /-- The register part of a failure leads to the exit. -/
-theorem Between.failed (fixed : EvalFixed p H lib S base start fs E)
+theorem Between.failed (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
     (h : Between H S base start E mine (k + j) m s L)
     (next : Handled p H lib post S base start fs E mine k (.error e))
     (failed : FailedAt fs E.sp E.script (L.altOut + word (24 * L.altRows.length)) L.altOut
@@ -77,7 +79,7 @@ theorem Between.failed (fixed : EvalFixed p H lib S base start fs E)
     (df : t.directionFlag = false) : Served p lib post t := by
   obtain ⟨pc, tls, top, frame, script, r13, r15, r14, same⟩ := failed
   refine next t s L (.inl ⟨⟨pc, top, frame, script, tls, df⟩, r13⟩) r15 r14 ?_
-    (same.symm ▸ h.fewer.status fixed storeLE_changes)
+    (same.symm ▸ h.fewer.status fixed exec storeLE_changes)
   rw [same, StackReads.four]
   exact Counts.low (BitVec.isLt _)
 
@@ -94,7 +96,7 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start fs E) (exec : Ev
     have position := early s rfl
     have linked := fixed.linked.work fixed.ses h.stage.work
     have room := fixed.frame.room fixed.ses (by decide)
-    have small := fixed.small
+    have small := fixed.fits
     have bound := fixed.read.1
     have mainFits := h.stage.stack.fits
     have mainSmall := h.stage.stack.small
@@ -119,7 +121,7 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start fs E) (exec : Ev
     · rw [ite_eq_left many] at done
       obtain ⟨-, t, path, failed⟩ := sizeOver (f := f) (fs := fsV) linked room top frame r13 r15 r2
         rfl (by omega) (by omega) (by omega) errAt fixed.errSome (err_write fixed)
-      exact .code path (Between.failed (j := 0) fixed h done (script ▸ failed)
+      exact .code path (Between.failed (j := 0) fixed exec h done (script ▸ failed)
         (path.direction.trans df))
     · rw [ite_eq_right many] at done
       obtain ⟨-, t, path, pcT, tlsT, topT, frameT, scriptT, s13, s15, same⟩ := sizeFits (f := f)
@@ -140,23 +142,23 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start fs E) (exec : Ev
       simp only [test] at pcT
       refine .code path (done t L ⟨pcT, topT, frameT, scriptT.trans script, tlsT,
         path.direction.trans df⟩ s13 s15 ?_)
-      have keep : Changes (spots E.sp [(108#64, 4)] ++ []) m t.mem := by
-        rw [same, List.append_nil]
+      have keep : Changes (spots E.sp [(108#64, 4)]) m t.mem := by
+        rw [same]
         spot_changes
       have skip (o : Word) (i : Nat) (far : ∀ a ∈ [((108#64 : Word), 4)], SlotsApart a (o, i)) :
           readLE t.mem (E.sp + o) i = readLE m (E.sp + o) i :=
         keep.read (Clear.apart (r := (E.sp + o, i)) fun q mem =>
           spots_apart (zs := [(o, i)])
-            (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q (by simpa using mem) _
+            (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q mem _
             (by simp [spots]))
-      refine h.frame fixed exec keep (by decide) (by decide) (by simp)
+      refine h.vars fixed exec keep (by decide) (by decide)
         ((skip _ _ (by decide)).trans (cell 88#64 8 (E.during s L).codeStart
           (by simp [EvalCall.cells])))
         ((skip _ _ (by decide)).trans (cell 96#64 4 (E.during s L).depth
           (by simp [EvalCall.cells])))
         ((skip _ _ (by decide)).trans h.stage.count) ?_
         ((skip _ _ (by decide)).trans (cell 112#64 4 (E.during s L).closed
-          (by simp [EvalCall.cells]))) rfl rfl h.within
+          (by simp [EvalCall.cells]))) rfl rfl rfl rfl
       rw [same, StackReads.four]
       exact Counts.low (by omega)
 

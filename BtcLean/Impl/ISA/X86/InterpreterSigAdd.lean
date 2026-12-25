@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.X86.InterpreterControl
   Checked claims:
   * `sigAddFailed`: the machine code stores the status 15 and goes to the
     common exit.
-  * `sigAddRuns`: the handler has the result of the reference.
+  * `sigAddRuns`: the handler has the result of the reference before
+    tapscript.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -55,25 +56,23 @@ theorem sigAddFailed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       rfl, rfl⟩
 
 /-- OP_CHECKSIGADD fails outside tapscript, as an opcode without a meaning. -/
-theorem sigAddRuns : OpcodeRuns 0 0xba := by
-  intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ _ done
+theorem sigAddRuns : EcdsaRuns 0 0xba := by
+  intro p H lib S base start fs E table tx cache ctx c encode pair mine old around
+    k data next s L u post at_ _ done
   have live : s.conditions.all id = true := at_.reached.resolve_right (by decide)
-  have ecdsa := around.spend.ecdsa
   have bad : handle c 0xba data next s = .error .badOpcode := by
     rw [handle, ite_eq_left live]
     change Script.Interpreter.checkSigAdd c s = _
     rw [Script.Interpreter.checkSigAdd]
-    rcases ecdsa with eq | eq <;> simp [eq]
+    simp [old]
   rw [bad] at done
   have versionAt : readLE u.mem (E.sp + 168#64) 4 = E.version :=
     at_.between.stage.cells (168#64, 4, E.version) (by simp [EvalCall.cells, EvalCall.during])
   refine at_.fails (e := .badOpcode) around.fixed (by decide)
     (fun linked room top frame errAt first last some write =>
       sigAddFailed linked room top frame errAt first last some write versionAt ?_) done
-  rw [around.spend.versionArg, versionWord]
-  split
-  · exact .inl rfl
-  · exact .inr rfl
+  exact around.versions.imp_right fun other => other.resolve_right fun is => by
+    rw [around.tap.mp is] at old
+    cases old
 
 end BtcLean.Impl.ISA.X86.Interpreter

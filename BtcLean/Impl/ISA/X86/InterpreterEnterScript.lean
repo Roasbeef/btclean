@@ -37,18 +37,33 @@ private theorem passes (x w : Word) : (BitVec.zeroExtend 64 (BitVec.truncate 32
       (w &&& ~~~255#64 ||| 0#64) &&& 255#64)))) == 0#64) = false := by
   bv_decide
 
-/-- The version is stored again, with the flag for the two ECDSA versions. -/
-theorem enterVersion (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (frame : r 5 = sp + 1840#64) (version : readLE m (sp + 172#64) 4 = v) (old : v = 0 ∨ v = 1) :
-    CheckedArrives p ⟨evalEntry + 166, r, f, m, fs⟩ (fun t =>
-      t.pc = evalEntry + 204 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ Changes (spots sp [(168#64, 4), (66#64, 1)]) m t.mem ∧
-      Cells t.mem sp [(168#64, 4, v), (66#64, 1, 1)]) := by
+/-- For a tapscript the second test sets the byte. -/
+private theorem lowTap (x w : Word) : ((x &&& ~~~255#64 ||| 0#64 |||
+    (w &&& ~~~255#64 ||| 1#64) &&& 255#64).truncate 8).zeroExtend 64 = 1#64 := by
+  bv_decide
+
+/-- So this test passes too. -/
+private theorem passesTap (x w : Word) : (BitVec.zeroExtend 64 (BitVec.truncate 32
+    (BitVec.signExtend 64 (BitVec.truncate 8 (x &&& ~~~255#64 ||| 0#64 |||
+      (w &&& ~~~255#64 ||| 1#64) &&& 255#64)))) == 0#64) = false := by
+  bv_decide
+
+/-- The version is stored again, with the flag for the versions of scripts. -/
+def Stored (p : Permissions) (m : Memory) (fs sp v : Word) (r : Nat → Word) (f : Flags) : Prop :=
+  CheckedArrives p ⟨evalEntry + 166, r, f, m, fs⟩ (fun t =>
+    t.pc = evalEntry + 204 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
+    t.regs 12 = r 12 ∧ Changes (spots sp [(168#64, 4), (66#64, 1)]) m t.mem ∧
+    Cells t.mem sp [(168#64, 4, v), (66#64, 1, 1)])
+
+/-- The two ECDSA versions. -/
+private theorem versionOld (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (frame : r 5 = sp + 1840#64) (version : readLE m (sp + 172#64) 4 = v)
+    (known : v = 0 ∨ v = 1) : Stored p m fs sp v r f := by
   have ex := (linked.piece .start).2
   replace linked := (linked.piece .start).1
   simp only [Piece.image] at linked ex
-  rw [show evalEntry + 166 = Piece.start.base + 166 by decide]
-  rcases old with rfl | rfl
+  rw [Stored, show evalEntry + 166 = Piece.start.base + 166 by decide]
+  rcases known with rfl | rfl
   all_goals
     x86_steps 3 linked ex room [frame, version, passes, Bool.false_eq_true, ↓reduceIte]
     refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl,
@@ -57,6 +72,32 @@ theorem enterVersion (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       and_true]
     stack_reads
     exact ⟨by decide, lowOne _ _⟩
+
+/-- The version of tapscript. -/
+private theorem versionTap (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (frame : r 5 = sp + 1840#64) (version : readLE m (sp + 172#64) 4 = v)
+    (known : v = 3) : Stored p m fs sp v r f := by
+  have ex := (linked.piece .start).2
+  replace linked := (linked.piece .start).1
+  simp only [Piece.image] at linked ex
+  rw [Stored, show evalEntry + 166 = Piece.start.base + 166 by decide]
+  subst known
+  x86_steps 3 linked ex room [frame, version, passesTap, Bool.false_eq_true, ↓reduceIte]
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl,
+    by dsimp only; spot_changes, ?_⟩
+  simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
+    and_true]
+  stack_reads
+  exact ⟨by decide, lowTap _ _⟩
+
+/-- The first test accepts all three versions of scripts. -/
+theorem enterVersion (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (frame : r 5 = sp + 1840#64) (version : readLE m (sp + 172#64) 4 = v)
+    (known : v = 0 ∨ v = 1 ∨ v = 3) : Stored p m fs sp v r f := by
+  rcases known with is | is | is
+  · exact versionOld linked room frame version (.inl is)
+  · exact versionOld linked room frame version (.inr is)
+  · exact versionTap linked room frame version is
 
 /-- The local variables that describe the script. -/
 def scriptCells (data : Word) (n : Nat) : List (Word × Nat × Word) :=
@@ -68,12 +109,12 @@ def scriptSlots : List (Word × Nat) :=
   [(88#64, 8), (144#64, 8), (184#64, 8), (288#64, 24), (320#64, 24)]
 
 /-- The length behind a pointer is stored with an offset of 29. -/
-private theorem lengthWord (small : n ≤ 10000) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem lengthWord (small : n ≤ 32768) : BitVec.signExtend 64 (BitVec.truncate 32
     (BitVec.zeroExtend 64 (BitVec.truncate 32 (word (n + 29) + 18446744073709551587#64)))) =
     word n := by
-  have bound : word n < 10001#64 := by
+  have bound : word n < 32769#64 := by
     rw [BitVec.lt_def, Counts.value (by omega)]
-    change n < 10001
+    change n < 32769
     omega
   rw [← Counts.add]
   generalize word n = x at bound ⊢
@@ -87,10 +128,19 @@ private theorem allowed (x y b : Word) : (BitVec.zeroExtend 64 (BitVec.truncate 
       (x &&& ~~~255#64 ||| 1#64 ||| (y &&& ~~~255#64 ||| b))))))) == 0#64) = false := by
   bv_decide
 
-/-- The bytes of the script are found. -/
+/-- The size of a tapscript does not matter. -/
+private theorem allowedTap (x y a : Word) : (BitVec.zeroExtend 64 (BitVec.truncate 32
+    (BitVec.signExtend 64 (BitVec.truncate 8 (BitVec.zeroExtend 64 (BitVec.truncate 32
+      (x &&& ~~~255#64 ||| a ||| (y &&& ~~~255#64 ||| 1#64))))))) == 0#64) = false := by
+  bv_decide
+
+/-- The bytes of the script are found. Only a tapscript may have more than
+10000 bytes. -/
 theorem enterScript (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (frame : r 5 = sp + 1840#64) (obj : r 12 = script) (read : UserSpan p.readable script 32)
-    (object : Core.Storage m script data n) (small : n ≤ 10000)
+    (object : Core.Storage m script data n) (small : n ≤ 32768)
+    (version : readLE m (sp + 168#64) 4 = v) (known : v = 0 ∨ v = 1 ∨ v = 3)
+    (short : v ≠ 3#64 → n ≤ 10000)
     (errAt : readLE m (sp + 152#64) 8 = err) (some : err ≠ 0) :
     CheckedArrives p ⟨evalEntry + 204, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 335 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
@@ -138,12 +188,27 @@ theorem enterScript (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
         change ¬n + 29 < 28
         omega), Bool.false_or]
       simpa using other
+    by_cases tap : v = 3#64
+    · subst tap
+      have over : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word))).toNat <
+          (BitVec.zeroExtend 64 (BitVec.truncate 32 (1#64 : Word))).toNat) ||
+          BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word)) ==
+            BitVec.zeroExtend 64 (BitVec.truncate 32 1#64)) = false := by decide
+      x86_steps 10 linked ex room [frame, obj, size, ptr, errAt, null, low, low28, test, version,
+        over, Bool.not_false, allowedTap, lengthWord small, Bool.false_eq_true, ↓reduceIte]
+      refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, obj,
+        by dsimp only; spot_changes, ?_⟩
+      simp only [Cells, scriptCells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+        implies_true, and_true]
+      stack_reads
+      simp only [BitVec.ofNat_eq_ofNat, and_self]
+    have few := short tap
     have upTo : (decide ((word (n + 29)).toNat < (BitVec.zeroExtend 64
         (BitVec.truncate 32 10029#64)).toNat) ||
         word (n + 29) == BitVec.zeroExtend 64 (BitVec.truncate 32 10029#64)) = true := by
       rw [show BitVec.zeroExtend 64 (BitVec.truncate 32 10029#64) = 10029#64 by decide,
         Counts.value (by omega)]
-      rcases Nat.lt_or_eq_of_le small with lt | rfl
+      rcases Nat.lt_or_eq_of_le few with lt | rfl
       · rw [decide_eq_true (show n + 29 < (10029#64).toNat from by
           change n + 29 < 10029
           omega), Bool.true_or]
