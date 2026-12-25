@@ -9248,7 +9248,6 @@ import BtcLean.Impl.ISA.RV64.NumberRead
 import BtcLean.Impl.ISA.RV64.NumberReadCode
 import BtcLean.Impl.ISA.RV64.HandlerBox
 import BtcLean.Impl.ISA.RV64.HandlerCall
-import BtcLean.Impl.ISA.Spend.NumberWide
 import BtcLean.Impl.ISA.HandlerGround
 import BtcLean.Impl.ISA.RV64.PushNumber
 import BtcLean.Impl.ISA.RV64.PushNumberLoop
@@ -9616,7 +9615,6 @@ import BtcLean.Impl.ISA.ScriptStackBody
 import BtcLean.Impl.ISA.Spend.OneInput
 import BtcLean.Impl.ISA.StackMoves
 import BtcLean.Impl.ISA.X86.InterpreterMultiCountCode
-import BtcLean.Impl.ISA.X86.InterpreterMultiCounts
 import BtcLean.Impl.ISA.X86.InterpreterMultiKeysCode
 import BtcLean.Impl.ISA.X86.InterpreterMultiPieces
 import BtcLean.Impl.ISA.X86.InterpreterMultiSigsCode
@@ -9904,11 +9902,6 @@ import BtcLean.Impl.ISA.X86.InterpreterDropRun
 import BtcLean.Impl.ISA.X86.InterpreterElseCode
 import BtcLean.Impl.ISA.X86.InterpreterEndIfCode
 import BtcLean.Impl.ISA.X86.InterpreterFrame
-import BtcLean.Impl.ISA.X86.InterpreterHelperCall
-import BtcLean.Impl.ISA.X86.InterpreterHelperNumber
-import BtcLean.Impl.ISA.X86.InterpreterHelperNumberCall
-import BtcLean.Impl.ISA.X86.InterpreterHelperPush
-import BtcLean.Impl.ISA.X86.InterpreterHelperRange
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
 import BtcLean.Impl.ISA.X86.InterpreterIf
 import BtcLean.Impl.ISA.X86.InterpreterIfCode
