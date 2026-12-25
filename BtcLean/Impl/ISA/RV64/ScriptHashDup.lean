@@ -52,7 +52,7 @@ theorem dupStep (w : World p H I m old g vm pair main depth)
     (script : ParseInput p I m old g data cap bytes)
     (helper : Linked p I m (btcdRV64DupNBase, btcdRV64DupN))
     (barrier : Span I btcdRV64Barrier 4) (apart : DisjointRead main (24 * 1003) vm 440)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat (d + 1) ordinal count step)
     (valid : ScriptIndex index) (bound : d + 1 ≤ 1000) (limit : count < 201)
     (small : bytes.length ≤ 10000) (inside : pos < bytes.length) (byte : bytes[pos] = 118)
@@ -65,8 +65,8 @@ theorem dupStep (w : World p H I m old g vm pair main depth)
         (d + 2) ordinal (count + 1) 0 (d + 1) u ∧
       SliceAt u.mem (StackPush.slot main (d + 1)) value (word item.length) vcap) := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   have held := w.frame.held
   have floor := held.deep
   have room := w.deep
@@ -89,9 +89,10 @@ theorem dupStep (w : World p H I m old g vm pair main depth)
     rw [oldBase]
     exact held.apart (off := 96) (n := 296) (span.mono w.frame.off)
       (by dsimp only; decide)
-  have wide {b : Word} {k : Nat} (span : Span (fun x => I x ∨ H.records x) b k) :
-      Span (StackArea.Off ⟨base old, depth, 392⟩) b k :=
-    span.mono fun x mem => mem.elim (w.frame.off x) (held.records x)
+  have wide {b : Word} {k : Nat} (span : Span (Wide H I old) b k)
+      (away : DisjointRead old 296 b k) : Span (StackArea.Off ⟨base old, depth, 392⟩) b k :=
+    ⟨span.1, fun i hi => (span.2 i hi).elim
+      (fun mem => w.frame.off _ (mem.input (away i hi))) (held.records _)⟩
   have lined : (base old - word 312).toNat % 8 = 0 := by
     have := w.frame.aligned
     dsimp only at this
@@ -114,15 +115,16 @@ theorem dupStep (w : World p H I m old g vm pair main depth)
       some (⟨118, []⟩, bytes.drop (pos + 1)) := by
     rw [byte]
     rfl
-  have backing : Span (fun x => I x ∨ H.records x) value item.length := input.1.mono fun _ => .inl
-  have given := sliceItem (p := p) (live := fun x => I x ∨ H.records x) (m := m) (old := old) elem
+  have backing : Span (Wide H I old) value item.length := input.1.mono fun _ => Wide.input
+  have given := sliceItem (p := p) (live := Wide H I old) (m := m) (old := old) elem
     (fun i hi => (ready.kept.byte backing (outside input.1) hi).trans (contents i hi))
     ⟨input.2, backing, outside input.1, by omega, contents⟩
   obtain ⟨u, path, after, -, second, slots, -, kept, saved⟩ :=
     PushReady.dupSaved (r := fun _ => g) ready given valid env.held env.setup env.images env.parser
       script1 env.code env.dispatch
-      ⟨helper.2.2, helper.1, helper.2.1.mono fun _ => .inl, outside helper.2.1⟩ env.table env.clear
-      env.free env.frame env.array dupFrame (fun _ _ span _ => low (wide span)) (by
+      ⟨helper.2.2, helper.1, helper.2.1.mono fun _ => Wide.input, outside helper.2.1⟩ env.table
+      env.clear env.free env.frame env.array dupFrame
+      (fun _ _ span away => low (wide span away)) (by
         rw [lowBase, BitVec.toNat_add, StackArea.below_nat (by omega)]
         change (readLE m (g + 16) 8).toNat < ((base old).toNat - 312 + 128) % 2 ^ 64
         have := (base old).isLt

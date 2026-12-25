@@ -70,8 +70,9 @@ structure AppendCode (p : Permissions) (E : EvalCall) (out : Word) (cap n : Nat)
         readLE t.mem (placeAt out n + 16#64) 8 = b + word len ∧ EvalHold E t.regs ∧
         Regs two t.regs ∧ t.pc = (HeapService.move).base ∧ t.regs 1 = copied ∧ t.regs 10 = b ∧
         t.regs 11 = ptr ∧ t.regs 12 = word len
-  /-- The third step. -/
-  finish : ∀ r m b, Appending p E out cap n item ptr len m → AppendRoom p E out cap n item →
+  /-- The third step, after a call to memmove. -/
+  finish : ∀ r m b,
+    1 < len → Appending p E out cap n item ptr len m → AppendRoom p E out cap n item →
     readLE m (placeAt out n) 8 = b → readLE m (placeAt out n + 16#64) 8 = b + word len →
     EvalHold E r → Regs two r → r 10 = b → CheckedArrives p ⟨copied, r, m⟩ fun t =>
       Changes [(placeAt out n, 24), (E.vec + 8#64, 8)] m t.mem ∧

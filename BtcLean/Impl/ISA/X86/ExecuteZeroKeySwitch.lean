@@ -112,7 +112,7 @@ theorem executeZeroKeySwitchHolding {op : UInt8}
   have obj := returnedFrame h
   have gap := (obj.array.apart obj.engine.protectedSpan).flip
   have access := StepAccess.ofParseInput env images image second obj.engine free clear
-  have space := PushSpace.ofReturned h env image first outside
+  have space := PushSpace.ofReturned (.of h) env image first outside
   have width : pushWidth [token, ⟨op, []⟩] = bytes.length := by
     rw [pushWidth, ← seq.readAll]
     exact seq.parses

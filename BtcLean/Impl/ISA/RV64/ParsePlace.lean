@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.GoStack
 import BtcLean.Impl.ISA.RV64.DeletionState
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMaker
 import BtcLean.Impl.ISA.RV64.GoBox
 import BtcLean.Impl.ISA.Spend.SignatureParse
 
@@ -31,7 +32,15 @@ def texts : List (Word × Array (BitVec 8)) :=
     (btcdRV64ParseBaseSigVerifierBase, btcdRV64ParseBaseSigVerifier),
     (btcdRV64NewBaseSigVerifierBase, btcdRV64NewBaseSigVerifier),
     (btcdRV64ECDSAPubKeyParsesBase, btcdRV64ECDSAPubKeyParses),
-    (btcdRV64ECDSASignatureParsesBase, btcdRV64ECDSASignatureParses)]
+    (btcdRV64ECDSASignatureParsesBase, btcdRV64ECDSASignatureParses),
+    (btcdRV64NewBaseSegwitSigVerifierBase, btcdRV64NewBaseSegwitSigVerifier)]
+
+/-- Both constructors belong to the code. -/
+theorem maker_text (w : Bool) : (Execute.makerBase w, Execute.maker w) ∈ texts := by
+  cases w
+  · exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+  exact .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _
+    (.head _)))))))))
 
 /-- The data that the parser reads: the descriptor of a script error and the
 two words of the error that reports a failed parse. -/

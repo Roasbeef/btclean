@@ -295,6 +295,7 @@ AND with one. A negative compressed immediate sign-extends to 64 bits. -/
 theorem decode_mask_tests :
     decode32 0x40f757b3 = some (.sra 15 14 15) ∧
     decode32 0x00f757b3 = some (.srl 15 14 15) ∧
+    decode32 0x00d494b3 = some (.sll 9 9 13) ∧
     decode16 0x8b85 = some (.andi 15 15 1) ∧
     decode16 0x9b81 = some (.andi 15 15 (-32)) := by decide
 

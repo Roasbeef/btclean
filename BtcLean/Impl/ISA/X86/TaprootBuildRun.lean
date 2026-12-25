@@ -187,4 +187,33 @@ theorem buildRun (tools : BuildTools p lib H depth I s.mem e fee most)
     refine done (cost := 0 + parseCost H fee + H.charge 160) (by omega) ?_
     exact (hw.locals.object own fill.writes).forget (List.forall_mem_nil _)
 
+/-- The tools of the verify method also work with more inputs. -/
+theorem VerifierTools.widen {A : StackArea} {J : Word → Prop} {m : Memory}
+    (h : VerifierTools p lib H depth I start e fee most) (f : GoFrame p H A g I start m) :
+    VerifierTools p lib H depth (fun x => I x ∨ J x) m e fee most :=
+  { h with
+    hash := h.hash.widen f
+    texts := fun t mem => (h.texts t mem).widen f
+    table := h.table.widenX86 f
+    quiet := ⟨h.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
+      (f.read (h.quiet.1.mono fun _ h => h.2)).trans h.quiet.2⟩ }
+
+/-- The tools also work with more inputs. -/
+theorem BuildTools.widen {A : StackArea} {J : Word → Prop} {m : Memory}
+    (h : BuildTools p lib H depth I start e fee most)
+    (f : GoFrame p H A g I start m) :
+    BuildTools p lib H depth (fun x => I x ∨ J x) m e fee most where
+  verify := h.verify.widen f
+  parse := { h.parse with
+    texts := fun t mem => (h.parse.texts t mem).widen f
+    type := h.parse.type.widenX86 f }
+  text := h.text.widen f
+
+/-- The tools stay valid while the inputs do. -/
+theorem BuildTools.now {A : StackArea} {m : Memory}
+    (h : BuildTools p lib H depth I start e fee most)
+    (f : GoFrame p H A g I start m) : BuildTools p lib H depth I m e fee most := by
+  have := h.widen (J := fun _ => False) f
+  rwa [show (fun x => I x ∨ False) = I from funext fun x => or_false _] at this
+
 end BtcLean.Impl.ISA.X86.Taproot

@@ -27,14 +27,18 @@ open BtcLean.Impl.ISA.RV64.Execute
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {a : StackArea}
+variable {w : Bool} {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {a : StackArea}
   {thread vm : Word} {flags : Script.Flags} {q : Args} {cur : Cursor}
   {sig key script : List UInt8} {method : UInt8} {m heap out : Memory}
   {spent more k d n off width : Nat} {s t : State} {answer : Parsed} {tag value : Word}
 
+/-- The return link of the field parser in either constructor is even. -/
+private theorem back_even (w : Bool) : (makerBase w + 132) &&& ~~~1 = makerBase w + 132 := by
+  cases w <;> decide
+
 /-- The frame after the parser returned. -/
-structure Halfway (p : Permissions) (H : GoHeap) (V : Service) (a : StackArea) (thread vm : Word)
-    (flags : Script.Flags) (q : Args) (sig key : List UInt8) (cur : Cursor)
+structure Halfway (w : Bool) (p : Permissions) (H : GoHeap) (V : Service) (a : StackArea)
+    (thread vm : Word) (flags : Script.Flags) (q : Args) (sig key : List UInt8) (cur : Cursor)
     (script : List UInt8) (args : Nat → Word) (spent : Nat) (m heap : Memory) : Prop where
   /-- The inputs. -/
   inputs : Inputs p H V a thread vm flags q sig key heap
@@ -45,7 +49,7 @@ structure Halfway (p : Permissions) (H : GoHeap) (V : Service) (a : StackArea) (
   /-- Their copies in the caller's frame. -/
   saved : ParserSaved heap a.sp args
   /-- The saved link. -/
-  link : readLE heap a.sp 8 = btcdRV64NewBaseSigVerifierBase + 132
+  link : readLE heap a.sp 8 = makerBase w + 132
   /-- The caller's own link. -/
   outer : readLE heap (a.sp + 176) 8 = readLE m (a.sp + 176) 8
   /-- Only the stack area changed, and at most the cost was taken from the
@@ -54,10 +58,10 @@ structure Halfway (p : Permissions) (H : GoHeap) (V : Service) (a : StackArea) (
 
 /-- Writes to the local record keep the rest of the frame. -/
 theorem Halfway.local {args : Nat → Word}
-    (half : Halfway p H V a thread vm flags q sig key cur script args spent m heap)
+    (half : Halfway w p H V a thread vm flags q sig key cur script args spent m heap)
     (place : Place p H a thread vm) (top : 240 ≤ a.top)
     (framed : Framed heap out (a.sp + 64) 112) :
-    Halfway p H V a thread vm flags q sig key cur script args spent m out := by
+    Halfway w p H V a thread vm flags q sig key cur script args spent m out := by
   have step : a.Step H 0 heap out := framed_step (off := 64) place.held framed (by omega)
   have at_ (off : Word) (away : DisjointRead (a.sp + 64) 112 (a.sp + off) 8) :
       readLE out (a.sp + off) 8 = readLE heap (a.sp + off) 8 := framed _ _ away
@@ -81,12 +85,12 @@ theorem Halfway.local {args : Nat → Word}
 
 /-- An error of the parser goes to the caller with an empty record. -/
 private theorem Halfway.fail {args : Nat → Word}
-    (half : Halfway p H V a thread vm flags q sig key cur script args spent m t.mem)
+    (half : Halfway w p H V a thread vm flags q sig key cur script args spent m t.mem)
     (place : Place p H a thread vm) (top : 240 ≤ a.top) (used : a.Used H m)
     (pc : t.pc = btcdRV64ParseBaseSigVerifierBase + 134) (stack : t.regs 2 = a.sp)
     (goroutine : t.regs 27 = thread) (failed : t.regs 11 ≠ 0) (ne : answer ≠ .ready)
     (issue : Issue p H answer (t.regs 11) (t.regs 12) m t.mem) :
-    Served p lib (Collected p H a thread vm q cur key.length sig.length script.length method
+    Served p lib (Collected w p H a thread vm q cur key.length sig.length script.length method
       answer spent m) t := by
   have mem : (btcdRV64ParseBaseSigVerifierBase, btcdRV64ParseBaseSigVerifier) ∈ texts :=
     .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
@@ -111,7 +115,7 @@ private theorem Halfway.fail {args : Nat → Word}
   have last := half.local place top clear
   have reg (j : Nat) (hj : j ≠ 5) : v.regs j = t.regs j := (vregs j hj).trans (congrFun uregs j)
   have ret := derRecord (r := v.regs) (last.inputs.loaded _ mem).2 (place.code _ mem) read
-    place.aligned.1 last.link ((reg 2 (by decide)).trans stack)
+    place.aligned.1 (back_even _) last.link ((reg 2 (by decide)).trans stack)
     (by rw [vmem]; exact fun i hi => clearRecord_word _ _ i hi)
   rw [← show v.pc = btcdRV64ParseBaseSigVerifierBase + 416 from vpc] at ret
   obtain ⟨_, w, path, _, jump, wpc, wsp, wg, wmem, _, w22, w23⟩ := ret
@@ -130,13 +134,13 @@ private theorem Halfway.fail {args : Nat → Word}
 
 /-- After a nil error, the caller gets all fields of the verifier. -/
 private theorem Halfway.fill {args : Nat → Word}
-    (half : Halfway p H V a thread vm flags q sig key cur script args spent m t.mem)
+    (half : Halfway w p H V a thread vm flags q sig key cur script args spent m t.mem)
     (place : Place p H a thread vm) (top : 240 ≤ a.top) (fits : cur.Fits script)
     (sizes : Sizes q sig key method)
     (pc : t.pc = btcdRV64ParseBaseSigVerifierBase + 134) (stack : t.regs 2 = a.sp)
     (goroutine : t.regs 27 = thread) (nil : t.regs 11 = 0)
     (hashType : t.regs 10 = method.toBitVec.zeroExtend 64) :
-    Served p lib (Collected p H a thread vm q cur key.length sig.length script.length method
+    Served p lib (Collected w p H a thread vm q cur key.length sig.length script.length method
       .ready spent m) t := by
   have mem : (btcdRV64ParseBaseSigVerifierBase, btcdRV64ParseBaseSigVerifier) ∈ texts :=
     .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
@@ -195,7 +199,8 @@ private theorem Halfway.fill {args : Nat → Word}
     exact recordFields_framed _ _ _ _ _ _ _
   have half := half.local place top filled
   have ret := recordReturnWith (r := w.regs) (heap := v.mem) (half.inputs.loaded _ mem).2
-    (place.code _ mem) read place.aligned.1 half.link wsp w11 w12 w8 (by rw [w10]; exact wmem)
+    (place.code _ mem) read place.aligned.1 (back_even _) half.link wsp w11 w12 w8
+    (by rw [w10]; exact wmem)
   rw [← wpc] at ret
   obtain ⟨_, x, path, _, jump, xpc, xsp, xg, xmem, regs, x22, x23⟩ := ret
   refine .code (path.tail jump) (.done ?_)
@@ -230,13 +235,13 @@ private theorem Halfway.fill {args : Nat → Word}
 
 /-- From the entry to the call of the signature parser. -/
 private theorem Starting.parser
-    (start : Starting btcdRV64ParseBaseSigVerifierBase (btcdRV64NewBaseSigVerifierBase + 132) a 176
+    (start : Starting btcdRV64ParseBaseSigVerifierBase (makerBase w + 132) a 176
       thread vm q key.length sig.length s)
     (inputs : Inputs p H V a thread vm flags q sig key s.mem) (place : Place p H a thread vm)
     (cursor : cur.At p H a vm script s.mem) (deep : 80 ≤ a.depth) (top : 240 ≤ a.top) :
     CheckedArrives p s (fun t =>
       Entered (a.callee 80 (a.depth - 80) 144) thread vm q key.length sig.length t ∧
-      Halfway p H V a thread vm flags q sig key cur script t.regs 0 s.mem t.mem) := by
+      Halfway w p H V a thread vm flags q sig key cur script t.regs 0 s.mem t.mem) := by
   have mem : (btcdRV64ParseBaseSigVerifierBase, btcdRV64ParseBaseSigVerifier) ∈ texts :=
     .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
   have held := place.held
@@ -276,12 +281,12 @@ private theorem Starting.parser
 
 /-- A step of the parser keeps the frame of its caller. -/
 private theorem Halfway.after {args : Nat → Word}
-    (half : Halfway p H V a thread vm flags q sig key cur script args spent m heap)
+    (half : Halfway w p H V a thread vm flags q sig key cur script args spent m heap)
     (place : Place p H a thread vm) (deep : 80 ≤ a.depth) (top : 240 ≤ a.top)
     (step : (a.callee 80 (a.depth - 80) 144).Step H more heap out)
     (link : readLE out ((a.callee 80 (a.depth - 80) 144).sp + 80) 8 =
       readLE heap ((a.callee 80 (a.depth - 80) 144).sp + 80) 8) :
-    Halfway p H V a thread vm flags q sig key cur script args (spent + more) m out := by
+    Halfway w p H V a thread vm flags q sig key cur script args (spent + more) m out := by
   have held := place.held
   have own := step.caller held (by omega) (by omega)
   have at_ (off : Nat) (low : 64 ≤ off) (high : off + 8 ≤ 240) :
@@ -305,14 +310,14 @@ private theorem Halfway.after {args : Nat → Word}
 /-- Every run returns the fields of the verifier or the error of the
 parser. -/
 theorem collect_run
-    (start : Starting btcdRV64ParseBaseSigVerifierBase (btcdRV64NewBaseSigVerifierBase + 132) a 176
+    (start : Starting btcdRV64ParseBaseSigVerifierBase (makerBase w + 132) a 176
       thread vm q key.length sig.length s)
     (inputs : Inputs p H V a thread vm flags q sig key s.mem) (place : Place p H a thread vm)
     (cursor : cur.At p H a vm script s.mem) (fits : cur.Fits script)
     (deep : 128 ≤ a.depth ∧ 80 + V.depth ≤ a.depth) (top : 240 ≤ a.top)
     (sizes : Sizes q sig key method) (room : parseCost H V ≤ H.room s.mem)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V) :
-    Served p lib (Collected p H a thread vm q cur key.length sig.length script.length method
+    Served p lib (Collected w p H a thread vm q cur key.length sig.length script.length method
       (parsed flags sig key) (parseCost H V) s.mem) s := by
   have held := place.held
   have used := inputs.used

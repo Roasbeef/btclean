@@ -64,7 +64,7 @@ theorem mainSlots_eq : cellSlots (mainCells R) = mainSlots := by
 
 /-- From the second call to the return. -/
 theorem runLock (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base start fs R)
+    (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
@@ -160,7 +160,7 @@ theorem runLock (services : Services p H lib S base encode pair)
         (reg 5 (by decide)).trans w5, (reg 15 (by decide)).trans (w15.trans (v15.trans c15))⟩,
         lowByte_eq (reg 12 (by decide)) w12⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
-      exact runHash services cover fixed spend h site simple' (by omega) plain' next
+      exact runHash services fixed spend h site simple' (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT
       rw [verify_topFalse first second (by simpa using top)] at next
       exact leaveFalse fixed (same.symm ▸ (h2.fewer (j := 23 * tokens + 1)).forget

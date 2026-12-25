@@ -50,17 +50,17 @@ theorem DupBack.read {a : Word} {k : Nat}
   exact (dupCall_read extra depth item _ _ _ _ _).trans (nopOutputAt_read n frame charged heap)
 
 /-- The caller slots and protected reads survive every opcode store. -/
-theorem DupBack.saved {sigLen : Word}
+theorem DupBack.saved
     (done : DupBack heap (child old) fs vm g main n d 1003 ptr len capacity w)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (space : PushSpace p (child old) vm main data size (d + 1) 1003)
     (deep : DupFrame p live old vm main 1003)
     (free : StackClear live old) (gap : DisjointRead (child old) 440 vm 440)
     (links : SavedCalls heap (child old) vm bp ra)
     (keep : Preserved live old 296 m heap) :
     SavedCalls w.mem (child old) vm bp ra ∧ Preserved live old 296 m w.mem := by
-  have engine := (returnedFrame h).engine
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, items, _, _⟩ := h
+  have engine := h.engine
+  have items := h.items
   constructor
   · apply links.keep
     intro off fits

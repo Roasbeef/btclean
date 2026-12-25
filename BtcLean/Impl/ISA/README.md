@@ -5885,6 +5885,8 @@ VerifyScript from entry to return, at any stack and heap address.
 * [X86.ScriptHash.programFalse](X86/ScriptHashProgram.lean) and
   [hashTest](X86/ScriptHashTest.lean) prove IsWitnessProgram, for scripts
   that are not one, and IsPayToScriptHash.
+* [X86.ScriptHash.pushOnly](X86/CorePushOnly.lean) proves IsPushOnly from
+  its linked bytes, for every script of at most 10,000 bytes.
 * [X86.ScriptHash.slotSpendLibrary_covers](X86/ScriptHashLibrary.lean)
   shows that one library meets all contracts together.
 * [X86.ScriptHash.Loaded.exists_scriptHashPubKey](X86/ScriptHashLoaded.lean)
@@ -5893,8 +5895,8 @@ VerifyScript from entry to return, at any stack and heap address.
   No condition on the machine state remains. The module also shows outside
   functions that meet their contracts there.
 
-The storage functions, SHA-256, RIPEMD-160, libsecp256k1, memcmp and
-IsPushOnly are contracts. The P2SH rule must be active. If the witness
+The storage functions, SHA-256, RIPEMD-160, libsecp256k1 and memcmp are
+contracts. The P2SH rule must be active. If the witness
 rules are active, the redeem script is not a witness program. No script is
 empty. The elements on the stack and the tokens of a script are together at
 most 682. The static variables of EvalScript and VerifyScript have been

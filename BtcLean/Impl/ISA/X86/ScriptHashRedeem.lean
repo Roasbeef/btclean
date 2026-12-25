@@ -28,7 +28,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- From the push-only test to the return. -/
 theorem runHash (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base start fs R)
+    (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (h : VerifyStage H S base start R mine (k + 23 * tokens + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
@@ -39,7 +39,7 @@ theorem runHash (services : Services p H lib S base encode pair)
         (spendStatus (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init))) v →
       Served p lib post v) : Served p lib post u := by
   unfold hashRule at next
-  refine afterPush fixed cover h site (by simp) (fun no v done => ?_) fun yes v site r14 r6 h => ?_
+  refine afterPush fixed h site (by simp) (fun no v done => ?_) fun yes v site r14 r6 h => ?_
   · rw [no] at next
     exact next v { done with work := (Nat.add_assoc k _ 1 ▸ done.work).fewer }
   rw [yes] at next

@@ -67,7 +67,7 @@ theorem FirstPush.nextStep
     exact tail
   have engine := (returnedFrame h).engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
-  have space := PushSpace.ofReturned h env image ctx outside
+  have space := PushSpace.ofReturned (.of h) env image ctx outside
   have initial := entry.pushContext h image code free clear
   obtain ⟨_, _, _, _, thread, tls, _⟩ := entry
   rw [← thread] at access

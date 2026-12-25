@@ -152,7 +152,8 @@ theorem verifyFail (concats : Concats p lib H) (boxes : Boxes p lib H)
       rw [BitVec.toNat_add]
       simp only [BitVec.reduceToNat]
       omega }
-  refine boxes.enter box (by have := left3.grown.room; dsimp only; omega) ?_
+  refine boxes.enter box (by have := f.held.deep; dsimp only; rw [sp3]; omega)
+    (by have := left3.grown.room; dsimp only; omega) ?_
   rintro ⟨pc, r4, m4⟩ at4 reply
   have sp4 := reply.stack
   have g4 := reply.thread

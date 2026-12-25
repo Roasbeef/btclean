@@ -33,7 +33,7 @@ variable {p : Permissions} {m : Memory} {out last data : Word} {E : EvalCall} {r
   {count d e : Nat} {vals : List (Nat × Word)} {pc : Word} {v : State}
 
 /-- A callee returns with the same values in these registers. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.back (h : Regs vals g)
+theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.returned (h : Regs vals g)
     (site : CallSite (g 2) g pc v)
     (own : ∀ v ∈ vals, v.1 ∈ 2 :: saved) : Regs vals v.regs := by
   intro x mem
@@ -79,8 +79,9 @@ theorem bodyLive_all (h : Regs (bodyLive E last) r) : (r 2 = E.sp ∧ r 3 = E.g 
 theorem dropStart {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : Regs (bodyLive E (out + word (24 * count))) r) (r14 : r 14 = out) (r13 : r 13 = out)
     (r16 : r 16 = word sigs) (sigsAt : readLE m (E.sp + 128#64) 8 = word sigs)
-    (keysAt : readLE m (E.sp + 120#64) 8 = word keys) (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags)
-    (policy : 65536#64 &&& E.flags = 0) (few : keys ≤ 20) (good : sigs ≤ keys) :
+    (keysAt : readLE m (E.sp + 120#64) 8 = word keys)
+    (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags) (policy : 65536#64 &&& E.flags = 0)
+    (few : keys ≤ 20) (good : sigs ≤ keys) :
     CheckedArrives p ⟨evalEntry + 10612, r, m⟩ (fun t =>
       if sigs = 0 then t.pc = evalEntry + 14734 ∧ t.mem = m ∧
         Regs (bodyLive E (out + word (24 * count))) t.regs

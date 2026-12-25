@@ -33,6 +33,8 @@ structure Call where
   cur : SigParse.Cursor
   /-- The signed input. -/
   index : Nat
+  /-- The script belongs to a witness program of version zero. -/
+  witness : Bool := false
 
 /-- The linked code of the opcode, of its error path and of the signature
 check. -/

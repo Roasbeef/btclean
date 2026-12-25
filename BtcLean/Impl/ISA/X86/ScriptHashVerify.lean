@@ -52,7 +52,7 @@ def verifyRequests (n tokens : Nat) : Nat := 23 * tokens + 1 + 23 * 3 + (n + 1) 
 
 /-- VerifyScript has the result of the reference rule. -/
 theorem verifyScriptHash (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base u.mem fs R)
+    (fixed : VerifyFixed p H lib S base u.mem fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + verifyRequests n tokens) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
@@ -107,7 +107,7 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
     refine copyStack fixed h3 startAbove (by rw [startSlots]; decide)
       (by simp [startCells, VerifyCall.cells]) on pcV tlsV dfV v4 (v5.trans c5) (v15.trans c15)
       (value.trans (by simp [verdictWord])) fun w new' cap' copies site copied h => ?_
-    exact runLock services cover fixed spend p2sh lock size first redeem (h.forget fun v mem => by
+    exact runLock services fixed spend p2sh lock size first redeem (h.forget fun v mem => by
       simp only [mainCells, startCells, List.mem_cons, List.mem_append, List.not_mem_nil,
         or_false] at mem ⊢
       tauto) site copied (by omega) next
