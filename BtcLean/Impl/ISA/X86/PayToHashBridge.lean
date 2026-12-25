@@ -25,13 +25,20 @@ open BtcLean.Impl.ISA.X86.PayToHash.Tail (here layout links)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I J : Word → Prop} {k : Site} {c : Cursor} {t : State}
-  {v : View} {m heap : Memory} {vm : Word} {cost : Nat}
+  {v : View} {m heap : Memory} {vm main : Word} {cost : Nat}
 
 /-- The fields of the engine that no opcode changes. -/
 abbrev View.fixed (v : View) : Fields :=
-  [(0, 4, v.flags), (80, 2, 0), (82, 1, 1), (128, 8, v.list), (144, 8, v.limit),
+  [(0, 4, v.flags), (8, 8, v.tx 0), (16, 8, v.tx 1), (24, 8, v.tx 2), (32, 8, v.tx 3),
+    (40, 8, v.tx 4), (48, 8, v.tx 5), (56, 8, v.tx 6), (64, 8, v.tx 7), (72, 8, v.input),
+    (88, 8, 0), (80, 2, 0), (82, 1, 1), (128, 8, v.list), (144, 8, v.limit),
     (168, 8, v.separator), (264, 8, v.saved.1), (272, 8, v.saved.2.1), (280, 8, v.saved.2.2),
     (392, 8, 0)]
+
+/-- They are among the known fields. -/
+theorem fixed_sub (v : View) : ∀ q ∈ v.fixed, q ∈ v.fields main := by
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp
 
 /-- They keep their values during a script. -/
 theorem View.along (h : Holds m vm v.fixed) (t : Trail p H vm I J cost m heap) :
@@ -39,7 +46,8 @@ theorem View.along (h : Holds m vm v.fixed) (t : Trail p H vm I J cost m heap) :
   intro q mem
   rw [← h q mem]
   simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact t.engine _ _ (by dsimp only; decide) (by dsimp only; decide) (by dsimp only; decide)
       (by dsimp only; decide)
 
@@ -106,7 +114,11 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.known (h : Passed p H I k c t
     rw [BitVec.add_assoc, eq]
   have top (x y : Word) (eq : 288 + x = y) : k.vm + 288 + x = k.vm + y := by
     rw [BitVec.add_assoc, eq]
-  refine ⟨keep (0, 4, v.flags) (by simp), keep (80, 2, 0) (by simp), keep (82, 1, 1) (by simp),
+  refine ⟨keep (0, 4, v.flags) (by simp), keep (8, 8, v.tx 0) (by simp),
+    keep (16, 8, v.tx 1) (by simp), keep (24, 8, v.tx 2) (by simp), keep (32, 8, v.tx 3) (by simp),
+    keep (40, 8, v.tx 4) (by simp), keep (48, 8, v.tx 5) (by simp), keep (56, 8, v.tx 6) (by simp),
+    keep (64, 8, v.tx 7) (by simp), keep (72, 8, v.input) (by simp), keep (88, 8, 0) (by simp),
+    keep (80, 2, 0) (by simp), keep (82, 1, 1) (by simp),
     keep (128, 8, v.list) (by simp), cnt, keep (144, 8, v.limit) (by simp), idx, h.step.position,
     keep (168, 8, v.separator) (by simp), input.view.basePtr, ?_, ?_, ?_, rfl, ?_, h.step.err,
     keep (264, 8, v.saved.1) (by simp), keep (272, 8, v.saved.2.1) (by simp), keep (280, 8, v.saved.2.2) (by simp), ?_, ?_, ?_,
