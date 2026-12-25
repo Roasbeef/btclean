@@ -250,12 +250,13 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
       (congrArg (·.truncate 8) (regsX 15 (by decide))).trans bareV,
       (regsX 3 (by decide)).trans witnessV⟩
     result := (slotWord keepX (by decide)).trans one
-    checked := (slotWord allX (by decide)).trans checked
-    present := (slotWord allX (by decide)).trans present
-    digest := fun a is => (slotString allX (by decide)).trans (digest a is)
-    marked := by rw [memX]; exact StackReads.one ..
-    hash := by
-      rw [slotString keepX (by decide), slotString keepW (by decide), hash, same]
+    data := {
+      checked := (slotWord allX (by decide)).trans checked
+      present := (slotWord allX (by decide)).trans present
+      digest := fun a is => (slotString allX (by decide)).trans (digest a is)
+      marked := by rw [memX]; exact StackReads.one ..
+      hash := by
+        rw [slotString keepX (by decide), slotString keepW (by decide), hash, same] }
     item := by
       rw [Nat.add_sub_cancel]
       exact (slotWord keepX (by decide)).trans ((slotWord keepW (by decide)).trans row)

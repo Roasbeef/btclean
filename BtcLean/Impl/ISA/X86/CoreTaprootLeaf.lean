@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.X86.CoreTaprootHashing
-import BtcLean.Script.Sighash.Taproot
-import BtcLean.Script.Spend.WitnessProgram
+import BtcLean.Impl.ISA.X86.CoreTaprootData
 
 /-!
   # The state before the run of a tapscript on x86-64
@@ -18,10 +17,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open BtcLean.Script (tapscriptLeafVersion)
-open BtcLean.Script.Sighash.Taproot (shaAnnex)
-open BtcLean.Script.Taproot (tapLeafHash)
-open ShaReply (argument)
 open Witness
 
 /-- The local variables before the run: three marks that are not set, the
@@ -40,16 +35,8 @@ structure Leaf (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base sta
   site : Site C fs vec src (programEntry + 2282) u
   /-- The result so far is true. -/
   result : readLE u.mem (C.sp + 56#64) 1 = 1
-  /-- The execution data has its first two fields. -/
-  checked : readLE u.mem (C.sp + 568#64) 1 = 1
-  /-- The mark of the annex. -/
-  present : readLE u.mem (C.sp + 569#64) 1 = if annex.isSome then 1 else 0
-  /-- The hash of the annex. -/
-  digest : ∀ a, annex = some a → argument u.mem (C.sp + 570#64) 32#64 = shaAnnex a
-  /-- The leaf hash is set. -/
-  marked : readLE u.mem (C.sp + 528#64) 1 = 1
-  /-- The leaf hash. -/
-  hash : argument u.mem (C.sp + 529#64) 32#64 = tapLeafHash tapscriptLeafVersion script
+  /-- The execution data. -/
+  data : TapData u.mem C.sp annex script
   /-- The header of the tapscript, the item before the control block. -/
   item : readLE u.mem (C.sp + 16#64) 8 = src + word (24 * (n - 2))
   /-- The copy of the tapscript starts at index 0. -/
