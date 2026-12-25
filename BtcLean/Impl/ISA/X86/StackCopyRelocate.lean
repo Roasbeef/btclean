@@ -120,7 +120,7 @@ theorem relocateGrowth
     simpa [UserSpan] using alloc.2.1.field 0 (24 * count) (by omega)
   obtain ⟨_, t, loop, last, fsOK, saved, result⟩ :=
     relocate (f := flags) (fs := fs) (i := 0) (Eval.preserve path mapped exec) exec read write
-      (Output.narrow (alloc.apart old) (by omega)) (bound.trans (by decide)) more
+      (Output.narrow (alloc.apart old) (by omega)) bound more
       ⟨fun _ _ _ => rfl, by simp⟩ (by simpa [word] using moving)
   refine ⟨valid, t, path.trans loop, last, fsOK, saved, now.after frame ?_,
     ⟨VectorFrame.header result.1 (slotAfter _ bound) item.1, ?_⟩, ?_⟩

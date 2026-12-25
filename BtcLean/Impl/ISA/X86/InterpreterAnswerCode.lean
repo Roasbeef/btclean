@@ -23,8 +23,8 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec out place stop a b altHi altLo : Word}
-  {r : Nat → Word} {f : Flags} {bit : Bool}
+variable {p : Permissions} {m : Memory} {fs sp vec out place stop a b : Word} {r : Nat → Word}
+  {f : Flags} {bit : Bool}
 
 /-- The static vector for an answer. -/
 def answerAt (bit : Bool) : Word := evalEntry + (if bit then 8022160#64 else 8022192#64)
@@ -227,12 +227,12 @@ theorem equalEnd {op : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856
     (opcode : readLE m (sp + 180#64) 4 = word op) {err : Word}
     (answer : (r 13).truncate 8 = if bit then 1#8 else 0#8)
     (errAt : readLE m (sp + 152#64) 8 = err) (some : err ≠ 0) (write : UserSpan p.writable err 4)
-    (first : readLE m (sp + 320#64) 8 = altLo) (last : readLE m (sp + 328#64) 8 = altHi) :
+    (first : readLE m (sp + 320#64) 8 = 0) (last : readLE m (sp + 328#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 18027, r, f, m, fs⟩ (fun t =>
       if op = 0x87 then t.pc = evalEntry + 638 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
         t.regs 12 = r 12 ∧ t.mem = m
       else if bit then t.pc = evalEntry + 12710 ∧ t.fsBase = fs ∧ t.regs = r ∧ t.mem = m
-      else FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 11) t) := by
+      else FailedAt fs sp (r 12) (storeLE 4 m err 11) t) := by
   have full := linked
   have ex := (linked.piece .compare).2
   replace linked := (linked.piece .compare).1

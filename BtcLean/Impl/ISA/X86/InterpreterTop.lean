@@ -24,7 +24,7 @@ open StackBlock (spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m : Memory} {fs old out vec sp altHi altLo : Word} {E : EvalCall}
+  {base start m : Memory} {fs old out vec sp : Word} {E : EvalCall}
   {mine temp : List (Word × Nat)} {k n room cap count : Nat} {last : List UInt8}
   {rows : List StackRow} {row : StackRow} {post : State → Prop} {stack : List (List UInt8)}
   {r : Nat → Word} {f : Flags}
@@ -33,7 +33,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem Stage.top (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out cap (rows ++ [row]) temp) :
     row.At m (nextPlace out rows) ∧
-      readLE m (E.vec + 8#64) 8 = nextPlace out rows + 24#64 ∧ rows.length ≤ 2047 ∧
+      readLE m (E.vec + 8#64) 8 = nextPlace out rows + 24#64 ∧ rows.length ≤ 1364 ∧
       UserSpan p.readable (nextPlace out rows) 24 ∧
       Apart E.range (nextPlace out rows, 24) ∧ row.bytes.length ≤ 520 := by
   have fits := h.stack.fits
@@ -100,11 +100,11 @@ private theorem counted (linked : Linked p m) (room : StackRoom p 65760 1856 0 s
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 1365)
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 638, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 2 = word count ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 2 = word count ∧
       t.mem = m) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
@@ -131,8 +131,8 @@ theorem Checking.going (fixed : EvalFixed p H lib S base start fs E)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ E.cells) :
       readLE v.mem (E.sp + o) i = w := h.cells _ mem
   have vecAt := cell 160#64 8 E.vec (by simp [EvalCall.cells])
-  have alt := cell 320#64 8 E.altFirst (by simp [EvalCall.cells])
-  have altEnd := cell 328#64 8 E.altLast (by simp [EvalCall.cells])
+  have alt := cell 320#64 8 0 (by simp [EvalCall.cells])
+  have altEnd := cell 328#64 8 0 (by simp [EvalCall.cells])
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   obtain ⟨pc, r, f, m, fsV⟩ := v

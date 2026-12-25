@@ -43,12 +43,12 @@ private theorem array_apart (h : GrowFilled H S base start fs sp g guard back ve
 /-- All headers are in the new block. -/
 theorem GrowFilled.moved (h : GrowFilled H S base start fs sp g guard back vec out cap rows bytes
       mine k array a v) (stack : StackVector v.mem vec out cap rows) (full : rows.length = cap)
-    (small : cap ≤ 1024) (short : bytes.length ≤ 520)
+    (small : cap ≤ 682) (short : bytes.length ≤ 520)
     (move : Relocated (storeLE 8 v.mem (array + word (24 * rows.length) + 8#64)
       (a + word bytes.length)) heap out array rows.length) :
     Changes [(array, 24 * grown rows.length)] v.mem heap ∧
       RowsAt heap array (rows ++ [⟨a, bytes.length, bytes⟩]) := by
-  have count : rows.length ≤ 1024 := full.trans_le small
+  have count : rows.length ≤ 682 := full.trans_le small
   have place := place_inside (array := array) _ count
   have own : (array, 24 * grown rows.length) ∈ scriptBlocks a bytes.length ++
       (array, 24 * grown rows.length) :: (stackBlocks out cap rows ++ mine) := by simp

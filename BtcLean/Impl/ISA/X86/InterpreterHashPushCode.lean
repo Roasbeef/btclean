@@ -30,7 +30,7 @@ theorem hashPop (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = place + 24#64)
-    (at_ : place = out + word (24 * count)) (small : count ≤ 2047)
+    (at_ : place = out + word (24 * count)) (small : count ≤ 1364)
     (source : UserSpan p.readable place 24) (apart : Apart (vec, 24) (place, 24))
     (begin_ : readLE m place 8 = a) (stop_ : readLE m (place + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 9658, r, f, m, fs⟩ (fun t => ∃ heap,

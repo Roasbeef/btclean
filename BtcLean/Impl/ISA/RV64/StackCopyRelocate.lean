@@ -167,14 +167,12 @@ theorem relocate {heap : Memory} {regs : Nat → Word} {i : Nat}
   rw [Relocated.advanceSlot] at branch
   have movedAll : Relocated m mem beginPtr dest (i + 1) := by
     rw [h]
-    exact prev.advance apart more (bound.trans (by decide)) (moved_frame _ _ _)
-      (fun _ _ _ => moved_header)
+    exact prev.advance apart more bound (moved_frame _ _ _) (fun _ _ _ => moved_header)
   by_cases last : i + 1 = count
   · rw [last, ite_eq_right (by simp)] at branch
     rw [last] at saved movedAll
     exact ⟨_, steps, branch, saved, movedAll⟩
-  rw [ite_eq_left (mt (Relocated.sameSlot beginPtr (by omega)
-    (bound.trans (by decide))).mp last)] at branch
+  rw [ite_eq_left (mt (Relocated.sameSlot beginPtr (by omega) bound).mp last)] at branch
   subst pc
   obtain ⟨w, rest, result⟩ := relocate (heap := mem) (regs := next) (i := i + 1)
     (steps.mapped mapped ex.2) ex read sa write fa apart bound
@@ -205,7 +203,7 @@ theorem moveExisting (mapped : Text.Mapped base coreRV64StackCopy m)
         Output.Header t.mem (dest + word (24 * j)) a b c) := by
   subst slot
   have distinct : beginPtr ≠ beginPtr + word (24 * count) := by
-    simpa [word] using mt (Relocated.sameSlot beginPtr pos.le (bound.trans (by decide))).mp pos.ne
+    simpa [word] using mt (Relocated.sameSlot beginPtr pos.le bound).mp pos.ne
   obtain ⟨⟨pc, next, mem⟩, trace, ready, saved, endAt⟩ := beginMove mapped
     (write.field (24 * count) 24 (by omega)) (alignedSlot dest fa count) distinct held ex
   change pc = _ at ready

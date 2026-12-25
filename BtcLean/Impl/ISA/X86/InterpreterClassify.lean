@@ -22,15 +22,13 @@ open BtcLean.Impl.ISA.X86.CheckSig
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp err a v altHi altLo : Word} {r : Nat → Word}
-  {f : Flags} {n op count : Nat}
+variable {p : Permissions} {m : Memory} {fs sp err a v : Word} {r : Nat → Word} {f : Flags}
+  {n op count : Nat}
 
-/-- The register part of a failure: the common exit with the result false.
-The upper part of R14 is not cleared on every path. -/
-def FailedAt (fs sp script altHi altLo : Word) (m : Memory) (t : State) : Prop :=
+/-- The register part of a failure: the common exit with the result zero. -/
+def FailedAt (fs sp script : Word) (m : Memory) (t : State) : Prop :=
   t.pc = evalEntry + 1344 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-  t.regs 12 = script ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ (t.regs 14).truncate 8 = 0#8 ∧
-  t.mem = m
+  t.regs 12 = script ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 0 ∧ t.mem = m
 
 /-- The Boolean result of the reader. -/
 private theorem refused : (BitVec.zeroExtend 64 (BitVec.truncate 32
@@ -80,10 +78,10 @@ private theorem ecdsa (old : v = 0 ∨ v = 1) : (decide ((BitVec.zeroExtend 64
 /-- The reader failed. -/
 theorem tokenFailed (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (value : r 0 = 0)
-    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = altLo)
-    (last : readLE m (sp + 328#64) 8 = altHi) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
+    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 533, r, f, m, fs⟩
-      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 15)) := by
+      (FailedAt fs sp (r 12) (storeLE 4 m err 15)) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -99,10 +97,10 @@ theorem tokenLong (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (value : r 0 = 1)
     (begin_ : readLE m (sp + 288#64) 8 = a) (stop : readLE m (sp + 296#64) 8 = a + word n)
     (long : 520 < n) (fit : n < 2 ^ 32)
-    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = altLo)
-    (last : readLE m (sp + 328#64) 8 = altHi) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
+    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 533, r, f, m, fs⟩
-      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 5)) := by
+      (FailedAt fs sp (r 12) (storeLE 4 m err 5)) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -178,10 +176,10 @@ theorem tokenCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 theorem tokenMany (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (counted : readLE m (sp + 100#64) 4 = 202#64)
-    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = altLo)
-    (last : readLE m (sp + 328#64) 8 = altHi) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
+    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = 0)
+    (last : readLE m (sp + 328#64) 8 = 0) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 1008, r, f, m, fs⟩
-      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 6)) := by
+      (FailedAt fs sp (r 12) (storeLE 4 m err 6)) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex

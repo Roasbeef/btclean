@@ -27,7 +27,7 @@ theorem Stage.reset (h : Stage H S base start E mine k m n old room last out cap
     (fixed : EvalFixed p H lib S base start fs E) (keep : Changes (spots E.sp os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ coreSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
-    (cond : readLE heap (E.sp + 112#64) 4 = E.closed) :
+    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64) :
     Stage H S base start E mine k heap n old room last out cap rows temp := by
   have inner := E.slots fit
   have away (r : Word × Nat) (mem : r ∈ spots E.sp os) :=

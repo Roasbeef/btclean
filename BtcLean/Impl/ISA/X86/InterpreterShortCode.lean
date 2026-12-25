@@ -22,17 +22,17 @@ open BtcLean.Impl.ISA.X86.CheckSig
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec out err altHi altLo : Word} {r : Nat → Word}
+variable {p : Permissions} {m : Memory} {fs sp vec out err : Word} {r : Nat → Word}
   {f : Flags} {n count : Nat}
 
 /-- The status word is written, and the result is zero. -/
 private theorem shortExit (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (o : Nat) (place : o ∈ [10111, 10860, 11173, 11354]) (top : r 4 = sp)
     (frame : r 5 = sp + 1840#64) (errAt : readLE m (sp + 152#64) 8 = err)
-    (first : readLE m (sp + 320#64) 8 = altLo) (last : readLE m (sp + 328#64) 8 = altHi)
+    (first : readLE m (sp + 320#64) 8 = 0) (last : readLE m (sp + 328#64) 8 = 0)
     (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 o, r, f, m, fs⟩
-      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 17)) := by
+      (FailedAt fs sp (r 12) (storeLE 4 m err 17)) := by
   have null : (err == 0#64) = false := by simpa using some
   simp only [List.mem_cons, List.not_mem_nil, or_false] at place
   rcases place with rfl | rfl | rfl | rfl
@@ -62,11 +62,11 @@ private theorem shortLeave {m0 : Memory} (linked : Linked p m)
     (room : StackRoom p 65760 1856 0 sp) (o : Nat) (place : o ∈ [10111, 10860, 11173, 11354])
     (built : Changes (StackBlock.spots sp [(56#64, 8)]) m0 m) (top : r 4 = sp)
     (frame : r 5 = sp + 1840#64) (errAt : readLE m (sp + 152#64) 8 = err)
-    (first : readLE m (sp + 320#64) 8 = altLo) (last : readLE m (sp + 328#64) 8 = altHi)
+    (first : readLE m (sp + 320#64) 8 = 0) (last : readLE m (sp + 328#64) 8 = 0)
     (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 o, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (StackBlock.spots sp [(56#64, 8)]) m0 heap ∧
-      FailedAt fs sp (r 12) altHi altLo (storeLE 4 heap err 17) t) := by
+      FailedAt fs sp (r 12) (storeLE 4 heap err 17) t) := by
   obtain ⟨pc, t, path, done⟩ := shortExit (f := f) (fs := fs) linked room o place top frame errAt
     first last some write
   exact ⟨pc, t, path, m, built, done⟩
@@ -77,10 +77,10 @@ theorem shortOne (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out)
     (errAt : readLE m (sp + 152#64) 8 = err)
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi)
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0)
     (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 o, r, f, m, fs⟩
-      (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err 17)) := by
+      (FailedAt fs sp (r 12) (storeLE 4 m err 17)) := by
   have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
   have r0 : UserSpan p.readable vec 8 := by simpa using read.field 0 8 (by decide)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at place
@@ -107,11 +107,11 @@ theorem shortTwo (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * count))
     (few : count ≤ 1) (errAt : readLE m (sp + 152#64) 8 = err)
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi)
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0)
     (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 o, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (StackBlock.spots sp [(56#64, 8)]) m heap ∧
-      FailedAt fs sp (r 12) altHi altLo (storeLE 4 heap err 17) t) := by
+      FailedAt fs sp (r 12) (storeLE 4 heap err 17) t) := by
   have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
   have r0 : UserSpan p.readable vec 8 := by simpa using read.field 0 8 (by decide)
   have test := few_bytes few

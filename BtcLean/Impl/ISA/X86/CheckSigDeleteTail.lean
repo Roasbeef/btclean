@@ -348,7 +348,7 @@ theorem deleteTail (ses : Session p H lib S base fs) (frame : StackFrame S 4112 
       Served p lib post v) : Served p lib post u := by
   have room := frame.room ses (by decide)
   have linked := ses.code h.work
-  have lim : heapLimit = 49152 := rfl
+  have lim : heapLimit = 32768 := rfl
   have all : slack (out.length + new.length) ≤ heapLimit := by
     unfold slack at limit ⊢
     omega

@@ -31,7 +31,7 @@ theorem hashEnter {head : Word} (linked : Linked p m) (room : StackRoom p 65760 
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (code : r 6 = word 0xa9)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 1364) :
     CheckedArrives p ⟨evalEntry + 2564, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(960#64, 24)]) m heap ∧
       Calling sp fs (put (put (put r 3 20#64) 13 head) 14 20#64) heap (HeapService.new).base

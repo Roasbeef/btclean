@@ -132,8 +132,7 @@ theorem beginNullMove (mapped : Mapped base coreAMD64StackCopy m)
   have e := Eval.mapStore (v := 0) d ex middle
   x86_block e
   have diff : beginPtr + word (24 * count) ≠ beginPtr := by
-    simpa [word] using Ne.symm (mt (Relocated.sameSlot beginPtr (Nat.zero_le _)
-      (bound.trans (by decide))).mp more.ne)
+    simpa [word] using Ne.symm (mt (Relocated.sameSlot beginPtr (Nat.zero_le _) bound).mp more.ne)
   rw [left, old, ite_eq_right (by simp [diff])]
   x86_block e 304
   refine ⟨(ex.2 304 (by decide +kernel)).1, _, .refl, rfl, rfl,

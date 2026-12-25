@@ -21,8 +21,8 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec place stop a b altHi altLo : Word}
-  {r : Nat → Word} {f : Flags} {n : Nat}
+variable {p : Permissions} {m : Memory} {fs sp vec place stop a b : Word} {r : Nat → Word}
+  {f : Flags} {n : Nat}
 
 /-- The callee-saved registers during the push handler. -/
 def pushing (place x : Word) (r : Nat → Word) : Nat → Word := put (put r 3 place) 13 x
@@ -176,15 +176,15 @@ theorem pushPublish {count : Nat} (linked : Linked p m) (room : StackRoom p 6576
     (block : r 1 = b) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)
     (last : readLE m (vec + 8#64) 8 = place) (first : readLE m vec 8 = stop)
-    (rows : place = stop + word (24 * count)) (small : count ≤ 2047)
+    (rows : place = stop + word (24 * count)) (small : count ≤ 1364)
     (write : UserSpan p.writable place 24)
     (away : Apart (place, 24) (sp - BitVec.ofNat 64 65760, 67616))
     (awayVec : Apart (sp - BitVec.ofNat 64 65760, 67616) (vec, 24))
     (apart : Apart (place, 24) (vec, 24))
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 1887, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 2 = word (count + 1) ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 2 = word (count + 1) ∧
       Changes ((place, 24) :: (vec + 8#64, 8) :: spots sp [(112#64, 8)]) m t.mem ∧
       readLE t.mem place 8 = readLE m place 8 ∧
       readLE t.mem (place + 8#64) 8 = b + word n ∧

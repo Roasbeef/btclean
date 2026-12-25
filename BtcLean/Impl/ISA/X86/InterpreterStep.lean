@@ -67,7 +67,7 @@ theorem tokenChecked (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (h : Stage H S base start E mine (k + 22) u.mem n old room data out cap rows [])
-    (few : rows.length ≤ 1024) (counted : n ≤ 201) (simple : SimpleOpcode op)
+    (few : rows.length ≤ 682) (counted : n ≤ 201) (simple : SimpleOpcode op)
     (site : EvalSite fs E (evalEntry + 533) u) (value : u.regs 0 = 1)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat)
     (next : Outcome p H lib post S base start fs E mine k (nextCount op n)
@@ -80,10 +80,10 @@ theorem tokenChecked (services : Services p H lib S base encode pair)
   have byte : op.toNat < 256 := op.toNat_lt
   have small : data.length < 2 ^ 32 := by have := h.payload.fits; have := h.payload.small; omega
   have errAt := h.cells (152#64, 8, E.err) (by simp [EvalCall.cells])
-  have alt := h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
-  have altEnd := h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
+  have alt := h.cells (320#64, 8, 0) (by simp [EvalCall.cells])
+  have altEnd := h.cells (328#64, 8, 0) (by simp [EvalCall.cells])
   have versionAt := h.cells (168#64, 4, E.version) (by simp [EvalCall.cells])
-  have enabled := h.cells (112#64, 4, E.closed) (by simp [EvalCall.cells])
+  have enabled := h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells])
   have minimal := h.cells (68#64, 4, 0) (by simp [EvalCall.cells])
   have begin_ := h.payload.first
   have stop := h.payload.last
@@ -137,15 +137,15 @@ theorem tokenChecked (services : Services p H lib S base encode pair)
     obtain rfl : n = 201 := by omega
     obtain ⟨-, t, path, failed⟩ := tokenMany linked1 room' topT frameT count
       (h1.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
-      (h1.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
-      (h1.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome write (f := fU)
+      (h1.cells (320#64, 8, 0) (by simp [EvalCall.cells]))
+      (h1.cells (328#64, 8, 0) (by simp [EvalCall.cells])) fixed.errSome write (f := fU)
       (fs := fsU)
     exact .code path (next.next fixed h1 ((scriptT.trans script) ▸ failed)
       (path.direction.trans dfT) (by decide))
   · rw [ite_eq_right many] at next
     obtain ⟨-, t, path, pcV, tlsV, topV, frameV, scriptV, oneV, codeV, memV⟩ := tokenNamed linked1
       room' table1 services.tableRead topT frameT codeT named count (by omega)
-      (h1.cells (112#64, 4, E.closed) (by simp [EvalCall.cells])) (f := fU) (fs := fsU)
+      (h1.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells])) (f := fU) (fs := fsU)
     exact .code path (namedOpcode services fixed spend (memV.symm ▸ h1) few named
       ⟨pcV, topV, frameV, scriptV.trans (scriptT.trans script), tlsV, path.direction.trans dfT⟩
       (oneV.trans oneT) codeV (by rw [memV]; exact opcode1) next)
@@ -165,7 +165,7 @@ theorem oneToken (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (h : Stage H S base start E mine (k + 23) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1024) (counted : n ≤ 201)
+    (few : rows.length ≤ 682) (counted : n ≤ 201)
     (site : EvalSite fs E (evalEntry + 490) u) (cursor : E.cursor = E.data + word pos)
     (inside : pos ≤ E.code.length) (rest : E.code.drop pos = op :: tail)
     (simple : Token.read op tail ≠ none → SimpleOpcode op)
@@ -182,8 +182,8 @@ theorem oneToken (services : Services p H lib S base encode pair)
     have room' := fixed.frame.room fixed.ses (by decide)
     have write := err_write fixed
     have errAt := h1.cells (152#64, 8, E.err) (by simp [EvalCall.cells, EvalCall.at_])
-    have alt := h1.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
-    have altEnd := h1.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
+    have alt := h1.cells (320#64, 8, 0) (by simp [EvalCall.cells])
+    have altEnd := h1.cells (328#64, 8, 0) (by simp [EvalCall.cells])
     obtain ⟨pc, r, f, m, fsV⟩ := v
     obtain ⟨pcE, top, frame, script, tls, df⟩ := site
     dsimp only at *

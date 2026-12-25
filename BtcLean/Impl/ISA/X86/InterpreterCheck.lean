@@ -165,13 +165,12 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) [])
     (site : EvalSite fs E (evalEntry + 3420) u)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xac)
     (next : Answering p H lib post S base start fs E mine k n (stackItems rows)
-      (Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes)) :
+      (Spend.checkSigAnswer flags ctx version E.code second.bytes row.bytes)) :
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses (by decide)
   have linked := fixed.linked.work fixed.ses h.work
@@ -186,7 +185,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
   obtain ⟨-, end_, few, -, -, -⟩ := h.top fixed
   rw [up, BitVec.add_assoc] at end_
   rw [List.length_append, List.length_singleton] at few
-  have dataAt := cell 88#64 8 E.codeStart (by simp [EvalCall.cells])
+  have dataAt := cell 88#64 8 E.data (by simp [EvalCall.cells])
   have stopAt := cell 144#64 8 E.stop (by simp [EvalCall.cells])
   have flagsAt := cell 104#64 4 E.flags (by simp [EvalCall.cells])
   have errAt := cell 152#64 8 E.err (by simp [EvalCall.cells])
@@ -211,14 +210,14 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     refine (keep.read (Clear.apart (r := (E.sp + 180#64, 4)) (List.forall_mem_map.mpr
       fun o mem => SlotsApart.spots (s := (180#64, 4)) ?_))).trans opcode
     exact (show ∀ o ∈ checkSlots, SlotsApart o (180#64, 4) by decide) o mem
-  refine .code path (Stage.check (k := k + 1) sha secp faithful fixed spend within stage
-    call (path.direction.trans df) r7 r6 r2 r1 r9 a1 a2 a3 a4
+  refine .code path (Stage.check (k := k + 1) sha secp faithful fixed spend stage call
+    (path.direction.trans df) r7 r6 r2 r1 r9 a1 a2 a3 a4
     fun v returned siteV bit full codeV bad good stageV => ?_)
   have linkedV := fixed.linked.work fixed.ses stageV.work
-  have alt : readLE v.mem (E.sp + 320#64) 8 = E.altFirst :=
-    stageV.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells])
-  have altEnd : readLE v.mem (E.sp + 328#64) 8 = E.altLast :=
-    stageV.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])
+  have alt : readLE v.mem (E.sp + 320#64) 8 = 0 :=
+    stageV.cells (320#64, 8, 0) (by simp [EvalCall.cells])
+  have altEnd : readLE v.mem (E.sp + 328#64) 8 = 0 :=
+    stageV.cells (328#64, 8, 0) (by simp [EvalCall.cells])
   have codeV := codeV.trans code
   obtain ⟨pcV, rV, fV, mV, fsW⟩ := v
   obtain ⟨pcE, topV, keptV, tlsV, dfV⟩ := siteV

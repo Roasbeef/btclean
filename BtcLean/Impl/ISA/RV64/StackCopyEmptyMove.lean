@@ -50,7 +50,7 @@ theorem relocateNull (env : GrowthInputs p live m r base sp guard canary old cou
       prior _ _ first (by simpa using gap.field 0 8 (by decide))]
     exact source
   have distinct : old ≠ old + word (24 * count) := by
-    simpa [word] using mt (Relocated.sameSlot old pos.le (bound.trans (by decide))).mp pos.ne
+    simpa [word] using mt (Relocated.sameSlot old pos.le bound).mp pos.ne
   obtain ⟨write, align⟩ := growthSlot array pos
   have mapped := (env.code.after prior).mapped
   obtain ⟨⟨pc, next, mem⟩, trace, loc, moving, writes, empty⟩ :=

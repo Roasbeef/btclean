@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.X86.InterpreterPushGrow
 
   Checked claims:
   * Each of the five counted opcodes has the reference outcome on every
-    stack of at most 1024 elements.
+    stack of at most 682 elements.
   * A failed signature check always has the status for a bad DER signature.
 -/
 
@@ -59,7 +59,7 @@ theorem check_error {code signature key : List UInt8} {e : ScriptError}
 /-- OP_DUP. -/
 private theorem dupStep (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1024) (site : EvalSite fs E (handler 0x76) u)
+    (few : rows.length ≤ 682) (site : EvalSite fs E (handler 0x76) u)
     (next : Outcome p H lib post S base start fs E mine k n
       (Spend.simpleEffect check 0x76 data (stackItems rows))) : Served p lib post u := by
   rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
@@ -142,12 +142,11 @@ private theorem verifyStep (services : Services p H lib S base encode pair)
 private theorem checkStep (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap rows [])
     (site : EvalSite fs E (handler 0xac) u)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xac)
     (next : Outcome p H lib post S base start fs E mine k n
-      (Spend.simpleEffect (Spend.checkSigAnswer flags ctx version E.scriptCode) 0xac data
+      (Spend.simpleEffect (Spend.checkSigAnswer flags ctx version E.code) 0xac data
         (stackItems rows))) : Served p lib post u := by
   rcases two_rows rows with few | ⟨front, second, row, rfl⟩
   · refine missingTwo (o := 3420) fixed h few (by decide) site ?_
@@ -155,12 +154,12 @@ private theorem checkStep (services : Services p H lib S base encode pair)
     | [], _ => exact next
     | [_], _ => exact next
   · rw [stackItems_snoc, stackItems_snoc] at next
-    refine checkOpcode services.sha services.secp services.faithful services.answers fixed spend
-      within h site opcode ?_
+    refine checkOpcode services.sha services.secp services.faithful services.answers fixed spend h
+      site opcode ?_
     change Outcome p H lib post S base start fs E mine k n
-      ((Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes).map
+      ((Spend.checkSigAnswer flags ctx version E.code second.bytes row.bytes).map
         fun ok => Script.Interpreter.encodeBool ok :: stackItems front) at next
-    cases answer : Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes with
+    cases answer : Spend.checkSigAnswer flags ctx version E.code second.bytes row.bytes with
     | ok bit =>
       rw [answer] at next
       exact Checking.going fixed next
@@ -173,13 +172,12 @@ private theorem checkStep (services : Services p H lib S base encode pair)
 theorem namedOpcode (services : Services p H lib S base encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1024) (named : Named op.toNat)
+    (few : rows.length ≤ 682) (named : Named op.toNat)
     (site : EvalSite fs E (handler op.toNat) u) (one : u.regs 13 = 1)
     (code : u.regs 6 = word op.toNat) (opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat)
     (next : Outcome p H lib post S base start fs E mine k n
-      (Spend.simpleEffect (Spend.checkSigAnswer flags ctx version E.scriptCode) op data
+      (Spend.simpleEffect (Spend.checkSigAnswer flags ctx version E.code) op data
         (stackItems rows))) : Served p lib post u := by
   simp only [Named, List.mem_cons, List.not_mem_nil, or_false] at named
   rcases named with eq | eq | eq | eq | eq
@@ -192,6 +190,6 @@ theorem namedOpcode (services : Services p H lib S base encode pair)
   · obtain rfl : op = 0x88 := UInt8.toNat_inj.mp eq
     exact verifyStep services fixed h site one opcode next
   · obtain rfl : op = 0xac := UInt8.toNat_inj.mp eq
-    exact checkStep services fixed spend within h site opcode next
+    exact checkStep services fixed spend h site opcode next
 
 end BtcLean.Impl.ISA.X86.Interpreter

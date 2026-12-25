@@ -22,8 +22,8 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec out a head back guard altHi altLo : Word}
-  {r : Nat → Word} {f : Flags} {c count : Nat}
+variable {p : Permissions} {m : Memory} {fs sp vec out a head back guard : Word} {r : Nat → Word}
+  {f : Flags} {c count : Nat}
 
 /-- The call. -/
 theorem verifyCall (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -43,11 +43,11 @@ theorem verifyCall (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 theorem verifyCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : r 3 = vec)
     (read : UserSpan p.readable vec 24) (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
+    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 1365)
+    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
     CheckedArrives p ⟨evalEntry + 12725, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 2 = word count ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 2 = word count ∧
       t.mem = m) := by
   have full := linked
   have ex := (linked.piece .verify).2
@@ -82,7 +82,7 @@ theorem popBody (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (awayHead : Apart (sp - BitVec.ofNat 64 65760, 67616) (head, 24))
     (gapGuard : DisjointRead vec 24 (fs + 40#64) 8)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (from_ : head = out + word (24 * count)) (small : count ≤ 2047)
+    (from_ : head = out + word (24 * count)) (small : count ≤ 1364)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨coreAMD64PopStackBase, r, f, m, fs⟩ (fun t =>
