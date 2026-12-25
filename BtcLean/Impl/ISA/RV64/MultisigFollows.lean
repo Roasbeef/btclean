@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CheckNeeds
+import BtcLean.Impl.ISA.RV64.CheckVerify
 import BtcLean.Impl.ISA.RV64.MultisigRun
 import BtcLean.Impl.ISA.RV64.MultisigVisit
 import BtcLean.Impl.ISA.Spend.MultisigAnswer

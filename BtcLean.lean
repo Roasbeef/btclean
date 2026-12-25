@@ -9800,7 +9800,12 @@ import BtcLean.Impl.ISA.RV64.CheckGiven
 import BtcLean.Impl.ISA.RV64.CheckNeeds
 import BtcLean.Impl.ISA.RV64.MultisigVisit
 import BtcLean.Impl.ISA.RV64.MultisigFollows
-import BtcLean.Impl.ISA.RV64.CheckVisit
+import BtcLean.Impl.ISA.LoopCursor
 import BtcLean.Impl.ISA.RV64.CheckSigVisit
 import BtcLean.Impl.ISA.RV64.CheckSigShort
 import BtcLean.Impl.ISA.RV64.CheckSigFollows
+import BtcLean.Impl.ISA.X86.CheckGiven
+import BtcLean.Impl.ISA.X86.CheckNeeds
+import BtcLean.Impl.ISA.X86.CheckSigShort
+import BtcLean.Impl.ISA.X86.CheckSigVisit
+import BtcLean.Impl.ISA.X86.CheckSigFollows

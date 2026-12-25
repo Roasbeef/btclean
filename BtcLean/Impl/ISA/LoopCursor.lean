@@ -1,25 +1,26 @@
 import BtcLean.Impl.ISA.LoopSpared
-import BtcLean.Impl.ISA.RV64.CheckVerify
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
 
 /-!
-  # The state of the script loop for btcd's RV64 signature opcodes
+  # The state of the script loop for btcd's signature opcodes
 
   The loop describes the memory by the state of the Script rule. The proofs of
   the signature opcodes need a list of inputs that stay the same. This module
   takes all bytes that these opcodes may not change as inputs, and it finds the
-  current script.
+  current script. Both processors use the same description.
 
   Checked claims:
   * The inputs of the loop belong to these bytes.
   * The current script and the last executed OP_CODESEPARATOR are in range.
+  * The Script rule for OP_CHECKSIG fails for a stack with fewer than two items.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Loop
+namespace BtcLean.Impl.ISA.Loop
 
-open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script.Interpreter (checkSig)
 
 variable {j : Job} {v : Visit} {m : Memory}
 
@@ -28,7 +29,7 @@ abbrev kept (j : Job) (v : Visit) (m : Memory) : Word → Prop :=
   Spared j.H v.a (counters j.pl.vm) m
 
 /-- The current script and the last executed OP_CODESEPARATOR. -/
-abbrev cursor (j : Job) (v : Visit) : SigParse.Cursor :=
+abbrev cursor (j : Job) (v : Visit) : RV64.SigParse.Cursor :=
   ⟨j.pl.table, j.pl.count, j.pl.index, j.pl.text, j.pl.cap,
     v.st.codeSeparator.elim 0 (·.byteAfter)⟩
 
@@ -49,7 +50,7 @@ theorem input_kept (given : Given j v m) : ∀ x, v.I x → kept j v m x :=
 
 /-- The slice record of the current script. -/
 theorem record_at : (cursor j v).record = j.pl.table + word (24 * j.pl.index) := by
-  rw [SigParse.Cursor.record, word, word, Nat.mul_comm, BitVec.ofNat_mul]
+  rw [RV64.SigParse.Cursor.record, word, word, Nat.mul_comm, BitVec.ofNat_mul]
   rfl
 
 /-- The limits of the current script. -/
@@ -61,4 +62,14 @@ theorem cursor_fits (given : Given j v m)
   room := ⟨given.holds.engine.size.1, given.holds.engine.size.2.1⟩
   cut := given.holds.separator.2
 
-end BtcLean.Impl.ISA.RV64.Loop
+/-- With fewer than two items on the stack OP_CHECKSIG fails. -/
+theorem checkSig_short {c : Script.Context} {st : Script.ExecState} {items : List Item}
+    (eq : st.stack = items.map Item.bytes) (few : items.length < 2) :
+    ∃ err, checkSig c false st = .error err := by
+  unfold checkSig
+  rw [eq]
+  match items, few with
+  | [], _ => exact ⟨_, rfl⟩
+  | [_], _ => exact ⟨_, rfl⟩
+
+end BtcLean.Impl.ISA.Loop

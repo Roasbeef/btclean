@@ -132,9 +132,8 @@ theorem in_record (vm : Word) (k i : Nat) :
     vm + word (352 + k) + BitVec.ofNat 64 i - (vm + 352) = word (k + i) := by
   rw [word, word, BitVec.ofNat_add, BitVec.ofNat_add, show (352 : Word) = BitVec.ofNat 64 352 from
     rfl]
-  generalize BitVec.ofNat 64 k = a
-  generalize BitVec.ofNat 64 i = b
-  bv_decide
+  rw [← BitVec.add_assoc, BitVec.add_assoc (vm + _), BitVec.add_comm (vm + _),
+    BitVec.add_sub_cancel]
 
 /-- The new word goes to the end of the array, which is the old one or a new
 one. -/

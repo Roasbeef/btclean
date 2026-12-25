@@ -1,5 +1,6 @@
+import BtcLean.Impl.ISA.HandlerNumbers
+import BtcLean.Impl.ISA.LoopCursor
 import BtcLean.Impl.ISA.RV64.CheckNeeds
-import BtcLean.Impl.ISA.RV64.CheckVisit
 import BtcLean.Impl.ISA.RV64.MultisigReturn
 import BtcLean.Impl.ISA.RV64.OpCheckSigServed
 
@@ -21,7 +22,6 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.RV64.Multisig (linked_now seen_input)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
