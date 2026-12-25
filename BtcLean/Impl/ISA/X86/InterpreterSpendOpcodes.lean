@@ -42,8 +42,8 @@ theorem spendRuns {op : UInt8} (listed : op ∈ spendOpcodes) : EcdsaRuns 22 op 
     simp only [spendOpcodes, dataOpcodes, List.mem_cons, List.not_mem_nil, or_false] at listed ⊢
     tauto
   rcases split with data | rfl | rfl
-  · exact OpcodeRuns.ecdsa (OpcodeRuns.more (dataRuns data) (by decide))
-  · exact EcdsaStackRuns.opcode id checkSigRuns
-  · exact EcdsaStackRuns.opcode id checkSigVerifyRuns
+  · exact @OpcodeRuns.ecdsa 22 op (@OpcodeRuns.more 2 22 op (dataRuns data) (by decide))
+  · exact @EcdsaStackRuns.opcode 22 0xac id checkSigRuns
+  · exact @EcdsaStackRuns.opcode 22 0xad id checkSigVerifyRuns
 
 end BtcLean.Impl.ISA.X86.Interpreter
