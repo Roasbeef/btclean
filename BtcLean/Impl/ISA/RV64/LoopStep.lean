@@ -374,7 +374,8 @@ theorem step_opcode (N : StepNeeds j lib) (h : Ready (j.under 256) w m)
     have count' : new.altStack.length = others.length := by rw [alt, List.length_map]
     by_cases fits : items.length + others.length ≤ 1000
     · refine Served.block (counts code3.step.2.2 code3.step.1 sp3' nil area3 lined keeps3.2.2
-        e3.read e3.write e3.lined.1 depth depth' fits) fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, five, x, mem4⟩ => ?_
+        e3.read e3.write e3.lined.1 depth depth' fits)
+        fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, five, x, mem4⟩ => ?_
       dsimp only at pc4 sp4 g4 five mem4
       subst pc4 mem4
       have own := land.holds.steps.1
