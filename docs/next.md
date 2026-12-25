@@ -65,6 +65,9 @@ There is no such state yet for Core's `agree_every`.
 [`exists_taproot`](../BtcLean/Impl/ISA/RV64/CoreTaprootLoaded.lean) give one on
 RV64 for the theorems on each of the two parts.
 
+**No person has reviewed these proofs yet.** The pull requests 67 to 70 show as
+merged only because a push to their base branch contained their commits.
+
 ### Next steps
 
 1. On Core, ask for the prepared hashes only if the spend reads them.
