@@ -88,12 +88,6 @@ theorem box_runtime (few : arena.used start.mem + 43 ≤ 2 ^ 42) :
   rw [word, BitVec.ofNat_add, ← BitVec.add_assoc, Nat.add_sub_cancel_left] at this
   exact this
 
-/-- A valid cache stays valid while the program runs. -/
-theorem cached_frozen (run : CheckedTrace permissions s t)
-    (h : writerAssert.Cached permissions arena.heap s.mem) :
-    writerAssert.Cached permissions arena.heap t.mem :=
-  h.same fun x mine => frozen run (by have := records mine; omega)
-
 /-- After a conversion, a few more words are in use and the caches are valid. -/
 theorem converted (via : ViaConversion permissions protect respond link code ptr len start stop)
     (few : arena.used start.mem + 43 ≤ 2 ^ 42) :

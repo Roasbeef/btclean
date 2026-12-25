@@ -147,33 +147,58 @@ theorem lasting_frame (l : Fits body i input sig pk) :
   board_frame board_used (by decide) (fun _ => issued_lasting) (fun _ => board_same) guard_held
     (word_loaded l (field_mem (by simp [fields])))
 
+/-- The linked program outside the signature check, before NewEngine runs. -/
+theorem first_image (l : Fits body i input sig pk) :
+    PayToHash.Image permissions (Lasting live old) (start body i input sig pk) where
+  user := Model.user
+  code := fun t mem => linked l (by
+    simp only [PayToHash.texts, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [code, OpCheckSig.texts, HashDriver.texts, Wire.lendTexts, engine, hashing])
+  data := fun t mem => constant l (by
+    simp only [PayToHash.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [data, OpCheckSig.tables, constants, GoElement.base, GoElement.image])
+  opcodes := (image l).opcodes
+  named := named l
+
 /-- The linked program outside the signature check. -/
 theorem hash_image (l : Fits body i input sig pk) :
     PayToHash.Image permissions issued (board mark body i input sig pk flags) := by
   have frame := lasting_frame (mark := mark) (flags := flags) l
   have sub := fun x (h : Lasting live old x) => issued_lasting h
-  have old' := (image l).now frame sub
+  have before := first_image l
   exact {
     user := Model.user
-    code := fun t mem => (linked l (by
-      simp only [PayToHash.texts, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp [code, OpCheckSig.texts, HashDriver.texts, Wire.lendTexts, engine, hashing])).later
-          frame sub
-    data := fun t mem => (constant l (by
-      simp only [PayToHash.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp [data, OpCheckSig.tables, constants, GoElement.base, GoElement.image])).later frame sub
-    opcodes := old'.opcodes
+    code := fun t mem => (before.code t mem).later frame sub
+    data := fun t mem => (before.data t mem).later frame sub
+    opcodes := ((image l).now frame sub).opcodes
     named := by
       have quiet (o : Nat) (few : o + 8 ≤ 256 * 32) :
           Span (Lasting live old) (btcdAMD64OpcodesBase + word o) 8 :=
-        (((image l).opcodes.records).mono fun _ h => h.2).field o 8 few
+        ((before.opcodes.records).mono fun _ h => h.2).field o 8 few
       have now := named l
       exact ⟨(Spend.TxRead.Spans.keep (fun _ h => board_same h) (quiet 4360 (by decide))).trans
         now.1, (Spend.TxRead.Spans.keep (fun _ h => board_same h) (quiet 4368 (by decide))).trans
           now.2⟩ }
+
+/-- The transaction of the example before NewEngine runs. -/
+theorem posted (l : Fits body i input sig pk) :
+    Spend.TxRead.Spans (Fixed permissions live old) (start body i input sig pk) 0x2000 ∧
+      Spend.TxRead.Sized (start body i input sig pk) 0x2000 ∧
+      Spend.TxRead.Aligned (start body i input sig pk) 0x2000 ∧
+      Spend.TxRead.body (start body i input sig pk) 0x2000 = body := by
+  have seen := l.complete
+  refine ⟨seen.spans ?_ (fixed (.inl (by decide))) fun x mine => ?_,
+    ⟨seen.full, by rw [Spend.TxRead.readBody seen]; exact l.bounds.short⟩,
+    seen.aligned (by decide), Spend.TxRead.readBody seen⟩
+  · have := (List.getElem?_eq_getElem seen.valid).symm.trans l.selected
+    rw [Option.some.inj this, l.script]
+    exact l.sigSmall
+  unfold Spend.TxFixture.Held at mine
+  have low : Low x 1 := by unfold Low; omega
+  simpa using (fixed low).2 0 (by decide)
 
 /-- The transaction in the engine is the one of the example. -/
 theorem transaction (l : Fits body i input sig pk) :
@@ -182,18 +207,7 @@ theorem transaction (l : Fits body i input sig pk) :
       Spend.TxRead.Sized (board mark body i input sig pk flags) (spot 0 + 8) ∧
       Spend.TxRead.Aligned (board mark body i input sig pk flags) (spot 0 + 8) ∧
       Spend.TxRead.body (board mark body i input sig pk flags) (spot 0 + 8) = body := by
-  have seen := l.complete
-  have spans : Spend.TxRead.Spans (Fixed permissions live old) (start body i input sig pk)
-      0x2000 := by
-    refine seen.spans ?_ (fixed (.inl (by decide))) fun x mine => ?_
-    · have := (List.getElem?_eq_getElem seen.valid).symm.trans l.selected
-      rw [Option.some.inj this, l.script]
-      exact l.sigSmall
-    unfold Spend.TxFixture.Held at mine
-    have low : Low x 1 := by unfold Low; omega
-    simpa using (fixed low).2 0 (by decide)
-  have sized : Spend.TxRead.Sized (start body i input sig pk) 0x2000 :=
-    ⟨seen.full, by rw [Spend.TxRead.readBody seen]; exact l.bounds.short⟩
+  obtain ⟨spans, sized, aligned, text⟩ := posted l
   have same (x : Word) (h : Fixed permissions live old x) :
       board mark body i input sig pk flags x = start body i input sig pk x := board_same h.2
   have spans' := spans.kept same
@@ -207,7 +221,7 @@ theorem transaction (l : Fits body i input sig pk) :
         Nat.mul_succ, Nat.add_comm 8], board_word (by omega), engineWord,
       ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel]
   refine ⟨moved.spans ?_ ?_, moved.sized (sized.kept same spans),
-    moved.aligned (RV64.Legacy.aligned_after same spans (seen.aligned (by decide))) (by decide), ?_⟩
+    moved.aligned (RV64.Legacy.aligned_after same spans aligned) (by decide), ?_⟩
   · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := spans'
     have up {b : Word} {n : Nat} (s : Span (Fixed permissions live old) b n) :
         Span (PayToHash.Of permissions issued (spot 0)) b n :=
@@ -221,7 +235,7 @@ theorem transaction (l : Fits body i input sig pk) :
     rw [at_] at lo hi
     rw [BitVec.toNat_sub, at_]
     omega
-  exact moved.body.trans ((spans.body same).trans (Spend.TxRead.readBody seen))
+  exact moved.body.trans ((spans.body same).trans text)
 
 /-- The example meets the assumptions about the caller and the engine. -/
 theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))

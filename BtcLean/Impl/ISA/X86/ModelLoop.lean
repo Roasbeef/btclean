@@ -71,13 +71,15 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
     BitVec.toNat_ofNat]
   omega
 
-private theorem seat_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x4000000 + 8 * 6070) :
+/-- An address in the used part of the arena, or below it, is not in the stack area. -/
+theorem seat_off (small : depth ≤ 2 ^ 40) (low : x.toNat < 0x4000000 + 8 * 6070) :
     (seat depth).Off x := by
   change depth + 152 ≤ (x - (old + 144 - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
   omega
 
-private theorem seat_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
+/-- What the runtime leaves alone while four objects are in use. -/
+theorem seat_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
     (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := by
   refine ⟨?_, free, ?_⟩
@@ -87,7 +89,8 @@ private theorem seat_safe (used : arena.used m = 6070) (free : ¬arena.Record x)
   rw [show (old + 144).toNat = 0x600000000090 from by decide]
   omega
 
-private theorem seat_held (small : depth ≤ 2 ^ 40) :
+/-- The stack area is free. -/
+theorem seat_held (small : depth ≤ 2 ^ 40) :
     StackArea.Held permissions arena.heap (seat depth) := by
   have at_ := seat_nat small
   refine ⟨?_, interval ?_ fun x lo hi => ?_, interval ?_ fun x lo hi => ?_, fun x mine => ?_⟩
