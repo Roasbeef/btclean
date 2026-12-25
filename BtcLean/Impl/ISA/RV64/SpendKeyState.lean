@@ -378,7 +378,8 @@ theorem taprootEntry {other : Tx} {coin : TxOut}
       change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
       simp
     rules := rules
-    caches := ⟨by change (0x40000500 : Word) ≠ 0; decide, rfl⟩
+    cache := by change (0x40000500 : Word) ≠ 0; decide
+    fetcher := rfl
     length := ⟨by change (0x40020000 : Word) ≠ 0; decide, by
       rw [show (0x51 :: 0x20 :: key).length = 34 from wide]; rfl⟩
     size := size

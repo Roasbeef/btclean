@@ -19696,5 +19696,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTapscript.tapScript
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTapscript.runTapscript
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.ReadyWith.finishLookup
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyPath.agree_taprootFetched
 
 end Tests.AxiomAudit

@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.RV64.SpendKey
 import BtcLean.Impl.ISA.RV64.SpendKeyRun
+import BtcLean.Impl.ISA.RV64.KeyPathFetchedSpend
 import BtcLean.Impl.ISA.RV64.SpendProgramRun
 import BtcLean.Impl.ISA.X86.ModelHash
 import BtcLean.Impl.ISA.X86.ModelRedeem
@@ -99741,6 +99742,11 @@ run_cmd do
       (``ISA.X86.Model.hash_pair_example,
         [``ISA.X86.Model.opened, ``ISA.X86.Model.signer,
           ``ISA.X86.PayToHash.agree_scriptHashKeyHash]),
+      (``ISA.RV64.WitnessKeyPath.agree_taprootFetched,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64FetchInputPrevOut,
+          ``ISA.SpendImages.btcdRV64VerifyTaprootKeySpend, ``ISA.RV64.FetchPrevOut.asks,
+          ``ISA.RV64.FetchPrevOut.calls, ``ISA.RV64.FetchPrevOut.stores]),
       (``ISA.RV64.Example.runs_taprootKey,
         [``ISA.RV64.Example.taprootEntry, ``ISA.RV64.WitnessKeyPath.agree_taprootKey]),
       (``ISA.X86.Loop.execute_scriptHash_spend,

@@ -52,6 +52,18 @@ private theorem slot (i : Word) : i <<< 3 = word (8 * i.toNat) := by
   rw [BitVec.toNat_shiftLeft, word, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
   omega
 
+/-- The entry of an input lies in the table. -/
+theorem entry_span {allow : Word → Prop} {q i : Word} (span : Span allow q (8 * n.toNat))
+    (inside : i.toNat < n.toNat) : Span allow (q + i <<< 3) 8 := by
+  rw [slot]
+  exact span.field _ _ (by omega)
+
+/-- The entry of an input lies outside the live bytes. -/
+theorem entry_apart {low q i a : Word} {k : Nat} (table : Allocated p live low q (8 * n.toNat))
+    (inside : i.toNat < n.toNat) (span : Span live a k) : DisjointRead (q + i <<< 3) 8 a k := by
+  rw [slot]
+  exact ((table.apart span).flip.field (8 * i.toNat) 8 (by omega)).flip
+
 /-- With a fetcher the constructor returns the engine with the table of the
 lookup and a nil error. -/
 theorem ReadyWith.finishLookup
@@ -59,8 +71,8 @@ theorem ReadyWith.finishLookup
     (first : s.regs 10 = r 13 ∧ s.regs 11 = r 14)
     (look : LookupInput p live sp m r n rows row method)
     (program : readLE model (vm + 392) 8 ≠ 0) (cache : r 17 ≠ 0)
-    (env : Setup p live sp m) (support : StackSetup p live sp m) (src : Transaction p live sp (r 13))
-    (free : StackClear live sp) (engine : Clear sp vm 440) (array : Clear sp pair 48)
+    (env : Setup p live sp m) (support : StackSetup p live sp m)
+    (src : Transaction p live sp (r 13)) (free : StackClear live sp) (engine : Clear sp vm 440) (array : Clear sp pair 48)
     (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
       (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
     (read : Span p.readable (lookup sp) 168) (write : Span p.writable (lookup sp) 168)
@@ -97,7 +109,8 @@ theorem ReadyWith.finishLookup
   dsimp only at dest link top' tg itab self same a10 a11
   subst pc mem
   obtain ⟨a, ask, call, spill, data1⟩ := look.asks data env support src free engine array fetch
-    write guard stable apart room top' (tg.trans thread) (a10.trans first.1) (a11.trans first.2) itab
+    write guard stable apart room top' (tg.trans thread) (a10.trans first.1)
+    (a11.trans first.2) itab
   obtain ⟨⟨pc, r2, m2⟩, answer, back, storage⟩ := tables a (go.trans ask) call
   dsimp only at storage
   have kept := back.2.2.2
@@ -114,8 +127,8 @@ theorem ReadyWith.finishLookup
       readLE m2 (lookup sp + word off) 8 = readLE a.mem (lookup sp + word off) 8 :=
     kept.read (hold off fits)
   have data2 := data1.afterCall env.frame fun x mem => kept x (.inl (.inl (.inl mem)))
-  obtain ⟨c, reach, fetchCall, asked, data3⟩ := look.calls data2 env src free engine array fetch read
-    write sp2 g2 ⟨(keep 136 (by decide)).trans (spill.tx.trans (a10.trans first.1)),
+  obtain ⟨c, reach, fetchCall, asked, data3⟩ := look.calls data2 env src free engine array fetch
+    read write sp2 g2 ⟨(keep 136 (by decide)).trans (spill.tx.trans (a10.trans first.1)),
       (keep 144 (by decide)).trans (spill.index.trans (a11.trans first.2)),
       (keep 152 (by decide)).trans (spill.itab.trans itab),
       (keep 160 (by decide)).trans (spill.data.trans self)⟩
@@ -144,15 +157,8 @@ theorem ReadyWith.finishLookup
   have few := look.few
   have inside := look.inside
   have off := slot (r 14)
-  have cell {allow : Word → Prop} (span : Span allow (r2 10) (8 * n.toNat)) :
-      Span allow (r2 10 + r 14 <<< 3) 8 := by
-    rw [off]
-    exact span.field _ _ (by omega)
   have miss {a : Word} {k : Nat} (span : Span (duringLookup live sp vm pair main alt) a k) :
-      DisjointRead (r2 10 + r 14 <<< 3) 8 a k := by
-    have away := (storage.apart span).flip.field (8 * (r 14).toNat) 8 (by omega)
-    rw [off]
-    exact away.flip
+      DisjointRead (r2 10 + r 14 <<< 3) 8 a k := entry_apart storage inside span
   have old {a : Word} {k : Nat} (span : Span live a k) :
       Span (duringLookup live sp vm pair main alt) a k :=
     span.mono fun _ mem => .inl (.inl (.inl (.inl (.inl mem))))
@@ -170,7 +176,7 @@ theorem ReadyWith.finishLookup
       (link := btcdRV64NewEngineBase + 1642) code4.1 code4.2.1 read low sp4
       ((keep' 120 (by decide)).trans asked.table) ((keep' 112 (by decide)).trans asked.offset)
       ((keep' 96 (by decide)).trans (asked.saved.2.trans ((keep 96 (by decide)).trans spill.count)))
-      link4 (by decide) env.flag ready4.disabled ⟨lined, cell storage.2.1⟩ (miss (old code4.2.2.1))
+      link4 (by decide) env.flag ready4.disabled ⟨lined, entry_span storage.2.1 inside⟩ (miss (old code4.2.2.1))
       ⟨by simpa only [zero] using miss (hold 0 (by decide)), miss (hold 96 (by decide))⟩
   dsimp only at pc5 sp5 g5 a10' a11' a12' mem5
   subst pc5 mem5
@@ -188,7 +194,8 @@ theorem ReadyWith.finishLookup
   obtain ⟨last', t, trace, ret, stop, pc, sp', g', mem, dst, nil, nil'⟩ :=
     leaveFetch loaded.engine.1 loaded.engine.2.1 (data5.engine.apart loaded.engine.2.2.1)
       data5.engine.2.1 data5.engine.2.2.1 env.read env.aligned sp5 data5.vmSlot
-      (by simpa using data5.saved.link) even (by simpa using data5.engine.2.2.2.field 0 8 (by decide))
+      (by simpa using data5.saved.link) even
+      (by simpa using data5.engine.2.2.2.field 0 8 (by decide))
       env.flag loaded.disabled (data5.engine.apart env.protectedFlag) ⟨a10', a11', a12'⟩
   refine ⟨r2 10, _, via, last', t, ⟨c, _, reach, fetchCall, answer', back', result,
     (body.tail last).trans trace⟩, ret, stop, ⟨pc, sp'.trans stack.symm, g'.trans (g5.trans g4),
