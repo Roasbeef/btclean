@@ -100,6 +100,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 
     entryRead := readable (by decide)
     entryOwn := held.owned (by decide)
     entryAway := apart (.inr (by decide)) (by decide)
+    timelocks := timelocks small held
     flagsArg := rfl }
 
 /-- One guard of a static value. -/
