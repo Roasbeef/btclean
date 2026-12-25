@@ -15,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalSeparator
 import BtcLean.Impl.ISA.RV64.CoreEvalSigAdd
 import BtcLean.Impl.ISA.RV64.CoreEvalSimple
 import BtcLean.Impl.ISA.RV64.CoreEvalSpendOpcodes
+import BtcLean.Impl.ISA.RV64.CoreEvalTapscript
 import BtcLean.Impl.ISA.RV64.CoreEvalThreeDupRun
 import BtcLean.Impl.ISA.RV64.CoreEvalToAlt
 import BtcLean.Impl.ISA.RV64.CoreEvalTuckRun
@@ -64,10 +65,6 @@ private def moveBytes : List UInt8 :=
 with a handler of their own. -/
 private def ownBytes : List UInt8 :=
   [0x61, 0x63, 0x64, 0x67, 0x68, 0x6a, 0x6b, 0x6c, 0x87, 0x88, 0xab, 0xae, 0xaf]
-
-/-- OP_CHECKSIG, OP_CHECKSIGVERIFY and OP_CHECKSIGADD. A tapscript checks a
-Schnorr signature with them, the older versions an ECDSA signature. -/
-def signingOpcodes : List UInt8 := [0xac, 0xad, 0xba]
 
 /-- Each byte is in one of the groups. -/
 private theorem groups : ∀ n < 256,
