@@ -120,7 +120,8 @@ structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Pro
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room room' i count need cost inner fee big spare e call most more : Nat} {m : Memory}
-  {r : Nat → Word} {old vm pair main alt n row method out q : Word} {sig pk : List UInt8} {lib : Library}
+  {r : Nat → Word} {old vm pair main alt n row method out q : Word} {sig pk : List UInt8}
+  {lib : Library}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item} {hash : Bool}
   {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}

@@ -105,7 +105,8 @@ theorem Reached.ends {hash : Bool} {g : Fin 4 → Word} {vm pair main alt script
     (weaker : ∀ s t, Rest p respond old r s t → rest s t) :
     ∃ t, Built hash g rest p live respond old vm pair main alt r m script len cap t ∧
       (r 9 ≠ 0 → ∃ q, Built hash g (SourcedAt p live respond old m r n row method out q) p live
-        respond old vm pair main alt r m script len cap t ∧ Tabled p live old r n out vm q t.mem) := by
+        respond old vm pair main alt r m script len cap t ∧
+          Tabled p live old r n out vm q t.mem) := by
   rcases F with none' | ⟨F, more⟩
   · obtain ⟨t, ret⟩ := h.returns E none' weaker
     exact ⟨t, ret, fun some' => absurd none' some'⟩
@@ -129,7 +130,8 @@ theorem EngineCaller.decides
     (F : Supplied p live respond rest old m r n rows row method out)
     (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond rest H a
       (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n row method
-        out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most more) :
+        out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most
+        more) :
     (∃ k, Refuses k p live respond old r m (scriptCheck flags coins i tx)) ∨
       RejectedPush p live respond old m r at_.script at_.cap sig (scriptCheck flags coins i tx) ∨
         Runs p lib live respond rest m r old at_.script (word sig.length) at_.cap

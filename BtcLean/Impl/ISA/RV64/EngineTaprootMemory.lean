@@ -200,7 +200,8 @@ namespace TaprootMemory
 /-- verifyWitnessProgram has all that it needs for a signature. -/
 theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out ctx items
+    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out
+      ctx items
       cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (shape : stripAnnex (items.map Item.bytes).reverse = [sig]) (enough : e + 1072 ≤ depth) :
@@ -271,7 +272,8 @@ theorem keyed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
 /-- verifyWitnessProgram has all that it needs for a tapscript. -/
 theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx most)
     (P : ProgramCaller p lib H V E I m r ctx i wit items space e' sum inner need deep big)
-    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out ctx items
+    (A : TaprootCaller p lib live I respond rest H a room' m r old script len cap n row method out
+      ctx items
       cost inner fee need big spare e call most more)
     (size : key.length = 32) (active : flags.taproot = true)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs)
