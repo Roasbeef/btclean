@@ -19945,5 +19945,18 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_legacy
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.Loaded.served_beforeTaproot_every
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_tapscript_loop
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_active
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyTaproot
+#assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.verifyTaproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_tapscript
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_taproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_taproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_taproot_loop
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.outside_taproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.served_taproot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_taproot
+#assert_axioms BtcLean.Impl.ISA.Core.WitnessLoader.exists_taprootInput
 
 end Tests.AxiomAudit

@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Spend.TapNumbers
 import BtcLean.Impl.ISA.Spend.TapscriptShort
-import BtcLean.Impl.ISA.X86.CoreTapscriptLoop
 import BtcLean.Impl.ISA.X86.CoreTaprootSupplies
+import BtcLean.Impl.ISA.X86.CoreTapscriptLoop
 import BtcLean.Impl.ISA.X86.WitnessEarly
 
 /-!

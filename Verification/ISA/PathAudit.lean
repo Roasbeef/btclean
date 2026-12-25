@@ -4347,9 +4347,11 @@ import BtcLean.Impl.ISA.X86.EnabledFailure
 import BtcLean.Impl.ISA.X86.EnabledPush
 import BtcLean.Impl.ISA.X86.EnabledResult
 import Lean
+import BtcLean.Impl.ISA.RV64.CoreEverySpendVerify
 import BtcLean.Impl.ISA.RV64.CoreTapscriptLoop
 import BtcLean.Impl.ISA.RV64.EngineSpendAgrees
 import BtcLean.Impl.ISA.X86.EngineAgrees
+import BtcLean.Impl.ISA.X86.EverySpendVerify
 
 /-!
   # Check the proof dependencies of the linked replays
@@ -99798,6 +99800,12 @@ run_cmd do
       (``ISA.RV64.NewEngine.EngineCaller.agrees,
         [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
           ``ISA.SpendImages.btcdRV64Execute, ``ISA.RV64.NewEngine.EngineCaller.decides]),
+      (``ISA.RV64.CoreScriptHash.agree_every,
+        [``Script.scriptCheck, ``ISA.RV64.CoreScriptHash.verifyEarly,
+          ``ISA.RV64.CoreScriptHash.verifyTaproot, ``ISA.RV64.CoreTaproot.runs_taproot]),
+      (``ISA.X86.ScriptHash.agree_every,
+        [``Script.scriptCheck, ``ISA.X86.ScriptHash.verifyEarly,
+          ``ISA.X86.ScriptHash.verifyTaproot, ``ISA.X86.CoreTaproot.runs_tapscript_loop]),
       (``ISA.RV64.CoreTaproot.runs_tapscript_loop,
         [``Script.verifyWitnessProgram]),
       (``ISA.X86.NewEngine.ScriptCaller.agrees,

@@ -40,7 +40,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {fs table tx cache image src : Word} {R : VerifyCall} {rows : List StackRow}
   {mine : List (Word × Nat)} {k i : Nat} {u : State} {post : State → Prop}
   {ctx : SpendContext} {flags : Script.Flags} {encode : Point → Vector UInt8 64}
-  {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8} {P : CoreTaproot.SchnorrPlaces}
+  {pair : Nat → Nat → Vector UInt8 64} {program : List UInt8} {P : SchnorrPlaces}
   {input : TxIn} {out : TxOut} {coins : List Coin} {tx' : Tx} {coin : Coin}
 
 /-- VerifyScript has the result of the reference rule for a Taproot output. -/
