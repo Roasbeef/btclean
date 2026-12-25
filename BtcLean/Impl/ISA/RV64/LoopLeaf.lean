@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.LoopLink
-import BtcLean.Impl.ISA.LoopStackPart
+import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.RV64.LoopDispatch
 import BtcLean.Impl.ISA.RV64.LoopOpcode
 
@@ -24,8 +24,6 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (record word)
-open BtcLean.Script (Context Opcode ScriptError)
-open BtcLean.Script.Interpreter (execute)
 
 /-- The function at `base` does what the Script rule says for the opcode `op`,
 and `err` finds the type word of its error. -/
@@ -43,21 +41,11 @@ def Landed (op : UInt8) (vm : Word) (data : Item) (r : Nat → Word) : Prop :=
 variable {j : Job} {lib : Library} {op : UInt8} {off back : Nat} {fn : Word} {args : Args}
   {err : (Nat → Word) → Word}
 
-/-- The rule of an opcode, given by its rule on the main stack. -/
-def OnStack (ctx : Context) (op : UInt8)
-    (rule : List UInt8 → List (List UInt8) → Except ScriptError (List (List UInt8))) : Prop :=
-  (Opcode.ofByte op).isConditional = false ∧ ∀ data next st, execute ctx data next
-    (Opcode.ofByte op) st = (rule data st.stack).map fun s => { st with stack := s }
-
 /-- A proof for the main stack is a proof for the whole state of the loop. -/
-theorem StackRuns.runs {base : Word}
-    {rule : List UInt8 → List (List UInt8) → Except ScriptError (List (List UInt8))}
-    (h : StackRuns j lib base args op rule) (same : OnStack j.ctx op rule) :
-    Runs j lib base args op := by
+theorem StackRuns.runs {base : Word} {rule : StackRule} (h : StackRuns j lib base args op rule)
+    (same : OnStack j.ctx op rule) : Runs j lib base args op := by
   rintro v s rfl entered
-  refine (h v s rfl entered).mono fun t ⟨back, done⟩ => ⟨back, ?_⟩
-  rw [(entered.given.executed same.1).2, same.2]
-  exact done.after entered.given
+  exact (h v s rfl entered).mono fun t ⟨back, done⟩ => ⟨back, same.after entered.given done⟩
 
 /-- A block that calls one function and returns after it. -/
 theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_ : leaf op = off)

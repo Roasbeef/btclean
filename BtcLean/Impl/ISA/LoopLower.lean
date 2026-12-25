@@ -8,7 +8,8 @@ import BtcLean.Impl.ISA.LoopRebuild
   result of the dispatcher.
 
   Checked claims:
-  * Stores to the stack area keep the state.
+  * Stores to the stack area keep the state and the whole contract.
+  * A result after such stores is a result from before them.
   * The function gets the contract at its own stack pointer.
   * The result of the function is a result at the stack pointer of the caller.
 -/
@@ -60,14 +61,8 @@ theorem Holds.seen {b : StackArea} (h : Holds p H a I ctx pl conds room st m)
     (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b I r.1 r.2 m) :
     Holds p H b I ctx pl conds room st m := { h with owned := owned }
 
-/-- The contract at the entry of a function that the caller calls `k` bytes
-lower. In between, the caller may write to its frame and to its argument
-slots. -/
-theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
-    (even : k % 8 = 0) : Given j (v.lower k) heap := by
-  have deep : j.need + k ≤ v.a.depth := h.area.1
-  have top := h.area.2
-  have frame := area_frame h.frame same
+/-- Stores to the stack area keep the contract. -/
+theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x) : Given j v heap := by
   have input {b : Word} {n : Nat} (span : Span v.I b n) : readLE heap b n = readLE m b n :=
     Taproot.read_kept (fun x mem => same x (h.frame.off x mem)) span
   have words : ∀ r ∈ fixedWords j.pl.vm, Span v.I r.1 r.2 := h.holds.engine.fixed
@@ -79,12 +74,10 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
       readLE heap (j.pl.vm + word (o + b)) k = readLE m (j.pl.vm + word (o + b)) k := by
     have := input (span.field b k fits)
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
-  have grown := area_grown h.frame.held same
   exact {
-    frame := frame.callee (by omega) (by omega) even
-    area := ⟨by change j.need ≤ v.a.depth - k; omega, rfl⟩
-    holds := (h.holds.area h.frame same).seen fun r mem =>
-      ((h.holds.owned r mem).after grown).callee frame (by omega) (by omega)
+    frame := area_frame h.frame same
+    area := h.area
+    holds := h.holds.area h.frame same
     small := h.small
     data := item_kept h.data fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     plain := h.plain
@@ -105,8 +98,32 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     reached := h.reached
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨mem, same x (h.frame.off x mem)⟩
     enough := by
-      have room : j.H.room m ≤ j.H.room heap + 0 := grown.room
+      have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
       exact le_trans h.enough room }
+
+/-- The contract at the entry of a function that the caller calls `k` bytes
+lower. In between, the caller may write to its frame and to its argument
+slots. -/
+theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → heap x = m x)
+    (even : k % 8 = 0) : Given j (v.lower k) heap := by
+  have now := h.touch same
+  have deep : j.need + k ≤ v.a.depth := h.area.1
+  have top := h.area.2
+  exact {
+    frame := now.frame.callee (by omega) (by omega) even
+    area := ⟨by change j.need ≤ v.a.depth - k; omega, rfl⟩
+    holds := now.holds.seen fun r mem =>
+      (now.holds.owned r mem).callee now.frame (by omega) (by omega)
+    small := now.small
+    data := now.data
+    plain := now.plain
+    next := now.next
+    position := now.position
+    mode := now.mode
+    enabled := now.enabled
+    reached := now.reached
+    extra := now.extra
+    enough := now.enough }
 
 /-- The frame of `k` bytes and the argument slots belong to the area. -/
 theorem area_writes (held : StackArea.Held p H a) (deep : k ≤ a.depth) (top : 48 ≤ a.top)
@@ -117,6 +134,33 @@ theorem area_writes (held : StackArea.Held p H a) (deep : k ≤ a.depth) (top : 
   rcases mem with rfl | rfl
   · exact held.off_low off deep (by omega)
   · exact held.off_high off (by change 8 + 40 ≤ a.top; omega)
+
+/-- A result after stores to the frame and to the argument slots is also a
+result from before these stores. -/
+theorem After.before (h : Given j v m) (deep : k ≤ v.a.depth)
+    (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m heap)
+    (done : After j v heap res err out) : After j v m res err out := by
+  have top := h.area.2
+  have f := h.frame
+  have floor := f.held.deep
+  have same := area_writes f.held deep (by omega) writes
+  have grown := area_grown f.held same
+  have live : j.H.live heap = j.H.live m := (j.H.view m heap fun x mine =>
+    same x (f.held.records x mine)).1
+  obtain ⟨spent, result⟩ := done
+  refine ⟨⟨by simpa using grown.trans spent.grown, fun x safe away => ?_⟩, ?_⟩
+  · refine (spent.kept x (safe.grown grown) away).trans (writes x fun r mem => ?_)
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · have := x.isLt
+      have := v.a.sp.isLt
+      dsimp only
+      rw [BitVec.toNat_sub, StackArea.below_nat (by omega)]
+      rcases safe.high with low | high <;> omega
+    · exact away _ (.head _)
+  cases res with
+  | error e => exact result
+  | ok new => rwa [live] at result
 
 /-- The array of the open conditionals is the only cell that can move. -/
 theorem cells_moved {old : Word} {size : Nat} {version : BtcLean.Script.SigVersion}

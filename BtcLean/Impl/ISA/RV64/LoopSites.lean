@@ -21,7 +21,6 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (record word)
-open BtcLean.Script (ScriptError)
 
 set_option maxRecDepth 100000
 
