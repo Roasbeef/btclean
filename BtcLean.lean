@@ -10290,7 +10290,6 @@ import BtcLean.Impl.ISA.RV64.CoreEvalShort
 import BtcLean.Impl.ISA.RV64.CoreEvalShortCode
 import BtcLean.Impl.ISA.RV64.CoreEvalVerify
 import BtcLean.Impl.ISA.RV64.CoreScriptHashCallData
-import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
 import BtcLean.Impl.ISA.RV64.CoreScriptHashEnter
 import BtcLean.Impl.ISA.RV64.CoreScriptHashEnterCode
 import BtcLean.Impl.ISA.RV64.CoreScriptHashFixed
