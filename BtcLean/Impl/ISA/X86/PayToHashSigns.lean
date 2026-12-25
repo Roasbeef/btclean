@@ -91,7 +91,7 @@ theorem Signs.given (h : Signs p H I vm flags ctx m) (f : GoFrame p H a g I m m)
       readLE m (vm + 152) 8 = word cur.index ∧ readLE m (vm + 168) 8 = 0 ∧
       readLE m (vm + 392) 8 = 0 ∧ readLE m (vm + 424) 8 = 0)
     (place : Source p H a m cur.record 24)
-    (header : SliceAt m cur.record cur.text (word script.length) (word cur.cap))
+    (header : RV64.NewEngine.SliceAt m cur.record cur.text (word script.length) (word cur.cap))
     (text : Span p.readable cur.text script.length ∧ Span I cur.text script.length ∧
       Stored cur.text script m)
     (fits : cur.Fits script) (small : script.length < 2 ^ 31) (parses : Spend.Parses script)

@@ -37,7 +37,8 @@ theorem spend_steps {i : Nat} (r : Runtime p lib H f) (user : Canonical p)
   code _ _ h := h.image.step
   error _ _ h := h.image.error r
   runs := execute_every (obligations (j := (spendJob p H flags ctx pl S base need).script S i)
-    (fun _ _ h => h.image) (fun _ _ h => h.spend) r user P rfl rfl ⟨few, lined⟩ more)
+    (fun _ _ h => h.image) (fun _ _ h => h.spend) r user P (by decide) nofun rfl ⟨few, lined⟩
+    more)
     fun _ _ h => h.image.executes
   deep := by
     have : 2200 + f.stack ≤ need := P.deep
