@@ -84,7 +84,7 @@ theorem selects (N : TurnNeeds j lib d S)
     (rich : cost + (x.bytes.length * j.fee + spare) ≤ j.H.room m)
     (run : Runs (btcdAMD64EngineStepBase + word 1220) (w.a.sp - word 248) w.g s)
     (self : s.regs 2 = j.pl.vm) :
-    Served j.p lib (fun t => ∃ more, GoSpent j.H w.a.sp (turnWords j.pl) more m t.mem ∧
+    Served j.p lib (fun t => GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem ∧
       ((x.bytes = [] ∧ Halted j w link rest m t) ∨
         (x.bytes ≠ [] ∧ Round (j.relist new 3 2 x.ptr x.cap x.bytes)
           (w.start (Hits (new, 96)) (rest.map Item.bytes) 0 spare) link t))) s := by
@@ -188,7 +188,7 @@ theorem selects (N : TurnNeeds j lib d S)
   by_cases none : x.bytes = []
   · rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 3 from
       ite_eq_left ⟨by decide, none⟩] at T
-    exact .done ⟨_, total, .inl ⟨none, T.run, T.reply, T.holding hold, h, ⟨_, total⟩,
+    exact .done ⟨total, .inl ⟨none, T.run, T.reply, T.holding hold, h, ⟨_, total⟩,
       ⟨3, 3, T.index, scripts.2, le_rfl, by decide⟩, stack, by omega⟩⟩
   rw [show nextIndex (fun _ => (x.bytes, x.ptr, x.cap)) 2 3 = 2 from
     ite_eq_right fun yes => none yes.2] at T
@@ -205,7 +205,7 @@ theorem selects (N : TurnNeeds j lib d S)
     omega
   refine Served.block (enters (j := j.relist new 3 2 x.ptr x.cap x.bytes)
     (N.loop _ _ ready.extra) user ready (by change 48 ≤ w.a.top; omega) (T.holding hold) T.stays
-    T.run T.reply.1 T.reply.2) fun u ⟨round, mem⟩ => .done ⟨_, by rw [mem]; exact total,
+    T.run T.reply.1 T.reply.2) fun u ⟨round, mem⟩ => .done ⟨by rw [mem]; exact total,
       .inr ⟨none, round⟩⟩
 
 end BtcLean.Impl.ISA.X86.Loop
