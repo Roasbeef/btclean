@@ -79,7 +79,7 @@ theorem saveReturn (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
     (frame : Span p.readable sp 296) (aligned : sp.toNat % 8 = 0)
     (write : Span p.writable vm 440) (align : vm.toNat % 8 = 0)
     (flag : DataAccess p.readable btcdRV64Barrier 4) (off : readLE m btcdRV64Barrier 4 = 0)
-    (away : DisjointRead vm 440 btcdRV64Barrier 4)
+    (away : DisjointRead (vm + 264) 24 btcdRV64Barrier 4)
     (top : r 2 = sp) (saved : readLE m (sp + 264) 8 = vm)
     (slice : r 10 = q ∧ r 11 = n ∧ r 12 = cap) :
     CheckedArrives p ⟨btcdRV64EngineStepBase + 332, r, m⟩ fun t =>
@@ -96,8 +96,11 @@ theorem saveReturn (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
   have i2 := i1.afterStore 8 cap (safe.storeField 280 8 (by decide))
   have quiet : readLE (storeLE 8 (storeLE 8 m (vm + 272) n) (vm + 280) cap) btcdRV64Barrier 4 =
-      0 := ((away.storeField 280 8 (by decide)).read_store _ _).trans
-    (((away.storeField 272 8 (by decide)).read_store _ _).trans off)
+      0 := by
+    have one := away.storeField 16 8 (by decide)
+    have two := away.storeField 8 8 (by decide)
+    rw [BitVec.add_assoc] at one two
+    exact (one.read_store _ _).trans ((two.read_store _ _).trans off)
   simp only [BitVec.ofNat_eq_ofNat] at quiet
   rv_window i2 ex
   refine ⟨flag, ?_⟩
