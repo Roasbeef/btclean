@@ -31,12 +31,12 @@ variable {body : TxBody} {i depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {mark : Bool} {f : Flags}
 
 /-- The guarded heap has the same frames and the same objects. -/
-theorem heap_carried {m : Memory} : Carried heap depth m where
+private theorem heap_carried {m : Memory} : Carried heap depth m where
   frame h := h.guarded
   owned _ _ h := h.guarded
 
 /-- The guarded heap has room for the whole run. -/
-theorem heap_room :
+private theorem heap_room :
     heap.room (board mark body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
   refine (GoHeap.guarded_room board_cached).trans ?_
   change 8 * (2 ^ 42 - arena.used _) = _
