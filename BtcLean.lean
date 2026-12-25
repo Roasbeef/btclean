@@ -9011,3 +9011,8 @@ import BtcLean.Impl.ISA.X86.MultisigRun
 import BtcLean.Impl.ISA.X86.MultisigImage
 import BtcLean.Impl.ISA.X86.MultisigLinked
 import BtcLean.Impl.ISA.X86.MultisigOpcode
+import BtcLean.Impl.ISA.MultisigScene
+import BtcLean.Impl.ISA.MultisigSceneCall
+import BtcLean.Impl.ISA.X86.OpCheckSigImageNow
+import BtcLean.Impl.ISA.X86.ModelDesk
+import BtcLean.Impl.ISA.X86.ModelMultisig
