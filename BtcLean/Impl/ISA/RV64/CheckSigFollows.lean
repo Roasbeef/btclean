@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.LoopAnswered
 import BtcLean.Impl.ISA.RV64.CheckSigShort
 import BtcLean.Impl.ISA.RV64.CheckSigVisit
+import BtcLean.Impl.ISA.RV64.CheckVerify
 import BtcLean.Impl.ISA.RV64.NumberNip
 import BtcLean.Impl.ISA.RV64.OpCheckSigServed
 import BtcLean.Impl.ISA.Spend.CheckSigRule
@@ -24,7 +25,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.Loop
+open BtcLean.Impl.ISA.RV64.Loop (Entered Follows Runs opcodeArgs)
 open BtcLean.Impl.ISA.RV64.OpCheckSig (checkCost)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -34,16 +35,6 @@ open BtcLean.Script.Interpreter (checkSig encodeBool scriptCode)
 variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {S V E : Service}
   {ctx : SpendContext} {index e fee cost : Nat} {link : Word} {items rest : List Item}
   {key sig : Item} {op : UInt8} {t : State} {bit : Bool} {d : Nat}
-
-/-- With fewer than two items on the stack the rule fails. -/
-theorem short_error {c : Script.Context} {st : Script.ExecState}
-    (eq : st.stack = items.map Item.bytes) (few : items.length < 2) :
-    ∃ err, checkSig c false st = .error err := by
-  unfold checkSig
-  rw [eq]
-  match items, few with
-  | [], _ => exact ⟨_, rfl⟩
-  | [_], _ => exact ⟨_, rfl⟩
 
 /-- The change of the opcode as the loop sees it. -/
 theorem visit_spent (given : Given j v m) (deep : 1056 ≤ v.a.depth)
@@ -279,8 +270,8 @@ theorem checkSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare 
     rw [stack] at spent
     exact counted_spent (widen spent short (by simp [slots, Handler.ground])) le_rfl
   match items, eq, loaded, few with
-  | [], eq, loaded, _ => exact refuse loaded (by decide) (short_error eq (by decide))
-  | [_], eq, loaded, _ => exact refuse loaded (by simp) (short_error eq (by simp))
+  | [], eq, loaded, _ => exact refuse loaded (by decide) (checkSig_short eq (by decide))
+  | [_], eq, loaded, _ => exact refuse loaded (by simp) (checkSig_short eq (by simp))
   | key :: sig :: rest, eq, loaded, few =>
   have cost := price _ _ (frameArea v) (entryCall j v m (r 1) index key sig)
     (v.st.codeSeparator.elim 0 (·.byteAfter)) sig.bytes (j.steady _ _ _ _ given.extra
