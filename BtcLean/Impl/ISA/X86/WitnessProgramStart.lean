@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.ProgramEntry
+import BtcLean.Impl.ISA.X86.ProgramKind
 import BtcLean.Impl.ISA.X86.ScriptHashResult
 import BtcLean.Impl.ISA.X86.WitnessProgramExit
 
@@ -23,24 +24,6 @@ open BtcLean.Script (SpendError)
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
-
-/-- The registers after the size test. R13 has the status pointer and R14
-the witness items. -/
-structure ProgramKind (C : ProgramCall) (src : Word) (n : Nat) (v : State) : Prop where
-  /-- The size of all headers. -/
-  bytes : v.regs 0 = word (24 * n)
-  /-- The status pointer, still in its argument register. -/
-  arg : v.regs 9 = C.err
-  /-- The number of items. -/
-  count : v.regs 12 = word n
-  /-- The status pointer. -/
-  status : v.regs 13 = C.err
-  /-- The items. -/
-  items : v.regs 14 = src
-  /-- XMM0 is clear. -/
-  low : v.regs 16 = 0
-  /-- So is its upper half. -/
-  high : v.regs 17 = 0
 
 /-- The registers before the tests on the version. -/
 structure ProgramOpen (C : ProgramCall) (src version nested : Word) (n : Nat) (v : State) : Prop
