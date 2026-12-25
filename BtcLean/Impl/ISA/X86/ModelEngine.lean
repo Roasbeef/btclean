@@ -28,17 +28,18 @@ open BtcLean.Script (SpendContext isPayToScriptHash)
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {a x vm pair main alt script len size fs : Word} {m : Memory}
   {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext}
-  {g : Option ProgramWords}
+  {g : Option ProgramWords} {alive I : Word → Prop}
 
 /-- The addresses of the four objects when NewEngine returns. A witness program inside
 P2SH takes at most 11 more words of the arena. The caches are valid. -/
 theorem built_place (used : arena.used m = 0)
-    (back : Built hash permissions live respond old fs vm pair main alt r f m script len size t g) :
+    (back : Built hash permissions alive respond old fs vm pair main alt r f m script len size t g)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
       (6070 ≤ arena.used t.mem ∧ arena.used t.mem ≤ 6081) ∧
         writerAssert.Cached permissions arena.heap t.mem := by
   obtain ⟨mid, before, via, rest, -, last, -⟩ := back
-  obtain ⟨place, final, cached⟩ := stacks_place used via
+  obtain ⟨place, final, cached⟩ := stacks_place used via idle
   have same := frozen_used (.single last)
   refine ⟨place, ?_⟩
   rw [same]
@@ -47,11 +48,19 @@ theorem built_place (used : arena.used m = 0)
   obtain ⟨count, cached⟩ := push_place push final (by decide) few
   exact ⟨count, cached_frozen (.single last) cached⟩
 
+/-- A byte below the arena or above the stack that is no record of the allocator. -/
+def Idle (x : Word) : Prop :=
+  (x.toNat < 0x4000000 ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x
+
+/-- What NewEngine keeps lies below the arena. -/
+theorem lasting_idle (h : Lasting live old x) : Idle x := (lasting_low h).imp_left .inl
+
 /-- The stack area and the goroutine when NewEngine returns. The inputs are all
-bytes that NewEngine keeps. -/
-theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
+bytes that NewEngine keeps, and perhaps more. -/
+theorem kept_frame (idle : ∀ x, I x → Idle x) (more : ∀ x, Lasting live old x → I x)
+    (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (guard : readLE m (thread + 16) 8 = 0) :
-    GoFrame permissions arena.heap (seat depth) thread (Lasting live old) m m where
+    GoFrame permissions arena.heap (seat depth) thread I m m where
   held := seat_held small
   aligned := (by decide : (old + 144).toNat % 8 = 0)
   used := by
@@ -64,20 +73,21 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x _ hi =>
-      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), guard_held⟩
+      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), guard_held.mono more⟩
   bound := by
     rw [guard]
     change 0 + depth ≤ (old + 144).toNat
     rw [show (old + 144).toNat = 0x600000000090 from by decide]
     omega
-  off x mem := seat_off small (.inl (by have := (lasting_low mem).1; omega))
+  off x mem := seat_off small (by have := (idle x mem).1; omega)
   same _ _ := rfl
-  safe x mem := seat_safe used (lasting_low mem).2 (.inl (by have := (lasting_low mem).1; omega))
+  safe x mem := seat_safe used (idle x mem).2 (by have := (idle x mem).1; omega)
 
 /-- An object of NewEngine holds none of these inputs. -/
-theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
-    (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
-    GoOwned permissions arena.heap (seat depth) (Lasting live old) a n m where
+theorem kept_owned (idle : ∀ x, I x → Idle x) (small : depth ≤ 2 ^ 40)
+    (used : 6070 ≤ arena.used m) (low : 0x4000000 ≤ a.toNat)
+    (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
+    GoOwned permissions arena.heap (seat depth) I a n m where
   read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
   write := interval (by omega) fun x down up =>
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
@@ -86,20 +96,20 @@ theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     omega) (.inl (by omega))
   off := interval (by omega) fun x _ up => seat_off small (.inl (by omega))
   apart x mine := by
-    have := (lasting_low mine).1
+    have := (idle x mine).1
     rw [BitVec.toNat_sub]
     omega
 
 /-- When NewEngine returns, the loop of the example owns what it needs. -/
-theorem kept_arrival (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
+theorem kept_arrival (idle : ∀ x, I x → Idle x) (more : ∀ x, Lasting live old x → I x)
+    (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (guard : readLE m (thread + 16) 8 = 0) :
-    Arrival permissions heap (seat depth) thread (Lasting live old) (spot 0) (spot 55) (spot 61)
-      (spot 3070) m where
-  frame := (kept_frame small used guard).guarded
-  engine := (kept_owned small used (by decide) (by decide)).guarded
-  list := (kept_owned small used (by decide) (by decide)).guarded
-  items := (kept_owned small used (by decide) (by decide)).guarded
-  others := (kept_owned small used (by decide) (by decide)).guarded
+    Arrival permissions heap (seat depth) thread I (spot 0) (spot 55) (spot 61) (spot 3070) m where
+  frame := (kept_frame idle more small used guard).guarded
+  engine := (kept_owned idle small used (by decide) (by decide)).guarded
+  list := (kept_owned idle small used (by decide) (by decide)).guarded
+  items := (kept_owned idle small used (by decide) (by decide)).guarded
+  others := (kept_owned idle small used (by decide) (by decide)).guarded
 
 /-- No word of the arena is in use at the start. -/
 theorem start_used (l : Fits body i input sig pk) :
@@ -111,7 +121,8 @@ theorem start_used (l : Fits body i input sig pk) :
 private theorem script_kept (fits : a.toNat + n ≤ 0xf9bc40) : Span (Lasting live old) a n :=
   (Low.held (.inl fits)).mono fun _ h => h.2
 
-private theorem opcode_first (op : UInt8) :
+/-- The first byte of the record of an opcode. -/
+theorem opcode_first (op : UInt8) :
     Low (Tokenizer.record btcdAMD64OpcodesBase op) 1 := by
   have small := op.toBitVec.isLt
   have pos : (Tokenizer.record btcdAMD64OpcodesBase op).toNat =
@@ -179,9 +190,9 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     area := ⟨rfl, (by decide : 64 ≤ 152)⟩
     later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
-      refine ⟨kept_arrival small count.1 ((ret.data.kept _ _ ⟨guard_held.1, fun j lt =>
-        (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
-          (word_loaded l (field_mem (by simp [fields])))), ?_⟩
+      refine ⟨kept_arrival (fun _ => lasting_idle) (fun _ => id) small count.1
+        ((ret.data.kept _ _ ⟨guard_held.1, fun j lt => (guard_held.2 j lt).1⟩ fun j lt =>
+          (guard_held.2 j lt).2).trans (word_loaded l (field_mem (by simp [fields])))), ?_⟩
       rw [heap, GoHeap.guarded_room cached]
       change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
       have := count.2

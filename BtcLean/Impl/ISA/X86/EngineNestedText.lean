@@ -1,0 +1,72 @@
+import BtcLean.Impl.ISA.LoopProgramPush
+import BtcLean.Impl.ISA.X86.EngineArguments
+import BtcLean.Impl.ISA.X86.EngineNestedCalled
+
+/-!
+  # The program of a P2SH input script on x86-64
+
+  Checked claims:
+  * If the input script is the push of a redeem script with a version-zero witness program, then
+    this program starts at the fourth byte of the input script.
+  * When Execute starts, the engine holds the address and the length of the program, and the
+    witness.
+-/
+
+namespace BtcLean.Impl.ISA.X86.NewEngine
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item Seen)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Execute (invoke)
+open BtcLean.Impl.ISA.X86.Loop (Arrival)
+open BtcLean.Script
+
+variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
+  {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
+  {i count bytes room spare : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
+  {ctx : SpendContext} {s : State} {wit c : Word} {items : List Item}
+  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+
+/-- The program lies inside the input script, after the size of the redeem script, the version
+and the size of the program. -/
+theorem EngineCaller.nested_text
+    (h : EngineCaller p live I respond H a bytes m r f old fs ra (pk := pk) at_ flags ctx)
+    (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (0, program)) :
+    (Span (Seen p I) (at_.script + 3) program.length ∧
+      ∀ j (lt : j < program.length), m (at_.script + 3 + word j) = program[j].toBitVec) ∧
+      at_.script + 3 ≠ 0 ∧ program.length < 2 ^ 63 := by
+  obtain ⟨-, shape, -⟩ := nested_shape found
+  obtain ⟨inner, low, high⟩ := program_shape found
+  have whole := only.trans (shape.trans (congrArg (_ :: ·) inner))
+  have fits := h.scripts.1.1
+  have size : sig.length = program.length + 3 := by
+    rw [whole]
+    simp only [List.length_cons]
+  refine ⟨?_, fun zero => ?_, by omega⟩
+  · have span : Span (Seen p I) at_.script sig.length := ⟨fits, fun j lt =>
+      ⟨((h.unlocking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.1.2 j lt⟩⟩
+    exact tail_text (front := [UInt8.ofNat redeem.length, 0, UInt8.ofNat program.length]) whole
+      span h.unlocking.contents
+  · have := congrArg BitVec.toNat zero
+    rw [BitVec.toNat_add] at this
+    change (at_.script.toNat + 3) % 2 ^ 64 = 0 at this
+    omega
+
+/-- When Execute starts, the engine holds the program of the redeem script and the witness, and
+the list of scripts can grow. -/
+theorem EngineCaller.nested_at {j : Job}
+    (h : EngineCaller p live I respond H a bytes m r f old fs ra (pk := pk) at_ flags ctx)
+    (w : WitnessArguments p I m r ctx wit items room)
+    (ret : Built true p live respond old fs vm pair main alt r f m at_.script (word sig.length)
+      at_.cap s (some (nestedWords at_.script c 0 program.length)))
+    (arrival : Arrival p H a (r 14) I vm pair main alt s.mem)
+    (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (0, program))
+    (at₀ : j.p = p) (at₁ : j.pl.vm = vm ∧ j.pl.table = pair ∧ j.pl.count = 2) :
+    ProgramAt j (opening a r vm pair I spare) ctx.index (at_.script + 3) program wit items room 2
+      (invoke s ra).mem := by
+  obtain ⟨⟨text, read⟩, some'⟩ := h.nested_text only found
+  exact h.program_at w ret arrival text read some' at₀ at₁
+
+end BtcLean.Impl.ISA.X86.NewEngine

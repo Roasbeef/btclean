@@ -128,7 +128,8 @@ private theorem field {m : Memory} {a v : Word} (low : Low a 8) (eq : readLE m a
     Spend.Field (UserSpan permissions.readable) m old a v :=
   ⟨low.read, low.apart (by decide) (by decide), eq⟩
 
-private theorem slot_at (few : i ≤ 2 ^ 15) :
+/-- The address of the pointer to the input `i`. -/
+theorem slot_at (few : i ≤ 2 ^ 15) :
     (0x1000000 : Word) + (word i <<< 3) = 0x1000000 + word (8 * i) ∧
       Low ((0x1000000 : Word) + (word i <<< 3)) 8 := by
   have eq : (word i <<< 3 : Word) = word (8 * i) := by

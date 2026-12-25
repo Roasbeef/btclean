@@ -1,0 +1,175 @@
+import BtcLean.Impl.ISA.X86.EngineProgramRejoin
+import BtcLean.Impl.ISA.X86.ModelStocked
+
+/-!
+  # The caller of NewEngine in the example memory with a witness on x86-64
+
+  Checked claims:
+  * The example memory with any witness meets every premise about the caller, for all flags
+    and scripts that fit.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Model
+
+open BtcLean.Serialize
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.RV64.NewEngine (Loaded)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Spend.TxRead (Spans)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.WitnessFixture (Room)
+open BtcLean.Impl.ISA.X86.NewEngine
+open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
+open BtcLean.Script (SpendContext)
+
+variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk bytes : List UInt8}
+  {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount a : Word}
+  {f : Flags}
+
+/-- No word of the arena is in use at the start. -/
+theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
+    arena.used (stocked body i input sig pk items) = 0 := by
+  have same : readLE (stocked body i input sig pk items) counter 8 =
+      readLE (start body i input sig pk) counter 8 :=
+    stocked_read r (by decide) (.inr (by decide))
+  have zero := start_used l
+  rw [GoBump.used, show arena.slot = counter from rfl] at zero ⊢
+  rw [same]
+  exact zero
+
+/-- The limit of the goroutine is zero. -/
+theorem stocked_guard (l : Fits body i input sig pk) (r : Room ledge items) :
+    readLE (stocked body i input sig pk items) (thread + 16) 8 = 0 :=
+  (stocked_read r (by decide) (.inr (by decide))).trans
+    (word_loaded l (field_mem (by simp [fields])))
+
+/-- A script is still an input of the parser. -/
+private theorem script_input (r : Room ledge items) {cap : Word}
+    (h : ParseInput permissions live (start body i input sig pk) old thread a cap bytes)
+    (low : 0x4058 ≤ a.toNat) (high : a.toNat + bytes.length ≤ 0x700000000000) :
+    ParseInput permissions Relied (stocked body i input sig pk items) old thread a cap bytes :=
+  { h with
+    backing := h.backing.mono fun _ => .inl
+    contents := fun j lt => by
+      have at_ : (a + word j).toNat = a.toNat + j := by
+        rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
+        omega
+      exact (stocked_same r (by omega) (.inr (by omega))).trans (h.contents j lt) }
+
+/-- The memory of the example with a witness meets every premise about the caller. -/
+theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge items)
+    (index : ctx.index = i) (left : Spend.Parses sig) (right : Spend.Parses pk)
+    (paired : flags.witness = true → flags.p2sh = true)
+    (given : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
+    (room : n ≤ 8 * (2 ^ 42 - 6081)) :
+    EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
+      (stocked ctx.tx.body i input sig pk items) (asking flags i pk amount) f old 0 0x400000
+      (pk := pk) (stockedEntry l r) flags ctx := by
+  have c := caller (f := f) l left right paired
+  obtain ⟨spans, sized, aligned, text, -⟩ := stocked_posted l r
+  have used := stocked_used l r
+  have wide {a : Word} {n : Nat} (h : Span live a n) : Span Relied a n := h.mono fun _ => .inl
+  have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
+      Loaded Relied old (stocked ctx.tx.body i input sig pk items) base text
+        (UserSpan permissions.executable base text.size) :=
+    stocked_symbol r (symbol_root (List.mem_append_left data mem)) (coded l mem)
+  have const {base : Word} {bytes : Array (BitVec 8)} (mem : (base, bytes) ∈ data) :
+      Loaded Relied old (stocked ctx.tx.body i input sig pk items) base bytes
+        (UserSpan permissions.readable base bytes.size) :=
+    stocked_symbol r (symbol_root (List.mem_append_right code mem)) (described l mem)
+  have script {a : Word} {n : Nat} (fits : a.toNat + n ≤ 0xf9bc40) :
+      Span (Lasting Relied old) a n :=
+    (Low.held (.inl fits)).mono fun _ h => lasting_relied h.2
+  exact {
+    top := rfl
+    zero := ⟨rfl, rfl⟩
+    link := ⟨by
+      change (readLE (stocked ctx.tx.body i input sig pk items) (old + 200) 8).toNat < _
+      rw [stocked_read r (by decide) (.inr (by decide)), high_zero (by decide) (by decide)]
+      decide, by decide⟩
+    mask := c.mask
+    nocache := rfl
+    size := rfl
+    unlocking := script_input r c.unlocking (by change 0x4058 ≤ 0xc000; decide) (by
+      have := l.sigSmall
+      change 0xc000 + _ ≤ _
+      omega)
+    locking := script_input r c.locking (by change 0x4058 ≤ 0x9000; decide) (by
+      have := l.pkSmall
+      change 0x9000 + _ ≤ _
+      omega)
+    short := ⟨l.sigSmall, l.pkSmall⟩
+    source := ⟨c.source.1, wide c.source.2.1, c.source.2.2⟩
+    witness := fun on => by
+      rw [given]
+      exact ⟨paired on, stocked_length l r, image (by simp [code, engine]),
+        image (by simp [code, engine]), image (by simp [code, engine]),
+        image (by simp [code, engine]), image (by simp [code, engine])⟩
+    setup := {
+      engine := image (by simp [code, engine])
+      allocator := image (by simp [code, HashDriver.texts])
+      engineType := const (by simp [data, constants])
+      pairType := const (by simp [data, constants])
+      flag := c.setup.flag
+      protectedFlag := wide c.setup.protectedFlag
+      separate := c.setup.separate
+      disabled := (stocked_read r (by decide) (.inr (by decide))).trans c.setup.disabled
+      frame := wide c.setup.frame
+      read := c.setup.read
+      write := c.setup.write }
+    parser := {
+      parser := image (by simp [code, engine])
+      next := image (by simp [code, OpCheckSig.texts])
+      guard := wide c.parser.guard
+      apart := c.parser.apart
+      room := by
+        change (readLE (stocked ctx.tx.body i input sig pk items) (thread + 16) 8).toNat < _
+        rw [stocked_guard l r]
+        decide
+      pointer := wide c.parser.pointer
+      records := wide c.parser.records
+      hits := wide c.parser.hits
+      tables := stocked_tables l r }
+    scanner := ⟨image (by simp [code, engine]), fun op => Low.read (opcode_first op)⟩
+    stack := ⟨image (by simp [code, Wire.lendTexts]), const (by
+      simp [data, constants, GoElement.base, GoElement.image])⟩
+    free := fun a n alive away => ⟨⟨away, relied_apart alive away (by decide) (by decide),
+      relied_apart alive away (by decide) (by decide)⟩,
+      relied_apart alive away (by decide) (by decide)⟩
+    objects := objects used fun _ => relied_busy
+    engine := fun vm t via => by
+      obtain ⟨rfl, -⟩ := object_place via used (by decide) (fun _ => relied_busy) (by decide)
+      exact object_clear (by decide)
+    array := fun vm pair t via => by
+      obtain ⟨rfl, rfl, -⟩ := pair_place used via fun _ => relied_busy
+      exact object_clear (by decide)
+    allocations := allocations used fun _ => relied_busy
+    inputs := fun _ mem => mem
+    scripts := ⟨script (by have := l.sigSmall; change 0xc000 + _ ≤ _; omega),
+      script (by have := l.pkSmall; change 0x9000 + _ ≤ _; omega)⟩
+    spans := spans
+    lined := aligned
+    sized := sized
+    body := ⟨text.symm, index.symm⟩
+    area := ⟨rfl, (by decide : 64 ≤ 152)⟩
+    later := fun vm pair main alt s _ ret => by
+      obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ :=
+        built_place used ret fun _ => relied_busy
+      refine ⟨kept_arrival (fun _ => relied_idle) (fun _ => lasting_relied) small count.1
+        ((ret.data.kept _ _ ⟨guard_held.1, fun j lt => .inl (guard_held.2 j lt).1⟩
+          fun j lt => (guard_held.2 j lt).2).trans (stocked_guard l r)), ?_⟩
+      rw [heap, GoHeap.guarded_room cached]
+      change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
+      have := count.2
+      omega }
+
+/-- There is no fetcher for spent outputs, and the caller has computed the hashes. -/
+theorem witness_fetch (r : Room ledge items) :
+    FetchArguments (stocked body i input sig pk items) (asking flags i pk amount) old := by
+  refine ⟨?_, (stocked_read r (by decide) (.inr (by decide))).trans
+    (high_zero (by decide) (by decide))⟩
+  change WitnessFixture.cache ledge ≠ 0
+  decide
+
+end BtcLean.Impl.ISA.X86.Model
