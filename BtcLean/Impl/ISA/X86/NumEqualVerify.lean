@@ -30,8 +30,8 @@ variable {j : Job} {lib : Library} {d one two : Nat}
 theorem numEqualVerify_runs (split : one + two ≤ j.fee)
     (known : ∀ I m, j.extra I m →
       Linked j.p I m (btcdAMD64OpNumEqualVerifyBase, btcdAMD64OpNumEqualVerify))
-    (equal : Known (j.paying one) lib d btcdAMD64OpNumEqualBase btcdAMD64OpNumEqual)
-    (pays : Pays (j.paying one) d 2)
+    (equal : Known (j.pay one) lib d btcdAMD64OpNumEqualBase btcdAMD64OpNumEqual)
+    (pays : Pays (j.pay one) d 2)
     (code : ∀ (v : Visit) m, j.extra v.I m → VerifyNeeds j.p lib j.H d v.I m)
     (named : ∀ (v : Visit) m, j.extra v.I m → Named j.p v.I m (record btcdAMD64OpcodesBase 0x9d))
     (fee : ∀ (v : Visit) m, j.extra v.I m → j.H.charge ((readLE m
@@ -40,7 +40,7 @@ theorem numEqualVerify_runs (split : one + two ≤ j.fee)
   (thenVerify_run numEqualVerify_code known split
     (numbers_run (fun _ _ _ user code => numEqual_code code user) equal (by decide) (by decide)
       (fun _ => numbers_binary (g := fun a b => boolNumber (a = b))) pays.1 pays.2)
-    (verify_stack (j := j.paying two) code named pays.2 fee) binary_shorter).runs
+    (verify_stack (j := j.pay two) code named pays.2 fee) binary_shorter).runs
     numEqualVerify_stack
 
 end BtcLean.Impl.ISA.X86.Arithmetic
