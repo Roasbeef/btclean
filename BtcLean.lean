@@ -12174,3 +12174,8 @@ import BtcLean.Impl.ISA.Spend.TapscriptShort
 import BtcLean.Impl.ISA.X86.CoreTaprootEvery
 import BtcLean.Impl.ISA.X86.CoreTaprootSupplies
 import BtcLean.Impl.ISA.X86.EverySpendVerify
+import BtcLean.Impl.ISA.RV64.ModelCoins
+import BtcLean.Impl.ISA.RV64.ModelFetched
+import BtcLean.Impl.ISA.RV64.ModelFetcher
+import BtcLean.Impl.ISA.RV64.ModelTapPrices
+import BtcLean.Impl.ISA.RV64.ModelTreeCode
