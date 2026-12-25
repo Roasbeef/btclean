@@ -31,13 +31,26 @@ open Eval.Payload Eval.Payload.Sequence
 
 set_option maxRecDepth 32768
 
-/-- Permit the original caller and heap with read-only loader data. -/
+/-- The first address of the large storage arena, above everything else. -/
+def arenaStart : Nat := 0x20000000000
+
+/-- The size of the large storage arena in bytes. -/
+def arenaSize : Nat := 0x20000000000
+
+/-- The address lies in the large storage arena. -/
+def InArena (x : Word) : Prop := arenaStart ≤ x.toNat ∧ x.toNat < arenaStart + arenaSize
+
+/-- Permit the original caller and heap with read-only loader data. The large
+arena can be read and written too. -/
 def permissions : Permissions where
   executable x := (0x50000 ≤ x.toNat ∧ x.toNat < 0xc00000)
-  readable x := x.toNat < 0x90000000
+  readable x := x.toNat < 0x90000000 ∨ InArena x
   writable x := (0x4000 ≤ x.toNat ∧ x.toNat < 0x2a000) ∨
-    (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000)
-  protectedCode := by intro x text write; omega
+    (0x4000000 ≤ x.toNat ∧ x.toNat < 0x90000000) ∨ InArena x
+  protectedCode := by
+    intro x text write
+    simp only [InArena, arenaStart, arenaSize] at write
+    omega
 
 /-- Runtime calls keep the caller, the script and every linked image. -/
 def live (x : Word) : Prop := x.toNat < 0x4000000
@@ -54,7 +67,7 @@ theorem lower : Low live := fun _ h => h
 /-- The common heap fits the allowed x86-64 user range. -/
 theorem access : Access (UserPermit permissions.readable) (UserPermit permissions.writable) := by
   intro a lo hi
-  exact ⟨⟨by omega, hi⟩, by omega, .inr ⟨lo, hi⟩⟩
+  exact ⟨⟨by omega, .inl hi⟩, by omega, .inr (.inl ⟨lo, hi⟩)⟩
 
 variable {a : Word} {n : Nat}
 
@@ -63,7 +76,7 @@ theorem readable (fit : a.toNat + n ≤ 0x90000000) :
     UserSpan permissions.readable a n := by
   apply interval (by omega)
   intro x _ upper
-  exact ⟨by omega, upper.trans_le fit⟩
+  exact ⟨by omega, .inl (upper.trans_le fit)⟩
 
 /-- The low caller region covers the stack and the status word. -/
 theorem writable (start : 0x4000 ≤ a.toNat) (fit : a.toNat + n ≤ 0x2a000) :
@@ -86,9 +99,10 @@ theorem held (fit : a.toNat + n ≤ 0x4000000) : Span live a n :=
 /-- The allocator's counter lies outside client write permissions. -/
 theorem privateTag : Span (fun x => ¬permissions.writable x) tag 8 := by
   apply interval (by decide)
-  intro x lower _ write
+  intro x lower upper write
   change 0x90000000 ≤ x.toNat at lower
-  simp only [permissions] at write
+  change x.toNat < 0x90000000 + 8 at upper
+  simp only [permissions, InArena, arenaStart, arenaSize] at write
   omega
 
 /-- The client cannot change the loader's slot or its linked stub. -/
@@ -100,7 +114,7 @@ theorem fixed :
   all_goals
     apply interval (by decide +kernel)
     intro x lower upper write
-    simp only [permissions] at write
+    simp only [permissions, InArena, arenaStart, arenaSize] at write
     norm_num [coreAMD64MemmoveSlot, coreAMD64MemmovePLTBase, coreAMD64MemmovePLT] at lower upper
     omega
 

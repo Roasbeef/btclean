@@ -49,7 +49,7 @@ theorem arenaData (j : Nat) (lt : j < 2 ^ 26) : Data permissions (arena + word j
   have loc : (arena + word j).toNat = 0x80000000 + j := by
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat, show arena.toNat = 0x80000000 from rfl]
     omega
-  refine ⟨by omega, ?_, .inr ?_⟩
+  refine ⟨by omega, .inl ?_, .inr (.inl ?_)⟩
   · change (arena + word j).toNat < 0x90000000
     omega
   omega
