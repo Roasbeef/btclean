@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFrameLift
 import BtcLean.Impl.ISA.HeapPoke
 import BtcLean.Impl.ISA.LoopRebuild
 import BtcLean.Impl.ISA.LoopSpare
@@ -71,8 +72,8 @@ theorem Ready.tap_inputs (h : Ready j w m) (mem : w.I x) : tapped j.pl.vm o heap
 /-- The changes of a call that stores the pointer, seen from the memory that has it. -/
 theorem _root_.BtcLean.Impl.ISA.GoSpent.tapped {H : GoHeap}
     (s : GoSpent H sp (rs ++ [(vm + 424, 8)]) cost m out)
-    (grown : H.Grown 0 (Loop.tapped vm o m) m) (read : readLE out (vm + 424) 8 = o)
-    (back : H.Grown 0 m (Loop.tapped vm o m)) : GoSpent H sp rs cost (Loop.tapped vm o m) out where
+    (grown : H.Grown 0 (Loop.tapped vm o m) m) (read : readLE out (vm + 424) 8 = o) :
+    GoSpent H sp rs cost (Loop.tapped vm o m) out where
   grown := by simpa using grown.trans s.grown
   kept x safe off := by
     by_cases hit : Hits (vm + 424, 8) x
@@ -96,12 +97,13 @@ theorem Ready.tap_field (h : Ready j w m) {off k : Nat} (fits : off + k ≤ 440)
   have small := h.holds.engine.read.1
   have := read_part (tapped_kept (o := o) (m := heap) (q := (j.pl.vm + word off, k))
     (field_apart small off k 424 8 ⟨fits, by decide⟩ (by omega)))
-    (h.holds.engine.read.field off k fits).1 (off := 0) (k := k) (by dsimp only; omega)
+    (h.holds.engine.read.field off k fits).1 (off := 0) (k := k) (by omega)
   rwa [show j.pl.vm + word off + word 0 = j.pl.vm + word off from BitVec.add_zero _] at this
 
 /-- At the end of a script the loop is ready with any pointer. -/
 theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
-    (done : w.pos = j.ctx.script.length) : Ready (j.tapped o) w (tapped j.pl.vm o m) := by
+    (table : j.pl.table.toNat % 8 = 0) (done : w.pos = j.ctx.script.length) :
+    Ready (j.tapped o) w (tapped j.pl.vm o m) := by
   have H := h.holds
   have e := H.engine
   have grown := h.tap_grown (o := o)
@@ -141,7 +143,7 @@ theorem Ready.tapped (h : Ready j w m) (old : j.ctx.sigVersion ≠ .tapscript)
         ⟨(field 128 8 (by decide) (by decide)).trans e.scripts.1,
           (field 136 8 (by decide) (by decide)).trans e.scripts.2⟩
         ⟨(field 152 8 (by decide) (by decide)).trans e.index.1, e.index.2⟩
-        (ScriptAt.kept ⟨H.table, e.record, e.size, e.code⟩ same) tapped_read
+        (ScriptAt.kept ⟨table, e.record, e.size, e.code⟩ same) tapped_read
       stack := by
         obtain ⟨items, eq, st⟩ := H.stack
         exact ⟨items, eq, stacked_kept st same (field 296 8 (by decide) (by decide))

@@ -21,34 +21,37 @@ variable {j : Job} {w : Turn} {m heap : Memory} {link back o : Word} {n cost : N
 
 /-- The words of the engine that Step still needs are not the pointer. -/
 theorem Passing.tapped (h : Passing j w back link n rs cost m heap)
-    (old : j.ctx.sigVersion ≠ .tapscript) (done : w.pos = j.ctx.script.length) :
+    (old : j.ctx.sigVersion ≠ .tapscript) (table : j.pl.table.toNat % 8 = 0) (done : w.pos = j.ctx.script.length) :
     Passing (j.tapped o) w back link n rs cost (tapped j.pl.vm o m) (tapped j.pl.vm o heap) := by
   have R := h.ready
   have own := (R.tap_own (j := j.under 256)).after h.spent.grown
-  have step {sp : Word} {rs : List (Word × Nat)} (mem : (j.pl.vm + 424, 8) ∈ rs) :
-      GoSpent j.H sp rs 0 heap (Loop.tapped j.pl.vm o heap) :=
-    GoSpent.store own mem storeLE_changes
+  have step : GoSpent j.H w.a.sp [(j.pl.vm + 424, 8)] 0 heap (Loop.tapped j.pl.vm o heap) :=
+    GoSpent.store own (.head _) storeLE_changes
+  have low : GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) :: [(j.pl.vm + 424, 8)]) 0
+      heap (Loop.tapped j.pl.vm o heap) :=
+    GoSpent.store (own.callee h.frames.frame (k := 256) (d := w.a.depth - 256) (top := 40)
+      (by have := h.frames.area.1; omega) (by omega)) (.tail _ (.head _)) storeLE_changes
   have clear : ∀ x, ¬w.a.Off x → Outside [(j.pl.vm + 424, 8)] x := fun x near r mem => by
     obtain rfl := List.mem_singleton.mp mem
     by_contra! inside
     obtain ⟨i, lt, rfl⟩ := Hits.offset (r := (j.pl.vm + 424, 8)) inside
     exact near (own.off.2 i lt)
   obtain ⟨keeps, hold⟩ := kept_frames h.frames.frame h.frames.area.1 h.frames.area.2
-    (step (.tail _ (.head _))) clear h.keeps h.hold
+    low clear h.keeps h.hold
   have field (off k : Nat) (fits : off + k ≤ 440) (away : off + k ≤ 424 ∨ 432 ≤ off) :=
     R.tap_field (j := j.under 256) (o := o) (heap := heap) fits away
-  have grown := R.tap_grown (j := j.under 256) (o := o)
   exact {
-    ready := R.tapped (j := j.under 256) old done
-    frames := h.frames.after (step (.head _)) fun x mem r one => by
+    ready := R.tapped (j := j.under 256) old table done
+    frames := h.frames.after step fun x mem r one => by
       obtain rfl := List.mem_singleton.mp one
       exact own.apart x mem
     keeps := keeps
     hold := hold
     spent := by
       have back := tapped_back (o := o) own m
-      refine ⟨by simpa using (back.trans h.spent.grown).trans (step (sp := w.a.sp) (.head _)).grown,
-        fun x safe off => ?_⟩
+      have grown := (back.trans h.spent.grown).trans step.grown
+      rw [Nat.zero_add, Nat.add_zero] at grown
+      refine ⟨grown, fun x safe off => ?_⟩
       by_cases two : Hits (j.pl.vm + 424, 8) x
       · exact tapped_same tapped_read two
       · exact (tapped_away two).trans ((h.spent.kept x (safe.grown back) off).trans

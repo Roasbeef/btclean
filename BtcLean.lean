@@ -11896,3 +11896,6 @@ import BtcLean.Impl.ISA.X86.ModelTaprootSupplies
 import BtcLean.Impl.ISA.X86.ModelTreeSpends
 import BtcLean.Impl.ISA.X86.TreeGuarded
 import BtcLean.Impl.ISA.X86.TreeLibrary
+import BtcLean.Impl.ISA.RV64.KeyPathData
+import BtcLean.Impl.ISA.RV64.LoopPassTapped
+import BtcLean.Impl.ISA.RV64.LoopTapped

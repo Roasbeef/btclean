@@ -19,7 +19,7 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Handler (ground home)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item Seen)
-open BtcLean.Impl.ISA.RV64.WitnessStart (Ask Asked StartCode)
+open BtcLean.Impl.ISA.RV64.WitnessStart (Ask Asked Seated StartCode)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
