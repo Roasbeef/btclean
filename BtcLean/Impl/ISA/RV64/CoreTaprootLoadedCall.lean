@@ -1,13 +1,14 @@
 import BtcLean.Impl.ISA.Core.Bip341.OfObject
 import BtcLean.Impl.ISA.Core.TaprootLoader
 import BtcLean.Impl.ISA.RV64.CoreTaprootLoadedMemory
+import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.RV64.CoreWitnessLoadedCall
 
 /-!
   # The checker of a Taproot spend in the RV64 memory
 
-  The caller's memory also has all spent outputs and the BIP341 hashes in the
-  prepared object.
+  The caller's memory also has all spent outputs, the BIP341 hashes in the
+  prepared object and the exception tables.
 
   Checked claims:
   * The checker, the transaction, the prepared object and the code meet every
@@ -25,7 +26,8 @@ open BtcLean.Impl.ISA.Core.TaprootLoader (SpentLimits scripts scriptsAt spentAt
 open BtcLean.Impl.ISA.Core.WitnessLoader (Prepared WitnessLimits cacheAt checkerAt dataPlace
   prepared)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
-open BtcLean.Impl.ISA.RV64.EngineWitness (interval)
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 open CoreSpend (Data)
 
@@ -50,31 +52,45 @@ def tapPlaces (ctx : SpendContext) : SchnorrPlaces where
   coin := Core.Legacy.entry spentAt 40 ctx.index
   script := dataAt scriptsAt (scripts ctx.spentOutputs) ctx.index
 
-/-- The caller's memory with the witness, the spent outputs and all prepared
-hashes. -/
+/-- The caller's memory with the witness, the spent outputs, all prepared
+hashes and the exception tables. -/
 def revealed (ctx : SpendContext) (coin : Coin) (items : List (List UInt8)) : Memory :=
-  spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body ctx.spentOutputs
+  thrown (spentMemory (witnessed ctx.tx.body ctx.index coin items) ctx.tx.body ctx.spentOutputs)
+
+/-- The exception tables lie below the data of the spend. -/
+private theorem thrownData {ls : List Segment} (small : pk.length ≤ 10000) (data : Installed m ls)
+    (place : ∀ s ∈ ls, 0x3500000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000) :
+    Installed (memory (thrown m) empty sig pk) ls :=
+  suppliedData small (fun s mem j lt => by
+    have := place s mem
+    refine (thrown_kept (.inr ?_)).trans (data s mem j lt)
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega) place
 
 /-- The checker and the witness are there. -/
 theorem revealedPrepared (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
     (witness : WitnessLimits items) (index : ctx.index < 2 ^ 32) :
     Prepared (memory (revealed ctx coin items) empty sig pk) methods ctx.tx.body ctx.index coin
       items :=
-  prepared (suppliedData small
-    (Core.TaprootLoader.dataInstalled (witnessedData witness) outputs witness) fun s mem => by have := dataPlace witness s mem; omega) witness index
+  prepared (thrownData small
+    (Core.TaprootLoader.dataInstalled (witnessedData witness) outputs witness) fun s mem => by
+      have := dataPlace witness s mem
+      omega) witness index
 
 /-- So is the transaction. -/
 theorem revealedKeeps (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
     (witness : WitnessLimits items) :
     Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
       (memory (revealed ctx coin items) empty sig pk) :=
-  suppliedKeeps small (txKept (witnessedTx witness) outputs)
+  suppliedKeeps small fun a inside =>
+    (thrown_kept (by unfold Core.Legacy.region at inside; omega)).trans
+      (txKept (witnessedTx witness) outputs a inside)
 
 /-- So are the spent outputs and the BIP341 hashes. -/
 theorem revealedSpent (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs) :
     Installed (memory (revealed ctx coin items) empty sig pk)
       (spentParts ctx.tx.body ctx.spentOutputs) :=
-  suppliedData small (spentInstalled outputs) fun s mem => by
+  thrownData small (spentInstalled outputs) fun s mem => by
     have := spentPlace outputs s mem
     omega
 
