@@ -76,7 +76,7 @@ theorem Between.failed (fixed : EvalFixed p H lib S base start fs E)
       (storeLE 4 m E.err (word (Spend.statusCode e).toNat)) t)
     (df : t.directionFlag = false) : Served p lib post t := by
   obtain ⟨pc, tls, top, frame, script, r13, r15, r14, same⟩ := failed
-  refine next t s L ⟨pc, top, frame, script, tls, df⟩ r13 r15 r14 ?_
+  refine next t s L (.inl ⟨⟨pc, top, frame, script, tls, df⟩, r13⟩) r15 r14 ?_
     (same.symm ▸ h.fewer.status fixed storeLE_changes)
   rw [same, StackReads.four]
   exact Counts.low (BitVec.isLt _)

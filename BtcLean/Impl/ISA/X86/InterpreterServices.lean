@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.X86.InterpreterCheck
 import BtcLean.Impl.ISA.X86.InterpreterHash
 import BtcLean.Impl.ISA.X86.InterpreterEnterCode
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
+import BtcLean.Impl.ISA.X86.InterpreterNumeric
 
 /-!
   # What EvalScript needs from its surroundings
@@ -54,6 +55,8 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   statics : ∀ g ∈ staticGuards, readLE base (evalEntry + g) 1 = 1 ∧
     UserSpan p.readable (evalEntry + g) 1 ∧ H.Owned base (evalEntry + g) 1 ∧
     Apart S (evalEntry + g, 1)
+  /-- The functions and the data of the arithmetic opcodes. -/
+  numeric : Numeric p H S base
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m : Memory} {mine : List (Word × Nat)} {k : Nat} {encode : Point → Vector UInt8 64}
