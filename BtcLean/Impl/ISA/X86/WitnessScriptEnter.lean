@@ -75,7 +75,7 @@ def openSlots : List (Word × Nat) := [(16#64, 8), (40#64, 8), (64#64, 24)]
 /-- The outer block is requested. -/
 theorem executeOuter (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 144#64) (from_ : r 7 = src) (count : r 6 = word n)
-    (zero : r 16 = 0) (zero' : r 17 = 0) (few : n ≤ 1365)
+    (zero : r 16 = 0) (zero' : r 17 = 0) (few : n ≤ 2048)
     (version : readLE m (sp + 36#64) 4 = 1) :
     CheckedArrives p ⟨executeEntry + 70, r, f, m, fs⟩ (fun t =>
       if n = 0 then t.pc = executeEntry + 760 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
@@ -121,7 +121,7 @@ theorem executeOuter (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
 /-- The outer block is there. -/
 theorem executeOpen (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (from_ : r 3 = src) (size : r 12 = word (24 * n))
-    (last : r 15 = src + word (24 * n)) (some : n ≠ 0) (few : n ≤ 1365) :
+    (last : r 15 = src + word (24 * n)) (some : n ≠ 0) (few : n ≤ 2048) :
     CheckedArrives p ⟨executeEntry + 142, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + 278 ∧ t.fsBase = fs ∧ (∀ j, j ≠ 12 → t.regs j = r j) ∧
       Changes (spots sp [(16#64, 8), (40#64, 8), (64#64, 8), (80#64, 8)]) m t.mem ∧

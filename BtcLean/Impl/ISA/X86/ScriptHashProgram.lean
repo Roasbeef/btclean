@@ -48,7 +48,7 @@ theorem programEnter (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
     CheckedArrives p ⟨programEntry, r, f, m, fs⟩ (fun t =>
       t.pc = programEntry + (if 28 < n then 96 else 46) ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
       t.regs 2 = word n ∧ t.regs 7 = script ∧ t.regs 0 = script ∧ t.regs 15 = r 15 ∧
-      Changes (spots sp [(0#64, 72)]) m t.mem ∧
+      t.regs 5 = r 2 ∧ t.regs 6 = r 6 ∧ Changes (spots sp [(0#64, 72)]) m t.mem ∧
       Cells t.mem sp (programSaved guard back r)) := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
@@ -57,7 +57,7 @@ theorem programEnter (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
   x86_steps 6 linked ex room [top, obj, StackReads.foreign away, canary]
   x86_steps 1 linked ex room [top, obj, StackReads.foreign apart, size, low, Counts.low28,
     Counts.value (show n < 2 ^ 64 by omega), Counts.inline (show n < 2 ^ 64 by omega)]
-  refine ⟨by dsimp only; split <;> decide, _, .refl, ?_, rfl, rfl, rfl, obj, rfl, rfl,
+  refine ⟨by dsimp only; split <;> decide, _, .refl, ?_, rfl, rfl, rfl, obj, rfl, rfl, rfl, rfl,
     by dsimp only; spot_changes, ?_⟩
   · by_cases big : 28 < n <;> simp [big, Nat.not_le.mpr, Nat.not_lt.mp]
   simp only [Cells, programSaved, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
@@ -81,16 +81,16 @@ private theorem otherSize {b : BitVec 8} (small : n < 2 ^ 32) (ne : b.toNat + 2 
   omega
 
 /-- The test for the opcode zero. -/
-private theorem zeroTest (a : BitVec 8) : (BitVec.zeroExtend 64 (BitVec.truncate 32
+theorem zeroTest (a : BitVec 8) : (BitVec.zeroExtend 64 (BitVec.truncate 32
     (BitVec.signExtend 64 (BitVec.truncate 8 (BitVec.zeroExtend 64 a)))) == 0#64) = (a == 0) := by
   bv_decide
 
 /-- Subtraction as the machine does it. -/
-private theorem shifted (a : BitVec 8) : a - 0x51 = a + 175#8 := by
+theorem shifted (a : BitVec 8) : a - 0x51 = a + 175#8 := by
   bv_decide
 
 /-- The test for the opcodes one to sixteen. -/
-private theorem rangeTest (a : BitVec 8) : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32
+theorem rangeTest (a : BitVec 8) : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32
       (BitVec.zeroExtend 64 a + 18446744073709551535#64)) <<< 56).toNat <
         (BitVec.zeroExtend 64 15#8 <<< 56).toNat) ||
     BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64 a +
@@ -153,7 +153,7 @@ theorem programInline (linked : Linked p m) (len : r 2 = word n) (obj : r 7 = da
         exact ⟨by dsimp only; decide, _, .refl, by dsimp only, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The length test of the other storage form. -/
-private theorem farTest (small : n < 2 ^ 31) : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32
+theorem farTest (small : n < 2 ^ 31) : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32
       (BitVec.zeroExtend 64 (BitVec.truncate 32 (word (n + 29) +
         18446744073709551583#64))))).toNat < (BitVec.zeroExtend 64 (BitVec.truncate 32
           38#64)).toNat) ||
@@ -172,7 +172,7 @@ private theorem farTest (small : n < 2 ^ 31) : (decide ((BitVec.zeroExtend 64 (B
     omega
 
 /-- The length without its bias. -/
-private theorem farSize (small : n < 2 ^ 31) : BitVec.zeroExtend 64 (BitVec.truncate 32
+theorem farSize (small : n < 2 ^ 31) : BitVec.zeroExtend 64 (BitVec.truncate 32
     (word (n + 29) + 18446744073709551587#64)) = word n := by
   rw [Counts.unbias, Counts.low (by omega)]
 
@@ -228,14 +228,15 @@ theorem programFar (linked : Linked p m) (len : r 2 = word (n + 29)) (obj : r 7 
     x86_steps 1 linked ex linked [len] 106
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The epilogue with the result false. -/
-theorem programLeave (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
-    (top : r 4 = sp) (value : r 1 = 0) (s15 : r 15 = g 15)
+/-- The epilogue with the result `w`. -/
+theorem programLeave (linked : Linked p m) (room : StackRoom p 0 80 0 sp) {w : Word}
+    (top : r 4 = sp) (value : r 1 = w) (low : (w.truncate 32).zeroExtend 64 = w)
+    (s15 : r 15 = g 15)
     (tls : UserSpan p.readable (fs + 40#64) 8) (canary : readLE m (fs + 40#64) 8 = guard)
     (cells : Cells m sp (programSaved guard back g)) (user : back.toNat < 2 ^ 47) :
     CheckedArrives p ⟨programEntry + 106, r, f, m, fs⟩ (fun t => t.pc = back ∧
       t.regs 4 = sp + 80#64 ∧ (∀ j ∈ calleeSaved, t.regs j = g j) ∧ t.fsBase = fs ∧ t.mem = m ∧
-      t.regs 0 = 0) := by
+      t.regs 0 = w) := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
   simp only [Interpreter.Code.base, Interpreter.Code.image] at linked ex
@@ -250,7 +251,7 @@ theorem programLeave (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
   refine ⟨room.load _ 8 (by decide), room.load _ 8 (by decide), room.load _ 8 (by decide),
     room.load _ 8 (by decide), room.load _ 8 (by decide), room.load _ 8 (by decide), user,
     trivial, trivial, ?_⟩
-  simp
+  simp [low]
 
 /-- The reference gives a reason. -/
 private theorem misses (none : Script.witnessProgram? code = none) (two : 1 < code.length) :
@@ -302,7 +303,7 @@ private theorem finish {u t : State} (linked : Linked p u.mem) (room : StackRoom
   dsimp only at pc' tls' top' s15 value same
   subst pc' tls' same
   obtain ⟨start, x, path, pc, top, saved, tls'', mem', result⟩ := programLeave (f := flags)
-    linked room top' value s15 tls ((frameKeeps keep away).trans canary) cells user
+    linked room top' value (by decide) s15 tls ((frameKeeps keep away).trans canary) cells user
   exact ⟨start, x, path, pc, tls'', top, saved, result, mem' ▸ keep⟩
 
 /-- The function returns false exactly as the reference does. -/
@@ -326,7 +327,7 @@ theorem programFalse (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
     exact away.reads
   have r28 := own.objectRead.field 28 4 (by decide)
   rcases own.object with ⟨size, inline, rfl⟩ | ⟨size, ptr⟩
-  · obtain ⟨start, u, path, pc, tls', top', len, obj', same, r15, keep, cells⟩ :=
+  · obtain ⟨start, u, path, pc, tls', top', len, obj', same, r15, -, -, keep, cells⟩ :=
       programEnter (f := f) linked room top obj tls guardGap canary link r28 gap size (by omega)
     obtain ⟨pc', regs, flags, mem, fs'⟩ := u
     dsimp only at pc tls' top' len obj' same r15 keep cells
@@ -341,7 +342,7 @@ theorem programFalse (linked : Linked p m) (room : StackRoom p 0 80 0 sp)
     obtain ⟨-, x, path'', rest⟩ := finish (u := ⟨0, regs, flags, mem, fs'⟩) linked' room tls away
       canary user keep cells ⟨pc2, tls2, top2.trans top', s15.trans r15, r1, mem2⟩
     exact ⟨start, x, (path.trans path').trans path'', rest⟩
-  · obtain ⟨start, u, path, pc, tls', top', len, obj', same, r15, keep, cells⟩ :=
+  · obtain ⟨start, u, path, pc, tls', top', len, obj', same, r15, -, -, keep, cells⟩ :=
       programEnter (f := f) linked room top obj tls guardGap canary link r28 gap size (by omega)
     obtain ⟨pc', regs, flags, mem, fs'⟩ := u
     dsimp only at pc tls' top' len obj' same r15 keep cells
