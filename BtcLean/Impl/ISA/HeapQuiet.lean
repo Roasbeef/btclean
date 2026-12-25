@@ -34,6 +34,10 @@ variable {ok : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m heap start
 theorem Heap.Quiet.keeps (h : H.Quiet rs m heap) : H.Keeps rs m heap :=
   fun x own gap => ⟨h.kept x own gap, h.taken x own⟩
 
+/-- So is no change at all. -/
+theorem Heap.Quiet.refl : H.Quiet rs m m :=
+  ⟨fun _ _ _ => rfl, fun _ own => own, fun _ _ live => live, fun _ more => more⟩
+
 /-- Changes to owned bytes are such a step. -/
 theorem Heap.Quiet.changes (keep : Changes rs m heap) (own : ∀ r ∈ rs, H.Owned m r.1 r.2) :
     H.Quiet rs m heap := by
