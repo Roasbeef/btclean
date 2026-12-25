@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.Core.LongUnlock
+import BtcLean.Impl.ISA.Core.TagContext
 import BtcLean.Impl.ISA.CoreNumberTables
 import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.CoreTaprootImages
+import BtcLean.Impl.ISA.CoreTapscriptImages
 import BtcLean.Impl.ISA.RV64.Access
 import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
@@ -17,7 +20,8 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessCode
   checker, the witness header, the stack guard and the stack. The
   transaction is above them and comes from the caller.
 
-  Core has already built its static vectors. So their guard bytes are
+  Core has already built its static vectors and the hash contexts for the
+  Taproot tags. So their guard bytes are
   one, and the table entries of the dynamic linker are filled in.
 
   Checked claims:
@@ -29,6 +33,7 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessCode
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core.TaprootLoader (tagSegment)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -44,17 +49,30 @@ def codes : List (Word × Array (BitVec 8)) :=
   let lock := fun k : CoreEval.Timelock => (k.base, k.image)
   let secp := fun k : SecpService => (k.base, k.image)
   let witness := fun k : CoreWitness.Code => (k.base, k.image)
-  [spend .copy, spend .fill, witness .release, help .copy, spend .count, spend .capacity,
-    spend .insert, spend .push, help .number, help .push, eval .copy, spend .laxDer,
-    spend .keyVerify, spend .strictDer, spend .keyEncoding,
-    (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, witness .insert, spend .delete,
+  [spend .copy, (coreRV64MemcmpPLTBase, coreRV64MemcmpPLT), spend .fill,
+    (coreRV64MemmovePLTBase, coreRV64MemmovePLT), witness .release, help .copy, spend .count,
+    spend .capacity, spend .insert, spend .push, help .number, help .push, eval .copy,
+    spend .laxDer, (coreRV64XOnlyPubKeyCtorBase, coreRV64XOnlyPubKeyCtor),
+    (coreRV64XOnlyVerifySchnorrBase, coreRV64XOnlyVerifySchnorr),
+    (coreRV64ComputeTapTweakHashBase, coreRV64ComputeTapTweakHash),
+    (coreRV64XOnlyCheckTapTweakBase, coreRV64XOnlyCheckTapTweak), spend .keyVerify,
+    spend .strictDer, spend .keyEncoding, (coreRV64StackMoveBase, coreRV64StackMove), eval .pop,
+    witness .insert, spend .delete,
+    (coreRV64ComputeTapbranchHashBase, coreRV64ComputeTapbranchHash),
+    (coreRV64ComputeTaprootMerkleRootBase, coreRV64ComputeTaprootMerkleRoot),
     spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
-    witness .script, witness .program, eval .verify, spend .output, lock .lockTime, lock .sequence,
-    spend .verifier, witness .resize, spend .sigHash, spend .checker, witness .anchor,
-    eval .scriptHash, spend .read, eval .pushOnlyFrom, eval .pushOnly, eval .witness,
+    witness .script, (coreRV64ComputeTapleafHashBase, coreRV64ComputeTapleafHash),
+    witness .program, eval .verify, spend .output, lock .lockTime, lock .sequence, spend .verifier,
+    witness .resize, (coreRV64SignatureHashSchnorrBase, coreRV64SignatureHashSchnorr),
+    (coreRV64CheckSchnorrSignatureBase, coreRV64CheckSchnorrSignature), spend .sigHash,
+    spend .checker, witness .anchor, eval .scriptHash, spend .read, eval .pushOnlyFrom,
+    eval .pushOnly, (coreRV64IsOpSuccessBase, coreRV64IsOpSuccess), eval .witness,
     eval .ripemdConstruct, eval .ripemdWrite, eval .ripemdFinalize, eval .sha1Construct,
     eval .sha1Write, eval .sha1Finalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
-    spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
+    spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify,
+    (coreRV64SecpXOnlyParseBase, coreRV64SecpXOnlyParse),
+    (coreRV64SecpXOnlyTweakCheckBase, coreRV64SecpXOnlyTweakCheck),
+    (coreRV64SecpSchnorrVerifyBase, coreRV64SecpSchnorrVerify), eval .guardAcquire]
 
 /-- The code can be executed. The images, the scripts, the transaction and
 the witness can be read. The stack with the status word and one TiB of address
@@ -73,6 +91,9 @@ def permissions : Permissions where
 /-- The one byte of the vector for true. -/
 def truthByte : Word := 0x12ff0
 
+/-- The constant of IsOpSuccess. -/
+def opSuccessBits : Word := 0x9b0550
+
 /-- The constants and the initialized objects of Core. -/
 def objects : List Segment :=
   [.image coreRV64InverseFiveBase coreRV64InverseFive,
@@ -82,21 +103,25 @@ def objects : List Segment :=
     .image coreRV64InverseThirteenBase coreRV64InverseThirteen,
     .image coreRV64EvalDispatchBase coreRV64EvalDispatch,
     .image coreRV64NumberDispatchBase coreRV64NumberDispatch,
-    .image coreRV64LegacyOneBase coreRV64LegacyOne,
+    .field opSuccessBits 69833964646301697, .image coreRV64LegacyOneBase coreRV64LegacyOne,
     .image coreRV64SecpContextBase coreRV64SecpContextLoaded,
     .field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
+    .field (coreRV64TransactionCheckerVTableBase + 24) coreRV64TransactionCheckerRelocations[2],
     .field (coreRV64TransactionCheckerVTableBase + 32) coreRV64TransactionCheckerRelocations[3],
     .field (coreRV64TransactionCheckerVTableBase + 40) coreRV64TransactionCheckerRelocations[4],
     .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
+    .field (coreRV64TransactionCheckerVTableBase + 72) coreRV64TransactionCheckerRelocations[8],
     .field coreRV64SecpContextSlotBase coreRV64SecpContextTarget, .field 0xd04a98 0x6028,
     .field coreRV64LegacyOneSlotBase coreRV64LegacyOneTarget,
     .field coreRV64SecpContextGOTBase coreRV64SecpContextGOTTarget,
+    tagSegment coreRV64HasherTapTweak "TapTweak", tagSegment coreRV64HasherTapBranch "TapBranch",
     .field coreRV64TrueVector truthByte, .field (coreRV64TrueVector + 8) (truthByte + 1),
     .field (coreRV64TrueVector + 16) (truthByte + 1), .field coreRV64FalseVector 0,
     .field (coreRV64FalseVector + 8) 0, .field (coreRV64FalseVector + 16) 0,
     .image coreRV64ZeroGuard #[1], .field coreRV64NumberZero 0, .image coreRV64OneGuard #[1],
     .field coreRV64NumberOne 1, .image coreRV64FalseGuard #[1],
-    .image coreRV64TrueGuard #[1], .image coreRV64WitnessGuard #[1]]
+    .image coreRV64TrueGuard #[1], tagSegment coreRV64HasherTapLeaf "TapLeaf",
+    .image coreRV64WitnessGuard #[1], tagSegment coreRV64HasherTapSighash "TapSighash"]
 
 /-- Everything above the locking script. -/
 def images : List Segment :=
