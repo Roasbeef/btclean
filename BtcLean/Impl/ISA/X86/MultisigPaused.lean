@@ -176,7 +176,7 @@ theorem grown (h : Paused p H I sp depth c start first d ops cost l m) :
 /-- The engine lies outside the stack area, and a runtime call leaves it
 alone. -/
 theorem engine (h : Paused p H I sp depth c start first d ops cost l m)
-    (env : Env p I c cur index flags script start) :
+    (env : Base p I c start) :
     Span (fun x => H.Safe sp m x ∧ StackArea.Off ⟨sp, depth, layout.top⟩ x) c.vm 440 := by
   have both {off n : Nat} (span : Span I (c.vm + BitVec.ofNat 64 off) n) {i : Nat}
       (low : off ≤ i) (high : i < off + n) : H.Safe sp m (c.vm + BitVec.ofNat 64 i) ∧

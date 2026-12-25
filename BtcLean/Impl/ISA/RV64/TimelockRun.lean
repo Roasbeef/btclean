@@ -42,23 +42,6 @@ structure TimeNeeds (G : Ground) (lib : Library) : Prop where
   /-- The conversion of errors. -/
   box : BoxCode G lib
 
-/-- Bit 2 of the flag word is a policy flag, and it is clear. -/
-theorem flagWord_quiet (flags : Script.Flags) : Spend.flagWord flags &&& 4 = 0 := by
-  cases flags
-  decide +revert +kernel
-
-/-- Bit 3 is CHECKLOCKTIMEVERIFY. -/
-theorem flagWord_lockTime (flags : Script.Flags) :
-    Spend.flagWord flags &&& 8 = if flags.checkLockTimeVerify then 8 else 0 := by
-  cases flags
-  decide +revert +kernel
-
-/-- Bit 4 is CHECKSEQUENCEVERIFY. -/
-theorem flagWord_sequence (flags : Script.Flags) :
-    Spend.flagWord flags &&& 16 = if flags.checkSequenceVerify then 16 else 0 := by
-  cases flags
-  decide +revert +kernel
-
 /-- An untouched stack is an answer. -/
 theorem kept_answer (st : Items G items heap) :
     Answer G m (.ok (items.map Item.bytes)) 0 heap := by

@@ -15,7 +15,6 @@ namespace BtcLean.Impl.ISA.X86.Multisig
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Multisig (Call Item count_word)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.RV64.SigParse (Cursor)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 open BtcLean.Script.ScriptNum (decode)
@@ -23,9 +22,9 @@ open BtcLean.Script.ScriptNum (decode)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {sp g vm link keys : Word} {depth : Nat} {c : Call} {cur : Cursor}
-  {index i n k cost fee hashFee checkFee : Nat} {flags : Script.Flags} {script : List UInt8}
-  {start first : Memory} {s : State} {w : Nat → Word}
+  {sp g vm link keys : Word} {depth : Nat} {c : Call}
+  {i n k cost left fee hashFee checkFee : Nat} {flags : Script.Flags} {start first : Memory}
+  {s : State} {w : Nat → Word}
 
 /-- The words of the frame after the last key. -/
 abbrev countWords (vm link keys : Word) (n : Nat) : Segwit.Fields :=
@@ -143,26 +142,24 @@ private theorem both {a b : Word} {n : Nat} (low : DisjointRead a n b 504)
   simpa [word] using all.flip
 
 /-- From the end of the first loop to the start of the second loop. -/
-theorem Taking.next (at_ : Taking p H I sp depth c start first keys cost c.keys.length s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start)
+theorem Taking.next (at_ : Taking p H I sp depth c start first keys cost (left + 1) c.keys.length s)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (limit : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
+    (item : ISA.Multisig.Operand p I c.main start left c.need)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)
     (apart : DisjointRead keys (24 * c.keys.length) (sp + word 504) 32)
     (room : cost + H.charge (8 * c.sigs.length) ≤ H.room first) :
     Served p lib (fun t => ∃ sigs, Filing p H I sp depth c flags start first keys sigs
-      (cost + H.charge (8 * c.sigs.length)) [] t) s := by
+      (cost + H.charge (8 * c.sigs.length)) left [] t) s := by
   obtain ⟨run, regs, paused, block, placed, taken, -⟩ := at_
-  have limit := env.counts
   -- The loop is over.
   refine .block (countAsk paused.begin needs.code needs.user needs.deep run regs)
     fun t ⟨m, k, enters, t0⟩ => ?_
   have ⟨h, e⟩ := paused.finish k
   have rows := taken.spent e block.own.safe le_rfl (block_far block paused.lower far_frame)
   have b := block.spent e
-  rw [show c.below + (c.sigs.length + 2 + (c.keys.length - c.keys.length)) =
-    c.below + (c.sigs.length + 1) + 1 by omega] at h
   -- PopInt returns the number of signatures.
-  refine .block (h.number env needs enters (of_decide_eq_true rfl) t0 c.item_need need.2
+  refine .block (h.number env needs enters (of_decide_eq_true rfl) t0 item need.2
     (of_decide_eq_true rfl)) fun u ⟨⟨run, u0, u3⟩, h2, e2⟩ => ?_
   rw [count_word need.1] at u0
   have rows := rows.spent e2 b.own.safe le_rfl (block_far b h.lower (far_pop (by decide)))
@@ -180,7 +177,7 @@ theorem Taking.next (at_ : Taking p H I sp depth c start first keys cost c.keys.
       kept_spent (i := 4) k (fun j le lt => List.mem_append_right _ (by
         interval_cases j <;> simp)) (by decide)
     refine .done ⟨sp + word 504, run, regs, ?_, ?_, .inr ⟨504, rfl, by omega⟩, by simp⟩
-    · simpa [Nat.add_comm 1] using h3
+    · simpa using h3
     refine ⟨b.spent e3, h3.buffer env (by decide) (by omega) rfl, ?_,
       rows.spent e3 b.own.safe le_rfl ?_, by simp, by simp, by simp, .nil, by simp, by simp,
       by simp⟩
@@ -201,9 +198,7 @@ theorem Taking.next (at_ : Taking p H I sp depth c start first keys cost c.keys.
   have young := fresh.before h2.grown
   refine .block (sigsMade k needs.code needs.user run) fun z ⟨⟨run, regs⟩, same⟩ => ?_
   refine .done ⟨y.regs 0, run, regs, ?_, ?_, .inl young.free, by simp⟩
-  · rw [same, show c.below + (1 + (c.sigs.length - ([] : List Word).length)) =
-        c.below + (c.sigs.length + 1) by simp [Nat.add_comm 1],
-      show cost + H.charge (8 * c.sigs.length) + ([] : List Word).length * H.charge 32 =
+  · rw [same, show cost + H.charge (8 * c.sigs.length) + ([] : List Word).length * H.charge 32 =
         cost + (0 + H.charge (8 * c.sigs.length)) by simp]
     exact h3
   rw [same]
