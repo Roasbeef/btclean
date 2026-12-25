@@ -45,8 +45,6 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   errEven : C.err.toNat % 4 = 0
   /-- So is the execution data. -/
   execEven : C.exec.toNat % 8 = 0
-  /-- The version is one of the two for ECDSA. -/
-  old : C.version = 0 ∨ C.version = 1
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
@@ -57,6 +55,8 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   span : StaticWord p H S base spanAt 8 spanThird
   /-- The largest number of elements of the script stack. -/
   most : StaticWord p H S base mostAt 8 most
+  /-- Before tapscript the call may change 40 bytes of the execution data. -/
+  sized : C.version ≠ 3#64 → C.execSize = 40
 
 /-- The parameters of the EvalScript call. -/
 def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word × Nat)) :
@@ -66,7 +66,7 @@ def ExecuteCall.eval (C : ExecuteCall) (g : Nat → Word) (blocks : List (Word �
   back := executeEntry + 516
   guard := C.guard
   vec := C.sp + 32#64
-  blocks := (C.exec, 40) :: blocks
+  blocks := (C.exec, C.execSize) :: blocks
   script := C.script
   data := C.data
   code := C.code
@@ -110,6 +110,7 @@ private theorem eval_range {r : Word × Nat} (mem : r ∈ (C.eval g blocks).rang
 /-- The call of EvalScript with the state of ExecuteWitnessScript around it. -/
 theorem runItems (world : ExecuteSetting p H lib S base start C)
     (runs : EvalRuns p H lib S base C.cell C.flags C.checker C.version C.code items cost result)
+    (old : C.version = 0 ∨ C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
     (site : VerifySite C.main (executeEntry + 494) u)
@@ -142,7 +143,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       · exact ⟨q, List.mem_append_left _ (List.mem_cons_of_mem _ mem), .refl⟩
       · exact ⟨q, List.mem_append_right _ (listed q mem), .refl⟩
   have errIn : (C.err, 4) ∈ C.rest := by simp [ExecuteCall.rest]
-  have execIn : (C.exec, 40) ∈ C.rest := by simp [ExecuteCall.rest]
+  have execIn : (C.exec, C.execSize) ∈ C.rest := by simp [ExecuteCall.rest]
   have frame : StackFrame S 65776 1744 (C.sp + 18446744073709549872#64) :=
     fixed.frame.callee (inner := C.sp + 18446744073709549872#64) (taken := 1744) (low := 65776)
       (by rw [BitVec.add_assoc]; exact (BitVec.add_zero _).symm) (by decide) (by decide)
@@ -154,10 +155,10 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       Apart (C.sp + 18446744073709484096#64, 67520) r ∧ Apart (C.sp + 32#64, 24) r :=
     ⟨(fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots])),
       (fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots]))⟩
-  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = 40 :=
-    ite_eq_right (by
-      change C.version ≠ 3#64
-      rcases world.old with eq | eq <;> rw [eq] <;> decide)
+  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = C.execSize := by
+    have other : C.version ≠ 3#64 := by rcases old with eq | eq <;> rw [eq] <;> decide
+    rw [world.sized other]
+    exact ite_eq_right other
   refine .code path (runs (E := C.eval t.regs (stackBlocks out cap rows)) (exec := C.exec)
     (mine := mine) (k := k)
     { ses := fixed.ses
@@ -203,7 +204,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       execAt := rfl
       errArg := a16
       plain := world.plain
-      versions := world.old.imp_right .inl
+      versions := old.imp_right .inl
       execEven := world.execEven
       execInside := by
         rw [size]

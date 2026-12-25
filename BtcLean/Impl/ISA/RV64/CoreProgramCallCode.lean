@@ -28,10 +28,10 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {C : ProgramCall} {r : Nat → Word}
   {src value back : Word} {n cap l : Nat} {u : State}
 
-/-- The arguments of ExecuteWitnessScript for the first `n` items at `src`
-and the local script. -/
-structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u : State) :
-    Prop where
+/-- The arguments of ExecuteWitnessScript for the first `n` items at `src`,
+the local script and the signature version `version`. -/
+structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back version : Word)
+    (u : State) : Prop where
   /-- The program counter. -/
   pc : u.pc = executeEntry
   /-- The return address. -/
@@ -45,7 +45,7 @@ structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u 
   /-- The flags. -/
   flags : u.regs 13 = C.flags
   /-- The signature version. -/
-  version : u.regs 14 = 1
+  version : u.regs 14 = version
   /-- The checker. -/
   checker : u.regs 15 = C.checker
   /-- The execution data. -/
@@ -57,7 +57,7 @@ structure ExecuteArgs (C : ProgramCall) (src : Word) (n : Nat) (back : Word) (u 
 theorem keyCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.making src) r) (checker : readLE m (C.sp + 8#64) 8 = C.checker) :
     CheckedArrives p ⟨programEntry + 816, r, m⟩ fun t =>
-      ExecuteArgs C src 2 (programEntry + 838) t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
+      ExecuteArgs C src 2 (programEntry + 838) 1 t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, r22, -⟩ := groundRegs (headRegs hold)
   have r19 := makingRegs hold
   refine enterPiece .key 162 linked (by decide) fun code ex => ?_
@@ -70,7 +70,7 @@ theorem keyCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
 theorem scriptCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     (hold : Regs (C.main src (n + 1)) r) (checker : readLE m (C.sp + 8#64) 8 = C.checker) :
     CheckedArrives p ⟨programEntry + 844, r, m⟩ fun t =>
-      ExecuteArgs C src n (programEntry + 868) t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
+      ExecuteArgs C src n (programEntry + 868) 1 t ∧ Regs (C.ground src) t.regs ∧ t.mem = m := by
   obtain ⟨r2, -, -, -, r8, r18, r22, -⟩ := groundRegs (headRegs hold)
   have r19 := (mainSizes hold).1
   have less : word (n + 1) + 18446744073709551615#64 = word n := by
