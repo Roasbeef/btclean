@@ -6341,6 +6341,7 @@ import BtcLean.Impl.ISA.Spend.FailedSuffix
 import BtcLean.Impl.ISA.Spend.MalformedConstructors
 import BtcLean.Impl.ISA.Spend.KeyHashZeroFour
 import BtcLean.Impl.ISA.Spend.CheckSigRule
+import BtcLean.Impl.ISA.Spend.CheckSigVerifyRule
 import BtcLean.Impl.ISA.Spend.ScriptCodeBytes
 import BtcLean.Impl.ISA.Spend.ScriptCodeDeleted
 import BtcLean.Impl.ISA.Spend.ScriptCodeKept
@@ -8924,6 +8925,9 @@ import BtcLean.Impl.ISA.X86.InterpreterCheckCall
 import BtcLean.Impl.ISA.X86.InterpreterCheckCode
 import BtcLean.Impl.ISA.X86.InterpreterCheckPush
 import BtcLean.Impl.ISA.X86.InterpreterCheckPushCode
+import BtcLean.Impl.ISA.X86.InterpreterCheckVerify
+import BtcLean.Impl.ISA.X86.InterpreterCheckVerifyCode
+import BtcLean.Impl.ISA.X86.InterpreterCheckVerifyRuns
 import BtcLean.Impl.ISA.X86.InterpreterClassify
 import BtcLean.Impl.ISA.X86.InterpreterCode
 import BtcLean.Impl.ISA.X86.InterpreterCounted
