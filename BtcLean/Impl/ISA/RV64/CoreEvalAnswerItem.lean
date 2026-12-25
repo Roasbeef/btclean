@@ -7,11 +7,12 @@ import BtcLean.Impl.ISA.RV64.CoreEvalStatic
   Checked claims:
   * `Stage.answerItem`: the insertion does not change a static vector, so
     it can be copied to the stack.
+  * `Stage.slotKept`: it does not change a word of the frame above it.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State storeLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -61,5 +62,26 @@ theorem Stage.answerItem (fixed : EvalFixed p H lib S base start cell E)
   exact ⟨v.now h.work, v.read, even, v.readBytes, fun i lt => h.work.old (v.owned i lt),
     v.awayBytes, fun i lt => h.work.old (v.ownedBytes i lt),
     clear (r := (a, 24)) v.owned v.away, clear (r := (ptr, bytes.length)) v.ownedBytes v.awayBytes⟩
+
+/-- Adding an element does not change this slot of the body. -/
+theorem Stage.slotKept {heap : Memory} {o : Word} {i : Nat} {os : List (Word × Nat)}
+    (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine k m n old room last out cap rows temp)
+    (keep : H.Keeps (appendRanges E out cap os) m heap)
+    (slot : (o + 65776#64).toNat + i ≤ 67520) (gap : ∀ z ∈ growSlots ++ os, SlotsApart z (o, i)) :
+    readLE heap (E.sp + o) i = readLE m (E.sp + o) i := by
+  have part := E.slot o i slot
+  have inS := part.trans fixed.frame.inside
+  refine keep.read (h.work.owned (r := (E.sp + o, i)) ⟨S, List.mem_cons_self, inS⟩)
+    (Clear.apart (r := (E.sp + o, i)) ?_)
+  rw [appendRanges, growRanges, ← List.singleton_append, ← growSlots_spots]
+  intro r mem
+  simp only [List.mem_append, List.mem_cons, spots, List.mem_map] at mem
+  rcases mem with (⟨z, own, rfl⟩ | rfl | mem) | ⟨z, own, rfl⟩
+  · exact (gap z (List.mem_append_left _ own)).spots
+  · exact (fixed.apart.mono part).symm
+  · exact (h.work.away r (List.mem_append_left _ (by simp [stageBlocks, stackBlocks, mem]))
+      ).mono_right inS
+  · exact (gap z (List.mem_append_right _ own)).spots
 
 end BtcLean.Impl.ISA.RV64.CoreEval

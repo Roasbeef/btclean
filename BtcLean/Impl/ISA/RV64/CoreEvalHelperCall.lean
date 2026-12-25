@@ -99,7 +99,7 @@ private theorem Stage.createBelow (fixed : EvalFixed p H lib S base start cell E
     · exact .inr (own b (.inr (.inr mem)))
 
 /-- A slot of the frame is unchanged if every changed range misses it. -/
-private theorem slotKept (keep : Changes rs m heap) (gap : ∀ q ∈ rs, Apart q (E.sp + o, i)) :
+private theorem frameKept (keep : Changes rs m heap) (gap : ∀ q ∈ rs, Apart q (E.sp + o, i)) :
     readLE heap (E.sp + o) i = readLE m (E.sp + o) i :=
   keep.read (Clear.apart (r := (E.sp + o, i)) gap)
 
@@ -158,7 +158,7 @@ private theorem Stage.pushFill (helpers : StackHelpers p base)
   have above {o : Word} {i : Nat} (fit : (o + 65776#64).toNat + i ≤ 67520) :
       readLE t.mem (E.sp + o) i = readLE m (E.sp + o) i := by
     have inS : Part (E.sp + o, i) S := fixed.frame.slot o i fit
-    refine slotKept keep (List.forall_mem_cons.mpr ⟨?_, List.forall_mem_cons.mpr
+    refine frameKept keep (List.forall_mem_cons.mpr ⟨?_, List.forall_mem_cons.mpr
       ⟨outer.mono_right inS, List.forall_mem_singleton.mpr
         ((fixed.apart.mono (E.slot o i fit)).mono_right (vecEnd E)).symm⟩⟩)
     by_cases none : bytes.length = 0
@@ -227,10 +227,10 @@ theorem Stage.pushCall (helpers : StackHelpers p base) (answers : Answers p H S 
   have h1 := h.changes fixed keep (by decide) (by decide)
   have h2 := h1.placed (os := []) fixed some keep2 (by simp) (by simp)
   have upper1 : Upper E m0 t.mem := fun o i up =>
-    (slotKept keep2 (List.forall_mem_singleton.mpr (outer.mono_right
+    (frameKept keep2 (List.forall_mem_singleton.mpr (outer.mono_right
       (fixed.frame.slot o i up.1)))).trans (keep.read (up.clear (by decide)))
   have saves2 : Slots t.mem E.sp (pushSaved r (readLE base cell 8) back) := fun v mem =>
-    (slotKept keep2 (List.forall_mem_singleton.mpr (outer.mono_right
+    (frameKept keep2 (List.forall_mem_singleton.mpr (outer.mono_right
       (fixed.frame.slot v.1 8 (savedFit _ _ _ v mem).1)))).trans (saves v mem)
   have finish {m1 : Memory} {b : Word} (up : Upper E m0 m1) : ∀ v, v.pc = back →
       (∀ j ∈ 2 :: saved, v.regs j = r j) → Upper E m1 v.mem →
