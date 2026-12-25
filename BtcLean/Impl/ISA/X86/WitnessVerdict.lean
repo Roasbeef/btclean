@@ -144,7 +144,8 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
   have total := congrArg List.length items
   rw [List.length_append, List.length_reverse, List.length_singleton] at total
   rw [eq, flags', checker, main.flagsArg]
-  exact runs.runs (checker := R.checker) services (spend.eval main) (by omega)
+  exact @Runnable.runs _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ runs services (spend.eval main)
+    (by omega)
 
 /-- A program of another size is an error. -/
 theorem runs_wrongSize (spend : WitnessSpend p H S base R table tx cache src rows ctx)
