@@ -17,7 +17,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base m : Memory} {fs sp data tx amt cache : Word} {k need cap i : Nat}
+  {base m : Memory} {fs sp o data tx amt cache : Word} {k need cap i : Nat}
   {code : List UInt8} {body : TxBody} {last : UInt8} {amount : UInt64} {post : State → Prop}
 
 /-- The low half of a small word is the word. -/
@@ -27,12 +27,13 @@ private theorem low_one {a : Word} (h : readLE m a 8 = 1) : readLE m a 4 = 1 := 
 
 /-- SignatureHash meets the digest condition for a BIP143 signature. -/
 theorem witnessDigest (cover : lib.Covers (CoreSha.library p)) (ses : Session p H lib S base fs)
-    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + 272#64, 32) S)
+    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + o, 32) S)
+    (above : 4896 ≤ (o + 4920#64).toNat ∧ (o + 4920#64).toNat + 32 ≤ 2 ^ 64)
     (object : HeldTx p H S base tx body) (valid : i < body.inputs.val.length)
     (money : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 amt 8)
     (value : readLE base amt 8 = amount.toBitVec)
     (cached : Core.Bip143.Cached (Held p H base) (0#64, S.2) S.1 base cache body) :
-    DigestCall p H lib post S base k need fs sp (sp + 272#64) tx (word i) amt 1 cache
+    DigestCall p H lib post S base k need fs sp (sp + o) tx (word i) amt 1 cache
       (scriptBlocks data cap) data cap code last
       (Script.Sighash.witnessV0Body code amount body i last.toUInt32).bytes := by
   intro u m b q call df a7 a6 a2 a1 a8 a9 version stored work script next
@@ -44,12 +45,12 @@ theorem witnessDigest (cover : lib.Covers (CoreSha.library p)) (ses : Session p 
     rw [call.top, hash_add, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
   have obj := hashScript frame work (fun r mem => List.mem_cons_of_mem _ mem)
-    (foreign_slot ses 272#64 inside (by decide) (by decide)) script
+    (foreign_slot ses o inside (by decide) above) script
   have dest := foreign_slot ses 48#64 (frame.slot 48 32 (by decide)) (by decide) (by decide)
   have moved := object.move go
   obtain ⟨input, signed⟩ : ∃ x, body.inputs.val[i]? = some x := ⟨_, List.getElem?_eq_getElem valid⟩
   have request : Eval.WitnessHash.Request p (hashBody sp) u tx
-      (readLE u.mem tx 8 + word (104 * i)) (sp + 272#64) data amt (sp + 48#64) cache i body input
+      (readLE u.mem tx 8 + word (104 * i)) (sp + o) data amt (sp + 48#64) cache i body input
       code amount last.toUInt32 := {
     pc := call.pc
     top := top

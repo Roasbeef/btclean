@@ -22,6 +22,7 @@ open BtcLean.Impl.Btcd.RiscV.Tokenizer (signed32)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Execute (ScriptIndex scriptCount scriptCount_first)
 
 set_option maxRecDepth 32768
 
@@ -61,8 +62,8 @@ theorem repeatNext
     (cursor : signed32 (readLE m (vm + 204) 4) = i)
     (size : readLE m (vm + 184) 8 = BitVec.ofNat 64 n)
     (more : i < n) (limit : n ≤ 10000)
-    (script : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = 2)
-    (valid : index = 0 ∨ index = 1)
+    (script : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = scriptCount index)
+    (valid : ScriptIndex index)
     (guard : UserSpan p.readable (r 14 + 16) 8)
     (out : DisjointRead sp 440 (r 14 + 16) 8)
     (clear : DisjointRead vm 440 (r 14 + 16) 8)
@@ -90,7 +91,7 @@ theorem repeatNext
     erw [repeatCall, (changed.field 152 8 (by decide)).read_store]
     simp (disch := decide) only [DisjointRead.read_field]
     exact script
-  have total : readLE (repeatCall m sp vm ordinal) (vm + 136) 8 = 2 := by
+  have total : readLE (repeatCall m sp vm ordinal) (vm + 136) 8 = scriptCount index := by
     erw [repeatCall, (changed.field 136 8 (by decide)).read_store]
     simp (disch := decide) only [DisjointRead.read_field]
     exact count

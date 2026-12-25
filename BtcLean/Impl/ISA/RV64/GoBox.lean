@@ -23,12 +23,14 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 /-- The library serves every conversion of a script error for which there is
 room. -/
 structure Boxes (p : Permissions) (lib : Library) (H : GoHeap) : Prop where
-  /-- An admitted call may be made. -/
-  ready : ∀ s, BoxCall p s → H.charge 24 ≤ H.room s.mem → lib.ready s
+  /-- An admitted call from the stack may be made. -/
+  ready : ∀ s, BoxCall p s → H.floor ≤ (s.regs 2).toNat → H.charge 24 ≤ H.room s.mem → lib.ready s
   /-- It has a reply. -/
-  some : ∀ s, BoxCall p s → H.charge 24 ≤ H.room s.mem → ∃ t, lib.reply s t
+  some : ∀ s, BoxCall p s → H.floor ≤ (s.regs 2).toNat → H.charge 24 ≤ H.room s.mem →
+    ∃ t, lib.reply s t
   /-- Every reply returns a fresh copy. -/
-  effect : ∀ s t, BoxCall p s → lib.reply s t → t.pc = s.regs 1 ∧ BoxReply p H s t
+  effect : ∀ s t, BoxCall p s → H.floor ≤ (s.regs 2).toNat → lib.reply s t →
+    t.pc = s.regs 1 ∧ BoxReply p H s t
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {post : State → Prop} {s : State}
 
@@ -46,10 +48,10 @@ theorem read_copied {m heap : Memory} {dst src : Word} {size off n : Nat}
 
 /-- A run at the entry of the conversion continues from every return. -/
 theorem Boxes.enter (boxes : Boxes p lib H) (call : BoxCall p s)
-    (room : H.charge 24 ≤ H.room s.mem)
+    (high : H.floor ≤ (s.regs 2).toNat) (room : H.charge 24 ≤ H.room s.mem)
     (next : ∀ t, t.pc = s.regs 1 → BoxReply p H s t → Served p lib post t) :
     Served p lib post s :=
-  .call (boxes.ready s call room) (boxes.some s call room) fun t reply =>
-    next t (boxes.effect s t call reply).1 (boxes.effect s t call reply).2
+  .call (boxes.ready s call high room) (boxes.some s call high room) fun t reply =>
+    next t (boxes.effect s t call high reply).1 (boxes.effect s t call high reply).2
 
 end BtcLean.Impl.ISA.RV64

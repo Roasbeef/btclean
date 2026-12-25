@@ -458,7 +458,8 @@ private def parse : Parser Instruction := do
 private def parseWriter : Parser Instruction := fun bytes =>
   if bytes.take 2 = [0xff, 0xd2] then some (.callReg 2, bytes.drop 2) else parse.run bytes
 
-private def exactUsing (parser : Parser Instruction) (bytes : List (BitVec 8)) : Option Instruction := do
+private def exactUsing (parser : Parser Instruction) (bytes : List (BitVec 8)) :
+    Option Instruction := do
   guard (bytes.length ≤ 15)
   let (op, []) ← parser.run bytes | none
   return op
@@ -486,7 +487,8 @@ theorem decodeExact_preserved {bytes : List (BitVec 8)} (other : bytes ≠ [0xff
       simp [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter]
       by_cases fits : as.length ≤ 12 <;> simp [guard, fits]
       all_goals rfl
-  · simp only [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter, ite_eq_right lead]
+  · simp only [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter,
+      ite_eq_right lead]
 
 -- Unprefixed AH and REX-prefixed SPL use distinct register encodings.
 example : decodeExact [0xf6, 0xc4, 1] = some (.testRegMask 0 true 1) ∧

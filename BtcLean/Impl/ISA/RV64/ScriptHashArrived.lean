@@ -30,7 +30,7 @@ structure Arrived (p : Permissions) (H : GoHeap) (I J : Word → Prop) (m heap n
   /-- The redeem script. -/
   script : ParseInput p J heap old g data cap redeem
   /-- The fields of the engine that no opcode changes. -/
-  field : ∀ off n, off + n ≤ 104 ∨ 392 ≤ off ∧ off + n ≤ 440 →
+  field : ∀ off n, off + n ≤ 104 ∨ 384 ≤ off ∧ off + n ≤ 440 →
     readLE heap (vm + word off) n = readLE m (vm + word off) n
   /-- The saved items. -/
   item : ∀ j (hj : j < items.length), ∃ ptr c,
