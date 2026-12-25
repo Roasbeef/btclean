@@ -222,19 +222,23 @@ theorem Clearance.gap (above : Clearance A vals) :
 theorem Clearance.fits (above : Clearance A vals) : A.Fits (cellSlots vals) :=
   fun z mem => (above z mem).2.2
 
-/-- The return link of a call is not one of the variables. -/
-theorem FrameState.call (h : FrameState H S base start A sp rest mine k m vals blocks)
-    (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals) {pc : Word}
-    (call : Calling sp fs g m pc back u) :
-    FrameState H S base start A sp rest mine k u.mem vals blocks := by
-  refine h.store (rs := []) (os := [(18446744073709551608#64, 8)]) fixed (callChanges call)
-    (by simp) ?_ (by simpa using fun z mem => (above z mem).2.1) above.fits
+/-- The slot of a return link is in the frame. -/
+theorem FrameFixed.link (fixed : FrameFixed p H lib S base fs A sp rest) :
+    A.Fits [(18446744073709551608#64, 8)] := by
   have low := fixed.usable.low
   have small := fixed.usable.small
   simp only [FrameShape.Fits, List.forall_mem_singleton] at low ⊢
   rw [BitVec.toNat_add, BitVec.toNat_ofNat] at low ⊢
   simp only [BitVec.toNat_ofNat] at low ⊢
   omega
+
+/-- The return link of a call is not one of the variables. -/
+theorem FrameState.call (h : FrameState H S base start A sp rest mine k m vals blocks)
+    (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals) {pc : Word}
+    (call : Calling sp fs g m pc back u) :
+    FrameState H S base start A sp rest mine k u.mem vals blocks :=
+  h.store (rs := []) (os := [(18446744073709551608#64, 8)]) fixed (callChanges call)
+    (by simp) fixed.link (by simpa using fun z mem => (above z mem).2.1) above.fits
 
 /-- The slots of storage calls are in the frame. -/
 theorem FrameFixed.calls (fixed : FrameFixed p H lib S base fs A sp rest) : A.Fits callSlots := by
