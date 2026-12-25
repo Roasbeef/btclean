@@ -81,7 +81,8 @@ theorem fills : Fills here btcdAMD64OpcodeCheckSigAdd layout 1167 1215 984 := by
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
 
 /-- The function returns the error. -/
-theorem ends {cost : Nat} (k : Kept p H layout sp g depth I start first [(1016, 8, link)] cost s.mem)
+theorem ends {cost : Nat}
+    (k : Kept p H layout sp g depth I start first [(1016, 8, link)] cost s.mem)
     (code : Linked p I start (here, btcdAMD64OpcodeCheckSigAdd)) (user : Canonical p)
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + word 1215) sp g s) :
     CheckedArrives p s fun u => Runs link (sp + word 1024) g u ∧

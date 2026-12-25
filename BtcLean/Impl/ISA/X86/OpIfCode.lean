@@ -92,7 +92,8 @@ macro "if_open " base:ident join:num : tactic => `(tactic| (
       rw [show word (outer.length + 1) <<< 3 + -8 = word (8 * outer.length) from last_slot _]
       have value : readLE m (conds + word (8 * outer.length)) 8 = condWord c outer :=
         (k.load array (8 * outer.length) 8 (by omega)).trans words.1
-      refine ⟨engine 352 8 (by decide), user.read (array.1.field (8 * outer.length) 8 (by omega)), ?_⟩
+      refine ⟨engine 352 8 (by decide), user.read (array.1.field (8 * outer.length) 8 (by omega)),
+        ?_⟩
       rw [value]
       by_cases runs : (c :: outer).all id = true
       · rw [condWord_one.mpr runs, ite_eq_right (by decide)]

@@ -65,7 +65,9 @@ theorem spent_so_far (h : Given j v m) (deep : 80 ≤ v.a.depth)
   · exact .inr ⟨(j.pl.vm + 296, 8), by simp, by rw [BitVec.add_assoc]; exact .refl _⟩
   · exact .inr ⟨(j.pl.main, 24 * 1003), by simp, .refl _⟩
   · exact .inl (.refl _)
-  · exact .inr ⟨slots v.a.sp, by simp, by rw [show layout.frame + 8 = 88 from rfl, up]; exact .refl _⟩
+  · exact .inr ⟨slots v.a.sp, by simp, by
+      rw [show layout.frame + 8 = 88 from rfl, up]
+      exact .refl _⟩
 
 /-- A slot of the frame is apart from an object of the loop. -/
 theorem slot_clear {o : Word} {n off : Nat} {start : Memory} (h : Given j v m)
@@ -89,7 +91,8 @@ theorem ends (h : Given j v m) (known : Known j.p lib j.H d v.I m base code)
     (self : t.regs 6 = j.pl.vm) (new : t.regs 2 = condWord c v.st.conditions)
     (fee : ∀ k ≤ 2 * j.ctx.script.length + 1024, cost + j.H.charge (8 * k) ≤ j.fee) :
     Served j.p lib (fun u => Runs link (v.a.sp + 8) v.g u ∧ u.regs 0 = 0 ∧
-        After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0 u.mem) t := by
+        After j v m (.ok { v.st with stack := rest, conditions := c :: v.st.conditions }) 0 u.mem)
+        t := by
   have user := known.needs.slices.user
   have cheap : cost ≤ j.fee := le_trans (Nat.le_add_right _ _) (fee 0 (by omega))
   have top := h.area.2

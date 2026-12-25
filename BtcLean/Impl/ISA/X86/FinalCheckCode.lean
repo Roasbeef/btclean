@@ -98,7 +98,8 @@ theorem looks (h : Kept p H layout sp g depth I start first [(48, 8, link)] 0 s.
       Rules p vm m final clean ∧ readLE m (vm + 296) 8 = word n) (few : n < 2 ^ 31) :
     CheckedArrives p s fun u => ∃ off, Runs (here + word off) sp g u ∧ u.regs 0 = vm ∧
       Kept p H layout sp g depth I start first [(48, 8, link)] 0 u.mem ∧
-      ((off = 292 ∧ (clean = true → n = 1)) ∨ ((off = 118 ∨ off = 229) ∧ clean = true ∧ n ≠ 1)) := by
+      ((off = 292 ∧ (clean = true → n = 1)) ∨
+        ((off = 118 ∨ off = 229) ∧ clean = true ∧ n ≠ 1)) := by
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -199,7 +200,8 @@ theorem looks (h : Kept p H layout sp g depth I start first [(48, 8, link)] 0 s.
       go_step text 292 229 run [r3]
       go_step text 292 229 run [r3]
       refine ⟨flags, ?_⟩
-      rw [ite_eq_right (by decide), flag_bit flag, ite_eq_left (t := (1 : Word)) (by simpa using tap)]
+      rw [ite_eq_right (by decide), flag_bit flag,
+        ite_eq_left (t := (1 : Word)) (by simpa using tap)]
       go_step text 292 229 run [r3]
       rw [ite_eq_right (by rw [flag_tap]; decide)]
       go_step text 292 229 run [r3]
