@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (legacyBody)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.Spend.TxRead (count)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -132,7 +132,7 @@ theorem Walked.verify
     fun u ⟨pc1, link1, sp1, g1, cache1, arg1, h1, record, stored1, source1⟩ => ?_
   have price := h1.paused.grown.room
   refine (check_run env frame h1.paused.frame pc1 link1 (by decide) sp1 g1 cache1 arg1 record
-    (turn.key_at env) (turn.sig_at env) hash.2 stored1 source1 (by omega) verifies).bind
+    (env.key_at turn) (env.sig_at turn) hash.2 stored1 source1 (by omega) verifies).bind
     fun v ⟨pc2, sp2, g2, bit, spent2⟩ => ?_
   change Served p lib _ _
   have h2 := h1.call (top := 0) frame (spent2.wider (by simp) le_rfl) rfl (by decide)

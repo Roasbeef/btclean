@@ -14,7 +14,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn answerFrom Signs)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)

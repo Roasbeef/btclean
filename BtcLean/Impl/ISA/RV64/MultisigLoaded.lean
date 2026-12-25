@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.MultisigPassed
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -98,9 +98,9 @@ theorem Head.load (at_ : Head p H I sp depth c flags start keys sigs recs src ca
       rw [show word (8 * i) = word i * 8 by rw [word, word, Nat.mul_comm, BitVec.ofNat_mul]; rfl]
       generalize word i = v
       bv_decide)
-    rowSpan rowAlign ((t.keyBlock.low h.paused).flip.field (24 * j) 24 keyFits)
+    rowSpan rowAlign ((t.keyBlock.below h.paused.lower).flip.field (24 * j) 24 keyFits)
     (by simpa using row.1) row.2.1 row.2.2 cell
-    ((t.sigBlock.low h.paused).flip.field (8 * i) 8 cellFits)
+    ((t.sigBlock.below h.paused.lower).flip.field (8 * i) 8 cellFits)
     (t.cells i rec turn.record) block.own.read block.align (t.away rec mem).flip held.slice.2.1
   rw [less] at walk1 mem1
   have next := h.puts (q := passWords c keys sigs src cap code.length i j) frame mem1 rfl rfl

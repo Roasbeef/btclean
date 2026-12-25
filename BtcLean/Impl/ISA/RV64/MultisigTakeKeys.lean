@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTaking
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen key_item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Segwit (puts)
@@ -27,14 +27,6 @@ variable {p : Permissions} {H : GoHeap} {S V : Service} {I : Word → Prop} {sp 
   {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost room i n k : Nat}
   {flags : Script.Flags} {script : List UInt8} {start m heap : Memory} {s : State}
   {items : List Item} {rs : List (Word × Nat)}
-
-/-- The key that the pass `i` takes. -/
-theorem key_item (lt : i < c.keys.length) :
-    ∃ x, c.keys.reverse[i]? = some x ∧
-      c.items[c.sigs.length + 2 + (c.keys.length - (i + 1))]? = some x := by
-  refine ⟨c.keys[c.keys.length - (i + 1)], ?_, Call.item_key (by omega)⟩
-  rw [List.getElem?_reverse (by omega), show c.keys.length - 1 - i = c.keys.length - (i + 1) by
-    omega, List.getElem?_eq_getElem (by omega)]
 
 /-- One pass of the loop. -/
 theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
@@ -60,7 +52,7 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
     (q := (184, word i) :: (328, table) :: (248, word i) :: (192, word room) :: fixedWords c)
     frame mem1 rfl (by decide) rfl
   have block1 := block.spent spent1
-  have taken1 := taken.spent spent1 block.own.safe (by omega) (block.clear_frame paused)
+  have taken1 := taken.spent spent1 block.own.safe (by omega) (block.clear_frame paused.lower)
   -- nipN returns it.
   obtain ⟨⟨_, r2, m2⟩, path2, pc2, sp2, g2, ptr2, len2, cap2, nil2, spent2, depth2⟩ :=
     env.nip (s := ⟨_, r1, m1⟩) paused1.frame frame place
@@ -113,7 +105,7 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
     have := write.1
     rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  have low := (block2.low paused2).storeField (24 * i) 24 span
+  have low := (block2.below paused2.lower).storeField (24 * i) 24 span
   have high : DisjointRead (table + word (24 * i)) 24 (sp + 640) 8 := by
     have far := (block2.high.storeField (24 * i) 24 span).field 64 8 (by decide)
     rw [BitVec.add_assoc] at far

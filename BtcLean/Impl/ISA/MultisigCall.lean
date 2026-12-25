@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.MultisigItem
 
   Checked claims:
   * The position of each operand on the stack.
+  * The loops take the keys and the signatures from the last to the first.
 -/
 
 namespace BtcLean.Impl.ISA.Multisig
@@ -78,5 +79,20 @@ theorem Call.item_sig (lt : i < c.sigs.length) : c.items[1 + i]? = some c.sigs[i
 
 /-- The extra item is the lowest operand. -/
 theorem Call.item_dummy : c.items[0]? = some c.dummy := rfl
+
+/-- The key that the pass `i` takes. -/
+theorem key_item (lt : i < c.keys.length) :
+    ∃ x, c.keys.reverse[i]? = some x ∧
+      c.items[c.sigs.length + 2 + (c.keys.length - (i + 1))]? = some x := by
+  refine ⟨c.keys[c.keys.length - (i + 1)], ?_, Call.item_key (by omega)⟩
+  rw [List.getElem?_reverse (by omega), show c.keys.length - 1 - i = c.keys.length - (i + 1) by
+    omega, List.getElem?_eq_getElem (by omega)]
+
+/-- The signature that the pass `i` takes. -/
+theorem sig_item (lt : i < c.sigs.length) :
+    ∃ x, c.sigs.reverse[i]? = some x ∧ c.items[1 + (c.sigs.length - (i + 1))]? = some x := by
+  refine ⟨c.sigs[c.sigs.length - (i + 1)], ?_, Call.item_sig (by omega)⟩
+  rw [List.getElem?_reverse (by omega), show c.sigs.length - 1 - i = c.sigs.length - (i + 1) by
+    omega, List.getElem?_eq_getElem (by omega)]
 
 end BtcLean.Impl.ISA.Multisig

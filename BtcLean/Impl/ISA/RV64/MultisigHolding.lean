@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.RV64.ScriptNumber
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen Turn)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -95,7 +95,7 @@ theorem Loaded.hold
   have t := h.tables
   have block := t.blocks rec mem
   have held := t.held i rec sig turn.record turn.sig
-  have sigAt := turn.sig_at env
+  have sigAt := env.sig_at turn
   have caps := sigAt.2.2
   have less : word sig.bytes.length + -1 = word (sig.bytes.length - 1) := by
     rw [show sig.bytes.length = sig.bytes.length - 1 + 1 by omega, word_pred]
@@ -125,7 +125,7 @@ theorem Loaded.hold
     obtain ⟨_, spent⟩ := h.paused.puts (q := holdWords c keys sigs src cap code.length i j key sig)
       (n := 520) frame mem1 rfl (by decide) rfl
     exact spent.read (block.own.safe.field 25 1 (by decide))
-      ((block.clear_low h.paused (.frame (by decide))).field 25 1 (by decide))
+      ((block.clear_low h.paused.lower (.frame (by decide))).field 25 1 (by decide))
   refine ⟨u, path, by rw [flag]; exact pc1, g1.trans thread, walk1,
     ⟨u22.trans keyAt.1, u23.trans keyAt.2.1, u13.trans keyAt.2.2⟩, u19, u20.trans used,
     ⟨u24, u21, u28⟩, ?_, next⟩

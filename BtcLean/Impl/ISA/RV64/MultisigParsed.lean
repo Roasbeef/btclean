@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -155,7 +155,7 @@ theorem Holding.parse
   have kind1 : readLE u.mem (sp + 84) 4 = method.toBitVec.zeroExtend 64 := by
     rw [mem1]
     exact (Segwit.puts_old (off := 84) (n := 4) rfl).trans kind
-  refine (signature_checked env frame h1 rfl (turn.sig_at env) pc1 link1 (by decide) sp1
+  refine (signature_checked env frame h1 rfl (env.sig_at turn) pc1 link1 (by decide) sp1
     (g1.trans thread) a0 ⟨a1.trans der.1, a2.trans der.2.1⟩ (by omega) boxes).bind
     fun ⟨_, r2, m2⟩ ⟨⟨⟨pc2, sp2, g2⟩, h2, spent2⟩, nil⟩ => ?_
   change Served p lib _ _
@@ -173,7 +173,7 @@ theorem Holding.parse
     (h2.paused.words.get rfl) (h2.paused.words.get rfl) (h2.paused.words.get rfl))
     fun v ⟨pc3, link3, sp3, g3, b0, b1, b2, mem3⟩ => ?_
   rw [← mem3] at h2 kind2
-  refine (signature_parsed env frame h2 rfl (turn.sig_at env) pc3 link3 (by decide) sp3
+  refine (signature_parsed env frame h2 rfl (env.sig_at turn) pc3 link3 (by decide) sp3
     (g3.trans g2) ⟨b0, b1, b2⟩ (by omega) parses).bind
     fun ⟨_, r4, m4⟩ ⟨⟨⟨pc4, sp4, g4⟩, h4, spent4⟩, bit⟩ => ?_
   change Served p lib _ _

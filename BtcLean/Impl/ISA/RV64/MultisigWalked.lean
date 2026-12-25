@@ -50,7 +50,7 @@ theorem Walked.puts (h : Walked p H I sp depth c flags start keys sigs recs src 
     (next : q.map (fun r => look r.1 st (l.lookup r.1)) = q.map (fun r => some r.2)) :
     Walked p H I sp depth c flags start keys sigs recs src cap code cost q heap := by
   obtain ⟨paused, spent⟩ := h.paused.puts frame mem cover (by decide) next
-  exact ⟨paused, h.tables.spent h.paused spent (.frame (by decide)),
+  exact ⟨paused, h.tables.spent h.paused.lower spent (.frame (by decide)),
     h.coded.spent h.paused.frame.held spent (.one (by decide))⟩
 
 /-- A call that changes only its argument slots. -/
@@ -61,7 +61,7 @@ theorem Walked.call (h : Walked p H I sp depth c flags start keys sigs recs src 
     Walked p H I sp depth c flags start keys sigs recs src cap code (cost + more) l heap := by
   have paused := h.paused.call (rs := []) frame spent inner (by omega)
     (fun _ no => by cases no) (fun _ _ _ no => by cases no) fun _ no => by cases no
-  exact ⟨paused, h.tables.spent h.paused spent (.frame fits),
+  exact ⟨paused, h.tables.spent h.paused.lower spent (.frame fits),
     h.coded.spent h.paused.frame.held spent (.one (by omega))⟩
 
 /-- A call of a proved function whose frame base lies `k` bytes lower. -/
