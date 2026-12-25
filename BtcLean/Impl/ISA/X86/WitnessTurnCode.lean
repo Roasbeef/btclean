@@ -87,7 +87,7 @@ theorem asks_start {entry wit cap : Word} {count : Nat} (F : Held L vm l)
     (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (code : Linked p I start (step, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (step + word 1095) sp g s) (r0 : s.regs 0 = 0)
-    (inside : v.input < v.size ∧ v.size < 2 ^ 60)
+    (inside : v.input < v.size ∧ v.size < 2 ^ 62)
     (slot : Span p.readable (v.inputs + word (8 * v.input)) 8 ∧
       readLE s.mem (v.inputs + word (8 * v.input)) 8 = entry)
     (record : Span p.readable (entry + 64) 24 ∧

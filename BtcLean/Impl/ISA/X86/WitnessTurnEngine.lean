@@ -1,8 +1,7 @@
 import BtcLean.Impl.ISA.LoopAltstack
 import BtcLean.Impl.ISA.LoopEngineArea
+import BtcLean.Impl.ISA.LoopProgram
 import BtcLean.Impl.ISA.LoopSpared
-import BtcLean.Impl.ISA.LoopWitnessProgram
-import BtcLean.Impl.ISA.LoopWitnessSent
 import BtcLean.Impl.ISA.X86.LoopBoard
 import BtcLean.Impl.ISA.X86.LoopNextCode
 import BtcLean.Impl.ISA.X86.PayToHashEngine
@@ -44,40 +43,36 @@ structure Closed (j : Job) (w : Turn) (heap : Memory) (v : View) (items : List I
     j.pl.vm j.pl.main (v.fields j.pl.main)
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {vm main : Word} {I : Word → Prop}
-  {m heap : Memory} {cost n i limit : Nat} {j : Job} {w : Turn} {v : View}
-  {table entry wit cap data room mark : Word} {items : List Item} {program : List UInt8}
+  {m heap : Memory} {cost n i cap room : Nat} {j : Job} {w : Turn} {v : View}
+  {table wit prog mark : Word} {items : List Item} {program : List UInt8}
 
 /-- The fields of the engine at the end of the script. The main stack has `k`
 items. -/
-def viewOf (j : Job) (heap : Memory) (table mark data room : Word) (n i limit length k : Nat) :
-    View where
+def viewOf (j : Job) (heap : Memory) (mark prog : Word) (i cap length k : Nat) : View where
   flags := Spend.flagWord j.ctx.flags
-  inputs := table
-  size := n
+  inputs := readLE heap (j.pl.vm + word 16) 8
+  size := (readLE heap (j.pl.vm + word 24) 8).toNat
   input := i
   mark := mark
   list := j.pl.table
   count := j.pl.count
-  limit := limit
+  limit := cap
   index := j.pl.index
   ordinal := readLE heap (j.pl.vm + word 160) 8
   counted := readLE heap (j.pl.vm + word 376) 8
   items := k
-  data := data
+  data := prog
   length := length
-  room := room
+  room := readLE heap (j.pl.vm + word 408) 8
 
 /-- The end of a script of a spend with a witness program, after Step has cleared the
 altstack. -/
 theorem programs (h : Ready (j.under 256) w m)
     (version : readLE m (j.pl.vm + 80) 2 = 0) (marked : readLE m (j.pl.vm + 82) 1 = mark)
-    (P : Programmed j.p w.I m j.pl.vm data room limit program)
-    (T : SentAt j.p w.I m j.pl.vm table entry wit cap n i items) (tap : j.pl.tap = 0)
+    (A : ProgramAt j w i prog program wit items room cap m) (tap : j.pl.tap = 0)
     (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) :
-    Programmed j.p w.I heap j.pl.vm data room limit program ∧
-      ∃ its, Closed j w heap (viewOf j heap table mark data room n i limit program.length
-        its.length) its := by
+    ∃ its, Closed j w heap (viewOf j heap mark prog i cap program.length its.length) its := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   obtain ⟨same, list, fields⟩ : (∀ x, w.I x → heap x = m x) ∧
@@ -105,29 +100,25 @@ theorem programs (h : Ready (j.under 256) w m)
     have : w.st.stack.length + w.st.altStack.length ≤ 1000 := h.small
     rw [eq, List.length_map] at this
     omega
-  have P' := P.kept (fun x mem => ⟨mem, same x mem⟩) (heap := heap) fun off mem => by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl
-    · exact part (off := 128) 16 8 list (by decide) (by decide)
-    · exact part (off := 384) 0 8 fields (by decide) (by decide)
-    · exact part (off := 384) 8 8 fields (by decide) (by decide)
-    · exact part (off := 384) 16 8 fields (by decide) (by decide)
-    · exact part (off := 384) 24 8 fields (by decide) (by decide)
-  have holds : Segwit.Holds heap j.pl.vm ((viewOf j heap table mark data room n i limit
-      program.length its.length).fields j.pl.main) := by
+  have whole (x : Word) : word x.toNat = x := by
+    rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have holds : Segwit.Holds heap j.pl.vm ((viewOf j heap mark prog i cap program.length
+      its.length).fields j.pl.main) := by
     simp only [Segwit.Holds, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
       and_true]
     exact ⟨(fixed low 0 4 (by decide)).trans
-        ((congrArg (readLE m · 4) (BitVec.add_zero j.pl.vm)).trans e.flags),
-      (fixed low 16 8 (by decide)).trans T.inputs, (fixed low 24 8 (by decide)).trans T.size,
-      (fixed low 72 8 (by decide)).trans T.input, (fixed low 80 2 (by decide)).trans version,
-      (fixed low 82 1 (by decide)).trans marked,
+        ((congrArg (readLE m · 4) (BitVec.add_zero j.pl.vm)).trans e.flags), rfl, (whole _).symm,
+      (fixed low 72 8 (by decide)).trans A.input.index.2.1,
+      (fixed low 80 2 (by decide)).trans version, (fixed low 82 1 (by decide)).trans marked,
       (part (off := 128) 0 8 list (by decide) (by decide)).trans e.scripts.1,
-      (part (off := 128) 8 8 list (by decide) (by decide)).trans e.scripts.2, P'.limit,
+      (part (off := 128) 8 8 list (by decide) (by decide)).trans e.scripts.2,
+      (part (off := 128) 16 8 list (by decide) (by decide)).trans A.free.header,
       (part (off := 128) 24 8 list (by decide) (by decide)).trans e.index.1, rfl,
       (fixed (b := 288) (n := 8) (.tail _ (.head _)) 0 8 (by decide)).trans e.main.1, st.1,
       (fixed (b := 304) (n := 24) (.tail _ (.tail _ (.head _))) 0 8 (by decide)).trans e.main.2,
-      none, rfl, P'.version, P'.pointer, P'.size, P'.room,
+      none, rfl, (part (off := 384) 0 8 fields (by decide) (by decide)).trans A.fields.2.2,
+      (part (off := 384) 8 8 fields (by decide) (by decide)).trans A.fields.1,
+      (part (off := 384) 16 8 fields (by decide) (by decide)).trans A.fields.2.1, rfl,
       (part (off := 384) 40 8 fields (by decide) (by decide)).trans (e.tap.trans tap)⟩
   have source : Source j.p j.H w.a m j.pl.vm 440 :=
     ⟨e.read, h.holds.engine_safe h.frame, h.holds.engine_off h.frame⟩
@@ -135,7 +126,7 @@ theorem programs (h : Ready (j.under 256) w m)
   have own {r : Word × Nat} (one : GoOwned j.p j.H w.a w.I r.1 r.2 m) :
       GoOwned j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I r.1 r.2 heap :=
     (one.callee (k := 248) h.frame (by omega) fit).after spent.grown
-  refine ⟨P', its, eq, few, st, {
+  refine ⟨its, eq, few, st, {
       whole := (source.callee (k := 248) h.frame.held (by omega) fit).grown spent.grown
       own := fun r mem => own ?_
       table := own (h.holds.owned _ (List.mem_of_getElem? (i := 5) rfl))
