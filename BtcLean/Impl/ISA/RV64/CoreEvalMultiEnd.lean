@@ -295,7 +295,7 @@ private theorem answerDone (fixed : EvalFixed p H lib S base start cell E)
       have mem := call.mem
       rw [← mem] at h copied
       have live := endCall live call
-      refine h.popCall fixed call.pc call.link (by decide) dst (endHold live) (endExtra_of live)
+      refine h.popCallWith fixed call.pc call.link (by decide) dst (endHold live) (endExtra_of live)
         endExtra_saved copied.blocks fun w pc hold extra same stage => ?_
       have live2 := endOf hold extra
       have copied2 := copied.same same.upper
@@ -327,7 +327,7 @@ private theorem answerPhase (helpers : StackHelpers p base) (answers : Answers p
   have live := endCall live call
   have mem := call.mem
   rw [← mem] at h copied opcode
-  refine .code path (h.popCall fixed call.pc call.link (by decide) dst (endHold live)
+  refine .code path (h.popCallWith fixed call.pc call.link (by decide) dst (endHold live)
     (endExtra_of live) endExtra_saved copied.blocks fun v pc hold extra same stage => ?_)
   have live := endOf hold extra
   have copied := copied.same same.upper

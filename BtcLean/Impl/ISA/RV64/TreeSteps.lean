@@ -44,6 +44,25 @@ theorem resume {l' : Fields} {t : State}
   ⟨k.pc, k.stack, k.thread, k.locals.frame, h.locals.effect.trans k.locals.effect, k.locals.holds,
     k.locals.inside, k.locals.cached⟩
 
+/-- A part of the routine that started at the current memory continues it. -/
+theorem follow {l' : Fields} {t : State} {more : Nat}
+    (h : ReadyIn top area p H sp g depth I start first a l cost s)
+    (k : ReadyIn top area p H sp g depth I start s.mem b l' more t) :
+    ReadyIn top area p H sp g depth I start first b l' (cost + more) t :=
+  ⟨k.pc, k.stack, k.thread, k.locals.frame, h.locals.effect.trans k.locals.effect, k.locals.holds,
+    k.locals.inside, k.locals.cached⟩
+
+/-- The later steps of a routine keep the known fields of an object. -/
+theorem fields {known : Fields} {t : State} {more : Nat} {l' : Fields}
+    (h : ReadyIn top area p H sp g depth I start first a l cost s)
+    (k : ReadyIn top area p H sp g depth I start s.mem b l' more t)
+    (own : GoOwned p H ⟨sp, depth, top⟩ I o N s.mem) (holds : Segwit.Holds s.mem o known)
+    (within : ∀ f ∈ known, f.1 + f.2.1 ≤ N) (inner : ∀ r ∈ area, r.1 + r.2 ≤ top) :
+    GoOwned p H ⟨sp, depth, top⟩ I o N t.mem ∧ Segwit.Holds t.mem o known :=
+  ⟨own.after k.locals.effect.grown, fun f mem =>
+    (k.locals.effect.read (own.safe.field f.1 f.2.1 (within f mem))
+      ((own.parts h.locals.frame inner).field f.1 f.2.1 (within f mem))).trans (holds f mem)⟩
+
 /-- A block that changes only the frame keeps a new object. -/
 theorem keeps {l' : Fields} {t : State}
     (h : ReadyIn top area p H sp g depth I start first a l cost s)
@@ -91,9 +110,12 @@ theorem slice
   exact ⟨.fresh frame read write free live, fun i hi was => free i hi (grown.live _ was)⟩
 
 /-- The routine moves `n` bytes to a part of a new object. -/
-theorem move
+theorem moveWith
     (h : ReadyIn top area p H sp g depth I start first btcdRV64MemmoveTrampolineBase l cost s)
-    (tools : TreeTools p lib H I start e fee most) (ret : s.regs 1 = b) (even : b &&& ~~~1 = b)
+    (moves : Moves p lib)
+    (jump : Linked p I start (btcdRV64MemmoveTrampolineBase, btcdRV64MemmoveTrampoline))
+    (code : Linked p I start (btcdRV64MemmoveBase, btcdRV64Memmove)) (ret : s.regs 1 = b)
+    (even : b &&& ~~~1 = b)
     (own : GoLocals.Fresh p H ⟨sp, depth, top⟩ I first s.mem [(o, N)])
     (dst : s.regs 10 = o + word off) (from_ : s.regs 11 = src) (size : s.regs 12 = word n)
     (fits : off + n ≤ N) (small : n < 2 ^ 64) (read : Span p.readable src n)
@@ -102,7 +124,7 @@ theorem move
       ShaReply.argument t.mem (o + word off) (word n) = ShaReply.argument s.mem src (word n) →
       (∀ i, i < off → t.mem (o + word i) = s.mem (o + word i)) → Served p lib post t) :
     Served p lib post s := by
-  refine h.hop (hopMove (tools.texts _ (by simp [treeTexts]))) fun u hu regs um => ?_
+  refine h.hop (hopMove jump) fun u hu regs um => ?_
   have frame := hu.locals.frame
   have u1 := (regs 1 (by decide)).trans ret
   have u10 := (regs 10 (by decide)).trans dst
@@ -110,8 +132,8 @@ theorem move
   have u12 := (regs 12 (by decide)).trans size
   have width : (word n).toNat = n := Nat.mod_eq_of_lt small
   have owned := (own _ (List.mem_singleton_self _)).1
-  refine tools.moves.run ⟨hu.pc, (tools.texts (btcdRV64MemmoveBase, btcdRV64Memmove)
-    (by simp [treeTexts])).now frame, by rw [u1]; exact even, by rw [u11, u12, width]; exact read,
+  refine moves.run ⟨hu.pc, code.now frame, by rw [u1]; exact even,
+    by rw [u11, u12, width]; exact read,
     by rw [u10, u12, width]; exact owned.write.field off n fits⟩ fun t reply => ?_
   have mem := reply.mem
   rw [u10, u11, u12, um] at mem
@@ -141,6 +163,21 @@ theorem move
         BitVec.toNat_ofNat]
       omega
     exact ISA.byte_same (framed _ _ gap)
+
+/-- The same move with the tools of a hash. -/
+theorem move
+    (h : ReadyIn top area p H sp g depth I start first btcdRV64MemmoveTrampolineBase l cost s)
+    (tools : TreeTools p lib H I start e fee most) (ret : s.regs 1 = b) (even : b &&& ~~~1 = b)
+    (own : GoLocals.Fresh p H ⟨sp, depth, top⟩ I first s.mem [(o, N)])
+    (dst : s.regs 10 = o + word off) (from_ : s.regs 11 = src) (size : s.regs 12 = word n)
+    (fits : off + n ≤ N) (small : n < 2 ^ 64) (read : Span p.readable src n)
+    (next : ∀ t, ReadyIn top area p H sp g depth I start first b l cost t →
+      GoLocals.Fresh p H ⟨sp, depth, top⟩ I first t.mem [(o, N)] →
+      ShaReply.argument t.mem (o + word off) (word n) = ShaReply.argument s.mem src (word n) →
+      (∀ i, i < off → t.mem (o + word i) = s.mem (o + word i)) → Served p lib post t) :
+    Served p lib post s :=
+  h.moveWith tools.moves (tools.texts _ (by simp [treeTexts])) (tools.texts _ (by simp [treeTexts]))
+    ret even own dst from_ size fits small read next
 
 /-- The routine passes a new object to TaggedHash. -/
 theorem tagged (h : ReadyIn top area p H sp g depth I start first btcdRV64TaggedHashBase l cost s)

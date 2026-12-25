@@ -81,7 +81,8 @@ theorem AtLock.fieldsAt {depth : Word} (entry : AtLock heap sp fs vm g data len 
   simp (disch := decide) only [PushContext, Plain, CleanOff, SliceAt, BitVec.add_assoc, same,
     lockIndex, nextIndex, resetCounters, DisjointRead.read_field, Scan.read_eight, size, alt, tap,
     cond, minimal, hash, witness, policy, head.1, head.2.1, head.2.2]
-  simp
+  simp only [true_and, and_true]
+  exact ⟨⟨by decide, .inr rfl⟩, by decide⟩
 
 /-- Besides the fresh tokenizer, the engine only changes at the
 script index, code separator and reset counters. -/

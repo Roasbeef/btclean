@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigBase
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigLoop
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSave
+import BtcLean.Impl.ISA.RV64.ExecuteMakerRoute
 import BtcLean.Impl.ISA.RV64.OpCheckSigEntry
 import BtcLean.Impl.ISA.RV64.OpCheckSigPaused
 import BtcLean.Impl.ISA.RV64.RecordStarting
@@ -8,8 +9,8 @@ import BtcLean.Impl.ISA.RV64.RecordStarting
 /-!
   # The RV64 CHECKSIG opcode calls the verifier constructor
 
-  For a legacy script the opcode clears two objects in its frame and calls
-  the constructor of the base verifier. This happens only for a signature
+  The opcode clears two objects in its frame and calls the constructor that
+  the engine selects. This happens only for a signature
   that is not empty.
 
   Checked claims:
@@ -37,7 +38,7 @@ theorem Entry.start (entry : Entry a.sp c sig.length s)
     (paused : Paused p H S V E a c flags script sig key spent m s.mem)
     (frame : Frame p H S V E a c script sig key) (filled : sig ≠ []) :
     CheckedArrives p s (fun t =>
-      Starting btcdRV64NewBaseSigVerifierBase (btcdRV64OpcodeCheckSigBase + 1728)
+      Starting (makerBase c.witness) (makerBack c.witness)
         (a.callee 288 (a.depth - 288) 616) 288 c.thread c.vm c.slices key.length sig.length t ∧
       Paused p H S V E a c flags script sig key spent m t.mem) := by
   have held := frame.place.held
@@ -59,11 +60,11 @@ theorem Entry.start (entry : Entry a.sp c sig.length s)
     rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   obtain ⟨t, path, tpc, tsp, tg, tvm, t0, t1, t2, t5, t6, tmem⟩ :=
-    selectLegacyWith (r := s.regs) (vm := c.vm) (bits := flagWord flags)
+    selectVerifier (r := s.regs) (vm := c.vm) (bits := flagWord flags)
       (paused.env.code _ opcode).2 ex entry.engine (paused.env.engine.mono fun _ h => h.read)
-      lined.2.2 paused.env.legacy.1
+      lined.2.2 paused.env.route.1
       (by rw [show c.vm + 0 = c.vm from BitVec.add_zero _]; exact paused.env.flags.2)
-      (flagWord_separator flags) paused.env.legacy.2 (by
+      (flagWord_separator flags) paused.env.route.2 (by
         rw [entry.slice.2.1]
         intro nil
         have eq := congrArg BitVec.toNat nil
@@ -76,15 +77,14 @@ theorem Entry.start (entry : Entry a.sp c sig.length s)
     (write.field 432 288 (by decide)) (even 432 (by decide)) tpc
     (by rw [t6, entry.stack, BitVec.add_assoc]; rfl) (by rw [t5, entry.stack]; rfl)
   have upaused := tpaused.write frame uframed (by decide) (by decide)
-  obtain ⟨v, route, vpc, vregs, v5, v6, vmem⟩ := nextVerifier (r := u.regs) (vm := c.vm)
+  obtain ⟨v, route, vpc, vregs, v5, v6, vmem⟩ := nextMaker (r := u.regs) (vm := c.vm)
     (upaused.env.code _ opcode).2 ex (uregs.2.2.1.trans tvm)
     (uregs.1.trans (tsp.trans entry.stack))
-    (Spend.rvSlot (upaused.env.engine.mono fun _ h => h.read) lined.2.2 (by decide) (by decide)
-      (by decide)) upaused.env.legacy.1
+    (upaused.env.engine.mono fun _ h => h.read) lined.2.2 upaused.env.route.1
   rw [show btcdRV64OpcodeCheckSigBase + 386 = u.pc from upc.symm] at route
   have vpaused : Paused p H S V E a c flags script sig key spent m v.mem := vmem ▸ upaused
-  obtain ⟨w, again, wpc, wregs, wframed⟩ := clearObject (sp := a.sp + word 736)
-    (vpaused.env.code _ opcode).2 ex (.inr rfl) (apart 736 (by decide))
+  obtain ⟨w, again, wpc, wregs, wframed⟩ := clearMaker (sp := a.sp + word 736)
+    (vpaused.env.code _ opcode).2 ex (apart 736 (by decide))
     (write.field 736 288 (by decide)) (even 736 (by decide)) vpc
     (by rw [v6, BitVec.add_assoc]; rfl) v5
   have wpaused := vpaused.write frame wframed (by decide) (by decide)
@@ -92,9 +92,10 @@ theorem Entry.start (entry : Entry a.sp c sig.length s)
   obtain ⟨r2, r27, r16, r10, r11, r12⟩ := regs
   have wtop : w.regs 2 = a.sp := r2.trans (tsp.trans entry.stack)
   obtain ⟨x, call, xpc, x1, x2, x27, x16, x10, x11, x12, x13, x14, x15, xmem⟩ :=
-    callBaseVerifier (r := w.regs) (wpaused.env.code _ opcode).2 ex wtop
+    callMaker (r := w.regs) (wpaused.env.code _ opcode).2 ex wtop
       (by simpa using read.field 0 1056 (by decide)) lined.1
-  rw [show btcdRV64OpcodeCheckSigBase + 1712 = w.pc from wpc.symm] at call
+  rw [show btcdRV64OpcodeCheckSigBase + (if c.witness then 1256 else 1712) = w.pc from
+    wpc.symm] at call
   refine ⟨x, ((((path.trans clear).trans route).trans again).trans call), {
     pc := xpc
     link := x1

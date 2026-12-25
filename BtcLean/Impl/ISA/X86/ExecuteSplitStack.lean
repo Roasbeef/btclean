@@ -81,8 +81,9 @@ theorem PushReady.splitStack
       sig pk first second t u w := by
   obtain ⟨_, read, push, _, limit⟩ := seq.singleRead
   obtain ⟨_, _, u, path, _, w, trace, _, last, post⟩ :=
-    ready.push h env images image ctx code free clear outside (by decide) bound read push limit
-  have space := PushSpace.ofReturned h env image ctx outside
+    ready.push (.of h) env images image ctx code free clear outside (by decide) bound read push
+      limit
+  have space := PushSpace.ofReturned (.of h) env image ctx outside
   have slot := space.away.storeField 24 24 (by decide)
   obtain ⟨fields, control⟩ := post.done.fields path slot (separate clear) ready.context
   obtain ⟨idx, size, _, _, tap, _⟩ := id fields

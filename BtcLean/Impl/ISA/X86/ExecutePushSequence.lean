@@ -75,7 +75,7 @@ theorem FirstPush.sequenceWith
     stage.runWith h env images image ctx code free clear outside bound
     next (by simp at depth ⊢; omega)
   exact ⟨pc, out, begin.trans run, one.trans all,
-    final.result seq (PushSpace.ofReturned h env image ctx outside) (separate clear) depth⟩
+    final.result seq (PushSpace.ofReturned (.of h) env image ctx outside) (separate clear) depth⟩
 
 /-- A first checked push on a nonempty sequence extends through
 every subsequent push. The final trace retains the full stack,

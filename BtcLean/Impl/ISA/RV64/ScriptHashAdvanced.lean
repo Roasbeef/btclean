@@ -21,7 +21,7 @@ structure Advanced (p : Permissions) (H : GoHeap) (I : Word → Prop) (m before 
     (old g vm pair main ra data index : Word) (bytes : List UInt8)
     (depth pos cap d ordinal count cost same : Nat) (t : State) : Prop where
   /-- Step checks the stack limit next. -/
-  after : PushAfter (fun x => I x ∨ H.records x) t.mem old vm main ra g data index bytes pos cap d
+  after : PushAfter (Wide H I old) t.mem old vm main ra g data index bytes pos cap d
     ordinal count t
   /-- The premises of the loop. -/
   world : World p H I t.mem old g vm pair main depth

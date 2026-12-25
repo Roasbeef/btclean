@@ -54,9 +54,10 @@ theorem Above.clear (h : Above o i) (sub : ∀ z ∈ os, z ∈ helperSlots) :
   Clear.apart (r := (E.sp + o, i)) (List.forall_mem_map.mpr fun z mem => (h.2 z (sub z mem)).spots)
 
 /-- The removal of an element keeps these slots. -/
-theorem Untouched.upper (h : Untouched E popSlots temp m heap) : Upper E m heap :=
+theorem Untouched.upper (h : Untouched E helperPopSlots temp m heap) : Upper E m heap :=
   fun o i above => h.1 o i ⟨above.1, fun z mem => above.2 z
-    ((by decide : ∀ z ∈ (18446744073709547520#64, 4096) :: popSlots, z ∈ helperSlots) z mem)⟩
+    ((by decide : ∀ z ∈ (18446744073709547520#64, 4096) :: helperPopSlots, z ∈ helperSlots)
+      z mem)⟩
 
 /-- The push gets its block from a call further down the stack. -/
 private theorem Stage.createBelow (fixed : EvalFixed p H lib S base start cell E)

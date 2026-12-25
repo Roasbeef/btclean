@@ -47,13 +47,13 @@ def EqualPath (p : Permissions) (live : Word → Prop) (m : Memory)
 
 /-- At a live OP_EQUALVERIFY, Step reaches the linked routine
 with the original stack and the exact dispatcher link. -/
-theorem PushReady.equalVerify {sigLen : Word}
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+theorem PushReady.equalVerify
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal (word count) t)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -63,7 +63,7 @@ theorem PushReady.equalVerify {sigLen : Word}
     (table : Loaded live old m btcdAMD64ExecuteTargetsBase btcdAMD64ExecuteTargets
       (UserSpan p.readable btcdAMD64ExecuteTargetsBase btcdAMD64ExecuteTargets.size)) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ v, EqualPath p live m old fs vm main (r 5) ra (r 14) (r 0) index bytes
+    ∃ v, EqualPath p live m old fs vm main bp ra g data index bytes
       pos capacity.toNat d count ordinal t v := by
   obtain ⟨tail, u, path, _, w, run, jump⟩ := ready.enterEqualVerify h env images image ctx
     code free clear outside bound charge depth op table
