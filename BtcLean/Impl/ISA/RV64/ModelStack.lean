@@ -31,7 +31,8 @@ engine that never change. -/
 def granted (x : Word) : Prop :=
   given x ∨ 0x40001b0 ≤ x.toNat ∧ x.toNat < 0x40001e8 ∨
     0x4000000 ≤ x.toNat ∧ x.toNat < 0x4000080 ∨ 0x4000120 ≤ x.toNat ∧ x.toNat < 0x4000128 ∨
-      0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160
+      0x4000130 ≤ x.toNat ∧ x.toNat < 0x4000148 ∨ 0x4000150 ≤ x.toNat ∧ x.toNat < 0x4000160 ∨
+        0x40001a0 ≤ x.toNat ∧ x.toNat < 0x40001a8
 
 /-- An input lies below the free part of the arena, or above the stack. -/
 theorem granted_place (h : granted x) :
@@ -117,7 +118,8 @@ theorem seat_owned (small : depth ≤ 2 ^ 40) (low : 0x4000000 ≤ a.toNat)
     (free : 0x4000080 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000120 ∨
       0x4000128 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000130 ∨
         0x4000148 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000150 ∨
-          0x4000160 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001b0 ∨ 0x40001e8 ≤ a.toNat) :
+          0x4000160 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001a0 ∨
+            0x40001a8 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001b0 ∨ 0x40001e8 ≤ a.toNat) :
     GoOwned permissions arena.strict (seat depth) granted a n b.memory where
   read := interval (by omega) fun _ _ _ => trivial
   write := interval (by omega) fun x down up => show 0x4000000 ≤ x.toNat by omega
