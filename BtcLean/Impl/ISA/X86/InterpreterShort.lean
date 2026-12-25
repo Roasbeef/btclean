@@ -27,6 +27,15 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {k j n o room cap : Nat} {last : List UInt8} {rows : List StackRow} {u : State}
   {post : State → Prop}
 
+/-- A stack has at most one element or two at its top. -/
+theorem two_rows (rows : List StackRow) :
+    rows.length ≤ 1 ∨ ∃ front second row, rows = front ++ [second] ++ [row] := by
+  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
+  · exact .inl (by simp)
+  rcases List.eq_nil_or_concat' front with rfl | ⟨front, second, rfl⟩
+  · exact .inl (by simp)
+  · exact .inr ⟨front, second, row, rfl⟩
+
 /-- One operand is missing. -/
 theorem missingOne (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + j) u.mem n old room last out cap [] [])
@@ -43,8 +52,9 @@ theorem missingOne (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨-, t, path, failed⟩ := shortOne linked room' o place top frame
     (h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])) read h.stack.first
     (h.stack.last.trans (by simp)) (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
-    (h.cells (320#64, 8, 0) (by simp [EvalCall.cells]))
-    (h.cells (328#64, 8, 0) (by simp [EvalCall.cells])) fixed.errSome write (f := f) (fs := fsV)
+    (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
+    (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome write (f := f)
+    (fs := fsV)
   exact .code path (next.next fixed h (script ▸ failed) (path.direction.trans df) (by decide))
 
 /-- At least one of two operands is missing. -/
@@ -64,8 +74,9 @@ theorem missingTwo (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨-, t, path, heap, keep, failed⟩ := shortTwo linked room' o place top frame
     (h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])) read h.stack.first
     h.stack.last few (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
-    (h.cells (320#64, 8, 0) (by simp [EvalCall.cells]))
-    (h.cells (328#64, 8, 0) (by simp [EvalCall.cells])) fixed.errSome write (f := f) (fs := fsV)
+    (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
+    (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome write (f := f)
+    (fs := fsV)
   exact .code path (next.next fixed (h.changes fixed keep (by decide) (by decide))
     (script ▸ failed) (path.direction.trans df) (by decide))
 

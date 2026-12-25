@@ -130,7 +130,8 @@ theorem readFirst (ret : Returned p live respond old fs vm pair main alt r f m s
   obtain ⟨token, rest, u, parsed, tail, path⟩ :=
     readOpcode (fs := fs) (f := flags) access (images.method.after keep).1 (image.next.after keep).1
       top bp engine lo hi (by rw [thread, keep _ _ image.guard image.apart]; exact image.room)
-      idx (count.trans (scriptCount_first valid).symm) (.first valid) input nonempty (by omega) ctx.fits ctx.limit (by simpa using ctx.valid)
+      idx (count.trans (scriptCount_first valid).symm) (.first valid) input nonempty (by omega)
+        ctx.fits ctx.limit (by simpa using ctx.valid)
       op prev charged
   obtain ⟨calls, err⟩ := path.saved (m := s.mem) (ra := ra) (bp := r 5) rfl access.apart
   refine ⟨token, rest, parsed, tail, initial, u, run.trans path.trace, _, run, original, path,

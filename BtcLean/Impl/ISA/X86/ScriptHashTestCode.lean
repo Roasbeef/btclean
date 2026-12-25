@@ -114,7 +114,8 @@ theorem programReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   simp only [Piece.image] at linked ex
   rw [show verifyEntry + 1827 = Piece.program.base + 36 by decide]
   x86_steps 1 linked ex room [frame, value, hash]
-  x86_steps 1 linked ex room [frame, value, hash, zeroResult, ↓reduceIte]
+  have low : BitVec.truncate 8 0#64 = 0#8 := rfl
+  x86_steps 1 linked ex room [frame, value, hash, low, zeroResult, ↓reduceIte]
   have one : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64
       (BitVec.truncate 32 1#64))) == 0#64) = true := by decide
   x86_steps 1 linked ex room [frame, hash, one, ↓reduceIte]

@@ -40,7 +40,7 @@ theorem deletePattern (ses : Session p H lib S base fs) (frame : StackFrame S 41
       Extended H S base u.mem v.mem rest (deleteRanges sp script data cap) k script d c
         (findAndDelete code pat) → Served p lib post v) :
     Served p lib post u := by
-  have lim : heapLimit = 32768 := rfl
+  have lim : heapLimit = 49152 := rfl
   have most : code.length ≤ 32768 := by unfold slack at limit; omega
   have room := frame.room ses (by decide)
   have input : DeleteInput H S base u.mem (scriptBlocks data cap ++ rest) sp script data cap code :=

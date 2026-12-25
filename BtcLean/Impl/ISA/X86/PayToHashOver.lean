@@ -63,7 +63,7 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
     (list : v.count = word 3) (clean : v.flags.getLsbD 5 = false)
     (items : v.items = n + 1) (few : n < 1000)
     (top : ItemAt p H ⟨sp, depth, layout.top⟩ vm s.mem (main + word (24 * n)) ptr cap
-      (Bool.item bit)) (far : DisjointRead vm 440 ptr (Bool.item bit).length)
+      (Bool.item bit)) (far : Clear (movedWords vm) ptr (Bool.item bit).length)
     (heap : H.charge 24 + H.charge 24 ≤ H.room s.mem) :
     Served p lib (Ends bp ra sp g bit) s := by
   have user := image.user
@@ -71,17 +71,19 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
   have loop := image.code (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop) (by simp [texts])
   have execute := image.code (btcdAMD64ExecuteBase, btcdAMD64Execute) (by simp [texts])
   have check := image.code (Check.here, btcdAMD64CheckErrorCondition) (by simp [texts])
-  have b : Stage p H layout [(vm, 440)] sp g depth I start s.mem (links sp vm bp ra) 0 s.mem :=
+  have b : Stage p H layout (movedWords vm) sp g depth I start s.mem (links sp vm bp ra) 0 s.mem :=
     ⟨f, .refl⟩
-  refine (close_run image calls b e (.head _) (by omega) run r0 (by omega) last (by omega)).bind
+  refine (close_run held_links image calls b e (fun _ mem => mem) (by omega) run r0 (by omega) last
+      (by omega)).bind
     fun t ⟨run, b, e⟩ => ?_
   change Served p lib _ t
-  refine .block (finish b.rebase e (.head _) code user run index) fun u ⟨run, u2, c, e⟩ => ?_
-  refine .block (Tail.last c e (.head _) code user run u2 (n := 3) rfl list (by decide))
+  refine .block (finish held_links b.rebase e (fun _ mem => mem) code user run index) fun u
+      ⟨run, u2, c, e⟩ => ?_
+  refine .block (Tail.last c e (fun _ mem => mem) code user run u2 (n := 3) rfl list (by decide))
     fun w ⟨run, c, e⟩ => ?_
   have b := b.join c
-  have slot : DisjointRead vm 440 (main + word (24 * n)) 24 :=
-    e.apart.flip.field (24 * n) 24 (by omega)
+  have slot : Clear (movedWords vm) (main + word (24 * n)) 24 :=
+    moved_clear (e.apart.flip.field (24 * n) 24 (by omega))
   have top := top.past b slot far
   have top : ItemAt p H ⟨sp + word 256, depth + 256, outer.top⟩ vm w.mem (main + word (24 * n))
       ptr cap (Bool.item bit) :=
@@ -100,7 +102,7 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
   have inside := e.enter high at_ inner tall
   refine (check_run (main := main) (n := n) (final := true) (cap := 1003) (at_.enter high.frame
     check inner tall (by decide)) calls image le_rfl y0 y3 {
-      engine := .owned inside.own
+      engine := inside.whole
       taproot := field% inside 424 8 (0)
       witness := field% inside 392 8 (0)
       over := by
@@ -112,14 +114,14 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
       small := by omega }
     (inside.items (by field_mem) (by field_mem) (by omega))
     (top.enter high at_ inner tall) (by omega)).bind fun u ⟨back, u0, count, effect⟩ => ?_
-  have ⟨_, c⟩ := (show Stage p H outer [(vm, 440)] (sp + word 256) g (depth + 256) I start x.mem
+  have ⟨_, c⟩ := (show Stage p H outer (movedWords vm) (sp + word 256) g (depth + 256) I start x.mem
     (saves (sp + word 256) vm bp ra) 0 x.mem from ⟨high, .refl⟩).settle at_ (by omega) effect
     (fun q mem => by
       obtain rfl := List.mem_singleton.mp mem
-      exact ⟨_, .head _, 296, rfl, by dsimp only; decide⟩)
+      exact ⟨(vm + 296, 8), by simp, .refl _⟩)
     (fun q mem => by
       obtain rfl := List.mem_singleton.mp mem
-      exact part_owned e.own 296 8 (by decide)) (of_decide_eq_true rfl) (by decide)
+      exact e.part 296 8 (by decide)) (of_decide_eq_true rfl) (by decide)
   change Served p lib _ u
   refine .block (unwind c.kept loop user (at_.back back)) fun z ⟨run, z0, mem⟩ => ?_
   have k := c.kept

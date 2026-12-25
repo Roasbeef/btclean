@@ -99,7 +99,7 @@ theorem copyStack (fixed : VerifyFixed p H lib S base start fs R)
     (flags : (88#64, 4, R.flags) ∈ vals) (on : R.flags &&& 1#64 = 1)
     (pc : u.pc = verifyEntry + 324) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = R.sp + 18446744073709551600#64) (frame : u.regs 5 = R.sp + 752#64)
-    (r15 : u.regs 15 = R.err) (value : u.regs 0 = 1)
+    (r15 : u.regs 15 = R.err) (value : (u.regs 0).truncate 8 = 1#8)
     (next : ∀ v new cap' copies, VerifySite fs R (verifyEntry + 408) v →
       copies.map StackRow.bytes = rows.map StackRow.bytes →
       VerifyStage H S base start R mine k v.mem (vals ++ [(24#64, 4, 1)]) out cap rows new cap'

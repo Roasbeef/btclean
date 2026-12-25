@@ -91,7 +91,8 @@ theorem rise_engine (e : Engine p H ⟨sp, depth, layout.top⟩ I m vm main E)
     (h : GoFrame p H ⟨sp, depth, layout.top⟩ g I start m) :
     Engine p H ⟨sp + word 256, depth + 256, outer.top⟩ I m vm main E :=
   { e with
-    own := raise_owned h (k := 256) (show 256 < layout.top by decide) e.own
+    whole := raise_source h (k := 256) (show 256 < layout.top by decide) e.whole
+    own := fun r mem => raise_owned h (k := 256) (show 256 < layout.top by decide) (e.own r mem)
     table := raise_owned h (k := 256) (show 256 < layout.top by decide) e.table }
 
 end Tail

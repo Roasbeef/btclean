@@ -9,7 +9,7 @@ import Mathlib.Data.Finset.Range
 
   The storage contract leaves the allocator abstract. This model shows
   that the contract can be met. It has 1024 slots of 64 KiB. A slot holds a
-  block of at most 32 KiB, followed by the size of the block. A size of
+  block of at most 48 KiB, followed by the size of the block. A size of
   zero means that the slot is free. Sizes are stored relative to a given
   memory, so that the arena can start with any contents.
 
@@ -31,13 +31,13 @@ variable {ok : Word → Prop} {arena x : Word} {blank m heap : Memory} {i j k n 
 def slot (arena : Word) (i : Nat) : Word := arena + word (65536 * i)
 
 /-- The address of the size of a slot. -/
-def label (arena : Word) (i : Nat) : Word := arena + word (65536 * i + 32768)
+def label (arena : Word) (i : Nat) : Word := arena + word (65536 * i + 49152)
 
 /-- The size of the block in a slot. The record is relative to the memory
 `blank`, in which every slot is free. A size out of range counts as zero. -/
 def size (blank : Memory) (arena : Word) (m : Memory) (i : Nat) : Nat :=
   let kept := readLE m (label arena i) 8 - readLE blank (label arena i) 8
-  if i < 1024 ∧ kept.toNat ≤ 32768 then kept.toNat else 0
+  if i < 1024 ∧ kept.toNat ≤ 49152 then kept.toNat else 0
 
 /-- A byte is taken unless it is an unused byte of the arena. -/
 def Taken (blank : Memory) (arena : Word) (m : Memory) (x : Word) : Prop :=
@@ -48,7 +48,7 @@ def Taken (blank : Memory) (arena : Word) (m : Memory) (x : Word) : Prop :=
 def free (blank : Memory) (arena : Word) (m : Memory) : Finset Nat :=
   (Finset.range 1024).filter fun i => size blank arena m i = 0
 
-theorem size_le : size blank arena m i ≤ 32768 := by
+theorem size_le : size blank arena m i ≤ 49152 := by
   dsimp only [size]
   split
   · rename_i h
@@ -62,13 +62,13 @@ theorem distance {d : Nat} (small : d < 2 ^ 26) : (arena + word d - arena).toNat
 /-- The bytes of a size are never taken. -/
 theorem label_free (lt : i < 1024) (small : j < 8) :
     ¬Taken blank arena m (label arena i + word j) := by
-  have at_ : label arena i + word j = arena + word (65536 * i + 32768 + j) := by
+  have at_ : label arena i + word j = arena + word (65536 * i + 49152 + j) := by
     rw [label, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
   have most := size_le (blank := blank) (arena := arena) (m := m) (i := i)
   intro taken
   have := taken (by rw [at_, distance] <;> omega)
-  rw [at_, distance (by omega), show (65536 * i + 32768 + j) % 65536 = 32768 + j by omega,
-    show (65536 * i + 32768 + j) / 65536 = i by omega] at this
+  rw [at_, distance (by omega), show (65536 * i + 49152 + j) % 65536 = 49152 + j by omega,
+    show (65536 * i + 49152 + j) / 65536 = i by omega] at this
   omega
 
 /-- Memories that agree on the bytes that are not taken have the same
@@ -128,15 +128,15 @@ def resize (blank : Memory) (arena : Word) (m : Memory) (i n : Nat) : Memory :=
 private theorem labels_apart (one : i < 1024) (two : j < 1024) (other : j ≠ i) {b : Nat}
     (small : b < 8) : 8 ≤ (label arena j + word b - label arena i).toNat := by
   have at_ : label arena j + word b - label arena i =
-      word (65536 * j + 32768 + b) - word (65536 * i + 32768) := by
-    rw [label, label, BitVec.add_assoc, show word (65536 * j + 32768) + word b =
-      word (65536 * j + 32768 + b) by rw [word, word, word, ← BitVec.ofNat_add],
+      word (65536 * j + 49152 + b) - word (65536 * i + 49152) := by
+    rw [label, label, BitVec.add_assoc, show word (65536 * j + 49152) + word b =
+      word (65536 * j + 49152 + b) by rw [word, word, word, ← BitVec.ofNat_add],
       ← BitVec.sub_sub, BitVec.add_comm arena, BitVec.add_sub_cancel]
   rw [at_, word, word, BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
   omega
 
 /-- Only one size has changed. -/
-theorem size_resize (lt : i < 1024) (small : n ≤ 32768) :
+theorem size_resize (lt : i < 1024) (small : n ≤ 49152) :
     size blank arena (resize blank arena m i n) j = if j = i then n else size blank arena m j := by
   by_cases same : j = i
   · subst same

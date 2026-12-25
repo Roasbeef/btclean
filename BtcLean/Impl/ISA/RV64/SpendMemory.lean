@@ -1,6 +1,10 @@
 import BtcLean.Impl.ISA.PinnedMemory
 import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
+import BtcLean.Impl.ISA.RV64.GoType
+import BtcLean.Impl.ISA.RV64.SpendWit
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PushOnlyImages
@@ -8,11 +12,11 @@ import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.TokenizerTables
 
 /-!
-  # A memory for a P2SH spend in btcd on RV64
+  # A memory for a P2SH, P2WPKH or P2WSH spend in btcd on RV64
 
   The memory has the pinned code, types and tables of btcd, a transaction with
-  one input and one output, and the two scripts. Its purpose is to show that
-  the assumptions of the P2SH theorems can hold together.
+  one input and one output, the two scripts, three witness items and the cached
+  hashes. Its purpose is to show that the assumptions of the theorems can hold together.
 
   Checked claims:
   * No two of the ranges overlap, for every unlocking script of at most 10000
@@ -93,6 +97,20 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64RemoveOpcodeRawBase, btcdRV64RemoveOpcodeRaw),
     (btcdRV64BuildWitnessProgramBase, btcdRV64BuildWitnessProgram),
     (btcdRV64IsWitnessProgramBase, btcdRV64IsWitnessProgram),
+    (btcdRV64ExtractWitnessProgramInfoBase, btcdRV64ExtractWitnessProgramInfo),
+    (btcdRV64FetchInputPrevOutBase, btcdRV64FetchInputPrevOut),
+    (btcdRV64VerifyWitnessProgramBase, btcdRV64VerifyWitnessProgram),
+    (btcdRV64PayToPubKeyHashScriptBase, btcdRV64PayToPubKeyHashScript),
+    (btcdRV64GrowSliceBufTrampolineBase, btcdRV64GrowSliceBufTrampoline),
+    (btcdRV64GrowSliceBufBase, btcdRV64GrowSliceBuf),
+    (btcdRV64MoveSliceNoScanTrampolineBase, btcdRV64MoveSliceNoScanTrampoline),
+    (btcdRV64MoveSliceNoScanBase, btcdRV64MoveSliceNoScan),
+    (btcdRV64WitnessSignatureHashFuncBase, btcdRV64WitnessSignatureHashFunc),
+    (btcdRV64WriteVarBytesBase, btcdRV64WriteVarBytes),
+    (btcdRV64VerifySegwitV0Base, btcdRV64VerifySegwitV0),
+    (btcdRV64WitnessSignatureHashBase, btcdRV64WitnessSignatureHash),
+    (btcdRV64WitnessSingleOutputFuncBase, btcdRV64WitnessSingleOutputFunc),
+    (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut),
     (btcdRV64OpCheckMultiSigBase, btcdRV64OpCheckMultiSig),
     (btcdRV64StackPopIntBase, btcdRV64StackPopInt),
     (btcdRV64MakeScriptNumBase, btcdRV64MakeScriptNum)]
@@ -118,29 +136,47 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64ParsedSigPointerTypeBase, btcdRV64ParsedSigPointerType),
     (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (btcdRV64Barrier, #[0, 0, 0, 0]),
+    (btcdRV64Bytes3TypeBase, btcdRV64Bytes3Type),
+    (btcdRV64TaprootOptionsTypeBase, btcdRV64TaprootOptionsType),
+    (btcdRV64BufferTypeBase, btcdRV64BufferType),
+    (btcdRV64AnnexClosureTypeBase, btcdRV64AnnexClosureType),
+    (btcdRV64VersionClosureTypeBase, btcdRV64VersionClosureType),
+    (btcdRV64TaprootVerifierTypeBase, btcdRV64TaprootVerifierType),
+    (btcdRV64Bytes8TypeBase, btcdRV64Bytes8Type),
+    (btcdRV64Bytes4TypeBase, btcdRV64Bytes4Type),
+    (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 
 /-- The linked code, types and tables. -/
 def linked : List (Word × Array (BitVec 8)) := Digest.images ++ (code ++ data)
 
-/-- The first bytes of the goroutine, the transaction and the two scripts. The
-output of the transaction pays to the same locking script. -/
-def spend (unlocking locking : List UInt8) : List (Word × Array (BitVec 8)) :=
+/-- The first bytes of the goroutine, the transaction, the witness, the cached
+hashes and the two scripts. The output of the transaction pays to the same
+locking script. -/
+def spend (unlocking locking : List UInt8) (wit : Wit) : List (Word × Array (BitVec 8)) :=
   [(0x30000010, words [0]),
     (0x40000000, words [1, 0x40000100, 1, 1, 0x40000140, 1, 1, 0]),
     (0x40000100, words [0x40000200]),
     (0x40000140, words [0x40000300]),
     (0x40000200, words [0, 0, 0, 0, 0, 0x40010000, BitVec.ofNat 64 unlocking.length,
-      BitVec.ofNat 64 unlocking.length, 0, 0, 0, 0xffffffff]),
+      BitVec.ofNat 64 unlocking.length, 0x40000400, BitVec.ofNat 64 wit.count,
+      BitVec.ofNat 64 wit.count, 0xffffffff]),
     (0x40000300, words [5000, 0x40020000, BitVec.ofNat 64 locking.length,
       BitVec.ofNat 64 locking.length]),
     (0x40010000, octets unlocking),
-    (0x40020000, octets locking)]
+    (0x40020000, octets locking),
+    (0x40000400, words [0x40001000, BitVec.ofNat 64 wit.sig.length, BitVec.ofNat 64 wit.sig.length,
+      0x40002000, BitVec.ofNat 64 wit.key.length, BitVec.ofNat 64 wit.key.length,
+      0x40003000, BitVec.ofNat 64 wit.script.length, BitVec.ofNat 64 wit.script.length]),
+    (0x40001000, octets wit.sig),
+    (0x40002000, octets wit.key),
+    (0x40003000, octets wit.script),
+    (0x40000500, octets wit.sums)]
 
 /-- All ranges. -/
-def pieces (unlocking locking : List UInt8) : List (Word × Array (BitVec 8)) :=
-  linked ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking
+def pieces (unlocking locking : List UInt8) (wit : Wit) : List (Word × Array (BitVec 8)) :=
+  linked ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking wit
 
 /-- Each byte takes one byte. -/
 theorem octets_size {l : List UInt8} : (octets l).size = l.length := by
@@ -158,8 +194,9 @@ private theorem low_fit : ∀ a ∈ Pinned.sizes linked,
   decide +kernel
 
 /-- No two ranges overlap. -/
-theorem separate {unlocking locking : List UInt8} (one : unlocking.length ≤ 10000) :
-    Pinned.Separate (Pinned.sizes (pieces unlocking locking)) := by
+theorem separate {unlocking locking : List UInt8} {wit : Wit} (one : unlocking.length ≤ 10000) :
+    Pinned.Separate (Pinned.sizes (pieces unlocking locking wit)) := by
+  obtain ⟨count, sig, key, script, sums, sigShort, keyShort, scriptShort, full⟩ := wit
   rw [pieces, Pinned.sizes, List.map_append]
   refine List.pairwise_append.mpr ⟨low_apart, ?_, fun a mem b other => ?_⟩
   · simp only [spend, List.map_cons, List.map_nil, words_size, octets_size, opcodes_size,
@@ -173,6 +210,8 @@ theorem separate {unlocking locking : List UInt8} (one : unlocking.length ≤ 10
     simp only [spend, List.map_cons, List.map_nil, words_size, octets_size, opcodes_size,
       List.mem_cons, List.not_mem_nil, or_false, List.length_cons, List.length_nil,
       BitVec.reduceToNat] at other
-    rcases other with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only <;> omega
+    rcases other with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl <;>
+      dsimp only <;> omega
 
 end BtcLean.Impl.ISA.RV64.Example

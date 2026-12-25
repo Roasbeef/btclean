@@ -90,7 +90,8 @@ theorem relocateNull (env : GrowthInputs p live m r bias low fs canary old count
     simpa [UserSpan] using alloc.2.1.field 0 (24 * count) (by omega)
   obtain ⟨_, t, loop, last, fsOK, saved, result⟩ :=
     relocate (f := fl) (fs := fs) (i := 0) (Eval.preserve start mapped exec) exec
-      env.array.1.2.1 write (Output.narrow (alloc.apart olds) (by omega)) bound more
+      env.array.1.2.1 write (Output.narrow (alloc.apart olds) (by omega))
+      (bound.trans (by decide)) more
       ⟨fun _ _ _ => rfl, by simp⟩ (by simpa [word] using moving)
   have gap : DisjointRead (low + 16) 112 old (24 * count) :=
     Output.narrow (env.array.apart env.caller.frame).flip (by decide)

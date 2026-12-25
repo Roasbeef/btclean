@@ -128,7 +128,7 @@ theorem placeScript (fixed : VerifyFixed p H lib S base start fs R)
       exact ⟨⟨⟨pcW, tlsW, path2.direction.trans dfT, (all 4 (by decide) (by decide)).trans
         (t4.trans r4), (all 5 (by decide) (by decide)).trans (t5.trans r5),
         (all 15 (by decide) (by decide)).trans (t15.trans r15)⟩,
-        (all 12 (by decide) (by decide)).trans (t12.trans r12)⟩,
+        lowByte_eq ((all 12 (by decide) (by decide)).trans t12) r12⟩,
         (all 14 (by decide) (by decide)).trans (t14.trans r14),
         (all 6 (by decide) (by decide)).trans t6, (all 3 (by decide) (by decide)).trans t3,
         (all 13 (by decide) (by decide)).trans t13, w2,
@@ -159,7 +159,7 @@ theorem placeScript (fixed : VerifyFixed p H lib S base start fs R)
           ⟨swapGap (by decide), List.forall_mem_singleton.mpr (swapGap (by decide))⟩))
     refine .code path2 (next w (g 0) ?_ ?_)
     · exact ⟨⟨⟨pcW, tlsW, path2.direction.trans dfV, w4.trans r4V, w5.trans (v5.trans r5),
-        w15.trans (v15.trans r15)⟩, w12.trans (v12.trans r12)⟩, w14.trans (v14.trans r14), w6,
+        w15.trans (v15.trans r15)⟩, lowByte_eq (w12.trans v12) r12⟩, w14.trans (v14.trans r14), w6,
         w3.trans v3, w13.trans v13, w2, w0.trans (ite_eq_right short).symm,
         fun le => absurd le short⟩
     · rw [placeCells, heldBlocks, ite_eq_right short, ite_eq_right short]

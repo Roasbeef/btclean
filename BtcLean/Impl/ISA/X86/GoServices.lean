@@ -1,15 +1,18 @@
+import BtcLean.Crypto.Hash160
 import BtcLean.Impl.ISA.GoBumpAlloc
+import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
   # A Go runtime that meets the x86-64 contracts
 
-  The proof of btcd's CHECKSIG opcode assumes contracts for the Go runtime and
-  for a few library functions. This module defines one library of simple
-  functions with the same entry points. The allocator is the bump allocator, the
-  channel of small buffers is always empty, and the cryptographic calls evaluate
-  the specification.
+  The proofs of btcd's CHECKSIG opcode and of its P2SH spends assume contracts
+  for the Go runtime and for a few library functions. This module defines one
+  library of simple functions with the same entry points. The allocator is the
+  bump allocator, the channel of small buffers is always empty, and the
+  cryptographic calls evaluate the specification.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Services
@@ -68,7 +71,12 @@ if the stack pointer lies inside the arena. -/
 def skip (top sp : Word) : Nat :=
   if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
 
-/-- The reply to a call. -/
+/-- Write a list of bytes to memory. -/
+def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
+  if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
+
+/-- The reply to a call. The runtime appends one entry of 24 bytes to a list of
+two entries, and it doubles its capacity. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -97,6 +105,14 @@ def next (A : GoBump writerAssert) (s : State) : State :=
     ret s (bit (Secp256k1.Ecdsa.verifyEncoded false (arg 0 3) (arg 7 6) (arg 9 10))) 0 0 m
   else if s.pc = btcdAMD64ErrorsAsBase then
     ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 m
+  else if s.pc = btcdAMD64GrowSliceBase then
+    ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
+  else if s.pc = btcdAMD64ConcatString2Base then
+    let left := (s.regs 1).toNat
+    new (left + (s.regs 6).toNat) fun i =>
+      if i < left then m (s.regs 3 + word i) else m (s.regs 7 + word (i - left))
+  else if s.pc = btcdAMD64Hash160Base then
+    ret s 0 0 0 (lay m (s.regs 4 + 8) (Hash160.hash160 (arg 0 3)))
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/
