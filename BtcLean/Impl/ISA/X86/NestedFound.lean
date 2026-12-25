@@ -83,8 +83,9 @@ private theorem askHeld (fixed : VerifyFixed p H lib S base start fs R)
   exact site2.returned { back with kept := fun j mem => (back.kept j mem).trans (call.kept j mem) }
 
 /-- The slots of the variables that survive. -/
-private theorem heldKeep : ∀ z ∈ (16#64, 8) :: heldSlots, z ∉ [((8#64 : Word), 1), (32#64, 4), (176#64, 8)] →
-    ∀ o ∈ matchSlots, SlotsApart o z := by decide
+private theorem heldKeep : ∀ z ∈ (16#64, 8) :: heldSlots,
+    z ∉ [((8#64 : Word), 1), (32#64, 4), (176#64, 8)] →
+      ∀ o ∈ matchSlots, SlotsApart o z := by decide
 
 /-- The last variables are there before the call. -/
 private theorem nestHeld {l n cap : Nat} {a : Word} :
@@ -212,7 +213,8 @@ theorem nestedFound (fixed : VerifyFixed p H lib S base start fs R)
       exact heldKeep _ slot other o own
   have held2 := held1.after h1 fixed trailV.keeps clear
   refine next v new (after v ⟨done.site.pc, done.site.top.trans full.symm, done.site.kept,
-    done.site.tls, done.site.direction⟩) done.value done.nonzero done.bytes held2 (h1.called fixed trailV (spots_apart (by decide))
+    done.site.tls, done.site.direction⟩) done.value done.nonzero done.bytes held2
+    (h1.called fixed trailV (spots_apart (by decide))
       (fun q mem => ⟨R.range, by simp [VerifyCall.ranges], R.slots (by decide) q mem⟩) ?_
       (done.work.perm (temporary_first.symm.append_right mine))
       (List.forall_mem_cons.mpr ⟨.inl listed, fun b mem => .inr mem⟩))
