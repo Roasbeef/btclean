@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.StackNested
 import BtcLean.Impl.ISA.X86.CheckSchnorrMain
 import BtcLean.Impl.ISA.X86.HasherRoom
-import BtcLean.Impl.ISA.X86.InterpreterExecUpdate
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.X86.InterpreterTapRequest
 
 /-!
