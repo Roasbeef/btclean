@@ -33,17 +33,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine temp : List (Word × Nat)} {k l pl version cap cap' c : Nat} {rows rows' : List StackRow}
   {code program : List UInt8} {u : State} {post : State → Prop}
 
-/-- The push has at most five bytes before the data. -/
-theorem push_short (bytes : List UInt8) :
-    (Script.pushEncoding bytes).length ≤ bytes.length + 5 := by
-  unfold Script.pushEncoding
-  dsimp only
-  split
-  · simp
-  split
-  · simp
-  split <;> simp
-
 /-- The slots that the push may change. -/
 private abbrev buildSlots : List (Word × Nat) := [(18446744073709547312#64, 4304), (272#64, 32)]
 

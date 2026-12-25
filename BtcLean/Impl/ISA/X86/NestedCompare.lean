@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.NestedPush
+import BtcLean.Impl.ISA.X86.NestedRules
 
 /-!
   # The unlocking script is compared with the push on x86-64

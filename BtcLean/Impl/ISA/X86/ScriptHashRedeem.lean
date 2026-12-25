@@ -27,12 +27,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {last : Except SpendError Unit} {need : Nat}
 
-/-- The rule for a script hash, if the call ends with `last` after a true top
-of the redeem script. -/
-def hashWith (last : Except SpendError Unit) (flags : Script.Flags) (ctx : SpendContext)
-    (sig code : List UInt8) (rest : List (List UInt8)) : Except SpendError Unit :=
-  if Script.isPushOnly sig then redeemWith last flags ctx code rest else .error .sigPushOnly
-
 /-- From the push-only test to the return, for any end after a true top. -/
 theorem runHashWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)

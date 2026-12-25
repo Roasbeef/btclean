@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.NestedRules
 import BtcLean.Impl.ISA.X86.ScriptHashAccepted
 import BtcLean.Impl.ISA.X86.ScriptHashPop
 import BtcLean.Impl.ISA.X86.ScriptHashRun
@@ -89,14 +90,6 @@ structure RedeemEnds (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : 
     u.regs 3 = out + word (24 * rows.length) → u.regs 14 = out' →
     (∀ v, VerifyDone p H S base start fs R mine k (spendValue last) (spendStatus last) v →
       Served p lib post v) → Served p lib post u
-
-/-- The verdict once the redeem script is known, if the call ends with `last`
-after a true top. The rest of the stack is `rest`. -/
-def redeemWith (last : Except SpendError Unit) (flags : Script.Flags) (ctx : SpendContext)
-    (code : List UInt8) (rest : List (List UInt8)) : Except SpendError Unit :=
-  match Script.eval flags .base (ctx.signatureChecker none none) 0 code rest with
-  | .error e => .error (.script e)
-  | .ok stack => if topTrue stack then last else .error .evalFalse
 
 /-- If the redeem script is not a witness program, only the rule for an
 unexpected witness is left. -/

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.WitnessParts
 import BtcLean.Impl.ISA.HeapPoke
 import BtcLean.Impl.ISA.X86.AlignedLoad
 import BtcLean.Impl.ISA.X86.PieceTactic
@@ -20,6 +21,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashProgram
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.ISA.Core (shifted IsVersion opcodeVersion)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Core (shifted)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -32,12 +34,6 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {fs sp script data new vec dst : Word} {r : Nat → Word}
   {f : Flags} {n l i : Nat} {a b : BitVec 8}
-
-/-- The first byte is a version opcode. -/
-def IsVersion (a : BitVec 8) : Prop := a = 0 ∨ (a - 0x51).toNat ≤ 15
-
-/-- The witness version of an opcode. -/
-def opcodeVersion (a : BitVec 8) : Word := if a = 0 then 0 else a.zeroExtend 64 - 80#64
 
 /-- The size byte fits. -/
 private theorem sameSize (small : n < 2 ^ 32) (eq : b.toNat + 2 = n) :

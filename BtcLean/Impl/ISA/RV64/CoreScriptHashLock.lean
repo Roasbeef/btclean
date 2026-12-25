@@ -59,7 +59,7 @@ theorem main_slots : cellSlots (mainCells R) = [((8#64 : Word), 8), (600#64, 8),
     (680#64, 8), (688#64, 8), (696#64, 8), (704#64, 8), (712#64, 8)] := rfl
 
 /-- The execution data of the second call is prepared. -/
-private theorem prepare (services : Services p H lib S base encode pair)
+theorem prepareLock (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (h : VerifyStage H S base start R mine k u.mem (mainCells R) out cap rows out' cap' rows' temp)
     (site : VerifySite R.main (verifyEntry + 254) u)
@@ -130,7 +130,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   have yes : Script.isPayToScriptHash R.lockCode = true :=
     lock ▸ Script.isPayToScriptHash_scriptHashScript size
   have sub : ∀ v ∈ R.cells, v ∈ mainCells R := fun v mem => List.mem_cons_of_mem _ mem
-  refine prepare services fixed h site fun c regsC pcC linkC args h1 => ?_
+  refine prepareLock services fixed h site fun c regsC pcC linkC args h1 => ?_
   refine runScript services fixed spend h1 pcC (mainRegs regsC).1 linkC args (by decide)
     (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) (runnable_simple simple) few
     plain (by rw [main_slots]; decide) (by rw [main_slots]; decide)
