@@ -61,7 +61,7 @@ theorem Loaded.rehead (fixed : EvalFixed p H lib S base start cell E)
     (h : Loaded H S base start E mine k m n old room last out cap rows vs more) (some : cap ≠ 0)
     (keep : Changes (moveRanges E out cap os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)
-    (gap2 : ∀ o ∈ os, ∀ z ∈ spareSlots, SlotsApart o z)
+    (gap2 : ∀ o ∈ os, ∀ v ∈ vs, SlotsApart o v.header)
     (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520)
     (headers : ∀ i (lt : i < rest.length), HeaderOf heap (out + word (24 * i)) rest[i])
     (holds : ∀ row ∈ rest, RowHeld m row)
@@ -103,7 +103,7 @@ theorem Loaded.rehead (fixed : EvalFixed p H lib S base start cell E)
   · exact ((fixed.apart.mono (E.slots spare_fit _ (List.mem_map_of_mem
       (h.slots v own)))).mono_right (vecEnd E)).symm
   · obtain ⟨o, own', rfl⟩ := List.mem_map.mp mem'
-    exact (gap2 o own' _ (h.slots v own)).spots
+    exact (gap2 o own' v own).spots
 
 /-- One header moves to a lower place, and its old place is cleared. -/
 theorem Loaded.shift (fixed : EvalFixed p H lib S base start cell E)
@@ -150,7 +150,8 @@ theorem Loaded.shift (fixed : EvalFixed p H lib S base start cell E)
   refine h.rehead fixed (by omega) (keep.parts (List.forall_mem_cons.mpr
     ⟨⟨_, List.mem_cons_self, inner i (by omega)⟩, List.forall_mem_cons.mpr
       ⟨⟨_, List.mem_cons_self, inner j le⟩, fun r mem =>
-        ⟨r, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem), .refl⟩⟩⟩)) gap gap2 fit
+        ⟨r, List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem), .refl⟩⟩⟩)) gap
+    (fun o own v mem => gap2 o own _ (h.slots v mem)) fit
     (fun a la => ?_) (fun row mem => ?_) ?_ (by simpa using fits) (fun row mem => ?_) ?_
   · simp only [List.length_set] at la
     by_cases atJ : j = a
@@ -199,7 +200,8 @@ theorem Loaded.cut (fixed : EvalFixed p H lib S base start cell E)
   rw [List.length_append, List.length_replicate] at fits
   have none : rowBlocks (List.replicate j noRow) = [] := by
     simp [rowBlocks, StackRow.blocks, scriptBlocks]
-  refine h.rehead fixed (by omega) (keep.mono fun r mem => List.mem_cons_of_mem _ mem) gap gap2 fit
+  refine h.rehead fixed (by omega) (keep.mono fun r mem => List.mem_cons_of_mem _ mem) gap
+    (fun o own v mem => gap2 o own _ (h.slots v mem)) fit
     (fun i lt => ?_) (fun row mem => h.stage.holds row (List.mem_append_left _ mem)) end_
     (by omega) (fun row mem => h.stage.short row (List.mem_append_left _ mem)) ?_
   · have header := h.stage.headers (i := i) (by rw [List.length_append]; omega)
