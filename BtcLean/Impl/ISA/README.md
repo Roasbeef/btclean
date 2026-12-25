@@ -5869,6 +5869,14 @@ VerifyScript from entry to return, at any stack and heap address.
   for BASE and WITNESS_V0. [SimpleScript](Spend/SimpleScript.lean) allows
   data pushes, OP_DUP, OP_HASH160, OP_EQUAL, OP_EQUALVERIFY and
   OP_CHECKSIG. The script may end in a truncated push.
+* [X86.Interpreter.spendRuns](X86/InterpreterSpendOpcodes.lean) proves the
+  handlers of the opcodes that hash data or check the transaction:
+  OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_HASH160, OP_HASH256, OP_CHECKSIG,
+  OP_CHECKSIGVERIFY, OP_CHECKLOCKTIMEVERIFY and OP_CHECKSEQUENCEVERIFY. The
+  stack is arbitrary and the script may continue with any opcode. SHA-256,
+  SHA-1, RIPEMD-160 and the curve functions are contracts. Core's functions
+  [CheckLockTime](X86/InterpreterLockTimeCode.lean) and
+  [CheckSequence](X86/InterpreterSequenceCode.lean) are proved.
 * [X86.Interpreter.loopRuns](X86/InterpreterLoop.lean) follows the loop and
   [X86.Interpreter.Stage](X86/InterpreterStage.lean) describes its memory.
 * [X86.ScriptHash.runScript](X86/ScriptHashRun.lean) covers all three

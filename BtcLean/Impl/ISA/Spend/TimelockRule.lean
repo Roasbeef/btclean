@@ -58,7 +58,8 @@ variable {ctx : SpendContext} {input : TxIn} {v : Int}
 
 /-- The lock-time check of the reference. -/
 theorem checkLockTime_answer (found : ctx.input = some input) :
-    ctx.checkLockTime v = lockTimeAnswer ctx.tx.body.lockTime.toBitVec input.sequence.toBitVec v := by
+    ctx.checkLockTime v =
+      lockTimeAnswer ctx.tx.body.lockTime.toBitVec input.sequence.toBitVec v := by
   unfold SpendContext.checkLockTime lockTimeAnswer
   rw [found]
   have final : (input.sequence != 0xffffffff) = (input.sequence.toBitVec != 4294967295#32) := by

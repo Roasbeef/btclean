@@ -96,8 +96,9 @@ end Timelock
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs old out table tx cache back : Word} {E : EvalCall}
-  {g : Nat → Word} {mine os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8} {rows : List StackRow}
-  {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
+  {g : Nat → Word} {mine os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
+  {rows : List StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {flags : Script.Flags}
   {version : Script.SigVersion} {v : Int} {bit : Bool} {c : Timelock}
 
 /-- The loop continues after the opcode. -/
@@ -196,7 +197,8 @@ private theorem timelockAsk (helpers : StackHelpers p base)
   have signed : (BitVec.ofInt 64 v).toInt = v := by
     rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
   have tableAt : readLE u.mem E.checker 8 = table :=
-    (h.work.read (object.own.head 8 (by decide)) (object.away.mono_right (Part.head (by decide : 8 ≤ 40))).reads).trans
+    (h.work.read (object.own.head 8 (by decide))
+      (object.away.mono_right (Part.head (by decide : 8 ≤ 40))).reads).trans
       object.method
   have entry := methodEntry spend h.work c
   obtain ⟨-, t, path, state⟩ := site.arrives (timelockMethod (c := c) (v := v) linked room'

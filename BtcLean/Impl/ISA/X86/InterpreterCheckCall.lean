@@ -297,7 +297,7 @@ theorem Stage.check (sha : lib.Covers (CoreSha.library p))
       exact ⟨⟨E.range, by simp [EvalCall.ranges], helperPart⟩,
         ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩,
         ⟨E.range, by simp [EvalCall.ranges], E.slot 178#64 1 (by decide)⟩⟩
-  refine next v returned 
+  refine next v returned
     ⟨site.pc, site.top, fun j mem => (site.kept j mem).trans (call.kept j mem), site.tls,
       site.direction⟩ bit (full ·) ?_ ?_ ?_ stage
   · refine h.opcode fixed keep ?_

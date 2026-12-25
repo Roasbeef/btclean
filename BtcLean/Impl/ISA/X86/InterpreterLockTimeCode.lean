@@ -31,7 +31,8 @@ def TimelockDone (sp fs back : Word) (r : Nat → Word) (m : Memory) (bit : Bool
     Changes (spots sp timelockSlots) m t.mem ∧ (t.regs 0).truncate 8 = if bit then 1#8 else 0#8
 
 variable {p : Permissions} {m base : Memory} {fs sp obj num tx rows back guard : Word}
-  {r g : Nat → Word} {f : Flags} {i : Nat} {version lock sequence : BitVec 32} {v : Int} {bit : Bool}
+  {r g : Nat → Word} {f : Flags} {i : Nat} {version lock sequence : BitVec 32} {v : Int}
+  {bit : Bool}
 
 /-- An instruction that stores a condition replaces the low byte. -/
 theorem setcc_low (x : Word) (b : Bool) :

@@ -21,7 +21,8 @@ open StackBlock (spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {m base : Memory} {fs sp obj num tx rows back guard : Word}
-  {r g : Nat → Word} {f : Flags} {i : Nat} {version lock sequence : BitVec 32} {v : Int} {bit : Bool}
+  {r g : Nat → Word} {f : Flags} {i : Nat} {version lock sequence : BitVec 32} {v : Int}
+  {bit : Bool}
 
 /-- The epilogue returns the low byte of RCX. -/
 private theorem sequenceLeave (helpers : StackHelpers p m) (room : StackRoom p 65760 1856 0 sp)

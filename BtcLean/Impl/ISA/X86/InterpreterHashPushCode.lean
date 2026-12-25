@@ -87,7 +87,8 @@ theorem hashPopped (linked : Linked p m) (at_ : r 14 = vec) (read : UserSpan p.r
 
 /-- The result needs a block of its own. -/
 theorem hashRoom (wide : w = 20 ∨ w = 32) (linked : Linked p m)
-    (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : r 3 = place)
+    (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
+    (at_ : r 3 = place)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (cap : readLE m (vec + 16#64) 8 = stop) (some : place ≠ stop)
     (first : readLE m (sp + 960#64) 8 = b) (last : readLE m (sp + 968#64) 8 = b + word w)
@@ -117,7 +118,8 @@ theorem hashRoom (wide : w = 20 ∨ w = 32) (linked : Linked p m)
 
 /-- The new block goes into the header, and the copy starts. -/
 theorem hashStore (wide : w = 20 ∨ w = 32) (linked : Linked p m)
-    (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : r 3 = place) (size : r 13 = word w)
+    (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
+    (at_ : r 3 = place) (size : r 13 = word w)
     (block : r 0 = a) (write : UserSpan p.writable place 24)
     (away : DisjointRead place 24 (sp - BitVec.ofNat 64 65760) 67616)
     (first : readLE m (sp + 960#64) 8 = b) (last : readLE m (sp + 968#64) 8 = b + word w) :
@@ -151,7 +153,8 @@ theorem hashStore (wide : w = 20 ∨ w = 32) (linked : Linked p m)
 /-- The end of the element and the end of the stack are stored. The result
 is released. -/
 theorem hashPublish (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : r 3 = place)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
+    (at_ : r 3 = place)
     (block : r 0 = a) (from_ : r 13 = b) (size : r 14 = word w)
     (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)

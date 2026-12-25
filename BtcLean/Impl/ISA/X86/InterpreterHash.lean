@@ -183,7 +183,8 @@ private theorem hashPlace (wide : l = 20 ∨ l = 32)
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
   subst pcE tls
-  obtain ⟨-, w, path, heap, keep, call, count⟩ := hashRoom wide (f := f) (fs := fsV) linked room' top
+  obtain ⟨-, w, path, heap, keep, call, count⟩ := hashRoom wide (f := f) (fs := fsV) linked room'
+    top
     frame at_ vecAt readVec h.stack.stop differ vector.first end_ write
   have limit : l ≤ heapLimit := by rcases wide with rfl | rfl <;> decide
   have all : Changes ((nextPlace out rows, 24) :: spots E.sp [(18446744073709551608#64, 8)]) m
