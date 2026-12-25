@@ -50,7 +50,7 @@ theorem simpleRuns (simple : SimpleOpcode op) : OpcodeRuns 23 op := by
     · exact StackRuns.opcode id checkSigRuns
 
 /-- The storage requests of a simple script. -/
-private theorem budget {n : Nat} {code : List UInt8} (h : SimpleScript n code) :
+theorem simpleBudget {n : Nat} {code : List UInt8} (h : SimpleScript n code) :
     Budgeted SimpleOpcode (fun _ => 23) (24 * n) code := by
   induction h using SimpleScript.rule with
   | done => exact .done
@@ -73,7 +73,7 @@ theorem evalSimple (services : Services p H lib S base encode pair)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
-  evalScript (fun _ => simpleRuns) services fixed spend entry (budget simple) few
+  evalScript (fun _ => simpleRuns) services fixed spend entry (simpleBudget simple) few
     (Spend.eval_ne_invalidNumber (by rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl)
       (fun _ => SimpleOpcode.not_readsNumber) simple.budgeted) next
 

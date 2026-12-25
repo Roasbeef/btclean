@@ -14,7 +14,6 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue witnessRule redeemRule
   flagMasks)
@@ -28,7 +27,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' table tx cache dst : Word} {R : VerifyCall}
-  {mine : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
   {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8} {vals : List (Word × Nat × Word)}
@@ -201,11 +200,11 @@ private theorem prepare (services : Services p H lib S base encode pair)
 theorem runRedeem (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 24 * tokens) u.mem (heldCells R dst code.length)
+    (h : VerifyStage H S base start R mine (k + need) u.mem (heldCells R dst code.length)
       out cap rows out' cap' rows' (heldBlocks dst code.length))
     (held : HeldScript u.mem R dst code)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
-    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
+    (runs : Runnable flags ctx need code (stackItems rows)) (few : rows.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (redeemRule flags ctx R.items code (stackItems rows)))
@@ -215,7 +214,7 @@ theorem runRedeem (services : Services p H lib S base encode pair)
   rw [← spend.flagsArg] at plain
   refine prepare services fixed h held site fun c regsC pcC linkC args h1 held1 => ?_
   refine runScript services fixed spend h1 pcC (triedRegs regsC).1 linkC args (by decide)
-    (.inr (.inr rfl)) (heldInput h1 fixed held1) simple few plain
+    (.inr (.inr rfl)) (heldInput h1 fixed held1) runs few plain
     (fun o mem => runFree
       ((show ∀ o ∈ evalSlots 472#64, SlotsApart o (8#64, 8) by decide) o mem)
       ((show ∀ o ∈ evalSlots 472#64, ∀ z ∈ heldSlots, SlotsApart o z by decide) o mem))

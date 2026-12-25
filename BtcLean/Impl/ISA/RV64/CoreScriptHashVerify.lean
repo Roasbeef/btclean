@@ -6,17 +6,16 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashLock
 
   Checked claims:
   * From its entry to its return VerifyScript has the verdict and the status
-    of the reference rule, for every simple unlocking script and every
-    simple redeem script.
+    of the reference rule, for every unlocking script and every redeem
+    script whose opcodes have a proof.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript payToScriptHashScript eval_simple_length)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus flagMasks Redeemable
-  verify_firstError)
+open BtcLean.Impl.ISA.Spend (payToScriptHashScript)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus flagMasks verify_firstError)
 open CoreSpend hiding Linked
 open CoreEval
 open BtcLean.Script (SpendContext verifyScript)
@@ -26,7 +25,7 @@ open StackBlock (spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
-  {table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)} {k n tokens : Nat}
+  {table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)} {k n first need : Nat}
   {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {hash : List UInt8}
 
@@ -42,18 +41,21 @@ private theorem pushFlag (flags : Script.Flags) :
   cases flags
   decide +revert +kernel
 
-/-- The storage requests that suffice for an unlocking script of `n` tokens
-and a redeem script of `tokens` tokens. -/
-def verifyRequests (n tokens : Nat) : Nat := 24 * tokens + 1 + 24 * 3 + (n + 1) + 24 * n
+/-- The storage requests that suffice for a spend. The unlocking script needs
+`first` of them and leaves at most `n` elements. The redeem script needs
+`need`. -/
+def spendRequests (first n need : Nat) : Nat := need + 1 + 24 * 3 + (n + 1) + first
 
 /-- VerifyScript has the result of the reference rule. -/
 theorem verifyScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
-    (entry : VerifyEntry p H S base R mine (k + verifyRequests n tokens) u)
+    (entry : VerifyEntry p H S base R mine (k + spendRequests first n need) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
-    (simple : SimpleScript n R.sigCode) (few : n ≤ 1000)
-    (redeem : Redeemable flags ctx R.sigCode R.lockCode tokens)
+    (runs : Runnable flags ctx first R.sigCode [])
+    (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+      .ok stack → stack.length ≤ n) (few : n ≤ 1000)
+    (redeem : RedeemRuns flags ctx R.sigCode R.lockCode need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -63,39 +65,39 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
   rw [← spend.flagsArg] at on plain free
   rw [p2sh, ite_eq_left rfl] at on
   refine enterEval services.sha services.guards fixed entry free fun c pcC linkC regsC args h => ?_
-  rw [verifyRequests, ← Nat.add_assoc] at h
+  rw [spendRequests, ← Nat.add_assoc] at h
   refine runScript services fixed spend h pcC (mainRegs regsC).1 linkC args (by decide)
-    (.inl rfl) (h.input fixed.sig (.inl rfl)) simple (by simp) plain
+    (.inl rfl) (h.input fixed.sig (.inl rfl)) runs (by simp) plain
     (by rw [cells_slots]; decide) (by rw [cells_slots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
   have regsV := backRegs regsC back mainOwn
-  generalize first : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
+  generalize ran : Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0
     R.sigCode (stackItems []) = result at *
-  change Script.eval _ _ _ _ _ [] = _ at first
+  change Script.eval _ _ _ _ _ [] = _ at ran
   cases result with
   | error e =>
-    rw [verify_firstError first] at next
+    rw [verify_firstError ran] at next
     have linked := fixed.linked.work fixed.ses h2.work
     obtain ⟨pcU, g, m⟩ := v
     obtain rfl : pcU = verifyEntry + 224 := back.pc
     dsimp only at *
     obtain ⟨w, path, pcW, regsW, zero, same⟩ := firstFailed linked regsV value
     refine .code path (verifyExitFirst fixed (same.symm ▸ (h2.fewer (j :=
-      24 * tokens + 1 + 24 * 3 + (n + 1)))) ⟨pcW, ?_⟩ (same ▸ status) next)
+      need + 1 + 24 * 3 + (n + 1)))) ⟨pcW, ?_⟩ (same ▸ status) next)
     exact joinRegs (headRegs (headRegs (headRegs regsW))) (List.forall_mem_singleton.mpr zero)
   | ok stack =>
     obtain rfl := items stack rfl
-    have short := eval_simple_length simple (by simpa using by omega) first
-    rw [stackItems_length, List.length_nil, Nat.zero_add] at short
+    have short := bound _ ran
+    rw [stackItems_length] at short
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le short
-    have h3 : VerifyStage H S base u.mem R mine (k + 24 * tokens + 1 + 24 * 3 + rows1.length + 1)
+    have h3 : VerifyStage H S base u.mem R mine (k + need + 1 + 24 * 3 + rows1.length + 1)
         v.mem R.cells new cap1 rows1 0 0 [] [] := by
       refine VerifyStage.fewer (j := j) ?_
       convert h2 using 1
       omega
     refine copyStack fixed h3 startAbove (by rw [cells_slots]; decide) on ⟨back.pc, regsV⟩ value
       fun w new' cap' copies site copied h => ?_
-    exact runLock services fixed spend p2sh lock size first redeem (h.forget fun v mem => by
+    exact runLock services fixed spend p2sh lock size ran redeem (h.forget fun v mem => by
       simp only [mainCells, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at mem ⊢
       tauto) site copied (by omega) next
 

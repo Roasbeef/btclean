@@ -16,7 +16,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (SimpleScript payToScriptHashScript)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue flagMasks Redeemable
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue flagMasks
   verify_secondError verify_topFalse verify_hash legacyStacks_top scriptHash_empty)
 open CoreSpend hiding Linked
 open CoreEval
@@ -28,7 +28,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' table tx cache obj data ret x : Word} {R : VerifyCall}
-  {mine temp : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine temp : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
   {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {hash code : List UInt8}
@@ -111,8 +111,8 @@ theorem runLock (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
-      .ok (stackItems rows)) (redeem : Redeemable flags ctx R.sigCode R.lockCode tokens)
-    (h : VerifyStage H S base start R mine (k + 24 * tokens + 1 + 24 * 3) u.mem (mainCells R) out
+      .ok (stackItems rows)) (redeem : RedeemRuns flags ctx R.sigCode R.lockCode need)
+    (h : VerifyStage H S base start R mine (k + need + 1 + 24 * 3) u.mem (mainCells R) out
       cap rows out' cap' rows' [])
     (site : VerifySite R.main (verifyEntry + 254) u)
     (copied : rows'.map StackRow.bytes = rows.map StackRow.bytes)
@@ -132,7 +132,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   have sub : ∀ v ∈ R.cells, v ∈ mainCells R := fun v mem => List.mem_cons_of_mem _ mem
   refine prepare services fixed h site fun c regsC pcC linkC args h1 => ?_
   refine runScript services fixed spend h1 pcC (mainRegs regsC).1 linkC args (by decide)
-    (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) simple few
+    (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) (runnable_simple simple) few
     plain (by rw [main_slots]; decide) (by rw [main_slots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
   have regsV := backRegs regsC back mainOwn
@@ -145,7 +145,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   cases result with
   | error e =>
     rw [verify_secondError first second] at next
-    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := 24 * tokens + 1)) sub
+    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := need + 1)) sub
       ⟨rfl, regsV⟩ value status next
   | ok stack =>
     obtain rfl := items stack rfl
@@ -173,15 +173,15 @@ theorem runLock (services : Services p H lib S base encode pair)
       change row.bytes :: stackItems init = _ at equal
       have count := congrArg List.length copied
       simp only [List.length_map, List.length_append, List.length_singleton] at count
-      obtain ⟨simple', plain'⟩ := redeem row.bytes (stackItems init) (by
+      obtain ⟨runs, plain'⟩ := redeem row.bytes (stackItems init) (by
         rw [legacyStacks_top first second, ite_eq_left top, equal])
       rw [verify_hash p2sh bare yes (first.trans (congrArg _ equal.symm)) (equal ▸ second) top
         plain'] at next
       refine afterProgram fixed h2 ⟨pcT, regsT⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
-      exact runHash services fixed spend h site simple' (by omega) plain' next
+      exact runHash services fixed spend h site runs (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT
       rw [verify_topFalse first second (by simpa using top)] at next
-      exact leaveFalse fixed (h2.fewer (j := 24 * tokens + 1)) sub mainAbove ⟨pcT, regsT⟩ next
+      exact leaveFalse fixed (h2.fewer (j := need + 1)) sub mainAbove ⟨pcT, regsT⟩ next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

@@ -5905,13 +5905,16 @@ statements have the form of the x86-64 ones above.
   and `agree_scriptHashKeyHash` in the same module cover P2SH around P2PK
   and around P2PKH. A0 is one exactly if `scriptCheck` accepts. The status
   word is the code of the reference error.
+* `agree_scriptHashAny` in the same module is the general form. The
+  unlocking script and the redeem script may have any opcodes with a proof.
+  [Runnable](RV64/CoreEvalRunnable.lean) states this condition.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)
   and `exists_scriptHashKeyHash` in the same module start the call in one
   concrete [memory](RV64/CoreScriptHashLoadedLayout.lean) with the linked
   functions, the transaction and both scripts. No condition on the machine
   state remains.
-* [RV64.CoreScriptHash.verifyScriptHash](RV64/CoreScriptHashVerify.lean) is
-  the general form, for any simple unlocking script and redeem script.
+* [RV64.CoreScriptHash.verifyScriptHash](RV64/CoreScriptHashVerify.lean)
+  follows VerifyScript from entry to return.
   [runScript](RV64/CoreScriptHashRun.lean) covers its three EvalScript
   calls.
 * [RV64.CoreEval.evalScript](RV64/CoreEvalScript.lean) proves EvalScript
@@ -5942,5 +5945,6 @@ that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
 The P2SH rule must be active. If the witness rules are active, the redeem
-script is not a witness program. The unlocking script has at most 1000
-opcodes.
+script is not a witness program. The unlocking script leaves at most 1000
+elements. The general form excludes spends that stop at a number that is
+too long.
