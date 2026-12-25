@@ -421,6 +421,11 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .callReg 8
+    -- Core's VerifyWitnessProgram reaches the signature checker through R10.
+    if (← get).take 2 == [0xff, 0xd2] then
+      let _ ← byte
+      let _ ← byte
+      return .callReg 10
     if (← get).take 2 == [0xff, 0xd3] then
       let _ ← byte
       let _ ← byte
