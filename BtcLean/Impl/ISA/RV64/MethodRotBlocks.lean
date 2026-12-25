@@ -140,7 +140,7 @@ theorem pushes
   rv_step text run [w144, b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨h.load 144 (by decide) rfl, load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8150648 x item.ptr item.size item.room
+  rv_append code quiet text run b free main here 8150648 x item.ptr item.size item.room []
   have k' := b.stage.kept
   have w80 := rv_known% k' 80 4 ((BitVec.ofNat 32 (k + 1)).zeroExtend 64)
   have w84 := rv_known% k' 84 4 ((BitVec.ofNat 32 i).zeroExtend 64)

@@ -72,7 +72,7 @@ theorem pushes
   rv_step text run [w112, b.holds.limit, b.holds.count, b.holds.table, next_count]
   have ⟨load8, load0, load16⟩ := b.loads
   refine ⟨h.load 112 (by decide) rfl, load8, load0, load16, ?_⟩
-  rv_append code quiet text run b free main here 8149552 x item.ptr item.size item.room
+  rv_append code quiet text run b free main here 8149552 x item.ptr item.size item.room []
   have ⟨back, read⟩ := b.stage.kept.saved (link := link) (by field_mem)
   rv_step text run [back, even]
   exact ⟨read, ⟨rfl, rfl, run.thread⟩, trivial, trivial, b⟩
