@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.X86.InterpreterBranch
-import BtcLean.Impl.ISA.X86.InterpreterExecUpdate
 import BtcLean.Impl.ISA.X86.InterpreterElseCode
 import BtcLean.Impl.ISA.X86.InterpreterEndIfCode
 import BtcLean.Impl.ISA.X86.InterpreterOpcode
@@ -43,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The machine code from the offset `place` stores the status `status` and
 goes to the common exit. -/
-private def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word) : Prop :=
+def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word) : Prop :=
   ∀ {fs err altHi altLo : Word} {r : Nat → Word} {f : Flags}, Linked p m →
     StackRoom p 65760 1856 0 sp → r 4 = sp → r 5 = sp + 1840#64 →
     readLE m (sp + 152#64) 8 = err → readLE m (sp + 320#64) 8 = altLo →
@@ -52,7 +52,7 @@ private def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word
       (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err (word status)))
 
 /-- A handler that only fails agrees with an error of the reference. -/
-private theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
+theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
     (at_ : AtHandler H S base start fs E mine (k + 0) op data next s L u)
     (here : handlerPlace op.toNat = place)
     (code : Fails p place (Spend.statusCode e).toNat u.mem E.sp)

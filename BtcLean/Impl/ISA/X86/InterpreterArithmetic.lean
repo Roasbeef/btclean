@@ -13,7 +13,7 @@ import BtcLean.Impl.ISA.X86.InterpreterWithin
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
-open BtcLean.Impl.ISA.Spend (Special)
+open BtcLean.Impl.ISA.Spend (Signing Special)
 
 set_option maxRecDepth 65536
 
@@ -27,13 +27,14 @@ the binary arithmetic opcodes, and OP_WITHIN. -/
 def arithmeticOpcodes : List UInt8 :=
   smallOpcodes ++ [0x74, 0x82] ++ unaryBytes ++ binaryBytes ++ [0xa5]
 
-/-- None of them moves elements between the stacks or changes a conditional. -/
+/-- None of them moves elements between the stacks, changes a conditional or
+checks a signature. -/
 private theorem arithmeticPlain : ∀ op ∈ arithmeticOpcodes,
-    ¬Special (Script.Opcode.ofByte op) := by
+    ¬Special (Script.Opcode.ofByte op) ∧ ¬Signing (Script.Opcode.ofByte op) := by
   simp only [arithmeticOpcodes, smallOpcodes, unaryBytes, binaryBytes, List.cons_append,
     List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact id
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact ⟨id, id⟩
 
 /-- The first group pushes a constant. -/
 private theorem smallRange : ∀ op ∈ smallOpcodes,
@@ -67,6 +68,7 @@ private theorem arithmeticStack {op : UInt8} (listed : op ∈ arithmeticOpcodes)
 /-- Each of these handlers has the result of the reference and makes at most
 five requests for storage. -/
 theorem arithmeticRuns {op : UInt8} (listed : op ∈ arithmeticOpcodes) : OpcodeRuns 5 op :=
-  StackRuns.opcode (arithmeticPlain op listed) (arithmeticStack listed)
+  StackRuns.opcode (arithmeticPlain op listed).1 (arithmeticStack listed)
+    (arithmeticPlain op listed).2
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -146,7 +146,7 @@ theorem overFirstFinish : SaveFinish 768#64 overSaved overReady overFirstRegs ov
     refine enterSlice bytePart byteCode 0 linked rfl (by decide) fun code ex => ?_
     x86_steps 2 code ex room [frame, vecAt, last, stop, block, r0]
     exact ⟨by dsimp only; decide, _, .refl, by simp [put_apply, frame], by simp [put_apply],
-      ⟨by dsimp only; decide, rfl, top, fun _ _ => rfl, by simp⟩, 
+      ⟨by dsimp only; decide, rfl, top, fun _ _ => rfl, by simp⟩,
         by simp [put_apply, r0]⟩
   · rcases eq_or_ne n 1 with rfl | more
     · simp only [calleeSaved, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,

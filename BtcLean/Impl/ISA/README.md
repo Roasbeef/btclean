@@ -5857,14 +5857,32 @@ VerifyScript runs the unlocking script, the locking script and the redeem
 script. The theorems below follow the linked code of EvalScript and of
 VerifyScript from entry to return, at any stack and heap address.
 
+* [X86.ScriptHash.agree_legacy](X86/LegacyAgree.lean) covers every legacy
+  spend: any unlocking script, any locking script and, for P2SH, any redeem
+  script, with any opcodes. The P2SH and witness flags may be on or off. RAX
+  is one exactly if `scriptCheck` accepts, and the status word is the code of
+  the reference error. [LegacySpend](Spend/LegacySpend.lean) lists what it
+  excludes: witness programs while the witness flag is on, the witness flag
+  without the P2SH flag, and scripts that read an invalid number, because
+  Core reports that with a C++ exception.
+* [X86.Interpreter.everyRuns](X86/InterpreterEvery.lean) collects the proofs
+  of all 256 opcodes. [runnable_all](X86/InterpreterRunnable.lean) turns it
+  into a run of EvalScript for any script.
+* [X86.ScriptHash.verifyLegacy](X86/BareVerify.lean) and `verifyBare` in the
+  same module are the forms against `verifyScript`. The code that only bare
+  scripts reach is in [BareCode](X86/BareCode.lean) and
+  [BareEnd](X86/BareEnd.lean).
+* [X86.ScriptHash.Loaded.served_legacy](X86/LegacyLoaded.lean) starts the
+  call in one concrete memory. The allocator must have room for the requests
+  that `legacyRequests` counts.
 * [X86.ScriptHash.agree_scriptHashPubKey](X86/ScriptHashAgree.lean) and
   `agree_scriptHashKeyHash` in the same module cover P2SH around P2PK and
   around P2PKH. RAX is one exactly if `scriptCheck` accepts. The status
   word is the code of the reference error. The signature, the key and the
   script hash are arbitrary.
 * [X86.ScriptHash.verifyScriptHash](X86/ScriptHashVerify.lean) is the
-  general form. The unlocking script and the redeem script may be any
-  simple scripts.
+  general P2SH form. The unlocking script and the redeem script are any
+  scripts that EvalScript can run with a known number of storage requests.
 * [X86.Interpreter.evalScript](X86/InterpreterEval.lean) proves EvalScript
   for BASE and WITNESS_V0. [SimpleScript](Spend/SimpleScript.lean) allows
   data pushes, OP_DUP, OP_HASH160, OP_EQUAL, OP_EQUALVERIFY and
@@ -5904,11 +5922,10 @@ VerifyScript from entry to return, at any stack and heap address.
   functions that meet their contracts there.
 
 The storage functions, SHA-256, RIPEMD-160, libsecp256k1 and memcmp are
-contracts. The P2SH rule must be active. If the witness
-rules are active, the redeem script is not a witness program. No script is
-empty. The elements on the stack and the tokens of a script are together at
-most 682. The static variables of EvalScript and VerifyScript have been
-initialised by an earlier call.
+contracts. The loaded examples for P2PK and P2PKH also show an allocator
+that meets its contract. A script has at most 10,000 bytes. The static
+variables of EvalScript and VerifyScript have been initialised by an earlier
+call.
 
 ## Core CHECKSIG and P2SH spends on RV64
 
@@ -5919,9 +5936,21 @@ statements have the form of the x86-64 ones above.
   and `agree_scriptHashKeyHash` in the same module cover P2SH around P2PK
   and around P2PKH. A0 is one exactly if `scriptCheck` accepts. The status
   word is the code of the reference error.
-* `agree_scriptHashAny` in the same module is the general form. The
+* `agree_scriptHashAny` in the same module is the general P2SH form. The
   unlocking script and the redeem script may have any opcodes with a proof.
   [Runnable](RV64/CoreEvalRunnable.lean) states this condition.
+* [RV64.CoreScriptHash.verifyBare](RV64/CoreBareVerify.lean) covers locking
+  scripts that are not a script hash, with the P2SH and witness flags on or
+  off, for scripts whose opcodes have a proof. The code that only these
+  scripts reach is in [CoreBareCode](RV64/CoreBareCode.lean) and
+  [CoreBareEnd](RV64/CoreBareEnd.lean).
+* [RV64.CoreScriptHash.agree_legacy](RV64/CoreLegacyAgree.lean) covers every
+  [legacy spend](Spend/LegacySpend.lean) under the condition that all 256
+  opcodes have a proof. Some opcodes still lack one on RV64, so this theorem
+  is conditional. [served_legacy](RV64/CoreLegacyLoaded.lean) starts the call
+  in one concrete memory.
+* [RV64.CoreEval.sigAddRuns](RV64/CoreEvalSigAdd.lean) proves the handler of
+  OP_CHECKSIGADD, which fails outside tapscript.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)
   and `exists_scriptHashKeyHash` in the same module start the call in one
   concrete [memory](RV64/CoreScriptHashLoadedLayout.lean) with the linked
@@ -5958,7 +5987,6 @@ ask if a static variable has been built. Its contract covers only variables
 that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
-The P2SH rule must be active. If the witness rules are active, the redeem
-script is not a witness program. The unlocking script leaves at most 1000
-elements. The general form excludes spends that stop at a number that is
-too long.
+If the witness rules are active, neither the locking script nor the redeem
+script is a witness program. The theorems exclude spends that stop at a
+number that is too long.

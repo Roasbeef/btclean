@@ -8,13 +8,13 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
   The loader of the P2PKH proofs does not hold the functions that only the
   numeric opcodes, CHECKMULTISIG, SHA1 and the timelock opcodes call. It also
-  lacks IsPushOnly, the two jump tables and the two static numbers of the
+  lacks IsPushOnly, the two jump tables, the two static numbers of the
   arithmetic opcodes and two entries of the checker's method table. The caller
   supplies them under the loader's own segments.
 
   Checked claims:
-  * All helpers, IsPushOnly, both tables and both numbers are at their linked
-    addresses.
+  * All helpers, IsPushOnly, both tables, both numbers and the two entries of
+    the method table are at their linked addresses.
   * The fields of the transaction and of the checker stay as they are.
 -/
 

@@ -75,7 +75,7 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (on : flags.witness = true)
     (entry : VerifyEntry p H S base R mine (k + scriptRequests (need + 52) (24 * 3) n unlock) u)
-    (sig : Runnable flags ctx unlock R.sigCode [])
+    (sig : Runnable .base flags ctx unlock R.sigCode [])
     (bound : ∀ stack, eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
@@ -113,10 +113,10 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (same ▸ witnessProgram_versionZero low high)
   rw [result] at next
   rw [show k + (need + 52) = k + (need + 3) + 24 * 2 + 1 by omega] at stage
-  refine afterProgram fixed stage done.site bare fun v site h => ?_
+  refine afterProgram fixed stage done.site (fun _ => bare) fun v site h => ?_
   refine afterHash fixed h site yes fun v site h => ?_
   refine runHashWith services fixed spend h site
-    (runnable_simple (same ▸ versionZero_simple high)) (by
+    (fun _ => runnable_simple (same ▸ versionZero_simple high)) (by
       rw [List.length_append, List.length_singleton] at count
       omega) (fun stack third => ?_) next
   rw [same] at first third ⊢

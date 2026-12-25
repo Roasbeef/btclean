@@ -187,36 +187,13 @@ private theorem acceptWitness (fixed : VerifyFixed p H lib S base start fs R)
       (fs := fsU) (fixed.linked.work fixed.ses h.work) room r5 (h.cells (88#64, 4, R.flags) (by
         simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells])) clean b0 b1
     have dfT := path.direction.trans df
-    obtain ⟨pcU, g, f', m', fs'⟩ := t
-    dsimp only at *
-    subst pcT tlsT same
-    obtain ⟨names, trail, -⟩ := h.trail
-    have gap : Clear R.ranges R.witness 16 :=
-      Clear.apart (r := (R.witness, 16)) fixed.witnessClear
-    have w0 := trail.keeps.read (fixed.witnessOwned.head 8 (by decide))
-      (by simpa using gap.field 0 8 (by decide))
-    have w1 := trail.keeps.read (fixed.witnessOwned.field 8 8 (by decide))
-      (gap.field 8 8 (by decide))
-    obtain ⟨-, w, path2, pcW, tlsW, ⟨w4, w5, w15⟩, x0, x2, w12, same⟩ := witnessTest (f := f')
-      (fs := fs') (fixed.linked.work fixed.ses h.work) room (t5.trans r5)
-      (h.cells (8#64, 1, 0) (by simp [heldCells, placeCells, swapCells, ruleCells]))
-      (h.cells (80#64, 8, R.witness) (by
-        simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells]))
-      fixed.witnessRead w0 w1
-    have late := h.forget fun v mem => heldLeave v
-      (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))
-    refine .code (path.trans path2) ?_
-    have site (pc : Word) (at_ : w.pc = pc) : VerifySite fs' R pc w := ⟨at_, tlsW,
-      path2.direction.trans dfT, w4.trans (t4.trans r4), w5.trans (t5.trans r5),
-      w15.trans (t15.trans r15)⟩
-    by_cases empty : R.items = []
-    · exact leaveAccept fixed (same.symm ▸ late)
-        (site _ (pcW.trans (ite_eq_left (fixed.witnessEmpty.mpr empty)))) (x0.trans t0)
-        (x2.trans t2) (lowByte_eq (w12.trans t12) r12) fun v done =>
-          next v (fun _ => done) fun some => absurd empty some
-    · exact leaveWitness fixed (same.symm ▸ late)
-        (site _ (pcW.trans (ite_eq_right (mt fixed.witnessEmpty.mp empty)))) (x0.trans t0)
-        (x2.trans t2) fun v done => next v (fun none => absurd none empty) fun _ => done
+    exact .code path (leaveTested fixed (same.symm ▸ h)
+      (by simp [heldCells, placeCells, swapCells, ruleCells])
+      (by simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells])
+      (fun v mem => heldLeave v (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem)))
+      ⟨pcT, tlsT, dfT, t4.trans r4, t5.trans r5, t15.trans r15⟩ t0 t2 (lowByte_eq t12 r12)
+      (fun empty v done => next v (fun _ => done) fun some => absurd empty some)
+      fun some v done => next v (fun none => absurd none some) fun _ => done)
   obtain ⟨pc, r, f, m, fsU⟩ := u
   obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
   dsimp only at *

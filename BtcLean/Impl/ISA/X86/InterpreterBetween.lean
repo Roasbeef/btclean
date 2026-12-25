@@ -1,5 +1,5 @@
+import BtcLean.Impl.ISA.Core.ExecHeld
 import BtcLean.Impl.ISA.Spend.OpcodeRule
-import BtcLean.Impl.ISA.X86.InterpreterExecHeld
 import BtcLean.Impl.ISA.X86.InterpreterLayout
 
 /-!

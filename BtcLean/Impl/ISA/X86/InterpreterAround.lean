@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.VersionCode
 import BtcLean.Impl.ISA.X86.InterpreterResume
 import BtcLean.Impl.ISA.X86.InterpreterServices
 import BtcLean.Impl.ISA.X86.InterpreterTimelockArgs
@@ -20,23 +21,10 @@ namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (versionCode versionCode_old)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Script (Context ExecState SigVersion SpendContext)
+open BtcLean.Script (Context ExecState SpendContext)
 open BtcLean.Secp256k1 (Point)
-
-/-- The signature version in Core's encoding. -/
-def versionCode : SigVersion → Word
-  | .base => 0
-  | .witnessV0 => 1
-  | .tapscript => 3
-
-/-- Before tapscript it is the encoding of the ECDSA check. -/
-theorem versionCode_old {version : SigVersion} (old : version.isPreTapscript = true) :
-    versionCode version = versionWord version := by
-  cases version
-  · rfl
-  · rfl
-  · cases old
 
 /-- The facts that hold during the whole call and do not mention its local
 variables. The reference context `c` describes the same call. -/

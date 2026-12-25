@@ -6,8 +6,9 @@ import BtcLean.Impl.ISA.X86.ScriptHashRules
   # The run of the locking script on RV64
 
   Checked claims:
-  * From the second EvalScript call to the return the verdict and the status
-    are the reference ones for the whole spend.
+  * If the locking script fails or leaves a false top element, the function
+    returns with the verdict and the status of the reference rule.
+  * Otherwise it goes on with the test for a witness program.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
@@ -17,7 +18,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (SimpleScript payToScriptHashScript)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue flagMasks
-  verify_secondError verify_topFalse verify_hash legacyStacks_top scriptHash_empty)
+  verify_secondError verify_topFalse)
 open CoreSpend hiding Linked
 open CoreEval
 open BtcLean.Script (SpendContext verifyScript)
@@ -28,7 +29,7 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' table tx cache obj data ret x : Word} {R : VerifyCall}
-  {mine temp : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
+  {mine temp : List (Word × Nat)} {k cap cap' need cost : Nat} {rows rows' : List StackRow}
   {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {hash code : List UInt8}
@@ -60,21 +61,21 @@ theorem main_slots : cellSlots (mainCells R) = [((8#64 : Word), 8), (600#64, 8),
 
 /-- The execution data of the second call is prepared. -/
 theorem prepareLock (services : Services p H lib S base encode pair)
-    (fixed : VerifyFixed p H lib S base start R)
-    (h : VerifyStage H S base start R mine k u.mem (mainCells R) out cap rows out' cap' rows' temp)
+    (fixed : VerifyFixed p H lib S base start R) (slots : cellSlots vals = cellSlots (mainCells R))
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows' temp)
     (site : VerifySite R.main (verifyEntry + 254) u)
     (next : ∀ v, Regs R.main v.regs → v.pc = evalEntry → v.regs 1 = verifyEntry + 328 →
       Regs (callRegs R R.lock (R.sp + 344#64)) v.regs →
-      VerifyStage H S base start R mine k v.mem (mainCells R) out cap rows out' cap' rows' temp →
+      VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
-  have slots {os : List (Word × Nat)} {m heap : Memory}
-      (h : VerifyStage H S base start R mine k m (mainCells R) out cap rows out' cap' rows' temp)
+  have step {os : List (Word × Nat)} {m heap : Memory}
+      (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
       (keep : Changes (spots R.sp os) m heap)
       (gap : ∀ o ∈ os, ∀ z ∈ vectorSlots, SlotsApart o z)
       (fit : ∀ o ∈ os, (o.1 + 68496#64).toNat + o.2 ≤ 69216)
-      (away : ∀ o ∈ os, ∀ z ∈ cellSlots (mainCells R), SlotsApart o z) :
-      VerifyStage H S base start R mine k heap (mainCells R) out cap rows out' cap' rows' temp :=
+      (away : ∀ o ∈ os, ∀ z ∈ cellSlots vals, SlotsApart o z) :
+      VerifyStage H S base start R mine k heap vals out cap rows out' cap' rows' temp :=
     h.changes fixed keep gap fit (h.cells.changes keep (spots_apart away))
   obtain ⟨pcU, r, m⟩ := u
   obtain rfl : pcU = verifyEntry + 254 := site.pc
@@ -82,20 +83,20 @@ theorem prepareLock (services : Services p H lib S base encode pair)
   dsimp only at *
   obtain ⟨a, path, regsA, pcA, linkA, dstA, countA, keepA⟩ := lockFirst
     (fixed.linked.work fixed.ses h.work) room hold
-  have h1 := slots h keepA (by decide) (by decide) (by rw [main_slots]; decide)
+  have h1 := step h keepA (by decide) (by decide) (by rw [slots, main_slots]; decide)
   refine .code path (clearSlot services.sha fixed h1.work ⟨pcA, rfl, linkA, (mainRegs regsA).1,
     fun _ _ => rfl⟩ (by decide) dstA countA (by decide) fun v back keepV => ?_)
-  have h2 := slots h1 keepV (by decide) (by decide) (by rw [main_slots]; decide)
+  have h2 := step h1 keepV (by decide) (by decide) (by rw [slots, main_slots]; decide)
   have regsV := backRegs regsA back mainOwn
   obtain ⟨pcU, g, m1⟩ := v
   obtain rfl : pcU = verifyEntry + 276 := back.pc
   dsimp only at *
   obtain ⟨b, path, regsB, pcB, linkB, dstB, countB, keepB⟩ := lockSecond
     (fixed.linked.work fixed.ses h2.work) room regsV
-  have h3 := slots h2 keepB (by decide) (by decide) (by rw [main_slots]; decide)
+  have h3 := step h2 keepB (by decide) (by decide) (by rw [slots, main_slots]; decide)
   refine .code path (clearSlot services.sha fixed h3.work ⟨pcB, rfl, linkB, (mainRegs regsB).1,
     fun _ _ => rfl⟩ (by decide) dstB countB (by decide) fun v back keepV => ?_)
-  have h4 := slots h3 keepV (by decide) (by decide) (by rw [main_slots]; decide)
+  have h4 := step h3 keepV (by decide) (by decide) (by rw [slots, main_slots]; decide)
   have regsV := backRegs regsB back mainOwn
   obtain ⟨pcU, g, m1⟩ := v
   obtain rfl : pcU = verifyEntry + 302 := back.pc
@@ -103,20 +104,24 @@ theorem prepareLock (services : Services p H lib S base encode pair)
   obtain ⟨c, path, regsC, pcC, linkC, args, keepC⟩ := lockCall
     (fixed.linked.work fixed.ses h4.work) room regsV
   exact .code path (next c regsC pcC linkC args
-    (slots h4 keepC (by decide) (by decide) (by rw [main_slots]; decide)))
+    (step h4 keepC (by decide) (by decide) (by rw [slots, main_slots]; decide)))
 
-/-- From the second call to the return. -/
+/-- From the second call to the test for a witness program. -/
 theorem runLock (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
-    (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
+    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (slots : cellSlots vals = cellSlots (mainCells R)) (sub : ∀ v ∈ R.cells, v ∈ vals)
+    (runs : Runnable .base flags ctx cost R.lockCode (stackItems rows))
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
-      .ok (stackItems rows)) (redeem : RedeemRuns flags ctx R.sigCode R.lockCode need)
-    (h : VerifyStage H S base start R mine (k + need + 1 + 24 * 3) u.mem (mainCells R) out
-      cap rows out' cap' rows' [])
-    (site : VerifySite R.main (verifyEntry + 254) u)
-    (copied : rows'.map StackRow.bytes = rows.map StackRow.bytes)
-    (few : rows.length ≤ 1000)
+      .ok (stackItems rows))
+    (h : VerifyStage H S base start R mine (k + need + cost) u.mem vals out cap rows
+      out' cap' rows' [])
+    (site : VerifySite R.main (verifyEntry + 254) u) (few : rows.length ≤ 1000)
+    (reached : ∀ v out cap rows1, Script.eval flags .base (ctx.signatureChecker none none) 0
+        R.lockCode (stackItems rows) = .ok (stackItems rows1) →
+      topTrue (stackItems rows1) = true →
+      VerifyStage H S base start R mine (k + need) v.mem vals out cap rows1 out' cap' rows' [] →
+      VerifySite R.tested (verifyEntry + 646) v → Served p lib post v)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -124,16 +129,10 @@ theorem runLock (services : Services p H lib S base encode pair)
   have room := fixed.frame.room fixed.ses
   obtain ⟨-, -, -, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at plain
-  have simple : SimpleScript 3 R.lockCode := lock ▸ Spend.scriptHashScript_simple size
-  have bare : Script.witnessProgram? R.lockCode = none :=
-    lock ▸ Script.witnessProgram?_scriptHashScript hash
-  have yes : Script.isPayToScriptHash R.lockCode = true :=
-    lock ▸ Script.isPayToScriptHash_scriptHashScript size
-  have sub : ∀ v ∈ R.cells, v ∈ mainCells R := fun v mem => List.mem_cons_of_mem _ mem
-  refine prepareLock services fixed h site fun c regsC pcC linkC args h1 => ?_
+  refine prepareLock services fixed slots h site fun c regsC pcC linkC args h1 => ?_
   refine runScript services fixed spend h1 pcC (mainRegs regsC).1 linkC args (by decide)
-    (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) (runnable_simple simple) few
-    plain (by rw [main_slots]; decide) (by rw [main_slots]; decide)
+    (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) runs few
+    plain (by rw [slots, main_slots]; decide) (by rw [slots, main_slots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
   have regsV := backRegs regsC back mainOwn
   obtain ⟨pcU, g, m1⟩ := v
@@ -145,7 +144,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   cases result with
   | error e =>
     rw [verify_secondError first second] at next
-    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := need + 1)) sub
+    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := need)) sub
       ⟨rfl, regsV⟩ value status next
   | ok stack =>
     obtain rfl := items stack rfl
@@ -164,24 +163,10 @@ theorem runLock (services : Services p H lib S base encode pair)
     rw [← same] at h2
     by_cases top : topTrue (stackItems rows1) = true
     · rw [ite_eq_left (truth.mp top)] at pcT
-      have equal : stackItems rows' = stackItems rows := congrArg List.reverse copied
-      rcases List.eq_nil_or_concat rows' with rfl | ⟨init, row, rfl⟩
-      · rw [← equal, lock] at second
-        exact absurd second (scriptHash_empty size _)
-      rw [List.concat_eq_append] at h2 copied equal
-      rw [stackItems, List.map_append, List.reverse_append] at equal
-      change row.bytes :: stackItems init = _ at equal
-      have count := congrArg List.length copied
-      simp only [List.length_map, List.length_append, List.length_singleton] at count
-      obtain ⟨runs, plain'⟩ := redeem row.bytes (stackItems init) (by
-        rw [legacyStacks_top first second, ite_eq_left top, equal])
-      rw [verify_hash p2sh bare yes (first.trans (congrArg _ equal.symm)) (equal ▸ second) top
-        plain'] at next
-      refine afterProgram fixed h2 ⟨pcT, regsT⟩ bare fun v site h => ?_
-      refine afterHash fixed h site yes fun v site h => ?_
-      exact runHash services fixed spend h site runs (by omega) plain' next
+      exact reached t new cap1 rows1 rfl top h2 ⟨pcT, regsT⟩
     · rw [ite_eq_right (mt truth.mpr top)] at pcT
       rw [verify_topFalse first second (by simpa using top)] at next
-      exact leaveFalse fixed (h2.fewer (j := need + 1)) sub mainAbove ⟨pcT, regsT⟩ next
+      exact leaveFalse fixed (h2.fewer (j := need)) sub (fun z mem => mainAbove z (slots ▸ mem))
+        ⟨pcT, regsT⟩ next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash
