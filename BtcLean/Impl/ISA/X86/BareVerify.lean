@@ -19,7 +19,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashVerify
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -53,7 +53,7 @@ theorem verifyBare (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (needs : flags.witness = true → flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests 0 cost n first) u)
-    (none : flags.witness = true → Script.witnessProgram? R.lockCode = none)
+    (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (bare : flags.p2sh = false ∨ Script.isPayToScriptHash R.lockCode = false)
     (runs : Runnable .base flags ctx first R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
@@ -71,10 +71,10 @@ theorem verifyBare (services : Services p H lib S base encode pair)
     rw [p2sh] at bare
     refine runBoth services fixed spend p2sh entry runs bound few locks
       (fun v out cap rows out' cap' rows' _ done => ?_) next
-    rw [verify_bare none (.inr (bare.resolve_left (by decide))) done.first done.second
+    rw [verify_bare plain (.inr (bare.resolve_left (by decide))) done.first done.second
       done.top, witnessRule] at next
     refine afterBare fixed done.stage done.site
-      (fun active => none (by
+      (fun active => plain (by
         rw [ne_eq, witnessOff spend] at active
         simpa using active))
       (bare.resolve_left (by decide)) clean (fun fine v done => next v ?_)
@@ -111,18 +111,18 @@ theorem verifyBare (services : Services p H lib S base encode pair)
     obtain ⟨-, t, path, pcT, tlsT, t4, t5, t15, same⟩ := firstPlain (f := f) (fs := fsU)
       (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses (by decide)) r4 r5 value
       (h.cells (88#64, 4, R.flags) (by simp [startCells, VerifyCall.cells])) (by simpa using on)
-    have h1 : VerifyStage H S base u.mem R mine (k + 0 + cost) t.mem (plainCells R) out cap rows 0
-        0 [] [] := by
-      rw [same]
-      exact h.put fixed 24#64 4 (w := 0) (fun m a => (StackReads.four ..).trans (by decide))
-        (by decide) (by decide) (by
+    have h1 : VerifyStage H S base u.mem R mine (k + (0 + cost)) (storeLE 4 m (R.sp + 24#64) 0)
+        ((24#64, 4, 0) :: startCells R) out cap rows 0 0 [] [] :=
+      h.put fixed 24#64 4 (fun m a => (StackReads.four ..).trans (by decide)) (by decide)
+        (by decide) (by
           change ∀ z ∈ (56#64, 8) :: cellSlots R.cells, _
           rw [cells_slots]
           decide)
+    rw [← same, ← Nat.add_assoc] at h1
     refine .code path (runLock services fixed spend plainSlots (fun _ => List.mem_cons_of_mem _)
       (locks _ ran) ran h1 ⟨pcT, tlsT, path.direction.trans df, t4, t5, t15.trans r15⟩
       (by omega) (fun x out cap rows1 second top stage site _ _ => ?_) next)
-    rw [verify_bare none bare ran second top, witnessRule, old] at next
+    rw [verify_bare plain bare ran second top, witnessRule, old] at next
     exact afterPlain fixed stage site ((witnessOff spend).mpr old) clean next
 
 /-- The storage requests that suffice for a legacy spend. Every opcode needs
@@ -152,7 +152,7 @@ theorem verifyLegacy (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
     (needs : flags.witness = true → flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + legacyRequests R.sigCode R.lockCode) u)
-    (none : flags.witness = true → Script.witnessProgram? R.lockCode = none)
+    (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (inner : flags.witness = true → Script.isPayToScriptHash R.lockCode = true →
       ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
         R.lockCode = .ok (code :: rest) → Script.witnessProgram? code = none)
@@ -201,7 +201,7 @@ theorem verifyLegacy (services : Services p H lib S base encode pair)
     rfl
   · refine verifyBare services fixed spend needs (entryFewer entry (by
       rw [legacyRequests, runRequests, runRequests]
-      omega)) none ?_ runs bound le_rfl locks next
+      omega)) plain ?_ runs bound le_rfl locks next
     simpa [Classical.or_iff_not_imp_left] using hash
 
 end BtcLean.Impl.ISA.X86.ScriptHash

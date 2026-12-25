@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashLockCode
 import BtcLean.Impl.ISA.X86.ScriptHashRules
 import BtcLean.Impl.ISA.X86.ScriptHashRun
 import BtcLean.Impl.ISA.X86.ScriptHashTopCode
+import BtcLean.Impl.ISA.X86.ScriptHashTopState
 
 /-!
   # The run of the locking script on x86-64
@@ -146,7 +147,7 @@ theorem runLock (services : Services p H lib S base encode pair)
     refine .code path3 ?_
     by_cases top : topTrue (stackItems rows1) = true
     · rw [ite_eq_left (truth.mp top)] at pcT
-      exact reached t new cap1 rows1 second top (same.symm ▸ h2)
+      exact reached t new cap1 rows1 rfl top (same.symm ▸ h2)
         ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans w4, (reg 5 (by decide)).trans w5,
           (reg 15 (by decide)).trans (w15.trans (v15.trans c15))⟩,
           lowByte_eq (reg 12 (by decide)) w12⟩ ((reg 13 (by decide)).trans w13)

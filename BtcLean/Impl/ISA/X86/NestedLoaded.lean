@@ -119,7 +119,7 @@ theorem exists_nestedKeyHash (spent : NestedOutput coins i tx input coin tokens 
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedKeyHash functions faithful_example held
-    (room _ (by have := spent.few; unfold scriptRequests; omega)) spent size p2sh on⟩
+    (room _ (by have := spent.few; unfold scriptRequests runRequests; omega)) spent size p2sh on⟩
 
 /-- The same for P2WSH around P2PK. -/
 theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens redeem hash
@@ -132,7 +132,10 @@ theorem exists_nestedPubKey (spent : NestedOutput coins i tx input coin tokens r
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedPubKey functions faithful_example held
-    (room _ (by have := spent.few; unfold scriptRequests; omega)) spent size supplied lock
+    (room _ (by
+      have := spent.few
+      unfold scriptRequests runRequests
+      omega)) spent size supplied lock
     p2sh on⟩
 
 /-- The same for P2WSH around P2PKH. -/
@@ -147,7 +150,10 @@ theorem exists_nestedScriptKeyHash (spent : NestedOutput coins i tx input coin t
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_nestedScriptKeyHash functions faithful_example held
-    (room _ (by have := spent.few; unfold scriptRequests; omega)) spent size width supplied
+    (room _ (by
+      have := spent.few
+      unfold scriptRequests runRequests
+      omega)) spent size width supplied
     p2sh on⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

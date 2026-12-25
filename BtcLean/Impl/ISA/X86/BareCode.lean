@@ -47,9 +47,21 @@ theorem bareReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   have off : (BitVec.zeroExtend 64 (BitVec.truncate 32 flags) &&& 256#64 == 0#64) = true := by
     clear * - clean
     bv_decide
-  x86_steps 1 linked ex room [frame, word_, clean, off, beq_self_eq_true, Bool.not_true,
-    Bool.false_eq_true, ↓reduceIte]
-  sorry
+  x86_steps 1 linked ex room [frame, word_, clean, off, zeroLow, beq_self_eq_true,
+    Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  x86_steps 1 linked ex room [frame, active, first, last]
+  by_cases none : witnessFlag flags = 0#64
+  · simp only [none, zeroLow, beq_self_eq_true, ↓reduceIte]
+    exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl,
+      rfl, rfl⟩
+  · have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64
+        (BitVec.truncate 32 (witnessFlag flags)))) == 0#64) = false := by
+      simp only [witnessFlag] at none ⊢
+      clear * - none
+      bv_decide
+    simp only [none, test, Bool.false_eq_true, ↓reduceIte]
+    exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl,
+      rfl, rfl⟩
 
 /-- The first call has succeeded, and the flag for a script hash is off. -/
 theorem firstPlain (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
@@ -68,7 +80,7 @@ theorem firstPlain (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
       (BitVec.truncate 32 flags) &&& 1#64)) = 0#64 := by
     clear * - off
     bv_decide
-  x86_steps 1 linked ex room [frame, word_, low, beq_self_eq_true, ↓reduceIte]
+  x86_steps 2 linked ex room [frame, word_, low, beq_self_eq_true, ↓reduceIte]
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl⟩
 
 /-- Without both flags nothing is left to test. -/
@@ -92,6 +104,19 @@ theorem plainTest (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   x86_steps 3 linked ex room [frame, cell, stored]
   x86_steps 1 linked ex room [frame, cell, stored, beq_self_eq_true, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte]
-  sorry
+  have low : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64
+      (BitVec.truncate 32 0#64))) == 0#64) = false := by decide
+  x86_steps 1 linked ex room [frame, hash, low, Bool.false_eq_true, ↓reduceIte]
+  x86_steps 1 linked ex room [frame, hash]
+  have test : (!BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
+      (BitVec.truncate 8 (BitVec.zeroExtend 64 (BitVec.truncate 32 flags) >>> 8) &&& 1#8))) ==
+        0#64) = false := by
+    clear * - clean
+    bv_decide
+  simp only [test, Bool.false_eq_true, ↓reduceIte]
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl,
+    by dsimp only; spot_changes, ?_⟩
+  simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  stack_reads
 
 end BtcLean.Impl.ISA.X86.ScriptHash

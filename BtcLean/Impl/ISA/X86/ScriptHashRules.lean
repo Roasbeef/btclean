@@ -80,7 +80,7 @@ theorem verify_hash (p2sh : flags.p2sh = true) (bare : Script.witnessProgram? lo
 
 /-- The locking script accepts, and it is neither a witness program nor a
 script hash. The same holds if the flags do not allow these forms. -/
-theorem verify_bare (none : flags.witness = true → Script.witnessProgram? lock = none)
+theorem verify_bare (plain : flags.witness = true → Script.witnessProgram? lock = none)
     (no : flags.p2sh = false ∨ Script.isPayToScriptHash lock = false)
     (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
     (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
@@ -92,7 +92,7 @@ theorem verify_bare (none : flags.witness = true → Script.witnessProgram? lock
   rw [legacyStacks_top first second, top, skip]
   cases on : flags.witness
   · simp [bind, Except.bind]
-  · simp [none on, bind, Except.bind]
+  · simp [plain on, bind, Except.bind]
 
 /-- A script hash output has one form. -/
 theorem scriptHash_form (yes : Script.isPayToScriptHash lock = true) :

@@ -333,7 +333,8 @@ theorem afterTest (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨c3, c5, c12, c13, c14, c15⟩ := kept'
   have dfW := path2.direction.trans dfC
   exact .code (path.trans path2) (next w ⟨⟨pcW, tlsW, dfW, topW.trans full,
-    w5.trans (c5.trans frame), w15.trans (c15.trans r15)⟩, lowByte_eq (w12.trans c12) r12⟩ valueW h4)
+    w5.trans (c5.trans frame), w15.trans (c15.trans r15)⟩, lowByte_eq (w12.trans c12) r12⟩ valueW
+    h4)
 
 /-- The locking script is a script hash. -/
 theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)

@@ -237,7 +237,7 @@ theorem timelockNumber (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp
   have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
   have r0 : UserSpan p.readable vec 8 := by simpa using read.field 0 8 (by decide)
   rw [Timelock.enabled, Bool.not_eq_true'] at on
-  have differ : (out + word (24 * (count + 1)) == out) = false := 
+  have differ : (out + word (24 * (count + 1)) == out) = false :=
     Counts.differ out (by omega) (by omega)
   have some : (word (24 * (count + 1)) == 0#64) = false := by
     rw [beq_eq_false_iff_ne]
