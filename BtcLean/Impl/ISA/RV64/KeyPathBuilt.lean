@@ -151,6 +151,7 @@ theorem KeyBase.opened
     args.1.trans (by rw [h.mask]; rfl)
   exact {
     world := w
+    room := by have := h.deep; omega
     deep := h.deep
     aligned := ⟨data.engine.2.2.1, items.2.2.1⟩
     apart := items.apart cells

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.KeyPathStore
+import BtcLean.Impl.ISA.RV64.KeyPathLeft
 import BtcLean.Impl.ISA.RV64.LoopFrame
 import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
 
@@ -9,7 +9,7 @@ import BtcLean.Impl.ISA.RV64.ScriptHashSaveRun
   Taproot data and the count of the items without the annex.
 
   Checked claims:
-  * The engine then holds the object, and one item is left.
+  * The engine then holds the object, and the items without the annex are left.
   * Only the object and one field of the engine changed.
 -/
 
@@ -25,13 +25,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {m : Memory} {r : Nat → Word}
-  {sp g vm o wit data len cap : Word} {d n : Nat}
+  {sp g vm o wit data len cap : Word} {d n k : Nat}
 
 /-- The ranges that the function changes. -/
 abbrev written (vm o : Word) : List (Word × Nat) := [(o, 72), (vm + 424#64, 8)]
-
-/-- The inputs and the fields of the engine below the Taproot data. -/
-def Wide (I : Word → Prop) (vm x : Word) : Prop := I x ∨ Inner vm 424 x
 
 /-- The last of two items is an annex. -/
 structure AnnexAt (p : Permissions) (I : Word → Prop) (m : Memory) (vm wit data len cap : Word) :
@@ -44,6 +41,14 @@ structure AnnexAt (p : Permissions) (I : Word → Prop) (m : Memory) (vm wit dat
   first : Span (fun x => p.readable x ∧ Wide I vm x) data 1
   /-- This byte is the annex tag. -/
   tag : readLE m data 1 = 0x50
+
+/-- Of two items with an annex one is left. -/
+theorem AnnexAt.kept (h : AnnexAt p I m vm wit data len cap) :
+    Kept p I m vm wit 2 1 data len cap := by
+  have at_ : lastRow wit 2 = wit + 24 := rfl
+  refine .inr ⟨le_rfl, .inr ⟨rfl, ?_, h.some_, h.first, h.tag⟩⟩
+  rw [at_, BitVec.add_assoc, BitVec.add_assoc]
+  exact h.header
 
 /-- The new object with the stored annex differs only in the listed ranges. -/
 theorem opened_changes (x : Word) : Changes (written vm o) m (opened m vm o x) := by
@@ -116,10 +121,10 @@ theorem fillRun (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
       readLE m (sp + 408) 8 = word n)
     (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n))
       (rowsAligned : wit.toNat % 8 = 0)
-    (last : n = 1 ∨ n = 2 ∧ AnnexAt p I m vm wit data len cap) :
+    (last : Kept p I m vm wit n k data len cap) :
     CheckedArrives p ⟨verify + 1922, r, m⟩ fun t =>
       t.pc = verify + 2096 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
-        t.regs 12 = 1 ∧ t.regs 22 = wit ∧ Changes (written vm o) m t.mem ∧
+        t.regs 12 = word k ∧ t.regs 22 = wit ∧ t.regs 7 = 24 ∧ Changes (written vm o) m t.mem ∧
         readLE t.mem (vm + 424) 8 = o := by
   have frame : Span p.readable sp 424 := f.held.base f.held.read
   have flag : DataAccess p.readable btcdRV64Barrier 4 :=
@@ -143,26 +148,33 @@ theorem fillRun (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
       readLE (opened m vm o x) (sp + word off) 8 = readLE m (sp + word off) 8 :=
     ch.read (clearSlot f own new fits)
   have held : readLE (opened m vm o x) (vm + 424) 8 = o := Scan.read_eight _ _ _
-  rcases last with rfl | ⟨rfl, annex⟩
-  · refine CheckedArrives.next (plainRun mapped code.1 frame f.aligned top1 engine1
-      ((slot 400 (by decide)).trans slots.2.1) ((slot 408 (by decide)).trans slots.2.2)) ?_
-    rintro t ⟨pc, t2, t27, t5, t12, t22, mem⟩
-    exact ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, by rw [mem]; exact ch,
+  have low : n < 2 ^ 60 := by
+    have := rows.1
+    omega
+  have kept := last.move (m' := opened m vm o x) (rows.mono fun _ h => h.2)
+    fun span => ch.read (clearWide own new apart span)
+  have list := (slot 400 (by decide)).trans slots.2.1
+  have count := (slot 408 (by decide)).trans slots.2.2
+  rcases kept with ⟨rfl, rfl⟩ | ⟨two, kept⟩
+  · refine CheckedArrives.next (plainRun mapped code.1 frame f.aligned top1 engine1 list count) ?_
+    rintro t ⟨pc, t2, t27, t5, t12, t22, t7, mem⟩
+    exact ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, t7, by rw [mem]; exact ch,
       by rw [mem]; exact held⟩
-  have row (off : Nat) (fits : off + 8 ≤ 48) :
-      readLE (opened m vm o x) (wit + word off) 8 = readLE m (wit + word off) 8 :=
-    ch.read (clearWide own new apart ((rows.mono fun _ h => h.2).field off 8 fits))
+  have row := lastRow_span (rows.mono fun _ h => h.1) (by omega : 0 < n)
+  have even := lastRow_aligned (n := n) rowsAligned
+  rcases kept with ⟨rfl, bare⟩ | ⟨rfl, annex⟩
+  · refine CheckedArrives.next (bareRun mapped code.1 frame f.aligned top1 engine1 list count
+      ⟨two, low⟩ row even ⟨rfl, rfl⟩ (bare.imp_right fun ⟨span, tag⟩ =>
+        ⟨⟨Nat.mod_one _, span.mono fun _ h => h.1⟩, tag⟩)) ?_
+    rintro t ⟨pc, t2, t27, t5, t12, t22, t7, mem⟩
+    exact ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, t7, by rw [mem]; exact ch,
+      by rw [mem]; exact held⟩
   refine CheckedArrives.next (annexRun mapped code.1 safe frame f.aligned own.read align new.write
-    newAligned flag
-    ((ch.read (clearInput own new flagIn)).trans quiet.2) away top1 engine1 held
-    ((slot 400 (by decide)).trans slots.2.1) ((slot 408 (by decide)).trans slots.2.2)
-    (rows.mono fun _ h => h.1) rowsAligned
-    ⟨(row 24 (by decide)).trans annex.header.1, (row 32 (by decide)).trans annex.header.2.1,
-      (row 40 (by decide)).trans annex.header.2.2⟩ annex.some_
-    ⟨Nat.mod_one _, annex.first.mono fun _ h => h.1⟩
-    ((ch.read (clearWide own new apart (annex.first.mono fun _ h => h.2))).trans annex.tag)) ?_
-  rintro t ⟨pc, t2, t27, t5, t12, t22, mem⟩
-  refine ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, ?_, ?_⟩
+    newAligned flag ((ch.read (clearInput own new flagIn)).trans quiet.2) away top1 engine1 held
+    list count ⟨two, low⟩ row even annex.header annex.some_
+    ⟨Nat.mod_one _, annex.first.mono fun _ h => h.1⟩ annex.tag) ?_
+  rintro t ⟨pc, t2, t27, t5, t12, t22, t7, mem⟩
+  refine ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, t7, ?_, ?_⟩
   · rw [mem]
     exact ch.trans annexStored_changes
   rw [mem, annexStored]

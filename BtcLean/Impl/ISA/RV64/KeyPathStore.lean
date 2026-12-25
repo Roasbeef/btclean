@@ -5,7 +5,7 @@ import BtcLean.Impl.ISA.RV64.TaprootSpendRun
   # verifyWitnessProgram fills the Taproot data of the engine on RV64
 
   The function initializes the new object and stores it in the engine. The
-  write barrier is off. If the last of two witness items is an annex, then the
+  write barrier is off. If the last of two or more items is an annex, then the
   object also gets the annex.
 
   Checked claims:
@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {m : Memory} {r : Nat → Word}
+variable {p : Permissions} {m : Memory} {r : Nat → Word} {n : Nat}
   {sp vm o wit data len cap x link : Word}
 
 /-- The memory after the function stored the new object in the engine. -/
@@ -84,6 +84,39 @@ theorem openRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   refine ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), ?_⟩
   exact ⟨_, .refl, x, rfl, top, rfl, rfl, rfl⟩
 
+/-- The header of the last of `n` items. -/
+def lastRow (wit : Word) (n : Nat) : Word := wit + word (24 * (n - 1))
+
+private theorem row_at (some_ : 0 < n) (x : Word) :
+    word n * 24#64 + (-24#64 + (wit + x)) = lastRow wit n + x := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' some_
+  have e : word (j + 1) * 24#64 + -24#64 = word (24 * j) := by
+    rw [word, word, BitVec.ofNat_add, BitVec.ofNat_mul]
+    generalize BitVec.ofNat 64 j = y
+    rw [BitVec.add_mul, BitVec.mul_comm 24#64, BitVec.add_assoc]
+    exact BitVec.add_zero _
+  rw [lastRow, Nat.add_sub_cancel, ← BitVec.add_assoc, e, ← BitVec.add_assoc, BitVec.add_comm wit]
+
+private theorem row_at_zero (some_ : 0 < n) :
+    word n * 24#64 + (-24#64 + wit) = lastRow wit n := by
+  have h := row_at (wit := wit) some_ 0#64
+  rwa [BitVec.add_zero, BitVec.add_zero] at h
+
+private theorem word_pred (some_ : 0 < n) : word n + -1#64 = word (n - 1) := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' some_
+  rw [Nat.add_sub_cancel, word, word, BitVec.ofNat_add, BitVec.add_assoc]
+  exact BitVec.add_zero _
+
+/-- A small number is not negative as a signed word. -/
+private theorem two_le (small : n < 2 ^ 60) :
+    decide ((2#64).toInt ≤ (word n).toInt) = decide (2 ≤ n) := by
+  have value : (word n).toNat = n := by
+    rw [word, BitVec.toNat_ofNat]
+    omega
+  rw [BitVec.toInt_eq_toNat_of_lt (x := word n) (by rw [value]; omega), value,
+    show (2#64).toInt = 2 by decide]
+  exact decide_eq_decide.mpr (by omega)
+
 /-- A witness of one item has no annex. -/
 theorem plainRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
@@ -92,7 +125,7 @@ theorem plainRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (count : readLE m (sp + 408) 8 = 1) :
     CheckedArrives p ⟨verify + 1974, r, m⟩ fun t =>
       t.pc = verify + 2096 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
-        t.regs 12 = 1 ∧ t.regs 22 = wit ∧ t.mem = m := by
+        t.regs 12 = 1 ∧ t.regs 22 = wit ∧ t.regs 7 = 24 ∧ t.mem = m := by
   simp only [BitVec.ofNat_eq_ofNat] at list count
   rv_window mapped ex
   simp only [top, BitVec.ofNat_eq_ofNat, count]
@@ -101,9 +134,52 @@ theorem plainRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   rv_window mapped ex
   simp only [top, BitVec.ofNat_eq_ofNat, list]
   refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, top, rfl, engine, rfl, rfl, rfl⟩
+  exact ⟨_, .refl, rfl, top, rfl, engine, rfl, rfl, rfl, rfl⟩
 
-/-- The function stores the annex, which is the last of two items, in the
+/-- Without the annex tag in the last of two or more items, all items are
+left. -/
+theorem bareRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
+    (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
+    (frame : Span p.readable sp 424) (aligned : sp.toNat % 8 = 0) (top : r 2 = sp)
+    (engine : r 5 = vm) (list : readLE m (sp + 400) 8 = wit)
+    (count : readLE m (sp + 408) 8 = word n) (many : 2 ≤ n ∧ n < 2 ^ 60)
+    (rows : Span p.readable (lastRow wit n) 24) (rowsAligned : (lastRow wit n).toNat % 8 = 0)
+    (header : readLE m (lastRow wit n) 8 = data ∧ readLE m (lastRow wit n + 8) 8 = len)
+    (bare : len = 0 ∨ DataAccess p.readable data 1 ∧ readLE m data 1 ≠ 0x50) :
+    CheckedArrives p ⟨verify + 1974, r, m⟩ fun t =>
+      t.pc = verify + 2096 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
+        t.regs 12 = word n ∧ t.regs 22 = wit ∧ t.regs 7 = 24 ∧ t.mem = m := by
+  simp only [BitVec.ofNat_eq_ofNat] at list count header bare
+  obtain ⟨h0, h1⟩ := header
+  have pos : 0 < n := by omega
+  have row (off : Word) (fits : off.toNat + 8 ≤ 24) (even : off.toNat % 8 = 0) :
+      DataAccess p.readable (lastRow wit n + off) 8 :=
+    Spend.rvSlot rows rowsAligned fits (by decide) even
+  have row0 := row 0 (by decide) (by decide)
+  rw [show lastRow wit n + 0 = lastRow wit n from BitVec.add_zero _] at row0
+  rv_window mapped ex
+  simp only [top, BitVec.ofNat_eq_ofNat, count]
+  refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide), ?_⟩
+  rw [ite_eq_left (by rw [two_le many.2]; simpa using many.1)]
+  rv_window mapped ex
+  simp only [top, BitVec.ofNat_eq_ofNat, list]
+  refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide), ?_⟩
+  simp only [row_at pos, h1]
+  refine ⟨row 8 (by decide) (by decide), ?_⟩
+  by_cases none : len = 0
+  · rw [ite_eq_left (show (len == 0#64) = true from beq_iff_eq.mpr none)]
+    rv_until mapped ex 2096
+    exact ⟨_, .refl, rfl, top, rfl, engine, rfl, rfl, rfl, rfl⟩
+  obtain ⟨first, tag⟩ := bare.resolve_left none
+  rw [ite_eq_right (show ¬(len == 0#64) = true from fun h => none (beq_iff_eq.mp h))]
+  rv_window mapped ex
+  simp only [row_at_zero pos, h0]
+  refine ⟨row0, first, ?_⟩
+  rw [ite_eq_left (show (80 != readLE m data 1) = true from bne_iff_ne.mpr tag.symm)]
+  rv_window mapped ex
+  exact ⟨_, .refl, rfl, top, rfl, engine, rfl, rfl, rfl, rfl⟩
+
+/-- The function stores the annex, which is the last of the items, in the
 object. -/
 theorem annexRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (ex : TextAccess p verify btcdRV64VerifyWitnessProgram.size)
@@ -114,30 +190,31 @@ theorem annexRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
     (flag : DataAccess p.readable btcdRV64Barrier 4) (off : readLE m btcdRV64Barrier 4 = 0)
     (away : DisjointRead o 72 btcdRV64Barrier 4)
     (top : r 2 = sp) (engine : r 5 = vm) (held : readLE m (vm + 424) 8 = o)
-    (list : readLE m (sp + 400) 8 = wit) (count : readLE m (sp + 408) 8 = 2)
-    (rows : Span p.readable wit 48) (rowsAligned : wit.toNat % 8 = 0)
-    (header : readLE m (wit + 24) 8 = data ∧ readLE m (wit + 32) 8 = len ∧
-      readLE m (wit + 40) 8 = cap) (some_ : len ≠ 0)
+    (list : readLE m (sp + 400) 8 = wit) (count : readLE m (sp + 408) 8 = word n)
+    (many : 2 ≤ n ∧ n < 2 ^ 60) (rows : Span p.readable (lastRow wit n) 24)
+    (rowsAligned : (lastRow wit n).toNat % 8 = 0)
+    (header : readLE m (lastRow wit n) 8 = data ∧ readLE m (lastRow wit n + 8) 8 = len ∧
+      readLE m (lastRow wit n + 16) 8 = cap) (some_ : len ≠ 0)
     (first : DataAccess p.readable data 1) (tag : readLE m data 1 = 0x50) :
     CheckedArrives p ⟨verify + 1974, r, m⟩ fun t =>
       t.pc = verify + 2096 ∧ t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 5 = vm ∧
-        t.regs 12 = 1 ∧ t.regs 22 = wit ∧ t.mem = annexStored m o data len cap := by
+        t.regs 12 = word (n - 1) ∧ t.regs 22 = wit ∧ t.regs 7 = 24 ∧
+        t.mem = annexStored m o data len cap := by
   simp only [BitVec.ofNat_eq_ofNat] at list count held header tag
   obtain ⟨h0, h1, h2⟩ := header
   rv_window mapped ex
   simp only [top, BitVec.ofNat_eq_ofNat, count]
   refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide), ?_⟩
-  rw [ite_eq_left (by decide)]
+  rw [ite_eq_left (by rw [two_le many.2]; simpa using many.1)]
   rv_window mapped ex
   simp only [top, BitVec.ofNat_eq_ofNat, list]
   refine ⟨Spend.rvSlot frame aligned (by decide) (by decide) (by decide), ?_⟩
-  have cell (x : Word) : 2#64 * 24#64 + (-24#64 + (wit + x)) = wit + (24#64 + x) := by
-    rw [← BitVec.add_assoc, show 2#64 * 24#64 + -24#64 = 24#64 by decide, ← BitVec.add_assoc,
-      ← BitVec.add_assoc, BitVec.add_comm 24#64]
-  have cell0 : 2#64 * 24#64 + (-24#64 + wit) = wit + 24#64 := by
-    rw [← BitVec.add_assoc, show 2#64 * 24#64 + -24#64 = 24#64 by decide, BitVec.add_comm]
-  have row (off : Word) (fits : off.toNat + 8 ≤ 48) (even : off.toNat % 8 = 0) :
-      DataAccess p.readable (wit + off) 8 := Spend.rvSlot rows rowsAligned fits (by decide) even
+  have pos : 0 < n := by omega
+  have row (off : Word) (fits : off.toNat + 8 ≤ 24) (even : off.toNat % 8 = 0) :
+      DataAccess p.readable (lastRow wit n + off) 8 :=
+    Spend.rvSlot rows rowsAligned fits (by decide) even
+  have row0 := row 0 (by decide) (by decide)
+  rw [show lastRow wit n + 0 = lastRow wit n from BitVec.add_zero _] at row0
   have kept {a y : Word} {n : Nat} (off : Nat) (fits : off + 8 ≤ 72) (m' : Memory) (v : Word)
       (gap : DisjointRead o 72 a n) (old : readLE m' a n = y) :
       readLE (storeLE 8 m' (o + BitVec.ofNat 64 off) v) a n = y :=
@@ -146,17 +223,17 @@ theorem annexRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   have i2 := i1.afterStore 8 cap (safeNew.storeField 16 8 (by decide))
   have quiet := kept 16 (by decide) _ cap away (kept 8 (by decide) m len away off)
   simp only [BitVec.ofNat_eq_ofNat] at i1 i2 quiet
-  simp only [cell, BitVec.reduceAdd, h1]
-  refine ⟨row 32 (by decide) (by decide), ?_⟩
+  simp only [row_at pos, h1]
+  refine ⟨row 8 (by decide) (by decide), ?_⟩
   rw [ite_eq_right (by simpa using some_)]
   rv_window mapped ex
-  simp only [cell0, h0, tag]
-  refine ⟨row 24 (by decide) (by decide), first, ?_⟩
+  simp only [row_at_zero pos, h0, tag]
+  refine ⟨row0, first, ?_⟩
   rw [ite_eq_right (by decide)]
   rv_window mapped ex
   simp only [engine, BitVec.ofNat_eq_ofNat, held, h2]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide),
-    row 40 (by decide) (by decide),
+    row 16 (by decide) (by decide),
     Spend.rvSlot new newAligned (by decide) (by decide) (by decide), ?_⟩
   rv_window i1 ex
   refine ⟨Spend.rvSlot new newAligned (by decide) (by decide) (by decide), ?_⟩
@@ -174,7 +251,8 @@ theorem annexRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   have i3 := i2.afterStore 8 data safe0
   refine ⟨o0, ?_⟩
   rv_window i3 ex
-  exact ⟨_, .refl, rfl, top, rfl, engine, rfl, rfl, rfl⟩
+  exact ⟨_, .refl, rfl, top, rfl, engine, word_pred pos,
+    rfl, rfl, rfl⟩
 
 /-- With one item left the function calls verifyTaprootKeySpend. -/
 theorem callRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
@@ -193,7 +271,8 @@ theorem callRun (mapped : Mapped verify btcdRV64VerifyWitnessProgram m)
   have acc (off : Word) (fits : off.toNat + 8 ≤ 440) (even : off.toNat % 8 = 0) :
       DataAccess p.readable (vm + off) 8 := Spend.rvSlot read align fits (by decide) even
   have row (off : Word) (fits : off.toNat + 8 ≤ 24) (even : off.toNat % 8 = 0) :
-      DataAccess p.readable (wit + off) 8 := Spend.rvSlot rows rowsAligned fits (by decide) even
+      DataAccess p.readable (wit + off) 8 :=
+    Spend.rvSlot rows rowsAligned fits (by decide) even
   have row0 : DataAccess p.readable wit 8 := by
     have h := row 0 (by decide) (by decide)
     rwa [show wit + 0 = wit from BitVec.add_zero _] at h
