@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.MultisigFull
 import BtcLean.Impl.ISA.RV64.CheckNeeds
 import BtcLean.Impl.ISA.RV64.CheckVerify
@@ -184,17 +185,20 @@ theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript
       exact (operand i x at_).item
     target := rows.write.field (24 * rest.length) 24 (by dsimp only; omega) }
 
-/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG. The
-fee of the loop covers a call with any operands. -/
+/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG.
+The fee of the loop covers a call with any operands. A script code that
+contains the running opcode is no P2WPKH program, so `Loop.not_keyHash` gives
+the premise `other`. -/
 theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare : ¬Bare op)
-    (other : j.ctx.sigVersion = .witnessV0 → ∀ k,
-      ¬WitnessScriptCode.KeyHash (j.ctx.script.drop k))
+    (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
+      ¬WitnessScriptCode.KeyHash
+        (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
     (short : ∀ n m, m ≤ n → n ≤ 20 → operandCost j.H n m ≤ j.fee)
     (price : ∀ I m (c : Call) k, j.extra I m → c.vm = j.pl.vm → c.keys.length ≤ 20 →
       c.sigs.length ≤ c.keys.length → (∀ x ∈ c.sigs, x.bytes.length ≤ 520) →
       multisigCost j.H S V fee c (j.ctx.script.drop k) m ≤ j.fee) :
     Follows j lib btcdRV64OpCheckMultiSigBase op (checkMultiSig j.ctx false) := by
-  obtain ⟨ecdsa, checker, known, list, deep, hash, calls, covers, segwit⟩ := needs
+  obtain ⟨ecdsa, checker, known, list, deep, hash, calls, covers, segwit, -⟩ := needs
   rintro v ⟨_, r, m⟩ name ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
@@ -266,7 +270,7 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
     have version : j.ctx.sigVersion = .witnessV0 := by simpa using kind
     have := given.area.1
     exact ⟨⟨e, by omega, segwit version _ _ (j.steady _ (kept j v m) _ m given.extra fun x mem =>
-      ⟨input_kept given x mem, rfl⟩)⟩, other version _⟩
+      ⟨input_kept given x mem, rfl⟩)⟩, other version v _ given name⟩
   have run := checkMultiSig_run (s := ⟨btcdRV64OpCheckMultiSigBase, r, m⟩) (ctx := ctx) entry1 env
     frame rfl rfl sp1 thread self (by rw [List.length_reverse]; exact one.decode)
     (by rw [List.length_reverse]; exact two.decode)
