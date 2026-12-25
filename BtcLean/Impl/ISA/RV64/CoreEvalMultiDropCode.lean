@@ -33,7 +33,7 @@ variable {p : Permissions} {m : Memory} {out last data : Word} {E : EvalCall} {r
   {count d e : Nat} {vals : List (Nat × Word)} {pc : Word} {v : State}
 
 /-- A callee returns with the same values in these registers. -/
-theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.back (h : Regs vals g)
+theorem _root_.BtcLean.Impl.ISA.RV64.CoreEval.Regs.returned (h : Regs vals g)
     (site : CallSite (g 2) g pc v)
     (own : ∀ v ∈ vals, v.1 ∈ 2 :: saved) : Regs vals v.regs := by
   intro x mem

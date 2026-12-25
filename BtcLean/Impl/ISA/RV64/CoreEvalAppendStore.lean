@@ -26,6 +26,12 @@ open CoreSpend
 variable {p : Permissions} {m heap : Memory} {E : EvalCall} {out item ptr b : Word}
   {cap n len : Nat}
 
+/-- Show that a chain of stores to the first of several objects changes only
+these objects. -/
+macro "rv_objects" : tactic => `(tactic| (
+  refine Changes.wider ?_
+  rv_fields))
+
 /-- The end of the header in use as the place of the next one. -/
 theorem placeNext (out : Word) (n : Nat) : placeAt out (n + 1) = placeAt out n + 24#64 := by
   rw [placeAt, placeAt, BitVec.add_assoc]

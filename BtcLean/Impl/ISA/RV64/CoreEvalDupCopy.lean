@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalDupCode
-import BtcLean.Impl.ISA.RV64.CoreEvalTemp
+import BtcLean.Impl.ISA.RV64.CoreEvalDupSite
+import BtcLean.Impl.ISA.RV64.CoreEvalPopped
 import BtcLean.Impl.ISA.RV64.CoreEvalTop
 
 /-!
@@ -23,41 +23,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {cell old out t : Word} {E : EvalCall}
   {mine temp os : List (Word × Nat)} {k n c j room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row : StackRow} {post : State → Prop} {u : State}
-
-/-- The state in front of the comparison with the end of the outer block. -/
-structure DupSite (E : EvalCall) (stop full : Word) (n : Nat) (v : State) : Prop where
-  /-- The program counter. -/
-  pc : v.pc = dupTest n
-  /-- The local variables. -/
-  hold : EvalHold E v.regs
-  /-- The size of the element. -/
-  size : v.regs 20 = word n
-  /-- An empty copy also leaves zero in this register. -/
-  zero : n = 0 → v.regs 14 = 0
-  /-- The end of the stack. -/
-  stop : v.regs 26 = stop
-  /-- The end of the outer block. -/
-  full : v.regs 13 = full
-
-/-- The contents of a temporary block survive stores in the frame. -/
-theorem Stage.tempBytes (h : Stage H S base start E mine k m n old room last out cap rows temp)
-    (fixed : EvalFixed p H lib S base start cell E) (keep : Changes (spots E.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520) (mem : (t, c) ∈ temp)
-    (le : j ≤ c) (short : j < 2 ^ 64) :
-    ShaReply.argument heap t (word j) = ShaReply.argument m t (word j) := by
-  refine keep.argument ?_
-  rw [X86.Counts.value short]
-  refine Clear.apart (r := (t, j)) fun r mem' => ?_
-  exact (((h.tempAway mem).mono_right
-    ((E.slots fit r mem').trans fixed.frame.inside)).mono (.head le)).symm
-
-/-- A single byte is a range of length one. -/
-theorem copied_byte {a b : Word} {bytes : List UInt8} (one : bytes.length = 1)
-    (data : ShaReply.argument heap a (word bytes.length) = bytes) :
-    ShaReply.argument (storeLE 1 heap b (readLE heap a 1)) b (word bytes.length) = bytes := by
-  refine Eq.trans (slice_congr (by omega) fun i lt => ?_) data
-  obtain rfl : i = 0 := by omega
-  simp [storeLE, readLE, word]
 
 /-- Storing the end of the contents completes the temporary vector. -/
 private theorem heldVector (fixed : EvalFixed p H lib S base start cell E)
