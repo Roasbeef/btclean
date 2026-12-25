@@ -48,7 +48,6 @@ def verifyRequests (n tokens : Nat) : Nat := 24 * tokens + 1 + 24 * 3 + (n + 1) 
 
 /-- VerifyScript has the result of the reference rule. -/
 theorem verifyScriptHash (services : Services p H lib S base encode pair)
-   
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + verifyRequests n tokens) u)

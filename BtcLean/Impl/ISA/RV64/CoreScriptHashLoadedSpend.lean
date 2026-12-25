@@ -50,9 +50,9 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
       (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)
       (call flags sig pk items) (coreRV64TransactionCheckerVTableBase + 16)
       Core.Legacy.transaction 0 ctx flags := by
-  have keep := Core.Legacy.Loader.keeps
-    (fallback := Core.Legacy.image ctx.tx.body ctx.index coin) (sig := sig)
-    (available (empty := empty) small)
+  have keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
+      (memory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk) :=
+    Core.Legacy.Loader.keeps (available small)
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   have body := Core.Legacy.bodyAt (Core.Legacy.kept limits keep) limits
   have view := Core.Legacy.Object.loaded (ok := CoreSpend.Held permissions H
@@ -166,6 +166,7 @@ theorem services (functions : Outside permissions H lib encode pair)
   tableRead := readable (by decide)
   tableOwned := held.owned (by decide +kernel)
   tableAway := apart (.inr (by decide)) (by decide +kernel)
+  helpers := helpers small
   guards := functions.guards
   statics := by
     simp only [staticGuards, List.forall_mem_cons]

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreEvalLinked
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedLayout
 import BtcLean.Impl.ISA.RV64.CoreSecpMapped
@@ -83,12 +84,24 @@ theorem constant (small : pk.length ≤ 10000)
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [readLE, readLE, ih (by omega) (by omega), bytes n (by omega), BitVec.zero_add,
-      BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : n < 2 ^ 64)]
+    have at_ : ((0 : Word) + BitVec.ofNat 64 n).toNat = n := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, show (0 : Word).toNat = 0 from rfl]
+      omega
+    rw [readLE, readLE, ih (by omega) (by omega), bytes n (by omega), at_]
 
 /-- The functions of the interpreter. -/
 theorem interpreter (small : pk.length ≤ 10000) :
     CoreEval.Linked permissions (memory m empty sig pk) := fun k => by
+  have listed : (parts empty pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+    cases k <;> rfl
+  refine ⟨image small listed ?_, executable ?_ ?_⟩
+  · cases k <;> decide +kernel
+  · cases k <;> simp [codes]
+  · cases k <;> decide +kernel
+
+/-- The helpers of the opcode handlers. -/
+theorem helpers (small : pk.length ≤ 10000) :
+    CoreEval.StackHelpers permissions (memory m empty sig pk) := fun k => by
   have listed : (parts empty pk)[imageIndex k.base]? = some (.image k.base k.image) := by
     cases k <;> rfl
   refine ⟨image small listed ?_, executable ?_ ?_⟩

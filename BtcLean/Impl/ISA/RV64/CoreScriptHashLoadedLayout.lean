@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.RV64.Access
 import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
+import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreSecpService
 
 /-!
@@ -36,11 +37,13 @@ set_option maxRecDepth 65536
 def codes : List (Word × Array (BitVec 8)) :=
   let spend := fun k : CoreSpend.Code => (k.base, k.image)
   let eval := fun k : CoreEval.Code => (k.base, k.image)
+  let help := fun k : CoreEval.Helper => (k.base, k.image)
   let secp := fun k : SecpService => (k.base, k.image)
   [spend .copy, spend .fill, spend .count, spend .capacity, spend .insert, spend .push,
-    eval .copy, spend .laxDer, spend .keyVerify, spend .strictDer, spend .keyEncoding, eval .pop,
-    spend .delete, spend .sigEncoding, spend .helper, eval .eval, eval .verify, spend .output,
-    spend .verifier, spend .sigHash, spend .checker, eval .scriptHash, spend .read,
+    help .number, help .push, eval .copy, spend .laxDer, spend .keyVerify, spend .strictDer,
+    spend .keyEncoding, eval .pop, spend .delete, spend .sigEncoding, spend .helper, eval .eval,
+    eval .verify, spend .output, spend .verifier, spend .sigHash, spend .checker,
+    eval .scriptHash, spend .read,
     eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
     eval .ripemdFinalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
     spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
