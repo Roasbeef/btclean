@@ -84,10 +84,13 @@ theorem cells_next {conds : Word} {room : Nat} {r : Word × Nat}
   exact (List.mem_append.mp mem).imp_left (List.mem_append_left _)
 
 /-- The loop is ready for the first opcode of a script. The last script left no
-open conditional. -/
-theorem Ready.next (h : Ready j w m)
-    (spent : GoSpent j.H w.a.sp (stretchWords j w) cost m heap)
-    (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
+open conditional. The set `J` has the new inputs. None of them is in a word that the
+loop owns. -/
+theorem Ready.renew (h : Ready j w m) (grown : j.H.Grown cost m heap)
+    (kept : ∀ x, w.I x → heap x = m x)
+    (frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap heap)
+    (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨
+      r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x)
     (same : pl.vm = j.pl.vm ∧ pl.main = j.pl.main ∧ pl.alt = j.pl.alt)
     (tap : ∀ r ∈ tapWords pl.tap ctx.sigVersion,
       GoOwned j.p j.H w.a (fun x => w.I x ∨ J x) r.1 r.2 heap ∧
@@ -98,15 +101,18 @@ theorem Ready.next (h : Ready j w m)
     (start : Started (j.next ctx pl) (w.start J stack weight spare) heap) :
     Ready (j.next ctx pl) (w.start J stack weight spare) heap := by
   have old := h.holds
-  have kept := (h.stretch spent).1
+  have join {r : Word × Nat} (own : GoOwned j.p j.H w.a w.I r.1 r.2 m)
+      (away : ∀ x, J x → ¬Hits r x) : GoOwned j.p j.H w.a (fun x => w.I x ∨ J x) r.1 r.2 heap :=
+    { own.after grown with
+      apart := fun x mem => mem.elim (own.apart x) fun new => Nat.le_of_not_lt (away x new) }
   have whole : ∀ r ∈ cells pl w.conds w.room ctx.sigVersion,
       GoOwned j.p j.H w.a (fun x => w.I x ∨ J x) r.1 r.2 heap := fun r mem =>
     (cells_next (j := j) same mem).elim
-      (fun mem => owned_joined (old.owned r mem) spent.grown fun x new => (fresh x new).2)
+      (fun mem => join (old.owned r mem) fun x new => clear x new r (.inr mem))
       fun mem => (tap r mem).1
   have table : pl.vm = j.pl.vm := same.1
   exact {
-    frame := h.stretch_joined spent fresh
+    frame := frame
     area := h.area
     holds := {
       owned := whole
@@ -118,8 +124,9 @@ theorem Ready.next (h : Ready j w m)
         rw [List.pairwise_append] at before ⊢
         exact ⟨before.1, pair, fun q one r two => (tap r two).2 q
           (.inr (List.mem_append_left _ one))⟩
-      still := fun r mem => owned_joined (old.still r (by rwa [← table])) spent.grown
-        fun x new => (fresh x new).2
+      still := fun r mem => by
+        have mem : r ∈ stillWords j.pl.vm := by rwa [← table]
+        exact join (old.still r mem) fun x new => clear x new r (.inl mem)
       clear := fun r mem q two => by
         have mem : r ∈ stillWords j.pl.vm := by rwa [← table]
         exact (cells_next (j := j) same two).elim (old.clear r mem q)
@@ -147,5 +154,29 @@ theorem Ready.next (h : Ready j w m)
     mode := start.mode
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, kept x mem⟩
     enough := start.enough }
+
+/-- A byte that was free at the start is in no word that the loop owns. -/
+theorem Ready.fresh_clear (h : Ready j w m) {x : Word} (fresh : ¬j.H.live m x) {r : Word × Nat}
+    (mem : r ∈ stillWords j.pl.vm ∨ r ∈ cells j.pl w.conds w.room j.ctx.sigVersion) :
+    ¬Hits r x := fun hit => by
+  obtain ⟨i, lt, rfl⟩ := hit.offset
+  exact fresh ((mem.elim (h.holds.still r) (h.holds.owned r)).safe.2 i lt).live
+
+/-- The same after changes that the loop may make. All new inputs were free
+before. -/
+theorem Ready.next (h : Ready j w m)
+    (spent : GoSpent j.H w.a.sp (stretchWords j w) cost m heap)
+    (fresh : ∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x)
+    (same : pl.vm = j.pl.vm ∧ pl.main = j.pl.main ∧ pl.alt = j.pl.alt)
+    (tap : ∀ r ∈ tapWords pl.tap ctx.sigVersion,
+      GoOwned j.p j.H w.a (fun x => w.I x ∨ J x) r.1 r.2 heap ∧
+        ∀ q, q ∈ stillWords j.pl.vm ∨ q ∈ cells j.pl w.conds w.room j.ctx.sigVersion → Apart q r)
+    (pair : (tapWords pl.tap ctx.sigVersion).Pairwise Apart)
+    (slice : readLE heap (j.pl.vm + 352) 8 = w.conds ∧ readLE heap (j.pl.vm + 360) 8 = 0 ∧
+      readLE heap (j.pl.vm + 368) 8 = word w.room)
+    (start : Started (j.next ctx pl) (w.start J stack weight spare) heap) :
+    Ready (j.next ctx pl) (w.start J stack weight spare) heap :=
+  h.renew spent.grown (h.stretch spent).1 (h.stretch_joined spent fresh)
+    (fun x new _ mem => h.fresh_clear (fresh x new).2 mem) same tap pair slice start
 
 end BtcLean.Impl.ISA.Loop

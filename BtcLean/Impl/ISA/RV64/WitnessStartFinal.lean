@@ -58,7 +58,8 @@ theorem Restacked.ends (R : Restacked A J cost script arr capacity text size res
       rwa [show A.f + word 0 = A.f from BitVec.add_zero _] at this
     dsimp only at mem
     rw [← mem] at P L count main W
-    exact ⟨⟨pc, sp2, g2.trans (g.trans thread), P.spent⟩, nil, P.same, fresh, L, count, few, main,
+    exact ⟨⟨pc, sp2, g2.trans (g.trans thread), P.spent⟩, nil, P.same, fresh,
+      fun x new => (P.stage.frame.safe x (.inr new)).live, L, count, few, main,
       fun x one => (W.bytes x one).short (short x one)⟩
   · dsimp only at sp g mem pc
     subst pc m1

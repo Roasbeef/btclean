@@ -25,6 +25,8 @@ structure Started (A : Ask) (J : Word → Prop) (cost : Nat) (script : List UInt
   /-- A new input was free at the entry, or it lies in a range that the function
   writes itself. -/
   fresh : ∀ x, J x → ¬A.G.H.live A.G.start x ∨ ∃ r ∈ A.own, Hits r x
+  /-- It is in use now. -/
+  live : ∀ x, J x → A.G.H.live t.mem x
   /-- The list. -/
   listed : Listed A.G J A.table A.count script arr capacity text size t.mem
   /-- The main stack. -/
