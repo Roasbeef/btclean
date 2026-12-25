@@ -70,7 +70,7 @@ theorem smallRuns {op : UInt8} (low : 0x4f ≤ op.toNat) (high : op.toNat ≤ 0x
     linked room' top frame script code
   exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
     (path.direction.trans df) (by decide) slot value (by omega) (by omega) push
-    fun w out' cap' row site same stage => done.pushed fixed site same stage)
+    fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 /-- OP_DEPTH. -/
 theorem depthRuns : StackRuns 5 0x74 := by
@@ -98,7 +98,7 @@ theorem depthRuns : StackRuns 5 0x74 := by
   exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
     (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
     (by omega) (by omega) push
-    fun w out' cap' row site same stage => done.pushed fixed site same stage)
+    fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 /-- OP_SIZE. -/
 theorem sizeRuns : StackRuns 5 0x82 := by
@@ -143,6 +143,6 @@ theorem sizeRuns : StackRuns 5 0x82 := by
   exact .code path (h.pushNumber around.services.numeric fixed (by decide) (by decide) call
     (path.direction.trans df) (by decide) slot (value.trans (BitVec.ofInt_natCast 64 _).symm)
     (by omega) (by simp; omega) push
-    fun w out' cap' row site same stage => done.pushed fixed site same stage)
+    fun w out' cap' row site same _ stage => done.pushed fixed site same stage)
 
 end BtcLean.Impl.ISA.X86.Interpreter

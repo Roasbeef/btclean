@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.X86.InterpreterTop
   * The stack has one more element, the encoding of the number.
   * The vector of the frame gave its block away, so the handler has nothing
     to release.
+  * The other slots of the frame keep their values.
   * Five requests are enough.
 -/
 
@@ -42,6 +43,13 @@ def PushCode (p : Permissions) (fs : Word) (E : EvalCall) (o : Word) (g : Nat �
         CheckedArrives p x (fun y => y.pc = goal ∧ y.fsBase = fs ∧ y.regs 4 = E.sp ∧
           y.regs 5 = E.sp + 1840#64 ∧ y.regs 12 = E.script ∧ y.mem = x.mem))
 
+/-- The return link is below the frame. -/
+private theorem link_upper {heap : Memory} {z : Word × Nat}
+    (keep : Changes (StackBlock.spots E.sp [(18446744073709551608#64, 8)]) m heap) :
+    UpperKept E z m heap := fun y up _ =>
+  keep.read (Clear.apart (r := (E.sp + y.1, y.2)) (List.forall_mem_singleton.mpr
+    (up.apart (by decide)).spots))
+
 /-- The number becomes the top element. -/
 theorem Stage.pushNumber (numeric : Numeric p H S base)
     (fixed : EvalFixed p H lib S base start fs E) (place : Upper (o, 24))
@@ -52,6 +60,7 @@ theorem Stage.pushNumber (numeric : Numeric p H S base)
     (value : u.regs 6 = BitVec.ofInt 64 v) (small : v.natAbs < 2 ^ 32)
     (few : rows.length ≤ 1024) (code : PushCode p fs E o g b1 b2 goal)
     (next : ∀ w out' cap' row, EvalSite fs E goal w → row.bytes = encode v →
+      UpperKept E (o, 24) m w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [row]) [] →
       Served p lib post w) : Served p lib post u := by
   have linkFit : ∀ q ∈ [((18446744073709551608#64 : Word), 8)],
@@ -63,7 +72,7 @@ theorem Stage.pushNumber (numeric : Numeric p H S base)
     stage.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
   have stage := h.changes fixed (link_changes call) (by decide) linkFit
   refine stage.serializeCall (k := k + 1) numeric fixed place free call df user.1 at_ value small
-    fun w d c site vector _ stage => ?_
+    fun w d c site vector kept1 stage => ?_
   obtain ⟨-, t, path, g2, call2, to_, from_, code⟩ := code w site
     (fixed.linked.work fixed.ses stage.work) (vecCell stage)
   have keep := link_changes call2
@@ -74,13 +83,14 @@ theorem Stage.pushNumber (numeric : Numeric p H S base)
     (List.forall_mem_singleton.mpr (place.apart (by decide))) linkFit
   refine .code path (stage2.moveCall numeric fixed vector2 place free call2
     (path.direction.trans site.direction) user.2 to_ from_ few ?_
-    fun x out' cap' site2 null _ stage3 => ?_)
+    fun x out' cap' site2 null kept2 stage3 => ?_)
   · refine le_trans (BtcLean.Script.ScriptNum.encode_length_le (k := 5) ?_) (by decide)
     rw [Int.abs_eq_natAbs]
     exact_mod_cast small.trans_le (by decide)
   · obtain ⟨-, y, path2, pc, tls, top, frame, script, same⟩ := code x site2
       (fixed.linked.work fixed.ses stage3.work) (vecCell stage3) null
     exact .code path2 (next y out' cap' _ ⟨pc, top, frame, script, tls,
-      path2.direction.trans site2.direction⟩ rfl (same ▸ stage3))
+      path2.direction.trans site2.direction⟩ rfl (same ▸ ((((link_upper (link_changes call)).trans
+        kept1).trans (link_upper keep)).trans kept2)) (same ▸ stage3))
 
 end BtcLean.Impl.ISA.X86.Interpreter
