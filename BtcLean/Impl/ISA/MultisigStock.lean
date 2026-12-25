@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.GoFewer
 import BtcLean.Impl.ISA.HandlerStage
 import BtcLean.Impl.ISA.MultisigCall
 import BtcLean.Impl.ISA.MultisigOperand
@@ -26,15 +27,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {I J : Word → Prop}
   {start m : Memory} {cost : Nat}
-
-/-- Fewer inputs. -/
-theorem GoFrame.fewer {g : Word} (f : GoFrame p H a g J start m) (sub : ∀ x, I x → J x)
-    (guard : Span I (g + 16) 8) : GoFrame p H a g I start m :=
-  { f with
-    guard := ⟨f.guard.1, f.guard.2.1, guard⟩
-    off := fun x mem => f.off x (sub x mem)
-    same := fun x mem => f.same x (sub x mem)
-    safe := fun x mem => f.safe x (sub x mem) }
 
 namespace Multisig
 
