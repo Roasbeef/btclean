@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreTaprootCommitting
 import BtcLean.Impl.ISA.RV64.CoreTaprootSpending
-import BtcLean.Impl.ISA.RV64.CoreTapscriptLinked
+import BtcLean.Impl.ISA.RV64.CoreTapscriptScan
 
 /-!
   # What a Taproot spend needs from the caller of VerifyScript on RV64

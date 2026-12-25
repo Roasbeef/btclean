@@ -61,7 +61,9 @@ theorem revealedPrepared (small : pk.length ≤ 10000) (outputs : SpentLimits ct
     Prepared (memory (revealed ctx coin items) empty sig pk) methods ctx.tx.body ctx.index coin
       items :=
   prepared (suppliedData small
-    (Core.TaprootLoader.dataInstalled (witnessedData witness) outputs witness) fun s mem => by have := dataPlace witness s mem; omega) witness index
+    (Core.TaprootLoader.dataInstalled (witnessedData witness) outputs witness) fun s mem => by
+      have := dataPlace witness s mem
+      omega) witness index
 
 /-- So is the transaction. -/
 theorem revealedKeeps (small : pk.length ≤ 10000) (outputs : SpentLimits ctx.spentOutputs)
