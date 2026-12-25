@@ -120,7 +120,7 @@ theorem get_run (enter : GoEnter p H depth 16 Get.here btcdAMD64GetStack I start
     (slots : Source p H ⟨s.regs 4, depth, 16⟩ s.mem main (24 * n))
     (heap : H.charge (24 * n) ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧ (t.regs 3 = word n ∧ t.regs 1 = word n) ∧
-      New p H (t.regs 0) (24 * n) s.mem t.mem ∧
+      New p H (t.regs 0) (24 * n) s.mem t.mem ∧ (t.regs 0).toNat % 8 = 0 ∧
       (∀ x, x < n → Copied t.mem s.mem (t.regs 0) main x) ∧
       GoEffect p writerAssert H (s.regs 4) [(s.regs 4 + 8, 8)] (H.charge (24 * n)) s.mem
         t.mem) s := by
@@ -155,6 +155,7 @@ theorem get_run (enter : GoEnter p H depth 16 Get.here btcdAMD64GetStack I start
     (by change 0 + (0 + H.charge (24 * n)) ≤ _; omega)
   have ⟨back, effect⟩ := close total run
   rw [← w0] at own copies
-  refine .done ⟨back, ⟨w3, w1⟩, New.of_owned own (w0 ▸ fresh.free), copies, effect⟩
+  refine .done ⟨back, ⟨w3, w1⟩, New.of_owned own (w0 ▸ fresh.free),
+    w0 ▸ fresh.lined (Nat.mod_eq_zero_of_dvd (.mul_right (by decide) n)), copies, effect⟩
 
 end BtcLean.Impl.ISA.X86.PayToHash

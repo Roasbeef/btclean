@@ -151,7 +151,8 @@ theorem restoreRun (grow : GrowsList p lib H) (f : GoFrame p H a g I m m)
   refine Served.block (restoreCall (n := n) (q := q) (room := word (n + 1)) (loaded step) step.1
     (code step.2.1) (front72 (text step.2.1)) read f.aligned own.read own.write align
     (front list2.write (by decide)) listAligned barrier.2.1 ((fixed barrier.1).trans barrier.2.2)
-    ⟨code barrier.1, front72 (text barrier.1)⟩ ⟨frame1, front72 frame2, front72 listEngine⟩ sp2
+    ⟨(code barrier.1).storeField 128 24 (by decide), front72 (text barrier.1)⟩
+    ⟨frame1, front72 frame2, front72 listEngine⟩ sp2
     ⟨arrIs, size⟩ ((slot 264 (by decide) (by decide)).trans saved)
     ⟨(slot 216 (by decide) (by decide)).trans redeem.1,
       (slot 96 (by decide) (by decide)).trans redeem.2.1,

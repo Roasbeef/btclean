@@ -36,9 +36,10 @@ abbrev View.fixed (v : View) : Fields :=
     (392, 8, 0)]
 
 /-- They are among the known fields. -/
-theorem fixed_sub (v : View) : ∀ q ∈ v.fixed, q ∈ v.fields main := by
+theorem fixed_sub (v : View) (none : v.cache = 0) : ∀ q ∈ v.fixed, q ∈ v.fields main := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> simp
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp [none]
 
 /-- They keep their values during a script. -/
 theorem View.along (h : Holds m vm v.fixed) (t : Trail p H vm I J cost m heap) :
@@ -56,7 +57,7 @@ def View.at (v : View) (c : Cursor) (seen : Word) : View :=
   { v with
     count := scriptCount c.index, index := c.index, ordinal := c.ordinal, items := c.items
     counted := word c.count, script := (c.data, word c.bytes.length, c.cap), offset := word c.pos
-    seen := seen }
+    seen := seen, cache := 0, fault := 0 }
 
 /-- The place of the tokenizer as a word. -/
 theorem place_word {x : Word} {n : Nat} (at_ : Btcd.RiscV.Tokenizer.signed32 x = n)
@@ -107,7 +108,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.known (h : Passed p H I k c t
     (fixed : Holds t.mem k.vm v.fixed) (small : c.pos < 2 ^ 31) :
     Engine p H ⟨base k.old, k.depth, layout.top⟩ I t.mem k.vm k.main
       ((v.at c (readLE t.mem (k.vm + 208) 4)).fields k.main) := by
-  refine ⟨h.world.engine, h.world.items, h.world.apart, ?_, by simp⟩
+  refine .of_whole h.world.engine h.world.items h.world.apart ?_ (by simp)
   obtain ⟨idx, cnt, -, alt, tap, cond, minimal⟩ := h.step.context
   obtain ⟨one, two, three⟩ := h.step.header
   have input := h.step.input
