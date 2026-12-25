@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (ScriptError)
 open CoreEval (EvalRuns)
-open CoreScriptHash (VerifySite)
+open CoreScriptHash (VerifySite headRegs)
 open CoreSpend hiding Linked
 
 set_option maxRecDepth 65536
