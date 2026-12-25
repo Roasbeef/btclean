@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.ConditionalImages
+import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.ProgramImages
@@ -45,7 +46,11 @@ def engine : List (Word × Array (BitVec 8)) :=
     (btcdAMD64CheckErrorConditionBase, btcdAMD64CheckErrorCondition),
     (btcdAMD64PopBoolBase, btcdAMD64PopBool),
     (btcdAMD64BuildWitnessProgramBase, btcdAMD64BuildWitnessProgram),
-    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram)]
+    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram),
+    (btcdAMD64ExtractWitnessProgramInfoBase, btcdAMD64ExtractWitnessProgramInfo),
+    (btcdAMD64FinalOpcodeDataBase, btcdAMD64FinalOpcodeData),
+    (btcdAMD64CanonicalDataPushBase, btcdAMD64CanonicalDataPush),
+    (btcdAMD64FetchInputPrevOutBase, btcdAMD64FetchInputPrevOut)]
 
 /-- The code of opcodeCheckMultiSig that opcodeCheckSig does not use. -/
 def multisig : List (Word × Array (BitVec 8)) :=

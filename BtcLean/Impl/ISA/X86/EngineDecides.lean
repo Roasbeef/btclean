@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.X86.EngineVerdict
   Checked claims: btcd refuses a P2SH input script that is not push-only already in
   NewEngine, and the Script rule refuses the spend as well. Together with the
   theorem for push-only input scripts, NewEngine and Execute agree with the Script
-  rule on every P2SH spend without the witness rule.
+  rule on every P2SH spend without a witness and without a nested witness program.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -51,9 +51,10 @@ theorem EngineCaller.refuses
       h.short.1.trans_lt (by decide), first.fits, first.limit⟩
     h.locking h.size lock bad err responses
 
-/-- For every P2SH spend without the witness rule, btcd agrees with the full Script
-check. If the input script is push-only, then NewEngine returns an engine, and
-Execute returns the verdict. Otherwise NewEngine returns an error. -/
+/-- For every P2SH spend, btcd agrees with the full Script check. Under the witness
+rule the witness must be empty, and the last push must not be a witness program. If
+the input script is push-only, then NewEngine returns an engine, and Execute returns
+the verdict. Otherwise NewEngine returns an error. -/
 theorem EngineCaller.decides
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
@@ -67,7 +68,8 @@ theorem EngineCaller.decides
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (lock : isPayToScriptHash pk = true) (active : flags.p2sh = true)
-    (legacy : flags.witness = false) :
+    (plain : flags.witness = true → tx.inputWitness i = [] ∧
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
     (isPushOnly sig = true ∧ ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt
         r f m at_.script (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra)) ∨
@@ -75,7 +77,7 @@ theorem EngineCaller.decides
       (scriptCheck flags coins i tx)) := by
   cases push : isPushOnly sig with
   | true => exact .inl ⟨rfl, h.redeems g grows image copy rich ordered selected spent left right
-      push lock active legacy⟩
+      push lock active plain⟩
   | false => exact .inr ⟨rfl, h.refuses err responses ordered selected spent left right push lock
       active⟩
 

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.EngineBuilt
+import BtcLean.Impl.ISA.X86.EngineWitnessCode
 import BtcLean.Impl.ISA.X86.LoopArrival
 import BtcLean.Impl.ISA.X86.LoopSpendJob
 
@@ -14,7 +15,6 @@ namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.RV64.NewEngine (Loaded)
 open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.Spend.TxRead (Aligned Sized Spans)
 open BtcLean.Impl.ISA.SpendImages
@@ -51,13 +51,10 @@ structure EngineCaller (p : Permissions) (live I : Word → Prop) (respond : Sta
   short : sig.length ≤ 10000 ∧ pk.length ≤ 10000
   /-- The header of the transaction. -/
   source : Transaction p live old (r 7)
-  /-- An active witness rule finds an empty witness. btcd needs the P2SH flag
-  together with the witness flag. -/
-  witness : flags.witness = true → flags.p2sh = true ∧ at_.WitnessFields live 0 ∧
-    Loaded live old m btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram
-      (UserSpan p.executable btcdAMD64BuildWitnessProgramBase btcdAMD64BuildWitnessProgram.size) ∧
-    Loaded live old m btcdAMD64IsWitnessProgramBase btcdAMD64IsWitnessProgram
-      (UserSpan p.executable btcdAMD64IsWitnessProgramBase btcdAMD64IsWitnessProgram.size)
+  /-- With an active witness rule btcd needs the P2SH flag, the witness of the
+  input and the functions that look for a witness program. -/
+  witness : flags.witness = true → flags.p2sh = true ∧
+    at_.WitnessFields live (ctx.tx.inputWitness i).length ∧ WitnessCode p live m old
   /-- The linked code of the constructor, and the frame of the wrapper. -/
   setup : Setup p live old m
   /-- The tokenizer and its tables. -/
@@ -93,8 +90,8 @@ structure EngineCaller (p : Permissions) (live I : Word → Prop) (respond : Sta
   /-- The place of the stack area. -/
   area : a.sp = old + 144 ∧ 64 ≤ a.top
   /-- For every returned engine, the heap and the stack are ready for Execute. -/
-  later : ∀ vm pair main alt s, Built (flags.p2sh && isPayToScriptHash pk) p live respond old fs
-      vm pair main alt r f m at_.script (word sig.length) at_.cap s →
+  later : ∀ vm pair main alt s g, Built (flags.p2sh && isPayToScriptHash pk) p live respond old fs
+      vm pair main alt r f m at_.script (word sig.length) at_.cap s g →
     Loop.Arrival p H a (r 14) I vm pair main alt s.mem ∧ room ≤ H.room s.mem
 
 end BtcLean.Impl.ISA.X86.NewEngine
