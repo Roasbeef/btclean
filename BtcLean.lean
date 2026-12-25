@@ -8838,6 +8838,7 @@ import BtcLean.Impl.ISA.RV64.SavedStackRun
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.StackOpcodeImages
+import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.RV64.SavedStackRequest
 import BtcLean.Impl.ISA.RV64.SavedStackResult
 import BtcLean.Impl.ISA.RV64.SavedStackSaved
