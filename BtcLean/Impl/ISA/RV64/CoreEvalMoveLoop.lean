@@ -151,6 +151,6 @@ theorem growRound (ex : TextAccess p growEntry coreRV64StackCopy.size) :
   have w8 := CoreSpend.field_access write evenDest 8#64 8 (by decide) (by decide)
   have w16 := CoreSpend.field_access write evenDest 16#64 8 (by decide) (by decide)
   rv_steps 4 linked ex w0 [r15, r14, r22]
-  round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
+  rv_round_done src (g 22) [r2, r3, r4, r8, r9, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
 
 end BtcLean.Impl.ISA.RV64.CoreEval
