@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashSpend
 
   Checked claims:
   * The checker names the transaction and the input that it checks.
+  * Its method table names Core's two timelock checks.
   * The jump tables, the static numbers, the two answers and their guards
     are initialised.
 -/
@@ -87,6 +88,19 @@ theorem library (small : pk.length ≤ 10000) (held : Reserved H (memory m empty
   own := held.owned (by decide +kernel)
   away := apart (.inr (by decide +kernel)) (by decide +kernel)
 
+/-- The method table of the checker names Core's two timelock checks. -/
+theorem timelockMethods (small : pk.length ≤ 10000) (held : Reserved H (memory m empty sig pk)) :
+    TimelockMethods permissions H stack (memory m empty sig pk)
+      (coreRV64TransactionCheckerVTableBase + 16) where
+  lockTime := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 32)) small rfl
+    (by decide)
+  lockTimeRead := access (by decide) (by decide)
+  sequence := field (j := imageIndex (coreRV64TransactionCheckerVTableBase + 40)) small rfl
+    (by decide)
+  sequenceRead := access (by decide) (by decide)
+  own := held.owned (by decide)
+  away := apart (.inr (by decide)) (by decide)
+
 /-- The checker and the transaction. -/
 theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 10000)
     (limits : Spend.TxLimits ctx.tx.body) (valid : ctx.index < ctx.tx.body.inputs.val.length)
@@ -130,6 +144,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (small : pk.length ≤ 1
     entryRead := access (by decide) (by decide)
     entryOwn := held.owned (by decide)
     entryAway := apart (.inr (by decide)) (by decide)
+    timelocks := timelockMethods small held
     flagsArg := rfl }
 
 /-- The vectors for true and false. -/
@@ -192,7 +207,7 @@ theorem services (functions : Outside permissions H lib encode pair)
     (small : pk.length ≤ 10000) :
     Services permissions H lib stack (memory m empty sig pk) encode pair where
   sha := functions.sha
-  ripemd := functions.ripemd
+  short := functions.short
   compare := functions.compare
   secp := functions.secp
   faithful := faithful
@@ -202,6 +217,7 @@ theorem services (functions : Outside permissions H lib encode pair)
   tableOwned := held.owned (by decide +kernel)
   tableAway := apart (.inr (by decide)) (by decide +kernel)
   helpers := helpers small
+  timelocks := timelockCode small
   numeric := numeric held small
   guards := functions.guards
   statics := by

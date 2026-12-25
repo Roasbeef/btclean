@@ -110,6 +110,16 @@ theorem helpers (small : pk.length ≤ 10000) :
   · cases k <;> simp [codes]
   · cases k <;> decide +kernel
 
+/-- The two timelock functions. -/
+theorem timelockCode (small : pk.length ≤ 10000) :
+    CoreEval.TimelockCode permissions (memory m empty sig pk) := fun k => by
+  have listed : (parts empty pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+    cases k <;> rfl
+  refine ⟨image small listed ?_, executable ?_ ?_⟩
+  · cases k <;> decide +kernel
+  · cases k <;> simp [codes]
+  · cases k <;> decide +kernel
+
 /-- The function that writes a number as bytes. -/
 theorem writer (small : pk.length ≤ 10000) :
     CoreEval.WriterLinked permissions (memory m empty sig pk) :=

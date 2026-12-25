@@ -42,13 +42,15 @@ theorem EvalFixed.during (h : EvalFixed p H lib S base start cell E) :
 theorem EvalSpend.owning {flags : Script.Flags} {version : SigVersion}
     (h : EvalSpend p H S base E table tx cache ctx flags version) :
     EvalSpend p H S base ((E.during s L).owning blocks) table tx cache ctx flags version :=
-  ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.flagsArg, h.ecdsa, h.versionArg⟩
+  ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.timelocks, h.flagsArg, h.ecdsa,
+    h.versionArg⟩
 
 /-- Nor on the position of the reader. -/
 theorem EvalSpend.at_ {flags : Script.Flags} {version : SigVersion}
     (h : EvalSpend p H S base E table tx cache ctx flags version) (z : Word) :
     EvalSpend p H S base (E.at_ z) table tx cache ctx flags version :=
-  ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.flagsArg, h.ecdsa, h.versionArg⟩
+  ⟨h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.timelocks, h.flagsArg, h.ecdsa,
+    h.versionArg⟩
 
 /-- The blocks of the alternative stack are apart from everything that an
 opcode on the main stack may change. -/

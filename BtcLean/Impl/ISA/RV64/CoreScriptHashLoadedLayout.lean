@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreSecpService
+import BtcLean.Impl.ISA.RV64.CoreTimelock
 import BtcLean.Impl.ISA.RV64.CoreWitnessCode
 
 /-!
@@ -40,6 +41,7 @@ def codes : List (Word × Array (BitVec 8)) :=
   let spend := fun k : CoreSpend.Code => (k.base, k.image)
   let eval := fun k : CoreEval.Code => (k.base, k.image)
   let help := fun k : CoreEval.Helper => (k.base, k.image)
+  let lock := fun k : CoreEval.Timelock => (k.base, k.image)
   let secp := fun k : SecpService => (k.base, k.image)
   let witness := fun k : CoreWitness.Code => (k.base, k.image)
   [spend .copy, spend .fill, witness .release, help .copy, spend .count, spend .capacity,
@@ -47,11 +49,11 @@ def codes : List (Word × Array (BitVec 8)) :=
     spend .keyVerify, spend .strictDer, spend .keyEncoding,
     (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, witness .insert, spend .delete,
     spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
-    witness .script, witness .program,
-    eval .verify, spend .output, spend .verifier, witness .resize, spend .sigHash, spend .checker,
-    eval .scriptHash, spend .read,
+    witness .script, witness .program, eval .verify, spend .output, lock .lockTime, lock .sequence,
+    spend .verifier, witness .resize, spend .sigHash, spend .checker, eval .scriptHash, spend .read,
     eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
-    eval .ripemdFinalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
+    eval .ripemdFinalize, eval .sha1Construct, eval .sha1Write, eval .sha1Finalize,
+    spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
     spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
 
 /-- The code can be executed. The images, the scripts, the transaction and
@@ -83,6 +85,8 @@ def objects : List Segment :=
     .image coreRV64LegacyOneBase coreRV64LegacyOne,
     .image coreRV64SecpContextBase coreRV64SecpContextLoaded,
     .field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
+    .field (coreRV64TransactionCheckerVTableBase + 32) coreRV64TransactionCheckerRelocations[3],
+    .field (coreRV64TransactionCheckerVTableBase + 40) coreRV64TransactionCheckerRelocations[4],
     .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
     .field coreRV64SecpContextSlotBase coreRV64SecpContextTarget, .field 0xd04a98 0x6028,
     .field coreRV64LegacyOneSlotBase coreRV64LegacyOneTarget,
