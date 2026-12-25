@@ -81,7 +81,7 @@ theorem EvalCall.slots (E : EvalCall)
   exact E.slot o.1 o.2 (fit o own)
 
 /-- The constant variables lie in the slots of the state. -/
-private theorem cells_slots : ∀ v ∈ E.cells,
+theorem cells_slots : ∀ v ∈ E.cells,
     ∃ z ∈ stageSlots, (v.1 - z.1).toNat + v.2.1 ≤ z.2 := by
   simp only [EvalCall.cells, List.forall_mem_cons]
   simp only [List.not_mem_nil, false_imp_iff, implies_true, and_true]

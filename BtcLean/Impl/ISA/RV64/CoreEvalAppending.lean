@@ -16,7 +16,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSpend
 
 /-- The place of the element number `n`. -/
-abbrev placeAt (out : Word) (n : Nat) : Word := out + word (24 * n)
+def placeAt (out : Word) (n : Nat) : Word := out + word (24 * n)
 
 /-- The words that the code reads. The stack has `n` elements and a block
 for `cap` headers at `out`. The vector with its header at `item` holds `len`

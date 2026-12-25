@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalAppendRoom
+import BtcLean.Impl.ISA.RV64.CoreEvalAppendShort
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowCode
 import BtcLean.Impl.ISA.RV64.CoreEvalRows
 
@@ -61,10 +61,7 @@ structure AppendCode (p : Permissions) (E : EvalCall) (out : Word) (cap n : Nat)
   /-- The second step. -/
   store : ∀ r m b, Appending p E out cap n item ptr len m → AppendRoom p E out cap n item →
     Cells m E.sp spill → EvalHold E r → Regs one r → r 15 = b →
-    (len = 1 → DataAccess p.readable ptr 1 ∧ DataAccess p.writable b 1 ∧
-      Apart (b, 1) E.range ∧ Apart (b, 1) (E.vec, 24) ∧ Apart (b, 1) (placeAt out n, 24) ∧
-      Apart (b, 1) (thirdAt, 8) ∧ Apart (b, 1) (ptr, 1) ∧ Apart (b, 1) (item, 24) ∧
-      Apart (placeAt out n, 24) (ptr, 1)) →
+    (len = 1 → SingleByte p E (placeAt out n) item ptr b) →
     CheckedArrives p ⟨ask + 2#64, r, m⟩ fun t =>
       if len ≤ 1 then
         Changes [(b, len), (placeAt out n, 24), (E.vec + 8#64, 8)] m t.mem ∧
