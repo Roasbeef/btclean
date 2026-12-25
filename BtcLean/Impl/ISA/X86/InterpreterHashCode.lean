@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.X86.InterpreterDupCode
 import BtcLean.Impl.ISA.X86.InterpreterHashKind
+import BtcLean.Impl.ISA.X86.InterpreterHasher
 
 /-!
   # The start of the hash opcodes on x86-64

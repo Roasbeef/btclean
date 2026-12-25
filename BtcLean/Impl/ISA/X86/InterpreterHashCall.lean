@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.CoreShaLibrary
 import BtcLean.Impl.ISA.X86.InterpreterHashKind
+import BtcLean.Impl.ISA.X86.InterpreterHasher
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
 import BtcLean.Impl.ISA.X86.InterpreterTop
 

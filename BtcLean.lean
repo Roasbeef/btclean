@@ -8975,6 +8975,7 @@ import BtcLean.Impl.ISA.X86.InterpreterHashCode
 import BtcLean.Impl.ISA.X86.InterpreterHashKind
 import BtcLean.Impl.ISA.X86.InterpreterHashPushCode
 import BtcLean.Impl.ISA.X86.InterpreterHashRuns
+import BtcLean.Impl.ISA.X86.InterpreterHasher
 import BtcLean.Impl.ISA.X86.InterpreterHelperCall
 import BtcLean.Impl.ISA.X86.InterpreterHelperNumber
 import BtcLean.Impl.ISA.X86.InterpreterHelperNumberCall
