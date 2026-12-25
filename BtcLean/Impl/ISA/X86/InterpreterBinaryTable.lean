@@ -162,7 +162,7 @@ private theorem runEither : Runs 12519 (fun a b => boolNumber (a ≠ 0 ∨ b ≠
   · simp only [none, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     x86_steps 2 code ex room [top, frame, lower, upper, testB]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
-      (widened _ _).trans (chosen (by simp [none])), rfl⟩
+      (widened _ _).trans (chosen (by simp)), rfl⟩
   · simp only [none, decide_false, Bool.not_false, ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
       by simp [none, boolNumber, put_apply], rfl⟩
@@ -182,7 +182,7 @@ private theorem runBoth : Runs 12561 (fun a b => boolNumber (a ≠ 0 ∧ b ≠ 0
   · simp only [none, decide_false, Bool.not_false, ↓reduceIte]
     x86_steps 2 code ex room [top, frame, lower, upper, testB]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
-      (widened _ _).trans (chosen (by simp)), rfl⟩
+      (widened _ _).trans (chosen (by simp [none])), rfl⟩
 
 private theorem runMin : Runs 12362 min := by
   intro p m fs sp r f a b ⟨linked, room, zero, zeroRead, top, frame, lower, upper, smallA, smallB⟩

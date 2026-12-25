@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterMoveCall
 import BtcLean.Impl.ISA.X86.InterpreterNumberEndCode
+import BtcLean.Impl.ISA.X86.InterpreterNumberScratch
 
 /-!
   # A larger block for the bytes of a script number on x86-64
@@ -44,20 +45,6 @@ theorem Stage.reorder (h : Stage H S base start E mine k m n old room last out c
 theorem Numeric.writer (numeric : Numeric p H S base) (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k m n old room last out cap rows temp) : NumberLinked p m :=
   ⟨(numeric.work fixed.ses h.work).1, numeric.serializeRun⟩
-
-/-- The slots of the function are below the stack pointer and hold neither
-state nor the listed words. -/
-structure Scratch (sl : List (Word × Nat)) (vals : List (Word × Word)) : Prop where
-  /-- The slots are low. -/
-  low : ∀ o ∈ sl, Lower o ∧ (o.1 + 65760#64).toNat + o.2 ≤ 67616
-  /-- They hold no state. -/
-  gap : ∀ o ∈ sl, ∀ y ∈ stageSlots, SlotsApart o y
-  /-- The library functions do not change them. -/
-  spill : ∀ o ∈ sl, SlotsApart (lowSlot 18446744073709551488#64) o
-  /-- The listed words are low. -/
-  words : ∀ v ∈ vals, Lower (v.1, 8) ∧ (v.1 + 65760#64).toNat + 8 ≤ 67616
-  /-- They are elsewhere. -/
-  apart : ∀ v ∈ vals, ∀ o ∈ lowSlot 18446744073709551488#64 :: sl, SlotsApart o (v.1, 8)
 
 /-- What holds between two calls. -/
 structure CallKept (E : EvalCall) (z : Word × Nat) (vals : List (Word × Word)) (m heap : Memory) :
