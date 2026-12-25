@@ -66,9 +66,11 @@ private theorem listTail {J : Word → Prop} {arr : Word} {r2 : Nat → Word}
     (listEngine : DisjointRead arr 96 vm 440) (listItems : DisjointRead arr 96 main (24 * 1003))
     (deep : 304 ≤ d) (sp2 : r2 2 = sp) (g2 : r2 27 = g)
     (reply : r2 10 = arr ∧ r2 11 = 3 ∧ r2 12 = 4)
-    (known : ∀ off v, off = 0 ∨ 48 ≤ off → off + 8 ≤ 424 → (off, 8, v) ∈ taken link vm wit (word (n + 1)) cap q len room →
+    (known : ∀ off v, off = 0 ∨ 48 ≤ off → off + 8 ≤ 424 → (off, 8, v) ∈ taken link vm wit
+      (word (n + 1)) cap q len room →
       readLE u (sp + word off) 8 = v)
-    (stack : NewEngine.SliceAt u (vm + 288) main (word k) 1003) (some_ : 0 < k) (few : k ≤ 1000) (less : n ≤ 1000)
+    (stack : NewEngine.SliceAt u (vm + 288) main (word k) 1003) (some_ : 0 < k) (few : k ≤ 1000)
+      (less : n ≤ 1000)
     (witness : Span J wit (24 * n) ∧ Span p.readable wit (24 * n) ∧ wit.toNat % 8 = 0) :
     CheckedArrives p ⟨verify + 728, r2, u⟩
       (Replaced p H ⟨sp, d, 424⟩ g J vm main wit arr 4 q len room n (verify + 850) start u) := by
@@ -104,14 +106,16 @@ private theorem listTail {J : Word → Prop} {arr : Word} {r2 : Nat → Word}
 
 /-- Every run from the call to growslice returns from setStack with the new
 list and the new stack. -/
-theorem listScript (ask : AskingScript p H sp g d I vm wit (word (n + 1)) cap link pair q len room m s)
+theorem listScript (ask : AskingScript p H sp g d I vm wit (word (n + 1)) cap link pair q len room
+  m s)
     (tools : VerifyTools p lib H I s.mem e)
     (own : GoOwned p H ⟨sp, d, 424⟩ I vm 440 s.mem)
     (align : vm.toNat % 8 = 0)
     (items : GoOwned p H ⟨sp, d, 424⟩ I main
       (24 * 1003) s.mem) (mainAligned : main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440) (deep : 304 ≤ d)
-    (stack : NewEngine.SliceAt s.mem (vm + 288) main (word k) 1003) (some_ : 0 < k) (few : k ≤ 1000) (less : n ≤ 1000)
+    (stack : NewEngine.SliceAt s.mem (vm + 288) main (word k) 1003) (some_ : 0 < k)
+      (few : k ≤ 1000) (less : n ≤ 1000)
     (array : Span I pair 48 ∧ Span p.readable pair 48)
     (witness : Span I wit (24 * n) ∧ Span p.readable wit (24 * n) ∧ wit.toNat % 8 = 0)
     (left : H.charge 96 ≤ H.room s.mem)
@@ -164,7 +168,8 @@ theorem listScript (ask : AskingScript p H sp g d I vm wit (word (n + 1)) cap li
   dsimp only at list2 listEngine listItems listAligned free live
   generalize arrIs : r2 10 = arr at *
   have words : ∀ off v, off = 0 ∨ 48 ≤ off → off + 8 ≤ 424 →
-      (off, 8, v) ∈ taken link vm wit (word (n + 1)) cap q len room → readLE u (sp + word off) 8 = v :=
+      (off, 8, v) ∈ taken link vm wit (word (n + 1)) cap q len room → readLE u (sp + word off) 8 =
+        v :=
     fun off v low fits mem => by
       have h := holds (off, 8, v) mem
       dsimp only at h

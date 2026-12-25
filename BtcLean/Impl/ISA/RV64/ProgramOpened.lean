@@ -10,11 +10,11 @@ import BtcLean.Impl.ISA.RV64.ScriptHashVerify
 import BtcLean.Impl.ISA.RV64.WitnessTools
 
 /-!
-  # The engine for a P2WPKH spend on RV64
+  # The engine for a witness spend on RV64
 
   This record holds the premises of Execute on the engine that NewEngine
-  returns for an empty unlocking script, a version-zero program of 20 bytes and
-  a witness with two items. It contains no theorem.
+  returns for an empty unlocking script, a version-zero program and a witness
+  with `items` items. The opcode `op` pushes the program. It contains no theorem.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.WitnessKeyHash
@@ -31,12 +31,13 @@ open BtcLean.Impl.ISA.Spend.TxRead (entry)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The constructor returned the engine `vm` in the memory `m`. The locking
-script is at `data`, the 20 bytes of the program are also at `prog`, and the
+script is at `data`, the bytes of the program are also at `prog`, and the
 witness headers are at `wit`. -/
 structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Prop)
     (S V E : Service) (m : Memory)
     (old g vm pair main data cap prog room wit wcap txs : Word)
-    (depth e e' fee' k v : Nat) (digest : List UInt8) (flags : Script.Flags)
+    (depth e e' fee' k v : Nat) (op : UInt8) (items : Nat) (digest : List UInt8)
+      (flags : Script.Flags)
     (ctx : SpendContext) : Prop where
   /-- The premises of the loop. -/
   world : World p H I m old g vm pair main depth
@@ -63,9 +64,9 @@ structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word
   /-- Its stack depths. -/
   depths : OpCheckSig.Depths p H S V E (checkArea old depth)
   /-- The locking script. -/
-  locking : ParseInput p I m old g data cap (0 :: 0x14 :: digest)
-  /-- The program has 20 bytes. -/
-  hash : digest.length = 20
+  locking : ParseInput p I m old g data cap (0 :: op :: digest)
+  /-- The opcode pushes the program. -/
+  hash : digest.length = op.toNat
   /-- The engine is at the locking script, with an empty alternate stack. -/
   fields : PushFields m vm 1
   /-- The main stack is empty. -/
@@ -79,7 +80,7 @@ structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word
   /-- CLEANSTACK is off. -/
   clean : readLE m (vm + word 0) 4 &&& 32 = 0
   /-- The tokenizer is at the start of the locking script. -/
-  fresh : Scan.Fresh m (vm + 176) data (word (0 :: 0x14 :: digest).length) cap
+  fresh : Scan.Fresh m (vm + 176) data (word (0 :: op :: digest).length) cap
   /-- The opcode index and the opcode count are zero. -/
   counters : readLE m (vm + 160) 8 = 0 ∧ readLE m (vm + 376) 8 = 0
   /-- The script list and its capacity. -/
@@ -87,16 +88,16 @@ structure ProgramOpened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word
   /-- The list can be read. -/
   list : Span I pair 48 ∧ Span p.readable pair 48
   /-- The engine has the witness program. The version is in `inputs`. -/
-  found : readLE m (vm + word 392) 8 = prog ∧ readLE m (vm + word 400) 8 = 20 ∧
+  found : readLE m (vm + word 392) 8 = prog ∧ readLE m (vm + word 400) 8 = word op.toNat ∧
     readLE m (vm + word 408) 8 = room
   /-- The program can be read. -/
-  source : Span I prog 20 ∧ Span p.readable prog 20 ∧ Stored prog digest m
-  /-- The witness of the checked input has two items. -/
+  source : Span I prog op.toNat ∧ Span p.readable prog op.toNat ∧ Stored prog digest m
+  /-- The witness of the checked input. -/
   held : readLE m (entry m (txs + 8) ctx.index + word 64) 8 = wit ∧
-    readLE m (entry m (txs + 8) ctx.index + word 72) 8 = 2 ∧
+    readLE m (entry m (txs + 8) ctx.index + word 72) 8 = word items ∧
     readLE m (entry m (txs + 8) ctx.index + word 80) 8 = wcap
   /-- The headers of the items. -/
-  witness : Span I wit (24 * 2) ∧ Span p.readable wit (24 * 2) ∧ wit.toNat % 8 = 0
+  witness : Span I wit (24 * items) ∧ Span p.readable wit (24 * items) ∧ wit.toNat % 8 = 0
   /-- The fields that OP_CHECKSIG reads, and the transaction. -/
   inputs : SignInputs p I old vm txs flags ctx m m true
   /-- The cached hashes of the transaction. -/

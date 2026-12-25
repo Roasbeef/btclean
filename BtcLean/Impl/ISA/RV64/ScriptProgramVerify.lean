@@ -210,7 +210,8 @@ theorem digestSecond (code : Linked p I start (verify, btcdRV64VerifyWitnessProg
 
 /-- The function compares the digest with the program. -/
 theorem digestCompare (code : Linked p I start (verify, btcdRV64VerifyWitnessProgram))
-    (h : InVerify p H sp g depth I start first (verify + 512 + 72) l cost s) (at_ : (392, 8, vm) ∈ l)
+    (h : InVerify p H sp g depth I start first (verify + 512 + 72) l cost s)
+      (at_ : (392, 8, vm) ∈ l)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0) (input : Span I vm 440)
     (program : readLE start (vm + 392) 8 = prog ∧ readLE start (vm + 400) 8 = 32) :
     CheckedArrives p s fun u =>

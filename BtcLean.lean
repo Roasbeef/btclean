@@ -9983,3 +9983,12 @@ import BtcLean.Impl.ISA.RV64.ScriptProgramRun
 import BtcLean.Impl.ISA.RV64.ScriptProgramSizes
 import BtcLean.Impl.ISA.RV64.ScriptProgramTools
 import BtcLean.Impl.ISA.RV64.ScriptProgramVerify
+import BtcLean.Impl.ISA.RV64.ScriptProgramAgree
+import BtcLean.Impl.ISA.RV64.ScriptProgramEnter
+import BtcLean.Impl.ISA.RV64.ScriptProgramServed
+import BtcLean.Impl.ISA.RV64.ScriptProgramSpend
+import BtcLean.Impl.ISA.RV64.ScriptProgramStart
+import BtcLean.Impl.ISA.RV64.ScriptProgramTurn
+import BtcLean.Impl.ISA.RV64.ScriptProgramWitness
+import BtcLean.Impl.ISA.RV64.SpendScriptRun
+import BtcLean.Impl.ISA.RV64.SpendSegwitState

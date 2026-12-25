@@ -99701,12 +99701,23 @@ run_cmd do
           ``ISA.SpendImages.btcdRV64OpcodeEqualVerify, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
           ``ISA.RV64.WitnessKeyHash.ProgramEntry.start, ``ISA.RV64.WitnessKeyHash.programEntered,
           ``ISA.RV64.WitnessKeyHash.witnessSignRun, ``ISA.RV64.checked_arrives_block]),
+      (``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram, ``ISA.SpendImages.btcdRV64Sha256,
+          ``ISA.SpendImages.btcdRV64MemEqual, ``ISA.SpendImages.btcdRV64CheckScriptParses,
+          ``ISA.SpendImages.btcdRV64OpcodeEqualVerify, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
+          ``ISA.RV64.WitnessKeyHash.ProgramEntry.start,
+          ``ISA.RV64.WitnessScriptHash.scriptEntered, ``ISA.RV64.WitnessKeyHash.witnessSignRun,
+          ``ISA.RV64.checked_arrives_block]),
       (``ISA.RV64.Example.runs_key,
         [``ISA.RV64.Example.keyEntry, ``ISA.RV64.OpCheckSig.agree_keyScript]),
       (``ISA.RV64.Example.runs,
         [``ISA.RV64.Example.entry, ``ISA.RV64.ScriptHash.agree_scriptHashKeyHash]),
       (``ISA.RV64.Example.runs_program,
-        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash])] do
+        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash],
+      (``ISA.RV64.Example.runs_scriptHash,
+        [``ISA.RV64.Example.programEntry,
+          ``ISA.RV64.WitnessScriptHash.agree_witnessScriptHash])] do
     let (_, used, next) := (visit env root).run ({}, edges)
     edges := next
     for part in parts do

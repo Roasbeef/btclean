@@ -19487,5 +19487,15 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.PayToHash.Tail.second_run
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.pushed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Stepped.next
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.scriptRun
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.turnScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.enterScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.scriptEntered
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_executeScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_witnessScriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyHash.keyHashFinish
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.spending_body
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_scriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.script_tools
 
 end Tests.AxiomAudit

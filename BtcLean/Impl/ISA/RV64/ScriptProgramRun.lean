@@ -133,7 +133,8 @@ theorem checkScript (h : ListedScript p H sp g d I vm main wit pair q len room a
 def scriptCost (H : GoHeap) (n : Nat) : Nat := H.charge 96 + H.charge (24 * n)
 
 /-- The state after verifyWitnessProgram for a script hash. -/
-structure InstalledScript (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
+structure InstalledScript (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word)
+  (I : Word → Prop)
     (vm main wit pair q len room arr link : Word) (n : Nat) (m : Memory) (t : State) : Prop where
   /-- The caller continues. -/
   pc : t.pc = link

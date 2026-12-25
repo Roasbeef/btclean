@@ -135,7 +135,8 @@ theorem hashRun (tools : ScriptTools p lib H (fun x => I x ∨ Inner vm 440 x) s
     ((regs 11 (by decide)).trans t11) ((regs 12 (by decide)).trans t12)
     (by rw [u1]; decide)).arrives
   refine .block (from_pc hu.pc compared) fun r ⟨rpc, r2, r27, rm, _, same⟩ => ?_
-  refine next r (by simpa using hu.goto ⟨rpc.trans u1, r2.trans hu.stack, r27.trans hu.thread⟩ rm) ?_
+  refine next r (by simpa using hu.goto ⟨rpc.trans u1, r2.trans hu.stack, r27.trans hu.thread⟩ rm)
+    ?_
   rw [same, same_argument (by decide), frame.argument (len := word 32) input.1, um, tm]
   exact (two.trans ((congrArg (ShaReply.argument · _ _) ym).trans
     (one.trans ((congrArg (ShaReply.argument · _ _) wm).trans digest)))).trans hash.symm
@@ -176,7 +177,8 @@ theorem askScript (tools : ScriptTools p lib H I s.mem e) (pc : s.pc = verify)
     few more program some_ version ⟨wide input.1, input.2⟩ ⟨wide row.1, row.2⟩ header small space.1
     ⟨wide body.1, body.2⟩ contents hash fun t ht yes => ?_
   refine .block (scriptParse (q := q) (len := word script.length) (room := room) toolsJ.base.code ht
-    yes (by simp) ⟨by simp, by simp, by simp⟩ own.read align inside plain) fun v ⟨hv, v1, v10, v11, v12, v13, _⟩ => ?_
+    yes (by simp) ⟨by simp, by simp, by simp⟩ own.read align inside plain) fun v
+      ⟨hv, v1, v10, v11, v12, v13, _⟩ => ?_
   have fv := hv.locals.frame.rebase
   have sameV : ∀ x, I x ∨ Inner vm 440 x → v.mem x = s.mem x := hv.locals.frame.same
   have toolsV := toolsJ.base.carry (fun _ h => h) sameV
