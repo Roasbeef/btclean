@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.TaprootWitness
   * An item gives the slice that the functions of the key path read.
   * The last row of the witness is the one that the search for an annex reads.
   * If the witness without its annex is one item, then the first row holds it.
+  * Every row holds the item of the witness with the same number.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
@@ -96,5 +97,31 @@ theorem Witnessed.first (h : Witnessed p I m wit items)
     obtain rfl : y.bytes = sig := by simpa using shape
     exact start ▸ h.rows.2.1.slice (h.bytes y (.tail _ (.head _)))
   · simp at one
+
+/-- Every row holds the item of the witness with the same number, with a capacity of Go. -/
+theorem Witnessed.item (h : Witnessed p I m wit items) {j : Nat}
+    (at_ : (items.map Item.bytes).reverse[j]? = some bytes) :
+    SliceAt (Seen p I) m (wit + word (24 * j)) bytes ∧
+      (readLE m (wit + word (24 * j) + 16) 8).toNat < 2 ^ 63 := by
+  obtain ⟨rows, -, -, all⟩ := h
+  induction items with
+  | nil => simp at at_
+  | cons x rest ih =>
+    rw [List.map_cons, List.reverse_cons, List.getElem?_append] at at_
+    split at at_
+    · exact ih at_ rows.2 fun y mem => all y (.tail _ mem)
+    · rename_i past
+      simp only [List.length_reverse, List.length_map, not_lt] at past at_
+      obtain ⟨zero, same⟩ := List.getElem?_eq_some_iff.mp at_
+      simp only [List.length_singleton, Nat.lt_one_iff] at zero
+      obtain rfl : j = rest.length := by omega
+      simp only [Nat.sub_self, List.getElem_cons_zero] at same
+      subst same
+      have loose := all x (.head _)
+      refine ⟨rows.1.slice loose, ?_⟩
+      rw [show readLE m (wit + word (24 * rest.length) + 16) 8 = word x.cap from rows.1.2.2, word,
+        BitVec.toNat_ofNat]
+      have := loose.2.2.2
+      omega
 
 end BtcLean.Impl.ISA.Loop

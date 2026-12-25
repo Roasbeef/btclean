@@ -25,6 +25,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.WitnessFixture (Above Room things things_bytes)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.X86.WitnessKeyPath
+open BtcLean.Impl.ISA.X86.WitnessTap
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Taproot (annex? stripAnnex)
 
@@ -92,35 +93,30 @@ private theorem key_parses (size : key.length = 32) : Spend.Parses (versionOneSc
       cases some
       exact Loop.push_only (by omega)
 
-/-- The example memory meets every premise about the caller of a key spend. -/
-theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
+/-- The example memory meets every premise about the caller of a Taproot output. -/
+theorem minted_tap (l : Fits ctx.tx.body i input [] (versionOneScript key))
     (few : items.length ≤ 1000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
     (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
-    (shape : stripAnnex items = [sig]) (lengths : sig.length ≤ most ∧
-      ∀ x, annex? items = some x → (Script.Sighash.serializeScriptCode x).length ≤ most)
-    (spent : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
-    (coin : ctx.spentOutputs[i]? = some o) (right : o.scriptPubKey.code.val = versionOneScript key)
-    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
-    KeyCaller permissions lasts Stored respond heap (seat depth) room
-      (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
-      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000
+    (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
+    TapCaller permissions lasts Stored respond heap (seat depth) room
+      (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs amount)
+      (keyRegisters flags i (versionOneScript key) amount) f old 0 0x400000
       (word ctx.tx.body.inputs.val.length) 0x1000000 0x4000 (table ledge) (record ledge)
-      Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length most key
-      sig (keyArguments l (ledge_room few.1 few.2)) flags ctx := by
+      Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length key
+      (keyArguments l (ledge_room few.1 few.2)) flags ctx := by
   have r := ledge_room few.1 few.2
   have e := minted_engine (depth := depth) (f := f) (flags := flags) (outs := ctx.spentOutputs)
-    (amount := o.value.toBitVec) l r index (key_parses size) own fun _ => paired
-  have used := minted_used (outs := ctx.spentOutputs) (amount := o.value.toBitVec) l r
+    (amount := amount) l r index (key_parses size) own fun _ => paired
+  have used := minted_used (outs := ctx.spentOutputs) (amount := amount) l r
   obtain ⟨-, -, -, -, -, entry⟩ := posted_below
     (m := minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs
-      o.value.toBitVec) l fun x low away => minted_low r (by omega) away
+      amount) l fun x low away => minted_low r (by omega) away
   have inputs := l.bounds.inputs
   have valid := l.complete.valid
   have number : (word ctx.tx.body.inputs.val.length).toNat = ctx.tx.body.inputs.val.length := by
     rw [word, BitVec.toNat_ofNat]
     omega
-  have long := l.pkSmall
   exact {
     toEngineBase := e
     active := active
@@ -135,24 +131,10 @@ theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
       rw [entry, WitnessFixture.things_length]
       exact WitnessFixture.slice_at (minted_witness r)
     held := WitnessFixture.witnessed r (minted_witness r) (stored_above few.2)
-    shape := by rw [things_bytes]; exact shape
-    lengths := by rw [things_bytes]; exact lengths
-    cached := KeyFixture.hashed r (minted_installed r) stored_around
-    spent := spent
-    output := ⟨o, coin, KeyFixture.spent_at (script := 0x9000) r
-      (by rw [right]; exact minted_installed r) stored_around
-      (by
-        rw [right]
-        exact Low.stored (a := 0x9000) (.inl (by change 0x9000 + _ ≤ _; omega)))
-      (fun j lt => by
-        simp only [right] at lt ⊢
-        have at_ : ((0x9000 : Word) + word j).toNat = 0x9000 + j := by
-          rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
-          change (0x9000 + _) % _ = _
-          omega
-        exact ((minted_low r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
-          (Spend.SplitFixture.lockingWith l.front j lt))
-      (by rw [right, Loop.key_length size]; omega)⟩
+    few := by
+      rw [WitnessFixture.things_length]
+      exact few.1
+    hashes := (by decide : WitnessFixture.cache ledge ≠ 0)
     later := fun vm pair main alt q s ret => by
       have done := (fetched_done ret).1
       have same := e.carry done (J := Stored) fun _ => id
@@ -184,5 +166,45 @@ theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
       rw [heap, GoHeap.guarded_room (cached_frozen (.single last) cached)]
       change room ≤ 8 * (2 ^ 42 - arena.used s.mem)
       omega }
+
+/-- The example memory meets every premise about the caller of a key spend. -/
+theorem minted_caller (l : Fits ctx.tx.body i input [] (versionOneScript key))
+    (few : items.length ≤ 1000 ∧ items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
+    (own : ctx.tx.inputWitness i = items) (paired : flags.p2sh = true)
+    (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
+    (shape : stripAnnex items = [sig]) (lengths : sig.length ≤ most ∧
+      ∀ x, annex? items = some x → (Script.Sighash.serializeScriptCode x).length ≤ most)
+    (spent : ctx.spentOutputs.length = ctx.tx.body.inputs.val.length)
+    (coin : ctx.spentOutputs[i]? = some o) (right : o.scriptPubKey.code.val = versionOneScript key)
+    (short : 434 ≤ most) (small : depth ≤ 2 ^ 40) (rich : room ≤ 8 * (2 ^ 42 - 38838)) :
+    KeyCaller permissions lasts Stored respond heap (seat depth) room
+      (minted ctx.tx.body i input (versionOneScript key) items ctx.spentOutputs o.value.toBitVec)
+      (keyRegisters flags i (versionOneScript key) o.value.toBitVec) f old 0 0x400000
+      (word ctx.tx.body.inputs.val.length) 0x1000000 0x4000 (table ledge) (record ledge)
+      Services.fetchAt (record ledge) ledge (things ledge items items.length) items.length most key
+      sig (keyArguments l (ledge_room few.1 few.2)) flags ctx where
+  toTapCaller := minted_tap l few index own paired active size small rich
+  shape := by rw [things_bytes]; exact shape
+  lengths := by rw [things_bytes]; exact lengths
+  cached := KeyFixture.hashed (ledge_room few.1 few.2) (minted_installed (ledge_room few.1 few.2))
+    stored_around
+  spent := spent
+  output := by
+    have r := ledge_room few.1 few.2
+    have long := l.pkSmall
+    exact ⟨o, coin, KeyFixture.spent_at (script := 0x9000) r
+      (by rw [right]; exact minted_installed r) stored_around
+      (by
+        rw [right]
+        exact Low.stored (a := 0x9000) (.inl (by change 0x9000 + _ ≤ _; omega)))
+      (fun j lt => by
+        simp only [right] at lt ⊢
+        have at_ : ((0x9000 : Word) + word j).toNat = 0x9000 + j := by
+          rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
+          change (0x9000 + _) % _ = _
+          omega
+        exact ((minted_low r (by omega) (by omega)).trans (ite_eq_left (by omega))).trans
+          (Spend.SplitFixture.lockingWith l.front j lt))
+      (by rw [right, Loop.key_length size]; omega)⟩
 
 end BtcLean.Impl.ISA.X86.Model

@@ -94,12 +94,12 @@ theorem opcode_row {P : Word → Prop} (rows : Span P btcdAMD64OpcodesBase (256 
   exact rows.field _ 32 (by omega)
 
 /-- The tokenizer spills three words and counts the opcode before it joins the
-message. -/
-theorem error_changes {r : Nat → Word} {fs : Word} {op : UInt8} {why : PushFailure} {t : State}
-    (h : Next.AtError r m fs op why t) (top : r 4 = n + word 112)
-    (tok : r 0 = n + word 112 + 112) :
-    Changes [(n + word 104, 8), (n + word 256, 4), (n + word 120, 8), (n + word 72, 8)] m t.mem ∧
-      readLE t.mem (n + word 120) 8 = n + word 224 := by
+message. The tokenizer object is at offset `o` of the frame. -/
+theorem spill_changes {r : Nat → Word} {fs : Word} {op : UInt8} {why : PushFailure} {t : State}
+    {o : Nat} (h : Next.AtError r m fs op why t) (top : r 4 = n + word 112)
+    (tok : r 0 = n + word o) :
+    Changes [(n + word 104, 8), (n + word (o + 32), 4), (n + word 120, 8), (n + word 72, 8)] m
+      t.mem ∧ readLE t.mem (n + word 120) 8 = n + word o := by
   have at_ : Next.frame (r 4) = n := by
     rw [top, Next.frame, word]
     bv_omega
@@ -107,24 +107,19 @@ theorem error_changes {r : Nat → Word} {fs : Word} {op : UInt8} {why : PushFai
     rw [top]
     simp only [word]
     bv_omega
-  have count : r 0 + 32 = n + word 256 := by
-    rw [tok]
-    simp only [word]
-    bv_omega
-  have body : r 0 = n + word 224 := by
-    rw [tok]
-    simp only [word]
-    bv_omega
+  have count : r 0 + 32 = n + word (o + 32) := by
+    rw [tok, BitVec.add_assoc, word, word, BitVec.ofNat_add]
+    rfl
   have zero (x : Word) : x = x + BitVec.ofNat 64 0 := (BitVec.add_zero x).symm
-  have early : Changes [(n + word 104, 8), (n + word 256, 4), (n + word 120, 8), (n + word 72, 8)]
-      m (store64 (Next.advanced r m) (n + 120) (r 0)) := by
+  have early : Changes [(n + word 104, 8), (n + word (o + 32), 4), (n + word 120, 8),
+      (n + word 72, 8)] m (store64 (Next.advanced r m) (n + 120) (r 0)) := by
     unfold Next.advanced store64
     rw [back, count]
     exact ((Changes.store (.head _) (off := 0) (by decide) (zero _) _ _).trans
       (Changes.store (.tail _ (.head _)) (off := 0) (by decide) (zero _) _ _)).trans
       (Changes.store (.tail _ (.tail _ (.head _))) (off := 0) (by decide) (zero _) _ _)
   have last (v : Word) (x : Memory) := Changes.store (width := 8)
-      (rs := [(n + word 104, 8), (n + word 256, 4),
+      (rs := [(n + word 104, 8), (n + word (o + 32), 4),
     (n + word 120, 8), (n + word 72, 8)]) (.tail _ (.tail _ (.tail _ (.head _)))) (off := 0)
     (by decide) (zero _) x v
   have mem := h.2.1
@@ -132,11 +127,11 @@ theorem error_changes {r : Nat → Word} {fs : Word} {op : UInt8} {why : PushFai
   rw [mem]
   have apart : DisjointRead (n + 72) 8 (n + 120) 8 := DisjointRead.atOffsets _ (by decide)
   cases why with
-  | direct => exact ⟨early, (Btcd.RiscV.readLE_store64 _ _ _).trans body⟩
+  | direct => exact ⟨early, (Btcd.RiscV.readLE_store64 _ _ _).trans tok⟩
   | header => exact ⟨early.trans (last _ _), (apart.read_store _ _).trans
-      ((Btcd.RiscV.readLE_store64 _ _ _).trans body)⟩
+      ((Btcd.RiscV.readLE_store64 _ _ _).trans tok)⟩
   | payload => exact ⟨early.trans (last _ _), (apart.read_store _ _).trans
-      ((Btcd.RiscV.readLE_store64 _ _ _).trans body)⟩
+      ((Btcd.RiscV.readLE_store64 _ _ _).trans tok)⟩
 
 /-- A script that does not parse leads to the call that joins the message. -/
 theorem wrong_reach
@@ -221,7 +216,9 @@ theorem wrong_reach
     inside := by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
       decide }
-  obtain ⟨fine, spill⟩ := error_changes atErr top tok
+  obtain ⟨fine, spill⟩ := spill_changes (o := 224) atErr top (tok.trans (by
+    simp only [word]
+    bv_omega))
   have k3 := k2.wrote (rs := [(104, 8), (256, 4), (120, 8), (72, 8)]) (k := 0) fine (by omega)
     (fun w mem => .inr (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem

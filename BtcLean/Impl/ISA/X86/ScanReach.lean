@@ -95,7 +95,8 @@ theorem consume {token : Token}
     (reached : Reached p sp ra bp g fs data bytes cap m origin suffix)
     (read : ISA.Scan.read suffix = some (token, rest)) :
     if isOpSuccess token.opcode then
-      Returns p origin (Returned sp ra bp g fs (fun out => Framed m out (bottom sp) 248) true)
+      Returns p origin (Restored sp ra bp g fs (fun out => Framed m out (bottom sp) 248 ∧
+        readLE out (sp + 104) 8 = ra) true)
     else Reached p sp ra bp g fs data bytes cap m origin rest := by
   obtain ⟨rs, flags, heap, pos, path, top, tok, thread, low, high, keep, saved, link,
     _, rfl, input⟩ := reached
@@ -119,20 +120,21 @@ theorem consume {token : Token}
   obtain ⟨_, suffixEq, ready, _, ptr, _⟩ := report
   rw [BitVec.add_assoc] at ptr
   obtain ⟨_, t, test, branch⟩ := testSuccess (f := cc) (fs := fs) h
-    (stable.mapped h.scanText scan) rsp bpEq raEq canonical yes token.opcode ptr ready.live
+    (stable.mapped h.scanText scan) rsp bpEq raEq canonical
+    (lo.trans low) (hi.trans high) yes token.opcode ptr ready.live
   have run := result.trans test
   by_cases hit : isOpSuccess token.opcode = true
   · rw [ite_eq_left hit] at branch ⊢
-    obtain ⟨before, last, path', dec, step, addr, sp', rbp, g', fs', ok, final⟩ := branch
-    exact ⟨before, last, run.trans path', dec, step, addr, sp', rbp, g'.trans (tg.trans thread),
-      fs', ok, by rwa [final]⟩
+    obtain ⟨before, last, path', dec, step, ⟨addr, sp', rbp, g', fs', ok, final⟩, zero⟩ := branch
+    exact ⟨before, last, run.trans path', dec, step, ⟨addr, sp', rbp, g'.trans (tg.trans thread),
+      fs', ok, by rw [final]; exact ⟨stable, raEq⟩⟩, zero⟩
   rw [ite_eq_right hit] at branch ⊢
   obtain ⟨q, args, f', heap', tls'⟩ := t
   obtain ⟨addr, stack, obj, g', fs', l, u, mem⟩ := branch
   dsimp only at addr stack obj g' fs' l u mem
   subst q heap' tls'
-  exact ⟨args, f', out, _, run, stack, obj, g'.trans (tg.trans thread), l.trans (lo.trans low),
-    u.trans (hi.trans high), stable, bpEq, raEq, Nat.sub_le _ _, suffixEq, ready⟩
+  exact ⟨args, f', out, _, run, stack, obj, g'.trans (tg.trans thread), l, u, stable, bpEq, raEq,
+    Nat.sub_le _ _, suffixEq, ready⟩
 
 /-- A prefix of ordinary whole tokens reaches Next at the cursor for
 its remaining suffix. No runtime response occurs along the way. -/

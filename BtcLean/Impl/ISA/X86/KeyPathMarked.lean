@@ -72,7 +72,7 @@ theorem Marked.leaves (h : Marked j w obj cost m s) (N : TurnCode j lib d)
       Linked j.p I m (btcdAMD64CheckErrorConditionBase, btcdAMD64CheckErrorCondition))
     (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47)
     (hold : Holding link j.pl.vm w.a.sp m) :
-    CheckedArrives j.p s (Over j w link True m) := by
+    CheckedArrives j.p s (Over j w link [] True m) := by
   have ready := h.tapped.ready
   have big : j.need + 256 ≤ w.a.depth := ready.area.1
   have enough := N.deep

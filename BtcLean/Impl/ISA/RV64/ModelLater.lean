@@ -65,13 +65,13 @@ theorem verify_code (l : b.scene.Fits) (fee need : Nat) (I : Word → Prop)
 
 /-- The engine holds the program and the witness of the input. -/
 theorem later_input (l : b.scene.Fits) (size : b.size = program.length)
-    (place : b.prog ≠ 0 ∧ b.prog.toNat + program.length ≤ 2 ^ 64) :
+    (place : b.prog ≠ 0 ∧ b.prog.toNat + program.length ≤ 0xa61bf0) :
     LaterInput permissions (spot 0) b.scene.index b.prog program b.version Scene.table
       b.scene.items.length b.scene.items.length granted b.memory where
   input := input_slice l
   fields := ⟨memory_word (k := 49) (by decide),
     size ▸ memory_word (k := 50) (by decide), memory_word (k := 48) (by decide)⟩
-  program := ⟨place.1, interval place.2 fun _ _ _ => trivial⟩
+  program := ⟨place.1, (Low.held (.inl place.2)).mono fun _ s => ⟨trivial, .inl s⟩⟩
 
 /-- On the example Execute agrees with the full Script check for every output with a
 witness program of a later version. -/
