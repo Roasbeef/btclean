@@ -93,11 +93,11 @@ private theorem entry_read (big : 96 < op) (byte : op ≤ 186)
 private theorem tableJump (linked : Linked p m)
     (table : Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch m)
     (read : Span p.readable coreRV64EvalDispatchBase 432) (code : r 11 = word op)
-    (big : 96 < op) (byte : op ≤ 186) (sign : r 12 = word op)
+    (big : 96 < op) (byte : op ≤ 186) (sign : r 12 = word op) (one : r 8 = 1)
     {q : Nat → Word} (same : ∀ j ∈ evalKept, r j = q j) :
     CheckedArrives p ⟨evalEntry + 1322, r, m⟩ (fun t =>
       t.pc = evalEntry + BitVec.ofNat 64 (handlerPlace op) ∧ (∀ j ∈ evalKept, t.regs j = q j) ∧
-      t.regs 11 = word op ∧ t.regs 12 = word op ∧ t.mem = m) := by
+      t.regs 11 = word op ∧ t.regs 12 = word op ∧ t.regs 8 = 1 ∧ t.mem = m) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -109,20 +109,20 @@ private theorem tableJump (linked : Linked p m)
   obtain ⟨access, place⟩ := entry_read big byte table read
   exact ⟨access, _, .refl, place, fun j mem => Eq.trans (by
     revert j
-    simp [evalKept, put_apply]) (same j mem), code, sign, rfl⟩
+    simp [evalKept, put_apply]) (same j mem), code, sign, one, rfl⟩
 
 /-- The counted opcode jumps to its handler. -/
 theorem tokenNamed (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (table : Mapped coreRV64EvalDispatchBase coreRV64EvalDispatch m)
     (read : Span p.readable coreRV64EvalDispatchBase 432)
     (top : r 2 = sp) (code : r 11 = word op) (big : 96 < op) (byte : op ≤ 186)
-    (enabled : op ∉ disabledOps) (other : op ≠ 171)
+    (enabled : op ∉ disabledOps) (other : op ≠ 171) (one : r 8 = 1)
     (counted : r 14 = word count) (few : count ≤ 201)
     (closed : r 24 = 18446744073709551615#64)
     (mask : readLE m (sp + 64#64) 8 = 18446744073449405968#64) :
     CheckedArrives p ⟨evalEntry + 734, r, m⟩ (fun t =>
       t.pc = evalEntry + BitVec.ofNat 64 (handlerPlace op) ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧
-      t.regs 11 = word op ∧ t.regs 12 = word op ∧ t.mem = m) := by
+      t.regs 11 = word op ∧ t.regs 12 = word op ∧ t.regs 8 = 1 ∧ t.mem = m) := by
   have whole := linked
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
@@ -137,7 +137,7 @@ theorem tokenNamed (linked : Linked p m) (room : Room p 65776 1744 0 sp)
       bne, beq_self_eq_true] 1086
     rv_steps 1 linked ex room [code, X86.Counts.signed (n := op) (by omega)] 1086
     rw [show Piece.loop.base + 1086#64 = evalEntry + 1322 by decide]
-    exact tableJump whole table read (by exact code) big byte (by rfl)
+    exact tableJump whole table read (by exact code) big byte (by rfl) (by exact one)
       (by simp [evalKept, put_apply])
   · have not171 : (word op == 171#64) = false := by
       rw [show (171#64 : Word) = word 171 from rfl, X86.Counts.same (by omega) (by decide)]
@@ -155,7 +155,7 @@ theorem tokenNamed (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     rv_steps 2 code3 ex3 room [signedNonneg (n := op) (by omega),
       signedOver (n := op) (k := 78) (by omega) (by decide), show 78 < op by omega] 1086
     rw [show Piece.loop.base + 1086#64 = evalEntry + 1322 by decide]
-    exact tableJump whole table read (by exact code) big byte (by rfl)
+    exact tableJump whole table read (by exact code) big byte (by rfl) (by exact one)
       (by simp [evalKept, put_apply])
 
 end BtcLean.Impl.ISA.RV64.CoreEval

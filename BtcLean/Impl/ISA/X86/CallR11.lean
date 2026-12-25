@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.LegacySerializerImages
 
   Checked claims:
   * The instruction at +345 is a three-byte register call and ends the block.
-  * The adjacent register forms and tested prefixes remain unsupported.
+  * The call to R10 decodes too. R12 and the tested prefixes remain
+    unsupported.
   * The call writes exactly one link and preserves the flags and all
     registers except RSP.
 -/
@@ -31,13 +32,14 @@ theorem callR11_exit :
   rw [decodeBlock, callR11_decode]
   rfl
 
-/-- The register forms with this prefix include R11 and R12. Other neighboring
-targets, prefixes, incomplete forms and extra bytes fail. -/
+/-- The register forms with this prefix include R10, R11 and R12. Other
+prefixes, incomplete forms and extra bytes fail. -/
 theorem callR11_forms :
     decodeExact [0x41, 0xff, 0xd3] = some (.callReg 11) ∧
     decodeExact [0x41, 0xff] = none ∧ decodeExact [0x41, 0xff, 0xd3, 0] = none ∧
     decodeExact [0xff, 0xd3] = none ∧ decodeExact [0x40, 0xff, 0xd3] = none ∧
-    decodeExact [0x49, 0xff, 0xd3] = none ∧ decodeExact [0x41, 0xff, 0xd2] = none ∧
+    decodeExact [0x49, 0xff, 0xd3] = none ∧
+    decodeExact [0x41, 0xff, 0xd2] = some (.callReg 10) ∧
     decodeExact [0x41, 0xff, 0xd4] = some (.callReg 12) ∧
     decodeExact [0x41, 0xff, 0x13] = none ∧
     decodeExact [0xff, 0x10] = some .callTable ∧

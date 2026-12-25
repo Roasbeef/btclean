@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.LoopElse
-import BtcLean.Impl.ISA.X86.LoopNumber
+import BtcLean.Impl.ISA.X86.LoopPushNumber
 import BtcLean.Impl.ISA.X86.LoopObligations
 import BtcLean.Impl.ISA.X86.LoopSeparatorRun
 
