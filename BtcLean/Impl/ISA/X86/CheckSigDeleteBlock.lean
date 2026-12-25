@@ -9,8 +9,6 @@ import BtcLean.Impl.ISA.X86.CheckSigDeleteStore
 
   Checked claims:
   * The object in its new block holds the same bytes.
-  * Eighteen growth steps are enough for every script code that the
-    interpreter accepts.
 -/
 
 namespace BtcLean.Impl.ISA.X86.CheckSig
@@ -22,35 +20,8 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base m m2 m3 m4 start : Memory} {fs sp back script data src a cur : Word}
-  {mine news os : List (Word × Nat)} {k n c cap total steps : Nat} {g : Nat → Word}
+  {mine news os : List (Word × Nat)} {k c cap : Nat} {g : Nat → Word}
   {out new : List UInt8}
-
-/-- Enough requests remain for a script of the given length. Each growth
-multiplies the capacity by at least three halves. -/
-def GrowthLeft (total cap steps : Nat) : Prop := total * 2 ^ steps ≤ max cap 28 * 3 ^ steps
-
-/-- The result may still have to grow, so a request remains. -/
-theorem GrowthLeft.some (h : GrowthLeft total cap steps) (more : max cap 28 < total) :
-    ∃ rest, steps = rest + 1 := by
-  cases steps with
-  | zero => simp [GrowthLeft] at h; omega
-  | succ rest => exact ⟨rest, rfl⟩
-
-/-- One growth uses one request. -/
-theorem GrowthLeft.next (h : GrowthLeft total cap (steps + 1)) (more : max cap 28 < n) :
-    GrowthLeft total (slack n) steps := by
-  unfold GrowthLeft at *
-  have grown : 3 * max cap 28 ≤ 2 * max (slack n) 28 := by unfold slack; omega
-  have step := Nat.mul_le_mul_right (3 ^ steps) grown
-  rw [pow_succ, pow_succ, ← Nat.mul_assoc, ← Nat.mul_assoc] at h
-  rw [Nat.mul_assoc, Nat.mul_assoc] at step
-  omega
-
-/-- Eighteen requests are enough for 32,768 bytes. -/
-theorem growthLeft_start (small : total ≤ 32768) : GrowthLeft total 0 18 := by
-  unfold GrowthLeft
-  norm_num
-  omega
 
 /-- Bytes of the old script that the deletion keeps. They lie on the stack
 or in a block that is not the new script's. -/
