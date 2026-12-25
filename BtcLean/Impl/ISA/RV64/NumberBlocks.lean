@@ -38,13 +38,13 @@ theorem zero_small {a : Int} (one : a.natAbs < 2 ^ 31) : BitVec.ofInt 64 a = 0 â
 /-- btcd pushes one for a true condition. -/
 theorem bool_true {q : Prop} [Decidable q] (yes : q) :
     (1 : Word) = BitVec.ofInt 64 (boolNumber q) := by
-  rw [boolNumber, if_pos yes]
+  rw [boolNumber, ite_eq_left yes]
   rfl
 
 /-- It pushes zero for a false one. -/
 theorem bool_false {q : Prop} [Decidable q] (no : Â¬q) :
     (0 : Word) = BitVec.ofInt 64 (boolNumber q) := by
-  rw [boolNumber, if_neg no]
+  rw [boolNumber, ite_eq_right no]
   rfl
 
 set_option hygiene false in

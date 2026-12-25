@@ -39,8 +39,9 @@ theorem bit_clear (v : Word) (i : Nat) (small : i < 64) :
     by_cases eq : j = i
     · subst eq
       simp [no]
-    · simp
-      intros
+    · simp only [Nat.ofNat_pos, decide_true, Bool.true_and, BitVec.ofNat_eq_ofNat,
+        BitVec.getLsbD_zero, Bool.and_eq_false_imp, Bool.and_eq_true, decide_eq_true_eq,
+        Bool.not_eq_eq_eq_not, Bool.not_true, decide_eq_false_iff_not, not_lt, and_imp]
       omega
   · intro none
     have := congrArg (BitVec.getLsbD · i) none
