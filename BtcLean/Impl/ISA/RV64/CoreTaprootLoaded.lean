@@ -118,12 +118,12 @@ theorem served_taproot_every (raise : lib.Covers (throwLibrary H F))
     ⟨F, throwing raise spent.small held⟩
 
 /-- Outside functions for every spend, with an allocator that grants up to
-`2 ^ 24` requests. -/
+`2 ^ 25` requests. -/
 theorem outsideTaproot (m : Memory) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib encode pair ∧
-      lib.Covers (XOnly.library permissions encode) ∧ Reserved H m ∧ ∀ k ≤ 2 ^ 24, H.room m k := by
+      lib.Covers (XOnly.library permissions encode) ∧ Reserved H m ∧ ∀ k ≤ 2 ^ 25, H.room m k := by
   obtain ⟨F, lib, raise, functions, cover⟩ := outside_taproot_every m arenaData (by decide)
     (by decide) (by decide) encode pair
   refine ⟨_, F, lib, raise, functions, cover, arenaReserved m, fun k few => ?_⟩

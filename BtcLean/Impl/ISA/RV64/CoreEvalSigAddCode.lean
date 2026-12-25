@@ -143,7 +143,7 @@ theorem sigAddEnter (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     rw [at_]
     bv_omega
   refine ⟨_, .refl, by dsimp only; decide, rfl, hold.keep (by simp [evalKept, put_apply]), rfl,
-    by simp [put_apply]; decide, rfl, h24, rfl, rfl, h72⟩
+    rfl, rfl, h24, rfl, rfl, h72⟩
 
 /-- Behind the constructor the code calls EvalChecksig with the signature at
 `head`, the key two headers above it and the execution data. The result byte
@@ -177,7 +177,7 @@ theorem sigAddCall (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold
     rw [at_]
     bv_omega
   refine ⟨_, .refl, ?_, hold.keep (by simp [evalKept, put_apply]), by simp [put_apply],
-    by dsimp only; decide, by simp [put_apply]; decide, rfl, h48, rfl, rfl, rfl, rfl, ?_, ?_⟩
+    by dsimp only; decide, rfl, rfl, h48, rfl, rfl, rfl, rfl, ?_, ?_⟩
   rotate_left
   · exact (X86.StackReads.topSkips _ (by decide)).trans (X86.StackReads.eight _ _ _)
   · refine (X86.StackReads.skip _ _ (by decide)).trans ?_
@@ -209,7 +209,7 @@ theorem sigAddReturned {returned : Bool} (linked : Linked p m) (room : Room p 65
   · simp only [↓reduceIte] at answer ⊢
     have some : ((1#64 : Word) == 0#64) = false := by decide
     rv_steps 2 code ex room [r2, r9, answer, some, bne]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, by simp [put_apply],
+    exact ⟨_, .refl, by dsimp only; decide, rfl, by simp [put_apply],
       hold.keep (by simp [evalKept, put_apply]), by simp [put_apply], rfl⟩
 
 /-- After the first and the second removal the code calls popstack again. -/
@@ -222,11 +222,11 @@ theorem sigAddPop {o : Nat} (linked : Linked p m) (hold : EvalHold E r) (place :
   rcases place with rfl | rfl
   · refine enterSlice afterSlice afterCode 14 linked rfl (by decide) fun code ex => ?_
     rv_steps 1 code ex linked [r9]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, by simp [put_apply],
+    exact ⟨_, .refl, by dsimp only; decide, rfl, by simp [put_apply],
       hold.keep (by simp [evalKept, put_apply]), by simp [put_apply], rfl⟩
   · refine enterSlice afterSlice afterCode 20 linked rfl (by decide) fun code ex => ?_
     rv_steps 1 code ex linked [r9]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, by simp [put_apply],
+    exact ⟨_, .refl, by dsimp only; decide, rfl, by simp [put_apply],
       hold.keep (by simp [evalKept, put_apply]), by simp [put_apply], rfl⟩
 
 /-- The two calls after the sum is serialized. -/
@@ -244,7 +244,7 @@ private theorem sigAddPush {g : Nat → Word} (room' : Room p 65776 1744 0 E.sp)
   subst pc
   refine enterSlice afterSlice afterCode 42 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room' [at_, hold.all.2.2.2.1]
-  refine ⟨_, .refl, _, ⟨by dsimp only; decide, rfl, by simp [put_apply]; decide, top,
+  refine ⟨_, .refl, _, ⟨by dsimp only; decide, rfl, rfl, top,
     fun _ _ => rfl⟩, rfl, rfl, ?_⟩
   intro x site linked null
   have hold' : EvalHold E x.regs := (hold.keep (by simp [evalKept, put_apply])).back site
@@ -270,7 +270,7 @@ theorem sigAddSerialize (linked : Linked p m) (room' : Room p 65776 1744 0 E.sp)
         (fun q => EvalHold E q ∧ q 20 = third)) := by
   refine enterSlice afterSlice afterCode 26 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room' [hold.all.1, bitAt, numAt]
-  exact ⟨_, .refl, _, ⟨by dsimp only; decide, rfl, by simp [put_apply]; decide, hold.all.1,
+  exact ⟨_, .refl, _, ⟨by dsimp only; decide, rfl, rfl, hold.all.1,
     fun _ _ => rfl⟩, rfl, rfl, sigAddPush room' (hold.keep (by simp [evalKept, put_apply])) rfl
     (by simp [put_apply, ratio])⟩
 

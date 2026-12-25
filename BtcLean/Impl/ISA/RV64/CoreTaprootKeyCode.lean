@@ -65,7 +65,7 @@ theorem keyCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
   rv_walk code ex room [r2, r18, r22, r26, cell, first, last, data, dataEnd, table, method,
     X86.Counts.distance, X86.StackReads.foreign g0, X86.StackReads.foreign g8,
     X86.StackReads.foreign h0, X86.StackReads.foreign h8]
-  exact ⟨_, .refl, rfl, by simp [put_apply]; decide, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+  exact ⟨_, .refl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
     keepRegs hold (by simp [ProgramCall.marking, ProgramCall.ground, ProgramCall.live,
       put_apply]), by rv_spots⟩
 
