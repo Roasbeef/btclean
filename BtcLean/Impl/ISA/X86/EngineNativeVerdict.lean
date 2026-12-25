@@ -73,6 +73,64 @@ theorem EngineBase.witness_facts
     rw [at₁]
     exact h.witness_given w ret arrival wide
 
+/-- For a spend of an output with a version-zero witness program, an empty input script and at most
+1,000 witness items, Execute agrees with the full Script check on every engine that NewEngine
+returns. -/
+theorem EngineBase.native_runs
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
+    (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
+    (found : witnessProgram? pk = some (0, program)) (active : flags.witness = true)
+    (ret : BuiltWith false p live old fs vm pair main alt r m at_.script
+      (word ([] : List UInt8).length) at_.cap s (some (nativeWords r 0 program.length)) o)
+    (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem) (wide : ∀ x, I x → J x)
+    (enough : 10000 * F + spare ≤ H.room s.mem) :
+    Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨shape, low, high⟩ := program_shape found
+  have fits := h.scripts.2.1
+  obtain ⟨text, read⟩ : Span (Seen p I) (r 0 + 2) program.length ∧
+      ∀ j (lt : j < program.length), m (r 0 + 2 + word j) = program[j].toBitVec := by
+    have whole : Span (Seen p I) (r 0) pk.length := ⟨fits, fun j lt =>
+      ⟨((h.locking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.2.2 j lt⟩⟩
+    exact tail_text (front := [0, UInt8.ofNat program.length]) shape whole h.locking.contents
+  have away : r 0 + 2 ≠ 0 := fun zero => by
+    have := congrArg BitVec.toNat zero
+    rw [BitVec.toNat_add] at this
+    change ((r 0).toNat + 2) % 2 ^ 64 = 0 at this
+    have size : pk.length = program.length + 2 := congrArg List.length shape
+    omega
+  have A := h.program_at (spare := spare) (ra := ra) (cap := r 1 + -2)
+    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
+      (given [] pk at_.script at_.cap r) F (need + 248)).script
+        (given [] pk at_.script at_.cap r) 1) w ret arrival wide text read
+    ⟨away, by omega⟩ rfl ⟨rfl, rfl, rfl⟩
+  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret
+    arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
+    g.deep
+    (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
+    (h.witness_facts g.image more w ret arrival wide
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (steady := fun _ _ _ _ h same => h.steady same)
+  refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
+    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
+    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    g.more copy ordered selected spent left.symm right.symm w.same rfl found active ⟨rfl, rfl⟩
+    h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
+  refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
+    le_rfl
+  have := h.inputs.spend.body
+  rw [← at₁] at this
+  exact this.symm
+
 /-- For every spend of an output with a version-zero witness program, an empty input script and
 at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full
 Script check. -/
@@ -95,43 +153,7 @@ theorem EngineCaller.native_spends
   obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns_program found active present arguments
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ ((program_ordinary found).symm ▸
     (Bool.and_false _).symm ▸ ret)
-  refine ⟨vm, pair, main, alt, s, ret, ?_⟩
-  obtain ⟨shape, low, high⟩ := program_shape found
-  have fits := h.scripts.2.1
-  obtain ⟨text, read⟩ : Span (Seen p I) (r 0 + 2) program.length ∧
-      ∀ j (lt : j < program.length), m (r 0 + 2 + word j) = program[j].toBitVec := by
-    have whole : Span (Seen p I) (r 0) pk.length := ⟨fits, fun j lt =>
-      ⟨((h.locking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.2.2 j lt⟩⟩
-    exact tail_text (front := [0, UInt8.ofNat program.length]) shape whole h.locking.contents
-  have away : r 0 + 2 ≠ 0 := fun zero => by
-    have := congrArg BitVec.toNat zero
-    rw [BitVec.toNat_add] at this
-    change ((r 0).toNat + 2) % 2 ^ 64 = 0 at this
-    have size : pk.length = program.length + 2 := congrArg List.length shape
-    omega
-  have A := h.program_at (spare := spare) (ra := ra) (cap := r 1 + -2)
-    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
-      (given [] pk at_.script at_.cap r) F (need + 248)).script
-        (given [] pk at_.script at_.cap r) 1) w ret.done arrival (fun _ h => h) text read
-    ⟨away, by omega⟩ rfl ⟨rfl, rfl, rfl⟩
-  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
-    (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret.done
-    arrival (fun _ h => h) (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
-    g.deep
-    (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret.done arrival (fun _ h => h)
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
-    (steady := fun _ _ _ _ h same => h.steady same)
-  refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
-    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair I spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
-    g.more copy ordered selected spent left.symm right.symm w.same rfl found active ⟨rfl, rfl⟩
-    h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
-  refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
-    le_rfl
-  have := h.inputs.spend.body
-  rw [← at₁] at this
-  exact this.symm
+  exact ⟨vm, pair, main, alt, s, ret, h.native_runs g more w copy rich ordered selected spent left
+    right found active ret.done arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

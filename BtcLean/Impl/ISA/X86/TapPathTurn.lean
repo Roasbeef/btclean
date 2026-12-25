@@ -78,7 +78,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
   refine (G.decides w.I (w.a.depth - 256) _ u (fun x mem => ⟨mem, same x mem⟩) words
     (at1.enter M.kept.frame (code _ _ h.extra) (d := w.a.depth - 256) (by omega) (by decide)
       (by decide)) (by omega) seat args (by omega) (by omega)).bind
-    fun y ⟨back, effect, obj, P⟩ => ?_
+    fun y ⟨back, effect, verdict, passed⟩ => ?_
   change Served j.p lib _ y
   have ⟨_, b⟩ := Stage.settle (rs := [(j.pl.vm + 424#64, 8)]) ⟨M.kept, .refl⟩ at1
     (by omega) effect (fun q mem => ⟨q, mem, .refl q⟩) (fun q mem => by
@@ -90,7 +90,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
   by_cases nil : y.regs 0 = 0
   swap
   · exact (T.breaks N.toTurnCode top canonical hold start at_ nil).mono
-      fun t broke => .inl ⟨fun ok => nil (P.verdict.mpr ok), broke⟩
+      fun t broke => .inl ⟨fun ok => nil (verdict.mpr ok), broke⟩
+  obtain ⟨obj, P⟩ := passed nil
   have object : GoOwned j.p j.H w.a w.I obj 72 y.mem :=
     .fresh frame0 P.object.1 P.new.1 (fun i lt was => P.new.2.1 i lt (hidden.grown.live _ was))
       P.new.2.2

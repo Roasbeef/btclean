@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopProgramPush
+import BtcLean.Impl.ISA.LoopTaprootCases
 import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineNestedCalled
 
@@ -6,7 +7,7 @@ import BtcLean.Impl.ISA.X86.EngineNestedCalled
   # The program of a P2SH input script on x86-64
 
   Checked claims:
-  * If the input script is the push of a redeem script with a version-zero witness program, then
+  * If the input script is the push of a redeem script with a witness program, then
     this program starts at the fourth byte of the input script.
   * When Execute starts, the engine holds the address and the length of the program, and the
     witness.
@@ -25,7 +26,7 @@ open BtcLean.Script
 
 variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
-  {i count room spare : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
+  {i count room spare ver : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
   {ctx : SpendContext} {s : State} {wit c : Word} {items : List Item}
   {o : Word × Word}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
@@ -34,12 +35,12 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
 and the size of the program. -/
 theorem EngineBase.nested_text
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
-    (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (0, program)) :
+    (only : sig = pushEncoding redeem) (found : witnessProgram? redeem = some (ver, program)) :
     (Span (Seen p I) (at_.script + 3) program.length ∧
       ∀ j (lt : j < program.length), m (at_.script + 3 + word j) = program[j].toBitVec) ∧
       at_.script + 3 ≠ 0 ∧ program.length < 2 ^ 63 := by
   obtain ⟨-, shape, -⟩ := nested_shape found
-  obtain ⟨inner, low, high⟩ := program_shape found
+  obtain ⟨op, inner, low, high⟩ := version_shape found
   have whole := only.trans (shape.trans (congrArg (_ :: ·) inner))
   have fits := h.scripts.1.1
   have size : sig.length = program.length + 3 := by
@@ -48,7 +49,7 @@ theorem EngineBase.nested_text
   refine ⟨?_, fun zero => ?_, by omega⟩
   · have span : Span (Seen p I) at_.script sig.length := ⟨fits, fun j lt =>
       ⟨((h.unlocking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.1.2 j lt⟩⟩
-    exact tail_text (front := [UInt8.ofNat redeem.length, 0, UInt8.ofNat program.length]) whole
+    exact tail_text (front := [UInt8.ofNat redeem.length, op, UInt8.ofNat program.length]) whole
       span h.unlocking.contents
   · have := congrArg BitVec.toNat zero
     rw [BitVec.toNat_add] at this

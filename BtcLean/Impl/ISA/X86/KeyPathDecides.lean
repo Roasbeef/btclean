@@ -54,7 +54,7 @@ theorem KeyGiven.decides (h : KeyGiven p vm ctx prog wit key sig items room most
   have some' : (items.map Item.bytes).reverse.length = items.length := by simp
   have args := h.moved fixed (fun x mem => (same x mem).2) (fun x mem => .inl (same x mem).1)
     (J := RV64.WitnessKeyPath.Wide J vm) fun off one => words off (.inr one)
-  exact keyRun (prog := prog) (cap := word room) enter (code.steady same) (spendCode.steady same)
+  refine (keyRun (prog := prog) (cap := word room) enter (code.steady same) (spendCode.steady same)
     (tools.steady same) (cached _ some_) own ⟨stack.1, by omega⟩
     ⟨entry.1, entry.2.1, by rw [entry.2.2.1, some'], entry.2.2.2⟩
     ⟨(words 392 (by decide)).trans h.names.1, (words 400 (by decide)).trans
@@ -65,6 +65,7 @@ theorem KeyGiven.decides (h : KeyGiven p vm ctx prog wit key sig items room most
     (by
       rw [show vm + 8 + 8 = vm + 16 by rw [BitVec.add_assoc]; rfl]
       have slice := input.slice.1
-      rwa [show ∀ x : Word, x + 0 = x from BitVec.add_zero] at slice) left
+      rwa [show ∀ x : Word, x + 0 = x from BitVec.add_zero] at slice) left).mono
+    fun _ ⟨back, effect, _, passed⟩ => .passed back effect passed
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

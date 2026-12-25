@@ -26,7 +26,7 @@ open BtcLean.Script
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk redeem program : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
-  {coin : Coin} {amount : Word}
+  {coin : Coin} {amount : Word} {given : Given}
 
 /-- All user addresses are readable, so whole blocks are. -/
 theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
@@ -36,7 +36,7 @@ theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
 
 /-- The example memory with a witness has the deeper stack for a P2SH spend. -/
 theorem stocked_redeem (l : Fits body i input sig pk) (r : Room ledge items) :
-    RedeemStack permissions Relied respond (stocked body i input sig pk items)
+    RedeemStack permissions Relied respond (stocked body i input sig pk items given)
       (asking flags i pk amount) f old 0 :=
   { redeem_stack (flags := flags) (f := f) l with
     free := fun _ _ alive away => relied_apart alive away (by decide) (by decide)
@@ -44,19 +44,19 @@ theorem stocked_redeem (l : Fits body i input sig pk) (r : Room ledge items) :
       obtain ⟨rfl, rfl, -⟩ := pair_place (stocked_used l r) via fun _ => relied_busy
       exact ⟨object_deep (by decide), object_deep (by decide)⟩
     room := by
-      change (readLE (stocked body i input sig pk items) (thread + 16) 8).toNat < _
+      change (readLE (stocked body i input sig pk items given) (thread + 16) 8).toNat < _
       rw [stocked_guard l r]
       decide }
 
 /-- The functions that build and compare a push are in the example memory. -/
 theorem stocked_push (l : Fits body i input sig pk) (r : Room ledge items) :
-    NewEngine.PushCode permissions Relied (stocked body i input sig pk items) old := by
+    NewEngine.PushCode permissions Relied (stocked body i input sig pk items given) old := by
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
-      Loaded Relied old (stocked body i input sig pk items) base text
+      Loaded Relied old (stocked body i input sig pk items given) base text
         (UserSpan permissions.executable base text.size) :=
     stocked_symbol r (symbol_root (List.mem_append_left data mem)) (coded l mem)
   have const {base : Word} {bytes : Array (BitVec 8)} (mem : (base, bytes) ∈ data) :
-      Loaded Relied old (stocked body i input sig pk items) base bytes
+      Loaded Relied old (stocked body i input sig pk items given) base bytes
         (UserSpan permissions.readable base bytes.size) :=
     stocked_symbol r (symbol_root (List.mem_append_right code mem)) (described l mem)
   exact ⟨image (by simp [code, engine]),
@@ -99,10 +99,10 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
   have r := ledge_room many few
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + (10546 * levy + 100000)) l r rfl
+    (n := 10000 * levy + (10546 * levy + 100000)) (given := none) l r rfl
     (Spend.parses_of_isPushOnly (Loop.push_only (by omega))) (Spend.parses_of_scriptHash lock)
     (fun _ => both) rfl (by decide) (by unfold levy; decide)
-  obtain ⟨g, more⟩ := witness_supplies l r
+  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
   obtain ⟨vm, pair, main, alt, s, cap, ret, run⟩ := h.nested_spends g more
     (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_push l r)
     (stocked_redeem l r) (witness_fetch r)
