@@ -29,12 +29,6 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link back prog 
 abbrev calling (j : Job) (w : Turn) (heap : Memory) : Handler.Ground :=
   ground j ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩ heap
 
-/-- The flag words of the engine for the checks of a later version. -/
-theorem later_flags (flags : Script.Flags) : Spend.flagWord flags &&& 8192 = 0 ∧
-    (flags.taproot = false → Spend.flagWord flags &&& 65536 = 0) := by
-  cases flags
-  decide +revert +kernel
-
 /-- The stack area of the call is below the frame of Step. -/
 theorem later_area (deep : 640 ≤ w.a.depth) :
     (⟨w.a.sp - word 640 + word 384, 384 + (w.a.depth - 640), 48⟩ : StackArea) =
@@ -89,7 +83,7 @@ theorem Passing.later (h : Passing j w back link k rs cost m heap)
         cases nested
         · rfl
         · exact absurd zero (mark rfl)))
-    program := A.program.2
+    program := A.program.2.mono fun _ s => s.1
     stack := st
     item := ⟨_, one, by
       have all : ∀ k : Nat, k ≤ 16 → k ≠ 0 → UInt8.ofNat k ≠ 0 ∧ UInt8.ofNat k ≠ 0x80 := by

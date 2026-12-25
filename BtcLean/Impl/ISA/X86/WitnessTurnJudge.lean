@@ -30,8 +30,8 @@ open BtcLean.Impl.ISA.X86.PayToHash (engineWrites movedWords)
 
 set_option maxRecDepth 65536
 
-variable {j : Job} {lib : Library} {w : Turn} {heap m : Memory} {link : Word} {d i cap room : Nat}
-  {s : State} {v : View} {p : Permissions} {H : GoHeap} {a : StackArea}
+variable {j : Job} {lib : Library} {w : Turn} {heap m : Memory} {link : Word}
+  {d i cap count room : Nat} {s : State} {v : View} {p : Permissions} {H : GoHeap} {a : StackArea}
   {I : Word → Prop} {vm main g : Word} {start : Memory} {wit prog number : Word}
   {items its : List Item} {program : List UInt8} {E : Segwit.Fields}
   {mark : Word} {ex : List (Word × Nat)}
@@ -56,8 +56,7 @@ theorem owned (e : PayToHash.Engine p H a I m vm main E) (write : Span p.writabl
 /-- What CheckErrorCondition may change does not matter for what it reads. -/
 theorem known_check (e : PayToHash.Engine p H a I m vm main (v.fields main))
     (f : GoFrame p H a g I start m) (top : 24 ≤ a.top) (index : v.index = v.count)
-    (clean : v.flags.getLsbD 5 = false)
-    (one : GoSpent H a.sp [(a.sp + word 8, 16)] 0 m heap) :
+    (clean : v.flags.getLsbD 5 = false) (one : GoSpent H a.sp [(a.sp + word 8, 16)] 0 m heap) :
     FinalCheck.Behind vm heap ∧ FinalCheck.Rules p vm heap false false := by
   have read (off k : Nat) (x : Word) (mem : (off, k, x) ∈ v.fields main) (fits : off + k ≤ 440) :
       readLE heap (vm + word off) k = x := by
@@ -75,12 +74,18 @@ theorem known_check (e : PayToHash.Engine p H a I m vm main (v.fields main))
     rw [this]
     exact clean
 
+/-- The check took the top item. The other items of the script are still on the main stack. -/
+def Below (j : Job) (w : Turn) (v : View) (m : Memory) : Prop :=
+  ∃ rest, w.st.stack.tail = rest.map Item.bytes ∧ v.items = rest.length ∧
+    Stacked j.p w.I m (j.pl.vm + 296) j.pl.main 1003 rest
+
 /-- The state of Step after the script passed the check. -/
 def Passed (j : Job) (w : Turn) (ex : List (Word × Nat)) (number prog : Word) (i cap length : Nat)
     (s t : State) : Prop :=
   Runs (step + word 1095) (w.a.sp - word 248) w.g t ∧ t.regs 0 = 0 ∧
     ∃ v : View, (v.list = j.pl.table ∧ v.count = j.pl.count ∧ v.limit = cap) ∧
-      (v.index = j.pl.count ∧ v.ordinal = 0 ∧ v.counted = 0) ∧ v.items ≤ 1000 ∧
+      (v.index = j.pl.count ∧ v.ordinal = 0 ∧ v.counted = 0) ∧
+      (v.items ≤ 1000 ∧ Below j w v t.mem) ∧
       (v.data = prog ∧ v.length = length ∧ v.input = i ∧ v.size < 2 ^ 64 ∧ v.number = number) ∧
       PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I t.mem
         j.pl.vm j.pl.main (v.fields j.pl.main) ∧
@@ -93,7 +98,7 @@ theorem judges (N : EndNeeds j lib d)
     (h : Ready (j.under 256) w s.mem) (free : Extra j w ex s.mem) (top : 64 ≤ w.a.top)
     (closed : w.st.conditions = []) (before : Precedes j.pl.index j.pl.count mark)
     (marked : readLE s.mem (j.pl.vm + 82) 1 = mark)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I s.mem)
+    (V : InputSlice j.p j.pl.vm i wit count room w.I s.mem) (some' : prog ≠ 0)
     (P : Names j.pl.vm prog program.length number cap s.mem)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need)
     (rich : 2 * j.H.charge 24 ≤ w.spare)
@@ -128,7 +133,7 @@ theorem judges (N : EndNeeds j lib d)
       (j.H.charge 24) s.mem t.mem :=
     ⟨h, free, k1, (advance_turn wide1).wider (fun _ => List.mem_append_right _) le_rfl⟩
   refine Served.block (asks_check held_turn ⟨k1, .refl⟩ K.engine (fun _ mem => mem)
-    code.step user (by omega) run1 before V.some.1)
+    code.step user (by omega) run1 before some')
     fun t2 ⟨m2, b2, e2, at2, r0, r3⟩ => ?_
   have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
   have tall : 24 ≤ 8 + turnLayout.top := by decide
@@ -175,14 +180,23 @@ theorem judges (N : EndNeeds j lib d)
     rw [show j.H.charge 24 + 0 + (0 + j.H.charge 24) = 2 * j.H.charge 24 by omega] at M2
     rcases judged with ⟨yes, zero, _, left⟩ | ⟨no, bad⟩
     · rw [← K.eq] at yes
-      have small : k ≤ 1000 := by
+      have tail : k = its.tail.length := by
         have eq := left.count
         rw [place] at eq
         have := K.few
         dsimp only [k]
         rw [eq, word, BitVec.toNat_ofNat, List.length_tail]
         omega
-      exact .done (.inr ⟨yes, at_, zero, last, ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, small,
+      have small : k ≤ 1000 := by
+        have := K.few
+        rw [tail, List.length_tail]
+        omega
+      have same2 := M2.steady.1
+      have rest : Below j w last u.mem := ⟨its.tail, by rw [K.eq, List.map_tail], tail,
+        left.stacked place.symm fun y mem =>
+          item_kept (K.stack.2.2.2 y (List.mem_of_mem_tail mem)) fun x mem =>
+            ⟨mem, (same2 x mem).trans (same1 x mem).symm⟩⟩
+      exact .done (.inr ⟨yes, at_, zero, last, ⟨rfl, rfl, rfl⟩, ⟨rfl, rfl, rfl⟩, ⟨small, rest⟩,
         ⟨rfl, rfl, rfl, BitVec.isLt _, rfl⟩, e3, M2⟩)
     · rw [← K.eq] at no
       exact (M2.breaks N.toTurnCode top canonical hold (.inl rfl) at_ bad).mono

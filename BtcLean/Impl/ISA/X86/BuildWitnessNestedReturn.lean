@@ -39,7 +39,7 @@ theorem returns_nested (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
     (pushes : Script.isPushOnly sig = true)
     (found : Script.witnessProgram? (FinalData.last sig).data = some (ver, program))
     (single : sig = UInt8.ofNat (FinalData.last sig).data.length :: (FinalData.last sig).data)
-    (wide : 8 ≤ sig.length)
+    (wide : 8 ≤ sig.length ∨ Execute.Blocks p)
     (code : Methods p s.mem) (access : RedeemAccess p s.mem sp (s.regs 14) ptr cap sig)
     (nested : NestedCode p R sp s.mem)
     (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
@@ -67,7 +67,7 @@ theorem returns_nested (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
     simpa using this
   have some' : sig ≠ [] := by
     rintro rfl
-    simp at wide
+    simp at total
   obtain ⟨t, k, c, ⟨inside, place⟩, ⟨bounds, limit⟩, via, g₄, fs₄, pc₄, top₄, l₄, h₄, count, nil,
       room, copy, kept', kept, held⟩ :=
     pushes_nested pc stack dest engine start size most lock len lo hi bound hash some' pushes rfl

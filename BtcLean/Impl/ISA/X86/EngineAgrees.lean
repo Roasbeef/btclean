@@ -1,0 +1,229 @@
+import BtcLean.Impl.ISA.X86.EngineDecides
+import BtcLean.Impl.ISA.X86.EngineNativeVerdict
+import BtcLean.Impl.ISA.X86.EngineNestedVerdict
+import BtcLean.Impl.ISA.X86.EngineRefusesEmpty
+import BtcLean.Impl.ISA.X86.EngineRefusesScripts
+import BtcLean.Impl.ISA.X86.EngineRefusesSpends
+
+/-!
+  # btcd agrees with the Script check on x86-64
+
+  This module joins the results for all kinds of spends. A caller of btcd calls NewEngine. If it
+  gets an engine and no error, then it calls Execute.
+
+  Checked claims:
+  * For every spend, NewEngine either refuses the spend, or it returns an engine and Execute
+    returns the verdict. In both cases btcd accepts the spend if and only if the full Script
+    check does.
+  * The two scripts can be any scripts. The theorem has two conditions on the spend: its witness
+    program, if it has one, has version zero, and its witness has at most 1,000 items.
+-/
+
+namespace BtcLean.Impl.ISA.X86.NewEngine
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Execute (Blocks invoke)
+open BtcLean.Impl.ISA.X86.Loop (Fees)
+open BtcLean.Script
+open BtcLean.Serialize
+
+/-- What the linked program and the runtime provide for every kind of spend, besides the
+supplies of Execute. -/
+structure SpendServices (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+    (m : Memory) (r : Nat → Word) (f : Flags) (old fs : Word) (pk : List UInt8) : Prop where
+  /-- The calls for a redeem script need a deeper stack. -/
+  deep : RedeemStack p live respond m r f old fs
+  /-- The runtime can copy the error for two empty scripts. -/
+  nothing : Runtime p respond live ⟨btcdAMD64NewEngineBase, r, f, m, fs⟩
+  /-- The functions that look for a witness program. -/
+  helpers : WitnessImage p live m old
+  /-- The runtime can copy an error of the witness rule. -/
+  box : RefusalRuntime p live respond old fs r f m
+  /-- The function that builds a push, and memequal. -/
+  code : PushCode p live m old
+  /-- The runtime answers the requests of this function. -/
+  answers : ∀ src n, n ≤ 75 → PushRuntime p live respond old fs r f m src n
+  /-- There is no fetcher for spent outputs, and the caller has computed the hashes. -/
+  fetch : FetchArguments m r old
+  /-- The address of a locking script that is not empty is not nil. -/
+  present : pk ≠ [] → r 0 ≠ 0
+  /-- Memory is readable in blocks of 256 bytes. -/
+  blocks : Blocks p
+
+/-- What the caller of btcd sees. Either NewEngine returns an engine and Execute returns the
+verdict, or NewEngine returns an error. -/
+def Agrees (p : Permissions) (lib : Library) (live protect : Word → Prop)
+    (respond : State → Option State) (m : Memory) (r : Nat → Word) (f : Flags)
+    (old fs ra script cap : Word) (sig : List UInt8) (verdict : Bool) : Prop :=
+  (∃ hash vm pair main alt s g, Built hash p live respond old fs vm pair main alt r f m script
+      (word sig.length) cap s g ∧ Served p lib (Judged old ra verdict) (invoke s ra)) ∨
+    (∃ k, Refuses k p live respond old fs r f m verdict) ∨
+      RejectedPush p live respond old fs m r f script cap sig verdict ∨
+        RejectedEmpty p live respond old fs m r f verdict ∨
+          RejectedScript p live protect respond old fs r f m verdict
+
+variable {p : Permissions} {live protect I : Word → Prop} {respond : State → Option State}
+  {H : GoHeap} {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra wit : Word}
+  {i room : Nat} {sig pk : List UInt8} {flags : Script.Flags} {coins : List Coin} {tx : Tx}
+  {input : TxIn} {coin : Coin} {lib : Library} {fee : Fees} {base F need spare c : Nat}
+  {items : List Item}
+  {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i tx.body.inputs.val.length
+    sig.length}
+
+/-- For two good scripts, btcd accepts a spend if and only if the full Script check does. Its
+witness program, if it has one, must have version zero. -/
+theorem EngineCaller.agrees
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (errors : ScriptErrors p live protect respond m r f old fs at_.script at_.cap sig)
+    (services : SpendServices p live respond m r f old fs pk)
+    (w : flags.witness = true →
+      WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : Loop.nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (zero : ∀ ver program, flags.witness = true → (witnessProgram? pk = some (ver, program) ∨
+      isPayToScriptHash pk = true ∧
+        witnessProgram? (FinalData.last sig).data = some (ver, program)) → ver = 0) :
+    Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+      (scriptCheck flags coins i tx) := by
+  have enough : 543 * F + H.charge 96 + 6 * H.charge 24 + c ≤ spare ∧
+      10000 * F + 3 * H.charge 24 ≤ spare ∧
+      10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare := by
+    unfold Loop.nestedBudget at rich
+    omega
+  -- two empty scripts
+  by_cases blank : sig = [] ∧ pk = []
+  · obtain ⟨rfl, rfl⟩ := blank
+    exact .inr (.inr (.inr (.inl (h.refuses_empty errors.box errors.table services.nothing ordered
+      selected spent left right))))
+  have some' : sig ≠ [] ∨ pk ≠ [] := not_and_or.mp blank
+  -- an input script that is not push-only
+  by_cases wrong : flags.p2sh = true ∧ isPayToScriptHash pk = true ∧ isPushOnly sig = false
+  · exact .inr (.inr (.inl (h.refuses errors.scanner errors.scanning ordered selected spent left
+      right wrong.2.2 wrong.2.1 wrong.1)))
+  have push (both : flags.p2sh = true) (lock : isPayToScriptHash pk = true) :
+      isPushOnly sig = true := by
+    by_contra other
+    exact wrong ⟨both, lock, Bool.eq_false_iff.mpr other⟩
+  -- a spend without a witness and without a witness program
+  have plain (free : flags.witness = true → tx.inputWitness i = [] ∧ witnessProgram? pk = none ∧
+      (isPayToScriptHash pk = true → witnessProgram? (FinalData.last sig).data = none)) :
+      Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+        (scriptCheck flags coins i tx) := by
+    by_cases redeem : flags.p2sh = true ∧ isPayToScriptHash pk = true
+    · obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.redeems g more.calls.scripts more.image copy
+        enough.1 ordered selected spent left right (push redeem.1 redeem.2) redeem.2 redeem.1
+        fun on => ⟨(free on).1, (free on).2.2 redeem.2, services.deep⟩
+      exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
+    have bare : Loop.Bare flags pk (tx.inputWitness i) := by
+      refine ⟨?_, ?_⟩
+      · by_contra both
+        simp only [not_or, Bool.not_eq_false] at both
+        exact redeem both
+      · by_contra both
+        simp only [not_or, Bool.not_eq_false] at both
+        exact both.2 ⟨(free both.1).2.1, (free both.1).1⟩
+    obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.spends g enough.2.1 ordered selected spent left
+      right some' bare
+    exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
+  by_cases on : flags.witness = true
+  swap
+  · exact plain fun yes => absurd yes on
+  obtain ⟨both, -, -⟩ := h.witness on
+  cases reason : refusal sig pk (tx.inputWitness i) with
+  | some k =>
+    -- the witness rule refuses the spend
+    refine .inr (.inl ⟨k, h.refuses_witness reason on some' (fun lock => ⟨push both lock,
+      services.deep⟩) services.helpers services.box (fun is => ⟨services.code, fun j _ _ =>
+        services.answers _ _ ?_⟩) ordered selected spent left right⟩)
+    subst is
+    have found : (witnessProgram? (FinalData.last sig).data).isSome := by
+      unfold refusal at reason
+      split at reason
+      · split at reason <;> cases reason
+      split at reason
+      · next found => exact found.2
+      · split at reason <;> cases reason
+    obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
+    exact (nested_shape found).1.2.trans (by decide)
+  | none =>
+    unfold refusal at reason
+    split at reason
+    · -- a native witness program
+      next found =>
+      split at reason
+      swap
+      · cases reason
+      next nil =>
+      obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
+      obtain rfl := zero ver program on (.inl found)
+      subst nil
+      obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.native_spends g more (w on) services.fetch copy
+        enough.2.2 ordered selected spent left right found on
+        (services.present fun none => by rw [none] at found; cases found)
+      exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
+    next none' =>
+    rw [Option.not_isSome_iff_eq_none] at none'
+    split at reason
+    · -- a witness program inside P2SH
+      next found =>
+      split at reason
+      swap
+      · cases reason
+      next only =>
+      obtain ⟨lock, found⟩ := found
+      obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
+      obtain rfl := zero ver program on (.inr ⟨lock, found⟩)
+      obtain ⟨vm, pair, main, alt, s, c', ret, run⟩ := h.nested_spends g more (w on) services.code
+        services.deep services.fetch (services.answers _ _
+          ((nested_shape found).1.2.trans (by decide))) copy rich ordered selected spent left right
+        only lock found on (.inr services.blocks)
+      exact .inl ⟨_, vm, pair, main, alt, s, _, ret, run⟩
+    next other =>
+    split at reason
+    swap
+    · cases reason
+    next empty =>
+    refine plain fun _ => ⟨empty, none', fun lock => ?_⟩
+    exact Option.not_isSome_iff_eq_none.mp fun found => other ⟨lock, found⟩
+
+/-- btcd accepts a spend if and only if the full Script check does. The two scripts can be any
+scripts. The caller gives the facts about Execute and about the witness only for good scripts,
+because btcd looks at nothing else in the other cases. -/
+theorem ScriptCaller.agrees
+    (e : ScriptCaller p live respond m r f old fs (pk := pk) at_ flags)
+    (errors : ScriptErrors p live protect respond m r f old fs at_.script at_.cap sig)
+    (h : Good sig → Good pk →
+      EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+        ⟨coins.map Coin.output, i, tx⟩ ∧ SpendServices p live respond m r f old fs pk ∧
+      (flags.witness = true →
+        WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room))
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : Loop.nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (zero : ∀ ver program, flags.witness = true → (witnessProgram? pk = some (ver, program) ∨
+      isPayToScriptHash pk = true ∧
+        witnessProgram? (FinalData.last sig).data = some (ver, program)) → ver = 0) :
+    Agrees p lib live protect respond m r f old fs ra at_.script at_.cap sig
+      (scriptCheck flags coins i tx) := by
+  by_cases good : Good sig ∧ Good pk
+  · obtain ⟨caller, services, w⟩ := h good.1 good.2
+    exact caller.agrees g more errors services w copy rich ordered selected spent left right zero
+  subst left right
+  rcases e.refuses errors ordered selected spent good with refused | refused
+  · exact .inr (.inr (.inl refused))
+  · exact .inr (.inr (.inr (.inr refused)))
+
+end BtcLean.Impl.ISA.X86.NewEngine

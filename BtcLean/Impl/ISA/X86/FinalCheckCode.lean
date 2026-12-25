@@ -29,11 +29,12 @@ abbrev here : Word := btcdAMD64CheckErrorConditionBase
 abbrev layout : Layout := ⟨48, 16⟩
 
 /-- What the engine says about the final stack. The flag `clean` asks for exactly
-one item. In a spend by the key path of Taproot the function returns before it
-looks at the stack, so that case is not here. -/
+one item. Without it the engine has no witness program, or its version is not zero. In a
+spend by the key path of Taproot the function returns before it looks at the stack, so that
+case is not here. -/
 def Rules (p : Permissions) (vm : Word) (m : Memory) (final : Bool) : Bool → Prop
   | false => (readLE m vm 4).getLsbD 5 = false ∧ readLE m (vm + 424) 8 = 0 ∧
-      (final = false ∨ readLE m (vm + 392) 8 = 0)
+      (final = false ∨ readLE m (vm + 392) 8 = 0 ∨ readLE m (vm + 384) 8 ≠ 0)
   | true => (readLE m vm 4).getLsbD 5 = false ∧ final = true ∧ readLE m (vm + 392) 8 ≠ 0 ∧
       ((readLE m (vm + 424) 8 = 0 ∧ readLE m (vm + 384) 8 = 0) ∨
         (readLE m (vm + 424) 8 ≠ 0 ∧ readLE m (vm + 384) 8 ≠ 0 ∧
@@ -141,7 +142,22 @@ theorem looks (h : Kept p H layout sp g depth I start first [(48, 8, link)] 0 s.
       rw [ite_eq_right (by decide)]
       go_step text 292 run [r3]
       refine ⟨get 392 8 (by decide), ?_⟩
-      rw [which.resolve_left nofun, ite_eq_left (by decide)]
+      by_cases none : readLE m0 (s.regs 0 + 392) 8 = 0
+      swap
+      · have version := (which.resolve_left nofun).resolve_left none
+        rw [ite_eq_right (by simpa using none)]
+        go_step text 292 run [r3]
+        refine ⟨get 384 8 (by decide), ?_⟩
+        rw [ite_eq_left (by simpa using version)]
+        go_step text 292 run [r3]
+        go_step text 292 run [r3]
+        refine ⟨flags, ?_⟩
+        rw [ite_eq_right (by decide), flag_bit flag]
+        go_step text 292 run [r3]
+        rw [ite_eq_left (flag_off _)]
+        exact ⟨by dsimp only; decide, _, .refl, 292, ⟨by dsimp only; decide, rfl,
+          run.thread, run.low, run.high⟩, rfl, k, by simp⟩
+      rw [none, ite_eq_left (by decide)]
       go_step text 292 run [r3]
       go_step text 292 run [r3]
       refine ⟨flags, ?_⟩

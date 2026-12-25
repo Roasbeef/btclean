@@ -87,7 +87,7 @@ theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
         change j.H.charge 24 ≤ j.H.room t.mem
         omega) fun heap one two => rules_base h.ready.holds.engine
           (fun x mem => (one x mem).trans (halted.kept.1 x mem))
-          (fun x mem => (two x mem).trans (fields x mem)) N.turn.base.2 plain).mono
+          (fun x mem => (two x mem).trans (fields x mem)) N.turn.base.2 (.inl plain)).mono
         fun u L => L.over.congr ?_
       unfold RunsAlone
       rw [none, single_script, Script.Interpreter.run_nil]
@@ -103,7 +103,8 @@ theorem plain_ends (N : RedeemNeeds j lib d e k fee c S) :
       ⟨N.turn.code, N.turn.loop, N.turn.clear, N.turn.error, N.turn.deep⟩ N.check rfl
       (show 3 < 2 ^ 61 by decide) (.inl ⟨rfl, .inl still⟩) N.turn.version top canonical le_rfl
       (List.length_pos_iff.mpr some) (fun _ _ _ e program _ same fields =>
-        rules_base e same fields N.turn.base.2 (program.trans still)) round).mono fun u L => ?_
+        rules_base e same fields N.turn.base.2 (.inl (program.trans still))) round).mono
+      fun u L => ?_
     refine Over.placed (j := j.script S 1) (w1 := w) (L.congr ?_) ⟨rfl, rfl, rfl, rfl, rfl⟩
       ⟨rfl, rfl, rfl, rfl⟩ (turn_spent spent)
     unfold RunsAlone

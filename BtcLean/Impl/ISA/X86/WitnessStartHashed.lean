@@ -169,8 +169,7 @@ theorem hash_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay cop
     by_cases hash : Sha256.sha256 x.bytes = program
     · rw [ite_eq_left hash] at answer
       exact parsed_runs T P G3 total E3 ((F.after k2.effect.grown).after k3.effect.grown) deep.1
-        canonical run answer size (by omega) hash
-        (by omega)
+        canonical run answer size (by omega) hash (by omega)
     rw [ite_eq_right hash] at answer
     refine .block (differs total.kept T.code run answer) fun z ⟨run, same⟩ => ?_
     rw [← same] at total left3

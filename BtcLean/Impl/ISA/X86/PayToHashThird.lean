@@ -80,10 +80,9 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
   change Served p lib _ t
   have slot : Clear (movedWords vm) (main + word (24 * (k + 1))) 24 :=
     moved_clear (e.apart.flip.field (24 * (k + 1)) 24 (by omega))
-  refine (judge_run held_links image calls b e (fun _ mem => mem) (by omega) run index list.1 clean
-    plain
-      items (by omega)
-    (top.past b slot far) far (by omega)).bind fun t ⟨run, t0, b, e⟩ => ?_
+  refine (judge_run held_links image calls b e (fun _ mem => mem) (by omega) run index
+    list.1 clean plain items (by omega) (top.past b slot far) far (by omega)).bind
+      fun t ⟨run, t0, b, e⟩ => ?_
   change Served p lib _ t
   cases bit
   · exact .done (.inl ⟨rfl, run, t0, by simpa using b⟩)

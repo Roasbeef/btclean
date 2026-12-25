@@ -54,8 +54,9 @@ variable {p : Permissions} {live I J : Word → Prop} {respond : State → Optio
 theorem EngineBase.returns_nested
     (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
     (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
-    (found : witnessProgram? redeem = some (ver, program)) (wide : 7 ≤ redeem.length)
-    (active : flags.witness = true) (deep : RedeemStack p live respond m r f old fs)
+    (found : witnessProgram? redeem = some (ver, program))
+    (wide : 7 ≤ redeem.length ∨ Execute.Blocks p) (active : flags.witness = true)
+    (deep : RedeemStack p live respond m r f old fs)
     (more : PushCode p live m old) (arguments : FetchArguments m r old)
     (answers : PushRuntime p live respond old fs r f m (at_.script + 1) redeem.length) :
     ∃ vm pair main alt s c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
@@ -72,8 +73,9 @@ theorem EngineBase.returns_nested
   exact NewEngine.returns_nested h.setup at_ observed clean push minimal (on.trans active)
     (p2sh.trans both) h.top h.zero.1 h.zero.2 h.link.1 h.objects h.engine h.array h.free deep
     h.parser h.scanner h.unlocking h.locking h.size lock h.short.1 (only ▸ pushes)
-    (scriptHash_plain lock) (last.symm ▸ found) (by rw [last]; exact only.trans shape) (by omega)
-    h.stack h.allocations code more arguments (last.symm ▸ answers) h.source
+    (scriptHash_plain lock) (last.symm ▸ found) (by rw [last]; exact only.trans shape)
+    (wide.imp_left (by omega)) h.stack h.allocations code more arguments (last.symm ▸ answers)
+    h.source
 
 /-- After the return of NewEngine the caller calls Execute, and the script loop
 starts at the input script. -/

@@ -141,7 +141,7 @@ theorem checked_box_of_concat {respond : State → Option State} {protect : Word
   have hh := h.trans (high.trans hi)
   obtain ⟨t, second, ⟨ret, out, tb, tg, tf, tl, th, saved⟩, copied⟩ :=
     (runtime b toBox rsp bb gg bseg ll hh why).2 entry ra valid ty src (by rwa [src])
-      (r 0) (r 3) made.1 value
+      (r 0) (r 3) made.1 ⟨s, _, pc, inputs, first, rfl, rfl⟩ value
   have str : MadeString protect (ErrorReadable p) s.mem b.mem (strings s.regs) (r 0) (r 3) := by
     rw [memory]
     have store : Framed (errorValue m sp (r 0) (r 3))

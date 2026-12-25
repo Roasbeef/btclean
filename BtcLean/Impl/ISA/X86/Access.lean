@@ -62,7 +62,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   match op with
   | .nop | .endbr64 | .clearXmm .. | .movq .. | .punpcklqdq ..
   | .orByte .. | .bor .. | .borImm .. | .lea .. | .btReg .. | .shrOne32 .. | .shlCl .. | .cmova32 ..
-  | .andByte4 ..
+  | .shrCl .. | .andByte4 ..
   | .imulR12d ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
   | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx | .sbb .. | .notReg _ => True

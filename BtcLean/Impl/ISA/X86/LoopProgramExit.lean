@@ -29,8 +29,7 @@ variable {j : Job} {lib : Library} {w : Turn} {link prog wit : Word} {s : State}
 
 /-- The free row for verifyWitnessProgram is the free row of the loop. -/
 theorem rows_spare {v : WitnessTurn.View} (list : v.list = j.pl.table)
-    (count : v.count = j.pl.count)
-    (limit : v.limit = cap) : v.setup.rows = spareRows j.pl cap := by
+    (count : v.count = j.pl.count) (limit : v.limit = cap) : v.setup.rows = spareRows j.pl cap := by
   unfold WitnessStart.Setup.rows spareRows StackPush.slot
   change (if v.count < v.limit then [(v.list + word (24 * v.count), 24)] else []) = _
   rw [list, count, limit]
@@ -54,8 +53,9 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   have named := A.names
   obtain ⟨mark, before, marked⟩ := Q.place
   obtain ⟨last, small⟩ := before.last
-  refine (WitnessTurn.asks N Q.check h A.free.extra top closed before (marked _ _ h.extra) A.input
-    named canonical ⟨deep.1, by omega⟩ (by omega) run self keeps hold).bind fun u out => ?_
+  refine (WitnessTurn.asks N Q.check h A.free.extra top closed before (marked _ _ h.extra)
+    A.input.sliced A.input.some.1 named canonical ⟨deep.1, by omega⟩ (by omega) run self keeps
+    hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, ⟨limit, names⟩, Y⟩
   · exact .done (broke.congr (iff_of_false id fun good => no good.1))

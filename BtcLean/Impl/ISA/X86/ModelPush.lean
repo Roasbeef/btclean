@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Impl.ISA.X86.Services (next object ret)
 
 variable {s t u start stop : State} {m : Memory} {n k : Nat} {b g fs src vm pair main alt : Word}
-  {Q : Word → Prop} {r : Nat → Word} {f : Flags}
+  {Q alive : Word → Prop} {r : Nat → Word} {f : Flags}
 
 private theorem byte_reply (call : ByteCall permissions b g fs s) :
     next arena s = ret s (arena.top s.mem) (word 1) (word 1) (arena.take s.mem 1 fun _ => 0) := by
@@ -153,12 +153,13 @@ theorem push_place (via : CanonicalPush.Via permissions respond b g fs src n sta
 
 /-- After the four allocations of NewEngine the runtime answers the three requests for the
 push of a redeem script. -/
-theorem push_runtime (used : arena.used m = 0) (few : n ≤ 75) :
-    PushRuntime permissions live respond old fs r f m src n := fun vm pair main alt s via => by
-  obtain ⟨⟨rfl, rfl, -, -⟩, count, -⟩ := stacks_place used via
+theorem push_runtime (used : arena.used m = 0) (few : n ≤ 75)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
+    PushRuntime permissions alive respond old fs r f m src n := fun vm pair main alt s via => by
+  obtain ⟨⟨rfl, rfl, -, -⟩, count, -⟩ := stacks_place used via idle
   refine push_answers count (by decide) few (fun x mine => ?_) (by decide)
-  have roots : ∀ x, roots live (spot 0) (spot 55) x → Busy 6070 x := fun x mine => by
-    have := busy_objects (fun _ => busy_live) x mine
+  have roots : ∀ x, roots alive (spot 0) (spot 55) x → Busy 6070 x := fun x mine => by
+    have := busy_objects idle x mine
     exact ⟨by have := this.1; omega, this.2⟩
   have high (a : Word) (n : Nat) (low : 0x4000000 + 8 * 2 ^ 42 ≤ a.toNat)
       (fits : a.toNat + n ≤ 2 ^ 64)

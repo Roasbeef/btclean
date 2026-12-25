@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.BuildWitnessNative
 import BtcLean.Impl.ISA.X86.BuildWitnessNestedCall
-import BtcLean.Impl.ISA.X86.ExecuteSmallEqual
+import BtcLean.Impl.ISA.X86.ExecuteShortEqual
 
 /-!
   # btcd's buildWitnessProgram stores a nested witness program on x86-64
@@ -35,7 +35,7 @@ theorem nested_store (pc : s.pc = btcdAMD64BuildWitnessProgramBase + 372)
     (lo : s.regs 46 = 0) (hi : s.regs 47 = 0)
     (kept : Kept s.mem sp vm ptr (word sig.length) cap bp ra w)
     (held : Redeem s.mem sp (ptr + 1) (word redeem.length) c)
-    (single : sig = UInt8.ofNat redeem.length :: redeem) (wide : 8 ≤ sig.length)
+    (single : sig = UInt8.ofNat redeem.length :: redeem) (wide : 8 ≤ sig.length ∨ Execute.Blocks p)
     (found : Script.witnessProgram? redeem = some (ver, program))
     (code : NestedCode p R sp s.mem) (read : UserSpan p.readable (frame sp) 161)
     (write : UserSpan p.writable (frame sp) 161) (canonical : ra.toNat < 2 ^ 47)
@@ -84,13 +84,17 @@ theorem nested_store (pc : s.pc = btcdAMD64BuildWitnessProgramBase + 372)
     rwa [zero] at this
   have link₁ : readLE (storeLE 8 m (frame sp) (btcdAMD64BuildWitnessProgramBase + 406))
       (frame sp) 8 = btcdAMD64BuildWitnessProgramBase + 406 := Scan.read_eight ..
-  have big : max 8 sig.length = sig.length := max_eq_right wide
+  have loads {a : Word} (span : UserSpan p.readable a sig.length) :
+      Execute.Loads p a sig.length := by
+    rcases wide with wide | blocks
+    · exact Execute.Loads.of_wide wide span
+    · exact blocks.loads span (by omega)
   obtain ⟨_, ⟨_, r₂, f₂, _, tls⟩, two, _, step, pc₂, top₂, bp₂, g₂, fs₂, l₂, h₂, rfl, same, -⟩ :=
-    Execute.smallMemEqual (r := r₁) (f := f₁) (fs := tls) (a := ptr) (b := r 0) (n := sig.length)
+    Execute.memEqual_any (r := r₁) (f := f₁) (fs := tls) (a := ptr) (b := r 0) (n := sig.length)
       (frame₁.mapped (textAway write code.equal.2.1) code.equal.1) code.equal.2.1
       (frame₁.mapped (textAway write code.compare.2.1) code.compare.1) code.compare.2.1 differ x0 x3
-      x1 (by omega) (by omega) (fun short => absurd wide (by omega)) (by rw [big]; exact script)
-      (by rw [big]; exact fresh) (by rw [top₁]; exact slot) (by rw [top₁, link₁]; decide)
+      x1 (by omega) (by omega) (loads script) (loads fresh) (by rw [top₁]; exact slot)
+      (by rw [top₁, link₁]; decide)
   dsimp only at pc₂ top₂ bp₂ g₂ fs₂ l₂ h₂ same
   rw [top₁, link₁] at pc₂
   subst pc₂ fs₂

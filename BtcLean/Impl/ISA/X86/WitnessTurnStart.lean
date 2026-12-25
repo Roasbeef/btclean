@@ -88,7 +88,7 @@ theorem Asked.starts {m0 : Memory}
         Starts program (sent items) script (rest.map Item.bytes) ∧
         Begun j w v o J new limit text room script rest (cost + startCost j.H pay copy) m t)
       u := by
-  obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, listed, count, index, ordinal, counted, small⟩ := Y
+  obtain ⟨at1, ⟨t0, t3, t1, t7⟩, M, E, ⟨listed, count, index, ordinal, counted, small⟩, _⟩ := Y
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
@@ -134,8 +134,8 @@ theorem Asked.starts {m0 : Memory}
       j.pl.main v.setup m0 := fun _ => M.frees top
   have room1 := hidden.grown.room
   refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G E1
-    (F.enter M.kept at1 inner tall) (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind fun y
-    ⟨back, effect, out⟩ => ?_
+    (F.enter M.kept at1 inner tall) (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind
+      fun y ⟨back, effect, out⟩ => ?_
   change Served j.p lib _ y
   have ⟨_, b⟩ := Stage.settle (rs := v.setup.writes j.pl.vm j.pl.main) ⟨M.kept, .refl⟩ at1
     (by omega) effect (fun q mem => ⟨q, mem, .refl q⟩) (fun q mem => by

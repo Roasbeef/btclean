@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.X86.Loop
 set_option maxRecDepth 65536
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link wit prog number : Word}
-  {cost d i cap room : Nat} {s u : State} {v : View} {o : Nat → Word}
+  {cost d i cap count room : Nat} {s u : State} {v : View} {o : Nat → Word}
   {items : List Item} {program : List UInt8} {mark : Word} {ex : List (Word × Nat)}
 
 /-- Step is at the entry of verifyWitnessProgram. The engine has the words `v`. The memory
@@ -43,17 +43,18 @@ structure Asked (j : Job) (w : Turn) (v : View) (ex : List (Word × Nat)) (wit :
   /-- The tokenizer and the list of scripts. -/
   known : v.list = j.pl.table ∧ v.count = j.pl.count ∧ v.index = j.pl.count ∧ v.ordinal = 0 ∧
     v.counted = 0 ∧ v.items ≤ 1000
+  /-- The main stack. -/
+  below : Below j w v heap
 
 /-- From the return of CheckErrorCondition to the entry of verifyWitnessProgram. -/
 theorem Passed.asks (h : Passed j w ex number prog i cap program.length s u)
     (N : EndNeeds j lib d) (big : 256 ≤ j.need)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I s.mem) :
+    (V : InputSlice j.p j.pl.vm i wit count room w.I s.mem) :
     CheckedArrives j.p u fun t => ∃ v heap, (v.limit = cap ∧ v.data = prog ∧
         v.length = program.length ∧ v.number = number) ∧
-      Asked j w v ex wit items.length room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24)
-      s.mem
+      Asked j w v ex wit count room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24) s.mem
         heap t := by
-  obtain ⟨run, r0, v, list, zeros, small, ⟨data, length, rfl, wide, version⟩, E, M⟩ := h
+  obtain ⟨run, r0, v, list, zeros, ⟨small, below⟩, ⟨data, length, rfl, wide, version⟩, E, M⟩ := h
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have user := (N.clear _ _ h.extra).needs.slices.user
@@ -78,7 +79,7 @@ theorem Passed.asks (h : Passed j w ex number prog i cap program.length s u)
     ⟨(record.field 64 24 (by decide)).mono fun _ s => s.1, T1.slice⟩)
     fun t ⟨at1, t0, t3, t1, t7⟩ => ?_
   exact ⟨v, u.mem, ⟨list.2.2, data, length, version⟩, at1, ⟨t0, t3, t1, t7⟩, M, E,
-    list.1, list.2.1, zeros.1, zeros.2.1, zeros.2.2, small⟩
+    ⟨list.1, list.2.1, zeros.1, zeros.2.1, zeros.2.2, small⟩, below⟩
 
 /-- From the end of the script to the entry of verifyWitnessProgram. The program has
 the version `number`. -/
@@ -87,7 +88,7 @@ theorem asks (N : EndNeeds j lib d)
     (h : Ready (j.under 256) w s.mem) (free : Extra j w ex s.mem) (top : 64 ≤ w.a.top)
     (closed : w.st.conditions = []) (before : Precedes j.pl.index j.pl.count mark)
     (marked : readLE s.mem (j.pl.vm + 82) 1 = mark)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I s.mem)
+    (V : InputSlice j.p j.pl.vm i wit count room w.I s.mem) (some' : prog ≠ 0)
     (P : Names j.pl.vm prog program.length number cap s.mem)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need)
     (rich : 2 * j.H.charge 24 ≤ w.spare)
@@ -99,11 +100,10 @@ theorem asks (N : EndNeeds j lib d)
       (¬TopTrue false w.st.stack ∧ Over j w link ex False s.mem t) ∨
       (TopTrue false w.st.stack ∧ ∃ v heap, (v.limit = cap ∧ v.data = prog ∧
           v.length = program.length ∧ v.number = number) ∧
-        Asked j w v ex wit items.length room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24)
+        Asked j w v ex wit count room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24)
           s.mem heap t)) s := by
-  refine (judges N C h free top closed before marked V P canonical deep rich run self keeps
-    hold).bind
-    fun u out => ?_
+  refine (judges N C h free top closed before marked V some' P canonical deep rich run self keeps
+    hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with no | ⟨yes, passed⟩
   · exact .done (.inl no)

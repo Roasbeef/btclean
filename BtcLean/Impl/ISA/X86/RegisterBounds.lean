@@ -27,6 +27,7 @@ def Instruction.Bounded : Instruction → Prop
   | .pop d | .movdqu d _ | .movdqaRip d _ | .movdqaStack d _ | .movq d _ | .punpcklqdq d _
   | .clearXmm d | .movzx _ d _ | .movsxd d _ | .lea _ d _ | .bor _ d _ | .orByte d _
   | .borImm _ d _ | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _
+  | .shrCl d
   | .sbb d _ | .notReg d | .imulImm _ d _ _ | .shr32 d _ | .shl32 d _ | .not32 d
   | .cmov32 _ d _ | .movdqaReg d _ | .shufpdOne d _ | .movdqaFrame d _
   | .sbb32 d _ => d < 16
