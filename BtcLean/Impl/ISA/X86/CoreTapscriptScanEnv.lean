@@ -47,7 +47,7 @@ structure ScanEnv (p : Permissions) (fs guard sp obj data err w first last : Wor
   /-- The guard has its value. -/
   canary : readLE m (fs + 40#64) 8 = guard
   /-- The script. -/
-  script : ScriptAt p m obj data code
+  script : ScriptAt p m obj data code 32768
   /-- The variables. -/
   cells : Cells m sp (scanCells err w first last)
 
