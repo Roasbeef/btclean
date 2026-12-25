@@ -272,8 +272,8 @@ theorem order
     rfl
   rw [ite_eq_right never, ite_eq_right never]
   rv_block mapped
-  have mask : BitVec.signExtend 64 (BitVec.truncate 32 ((4259840 : Word) + -1)) = word 0x40ffff := by
-    decide
+  have mask : BitVec.signExtend 64 (BitVec.truncate 32 ((4259840 : Word) + -1)) =
+      word 0x40ffff := by decide
   have six := masked (k := sequence) (by have := words.sequence.2.2; omega) 0x40ffff (by decide)
   have five := masked (k := k) (by omega) 0x40ffff (by decide)
   have seven : (4194304 : Word).toInt = 0x400000 := by decide
@@ -311,7 +311,8 @@ theorem order
       rfl
 
 /-- The code of OP_CHECKSEQUENCEVERIFY. -/
-theorem code (run : TextAccess p btcdRV64OpCheckSequenceVerifyBase btcdRV64OpCheckSequenceVerify.size) :
+theorem code
+    (run : TextAccess p btcdRV64OpCheckSequenceVerifyBase btcdRV64OpCheckSequenceVerify.size) :
     TimeCode p btcdRV64OpCheckSequenceVerifyBase btcdRV64OpCheckSequenceVerify 16 sequencePasses 614
       [340, 386, 444, 498, 566] where
   start := by time_start btcdRV64OpCheckSequenceVerify btcdRV64OpCheckSequenceVerifyBase

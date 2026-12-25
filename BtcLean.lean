@@ -9204,6 +9204,7 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.NumberLinks
 import BtcLean.Impl.ISA.RV64.TimelockRun
 import BtcLean.Impl.ISA.RV64.SequenceCode
 import BtcLean.Impl.ISA.RV64.LockTimeCode

@@ -251,8 +251,10 @@ theorem tail
     exact ⟨_, .refl, rfl, rfl, rfl, by rw [ite_eq_right last]; rfl⟩
 
 /-- The code of OP_CHECKLOCKTIMEVERIFY. -/
-theorem code (run : TextAccess p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpCheckLockTimeVerify.size) :
-    TimeCode p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpCheckLockTimeVerify 8 lockPasses 534 [268, 316, 404, 486] where
+theorem code
+    (run : TextAccess p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpCheckLockTimeVerify.size) :
+    TimeCode p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpCheckLockTimeVerify 8 lockPasses 534
+      [268, 316, 404, 486] where
   start := by time_start btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase
   skip := by time_skip btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase 534
   keep := by time_keep btcdRV64OpCheckLockTimeVerify btcdRV64OpCheckLockTimeVerifyBase
@@ -280,7 +282,8 @@ theorem code (run : TextAccess p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpChe
     subst mem1
     rw [ite_eq_left pass.1, ite_eq_left pass.2.1] at at1
     subst at1
-    refine CheckedArrives.next (tail run image five words) fun ⟨pc2, r2, m2⟩ ⟨sp2, g2, mem2, at2⟩ => ?_
+    refine CheckedArrives.next (tail run image five words)
+      fun ⟨pc2, r2, m2⟩ ⟨sp2, g2, mem2, at2⟩ => ?_
     dsimp only at sp2 g2 mem2 at2
     subst mem2
     rw [ite_eq_right pass.2.2] at at2
@@ -298,7 +301,8 @@ theorem code (run : TextAccess p btcdRV64OpCheckLockTimeVerifyBase btcdRV64OpChe
     split at at1
     · split at at1
       · subst at1
-        refine CheckedArrives.next (tail run image five words) fun ⟨pc2, r2, m2⟩ ⟨sp2, g2, mem2, at2⟩ => ?_
+        refine CheckedArrives.next (tail run image five words)
+          fun ⟨pc2, r2, m2⟩ ⟨sp2, g2, mem2, at2⟩ => ?_
         dsimp only at sp2 g2 mem2 at2
         subst mem2
         rw [ite_eq_left (by tauto)] at at2

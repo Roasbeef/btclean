@@ -92,8 +92,8 @@ theorem check_run (code : TimeCode G.p base img bit passes off exits)
       (none : ∀ s, timeStack true (passes lock version sequence)
         ((x :: rest).map Item.bytes) ≠ .ok s) :
       Served G.p lib out ⟨base + word 182, r, heap⟩ := by
-    refine b.refuse (link := link) box sp g run (fun e exit => code.even.2 e (.tail _ exit)) (by decide)
-      (by decide) (by decide) (by decide) rfl (by simp) (by omega) ?_ ?_
+    refine b.refuse (link := link) box sp g run (fun e exit => code.even.2 e (.tail _ exit))
+      (by decide) (by decide) (by decide) (by decide) rfl (by simp) (by omega) ?_ ?_
     · intro e exit q h stack _ b1
       obtain ⟨read, _, align⟩ := b1.low
       have home := b1.words.get (off := 0) rfl
@@ -272,7 +272,8 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
   rw [show readLE m0 j.pl.vm 4 = Spend.flagWord j.ctx.flags from
     (fr0.read fixed).trans given.holds.engine.flags] at five0
   simp only [five0, flag] at pc0
-  have finish (at_ : Word) (t : State) (pc : t.pc = r 1) (sp : t.regs 2 = f + word 72) (g : t.regs 27 = v.g)
+  have finish (at_ : Word) (t : State) (pc : t.pc = r 1) (sp : t.regs 2 = f + word 72)
+      (g : t.regs 27 = v.g)
       (spent : GoSpent j.H (f + word 72) [(f + word 80, 40)] (2 * j.H.charge 24) m t.mem)
       (answer : Answer (ground j v m) m (timeStack on check (items.map Item.bytes)) (t.regs 10)
         t.mem) : Back ⟨at_, r, m⟩ t ∧ Loop.StackAfter j v m (timeStack on check v.st.stack)
