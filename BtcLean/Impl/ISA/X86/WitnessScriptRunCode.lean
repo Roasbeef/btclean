@@ -29,18 +29,20 @@ open ScriptHash (lowByte_move oneResult zeroResult)
 open BtcLean.Script (castToBool castToBool_zero_cons)
 open Interpreter (evalEntry)
 
-variable {p : Permissions} {m : Memory} {fs sp err checker flags exec out stop data v : Word}
+variable {p : Permissions} {m : Memory}
+  {fs sp err checker flags version exec out stop data v : Word}
   {r : Nat → Word} {f : Flags} {bytes : List UInt8} {i left : Nat}
 
 /-- The arguments of the call are in place. -/
 theorem runCall (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 144#64) (cells : Cells m sp [(0#64, 8, exec), (8#64, 8, checker),
-      (24#64, 8, err), (32#64, 4, flags), (36#64, 4, 1)])
-    (low : (flags.truncate 32).zeroExtend 64 = flags) :
+      (24#64, 8, err), (32#64, 4, flags), (36#64, 4, version)])
+    (low : (flags.truncate 32).zeroExtend 64 = flags)
+    (short : (version.truncate 32).zeroExtend 64 = version) :
     CheckedArrives p ⟨executeEntry + 760, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry ∧ t.fsBase = fs ∧ t.regs 4 = sp + 18446744073709551592#64 ∧
       t.regs 5 = sp + 144#64 ∧ t.regs 7 = sp + 64#64 ∧ t.regs 6 = r 14 ∧ t.regs 2 = flags ∧
-      t.regs 1 = checker ∧ t.regs 8 = 1 ∧ t.regs 9 = exec ∧
+      t.regs 1 = checker ∧ t.regs 8 = version ∧ t.regs 9 = exec ∧
       Changes (spots sp [(18446744073709551592#64, 16)]) m t.mem ∧
       Cells t.mem sp [(18446744073709551600#64, 8, err),
         (18446744073709551592#64, 8, executeEntry + 803)]) := by
@@ -55,7 +57,7 @@ theorem runCall (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top :
   refine ⟨⟨by stack_access room, by stack_access room⟩, ?_⟩
   replace linked := linked.afterStore 8 err
     ((room.store 18446744073709551600#64 8 (by decide)).apart ex)
-  x86_steps 1 linked ex room [top, frame, c0, c8, c24, c32, c36, low]
+  x86_steps 1 linked ex room [top, frame, c0, c8, c24, c32, c36, low, short]
   refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
     rfl, rfl, rfl, by dsimp only; spot_changes, ?_⟩
   simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,

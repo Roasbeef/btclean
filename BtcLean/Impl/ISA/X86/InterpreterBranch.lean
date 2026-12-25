@@ -35,7 +35,7 @@ theorem firstFalse_le (size : bits.length = n + 1) :
 
 /-- The position of the first false conditional fits in the low half of a
 register. -/
-theorem closedWord_low (few : bits.length ≤ 10000) :
+theorem closedWord_low (few : bits.length ≤ 32768) :
     BitVec.zeroExtend 64 (BitVec.truncate 32 (closedWord (.ofList bits))) =
       closedWord (.ofList bits) := by
   rw [closedWord]
@@ -64,11 +64,10 @@ theorem Between.branch (fixed : EvalFixed p H lib S base start fs E) (exec : Eva
     keep.read (Clear.apart (r := (E.sp + o, i)) fun q mem =>
       spots_apart (zs := [(o, i)]) (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q
         mem _ (by simp [spots]))
-  exact h.frame (s' := { s with conditions := bits }) (qs := []) fixed exec
-    (by rwa [List.append_nil]) (by decide) (by decide) (by simp)
+  exact h.vars (s' := { s with conditions := bits }) fixed exec keep (by decide) (by decide)
     ((skip _ _ (by decide)).trans (h.stage.cells (88#64, 8, (E.during s L).codeStart)
       (by simp [EvalCall.cells]))) depth ((skip _ _ (by decide)).trans h.stage.count)
     ((skip _ _ (by decide)).trans (h.stage.cells (108#64, 4, word s.opcodePosition)
-      (by simp [EvalCall.cells, EvalCall.during]))) closed rfl rfl h.within
+      (by simp [EvalCall.cells, EvalCall.during]))) closed rfl rfl rfl rfl
 
 end BtcLean.Impl.ISA.X86.Interpreter

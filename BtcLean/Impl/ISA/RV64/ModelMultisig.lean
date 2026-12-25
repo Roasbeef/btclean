@@ -87,10 +87,10 @@ private theorem transaction (laid : Laid c cur) :
     let m := called unlocking script c cur flags
     Spend.TxRead.Spans (Seen access Given) m (c.vm + 8) ∧ Spend.TxRead.Aligned m (c.vm + 8) ∧
       Spend.TxRead.Sized m (c.vm + 8) ∧
-      Spend.TxRead.body m (c.vm + 8) = Spend.TxRead.body (mem unlocking script) tx := by
-  have source := spans one two
+      Spend.TxRead.body m (c.vm + 8) = Spend.TxRead.body (mem unlocking script .none) tx := by
+  have source := spans (wit := .none) one two
   have same (x : Word) (h : OpCheckSig.Far access Input old x) :
-      called unlocking script c cur flags x = mem unlocking script x := called_same h.live
+      called unlocking script c cur flags x = mem unlocking script .none x := called_same h.live
   have moved : Spend.TxRead.SameHeader (called unlocking script c cur flags) tx (c.vm + 8) :=
     header_same laid (.inr (by decide))
   refine ⟨moved.spans ?_ ?_, moved.aligned (ScriptHash.aligned_kept (aligned one two) same source)
@@ -106,11 +106,13 @@ private theorem transaction (laid : Laid c cur) :
 
 /-- The engine of the example meets the assumptions of the opcode. -/
 theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.witness = false) :
-    Env access (hashes unlocking script) silent Given c cur 0 flags script
+    Env access (hashes unlocking script .none) silent Given c cur 0 flags script
       (called unlocking script c cur flags) := by
-  have word_at {k : Nat} (few : k < 61) := engine_word (base := mem unlocking script) (tx := tx)
+  have word_at {k : Nat} (few : k < 61) := engine_word
+    (base := mem unlocking script .none) (tx := tx)
     (flags := flags) (index := 0) (size := script.length) laid few
-  have part_at {k n : Nat} (few : k < 61) (le : n ≤ 8) := engine_part (base := mem unlocking script)
+  have part_at {k n : Nat} (few : k < 61) (le : n ≤ 8) := engine_part
+    (base := mem unlocking script .none)
     (tx := tx) (flags := flags) (index := 0) (size := script.length) laid few le
   have vm := laid.vm
   have height := laid.height
@@ -123,9 +125,9 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.wi
     rw [StackPush.slot, laid.main, word, spot_add, spot_nat (by omega)]
   have base : c.vm.toNat = 0x11000000 := by rw [vm]; decide
   have own := transaction one two (flags := flags) laid
-  have linked := images one two
+  have linked := images (wit := .none) one two
   have kept {a : Word} {n : Nat} (span : Span Input a n) :
-      readLE (called unlocking script c cur flags) a n = readLE (mem unlocking script) a n :=
+      readLE (called unlocking script c cur flags) a n = readLE (mem unlocking script .none) a n :=
     Spend.TxRead.Spans.keep (fun _ h => called_same h) span
   have slot : Span Input btcdRV64Slot 8 := Low.input (by decide)
   have records : Span Input btcdRV64OpcodesBase (256 * 32) := Low.input (by decide)
@@ -197,11 +199,11 @@ theorem desk_env (laid : Laid c cur) (text : cur.text = 0x40020000) (kind : c.wi
         decide +kernel
       exact apart (by omega) (by omega) (.inr (by omega))
     data := fun t mem =>
-      have h := data_loaded one two (type_sub t mem)
+      have h := data_loaded (wit := .none) one two (type_sub t mem)
       ⟨h.2.1, h.2.2.1.mono fun _ => .inl, fun j lt =>
         (called_same (h.2.2.1.2 j lt)).trans (h.1 j lt)⟩
     text := fun t mem =>
-      have h := code_linked one two (text_sub t mem)
+      have h := code_linked (wit := .none) one two (text_sub t mem)
       ⟨h.1, h.2.1.mono fun _ => .inl, fun j lt =>
         (called_same (h.2.1.2 j lt)).trans (h.2.2 j lt)⟩
     images := ⟨fun x here =>
@@ -250,19 +252,20 @@ private theorem final_length (script : List UInt8) (sigs : List (List UInt8)) :
 /-- One call of the opcode takes less than 1 MiB. -/
 theorem multisig_small {code : List UInt8} {m : Memory} (one : unlocking.length ≤ 10000)
     (two : script.length ≤ 10000)
-    (same : Spend.TxRead.body m (c.vm + 8) = Spend.TxRead.body (mem unlocking script) tx)
+    (same : Spend.TxRead.body m (c.vm + 8) = Spend.TxRead.body (mem unlocking script .none) tx)
     (kind : c.witness = false) (small : code.length ≤ 10000)
     (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c code m ≤ 2 ^ 20 := by
+    Multisig.multisigCost arena.strict (hashes unlocking script .none) silent 0 c code m ≤
+      2 ^ 20 := by
   have ins : Spend.TxRead.count m (c.vm + 8 + 8) = 1 := by
     have := congrArg (fun b => b.inputs.val.length) same
-    have eq := count_ins one two
+    have eq := count_ins (wit := .none) one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
   have outs : Spend.TxRead.count m (c.vm + 8 + 32) = 1 := by
     have := congrArg (fun b => b.outputs.val.length) same
-    have eq := count_outs one two
+    have eq := count_outs (wit := .none) one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
   have removal := removal_small (sigs := c.sigs.reverse.map Item.bytes) small fun s mem => by
@@ -275,7 +278,7 @@ theorem multisig_small {code : List UInt8} {m : Memory} (one : unlocking.length 
       rfl
     rw [Multisig.finalCode, base, Script.multisigScriptCode, ite_eq_left rfl]
     exact final_length _ _
-  have pass : Multisig.passCost arena.strict (hashes unlocking script) silent 0 c
+  have pass : Multisig.passCost arena.strict (hashes unlocking script .none) silent 0 c
       (Multisig.finalCode c code).length m ≤ 12000 := by
     simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
       Legacy.callCost, Clone.cost, ins, outs, charge_eq, hashes, Digest.linked, silent]
@@ -295,7 +298,7 @@ returns the answer of the Script rule, without any assumption about the machine.
 The operands and the script are any that fit in the example. -/
 theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt8}
     {sigs keys : List (List UInt8)} {back : Word}
-    (body : ctx.tx.body = Spend.TxRead.body (mem unlocking script) tx) (first : ctx.index = 0)
+    (body : ctx.tx.body = Spend.TxRead.body (mem unlocking script .none) tx) (first : ctx.index = 0)
     (one : unlocking.length ≤ 10000) (two : script.length ≤ 10000)
     (wide : script.length ≤ cap ∧ cap < 2 ^ 63) (cut : sep ≤ script.length)
     (parses : Spend.Parses (script.drop sep))
@@ -304,14 +307,15 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
     (short : ∀ x ∈ dummy :: (sigs ++ need :: (keys ++ [total])), x.length ≤ 520)
     (count : decode total = keys.length ∧ total.length ≤ 4)
     (needed : decode need = sigs.length ∧ need.length ≤ 4) (even : back &&& ~~~1 = back) :
-    let outer := readLE (mem unlocking script) (desk + 600) 8
+    let outer := readLE (mem unlocking script .none) (desk + 600) 8
     let c := BtcLean.Impl.ISA.Multisig.Scene.call thread back outer below ops dummy need total
       sigs keys
     let start := called unlocking script c
       (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) flags
     Served access (library arena) (Multisig.Answered access arena.strict Given desk 0x10000 c start
       (Spend.multisigAnswer flags ctx .base (script.drop sep) dummy sigs keys)
-      (Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c (script.drop sep)
+      (Multisig.multisigCost arena.strict (hashes unlocking script .none) silent 0 c
+        (script.drop sep)
         start)) ⟨btcdRV64OpCheckMultiSigBase, callRegs back, start⟩ := by
   intro outer c start
   have laid : Laid c (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) :=
@@ -324,7 +328,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   have counts' : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length := by
     rw [few, many]
     exact counts
-  have cost : Multisig.multisigCost arena.strict (hashes unlocking script) silent 0 c
+  have cost : Multisig.multisigCost arena.strict (hashes unlocking script .none) silent 0 c
       (script.drop sep) start ≤ 2 ^ 20 :=
     multisig_small one two own.2.2.2 rfl ((List.length_drop ▸ Nat.sub_le _ _).trans two)
       (fun x mem => short _ (.tail _ (List.mem_append_left _
@@ -350,7 +354,8 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       refine called_safe (fun mine => ?_) (.inr (.inl ⟨by omega, by omega⟩))
       have := record_cells mine
       omega⟩ }
-  have frame : Frame arena.strict (hashes unlocking script) silent 0x1000 ⟨desk, 0x10000, 648⟩ c
+  have frame : Frame arena.strict (hashes unlocking script .none) silent 0x1000
+      ⟨desk, 0x10000, 648⟩ c
       (BtcLean.Impl.ISA.Multisig.Scene.cursor 0x40020000 cap sep) script := {
     even := even
     engine := ⟨by omega, fun i hi => by
@@ -368,7 +373,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
     counts := counts'
     ops := by rw [few]; exact budget
     height := laid.height }
-  have services := services (unlocking := unlocking) (locking := script)
+  have services := services (unlocking := unlocking) (locking := script) (wit := .none)
   rw [responds] at services
   have out := Multisig.checkMultiSig_run (ctx := ctx) (index := 0)
     (s := ⟨btcdRV64OpCheckMultiSigBase, callRegs back, start⟩) paused
@@ -376,7 +381,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
     (by rw [few]; exact count) (by rw [many]; exact needed)
     ⟨body.trans own.2.2.2.symm, first, by
       have eq := congrArg (fun b => b.inputs.val.length) own.2.2.2
-      have one_ := count_ins one two
+      have one_ := count_ins (wit := .none) one two
       simp only [Spend.TxRead.body, Spend.TxRead.table_length] at eq
       exact (eq.trans one_).symm ▸ Nat.one_pos⟩ (fun no => nomatch no) parses
     (cost.trans ((by decide : 2 ^ 20 ≤ 0x800000).trans (called_room one two)))

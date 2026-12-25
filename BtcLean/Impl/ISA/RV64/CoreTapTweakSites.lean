@@ -40,7 +40,7 @@ theorem seedSite (h : Point routine sp m rs g 32#64 t) (env : Env routine p sp t
     CheckedArrives p t (fun u => Call routine .write sp
       (put (put g 18 (sp + 112#64)) 9 root) (seeded t.mem sp 112#64 tagged)
       (sp + 112#64) 102#64 u ∧ u.regs 11 = key ∧ u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
   replace a1 : r 11 = key := a1
   replace a2 : r 12 = root := a2
   have at_ : tagged = here + BitVec.ofNat 64 7120660 := by decide
@@ -63,7 +63,7 @@ theorem rootSite (h : Point routine sp m rs g 102#64 t) (env : Env routine p sp 
     (ctx : g 18 = sp + 112#64) (from_ : g 9 = root) :
     CheckedArrives p t (fun u => Call routine .write sp g t.mem (sp + 112#64) 114#64 u ∧
       u.regs 11 = root ∧ u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
   have r18 : r 18 = sp + 112#64 := (kept 18 (by decide)).trans ctx
   have r9 : r 9 = root := (kept 9 (by decide)).trans from_
   rv_window code ex
@@ -74,7 +74,7 @@ theorem fillSite (h : Point routine sp m rs g 114#64 t) (env : Env routine p sp 
     (to_ : g 8 = dst) :
     CheckedArrives p t (fun u => Call routine .fill sp g t.mem dst 130#64 u ∧
       u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
   have r8 : r 8 = dst := (kept 8 (by decide)).trans to_
   rv_window code ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, top, rfl, r8, by rv_saved kept⟩, rfl⟩
@@ -84,7 +84,7 @@ theorem finalSite (h : Point routine sp m rs g 130#64 t) (env : Env routine p sp
     (ctx : g 18 = sp + 112#64) (to_ : g 8 = dst) :
     CheckedArrives p t (fun u => Call routine .finalize sp g t.mem (sp + 112#64) 138#64 u ∧
       u.regs 11 = dst) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
   have r18 : r 18 = sp + 112#64 := (kept 18 (by decide)).trans ctx
   have r8 : r 8 = dst := (kept 8 (by decide)).trans to_
   rv_window code ex
@@ -95,7 +95,7 @@ private theorem check (h : Point routine sp m rs g 138#64 t) (env : Env routine 
     (own : readLE t.mem (sp + 216#64) 8 = guard) (global : g 19 = cell)
     (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard) :
     CheckedArrives p t (fun u => Point routine sp m rs g 150#64 u ∧ u.mem = t.mem) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as r mem top kept change code ex
   replace own : readLE mem (sp + 216) 8 = guard := own
   have r19 : r 19 = cell := (kept 19 (by decide)).trans global
   rv_window code ex
@@ -110,7 +110,7 @@ private theorem leave (h : Point routine sp m rs g 150#64 t) (env : Env routine 
     (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
     Returns p t (fun u => u.pc = r 1 ∧ u.mem = t.mem ∧ u.regs 2 = sp + 272#64 ∧
       u.regs 10 = dst ∧ ∀ j ∈ saved, u.regs j = r j) := by
-  tap_open h env t here coreRV64ComputeTapTweakHash as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTapTweakHash as q mem top kept change code ex
   have exec : Need (some p) (fun p => TextAccess p here coreRV64ComputeTapTweakHash.size) :=
     Need.some.mpr ex
   change RunToRetC (some p) _ _

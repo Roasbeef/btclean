@@ -138,10 +138,23 @@ def keySpend : List (Word × Array (BitVec 8)) :=
     (btcdAMD64TaggedHashBase, btcdAMD64TaggedHash), (btcdAMD64HashBBase, btcdAMD64HashB),
     (btcdAMD64SchnorrVerifyBase, btcdAMD64SchnorrVerify)]
 
+/-- The code that only a script path of a Taproot output needs. -/
+def scriptPath : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64ParseControlBlockFieldsBase, btcdAMD64ParseControlBlockFields),
+    (btcdAMD64VerifyTaprootLeafCommitmentBase, btcdAMD64VerifyTaprootLeafCommitment),
+    (btcdAMD64TapscriptRootHashBase, btcdAMD64TapscriptRootHash),
+    (btcdAMD64TapLeafHashBase, btcdAMD64TapLeafHash),
+    (btcdAMD64TapBranchHashBase, btcdAMD64TapBranchHash),
+    (btcdAMD64TapTweakHashBase, btcdAMD64TapTweakHash),
+    (btcdAMD64TaprootOutputKeyBase, btcdAMD64TaprootOutputKey),
+    (btcdAMD64TaprootOutputKeyFromTweakBase, btcdAMD64TaprootOutputKeyFromTweak),
+    (btcdAMD64BytesCompareBase, btcdAMD64BytesCompare),
+    (btcdAMD64InterfaceEqualBase, btcdAMD64InterfaceEqual), (btcdAMD64ScanBase, btcdAMD64Scan)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend
+    engine ++ multisig ++ hashing ++ others ++ native ++ keySpend ++ scriptPath
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -176,10 +189,20 @@ def keyConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64ErrSighashSingleBase, btcdAMD64ErrSighashSingle),
     (GoType.context.base, GoType.context.image)]
 
+/-- The constants that only a script path of a Taproot output needs. -/
+def pathConstants : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64TapLeafTagBase, btcdAMD64TapLeafTag), (btcdAMD64TapLeafTextBase, btcdAMD64TapLeafText),
+    (btcdAMD64TapBranchTagBase, btcdAMD64TapBranchTag),
+    (btcdAMD64TapBranchTextBase, btcdAMD64TapBranchText),
+    (btcdAMD64TapTweakTagBase, btcdAMD64TapTweakTag),
+    (btcdAMD64TapTweakTextBase, btcdAMD64TapTweakText),
+    (btcdAMD64ErrTweakRangeBase, btcdAMD64ErrTweakRange),
+    (btcdAMD64ErrTweakInfinityBase, btcdAMD64ErrTweakInfinity)]
+
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
   OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors ++
-    keyConstants
+    keyConstants ++ pathConstants
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000

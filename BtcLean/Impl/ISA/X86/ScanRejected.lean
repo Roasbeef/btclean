@@ -107,12 +107,12 @@ theorem returns_malformed (h : Access p (frame (r 4)) (r 14) (r 0) bytes)
     (readLE_store64 ..) pushed lt bound fits limit
   obtain ⟨name, len⟩ := names bytes[pos]
   obtain ⟨why, call, entry, cur, cc, out, reason, trace, callMem, actual, calls,
-    _, ⟨pc, rs, finalFlags, result, tls⟩, tail, _, ret, back, rsp, _, g', seg, _, _, zero,
+    _, ⟨pc, rs, finalFlags, result, tls⟩, tail, _, ret, back, rsp, _, g', seg, low', high', zero,
     preserved, boxed⟩ :=
     Next.checked_failed_read (f := flags) (fs := fs) push
       (by rw [top]; exact h.error _ name len) (by rw [top, tok]; exact current)
       (by rw [top, tg]; exact service) bad
-  dsimp only at back rsp g' seg zero preserved boxed
+  dsimp only at back rsp g' seg low' high' zero preserved boxed
   rw [top] at callMem
   rw [top, tg] at actual
   rw [top, tok] at preserved
@@ -125,8 +125,9 @@ theorem returns_malformed (h : Access p (frame (r 4)) (r 14) (r 0) bytes)
   have base := (saved_after preserved layout.basePtr (.inl rfl)).trans saved
   have caller := (saved_after preserved layout.caller (.inr rfl)).trans link
   have mapped := Outside.mapped stable layout.protectedScan layout.scanText layout.scan
-  obtain ⟨before, t, finish, dec, last, dest, stack, bp, thread, fs', no, mem⟩ :=
-    returnFalse (f := finalFlags) (fs := fs) h mapped rsp base caller canonical zero
+  obtain ⟨before, t, finish, dec, last, ⟨dest, stack, bp, thread, fs', no, mem⟩, _⟩ :=
+    returnFalse (f := finalFlags) (fs := fs) h mapped rsp base caller canonical (low'.trans lo)
+      (high'.trans hi) zero
   have restored : frame (r 4) + 112 = r 4 + 8 := by
     simp [frame, BitVec.sub_eq_add_neg, BitVec.add_assoc]
   refine ⟨pos, lt, why, _, call, _, entry, bad, run, rfl, tok, pushed.view, reason, trace,

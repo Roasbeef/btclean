@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.RV64.LoopOpcode
 import BtcLean.Impl.ISA.RV64.NumberCode
 import BtcLean.Impl.ISA.RV64.NumberKept
+import BtcLean.Impl.ISA.RV64.NumberNeeds
 
 /-!
   # The numeric opcodes on RV64 from entry to return
@@ -30,13 +31,6 @@ open BtcLean.Script BtcLean.Script.Interpreter
 variable {G : Ground} {lib : Library} {out : State → Prop} {first' m heap : Memory}
   {base f link : Word} {img : Array (BitVec 8)} {n first d cost : Nat} {value : List Int → Int}
   {exits : List Nat} {got : List Int} {l : List (Nat × Word)} {items : List Item}
-
-/-- What a numeric opcode needs besides its own code. -/
-structure NumberNeeds (G : Ground) (lib : Library) : Prop where
-  /-- The pops. -/
-  pop : PopCode G lib
-  /-- The push. -/
-  push : PushCode G lib
 
 /-- The rest of a numeric opcode from the call of a pop, when `rem` more pops
 follow this one. -/

@@ -9,8 +9,8 @@ import BtcLean.Impl.ISA.X86.TaprootSpendRun
   size.
 
   Checked claims:
-  * With the Taproot rule on and a witness of one or two items, every run
-    reaches the loop over the items.
+  * With the Taproot rule on and at least one witness item, every run reaches
+    the loop over the items.
   * The loop ends after the last item.
   * The function then asks for a new object for the Taproot data of the engine.
 -/
@@ -172,11 +172,12 @@ theorem keyRoute (user : Canonical p)
   exact ⟨by dsimp only; decide, _, .refl, ⟨⟨by change _ + _ = _; decide, run.stack, run.thread,
     run.low, run.high⟩, h.locals⟩, rfl, rfl⟩
 
-/-- One or two items take the function to the loop. -/
+/-- Every witness with an item takes the function to the loop. The size of the
+count has one of four forms. -/
 theorem keyItems
     (code : Linked p I start (verify, btcdAMD64VerifyWitnessProgram))
     (h : InVerify p H sp g depth I start first (Runs (verify + 1428) sp g) l 0 s)
-    (list : s.regs 3 = wit) (count : s.regs 1 = word n) (few : 0 < n ∧ n ≤ 2) :
+    (list : s.regs 3 = wit) (count : s.regs 1 = word n) (many : 0 < n ∧ n < 2 ^ 60) :
     CheckedArrives p s fun u =>
       InVerify p H sp g depth I start first (Runs (verify + 2464) sp g) l 0 u ∧
         u.regs 3 = wit ∧ u.regs 8 = 0 ∧ u.regs 1 = word n := by
@@ -192,19 +193,30 @@ theorem keyItems
     rw [zero] at number
     simp at number
     omega
+  -- The four forms meet before the loop.
+  have join {f : Flags} {q : Nat → Word} (three : q 3 = wit) (one : q 1 = word n)
+      (keep : Keeps q s.regs) : CheckedArrives p ⟨verify + 1496, q, f, s.mem, s.fsBase⟩ fun u =>
+        InVerify p H sp g depth I start first (Runs (verify + 2464) sp g) l 0 u ∧
+          u.regs 3 = wit ∧ u.regs 8 = 0 ∧ u.regs 1 = word n := by
+    x86_block text
+    exact ⟨by dsimp only; decide, _, .refl, h.goto (run.next (by change _ + _ = _; decide) keep)
+      rfl, three, rfl, one⟩
   x86_block text
   rw [ite_eq_right (by simpa [count] using full)]
   x86_block text
-  simp only [count]
-  rw [ite_eq_right (by
-    have limit : (253 : Word).toNat = 253 := by decide
-    rw [number, limit]
-    simp
-    omega)]
+  split
+  · x86_block text
+    split
+    · x86_block text
+      split
+      · x86_block text 1496
+        exact join list count ⟨rfl, rfl, rfl, rfl⟩
+      x86_block text
+      exact join list count ⟨rfl, rfl, rfl, rfl⟩
+    x86_block text
+    exact join list count ⟨rfl, rfl, rfl, rfl⟩
   x86_block text
-  x86_block text
-  exact ⟨by dsimp only; decide, _, .refl, ⟨⟨by change _ + _ = _; decide, run.stack, run.thread,
-    run.low, run.high⟩, h.locals⟩, list, rfl, count⟩
+  exact join list count ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A small number is not negative as a signed word. -/
 private theorem signed {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
@@ -218,7 +230,7 @@ private theorem lengthRound {fs : Word} {f : Flags} {j : Nat}
     (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
     (ex : UserSpan p.executable verify btcdAMD64VerifyWitnessProgram.size)
     (item : UserSpan p.readable (r 3 + 8) 8) (at_ : r 8 = word j) (count : r 1 = word n)
-    (less : j < n) (few : n ≤ 1000) :
+    (less : j < n) (few : n < 2 ^ 60) :
     CheckedArrives p ⟨verify + 2464, r, f, m, fs⟩ fun t =>
       t.pc = verify + 2464 ∧ Keeps t.regs r ∧ t.regs 3 = r 3 + 24 ∧ t.regs 8 = word (j + 1) ∧
         t.regs 1 = word n ∧ t.mem = m := by
@@ -269,7 +281,7 @@ theorem next {P Q : State → Prop} (h : CheckedArrives p s P)
 theorem lengthsLoop (user : Canonical p)
     (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
     (ex : UserSpan p.executable verify btcdAMD64VerifyWitnessProgram.size)
-    (list : Span p.readable wit (24 * n)) (few : n ≤ 1000) :
+    (list : Span p.readable wit (24 * n)) (few : n < 2 ^ 60) :
     ∀ (left j : Nat) (r : Nat → Word) (f : Flags) (fs : Word), j + left = n →
       r 3 = wit + word (24 * j) → r 8 = word j → r 1 = word n →
       CheckedArrives p ⟨verify + 2464, r, f, m, fs⟩ fun t =>

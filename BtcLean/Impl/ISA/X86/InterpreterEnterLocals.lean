@@ -37,20 +37,32 @@ def plainCells : List (Word × Nat × Word) := [(68#64, 4, 0), (67#64, 1, 0)]
 /-- The slots of the variables that the last part sets. -/
 def localSlots : List (Word × Nat) := [(96#64, 8), (108#64, 8), (120#64, 24)]
 
-variable {heap : Memory} {a : Word × Nat} {os : List (Word × Nat)} {k n : Nat} {v : Word}
+variable {heap : Memory} {os : List (Word × Nat)} {k : Nat} {v : Word}
 
-/-- One more store to a listed slot. -/
-private theorem slotStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) (o : Word)
-    (fit : ∃ r ∈ os, (o - r.1).toNat + k ≤ r.2) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (sp + o) v) := by
+/-- The last part of the prologue writes the status and two fields of the
+execution data: the flag for the position of the last OP_CODESEPARATOR and
+the position itself. -/
+def statusRanges (err exec sp : Word) : List (Word × Nat) :=
+  (err, 4) :: (exec + 33#64, 1) :: (exec + 36#64, 4) :: spots sp [(67#64, 5)]
+
+/-- One more store to a slot for minimal pushes. -/
+theorem statusSlot (h : Changes (statusRanges err exec sp) m heap) (o : Word)
+    (fit : ∃ r ∈ [((67#64 : Word), 5)], (o - r.1).toNat + k ≤ r.2) :
+    Changes (statusRanges err exec sp) m (storeLE k heap (sp + o) v) := by
   obtain ⟨r, mem, fits⟩ := fit
-  exact h.trans (.behind (.behind (StackBlock.spotStore mem fits heap v)))
+  exact h.trans (.behind (.behind (.behind (StackBlock.spotStore mem fits heap v))))
 
-/-- One more store to the execution data. -/
-private theorem execStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) {o : Word}
-    (fit : o.toNat + k ≤ n) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (exec + o) v) :=
-  h.trans (.store (List.mem_cons_of_mem _ List.mem_cons_self) fit (by simp) heap v)
+/-- One more store of the flag. -/
+theorem statusFlag (h : Changes (statusRanges err exec sp) m heap) :
+    Changes (statusRanges err exec sp) m (storeLE 1 heap (exec + 33#64) v) :=
+  h.trans (.store (base := exec + 33#64) (size := 1) (off := 0) (by simp [statusRanges]) (by decide)
+    (by simp) heap v)
+
+/-- One more store of the position. -/
+theorem statusPlace (h : Changes (statusRanges err exec sp) m heap) :
+    Changes (statusRanges err exec sp) m (storeLE 4 heap (exec + 36#64) v) :=
+  h.trans (.store (base := exec + 36#64) (size := 4) (off := 0) (by simp [statusRanges]) (by decide)
+    (by simp) heap v)
 
 /-- The status and the execution data are written. -/
 theorem enterStatus (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -63,7 +75,8 @@ theorem enterStatus (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (execAway : DisjointRead exec 40 (sp - BitVec.ofNat 64 65760) (65760 + 1856)) :
     CheckedArrives p ⟨evalEntry + 335, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 408 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m t.mem ∧
+      t.regs 12 = r 12 ∧ Changes (statusRanges err exec sp) m t.mem ∧
+      readLE t.mem (exec + 33#64) 1 = 1 ∧ readLE t.mem (exec + 36#64) 4 = 4294967295#64 ∧
       Cells t.mem sp plainCells) := by
   have ex := (linked.piece .start).2
   replace linked := (linked.piece .start).1
@@ -78,11 +91,15 @@ theorem enterStatus (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       (BitVec.truncate 32 flags) &&& 64#64)) = 0 := by
     clear flagsAt
     bv_decide
-  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, ?_,
-    List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩⟩
-  · refine execStore (execStore ?_ (by decide)) (by decide)
-    refine slotStore (slotStore ?_ _ (by decide)) _ (by decide)
-    exact Changes.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)
+  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, ?_, ?_,
+    ?_, List.forall_mem_cons.mpr ⟨?_, List.forall_mem_singleton.mpr ?_⟩⟩
+  · refine statusFlag (statusPlace ?_)
+    refine statusSlot (statusSlot ?_ _ (by decide)) _ (by decide)
+    exact .store List.mem_cons_self (off := 0) (by decide) (by simp) _ _
+  · rw [StackReads.one]
+    decide
+  · simp (disch := decide) only [StackReads.skip, StackReads.four]
+    decide
   · simp (disch := decide) only [StackReads.skip, StackReads.four,
       StackReads.beyond execAway, bit]
     rfl

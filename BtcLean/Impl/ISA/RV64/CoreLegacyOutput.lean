@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Core.VectorCount
 import BtcLean.Impl.ISA.RV64.CoreCounts
 import BtcLean.Impl.ISA.RV64.CoreLegacyInput
+import BtcLean.Impl.ISA.RV64.CoreLegacyRest
 import BtcLean.Impl.ISA.X86.StackReads
 
 /-!
@@ -44,28 +45,6 @@ theorem single_test (method : UInt8) :
   have all : ∀ i : Fin 256, (fullWord ⟨⟨i⟩⟩ &&& 31#64 == 3#64) =
       isSingle (⟨⟨i⟩⟩ : UInt8).toUInt32 := by decide +kernel
   exact all method.toBitVec.toFin
-
-/-- The registers that are live after the inputs. -/
-structure Rest (sp tx gp tp : Word) (i : Nat) (g : Nat → Word) : Prop where
-  /-- The stack pointer. -/
-  top : g 2 = sp
-  /-- The global pointer. -/
-  gp : g 3 = gp
-  /-- The thread pointer. -/
-  tp : g 4 = tp
-  /-- The hash context. -/
-  hash : g 20 = sp + mainAt
-  /-- The transaction. -/
-  tx : g 21 = tx
-  /-- The signed position. -/
-  signed : g 27 = word i
-
-/-- These registers are callee-saved. -/
-theorem Rest.same (h : Rest sp tx gp tp i a) (same : ∀ q ∈ [2, 3, 4, 20, 21, 27], b q = a q) :
-    Rest sp tx gp tp i b :=
-  ⟨(same 2 (by simp)).trans h.top, (same 3 (by simp)).trans h.gp, (same 4 (by simp)).trans h.tp,
-    (same 20 (by simp)).trans h.hash, (same 21 (by simp)).trans h.tx,
-    (same 27 (by simp)).trans h.signed⟩
 
 /-- The live registers in the output loop. -/
 structure Rows (sp tx gp tp : Word) (i j n : Nat) (g : Nat → Word) : Prop

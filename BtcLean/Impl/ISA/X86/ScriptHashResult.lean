@@ -1,5 +1,4 @@
 import BtcLean.Impl.ISA.Spend.SpendStatus
-import BtcLean.Impl.ISA.X86.InterpreterExit
 import BtcLean.Impl.ISA.X86.EvalConsensusMask
 import BtcLean.Script.Spend.VerifyScript
 

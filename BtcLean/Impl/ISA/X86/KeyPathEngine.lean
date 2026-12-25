@@ -1,5 +1,7 @@
+import BtcLean.Impl.ISA.X86.KeyPathDecides
 import BtcLean.Impl.ISA.X86.KeyPathReturned
 import BtcLean.Impl.ISA.X86.KeyPathSupplies
+import BtcLean.Impl.ISA.X86.TapPathEngine
 
 /-!
   # btcd's NewEngine and Execute for a key spend of Taproot on x86-64
@@ -19,13 +21,14 @@ namespace BtcLean.Impl.ISA.X86.WitnessKeyPath
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
-open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.Spend (versionOneScript witnessProgram_versionOne)
-open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Spend (verifyTaproot_keyPath versionOneScript)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Fees taken)
+open BtcLean.Impl.ISA.X86.Loop (Fees)
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Script (SpendContext scriptCheck)
+open BtcLean.Impl.ISA.X86.WitnessTap (taproot_flag)
+open BtcLean.Script (scriptCheck)
+open BtcLean.Script.Taproot (annex?)
 
 set_option maxRecDepth 65536
 
@@ -36,6 +39,10 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
   {flags : Script.Flags} {lib : Library} {fee : Fees} {coins : List Coin} {tx : Tx}
   {input : TxIn} {coin : Coin}
+
+/-- The heap for the check and for the two checks of the stack. -/
+def keyBudget (H : GoHeap) (fee low : Nat) (items : List Item) : Nat :=
+  WitnessTap.tapBudget H low (keyCost H fee (annex? (items.map Item.bytes).reverse))
 
 /-- For every spend by the key path of Taproot, NewEngine returns an engine, and Execute agrees
 with the full Script check. The witness has the signature and possibly an annex. -/
@@ -51,38 +58,15 @@ theorem KeyCaller.spends
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.returns
-  obtain ⟨arrival, room⟩ := h.later vm pair main alt q s ret
-  have done := (fetched_done ret).1
-  have given := h.given ret arrival
-  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
-  have same := h.carry done wide
-  have top : s.regs 4 = old + 208 := by
-    rw [done.top, h.top]
-    bv_omega
-  refine ⟨vm, pair, main, alt, q, s, ret, ?_⟩
-  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
-    (extra := KeyInputs p lib H ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
-      (NewEngine.given [] (versionOneScript key) at_.script at_.cap r) fee.stack call most)
-    (steady := fun _ _ _ _ h same => h.steady same) (witnessProgram_versionOne h.program) done
-    arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
-    (by rw [key_length h.program]; exact room)
-    ⟨h.facts g.image done arrival wide _ rfl rfl rfl, g.between.steady same, g.code.steady same,
-      g.spend.steady same, g.tools.steady same⟩
-  have still := h.call_off (ra := ra) arrival top
-  refine (execute_key_accepts (base := base) (F := F) (need := need) (sig := sig) (wit := wit)
-    (prog := r 0 + 2) (room := wcap)
-    (S := NewEngine.given [] (versionOneScript key) at_.script at_.cap r)
-    (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair (withCell r q I) spare) g.runtime rfl rfl ?_ g.more g.least h.active.1
-    h.active.2 ?_ selected coined left.symm right.symm witness rfl rfl ⟨rfl, rfl⟩ h.area.2 rich
-    ?_ ready).mono fun t back => h.judged back.run back.verdict
-  · exact g.price _ rfl rfl (fun J heap h => h.inputs.spend.body.symm) h.short.2 le_rfl le_rfl
-  · simpa using h.spent
-  · refine given.kept ?_ (fun x mem => ⟨mem, still x (arrival.taking.off x mem)⟩) fun off one =>
-      h.spares arrival top off 8 (by omega)
-    have field := arrival.engine.read.field 0 128 (by decide)
-    rw [show vm + BitVec.ofNat 64 0 = vm from BitVec.add_zero vm] at field
-    exact ⟨field.1, fun j lt => .inr (.inr ⟨(vm, 128), .head _, hits_offset lt⟩)⟩
+  have least := g.least
+  have ⟨deep, cached⟩ := WitnessTap.TapSupplies.bounds (ctx := ⟨coins.map Coin.output, i, tx⟩)
+    g.toTapSupplies flags
+  refine h.toTapCaller.spends (tall := fee.stack + 1104) (V := Signed _ items key sig)
+    g.toTapSupplies (fun vm pair main alt q s ret opened same => ?_)
+    (by rw [verifyTaproot_keyPath h.shape]) (by omega) rich selected coined
+    (by simpa using h.spent) left right witness
+  exact (h.given ret opened same).decides opened.fixed
+    (by rw [opened.flags]; exact taproot_flag h.active.2) opened.spend.mark (g.code.steady same)
+    (g.spend.steady same) (g.tools.steady same) cached ⟨least, le_rfl⟩
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

@@ -28,18 +28,19 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {depth d cost fee : Nat} {I : Word → Prop}
   {start first m : Memory} {s u : State} {bytes : List UInt8} {n g x back : Word} {op : UInt8}
-  {why : PushFailure} {post : State → Prop}
+  {why : PushFailure} {L : Layout} {l : Fields} {post : State → Prop}
 
-/-- The tokenizer joins the message and converts the error. -/
-theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonical p)
+/-- The tokenizer joins the message and converts the error. The known words of
+the frame lie above the parts that it uses. -/
+theorem push_error (errors : Loop.ErrorCode p lib H d I start) (user : Canonical p)
     (next : Linked p I start (btcdAMD64NextBase, btcdAMD64Next)) (tables : Opcodes p I start)
-    (deep : 8 + d ≤ depth)
-    (k : Kept p H wrongLayout n g depth I start first (wrongWords n back) 0 m)
+    (deep : 8 + d ≤ depth) (tall : 104 ≤ L.frame) (above : ∀ q ∈ l, 104 ≤ q.1)
+    (k : Kept p H L n g depth I start first l 0 m)
     (at_ : Enters btcdAMD64ConcatString4Base (Next.afterConcat why) n g m u)
     (args : Next.ConcatArgs m n x g 0 0 op why u.regs)
     (pay : ∀ n ≤ 128, H.charge n + H.charge 24 ≤ fee) (rich : fee ≤ H.room first)
     (go : ∀ t, Runs (Next.afterBox why) n g t →
-      Kept p H wrongLayout n g depth I start first (wrongWords n back) fee t.mem →
+      Kept p H L n g depth I start first l fee t.mem →
       Served p lib post t) : Served p lib post u := by
   obtain ⟨_, _, _, _, _, zero, a1, n1, a2, n2, a3, n3, a4, n4⟩ := args
   have fixed (o : Word) (fits : o.toNat + 8 ≤ 32) :
@@ -58,16 +59,10 @@ theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonica
     change 7 + _ + _ + 13 ≤ 128
     omega
   have cost := pay _ total
-  have avoid (rs : List (Nat × Nat)) (low : ∀ r ∈ rs, r.1 + r.2 ≤ 104) :
-      Avoid (wrongWords n back) rs wrongLayout.top := by
-    intro q mem
-    simp only [wrongWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    have big : wrongLayout.top = 368 := rfl
-    rw [big]
-    refine ⟨?_, fun r one => ?_⟩
-    · rcases mem with rfl | rfl | rfl <;> dsimp only <;> omega
-    have := low r one
-    rcases mem with rfl | rfl | rfl <;> dsimp only <;> omega
+  have high : 104 ≤ L.top := by unfold Layout.top; omega
+  have avoid (rs : List (Nat × Nat)) (low : ∀ r ∈ rs, r.1 + r.2 ≤ 104) : Avoid l rs L.top :=
+    fun q mem => ⟨k.inside q mem, fun r one =>
+      ⟨(low r one).trans high, .inl ((low r one).trans (above q mem))⟩⟩
   refine Loop.join_call errors.joinsFour k at_ errors.joinFour deep
       (by cases why <;> decide +kernel)
     zero (by
@@ -81,18 +76,18 @@ theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonica
     (by
       rw [a4, n4]
       exact InData.span (segment := amdData) (by unfold InData; decide +kernel) errors.data) rfl
-    (by omega) (avoid _ (by simp)) (by decide) fun ⟨pc, r, f, m1, fs⟩ run k => ?_
+    (by omega) (avoid _ (by simp)) (by omega) fun ⟨pc, r, f, m1, fs⟩ run k => ?_
   obtain rfl : pc = _ := run.pc
   have top : r 4 = n := run.stack
   dsimp only at k
   have place : r 4 + 80 = n + word 80 := by rw [top]; rfl
   have code := next.2.1.mono k.frame.off
   have away : DisjointRead (n + word 0) 104 btcdAMD64NextBase btcdAMD64Next.size :=
-    k.frame.held.apart (off := 0) code (show 0 + 104 ≤ 368 by decide)
+    k.frame.held.apart (off := 0) code (show 0 + 104 ≤ L.top by omega)
   refine .block (Next.checked_box r f m1 fs why next.1
     (by rw [top]; exact k.below user (by omega)) (by
       rw [place]
-      exact k.grant user 80 24 (by decide))
+      exact k.grant user 80 24 (by omega))
     (next.now k.frame) (by rw [top]; rwa [show n + word 0 = n from BitVec.add_zero n] at away))
     fun v ⟨pc, mem, sp, _, thread, _, low, high, tag, arg, value⟩ => ?_
   have framed : Changes [(n + word 80, 24)] m1 (Tokenizer.errorValue m1 (r 4) (r 0) (r 3)) := by
@@ -101,14 +96,14 @@ theorem wrong_calls (errors : Loop.ErrorCode p lib H d I start) (user : Canonica
   have k2 := k.wrote (rs := [(80, 24)]) (k := 0) framed (by omega)
     (fun w one => .inr ⟨(80, 24), .head _, by
       obtain rfl := List.mem_singleton.mp one
-      exact .refl _⟩) (avoid _ (by simp)) (by decide)
+      exact .refl _⟩) (avoid _ (by simp)) (List.forall_mem_singleton.mpr (.inl (by omega)))
   have value' := Tokenizer.error_fields m1 (r 4) (r 0) (r 3)
   rw [place] at value'
   refine k2.box errors.boxes (ret := Next.afterBox why)
     ⟨⟨pc, sp.trans (by rw [top]), thread.trans run.thread, low.trans run.low, high.trans run.high⟩,
       by rw [mem, top]⟩ errors.box deep (by cases why <;> decide +kernel) errors.type
-    (tag.trans (by decide +kernel)) (arg.trans place) (by decide) (by decide) value'
-    (by omega) (avoid _ (by simp)) (by decide) fun t run k _ => go t run (k.weaken (by omega))
+    (tag.trans (by decide +kernel)) (arg.trans place) (by omega) (by omega) value'
+    (by omega) (avoid _ (by simp)) (by omega) fun t run k _ => go t run (k.weaken (by omega))
 
 /-- The tokenizer returns the error to checkScriptParses, and this function
 returns it to its caller. -/
@@ -186,7 +181,9 @@ theorem parse_wrong (errors : Loop.ErrorCode p lib H d I start)
   obtain ⟨access, reach⟩ := wrong_reach (d := 8 + d) enter next parser user tables (by omega)
     (by omega) r0 r1 small room source stored wrong rfl
   refine .block reach fun u ⟨m, why, op, k, at_, args⟩ => ?_
-  refine wrong_calls errors user next tables le_rfl k at_ args pay rich fun t run k => ?_
+  refine push_error errors user next tables le_rfl (by decide) (by
+    simp only [wrongWords, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+    decide) k at_ args pay rich fun t run k => ?_
   refine .block (wrong_back user tables next parser access enter.canonical k run)
     fun v ⟨run, bad, k⟩ => .done ⟨⟨run.pc, run.stack.trans ?_, run.thread, run.low, run.high⟩, bad,
       Kept.close enter k (by change 344 ≤ depth; omega)⟩

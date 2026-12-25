@@ -1,0 +1,137 @@
+import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.CoreSignatureImages
+import BtcLean.Impl.ISA.RV64.Access
+import BtcLean.Impl.ISA.RV64.CoreCode
+import BtcLean.Impl.ISA.RV64.CoreEvalCode
+import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
+import BtcLean.Impl.ISA.RV64.CoreSecpService
+import BtcLean.Impl.ISA.RV64.CoreWitnessCode
+
+/-!
+  # The memory of a loaded RV64 VerifyScript call
+
+  Core's functions, constants and initialized static objects lie at
+  their linked addresses. Below them are the two script objects, the
+  checker, the witness header, the stack guard and the stack. The
+  transaction is above them and comes from the caller.
+
+  Core has already built its static vectors. So their guard bytes are
+  one, and the table entries of the dynamic linker are filled in.
+
+  Checked claims:
+  * The parts are sorted and do not overlap, for every locking script of
+    at most 10,000 bytes.
+  * They leave the arguments of the checker and the transaction alone.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open CoreSpend (SecpService)
+
+set_option maxRecDepth 65536
+
+/-- The linked functions in the order of their addresses. -/
+def codes : List (Word × Array (BitVec 8)) :=
+  let spend := fun k : CoreSpend.Code => (k.base, k.image)
+  let eval := fun k : CoreEval.Code => (k.base, k.image)
+  let help := fun k : CoreEval.Helper => (k.base, k.image)
+  let secp := fun k : SecpService => (k.base, k.image)
+  let witness := fun k : CoreWitness.Code => (k.base, k.image)
+  [spend .copy, spend .fill, witness .release, spend .count, spend .capacity, spend .insert,
+    spend .push, help .number, help .push, eval .copy, spend .laxDer, spend .keyVerify,
+    spend .strictDer, spend .keyEncoding, eval .pop, witness .insert, spend .delete,
+    spend .sigEncoding, spend .helper, eval .eval, witness .script, witness .program,
+    eval .verify, spend .output, spend .verifier, witness .resize, spend .sigHash, spend .checker,
+    eval .scriptHash, spend .read,
+    eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
+    eval .ripemdFinalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
+    spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
+
+/-- The code can be executed. The images, the scripts, the transaction and
+the witness can be read. The stack with the status word and 64 MiB for the storage
+functions can be read and written. -/
+def permissions : Permissions where
+  executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧
+    ∃ c ∈ codes, c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size
+  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x4000000) ∨
+    0x80000000 ≤ x.toNat ∧ x.toNat < 0x84000000
+  writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨
+    0x80000000 ≤ x.toNat ∧ x.toNat < 0x84000000
+  protectedCode := by
+    rintro x ⟨low, high, -⟩ write
+    omega
+
+/-- The one byte of the vector for true. -/
+def truthByte : Word := 0x13000
+
+/-- The constants and the initialized objects of Core. -/
+def objects : List Segment :=
+  [.image coreRV64InverseFiveBase coreRV64InverseFive,
+    .image coreRV64InverseThreeBase coreRV64InverseThree,
+    .image coreRV64VectorOverflowBase coreRV64VectorOverflow,
+    .image coreRV64VectorMaxBase coreRV64VectorMax,
+    .image coreRV64InverseThirteenBase coreRV64InverseThirteen,
+    .image coreRV64EvalDispatchBase coreRV64EvalDispatch,
+    .image coreRV64LegacyOneBase coreRV64LegacyOne,
+    .image coreRV64SecpContextBase coreRV64SecpContextLoaded,
+    .field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
+    .field (coreRV64TransactionCheckerVTableBase + 64) coreRV64TransactionCheckerRelocations[7],
+    .field coreRV64SecpContextSlotBase coreRV64SecpContextTarget, .field 0xd04a98 0x6028,
+    .field coreRV64LegacyOneSlotBase coreRV64LegacyOneTarget,
+    .field coreRV64SecpContextGOTBase coreRV64SecpContextGOTTarget,
+    .field coreRV64TrueVector truthByte, .field (coreRV64TrueVector + 8) (truthByte + 1),
+    .field (coreRV64TrueVector + 16) (truthByte + 1), .field coreRV64FalseVector 0,
+    .field (coreRV64FalseVector + 8) 0, .field (coreRV64FalseVector + 16) 0,
+    .image coreRV64ZeroGuard #[1], .image coreRV64OneGuard #[1], .image coreRV64FalseGuard #[1],
+    .image coreRV64TrueGuard #[1], .image coreRV64WitnessGuard #[1]]
+
+/-- Everything above the locking script. -/
+def images : List Segment :=
+  .image truthByte #[1] :: codes.map (fun c => .image c.1 c.2) ++ objects
+
+/-- The parts of the memory that do not depend on the transaction. The
+witness header has equal pointers if there are no witness items. -/
+def parts (empty : Bool) (pk : List UInt8) : List Segment :=
+  [.field 0x3000 0x10000, .field 0x301c (word (pk.length + 29)),
+    .field 0x4800 (coreRV64TransactionCheckerVTableBase + 16), .field 0x4900 0x4a00,
+    .field 0x4908 (if empty then 0x4a00 else 0x4a18), .field 0x6028 0xc0ffee,
+    .image 0x10000 (pk.map UInt8.toBitVec).toArray] ++ images
+
+/-- The position of a linked address in the list. -/
+def imageIndex (a : Word) : Nat := (parts true []).findIdx fun seg => seg.start == a
+
+/-- The memory at the entry. The page at 0x2000 holds the unlocking script. -/
+def memory (m : Memory) (empty : Bool) (sig pk : List UInt8) : Memory :=
+  Core.Legacy.Loader.memory m (parts empty pk) sig
+
+variable {empty : Bool} {pk : List UInt8}
+
+private theorem placed : Segment.ordered 0x13000 images = true := by decide +kernel
+
+/-- The parts are sorted and do not overlap. -/
+theorem ordered (small : pk.length ≤ 10000) : Segment.ordered 0 (parts empty pk) = true := by
+  have step := placed
+  change Segment.ordered 0x13000 (_ :: _) = true at step
+  simp only [parts, List.cons_append, List.nil_append, Segment.ordered, Segment.field,
+    Segment.image, List.size_toArray, List.length_map, Bool.and_eq_true, decide_eq_true_eq]
+  refine ⟨by decide, by decide, by decide, by decide, by decide, by decide, ⟨by decide, ?_⟩, ?_⟩
+  · rw [show (0x10000 : Word).toNat = 0x10000 from rfl]
+    omega
+  · change Segment.ordered (0x10000 + pk.length) (_ :: _) = true
+    rw [Segment.ordered, Bool.and_eq_true, decide_eq_true_eq] at step ⊢
+    exact ⟨⟨by omega, step.1.2⟩, step.2⟩
+
+/-- They leave the arguments of the checker and the transaction alone. -/
+theorem available (small : pk.length ≤ 10000) :
+    (parts empty pk).all Core.Legacy.Loader.clear = true := by
+  refine Core.Legacy.Loader.clear_of_script (i := 6) small ?_ rfl ?_
+  · change ((parts empty []).take 6).all Core.Legacy.Loader.clear = true
+    cases empty <;> decide +kernel
+  · change ((parts true []).drop 7).all Core.Legacy.Loader.clear = true
+    decide +kernel
+
+end BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded

@@ -37,18 +37,24 @@ theorem evalList_key (size : key.length = 32) : ∃ rest,
   obtain ⟨rest, run⟩ := eval_versionOne flags (spend.signatureChecker none none) size
   exact ⟨rest, by rw [evalList_eval (by rw [key_length size]; decide)]; exact run⟩
 
+/-- The rule for a Taproot output is the rule for the witness under a true output key. -/
+theorem tap_rule (size : key.length = 32) (native : flags.witness = true)
+    (active : flags.taproot = true) :
+    verifyScript flags spend [] (versionOneScript key) witness = .ok () ↔
+      castToBool key = true ∧ verifyTaproot flags spend witness key = .ok () := by
+  obtain ⟨_, run⟩ := eval_versionOne flags (spend.signatureChecker none none) size
+  rw [Spend.verifyScript_nativeProgram (witnessProgram_versionOne size) run, ite_eq_left native]
+  cases castToBool key
+  · simp
+  · simp [verifyWitnessProgram, size, active]
+
 /-- The rule for a Taproot output and a witness for the key path. -/
 theorem key_rule (size : key.length = 32) (shape : Taproot.stripAnnex witness = [sig])
     (native : flags.witness = true) (active : flags.taproot = true) :
     verifyScript flags spend [] (versionOneScript key) witness = .ok () ↔
       castToBool key = true ∧
         spend.checkSchnorrSignature (Taproot.annex? witness) none sig key = .ok () := by
-  obtain ⟨_, run⟩ := eval_versionOne flags (spend.signatureChecker none none) size
-  rw [Spend.verifyScript_nativeProgram (witnessProgram_versionOne size) run, ite_eq_left native,
-    ← verifyTaproot_keyPath (flags := flags) shape]
-  cases castToBool key
-  · simp
-  · simp [verifyWitnessProgram, size, active]
+  rw [tap_rule size native active, verifyTaproot_keyPath shape]
 
 /-- The number of items of a witness for the key path. -/
 theorem key_items (shape : Taproot.stripAnnex witness = [sig]) :

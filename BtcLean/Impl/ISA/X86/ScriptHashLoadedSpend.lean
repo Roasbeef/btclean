@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashSpend
 
   Checked claims:
   * The checker names the transaction and the input that it checks.
+  * Its method table names Core's two timelock checks.
   * The jump tables, the two answers, the two numbers and their guards are
     initialised.
 -/
