@@ -247,7 +247,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
       (fixed.linked.work fixed.ses h1.work) room (k5.trans frame)
     exact .code path' (reached w pcW tlsW (path'.direction.trans dfT) (w4.trans (k4.trans top))
       (w5.trans (k5.trans frame)) (w15.trans (k15.trans r15)) (lowByte_eq (w12.trans k12) r12) h1
-      same)
+        same)
   · simp only [off, ↓reduceIte] at pcT
     subst pcT
     obtain ⟨-, c, path', call, r7⟩ := programCall (f := f') (fs := fsV)
