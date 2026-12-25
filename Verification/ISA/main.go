@@ -233,9 +233,11 @@ var wireSymbols = []image{
 }
 
 // buildWitnessProgram reads the redeem script of a P2SH input from the last
-// push of the unlocking script.
+// push of the unlocking script. It then checks that the unlocking script is the
+// canonical push of that script.
 var finalDataSymbols = []image{
 	{script + "finalOpcodeData", "FinalOpcodeData"},
+	{script + "canonicalDataPushScript", "CanonicalDataPush"},
 }
 
 // The numeric, hash and timelock opcodes each have a handler of their own.
@@ -1851,11 +1853,12 @@ namespace BtcLean.Impl.ISA.SpendImages
 namespace BtcLean.Impl.ISA.SpendImages
 `)
 	finals.WriteString(`/-!
-  # Linked btcd reader of the last push
+  # Linked btcd functions for a witness program in a redeem script
 
-  Verification/ISA extracts finalOpcodeData from the two pinned btcd binaries.
-  buildWitnessProgram calls it to get the redeem script of a P2SH input from
-  the unlocking script.
+  Verification/ISA extracts finalOpcodeData and canonicalDataPushScript from the
+  two pinned btcd binaries. buildWitnessProgram calls the first one to get the
+  redeem script of a P2SH input from the unlocking script, and the second one to
+  check that the unlocking script is the canonical push of that script.
 -/
 
 namespace BtcLean.Impl.ISA.SpendImages

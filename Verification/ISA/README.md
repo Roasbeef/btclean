@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 739
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 741
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -3100,7 +3100,11 @@ call of `WriteVarBytes` is still a contract.
 `finalOpcodeData`, which returns the redeem script of a P2SH input to
 `buildWitnessProgram`. It calls only `ScriptTokenizer.Next`,
 `runtime.morestack_noctxt` and, for a script version other than zero,
-`runtime.convT`. Core needs no new image.
+`runtime.convT`. `canonicalDataPushScript` returns the canonical push of the
+redeem script. For 2 to 75 bytes it calls only `runtime.newobject`,
+`runtime.growslice`, `runtime.memmove` and `runtime.morestack_noctxt`. For
+other lengths it calls `ScriptBuilder`, which has no image. Core needs no new
+image.
 Replay with `lake build BtcLean.Impl.ISA.FinalDataImages`.
 
 [TaprootImages](../../BtcLean/Impl/ISA/TaprootImages.lean) binds
