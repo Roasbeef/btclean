@@ -19484,6 +19484,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.Stage.pushed
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.Between.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.fetchToken
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.dataRuns
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.spendRuns
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.lockTimeBody
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreEval.sequenceBody
