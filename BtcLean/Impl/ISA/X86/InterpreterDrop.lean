@@ -55,7 +55,7 @@ theorem Stage.drop (fixed : EvalFixed p H lib S base start fs E)
     ⟨S, List.mem_cons_self, fixed.frame.slot 112#64 4 (by decide)⟩
   have cond := (keeps.read slotOwned (Clear.apart (r := (E.sp + 112#64, 4)) fun r mem =>
     slots r mem _ (List.mem_map.mpr ⟨_, List.mem_cons_self, rfl⟩))).trans
-      (h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells]))
+      (h.cells (112#64, 4, E.closed) (by simp [EvalCall.cells]))
   obtain ⟨cells, count, payload⟩ := h.locals fixed keeps
     (fun r mem z mem' => slots r mem z (List.mem_cons_of_mem _ mem')) cond
     fun r mem b mem' => (away r mem).2 b (mem_stageBlocks (List.mem_append_left _ mem'))

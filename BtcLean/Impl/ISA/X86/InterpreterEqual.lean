@@ -48,8 +48,8 @@ private theorem equalFinish (fixed : EvalFixed p H lib S base start fs E)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ E.cells) :
       readLE u.mem (E.sp + o) i = w := h.cells _ mem
   have errAt := cell 152#64 8 E.err (by simp [EvalCall.cells])
-  have alt := cell 320#64 8 0 (by simp [EvalCall.cells])
-  have altEnd := cell 328#64 8 0 (by simp [EvalCall.cells])
+  have alt := cell 320#64 8 E.altFirst (by simp [EvalCall.cells])
+  have altEnd := cell 328#64 8 E.altLast (by simp [EvalCall.cells])
   obtain ⟨pc, r, f, m, fsV⟩ := u
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *

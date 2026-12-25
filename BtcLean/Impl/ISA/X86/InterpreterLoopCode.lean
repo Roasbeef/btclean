@@ -24,8 +24,8 @@ open BtcLean.Impl.ISA.X86.CheckSig
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp err cur stop : Word} {r : Nat → Word} {f : Flags}
-  {count : Nat}
+variable {p : Permissions} {m : Memory} {fs sp err cur stop altHi altLo : Word}
+  {r : Nat → Word} {f : Flags} {count : Nat}
 
 /-- The alternative stack adds nothing to the length. -/
 private theorem altEmpty (x : Word) :
@@ -43,7 +43,7 @@ private theorem notMore (few : count ≤ 1000) :
 
 /-- The loop goes on when the cursor is before the end. -/
 theorem loopAgain (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = 0) (r15 : r 15 = 0)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = altHi) (r15 : r 15 = altLo)
     (counted : r 2 = word count) (few : count ≤ 1000)
     (cursor : readLE m (sp + 184#64) 8 = cur) (end_ : readLE m (sp + 144#64) 8 = stop)
     (before : cur.toNat < stop.toNat) :
@@ -64,15 +64,15 @@ theorem loopAgain (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
 
 /-- The loop ends with status zero and a true result. -/
 theorem loopEnd (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = 0) (r15 : r 15 = 0)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (r13 : r 13 = altHi) (r15 : r 15 = altLo)
     (counted : r 2 = word count) (few : count ≤ 1000)
     (cursor : readLE m (sp + 184#64) 8 = cur) (end_ : readLE m (sp + 144#64) 8 = cur)
     (closed : readLE m (sp + 96#64) 4 = 0) (one : readLE m (sp + 66#64) 1 = 1)
-    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = 0)
-    (last : readLE m (sp + 328#64) 8 = 0) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
+    (errAt : readLE m (sp + 152#64) 8 = err) (first : readLE m (sp + 320#64) 8 = altLo)
+    (last : readLE m (sp + 328#64) 8 = altHi) (some : err ≠ 0) (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨evalEntry + 684, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 1344 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 14 = 1 ∧
       ∃ heap, Changes (StackBlock.spots sp [(108#64, 4)]) m heap ∧
         t.mem = storeLE 4 heap err 0) := by
   have ex := (linked.piece .loop).2
