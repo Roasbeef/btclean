@@ -28,7 +28,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {I : W
 theorem agree_executeProgram (services : Services p lib H S V E e fee e' fee' k)
     (concats : Concats p lib H)
     (h : ProgramOpened p lib H I S V E m old g vm pair main data cap prog room wit wcap txs depth
-      e e' fee' k v digest flags ⟨coins.map Coin.output, i, tx⟩)
+      e e' fee' k v 0x14 2 digest flags ⟨coins.map Coin.output, i, tx⟩)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = [])

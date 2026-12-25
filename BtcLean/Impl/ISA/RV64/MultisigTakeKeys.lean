@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTaking
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Item Call Seen key_item)
+open BtcLean.Impl.ISA.Multisig (Item Call Operand Seen key_item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Segwit (puts)
@@ -24,22 +24,21 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {S V : Service} {I : Word → Prop} {sp table : Word}
-  {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost room i n k : Nat}
+  {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost room d i n k : Nat}
   {flags : Script.Flags} {script : List UInt8} {start m heap : Memory} {s : State}
   {items : List Item} {rs : List (Word × Nat)}
 
 /-- One pass of the loop. -/
-theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
-    (env : Env p S V I c cur index flags script start)
-    (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (lt : i < c.keys.length) :
-    CheckedArrives p s (Taking p H I sp depth c start table room cost (i + 1)) := by
+theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost (d + 1) i s)
+    (env : Base p I c start)
+    (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (lt : i < c.keys.length)
+    (order : c.keys.reverse[i]? = some x) (place : Operand p I c.main start d x) :
+    CheckedArrives p s (Taking p H I sp depth c start table room cost d (i + 1)) := by
   obtain ⟨pc, ⟨stack, thread⟩, ⟨r6, r8, r9⟩, ⟨r10, r12⟩, paused, block, taken, ⟨-, enough, few⟩⟩ :=
     at_
   obtain ⟨_, r, m⟩ := s
   dsimp only at pc stack thread r6 r8 r9 r10 r12 paused block taken
   subst pc
-  obtain ⟨x, order, place⟩ := key_item lt
-  have height := frame.high place
   have limit := frame.counts
   -- The opcode asks for the next key.
   obtain ⟨⟨_, r1, m1⟩, path1, pc1, link1, sp1, g1, t10, t11, mem1⟩ :=
@@ -56,7 +55,7 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
   -- nipN returns it.
   obtain ⟨⟨_, r2, m2⟩, path2, pc2, sp2, g2, ptr2, len2, cap2, nil2, spent2, depth2⟩ :=
     env.nip (s := ⟨_, r1, m1⟩) paused1.frame frame place
-      (by rw [paused1.items]; congr 1; omega) rfl link1 (by decide) sp1
+      paused1.items rfl link1 (by decide) sp1
       (g1.trans thread) t10 t11
   dsimp only at pc2 sp2 g2 ptr2 len2 cap2 nil2 spent2 depth2
   subst pc2
@@ -156,20 +155,39 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start table room cost i s)
   rw [whole]
   exact (Segwit.puts_new (off := 16) rfl).trans (t312.trans cap2)
 
-/-- The loop takes all keys. -/
-theorem Taking.finish (at_ : Taking p H I sp depth c start table room cost i s)
+/-- The loop takes the next `n` keys if they are on the stack. -/
+theorem Taking.more (at_ : Taking p H I sp depth c start table room cost (d + n) i s)
+    (env : Base p I c start) (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
+    (enough : i + n ≤ c.keys.length)
+    (ready : ∀ j < n, ∃ x, c.keys.reverse[i + j]? = some x ∧
+      Operand p I c.main start (d + (n - (j + 1))) x) :
+    CheckedArrives p s (Taking p H I sp depth c start table room cost d (i + n)) := by
+  induction n generalizing i s with
+  | zero => exact ⟨s, .refl, at_⟩
+  | succ n ih =>
+    obtain ⟨x, order, place⟩ := ready 0 (Nat.succ_pos n)
+    obtain ⟨t, path, next⟩ := at_.pass env frame (by omega) order place
+    obtain ⟨u, more, done⟩ := ih next (by omega) fun j lt => by
+      obtain ⟨y, order, place⟩ := ready (j + 1) (by omega)
+      rw [show i + (j + 1) = i + 1 + j by omega] at order
+      rw [show n + 1 - (j + 1 + 1) = n - (j + 1) by omega] at place
+      exact ⟨y, order, place⟩
+    rw [show i + 1 + n = i + (n + 1) by omega] at done
+    exact ⟨u, path.trans more, done⟩
+
+/-- The loop takes all keys of a full stack. -/
+theorem Taking.finish
+    (at_ : Taking p H I sp depth c start table room cost
+      (c.below + (c.sigs.length + 2) + c.keys.length) 0 s)
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) :
-    CheckedArrives p s (Taking p H I sp depth c start table room cost c.keys.length) := by
-  have le := at_.limit.1
-  obtain ⟨left, rest⟩ : ∃ left, left + i = c.keys.length := ⟨c.keys.length - i, by omega⟩
-  induction left generalizing i s with
-  | zero =>
-    obtain rfl : i = c.keys.length := by omega
-    exact ⟨s, .refl, at_⟩
-  | succ left ih =>
-    obtain ⟨t, path, next⟩ := at_.pass env frame (by omega)
-    obtain ⟨u, more, done⟩ := ih next (by omega) (by omega)
-    exact ⟨u, path.trans more, done⟩
+    CheckedArrives p s (Taking p H I sp depth c start table room cost
+      (c.below + (c.sigs.length + 2)) c.keys.length) := by
+  have done := at_.more env.toBase frame (by omega) fun j lt => by
+    obtain ⟨x, order, place⟩ := key_item (c := c) lt
+    refine ⟨x, by rwa [Nat.zero_add], ?_⟩
+    rw [Nat.add_assoc]
+    exact env.operand frame place
+  rwa [Nat.zero_add] at done
 
 end BtcLean.Impl.ISA.RV64.Multisig

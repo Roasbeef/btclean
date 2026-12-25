@@ -33,11 +33,14 @@ def ReturnedProgram (p : Permissions) (live : Word → Prop) (respond : State �
     (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
     Built p live old vm pair m r script cap main alt 0 (r 10 + 2) (word n) (r 12 + -2) t
 
-/-- The premises of a call of NewEngine and Execute for a P2WPKH output. The set
+/-- The premises of a call of NewEngine and Execute for a witness program of
+version zero. The opcode `op` pushes the program, the witness has `items` items,
+and Execute takes at most `cost` from the heap. The set
 `live` is what the runtime protects during NewEngine, and `I` the part of it
 that Execute needs. The witness headers are at `wit`. -/
 structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : State → Option State)
-    (H : GoHeap) (S V E : Service) (depth e fee e' fee' k v : Nat) (m : Memory)
+    (H : GoHeap) (S V E : Service) (depth e fee e' fee' k v : Nat) (op : UInt8)
+    (items cost : Nat) (m : Memory)
     (r : Nat → Word) (old ra wit wcap : Word) {i count : Nat}
     (at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count 0)
     (digest : List UInt8) (flags : Script.Flags) (ctx : SpendContext) : Prop where
@@ -52,13 +55,15 @@ structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : Sta
   /-- There is no signature cache and no fetcher, but a hash cache. -/
   caches : r 16 = 0 ∧ r 17 ≠ 0 ∧ r 9 = 0
   /-- The locking script exists, and its length. -/
-  size : r 10 ≠ 0 ∧ r 11 = word (0 :: 0x14 :: digest).length
-  /-- The hash has 20 bytes. -/
-  hash : digest.length = 20
+  size : r 10 ≠ 0 ∧ r 11 = word (0 :: op :: digest).length
+  /-- The opcode pushes the program. -/
+  hash : digest.length = op.toNat
+  /-- A witness program has 2 to 40 bytes. -/
+  range : 2 ≤ op.toNat ∧ op.toNat ≤ 40
   /-- The unlocking script is empty. -/
   unlockAt : ParseInput p live m old (r 27) at_.script at_.cap []
   /-- The locking script. -/
-  lockAt : ParseInput p live m old (r 27) (r 10) (r 12) (0 :: 0x14 :: digest)
+  lockAt : ParseInput p live m old (r 27) (r 10) (r 12) (0 :: op :: digest)
   /-- The linked code of the constructor, and the frame of the wrapper. -/
   setup : Setup p live old m
   /-- The tokenizer and its tables. -/
@@ -76,8 +81,8 @@ structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : Sta
   free : StackClear live old
   /-- The transaction argument of the constructor. -/
   source : Transaction p live old (r 13)
-  /-- The constructor sees two witness items. -/
-  observed : at_.WitnessFields live 2
+  /-- The constructor sees the witness. -/
+  observed : at_.WitnessFields live items
   /-- The runtime allocates the engine and the pair of script slices. -/
   objects : NewEngine.Objects p live respond old r m
   /-- Both lie outside all frames. -/
@@ -88,8 +93,8 @@ structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : Sta
   /-- The inputs of Execute are live and outside the frame of NewEngine. -/
   inputs : ∀ x, I x → live x ∧ 296 ≤ (x - old).toNat
   /-- The locking script is an input, and it can be read. -/
-  script : Span I (r 10) (0 :: 0x14 :: digest).length ∧
-    Span p.readable (r 10) (0 :: 0x14 :: digest).length
+  script : Span I (r 10) (0 :: op :: digest).length ∧
+    Span p.readable (r 10) (0 :: op :: digest).length
   /-- The transaction is an input. -/
   spans : Spans (OpCheckSig.Far p I old) m (r 13)
   /-- Its parts are aligned. -/
@@ -98,12 +103,12 @@ structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : Sta
   sized : Sized m (r 13)
   /-- It is the transaction of the spend. -/
   body : Spend.TxRead.body m (r 13) = ctx.tx.body
-  /-- The witness of the checked input has two items. -/
+  /-- The witness of the checked input. -/
   held : readLE m (entry m (r 13 + 8) i + word 64) 8 = wit ∧
-    readLE m (entry m (r 13 + 8) i + word 72) 8 = 2 ∧
+    readLE m (entry m (r 13 + 8) i + word 72) 8 = word items ∧
     readLE m (entry m (r 13 + 8) i + word 80) 8 = wcap
   /-- The headers of the items. -/
-  witness : Span I wit (24 * 2) ∧ Span p.readable wit (24 * 2) ∧ wit.toNat % 8 = 0
+  witness : Span I wit (24 * items) ∧ Span p.readable wit (24 * items) ∧ wit.toNat % 8 = 0
   /-- The cached hashes of the transaction. -/
   hashes : CachedHashes (fun x => p.readable x ∧ I x) m (r 17) ctx.tx.body
   /-- The amount of the spent output. -/
@@ -134,6 +139,6 @@ structure ProgramEntry (p : Permissions) (live I : Word → Prop) (respond : Sta
   later : ∀ vm pair main alt s, ReturnedProgram p live respond old vm pair main alt r m at_.script
       at_.cap digest.length s →
     Execute.World p H (fun x => I x ∨ Inner pair 48 x) s.mem old (r 27) vm pair main depth ∧
-      programCost H V E fee fee' ≤ H.room s.mem ∧ writerAssert.Cached p H s.mem
+      cost ≤ H.room s.mem ∧ writerAssert.Cached p H s.mem
 
 end BtcLean.Impl.ISA.RV64.WitnessKeyHash

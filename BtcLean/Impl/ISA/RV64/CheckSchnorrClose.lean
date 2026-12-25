@@ -24,7 +24,7 @@ open BtcLean.Script.Sighash (ScriptPathExtension)
 open BtcLean.Serialize
 open Core (SchnorrPlaces outputCache)
 open Core.Bip341 (ExecData)
-open Core.SchnorrVerdict (number)
+open Core.SchnorrVerdict (number report)
 open CoreSha (saved)
 open Hasher (Env Point)
 open StackBlock (Within spots clearSpot spots_cover)

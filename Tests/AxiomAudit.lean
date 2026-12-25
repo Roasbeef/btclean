@@ -19490,5 +19490,27 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.PayToHash.Tail.second_run
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.PushReady.pushed
 #assert_axioms BtcLean.Impl.ISA.X86.Execute.Stepped.next
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.scriptRun
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.turnScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.enterScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.scriptEntered
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_executeScript
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_witnessScriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyHash.keyHashFinish
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.spending_body
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_scriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.script_tools
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapLeaf.computeTapleafHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapBranch.computeTapbranchHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapRoot.computeTaprootMerkleRoot
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapTweak.computeTapTweakHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTapCheck.checkTapTweak
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreTap.tapLibrary_covers
+#assert_axioms BtcLean.Impl.ISA.Core.ControlBytes.verdict
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.verifyRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.ifRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.toAltRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.fromAltRuns
+#assert_axioms BtcLean.Impl.ISA.X86.CheckSchnorr.checkSchnorrSignature
 
 end Tests.AxiomAudit

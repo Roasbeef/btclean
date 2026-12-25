@@ -22,7 +22,7 @@ namespace BtcLean.Impl.ISA.Handler
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
-open BtcLean.Impl.ISA.RV64 (Span)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script BtcLean.Script.Interpreter
 
@@ -176,23 +176,24 @@ theorem Pushed.answer {G : Ground} {rest : List Item} (h : Pushed G rest bytes m
 def ground (j : Job) (v : Visit) (m : Memory) : Ground :=
   ⟨j.p, j.H, v.g, v.I, m, j.pl.vm, j.pl.main⟩
 
+/-- The state of the loop gives the facts about the main stack. -/
+theorem _root_.BtcLean.Impl.ISA.Loop.Holds.stage {p : Permissions} {H : GoHeap} {a : StackArea}
+    {g conds : Word} {I : Word → Prop} {ctx : Context} {pl : Place} {room : Nat}
+    (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
+    Stage ⟨p, H, g, I, m, pl.vm, pl.main⟩ a m := by
+  have e := h.engine
+  have own (i : Nat) {r : Word × Nat} (eq : (cells pl conds room ctx.sigVersion)[i]? = some r) :
+      GoOwned p H a I r.1 r.2 m := h.owned r (List.mem_of_getElem? eq)
+  refine ⟨f, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩,
+    own 1 (r := (pl.vm + 296, 8)) rfl, own 5 (r := (pl.main, 24 * 1003)) rfl, ?_⟩
+  · exact e.fixed (pl.vm + 288, 8) (by simp [fixedWords])
+  · exact e.fixed (pl.vm + 304, 24) (by simp [fixedWords])
+  exact Apart.reads (n := 8) (List.pairwise_iff_getElem.mp h.apart 1 5
+    (by simp [cells, openWords]) (by simp [cells, openWords]) (by decide))
+
 /-- The loop gives an opcode function the facts about the main stack. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Given.stage (h : Given j v m) :
-    Stage (ground j v m) v.a m := by
-  have e := h.holds.engine
-  have at_ {o k : Nat} (o' k' : Nat) (mem : (j.pl.vm + word o, k) ∈ fixedWords j.pl.vm)
-      (le : o' + k' ≤ k) : Span v.I (j.pl.vm + word (o + o')) k' := by
-    have := (e.fixed _ mem).field o' k' le
-    rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
-  have own (i : Nat) {r : Word × Nat}
-      (eq : (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r) :
-      GoOwned j.p j.H v.a v.I r.1 r.2 m := h.holds.owned r (List.mem_of_getElem? eq)
-  refine ⟨h.frame, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩,
-    own 1 (r := (j.pl.vm + 296, 8)) rfl, own 5 (r := (j.pl.main, 24 * 1003)) rfl, ?_⟩
-  · exact at_ (o := 176) (k := 120) 112 8 (by simp [fixedWords, word]) (by decide)
-  · exact e.fixed (j.pl.vm + 304, 24) (by simp [fixedWords])
-  exact Apart.reads (n := 8) (List.pairwise_iff_getElem.mp h.holds.apart 1 5
-    (by simp [cells, openWords]) (by simp [cells, openWords]) (by decide))
+    Stage (ground j v m) v.a m := h.holds.stage h.frame
 
 /-- The items on the main stack at the entry. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Given.items (h : Given j v m) :

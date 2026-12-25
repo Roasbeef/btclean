@@ -139,7 +139,7 @@ theorem ReadPath.pushBy
     path.dispatch layout inside fits limit parsed code method (pushCodeApart write method)
       write align (by rw [BitVec.add_assoc]; rfl) high guard link
       (h.clear.storeField 104 104 (by decide)) table (records.storeField 104 104 (by decide))
-      (frame.storeField 104 104 (by decide)) context depth minimal hi bounded
+      (frame.storeField 104 104 (by decide)) context depth minimal (hi.trans (by decide)) bounded
   have sep := path.payloadApart layout inside fits limit parsed frame
   have away := path.payloadApart layout inside fits limit parsed
     (engine.storeField 296 8 (by decide))

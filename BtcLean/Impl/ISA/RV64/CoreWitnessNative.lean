@@ -33,7 +33,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {program : List UInt8}
 
-/-- VerifyScript has the result of the reference rule. -/
+/-- VerifyScript has the result of the reference rule. Only a spend whose
+verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNative (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
@@ -44,8 +45,10 @@ theorem verifyNative (services : Services p H lib S base encode pair)
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (lock : R.lockCode = versionZeroScript program) (low : 2 ≤ program.length)
     (high : program.length ≤ 40)
-    (runs : R.sigCode = [] → CoreWitness.ProgramRuns p H lib S base R.cell program R.flags
-      R.checker R.witness need (verifyWitnessProgram flags ctx R.items 0 program false))
+    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgram flags ctx R.items 0 program false →
+      CoreWitness.ProgramRuns p H lib S base R.cell program R.flags R.checker R.witness need
+        (verifyWitnessProgram flags ctx R.items 0 program false))
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -58,8 +61,10 @@ theorem verifyNative (services : Services p H lib S base encode pair)
   refine runBoth services fixed spend p2sh entry sig (fun stack done => ⟨bound stack done,
     runnable_simple (lock ▸ versionZero_simple high)⟩) few
     (fun v out cap rows out' cap' rows' _ done => ?_) next
-  refine afterWitness fixed code plain clean (by rw [witnessFlag, on]; decide) some runs
-    done.stage (fun empty => ?_) done.site fun w ended => next w ?_
+  have whole := verify_program (witness := R.items) active some done.first done.second done.top
+  refine afterWitness fixed code plain clean (by rw [witnessFlag, on]; decide) some
+    (fun empty => runs (whole.trans (ite_eq_left empty))) done.stage (fun empty => ?_)
+    done.site fun w ended => next w ?_
   · have second := done.second
     have first := done.first
     rw [empty, Script.Interpreter.eval_nil] at first
@@ -67,7 +72,7 @@ theorem verifyNative (services : Services p H lib S base encode pair)
     have two := congrArg List.length (Except.ok.inj second)
     rw [stackItems_length] at two
     exact List.length_eq_two.mp two.symm
-  · rw [verify_program active some done.first done.second done.top]
+  · rw [whole]
     by_cases empty : R.sigCode = []
     · simpa only [empty, ↓reduceIte] using ended
     · rw [ite_eq_right empty] at ended ⊢

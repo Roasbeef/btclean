@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 720
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 737
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2989,8 +2989,24 @@ the first function and restores it with the second.
 `MakeScriptNum`, which read the two counts. The opcode allocates one
 `parsedSigInfo` per signature. The generator checks the descriptors of
 that record and of its pointer. `runtime.gcWriteBarrier1` has a linker
-trampoline on RV64. Core runs CHECKMULTISIG inside EvalScript and needs
-no new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
+trampoline on RV64. The module also binds `opcodeCheckSigVerify` and
+`opcodeCheckMultiSigVerify`, which call the check and then
+`abstractVerify`. Core runs these opcodes inside EvalScript and needs no
+new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
+
+[StackOpcodeImages](../../BtcLean/Impl/ISA/StackOpcodeImages.lean) binds
+the stack methods `OverN`, `RotN`, `SwapN`, `RollN` and `Tuck` and the
+opcode functions for TOALTSTACK, FROMALTSTACK, IFDUP, PICK, ROLL and SIZE
+on both btcd targets. `nipN` moves the items above the removed one with
+`runtime.typedslicecopy`, which has a linker trampoline on RV64. Replay
+with `lake build BtcLean.Impl.ISA.StackOpcodeImages`.
+
+[ConditionalImages](../../BtcLean/Impl/ISA/ConditionalImages.lean) binds
+`opcodeIf`, `opcodeNotIf` and `popIfBool` on both btcd targets. The code of
+OP_ELSE and OP_ENDIF is in `dispatchOpcode`. On RV64 it reaches
+`runtime.concatstring4` through the first of two linker trampolines. The open
+conditionals are a slice of `int`, and the generator checks its descriptor.
+Replay with `lake build BtcLean.Impl.ISA.ConditionalImages`.
 
 [ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
 `(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
@@ -3002,13 +3018,6 @@ Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
 
 [SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
 `opcodeCheckSigAdd` on both btcd targets.
-
-[StackOpcodeImages](../../BtcLean/Impl/ISA/StackOpcodeImages.lean) binds
-the stack methods `OverN`, `RotN`, `SwapN`, `RollN` and `Tuck` and the
-opcode functions for TOALTSTACK, FROMALTSTACK, IFDUP, PICK, ROLL and SIZE
-on both btcd targets. `nipN` moves the items above the removed one with
-`runtime.typedslicecopy`, which has a linker trampoline on RV64. Replay
-with `lake build BtcLean.Impl.ISA.StackOpcodeImages`.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body

@@ -38,6 +38,17 @@ variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Scr
   {empty : Bool} {sig pk : List UInt8} {items : List (List UInt8)} {a : Word} {n : Nat}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
+/-- The method table names Core's two timelock checks. -/
+theorem timelocks (small : pk.length ≤ 10000)
+    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
+    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
+      coreAMD64TransactionCheckerSlot where
+  lockTime := carriedField (j := 11) small rfl
+  sequence := carriedField (j := 12) small rfl
+  read := Verify.SequencePool.readable (by decide)
+  own := held.owned (by decide)
+  away := apart (.inr (by decide)) (by decide)
+
 /-- The caller holds each range between the stack and the heap. -/
 theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x4500000) :
     StackBlock.Foreign (Held permissions H m) (0#64, stack.2) stack.1 a n := by
@@ -51,17 +62,6 @@ theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat +
   unfold StackBlock.Away
   rw [BitVec.add_zero]
   exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
-
-/-- The method table names Core's two timelock checks. -/
-theorem timelocks (small : pk.length ≤ 10000)
-    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
-    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
-      coreAMD64TransactionCheckerSlot where
-  lockTime := carriedField (j := 11) small rfl
-  sequence := carriedField (j := 12) small rfl
-  read := readable (by decide)
-  own := held.owned (by decide)
-  away := apart (.inr (by decide)) (by decide)
 
 /-- The checker and the transaction. -/
 theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 3840)

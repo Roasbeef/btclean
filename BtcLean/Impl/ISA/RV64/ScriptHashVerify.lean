@@ -134,8 +134,9 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
     refine verifyFail concats boxes f own items (show 184 ≤ depth - 296 by omega)
       (show 168 ≤ 688 by decide) (by omega) verify1 check (by decide) sp2 g2 a2 b2
       (by dsimp only; omega) fun t tpc top tg tag left_ => ?_
-    have callers := (callersKept w1 (reach := 304) (e := d) (by omega) (by omega) apart
-      left_.frame.same (link_ left_) (rest_ left_)).1
+    have callers := (callersKeptBelow w1 (reach := 304) (e := d) (by omega) (by omega) apart
+      left_.frame.same (link_ left_) fun x safe a b c =>
+        rest_ left_ x safe a b (c d le_rfl (by omega))).1
     have kept1 : Preserved (Around I old) old 296 m m1 := fun b n span away =>
       at_.kept b n (span.mono fun _ => .inl) away
     have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos
