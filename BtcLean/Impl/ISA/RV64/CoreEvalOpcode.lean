@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalAround
 import BtcLean.Impl.ISA.RV64.CoreEvalBetween
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
 import BtcLean.Impl.ISA.RV64.CoreEvalExecData
@@ -37,23 +38,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (Reached handle)
 open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
 open BtcLean.Secp256k1 (Point)
-
-/-- The facts that hold during the whole call and do not mention its local
-variables. The reference context `c` describes the same call. -/
-structure EvalAround (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (cell : Word) (E : EvalCall) (table tx cache : Word) (ctx : SpendContext)
-    (c : Context) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
-    Prop where
-  /-- The library functions and the tables. -/
-  services : Services p H lib S base encode pair
-  /-- The frame, the arguments and the script. -/
-  fixed : EvalFixed p H lib S base start cell E
-  /-- The signature checker, the flags and the version. -/
-  spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion
-  /-- The script of the reference. -/
-  code : E.code = c.script
-  /-- The transaction checks of the reference. -/
-  checker : c.checker = ctx.signatureChecker none none
 
 /-- The state in which the loop jumps to the handler of the opcode `op`. The
 payload is `data`, and the token ends at the position `next` of the script.
