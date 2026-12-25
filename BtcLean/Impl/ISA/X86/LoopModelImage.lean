@@ -39,23 +39,28 @@ private theorem rows (l : Fits body i input sig pk) :
   dsimp only [RV64.EngineWitness.Segment.table] at h
   rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
 
-/-- The example memory holds the whole program. -/
-theorem loop_image (l : Fits body i input sig pk) :
-    LoopImage permissions (Lasting live old) (start body i input sig pk) where
-  signing := { image l with
-    opcode := fun t mem => linked l (t := t) (by
+/-- The example memory holds the whole program. The inputs are only its bytes. -/
+theorem loop_image_root (l : Fits body i input sig pk) :
+    LoopImage permissions Rooted (start body i input sig pk) where
+  signing := { image_root l with
+    opcode := fun t mem => linked_root l (t := t) (by
       have mem' : t ∈ multisig := mem
       simp only [code, List.mem_append, mem', or_true, true_or])
-    descriptors := fun t mem => constant l (t := t) (by
+    descriptors := fun t mem => constant_root l (t := t) (by
       simp only [Multisig.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl <;> simp [data, constants]) }
-  codes t mem := linked l (texts_sub t mem)
-  tables t mem := constant l (by
+  codes t mem := linked_root l (texts_sub t mem)
+  tables t mem := constant_root l (by
     simp only [loopTables, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [data, constants, OpCheckSig.tables, GoElement.base, GoElement.image, GoType.base,
         GoType.image])
   names := names_amd64 (rows l)
   data := ⟨by decide, fun x _ high => high.trans (by decide)⟩
+
+/-- The same with all bytes that never change as inputs. -/
+theorem loop_image (l : Fits body i input sig pk) :
+    LoopImage permissions (Lasting live old) (start body i input sig pk) :=
+  (loop_image_root l).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Model

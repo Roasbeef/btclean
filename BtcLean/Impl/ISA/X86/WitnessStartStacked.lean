@@ -35,7 +35,8 @@ theorem stacked (site : c = short ∨ c = long) (image : Image p I start)
     (few : n ≤ 1000) (items : v.items ≤ 1000)
     (copy : Source p H ⟨sp, depth, layout.top⟩ m wit (24 * n))
     (engine : Clear (movedWords vm) wit (24 * n))
-    (table : DisjointRead main (24 * 1003) wit (24 * n)) (rich : cost + H.charge 24 ≤ H.room first) :
+    (table : DisjointRead main (24 * 1003) wit (24 * n))
+    (rich : cost + H.charge 24 ≤ H.room first) :
     Served p lib (fun u => Runs (here + word c.filled) sp g u ∧
       Stage p H layout (engineWrites vm main) sp g depth I start first
         (spilled vm wit cap link count) (cost + H.charge 24) u.mem ∧

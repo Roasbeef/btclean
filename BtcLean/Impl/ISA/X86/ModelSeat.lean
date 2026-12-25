@@ -115,7 +115,8 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
     omega
   off x mem := seat_off small ((granted_place mem).1.imp_right (by omega))
   same _ _ := rfl
-  safe x mem := seat_safe ground_used (granted_place mem).2 ((granted_place mem).1.imp_right (by omega))
+  safe x mem :=
+    seat_safe ground_used (granted_place mem).2 ((granted_place mem).1.imp_right (by omega))
 
 /-- An object of the engine that holds no input. -/
 theorem seat_owned (small : depth ≤ 2 ^ 40) (up : 0x4000000 ≤ a.toNat)

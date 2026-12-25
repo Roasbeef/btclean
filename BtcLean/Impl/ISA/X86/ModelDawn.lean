@@ -190,7 +190,7 @@ theorem entered {extra : (Word → Prop) → Memory → Prop}
     (rich : script.length * fee + spare ≤ H.room (ground E low))
     (facts : extra granted (ground E low)) :
     Called ⟨permissions, H, ⟨flags, .base, checker, script⟩, sceneAt n text script.length, extra,
-      steady, fee, need⟩ (dawn depth spare) 0x400000 (calling f (ground E low)) where
+      steady, fee, need⟩ (dawn depth spare) 0x400000 (executing f (ground E low)) where
   run := ⟨rfl, rfl, rfl, rfl, rfl⟩
   back := ground_back
   canonical := by decide

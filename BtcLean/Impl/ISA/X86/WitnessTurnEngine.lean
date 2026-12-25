@@ -86,7 +86,8 @@ theorem programs (h : Ready (j.under 256) w m)
     (P : Names j.pl.vm prog program.length number cap m) (tap : j.pl.tap = 0)
     (top : 64 ≤ w.a.top) (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) :
-    ∃ its, Closed j w heap (viewOf j heap mark number prog i cap program.length its.length) its := by
+    ∃ its,
+      Closed j w heap (viewOf j heap mark number prog i cap program.length its.length) its := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   obtain ⟨same, list, fields⟩ : (∀ x, w.I x → heap x = m x) ∧

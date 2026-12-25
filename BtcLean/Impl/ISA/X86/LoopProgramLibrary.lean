@@ -142,7 +142,8 @@ theorem wire_services : WireCalls p (loopLibrary A) A.heap depth fee where
       have eight : (Codec.encode (UInt64.ofBitVec (readLE s.mem (s.regs 6) 8))).length = 8 :=
         encodeBitVecLE_length 8 _
       omega
-    have done := sink (fee := fee) own (input := Codec.encode (Spend.TxRead.output s.mem (s.regs 6)))
+    have done := sink (fee := fee) own
+      (input := Codec.encode (Spend.TxRead.output s.mem (s.regs 6)))
       (by omega) [(s.regs 4 + 8, 32)]
     refine reply (t := ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Codec.encode (Spend.TxRead.output s.mem (s.regs 6))))) ?_ ⟨back e, rfl, done.1, done.2⟩

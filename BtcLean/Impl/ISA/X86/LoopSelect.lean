@@ -97,7 +97,8 @@ theorem selects (N : TurnNeeds j lib d S)
   have total := M.spent.trans (advance_turn (switch_advance T.spent))
   obtain ⟨later, items, list⟩ := h.switched M.spent both T.spent
   have stack : Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 rest := by
-    refine items rest ⟨(M.engine.holds (296, 8, word v.items) (by simp)).trans (by rw [known.2.2.2.2.2]),
+    refine items rest ⟨(M.engine.holds (296, 8, word v.items) (by simp)).trans
+        (by rw [known.2.2.2.2.2]),
       by omega, Rows.copied rows.2 fun k lt y mem => ?_,
       fun y mem => M.saved.stack.2.2.2 y (.tail _ mem)⟩
     obtain ⟨one, two, three⟩ := copies k lt

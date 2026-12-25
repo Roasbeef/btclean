@@ -68,7 +68,8 @@ def Above (base : Word) (items : List (List UInt8)) (P : Word → Prop) : Prop :
 variable {base x : Word} {body : TxBody} {items : List (List UInt8)} {m : Memory} {k n : Nat}
   {p : Permissions} {I : Word → Prop}
 
-private theorem sums_length : (sums body).length = 96 := by simp [sums, Sha256.sha256d_length]
+/-- The three hashes together have 96 bytes. -/
+theorem sums_length : (sums body).length = 96 := by simp [sums, Sha256.sha256d_length]
 
 private theorem cache_nat (r : Room base items) : (cache base).toNat = base.toNat + 0x10000 := by
   have := r.2.2.2

@@ -21,7 +21,8 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop
-open BtcLean.Impl.ISA.X86.WitnessStart (Given Outcome Prices Setup Started Tools startCost start_run)
+open BtcLean.Impl.ISA.X86.WitnessStart
+  (Given Outcome Prices Setup Started Tools startCost start_run)
 
 set_option maxRecDepth 65536
 
@@ -97,7 +98,8 @@ theorem Asked.starts {m0 : Memory}
   have inner : 8 + (w.a.depth - 256) ≤ w.a.depth - 248 := by omega
   have tall : 40 ≤ 8 + turnLayout.top := by decide
   have hidden := at1.hidden M.kept.frame (by omega)
-  have E1 := (E.forget (View.sets ⟨ordinal, counted, version⟩ j.pl.main)).enter M.kept at1 inner tall
+  have E1 :=
+    (E.forget (View.sets ⟨ordinal, counted, version⟩ j.pl.main)).enter M.kept at1 inner tall
   have entries := N.entry _ _ h.extra
   have low : j.pl.table.toNat < 2 ^ 47 := by
     have input := (entries 0 (by omega)).record.1.2 0 (by decide)

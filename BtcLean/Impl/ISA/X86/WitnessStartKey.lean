@@ -107,7 +107,8 @@ theorem key_runs (T : Tools p lib H d fee e turn I start)
   have stored2 : Stored text (Script.payToPubKeyHashScript program) m := fun i lt =>
     (k2.same source2 i (by omega)).trans (stored i lt)
   rw [← length] at k2 w1
-  refine .block (parses_call k2 at2 parser next user T.image.opcodes (by omega) (by decide) w0 ⟨w3, w1⟩
+  refine .block (parses_call k2 at2 parser next user T.image.opcodes (by omega) (by decide) w0
+    ⟨w3, w1⟩
     (by omega) (by rw [w7, length]; decide)
     (PayToHash.source_front (.owned own2) (by rw [length]; decide)) stored2
     (Spend.keyHashParses size) (of_decide_eq_true rfl) (by decide)) fun x ⟨run, nil, k3⟩ => ?_

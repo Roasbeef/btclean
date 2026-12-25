@@ -31,7 +31,7 @@ def ground (E : Nat → Word) (low : Memory) : Memory :=
   arena.settle (storeLE 8 (grounded E low) (old + 200) 0x400000) 6070
 
 /-- The caller has just called Execute, and the memory is `m`. -/
-def calling (f : Flags) (m : Memory) : State :=
+def executing (f : Flags) (m : Memory) : State :=
   ⟨btcdAMD64ExecuteBase, fun j => if j = 4 then old + 200 else if j = 14 then thread
     else if j = 0 then spot 0 else 0, f, m, 0⟩
 
@@ -55,6 +55,15 @@ theorem ground_same (h : Lasting live old x) : ground E low x = low x := by
   obtain ⟨few, free⟩ := lasting_low h
   rw [ground_low (by omega) free, grounded]
   exact ite_eq_left (.inl few)
+
+/-- The memory above the frame of the caller is still there. -/
+theorem ground_high (high : 0x700000000000 ≤ x.toNat) : ground E low x = low x := by
+  unfold ground
+  rw [GoBump.settle_off fun mine => by have := records mine; omega, storeLE, ite_eq_right, grounded]
+  · exact ite_eq_left (.inr (Nat.le_trans (by decide) high))
+  rw [BitVec.toNat_sub, show (old + 200).toNat = 0x6000000000c8 from by decide]
+  have := x.isLt
+  omega
 
 /-- The return address lies at the stack pointer. -/
 theorem ground_back : readLE (ground E low) (old + 200) 8 = 0x400000 := by

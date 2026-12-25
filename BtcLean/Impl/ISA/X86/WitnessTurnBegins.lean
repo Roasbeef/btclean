@@ -73,7 +73,8 @@ theorem begins (N : TurnNeeds j lib d S)
   have extra := j.steady _ (fun y => w.I y ∨ J y) _ s.mem h.extra
     fun y mem => ⟨.inl mem, same y mem⟩
   have board := (board (n := 2) (k := 3) (table := new) E e0.write
-    (last_words index _)).joined frame (by omega) top (fun r one => switch_own (j := j.under 256) h r one)
+    (last_words index _)).joined frame (by omega) top
+    (fun r one => switch_own (j := j.under 256) h r one)
     M.spent.grown fun y hit => (both y hit).2
   have kept : Kept j.p j.H turnLayout (w.a.sp - word 248) w.g (w.a.depth - 248)
       (fun y => w.I y ∨ J y) s.mem s.mem

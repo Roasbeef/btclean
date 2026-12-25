@@ -24,7 +24,8 @@ def wholeWords (j : Job) (w : Turn) : List (Word × Nat) := (w.a.sp, 24) :: stre
 
 /-- The loop returned to its caller. The result is nil if and only if `good` holds. The
 memory was `m` at the start. -/
-structure Over (j : Job) (w : Turn) (link : Word) (good : Prop) (m : Memory) (t : State) : Prop where
+structure Over (j : Job) (w : Turn) (link : Word) (good : Prop) (m : Memory) (t : State) :
+    Prop where
   /-- The control state. -/
   run : Runs link (w.a.sp + word 40) w.g t
   /-- The verdict. -/

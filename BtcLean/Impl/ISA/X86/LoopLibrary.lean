@@ -142,7 +142,8 @@ private theorem signatures : SigParse.Parses p (loopLibrary A) A.heap depth fee 
 
 private theorem verifies : Ecdsa.Verifies p (loopLibrary A) A.heap depth fee I start := by
   intro key der msg s e keyAt derAt msgAt _ _ _ _
-  refine serve e.run.pc (by unfold Plain Quiet; decide) (t := ret s (bit (Secp256k1.Ecdsa.verifyEncoded
+  refine serve e.run.pc (by unfold Plain Quiet; decide)
+    (t := ret s (bit (Secp256k1.Ecdsa.verifyEncoded
     false (ShaReply.argument s.mem (s.regs 0) (s.regs 3))
     (ShaReply.argument s.mem (s.regs 7) (s.regs 6))
     (ShaReply.argument s.mem (s.regs 9) (s.regs 10)))) 0 0 s.mem) ?_
@@ -261,7 +262,8 @@ theorem loop_services (u : Usable p A) (d : Nat) :
       makes := fun k J m s e h1 h2 h3 h4 =>
         objects e.run.pc (by rw [h1]; cases k <;> decide) (hash.2.2.2.1 k J m s e h1 h2 h3 h4)
       targets := fun J m s e type h2 h3 h4 =>
-        objects e.run.pc (by rw [type]; decide) (Library.over_pass (no_object e.run.pc (by rw [type]; decide))
+        objects e.run.pc (by rw [type]; decide)
+          (Library.over_pass (no_object e.run.pc (by rw [type]; decide))
           ((old d I start).targets J m s e type h2 h3 h4))
       boxes := fun J m x ptr len s e h1 h2 h3 h4 h5 h6 =>
         pass e.run.pc (by unfold Plain Quiet; decide)
