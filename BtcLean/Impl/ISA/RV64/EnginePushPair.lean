@@ -71,7 +71,7 @@ theorem AfterPush.requestPair (env : Setup p live sp m)
   · intro off n fits
     rw [mem]
 
-/-- With P2SH active, a matching locking script and a bounded
+/-- With P2SH active, a matching locking script and a
 push-only unlocking script, the constructor reaches the second
 allocation with the engine marked for P2SH. CLEANSTACK, SIGPUSHONLY
 and the write barrier are off. The scanner frame misses the first
@@ -92,7 +92,7 @@ theorem requestScriptsHash {i count : Nat} (env : Setup p live sp m)
     (first : ParseInput p live m sp (r 27) e.script e.cap sig)
     (second : ParseInput p live m sp (r 27) (r 10) (r 12) pk)
     (size : r 11 = word pk.length) (hash : Script.isPayToScriptHash pk = true)
-    (bound : sig.length ≤ 10000) (valid : Script.isPushOnly sig = true) :
+    (bound : sig.length < 2 ^ 31) (valid : Script.isPushOnly sig = true) :
     ∃ vm t, ViaObject p live respond sp (r 27) (btcdRV64NewEngineBase + 226)
       btcdRV64EngineTypeBase btcdRV64EngineType 440 vm ⟨btcdRV64NewEngineBase, r, m⟩ t ∧
       AtMarkedPair p live sp vm m r e.script (word sig.length) e.cap t := by

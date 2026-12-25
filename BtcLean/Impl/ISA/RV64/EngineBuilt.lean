@@ -209,42 +209,33 @@ theorem Fields.marked (h : Fields m r vm pair script len cap main alt false g mo
     fin_cases k <;> simp (disch := decide) only [NewEngine.mark, word, DisjointRead.read_field]
 
 /-- The loop does not read the list of the spent outputs before Taproot. -/
-theorem Fields.outputs (h : Fields m r vm pair script len cap main alt hash g model) :
-    Fields m r vm pair script len cap main alt hash g (withoutOutputs model vm) where
-  zeros := by
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using
-      h.zeros
-  flags := by
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using
-      h.flags
-  index := by
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using
-      h.index
+theorem Fields.outputs {q size spare : Word}
+    (h : Fields m r vm pair script len cap main alt hash g model) :
+    Fields m r vm pair script len cap main alt hash g (withOutputs model vm q size spare) where
+  zeros := by simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using h.zeros
+  flags := by simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using h.flags
+  index := by simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using h.index
   tx k := by
     rw [← h.tx k]
-    fin_cases k <;>
-      simp (disch := decide) only [withoutOutputs, withOutputs, word, DisjointRead.read_field]
-  caches := by
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using
-      h.caches
+    fin_cases k <;> simp (disch := decide) only [withOutputs, word, DisjointRead.read_field]
+  caches := by simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using h.caches
   fresh := by
     have := h.fresh
     simp only [Scan.Fresh, BitVec.add_assoc] at this ⊢
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using this
+    simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using this
   list := by
     have := h.list
     simp only [SliceAt, BitVec.add_assoc] at this ⊢
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using this
+    simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using this
   empty := by
     have := h.empty
     simp only [SliceAt, BitVec.add_assoc] at this ⊢
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using this
+    simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using this
   mark := by
-    simpa (disch := decide) only [withoutOutputs, withOutputs, DisjointRead.read_field] using h.mark
+    simpa (disch := decide) only [withOutputs, DisjointRead.read_field] using h.mark
   program k := by
     rw [← h.program k]
-    fin_cases k <;>
-      simp (disch := decide) only [withoutOutputs, withOutputs, word, DisjointRead.read_field]
+    fin_cases k <;> simp (disch := decide) only [withOutputs, word, DisjointRead.read_field]
 
 /-- The words of a witness program. -/
 def words (ver ptr n c : Word) (k : Fin 4) : Word :=

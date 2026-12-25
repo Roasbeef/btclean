@@ -176,6 +176,7 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (btcdRV64BufferTypeBase, btcdRV64BufferType), (btcdRV64TxInTypeBase, btcdRV64TxInType),
     (btcdRV64TaprootOptionsTypeBase, btcdRV64TaprootOptionsType),
+    (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
     (btcdRV64ShaDigestTypeBase, btcdRV64ShaDigestType),
     (btcdRV64TaprootVerifierTypeBase, btcdRV64TaprootVerifierType),
     (btcdRV64EngineTypeBase, btcdRV64EngineType), (btcdRV64ErrorITabBase, btcdRV64ErrorITab),
