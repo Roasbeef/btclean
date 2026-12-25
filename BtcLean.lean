@@ -11925,3 +11925,4 @@ import BtcLean.Impl.ISA.RV64.EnginePushInvalid
 import BtcLean.Impl.ISA.RV64.EngineRefusesLong
 import BtcLean.Impl.ISA.RV64.ModelVerdict
 import BtcLean.Impl.ISA.Spend.LongScript
+import BtcLean.Impl.ISA.RV64.TapWeight
