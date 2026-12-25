@@ -50,7 +50,9 @@ theorem checkRun (h : Listed p H sp g d I vm main wit pair o arr m u s)
     (next : ∀ t, t.pc = link → t.regs 2 = sp + 384 → t.regs 27 = g → t.regs 10 = 0 →
       H.Grown (H.charge 48) s.mem t.mem →
       (∀ x, (((I x ∨ Inner o 32 x) ∨ Inner vm 440 x) ∨ Inner main (24 * 1003) x) ∨ Inner arr 96 x →
-        t.mem x = s.mem x) → Served p lib post t) : Served p lib post s := by
+        t.mem x = s.mem x) →
+      readLE t.mem (sp + word 384) 8 = readLE s.mem (sp + word 384) 8 → Served p lib post t) :
+    Served p lib post s := by
   have back := h.back
   have f := back.frame
   obtain ⟨pc, r1, m1⟩ := s
@@ -119,9 +121,12 @@ theorem checkRun (h : Listed p H sp g d I vm main wit pair o arr m u s)
     simp only [word, BitVec.add_zero] at base known
     exact copy.link.trans (base.trans known.2)
   refine next t at4 sp4 (g4.trans g3) nil
-    (by rw [mem]; exact copy.step.grown) fun x one => ?_
+    (by rw [mem]; exact copy.step.grown) (fun x one => ?_) ?_
+  · rw [mem]
+    exact fw.same x one
   rw [mem]
-  exact fw.same x one
+  exact ScriptHash.frameKept (a := ⟨sp, d, 424⟩) (low := 16) f.rebase copy.step (by decide)
+    (by dsimp only; decide)
 
 /-- The room that the function takes from the heap. -/
 def verifyCost (H : GoHeap) : Nat := payCost H + H.charge 96 + H.charge 48
@@ -139,6 +144,8 @@ structure Installed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
   nil : t.regs 10 = 0
   /-- The frame of the caller, with its inputs unchanged. -/
   frame : GoFrame p H a g I m t.mem
+  /-- The return address that the caller saved is unchanged. -/
+  outer : readLE t.mem a.sp 8 = readLE m a.sp 8
   /-- The heap that was spent. -/
   grown : H.Grown (verifyCost H) m t.mem
   /-- The new script list. -/
@@ -238,8 +245,8 @@ theorem verifyRun (tools : VerifyTools p lib H I s.mem e) (pc : s.pc = verify)
     refine ⟨?_, s1.trans saved.2.1, s2.trans saved.2.2⟩
     exact s0.trans saved.1
   have room1 := grown1.room
-  refine listRun ask tools1 (seat own1 f1) align (seat items1 f1) mainAligned apart (by omega) stack1
-    one few array witness (by omega) fun u arr v listed => ?_
+  refine listRun ask tools1 (seat own1 f1) align (seat items1 f1) mainAligned apart (by omega)
+    stack1 one few array witness (by omega) fun u arr v listed => ?_
   have back := listed.back
   have grown2 := listed.grown
   have room2 := grown2.room
@@ -256,7 +263,7 @@ theorem verifyRun (tools : VerifyTools p lib H I s.mem e) (pc : s.pc = verify)
     ((field1 288 8 (by decide)).trans ?_)
     ⟨(read1 (witness.1.field 8 8 (by decide))).trans sizes.1,
       (read1 (witness.1.field 32 8 (by decide))).trans sizes.2⟩ small (by omega)
-    fun w pcW spW gW nil grown3 same3 => ?_
+    fun w pcW spW gW nil grown3 same3 outer3 => ?_
   · simp only [NewEngine.SliceAt, BitVec.add_assoc] at saved
     exact saved.1
   have total : H.Grown (verifyCost H) s.mem w.mem := (grown1.trans grown2).trans grown3
@@ -278,10 +285,13 @@ theorem verifyRun (tools : VerifyTools p lib H I s.mem e) (pc : s.pc = verify)
     change (b + word i - b).toNat < n
     rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
     omega
-  refine .done ⟨o, arr, pcW, ?_, gW, nil, f.grow total sameI, total, ⟨?_, listed.access.2.2, gap3,
-    gap4⟩, ⟨object.after late, gap1, gap2, fun i hi => ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
+  refine .done ⟨o, arr, pcW, ?_, gW, nil, f.grow total sameI, ?_, total,
+    ⟨?_, listed.access.2.2, gap3, gap4⟩, ⟨object.after late, gap1, gap2, fun i hi => ?_⟩,
+    ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
     fun i hi => ?_, fun i hi => ?_, ?_, fun j lt x mem => ?_, fun off n fits x1 x2 => ?_⟩
   · exact spW.trans (BitVec.sub_add_cancel _ _)
+  · have h := outer3.trans ((listed.slot 384 (by decide) (by decide)).trans ask.outer)
+    rwa [show S - word 384 + word 384 = S from BitVec.sub_add_cancel _ _] at h
   · exact { (list.after grown3) with apart := fun x mem => list.apart x (.inl mem) }
   · exact list.apart _ (.inr (inside hi (by decide)))
   · exact (engine 128 8 (by decide)).trans back.list.1

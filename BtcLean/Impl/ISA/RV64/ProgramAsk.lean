@@ -75,6 +75,8 @@ structure Asking (p : Permissions) (H : GoHeap) (sp g : Word) (d : Nat) (I : Wor
   stored : Stored o (Script.payToPubKeyHashScript digest) t.mem
   /-- The known words of the frame. -/
   holds : ∀ q ∈ built link vm wit cap o, readLE t.mem (sp + word q.1) 8 = q.2.2
+  /-- The return address that the caller saved is unchanged. -/
+  outer : readLE t.mem (sp + word 384) 8 = readLE m (sp + word 384) 8
 
 /-- Every run of verifyWitnessProgram for a key hash reaches the call to
 growslice. -/
@@ -185,7 +187,7 @@ theorem askRun (tools : VerifyTools p lib H I s.mem e) (pc : s.pc = verify)
     ⟨(regs 10 (by decide)).trans x10, (regs 11 (by decide)).trans x11,
       (regs 12 (by decide)).trans x12, (regs 13 (by decide)).trans x13,
       (regs 14 (by decide)).trans x14⟩, ?_, fun x one => ?_, ?_, ⟨owned.read, owned.write⟩,
-    ⟨(object _ (List.mem_singleton_self _)).2, fun i hi => ?_⟩, fun i hi => ?_, ?_⟩
+    ⟨(object _ (List.mem_singleton_self _)).2, fun i hi => ?_⟩, fun i hi => ?_, ?_, ?_⟩
   · exact hy.locals.frame.rebase.fewer (fun x => Or.imp_left .inl)
       (f.guard.2.2.mono fun _ => .inl)
   · rw [mem]
@@ -196,7 +198,26 @@ theorem askRun (tools : VerifyTools p lib H I s.mem e) (pc : s.pc = verify)
     exact done.grown.live _ (owned.safe.2 i hi).live
   · rw [mem, done.frame.same _ (script.2 i (by omega))]
     exact held i hi
+  · rw [mem]
+    exact holdsW
   rw [mem]
-  exact holdsW
+  refine (done.slot 384 (by decide) (by dsimp only; decide)).trans
+    (hv.locals.effect.read (n := 8) ?_ ?_)
+  · have low := StackArea.below_nat (sp := S) (k := 384) (by
+      have := f.held.deep
+      dsimp only at this
+      omega)
+    have h := f.used.area.field 0 8 (by dsimp only; decide)
+    rw [show S + BitVec.ofNat 64 0 = S - word 384 + word 384 by
+      rw [BitVec.sub_add_cancel]; exact BitVec.add_zero _] at h
+    exact h.mono fun x safe => safe.deeper (by dsimp only at low ⊢; omega)
+  intro q one i hi
+  simp only [verifyArea, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false]
+    at one
+  have wide := (hv.locals.frame.held.base hv.locals.frame.held.read).1
+  dsimp only at wide
+  rcases one with rfl | rfl <;> dsimp only <;>
+    rw [word, word, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_add, BitVec.toNat_add,
+      BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat] <;> omega
 
 end BtcLean.Impl.ISA.RV64.WitnessKeyHash
