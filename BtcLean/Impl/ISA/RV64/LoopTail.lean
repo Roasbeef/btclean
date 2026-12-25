@@ -166,7 +166,8 @@ theorem tail (h : Frames p H a g I vm m) (self : r 5 = vm)
   have e := entry n le_rfl more
   obtain ⟨⟨_, r1, m1⟩, path, pc1, sp1, g1, self1, width1, mem1⟩ := Stepping.skips
     (len := (S n).1.length) h.step.2.2 h.step.1 self h.engine.1 h.engine.2.1 h.engine.2.2
-    index count (by omega) more list (e.record.1.mono fun _ s => s.1) e.lined e.record.2.2.1 (by have := e.size; omega)
+    index count (by omega) more list (e.record.1.mono fun _ s => s.1) e.lined
+    e.record.2.2.1 (by have := e.size; omega)
   dsimp only at pc1 sp1 g1 self1 width1 mem1
   subst pc1
   by_cases none : (S n).1 = []
