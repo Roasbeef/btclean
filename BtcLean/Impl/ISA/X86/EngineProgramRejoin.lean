@@ -19,9 +19,9 @@ import BtcLean.Impl.ISA.X86.EngineWitnessCode
 namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.ISA.Core.Heap (Preserved)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.NewEngine (roots stored_framed withObject)
-open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -102,32 +102,33 @@ theorem ReadyWith.finishBuilt
     exact ptr
 
 /-- What the witness helper leaves for NewEngine: a nil error, and an engine with
-the program, if there is one. The helper writes to the `k` stack bytes at `b`. -/
-def Searched (g : Option ProgramWords) (b : Word) (k : Nat) (sp vm : Word) (s t : State) : Prop :=
+the program, if there is one. The helper writes to the `k` stack bytes at `b`. It
+keeps the other bytes that are live, and both objects. -/
+def Searched (live : Word → Prop) (g : Option ProgramWords) (b : Word) (k : Nat)
+    (sp vm pair : Word) (s t : State) : Prop :=
   t.pc = btcdAMD64NewEngineBase + 1707 ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = s.regs 5 ∧
   t.regs 14 = s.regs 14 ∧ t.fsBase = s.fsBase ∧ t.regs 46 = s.regs 46 ∧
   t.regs 47 = s.regs 47 ∧ t.regs 0 = 0 ∧
-  ∃ mid, Framed s.mem mid b k ∧ t.mem = helped g mid vm
+  ∃ mid, Preserved (roots live vm pair) b k s.mem mid ∧ t.mem = helped g mid vm
 
-/-- From the call of the witness helper, NewEngine reaches its test of the
+/-- After the return of the witness helper, NewEngine reaches its test of the
 program pointer. -/
-theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len cap n s)
-    (path : ViaStacks p live respond sp fs vm pair main alt r f m s)
+theorem WitnessCall.resumed {n : Nat} {t : State}
+    (call : WitnessCall sp fs vm r script len cap n s)
     (data : FrameData p live sp vm pair m r script len cap
       (opened hash vm pair len r main alt) s.mem)
-    (back : Returns p s (Searched g b k sp vm s))
+    (back : Searched live g b k sp vm pair s t)
     (first : Allocated p (roots live vm pair) sp main (24 * 1003))
     (second : Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000))
     (env : Setup p live sp m) (src : Transaction p live sp (r 7))
     (area : Scratch live sp vm pair b k) :
-    ∃ t, ViaStacks p live respond sp fs vm pair main alt r f m t ∧
-      ReadyWith (helped g (closed hash m vm pair script len cap r main alt) vm)
-        p live sp fs vm pair m r script len cap main alt t := by
+    CheckedArrives p t (ReadyWith (helped g (closed hash m vm pair script len cap r main alt) vm)
+      p live sp fs vm pair m r script len cap main alt) := by
   obtain ⟨_, _, bp, thread, seg, lo, hi, _⟩ := call
-  obtain ⟨before, ⟨_, regs, fl, heap, _⟩, run, _, ret, rfl, top, base, tg, rfl, lo', hi', nil, mid,
-    keep, mem⟩ := back
+  obtain ⟨_, regs, fl, heap, _⟩ := t
+  obtain ⟨rfl, top, base, tg, rfl, lo', hi', nil, mid, keep, mem⟩ := back
   dsimp only at top base tg lo' hi' nil mem
-  have kept := data.afterScratch area keep
+  have kept := data.afterKept area env.frame keep
   have now : FrameData p live sp vm pair m r script len cap
       (helped g (opened hash vm pair len r main alt) vm) heap := by
     rw [mem]
@@ -135,7 +136,7 @@ theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len 
     | none => exact kept
     | some w => exact kept.written (stored_framed _ _ _ _ _ _) (kept.bytes.stored _ _ _ _)
   have executable := (env.after now.kept).engine
-  obtain ⟨_, t, steps, here, pos, rbp, tg', fs', low, high, recv, same⟩ :=
+  obtain ⟨user, t, steps, here, pos, rbp, tg', fs', low, high, recv, same⟩ :=
     resumeWitness (f := fl) (fs := s.fsBase) executable.1 executable.2.1 env.read top nil now.vmSlot
   have start : AtTokenizerWith (helped g (opened hash vm pair len r main alt) vm)
       p live sp fs vm pair m r script len cap main alt t :=
@@ -143,6 +144,24 @@ theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len 
       low.trans (lo'.trans lo), high.trans (hi'.trans hi), recv, first, second,
       by rw [same]; exact now⟩
   obtain ⟨_, out, tail, ready⟩ := start.readied env src
-  exact ⟨out, path.append ((run.tail ret).trans (steps.trans tail)), ready⟩
+  exact ⟨user, out, steps.trans tail, ready⟩
+
+/-- The same from the call of the witness helper, if the helper needs no answer of
+the runtime. -/
+theorem WitnessCall.readied {n : Nat} (call : WitnessCall sp fs vm r script len cap n s)
+    (path : ViaStacks p live respond sp fs vm pair main alt r f m s)
+    (data : FrameData p live sp vm pair m r script len cap
+      (opened hash vm pair len r main alt) s.mem)
+    (back : Returns p s (Searched live g b k sp vm pair s))
+    (first : Allocated p (roots live vm pair) sp main (24 * 1003))
+    (second : Allocated p (withObject (roots live vm pair) main (24 * 1003)) sp alt (24 * 1000))
+    (env : Setup p live sp m) (src : Transaction p live sp (r 7))
+    (area : Scratch live sp vm pair b k) :
+    ∃ t, ViaStacks p live respond sp fs vm pair main alt r f m t ∧
+      ReadyWith (helped g (closed hash m vm pair script len cap r main alt) vm)
+        p live sp fs vm pair m r script len cap main alt t := by
+  obtain ⟨before, t, run, _, ret, back⟩ := back
+  obtain ⟨_, out, tail, ready⟩ := call.resumed data back first second env src area
+  exact ⟨out, path.append ((run.tail ret).trans tail), ready⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.CanonicalPushRuntime
 import BtcLean.Impl.ISA.X86.EngineProgramModel
 import BtcLean.Impl.ISA.X86.EnginePushComplete
 import BtcLean.Impl.ISA.X86.EngineWitnessAbsent
@@ -38,12 +39,19 @@ def built (hash : Bool) (m : Memory) (vm pair script len cap : Word) (r : Nat �
     (main alt : Word) (g : Option ProgramWords) : Memory :=
   holding g (closed hash m vm pair script len cap r main alt) vm
 
+/-- What NewEngine does between its four allocations and its last instruction. For a
+witness program inside P2SH the runtime answers the three requests of
+canonicalDataPushScript, and otherwise none. -/
+def Rest (p : Permissions) (respond : State → Option State) (s t : State) : Prop :=
+  s = t ∨ ∃ b g fs src n, n ≤ 75 ∧ CanonicalPush.Via p respond b g fs src n s t
+
 /-- NewEngine has returned a new engine and a nil error. -/
 def Built (hash : Bool) (p : Permissions) (live : Word → Prop) (respond : State → Option State)
     (sp fs vm pair main alt : Word) (r : Nat → Word) (f : Flags) (m : Memory)
     (script len cap : Word) (t : State) (g : Option ProgramWords := none) : Prop :=
-  ∃ before, ViaStacks p live respond sp fs vm pair main alt r f m before ∧
-    firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧ CheckedStep p before t ∧
+  ∃ mid before, ViaStacks p live respond sp fs vm pair main alt r f m mid ∧
+    Rest p respond mid before ∧ firstDecode (parcels before.mem before.pc) 15 = some (.ret, 1) ∧
+    CheckedStep p before t ∧
     SuccessWith (built hash m vm pair script len cap r main alt g)
       p live sp fs vm pair m r script len cap main alt t
 
@@ -53,14 +61,16 @@ variable {p : Permissions} {live : Word → Prop} {respond : State → Option St
 
 /-- The return without P2SH. -/
 theorem Returned.built (h : Returned p live respond sp fs vm pair main alt r f m script len cap s) :
-    Built false p live respond sp fs vm pair main alt r f m script len cap s := h
+    Built false p live respond sp fs vm pair main alt r f m script len cap s := by
+  obtain ⟨before, via, rest⟩ := h
+  exact ⟨before, before, via, .inl rfl, rest⟩
 
 /-- The return for a P2SH input. -/
 theorem ReturnedHash.built
     (h : ReturnedHash p live respond sp fs vm pair main alt r f m script len cap s) :
     Built true p live respond sp fs vm pair main alt r f m script len cap s := by
   obtain ⟨before, via, ret, last, ok, -⟩ := h
-  exact ⟨before, via, ret, last, ok⟩
+  exact ⟨before, before, via, .inl rfl, ret, last, ok⟩
 
 namespace Built
 
@@ -68,13 +78,13 @@ namespace Built
 theorem data (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
     FrameData p live sp vm pair m r script len cap
       (NewEngine.built hash m vm pair script len cap r main alt g) s.mem := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, data⟩ := h
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, data⟩ := h
   exact data
 
 /-- The stack pointer after the return. -/
 theorem top (h : Built hash p live respond sp fs vm pair main alt r f m script len cap s g) :
     s.regs 4 = r 4 + 8 := by
-  obtain ⟨-, -, -, -, -, eq, -⟩ := h
+  obtain ⟨-, -, -, -, -, -, -, eq, -⟩ := h
   exact eq
 
 /-- A field without the P2SH mark and the words that belong to a witness program. -/

@@ -17,6 +17,7 @@ import BtcLean.Impl.ISA.X86.EngineRedeemStack
 namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readByte readLE storeLE DisjointRead)
+open BtcLean.Impl.ISA.Core.Heap (of_framed)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.RV64.NewEngine (roots stackStores withObject)
 open BtcLean.Impl.ISA.SpendImages
@@ -122,7 +123,7 @@ theorem redeem_ready (env : Setup p live sp m)
     simp only [Script.isPayToScriptHash, Bool.and_eq_true, beq_iff_eq] at lock
     rw [lock.1.1.1]
     decide)).2.2.1
-  have back : Returns p s (Searched none (lowest sp) 457 sp vm s) := by
+  have back : Returns p s (Searched live none (lowest sp) 457 sp vm pair s) := by
     obtain ⟨pc, top, bp, thread, seg, low₀, high₀, dest, self, ptr, len, most, text, length, _,
       none⟩ := call
     have build := code.build.after data.kept
@@ -141,7 +142,7 @@ theorem redeem_ready (env : Setup p live sp m)
         (fun i hi => (data.kept.byte second.backing second.outside.1 hi).trans
           (second.contents i hi))
     exact ⟨before, t, run, ret, last, pc', rsp, rbp, g, fs', l.trans low₀.symm,
-      h.trans high₀.symm, nil, t.mem, keep, rfl⟩
+      h.trans high₀.symm, nil, t.mem, of_framed keep, rfl⟩
   obtain ⟨t, run, ready⟩ := call.readied (hash := true) path data back one two env src area
   exact ⟨vm, pair, main, alt, t, engine, array, run, ready⟩
 
@@ -181,6 +182,6 @@ theorem returns_redeem (env : Setup p live sp m)
   obtain ⟨before, out, tail, ret, last, ok⟩ :=
     ReadyWith.finishBuilt (g := none) (hash := true) ready env stack canonical free engine array
       image second code nofun
-  exact ⟨vm, pair, main, alt, out, before, path.append tail, ret, last, ok⟩
+  exact ⟨vm, pair, main, alt, out, before, before, path.append tail, .inl rfl, ret, last, ok⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

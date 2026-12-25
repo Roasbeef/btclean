@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.BuildWitnessRedeemMethods
   the witness is empty.
 
   Checked claims:
-  * The helper returns a nil error and leaves the engine unchanged.
+  * For every witness, the helper finds the last push of the input script.
+  * Without a program, it returns a nil error and leaves the engine unchanged.
   * It writes only to 457 bytes of the stack.
 -/
 
@@ -25,12 +26,12 @@ open BtcLean.Impl.ISA.Tokenizer (LiveTables word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {r : Nat → Word} {f : Flags} {m heap out : Memory}
-  {sp vm data ptr cap ra bp g fs : Word} {bytes sig : List UInt8} {s : State}
+  {sp vm data ptr cap ra bp g fs w : Word} {bytes sig : List UInt8} {s : State}
 
 /-- The state in the helper when it starts its next step at `off`. Since the
 memory `m`, only the lower part of the stack area has changed. -/
 structure At (off : Word) (m : Memory) (sp vm ptr cap bp ra g fs : Word) (sig : List UInt8)
-    (s : State) : Prop where
+    (s : State) (w : Word := 0) : Prop where
   /-- The position. -/
   pc : s.pc = btcdAMD64BuildWitnessProgramBase + off
   /-- The registers. -/
@@ -38,14 +39,15 @@ structure At (off : Word) (m : Memory) (sp vm ptr cap bp ra g fs : Word) (sig : 
   /-- The writes. -/
   framed : Framed m s.mem (lowest sp) 384
   /-- The saved words. -/
-  kept : Kept s.mem sp vm ptr (word sig.length) cap bp ra
+  kept : Kept s.mem sp vm ptr (word sig.length) cap bp ra w
 
-private theorem low_framed (h : Framed m out (lowest sp) 384) : Framed m out (lowest sp) 457 :=
+/-- Writes to the lower part of the stack area. -/
+theorem low_framed (h : Framed m out (lowest sp) 384) : Framed m out (lowest sp) 457 :=
   framed_part (off := 0) (by rwa [show lowest sp + 0 = lowest sp from BitVec.add_zero _])
     (by decide)
 
 /-- A store at the bottom of the frame of the helper. -/
-private theorem slot_framed {off v : Word} {n : Nat} (fits : off.toNat + n ≤ 88) :
+theorem slot_framed {off v : Word} {n : Nat} (fits : off.toNat + n ≤ 88) :
     Framed m (storeLE n m (frame sp + off) v) (lowest sp) 384 := by
   have := (Framed.write (m := m) (heap := m) (sp := frame sp) (size := 88) (v := v) fits
     (fun _ _ _ => rfl))
@@ -74,12 +76,12 @@ theorem At.leave (h : At 501 m sp vm ptr cap bp ra g fs sig s) (none : s.regs 0 
     h.trans hi, zero, zero', by rwa [mem]⟩
 
 /-- For an input script with only pushes, IsPushOnlyScript returns true. -/
-theorem At.scan (h : At 84 m sp vm ptr cap bp ra g fs sig s) (no : s.regs 0 = 0)
+theorem At.scan (h : At 84 m sp vm ptr cap bp ra g fs sig s w) (no : s.regs 0 = 0)
     (code : Methods p m) (access : RedeemAccess p m sp g ptr cap sig)
     (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
     (marker : UserSpan p.readable (vm + 82) 1) (marked : readLE s.mem (vm + 82) 1 = 1)
     (some' : sig ≠ []) (pushes : Script.isPushOnly sig = true) :
-    CheckedArrives p s (fun t => At 245 m sp vm ptr cap bp ra g fs sig t ∧ t.regs 0 = 1) := by
+    CheckedArrives p s (fun t => At 245 m sp vm ptr cap bp ra g fs sig t w ∧ t.regs 0 = 1) := by
   obtain ⟨pc, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := h
   obtain ⟨_, r, f, heap, tls⟩ := s
   dsimp only at pc top thread seg lo hi framed kept no marked
@@ -129,11 +131,11 @@ theorem At.scan (h : At 84 m sp vm ptr cap bp ra g fs sig s) (no : s.regs 0 = 0)
   exact this a n away
 
 /-- Then finalOpcodeData returns the last push of the input script. -/
-theorem At.take (h : At 245 m sp vm ptr cap bp ra g fs sig s) (yes : s.regs 0 = 1)
+theorem At.take (h : At 245 m sp vm ptr cap bp ra g fs sig s w) (yes : s.regs 0 = 1)
     (code : Methods p m) (access : RedeemAccess p m sp g ptr cap sig)
     (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
     (some' : sig ≠ []) (pushes : Script.isPushOnly sig = true) :
-    CheckedArrives p s (fun t => At 293 m sp vm ptr cap bp ra g fs sig t ∧
+    CheckedArrives p s (fun t => At 293 m sp vm ptr cap bp ra g fs sig t w ∧
       FinalData.Slice ptr sig (FinalData.last sig) (t.regs 0) (t.regs 3) (t.regs 1)) := by
   obtain ⟨pc, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := h
   obtain ⟨_, r, f, heap, tls⟩ := s
@@ -172,12 +174,12 @@ theorem At.take (h : At 245 m sp vm ptr cap bp ra g fs sig s) (yes : s.regs 0 = 
       (pushed a n away), (kept.after slot).after after⟩, slice⟩
 
 /-- If the last push is no witness program, then the search ends without one. -/
-theorem At.test (h : At 293 m sp vm ptr cap bp ra g fs sig s) {t : Script.Token}
+theorem At.test (h : At 293 m sp vm ptr cap bp ra g fs sig s w) {t : Script.Token}
     (slice : FinalData.Slice ptr sig t (s.regs 0) (s.regs 3) (s.regs 1))
     (code : Methods p m) (access : RedeemAccess p m sp g ptr cap sig)
     (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
     (absent : Script.witnessProgram? t.data = none) :
-    CheckedArrives p s (fun u => At 501 m sp vm ptr cap bp ra g fs sig u ∧ u.regs 0 = 0) := by
+    CheckedArrives p s (fun u => At 501 m sp vm ptr cap bp ra g fs sig u w ∧ u.regs 0 = 0) := by
   obtain ⟨pc, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := h
   obtain ⟨_, r, f, heap, tls⟩ := s
   dsimp only at pc top thread seg lo hi framed kept slice
@@ -255,6 +257,60 @@ theorem At.test (h : At 293 m sp vm ptr cap bp ra g fs sig s) {t : Script.Token}
       rw [mem₃]
       exact kept.after after⟩, zero⟩
 
+/-- For a P2SH input, the helper finds no witness program in the locking script. It
+keeps the byte that tells whether there is a witness. -/
+theorem enter (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s.regs 4 = sp)
+    (dest : readLE s.mem sp 8 = ra)
+    (engine : s.regs 0 = vm) (start : s.regs 3 = ptr) (size : s.regs 1 = word sig.length)
+    (most : s.regs 7 = cap) (lock : s.regs 6 = data) (len : s.regs 8 = word bytes.length)
+    (lo : s.regs 46 = 0) (hi : s.regs 47 = 0)
+    (bound : bytes.length < 2 ^ 64) (hash : Script.witnessProgram? bytes = none)
+    (code : Methods p s.mem) (access : RedeemAccess p s.mem sp (s.regs 14) ptr cap sig)
+    (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
+    (safe : DisjointRead (lowest sp) 457 (vm + 82) 1) (marked : readLE s.mem (vm + 82) 1 = 1)
+    (script : UserSpan p.readable data bytes.length)
+    (outside : DisjointRead (frame sp) 161 data bytes.length)
+    (contents : ∀ i (hi : i < bytes.length), s.mem (data + word i) = bytes[i].toBitVec) :
+    CheckedArrives p s (fun u => ∃ heap, Framed s.mem heap (lowest sp) 457 ∧
+      At 84 heap sp vm ptr cap (s.regs 5) ra (s.regs 14) s.fsBase sig u
+        (((s.regs 10).truncate 8).zeroExtend 64) ∧ u.regs 0 = 0 ∧
+      readLE u.mem (vm + 82) 1 = 1) := by
+  obtain ⟨user, ⟨_, args, fl, heap, tls⟩, first, ⟨rfl, top, base, tg, seg, low, high, addr, length,
+      _, keep, back, saved, link₀, recv, given⟩, slot, count, cap₀, -⟩ :=
+    callCheckSlots (fs := s.fsBase) (f := s.flags) (b := (s.regs 10).truncate 8) code.build
+      code.method write (stack.trans (link sp).symm) access.guard
+      (by
+        have := access.deep (off := 392) (by decide)
+        rw [link]
+        rwa [(lowest_at sp).1] at this) rfl
+  dsimp only at top base tg seg low high addr length keep back saved link₀ recv given slot count cap₀
+  subst tls
+  have same : (⟨btcdAMD64BuildWitnessProgramBase, s.regs, s.flags, s.mem, s.fsBase⟩ : State) = s :=
+    by rw [← pc]
+  rw [same] at first
+  have opening : Framed s.mem heap (lowest sp) 457 := by
+    rw [← (lowest_at sp).2.1] at keep
+    exact framed_part keep (by decide)
+  have now := code.after access.write opening
+  have kept : Kept heap sp vm ptr (word sig.length) cap (s.regs 5) ra
+      (((s.regs 10).truncate 8).zeroExtend 64) :=
+    ⟨recv.trans engine, slot.trans start, count.trans size, cap₀.trans most, given, saved,
+      link₀.trans (by rw [link]; exact dest)⟩
+  obtain ⟨_, u, two, _, step, pc', rsp, -, g₂, fs₂, l₂, h₂, no, mem⟩ :=
+    returns_none (r := args) (f := fl) (fs := s.fsBase) (bytes := bytes) (data := data) now.check
+      now.test ((textAway write now.test).storeField 8 8 (by decide)) (write.field 8 8 (by decide))
+      top (by simpa using read.field 0 8 (by decide)) (by rw [back]; decide) (addr.trans lock)
+      (length.trans len) bound script (outside.storeField 8 8 (by decide))
+      (fun i hi => (keep.byte outside hi).trans (contents i hi)) hash
+  rw [back] at pc'
+  have small : Framed heap u.mem (lowest sp) 384 := by
+    rw [mem]
+    exact slot_framed (by decide)
+  refine ⟨by rw [← same]; exact user, u, first.trans (two.tail step), heap, opening, ⟨pc', ⟨rsp, g₂.trans tg, fs₂, l₂.trans (low.trans lo), h₂.trans (high.trans hi)⟩, small,
+    kept.after small⟩, no, ?_⟩
+  rw [low_framed small _ _ safe, opening _ _ safe]
+  exact marked
+
 /-- For a P2SH input whose input script has only pushes, buildWitnessProgram returns
 a nil error if the redeem script is no witness program and the witness is empty. It
 does not change the engine. -/
@@ -277,43 +333,11 @@ theorem returns_redeem (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
       t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = s.regs 5 ∧ t.regs 14 = s.regs 14 ∧
       t.fsBase = s.fsBase ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0 ∧
       Framed s.mem t.mem (lowest sp) 457) := by
-  obtain ⟨user, ⟨_, args, fl, heap, tls⟩, first, ⟨rfl, top, base, tg, seg, low, high, addr, length,
-      _, keep, back, saved, link₀, recv, zero⟩, slot, count, cap₀, -⟩ :=
-    callCheckSlots (fs := s.fsBase) (f := s.flags) (b := 0) code.build code.method write
-      (stack.trans (link sp).symm) access.guard
-      (by
-        have := access.deep (off := 392) (by decide)
-        rw [link]
-        rwa [(lowest_at sp).1] at this) empty
-  dsimp only at top base tg seg low high addr length keep back saved link₀ recv zero slot count cap₀
-  subst tls
-  have same : (⟨btcdAMD64BuildWitnessProgramBase, s.regs, s.flags, s.mem, s.fsBase⟩ : State) = s :=
-    by rw [← pc]
-  rw [same] at first
-  have opening : Framed s.mem heap (lowest sp) 457 := by
-    rw [← (lowest_at sp).2.1] at keep
-    exact framed_part keep (by decide)
+  obtain ⟨_, u, first, heap, opening, here, no, mark⟩ := enter pc stack dest engine start size most
+    lock len lo hi bound hash code access read write safe marked script outside contents
+  rw [empty] at here
   have now := code.after access.write opening
   have env := access.after opening
-  have kept : Kept heap sp vm ptr (word sig.length) cap (s.regs 5) ra :=
-    ⟨recv.trans engine, slot.trans start, count.trans size, cap₀.trans most, zero, saved,
-      link₀.trans (by rw [link]; exact dest)⟩
-  obtain ⟨_, u, two, _, step, pc', rsp, -, g₂, fs₂, l₂, h₂, no, mem⟩ :=
-    returns_none (r := args) (f := fl) (fs := s.fsBase) (bytes := bytes) (data := data) now.check
-      now.test ((textAway write now.test).storeField 8 8 (by decide)) (write.field 8 8 (by decide))
-      top (by simpa using read.field 0 8 (by decide)) (by rw [back]; decide) (addr.trans lock)
-      (length.trans len) bound script (outside.storeField 8 8 (by decide))
-      (fun i hi => (keep.byte outside hi).trans (contents i hi)) hash
-  rw [back] at pc'
-  have small : Framed heap u.mem (lowest sp) 384 := by
-    rw [mem]
-    exact slot_framed (by decide)
-  have here : At 84 heap sp vm ptr cap (s.regs 5) ra (s.regs 14) s.fsBase sig u :=
-    ⟨pc', ⟨rsp, g₂.trans tg, fs₂, l₂.trans (low.trans lo), h₂.trans (high.trans hi)⟩, small,
-      kept.after small⟩
-  have mark : readLE u.mem (vm + 82) 1 = 1 := by
-    rw [low_framed small _ _ safe, opening _ _ safe]
-    exact marked
   have finish : ∃ v, CheckedTrace p u v ∧
       At 501 heap sp vm ptr cap (s.regs 5) ra (s.regs 14) s.fsBase sig v ∧ v.regs 0 = 0 := by
     by_cases none : sig = []
@@ -332,7 +356,7 @@ theorem returns_redeem (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
   obtain ⟨v, run, last, zero⟩ := finish
   obtain ⟨before, t, tail, dec, final, pc₃, rsp₃, bp₃, g₃, fs₃, l₃, h₃, z, z', area⟩ :=
     last.leave zero (now.after access.write (low_framed last.framed)) read canonical
-  exact ⟨before, t, (first.trans (two.tail step)).trans (run.trans tail), dec, final, pc₃, rsp₃,
+  exact ⟨before, t, first.trans (run.trans tail), dec, final, pc₃, rsp₃,
     bp₃, g₃, fs₃, l₃, h₃, z, z', fun a n away => (low_framed area a n away).trans
       (opening a n away)⟩
 

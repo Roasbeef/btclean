@@ -17,10 +17,11 @@ open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
 
-variable {m out : Memory} {sp vm ptr cap ra bp : Word}
+variable {m out : Memory} {sp vm ptr cap ra bp w : Word}
 
-/-- The words in the frame of the helper that it reads after its calls. -/
-structure Kept (m : Memory) (sp vm ptr len cap bp ra : Word) : Prop where
+/-- The words in the frame of the helper that it reads after its calls. The byte for
+the witness is `w`. -/
+structure Kept (m : Memory) (sp vm ptr len cap bp ra : Word) (w : Word := 0) : Prop where
   /-- The engine. -/
   recv : readLE m (frame sp + 104#64) 8 = vm
   /-- The input script. -/
@@ -29,16 +30,16 @@ structure Kept (m : Memory) (sp vm ptr len cap bp ra : Word) : Prop where
   size : readLE m (frame sp + 120#64) 8 = len
   /-- Its capacity. -/
   most : readLE m (frame sp + 128#64) 8 = cap
-  /-- There is no witness. -/
-  empty : readLE m (frame sp + 160#64) 1 = 0
+  /-- Whether there is a witness. -/
+  empty : readLE m (frame sp + 160#64) 1 = w
   /-- The frame pointer of the caller. -/
   saved : readLE m (frame sp + 88#64) 8 = bp
   /-- The return address. -/
   dest : readLE m (frame sp + 96#64) 8 = ra
 
 /-- The calls of the helper write below these words. -/
-theorem Kept.after {len : Word} (h : Kept m sp vm ptr len cap bp ra)
-    (framed : Framed m out (lowest sp) 384) : Kept out sp vm ptr len cap bp ra := by
+theorem Kept.after {len : Word} (h : Kept m sp vm ptr len cap bp ra w)
+    (framed : Framed m out (lowest sp) 384) : Kept out sp vm ptr len cap bp ra w := by
   have far (off : Word) (n : Nat) (off' : Word) (eq : 296 + off = off')
       (apart : DisjointRead (lowest sp + 0#64) 384 (lowest sp + off') n) :
       readLE out (frame sp + off) n = readLE m (frame sp + off) n := by

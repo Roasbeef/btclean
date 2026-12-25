@@ -405,7 +405,7 @@ theorem called {extra : (Word → Prop) → Memory → Prop}
       subst first
       change Scan.Fresh s.mem (vm + 176) at_.script (word sig.length) (word at_.cap.toNat)
       rwa [whole]
-  obtain ⟨before, -, -, -, -, stack, -, thread, -, low, high, self, -⟩ := ret
+  obtain ⟨-, -, -, -, -, -, -, stack, -, thread, -, low, high, self, -⟩ := ret
   have move (o x c : Word) {n : Nat} (eq : o + x = c) :
       readLE s.mem (vm + o + x) n = readLE s.mem (vm + c) n := by rw [BitVec.add_assoc, eq]
   have parses : Spend.Parses (given sig pk at_.script at_.cap r k).1 := by
