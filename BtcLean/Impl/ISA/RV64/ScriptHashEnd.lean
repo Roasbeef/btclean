@@ -33,14 +33,14 @@ theorem endRun (boxes : Boxes p lib H) (w : World p H I m old g vm pair main dep
     (tools : Tools p I m) (script : ParseInput p I m old g data cap bytes)
     (size : bytes.length ≤ 10000) (bound : d ≤ 1000)
     (apart : DisjointRead main (24 * 1003) vm 440)
-    (after : PushAfter (fun x => I x ∨ H.records x) m old vm main ra g data index bytes
+    (after : PushAfter (Wide H I old) m old vm main ra g data index bytes
       bytes.length cap.toNat d ordinal count t)
     (room : H.charge 24 ≤ H.room m)
     (next : ∀ u, Ended p H I m t.mem old g vm pair main depth u → Served p lib post u) :
     Served p lib post t := by
   obtain ⟨frame1, grown1, w1⟩ := w.stepped after.kept script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   have env := w.wide script
   refine Served.block (after.drop script1 env.setup env.images env.held.engine size bound) ?_
   rintro ⟨pc, r, m1⟩ ⟨at_, link, top, thread, -, empty, mem⟩

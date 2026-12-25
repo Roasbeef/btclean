@@ -68,7 +68,7 @@ theorem commitRun (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (script : ParseInput p I m old g data cap bytes)
     (form : bytes.drop pos = 0xa9 :: 0x14 :: (digest ++ rest)) (more : rest ≠ [])
     (whole : Spend.Parses (bytes.drop pos))
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat (d + 1) ordinal count step)
     (valid : ScriptIndex index) (small : bytes.length ≤ 10000) (limit : count < 201)
     (bound : d + 2 ≤ 1000)

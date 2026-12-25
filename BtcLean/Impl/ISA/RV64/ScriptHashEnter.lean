@@ -42,7 +42,7 @@ script. -/
 theorem enterRun (grow : GrowsList p lib H) (boxes : Boxes p lib H)
     (w : World p H I t.mem old g vm pair main depth) (tools : Tools p I t.mem)
     (script : ParseInput p I t.mem old g ldata lcap locking) (short : locking.length ≤ 10000)
-    (after : PushAfter (fun x => I x ∨ H.records x) t.mem old vm main ra g ldata 1 locking
+    (after : PushAfter (Wide H I old) t.mem old vm main ra g ldata 1 locking
       locking.length lcap.toNat (d + 1) ordinal count t)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440) (bound : d + 1 ≤ 1000)
@@ -151,7 +151,7 @@ theorem enterRun (grow : GrowsList p lib H) (boxes : Boxes p lib H)
       ((parsed.other off k fits (by omega) g2 g3).trans (field off k fits (by omega)))
   obtain ⟨pc, r2, m2⟩ := t2
   refine Served.block (installRun (index := 2) (d := n) (ra := ra) (w3.wide script2)
-    (script2.rebase (fun _ _ => rfl) fun _ => .inl) loading rfl
+    (script2.rebase (fun _ _ => rfl) fun _ mem => Wide.input mem) loading rfl
     ((slot 248 (by omega) (by decide)).trans tokenizer)
     ⟨(slot 0 (by omega) (by decide)).trans c0, (slot 256 (by omega) (by decide)).trans c256,
       (slot 264 (by omega) (by decide)).trans c264, (slot 280 (by omega) (by decide)).trans c280,

@@ -37,15 +37,15 @@ theorem firstRun (w : World p H I m old g vm pair main depth)
     (pc : t.pc = btcdRV64ExecuteBase) (link : t.regs 1 = ra) (top : t.regs 2 = old + 200)
     (thread : t.regs 27 = g) (ptr : t.regs 10 = vm) (mem : t.mem = m) :
     CheckedArrives p t (fun u => u.mem = saved m (base old) vm ra ∧
-      PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes 0 cap.toNat 0 0 0
+      PushReady (Wide H I old) m old vm main ra g data index bytes 0 cap.toNat 0 0 0
         u) := by
   obtain ⟨_, r, _⟩ := t
   dsimp only at pc link top thread ptr mem
   have mem := mem.symm
   subst pc mem
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    { script with backing := script.backing.mono fun _ => .inl }
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    { script with backing := script.backing.mono fun _ => Wide.input }
   have layout := ReadLayout.ofParser env.setup env.images env.parser script1 env.held.engine
     env.clear env.free
   have wrapper := reuse env.free env.images.wrapper
