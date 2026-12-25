@@ -72,7 +72,7 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   /-- The opcode is not disabled. -/
   enabled : (Opcode.ofByte op).isDisabled = false
   /-- The stacks passed the last size check. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
+  few : s.stack.length + s.altStack.length ≤ 1100
   /-- The opcode count passed its check. A tapscript counts none. -/
   counted : s.opCount ≤ 201
   /-- The signature budget of a tapscript is a small number. -/

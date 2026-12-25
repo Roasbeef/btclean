@@ -45,7 +45,7 @@ theorem measuringRegs (h : Regs (C.measuring out cur stop) r) :
 one. -/
 theorem checkStart (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     {src dst : Word} (hold : Regs (C.copying src dst stop) r) (end_ : dst = out + word (24 * n))
-    (some : n ≠ 0) (few : n ≤ 2048) (first : readLE m (C.sp + 32#64) 8 = out)
+    (some : n ≠ 0) (few : n ≤ 2304) (first : readLE m (C.sp + 32#64) 8 = out)
     (old : C.version ≠ 3#64) :
     CheckedArrives p ⟨executeEntry + 222, r, m⟩ fun t =>
       t.pc = executeEntry + 250 ∧ Regs (C.measuring out out dst) t.regs ∧

@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.Spend.WitnessVersions
   * `runs_zero`: VerifyWitnessProgram has the verdict and the error of the
     reference for every version 0 program of any size and every witness,
     unless the reference stops at a number that is too long. For a program of
-    32 bytes the witness has at most 1001 items.
+    32 bytes the witness has at most 1101 items.
   * `runs_free`: the function accepts every witness for a program without a
     rule.
   * `runs_early`: it has the reference verdict for every program that does not
@@ -64,7 +64,7 @@ version 0 program. -/
 theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
-    (few : program.length = 32 → R.items.length ≤ 1001)
+    (few : program.length = 32 → R.items.length ≤ 1101)
     (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped ≠
       .error (.script .invalidNumber)) :
     ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
@@ -120,7 +120,7 @@ theorem runs_early (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx) (small : version ≤ 16)
     (early : version ≠ 0 → Free flags version program wrapped)
-    (few : version = 0 → program.length = 32 → R.items.length ≤ 1001)
+    (few : version = 0 → program.length = 32 → R.items.length ≤ 1101)
     (numbers : verifyWitnessProgram flags ctx R.items version program wrapped ≠
       .error (.script .invalidNumber)) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness

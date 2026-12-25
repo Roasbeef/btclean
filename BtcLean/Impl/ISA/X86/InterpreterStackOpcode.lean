@@ -49,7 +49,7 @@ structure AtStack {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base 
   /-- The payload is short. -/
   short : data.length ≤ 520
   /-- The stack passed the last size check. -/
-  few : rows.length ≤ 1000
+  few : rows.length ≤ 1100
   /-- The opcode count passed its check. -/
   counted : s.opCount ≤ 201
   /-- The registers that hold for the whole loop. -/

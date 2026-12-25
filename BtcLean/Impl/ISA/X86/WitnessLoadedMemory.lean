@@ -27,7 +27,6 @@ open BtcLean.Impl.ISA.Core.WitnessLoader (WitnessLimits dataOrdered dataParts da
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
 open Verify.SequencePool (permissions parts)
-open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
@@ -101,7 +100,7 @@ private theorem missed {s : Segment} {r : Nat × Nat} (miss : misses s = true)
 /-- The loader keeps the caller's bytes in the free ranges. -/
 theorem free (small : pk.length ≤ 10000) {r : Nat × Nat} (mem : r ∈ freeRanges)
     (low : r.1 ≤ x.toNat) (high : x.toNat < r.2) :
-    flagMemory (carried m) empty sig pk x = m x := by
+    memory (carried m) empty sig pk x = m x := by
   have place := freePlace r mem
   have page : ¬(x - 0x2000).toNat < 4096 := by
     rw [BitVec.toNat_sub, show (0x2000 : Word).toNat = 0x2000 from rfl]
@@ -110,6 +109,7 @@ theorem free (small : pk.length ≤ 10000) {r : Nat × Nat} (mem : r ∈ freeRan
     (separate (by decide) (by omega) (.inl (le_trans (by decide) (place.1.trans low))))
     Nat.one_pos
   rw [show x + BitVec.ofNat 64 0 = x from BitVec.add_zero x] at header
+  refine (Core.LongUnlock.kept ⟨by omega, by omega, by omega⟩).trans ?_
   exact (((ite_eq_right page).trans (Segment.outsideWith fun s listed =>
     missed (List.all_eq_true.mp (partsMiss small) s listed) mem low high)).trans header).trans
       (Segment.outsideWith fun s listed =>
@@ -123,7 +123,7 @@ private theorem byteAt {s : Segment} (fit : s.start.toNat + s.size ≤ 2 ^ 63) (
 
 /-- All data are there after the loader has run. -/
 theorem dataInstalled (small : pk.length ≤ 10000) (limits : WitnessLimits items) :
-    Installed (flagMemory (carried (witnessed body i coin items)) empty sig pk)
+    Installed (memory (carried (witnessed body i coin items)) empty sig pk)
       (dataParts coreAMD64TransactionCheckerSlot body i coin items) := by
   intro s mem j lt
   have place := dataPlace limits s mem
@@ -134,7 +134,7 @@ theorem dataInstalled (small : pk.length ≤ 10000) (limits : WitnessLimits item
 /-- So are the functions for witness programs. -/
 theorem witnessCode (small : pk.length ≤ 10000) (limits : WitnessLimits items) :
     Witness.Linked permissions
-      (flagMemory (carried (witnessed body i coin items)) empty sig pk) := fun k => by
+      (memory (carried (witnessed body i coin items)) empty sig pk) := fun k => by
   have listed : Segment.image k.base k.image ∈ codeParts := by
     cases k <;> simp [codeParts]
   refine ⟨fun j lt => ?_, ?_⟩

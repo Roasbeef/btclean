@@ -46,7 +46,7 @@ structure ResizeEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (b
   /-- The second argument is the new size. -/
   sizeArg : u.regs 11 = word n
   /-- The stack is small. -/
-  small : n ≤ 1000
+  small : n ≤ 1100
   /-- The start of the headers. -/
   first : readLE u.mem vec 8 = out
   /-- Their end. -/

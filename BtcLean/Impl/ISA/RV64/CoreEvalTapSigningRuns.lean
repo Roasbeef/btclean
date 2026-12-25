@@ -63,7 +63,7 @@ theorem evalTapscriptSigned
     (entry : EvalEntry p H S base E exec out cap rows mine
       (k + tapscriptNeed 402 E.code.length) u)
     (tapped : TapEntry u.mem E weight) (low : 0 ≤ weight) (high : weight < 2 ^ 63)
-    (few : rows.length ≤ 1000)
+    (few : rows.length ≤ 1100)
     (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) ≠
       .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem E mine k

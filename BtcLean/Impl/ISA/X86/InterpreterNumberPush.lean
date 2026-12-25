@@ -58,7 +58,7 @@ theorem Stage.pushNumber (numeric : Numeric p H S base)
     (call : Calling E.sp fs g m coreAMD64ScriptNumBase b1 u) (df : u.directionFlag = false)
     (user : b1.toNat < 2 ^ 47 ∧ b2.toNat < 2 ^ 47) (at_ : u.regs 7 = E.sp + o)
     (value : u.regs 6 = BitVec.ofInt 64 v) (small : v.natAbs < 2 ^ 32)
-    (few : rows.length ≤ 1024) (code : PushCode p fs E o g b1 b2 goal)
+    (few : rows.length ≤ 1152) (code : PushCode p fs E o g b1 b2 goal)
     (next : ∀ w out' cap' row, EvalSite fs E goal w → row.bytes = encode v →
       UpperKept E (o, 24) m w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [row]) [] →

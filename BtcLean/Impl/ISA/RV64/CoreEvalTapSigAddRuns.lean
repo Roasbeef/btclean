@@ -104,7 +104,7 @@ private theorem sigAddOperands {table tx cache : Word} {pair : Nat → Nat → V
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (front ++ [sig] ++ [num] ++ [key]) [])
-    (site : EvalSite E (evalEntry + 2572) u) (few : front.length ≤ 997)
+    (site : EvalSite E (evalEntry + 2572) u) (few : front.length ≤ 1097)
     (number : Script.ScriptNum.read false 4 num.bytes = some v₀)
     (next : ∀ v returned, v.pc = evalEntry + 5724 → EvalHold E v.regs → v.regs 20 = third →
       v.regs 10 = (if returned then 1 else 0) →
@@ -199,7 +199,7 @@ private theorem sigAddAfter {returned : Bool} {v₀ : Int} {code : Nat} {v : Sta
     (pcV : v.pc = evalEntry + 5724) (hold : EvalHold E v.regs) (r20 : v.regs 20 = third)
     (answer : v.regs 10 = if returned then 1 else 0)
     (numAt : readLE v.mem (E.sp + 288#64) 8 = BitVec.ofInt 64 v₀) (small : v₀.natAbs < 2 ^ 31)
-    (few : front.length ≤ 997)
+    (few : front.length ≤ 1097)
     (good : returned = true → ∃ bit : Bool,
       readLE v.mem (E.sp + 203#64) 1 = (if bit then 1#64 else 0#64) ∧
       Checking p H lib post S base start E mine k n

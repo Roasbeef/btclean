@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.RelocatedMany
 import BtcLean.Impl.ISA.Core.Space
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowFill
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveCode
@@ -45,7 +46,7 @@ theorem moverRequest (linked : MoveLinked p m) (room' : Room p 65776 1744 0 sp)
     (live : Regs (moverLive g sp vec cell) r) (at_ : r 8 = out + word (24 * n))
     (vecAt : r 10 = vec) (from_ : r 11 = src) (full : r 16 = out + word (24 * n))
     (read : Span p.readable vec 24) (even : vec.toNat % 8 = 0) (first : readLE m vec 8 = out)
-    (small : n ≤ 1000)
+    (small : n ≤ 1100)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
     (limit : readLE m mostAt 8 = most) (limitRead : DataAccess p.readable mostAt 8) :
     CheckedArrives p ⟨coreRV64StackMoveBase + 112, r, m⟩ (fun t => ∃ q,
@@ -66,7 +67,7 @@ theorem moverRequest (linked : MoveLinked p m) (room' : Room p 65776 1744 0 sp)
     simp
     omega
   have old := X86.Counts.value (n := n) (by omega)
-  have limits : ∀ k ≤ 2048, 0 < k → decide ((word k).toNat ≤ most.toNat) = true ∧
+  have limits : ∀ k ≤ 2304, 0 < k → decide ((word k).toNat ≤ most.toNat) = true ∧
       (word k == 0#64) = false := by
     intro k le pos
     have v := X86.Counts.value (n := k) (by omega)
@@ -130,7 +131,7 @@ theorem relocate_live (h : Regs (relocateLive g sp vec cell out array n) r) :
   tauto)
 
 /-- Tests of the two ends of the old block. -/
-private theorem old_ends (small : n ≤ 1000) :
+private theorem old_ends (small : n ≤ 1100) :
     (out + word (24 * n) == out) = decide (n = 0) := by
   by_cases none : n = 0
   · simp [none, word]
@@ -148,7 +149,7 @@ theorem moverStart (linked : MoveLinked p m) (room' : Room p 65776 1744 0 sp)
     (write : Span p.writable (array + word (24 * n)) 24) (evenA : array.toNat % 8 = 0)
     (source : Span p.readable src 24) (clear : Span p.writable src 24) (evenS : src.toNat % 8 = 0)
     (apart : Apart (array + word (24 * n), 24) (src, 24)) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1000)
+    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1100)
     (null : n = 0 ↔ out = 0) :
     CheckedArrives p ⟨coreRV64StackMoveBase + 314, r, m⟩ (fun t =>
       t.pc = coreRV64StackMoveBase + (if n = 0 then 282 else 206) ∧
@@ -250,7 +251,7 @@ private theorem relocateOne {s d : Word} (linked : MoveLinked p m)
 private theorem relocateLoop {regs : Nat → Word} {heap : Memory} {i : Nat}
     (linked : MoveLinked p heap) (read : Span p.readable out (24 * n)) (evenO : out.toNat % 8 = 0)
     (write : Span p.writable array (24 * n)) (evenA : array.toNat % 8 = 0)
-    (apart : DisjointRead array (24 * n) out (24 * n)) (bound : n ≤ 1000) (more : i < n)
+    (apart : DisjointRead array (24 * n) out (24 * n)) (bound : n ≤ 1100) (more : i < n)
     (prev : Relocated m heap out array i)
     (held : Regs (relocateLive g sp vec cell out array n) regs)
     (from_ : regs 15 = out + word (24 * i)) (to_ : regs 14 = array + word (24 * i)) :
@@ -263,23 +264,23 @@ private theorem relocateLoop {regs : Nat → Word} {heap : Memory} {i : Nat}
   dsimp only at pcE held' from' to' keep header
   rw [Relocated.advanceSlot] at pcE from' to'
   have moved : Relocated m heap' out array (i + 1) :=
-    prev.advance apart more (by omega) keep header
+    prev.advanceMany apart more (by omega) keep header
   by_cases last : i + 1 = n
   · rw [ite_eq_left (by rw [last])] at pcE
     exact ⟨_, path, pcE, held', last ▸ moved⟩
-  · rw [ite_eq_right (mt (Relocated.sameSlot out (by omega) (by omega)).mp last)] at pcE
+  · rw [ite_eq_right (mt (Relocated.sameSlotMany out (by omega) (by omega)).mp last)] at pcE
     subst pcE
     obtain ⟨w, rest, result⟩ := relocateLoop (linked.trace path) read evenO write evenA apart bound
       (by omega : i + 1 < n) moved held' from' to'
     exact ⟨w, path.trans rest, result⟩
 termination_by n - i
 
-private theorem lastIndex : ∀ k < 1000,
+private theorem lastIndex : ∀ k < 1100,
     ((word (24 * k) >>> 3 * spanThird) <<< 3) >>> 3 + 2#64 = word (k + 2) := by
   decide +kernel
 
 /-- The number of headers with the new one, computed from the last old one. -/
-private theorem behindLast (some : 0 < n) (small : n ≤ 1000) :
+private theorem behindLast (some : 0 < n) (small : n ≤ 1100) :
     (((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3 * spanThird) <<< 3) >>> 3 +
       2#64 = word (n + 1) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -292,7 +293,7 @@ private theorem behindLast (some : 0 < n) (small : n ≤ 1000) :
 
 /-- The old block is released. -/
 private theorem moverRelease (linked : MoveLinked p m)
-    (held : Regs (relocateLive g sp vec cell out array n) r) (some : 0 < n) (small : n ≤ 1000)
+    (held : Regs (relocateLive g sp vec cell out array n) r) (some : 0 < n) (small : n ≤ 1100)
     (nonnull : out ≠ 0) (span : readLE m spanAt 8 = spanThird)
     (spanRead : DataAccess p.readable spanAt 8) :
     CheckedArrives p ⟨coreRV64StackMoveBase + 226, r, m⟩ (fun t => ∃ q,
@@ -340,7 +341,7 @@ theorem moverHeaders (linked : MoveLinked p m) (room' : Room p 65776 1744 0 sp)
     (write : Span p.writable (array + word (24 * n)) 24) (evenA : array.toNat % 8 = 0)
     (source : Span p.readable src 24) (clear : Span p.writable src 24) (evenS : src.toNat % 8 = 0)
     (apartS : Apart (array + word (24 * n), 24) (src, 24)) (first : readLE m src 8 = a)
-    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1000)
+    (last : readLE m (src + 8#64) 8 = b) (stop : readLE m (src + 16#64) 8 = c) (small : n ≤ 1100)
     (fill : Span p.writable array (24 * n)) (read : Span p.readable out (24 * n))
     (evenO : out.toNat % 8 = 0) (apart : DisjointRead array (24 * n) out (24 * n))
     (null : n = 0 ↔ out = 0) (spanRead : DataAccess p.readable spanAt 8)

@@ -27,7 +27,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The push handler from its first instruction to the size check. -/
 theorem Stage.pushed (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 1000) (site : EvalSite E (evalEntry + 1164) u)
+    (few : rows.length ≤ 1100) (site : EvalSite E (evalEntry + 1164) u)
     (short : last.length ≤ 520) (run : E.closed = 18446744073709551615#64)
     (next : Checking p H lib post S base start E mine k n (last :: stackItems rows)) :
     Served p lib post u := by

@@ -70,7 +70,7 @@ private theorem execClear {os : List (Word × Nat)} (gap : ∀ o ∈ os, SlotsAp
     exact (gap o own).spots (s := (528#64, 74))
 
 /-- The witness is less than four gigabytes. -/
-private theorem witness_lt (few : rows.length ≤ 2048)
+private theorem witness_lt (few : rows.length ≤ 2304)
     (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
     witnessSerializedSize (rows.map StackRow.bytes) < 2 ^ 32 := by
   rw [witnessSize few short]

@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Core.SplitScript
+import BtcLean.Impl.ISA.Core.LongUnlock
 import BtcLean.Impl.ISA.RV64.CoreScriptHashEnter
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedMemory
 
@@ -55,7 +55,7 @@ def call (flags : Script.Flags) (sig pk : List UInt8) (items : List (List UInt8)
   cell := 0x6028
   guard := 0xc0ffee
   sig := 0x2000
-  sigData := Core.SplitScript.src
+  sigData := Core.LongUnlock.src
   sigCode := sig
   lock := 0x3000
   lockData := 0x10000
@@ -88,12 +88,12 @@ theorem ranges_apart (side : a.toNat + n ≤ 0x17470 ∨ 0x282d4 ≤ a.toNat)
   fun r mem => (apart side fit).mono (ranges_stack r mem)
 
 /-- The unlocking script. -/
-theorem unlocking (held : Reserved H (memory m empty sig pk)) (short : sig.length ≤ 3840) :
+theorem unlocking (held : Reserved H (memory m empty sig pk)) (short : sig.length ≤ 10000) :
     ScriptInput permissions H (memory m empty sig pk) (call flags sig pk items).ranges
-      0x2000 Core.SplitScript.src sig := by
-  have at_ : Core.SplitScript.src.toNat = 0x2100 := rfl
-  obtain ⟨object, bytes⟩ := Core.SplitScript.scriptsInPage
-    (EngineWitness.Segment.loadWith m (parts empty pk)) short
+      0x2000 Core.LongUnlock.src sig := by
+  have at_ : Core.LongUnlock.src.toNat = 0x13000 := rfl
+  obtain ⟨object, bytes⟩ := Core.LongUnlock.script
+    (Core.Legacy.Loader.memory m (parts empty pk) []) short
   exact {
     script := ⟨object, by decide, readable (by decide), readable (by omega),
       ShaReply.reads rfl (by omega) bytes.contents, by omega⟩
@@ -107,13 +107,14 @@ theorem locking (held : Reserved H (memory m empty sig pk)) (small : pk.length �
     ScriptInput permissions H (memory m empty sig pk) (call flags sig pk items).ranges
       0x3000 0x10000 pk := by
   have at_ : (0x10000 : Word).toNat = 0x10000 := rfl
-  have bytes := Core.Legacy.Loader.locking (fallback := m) (sig := sig) (ordered (empty := empty)
-    small) small (i := 6) rfl
+  have bytes := Core.LongUnlock.range (bytes := sig) ⟨by omega, by omega, by omega⟩
+    (Core.Legacy.Loader.locking (fallback := m) (sig := []) (ordered (empty := empty) small) small
+      (i := 6) rfl)
   exact {
-    script := ⟨.inr ⟨Core.Legacy.Loader.readSize (i := 1) (ordered small) rfl (by omega)
-        (Core.SplitScript.apart (by decide)), field (j := 0) small rfl (by decide)⟩, by decide,
-      readable (by decide), readable (by omega), ShaReply.reads rfl (by omega) bytes.contents,
-      small⟩
+    script := ⟨.inr ⟨(Core.LongUnlock.frame (by decide)).trans (Core.Legacy.Loader.readSize (i := 1)
+        (ordered small) rfl (by omega) (Core.SplitScript.apart (by decide))),
+      field (j := 0) small rfl (by decide)⟩, by decide, readable (by decide), readable (by omega),
+      ShaReply.reads rfl (by omega) bytes.contents, small⟩
     objectOwned := held.owned (by decide)
     owned := held.owned (by omega)
     objectClear := ranges_apart (.inl (by decide)) (by decide)
@@ -130,7 +131,7 @@ theorem static (held : Reserved H (memory m empty sig pk)) (small : pk.length �
 
 /-- What stays fixed during the call. -/
 theorem fixed (cover : lib.Covers (heapLibrary H))
-    (held : Reserved H (memory m items.isEmpty sig pk)) (short : sig.length ≤ 3840)
+    (held : Reserved H (memory m items.isEmpty sig pk)) (short : sig.length ≤ 10000)
     (small : pk.length ≤ 10000) :
     VerifyFixed permissions H lib stack (memory m items.isEmpty sig pk)
       (memory m items.isEmpty sig pk) (call flags sig pk items) where

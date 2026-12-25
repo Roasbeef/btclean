@@ -151,14 +151,14 @@ private theorem answerClear (hold : EvalHold E r)
       by dsimp only [HeapService.base]; decide, rfl, rfl⟩
 
 /-- The number of elements after the push. -/
-private theorem pushedCount (few : n ≤ 1000) :
+private theorem pushedCount (few : n ≤ 1100) :
     (placeAt out n + (24#64 + -out)).sshiftRight 3 * third = word (n + 1) := by
   have := elements out (count := n + 1) (by omega)
   rwa [← BitVec.add_assoc, show out + word (24 * (n + 1)) = placeAt out n + 24#64 from
     placeNext out n, BitVec.add_assoc] at this
 
 /-- The header receives the block, and one byte is copied for a true answer. -/
-private theorem answerStored (size : len = answerSize bit) (few : n ≤ 1000)
+private theorem answerStored (size : len = answerSize bit) (few : n ≤ 1100)
     (at_ : Appending p E out cap n (answerAt bit) ptr len m)
     (ranges : AppendRoom p E out cap n (answerAt bit)) (hold : EvalHold E r)
     (regs : Regs (withinAsk out n bit len) r) (r15 : r 15 = b)
@@ -274,7 +274,7 @@ private theorem answerFull (hold : EvalHold E r) (regs : Regs (withinLive out n 
     by simp [Regs, put_apply, r20], by dsimp only; decide, rfl, rfl, rfl, rfl⟩
 
 /-- The elements are counted after the growing insertion. -/
-private theorem answerAfter {cap' : Nat} {out' : Word} (few : n ≤ 1000) (hold : EvalHold E r)
+private theorem answerAfter {cap' : Nat} {out' : Word} (few : n ≤ 1100) (hold : EvalHold E r)
     (regs : Regs [(20, third)] r) (room : Room p 65776 1744 0 E.sp)
     (at_ : Appending p E out' cap' (n + 1) (answerAt bit) ptr len m)
     (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0) :
@@ -304,7 +304,7 @@ private theorem answerTaken (linked : Linked p m) :
   exact ⟨_, .refl, rfl⟩
 
 /-- The code of OP_WITHIN adds the answer. -/
-theorem withinAppend (size : len = answerSize bit) (hold : EvalHold E u.regs) (few : n ≤ 1000)
+theorem withinAppend (size : len = answerSize bit) (hold : EvalHold E u.regs) (few : n ≤ 1100)
     (regs : Regs (withinStart out n bit) u.regs) (pc : u.pc = evalEntry + 8478)
     (room : Room p 65776 1744 0 E.sp) (read : Span p.readable E.vec 24)
     (even : E.vec.toNat % 8 = 0) :

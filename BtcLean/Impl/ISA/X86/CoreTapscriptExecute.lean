@@ -41,7 +41,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 private theorem tapTests (world : ExecuteSetting p H lib S base start fs C.narrow)
     (tap : TapLinked p base) (version : C.version = 3) (policy : C.flags &&& 524288#64 = 0)
     (runs : EvalNarrow p H lib S base start fs C items cost result)
-    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
+    (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2304)
     (block : out ≠ 0)
     (h : ExecuteCopy H S base start C.narrow mine (k + cost) u.mem out
       (out + word (24 * rows.length)) rows done [])

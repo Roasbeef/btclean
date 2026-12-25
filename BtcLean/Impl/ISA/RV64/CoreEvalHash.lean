@@ -57,7 +57,7 @@ private theorem hashPlace (wide : w = 20 ∨ w = 32)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [(b, w)])
     (vector : ByteVector u.mem (E.sp + 816#64) b w bytes) (len : bytes.length = w)
-    (few : rows.length ≤ 1000)
+    (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 1852) u) (at_ : u.regs 8 = nextPlace out rows)
     (next : Going p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
@@ -81,7 +81,7 @@ private theorem hashRemove (wide : w = 20 ∨ w = 32)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap (rows ++ [row])
       [(b, w)])
     (vector : ByteVector u.mem (E.sp + 816#64) b w bytes) (len : bytes.length = w)
-    (few : rows.length ≤ 1000) (site : EvalSite E (evalEntry + 1812) u)
+    (few : rows.length ≤ 1100) (site : EvalSite E (evalEntry + 1812) u)
     (next : Going p H lib post S base start E mine k n (bytes :: stackItems rows)) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -126,7 +126,7 @@ theorem digestRuns : (c : HashKind) → DigestRuns c
 private theorem hashReady (c : HashKind) (hashes : HashCode p lib)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap (rows ++ [row])
-      [(b, c.width)]) (nonnull : b ≠ 0) (few : rows.length ≤ 1000)
+      [(b, c.width)]) (nonnull : b ≠ 0) (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 1746) u)
     (regs : Regs [(8, b + word c.width), (20, nextPlace out rows)] u.regs)
     (first : readLE u.mem (E.sp + 816#64) 8 = b)
@@ -169,7 +169,7 @@ private theorem hashReady (c : HashKind) (hashes : HashCode p lib)
 theorem hashOpcode (c : HashKind) (hashes : HashCode p lib)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : rows.length ≤ 1000)
+    (few : rows.length ≤ 1100)
     (site : EvalSite E (evalEntry + 1630) u) (code : u.regs 11 = word c.byte)
     (opcode : readLE u.mem (E.sp + 204#64) 4 = word c.byte)
     (next : Going p H lib post S base start E mine k n (c.digest row.bytes :: stackItems rows)) :

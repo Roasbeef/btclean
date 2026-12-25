@@ -67,7 +67,7 @@ theorem nextRow (a : Word) (n : Nat) :
 /-- The next header can be written. -/
 private theorem headerWrite (fixed : ExecuteFixed p H lib S base C)
     (h : ExecuteCopy H S base start C mine k m new rows done extra)
-    (more : done.length < rows.length) (few : rows.length ≤ 2048) :
+    (more : done.length < rows.length) (few : rows.length ≤ 2304) :
     Span p.writable (nextHeader new done).1 24 :=
   fixed.ses.writable h.state.work (r := nextHeader new done)
     ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ List.mem_cons_self),
@@ -75,7 +75,7 @@ private theorem headerWrite (fixed : ExecuteFixed p H lib S base C)
 
 /-- The bytes are there. The header is closed and the loop goes on. -/
 private theorem rowClose (fixed : ExecuteFixed p H lib S base C) (linked : Linked p base)
-    (more : done.length < rows.length) (few : rows.length ≤ 2048)
+    (more : done.length < rows.length) (few : rows.length ≤ 2304)
     (small : rows[done.length].bytes.length ≤ 32768) (newEven : new.toNat % 8 = 0)
     (h : ExecuteCopy H S base start C mine k u.mem new rows done
       (scriptBlocks q rows[done.length].bytes.length)) {at_ : Nat}

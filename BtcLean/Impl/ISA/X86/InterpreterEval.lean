@@ -62,7 +62,7 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
     (around : EvalAround p H lib S base u.mem fs E table tx cache ctx c encode pair)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
     (tap : E.version = 3#64 → TapEntry u.mem E weight ∧ 0 ≤ weight ∧ weight < 2 ^ 63)
-    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1000)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
     (numbers : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) ≠
       .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j
@@ -103,7 +103,7 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
         exact (tap is).1.err⟩
   have counted : Counted 0 (.initial (stackItems rows) weight) :=
     ⟨Nat.zero_le _, le_rfl, le_rfl, by
-      change (stackItems rows).length + 0 ≤ 1000
+      change (stackItems rows).length + 0 ≤ 1100
       rw [stackItems_length]
       exact few⟩
   exact .code path ((loopRuns covered E 0 _ runs around data rfl (Nat.zero_le _)
@@ -117,7 +117,7 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
-    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1000)
+    (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1100)
     (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
       (stackItems rows) ≠ .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j

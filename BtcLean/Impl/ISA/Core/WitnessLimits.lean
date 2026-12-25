@@ -10,11 +10,11 @@ import Mathlib.Data.List.Basic
 
 namespace BtcLean.Impl.ISA.Core.WitnessLoader
 
-/-- The witness has at most 2048 items, one MiB and 32736 bytes in one
+/-- The witness has at most 2304 items, one MiB and 32736 bytes in one
 item. -/
 structure WitnessLimits (items : List (List UInt8)) : Prop where
   /-- The number of items. -/
-  count : items.length ≤ 2048
+  count : items.length ≤ 2304
   /-- The size of all items. -/
   total : items.flatten.length ≤ 2 ^ 20
   /-- The size of one item. -/

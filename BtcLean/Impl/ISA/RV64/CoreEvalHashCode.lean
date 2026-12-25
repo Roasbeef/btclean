@@ -39,7 +39,7 @@ theorem andThen {s : State} {P Q : State → Prop} (h : CheckedArrives p s P)
 private theorem hashSize (k : HashKind) (linked : Linked p m) (hold : EvalHold E r)
     (r11 : r 11 = word k.byte) (read : Span p.readable E.vec 24) (even : E.vec.toNat % 8 = 0)
     (first : readLE m E.vec 8 = out) (last : readLE m (E.vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 2047) :
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 1630, r, m⟩ fun t => t.pc = evalEntry + 1692 ∧ t.mem = m ∧
       EvalHold E t.regs ∧ Regs [(8, word k.width), (20, head), (25, word k.width)] t.regs := by
   obtain ⟨r2, r3, r4, r9, -⟩ := hold.all
@@ -127,7 +127,7 @@ theorem hashEnter (k : HashKind) (linked : Linked p m) (room : Room p 65776 1744
     (hold : EvalHold E r) (r11 : r 11 = word k.byte) (read : Span p.readable E.vec 24)
     (even : E.vec.toNat % 8 = 0) (first : readLE m E.vec 8 = out)
     (last : readLE m (E.vec + 8#64) 8 = head + 24#64) (at_ : head = out + word (24 * count))
-    (small : count ≤ 2047) :
+    (small : count ≤ 2303) :
     CheckedArrives p ⟨evalEntry + 1630, r, m⟩ fun t =>
       Changes (spots E.sp [(816#64, 24)]) m t.mem ∧
       Calling E.sp t.regs t.mem (HeapService.new).base (evalEntry + 1714) t ∧ EvalHold E t.regs ∧

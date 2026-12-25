@@ -234,7 +234,8 @@ theorem runTap (world : ExecuteSetting p H lib S base start C)
   refine .code path (evalTapscriptSigned
     (E := C.tapEval t.regs (stackBlocks out cap rows) E₀.single) (k := k) (mine := mine)
     (rows := rows) (exec := C.exec) (out := out) (cap := cap) around tap
-    objectsT entry tappedT nonneg bounded few numbers fun v new cap1 rows1 done => ?_)
+    objectsT entry tappedT nonneg bounded (few.trans (by decide)) numbers
+    fun v new cap1 rows1 done => ?_)
   obtain ⟨names', trail', listed'⟩ := done.trail
   have fits : executeShape.Fits (cellSlots C.cells) := execute_clear.fits
   have miss : ∀ r ∈ (C.tapEval t.regs (stackBlocks out cap rows) E₀.single).ranges,

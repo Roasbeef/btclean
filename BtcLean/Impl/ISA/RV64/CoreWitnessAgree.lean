@@ -68,7 +68,7 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
     (fun _ => CoreWitness.runs_keyHash services spend witness size) next
 
 /-- Bitcoin Core on RV64 agrees with the Script rule for every P2WSH output
-and every witness of at most 1001 items, if all opcodes of the script with
+and every witness of at most 1101 items, if all opcodes of the script with
 the committed hash have a proof. -/
 theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
@@ -80,7 +80,7 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
       (k + scriptRequests (need + (tx.inputWitness i).length + 2) (24 * 2) n (24 * n)) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
-    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1001)
+    (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
     (known : CoreWitness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (if scriptCheck flags coins i tx then 1 else 0)

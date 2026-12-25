@@ -37,7 +37,7 @@ theorem Item.stop (h : Item p H S E m out cap item t c bytes)
 /-- The DUP handler from its first instruction to the end of the opcode. -/
 theorem dupOpcode (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 3) u.mem n old room last out cap (rows ++ [row]) [])
-    (few : (rows ++ [row]).length ≤ 1000) (site : EvalSite E (evalEntry + 4600) u)
+    (few : (rows ++ [row]).length ≤ 1100) (site : EvalSite E (evalEntry + 4600) u)
     (next : Going p H lib post S base start E mine k n
       (row.bytes :: stackItems (rows ++ [row]))) : Served p lib post u := by
   have short := h.short row (by simp)

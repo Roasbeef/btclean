@@ -94,7 +94,7 @@ theorem runBack {ok : Prop} [Decidable ok] (linked : Linked p m)
 /-- Exactly one element must be left. -/
 theorem runCount {n : Nat} (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (last : r 12 = out + word (24 * n)) (first : r 14 = out)
-    (few : n ≤ 2048) (at_ : readLE m (sp + 24#64) 8 = err) (some : err ≠ 0)
+    (few : n ≤ 2304) (at_ : readLE m (sp + 24#64) 8 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4) :
     CheckedArrives p ⟨executeEntry + 825, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + (if n = 1 then 969 else 413) ∧ t.fsBase = fs ∧

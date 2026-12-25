@@ -46,7 +46,7 @@ theorem prefixSize_eq (small : l < 2 ^ 16) :
       ite_eq_right short, List.length_cons, CompactSize.encodeFixedWidth_length]
 
 /-- The loop adds up the serialized size of the witness. -/
-theorem witnessSize (few : rows.length ≤ 2048) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
+theorem witnessSize (few : rows.length ≤ 2304) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
     witnessSerializedSize (rows.map StackRow.bytes) = prefixSize rows.length + rowsSize rows := by
   unfold witnessSerializedSize rowsSize
   rw [List.length_map, prefixSize_eq (by omega), List.map_map]
@@ -56,7 +56,7 @@ theorem witnessSize (few : rows.length ≤ 2048) (short : ∀ row ∈ rows, row.
   exact congrArg (· + row.bytes.length) (prefixSize_eq (by omega))
 
 /-- The witness is less than four gigabytes. -/
-theorem witness_lt (few : rows.length ≤ 2048) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
+theorem witness_lt (few : rows.length ≤ 2304) (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
     witnessSerializedSize (rows.map StackRow.bytes) < 2 ^ 32 := by
   rw [witnessSize few short]
   have each : ∀ x ∈ rows.map (fun row => prefixSize row.bytes.length + row.bytes.length),

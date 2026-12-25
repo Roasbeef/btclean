@@ -156,7 +156,7 @@ the call left. -/
 theorem tapAfter {returned : Bool} {code op : Nat} {v : State} {post : State → Prop}
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) v.mem n old room last out cap
-      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1000)
+      (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
     (pc : v.pc = evalEntry + 7352) (hold : EvalHold E v.regs) (r20 : v.regs 20 = third)
     (answer : v.regs 10 = if returned then 1 else 0)
     (named : op = 0xac ∨ op = 0xad) (opcode : readLE v.mem (E.sp + 204#64) 4 = word op)

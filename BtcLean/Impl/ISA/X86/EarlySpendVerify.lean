@@ -17,7 +17,7 @@ import BtcLean.Impl.ISA.X86.WitnessEarly
     of any version.
   * `verifyEarly`: so it has for every spend that does not follow the Taproot
     rules.
-  * The proof covers a P2WSH spend if its witness has at most 1001 items. The
+  * The proof covers a P2WSH spend if its witness has at most 1101 items. The
     only other spends left out are those for which the reference stops at a
     number that is too long.
 -/

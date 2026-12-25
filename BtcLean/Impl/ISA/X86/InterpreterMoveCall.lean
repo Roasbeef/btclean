@@ -222,7 +222,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
     (h : Stage H S base start E mine k two n old room last out cap rows
       ((array, 24 * grown rows.length) :: (scriptBlocks a c ++ temp)))
     (headers : RowsAt two array (rows ++ [⟨a, c, bytes⟩])) (place : Upper (o, 24))
-    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1024)
+    (short : bytes.length ≤ 520) (full : rows.length = cap) (few : rows.length ≤ 1152)
     (nonnull : array ≠ 0) (df : u.directionFlag = false)
     (saved : Slots two E.sp (moveSaved g E.guard back)) (zero : readLE two (E.sp + o) 8 = 0)
     (same : UpperKept E (o, 24) m two)
@@ -240,7 +240,7 @@ private theorem Stage.moveSwap {array : Word} {two : Memory} (numeric : Numeric 
   have writeVec : UserSpan p.writable E.vec 24 :=
     span_part fixed.ses.write fixed.inside (by decide : 24 < 2 ^ 47)
   have free' := growLower_free g E.guard back
-  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 2048 := by unfold grown; omega
+  have big : rows.length < grown rows.length ∧ grown rows.length ≤ 2304 := by unfold grown; omega
   have null : rows.length = 0 ↔ out = 0 := by rw [full]; exact h.stack.null
   -- the final step from the memory `two`
   have finish (w : State) (keep : H.Keeps ((E.vec, 24) :: (scriptBlocks out (24 * cap) ++
@@ -352,7 +352,7 @@ private theorem Stage.moveGrow (numeric : Numeric p H S base)
       (scriptBlocks a c ++ temp)) (v : ByteVector u.mem (E.sp + o) a c bytes)
     (place : Upper (o, 24)) (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
     (short : bytes.length ≤ 520)
-    (full : rows.length = cap) (few : rows.length ≤ 1024)
+    (full : rows.length = cap) (few : rows.length ≤ 1152)
     (pc : u.pc = coreAMD64StackMoveBase + 128) (tls : u.fsBase = fs)
     (top : u.regs 4 = E.sp + 18446744073709551520#64) (df : u.directionFlag = false)
     (three : u.regs 3 = nextPlace out rows) (five : u.regs 5 = E.sp + o) (seven : u.regs 7 = E.vec)
@@ -506,7 +506,7 @@ theorem Stage.moveCall (numeric : Numeric p H S base) (fixed : EvalFixed p H lib
     (free : ∀ z ∈ stageSlots, SlotsApart (o, 24) z)
     (call : Calling E.sp fs g m coreAMD64StackMoveBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (at_ : u.regs 7 = E.vec) (from_ : u.regs 6 = E.sp + o)
-    (few : rows.length ≤ 1024) (short : bytes.length ≤ 520)
+    (few : rows.length ≤ 1152) (short : bytes.length ≤ 520)
     (next : ∀ w out' cap', CallSite E.sp fs g back w → readLE w.mem (E.sp + o) 8 = 0 →
       UpperKept E (o, 24) u.mem w.mem →
       Stage H S base start E mine k w.mem n old room last out' cap' (rows ++ [⟨a, c, bytes⟩]) temp →
