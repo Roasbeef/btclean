@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
@@ -46,6 +47,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
   else if type = btcdAMD64ParsedSigTypeBase then 32
+  else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
   else 24
@@ -75,8 +77,13 @@ def skip (top sp : Word) : Nat :=
 def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
   if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
 
-/-- The reply to a call. The runtime appends one entry of 24 bytes to a list of
-two entries, and it doubles its capacity. -/
+/-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
+def fetchAt : Word := 0x300000
+
+/-- The reply to a call. For a longer array of bytes the runtime copies the old
+bytes, and the new array has no more room than requested. It appends one entry of 24
+bytes to a list of two entries, and it doubles its capacity. The object of the fetcher is the
+output record that its method returns. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -106,13 +113,17 @@ def next (A : GoBump writerAssert) (s : State) : State :=
   else if s.pc = btcdAMD64ErrorsAsBase then
     ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 m
   else if s.pc = btcdAMD64GrowSliceBase then
-    ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
+    if s.regs 6 = btcdAMD64ByteTypeBase then
+      new (s.regs 3).toNat fun i =>
+        if i < (s.regs 3 - s.regs 7).toNat then m (s.regs 0 + word i) else 0
+    else ret s (A.top m) 3 4 (A.take m 96 fun i => m (s.regs 0 + word i))
   else if s.pc = btcdAMD64ConcatString2Base then
     let left := (s.regs 1).toNat
     new (left + (s.regs 6).toNat) fun i =>
       if i < left then m (s.regs 3 + word i) else m (s.regs 7 + word (i - left))
   else if s.pc = btcdAMD64Hash160Base then
     ret s 0 0 0 (lay m (s.regs 4 + 8) (Hash160.hash160 (arg 0 3)))
+  else if s.pc = fetchAt then ret s (s.regs 0) 0 0 m
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

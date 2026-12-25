@@ -15,7 +15,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
-open BtcLean.Impl.ISA.X86.Interpreter (EvalCall EvalSpend)
+open BtcLean.Impl.ISA.X86.Interpreter (EvalCall EvalSpend TimelockMethods)
 open BtcLean.Script (SpendContext)
 
 /-- The arguments describe one input of a transaction. -/
@@ -32,6 +32,8 @@ structure VerifySpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (b
   entryOwn : H.Owned base table 8
   /-- It is not on the stack. -/
   entryAway : Apart S (table, 8)
+  /-- The two methods for timelocks are Core's. -/
+  timelocks : TimelockMethods p H S base table
   /-- The flags in Core's encoding. -/
   flagsArg : R.flags = Eval.Consensus.argument flags
 
@@ -42,7 +44,7 @@ variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory}
 theorem VerifySpend.eval (h : VerifySpend p H S base R table tx cache ctx flags)
     (checker : E.checker = R.checker) (same : E.flags = R.flags) (version : E.version = 0) :
     EvalSpend p H S base E table tx cache ctx flags .base :=
-  ⟨checker ▸ h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, same.trans h.flagsArg,
-    .inl rfl, version⟩
+  ⟨checker ▸ h.spend, h.entry, h.entryRead, h.entryOwn, h.entryAway, h.timelocks,
+    same.trans h.flagsArg, .inl rfl, version⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash

@@ -73,7 +73,7 @@ theorem Env.widen (env : Env p lib H depth I start e fee v raw i)
     types := fun k => (env.types k).widen frame
     makes := env.makes
     sha := env.sha
-    wire := env.wire
+    wire := env.wire.widen (fun _ => .inl) fun x mem => frame.same x mem
     nested := env.nested
     driver := fun t mem => (env.driver t mem).widen frame
     tables := fun t mem => (env.tables t mem).widen frame
@@ -85,6 +85,7 @@ theorem Env.widen (env : Env p lib H depth I start e fee v raw i)
         rw [BitVec.add_assoc]
         exact (env.tx.output j lt).field 16 8 (by decide))]
       exact env.short j lt
+    full := env.full.kept same env.tx
     lined := Legacy.aligned_after same env.tx env.lined
     index := ⟨env.index.1, by rw [countIn]; exact env.index.2⟩
     hashes := ⟨env.hashes.1, env.hashes.2.mono fun _ => .inl⟩

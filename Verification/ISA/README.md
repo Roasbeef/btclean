@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 708
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 741
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2994,17 +2994,6 @@ trampoline on RV64. The module also binds `opcodeCheckSigVerify` and
 `abstractVerify`. Core runs these opcodes inside EvalScript and needs no
 new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
 
-[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
-`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
-program the function calls `payToPubKeyHashScript`, which builds the
-script in a stack buffer with `runtime.growsliceBuf` and moves it to the
-heap with `runtime.moveSliceNoScan`. The module also binds
-`fetchInputPrevOut`, the lookup of the spent output in the constructor.
-Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
-
-[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
-`opcodeCheckSigAdd` on both btcd targets.
-
 [StackOpcodeImages](../../BtcLean/Impl/ISA/StackOpcodeImages.lean) binds
 the stack methods `OverN`, `RotN`, `SwapN`, `RollN` and `Tuck` and the
 opcode functions for TOALTSTACK, FROMALTSTACK, IFDUP, PICK, ROLL and SIZE
@@ -3018,6 +3007,17 @@ OP_ELSE and OP_ENDIF is in `dispatchOpcode`. On RV64 it reaches
 `runtime.concatstring4` through the first of two linker trampolines. The open
 conditionals are a slice of `int`, and the generator checks its descriptor.
 Replay with `lake build BtcLean.Impl.ISA.ConditionalImages`.
+
+[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
+`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
+program the function calls `payToPubKeyHashScript`, which builds the
+script in a stack buffer with `runtime.growsliceBuf` and moves it to the
+heap with `runtime.moveSliceNoScan`. The module also binds
+`fetchInputPrevOut`, the lookup of the spent output in the constructor.
+Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
+
+[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
+`opcodeCheckSigAdd` on both btcd targets.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
@@ -3077,6 +3077,35 @@ path. Its `SignatureHash` in
 [CoreSignatureImages](../../BtcLean/Impl/ISA/CoreSignatureImages.lean)
 serves both the legacy and the version-zero digest.
 Replay with `lake build BtcLean.Impl.ISA.SegwitImages`.
+
+[WireImages](../../BtcLean/Impl/ISA/WireImages.lean) binds the deferred
+functions of `WriteVarBytes` and `WriteTxOut` in both btcd executables.
+Each one offers the eight-byte buffer of its writer to the channel
+`binarySerializer`. The writers themselves are in `SegwitImages`, and the
+functions that they call are in `LegacySerializerImages`. Core needs no
+new image. Replay with `lake build BtcLean.Impl.ISA.WireImages`.
+
+Both writers are proved from entry to return, in
+[RV64/WireLinked](../../BtcLean/Impl/ISA/RV64/WireLinked.lean) and
+[X86/WireLinked](../../BtcLean/Impl/ISA/X86/WireLinked.lean). They get
+their buffer from the pool or from the allocator, append the serialization
+of their argument to the SHA-256 digest and give the buffer back. The
+BIP143 hash and the BIP341 hash for SINGLE take these facts through
+`WireRuns`. A caller still assumes contracts for the Go runtime and for the
+SHA-256 digest. `SegwitHash.Tools.linked` puts the linked writers into the
+BIP143 hash. The annex of a Taproot input goes to a `bytes.Buffer`, and that
+call of `WriteVarBytes` is still a contract.
+
+[FinalDataImages](../../BtcLean/Impl/ISA/FinalDataImages.lean) binds
+`finalOpcodeData`, which returns the redeem script of a P2SH input to
+`buildWitnessProgram`. It calls only `ScriptTokenizer.Next`,
+`runtime.morestack_noctxt` and, for a script version other than zero,
+`runtime.convT`. `canonicalDataPushScript` returns the canonical push of the
+redeem script. For 2 to 75 bytes it calls only `runtime.newobject`,
+`runtime.growslice`, `runtime.memmove` and `runtime.morestack_noctxt`. For
+other lengths it calls `ScriptBuilder`, which has no image. Core needs no new
+image.
+Replay with `lake build BtcLean.Impl.ISA.FinalDataImages`.
 
 [TaprootImages](../../BtcLean/Impl/ISA/TaprootImages.lean) binds
 `calcTaprootSignatureHashRaw`, its digest extensions, the key and

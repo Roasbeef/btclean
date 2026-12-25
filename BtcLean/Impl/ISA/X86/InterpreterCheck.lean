@@ -5,9 +5,10 @@ import BtcLean.Impl.ISA.X86.InterpreterCheckPush
   # CHECKSIG on x86-64
 
   Checked claims:
-  * `checkOpcode`: CHECKSIG replaces the signature and the key by the
-    reference answer. If the reference rejects the encoding, the script
-    fails with the same status. It uses at most 22 requests.
+  * `checkOperands`: CHECKSIG and CHECKSIGVERIFY replace the signature and
+    the key by the reference answer. If the reference rejects the encoding,
+    the script fails with the same status. They use at most 22 requests.
+  * `checkOpcode`: CHECKSIG has no further step.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -29,7 +30,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {row second : StackRow} {u : State} {post : State → Prop}
   {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion} {bit : Bool}
-  {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {op : Word}
 
 /-- What follows CHECKSIG for each reference answer. -/
 def Answering (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
@@ -39,6 +40,19 @@ def Answering (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : Stat
   | .ok bit => Going p H lib post S base start fs E mine k n (encodeBool bit :: rest)
   | .error _ => Failing p H lib post S base start fs E mine k 23
 
+/-- The answer is on the stack and in R14, and the code looks at the opcode
+again. -/
+def Answered (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
+    (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
+    (mine : List (Word × Nat)) (k n : Nat) (op : Word) (rest : List (List UInt8)) :
+    Except Script.ScriptError Bool → Prop
+  | .ok bit => ∀ v old room last out cap rows ptr, EvalSite fs E (evalEntry + 13999) v →
+      v.regs 14 = (if bit then 1#64 else 0#64) → readLE v.mem (E.sp + 180#64) 4 = op →
+      stackItems rows = rest →
+      Stage H S base start E mine k v.mem n old room last out cap
+        (rows ++ [⟨ptr, answerSize bit, encodeBool bit⟩]) [] → Served p lib post v
+  | .error _ => Failing p H lib post S base start fs E mine k 23
+
 /-- Both operands are removed, and the answer is pushed. -/
 private theorem checkRemove (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start fs E)
@@ -46,8 +60,8 @@ private theorem checkRemove (answers : Answers p H S base)
       (rows ++ [second] ++ [row]) [])
     (site : EvalSite fs E (evalEntry + 13719) u)
     (answer : readLE u.mem (E.sp + 178#64) 1 = if bit then 1#64 else 0#64)
-    (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xac)
-    (next : Going p H lib post S base start fs E mine k n (encodeBool bit :: stackItems rows)) :
+    (opcode : readLE u.mem (E.sp + 180#64) 4 = op)
+    (next : Answered p H lib post S base start fs E mine k n op (stackItems rows) (.ok bit)) :
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses (by decide)
   have readVec : UserSpan p.readable E.vec 24 :=
@@ -64,24 +78,16 @@ private theorem checkRemove (answers : Answers p H S base)
   have pushed (v : State) (site : EvalSite fs E (evalEntry + 13834) v)
       (at_ : v.regs 3 = nextPlace out rows)
       (byte : readLE v.mem (E.sp + 178#64) 1 = if bit then 1#64 else 0#64)
-      (code : readLE v.mem (E.sp + 180#64) 4 = word 0xac)
+      (code : readLE v.mem (E.sp + 180#64) 4 = op)
       (stage : Stage H S base start E mine (k + 1) v.mem n old room last out cap rows []) :
-      Served p lib post v := by
-    refine checkAnswered (bit := bit) answers fixed stage some site at_ byte code
-      fun z ptr siteZ codeZ stageZ => ?_
-    have linked := fixed.linked.work fixed.ses stageZ.work
-    obtain ⟨pc, r, f, m, fsV⟩ := z
-    obtain ⟨pcE, top, frame, script, tls, df⟩ := siteZ
-    dsimp only at *
-    subst pcE tls
-    obtain ⟨-, t, path, pcT, tlsT, regs, same⟩ := checkEnd (f := f) (fs := fsV) linked room' frame
-      codeZ
-    exact .code path (next t old room last out cap _ ⟨pcT, regs ▸ top, regs ▸ frame,
-      regs ▸ script, tlsT, path.direction.trans df⟩ stackItems_snoc (same.symm ▸ stageZ))
+      Served p lib post v :=
+    checkAnswered (bit := bit) answers fixed stage some site at_ byte code
+      fun z ptr siteZ answerZ codeZ stageZ =>
+        next z old room last out cap rows ptr siteZ answerZ codeZ rfl stageZ
   have removed (v : State) (site : EvalSite fs E (evalEntry + 13785) v)
       (at_ : v.regs 0 = nextPlace out rows + 24#64) (from_ : v.regs 1 = out)
       (byte : readLE v.mem (E.sp + 178#64) 1 = if bit then 1#64 else 0#64)
-      (code : readLE v.mem (E.sp + 180#64) 4 = word 0xac)
+      (code : readLE v.mem (E.sp + 180#64) 4 = op)
       (stage : Stage H S base start E mine (k + 1) v.mem n old room last out cap
         (rows ++ [second]) []) : Served p lib post v := by
     have linked := fixed.linked.work fixed.ses stage.work
@@ -160,8 +166,9 @@ private theorem checkRemove (answers : Answers p H S base)
       (same.symm ▸ (keptM 178#64 1 (by decide)).trans answer)
       (same.symm ▸ (keptM 180#64 4 (by decide)).trans opcode) (same.symm ▸ stageZ))
 
-/-- The CHECKSIG handler from its first instruction to the end of the opcode. -/
-theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
+/-- The handler of CHECKSIG and CHECKSIGVERIFY from its first instruction to
+the answer. -/
+theorem checkOperands (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
@@ -169,8 +176,8 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) [])
     (site : EvalSite fs E (evalEntry + 3420) u)
-    (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xac)
-    (next : Answering p H lib post S base start fs E mine k n (stackItems rows)
+    (opcode : readLE u.mem (E.sp + 180#64) 4 = op)
+    (next : Answered p H lib post S base start fs E mine k n op (stackItems rows)
       (Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes)) :
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses (by decide)
@@ -204,7 +211,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     rw [call.mem, show E.sp - 32#64 - 8 = E.sp + 18446744073709551576#64 by bv_omega]
     exact storeLE_changes
   have stage := staged.changes fixed link (by decide) (by decide)
-  have code : readLE w.mem (E.sp + 180#64) 4 = word 0xac := by
+  have code : readLE w.mem (E.sp + 180#64) 4 = op := by
     refine (link.read (Clear.apart (r := (E.sp + 180#64, 4)) (List.forall_mem_singleton.mpr
       (SlotsApart.spots (r := (18446744073709551576#64, 8)) (s := (180#64, 4))
         (by decide))))).trans ?_
@@ -229,7 +236,7 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     (keptV.2.1.trans frame) bit full alt altEnd
   have dfZ := pathZ.direction.trans dfV
   refine .code pathZ ?_
-  unfold Answering at next
+  unfold Answered at next
   split at next
   · rename_i ok eq
     obtain ⟨rfl, byte⟩ := good ok eq
@@ -245,5 +252,34 @@ theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
     exact next z n old room last out cap _ ⟨pcZ, topZ, frameZ,
       scriptZ.trans (keptV.2.2.1.trans script), tlsZ, dfZ⟩ r13 r15 r14 (same.symm ▸ status)
       (same.symm ▸ stageV.fewer (j := 1))
+
+/-- The CHECKSIG handler from its first instruction to the end of the opcode. -/
+theorem checkOpcode (sha : lib.Covers (CoreSha.library p))
+    (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
+    (answers : Answers p H S base) (fixed : EvalFixed p H lib S base start fs E)
+    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (within : E.separator ≤ E.code.length)
+    (h : Stage H S base start E mine (k + 22) u.mem n old room last out cap
+      (rows ++ [second] ++ [row]) [])
+    (site : EvalSite fs E (evalEntry + 3420) u)
+    (opcode : readLE u.mem (E.sp + 180#64) 4 = word 0xac)
+    (next : Answering p H lib post S base start fs E mine k n (stackItems rows)
+      (Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes)) :
+    Served p lib post u := by
+  refine checkOperands sha secp faithful answers fixed spend within h site opcode ?_
+  cases answer : Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes with
+  | error e =>
+    rw [answer] at next
+    exact next
+  | ok bit =>
+    rw [answer] at next
+    intro v old room last out cap rows ptr site _ code items stage
+    have linked := fixed.linked.work fixed.ses stage.work
+    have room' := fixed.frame.room fixed.ses (by decide)
+    obtain ⟨-, t, path, pcT, tlsT, regs, same⟩ :=
+      site.arrives (checkEnd linked room' site.frame code)
+    exact .code path (next t old room last out cap _ ⟨pcT, regs ▸ site.top, regs ▸ site.frame,
+      regs ▸ site.script, tlsT, path.direction.trans site.direction⟩
+      (by rw [stackItems_snoc, items]) (same.symm ▸ stage))
 
 end BtcLean.Impl.ISA.X86.Interpreter

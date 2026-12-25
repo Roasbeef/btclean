@@ -11,6 +11,7 @@ namespace BtcLean.Impl.ISA.X86.Interpreter
 
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.RV64 (Permissions)
 
 /-- The linked entry of EvalScript. -/
 abbrev evalEntry : Word := coreAMD64EvalScriptBase
@@ -37,5 +38,12 @@ theorem EvalSite.back (site : CallSite E.sp fs g pc v) (frame : g 5 = E.sp + 184
     (script : g 12 = E.script) : EvalSite fs E pc v :=
   ⟨site.pc, site.top, (site.kept 5 (by simp [calleeSaved])).trans frame,
     (site.kept 12 (by simp [calleeSaved])).trans script, site.tls, site.direction⟩
+
+/-- The steps of the code start at the site. -/
+theorem EvalSite.arrives {p : Permissions} {P : State → Prop} (site : EvalSite fs E pc v)
+    (run : CheckedArrives p ⟨pc, v.regs, v.flags, v.mem, fs⟩ P) : CheckedArrives p v P := by
+  obtain ⟨pc', r, f, m, fs'⟩ := v
+  obtain ⟨rfl, -, -, -, rfl, -⟩ := site
+  exact run
 
 end BtcLean.Impl.ISA.X86.Interpreter

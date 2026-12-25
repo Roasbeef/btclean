@@ -1,8 +1,9 @@
 import BtcLean.Impl.ISA.RV64.SegwitOutput
 import BtcLean.Impl.ISA.RV64.SegwitRequests
 import BtcLean.Impl.ISA.RV64.SegwitStage
-import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.RV64.WireRuns
 import BtcLean.Impl.ISA.SegwitModes
+import BtcLean.Impl.ISA.Spend.BodyFull
 
 /-!
   # The surroundings of the btcd BIP143 serializer on RV64
@@ -20,7 +21,7 @@ namespace BtcLean.Impl.ISA.RV64.Segwit
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Spend (TxRead.Spans TxRead.Aligned TxRead.count TxRead.entry)
+open BtcLean.Impl.ISA.Spend (TxRead.Spans TxRead.Full TxRead.Aligned TxRead.count TxRead.entry)
 open BtcLean.Impl.ISA.Segwit
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -43,8 +44,8 @@ structure Env (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I : 
   makes : GoType.Makes p lib H e
   /-- The digest serves its calls. -/
   sha : ShaCalls p lib H e fee
-  /-- The wire writers serve their calls. -/
-  wire : WireCalls p lib H e fee
+  /-- Every run of a wire writer appends the bytes of its argument. -/
+  wire : WireRuns p lib H e fee I start
   /-- The stack has room for the callees, also below DoubleHashRaw and the
   closure for one output. -/
   nested : e + 144 ≤ depth
@@ -59,6 +60,8 @@ structure Env (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat) (I : 
   /-- Its locking scripts leave room for a length prefix. -/
   short : ∀ j < TxRead.count start (v.tx + 32),
     TxRead.count start (TxRead.entry start (v.tx + 32) j + 8) < 2 ^ 60
+  /-- Their capacities are sufficient. -/
+  full : TxRead.Full start v.tx
   /-- Its parts are aligned. -/
   lined : TxRead.Aligned start v.tx
   /-- The index names an input. -/

@@ -113,7 +113,7 @@ private theorem absorb (h : Digest (here + 1446) fields cost msg [] s)
       Served p lib post t) : Served p lib post s := by
   refine .block (passOutput h env) fun t ⟨ht, tm, t1, t10, t11, t12, t13, t14⟩ => ?_
   replace t14 := t14.trans arg
-  have short := env.inputs.single one lt
+  obtain ⟨short, full⟩ := env.inputs.single one lt
   have frame := ht.ready.locals.frame
   have stack := ht.ready.stack
   have record := env.inputs.tx.output i lt
@@ -124,10 +124,13 @@ private theorem absorb (h : Digest (here + 1446) fields cost msg [] s)
     (TxRead.count start (outRow start v i + 8)) at lock
   change (outRow start v i).toNat % 8 = 0 at align
   change TxRead.count start (outRow start v i + 8) < 2 ^ 59 at short
+  change _ ≤ (readLE start (outRow start v i + 24) 8).toNat at full
   have out : TxRead.output t.mem (outRow start v i) = TxRead.output start (outRow start v i) :=
     TxRead.output_kept (fun x h => frame.same x h.2) record lock
   have ptrAt : readLE t.mem (outRow start v i + 8) 8 = readLE start (outRow start v i + 8) 8 :=
     frame.read ((record.field 8 8 (by decide)).mono fun _ h => h.2)
+  have capAt : readLE t.mem (outRow start v i + 24) 8 = readLE start (outRow start v i + 24) 8 :=
+    frame.read ((record.field 24 8 (by decide)).mono fun _ h => h.2)
   have lenAt : TxRead.count t.mem (outRow start v i + 8) =
       TxRead.count start (outRow start v i + 8) := by
     rw [TxRead.count, TxRead.count, BitVec.add_assoc]
@@ -138,9 +141,10 @@ private theorem absorb (h : Digest (here + 1446) fields cost msg [] s)
       Source p H ⟨sp, e, 40⟩ t.mem b n :=
     (Source.input frame (span.mono fun _ h => h.1) (span.mono fun _ h => h.2)).enter frame env.deep
       (by decide : 40 ≤ 280)
-  refine (env.wire.output I start [] t (ht.enter (code := btcdRV64WriteTxOut)
+  refine (env.wire.output I start [] t (fun _ => id) (fun _ _ => rfl)
+    (ht.enter (code := btcdRV64WriteTxOut)
     (env.texts _ (by simp [texts])) env.deep (by decide) t1 (by decide)) (by rwa [t10, tm]) ?_ ?_
-    t12 t13 (by rw [t14]; exact align) ?_ ?_ ?_ ?_ (ht.room room)).run
+    t12 t13 (by rw [t14]; exact align) ?_ ?_ ?_ ?_ ?_ (ht.room room)).bind
     fun u ⟨ret, err, stream, effect⟩ => next u ?_ err
   · rw [stack, t11]
     exact ht.sink.enter frame env.deep (by decide : 40 ≤ 280)
@@ -158,6 +162,8 @@ private theorem absorb (h : Digest (here + 1446) fields cost msg [] s)
     exact source lock
   · rw [t11, t14, ptrAt, lenAt]
     exact clear lock
+  · rw [t14, capAt, lenAt]
+    exact full
   rw [t11, t14, out] at stream
   rw [t11, stack] at effect
   exact ht.step (rs := [(8, 32)]) effect stream (of_decide_eq_true rfl) (by decide) (by decide)
@@ -225,7 +231,7 @@ theorem Stage.single (h : At (here + 974) plain cost size msg s)
   refine ht.lookup env lt (by omega) fun t ht table arg => ?_
   refine absorb ht env one lt table arg (by omega) fun t ht none => ?_
   refine squeeze ht env none short ?_ small (by omega) fun t ht => next (fun _ => lt) t ?_
-  · exact output_small ((env.inputs.single one lt).trans (by decide))
+  · exact output_small ((env.inputs.single one lt).1.trans (by decide))
   rw [singlePart, ite_eq_left one]
   exact ht.relax (fun _ => id) (by omega) (by omega)
 

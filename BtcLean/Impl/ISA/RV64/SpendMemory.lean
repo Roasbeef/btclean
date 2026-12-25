@@ -1,14 +1,14 @@
+import BtcLean.Impl.ISA.LegacyCheckImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PinnedMemory
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.SpendWit
-import BtcLean.Impl.ISA.ProgramImages
-import BtcLean.Impl.ISA.SegwitImages
-import BtcLean.Impl.ISA.LegacyCheckImages
-import BtcLean.Impl.ISA.MultisigImages
-import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.TokenizerTables
 
 /-!
@@ -144,6 +144,7 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TaprootVerifierTypeBase, btcdRV64TaprootVerifierType),
     (btcdRV64Bytes8TypeBase, btcdRV64Bytes8Type),
     (btcdRV64Bytes4TypeBase, btcdRV64Bytes4Type),
+    (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 

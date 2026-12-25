@@ -26,7 +26,7 @@ theorem Services.redeem_services {p : Permissions} {A : GoBump writerAssert}
   have old := (spends (depth := d) (fee := 32) u).grows I start s e h1 h2 h3 type h5 h6 h7 h8
   refine Library.over_pass ?_ (Library.over_pass (no_reply e.run.pc (by decide)) old)
   unfold loopReply programReply
-  rw [e.run.pc, type]
+  rw [no_taproot (by rw [e.run.pc]; decide), e.run.pc, type]
   rfl
 
 /-- The contract holds for the guarded view of the heap. -/

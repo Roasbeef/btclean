@@ -120,18 +120,18 @@ theorem script_native (r : Room ledge items) (base : 0x4058 ≤ a.toNat)
   exact ((stored_same (here.2 j lt).2).trans (laden_same r (by omega) (.inr (by omega)))).trans
     (ite_eq_left (by omega))
 
-/-- With the witness, the memory still holds the transaction. -/
-theorem posted_native (l : Fits body i input [] pk) (r : Room ledge items) :
-    Spans (Seen permissions Stored) (laden body i input pk items) 0x2000 ∧
-      Sized (laden body i input pk items) 0x2000 ∧
-      Aligned (laden body i input pk items) 0x2000 ∧
-      Spend.TxRead.body (laden body i input pk items) 0x2000 = body ∧
-      count (laden body i input pk items) (0x2000 + 8) = body.inputs.val.length ∧
-        Spend.TxRead.entry (laden body i input pk items) (0x2000 + 8) i = 0x4000 := by
+/-- A memory that differs from the first one only in the slice of the witness, or above the
+transaction, still holds the transaction. -/
+theorem posted_below (l : Fits body i input [] pk) (same : ∀ x : Word, x.toNat < 0x4000000 →
+      (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) → m x = start body i input [] pk x) :
+    Spans (Seen permissions Stored) m 0x2000 ∧ Sized m 0x2000 ∧ Aligned m 0x2000 ∧
+      Spend.TxRead.body m 0x2000 = body ∧
+      count m (0x2000 + 8) = body.inputs.val.length ∧
+        Spend.TxRead.entry m (0x2000 + 8) i = 0x4000 := by
   classical
-  let m : Memory := fun x =>
-    if Slice x.toNat then start body i input [] pk x else laden body i input pk items x
-  have load : Loader m body i input [] pk segments := { l with
+  let first : Memory := fun x =>
+    if Slice x.toNat then start body i input [] pk x else m x
+  have load : Loader first body i input [] pk segments := { l with
     kept := fun x h => by
       refine Eq.trans ?_ (l.kept x h)
       change (if _ then _ else _) = _
@@ -140,18 +140,28 @@ theorem posted_native (l : Fits body i input [] pk) (r : Room ledge items) :
       rename_i away
       unfold Spend.TxFixture.Region at h
       unfold Slice at away
-      exact laden_same r (by omega) (by omega) }
-  have seen : BodyAt m 0x2000 i body := load.complete
+      exact same x (by omega) (by omega) }
+  have seen : BodyAt first 0x2000 i body := load.complete
   have small : (body.inputs.val[i]'seen.valid).scriptSig.code.val.length ≤ 10000 := by
     rw [(List.getElem?_eq_some_iff.mp l.selected).choose_spec, l.script]
     exact Nat.zero_le _
-  obtain ⟨spans, lined, full, same, rest⟩ := seen.sliced (P := Seen permissions Stored)
-    (heap := laden body i input pk items) small (fun x away => (ite_eq_right away).symm)
+  obtain ⟨spans, lined, full, eq, rest⟩ := seen.sliced (P := Seen permissions Stored)
+    (heap := m) small (fun x away => (ite_eq_right away).symm)
     (by unfold Misses; decide) (by decide) (Low.stored (.inl (by decide))) fun x h => by
       unfold Held at h
       have here : Low x 1 := by unfold Low; omega
       simpa using here.stored.2 0 (by decide)
-  exact ⟨spans, ⟨full, by rw [same]; exact l.bounds.short⟩, lined, same, rest⟩
+  exact ⟨spans, ⟨full, by rw [eq]; exact l.bounds.short⟩, lined, eq, rest⟩
+
+/-- With the witness, the memory still holds the transaction. -/
+theorem posted_native (l : Fits body i input [] pk) (r : Room ledge items) :
+    Spans (Seen permissions Stored) (laden body i input pk items) 0x2000 ∧
+      Sized (laden body i input pk items) 0x2000 ∧
+      Aligned (laden body i input pk items) 0x2000 ∧
+      Spend.TxRead.body (laden body i input pk items) 0x2000 = body ∧
+      count (laden body i input pk items) (0x2000 + 8) = body.inputs.val.length ∧
+        Spend.TxRead.entry (laden body i input pk items) (0x2000 + 8) i = 0x4000 :=
+  posted_below l fun _ low away => laden_same r (by omega) away
 
 /-- An engine that holds the eight header words of a stored transaction holds the
 transaction. -/

@@ -40,7 +40,8 @@ theorem Tools.widen (h : Tools p lib H depth I start e fee most) (f : GoFrame p 
   { h with
     texts := fun t mem => (h.texts t mem).widen f
     constants := fun t mem => (h.constants t mem).widen f
-    types := fun k => (h.types k).widen f }
+    types := fun k => (h.types k).widen f
+    wire := h.wire.widen (fun _ => .inl) f.same }
 
 /-- The heap that one call takes. -/
 def totalCost (H : GoHeap) (fee price : Nat) (cs : Choices) : Nat :=
