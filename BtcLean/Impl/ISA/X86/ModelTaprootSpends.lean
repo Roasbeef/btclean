@@ -195,7 +195,8 @@ private theorem budget (l : List Multisig.Item) :
   have cost : annexCost heap limit * (annexChoice 0
       (annex? (l.map Multisig.Item.bytes).reverse)).length ≤ annexCost heap limit :=
     (Nat.mul_le_mul_left _ few).trans (Nat.mul_one _).le
-  unfold keyBudget keyCost spendCost buildCost parseCost verifyCost totalCost bodyCost
+  unfold keyBudget WitnessTap.tapBudget keyCost spendCost buildCost parseCost verifyCost
+  unfold totalCost bodyCost
   unfold annexCost at cost ⊢
   unfold limit at *
   omega

@@ -47,12 +47,12 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m : Memo
   marked : t.regs 0 = 0 → readLE t.mem (o + 64) 1 = 1
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {g sp link vm wit o : Word} {d depth e fee most : Nat} {t : State} {m : Memory}
+  {g sp link vm wit cap o : Word} {d depth e fee most : Nat} {t : State} {m : Memory}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8}
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
-theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
+theorem checkRun (h : Filled p H sp g d I vm o wit cap link 1 m t)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (spendCode : Linked p I m (spend, btcdAMD64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth I m e fee most) (deep : 16 ≤ e ∧ e + 720 ≤ d)
@@ -86,7 +86,7 @@ theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
   have row0 := row 0 (by decide)
   rw [show wit + word 0 = wit from BitVec.add_zero _] at row0
   have start : InVerify p H sp g d (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) t.mem t.mem
-      (Runs (verify + 3814) sp g) (keeping link vm) 0 t :=
+      (Runs (verify + 2757) sp g) (keeping link vm) 0 t :=
     ⟨h.run, h.frame, .refl, by
       intro q mem
       simp only [keeping, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -95,8 +95,12 @@ theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
       intro q mem
       simp only [keeping, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl <;> dsimp only <;> omega, h.cached⟩
-  refine .block (callRun user (move code) start (by omega) own.read (rows.mono fun _ h => h.1)
-    h.args.1 h.args.2) fun u ⟨hu, regs⟩ => ?_
+  refine .block (from_pc h.run.pc (oneRun ((move code).now h.frame) code.1 h.args.2.1))
+    fun v ⟨vpc, vk, v9, v13, same⟩ => ?_
+  have hv := start.goto (h.run.next vpc vk) same
+  refine .block (callRun user (move code) hv (by omega) own.read (rows.mono fun _ h => h.1)
+    (v9.trans h.args.1) (v13.trans h.args.2.2)) fun u ⟨hu, regs⟩ => ?_
+  rw [same] at hu regs
   have sameU : ∀ x, (I x ∨ Inner vm 440 x) ∨ Inner o 72 x → u.mem x = t.mem x :=
     hu.locals.frame.same
   have argsU : KeySpend p (fun x => (I x ∨ Inner vm 440 x) ∨ Inner o 72 x) u.mem u.regs
