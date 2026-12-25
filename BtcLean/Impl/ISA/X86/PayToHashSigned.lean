@@ -52,7 +52,7 @@ structure Third (p : Permissions) (I : Word → Prop) (vm list : Word) (c : Curs
   /-- It is aligned. -/
   even : (list + 48).toNat % 8 = 0
   /-- It is the slice of the script. -/
-  header : SliceAt m (list + 48) c.data (word c.bytes.length) c.cap
+  header : RV64.NewEngine.SliceAt m (list + 48) c.data (word c.bytes.length) c.cap
   /-- The script is an input. -/
   text : Span I c.data c.bytes.length
 

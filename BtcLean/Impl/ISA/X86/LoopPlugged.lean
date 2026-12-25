@@ -98,7 +98,7 @@ theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
       · have := price 0x9d v m h
         change j.H.charge _ + j.H.charge 24 ≤ F - j.fee
         omega
-    · exact checkSigVerify_runs forms (checkSig_plug needs P witness (by unfold Bare; decide))
-    · exact checkMultiSigVerify_runs forms (checkMultiSig_plug needs P witness (by unfold Bare; decide))
+    · exact checkSigVerify_runs forms (checkSig_plug needs P (by unfold Bare; decide))
+    · exact checkMultiSigVerify_runs forms (checkMultiSig_plug needs P (by unfold Bare; decide))
 
 end BtcLean.Impl.ISA.X86.Loop

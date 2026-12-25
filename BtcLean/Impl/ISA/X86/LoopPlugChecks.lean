@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.X86.CheckSigFollows
 import BtcLean.Impl.ISA.X86.LoopObligations
 import BtcLean.Impl.ISA.X86.LoopPrices
@@ -45,21 +46,19 @@ theorem checks_need (image : ∀ I m, j.extra I m → LoopImage j.p I m)
 
 /-- opcodeCheckSig follows its rule for OP_CHECKSIG and OP_CHECKSIGVERIFY. -/
 theorem checkSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.parse f.sha f.check f.ask
-    f.wire ctx ctx.index) (P : Prices j f)
-    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx) (bare : ¬Bare op) :
+    f.wire ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
     Follows j lib btcdAMD64OpcodeCheckSigBase op (checkSig j.ctx false) :=
   CheckSigLoop.checkSig_follows needs bare
-    (fun kind v m given name => (witness kind).other v m given (name ▸ bare))
+    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare)
     (by have := P.small 0 (by decide); omega) P.checkSig P.witness
 
 /-- opcodeCheckMultiSig follows its rule for OP_CHECKMULTISIG and
 OP_CHECKMULTISIGVERIFY. -/
 theorem checkMultiSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.parse f.sha f.check
-    f.ask f.wire ctx ctx.index) (P : Prices j f)
-    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx) (bare : ¬Bare op) :
+    f.ask f.wire ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
     Follows j lib btcdAMD64OpCheckMultiSigBase op (checkMultiSig j.ctx false) :=
   Multisig.checkMultiSig_follows needs bare
-    (fun kind v m given name => (witness kind).other v m given (name ▸ bare)) P.operands
+    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare) P.operands
     P.checkMultiSig
 
 /-- The other opcodes that read the transaction, and OP_CHECKSIGADD. -/
@@ -90,8 +89,8 @@ theorem checks_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
   simp only [checkSites, List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at site
   rcases site with ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ <;>
     obtain rfl := byte_name name
-  · exact CheckSigLoop.checkSig_runs (checkSig_plug needs P witness (by unfold Bare; decide))
-  · exact Multisig.checkMultiSig_runs (checkMultiSig_plug needs P witness (by unfold Bare; decide))
+  · exact CheckSigLoop.checkSig_runs (checkSig_plug needs P (by unfold Bare; decide))
+  · exact Multisig.checkMultiSig_runs (checkMultiSig_plug needs P (by unfold Bare; decide))
   · exact Timelock.checkLockTimeVerify_runs (time (by simp [loopTexts])) (by omega) (by omega)
   · exact Timelock.checkSequenceVerify_runs (time (by simp [loopTexts])) (by omega) (by omega)
   · exact sigAdd_refuses (by simpa using ecdsa)

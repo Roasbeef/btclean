@@ -1,5 +1,3 @@
-import BtcLean.Impl.ISA.LoopGiven
-import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.LoopWrap
 import BtcLean.Impl.ISA.X86.LoopWitnessGiven
 
@@ -31,23 +29,14 @@ structure WitnessNeeds (j : Job) (lib : Library) (f : Fees) (ctx : SpendContext)
   wires : WireCalls j.p lib j.H f.stack f.wire
   /-- The digest behind the wire writers. -/
   sums : ShaCalls j.p lib j.H f.stack f.wire
-  /-- The script code of a signature opcode is no P2WPKH program. -/
-  running : ∀ need fee v m, Given { j with need, fee } v m → ¬Bare v.op →
-    ¬WitnessScriptCode.KeyHash (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)))
 
 variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F k : Nat} {mark : Word}
-  {v : Visit} {m : Memory} {I : Word → Prop}
+  {m : Memory} {I : Word → Prop}
 
 /-- More heap and more stack do no harm. -/
 theorem WitnessNeeds.raise (h : WitnessNeeds j lib f ctx) :
     WitnessNeeds ((j.pay F).under k) lib f ctx :=
-  ⟨h.image, h.given, h.wires, h.sums, h.running⟩
-
-/-- The script code of a signature opcode is no P2WPKH program. -/
-theorem WitnessNeeds.other (h : WitnessNeeds j lib f ctx) (v : Visit) (m : Memory)
-    (given : Given j v m) (bare : ¬Bare v.op) :
-    ¬WitnessScriptCode.KeyHash (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) :=
-  h.running j.need j.fee v m given bare
+  ⟨h.image, h.given, h.wires, h.sums⟩
 
 /-- What the signature opcodes need in a witness program. -/
 theorem WitnessNeeds.segwit (h : WitnessNeeds j lib f ctx)

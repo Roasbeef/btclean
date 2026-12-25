@@ -32,7 +32,8 @@ structure Prices (j : Job) (f : Fees) : Prop where
   /-- The digest of a hash opcode and what its hash function takes. -/
   digest : j.H.charge 32 + j.H.charge 20 + f.hash ≤ j.fee
   /-- OP_CHECKSIG under the legacy rules. -/
-  checkSig : j.ctx.sigVersion = .base → ∀ (v : Visit) m (key sig : Item), j.extra v.I m → sig.bytes.length ≤ 520 →
+  checkSig : j.ctx.sigVersion = .base → ∀ (v : Visit) m (key sig : Item), j.extra v.I m →
+    sig.bytes.length ≤ 520 →
     OpCheckSig.opcodeCost j.H f.parse f.sha f.check f.ask (entryArgs j key sig) (cursor j v)
       j.ctx.script sig.bytes m ≤ j.fee
   /-- OP_CHECKSIG in the script of a version-zero witness program. -/
