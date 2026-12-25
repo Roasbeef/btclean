@@ -19,14 +19,15 @@ open CoreWitness (programEntry)
 
 set_option maxRecDepth 65536
 
-private def routeRaw := isa_region coreRV64VerifyWitnessProgram 176 238
+private def routeRaw := isa_region coreRV64VerifyWitnessProgram 176 242
 private def itemsRaw := isa_region coreRV64VerifyWitnessProgram 870 144
 private def keyRaw := isa_region coreRV64VerifyWitnessProgram 1014 58
 private def annexRaw := isa_region coreRV64VerifyWitnessProgram 1072 108
 private def commitRaw := isa_region coreRV64VerifyWitnessProgram 1188 354
 private def leafRaw := isa_region coreRV64VerifyWitnessProgram 1542 292
 
-/-- The tests for the version, the size, the wrapping and the flag. -/
+/-- The tests for the version, the size, the wrapping and the flag, and the
+false result of an unknown leaf version. -/
 def routeCode := routeRaw.val
 
 /-- The tests for the number of items, the annex and the control block. -/
