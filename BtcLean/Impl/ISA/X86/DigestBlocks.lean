@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Digest
 
 set_option hygiene false in
 /-- Start a block. -/
-macro "digest_block" : tactic => `(tactic| (
+macro (name := digestBlock) "x86_digest_block" : tactic => `(tactic| (
   have ex := code.1
   have text := code.now h.frame
   dsimp only at text ex
@@ -24,9 +24,9 @@ macro "digest_block" : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Ask for the top item. -/
-macro "digest_opens " open_:tactic:max vm_:num : tactic => `(tactic| (
+macro (name := digestOpens) "x86_digest_opens " open_:tactic:max vm_:num : tactic => `(tactic| (
   intro sp g link vm depth first s h deep run engine access
-  digest_block
+  x86_digest_block
   $open_
   simp only [engine]
   go_put user code h text $vm_ 8 vm rfl
@@ -36,11 +36,11 @@ macro "digest_opens " open_:tactic:max vm_:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Return the error of an empty stack. -/
-macro "digest_bad " ret_:num bp:num : tactic => `(tactic| (
+macro (name := digestBad) "x86_digest_bad " ret_:num bp:num : tactic => `(tactic| (
   intro sp g link depth cost first s l h home canonical run bad
   have ret : BtcLean.Impl.Btcd.RiscV.readLE s.mem (sp + BitVec.ofNat 64 $ret_) 8 = link :=
     h.holds ($ret_, 8, link) home
-  digest_block
+  x86_digest_block
   go_step text run []
   rw [ite_eq_left (by simpa using bad)]
   go_step text run [ret]
@@ -49,9 +49,9 @@ macro "digest_bad " ret_:num bp:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Save the item and ask for an array. -/
-macro "digest_save " ptr_:num room_:num len_:num type_:term:max : tactic => `(tactic| (
+macro "x86_digest_save " ptr_:num room_:num len_:num type_:term:max : tactic => `(tactic| (
   intro sp g link vm depth cost first s x h deep run item
-  digest_block
+  x86_digest_block
   go_step text run [item.fine.1]
   rw [ite_eq_right (by decide)]
   go_step text run [item.room]
@@ -67,10 +67,10 @@ macro "digest_save " ptr_:num room_:num len_:num type_:term:max : tactic => `(ta
 
 set_option hygiene false in
 /-- Ask for the hash of the item. -/
-macro "digest_ask " obj_:num ptr_:num room_:num len_:num : tactic => `(tactic| (
+macro "x86_digest_ask " obj_:num ptr_:num room_:num len_:num : tactic => `(tactic| (
   intro sp g link vm obj depth cost first s x h deep run made
   simp only [saved, Nat.reduceSub, Nat.reduceAdd] at h
-  digest_block
+  x86_digest_block
   go_step text run [made]
   go_put user code h text $obj_ 8 obj rfl
   go_step text run [known% h $ptr_ 8 x.ptr, known% h $len_ 8 (word x.bytes.length),
@@ -85,15 +85,15 @@ macro "digest_ask " obj_:num ptr_:num room_:num len_:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Start the copies of the digest. -/
-macro "digest_copy" : tactic => `(tactic| (
+macro (name := digestCopy) "x86_digest_copy" : tactic => `(tactic| (
   intro sp g link vm obj depth cost first s digest h run found own free
   simp only [Nat.reduceSub, Nat.reduceAdd] at h own ⊢
-  digest_block))
+  x86_digest_block))
 
 set_option hygiene false in
 /-- Run the two vector moves of one copy. The second move starts `gap` bytes
 after the first one. -/
-macro "digest_move " gap:num copy:term:max : tactic => `(tactic| (
+macro (name := digestMove) "x86_digest_move " gap:num copy:term:max : tactic => `(tactic| (
   have c := $copy
   refine c.begins code (gap := $gap) rfl (by decide) (by first | rfl | bv_decide)
     (by first | rfl | bv_decide) (by first | rfl | bv_decide) (by first | rfl | bv_decide)
@@ -109,7 +109,7 @@ macro "digest_move " gap:num copy:term:max : tactic => `(tactic| (
 set_option hygiene false in
 /-- Push the array and return nil. The last two arguments are the start of the
 code and the distance of the write barrier. -/
-macro "digest_push " ret_:num bp:num vm_:num here:ident far:num : tactic => `(tactic| (
+macro "x86_digest_push " ret_:num bp:num vm_:num here:ident far:num : tactic => `(tactic| (
   intro rs sp g link vm main depth cost slots first s x xs b long room quiet canonical run at_ free
   simp only [Nat.reduceSub, Nat.reduceAdd] at b ⊢
   have ex := code.1

@@ -117,7 +117,8 @@ theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofBy
     refine (IfPop.if_run enter k.pop k.bool k.needs (d := d) (by omega) r0 rfl
       (input ((Source.input g.frame low flags).callee (k := 80) g.frame.held (by omega)
         (show 80 + 8 + 40 ≤ 80 + v.a.top by omega)))
-      (input ?_) (if_marks g kind (if_quiet g (spent_so_far g (by omega) effect))) owned1 holds1 seen
+      (input ?_) (if_marks g kind (if_quiet g (spent_so_far g (by omega) effect))) owned1 holds1
+      seen
       (by have := effect.grown.room; omega)).bind fun t ⟨back1, out, change⟩ => ?_
     · have own := source (g.holds.still (j.pl.vm + 384, 48) (by simp [stillWords]))
       have part {P : Word → Prop} (span : Span P (j.pl.vm + 384) 48) :

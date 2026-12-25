@@ -30,7 +30,7 @@ variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {start first : Memor
 
 set_option hygiene false in
 /-- End the comparison of two numbers of the same type. -/
-macro "lock_order" : tactic => `(tactic| (
+macro (name := lockOrder) "x86_lock_order" : tactic => `(tactic| (
   rw [two]
   by_cases low : n ≤ lock
   · rw [ite_eq_right (by simpa using low)]
@@ -61,7 +61,7 @@ theorem order (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (
     have := words.lock.2.2
     rw [word, ← BitVec.ofInt_natCast, BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]
   have five : BitVec.toInt (500000000 : Word) = 500000000 := by decide
-  time_block
+  x86_time_block
   go_step text run [fine]
   rw [ite_eq_right (by decide)]
   go_step text run [value, ten]
@@ -80,13 +80,13 @@ theorem order (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (
       rfl
     rw [ite_eq_right (by simpa using late)]
     go_step text run [value, ten]
-    lock_order
+    x86_lock_order
   · rw [ite_eq_right (by simpa using early)]
     go_step text run [value, ten, five]
     by_cases late : n < 500000000
     · rw [ite_eq_left (by simpa using late)]
       go_step text run [value, ten]
-      lock_order
+      x86_lock_order
     rw [ite_eq_right (by simpa using late)]
     go_step text run [value, two, five]
     rw [ite_eq_left (by simpa using early)]
@@ -102,7 +102,7 @@ theorem tail (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (u
     (words : TimeWords p s.mem vm i lock version sequence) :
     CheckedArrives p s fun u => u.mem = s.mem ∧
       Runs (here + (if sequence = 0xffffffff then word 440 else word 503)) sp g u := by
-  time_block
+  x86_time_block
   go_step text run [one, words.index.2]
   refine ⟨user.read words.count.1.2, user.read words.index.1.2, ?_⟩
   rw [ite_eq_right (by
@@ -139,7 +139,7 @@ theorem back (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (u
     (canonical : link.toNat < 2 ^ 47) (run : Runs (here + word e) sp g s) :
     Leaves p sp g link (· ≠ 0) s := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at exit
-  rcases exit with rfl | rfl | rfl | rfl | rfl <;> time_back
+  rcases exit with rfl | rfl | rfl | rfl | rfl <;> x86_time_back
 
 /-- Each failed comparison makes an error. -/
 theorem fails (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (user : Canonical p)
@@ -148,23 +148,23 @@ theorem fails (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (
     Refuses p H I start here [325, 389, 487, 569] sp g link depth cost first s := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at at_
   rcases at_ with rfl | rfl | rfl
-  · time_block
-    time_error 57 87 325
-  · time_block
-    time_error 57 25 389
-  · time_block
-    time_error 57 30 487
+  · x86_time_block
+    x86_time_error 57 87 325
+  · x86_time_block
+    x86_time_error 57 25 389
+  · x86_time_block
+    x86_time_error 57 30 487
 
 /-- The code of OP_CHECKLOCKTIMEVERIFY. -/
 theorem code (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (user : Canonical p) :
     TimeCode p H I start here 8 lockPasses 606 [325, 389, 487, 569] where
-  opens := by time_opens 3
-  skip := by time_skip
-  keep := by time_keep
-  empty := by time_empty
-  peek := by time_peek
-  bad := by time_bad
-  negative := by time_negative 18 569
+  opens := by x86_time_opens 3
+  skip := by x86_time_skip
+  keep := by x86_time_keep
+  empty := by x86_time_empty
+  peek := by x86_time_peek
+  bad := by x86_time_bad
+  negative := by x86_time_negative 18 569
   accept := by
     intro sp g link vm depth cost i lock version sequence first s n h canonical run fine value small
       high words pass
@@ -179,8 +179,8 @@ theorem code (code : Linked p I start (here, btcdAMD64OpCheckLockTimeVerify)) (u
     rw [← mem, ← mem']
     clear mem mem' words one
     have ret : readLE u.mem (sp + 72#64) 8 = link := h.holds (72, 8, link) (by field_mem)
-    time_block
-    time_return
+    x86_time_block
+    x86_time_return
   refuse := by
     intro sp g link vm depth cost i lock version sequence first s n h deep run fine value small
       high words pass

@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.GoSource
 import BtcLean.Impl.ISA.GoSpent
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.RV64.GoEnter
+import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackImages
 
 /-!
