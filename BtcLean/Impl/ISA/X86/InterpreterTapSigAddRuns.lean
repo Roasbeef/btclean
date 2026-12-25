@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.InterpreterPopCall
 import BtcLean.Impl.ISA.X86.InterpreterSigAddCode
 import BtcLean.Impl.ISA.X86.InterpreterTapCheckRuns
 import BtcLean.Impl.ISA.X86.InterpreterUnary
+import BtcLean.Impl.ISA.X86.InterpreterWithin
 
 /-!
   # OP_CHECKSIGADD in a tapscript on x86-64
@@ -17,7 +18,6 @@ import BtcLean.Impl.ISA.X86.InterpreterUnary
   Checked claims:
   * `Stage.popQuiet`: a call of popstack also keeps the slots of the frame
     that the call does not use.
-  * `three_rows`: a stack has at most two elements or ends in three.
   * `tapSigAddRun`: OP_CHECKSIGADD has the contract that the loop asks for in
     a tapscript call whose checker objects are `TapSigning`. It charges five
     requests, for the push of the sum.
@@ -103,15 +103,6 @@ theorem Stage.popQuiet (fixed : EvalFixed p H lib S base start fs E)
       stageT
   · exact fun v site quiet stageV => next v site
       (fun o i q => (quiet o i q).trans (early o i q)) stageV
-
-/-- A stack with three elements or fewer. -/
-theorem three_rows (rows : List StackRow) :
-    rows.length ≤ 2 ∨ ∃ front a b c, rows = front ++ [a] ++ [b] ++ [c] := by
-  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, c, rfl⟩
-  · exact .inl (by simp)
-  rcases two_rows front with few | ⟨front, a, b, rfl⟩
-  · exact .inl (by simp; omega)
-  · exact .inr ⟨front, a, b, c, rfl⟩
 
 variable {c : Context} {s : ExecState} {front : List StackRow} {sig num key : StackRow}
 variable {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
