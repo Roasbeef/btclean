@@ -156,8 +156,8 @@ theorem marker (h : Built hash p live respond sp fs vm pair main alt r f m scrip
     readLE s.mem (vm + 82) 1 = bif hash then 1 else 0 := by
   rw [h.data.bytes.read 82 1 (by decide)]
   cases hash
-  · simp (disch := decide) only [NewEngine.built, Bool.cond_false, completed, txCopy, List.foldl_cons,
-      List.foldl_nil, tokenModel, tokenizer, tokenFields, DisjointRead.read_field]
+  · simp (disch := decide) only [NewEngine.built, Bool.cond_false, completed, txCopy,
+      List.foldl_cons, List.foldl_nil, tokenModel, tokenizer, tokenFields, DisjointRead.read_field]
     exact stacksModel_marker vm pair len r main alt
   simp [NewEngine.built, mark, readByte, storeLE]
 

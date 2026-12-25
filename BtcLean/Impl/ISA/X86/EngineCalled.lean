@@ -52,24 +52,30 @@ private theorem word_nil {l : List UInt8} (small : l.length ≤ 10000) :
   · rintro rfl
     rfl
 
+/-- The bits of the flags argument that NewEngine tests. The flags for a clean
+stack, a push-only input script and minimal data are policy rules, and they are
+off. -/
+theorem bits (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx) :
+    (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false ∧
+      (((r 8).truncate 32).zeroExtend 64).getLsbD 10 = false ∧
+      (((r 8).truncate 32).zeroExtend 64).getLsbD 8 = false ∧
+      (((r 8).truncate 32).zeroExtend 64).getLsbD 12 = flags.witness ∧
+      (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = flags.p2sh := by
+  rw [h.mask]
+  generalize flags = f
+  cases f
+  decide +revert +kernel
+
 /-- NewEngine returns a new engine. -/
-theorem returns (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
+theorem returns
+    (h : EngineCaller p live I respond H a room m r f old fs ra (pk := pk) at_ flags ctx)
     (some' : sig ≠ [] ∨ pk ≠ [])
     (hash : (flags.p2sh && isPayToScriptHash pk) = true →
       isPushOnly sig = true ∧ flags.witness = false)
     (plain : flags.witness = true → witnessProgram? pk = none) :
     ∃ vm pair main alt s, Built (flags.p2sh && isPayToScriptHash pk) p live respond old fs vm pair
       main alt r f m at_.script (word sig.length) at_.cap s := by
-  have bits : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false ∧
-      (((r 8).truncate 32).zeroExtend 64).getLsbD 10 = false ∧
-      (((r 8).truncate 32).zeroExtend 64).getLsbD 8 = false ∧
-      (((r 8).truncate 32).zeroExtend 64).getLsbD 12 = flags.witness ∧
-      (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = flags.p2sh := by
-    rw [h.mask]
-    generalize flags = f
-    cases f
-    decide +revert +kernel
-  obtain ⟨clean, push, minimal, active, p2sh⟩ := bits
+  obtain ⟨clean, push, minimal, active, p2sh⟩ := h.bits
   have room : (readLE m (r 14 + 16) 8).toNat < (old + 136).toNat := by
     have low := h.unlocking.access.layout.read.1
     have high := h.setup.read.1
@@ -110,7 +116,9 @@ theorem returns (h : EngineCaller p live I respond H a room m r f old fs ra (pk 
       obtain ⟨on, observed, build, test⟩ := h.witness wit
       obtain ⟨vm, pair, main, alt, s, ret⟩ := returns_witnessAbsent h.setup at_ observed full clean
         push minimal (active.trans wit) (p2sh.trans on)
-        (other.resolve_left fun off => absurd ((p2sh.trans on).symm.trans off) (by decide)) (plain wit) h.top h.zero.1 h.zero.2 h.link.1
+        (other.resolve_left fun off => absurd ((p2sh.trans on).symm.trans off) (by decide))
+        (plain wit)
+        h.top h.zero.1 h.zero.2 h.link.1
         h.objects apart h.free h.parser h.unlocking h.locking h.size h.short.1 h.short.2 h.stack
         h.allocations build test h.source
       exact ⟨vm, pair, main, alt, s, ret.built⟩
@@ -157,7 +165,8 @@ theorem listed (ret : Built hash p live respond old fs vm pair main alt r f m at
     ScriptAt p (taken vm pair I) s.mem pair k (given sig pk at_.script at_.cap r k).2.1
       (given sig pk at_.script at_.cap r k).2.2 (given sig pk at_.script at_.cap r k).1 := by
   have data := ret.data
-  have text {b cap : Word} {bytes : List UInt8} (source : ParseInput p live m old (r 14) b cap bytes)
+  have text {b cap : Word} {bytes : List UInt8}
+      (source : ParseInput p live m old (r 14) b cap bytes)
       (span : Span I b bytes.length) : Span (Seen p (taken vm pair I)) b bytes.length ∧
         ∀ j (hj : j < bytes.length), s.mem (b + word j) = bytes[j].toBitVec :=
     ⟨⟨span.1, fun j hj => ⟨((source.access.lookup j hj).2.2.1.2 j hj).2, .inl (span.2 j hj)⟩⟩,
@@ -267,7 +276,8 @@ private theorem engine_ready (ret : Built hash p live respond old fs vm pair mai
     (move 288 16 304 8 (by decide)).symm.trans one.2.2
   have wide₂ : readLE s.mem (vm + 336) 8 = word 1000 :=
     (move 320 16 336 8 (by decide)).symm.trans two.2.2
-  have both : readLE s.mem (vm + 136) 8 = word 2 := (move 128 8 136 8 (by decide)).symm.trans list.2.1
+  have both : readLE s.mem (vm + 136) 8 = word 2 :=
+    (move 128 8 136 8 (by decide)).symm.trans list.2.1
   have flagged : readLE s.mem vm 4 = Spend.flagWord flags := by
     rw [flag, h.mask]
     rfl
@@ -308,8 +318,10 @@ private theorem holds_first (ret : Built hash p live respond old fs vm pair main
     still := arrival.still apart
     clear := Arrival.still_clear apart rfl rfl rfl
     engine := h.engine_ready ret arrival checker first
-    stack := ⟨[], rfl, (move 288 8 296 8 (by decide)).symm.trans one.2.1, by decide, trivial, by simp⟩
-    altStack := ⟨[], rfl, (move 320 8 328 8 (by decide)).symm.trans two.2.1, by decide, trivial, by simp⟩
+    stack := ⟨[], rfl, (move 288 8 296 8 (by decide)).symm.trans one.2.1,
+      by decide, trivial, by simp⟩
+    altStack := ⟨[], rfl, (move 320 8 328 8 (by decide)).symm.trans two.2.1,
+      by decide, trivial, by simp⟩
     record := ⟨c0, c1, c2⟩
     conditions := ⟨by decide, le_rfl, by decide, trivial⟩
     count := ⟨count, by decide⟩

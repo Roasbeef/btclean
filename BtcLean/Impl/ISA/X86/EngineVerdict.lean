@@ -102,7 +102,8 @@ theorem enough (room : 10000 * F + spare ≤ H.room s.mem) (k : Nat) :
 theorem spares (arrival : Loop.Arrival p H a (r 14) I vm pair main alt s.mem)
     (top : s.regs 4 = old + 208) (off n : Nat) (fits : off + n ≤ 440) :
     readLE (invoke s ra).mem (vm + word off) n = readLE s.mem (vm + word off) n :=
-  Spend.TxRead.Spans.keep (P := a.Off) (h.call_off arrival top) (arrival.engine.off.field off n fits)
+  Spend.TxRead.Spans.keep (P := a.Off) (h.call_off arrival top)
+    (arrival.engine.off.field off n fits)
 
 /-- The return of Execute. -/
 theorem judged {ok : Bool} {t : State} (run : Runs ra (a.sp + word 64) (r 14) t)

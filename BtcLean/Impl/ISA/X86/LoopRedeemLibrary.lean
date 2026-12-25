@@ -19,7 +19,8 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.X86.Services
 
 /-- The runtime of the model appends to the list of scripts. -/
-theorem Services.redeem_services {p : Permissions} {A : GoBump writerAssert} (u : Usable p A) (d : Nat) :
+theorem Services.redeem_services {p : Permissions} {A : GoBump writerAssert}
+    (u : Usable p A) (d : Nat) :
     PayToHash.Grows p (loopLibrary A) A.heap d := by
   intro I start s e h1 h2 h3 type h5 h6 h7 h8
   have old := (spends (depth := d) (fee := 32) u).grows I start s e h1 h2 h3 type h5 h6 h7 h8

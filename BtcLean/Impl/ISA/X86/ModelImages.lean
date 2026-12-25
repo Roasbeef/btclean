@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SigAddImages
 import BtcLean.Impl.ISA.StackImages
@@ -33,6 +34,7 @@ set_option maxRecDepth 65536
 def engine : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64NewEngineBase, btcdAMD64NewEngine),
     (btcdAMD64CheckScriptParsesBase, btcdAMD64CheckScriptParses),
+    (btcdAMD64PushOnlyBase, btcdAMD64PushOnly),
     (btcdAMD64ExecuteBase, btcdAMD64Execute), (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop),
     (btcdAMD64EngineStepBase, btcdAMD64EngineStep),
     (btcdAMD64ExecuteOpcodeBase, btcdAMD64ExecuteOpcode),

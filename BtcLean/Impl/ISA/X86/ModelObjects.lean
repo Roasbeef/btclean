@@ -176,14 +176,38 @@ theorem allocations (used : arena.used m = 0) :
   obtain ⟨rfl, last⟩ := stack_place (k := 61) via after (by decide) busy_roots
   exact stack_runtime (k := 3070) last (by decide) busy_main
 
+/-- After the answer to a request for a stack the caches are valid. -/
+private theorem stack_cached
+    (via : ViaStack permissions protect respond old g fs link cap ptr start stop)
+    (few : arena.used start.mem + (24 * cap + 7) / 8 ≤ 2 ^ 42) :
+    writerAssert.Cached permissions arena.heap stop.mem := by
+  obtain ⟨s, t, run, call, reply, -, -, -, rest⟩ := via
+  obtain rfl := Option.some.inj reply
+  refine cached_frozen rest ?_
+  rw [slice_reply call]
+  refine arena.take_cached usable.1 ?_ _
+  have := frozen_used run
+  change 8 * ((24 * cap + 7) / 8) ≤ 8 * (2 ^ 42 - arena.used s.mem)
+  omega
+
+/-- The addresses of the four objects at the last answer of the runtime. The
+counter is known, and the caches are valid. -/
+theorem stacks_place (used : arena.used m = 0)
+    (via : ViaStacks permissions live respond old fs vm pair main alt r f m t) :
+    (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
+      arena.used t.mem = 6070 ∧ writerAssert.Cached permissions arena.heap t.mem := by
+  obtain ⟨u, v, via, one, two⟩ := via
+  obtain ⟨rfl, rfl, after⟩ := pair_place used via
+  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) busy_roots
+  obtain ⟨rfl, final⟩ := stack_place (k := 3070) two next (by decide) busy_main
+  exact ⟨⟨rfl, rfl, rfl, rfl⟩, final, stack_cached two (by rw [next]; decide)⟩
+
 /-- The addresses of all four objects, and the counter of the ready engine. -/
 theorem returned_place (used : arena.used m = 0)
     (back : Returned permissions live respond old fs vm pair main alt r f m script len size t) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61) ∧ arena.used t.mem = 6070 := by
-  obtain ⟨before, ⟨u, v, via, one, two⟩, -, last, -⟩ := back
-  obtain ⟨rfl, rfl, after⟩ := pair_place used via
-  obtain ⟨rfl, next⟩ := stack_place (k := 61) one after (by decide) busy_roots
-  obtain ⟨-, final⟩ := stack_place (k := 3070) two next (by decide) busy_main
+  obtain ⟨before, via, -, last, -⟩ := back
+  obtain ⟨⟨rfl, rfl, rfl, -⟩, final, -⟩ := stacks_place used via
   exact ⟨⟨rfl, rfl, rfl⟩, (frozen_used (.single last)).trans final⟩
 
 end BtcLean.Impl.ISA.X86.Model
