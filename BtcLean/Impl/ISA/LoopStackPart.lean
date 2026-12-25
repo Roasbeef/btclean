@@ -48,7 +48,8 @@ theorem StackAfter.after (g : Given j v m) (h : StackAfter j v m out err heap) :
     obtain ⟨nil, J, items, fresh, rfl, stack⟩ := result
     refine ⟨nil, J, v.conds, v.room, fresh, .inl ⟨rfl, rfl⟩, ?_⟩
     have top : 48 ≤ v.a.top := g.area.2.ge
-    exact g.holds.rebuild [1, 5] (g.holds.inputs g.frame top wide)
+    exact g.holds.rebuild [1, 5]
+      (g.holds.calm g.frame top wide fun x new => (fresh x new).2)
       (fun i q at_ ne => (g.holds.others g.frame top spent [1, 5] (listed _ _ _ _) at_ ne).1)
       (fun r mem => owned_joined (g.holds.owned r mem) spent.grown fun x new => (fresh x new).2)
       (.inr ⟨items, rfl, stack⟩) (.inl ⟨by decide, by decide, rfl⟩)

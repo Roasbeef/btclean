@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.RV64.Tactic
 
 /-!
@@ -13,7 +14,8 @@ import BtcLean.Impl.ISA.RV64.Tactic
   byte arrays of four sizes, for a buffer and for the options of the BIP341
   hash. The Taproot verifiers ask for their own record and for the closures that
   hold an annex or the BIP342 extension. opcodeCheckMultiSig asks for a record of
-  each signature. The contract covers all these types. The new object is zero, and
+  each signature, and verifyWitnessProgram for the Taproot data of the engine. The
+  contract covers all these types. The new object is zero, and
   no byte of it was in use before.
 
   Checked claims:
@@ -51,6 +53,8 @@ inductive GoType where
   | one
   /-- A signature of OP_CHECKMULTISIG with two bytes for its parse result. -/
   | parsed
+  /-- The Taproot data of an engine. -/
+  | context
 
 namespace GoType
 
@@ -67,6 +71,7 @@ def base : GoType → Word
   | four => btcdRV64Bytes4TypeBase
   | one => btcdRV64TrueTypeBase
   | parsed => btcdRV64ParsedSigTypeBase
+  | context => btcdRV64TaprootContextTypeBase
 
 /-- The bytes of the descriptor. -/
 def image : GoType → Array (BitVec 8)
@@ -81,6 +86,7 @@ def image : GoType → Array (BitVec 8)
   | four => btcdRV64Bytes4Type
   | one => btcdRV64TrueType
   | parsed => btcdRV64ParsedSigType
+  | context => btcdRV64TaprootContextType
 
 /-- The size of an object. -/
 def size : GoType → Nat
@@ -95,6 +101,7 @@ def size : GoType → Nat
   | four => 4
   | one => 1
   | parsed => 32
+  | context => 72
 
 /-- The first word of the descriptor is the size of the type. -/
 theorem size_eq (k : GoType) :

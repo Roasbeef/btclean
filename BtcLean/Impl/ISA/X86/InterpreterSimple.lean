@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.Spend.ReadsNumber
 import BtcLean.Impl.ISA.X86.InterpreterDup
 import BtcLean.Impl.ISA.X86.InterpreterEqual
 import BtcLean.Impl.ISA.X86.InterpreterEval
+import BtcLean.Impl.ISA.X86.InterpreterHashRuns
 import BtcLean.Impl.ISA.X86.InterpreterPushGrow
 import BtcLean.Impl.ISA.X86.InterpreterShort
 import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
@@ -13,9 +14,9 @@ import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
   one has the contract that the loop asks for.
 
   Checked claims:
-  * `pushRuns`, `dupRuns`, `hashRuns`, `equalRuns`, `equalVerifyRuns`,
-    `checkSigRuns`: the handler has the result of the reference on every
-    stack that passed the size check.
+  * `pushRuns`, `dupRuns`, `equalRuns`, `equalVerifyRuns`, `checkSigRuns`:
+    the handler has the result of the reference on every stack that passed
+    the size check.
   * `evalSimple`: EvalScript agrees with the reference on every script of
     these opcodes, with at most 23 storage requests for each token.
 -/
@@ -73,22 +74,6 @@ theorem dupRuns : StackRuns 3 0x76 := by
     refine dupOpcode around.fixed h (by omega) site ?_
     rw [stackItems_snoc]
     exact Checking.going around.fixed done
-
-/-- OP_HASH160. -/
-theorem hashRuns : StackRuns 2 0xa9 := by
-  intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ _ done
-  have h := at_.stage
-  have site : EvalSite fs E (evalEntry + 2564) u := at_.site
-  change StackHandled p H lib post S base start fs E mine k
-    (Script.Interpreter.hashTop Hash160.hash160 s) at done
-  unfold Script.Interpreter.hashTop at done
-  rw [← at_.items] at done
-  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
-  · exact missingOne (o := 2564) around.fixed h (by decide) site done
-  · rw [stackItems_snoc] at done
-    exact hashOpcode around.services.sha around.services.ripemd around.fixed h site at_.code
-      at_.opcode (Checking.going around.fixed done)
 
 /-- OP_EQUAL. -/
 theorem equalRuns : StackRuns 1 0x87 := by

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalFixed
 import BtcLean.Impl.ISA.RV64.CoreEvalServices
 import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 

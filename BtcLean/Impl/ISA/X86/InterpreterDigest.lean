@@ -1,22 +1,20 @@
-import BtcLean.Crypto.Hash160
-import BtcLean.Impl.ISA.X86.InterpreterDigestCode
 import BtcLean.Impl.ISA.X86.InterpreterHashCall
 import BtcLean.Impl.ISA.X86.InterpreterTemp
 
 /-!
-  # The digests of HASH160 on x86-64
+  # The digests of the hash opcodes on x86-64
 
-  Both contexts and the inner digest are slots of the frame. The result
-  goes to the block of a temporary vector.
+  The contexts and the inner digests are slots of the frame. The result goes
+  to the block of a temporary vector.
 
   Checked claims:
-  * `hashDigest`: the temporary vector ends up with the HASH160 of the top
-    element.
+  * Each call to a hash class keeps the state of the interpreter and the
+    temporary vector.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -24,315 +22,202 @@ open BtcLean.Impl.ISA.X86.CheckSig
 open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start m heap : Memory} {fs old out b pc back : Word} {E : EvalCall}
-  {mine os : List (Word × Nat)} {k n room cap : Nat} {last bytes : List UInt8}
-  {rows : List StackRow} {row : StackRow} {g : Nat → Word} {u : State} {post : State → Prop}
+  {base start m heap : Memory} {fs old out a b pc back o q : Word} {E : EvalCall}
+  {mine os zs : List (Word × Nat)} {k n j w room cap : Nat} {last bytes msg : List UInt8}
+  {rows : List StackRow} {g : Nat → Word} {u : State} {post : State → Prop} {c : Hasher}
 
-/-- The slots that the digests use. -/
+/-- The slots that a digest changes. -/
 def digestSlots : List (Word × Nat) :=
-  [(18446744073709547512#64, 4096), (18446744073709551608#64, 8), (1280#64, 96), (1488#64, 104),
-    (1712#64, 32)]
+  (18446744073709547512#64, 4096) :: (18446744073709551608#64, 8) :: hashSlots
 
-/-- The storage while the digests run: the state and the result vector. -/
+/-- The storage while a digest runs: the state and the result vector. -/
 def Digesting (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
     (E : EvalCall) (mine : List (Word × Nat)) (k : Nat) (m : Memory) (n : Nat) (old : Word)
     (room : Nat) (last : List UInt8) (out : Word) (cap : Nat) (rows : List StackRow) (b : Word)
-    (bytes : List UInt8) : Prop :=
-  Stage H S base start E mine k m n old room last out cap rows [(b, 20)] ∧
-    ByteVector m (E.sp + 960#64) b 20 bytes ∧ bytes.length = 20
+    (w : Nat) (bytes : List UInt8) : Prop :=
+  Stage H S base start E mine k m n old room last out cap rows [(b, w)] ∧
+    ByteVector m (E.sp + 960#64) b w bytes ∧ bytes.length = w
+
+/-- The code of an opcode leaves the digest of the top element in the block of
+the result. -/
+def HashKind.Runs (c : HashKind) : Prop :=
+  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base start : Memory}
+    {fs old out b : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n room cap : Nat}
+    {last bytes : List UInt8} {rows : List StackRow} {row : StackRow} {u : State}
+    {post : State → Prop},
+    HashCode p lib base → EvalFixed p H lib S base start fs E →
+    Digesting p H S base start E mine k u.mem n old room last out cap (rows ++ [row]) b c.width
+      bytes →
+    EvalSite fs E (evalEntry + word c.place) u → u.regs 13 = nextPlace out rows →
+    (∀ v, EvalSite fs E (evalEntry + 2843) v →
+      Digesting p H S base start E mine k v.mem n old room last out cap (rows ++ [row]) b c.width
+        (c.digest row.bytes) → Served p lib post v) → Served p lib post u
+
+/-- Changes in some slots are changes in more slots. -/
+private theorem more (keep : Changes (spots E.sp os) m heap) (sub : ∀ z ∈ os, z ∈ zs) :
+    Changes (spots E.sp zs) m heap :=
+  keep.mono fun _ mem => by
+    obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
+    exact List.mem_map.mpr ⟨z, sub z own, rfl⟩
 
 /-- Steps in the slots of the digests keep both. -/
-private theorem Digesting.keep
-    (h : Digesting p H S base start E mine k m n old room last out cap rows b bytes)
-    (fixed : EvalFixed p H lib S base start fs E) (keep : Changes (spots E.sp digestSlots) m heap) :
-    Digesting p H S base start E mine k heap n old room last out cap rows b bytes :=
-  ⟨h.1.changes fixed keep (by decide) (by decide),
-    h.1.vectorSlots fixed h.2.1 (by decide) (by simp [scriptBlocks])
-      (.changes keep (fixed.frame.owned h.1.work (by decide))) (by decide) (by decide), h.2.2⟩
+theorem Digesting.keep
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (fixed : EvalFixed p H lib S base start fs E) (keep : Changes (spots E.sp os) m heap)
+    (sub : ∀ z ∈ os, z ∈ digestSlots) :
+    Digesting p H S base start E mine k heap n old room last out cap rows b w bytes := by
+  have keep := more keep sub
+  refine ⟨h.1.changes fixed keep (by decide) (by decide), h.1.vectorSlots fixed h.2.1 (by decide)
+    (fun q mem => ?_) (.changes keep (fixed.frame.owned h.1.work (by decide))) (by decide)
+    (by decide), h.2.2⟩
+  unfold scriptBlocks at mem
+  split at mem <;> simp_all
 
-/-- One slot is in the list. -/
-private theorem slotIn {o : Word} {j : Nat} (mem : (o, j) ∈ digestSlots) :
-    ∃ q ∈ spots E.sp digestSlots, Part (E.sp + o, j) q :=
-  ⟨_, List.mem_map.mpr ⟨_, mem, rfl⟩, .refl⟩
+/-- The slots of a call are in the list. -/
+private theorem callSlots (slot : (o, j) ∈ hashSlots) :
+    ∀ z ∈ [((18446744073709547512#64 : Word), 4096), (o, j)], z ∈ digestSlots :=
+  List.forall_mem_cons.mpr ⟨List.mem_cons_self,
+    List.forall_mem_singleton.mpr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ slot))⟩
 
 /-- The return link is in the list. -/
-private theorem linkKeep (call : Calling E.sp fs g m pc back u) :
-    Changes (spots E.sp digestSlots) m u.mem :=
-  (link_changes call).parts (List.forall_mem_singleton.mpr (slotIn (by decide)))
+private theorem Digesting.linked
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (fixed : EvalFixed p H lib S base start fs E) (call : Calling E.sp fs g m pc back u) :
+    Digesting p H S base start E mine k u.mem n old room last out cap rows b w bytes :=
+  h.keep fixed (link_changes call) (by decide)
 
-/-- The final hash is written. -/
-private theorem hashLast (cover : lib.Covers (CoreRipemd.library p))
+/-- The return link leaves the receivers alone. -/
+private theorem link_slot (slot : (o, j) ∈ hashSlots) :
+    Clear (spots E.sp [(18446744073709551608#64, 8)]) (E.sp + o) j := by
+  have gap : ∀ z ∈ hashSlots, SlotsApart (18446744073709551608#64, 8) z := by decide
+  exact Clear.apart (r := (E.sp + o, j)) (List.forall_mem_singleton.mpr (gap _ slot).spots)
+
+/-- It leaves everything alone that is not on the stack of the function. -/
+private theorem link_away (below : DisjointRead (E.sp + 18446744073709547512#64) 4104 a j) :
+    Clear (spots E.sp [(18446744073709551608#64, 8)]) a j := by
+  have gap := below.storeField 4096 8 (by decide)
+  rw [BitVec.add_assoc] at gap
+  exact Clear.single gap
+
+/-- The constructor starts an empty message. -/
+theorem Digesting.construct (code : HashCode p lib base)
     (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap rows b bytes)
-    (site : EvalSite fs E (evalEntry + 9647) u) (dst : u.regs 13 = b)
-    (ctx : u.regs 0 = E.sp + 1280#64) {msg : List UInt8}
-    (data : Core.Ripemd.Buffered u.mem (E.sp + 1280#64) msg)
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap rows b
-        (Ripemd160.ripemd160 msg) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (call : Calling E.sp fs g m c.construct back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = E.sp + o) (slot : (o, c.size) ∈ hashSlots)
+    (next : ∀ v, CallSite E.sp fs g back v →
+      Digesting p H S base start E mine k v.mem n old room last out cap rows b w bytes →
+      c.Holds v.mem (E.sp + o) [] →
+      Changes (spots E.sp [(18446744073709551608#64, 8), (18446744073709547512#64, 4096),
+        (o, c.size)]) m v.mem → Served p lib post v) : Served p lib post u := by
+  have later := h.linked fixed call
+  exact later.1.hashConstruct code fixed call df user obj slot fun v site keep held =>
+    next v site (later.keep fixed keep (callSlots slot)) held
+      ((more (link_changes call) (by simp)).trans (more keep (by simp)))
+
+/-- Reset starts again. -/
+theorem Digesting.reset (code : HashCode p lib base) (fixed : EvalFixed p H lib S base start fs E)
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (call : Calling E.sp fs g m CoreSha.Service.reset.base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = E.sp + o) (slot : (o, 104) ∈ hashSlots)
+    (next : ∀ v, CallSite E.sp fs g back v →
+      Digesting p H S base start E mine k v.mem n old room last out cap rows b w bytes →
+      Hasher.sha256.Holds v.mem (E.sp + o) [] → v.regs 0 = E.sp + o →
+      Changes (spots E.sp [(18446744073709551608#64, 8), (18446744073709547512#64, 4096),
+        (o, 104)]) m v.mem → Served p lib post v) : Served p lib post u := by
+  have later := h.linked fixed call
+  refine later.1.sha (s := .reset) code.sha fixed call df user obj slot trivial
+    fun v site keep held => ?_
+  simp only [CoreSha.Service.writes, Calling.lowest call, obj] at keep
+  have keep : Changes (spots E.sp [(18446744073709547512#64, 4096), (o, 104)]) u.mem v.mem := keep
+  exact next v site (later.keep fixed keep (callSlots slot)) (obj ▸ held.1) (held.2.trans obj)
+    ((more (link_changes call) (by simp)).trans (more keep (by simp)))
+
+/-- Write takes the whole message. -/
+theorem Digesting.write (code : HashCode p lib base) (fixed : EvalFixed p H lib S base start fs E)
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (call : Calling E.sp fs g m c.write back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = E.sp + o) (slot : (o, c.size) ∈ hashSlots)
+    (src : u.regs 6 = a) (count : u.regs 2 = word j) (small : j < 2 ^ 47)
+    (read : UserSpan p.readable a j)
+    (below : DisjointRead (E.sp + 18446744073709547512#64) 4104 a j)
+    (gap : DisjointRead (E.sp + o) c.size a j) (init : c.Holds m (E.sp + o) [])
+    (data : ShaReply.argument m a (word j) = msg)
+    (next : ∀ v, CallSite E.sp fs g back v →
+      Digesting p H S base start E mine k v.mem n old room last out cap rows b w bytes →
+      c.Holds v.mem (E.sp + o) msg → v.regs 0 = E.sp + o → Served p lib post v) :
+    Served p lib post u := by
+  have later := h.linked fixed call
+  have link := link_changes call
+  have size : (word j).toNat = j := Counts.value (by omega)
+  exact later.1.hashWrite code fixed call df user obj slot src count small read
+    (Calling.lowest call ▸ below) gap (init.changes link (link_slot slot))
+    ((link.argument (by rw [size]; exact link_away below)).trans data)
+    fun v site keep held r0 => next v site (later.keep fixed keep (callSlots slot)) held r0
+
+/-- The digest goes to a slot of the frame. -/
+theorem Digesting.finalizeSlot (code : HashCode p lib base)
+    (fixed : EvalFixed p H lib S base start fs E)
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (call : Calling E.sp fs g m c.finalize back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = E.sp + o) (slot : (o, c.size) ∈ hashSlots)
+    (dst : u.regs 6 = E.sp + q) (slot' : (q, c.width) ∈ hashSlots)
+    (gap : SlotsApart (o, c.size) (q, c.width)) (held : c.Holds m (E.sp + o) msg)
+    (next : ∀ v, CallSite E.sp fs g back v →
+      Digesting p H S base start E mine k v.mem n old room last out cap rows b w bytes →
+      ShaReply.argument v.mem (E.sp + q) (word c.width) = c.digest msg → Served p lib post v) :
+    Served p lib post u := by
+  have later := h.linked fixed call
   have room' := fixed.frame.room fixed.ses (by decide)
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, call, r7, r6⟩ := digestLast (r := r) (f := f) (fs := fsV) linked room' top
-  have later := h.keep fixed (linkKeep call)
-  have mem : (b, 20) ∈ [((b : Word), 20)] := List.mem_singleton_self _
-  have obj : w.regs 7 = E.sp + 1280#64 := r7.trans ctx
-  have dst' : w.regs 6 = b := r6.trans dst
-  have write : UserSpan p.writable b 20 := fixed.ses.writable later.1.work (r := (b, 20))
-    ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ (by simp [stageBlocks])), .refl⟩
-    (show 20 < 2 ^ 47 by decide)
-  have away := later.1.tempAway (r := (b, 20)) mem
-  have gap : DisjointRead (E.sp + 1280#64) 96 b 20 :=
-    (away.symm.mono (fixed.frame.slot 1280#64 96 (by decide))).reads
-  have data' : Core.Ripemd.Buffered w.mem (E.sp + 1280#64) msg := by
-    rw [call.mem, linkSlot_eq]
-    exact data.after (fun _ _ far => far.read_store _ _)
-      (SlotsApart.spots (r := (18446744073709551608#64, 8)) (s := (1280#64, 96))
-        (by decide)).reads
-  refine .code path (later.1.ripemd cover fixed call (path.direction.trans df) (by decide) obj
-    ⟨⟨dst' ▸ write, dst' ▸ Calling.belowBlock call fixed away.symm⟩, obj ▸ dst' ▸ gap⟩
-    fun v site keep effect => ?_)
-  have hash := effect msg (obj.symm ▸ data')
-  rw [dst'] at hash
-  have keep' : Changes ((b, 20) :: spots E.sp digestSlots) w.mem v.mem := by
-    refine keep.parts ?_
-    simp only [CoreRipemd.Service.writes, Calling.lowest call, obj, dst', List.forall_mem_cons]
-    obtain ⟨q1, m1, p1⟩ := slotIn (E := E) (o := 18446744073709547512#64) (j := 4096) (by decide)
-    obtain ⟨q2, m2, p2⟩ := slotIn (E := E) (o := 1280#64) (j := 96) (by decide)
-    exact ⟨⟨q1, List.mem_cons_of_mem _ m1, p1⟩, ⟨q2, List.mem_cons_of_mem _ m2, p2⟩,
-      ⟨_, List.mem_cons_self, .refl⟩, nofun⟩
-  have clear : Clear ((b, 20) :: spots E.sp digestSlots) (E.sp + 960#64) 24 :=
+  obtain ⟨fit, away⟩ := hashSlots_place _ slot'
+  refine later.1.hashFinalize code fixed call df user obj slot dst (room'.store _ _ fit)
+    (Calling.belowSlot call away) gap.spots.reads
+    (held.changes (link_changes call) (link_slot slot)) fun v site keep hash =>
+      next v site (later.keep fixed (os := [(q, c.width), (18446744073709547512#64, 4096),
+        (o, c.size)]) keep (List.forall_mem_cons.mpr ⟨?_, callSlots slot⟩)) hash
+  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ slot')
+
+/-- The digest goes to the block of the result. -/
+theorem Digesting.finalize (code : HashCode p lib base)
+    (fixed : EvalFixed p H lib S base start fs E)
+    (h : Digesting p H S base start E mine k m n old room last out cap rows b w bytes)
+    (call : Calling E.sp fs g m c.finalize back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = E.sp + o) (slot : (o, c.size) ∈ hashSlots)
+    (dst : u.regs 6 = b) (size : c.width = w) (held : c.Holds m (E.sp + o) msg)
+    (next : ∀ v, CallSite E.sp fs g back v →
+      Digesting p H S base start E mine k v.mem n old room last out cap rows b w (c.digest msg) →
+      Served p lib post v) : Served p lib post u := by
+  subst size
+  have later := h.linked fixed call
+  have small : c.width < 2 ^ 47 := by cases c <;> simp [Hasher.width]
+  have write : UserSpan p.writable b c.width := fixed.ses.writable later.1.work
+    (r := (b, c.width)) ⟨_, List.mem_cons_of_mem _ (List.mem_append_left _ (by simp [stageBlocks])),
+      .refl⟩ small
+  have away := later.1.tempAway (r := (b, c.width)) (List.mem_singleton_self _)
+  have fit := (hashSlots_place _ slot).1
+  refine later.1.hashFinalize code fixed call df user obj slot dst write
+    (Calling.belowBlock call fixed away.symm)
+    (away.symm.mono (fixed.frame.slot o c.size fit)).reads
+    (held.changes (link_changes call) (link_slot slot)) fun v site keep hash => next v site ?_
+  have fits : ∀ z ∈ digestSlots, (z.1 + 65760#64).toNat + z.2 ≤ 67616 := by decide
+  have gap : ∀ z ∈ digestSlots, SlotsApart z (960#64, 24) := by decide
+  have still : ∀ z ∈ digestSlots, ∀ x ∈ stageSlots, SlotsApart z x := by decide
+  have sub := callSlots slot
+  have clear : Clear ((b, c.width) :: spots E.sp [(18446744073709547512#64, 4096), (o, c.size)])
+      (E.sp + 960#64) 24 :=
     Clear.apart (r := (E.sp + 960#64, 24)) (List.forall_mem_cons.mpr
-      ⟨away.mono_right (fixed.frame.slot 960#64 24 (by decide)),
-        fun q mem => spots_apart (os := digestSlots) (zs := [(960#64, 24)]) (by decide) q mem _
-          (List.mem_singleton_self _)⟩)
+      ⟨away.mono_right (fixed.frame.slot 960#64 24 (by decide)), fun z mem => by
+        obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
+        exact (gap z (sub z own)).spots⟩)
   have clear0 := clear.field 0 8 (by decide)
   rw [show E.sp + 960#64 + BitVec.ofNat 64 0 = E.sp + 960#64 by simp] at clear0
-  have size := Ripemd160.ripemd160_length msg
+  have size := c.digest_length msg
   obtain ⟨stage, vector, len⟩ := later
-  have end_ := (keep'.read (clear.field 8 8 (by decide))).trans vector.last
+  have end_ := (keep.read (clear.field 8 8 (by decide))).trans vector.last
   rw [len, ← size] at end_
-  exact next v (.back site frame script)
-    ⟨stage.fill fixed keep' (by decide) (by decide), ⟨(keep'.read clear0).trans vector.first, end_,
-      (keep'.read (clear.field 16 8 (by decide))).trans vector.stop, size.le, by decide,
+  exact ⟨stage.fill fixed keep (fun z mem => still z (sub z mem)) (fun z mem => fits z (sub z mem)),
+    ⟨(keep.read clear0).trans vector.first, end_,
+      (keep.read (clear.field 16 8 (by decide))).trans vector.stop, size.le, vector.small,
       vector.null, by rw [size]; exact hash⟩, size⟩
-
-/-- The slots that a hash function may change are in the list. -/
-private theorem serviceKeep (call : Calling E.sp fs g m pc back u) {j : Nat} {o : Word}
-    (mem : (o, j) ∈ digestSlots)
-    (keep : Changes [(u.regs 4 - 4096, 4096), (E.sp + o, j)] u.mem heap) :
-    Changes (spots E.sp digestSlots) u.mem heap := by
-  refine keep.parts ?_
-  rw [Calling.lowest call]
-  exact List.forall_mem_cons.mpr ⟨slotIn (by decide), List.forall_mem_singleton.mpr (slotIn mem)⟩
-
-/-- The digest goes to the RIPEMD-160 context. -/
-private theorem hashFeed (cover : lib.Covers (CoreRipemd.library p))
-    (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap rows b bytes)
-    (site : EvalSite fs E (evalEntry + 9631) u) (dst : u.regs 13 = b)
-    (ctx : u.regs 3 = E.sp + 1280#64) (src : u.regs 14 = E.sp + 1712#64) {msg : List UInt8}
-    (init : Core.Ripemd.Initial u.mem (E.sp + 1280#64))
-    (data : ShaReply.argument u.mem (E.sp + 1712#64) 32 = msg)
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap rows b
-        (Ripemd160.ripemd160 msg) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
-  have room' := fixed.frame.room fixed.ses (by decide)
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, call, r7, r6, r2⟩ := digestFeed (r := r) (f := f) (fs := fsV) linked room'
-    top
-  have later := h.keep fixed (linkKeep call)
-  have obj : w.regs 7 = E.sp + 1280#64 := r7.trans ctx
-  have src' : w.regs 6 = E.sp + 1712#64 := r6.trans src
-  have init' : Core.Ripemd.Initial w.mem (E.sp + 1280#64) := by
-    rw [call.mem, linkSlot_eq]
-    exact init.after (fun _ _ far => far.read_store _ _)
-      (SlotsApart.spots (r := (18446744073709551608#64, 8)) (s := (1280#64, 96))
-        (by decide)).reads
-  have data' : ShaReply.argument w.mem (E.sp + 1712#64) 32 = msg := by
-    have clear : Clear (spots E.sp [(18446744073709551608#64, 8)]) (E.sp + 1712#64) 32 :=
-      Clear.apart (r := (E.sp + 1712#64, 32)) fun q mem =>
-        spots_apart (zs := [(1712#64, 32)]) (by decide) q mem _ (List.mem_singleton_self _)
-    exact ((link_changes call).argument clear).trans data
-  refine .code path (later.1.ripemd (s := .write) cover fixed call (path.direction.trans df)
-    (by decide) obj ⟨obj.symm ▸ init', r2, ⟨?_, ?_⟩, ?_⟩ fun v site keep effect => ?_)
-  · rw [src']
-    exact room'.load _ _ (by decide)
-  · rw [src']
-    exact Calling.belowSlot call (by decide)
-  · rw [src', obj]
-    exact (SlotsApart.spots (r := (1280#64, 96)) (s := (1712#64, 32)) (by decide)).reads
-  obtain ⟨full, r0⟩ := effect
-  rw [obj, src', data'] at full
-  simp only [CoreRipemd.Service.writes, obj] at keep
-  exact hashLast cover fixed (later.keep fixed (serviceKeep call (by decide) keep))
-    (.back site frame script) ((site.kept 13 (by simp [calleeSaved])).trans dst)
-    (r0.trans obj) full next
-
-/-- The RIPEMD-160 context is constructed. -/
-private theorem hashSecond (cover : lib.Covers (CoreRipemd.library p))
-    (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap rows b bytes)
-    (site : EvalSite fs E (evalEntry + 9616) u) (dst : u.regs 13 = b)
-    (src : u.regs 14 = E.sp + 1712#64) {msg : List UInt8}
-    (data : ShaReply.argument u.mem (E.sp + 1712#64) 32 = msg)
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap rows b
-        (Ripemd160.ripemd160 msg) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
-  have room' := fixed.frame.room fixed.ses (by decide)
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, call, obj⟩ := digestRipemd (r := r) (f := f) (fs := fsV) linked room'
-    top frame
-  have later := h.keep fixed (linkKeep call)
-  refine .code path (later.1.ripemd (s := .construct) cover fixed call (path.direction.trans df)
-    (by decide) obj trivial fun v site keep init => ?_)
-  have kept := site.kept
-  rw [calleeSaved_all] at kept
-  simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at kept
-  simp only [CoreRipemd.Service.writes, obj, Calling.lowest call] at keep
-  have clear : Clear (spots E.sp [(18446744073709551608#64, 8), (18446744073709547512#64, 4096),
-      (1280#64, 96)]) (E.sp + 1712#64) 32 :=
-    Clear.apart (r := (E.sp + 1712#64, 32)) fun q mem =>
-      spots_apart (zs := [(1712#64, 32)]) (by decide) q mem _ (List.mem_singleton_self _)
-  have all : Changes (spots E.sp [(18446744073709551608#64, 8), (18446744073709547512#64, 4096),
-      (1280#64, 96)]) m v.mem :=
-    ((link_changes call).mono fun q mem => by
-      rw [List.mem_singleton.mp mem]; exact List.mem_cons_self).trans
-      (keep.mono fun q mem => List.mem_cons_of_mem _ mem)
-  refine hashFeed cover fixed (later.keep fixed (serviceKeep call (o := 1280#64) (j := 96)
-    (by decide) (by rw [Calling.lowest call]; exact keep))) ⟨site.pc, site.top,
-      kept.2.1.trans frame, kept.2.2.1.trans script, site.tls, site.direction⟩
-    (kept.2.2.2.1.trans dst) kept.1 (kept.2.2.2.2.1.trans src)
-    (by rw [← obj]; exact init) ((all.argument clear).trans data) next
-
-/-- The SHA-256 digest is written to its buffer. -/
-private theorem hashFirst (sha : lib.Covers (CoreSha.library p))
-    (cover : lib.Covers (CoreRipemd.library p)) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap rows b bytes)
-    (site : EvalSite fs E (evalEntry + 9574) u) (ctx : u.regs 3 = E.sp + 1488#64)
-    {msg : List UInt8} (data : Core.Sha.Buffered u.mem (E.sp + 1488#64) msg)
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap rows b
-        (Hash160.hash160 msg) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
-  have room' := fixed.frame.room fixed.ses (by decide)
-  have end_ := h.2.1.last
-  rw [h.2.2, BitVec.add_assoc] at end_
-  have first := h.2.1.first
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, call, r7, dst⟩ := digestFinalize (r := r) (f := f) (fs := fsV) linked room'
-    top frame first end_
-  have later := h.keep fixed (linkKeep call)
-  have obj : w.regs 7 = E.sp + 1488#64 := r7.trans ctx
-  have clear : Clear (spots E.sp [(18446744073709551608#64, 8)]) (E.sp + 1488#64) 104 :=
-    Clear.apart (r := (E.sp + 1488#64, 104)) fun q mem =>
-      spots_apart (zs := [(1488#64, 104)]) (by decide) q mem _ (List.mem_singleton_self _)
-  have data' := data.changes (link_changes call) clear
-  refine .code path (later.1.sha (s := .finalize) sha fixed call (path.direction.trans df)
-    (by decide) obj ⟨?_, ?_, ?_⟩ fun v site keep effect => ?_)
-  · rw [dst]
-    exact room'.store _ _ (by decide)
-  · rw [dst, obj]
-    exact (SlotsApart.spots (r := (1488#64, 104)) (s := (1712#64, 32)) (by decide)).reads
-  · rw [dst]
-    exact Calling.belowSlot call (by decide)
-  have hash := effect msg (obj.symm ▸ data')
-  rw [dst] at hash
-  have kept := site.kept
-  rw [calleeSaved_all] at kept
-  simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at kept
-  have all : Changes (spots E.sp digestSlots) w.mem v.mem := by
-    refine keep.parts ?_
-    simp only [CoreSha.Service.writes, Calling.lowest call, obj, dst, List.forall_mem_cons]
-    exact ⟨slotIn (by decide), slotIn (by decide), slotIn (by decide), nofun⟩
-  exact hashSecond cover fixed (later.keep fixed all) ⟨site.pc, site.top, kept.2.1.trans frame,
-    kept.2.2.1.trans script, site.tls, site.direction⟩ kept.2.2.2.1 kept.2.2.2.2.1 hash next
-
-/-- The top element goes to the SHA-256 context. -/
-private theorem hashInput (sha : lib.Covers (CoreSha.library p))
-    (cover : lib.Covers (CoreRipemd.library p)) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap (rows ++ [row]) b bytes)
-    (site : EvalSite fs E (evalEntry + 9555) u) (ctx : u.regs 3 = E.sp + 1488#64)
-    (at_ : u.regs 13 = nextPlace out rows)
-    (data : Core.Sha.Buffered u.mem (E.sp + 1488#64) [])
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap (rows ++ [row]) b
-        (Hash160.hash160 row.bytes) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
-  have room' := fixed.frame.room fixed.ses (by decide)
-  obtain ⟨header, -, few, source, -, short⟩ := h.1.top fixed
-  have begin_ := header.first
-  have end_ := header.last
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, call, r7, src, count⟩ := digestWrite (r := r) (f := f) (fs := fsV) linked
-    room' top at_ source begin_ end_
-  have later := h.keep fixed (linkKeep call)
-  have obj : w.regs 7 = E.sp + 1488#64 := r7.trans ctx
-  have clear : Clear (spots E.sp [(18446744073709551608#64, 8)]) (E.sp + 1488#64) 104 :=
-    Clear.apart (r := (E.sp + 1488#64, 104)) fun q mem =>
-      spots_apart (zs := [(1488#64, 104)]) (by decide) q mem _ (List.mem_singleton_self _)
-  have data' := data.changes (link_changes call) clear
-  have size : (word row.bytes.length).toNat = row.bytes.length := Counts.value (by omega)
-  have access := later.1.topSpan fixed
-  refine .code path (later.1.sha (s := .write) sha fixed call (path.direction.trans df)
-    (by decide) obj ⟨?_, ?_, ?_⟩ fun v site keep effect => ?_)
-  · rw [src, count, size]
-    exact access.1
-  · rw [src, count, size, obj]
-    exact (access.2.mono (fixed.frame.slot 1488#64 104 (by decide))).reads
-  · rw [src, count, size]
-    exact Calling.belowBlock call fixed access.2
-  obtain ⟨full, -⟩ := effect
-  rw [obj, src, count, (later.1.top fixed).1.data] at full
-  have msg := full [] data' (by simp; omega)
-  rw [List.nil_append] at msg
-  simp only [CoreSha.Service.writes, obj] at keep
-  exact hashFirst sha cover fixed (later.keep fixed (serviceKeep call (by decide) keep))
-    (.back site frame script) ((site.kept 3 (by simp [calleeSaved])).trans ctx) msg next
-
-/-- The digests of the top element, up to the release of its block. -/
-theorem hashDigest (sha : lib.Covers (CoreSha.library p))
-    (cover : lib.Covers (CoreRipemd.library p)) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Digesting p H S base start E mine k u.mem n old room last out cap (rows ++ [row]) b bytes)
-    (site : EvalSite fs E (evalEntry + 9523) u) (at_ : u.regs 13 = nextPlace out rows)
-    (next : ∀ v, EvalSite fs E (evalEntry + 9658) v →
-      Digesting p H S base start E mine k v.mem n old room last out cap (rows ++ [row]) b
-        (Hash160.hash160 row.bytes) → Served p lib post v) : Served p lib post u := by
-  have linked := fixed.linked.work fixed.ses h.1.work
-  have room' := fixed.frame.room fixed.ses (by decide)
-  obtain ⟨pc, r, f, m, fsV⟩ := u
-  obtain ⟨pcE, top, frame, script, tls, df⟩ := site
-  dsimp only at *
-  subst pcE tls
-  obtain ⟨-, w, path, heap, clear, call, obj⟩ := digestStart (r := r) (f := f) (fs := fsV) linked
-    room' top frame df
-  have later := (h.keep fixed (clear.parts (List.forall_mem_singleton.mpr
-    (slotIn (by decide))))).keep fixed (linkKeep call)
-  refine .code path (later.1.sha (s := .construct) sha fixed call (path.direction.trans df)
-    (by decide) obj trivial fun v site keep init => ?_)
-  have kept := site.kept
-  rw [calleeSaved_all] at kept
-  simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at kept
-  simp only [CoreSha.Service.writes, obj] at keep
-  exact hashInput sha cover fixed (later.keep fixed (serviceKeep call (by decide) keep))
-    ⟨site.pc, site.top, kept.2.1.trans frame, kept.2.2.1.trans script, site.tls, site.direction⟩
-    kept.1 (kept.2.2.2.1.trans at_) (obj ▸ init) next
 
 end BtcLean.Impl.ISA.X86.Interpreter

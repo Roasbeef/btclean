@@ -1,13 +1,14 @@
+import BtcLean.Impl.ISA.LegacyCheckImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PinnedMemory
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.RV64.DoubleHashImage
 import BtcLean.Impl.ISA.RV64.ExecuteMemEqualAny
 import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.SpendWit
-import BtcLean.Impl.ISA.ProgramImages
-import BtcLean.Impl.ISA.SegwitImages
-import BtcLean.Impl.ISA.LegacyCheckImages
-import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.TokenizerTables
 
 /-!
@@ -109,7 +110,10 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64VerifySegwitV0Base, btcdRV64VerifySegwitV0),
     (btcdRV64WitnessSignatureHashBase, btcdRV64WitnessSignatureHash),
     (btcdRV64WitnessSingleOutputFuncBase, btcdRV64WitnessSingleOutputFunc),
-    (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut)]
+    (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut),
+    (btcdRV64OpCheckMultiSigBase, btcdRV64OpCheckMultiSig),
+    (btcdRV64StackPopIntBase, btcdRV64StackPopInt),
+    (btcdRV64MakeScriptNumBase, btcdRV64MakeScriptNum)]
 
 /-- The pinned types and tables that a spend needs beside those of the double
 hash. The write barrier is off, and the processor has no vector unit. -/
@@ -129,6 +133,8 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TxOutTypeBase, btcdRV64TxOutType),
     (btcdRV64ErrorITabBase, btcdRV64ErrorITab),
     (btcdRV64SuccessBase, btcdRV64Success),
+    (btcdRV64ParsedSigPointerTypeBase, btcdRV64ParsedSigPointerType),
+    (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
     (btcdRV64Barrier, #[0, 0, 0, 0]),
     (btcdRV64Bytes3TypeBase, btcdRV64Bytes3Type),
     (btcdRV64TaprootOptionsTypeBase, btcdRV64TaprootOptionsType),
@@ -138,7 +144,7 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TaprootVerifierTypeBase, btcdRV64TaprootVerifierType),
     (btcdRV64Bytes8TypeBase, btcdRV64Bytes8Type),
     (btcdRV64Bytes4TypeBase, btcdRV64Bytes4Type),
-    (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
+    (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 

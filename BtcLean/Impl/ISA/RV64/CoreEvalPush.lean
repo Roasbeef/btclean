@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalStackOpcode
   Checked claims:
   * `Stage.pushed`: the push handler adds the payload to the script stack
     and reaches the size check.
-  * `push_runs`: every opcode up to OP_PUSHDATA4 has the result of the
+  * `pushRuns`: every opcode up to OP_PUSHDATA4 has the result of the
     reference.
 -/
 
@@ -39,5 +39,17 @@ theorem Stage.pushed (fixed : EvalFixed p H lib S base start cell E)
       site) fun v array more a check _ stage => ?_
   exact next v old room last array more _ check.1 check.2.1 check.2.2.1 check.2.2.2.1
     (by simpa using check.2.2.2.2) stackItems_snoc stage
+
+/-- A push of data. -/
+theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
+  intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
+    rows next s u post around at_ _ done
+  rw [Script.Interpreter.Opcode.ofByte_of_le push] at done
+  change Checking p H lib post S base start E mine k s.opCount (data :: s.stack) at done
+  rw [← at_.items] at done
+  have place : target op = evalEntry + 1164 := by
+    rw [target, handlerPlace_push push]
+    rfl
+  exact at_.stage.pushed around.fixed at_.few (place ▸ at_.site) at_.short at_.run done
 
 end BtcLean.Impl.ISA.RV64.CoreEval

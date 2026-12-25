@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.MultisigSigs
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Item Call Seen Low count_word)
+open BtcLean.Impl.ISA.Multisig (Item Call Operand Seen Low count_word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -23,7 +23,7 @@ open BtcLean.Script.ScriptNum (decode)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
-  {sp keys : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost : Nat}
+  {sp keys : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost d : Nat}
   {flags : Script.Flags} {script : List UInt8} {start : Memory} {s : State}
 
 /-- Two ranges next to each other. -/
@@ -36,22 +36,23 @@ private theorem both {a b : Word} {n : Nat} (low : DisjointRead a n b 520)
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add, Nat.add_sub_cancel' ge] at this
   simpa [word] using all.flip
 
-/-- From the end of the first loop to the start of the second loop. -/
+/-- From the end of the first loop to the start of the second loop. The number of
+signatures is on top of `d` other items. -/
 theorem Taking.next
-    (at_ : Taking p H I sp depth c start keys c.keys.length cost c.keys.length s)
-    (env : Env p S V I c cur index flags script start)
+    (at_ : Taking p H I sp depth c start keys c.keys.length cost (d + 1) c.keys.length s)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
     (need : decode c.need.bytes = c.sigs.length ∧ c.need.bytes.length ≤ 4)
+    (place : Operand p I c.main start d c.need)
     (apart : DisjointRead keys (24 * c.keys.length) (sp + word 520) 32)
     (room : cost + H.charge (8 * c.sigs.length) ≤ H.room start) (tables : MakesTables p lib H) :
     Served p lib (fun t => ∃ sigs, Filing p H I sp depth c flags start keys sigs
-      (cost + H.charge (8 * c.sigs.length)) [] t) s := by
+      (cost + H.charge (8 * c.sigs.length)) d [] t) s := by
   obtain ⟨pc, ⟨stack, thread⟩, ⟨r6, r8, r9⟩, ⟨r10, r12⟩, paused, block, taken, -⟩ := at_
   obtain ⟨_, r, m⟩ := s
   dsimp only at pc stack thread r6 r8 r9 r10 r12 paused block taken
   subst pc
   have limit := frame.counts
-  have size := c.items_length
   have small : (word c.sigs.length).toNat = c.sigs.length := word_nat (by omega)
   have large : (word c.keys.length).toNat = c.keys.length := word_nat (by omega)
   -- The loop is over.
@@ -70,7 +71,7 @@ theorem Taking.next
   subst pc2 mem2
   -- PopInt returns the number of signatures.
   refine .block (env.popInt (s := ⟨_, r2, m2⟩) paused1.frame frame (show 16 ≤ 648 by decide)
-    c.item_need need.2 (by rw [paused1.items]; congr 1; omega) rfl link2 (by decide) sp2
+    place need.2 paused1.items rfl link2 (by decide) sp2
     (g2.trans (g1.trans thread)) a2) fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3, t10, t11, spent3, depth3⟩ => ?_
   dsimp only at pc3 sp3 g3 t10 t11 spent3 depth3
   subst pc3
@@ -96,7 +97,7 @@ theorem Taking.next
       (by decide) rfl
     have done := paused5.raise (more := cost + H.charge (8 * c.sigs.length)) (Nat.le_add_right _ _)
     refine ⟨pc5, ⟨sp5, g5.trans (g4.trans g3)⟩, ⟨t6, t8, t9⟩, ⟨t10, t12⟩, ?_, ?_⟩
-    · simpa [Nat.add_comm 1] using done
+    · simpa using done
     refine ⟨block3.spent spent5, paused5.buffer frame (by decide) (by omega) rfl,
       ?_, taken3.spent spent5 block3.own.safe le_rfl ?_, by simp, by simp, by simp, .nil,
       by simp, by simp, by simp⟩
@@ -119,7 +120,7 @@ theorem Taking.next
   dsimp only at pc7 sp7 g7 t6 t8 t9 t10 t12 mem7
   subst mem7
   refine ⟨pc7, ⟨sp7, g7.trans g6⟩, ⟨t6, t8, t9⟩, ⟨t10, t12⟩, ?_, ?_⟩
-  · simpa [Nat.add_comm 1] using paused6
+  · simpa using paused6
   exact ⟨block5.spent spent6, block6, (block5.own.miss fresh).flip,
     taken5.spent spent6 block5.own.safe le_rfl (fun _ no => by cases no), by simp, by simp,
     by simp, .nil, by simp, by simp, by simp⟩

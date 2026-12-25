@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.LibraryJoin
-import BtcLean.Impl.ISA.X86.CompareLibrary
+import BtcLean.Impl.ISA.X86.CompareEntry
 import BtcLean.Impl.ISA.X86.CoreShaLibrary
 import BtcLean.Impl.ISA.X86.XOnlyLibrary
 

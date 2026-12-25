@@ -98,15 +98,15 @@ theorem slot_apart {x : Word} (lt : e < 1003) (gap : DisjointRead main (24 * 100
   rwa [show x + BitVec.ofNat 64 0 = x from BitVec.add_zero x] at h
 
 /-- A handler that writes only `reach` bytes below the dispatcher, 48 bytes
-above, the length and the top of the stack and free memory keeps what its
-callers need. -/
-theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
-    (lt : e < 1003) (apart : DisjointRead main (24 * 1003) vm 440)
+above, the length, the slots from `e` on and free memory keeps what its callers
+need. -/
+theorem callersKeptBelow (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
+    (lt : e ≤ 1003) (apart : DisjointRead main (24 * 1003) vm 440)
     (kept : ∀ x, I x → heap x = m x)
     (link : readLE heap (dispatchBase old) 8 = readLE m (dispatchBase old) 8)
     (rest : ∀ x, H.Safe (dispatchBase old) m x →
       reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat → 8 ≤ (x - (vm + 296)).toNat →
-      24 ≤ (x - StackPush.slot main e).toNat → heap x = m x) :
+      (∀ j, e ≤ j → j < 1003 → 24 ≤ (x - StackPush.slot main j).toNat) → heap x = m x) :
     CallersKept I old vm m heap ∧
       (∀ off n : Nat, off + n ≤ 440 → off + n ≤ 296 ∨ 304 ≤ off →
         readLE heap (vm + word off) n = readLE m (vm + word off) n) ∧
@@ -115,7 +115,8 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 176 + r
   dsimp only at low
   have place : (dispatchBase old).toNat = (base old).toNat - 176 := by
     rw [dispatch_below, StackArea.below_nat (by omega)]
-  have item {x : Word} (gap : DisjointRead main (24 * 1003) x 1) := slot_apart lt gap
+  have item {x : Word} (gap : DisjointRead main (24 * 1003) x 1) (j : Nat) (_ : e ≤ j)
+    (lt : j < 1003) := slot_apart lt gap
   have read {b : Word} {off n size : Nat} (span : b.toNat + size ≤ 2 ^ 64) (fits : off + n ≤ size)
       (same : ∀ i, off ≤ i → i < off + n → heap (b + word i) = m (b + word i)) :
       readLE heap (b + word off) n = readLE m (b + word off) n := by
@@ -179,18 +180,21 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 176 + r
     (w.frame.held.off_low (w.items.off.2 j (by omega)) (k := 176 + reach) (n := reach + 48) deep
       (by dsimp only; omega))) ?_ ?_
   · exact length_apart (apart.flip.field j 1 (by omega))
-  · rw [StackPush.slot, ← BitVec.sub_sub, BitVec.add_comm main, BitVec.add_sub_cancel, word,
+  · intro k above lt
+    rw [StackPush.slot, ← BitVec.sub_sub, BitVec.add_comm main, BitVec.add_sub_cancel, word,
       BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (a := 24 * e) (by omega), Nat.mod_eq_of_lt (a := j) (by omega),
+      Nat.mod_eq_of_lt (a := 24 * k) (by omega), Nat.mod_eq_of_lt (a := j) (by omega),
       Nat.mod_eq_of_lt (by omega)]
     omega
 
-/-- After a nil return of a handler to the dispatcher, the opcode is done. -/
-theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
+/-- After a nil return of a handler to the dispatcher, the opcode is done. The
+handler may have changed the slots from `e` on. -/
+theorem handlerAdvanceBelow (w : World p H I m old g vm pair main depth)
+    (deep : 176 + reach ≤ depth)
     (script : ParseInput p I m old g data cap bytes)
     (at_ : HandlerFrame p (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat d ordinal count step h)
-    (lt : e < 1003) (apart : DisjointRead main (24 * 1003) vm 440)
+    (lt : e ≤ 1003) (apart : DisjointRead main (24 * 1003) vm 440)
     (leave : ∀ {r : Nat → Word} {heap : Memory}, t = ⟨t.pc, r, heap⟩ →
       Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode heap →
       r 2 = dispatchBase old →
@@ -205,13 +209,13 @@ theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 
     (link : readLE t.mem (dispatchBase old) 8 = readLE h.mem (dispatchBase old) 8)
     (rest : ∀ x, H.Safe (dispatchBase old) h.mem x →
       reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat → 8 ≤ (x - (vm + 296)).toNat →
-      24 ≤ (x - StackPush.slot main e).toNat → t.mem x = h.mem x)
+      (∀ j, e ≤ j → j < 1003 → 24 ≤ (x - StackPush.slot main j).toNat) → t.mem x = h.mem x)
     (header : SliceAt t.mem (vm + 288) main (word same) 1003) :
     CheckedArrives p t (fun u => u.mem = t.mem ∧
       Advanced p H I m step.mem old g vm pair main ra data index bytes depth (pos + 1) cap.toNat
         same ordinal (count + 1) cost e u) := by
   obtain ⟨frame1, grown1, w1⟩ := w.stepped at_.kept script
-  obtain ⟨callers, fields, slots⟩ := callersKept w1 deep lt apart kept link rest
+  obtain ⟨callers, fields, slots⟩ := callersKeptBelow w1 deep lt apart kept link rest
   have kept1 : Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
   have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat
@@ -244,5 +248,34 @@ theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 
   · intro i hi off fits
     rw [same]
     exact (slots i hi off fits).trans (at_.previous i (by omega) off fits)
+
+/-- After a nil return of a handler to the dispatcher, the opcode is done. The
+handler may have changed the slot `e` only. -/
+theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
+    (script : ParseInput p I m old g data cap bytes)
+    (at_ : HandlerFrame p (Wide H I old) m old vm main ra g data index bytes pos
+      cap.toNat d ordinal count step h)
+    (lt : e < 1003) (apart : DisjointRead main (24 * 1003) vm 440)
+    (leave : ∀ {r : Nat → Word} {heap : Memory}, t = ⟨t.pc, r, heap⟩ →
+      Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode heap →
+      r 2 = dispatchBase old →
+      readLE heap (dispatchBase old) 8 = btcdRV64ExecuteOpcodeBase + 690 →
+      DataAccess p.readable (dispatchBase old) 8 →
+      RunToRet (some p) ⟨t.pc, r, heap⟩ (fun u =>
+        u.pc = btcdRV64ExecuteOpcodeBase + 690 ∧ u.regs 2 = dispatchBase old + 104 ∧
+        u.regs 27 = r 27 ∧ u.mem = heap ∧ u.regs 10 = r 10 ∧ u.regs 11 = r 11))
+    (top : t.regs 2 = dispatchBase old) (thread : t.regs 27 = g)
+    (nil : t.regs 10 = 0 ∧ t.regs 11 = 0) (kept : ∀ x, I x → t.mem x = h.mem x)
+    (grown : H.Grown cost h.mem t.mem)
+    (link : readLE t.mem (dispatchBase old) 8 = readLE h.mem (dispatchBase old) 8)
+    (rest : ∀ x, H.Safe (dispatchBase old) h.mem x →
+      reach + 48 ≤ (x - (dispatchBase old - word reach)).toNat → 8 ≤ (x - (vm + 296)).toNat →
+      24 ≤ (x - StackPush.slot main e).toNat → t.mem x = h.mem x)
+    (header : SliceAt t.mem (vm + 288) main (word same) 1003) :
+    CheckedArrives p t (fun u => u.mem = t.mem ∧
+      Advanced p H I m step.mem old g vm pair main ra data index bytes depth (pos + 1) cap.toNat
+        same ordinal (count + 1) cost e u) :=
+  handlerAdvanceBelow w deep script at_ lt.le apart leave top thread nil kept grown link
+    (fun x safe a b c => rest x safe a b (c e le_rfl lt)) header
 
 end BtcLean.Impl.ISA.RV64.ScriptHash
