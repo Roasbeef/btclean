@@ -78,6 +78,8 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
   /-- The other fields of the engine are unchanged. -/
   field : ∀ off k, off + k ≤ 440 → off + k ≤ 424 ∨ 432 ≤ off →
     readLE t.mem (vm + word off) k = readLE m (vm + word off) k
+  /-- The function owned the Taproot data. -/
+  own : GoOwned p H ⟨a.sp - word 384, a.depth - 384, 424⟩ I o 72 t.mem
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
@@ -204,7 +206,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
       e.cached (effect.cached h.cached), ?_, by simpa using total.trans e.grown,
       ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩,
       (rest 424 8 (by decide)).trans held, fun _ => ?_,
-      fun off k fits part => (rest off k fits).trans (field off k fits part)⟩
+      fun off k fits part => (rest off k fits).trans (field off k fits part),
+      new.after e.grown⟩
     · exact f.grow (by simpa using total.trans e.grown) last
     · refine (ch.read (.single ?_)).trans outer
       have k := gap.field 384 8 (by decide)
@@ -217,7 +220,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
   exact ⟨xpc, x2.trans top, x27.trans w27, by rw [x10]; exact verdict, f.grow total same,
     by rw [xm]; exact effect.cached h.cached, outer, total,
       ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
-    fun zero => absurd (x10.symm.trans zero) nil, field⟩
+    fun zero => absurd (x10.symm.trans zero) nil, field, by rw [xm]; exact new⟩
 
 /-- The heap that the function takes for a key spend. -/
 def keyCost (H : GoHeap) (fee : Nat) (annex : Option (List UInt8)) : Nat :=

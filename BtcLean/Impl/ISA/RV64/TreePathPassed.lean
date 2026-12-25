@@ -58,7 +58,7 @@ theorem passedOf (h : WitnessKeyPath.Filled p H S g D I vm o wit cap link k n m 
     rwa [top] at k
   refine ⟨pc, stack.trans top, thread, verdict, f.grow total same, e.cached rest.cached, outer,
     total, ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, h.new.apart⟩,
-    (engine 424 8 (by decide)).trans h.held, marked, fun off n fits part => ?_⟩
+    (engine 424 8 (by decide)).trans h.held, marked, fun off n fits part => ?_, new.after e.grown⟩
   refine (engine off n fits).trans ?_
   rcases part with part | part
   · refine Taproot.read_kept h.same ⟨by have := (own.read.field off n fits).1; omega,

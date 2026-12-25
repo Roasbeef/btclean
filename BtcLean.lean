@@ -11935,3 +11935,5 @@ import BtcLean.Impl.ISA.RV64.LoopTapRun
 import BtcLean.Impl.ISA.RV64.LoopTapSpend
 import BtcLean.Impl.ISA.RV64.LoopTapInput
 import BtcLean.Impl.ISA.RV64.TapNeeds
+import BtcLean.Impl.ISA.RV64.FinalCheckMarked
+import BtcLean.Impl.ISA.RV64.LoopTapMarked
