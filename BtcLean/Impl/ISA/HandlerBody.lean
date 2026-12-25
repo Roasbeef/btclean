@@ -126,6 +126,22 @@ theorem puts (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
   exact ⟨b.stage.next (wide.wider (qs := spots G.vm G.main (f + word 0) (size + 48))
     (by simp [spots]) le_rfl) (by dsimp only; omega), b.words.puts next, b.spent.trans up, b.only⟩
 
+/-- A store to a free slot adds one known word. -/
+theorem keep {o : Nat} {w : Word} (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
+    (inside : o + 8 ≤ size) (small : size ≤ 4096)
+    (free : ∀ r ∈ l, r.1 + 8 ≤ size ∧ (r.1 + 8 ≤ o ∨ o + 8 ≤ r.1)) :
+    Body G f d size args rs first cost ((o, w) :: l) (Segwit.puts m f [(o, 8, w)]) := by
+  have cover : covers [(0, size), (size + 8, args)] [(o, 8, w)] = true := by
+    simp only [covers, List.all_cons, List.all_nil, List.any_cons, Bool.and_true, Bool.or_eq_true,
+      Bool.and_eq_true, Nat.ble_eq]
+    omega
+  refine { b.puts (q := []) few cover rfl with words := fun r mem => ?_ }
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact Scan.read_eight _ _ _
+  obtain ⟨low, apart⟩ := free r mem
+  exact ((gap_disjoint (b := o) (k := 8) (c := r.1) (n := 8) (by omega) (by omega)
+    (by omega)).read_store _ _).trans (b.words r mem)
+
 /-- The same stores leave the main stack alone. -/
 theorem puts_items (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
     (cover : covers [(0, size), (size + 8, args)] st = true) (items : Items G its m) :
