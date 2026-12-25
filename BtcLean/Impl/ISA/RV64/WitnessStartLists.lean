@@ -22,10 +22,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 100000
 
 variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : List UInt8}
-  {text : Word} {e depth fee turn copy cost size n : Nat} {t : State} {post : State → Prop}
+  {text : Word} {e depth fee cost size n : Nat} {t : State} {post : State → Prop}
 
 /-- The header of the list still has its first value. -/
-private theorem header (H : Asked A lib e depth fee turn copy)
+private theorem header (H : Seated A lib e depth fee)
     (C : Chosen A q J cost script text size t) :
     NewEngine.SliceAt t.mem (A.G.vm + 128) A.table (word A.count) (word A.capacity) := by
   have mem : ((A.G.vm + 128, 24) : Word × Nat) ∈ A.own :=
@@ -44,8 +44,8 @@ private theorem header (H : Asked A lib e depth fee turn copy)
     (Taproot.read_kept same (span.field 16 8 (by decide))).trans h2⟩
 
 /-- The list has room for the script. -/
-private theorem fitting (H : Asked A lib e depth fee turn copy) (which : Which q)
-    (C : Chosen A q J cost script text size t) (count : A.items.length = n + q.less)
+private theorem fitting (H : Seated A lib e depth fee) (which : Which q)
+    (C : Chosen A q J cost script text size t) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (less : A.count < A.capacity) (small : A.capacity < 2 ^ 31) :
     CheckedArrives A.G.p t fun u => ∃ K : Word → Prop, (∀ x, J x → A.G.I x ∨ K x) ∧
       Relisted A q K cost n script A.table A.capacity text size u := by
@@ -63,7 +63,7 @@ private theorem fitting (H : Asked A lib e depth fee turn copy) (which : Which q
   have saved : readLE m (A.f + 392) 8 = A.G.vm := P.words (392, A.G.vm)
     (by simp [Ask.chosen, Ask.words, WitnessStart.kept])
   refine ((which.code code.self.1).fits code.self.2.2 stack nil less small low.1 low.2.2 saved
-    H.known.1 H.known.2.1 list).next
+    H.stage.read H.stage.lined.1 list).next
     fun u ⟨pc, sp, g, r5, r10, r11, mem⟩ => ?_
   replace mem : u.mem = m := mem
   replace P : Phase A.G J A.f A.d 384 32 A.own
@@ -106,8 +106,8 @@ private theorem renewed {m : Memory} {vm arr more : Word} :
     (by decide) (by decide)).read_store _ _).trans (Scan.read_eight _ _ _)
 
 /-- A full list moves to a new array. -/
-private theorem growing (H : Asked A lib e depth fee turn copy) (which : Which q)
-    (C : Chosen A q J cost script text size t) (count : A.items.length = n + q.less)
+private theorem growing (H : Seated A lib e depth fee) (which : Which q)
+    (C : Chosen A q J cost script text size t) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (full : A.count = 2 ∧ A.capacity = 2) (rich : A.G.H.charge 96 ≤ A.G.H.room t.mem)
     (next : ∀ u arr K, (∀ x, J x → A.G.I x ∨ K x) →
       Relisted A q K (cost + A.G.H.charge 96) n script arr 4 text size u →
@@ -126,17 +126,17 @@ private theorem growing (H : Asked A lib e depth fee turn copy) (which : Which q
   have saved : readLE m (A.f + 392) 8 = A.G.vm := P.words (392, A.G.vm)
     (by simp [Ask.chosen, Ask.words, WitnessStart.kept])
   rw [full.1, full.2] at list
-  obtain ⟨-, -, -, -, even⟩ := which.slots
+  obtain ⟨-, -, -, -, -, -, even⟩ := which.slots
   have rows := H.records
   rw [full.1] at rows
   refine .block ((which.code code.self.1).grows code.self.2.2 stack nil (by decide) low.1 low.2.2
-    saved H.known.1 H.known.2.1 list) ?_
+    saved H.stage.read H.stage.lined.1 list) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, link, sp, g, a10, a11, a12, a13, a14, mem⟩
   dsimp only at pc link sp g a10 a11 a12 a13 a14 mem
   subst pc m1
   refine grown (P.body nofun) code.redeem link even sp (g.trans thread) ⟨a10, a11, a12, a13, a14⟩
     (rows.mono fun _ s => ⟨s.1, .inl s.2⟩) ?_ rich ?_
-  · rcases which with rfl | rfl <;> rfl
+  · rcases which with rfl | rfl | ⟨n, rfl⟩ <;> rfl
   rintro ⟨_, r2, m2⟩ pc sp2 g2 b11 b12 body lined read write free live copied
   dsimp only at pc sp2 g2 b11 b12 body lined read write free live copied
   generalize arrIs : r2 10 = arr at *
@@ -193,7 +193,7 @@ private theorem growing (H : Asked A lib e depth fee turn copy) (which : Which q
   have saved2 : readLE m2 (A.f + 392) 8 = A.G.vm := body.words (392, A.G.vm)
     (by simp [Ask.chosen, Ask.words, WitnessStart.kept])
   refine .block ((which.code code.self.1).renews code2.self.2.2 sp2 arrIs rfl low2.1 low2.2.2
-    saved2 H.engine H.known.2.1 barrier.1 barrier.2.2 apart) ?_
+    saved2 H.engine H.stage.lined.1 barrier.1 barrier.2.2 apart) ?_
   rintro u ⟨pc, sp3, g3, r5, r10, r11, mem⟩
   obtain ⟨writes, first, last⟩ := renewed (m := m2) (vm := A.G.vm) (arr := arr) (more := r2 12)
   rw [← mem] at writes first last
@@ -227,7 +227,7 @@ private theorem growing (H : Asked A lib e depth fee turn copy) (which : Which q
 
 /-- After the parser the script gets into the list, and the function calls setStack. -/
 theorem Chosen.lists (C : Chosen A q J cost script text size t)
-    (H : Asked A lib e depth fee turn copy) (which : Which q) (count : A.items.length = n + q.less)
+    (H : Seated A lib e depth fee) (which : Which q) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (rich : A.G.H.charge 96 ≤ A.G.H.room t.mem)
     (next : ∀ u arr capacity K, (∀ x, J x → A.G.I x ∨ K x) →
       Relisted A q K (cost + A.G.H.charge 96) n script arr capacity text size u →

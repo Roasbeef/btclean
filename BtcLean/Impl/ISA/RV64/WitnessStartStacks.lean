@@ -19,11 +19,11 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : List UInt8}
-  {arr text : Word} {e depth fee turn copy cost capacity size : Nat} {rest front : List Item}
+  {arr text : Word} {e depth fee cost capacity size : Nat} {rest front : List Item}
   {t : State}
 
 /-- The stack has its first depth until the call. -/
-private theorem depth_kept (H : Asked A lib e depth fee turn copy)
+private theorem depth_kept (H : Seated A lib e depth fee)
     (R : Relisted A q J cost rest.length script arr capacity text size t) :
     readLE t.mem (A.G.vm + 296) 8 = readLE A.G.start (A.G.vm + 296) 8 := by
   have S := H.stage
@@ -39,7 +39,7 @@ private theorem depth_kept (H : Asked A lib e depth fee turn copy)
 
 /-- setStack puts the items on the main stack. -/
 theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity text size t)
-    (H : Asked A lib e depth fee turn copy)
+    (H : Seated A lib e depth fee)
     (even : verify + word q.done &&& ~~~1 = verify + word q.done)
     (items : A.items = front ++ rest) (rich : A.G.H.charge 24 ≤ A.G.H.room t.mem) :
     Served A.G.p lib (Restacked A J (cost + A.G.H.charge 24) script arr capacity text size rest

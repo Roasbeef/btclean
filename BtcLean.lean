@@ -11721,3 +11721,8 @@ import BtcLean.Impl.ISA.X86.InterpreterSigAddCode
 import BtcLean.Impl.ISA.X86.InterpreterTapSigAddRuns
 import BtcLean.Impl.ISA.X86.InterpreterTapSigningRuns
 import BtcLean.Impl.ISA.X86.TaprootReplies
+import BtcLean.Impl.ISA.RV64.TreePathLeafStore
+import BtcLean.Impl.ISA.RV64.TreePathSpent
+import BtcLean.Impl.ISA.RV64.TreePathStackCall
+import BtcLean.Impl.ISA.RV64.TreePathStage
+import BtcLean.Impl.ISA.RV64.TreePathStart

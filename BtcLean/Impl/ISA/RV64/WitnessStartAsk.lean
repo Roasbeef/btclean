@@ -32,6 +32,8 @@ structure Ask where
   wit : Word
   /-- The items of the witness. The last one comes first. -/
   items : List Item
+  /-- The number of items as the caller gives it. -/
+  total : Nat
   /-- The capacity of the witness slice. -/
   room : Nat
   /-- The list of scripts. -/
@@ -58,7 +60,7 @@ def rs (A : Ask) : List (Word × Nat) := A.own ++ home A.G
 def witness (A : Ask) : List (List UInt8) := (A.items.map Item.bytes).reverse
 
 /-- The words that the frame holds from the start on. -/
-def words (A : Ask) : List (Nat × Word) := kept A.link A.G.vm A.wit A.items.length A.room
+def words (A : Ask) : List (Nat × Word) := kept A.link A.G.vm A.wit A.total A.room
 
 /-- Execution is at an offset of the function, before the call of setStack. -/
 abbrev At (A : Ask) (J : Word → Prop) (own : List (Word × Nat)) (cost : Nat)

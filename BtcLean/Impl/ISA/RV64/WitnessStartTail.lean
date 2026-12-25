@@ -15,6 +15,7 @@ namespace BtcLean.Impl.ISA.RV64.WitnessStart
 open BtcLean.Impl.Btcd.RiscV (State Word)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64.WitnessKeyHash (payCost)
+open BtcLean.Impl.ISA.Tokenizer (word)
 
 variable {A : Ask} {lib : Library} {q : ListSite} {J : Word → Prop} {script : List UInt8}
   {text : Word} {e depth fee turn copy cost size : Nat} {rest front : List Item}
@@ -31,6 +32,16 @@ theorem Leaving.raise {G : Handler.Ground} {f link : Word} {rs qs : List (Word �
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.wider (fun r mem => (List.mem_cons.mp mem).elim
     (fun one => one ▸ .head _) fun one => .tail _ (sub r one)) le⟩
 
+/-- The number of the items for the stack is in the frame. -/
+private theorem counted (H : Asked A lib e depth fee turn copy)
+    (which : q = keySite ∨ q = hashSite) (items : A.items = front ++ rest)
+    (less : front.length = q.less) :
+    (q.num, word (rest.length + q.less)) ∈ A.chosen q script text size := by
+  have count : A.total = rest.length + q.less := by
+    rw [H.total, items, List.length_append, less, Nat.add_comm]
+  rw [← count]
+  rcases which with rfl | rfl <;> simp [Ask.chosen, Ask.words, kept, keySite, hashSite]
+
 /-- The function goes on with a script that parses. -/
 theorem Chosen.finishes (C : Chosen A q J cost script text size t)
     (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨ q = hashSite)
@@ -43,14 +54,16 @@ theorem Chosen.finishes (C : Chosen A q J cost script text size t)
       Leaving A.G A.f A.rs (A.price turn copy) A.link u → u.regs 10 ≠ 0 → Served A.G.p lib post u) :
     Served A.G.p lib post t := by
   have rich := H.rich
+  have few := H.few
+  rw [items, List.length_append] at few
   have even : verify + BitVec.ofNat 64 q.done &&& ~~~1 = verify + BitVec.ofNat 64 q.done := by
     rcases which with rfl | rfl <;> decide
-  refine C.lists (n := rest.length) H which
-    (by rw [items, List.length_append, less, Nat.add_comm]) (C.site.phase.room (by omega))
+  refine C.lists (n := rest.length) H.toSeated (which.imp_right .inl)
+    (counted H which items less) (C.site.phase.room (by omega))
     fun u arr capacity K _ R => ?_
-  refine (R.stacks H even items (R.phase.room (by omega))).bind fun v S => ?_
-  refine S.ends H which items (by omega) (fun w short W => good w K arr capacity short
-    { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
+  refine (R.stacks H.toSeated even items (R.phase.room (by omega))).bind fun v S => ?_
+  refine S.ends H.toSeated (S.calls H which) H.even (H.copies _ (by omega)) items (by omega)
+    (fun w short W => good w K arr capacity short { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) ?_) some_ <;>
   · unfold Ask.price
     omega

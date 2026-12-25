@@ -55,9 +55,9 @@ theorem chooses (H : Asked A lib e depth fee turn copy) (which : q = keySite ∨
   have keep := Phase.kept (K := fun _ => False) c
   simp only [or_false, List.nil_append] at Q keep
   by_cases valid : Spend.Parses script
-  · exact good u valid ⟨⟨pc, sp, g, Q⟩, nil.mpr valid,
+  · exact good u valid ⟨⟨pc, sp, g, Q⟩, fun _ => nil.mpr valid,
       ⟨bytes.1.mono fun x s => ⟨s.1, (keep x s.2).1⟩,
-        fun i lt => ((keep _ (bytes.1.2 i lt).2).2).trans (bytes.2 i lt)⟩, fits, short⟩
+        fun i lt => ((keep _ (bytes.1.2 i lt).2).2).trans (bytes.2 i lt)⟩, fits, by omega⟩
   have err : u.regs 10 ≠ 0 := fun zero => valid (nil.mp zero)
   have code2 := H.code J u.mem Q.same
   have low := c.low

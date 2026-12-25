@@ -38,6 +38,7 @@ def verifyAsk (j : Job) (w : Turn) (heap : Memory) (prog : Word) (program : List
   program := program
   wit := wit
   items := items
+  total := items.length
   room := room
   table := j.pl.table
   count := j.pl.count

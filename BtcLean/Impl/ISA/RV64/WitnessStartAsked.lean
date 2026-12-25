@@ -16,32 +16,18 @@ open BtcLean.Impl.ISA.Loop (Witnessed)
 open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The premises of a call. The builder of the key hash script may use `e` bytes of
-stack for its calls, and the hash function `depth` bytes. The amount `turn` pays for
-the errors of the parser, and `copy` for a copy of the stack. -/
-structure Asked (A : Ask) (lib : Library) (e depth fee turn copy : Nat) : Prop where
+/-- What the call finds in the engine for every kind of program. The builder of the key
+hash script may use `e` bytes of stack for its calls, and the hash function `depth`
+bytes. -/
+structure Seated (A : Ask) (lib : Library) (e depth fee : Nat) : Prop where
   /-- The code and the library, for more inputs and in a later memory. -/
   code : ∀ J m, (∀ x, A.G.I x → m x = A.G.start x) → StartCode (A.G.later J m) lib e depth fee
   /-- The stack, the goroutine and the main stack. -/
   stage : Stage A.G ⟨A.f + word 384, 384 + A.d, 48⟩ A.G.start
   /-- The stack covers all callees. -/
   deep : 328 ≤ A.d ∧ e + 144 ≤ A.d ∧ depth ≤ A.d
-  /-- The return address is even. -/
-  even : A.link &&& ~~~1 = A.link
   /-- The engine can be written. -/
   engine : Span A.G.p.writable A.G.vm 440
-  /-- It holds a version-zero program. -/
-  known : Known A.G.p A.G.start A.G.vm A.prog A.program.length
-  /-- The words of the program are in use, outside of all that the function changes. -/
-  fields : GoOwned A.G.p A.G.H ⟨A.f + word 384, 384 + A.d, 48⟩ A.G.I (A.G.vm + 384) 32 A.G.start ∧
-    ∀ r ∈ A.rs, Apart r (A.G.vm + 384, 32)
-  /-- The version of the output script is zero. -/
-  version : Span A.G.I (A.G.vm + 80) 2 ∧ readLE A.G.start (A.G.vm + 80) 2 = 0
-  /-- The program. -/
-  program : Span (Seen A.G.p A.G.I) A.prog A.program.length ∧
-    ∀ i (h : i < A.program.length), A.G.start (A.prog + word i) = A.program[i].toBitVec
-  /-- The program has a Go length. -/
-  short : A.program.length < 2 ^ 63
   /-- The witness. -/
   witness : Witnessed A.G.p A.G.I A.G.start A.wit A.items
   /-- The main stack has room for its items. -/
@@ -59,6 +45,25 @@ structure Asked (A : Ask) (lib : Library) (e depth fee turn copy : Nat) : Prop w
   mine : ∀ r ∈ A.own, GoOwned A.G.p A.G.H ⟨A.f + word 384, 384 + A.d, 48⟩ A.G.I r.1 r.2 A.G.start
   /-- They do not meet each other or the main stack. -/
   apart : A.own.Pairwise Apart ∧ ∀ r ∈ A.own, ∀ x, Hits r x → Outside (home A.G) x
+
+/-- The premises of a call with a program of version zero. The amount `turn` pays for the
+errors of the parser, and `copy` for a copy of the stack. -/
+structure Asked (A : Ask) (lib : Library) (e depth fee turn copy : Nat) : Prop extends
+    Seated A lib e depth fee where
+  /-- The return address is even. -/
+  even : A.link &&& ~~~1 = A.link
+  /-- It holds a version-zero program. -/
+  known : Known A.G.p A.G.start A.G.vm A.prog A.program.length
+  /-- The words of the program are in use, outside of all that the function changes. -/
+  fields : GoOwned A.G.p A.G.H ⟨A.f + word 384, 384 + A.d, 48⟩ A.G.I (A.G.vm + 384) 32 A.G.start ∧
+    ∀ r ∈ A.rs, Apart r (A.G.vm + 384, 32)
+  /-- The version of the output script is zero. -/
+  version : Span A.G.I (A.G.vm + 80) 2 ∧ readLE A.G.start (A.G.vm + 80) 2 = 0
+  /-- The program. -/
+  program : Span (Seen A.G.p A.G.I) A.prog A.program.length ∧
+    ∀ i (h : i < A.program.length), A.G.start (A.prog + word i) = A.program[i].toBitVec
+  /-- The program has a Go length. -/
+  short : A.program.length < 2 ^ 63
   /-- A valid assertion cache is there for each memory with room for the key hash
   script. -/
   cached : ∀ m, WitnessKeyHash.payCost A.G.H ≤ A.G.H.room m → writerAssert.Cached A.G.p A.G.H m
@@ -69,6 +74,8 @@ structure Asked (A : Ask) (lib : Library) (e depth fee turn copy : Nat) : Prop w
   /-- There is enough heap. -/
   rich : WitnessKeyHash.payCost A.G.H + turn + A.G.H.charge 96 + A.G.H.charge 24 + copy +
     A.G.H.charge 24 ≤ A.G.H.room A.G.start
+  /-- The number of items is that of the witness. -/
+  total : A.total = A.items.length
 
 variable {A : Ask} {lib : Library} {e depth fee turn copy d cost : Nat} {m : Memory}
   {J : Word → Prop} {rs own : List (Word × Nat)} {l : List (Nat × Word)}

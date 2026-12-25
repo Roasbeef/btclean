@@ -33,7 +33,8 @@ theorem treeCarry (h : TreeTools p lib H I m e fee most) (sub : ∀ x, I x → J
       { h.base with
         texts := fun t mem => (h.base.texts t mem).move sub same
         constants := fun t mem => constantCarry (h.base.constants t mem) sub same
-        types := fun k => constantCarry (h.base.types k) sub same }
+        types := fun k => constantCarry (h.base.types k) sub same
+        wire := h.base.wire.widen sub same }
     texts := fun t mem => (h.texts t mem).move sub same
     constants := fun t mem => constantCarry (h.constants t mem) sub same
     tags := fun k => ⟨constantCarry (h.tags k).1 sub same, constantCarry (h.tags k).2 sub same⟩ }

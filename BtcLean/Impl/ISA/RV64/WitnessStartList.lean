@@ -5,13 +5,13 @@ import BtcLean.Impl.ISA.RV64.WitnessStartLayout
 /-!
   # verifyWitnessProgram adds a script to the list on RV64
 
-  The function has two copies of the code that appends a script to the list of
-  the engine. One is for the key hash script and one for a witness script. Both
+  The function has three copies of the code that appends a script to the list of
+  the engine: for the key hash script, for a witness script and for a tapscript. All
   ask growslice for a longer list if the list is full. Then they store the new
   entry and pass the witness to setStack.
 
   Checked claims:
-  * Both copies have the same blocks, apart from their offsets.
+  * All copies have the same blocks, apart from their offsets.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.WitnessStart
@@ -34,7 +34,7 @@ def listed (m : Memory) (vm row : Word) (k : Nat) (ptr len cap : Word) : Memory 
 structure ListCode (p : Permissions) (q : ListSite) : Prop where
   /-- A full list goes to growslice. -/
   grows : ∀ {r : Nat → Word} {m : Memory} {f vm table : Word} {k : Nat},
-    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → r 10 = 0 → k < 2 ^ 31 →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → (q.asks = true → r 10 = 0) → k < 2 ^ 31 →
     Span p.readable f 432 → f.toNat % 8 = 0 → readLE m (f + 392) 8 = vm →
     Span p.readable vm 440 → vm.toNat % 8 = 0 →
     NewEngine.SliceAt m (vm + 128) table (word k) (word k) →
@@ -44,7 +44,7 @@ structure ListCode (p : Permissions) (q : ListSite) : Prop where
         t.regs 13 = 1 ∧ t.regs 14 = btcdRV64ByteSliceTypeBase ∧ t.mem = m
   /-- A list with room stays. -/
   fits : ∀ {r : Nat → Word} {m : Memory} {f vm table : Word} {k c : Nat},
-    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → r 10 = 0 → k < c → c < 2 ^ 31 →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → (q.asks = true → r 10 = 0) → k < c → c < 2 ^ 31 →
     Span p.readable f 432 → f.toNat % 8 = 0 → readLE m (f + 392) 8 = vm →
     Span p.readable vm 440 → vm.toNat % 8 = 0 →
     NewEngine.SliceAt m (vm + 128) table (word k) (word c) →
@@ -67,7 +67,7 @@ structure ListCode (p : Permissions) (q : ListSite) : Prop where
     r 11 = word (k + 1) → k < 2 ^ 31 → Span p.readable f 432 → f.toNat % 8 = 0 →
     readLE m (f + word q.ptr) 8 = ptr → readLE m (f + word q.len) 8 = len →
     readLE m (f + word q.cap) 8 = cap → readLE m (f + 400) 8 = wit →
-    readLE m (f + 408) 8 = word (n + q.less) → readLE m (f + 416) 8 = word room →
+    readLE m (f + word q.num) 8 = word (n + q.less) → readLE m (f + 416) 8 = word room →
     Span p.writable vm 440 → vm.toNat % 8 = 0 → Span p.writable (StackPush.slot arr k) 24 →
     (StackPush.slot arr k).toNat % 8 = 0 → DataAccess p.readable btcdRV64Barrier 4 →
     readLE m btcdRV64Barrier 4 = 0 → DisjointRead (vm + 136) 8 btcdRV64Barrier 4 →
@@ -89,8 +89,9 @@ macro "list_header " off:num len:num : tactic => `(tactic| (
   rw [show vm + 128 + 16 = vm + 144 by rw [BitVec.add_assoc]; rfl] at h3
   have more : word k + 1 = word (k + 1) := (BitVec.ofNat_add _ _).symm
   numeric_piece btcdRV64VerifyWitnessProgram btcdRV64VerifyWitnessProgramBase $off $len
-  rw [nil, ite_eq_right (by decide)]
-  rv_block mapped
+  try
+    rw [nil rfl, ite_eq_right (by decide)]
+    rv_block mapped
   simp only [stack, saved, h1, h2, h3, more]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide),
     slot _ (by decide) (by decide), slot _ (by decide) (by decide),
@@ -139,12 +140,13 @@ macro "list_renews " off:num len:num : tactic => `(tactic| (
 
 set_option hygiene false in
 /-- Decode the stores of the new entry and the call of setStack. -/
-macro "list_puts " off:num len:num a:num b:num c:num last:term:max : tactic => `(tactic| (
+macro "list_puts " off:num len:num a:num b:num c:num d:num last:term:max : tactic => `(tactic| (
   intro r m f vm arr ptr len cap wit k n room image stack self base size small read align one two
     three first count last write lined row even flag off away1 away2 apart1 apart2
   replace one : readLE m (f + $a) 8 = ptr := one
   replace two : readLE m (f + $b) 8 = len := two
   replace three : readLE m (f + $c) 8 = cap := three
+  replace count : readLE m (f + $d) 8 = _ := count
   have place : 24 * word (k + 1) + (-24 + arr) = StackPush.slot arr k := by
     have := Timelock.seat arr k 0
     rwa [show arr + 0 = arr from BitVec.add_zero _,
@@ -170,7 +172,9 @@ macro "list_puts " off:num len:num a:num b:num c:num last:term:max : tactic => `
   numeric_piece btcdRV64VerifyWitnessProgram btcdRV64VerifyWitnessProgramBase $off $len
   simp only [self, size, store64]
   row_store write lined
-  rw [stack, size, base, shift, k1 _ (by decide), two]
+  rw [stack, size, base]
+  try simp only [BitVec.mul_comm (word (k + 1)) 24]
+  rw [shift, k1 _ (by decide), two]
   refine ⟨slot _ (by decide) (by decide), ?_⟩
   simp only [store64]
   row_store row even
@@ -194,9 +198,9 @@ macro "list_puts " off:num len:num a:num b:num c:num last:term:max : tactic => `
   clear mapped
   rename' next => mapped
   rv_block mapped
-  rw [stack, k3 400 (by decide), k3 408 (by decide), k3 416 (by decide),
+  rw [stack, k3 400 (by decide), k3 $d (by decide), k3 416 (by decide),
     k2 16 400 (by decide) (by decide), k2 8 400 (by decide) (by decide), k1 400 (by decide), first,
-    k2 16 408 (by decide) (by decide), k2 8 408 (by decide) (by decide), k1 408 (by decide), count]
+    k2 16 $d (by decide) (by decide), k2 8 $d (by decide) (by decide), k1 $d (by decide), count]
   refine ⟨slot _ (by decide) (by decide), slot _ (by decide) (by decide),
     slot _ (by decide) (by decide), ?_⟩
   subst eq
@@ -214,7 +218,7 @@ theorem keyList (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size) :
   case grows => list_grows 128 40
   case fits => list_fits 128 78
   case renews => list_renews 168 38
-  case puts => list_puts 206 80 240 184 192 rfl
+  case puts => list_puts 206 80 240 184 192 408 rfl
 
 /-- The copy for a witness script. -/
 theorem hashList (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size) :
@@ -223,6 +227,15 @@ theorem hashList (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size) :
   case grows => list_grows 688 40
   case fits => list_fits 688 78
   case renews => list_renews 728 38
-  case puts => list_puts 766 84 232 160 176 (lessened n)
+  case puts => list_puts 766 84 232 160 176 408 (lessened n)
+
+/-- The copy for a tapscript. -/
+theorem tapList (run : TextAccess p verify btcdRV64VerifyWitnessProgram.size) (n : Nat) :
+    ListCode p (tapSite n) := by
+  refine ⟨?grows, ?fits, ?renews, ?puts⟩
+  case grows => list_grows 2728 36
+  case fits => list_fits 2728 74
+  case renews => list_renews 2764 38
+  case puts => list_puts 2802 82 224 152 168 200 rfl
 
 end BtcLean.Impl.ISA.RV64.WitnessStart
