@@ -30,12 +30,12 @@ variable {p : Permissions} {H : GoHeap} {sp g r link o o' x ptr len cap : Word}
 
 /-- The words that the method keeps during the second allocation. -/
 abbrev slicing (link r o ptr len cap : Word) : Fields :=
-  (88, 8, cap) :: (96, 8, len) :: (104, 8, ptr) :: (120, 8, o) :: entered link r
+  (88, 8, cap) :: (96, 8, len) :: (104, 8, ptr) :: (120, 8, o) :: scriptHolding link r
 
 /-- The method saves the slice of the annex and asks for the second closure. -/
 theorem scriptAsk (user : Canonical p) (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (Runs (script + 194) sp g)
-      ((120, 8, o) :: entered link r) cost s) (deep : 8 ≤ depth) (at_ : s.regs 11 = x)
+      ((120, 8, o) :: scriptHolding link r) cost s) (deep : 8 ≤ depth) (at_ : s.regs 11 = x)
     (ptr : s.regs 12 = readLE start x 8)
     (leaf : LeafContext (fun x => p.readable x ∧ I x) start x annex ext) :
     CheckedArrives p s fun u =>
@@ -78,7 +78,7 @@ theorem scriptAnnex (user : Canonical p) (code : Linked p I start scriptText)
     (own : GoLocals.Fresh p H ⟨sp, depth, 280⟩ I first s.mem [(o', 32)]) (quiet : Quiet p I start) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Runs (script + 316) sp g)
-        ((128, 8, o') :: (120, 8, o) :: entered link r) cost u ∧
+        ((128, 8, o') :: (120, 8, o) :: scriptHolding link r) cost u ∧
         Holds u.mem o' (annexing ptr len cap) ∧ H.Grown 0 s.mem u.mem ∧
         u.regs 10 = r ∧ u.regs 0 = 2 ∧ u.regs 2 = sp + 120 := by
   have run := h.run
@@ -126,7 +126,7 @@ theorem scriptAnnex (user : Canonical p) (code : Linked p I start scriptText)
   have seat := h.locals.object own stores.writes
   have live : H.Grown 0 s.mem m3 :=
     (mine.own (C := writerAssert) (rs := [(o', 32)]) (.head _) stores.writes).grown
-  have seat := seat.forget (l' := (120, 8, o) :: entered link r) fun f mem =>
+  have seat := seat.forget (l' := (120, 8, o) :: scriptHolding link r) fun f mem =>
     .tail _ (.tail _ (.tail _ mem))
   have holds := stores.holds
   have within := stores.inside
