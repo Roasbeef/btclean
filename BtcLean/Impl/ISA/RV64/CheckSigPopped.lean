@@ -104,7 +104,8 @@ theorem popped (text : Linked G.p G.I G.start (btcdRV64OpcodeCheckSigBase, btcdR
     exact b.stage.enter le_rfl (by dsimp only; omega)
   have g1 := g0.trans thread
   have call0 := calls (u := ⟨btcdRV64NipNBase, r0, m0⟩) rfl link0 (.inl rfl) sp0 g1 b0
-  refine Method.arrives_bind (nipSome nip call0 (by omega) st0 (by rw [List.length_cons]; omega) ten0 zero0)
+  refine Method.arrives_bind (nipSome nip call0 (by omega) st0
+    (by rw [List.length_cons]; omega) ten0 zero0)
     fun ⟨_, r2, m2⟩ ⟨⟨pc2, sp2, g2⟩, ptr2, len2, cap2, fine2, spent2, count2⟩ => ?_
   dsimp only at pc2 sp2 g2 ptr2 len2 cap2 fine2 spent2 count2
   rw [link0] at pc2
@@ -115,8 +116,9 @@ theorem popped (text : Linked G.p G.I G.start (btcdRV64OpcodeCheckSigBase, btcdR
   have b1 := b0.step wide2 rfl (by decide) (by decide)
   have st1 : Items G (sig :: rest) m2 :=
     b0.stage.popped (front := [key]) st0 wide2 (by dsimp only; omega) count2
-  refine Method.arrives_bind (Execute.callSignaturePop (r := r2) (vm := G.vm) (text.now b1.stage.frame)
-    text.1 (Deletion.codeApart (by simpa using write'.field 0 1056 (by decide)) text.1.2)
+  refine Method.arrives_bind (Execute.callSignaturePop (r := r2) (vm := G.vm)
+    (text.now b1.stage.frame) text.1
+    (Deletion.codeApart (by simpa using write'.field 0 1056 (by decide)) text.1.2)
     (by simpa using write'.field 0 1056 (by decide)) align (sp2.trans sp0) fine2
     (load 720 (by decide) rfl) (b1.words.get (off := 720) rfl))
     fun ⟨_, r3, m3⟩ ⟨pc3, link3, sp3, g3, ten3, zero3, mem3⟩ => ?_
@@ -146,15 +148,16 @@ theorem popped (text : Linked G.p G.I G.start (btcdRV64OpcodeCheckSigBase, btcdR
   have b3 := b2.step wide4 rfl (by decide) (by decide)
   have st3 : Items G rest m4 :=
     b2.stage.popped (front := [sig]) st2 wide4 (by dsimp only; omega) count4
-  refine Method.arrives_bind (Execute.saveSignature (r := r4) (vm := G.vm) (text.now b3.stage.frame) text.1
+  refine Method.arrives_bind (Execute.saveSignature (r := r4) (vm := G.vm)
+    (text.now b3.stage.frame) text.1
     (Deletion.codeApart (by simpa using write'.field 0 1056 (by decide)) text.1.2)
     (by simpa using write'.field 0 1056 (by decide)) align (sp4.trans sp3) fine4
     (load 1096 (by decide) rfl) (b3.words.get (off := 1096) rfl))
     fun ⟨_, r5, m5⟩ ⟨pc5, sp5, g6, vm5, ptr5, len5, cap5, mem5⟩ => ?_
   dsimp only at pc5 sp5 g6 vm5 ptr5 len5 cap5 mem5
   rw [ptr4, len4, cap4] at mem5
-  refine ⟨_, .refl, pc5, sp5, g6.trans (g5.trans g4), ⟨ptr5.trans ptr4, len5.trans len4, cap5.trans cap4,
-    vm5⟩, ?_, ?_⟩
+  refine ⟨_, .refl, pc5, sp5, g6.trans (g5.trans g4), ⟨ptr5.trans ptr4, len5.trans len4,
+    cap5.trans cap4, vm5⟩, ?_, ?_⟩
   · rw [mem5]
     exact b3.puts (st := [(376, 8, word sig.cap), (416, 8, sig.ptr),
       (360, 8, word sig.bytes.length)]) (by decide) rfl rfl

@@ -88,7 +88,8 @@ theorem Given.rest_position (g : Given j v m) (version : j.ctx.sigVersion = .tap
 private theorem joined {P : Word → Prop} {b : Word} (fits : b.toNat + 60 ≤ 2 ^ 64)
     (one : Span P b 24) (two : Span P (b + 24) 4) (three : Span P (b + 28) 32) : Span P b 60 := by
   refine ⟨fits, fun i lt => ?_⟩
-  have shift (k : Nat) (le : k ≤ i) : b + word k + BitVec.ofNat 64 (i - k) = b + BitVec.ofNat 64 i := by
+  have shift (k : Nat) (le : k ≤ i) :
+      b + word k + BitVec.ofNat 64 (i - k) = b + BitVec.ofNat 64 i := by
     rw [BitVec.add_assoc, word, ← BitVec.ofNat_add, Nat.add_sub_cancel' le]
   by_cases low : i < 24
   · exact one.2 i low
