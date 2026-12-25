@@ -2984,6 +2984,11 @@ The first checked constructor return is described below.
 RV64 trampoline. `Step` saves the stack of a P2SH unlocking script with
 the first function and restores it with the second.
 
+[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
+`opcodeCheckSigAdd`, `(*stack).PopInt` and `MakeScriptNum` on both btcd
+targets. The opcode pops a script number between the public key and the
+signature.
+
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
 occupies 430 bytes at 0x2d5cd8 and the x86-64 body occupies 532
