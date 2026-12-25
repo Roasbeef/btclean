@@ -10639,7 +10639,6 @@ import BtcLean.Impl.ISA.RV64.CoreVerifyJob
 import BtcLean.Impl.ISA.RV64.NumberNeeds
 import BtcLean.Impl.ISA.RV64.ParseServedTables
 import BtcLean.Impl.ISA.RV64.SpendHeapStage
-import BtcLean.Impl.ISA.RV64.TurnNeeds
 import BtcLean.Impl.ISA.RV64.WitnessSigCheckReplied
 import BtcLean.Impl.ISA.X86.CopySite
 import BtcLean.Impl.ISA.X86.ExecuteCall
@@ -10827,7 +10826,6 @@ import BtcLean.Impl.ISA.RV64.LoopJudge
 import BtcLean.Impl.ISA.RV64.LoopJudgeCode
 import BtcLean.Impl.ISA.RV64.LoopMiddle
 import BtcLean.Impl.ISA.RV64.LoopTurned
-import BtcLean.Impl.ISA.RV64.LoopLeavesLeft
 import BtcLean.Impl.ISA.X86.NestedVectorAsked
 import BtcLean.Impl.ISA.X86.NestedVectorPushing
 import BtcLean.Impl.ISA.RV64.FetchPrevOutAsk

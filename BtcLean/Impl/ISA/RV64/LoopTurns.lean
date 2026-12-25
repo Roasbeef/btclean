@@ -1,6 +1,4 @@
-import BtcLean.Impl.ISA.LoopSteady
-import BtcLean.Impl.ISA.RV64.LoopForward
-import BtcLean.Impl.ISA.RV64.TurnNeeds
+import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
 
 /-!
   # From one script to the next in btcd's loop on RV64

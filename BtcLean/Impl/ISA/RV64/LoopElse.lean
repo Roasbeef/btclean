@@ -146,13 +146,20 @@ theorem some_open (n : Nat) (small : n + 1 < 2 ^ 60) : ¬ (word (n + 1) == 0) = 
   rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
   exact absurd this (Nat.succ_ne_zero _)
 
+private theorem one_less (n : Word) : n + 1 + -1 = n := by
+  rw [BitVec.add_assoc]
+  exact BitVec.add_zero n
+
+private theorem times_eight (n conds : Word) : n <<< 3 + conds = conds + 8 * n := by
+  bv_decide
+
 /-- The slot of the innermost conditional, as the code computes it. -/
 theorem last_slot (conds : Word) (outer : List Bool) :
     (word (outer.length + 1) + -1) <<< 3 + conds = lastCond conds outer := by
   rw [lastCond, word, word, BitVec.ofNat_add, BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 outer.length = n
   change (n + 1 + -1) <<< 3 + conds = conds + 8 * n
-  bv_decide
+  rw [one_less, times_eight]
 
 /-- The dispatcher switches the innermost conditional for OP_ELSE. -/
 theorem dispatch_else (known : ∀ I m, j.extra I m → Dispatches j.p I m)
@@ -321,8 +328,7 @@ theorem dispatch_endif (known : ∀ I m, j.extra I m → Dispatches j.p I m)
     have less : word (outer.length + 1) + -1 = word outer.length := by
       rw [word, word, BitVec.ofNat_add]
       generalize BitVec.ofNat 64 outer.length = n
-      change n + 1 + -1 = n
-      bv_decide
+      exact one_less n
     have run : CheckedArrives j.p ⟨btcdRV64DispatchOpcodeBase + word 740, r, m⟩ fun t =>
         t.pc = btcdRV64DispatchOpcodeBase + word 834 ∧ t.regs 2 = r 2 ∧ t.regs 27 = r 27 ∧
           t.regs 5 = 0 ∧ t.regs 10 = 0 ∧

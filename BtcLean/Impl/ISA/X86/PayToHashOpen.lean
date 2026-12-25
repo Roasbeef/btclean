@@ -124,7 +124,8 @@ structure Opened (p : Permissions) (lib : Library) (H : GoHeap) (I : Word → Pr
   /-- The list of the scripts is an input. -/
   list : Span p.readable v.list 48 ∧ Span I v.list 48
   /-- Its second entry is the locking script. -/
-  second : SliceAt m (v.list + word (24 * 1)) data (word (payToScriptHashScript digest).length) cap
+  second : RV64.NewEngine.SliceAt m (v.list + word (24 * 1)) data
+    (word (payToScriptHashScript digest).length) cap
 
 /-- The loop starts with an empty stack. -/
 theorem Opened.run {lib : Library} {d fee : Nat} {sdata scap data cap : Word}

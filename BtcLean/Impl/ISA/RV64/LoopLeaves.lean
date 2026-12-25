@@ -1,7 +1,5 @@
-import BtcLean.Impl.ISA.LoopVerdict
 import BtcLean.Impl.ISA.RV64.FinalCheck
-import BtcLean.Impl.ISA.RV64.LoopLeavesLeft
-import BtcLean.Impl.ISA.RV64.LoopTurns
+import BtcLean.Impl.ISA.RV64.LoopLeft
 
 /-!
   # The end of btcd's loop on RV64
@@ -23,6 +21,13 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
+
+/-- The rule on the items of the memory. -/
+theorem passes_iff {clean : Bool} {items : List Item} :
+    Passes clean items ↔ TopTrue clean (items.map Item.bytes) := by
+  cases items with
+  | nil => exact Iff.rfl
+  | cons x rest => simp [Passes, TopTrue]
 
 variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {t : State} {link : Word}
   {clean : Bool}

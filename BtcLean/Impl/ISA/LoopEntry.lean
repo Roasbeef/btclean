@@ -52,6 +52,7 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     nested := h.nested
     parsed := h.parsed
     parses := h.parses
+    reaches := h.reaches
     mode := fun t mem => by
       have one := keep 384 48 8 wit 8 (by decide) (by decide)
       have two := keep 384 48 8 wit 0 (by decide) (by decide)

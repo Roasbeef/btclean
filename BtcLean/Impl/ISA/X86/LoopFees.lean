@@ -1,7 +1,7 @@
 /-!
   # What the library calls of the script loop on x86-64 may use
 
-  The contracts of the library calls have six bounds. The theorem about the loop
+  The contracts of the library calls have seven bounds. The theorem about the loop
   holds for any values.
 -/
 
@@ -21,5 +21,8 @@ structure Fees where
   check : Nat
   /-- What errors.As takes from the heap. -/
   ask : Nat
+  /-- What a wire writer and a call of its digest take from the heap in the
+  script of a witness program. -/
+  wire : Nat
 
 end BtcLean.Impl.ISA.X86.Loop

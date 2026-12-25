@@ -38,7 +38,8 @@ theorem steps_need {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F 
     StepNeeds ((j.pay F).under 248) lib f.stack where
   code _ _ h := (image _ _ h).step
   error _ _ h := (image _ _ h).error r
-  runs := execute_every (obligations image spend r user P base checker list more)
+  runs := execute_every (obligations image spend r user P (by rw [base]; decide)
+    (fun kind => by rw [base] at kind; cases kind) checker list more)
     fun _ _ h => (image _ _ h).executes
   deep := by
     have : 2200 + f.stack ≤ j.need := P.deep
@@ -72,7 +73,8 @@ theorem redeem_needs {ctx : SpendContext} (r : Runtime p lib H f)
         ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl') lib f.stack :=
     steps_need (j := (redeemJob p H flags ctx pl S base need).next
         ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl')
-      (fun _ _ h => h.inputs.image) (fun _ _ h => vm ▸ h.inputs.spend) r user (P pl' script vm short)
+      (fun _ _ h => h.inputs.image) (fun _ _ h => vm ▸ h.inputs.spend) r user
+      (P pl' script vm short)
       rfl rfl list more
   have even (table : Word) (k : Nat) (h : table.toNat % 8 = 0) :
       (table + word (24 * k)).toNat % 8 = 0 := by

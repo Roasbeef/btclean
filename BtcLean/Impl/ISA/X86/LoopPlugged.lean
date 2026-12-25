@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.X86.NumEqualVerify
 
   Checked claims:
   * With one image, one library, the transaction and enough stack and heap,
-    every obligation of the loop holds for a script under the legacy rules.
+    every obligation of the loop holds for a script under the legacy rules and
+    for the script of a version-zero witness program.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -38,14 +39,15 @@ private theorem sites_split : ∀ e ∈ opcodeSites,
 theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
     (r : Runtime j.p lib j.H f)
-    (user : Canonical j.p) (P : Prices j f) (base : j.ctx.sigVersion = .base)
+    (user : Canonical j.p) (P : Prices j f) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
     (more : ∀ n ≤ 29, j.fee + (j.H.charge n + j.H.charge 24) ≤ F) :
     Obligations ((j.pay F).under 56) lib f.stack := by
   have le : j.fee ≤ F := (Nat.le_add_right _ _).trans (more 0 (by decide))
   have Q : Prices ((j.pay F).under 56) f := P.raise le
-  have needs := checks_need image spend r P base checker list
+  have needs := checks_need image spend r user P ecdsa witness checker list
   have deep := P.deep
   have verify (v : Visit) (m : Memory) (h : j.extra v.I m) := (image _ _ h).verify r
   have named (op : UInt8) (v : Visit) (m : Memory) (h : j.extra v.I m) :=
@@ -79,7 +81,8 @@ theorem obligations (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     · exact shuffles_plug (j := (j.pay F).under 56) image r Q op fn one
     · exact numbers_plug (j := (j.pay F).under 56) image r Q op fn one
     · exact hashes_plug (j := (j.pay F).under 56) image r Q user op fn one
-    · exact checks_plug (j := (j.pay F).under 56) image spend r Q base checker list op fn one
+    · exact checks_plug (j := (j.pay F).under 56) image spend r user Q ecdsa
+        (fun kind => (witness kind).raise) checker list op fn one
   · simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at one
     rcases one with ⟨name, rfl⟩ | ⟨name, rfl⟩ | ⟨name, rfl⟩ <;>
       obtain rfl := byte_name name

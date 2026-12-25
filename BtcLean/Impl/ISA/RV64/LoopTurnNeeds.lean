@@ -2,11 +2,10 @@ import BtcLean.Impl.ISA.LoopSteady
 import BtcLean.Impl.ISA.RV64.LoopForward
 
 /-!
-  # The record `TurnNeeds`
+  # What the end of a script in btcd's loop on RV64 needs
 
-  What the end of a script needs besides the state of the loop.
-
-  Checked claims: none. The module only states the type for `LoopTurns`.
+  The proofs for the change of the script share these premises. They concern the
+  linked code, the list of scripts and the fixed words of the engine.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Loop
@@ -15,10 +14,6 @@ open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Handler (ground)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (Token)
-
-set_option maxRecDepth 100000
 
 /-- What the end of a script needs besides the state of the loop. -/
 structure TurnNeeds (j : Job) (lib : Library) (S : Scripts) : Prop where
