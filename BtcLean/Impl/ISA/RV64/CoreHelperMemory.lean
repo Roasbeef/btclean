@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.HeapPoke
+import BtcLean.Impl.ISA.RV64.CoreHelperBeside
 import BtcLean.Impl.ISA.RV64.CoreHelperFrame
 import BtcLean.Impl.ISA.RV64.CoreStackFrame
 import BtcLean.Impl.ISA.ScriptStays
@@ -37,15 +38,6 @@ structure HelperMemory (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
   script : HeapScript m (E.sp + 56#64) data cap code
   /-- The caller's registers, its return address and the guard. -/
   saved : Slots m E.sp (helperSaved E.g (readLE base E.cell 8) E.back)
-
-/-- A range that may change while the helper's record stays valid. -/
-structure HelperBeside (sp data : Word) (cap : Nat) (r : Word × Nat) : Prop where
-  /-- The saved registers. -/
-  high : Apart r (sp + 120#64, 120)
-  /-- The script object. -/
-  object : Apart r (sp + 56#64, 32)
-  /-- The script's block. -/
-  block : ∀ b ∈ scriptBlocks data cap, Apart r b
 
 /-- The saved words survive steps that miss their slots. -/
 theorem HelperMemory.keeps (h : HelperMemory H S base mine k E data cap code m)

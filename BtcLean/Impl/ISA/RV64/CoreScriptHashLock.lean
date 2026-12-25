@@ -106,13 +106,13 @@ private theorem prepare (services : Services p H lib S base encode pair)
     (slots h4 keepC (by decide) (by decide) (by rw [main_slots]; decide)))
 
 /-- From the second call to the return. -/
-theorem runLock (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
+theorem runLock (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
     (first : Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok (stackItems rows)) (redeem : Redeemable flags ctx R.sigCode R.lockCode tokens)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens + 1 + 23 * 3) u.mem (mainCells R) out
+    (h : VerifyStage H S base start R mine (k + 24 * tokens + 1 + 24 * 3) u.mem (mainCells R) out
       cap rows out' cap' rows' [])
     (site : VerifySite R.main (verifyEntry + 254) u)
     (copied : rows'.map StackRow.bytes = rows.map StackRow.bytes)
@@ -131,7 +131,7 @@ theorem runLock (agrees : EvalAgrees) (services : Services p H lib S base encode
     lock ▸ Script.isPayToScriptHash_scriptHashScript size
   have sub : ∀ v ∈ R.cells, v ∈ mainCells R := fun v mem => List.mem_cons_of_mem _ mem
   refine prepare services fixed h site fun c regsC pcC linkC args h1 => ?_
-  refine runScript agrees services fixed spend h1 pcC (mainRegs regsC).1 linkC args (by decide)
+  refine runScript services fixed spend h1 pcC (mainRegs regsC).1 linkC args (by decide)
     (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) simple few
     plain (by rw [main_slots]; decide) (by rw [main_slots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
@@ -145,7 +145,7 @@ theorem runLock (agrees : EvalAgrees) (services : Services p H lib S base encode
   cases result with
   | error e =>
     rw [verify_secondError first second] at next
-    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := 23 * tokens + 1)) sub
+    exact leaveFailed (u := ⟨verifyEntry + 328, g, m1⟩) fixed (h2.fewer (j := 24 * tokens + 1)) sub
       ⟨rfl, regsV⟩ value status next
   | ok stack =>
     obtain rfl := items stack rfl
@@ -179,9 +179,9 @@ theorem runLock (agrees : EvalAgrees) (services : Services p H lib S base encode
         plain'] at next
       refine afterProgram fixed h2 ⟨pcT, regsT⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
-      exact runHash agrees services fixed spend h site simple' (by omega) plain' next
+      exact runHash services fixed spend h site simple' (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT
       rw [verify_topFalse first second (by simpa using top)] at next
-      exact leaveFalse fixed (h2.fewer (j := 23 * tokens + 1)) sub mainAbove ⟨pcT, regsT⟩ next
+      exact leaveFalse fixed (h2.fewer (j := 24 * tokens + 1)) sub mainAbove ⟨pcT, regsT⟩ next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

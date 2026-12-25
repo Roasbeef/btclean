@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
+import BtcLean.Impl.ISA.RV64.CoreEvalSimple
 import BtcLean.Impl.ISA.RV64.CoreScriptHashEnterCode
 import BtcLean.Impl.ISA.RV64.CoreScriptHashSpend
 import BtcLean.Impl.ISA.RV64.CoreScriptHashState
@@ -95,10 +95,10 @@ private theorem range_eq {g : Nat → Word} {blocks : List (Word × Nat)} :
   rw [low_end]
 
 /-- The call of EvalScript with the state of VerifyScript around it. -/
-theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
+theorem runScript (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens) u.mem vals out cap rows out' cap'
+    (h : VerifyStage H S base start R mine (k + 24 * tokens) u.mem vals out cap rows out' cap'
       rows' temp)
     (pc : u.pc = evalEntry) (top : u.regs 2 = R.sp) (link : u.regs 1 = ret)
     (args : Regs (callRegs R obj (R.sp + x)) u.regs) (even : ret.toNat % 2 = 0)
@@ -139,7 +139,7 @@ theorem runScript (agrees : EvalAgrees) (services : Services p H lib S base enco
   have errRange (z : Word) (n : Nat) (fit : (z + 68496#64).toNat + n ≤ 69216) :
       Apart (R.sp + z, n) (R.err, 4) := fixed.errApart.mono (R.slot z n fit)
   have own := h.work.apart
-  refine agrees (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
+  refine evalSimple (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
     (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (tokens := tokens)
     (exec := R.sp + x) (weight := 0) services
     { ses := fixed.ses

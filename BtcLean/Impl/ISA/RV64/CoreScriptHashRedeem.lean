@@ -26,10 +26,10 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
 
 /-- From the push-only test to the return. -/
-theorem runHash (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
+theorem runHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens + 1) u.mem (testCells R) out cap rows
+    (h : VerifyStage H S base start R mine (k + 24 * tokens + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : VerifySite R.ruled (verifyEntry + 1162) u)
     (simple : SimpleScript tokens row.bytes) (few : init.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
@@ -45,6 +45,6 @@ theorem runHash (agrees : EvalAgrees) (services : Services p H lib S base encode
   refine placeScript fixed h site fun v dst fill short h => ?_
   refine holdScript fixed h fill short fun v site end_ h held => ?_
   refine popElement fixed h held site end_ fun v site h held => ?_
-  exact runRedeem agrees services fixed spend h held site simple few none next
+  exact runRedeem services fixed spend h held site simple few none next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash
