@@ -26,7 +26,8 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 def stackCode : List (Word × Array (BitVec 8)) :=
   [Code.eval, .copy, .pop, .verify, .scriptHash, .witness, .pushOnly, .pushOnlyFrom,
     .ripemdConstruct, .ripemdWrite, .ripemdFinalize].map (fun k => (k.base, k.image)) ++
-  [Helper.number, .push, .range].map fun k => (k.base, k.image)
+  [Helper.number, .push, .range, .lockTime, .sequence, .sha1Construct, .sha1Write,
+    .sha1Finalize].map fun k => (k.base, k.image)
 
 /-- The functions and the jump table. -/
 def stackRanges : List (Word × Array (BitVec 8)) :=

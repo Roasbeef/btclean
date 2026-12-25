@@ -14,8 +14,9 @@ import BtcLean.Impl.ISA.X86.WitnessNative
 
   Checked claims:
   * From its entry to its return VerifyScript has the verdict and the status
-    of the reference rule, for every simple unlocking script and every program
-    of 2 to 40 bytes for which VerifyWitnessProgram has them.
+    of the reference rule, for every unlocking script that EvalScript runs
+    like the reference and every program of 2 to 40 bytes for which
+    VerifyWitnessProgram has them.
   * The unlocking script need not be the canonical push, and the hash need
     not match.
 -/
@@ -26,8 +27,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript payToScriptHashScript versionZeroScript
-  witnessProgram_versionZero)
+open BtcLean.Impl.ISA.Spend (payToScriptHashScript versionZeroScript witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext eval verifyScript verifyLegacyStacks verifyWitnessProgram
@@ -36,8 +36,8 @@ open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {start : Memory} {fs table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
-  {k n need : Nat} {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
-  {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {k n need first : Nat} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {hash program : List UInt8} {rest : List (List UInt8)}
 
 /-- A redeem script that is a witness program of version 0 ends with the rule
@@ -81,18 +81,22 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start fs R)
     · rw [ite_eq_right canonical] at done ⊢
       exact done
 
-/-- VerifyScript has the result of the reference rule. -/
+/-- VerifyScript has the result of the reference rule. Only a spend whose
+verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNested (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (linked : Witness.Linked p base)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (on : flags.witness = true)
-    (entry : VerifyEntry p H S base fs R mine (k + scriptRequests (need + 50) 3 n) u)
-    (simple : SimpleScript n R.sigCode) (few : n ≤ 1000)
+    (entry : VerifyEntry p H S base fs R mine (k + runRequests (need + 50) (23 * 3) n first) u)
+    (unlock : Runnable .base flags ctx first R.sigCode [])
+    (bound : ∀ stack, eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
+      .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
     (redeem : ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
       R.lockCode = .ok (code :: rest) → code = versionZeroScript program)
     (low : 2 ≤ program.length) (high : program.length ≤ 40)
-    (runs : R.sigCode = pushEncoding (versionZeroScript program) →
+    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgram flags ctx R.items 0 program true →
       Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need
         (verifyWitnessProgram flags ctx R.items 0 program true))
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
@@ -103,8 +107,8 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     lock ▸ Script.witnessProgram?_scriptHashScript hash
   have yes : Script.isPayToScriptHash R.lockCode = true :=
     lock ▸ Script.isPayToScriptHash_scriptHashScript size
-  refine runBothSimple services fixed spend p2sh entry simple few
-    (lock ▸ Spend.scriptHashScript_simple size)
+  refine runBoth services fixed spend p2sh entry unlock bound few
+    (fun _ _ => runnable_simple (lock ▸ Spend.scriptHashScript_simple size))
     (fun v out cap rows out' cap' rows' count done => ?_) next
   have first := done.first
   have second := done.second
@@ -128,8 +132,11 @@ theorem verifyNested (services : Services p H lib S base encode pair)
   refine runHashWith services fixed spend h site (fun _ =>
     runnable_simple (same ▸ versionZero_simple high)) (by
     rw [List.length_append, List.length_singleton] at count
-    omega) (fun stack third => ?_) next
-  rw [same] at first third ⊢
-  exact nestedEnds fixed linked spend on low high runs first third
+    omega) (fun stack third top => ?_) next
+  have direct (canonical : R.sigCode = pushEncoding row.bytes) :=
+    result.trans (nested_canonical (same ▸ versionZero_short high) canonical third top)
+  rw [same] at first third direct ⊢
+  exact nestedEnds fixed linked spend on low high (fun canonical => runs (direct canonical)) first
+    third
 
 end BtcLean.Impl.ISA.X86.ScriptHash

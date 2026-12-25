@@ -9,12 +9,13 @@ import BtcLean.Impl.ISA.X86.InterpreterAnyOpcode
   The proof follows the tokens of the script. Each step has the result of
   the reference step if the handler of its opcode has, so the loop has the
   result of the reference run. The handlers are an assumption here: each
-  opcode in the script needs a proof of `OpcodeRuns`.
+  opcode in the script needs a proof of `OpcodeRun` for this call.
 
   Checked claims:
   * `loopRuns`: the loop reaches the common exit with the state or the error
     of the reference run. This covers open conditionals, truncated pushes,
     the two limits of 201 opcodes and 1000 elements, and skipped branches.
+    In a tapscript no opcode is counted.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter

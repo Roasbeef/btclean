@@ -24,7 +24,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreWitness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript keyRule scriptRule keyRule_eq scriptRule_eq
+open BtcLean.Impl.ISA.Spend (ItemsFit SimpleScript keyRule scriptRule keyRule_eq scriptRule_eq
   witnessResult)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (SpendContext SpendError payToWitnessKeyHashScript verifyWitnessProgram)
@@ -95,21 +95,20 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
   exact evalRuns_simple (lib := lib) (checker := R.checker) services (spend.eval main)
     (Spend.keyHashScript_simple size) (items := R.items.reverse) (by rw [two]; decide) 0
 
-/-- If the last witness item has the committed hash, it is a script of at most
-10000 bytes that EvalScript runs like the reference on the other items. It
-needs at most `need` storage requests. -/
+/-- If the last witness item has the committed hash, it is a script that
+EvalScript runs like the reference on the other items. It needs at most `need`
+storage requests. -/
 def ScriptRuns (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
     (program : List UInt8) (need : Nat) : Prop :=
   ∀ init code, witness = init ++ [code] → Sha256.sha256 code = program →
-    code.length ≤ 10000 ∧ Runnable .witnessV0 flags ctx need code init.reverse
+    ItemsFit init → Runnable .witnessV0 flags ctx need code init.reverse
 
 /-- Simple scripts are such scripts. -/
 theorem ScriptRuns.simple (known : ∀ code, witness.getLast? = some code →
-      Sha256.sha256 code = program → code.length ≤ 10000 ∧ SimpleScript n code) :
+      Sha256.sha256 code = program → SimpleScript n code) :
     ScriptRuns flags ctx witness program (24 * n) := by
   rintro init code rfl same
-  obtain ⟨short, simple⟩ := known code (by simp) same
-  exact ⟨short, runnable_simple simple⟩
+  exact fun _ => runnable_simple (known code (by simp) same)
 
 /-- P2WSH. VerifyWitnessProgram has the verdict of the reference rule for
 every witness whose script has only opcodes with a proof. Only a script with
@@ -126,15 +125,16 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
   rw [scriptRule_eq size] at next
   rw [← spend.count, ← Nat.add_assoc, ← Nat.add_assoc] at entry
   refine programScriptHash (cost := need) world services.sha services.compare size
-    (fun code rest eq same => ?_) spend.input spend.stack entry next
+    (fun code rest eq same fit => ?_) spend.input spend.stack entry next
   have items : R.items = rest.reverse ++ [code] := by
     rw [← List.reverse_reverse R.items, eq, List.reverse_cons]
-  obtain ⟨short, runs⟩ := known rest.reverse code items same
+  have runs := known rest.reverse code items same fun item mem =>
+    fit item (List.mem_reverse.mp mem)
   rw [List.reverse_reverse] at runs
   have total := congrArg List.length items
   rw [List.length_append, List.length_reverse, List.length_singleton] at total
-  refine ⟨short, ?_⟩
   rw [eq, flags', checker, main.flagsArg]
+  intro E exec out cap rows mine k u post
   exact runs.runs (checker := R.checker) services (spend.eval main) (by omega)
 
 /-- A program of another size is an error. -/

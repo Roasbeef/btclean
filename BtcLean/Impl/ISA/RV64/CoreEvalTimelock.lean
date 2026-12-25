@@ -10,8 +10,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalTimelockSpend
 
   Checked claims:
   * `checkLockTimeRuns`, `checkSequenceRuns`: the handler has the result of
-    the reference on every stack that passed the size check. It makes no
-    request for storage.
+    the reference on every stack that passed the size check, in every
+    signature version. It makes no request for storage.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -70,17 +70,18 @@ def check (c : Timelock) (ctx : SpendContext) : Int → Bool :=
 
 /-- The reference runs this rule. -/
 theorem execute_eq (c : Timelock) (d : Context) (ctx : SpendContext) (data : List UInt8)
-    (next : Nat) (s : ExecState) (checker : d.checker = ctx.signatureChecker none none) :
+    (next : Nat) (s : ExecState) (lock : d.checker.checkLockTime = ctx.checkLockTime)
+    (sequence : d.checker.checkSequence = ctx.checkSequence) :
     Script.Interpreter.execute d data next (Opcode.ofByte c.byte) s =
       c.rule d.flags (c.check ctx) s := by
   cases c
   · change Script.Interpreter.checkLockTimeVerify d s = _
     unfold Script.Interpreter.checkLockTimeVerify
-    rw [checker]
+    rw [lock]
     rfl
   · change Script.Interpreter.checkSequenceVerify d s = _
     unfold Script.Interpreter.checkSequenceVerify
-    rw [checker]
+    rw [sequence]
     rfl
 
 /-- Its check has the answer for the fields of the transaction. -/
@@ -98,13 +99,13 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {cell old out table tx cache back : Word} {E : EvalCall}
   {g : Nat → Word} {mine os : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
   {rows : List StackRow} {u : State} {post : State → Prop} {ctx : SpendContext}
-  {flags : Script.Flags} {version : Script.SigVersion} {v : Int} {c : Timelock}
+  {v : Int} {c : Timelock}
 
 /-- The entries of the checker's method table lead to its methods. -/
-private theorem methodEntry (spend : EvalSpend p H S base E table tx cache ctx flags version)
+private theorem methodEntry (args : TimelockArgs p H S base E.checker table tx ctx)
     (work : HeapWork H S base m mine k) (c : Timelock) :
     DataAccess p.readable (table + c.place) 8 ∧ readLE m (table + c.place) 8 = c.base := by
-  have entries := spend.timelocks
+  have entries := args.methods
   cases c
   · refine ⟨entries.lockTimeRead, (work.read (a := table + 16#64) (n := 8) ?_ ?_).trans
       entries.lockTime⟩
@@ -122,7 +123,7 @@ private theorem methodEntry (spend : EvalSpend p H S base E table tx cache ctx f
 interpreter. -/
 private theorem methodCall (code : TimelockCode p base)
     (fixed : EvalFixed p H lib S base start cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (args : TimelockArgs p H S base E.checker table tx ctx)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
     (call : Calling E.sp g m c.base back u) (even : back.toNat % 2 = 0)
     (x10 : u.regs 10 = E.checker) (x11 : u.regs 11 = E.sp + c.slot)
@@ -133,10 +134,10 @@ private theorem methodCall (code : TimelockCode p base)
     Served p lib post u := by
   have room' := fixed.frame.room fixed.ses
   obtain ⟨input, found⟩ : ∃ input, ctx.input = some input :=
-    ⟨_, List.getElem?_eq_getElem spend.spend.valid⟩
+    ⟨_, List.getElem?_eq_getElem args.valid⟩
   have numRead : DataAccess p.readable (E.sp + c.slot) 8 := by
     cases c <;> exact room'.load _ 8 (by decide) (by decide)
-  obtain ⟨reads, one, two, three⟩ := timelockReads fixed spend h.work found numRead number pos high
+  obtain ⟨reads, one, two, three⟩ := timelockReads fixed args h.work found numRead number pos high
   have callApart : ∀ z ∈ timelockSlots, SlotsApart z (c.slot, 8) := by cases c <;> decide
   have four : Clear (spots E.sp timelockSlots) (E.sp + c.slot) 8 :=
     Clear.apart (r := (E.sp + c.slot, 8)) (List.forall_mem_map.mpr
@@ -156,7 +157,7 @@ private theorem methodCall (code : TimelockCode p base)
 /-- The handler after the call that reads the number. -/
 private theorem timelockAsk (code : TimelockCode p base)
     (fixed : EvalFixed p H lib S base start cell E)
-    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (args : TimelockArgs p H S base E.checker table tx ctx)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
     (site : EvalSite E (evalEntry + BitVec.ofNat 64 c.read) u) (r8 : u.regs 8 = E.sp + c.slot)
     (number : readLE u.mem (E.sp + c.slot) 8 = BitVec.ofInt 64 v)
@@ -170,15 +171,12 @@ private theorem timelockAsk (code : TimelockCode p base)
   have linked := fixed.linked.work fixed.ses h.work
   have room' := fixed.frame.room fixed.ses
   have write := err_write fixed
-  have object := spend.spend.object
   have signed : (BitVec.ofInt 64 v).toInt = v := by
     rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le (by omega) (by omega)]
-  have tableAt : readLE u.mem E.checker 8 = table := by
-    simpa using (object.field h.work 0 8 (by decide)).trans (by simpa using object.method)
-  have entry := methodEntry spend h.work c
+  have entry := methodEntry args h.work c
   obtain ⟨t, path, state⟩ := timelockMethod (c := c) (v := v) linked room' site.hold h.cells r8
-    number signed (first_access object.read object.even 8 (by decide) (by decide)) tableAt entry.1
-    entry.2 fixed.errSome write
+    number signed (first_access args.objectRead args.objectEven 8 (by decide) (by decide))
+    (args.tableAt h.work) entry.1 entry.2 fixed.errSome write
   rw [← site.pc] at path
   refine .code path ?_
   by_cases neg : v < 0
@@ -190,7 +188,7 @@ private theorem timelockAsk (code : TimelockCode p base)
     exact good (by omega) (by rw [ign]; rfl) t _ _ _ _ _ _ state.1 rfl (state.2.symm ▸ h)
   rw [ite_eq_right ign] at state
   obtain ⟨call, hold, x10, x11⟩ := state
-  refine methodCall code fixed spend (call.mem.symm ▸ h) call (by cases c <;> decide) x10 x11
+  refine methodCall code fixed args (call.mem.symm ▸ h) call (by cases c <;> decide) x10 x11
     (call.mem.symm ▸ number) (by omega) high fun w back answer whole => ?_
   obtain ⟨z, last_, final⟩ := timelockEnd (c := c) (fixed.linked.work fixed.ses whole.work) room'
     (hold.back back) whole.cells answer fixed.errSome write
@@ -213,14 +211,14 @@ theorem timelockRuns (c : Timelock) : StackRuns 0 c.byte := by
   have fixed := around.fixed
   have place : target c.byte = evalEntry + BitVec.ofNat 64 c.entry := by cases c <;> decide
   have site : EvalSite E (evalEntry + BitVec.ofNat 64 c.entry) u := place ▸ at_.site
-  rw [c.execute_eq d ctx data next s around.checker] at numbers done
+  rw [c.execute_eq d ctx data next s around.lockTime around.sequence] at numbers done
   have linked := fixed.linked.work fixed.ses h.work
   have room' := fixed.frame.room fixed.ses
   have readVec : Span p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have write := err_write fixed
   have flag : c.enabled E.flags = c.on d.flags := by
-    rw [around.spend.flagsArg, c.enabled_argument]
+    rw [around.flagsArg, c.enabled_argument]
   have few := at_.few
   unfold Timelock.rule at numbers done
   cases on : c.on d.flags
@@ -256,7 +254,7 @@ theorem timelockRuns (c : Timelock) : StackRuns 0 c.byte := by
       (by cases c <;> decide) (by cases c <;> decide) (by cases c <;> decide) x10 (by simp) x11 x12
       x13 (by decide) hold regs (by simp [saved]) (by simpa using number)
       fun w pcW holdW regsW value _ stage => ?_
-    refine timelockAsk around.services.timelocks fixed around.spend stage ⟨pcW, holdW⟩
+    refine timelockAsk around.services.timelocks fixed around.timelock stage ⟨pcW, holdW⟩
       (regsW _ (List.mem_singleton_self _)) value (by omega) (by omega)
       (fun neg => ?_) (fun pos ok => ?_) fun pos fail => ?_
     · rwa [ite_eq_left neg] at done
