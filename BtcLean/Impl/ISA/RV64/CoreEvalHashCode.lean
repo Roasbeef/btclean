@@ -72,7 +72,8 @@ theorem hashClear (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold 
       t.regs 1 = evalEntry + 1746 ∧ t.regs 10 = b + 1#64 ∧ t.regs 11 = 0 ∧ t.regs 12 = word 19 ∧
       readLE t.mem (E.sp + 816#64) 8 = b ∧ readLE t.mem (E.sp + 832#64) 8 = b + 20#64 := by
   obtain ⟨r2, -⟩ := hold.all
-  have byte : DataAccess p.writable b 1 := ⟨Nat.mod_one _, by simpa using write.field 0 1 (by decide)⟩
+  have byte : DataAccess p.writable b 1 :=
+    ⟨Nat.mod_one _, by simpa using write.field 0 1 (by decide)⟩
   refine enterPiece .hash 84 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_steps 4 code ex room [r2, r8, r25, r10, BitVec.add_comm 20#64 b]
