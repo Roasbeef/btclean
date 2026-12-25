@@ -47,12 +47,13 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m : Memo
   marked : t.regs 0 = 0 → readLE t.mem (o + 64) 1 = 1
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {g sp link vm wit cap o : Word} {d depth e fee most : Nat} {t : State} {m : Memory}
+  {g sp link vm wit cap o data len room : Word} {d depth e fee most n : Nat} {t : State}
+  {m : Memory}
   {ctx : SpendContext} {witness : List (List UInt8)} {key sig : List UInt8}
 
 /-- From the new object every run calls the Schnorr check once and returns its
 verdict. -/
-theorem checkRun (h : Filled p H sp g d I vm o wit cap link 1 m t)
+theorem checkRun (h : Filled p H sp g d I vm o wit cap link data len room n 1 m t)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (spendCode : Linked p I m (spend, btcdAMD64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth I m e fee most) (deep : 16 ≤ e ∧ e + 720 ≤ d)

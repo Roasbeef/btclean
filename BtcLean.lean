@@ -11761,3 +11761,14 @@ import BtcLean.Impl.ISA.X86.TapCheckFollows
 import BtcLean.Impl.ISA.X86.TapCheckVisit
 import BtcLean.Impl.ISA.X86.TapNeeds
 import BtcLean.Impl.ISA.X86.TapPlugged
+import BtcLean.Impl.ISA.WitnessSize
+import BtcLean.Impl.ISA.TapData
+import BtcLean.Impl.ISA.TapReady
+import BtcLean.Impl.ISA.X86.TapStartLeaf
+import BtcLean.Impl.ISA.X86.TapStartStore
+import BtcLean.Impl.ISA.X86.TapStartList
+import BtcLean.Impl.ISA.X86.TapStartListed
+import BtcLean.Impl.ISA.X86.TapStartFinishes
+import BtcLean.Impl.ISA.X86.TapStartHanded
+import BtcLean.Impl.ISA.X86.TapStarted
+import BtcLean.Impl.ISA.X86.TapStartRun

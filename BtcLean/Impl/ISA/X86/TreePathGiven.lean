@@ -13,8 +13,10 @@ import BtcLean.Impl.ISA.X86.TreePathEarly
   any number of items before them.
 
   Checked claims:
-  * If the rule of Script decides the spend before it runs the script, every run
-    returns this verdict to the caller.
+  * `TreeGiven.reaches`: every run returns the verdict of the rule to the caller, or it
+    comes to the place where the function prepares the engine for the script.
+  * `TreeGiven.decides`: if the rule of Script decides the spend before it runs the
+    script, every run returns this verdict.
 -/
 
 namespace BtcLean.Impl.ISA.X86.WitnessTree
@@ -70,18 +72,43 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {m :
 def treeCost (H : GoHeap) (fee more : Nat) (control : List UInt8) : Nat :=
   H.charge 72 + earlyCost H fee more control
 
-/-- Every later call returns the verdict of the rule. -/
-theorem TreeGiven.decides
+/-- The state of a call when the function prepares the engine for a tapscript. The witness has
+`n` items, and `k` of them are left without the annex. -/
+def Reached (p : Permissions) (H : GoHeap) (J : Word → Prop) (vm wit : Word) (n room k size : Nat)
+    (cost : Nat) (d : Nat) (s u : State) : Prop :=
+  ∃ t o data len cap,
+    RV64.WitnessKeyPath.Kept p J s.mem vm wit n k data len cap ∧
+    WitnessKeyPath.Filled p H (s.regs 4 - word 384) (s.regs 14) (d - 384) J vm o wit (word room)
+      (readLE s.mem (s.regs 4) 8) data len cap n k s.mem t ∧
+    WitnessKeyPath.InVerify p H (s.regs 4 - word 384) (s.regs 14) (d - 384) (Joined J vm o) t.mem
+      t.mem (Runs (verify + 3438) (s.regs 4 - word 384) (s.regs 14))
+      (leafed (readLE s.mem (lastRow wit (k - 1)) 8) (word size)
+        (readLE s.mem (lastRow wit (k - 1) + 16) 8) k
+        (entered (readLE s.mem (s.regs 4) 8) vm wit (word room))) cost u
+
+/-- Every later call returns the verdict of the rule, or it comes to the leaf hash of the
+script. -/
+theorem TreeGiven.reaches {J : Word → Prop} {d : Nat} {first : Memory} {s : State}
+    {post : State → Prop}
     (h : TreeGiven p vm i prog wit key control script inputs items room most I m)
-    (early : earlyVerdict key control script = some ok)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (build : BuildTools p lib H deep I m e fee most) (tree : TreeTools p lib H I m e fee most)
-    (leaf : LeafTools p lib H less more I m)
-    (cached : ∀ heap, low ≤ H.room heap → writerAssert.Cached p H heap)
-    (stack : 8 ≤ e ∧ e + 936 ≤ need ∧ 744 + less ≤ need) :
-    Decides p lib H vm wit need items.length room low (treeCost H fee more control) (ok = true)
-      I m := by
-  intro J d first s same words enter depth own entry some_ left
+    (leaf : LeafTools p lib H less more I m) (cached : writerAssert.Cached p H s.mem)
+    (stack : 8 ≤ e ∧ e + 936 ≤ need ∧ 744 + less ≤ need) (same : ∀ x, I x → J x ∧ s.mem x = m x)
+    (words : ∀ off, off = 384 ∨ off = 392 ∨ off = 400 ∨ off = 408 →
+      readLE s.mem (vm + word off) 8 = readLE m (vm + word off) 8)
+    (enter : GoEnter p H d 40 verify btcdAMD64VerifyWitnessProgram J first s) (depth : need ≤ d)
+    (own : Seat p H ⟨s.regs 4, d, 40⟩ J vm s.mem)
+    (entry : s.regs 0 = vm ∧ s.regs 3 = wit ∧ s.regs 1 = word items.length ∧
+      s.regs 7 = word room)
+    (left : treeCost H fee more control ≤ H.room s.mem)
+    (ended : ∀ u ok, earlyVerdict key control script = some ok →
+      Decided p H vm (treeCost H fee more control) (ok = true) J s u → Served p lib post u)
+    (runs : ∀ u, earlyVerdict key control script = none →
+      Reached p H J vm wit items.length room
+        (stripAnnex (items.map Item.bytes).reverse).length script.length
+        (earlyCost H fee more control) d s u → Served p lib post u) :
+    Served p lib post s := by
   have move : ∀ x, I x → J x ∧ s.mem x = m x := same
   have input := h.input.steady same
   have back : ∀ x, I x → s.mem x = m x := fun x mem => (same x mem).2
@@ -111,7 +138,7 @@ theorem TreeGiven.decides
       wit + word (24 * ((stripAnnex (items.map Item.bytes).reverse).length - 2)) := by
     rw [lastRow, Nat.sub_sub]
   generalize (stripAnnex (items.map Item.bytes).reverse).length = k
-    at two le item1 item2 kept row2
+    at two le item1 item2 kept row2 runs
   have wide {a : Word} {bytes : List UInt8}
       (s' : SliceAt (fun x => p.readable x ∧ J x) s.mem a bytes) :
       SliceAt (fun x => p.readable x ∧ Wide J vm x) s.mem a bytes :=
@@ -133,22 +160,21 @@ theorem TreeGiven.decides
     exact own.callee enter.frame (k := 384) fits (by dsimp only; omega)
   have link : readLE s.mem (sp + 384) 8 = readLE s.mem (s.regs 4) 8 :=
     b.kept.holds _ (List.mem_singleton_self _)
-  unfold treeCost at left ⊢
-  refine contextRun (code.steady move) (build.steady move) run frame (cached _ some_) own1
+  unfold treeCost at left ended
+  refine contextRun (code.steady move) (build.steady move) run frame cached own1
     (by omega) link entry
     ⟨(words 392 (by decide)).trans h.names.1, (words 400 (by decide)).trans
       (h.names.2.1.trans (by rw [h.size]; rfl))⟩ input.some.1
     ((words 384 (by decide)).trans h.names.2.2) ((fixed 82 (by decide)).trans h.marks.2)
-    (by rw [flags]; exact h.flags.1) rows (by omega) kept (by omega) fun t o fill => ?_
-  refine earlyRuns fill own1 (code.steady move) (tree.steady move) (leaf.steady move)
+    (by rw [flags]; exact h.flags.1) rows (by omega) kept (by omega) fun t o filled => ?_
+  refine earlyRuns filled own1 (code.steady move) (tree.steady move) (leaf.steady move)
     ⟨two, by omega⟩ enter.canonical (by omega) (by rw [flags]; exact h.flags.2)
     ((fixed 80 (by decide)).trans h.marks.1)
     ⟨by have := rows.1; omega, fun q lt => rows.2 q (by omega)⟩ held (wide item1.1)
     (wide (by rw [row2]; exact item2.1)) item1.2 (by rw [row2]; exact item2.2) h.short.1 h.size
-    h.short.2 left (fun u v verdict passed => ?_) fun u none_ => ?_
-  · rw [early] at verdict
-    cases verdict
-    obtain ⟨back, effect, done⟩ := passed
+    h.short.2 left (fun u v verdict passed => ?_)
+    fun u none_ reached => ?_
+  · obtain ⟨back, effect, done⟩ := passed
     have kept : Stage p H keyLayout [(vm + 424#64, 8)] sp (s.regs 14) (d - 384) J first s.mem []
         (H.charge 72 + earlyCost H fee more control) u.mem := by
       refine ⟨⟨b.kept.frame.after effect fun x mem q one => ?_, .refl, List.forall_mem_nil _,
@@ -161,7 +187,27 @@ theorem TreeGiven.decides
       · simpa [word] using frame.spare (l := 0) (n := 384) (by dsimp only; omega) x mem
       exact frame.spare (l := 392) (n := 32) le_rfl x mem
     have ⟨done1, done2⟩ := close kept back
-    exact .done ⟨done1, done2, o, done⟩
+    exact ended u v verdict ⟨done1, done2, o, done⟩
+  · subst down
+    exact runs u none_ ⟨t, o, annex, len, cap, kept, filled, reached⟩
+
+/-- Every later call returns the verdict of the rule. -/
+theorem TreeGiven.decides
+    (h : TreeGiven p vm i prog wit key control script inputs items room most I m)
+    (early : earlyVerdict key control script = some ok)
+    (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
+    (build : BuildTools p lib H deep I m e fee most) (tree : TreeTools p lib H I m e fee most)
+    (leaf : LeafTools p lib H less more I m)
+    (cached : ∀ heap, low ≤ H.room heap → writerAssert.Cached p H heap)
+    (stack : 8 ≤ e ∧ e + 936 ≤ need ∧ 744 + less ≤ need) :
+    Decides p lib H vm wit need items.length room low (treeCost H fee more control) (ok = true)
+      I m := by
+  intro J d first s same words enter depth own entry some_ left
+  refine h.reaches code build tree leaf (cached _ some_) stack same words enter depth own entry left
+    (fun u v verdict done => ?_) fun u none_ _ => ?_
+  · rw [early] at verdict
+    cases verdict
+    exact .done done
   · rw [early] at none_
     cases none_
 
