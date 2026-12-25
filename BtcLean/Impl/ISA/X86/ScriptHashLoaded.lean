@@ -36,7 +36,7 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : 
 /-- The caller is about to check input `i` of the transaction. -/
 def caller (flags : Script.Flags) (f : Flags) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
     State :=
-  start flags f (Core.Legacy.image tx.body i coin) input.scriptSig.code.val
+  start flags f (carried (Core.Legacy.image tx.body i coin)) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
 /-- VerifyScript has returned to the caller. The low byte of RAX, which holds
@@ -98,7 +98,8 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
     (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl), done.status⟩
+    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
+      done.status⟩
 
 /-- P2SH around P2PKH. -/
 theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode pair)
@@ -115,7 +116,8 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
     (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock width
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl), done.status⟩
+    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
+      done.status⟩
 
 /-- For every P2SH spend around P2PK there are outside functions that meet
 their contracts, and with them the call returns the judgment. -/

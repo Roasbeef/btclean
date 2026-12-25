@@ -33,7 +33,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
 
 /-- EvalScript has the result of the reference interpreter on every script
-whose opcodes have a proof. -/
+whose opcodes have a proof, unless the reference stops at a number that is
+too long. -/
 theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (runs : ∀ op, P op → OpcodeRuns (cost op) op)
     (services : Services p H lib S base encode pair)
@@ -41,6 +42,8 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1000)
+    (numbers : Script.eval flags version (ctx.signatureChecker none none) weight E.code
+      (stackItems rows) ≠ .error .invalidNumber)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine j
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
@@ -73,7 +76,7 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     unfold Script.eval Script.evalState
     rw [pre, Bool.true_and, decide_eq_false (by have := fixed.small; omega)]
     rfl
-  rw [whole] at next
+  rw [whole] at next numbers
   have around : EvalAround p H lib S base u.mem fs E table tx cache ctx
       ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair :=
     ⟨services, fixed, spend, rfl, rfl⟩
@@ -87,6 +90,7 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
       rw [stackItems_length]
       exact few⟩
   exact .code path ((loopRuns runs covered E 0 _ around data rfl (Nat.zero_le _)
-    (entry.cursor.trans (by simp [word])) counted (ended fixed next)).1 empty t _ site h)
+    (entry.cursor.trans (by simp [word])) counted (fun bad => numbers (by rw [bad]; rfl))
+    (ended fixed next)).1 empty t _ site h)
 
 end BtcLean.Impl.ISA.X86.Interpreter

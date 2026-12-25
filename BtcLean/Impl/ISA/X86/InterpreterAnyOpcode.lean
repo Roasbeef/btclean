@@ -94,6 +94,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
     (site : EvalSite fs E (evalEntry + 533) u) (value : u.regs 0 = 1)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word t.opcode.toNat)
     (runs : OpcodeRuns cost t.opcode)
+    (numbers : Script.Interpreter.step c t next s ≠ .error .invalidNumber)
     (done : Stepped p H lib post S base start fs E mine k next
       (Script.Interpreter.step c t next s)) : Served p lib post u := by
   have fixed := around.fixed
@@ -120,17 +121,17 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
   have stop := h.stage.payload.last
   rw [BitVec.add_assoc] at stop
   have test := during_test (E := E) (s := s) (L := L) (by omega)
-  rw [step_eq old counted] at done
+  rw [step_eq old counted] at done numbers
   obtain ⟨pc, q, f, m, fsV⟩ := u
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
   subst pcE tls
   by_cases long : 520 < t.data.length
-  · rw [ite_eq_left long] at done
+  · rw [ite_eq_left long] at done numbers
     obtain ⟨-, v, path, failed⟩ := tokenLong (f := f) (fs := fsV) linked room top frame value
       begin_ stop (payload ▸ long) small errAt alt altEnd fixed.errSome write
     exact .code path (Between.failed fixed h done (script ▸ failed) (path.direction.trans df))
-  rw [ite_eq_right long] at done
+  rw [ite_eq_right long] at done numbers
   -- the handler and what follows it
   have handler {s1 : ExecState} {v : State}
       (path : CheckedTrace p ⟨evalEntry + 533, q, f, m, fsV⟩ v)
@@ -140,12 +141,14 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
       (reached : Reached t.opcode s)
       (site1 : EvalSite fsV E (target t.opcode) v) (code : v.regs 6 = word t.opcode.toNat)
       (one : v.regs 13 = 1) (slot : readLE v.mem (E.sp + 180#64) 4 = word t.opcode.toNat)
+      (numbers : (handle c t.opcode t.data next s1).bind checkStackSize ≠ .error .invalidNumber)
       (rest : Stepped p H lib post S base start fsV E mine k next
         ((handle c t.opcode t.data next s1).bind checkStackSize)) :
       Served p lib post ⟨evalEntry + 533, q, f, m, fsV⟩ := by
     subst same
     refine .code path (runs around ⟨exec, h1, payload, not_lt.mp long, cursor, inside, position,
       open_, reached, enabled1, few, counted1, site1, code, one, slot⟩
+      (fun bad => numbers (by rw [bad]; rfl))
       (Stepped.handled fixed exec cursor inside (fun s' done => ?_) rest))
     exact lt_of_eq_of_lt (Spend.handle_position done) position
   -- a skipped opcode
@@ -162,7 +165,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
       have : ∀ n ∈ Opcode.disabledBytes, 0x60 < n := by decide
       have := this _ mem
       omega
-    rw [same, ite_eq_right (by omega), on, ite_eq_right Bool.false_ne_true] at done
+    rw [same, ite_eq_right (by omega), on, ite_eq_right Bool.false_ne_true] at done numbers
     obtain ⟨-, ⟨pc1, q1, f1, m1, fs1⟩, path, pcE, tls1, top1, frame1, script1, one1, code1,
       same1⟩ := tokenUncounted (f := f) (fs := fsV) linked room top frame value begin_ stop
         (by omega) opcode low versionAt around.spend.versions enabled test
@@ -171,7 +174,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
     subst tls1 same1
     cases live : s.conditions.all id with
     | true =>
-      rw [ite_eq_left (show Reached t.opcode s from .inl live)] at done
+      rw [ite_eq_left (show Reached t.opcode s from .inl live)] at done numbers
       rw [live, ite_eq_left rfl] at pcE
       subst pcE
       obtain ⟨-, v, more, pcV, tlsV, kept, memV⟩ := jumpUncounted (f := f1) (fs := fs1) linked room
@@ -183,7 +186,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
           tlsV, more.direction.trans df1⟩
         ((kept 6 (by decide) (by decide) (by decide) (by decide)).trans code1)
         ((kept 13 (by decide) (by decide) (by decide) (by decide)).trans one1) (memV.symm ▸ opcode)
-        done
+        numbers done
     | false =>
       have closed : ¬Reached t.opcode s := by
         rintro (yes | cond)
@@ -191,13 +194,13 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
           cases yes
         · have := (Opcode.ofByte_isConditional _).mp cond
           omega
-      rw [ite_eq_right closed] at done
+      rw [ite_eq_right closed] at done numbers
       rw [live, ite_eq_right Bool.false_ne_true] at pcE
       subst pcE
       exact .code path (Handled.going fixed h.fewer ⟨rfl, top1, frame1, script1.trans script, rfl,
         df1⟩ (skipped rfl done))
   have same : countAfter t.opcode s.opCount = s.opCount + 1 := ite_eq_left (by omega)
-  rw [same] at done
+  rw [same] at done numbers
   obtain ⟨-, ⟨pc1, q1, f1, m1, fs1⟩, path, pcE, tls1, top1, frame1, script1, one1, code1, same1⟩ :=
     tokenCounted (f := f) (fs := fsV) linked room top frame value begin_ stop (by omega) opcode
       (by omega) byte versionAt around.spend.versions h.stage.count
@@ -233,16 +236,16 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
   have last1 := (skip 328#64 8 (by decide)).trans altEnd
   have enabled1 := (skip 112#64 4 (by decide)).trans enabled
   by_cases many : 201 < s.opCount + 1
-  · rw [ite_eq_left many] at done
+  · rw [ite_eq_left many] at done numbers
     have full : readLE m1 (E.sp + 100#64) 4 = 202#64 := by
       rw [count, show s.opCount = 201 by omega]
     obtain ⟨-, v, more, failed⟩ := tokenMany (f := f1) (fs := fs1) linked1 room top1 frame1 full
       err1 first1 last1 fixed.errSome write
     exact .code (path.trans more) (Between.failed fixed h1 done ((script1.trans script) ▸ failed)
       (more.direction.trans df1))
-  rw [ite_eq_right many] at done
+  rw [ite_eq_right many] at done numbers
   by_cases off : t.opcode.toNat ∈ Opcode.disabledBytes
-  · rw [ite_eq_left ((Opcode.ofByte_isDisabled _).mpr off)] at done
+  · rw [ite_eq_left ((Opcode.ofByte_isDisabled _).mpr off)] at done numbers
     obtain ⟨-, v, more, failed⟩ := jumpDisabled (f := f1) (fs := fs1) linked1 room top1 frame1 code1
       byte off count (by omega) err1 first1 last1 fixed.errSome write
     exact .code (path.trans more) (Between.failed fixed h1 done ((script1.trans script) ▸ failed)
@@ -250,12 +253,12 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
   have on : (Opcode.ofByte t.opcode).isDisabled = false := by
     rw [Bool.eq_false_iff, ne_eq, Opcode.ofByte_isDisabled]
     exact off
-  rw [on, ite_eq_right Bool.false_ne_true] at done
+  rw [on, ite_eq_right Bool.false_ne_true] at done numbers
   -- the handler after a jump that changes only scratch registers
   have jumped (reached : Reached t.opcode s) (jump : CheckedArrives p ⟨evalEntry + 1008, q1, f1, m1,
       fs1⟩ (Moved q1 m1 fs1 (target t.opcode))) :
       Served p lib post ⟨evalEntry + 533, q, f, m, fs1⟩ := by
-    rw [ite_eq_left reached] at done
+    rw [ite_eq_left reached] at done numbers
     obtain ⟨-, v, more, pcV, tlsV, kept, memV⟩ := jump
     exact handler (path.trans more) (memV.symm ▸ h1) (by rw [same]) (by dsimp only; omega) on
       reached
@@ -264,7 +267,8 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
         (kept 12 (by decide) (by decide) (by decide)).trans (script1.trans script), tlsV,
         more.direction.trans df1⟩
       ((kept 6 (by decide) (by decide) (by decide)).trans code1)
-      ((kept 13 (by decide) (by decide) (by decide)).trans one1) (memV.symm ▸ opcode1) done
+      ((kept 13 (by decide) (by decide) (by decide)).trans one1) (memV.symm ▸ opcode1) numbers
+      done
   cases live : s.conditions.all id with
   | true =>
     exact jumped (.inl live) (jumpLive linked1 room table1 around.services.tableRead frame1 code1
@@ -279,7 +283,7 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
       · rw [live] at yes
         cases yes
       · exact cond ((Opcode.ofByte_isConditional _).mp yes)
-    rw [ite_eq_right closed] at done
+    rw [ite_eq_right closed] at done numbers
     by_cases separator : t.opcode.toNat = 0xab
     · have flags := (cell 104#64 4 E.flags (by simp [EvalCall.cells, EvalCall.during])).trans
         around.spend.flagsArg

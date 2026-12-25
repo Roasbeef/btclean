@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.Budgeted
+import BtcLean.Impl.ISA.Spend.ReadsNumber
 import BtcLean.Impl.ISA.X86.InterpreterDup
 import BtcLean.Impl.ISA.X86.InterpreterEqual
 import BtcLean.Impl.ISA.X86.InterpreterEval
@@ -38,24 +38,15 @@ variable {op : UInt8} {cost cost' : Nat}
 /-- A larger bound on the storage requests is also a bound. -/
 theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ done
-  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } done
+    around at_ numbers done
+  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } numbers done
   rw [show k + cost + (cost' - cost) = k + cost' by omega]
   exact at_.between
-
-/-- A stack has at most one element or two at its top. -/
-theorem two_rows (rows : List StackRow) :
-    rows.length ≤ 1 ∨ ∃ front second row, rows = front ++ [second] ++ [row] := by
-  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
-  · exact .inl (by simp)
-  rcases List.eq_nil_or_concat' front with rfl | ⟨front, second, rfl⟩
-  · exact .inl (by simp)
-  · exact .inr ⟨front, second, row, rfl⟩
 
 /-- A push of data. -/
 theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   rw [Script.Interpreter.Opcode.ofByte_of_le push] at done
   change Checking p H lib post S base start fs E mine k s.opCount (data :: s.stack) at done
   rw [← at_.items] at done
@@ -68,7 +59,7 @@ theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
 /-- OP_DUP. -/
 theorem dupRuns : StackRuns 3 0x76 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 6656) u := at_.site
   have few := at_.few
@@ -86,7 +77,7 @@ theorem dupRuns : StackRuns 3 0x76 := by
 /-- OP_HASH160. -/
 theorem hashRuns : StackRuns 2 0xa9 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 2564) u := at_.site
   change StackHandled p H lib post S base start fs E mine k
@@ -102,7 +93,7 @@ theorem hashRuns : StackRuns 2 0xa9 := by
 /-- OP_EQUAL. -/
 theorem equalRuns : StackRuns 1 0x87 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 3342) u := at_.site
   change StackHandled p H lib post S base start fs E mine k
@@ -123,7 +114,7 @@ theorem equalRuns : StackRuns 1 0x87 := by
 /-- OP_EQUALVERIFY. -/
 theorem equalVerifyRuns : StackRuns 1 0x88 := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 3342) u := at_.site
   change StackHandled p H lib post S base start fs E mine k
@@ -159,7 +150,7 @@ theorem check_error {flags : Script.Flags} {ctx : SpendContext} {version : SigVe
 /-- OP_CHECKSIG. -/
 theorem checkSigRuns : StackRuns 22 0xac := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ done
+    rows next s u post around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 3420) u := at_.site
   change StackHandled p H lib post S base start fs E mine k
@@ -221,6 +212,8 @@ theorem evalSimple (services : Services p H lib S base encode pair)
     (next : ∀ v out cap rows', EvalDone p H S base u.mem fs E mine k
       (Script.eval flags version (ctx.signatureChecker none none) weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
-  evalScript (fun _ => simpleRuns) services fixed spend entry simple.budgeted few next
+  evalScript (fun _ => simpleRuns) services fixed spend entry simple.budgeted few
+    (Spend.eval_ne_invalidNumber (by rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl)
+      (fun _ => SimpleOpcode.not_readsNumber) simple.budgeted) next
 
 end BtcLean.Impl.ISA.X86.Interpreter

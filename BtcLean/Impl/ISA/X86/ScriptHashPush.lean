@@ -172,8 +172,8 @@ private theorem pushTest (fixed : VerifyFixed p H lib S base start fs R)
   have h5 := boundsStage (a := out) (n := cap) (j := rows.length) h4 fixed
   rw [← same] at h5
   exact .code path2 (next x ⟨⟨pcX, tlsX, path2.direction.trans dfW, x4.trans topW,
-    x5.trans (w5.trans frame), x15.trans (w15.trans r15)⟩, lowByte_eq (x12.trans w12) r12⟩ x14 x0 x6 x2
-    h5)
+    x5.trans (w5.trans frame), x15.trans (w15.trans r15)⟩, lowByte_eq (x12.trans w12) r12⟩ x14 x0
+    x6 x2 h5)
 
 /-- The push-only test up to the first EvalScript call for a redeem script. -/
 theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
@@ -221,7 +221,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
       (h6.forget (news := ruleCells R) (by simp [swapCells]; tauto)) fixed
     refine .code path3 (leaveCommon fixed (same3.symm ▸ h7.forget leaveCells_sub) ⟨pcY, tlsY,
       path3.direction.trans df, y4.trans top, y5.trans frame,
-      y12, y13, y3⟩ y14 ?_ (by decide) (reject (by simpa using ok)))
+      y12, y13, y3⟩ y14 ?_ (reject (by simpa using ok)))
     rw [same3, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
     exact (StackReads.four ..).trans (by decide)
 

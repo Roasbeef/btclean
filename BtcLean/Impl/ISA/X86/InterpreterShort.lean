@@ -27,6 +27,15 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {k j n o room cap : Nat} {last : List UInt8} {rows : List StackRow} {u : State}
   {post : State → Prop}
 
+/-- A stack has at most one element or two at its top. -/
+theorem two_rows (rows : List StackRow) :
+    rows.length ≤ 1 ∨ ∃ front second row, rows = front ++ [second] ++ [row] := by
+  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
+  · exact .inl (by simp)
+  rcases List.eq_nil_or_concat' front with rfl | ⟨front, second, rfl⟩
+  · exact .inl (by simp)
+  · exact .inr ⟨front, second, row, rfl⟩
+
 /-- One operand is missing. -/
 theorem missingOne (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + j) u.mem n old room last out cap [] [])

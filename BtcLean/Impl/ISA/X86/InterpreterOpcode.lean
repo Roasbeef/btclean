@@ -111,7 +111,9 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- The handler of the opcode `op` has the result of the reference and makes
-at most `cost` requests for storage. -/
+at most `cost` requests for storage. A number operand that is too long is
+excluded, because Core reports it with a C++ exception and the machine model
+has none. -/
 def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
     {base start : Memory} {fs : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
@@ -120,6 +122,7 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
     {L : Layout} {u : State} {post : State → Prop},
     EvalAround p H lib S base start fs E table tx cache ctx c encode pair →
     AtHandler H S base start fs E mine (k + cost) op data next s L u →
+    handle c op data next s ≠ .error .invalidNumber →
     Handled p H lib post S base start fs E mine k (handle c op data next s) → Served p lib post u
 
 end BtcLean.Impl.ISA.X86.Interpreter

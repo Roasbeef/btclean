@@ -158,7 +158,7 @@ theorem runLock (services : Services p H lib S base encode pair)
         plain'] at next
       refine afterProgram fixed (same.symm ▸ h2) ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans w4,
         (reg 5 (by decide)).trans w5, (reg 15 (by decide)).trans (w15.trans (v15.trans c15))⟩,
-        (reg 12 (by decide)).trans w12⟩ bare fun v site h => ?_
+        lowByte_eq (reg 12 (by decide)) w12⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
       exact runHash services cover fixed spend h site simple' (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT

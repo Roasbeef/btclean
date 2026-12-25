@@ -147,20 +147,20 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E)
       (path.direction.trans df))
 
 /-- The loop agrees with the reference on every script whose opcodes have a
-proof. -/
+proof, unless the reference stops at a number that is too long. -/
 theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     (runs : ∀ op, P op → OpcodeRuns (cost op) op) (covered : Budgeted P cost k rest) :
     ∀ (E : EvalCall) (pos : Nat) (s : ExecState),
       EvalAround p H lib S base start fs E table tx cache ctx c encode pair → EvalExec S E →
       E.code.drop pos = rest → pos ≤ E.code.length → E.cursor = E.data + word pos →
-      Counted pos s →
+      Counted pos s → run c rest s ≠ .error .invalidNumber →
       Ended p H lib post S base start fs E mine j (run c rest s) →
       (rest ≠ [] → ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + k) v.mem s L → Served p lib post v) ∧
       Stepped p H lib post S base start fs E mine (j + k) pos (.ok s) := by
   induction covered with
   | @done k =>
-    intro E pos s around exec drop inside cursor counted next
+    intro E pos s around exec drop inside cursor counted numbers next
     have all : pos = E.code.length := by
       have := congrArg List.length drop
       rw [List.length_drop, List.length_nil] at this
@@ -172,7 +172,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     have := around.fixed.small
     exact finished around.fixed (by omega) next v L site r13 r15 h.fewer
   | @broken k op tail read =>
-    intro E pos s around exec drop inside cursor counted next
+    intro E pos s around exec drop inside cursor counted numbers next
     have size := congrArg List.length drop
     rw [List.length_drop, List.length_cons] at size
     rw [run_cons_of_read_none s read] at next
@@ -203,7 +203,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     exact .code path (Between.failed (fixed.at_ z) h1 (next.at_ z).failed (script ▸ failed)
       (path.direction.trans df))
   | @token k op tail after t read known _ ih =>
-    intro E pos s around exec drop inside cursor counted next
+    intro E pos s around exec drop inside cursor counted numbers next
     have size := congrArg List.length drop
     rw [List.length_drop, List.length_cons] at size
     obtain ⟨rfl, -, afterEq, sizes⟩ := Token.read_consumes read
@@ -213,7 +213,7 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     have at_ : c.script.length - after.length = pos + t.byteSize := by
       rw [← around.code]
       omega
-    rw [run_cons_of_read s read, at_] at next
+    rw [run_cons_of_read s read, at_] at next numbers
     suffices top : ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + (k + cost t.opcode + 1)) v.mem s L →
         Served p lib post v from
@@ -231,7 +231,8 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     refine anyOpcode (E := E.at_ z) (next := pos + t.byteSize) (around.at_ z) (exec.at_ z) h1
       payload moved (by change _ ≤ E.code.length; omega)
       (by have := counted.position; omega) counted.open_ counted.few counted.count
-      ⟨site1.1, site1.2, site1.3, site1.4, site1.5, site1.6⟩ value opcode (runs _ known) ?_
+      ⟨site1.1, site1.2, site1.3, site1.4, site1.5, site1.6⟩ value opcode (runs _ known)
+      (fun bad => numbers (by rw [bad])) ?_
     have old : c.sigVersion.isPreTapscript = true := by
       rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
     cases stepped : Script.Interpreter.step c t (pos + t.byteSize) s with
@@ -240,13 +241,13 @@ theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
       intro v s' L' site r13 r15 r14 status between
       exact (next.at_ z).failed v s' L' site r13 r15 r14 status between.fewer
     | ok s1 =>
-      simp only [stepped] at next
+      simp only [stepped] at next numbers
       obtain ⟨b1, b2, b3, b4⟩ := step_bounds old counted.count stepped
       have := counted.open_
       have := counted.position
       exact (ih (E.at_ z) (pos + t.byteSize) s1 (around.at_ z) (exec.at_ z)
         (by change E.code.drop _ = _; rw [← List.drop_drop, drop, ← afterEq])
         (by change _ ≤ E.code.length; omega) moved
-        ⟨b1, by omega, by omega, b4⟩ (next.at_ z)).2
+        ⟨b1, by omega, by omega, b4⟩ numbers (next.at_ z)).2
 
 end BtcLean.Impl.ISA.X86.Interpreter
