@@ -68,6 +68,23 @@ def timeStack (flag : Bool) (passes : Int → Bool) (stack : List (List UInt8)) 
     | some n => if n < 0 then .error .negativeLockTime
       else if passes n then .ok stack else .error .unsatisfiedLockTime
 
+/-- Bit 2 of the flag word is a policy flag, and it is clear. -/
+theorem flagWord_quiet (flags : Script.Flags) : Spend.flagWord flags &&& 4 = 0 := by
+  cases flags
+  decide +revert +kernel
+
+/-- Bit 3 is CHECKLOCKTIMEVERIFY. -/
+theorem flagWord_lockTime (flags : Script.Flags) :
+    Spend.flagWord flags &&& 8 = if flags.checkLockTimeVerify then 8 else 0 := by
+  cases flags
+  decide +revert +kernel
+
+/-- Bit 4 is CHECKSEQUENCEVERIFY. -/
+theorem flagWord_sequence (flags : Script.Flags) :
+    Spend.flagWord flags &&& 16 = if flags.checkSequenceVerify then 16 else 0 := by
+  cases flags
+  decide +revert +kernel
+
 /-- OP_CHECKLOCKTIMEVERIFY only uses the main stack. -/
 theorem lockTime_stack {ctx : Context} : OnStack ctx 0xb1 fun _ =>
     timeStack ctx.flags.checkLockTimeVerify ctx.checker.checkLockTime := by

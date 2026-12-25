@@ -36,11 +36,11 @@ structure TurnNeeds (j : Job) (lib : Library) (S : Scripts) : Prop where
   few : j.pl.count < 2 ^ 61
   /-- The version of the engine is zero. -/
   version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0
-  /-- The scripts of the list. -/
-  entry : ∀ I m, j.extra I m → ∀ i < j.pl.count,
+  /-- The next scripts of the list. -/
+  entry : ∀ I m, j.extra I m → ∀ i < j.pl.count, j.pl.index < i →
     ScriptAt j.p I m j.pl.table i (S i).2.1 (S i).2.2 (S i).1
   /-- btcd has parsed them. -/
-  parsed : ∀ i < j.pl.count, Spend.Parses (S i).1
+  parsed : ∀ i < j.pl.count, j.pl.index < i → Spend.Parses (S i).1
   /-- They run under the legacy rules. -/
   base : j.ctx.sigVersion = .base ∧ j.pl.tap = 0
 

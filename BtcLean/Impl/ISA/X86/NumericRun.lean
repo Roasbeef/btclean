@@ -78,7 +78,7 @@ theorem pops_run (code : Code p H I start base n value exits) (needs : Needs p l
     cases eq : numbers value (rem + 1) got (xs.map Item.bytes) with
     | ok out => exact absurd eq (none out)
     | error e => exact fun zero => bad (err ▸ zero)
-  refine b.popNumber at_ needs.pop deep (code.canonical.1 _ less) self lax seen (by omega)
+  refine b.popParsed at_ needs.pop deep (code.canonical.1 _ less) self lax seen (by omega)
     (words_avoid less (by omega)) (by dsimp only; omega) (fun t x ys eq run parsed b1 => ?_)
     fun t eq run bad b1 => fail run bad b1 fun out => by simp [eq, numbers]
   subst eq
@@ -121,7 +121,7 @@ theorem pops_run (code : Code p H I start base n value exits) (needs : Needs p l
       have := b.holds.room
       rw [List.length_cons] at this
       omega
-    refine (b1.turn k).pushNumber at2 needs.push (by omega) (code.canonical.2 e exit) self2 arg
+    refine (b1.turn k).pushEncoding at2 needs.push (by omega) (code.canonical.2 e exit) self2 arg
       (code.small _ total small1) free (by omega) (words_avoid less (by omega))
       (by dsimp only; omega) fun t y bytes run new b3 => ?_
     refine .block (code.done exit b3.stage.kept home canonical run) fun w ⟨run, same, zero⟩ =>
@@ -148,7 +148,7 @@ theorem numbers_run {j : Job} {lib : Library} {op : UInt8} {img : Array (BitVec 
   obtain ⟨sp, at_, run, b, close⟩ := StackStage.place (L := layout n) (d := j.need - (24 + 8 * n))
     o.enter (by dsimp only; omega) (by dsimp only; omega) o.owned o.holds
   have lax : Lax j.p v.I s.mem (j.pl.vm + 288) := by
-    have eq : j.pl.vm + 288 + 24 = j.pl.vm + 312 := by bv_decide
+    have eq : j.pl.vm + 288 + 24 = j.pl.vm + 312 := by rw [BitVec.add_assoc]; rfl
     rw [Lax, eq]
     refine ⟨g.read.field 312 1 (by decide), ?_, g.header.2.2⟩
     have own := g.fixed.2.field 8 1 (by decide)

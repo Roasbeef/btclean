@@ -129,7 +129,7 @@ theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 
   dsimp only at pc1 sp1 g1 keeps1 hold1 spent1 none1
   subst pc1
   refine Served.block (advances_all h top code few kind (N.version _ _ h.extra)
-    (fun i _ lt => list i lt) spent1 none1 sp1 g1 keeps1 hold1) fun ⟨_, r2, m2⟩ T => ?_
+    (fun i gt lt => list i lt gt) spent1 none1 sp1 g1 keeps1 hold1) fun ⟨_, r2, m2⟩ T => ?_
   have more : j.pl.index < nextIndex S (j.pl.index + 1) j.pl.count ∧
       nextIndex S (j.pl.index + 1) j.pl.count < 2 ^ 62 := by
     unfold nextIndex
@@ -147,8 +147,8 @@ theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 
       i, T.index, Nat.not_lt.mp lt, more.2⟩)
   have ready : Ready ((Job.at_ j S i).under 256)
       (w.start (fun _ => False) w.st.stack 0 (spare i)) m2 := by
-    refine Ready.advance (j := j.under 256) h T.spent closed N.base.1 (list i lt)
-      ⟨T.index, lt⟩ T.zeros (T.token lt) (N.parsed i lt)
+    refine Ready.advance (j := j.under 256) h T.spent closed N.base.1 (list i lt more.1)
+      ⟨T.index, lt⟩ T.zeros (T.token lt) (N.parsed i lt more.1)
       ⟨N.base.2, bare.imp_right fun all => all i lt more.1⟩ ?_
     have one := rich i lt more.1
     have two : _ + w.spare ≤ j.H.room m := h.enough

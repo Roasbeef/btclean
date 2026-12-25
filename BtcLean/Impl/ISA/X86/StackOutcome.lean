@@ -46,6 +46,8 @@ theorem StackOutcome.wider (h : StackOutcome p H stk main slots ys m heap err a)
     obtain ⟨zero, x, zs, same, new, holds, inner⟩ := h
     exact ⟨zero, x, zs, same, new, holds, fun z mem => sub z (inner z mem)⟩
 
+private theorem count_slot (a : Word) : a + 288 + 8 = a + 296 := by bv_decide
+
 /-- Such a function meets the contract of the loop. -/
 theorem StackOutcome.after
     (done : StackOutcome j.p j.H (j.pl.vm + 288) j.pl.main 1003 xs m heap err a) (g : Given j v m)
@@ -55,7 +57,7 @@ theorem StackOutcome.after
   have top := g.area.2
   have cells : ∀ q ∈ ranges (j.pl.vm + 288) j.pl.main 1003 ++ [(v.a.sp + 8, n)],
       ∃ r ∈ Handler.spots j.pl.vm j.pl.main (v.a.sp + 8) n, Inside q r := fun q mem => by
-    rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide] at mem
+    rw [ranges, count_slot] at mem
     refine ⟨q, ?_, .refl q⟩
     simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at mem ⊢
@@ -69,7 +71,7 @@ theorem StackOutcome.after
       have still : ∀ y, v.I y → heap y = m y := g.stage.still (o := 8) (n := n) (cost := cost)
         slim (by omega)
       refine ⟨zero, J, x :: ys, new, rfl, holds.stacked
-        (show j.pl.vm + 296 = j.pl.vm + 288 + 8 by bv_decide) fun y mem => ?_⟩
+        (count_slot _).symm fun y mem => ?_⟩
       rcases List.mem_cons.mp mem with rfl | mem
       · exact item_kept at_ fun z mine => ⟨.inr mine, rfl⟩
       exact item_kept (st.2.2.2 y (sub y mem)) fun z mine => ⟨.inl mine, still z mine⟩

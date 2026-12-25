@@ -26,7 +26,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {rs : List 
   {start first m : Memory} {l : Fields} {xs : List Item} {u : State} {post : State → Prop} {n : Int}
 
 /-- The routine calls PopInt and continues in both cases. -/
-theorem popNumber (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
+theorem popParsed (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
     (at_ : Enters btcdAMD64StackPopIntBase ret sp g m u) (needs : PopCode p lib H d I start)
     (deep : 208 + d ≤ depth ∧ 272 ≤ depth) (canonical : ret.toNat < 2 ^ 47)
     (object : u.regs 0 = stk) (lax : Lax p I start stk) (seen : ∀ x ∈ xs, x.At p I start)
@@ -52,7 +52,7 @@ theorem popNumber (b : StackStage p H L rs sp g depth I start first stk main slo
     exact good t x ys rfl (at_.back back) out.1 ((b.visit at_ (by omega) e avoid fits).2 out.2)
 
 /-- The routine calls PushInt. -/
-theorem pushNumber (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
+theorem pushEncoding (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
     (at_ : Enters btcdAMD64PushIntBase ret sp g m u) (needs : PushCode p lib H d I start)
     (deep : 128 + d ≤ depth) (canonical : ret.toNat < 2 ^ 47) (object : u.regs 0 = stk)
     (arg : u.regs 3 = BitVec.ofInt 64 n) (small : n.natAbs < 2 ^ 63) (free : xs.length < slots)
