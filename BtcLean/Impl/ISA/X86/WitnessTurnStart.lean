@@ -53,12 +53,21 @@ theorem View.sets (zeros : v.ordinal = 0 ∧ v.counted = 0) (main : Word) :
 
 /-- The program has started its script. Step is at the place where all cases of the end
 of a script meet. The memory was `m` at the end of the output script. -/
-def Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (program : List UInt8)
-    (items : List Item) (cost : Nat) (m : Memory) (t : State) : Prop :=
-  Runs (step + word 1220) (w.a.sp - word 248) w.g t ∧ t.regs 2 = j.pl.vm ∧
-    Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m t.mem ∧
-    ∃ J new text room script rest, Starts program (sent items) script (rest.map Item.bytes) ∧
-      Started j.p j.H w.I J j.pl.vm j.pl.main v.setup new text room script rest m t.mem
+structure Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (J : Word → Prop)
+    (new text : Word) (room : Nat) (script : List UInt8) (rest : List Item) (cost : Nat)
+    (m : Memory) (t : State) : Prop where
+  /-- The place in Step. -/
+  run : Runs (step + word 1220) (w.a.sp - word 248) w.g t
+  /-- The engine. -/
+  self : t.regs 2 = j.pl.vm
+  /-- The frames and the changes. -/
+  between : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m t.mem
+  /-- The script and its stack. -/
+  started : Started j.p j.H w.I J j.pl.vm j.pl.main v.setup new text room script rest m t.mem
+  /-- The words of the engine. -/
+  engine : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I
+    t.mem j.pl.vm j.pl.main (({ v.setup with
+      list := new, count := 3, limit := 4, items := rest.length } : Setup).fields j.pl.main)
 
 /-- From the return of CheckErrorCondition to the script of the program. -/
 theorem starts (N : TurnNeeds j lib d S)
@@ -76,7 +85,8 @@ theorem starts (N : TurnNeeds j lib d S)
     (run : Runs (step + word 1095) (w.a.sp - word 248) w.g u) (r0 : u.regs 0 = 0) :
     Served j.p lib (fun t =>
       ((∀ script stack, ¬Starts program (sent items) script stack) ∧ Broke j w link s t) ∨
-      Begun j w v o program items (cost + startCost j.H pay copy) m t) u := by
+      ∃ J new text room script rest, Starts program (sent items) script (rest.map Item.bytes) ∧
+        Begun j w v o J new text room script rest (cost + startCost j.H pay copy) m t) u := by
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have held : PayToHash.Tail.Held turnLayout j.pl.vm (stepSaved j.pl.vm
@@ -151,12 +161,15 @@ theorem starts (N : TurnNeeds j lib d S)
   rcases out with ⟨bad, none⟩ | ⟨nil, J, new, text, room, script, rest, starts, S⟩
   · exact (M1.breaks N.toTurnCode top canonical hold start (.inr rfl) at_ bad).mono
       fun t broke => .inl ⟨none, broke⟩
+  have E2 := (E.forget (F := []) nofun).after b.effect nofun
   refine .block (passes held M1.kept code.step user at_ nil) fun z ⟨run, self, mem⟩ =>
-    .done (.inr ⟨run, self, ?_, J, new, text, room, script, rest, starts, ?_⟩)
+    .done (.inr ⟨J, new, text, room, script, rest, starts, run, self, ?_, ?_, ?_⟩)
   · rwa [mem]
   · rw [mem]
     exact { S with
       fresh := fun x mem => ⟨(S.fresh x mem).1, fun was =>
         (S.fresh x mem).2 (hidden.grown.live _ (M.spent.grown.live _ was))⟩ }
+  · rw [mem]
+    exact { E2 with fields := S.fields, inside := by simp }
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

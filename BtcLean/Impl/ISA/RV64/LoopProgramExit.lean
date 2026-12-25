@@ -25,13 +25,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
 
-/-- The rule for a spend with a version-zero witness program after the script that leaves
-the program. That script ends with the given stack. -/
-def ProgramRule (ctx : Script.Context) (program : List UInt8) (witness : List (List UInt8))
-    (stack : List (List UInt8)) : Prop :=
-  TopTrue false stack ∧ ∃ script rest, Starts program witness script rest ∧
-    Clean (evalList (segwit ctx) [script] rest)
-
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link back prog wit : Word}
   {program : List UInt8} {items : List Item} {S : Scripts} {r : Nat → Word}
   {i n room cap cost e depth fee turn copy : Nat}

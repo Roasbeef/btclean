@@ -23,12 +23,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
 
-/-- The rule after the run of the script that leaves the program. -/
-def ProgramLeft (ctx : Script.Context) (program : List UInt8) (witness : List (List UInt8)) :
-    Except Script.ScriptError (List (List UInt8)) → Prop
-  | .ok stack => ProgramRule ctx program witness stack
-  | .error _ => False
-
 /-- The heap for the witness script and for the steps around it. -/
 def programBudget (j : Job) (turn copy : Nat) : Nat :=
   10000 * j.fee + 3 * j.H.charge 24 + (3 * j.H.charge 24 + verifyPrice j.H turn copy)

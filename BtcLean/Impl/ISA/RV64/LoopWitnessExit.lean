@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopProgramRule
 import BtcLean.Impl.ISA.RV64.LoopBegins
 import BtcLean.Impl.ISA.RV64.LoopLast
 
@@ -14,7 +15,6 @@ import BtcLean.Impl.ISA.RV64.LoopLast
 namespace BtcLean.Impl.ISA.RV64.Loop
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Script (Context)
 open BtcLean.Script.Interpreter (run)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Handler (ground)
@@ -46,9 +46,6 @@ theorem EndNeeds.witness (N : EndNeeds j lib S) (few : j.pl.count ≤ 3) :
     change i < j.pl.count + 1 at lt
     change j.pl.count < i at more
     omega
-
-/-- The rules of SegWit for the script of a version-zero program. -/
-def segwit (ctx : Context) : Context := { ctx with sigVersion := .witnessV0 }
 
 /-- The loop runs the witness script and returns the verdict of the rule. -/
 theorem Begun.exits (h : Begun j w link J arr text size script rest spare t)
