@@ -44,13 +44,13 @@ def codes : List (Word × Array (BitVec 8)) :=
   let lock := fun k : CoreEval.Timelock => (k.base, k.image)
   let secp := fun k : SecpService => (k.base, k.image)
   let witness := fun k : CoreWitness.Code => (k.base, k.image)
-  [spend .copy, spend .fill, witness .release, spend .count, spend .capacity, spend .insert,
-    spend .push, help .number, help .push, eval .copy, spend .laxDer, spend .keyVerify,
-    spend .strictDer, spend .keyEncoding, (coreRV64StackMoveBase, coreRV64StackMove), eval .pop,
-    witness .insert, spend .delete, spend .sigEncoding, spend .helper,
-    (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval, witness .script, witness .program,
-    eval .verify, spend .output, lock .lockTime, lock .sequence, spend .verifier, witness .resize,
-    spend .sigHash, spend .checker, eval .scriptHash, spend .read,
+  [spend .copy, spend .fill, witness .release, help .copy, spend .count, spend .capacity,
+    spend .insert, spend .push, help .number, help .push, eval .copy, spend .laxDer,
+    spend .keyVerify, spend .strictDer, spend .keyEncoding,
+    (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, witness .insert, spend .delete,
+    spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
+    witness .script, witness .program, eval .verify, spend .output, lock .lockTime, lock .sequence,
+    spend .verifier, witness .resize, spend .sigHash, spend .checker, eval .scriptHash, spend .read,
     eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
     eval .ripemdFinalize, eval .sha1Construct, eval .sha1Write, eval .sha1Finalize,
     spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
