@@ -29,14 +29,18 @@ open BtcLean.Script.Taproot (annex?)
 
 set_option maxRecDepth 32768
 
-/-- The result of verifyWitnessProgram for a key spend. -/
-structure KeyPassed (p : Permissions) (I : Word → Prop) (vm o : Word) (ok : Prop)
-    (t : State) : Prop where
+/-- The result of verifyWitnessProgram for a key spend. The memory was `m` at the
+entry. -/
+structure KeyPassed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m : Memory) (vm o : Word)
+    (ok : Prop) (t : State) : Prop where
   /-- The error is nil exactly if the signature is valid. -/
   verdict : t.regs 0 = 0 ↔ ok
   /-- The Taproot data can be read, and lies outside the engine and the inputs. -/
   object : Span p.readable o 72 ∧ o.toNat % 8 = 0 ∧ o ≠ 0 ∧ DisjointRead o 72 vm 440 ∧
     ∀ x, I x → 72 ≤ (x - o).toNat
+  /-- It can be written, was free at the entry and is in use now. -/
+  new : Span p.writable o 72 ∧ (∀ i, i < 72 → ¬H.live m (o + word i)) ∧
+    ∀ i, i < 72 → H.live t.mem (o + word i)
   /-- The engine holds it. -/
   held : readLE t.mem (vm + 424) 8 = o
   /-- After a nil error it has the mark that the spend succeeds. -/
@@ -52,14 +56,14 @@ theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (spendCode : Linked p I m (spend, btcdAMD64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth I m e fee most) (deep : 16 ≤ e ∧ e + 720 ≤ d)
-    (own : GoOwned p H ⟨sp, d, 424⟩ I vm 440 m) (canonical : link.toNat < 2 ^ 47)
+    (own : Seat p H ⟨sp, d, 424⟩ I vm m) (canonical : link.toNat < 2 ^ 47)
     (rows : Span (fun x => p.readable x ∧ I x) wit 24)
     (args : KeySpend p (Wide I vm) m (passed m vm wit) (pushed m vm) ctx witness key sig most)
     (left : H.charge 72 + spendCost H fee (annex? witness) ≤ H.room m) :
     Served p lib (fun t => Runs link (sp + 392) g t ∧
       GoEffect p writerAssert H sp (touched vm sp)
         (H.charge 72 + spendCost H fee (annex? witness)) m t.mem ∧
-      KeyPassed p I vm o (ctx.checkSchnorrSignature (annex? witness) none sig key = .ok ())
+      KeyPassed p H I m vm o (ctx.checkSchnorrSignature (annex? witness) none sig key = .ok ())
         t) t := by
   have user := tools.parse.user
   have wideIn : ∀ x, I x → Wide I vm x := fun _ => .inl
@@ -151,9 +155,12 @@ theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
     have ch : Changes [(o, 72)] w.mem x.mem := by
       rw [xm]
       exact .store (off := 64) (List.mem_singleton_self _) (by decide) rfl _ _
+    have mine : GoEffect p writerAssert H sp [(o, 72)] 0 w.mem x.mem :=
+      new.own (List.mem_singleton_self _) ch
     refine ⟨⟨xpc, x4, x14.trans runs.thread, x46.trans runs.low, x47.trans runs.high⟩,
       whole.absorb h.free (new.own (List.mem_cons_self ..) ch), by rw [x0, ← verdict, nil],
       ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, h.new.apart⟩,
+      ⟨h.new.write, h.free, fun i lt => mine.grown.live _ (new.safe.2 i lt).live⟩,
       (ch.read (.single (h.place.2.2.field 424 8 (by decide)))).trans held, fun _ => ?_⟩
     rw [xm]
     simp [readLE, storeLE]
@@ -161,7 +168,9 @@ theorem checkRun (h : Filled p H sp g d I vm o wit link m t)
     fun x ⟨xpc, x4, x14, x46, x47, x0, x3, xm⟩ => .done ?_
   exact ⟨⟨xpc, x4, x14.trans runs.thread, x46.trans runs.low, x47.trans runs.high⟩,
     by rw [xm]; exact whole, by rw [x0]; exact verdict,
-    ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, h.new.apart⟩, by rw [xm]; exact held,
+    ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, h.new.apart⟩,
+    ⟨h.new.write, h.free, fun i lt => by rw [xm]; exact (new.safe.2 i lt).live⟩,
+    by rw [xm]; exact held,
     fun zero => absurd (x0.symm.trans zero) nil⟩
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

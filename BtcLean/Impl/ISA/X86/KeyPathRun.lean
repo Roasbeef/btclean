@@ -49,7 +49,7 @@ theorem keyRun
     (spendCode : Linked p I s.mem (spend, btcdAMD64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H deep I s.mem e fee most)
     (cached : writerAssert.Cached p H s.mem)
-    (own : GoOwned p H ⟨s.regs 4, depth, 40⟩ I vm 440 s.mem)
+    (own : Seat p H ⟨s.regs 4, depth, 40⟩ I vm s.mem)
     (room : 16 ≤ e ∧ e + 1104 ≤ depth)
     (entry : s.regs 0 = vm ∧ s.regs 3 = wit ∧ s.regs 1 = word witness.length ∧ s.regs 7 = cap)
     (program : readLE s.mem (vm + 392) 8 = prog ∧ readLE s.mem (vm + 400) 8 = 32)
@@ -65,7 +65,7 @@ theorem keyRun
     Served p lib (fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 4) ([(vm + 424#64, 8)] ++ [(s.regs 4 + 8, 32)])
         (keyCost H fee (annex? witness)) s.mem t.mem ∧
-      ∃ o, KeyPassed p I vm o
+      ∃ o, KeyPassed p H I s.mem vm o
         (ctx.checkSchnorrSignature (annex? witness) none sig key = .ok ()) t) s := by
   unfold keyCost at left ⊢
   have some' : 0 < witness.length := by omega
@@ -83,7 +83,7 @@ theorem keyRun
     (rs := [(vm + 424#64, 8)]) enter fits (by decide)
   have frame : GoFrame p H ⟨sp, depth - 384, 424⟩ (s.regs 14) I s.mem s.mem :=
     b.kept.frame.rebase
-  have own1 : GoOwned p H ⟨sp, depth - 384, 424⟩ I vm 440 s.mem := by
+  have own1 : Seat p H ⟨sp, depth - 384, 424⟩ I vm s.mem := by
     subst down
     exact own.callee enter.frame (k := 384) fits (by dsimp only; omega)
   have link : readLE s.mem (sp + 384) 8 = readLE s.mem (s.regs 4) 8 :=

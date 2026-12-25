@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.WitnessKeyPath
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.ScriptHash (Inner inner)
-open BtcLean.Impl.ISA.RV64.WitnessKeyPath (AnnexAt Wide clearInput clearSlot clearWide written)
+open BtcLean.Impl.ISA.RV64.WitnessKeyPath (AnnexAt Wide written)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.X86.Taproot (BuildTools)
 open BtcLean.Impl.ISA.Taproot (read_kept)
@@ -69,7 +69,7 @@ engine. -/
 theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgram))
     (tools : BuildTools p lib H depth I s.mem e fee most) (run : Runs verify (sp + word 384) g s)
     (f : GoFrame p H ⟨sp, d, 424⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)
-    (own : GoOwned p H ⟨sp, d, 424⟩ I vm 440 s.mem) (deep : 8 + e ≤ d)
+    (own : Seat p H ⟨sp, d, 424⟩ I vm s.mem) (deep : 8 + e ≤ d)
     (ret : readLE s.mem (sp + 384) 8 = link)
     (args : s.regs 0 = vm ∧ s.regs 3 = wit ∧ s.regs 1 = word n ∧ s.regs 7 = cap)
     (program : readLE s.mem (vm + 392) 8 = prog ∧ readLE s.mem (vm + 400) 8 = 32)
@@ -83,7 +83,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   have user := tools.parse.user
   obtain ⟨a0, a3, a1, a7⟩ := args
   have few : 0 < n ∧ n ≤ 2 := by rcases last with rfl | ⟨rfl, -⟩ <;> decide
-  have fv := f.fix own
+  have fv := own.fix f
   have more : ∀ x, I x → I x ∨ Inner vm 440 x := fun _ => .inl
   have codeV : Linked p (fun x => I x ∨ Inner vm 440 x) s.mem
       (verify, btcdAMD64VerifyWitnessProgram) := ⟨code.1, code.2.1.mono more, code.2.2⟩
@@ -119,7 +119,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   have grownX := hx.locals.effect.grown
   have f1 : GoFrame p H ⟨sp, d, 424⟩ g I y.mem y.mem :=
     (f.lifted grown fun x mem => fw.same x (.inl mem)).rebase
-  have own1 : GoOwned p H ⟨sp, d, 424⟩ I vm 440 y.mem := own.after grown
+  have own1 : Seat p H ⟨sp, d, 424⟩ I vm y.mem := own.after grown
   have new1 : GoOwned p H ⟨sp, d, 424⟩ I o 72 y.mem :=
     { new with apart := fun x mem => new.apart x (.inl mem) }
   have apart : DisjointRead o 72 vm 440 := (own.after grownX).miss (l := 72) (b := o) free
@@ -158,7 +158,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact new1.records mine
-    have h := own1.records mine
+    have h := own1.slot.records mine
     dsimp only
     bv_omega
   have one {x : Word} {J : Word → Prop} (mem : J x) : Span J x 1 :=
@@ -189,7 +189,7 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   have spare : ∀ i, i < 72 → ¬H.live s.mem (o + word i) :=
     fun i hi was => free i hi (grownX.live _ was)
   refine next z o ⟨hy.run.next zpc zk, ⟨z9, z13⟩,
-    (f2.rebase.fix own2).fix (new2.beside apart), e1.cached hy.locals.cached,
+    (own2.fix f2.rebase).fix (new2.beside apart), e1.cached hy.locals.cached,
     first.absorb spare second, fun x mem => ?_, new2, spare,
     ⟨lined, some', apart⟩, held,
     ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp [entered])),

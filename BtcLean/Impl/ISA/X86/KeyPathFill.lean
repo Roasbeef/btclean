@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.KeyPathSeat
 import BtcLean.Impl.ISA.X86.KeyPathStore
 
 /-!
@@ -16,7 +17,7 @@ namespace BtcLean.Impl.ISA.X86.WitnessKeyPath
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (AnnexAt Wide annexStored annexStored_changes
-  clearInput clearSlot clearWide opened opened_changes written)
+  opened opened_changes written)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.X86.Taproot (Quiet)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -30,7 +31,7 @@ variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {m : Memory} {r : Na
 theorem fillRun (user : Canonical p)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (quiet : Quiet p I m) (f : GoFrame p H ⟨sp, d, 424⟩ g I m m)
-    (own : GoOwned p H ⟨sp, d, 424⟩ I vm 440 m) (new : GoOwned p H ⟨sp, d, 424⟩ I o 72 m)
+    (own : Seat p H ⟨sp, d, 424⟩ I vm m) (new : GoOwned p H ⟨sp, d, 424⟩ I o 72 m)
     (apart : DisjointRead o 72 vm 440) (top : r 4 = sp) (reply : r 0 = o)
     (slots : readLE m (sp + 392) 8 = vm ∧ readLE m (sp + 400) 8 = wit ∧
       readLE m (sp + 408) 8 = word n)
