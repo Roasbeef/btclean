@@ -1,14 +1,19 @@
+import BtcLean.Crypto.Secp256k1.TaggedHash
 import BtcLean.Impl.ISA.GoBumpStrict
+import BtcLean.Impl.ISA.LegacySerializerImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.GoConcat
 import BtcLean.Impl.ISA.RV64.ProgramCalls
 import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.SchnorrRule
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.TaprootImages
 
 /-!
-  # A Go runtime for P2SH and P2WPKH spends on RV64
+  # A Go runtime for the spends of btcd on RV64
 
   The proofs of these spends assume contracts for the Go runtime and for a few
   library functions. This module defines one library of simple functions with
@@ -19,7 +24,7 @@ import BtcLean.Impl.ISA.ShaStreamSum
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -78,6 +83,13 @@ def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
   ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
     (readLE m (ptr + 104) 8 + word input.length)
 
+/-- Append bytes to a buffer. All its bytes move to a new slice. -/
+def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8) : Nat × State :=
+  let msg := ShaReply.argument s.mem (readLE s.mem o 8) (readLE s.mem (o + 8) 8) ++ input
+  let moved := A.take s.mem msg.length fun i => (msg.getD i 0).toBitVec
+  (msg.length, ret s 0 0 0 (storeLE 8 (storeLE 8 (storeLE 8 moved o (A.top s.mem)) (o + word 8)
+    (word msg.length)) (o + word 16) (word msg.length)))
+
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   let m := s.mem
@@ -121,10 +133,33 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64MoveSliceNoScanBase then
     new 32 25 32 fun i => m (s.regs 11 + word i)
   else if s.pc = btcdRV64WriteVarBytesBase then
-    (0, ret s 0 0 0 (feed m (s.regs 11) (Script.Sighash.serializeScriptCode (arg 13 14))))
+    let input := Script.Sighash.serializeScriptCode (arg 13 14)
+    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
+      (0, ret s 0 0 0 (feed m (s.regs 11) input))
+    else extend A s (s.regs 11) input
   else if s.pc = btcdRV64WriteTxOutBase then
-    (0, ret s 0 0 0 (feed m (s.regs 11)
-      (Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14)))))
+    let input := Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14))
+    if readLE m (s.regs 10 + 24) 8 = writerAssert.write then
+      (0, ret s 0 0 0 (feed m (s.regs 11) input))
+    else extend A s (s.regs 11) input
+  else if s.pc = btcdRV64BufferWriteByteBase then
+    extend A s (s.regs 10) [UInt8.ofBitVec ((s.regs 11).truncate 8)]
+  else if s.pc = btcdRV64BufferWriteBase then extend A s (s.regs 10) (arg 11 12)
+  else if s.pc = btcdRV64BinaryWriteBase then
+    extend A s (s.regs 11) (ShaReply.argument m (s.regs 15) 4)
+  else if s.pc = btcdRV64WriteOutPointBase then
+    extend A s (s.regs 11) (ShaReply.argument m (s.regs 14) 36)
+  else if s.pc = btcdRV64TaggedHashBase then
+    new 32 0 0 fun i => (Secp256k1.taggedHash "TapSighash" (ShaReply.argument m
+      (readLE m (s.regs 13) 8) (readLE m (s.regs 13 + 8) 8)))[i]!.toBitVec
+  else if s.pc = btcdRV64HashBBase then
+    new 32 32 32 fun i => (Sha256.sha256 (arg 10 11))[i]!.toBitVec
+  else if s.pc = btcdRV64SchnorrParsePubKeyBase then
+    (0, ret s 0 (bit (!Schnorr.keyParses (arg 10 11))) 0 m)
+  else if s.pc = btcdRV64SchnorrSignatureParseBase then
+    (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
+  else if s.pc = btcdRV64SchnorrVerifyBase then
+    (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/
