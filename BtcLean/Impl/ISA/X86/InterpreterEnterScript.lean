@@ -222,4 +222,15 @@ theorem enterScript (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     stack_reads
     simp only [BitVec.ofNat_eq_ofNat, and_self]
 
+/-- A block outside the stack is apart from each slot. -/
+theorem slotAway {b : Word} {w n : Nat}
+    (away : DisjointRead b w (sp - BitVec.ofNat 64 65760) (65760 + 1856)) (o : Word)
+    (fit : (o + BitVec.ofNat 64 65760).toNat + n ≤ 65760 + 1856) :
+    DisjointRead b w (sp + o) n := by
+  have gap := away.field (o + BitVec.ofNat 64 65760).toNat n fit
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq,
+    show sp - BitVec.ofNat 64 65760 + (o + BitVec.ofNat 64 65760) = sp + o by
+      rw [BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm o, ← BitVec.add_assoc (-_),
+        BitVec.add_left_neg, BitVec.zero_add]] at gap
+
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -59,8 +59,8 @@ theorem runTapscript (world : ProgramSetting p H lib S base start fs C) (tap : T
   have gap : Apart (C.sp + 528#64, 121) (C.err, 4) :=
     (world.fixed.apart _ errIn).mono
       (programShape.slots (os := [(528#64, 121)]) (by decide) _ (by simp [spots]))
-  exact callAround (version := 3) world small user script h pc tls df top itemsArg countArg
-    scriptArg flagsArg versionArg (by decide) checkerArg pushed
+  exact callAround (version := 3) world (small.trans (by decide)) user script h pc tls df top
+    itemsArg countArg scriptArg flagsArg versionArg (by decide) checkerArg pushed
     (fun world' entry next => tapScript world' tap rfl policy gap runs input same entry next) next
 
 end BtcLean.Impl.ISA.X86.CoreTapscript

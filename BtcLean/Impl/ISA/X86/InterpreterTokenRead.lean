@@ -72,12 +72,11 @@ theorem Stage.scriptData (fixed : EvalFixed p H lib S base start fs E)
 def EvalCall.at_ (E : EvalCall) (c : Word) : EvalCall := { E with cursor := c }
 
 /-- The position is no part of the fixed facts. -/
-theorem EvalFixed.at_ (h : EvalFixed p H lib S base start fs E) (c : Word) :
-    EvalFixed p H lib S base start fs (E.at_ c) := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20⟩ := h
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19,
-    h20⟩
+theorem EvalFixed.at_ (h : EvalFixed p H lib S base start fs E) (z : Word) :
+    EvalFixed p H lib S base start fs (E.at_ z) :=
+  have ⟨c, small⟩ := h
+  ⟨⟨c.1, c.2, c.3, c.4, c.5, c.6, c.7, c.8, c.9, c.10, c.11, c.12, c.13, c.14, c.15, c.16, c.17,
+    c.18, c.19, c.20⟩, small⟩
 
 /-- The variables that the script reader leaves alone. -/
 def stillCells (E : EvalCall) : List (Word × Nat × Word) := E.cells.take 28

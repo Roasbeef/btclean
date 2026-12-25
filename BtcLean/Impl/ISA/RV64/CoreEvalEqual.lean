@@ -109,7 +109,7 @@ private theorem equalRemove (answers : Answers p H S base)
     have source := stage.answerItem fixed static (answer_even bit)
     have size := answer_length bit
     refine stage.append (os := [(120#64, 8)]) (spill := [(120#64, 8, word _)]) fixed source
-      (by rw [size]; cases bit <;> decide) few ?_
+      (by rw [size]; cases bit <;> decide) (few.trans (by decide)) ?_
       (equalAppend size hold (List.forall_mem_cons.mpr ⟨r25, regs⟩) pc readVec fixed.vecEven)
       fun w array more a done keep stageW => ?_
     · exact ⟨List.forall_mem_singleton.mpr ⟨by decide, by decide,

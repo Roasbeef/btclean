@@ -35,8 +35,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- The facts about the call do not depend on its local variables. -/
 theorem EvalFixed.during (h : EvalFixed p H lib S base start fs E) :
     EvalFixed p H lib S base start fs (E.during s L) :=
-  ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10, h.11, h.12, h.13, h.14, h.15, h.16, h.17,
-    h.18, h.19, h.20⟩
+  have ⟨c, small⟩ := h
+  ⟨⟨c.1, c.2, c.3, c.4, c.5, c.6, c.7, c.8, c.9, c.10, c.11, c.12, c.13, c.14, c.15, c.16, c.17,
+    c.18, c.19, c.20⟩, small⟩
 
 /-- The facts about the checker do not depend on them either. -/
 theorem EvalSpend.owning {flags : Script.Flags} {version : SigVersion}

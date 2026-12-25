@@ -50,7 +50,7 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
-  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code
+  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
   /-- Before tapscript the call may change 40 bytes of the execution data. -/
   sized : C.version ≠ 3#64 → C.execSize = 40
 
@@ -192,7 +192,8 @@ theorem runItems (world : ExecuteSetting p H lib S base start fs C)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small.trans (EvalCall.limit_ge _) } rfl rfl rfl rfl same
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide) } rfl rfl rfl
+    rfl same
     { pc := pcT
       top := topT.trans (by
         change _ = C.sp + 18446744073709549744#64 + 1848#64

@@ -47,7 +47,7 @@ private theorem fromAltEnd (fixed : EvalFixed p H lib S base start cell E)
     (same.symm ▸ h))
 
 /-- The element is removed from the alternative stack. -/
-private theorem fromAltDrop (fixed : EvalFixed p H lib S base start cell E)
+private theorem fromAltDrop (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k u.mem s L) (rows : L.altRows = front ++ [row])
     (site : EvalSite (E.during s L) (evalEntry + 3294) u)
     (r13 : u.regs 13 = L.altOut + word (24 * L.altRows.length)) (r26 : u.regs 26 = L.altOut)
@@ -63,7 +63,7 @@ private theorem fromAltDrop (fixed : EvalFixed p H lib S base start cell E)
   have small := h.alt.small
   have fits := h.alt.fits
   rw [rows, List.length_append, List.length_singleton] at fits r13
-  obtain ⟨popped, news, trail, listed⟩ := h.altPopped fixed rows
+  obtain ⟨popped, news, trail, listed⟩ := h.altPopped fixed exec rows
   have source := i.source
   obtain ⟨pc, r, m⟩ := u
   obtain ⟨pcE, hold⟩ := site
@@ -88,7 +88,7 @@ private theorem fromAltDrop (fixed : EvalFixed p H lib S base start cell E)
   have some : row.blocks = [(row.ptr, row.cap)] := blocks_some fun eq => null (source.null.mp eq)
   rw [some] at listed popped
   rw [← same] at popped trail
-  refine popped.release fixed trail (fun b mem => listed b (List.mem_append_right _ mem))
+  refine popped.release fixed exec trail (fun b mem => listed b (List.mem_append_right _ mem))
     (listed _ (by simp)) ⟨pcT, rfl, link, holdT.all.1, fun _ _ => rfl⟩ (by decide) block count
     (lt_of_le_of_lt source.small (by decide)) fun v siteV between => ?_
   have linkedV := fixed.linked.work fixed.ses between.stage.work
@@ -142,7 +142,7 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
     obtain ⟨v, path, pcV, kept, r25, r26, r8, same⟩ := fromAltNothing linked room hold.all.1
       hold.all.2.2.2.2.2.1 alt (altEnd.trans ended) fixed.errSome writeErr
     refine .code path (done v r s L hold ⟨.inr ⟨pcV, none⟩, kept, r25.trans ended.symm, r26, r8⟩ ?_
-      (same.symm ▸ (Between.fewer (k := k) (j := 2) h).status fixed storeLE_changes))
+      (same.symm ▸ (Between.fewer (k := k) (j := 2) h).status fixed at_.exec storeLE_changes))
     rw [same]
     change readLE (storeLE 4 m E.err 18) E.err 4 = _
     rw [X86.StackReads.four]
@@ -173,7 +173,7 @@ theorem fromAltRuns : OpcodeRuns 2 0x6c := by
   refine .code path (fromAltPush (mine := mine) fixed' i h.stage.restart (by omega)
     ⟨⟨rfl, holdT⟩, t13.trans headEnd.symm, t26, t20⟩ t8 t14 short
     fun v old room' last out cap rows' siteV v13 v26 items stageV => ?_)
-  have between := h.resume (z := E.cursor) fixed (items.trans (by rw [h.items])) stageV
-  exact fromAltDrop fixed between rows ⟨siteV.pc, siteV.hold⟩ v13 v26 done
+  have between := h.resume (z := E.cursor) fixed at_.exec (items.trans (by rw [h.items])) stageV
+  exact fromAltDrop fixed at_.exec between rows ⟨siteV.pc, siteV.hold⟩ v13 v26 done
 
 end BtcLean.Impl.ISA.RV64.CoreEval

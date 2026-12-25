@@ -16,6 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Spend (ItemsFit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -52,8 +53,8 @@ private theorem last_item (count : rows.length = n + 1) (last : n < rows.length)
 
 /-- The script runs on the other items. -/
 private theorem runScript (world : ProgramSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
-    (small : code.length ≤ 10000) (input : RowsInput H p.readable S base src rows)
+    (runs : ItemsFit items → EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
+    (small : code.length ≤ 32768) (input : RowsInput H p.readable S base src rows)
     (same : stackItems rows = items)
     (at_ : DigestSite C fs src (rows.length + 1) (programEntry + 954) u)
     (script : HeapScript u.mem (C.sp + 112#64) q cap code)
@@ -97,7 +98,7 @@ rule. -/
 theorem programScriptHash (world : ProgramSetting p H lib S base u.mem fs C)
     (cover : lib.Covers (CoreSha.library p)) (size : C.hash.length = 32)
     (runs : ∀ code rest, items = code :: rest → Sha256.sha256 code = C.hash →
-      code.length ≤ 10000 ∧ EvalRuns p H lib S base fs C.flags C.checker 1 code rest cost result)
+      ItemsFit rest → EvalRuns p H lib S base fs C.flags C.checker 1 code rest cost result)
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
     (entry : ProgramEntry p H S base fs C vec mine (k + cost + rows.length + 1) u)
     (next : ∀ v, ProgramDone p H S base u.mem fs C mine k
@@ -135,9 +136,9 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem fs C)
       programDigest world cover size done temp h fun v d at_ script h => ?_
     by_cases match_ : Sha256.sha256 rows[n].bytes = C.hash
     · rw [ite_eq_left match_] at at_ next
-      obtain ⟨small, runs⟩ := runs _ _ items_ match_
-      exact runScript world runs small (input.items.take n) rfl (by rw [length, ← count]; exact at_)
-        script (by rw [length]; exact h) next
+      exact runScript world (runs _ _ items_ match_) (input.items.now h.work last).small
+        (input.items.take n) rfl (by rw [length, ← count]; exact at_) script
+        (by rw [length]; exact h) next
     · rw [ite_eq_right match_] at at_ next
       exact programMismatch world at_.site at_.status script
         (h.fewer (j := 1) |>.fewer (j := n) |>.fewer (j := cost) |>.forget fun v mem =>

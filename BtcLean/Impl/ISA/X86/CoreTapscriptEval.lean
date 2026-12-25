@@ -210,7 +210,11 @@ theorem runTap (world : ExecuteSetting p H lib S base start fs C)
       owned := scriptIn.owned
       clear := scriptIn.clear
       bytes := scriptIn.script.bytes
-      small := scriptIn.script.small.trans (EvalCall.limit_ge _) }
+      sized := (Nat.add_le_add_right scriptIn.script.small 29).trans_lt (by decide)
+      small := by
+        show C.code.length ≤ (if C.version = 3#64 then 32768 else 10000)
+        simp only [version, ↓reduceIte]
+        exact scriptIn.script.small }
   have entry : EvalEntry p H S base fsV (C.tapEval t.regs (stackBlocks out cap rows) E₀.single)
       C.exec out cap rows mine (k + tapscriptNeed 5 C.code.length) t :=
     { pc := pcT

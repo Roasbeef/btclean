@@ -60,7 +60,7 @@ theorem runnable_all (table : ∀ op, EcdsaRuns price op)
 
 /-- EvalScript has the result of the reference interpreter. -/
 theorem evalRunnable (services : Services p H lib S base encode pair)
-    (fixed : EvalFixed p H lib S base u.mem fs E)
+    (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (k + need) u)
     (runs : Runnable version flags ctx need E.code (stackItems rows)) (few : rows.length ≤ 1000)
@@ -68,7 +68,7 @@ theorem evalRunnable (services : Services p H lib S base encode pair)
       (Script.eval flags version (ctx.signatureChecker none none) 0 E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u :=
   have ⟨_, _, each, covered, numbers⟩ := runs
-  evalScript each services fixed spend entry covered few numbers next
+  evalScript each services caller spend entry covered few numbers next
 
 /-- So has every call with this script and this stack. -/
 theorem Runnable.runs (runs : Runnable version flags ctx need code stack)

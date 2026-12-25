@@ -110,7 +110,7 @@ def AltPushed (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : Stat
 
 /-- The end of the element and the end of the alternative stack are
 stored. -/
-private theorem altFinish (fixed : EvalFixed p H lib S base start cell E)
+private theorem altFinish (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k before s L) (some : L.altRows.length < L.altCap)
     {bytes : List UInt8} (c : AltCopy H S base before E mine j L b bytes.length u.mem)
     (site : EvalSite (E.during s L) (evalEntry + 5092) u) (size : u.regs 8 = word bytes.length)
@@ -195,7 +195,7 @@ private theorem altFinish (fixed : EvalFixed p H lib S base start cell E)
       exact fun y mem' => ((List.pairwise_append.mp pairs).2.2 z mem y mem').mono part'
   obtain ⟨news, local_, own'⟩ := h.trail
   refine .code path (next t L.altOut L.altCap _ ⟨pcT, hold.keep kept⟩ (h.withAlt (os := altSlots)
-    fixed total ?_ (by decide) (by decide) new h.altEven
+    fixed exec total ?_ (by decide) (by decide) new h.altEven
       ?_ ?_ (done.work.perm ?_) ⟨_, local_.trans done.trail ?_, ?_⟩))
   · exact List.forall_mem_cons.mpr ⟨.inr ⟨q, List.mem_append_left _ listed, part⟩,
       fun r mem => .inl mem⟩
@@ -228,7 +228,7 @@ theorem single_byte {a : Word} {bytes : List UInt8} (one : bytes.length = 1)
   simp [storeLE, readLE, word]
 
 /-- The new block gets its place in the header and the contents. -/
-private theorem altFill (fixed : EvalFixed p H lib S base start cell E)
+private theorem altFill (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k before s L) (some : L.altRows.length < L.altCap)
     (rows : L.rows = front ++ [row])
     (c : AltCopy H S base before E mine j L b row.bytes.length u.mem)
@@ -293,7 +293,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start cell E)
     obtain ⟨pcT, r15, same⟩ := rest
     by_cases none : row.bytes.length = 0
     · simp only [none, ↓reduceIte] at same
-      exact altFinish fixed h some (same.symm ▸ placed) ⟨pcT, holdT⟩ r8 r20 r26 r15 short null
+      exact altFinish fixed exec h some (same.symm ▸ placed) ⟨pcT, holdT⟩ r8 r20 r26 r15 short null
         (same.symm ▸ first) (same.symm ▸ stop) (by
           have nil := List.length_eq_zero_iff.mp none
           rw [nil]
@@ -306,7 +306,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start cell E)
         exact .store (off := 0) List.mem_cons_self (by omega) (by simp) _ _
       have keep0 := quiet byte none 0#64 (by decide)
       rw [BitVec.add_zero] at keep0
-      exact altFinish fixed h some (placed.step fixed h some byte (List.forall_mem_cons.mpr
+      exact altFinish fixed exec h some (placed.step fixed h some byte (List.forall_mem_cons.mpr
           ⟨⟨_, List.mem_append_right _ (named none), .refl⟩, List.forall_mem_singleton.mpr
             ⟨(E.sp + 18446744073709547520#64, 4096), by simp [altRanges, altSlots, spots], .refl⟩⟩))
         ⟨pcT, holdT⟩ r8 r20 r26 r15 short null (keep0.trans first)
@@ -340,7 +340,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start cell E)
   dsimp only at *
   subst pcE
   obtain ⟨z, pathZ, rfl⟩ := toAltCopied (r := x) linkedV
-  exact .code pathZ (altFinish fixed h some ⟨workV, trailV⟩
+  exact .code pathZ (altFinish fixed exec h some ⟨workV, trailV⟩
     ⟨rfl, holdV.keep (by simp [evalKept, put_apply])⟩
     (by simpa [put_apply] using (keptV 8 (by decide)).trans r8)
     (by simpa [put_apply] using (keptV 20 (by decide)).trans r20)
@@ -349,7 +349,7 @@ private theorem altFill (fixed : EvalFixed p H lib S base start cell E)
     next)
 
 /-- The copy in place. -/
-theorem altPlace (fixed : EvalFixed p H lib S base start cell E)
+theorem altPlace (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine (k + 1) u.mem s L) (some : L.altRows.length < L.altCap)
     (rows : L.rows = front ++ [row]) (site : EvalSite (E.during s L) (evalEntry + 4990) u)
     (from_ : u.regs 8 = nextPlace L.out front) (at_ : u.regs 20 = nextPlace L.altOut L.altRows)
@@ -400,7 +400,7 @@ theorem altPlace (fixed : EvalFixed p H lib S base start cell E)
   by_cases none : row.bytes.length = 0
   · simp only [none, ↓reduceIte] at rest
     obtain ⟨pcT, r26, r15⟩ := rest
-    refine altFill fixed h some rows (b := 0) (j := k) ?_ ⟨pcT, holdT⟩ r8 r20 r26 r15 r25
+    refine altFill fixed exec h some rows (b := 0) (j := k) ?_ ⟨pcT, holdT⟩ r8 r20 r26 r15 r25
       (by simp [none]) next
     rw [none]
     exact ⟨placed.work.fewer, placed.trail⟩
@@ -433,7 +433,7 @@ theorem altPlace (fixed : EvalFixed p H lib S base start cell E)
   dsimp only at *
   subst pcE
   obtain ⟨z, pathZ, rfl⟩ := toAltBlock (r := x) linkedV room holdV.all.1 altEndV
-  exact .code pathZ (altFill fixed h some rows (b := x 10) (j := k) made
+  exact .code pathZ (altFill fixed exec h some rows (b := x 10) (j := k) made
     ⟨rfl, holdV.keep (by simp [evalKept, put_apply])⟩
     (by simpa [put_apply] using (keptV 8 (by decide)).trans r8)
     (by simpa [put_apply] using (keptV 20 (by decide)).trans r20)

@@ -28,7 +28,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The prologue keeps the script stack and the storage. -/
 theorem EvalEntry.holds (entry : EvalEntry p H S base fs E exec out cap rows mine k u)
-    (fixed : EvalFixed p H lib S base u.mem fs E) (keep : Changes (entryRanges E exec) u.mem heap) :
+    (fixed : EvalCaller p H lib S base u.mem fs E)
+    (keep : Changes (entryRanges E exec) u.mem heap) :
     StackVector heap E.vec out cap rows ∧
       HeapWork H S base heap (stackBlocks out cap rows ++ mine) k ∧
       HeapTrail H E.ranges u.mem heap (stackBlocks out cap rows) := by
@@ -124,7 +125,7 @@ theorem EvalEntry.between (entry : EvalEntry p H S base fs E exec out cap rows m
       (entryLayout out cap rows) := by
   have hit (o : Word) (i : Nat) (v : Word) (mem : (o, i, v) ∈ entryCells E u.regs) :
       readLE heap (E.sp + o) i = v := cells _ mem
-  obtain ⟨stack, work, trail⟩ := entry.holds fixed keep
+  obtain ⟨stack, work, trail⟩ := entry.holds fixed.toEvalCaller keep
   refine ⟨⟨?_, hit 100#64 4 0 (by simp [entryCells, localCells]),
     .none (hit _ _ _ (by simp [entryCells, scriptCells])) ?_ ?_, stack, entry.short,
     by simpa [stageBlocks, scriptBlocks, stackBlocks, rowBlocks, Layout.altBlocks, entryLayout]

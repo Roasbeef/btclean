@@ -60,7 +60,7 @@ theorem elseOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 
     (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 10000)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 2516, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧
@@ -118,7 +118,7 @@ theorem endOpen (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2
     (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 10000)
+    (depth : readLE m (sp + 96#64) 8 = word c.size) (size : c.size = n + 1) (few : n ≤ 32768)
     (closed : r 24 = closedWord c) (inside : ∀ k, c.firstFalse = some k → k ≤ n) :
     CheckedArrives p ⟨evalEntry + 4416, r, m⟩ (fun t =>
       t.pc = evalEntry + 484 ∧ (∀ j ∈ evalKept, j ≠ 24 → t.regs j = r j) ∧
