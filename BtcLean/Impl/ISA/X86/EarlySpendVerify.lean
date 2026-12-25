@@ -12,9 +12,9 @@ import BtcLean.Impl.ISA.X86.WitnessEvery
   * `verifyZero`: VerifyScript has the verdict and the status of the reference
     rule for every locking script that is a version 0 program.
   * `verifyNestedZero`: so it has if the redeem script is such a program.
-  * The proof covers a P2WSH spend if its witness has at most 1001 items and
-    its script at most 10000 bytes. The only other spends left out are those
-    for which the reference stops at a number that is too long.
+  * The proof covers a P2WSH spend if its witness has at most 1001 items. The
+    only other spends left out are those for which the reference stops at a
+    number that is too long.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -29,11 +29,11 @@ open BtcLean.Script (SpendContext verifyScript verifyLegacyStacks verifyWitnessP
 open BtcLean.Secp256k1 (Point)
 
 /-- If the verdict is the one of a program of 32 bytes, the proof covers the
-witness. -/
+witness: it has at most 1001 items. -/
 def WitnessReach (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
     (witness : List (List UInt8)) : Prop :=
   ∀ program wrapped, program.length = 32 → verifyScript flags ctx sig lock witness =
-    verifyWitnessProgram flags ctx witness 0 program wrapped → Witness.InReach witness
+    verifyWitnessProgram flags ctx witness 0 program wrapped → witness.length ≤ 1001
 
 /-- The storage requests that suffice for a spend with a version 0 program. -/
 def zeroRequests (sig : List UInt8) (witness : List (List UInt8)) : Nat :=
