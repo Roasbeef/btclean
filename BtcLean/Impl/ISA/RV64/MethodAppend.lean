@@ -79,7 +79,7 @@ macro (name := rvAppend) "rv_append " code:ident quiet:term:max text:ident run:i
   `(tactic| (
     rw [ite_eq_left (fits_array $free (StackStage.owned $b).small)]
     rv_step $text:ident $run:ident []
-    refine StackStage.pushCount $b $code $x rfl rfl fun _ w $text => ?_
+    refine StackStage.pushCount $b $code $x (by first | rfl | bv_decide) rfl fun _ w $text => ?_
     rv_step $text:ident $run:ident [times_24, by_24, Nip.below_slot $main, $facts,*]
     refine StackStage.pushSize $b w $free $code rfl $size fun _ w $text => ?_
     rv_step $text:ident $run:ident [times_24, by_24, Nip.below_slot $main, $facts,*]

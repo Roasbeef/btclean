@@ -32,11 +32,14 @@ theorem kept_code (known : ∀ I m, j.extra I m → Dispatches j.p I m) {k : Nat
   known _ _ (j.steady _ _ _ heap given.extra fun x mem =>
     ⟨mem, (given.holds.inputs (J := v.I) given.frame given.area.2.ge done.1 x mem).2⟩)
 
-/-- The dispatcher calls the function of the opcode from its frame. -/
-theorem call_runs (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
+/-- The dispatcher calls a function from its frame, and the function does what
+the opcode needs in this state. -/
+theorem call_here (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
     (enters : Enters fn ret (v.a.sp - word 104) v.g s.mem t) (low : ret.toNat < 2 ^ 47)
     (pass : args j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data t.regs)
-    (run : Leaves j lib fn args v.op err) :
+    (run : Entered j (v.lower 112) fn args t → Served j.p lib (fun u => Back t u ∧
+      After j (v.lower 112) t.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) (err u.regs)
+        u.mem) t) :
     Served j.p lib (fun u => Runs ret (v.a.sp - word 104) v.g u ∧
       After (j.under 112) v s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) (err u.regs)
         u.mem) t := by
@@ -50,7 +53,7 @@ theorem call_runs (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
   have link : readLE t.mem (v.a.sp - word 112) 8 = ret := by
     rw [enters.2, down]
     exact Scan.read_eight _ _ _
-  refine (run (v.lower 112) t rfl {
+  refine (run {
     run := by
       have := enters.1
       rwa [down] at this
@@ -61,6 +64,16 @@ theorem call_runs (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
     args := pass
     given := lower }).mono fun u ⟨back, done⟩ =>
       ⟨enters.back back, After.raise given (by decide) writes done⟩
+
+/-- The dispatcher calls the function of the opcode from its frame. -/
+theorem call_runs (given : Given (j.under 112) v s.mem) (user : Canonical j.p)
+    (enters : Enters fn ret (v.a.sp - word 104) v.g s.mem t) (low : ret.toNat < 2 ^ 47)
+    (pass : args j.pl.vm (record btcdAMD64OpcodesBase v.op) v.data t.regs)
+    (run : Leaves j lib fn args v.op err) :
+    Served j.p lib (fun u => Runs ret (v.a.sp - word 104) v.g u ∧
+      After (j.under 112) v s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st) (err u.regs)
+        u.mem) t :=
+  call_here given user enters low pass fun entered => run (v.lower 112) t rfl entered
 
 /-- A block that calls one function and then continues at `back`. -/
 theorem dispatch_call (known : ∀ I m, j.extra I m → Dispatches j.p I m) (at_ : leaf op = off)

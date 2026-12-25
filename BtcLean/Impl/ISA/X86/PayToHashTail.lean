@@ -37,6 +37,7 @@ abbrev links (sp vm bp ra : Word) : Fields :=
     (296, 8, bp), (304, 8, ra)]
 
 variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra : Word} {depth cost n : Nat}
+  {rs : List (Word × Nat)}
   {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
 /-- A small stack does not exceed the limit. -/
@@ -49,14 +50,15 @@ theorem within (few : n ≤ 1000) : ¬decide ((BitVec.truncate 32 (1000 : Word))
   omega
 
 /-- At the end of a script Step empties the alternate stack. -/
-theorem close (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem close (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 331) sp g s) (r0 : s.regs 0 = 0) (few : v.items ≤ 1000)
     (last : v.script.2.1 = word n ∧ v.offset = word n) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost m ∧
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra) cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main
         (({ v with ordinal := v.ordinal + 1 } : View).fields main) ∧
       Enters btcdAMD64DropNBase (here + 453) sp g m u ∧ u.regs 0 = vm + 320 ∧ u.regs 3 = 0 := by
@@ -74,7 +76,7 @@ theorem close (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
   go_step text run [field% e 160 8 (v.ordinal)]
   rw [and_assoc]
   refine ⟨e.get user 160 8 (by decide), ?_⟩
-  refine e.write user b code 160 8 (({ v with ordinal := v.ordinal + 1 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with ordinal := v.ordinal + 1 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [field% e 248 8 (0)]
   refine ⟨e.get user 248 8 (by decide), ?_⟩
@@ -92,13 +94,14 @@ theorem close (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
 
 /-- Step clears its counters. After the first script it asks for a copy of the
 main stack. -/
-theorem save (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem save (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 453) sp g s) (index : v.index = 0) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost m ∧
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra) cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main
         (({ v with ordinal := 0, counted := 0, index := 1 } : View).fields main) ∧
       Enters btcdAMD64GetStackBase (here + 523) sp g m u ∧ u.regs 0 = vm + 288 := by
@@ -109,10 +112,10 @@ theorem save (b : Stage p H layout (engineWrites vm main) sp g depth I start fir
   refine from_pc run.pc ?_
   go_step text run [known% k 256 8 (vm)]
   refine ⟨k.get user 256 8 (by decide), ?_⟩
-  refine e.write user b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
+  refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
-  refine e.write user b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩
@@ -121,7 +124,7 @@ theorem save (b : Stage p H layout (engineWrites vm main) sp g depth I start fir
   refine ⟨e.get user 82 1 (by decide), ?_⟩
   rw [ite_eq_right (by decide)]
   go_step text run []
-  refine e.write user b code 152 8
+  refine e.write user mine b code 152 8
     (({ v with ordinal := 0, counted := 0, index := 1 } : View).fields main) rfl rfl (by decide)
     (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
@@ -129,13 +132,14 @@ theorem save (b : Stage p H layout (engineWrites vm main) sp g depth I start fir
     b, e, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl⟩
 
 /-- After the second script Step asks for the check of the top item. -/
-theorem judge (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem judge (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 453) sp g s) (index : v.index = 1) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost m ∧
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra) cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main
         (({ v with ordinal := 0, counted := 0, index := 2 } : View).fields main) ∧
       Enters btcdAMD64CheckErrorConditionBase (here + 655) sp g m u ∧ u.regs 0 = vm ∧
@@ -147,10 +151,10 @@ theorem judge (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
   refine from_pc run.pc ?_
   go_step text run [known% k 256 8 (vm)]
   refine ⟨k.get user 256 8 (by decide), ?_⟩
-  refine e.write user b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
+  refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
-  refine e.write user b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩
@@ -160,7 +164,7 @@ theorem judge (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
   refine ⟨e.get user 82 1 (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   go_step text run []
-  refine e.write user b code 152 8
+  refine e.write user mine b code 152 8
     (({ v with ordinal := 0, counted := 0, index := 2 } : View).fields main) rfl rfl (by decide)
     (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
@@ -168,13 +172,14 @@ theorem judge (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
     b, e, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
 
 /-- After the redeem script Step has no more scripts. -/
-theorem finish (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem finish (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 453) sp g s) (index : v.index = 2) :
     CheckedArrives p s fun u => Runs (here + 1220) sp g u ∧ u.regs 2 = vm ∧
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra) cost
         u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
         (({ v with ordinal := 0, counted := 0, index := 3 } : View).fields main) := by
@@ -185,10 +190,10 @@ theorem finish (b : Stage p H layout (engineWrites vm main) sp g depth I start f
   refine from_pc run.pc ?_
   go_step text 1220 run [known% k 256 8 (vm)]
   refine ⟨k.get user 256 8 (by decide), ?_⟩
-  refine e.write user b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
+  refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1220 run []
-  refine e.write user b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1220 run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩
@@ -199,7 +204,7 @@ theorem finish (b : Stage p H layout (engineWrites vm main) sp g depth I start f
   refine ⟨e.get user 392 8 (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   go_step text 1220 run []
-  refine e.write user b code 152 8
+  refine e.write user mine b code 152 8
     (({ v with ordinal := 0, counted := 0, index := 3 } : View).fields main) rfl rfl (by decide)
     (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1220 run []
@@ -211,14 +216,15 @@ theorem barrier : here + 8697520#64 = btcdAMD64Barrier := by decide
 
 /-- Step keeps the copy of the stack in the engine. -/
 theorem keep {ptr len room : Word}
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+    (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (tables : Opcodes p I start) (run : Runs (here + 523) sp g s) (r0 : s.regs 0 = ptr)
     (r3 : s.regs 3 = len) (r1 : s.regs 1 = room) :
     CheckedArrives p s fun u => Runs (here + 1220) sp g u ∧ u.regs 2 = vm ∧
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra) cost
         u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
         (({ v with saved := (ptr, len, room) } : View).fields main) := by
@@ -229,11 +235,11 @@ theorem keep {ptr len room : Word}
   refine from_pc run.pc ?_
   go_step text 1220 run [known% k 256 8 (vm)]
   refine ⟨k.get user 256 8 (by decide), ?_⟩
-  refine e.write user b code 272 8 (({ v with saved := (v.saved.1, len, v.saved.2.2) } :
+  refine e.write user mine b code 272 8 (({ v with saved := (v.saved.1, len, v.saved.2.2) } :
     View).fields main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r3)
     fun m eq b e text => ?_
   go_step text 1220 run []
-  refine e.write user b code 280 8 (({ v with saved := (v.saved.1, len, room) } :
+  refine e.write user mine b code 280 8 (({ v with saved := (v.saved.1, len, room) } :
     View).fields main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r1)
     fun m eq b e text => ?_
   have quiet : readLE m btcdAMD64Barrier 4 = 0 := (tables.now b.kept.frame).2
@@ -242,7 +248,7 @@ theorem keep {ptr len room : Word}
   refine ⟨barrier ▸ user.read (tables.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_left (by decide)]
   go_step text 1220 run []
-  refine e.write user b code 264 8 (({ v with saved := (ptr, len, room) } :
+  refine e.write user mine b code 264 8 (({ v with saved := (ptr, len, room) } :
     View).fields main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r0)
     fun m eq b e text => ?_
   go_step text 1220 run []
