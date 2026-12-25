@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.ProgramEntry
 import BtcLean.Impl.ISA.X86.ScriptHashResult
 import BtcLean.Impl.ISA.X86.WitnessProgramExit
 
@@ -22,54 +23,6 @@ open BtcLean.Script (SpendError)
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
-
-/-- The witness of an input: the vector at `vec` holds the items `rows`. -/
-structure WitnessInput (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (vec src : Word) (rows : List StackRow) : Prop where
-  /-- The first two fields can be read. -/
-  read : UserSpan p.readable vec 16
-  /-- They are in use. -/
-  own : H.Owned base vec 16
-  /-- They are not on the stack. -/
-  away : Apart S (vec, 16)
-  /-- The start of the items. -/
-  first : readLE base vec 8 = src
-  /-- The end of the items. -/
-  last : readLE base (vec + 8#64) 8 = src + word (24 * rows.length)
-  /-- The items. -/
-  items : RowsInput H p.readable S base src rows
-
-/-- A call of VerifyWitnessProgram for version 0 with the witness at
-`vec`. -/
-structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (fs : Word) (C : ProgramCall) (vec : Word) (mine : List (Word × Nat)) (k : Nat) (u : State) :
-    Prop where
-  /-- The program counter. -/
-  pc : u.pc = programEntry
-  /-- The stack pointer. -/
-  top : u.regs 4 = C.sp + 728#64
-  /-- The thread base. -/
-  tls : u.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : u.directionFlag = false
-  /-- The caller's registers. -/
-  saved : ∀ j ∈ calleeSaved, u.regs j = C.g j
-  /-- The return address. -/
-  link : readLE u.mem (C.sp + 728#64) 8 = C.back
-  /-- The first argument is the witness. -/
-  witnessArg : u.regs 7 = vec
-  /-- The second argument is the version. -/
-  versionArg : ((u.regs 6).truncate 32).zeroExtend 64 = 0
-  /-- The third argument is the program. -/
-  programArg : u.regs 2 = C.program
-  /-- The fourth argument is the flag word. -/
-  flagsArg : ((u.regs 1).truncate 32).zeroExtend 64 = C.flags
-  /-- The fifth argument is the checker. -/
-  checkerArg : u.regs 8 = C.checker
-  /-- The sixth argument is the status pointer. -/
-  errArg : u.regs 9 = C.err
-  /-- The storage. -/
-  work : HeapWork H S base u.mem mine k
 
 /-- The registers after the size test. R13 has the status pointer and R14
 the witness items. -/

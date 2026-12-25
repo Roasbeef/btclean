@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.BytesInput
+import BtcLean.Impl.ISA.X86.ProgramSite
 import BtcLean.Impl.ISA.X86.WitnessProgramCall
 import BtcLean.Impl.ISA.X86.WitnessProgramDigestCode
 import BtcLean.Impl.ISA.X86.WitnessProgramLeaveCode
@@ -23,41 +24,6 @@ open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open StackBlock (spots)
 
 set_option maxRecDepth 65536
-
-/-- What the caller of VerifyWitnessProgram provides. -/
-structure ProgramSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (C : ProgramCall) : Prop where
-  /-- The storage functions, the stack and the frame. -/
-  fixed : FrameFixed p H lib S base fs programShape C.sp C.rest
-  /-- The witness functions are mapped. -/
-  linked : Linked p base
-  /-- So is the interpreter. -/
-  interpreter : Interpreter.Linked p base
-  /-- The stack guard. -/
-  guard : readLE base (fs + 40#64) 8 = C.guard
-  /-- The caller is a user program. -/
-  user : C.back.toNat < 2 ^ 47
-  /-- The status pointer is not null. -/
-  errSome : C.err ≠ 0
-  /-- The flags are a 32-bit word. -/
-  flagsWord : (C.flags.truncate 32).zeroExtend 64 = C.flags
-  /-- The flag for minimal pushes is off. -/
-  plain : C.flags &&& 64#64 = 0
-  /-- The program. It may lie in the frame of the caller. -/
-  program : BytesInput p H start (programShape.range C.sp :: C.rest) C.program C.data C.hash
-
-/-- The registers of the body. -/
-structure ProgramSite (C : ProgramCall) (fs pc : Word) (v : State) : Prop where
-  /-- The program counter. -/
-  pc : v.pc = pc
-  /-- The thread base. -/
-  tls : v.fsBase = fs
-  /-- The direction flag is clear. -/
-  direction : v.directionFlag = false
-  /-- The stack pointer. -/
-  top : v.regs 4 = C.sp
-  /-- The frame pointer. -/
-  frame : v.regs 5 = C.sp + 720#64
 
 /-- The state of the caller after VerifyWitnessProgram. -/
 structure ProgramDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)

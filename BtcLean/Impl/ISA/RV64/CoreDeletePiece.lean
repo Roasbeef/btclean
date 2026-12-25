@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreDeleteAsk
 import BtcLean.Impl.ISA.RV64.CoreHeapCall
+import BtcLean.Impl.ISA.RV64.CorePieceRegs
 import BtcLean.Impl.ISA.ScriptGrowth
 
 /-!
@@ -27,28 +28,6 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {g r : Nat → Word}
   {sp script pattern last src data a : Word} {cap size found n : Nat}
-
-/-- The registers while a kept opcode waits. -/
-structure PieceWaits (g r : Nat → Word) (sp script pattern last src : Word) (found n : Nat) :
-    Prop where
-  /-- The registers of the whole scan. -/
-  live : DeleteLive g r sp script pattern last found
-  /-- S0: the opcode. -/
-  first : r 8 = src
-  /-- S11: its end. -/
-  cur : r 27 = src + word n
-
-/-- The registers at the copy of an opcode of `n` bytes to `dst`. -/
-structure PieceRegs (g r : Nat → Word) (sp script pattern last src dst : Word) (found n : Nat) :
-    Prop where
-  /-- The registers before. -/
-  waits : PieceWaits g r sp script pattern last src found n
-  /-- S1: the destination. -/
-  place : r 9 = dst
-  /-- S2: the length. -/
-  many : r 18 = word n
-  /-- S9: the same after a sign extension. -/
-  count : r 25 = word n
 
 /-- The empty shift that precedes the copy. -/
 structure PieceCall (g : Nat → Word) (sp script pattern last src dst : Word) (found n : Nat)
