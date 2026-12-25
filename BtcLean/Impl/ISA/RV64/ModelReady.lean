@@ -80,9 +80,9 @@ private theorem fixed_granted : ∀ r ∈ fixedWords (spot 0), Span granted r.1 
   intro r mem
   have at_ : (spot 0).toNat = 0x4000000 ∧ (spot 0 + 288).toNat = 0x4000120 ∧
       (spot 0 + 304).toNat = 0x4000130 ∧ (spot 0 + 336).toNat = 0x4000150 ∧
-        (spot 0 + 432).toNat = 0x40001b0 := by decide
+        (spot 0 + 432).toNat = 0x40001b0 ∧ (spot 0 + 416).toNat = 0x40001a0 := by decide
   simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl <;>
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact interval (by dsimp only; omega) fun x lo hi => .inr (by dsimp only at lo hi; omega)
 
 /-- The first script is one of the two. -/
@@ -145,7 +145,7 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     intro r mem
     change r ∈ stillWords (spot 0) at mem
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl <;>
+    rcases mem with rfl | rfl | rfl | rfl <;>
       exact seat_owned small (by decide) (by decide) (by decide)
   clear := by
     intro r one q two
@@ -154,7 +154,7 @@ private theorem holds_first (l : b.scene.Fits) (small : depth ≤ 2 ^ 40) :
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at one
     simp only [cells, openWords, tapWords, List.cons_append, List.nil_append, List.append_nil,
       List.mem_cons, List.not_mem_nil, or_false] at two
-    rcases one with rfl | rfl | rfl <;>
+    rcases one with rfl | rfl | rfl | rfl <;>
       rcases two with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact split (by decide) (by decide) (by decide)
   engine := engine_ready l
