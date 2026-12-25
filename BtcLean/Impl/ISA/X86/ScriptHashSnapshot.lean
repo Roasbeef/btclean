@@ -37,7 +37,7 @@ theorem VerifyStage.resume
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ temp, Part r b)
     (gap : ∀ o ∈ os, ∀ z ∈ vectorSlots, SlotsApart o z)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) {j : Nat}
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) {j : Nat}
     (state : VerifyState H S base start R mine j heap news
       (verifyBlocks out cap rows out' cap' rows' more)) :
     VerifyStage H S base start R mine j heap news out cap rows out' cap' rows' more := by
@@ -99,7 +99,7 @@ theorem copyStack (fixed : VerifyFixed p H lib S base start fs R)
     (flags : (88#64, 4, R.flags) ∈ vals) (on : R.flags &&& 1#64 = 1)
     (pc : u.pc = verifyEntry + 324) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = R.sp + 18446744073709551600#64) (frame : u.regs 5 = R.sp + 752#64)
-    (r15 : u.regs 15 = R.err) (value : u.regs 0 = 1)
+    (r15 : u.regs 15 = R.err) (value : (u.regs 0).truncate 8 = 1#8)
     (next : ∀ v new cap' copies, VerifySite fs R (verifyEntry + 408) v →
       copies.map StackRow.bytes = rows.map StackRow.bytes →
       VerifyStage H S base start R mine k v.mem (vals ++ [(24#64, 4, 1)]) out cap rows new cap'

@@ -32,7 +32,7 @@ def FillSite (top_ a : Word) (l : Nat) (r : Nat → Word) (t : State) : Prop :=
   t.regs 13 = a + word l
 
 /-- The top element is loaded and the object is cleared. -/
-theorem redeemLoad (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem redeemLoad (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (r6 : r 6 = top_) (small : l ≤ 520)
     (read : UserSpan p.readable (top_ + 18446744073709551592#64) 24)
     (first : readLE m (top_ + 18446744073709551592#64) 8 = a)
@@ -75,7 +75,7 @@ theorem redeemLoad (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (to
     spot_changes
 
 /-- A short script goes into the object itself. -/
-theorem redeemInline (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem redeemInline (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) :
     CheckedArrives p ⟨verifyEntry + 2885, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 2443 ∧ t.fsBase = fs ∧ t.regs 2 = sp + 240#64 ∧
@@ -90,7 +90,7 @@ theorem redeemInline (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     fun j one two => by simp [put_apply, one, two], rfl⟩
 
 /-- The block for a longer script is there. -/
-theorem redeemGranted (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem redeemGranted (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (some : r 0 ≠ 0) (cell : readLE m (sp + 16#64) 8 = top_)
     (size : readLE m (sp + 24#64) 8 = word l) (small : l ≤ 520) :
     CheckedArrives p ⟨verifyEntry + 2378, r, f, m, fs⟩ (fun t =>
@@ -123,7 +123,7 @@ theorem redeemGranted (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨trivial, trivial⟩
 
 /-- The size is stored and the byte loop starts. -/
-theorem fillStart (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem fillStart (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r3 : r 3 = a) (r13 : r 13 = a + word l) (small : l ≤ 520)
     (cell : readLE m (sp + 56#64) 8 = keep) {v : Word} (r0 : r 0 = v) :
     CheckedArrives p ⟨verifyEntry + 2443, r, f, m, fs⟩ (fun t =>
@@ -178,7 +178,7 @@ theorem fillByte (linked : Linked p m) (r3 : r 3 = a) (r2 : r 2 = new) (r0 : r 0
       fun j zero one => by simp [put_apply, zero, one], rfl⟩
 
 /-- The loop has finished. -/
-theorem fillDone (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem fillDone (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r10 : r 10 = keep) (cell : readLE m (sp + 56#64) 8 = keep) :
     CheckedArrives p ⟨verifyEntry + 2485, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 2492 ∧ t.fsBase = fs ∧ (∀ j, t.regs j = r j) ∧ t.mem = m) := by

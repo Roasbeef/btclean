@@ -162,7 +162,7 @@ theorem heldSlots_all : ∀ z ∈ cellSlots (heldCells R dst l out n cap), z ∈
 /-- The variables lie above the scratch space. -/
 theorem heldAbove : Above (heldCells R dst l out n cap) := by
   have all : ∀ z ∈ heldSlots, SlotsApart (18446744073709547512#64, 4096) z ∧
-      SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 67648#64).toNat + z.2 ≤ 68416 := by
+      SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 68560#64).toNat + z.2 ≤ 69328 := by
     decide
   exact fun z mem => all z (heldSlots_all z mem)
 
@@ -245,7 +245,7 @@ theorem holdScript (fixed : VerifyFixed p H lib S base start fs R)
     (fun m a => (StackReads.four ..).trans (heldSize_low small)) (by decide) (by decide) sizeFree
   have h2 := VerifyStage.fill h1 fixed short copied.changes
   refine .code path (next t ⟨⟨pcT, tlsT, path.direction.trans df, t4.trans r4, t5.trans r5,
-    t15.trans r15⟩, t12.trans r12⟩ (t14.trans r14) (t6.trans r6) h2
+    t15.trans r15⟩, lowByte_eq t12 r12⟩ (t14.trans r14) (t6.trans r6) h2
     ⟨(copied.argument (by omega)).trans ?_, small, short⟩)
   refine Eq.trans (slice_congr (by omega) fun i lt => ?_) bytes
   have gap : Apart (R.sp + 268#64, 4) (a, code.length) := by

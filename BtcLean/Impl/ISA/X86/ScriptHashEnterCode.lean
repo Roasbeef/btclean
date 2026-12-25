@@ -40,9 +40,9 @@ def openedCells (r : Nat → Word) (guard back : Word) : List (Word × Nat × Wo
     (744#64, 8, r 15), (752#64, 8, r 5), (760#64, 8, back)]
 
 /-- The registers and arguments are stored. -/
-theorem enterSave (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem enterSave (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp + 760#64) (tls : UserSpan p.readable (fs + 40#64) 8)
-    (away : DisjointRead (sp - BitVec.ofNat 64 67648) (67648 + 768) (fs + 40#64) 8)
+    (away : DisjointRead (sp - BitVec.ofNat 64 68560) (68560 + 768) (fs + 40#64) 8)
     (canary : readLE m (fs + 40#64) 8 = guard) (link : readLE m (sp + 760#64) 8 = back) :
     CheckedArrives p ⟨verifyEntry, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 76 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 752#64 ∧
@@ -61,7 +61,7 @@ theorem enterSave (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   simp only [link, and_self]
 
 /-- The witness pointer is used as given and the status is set. -/
-theorem enterWitness (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem enterWitness (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r15 : r 15 = err) (ready : readLE m witnessGuard 1 = 1)
     (can : UserSpan p.readable witnessGuard 1) (witness : readLE m (sp + 80#64) 8 = wit)
     (some : wit ≠ 0) (own : UserSpan p.writable err 4) (errSome : err ≠ 0) :
@@ -113,7 +113,7 @@ def firstCells (sp err : Word) : List (Word × Nat × Word) :=
     (18446744073709551592#64, 8, verifyEntry + 324)]
 
 /-- The first EvalScript call is prepared. -/
-theorem enterFirst (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem enterFirst (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 752#64) (r15 : r 15 = err)
     (vals : Cells m sp [(72#64, 8, sig), (64#64, 8, checker), (88#64, 4, flags)])
     (free : flags &&& 32#64 = 0) :

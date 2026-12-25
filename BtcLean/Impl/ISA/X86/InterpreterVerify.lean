@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterAnswer
-import BtcLean.Impl.ISA.X86.InterpreterPopCode
+import BtcLean.Impl.ISA.X86.InterpreterPopCall
 
 /-!
   # The end of EQUALVERIFY on x86-64
@@ -66,53 +65,12 @@ theorem verifyPop (fixed : EvalFixed p H lib S base start fs E)
   dsimp only at *
   subst pcE tls
   obtain ⟨-, w, path, call, arg⟩ := verifyCall (f := f) (fs := fsV) linked room' top frame vecAt
-  have stage := h.changes fixed (link_changes call) (by decide) (by decide)
-  have linkedW := fixed.linked.work fixed.ses stage.work
-  obtain ⟨header, end_, few, source, away, short⟩ := stage.top fixed
-  have linkAt := call.link
-  rw [call.top, linkSlot_eq] at linkAt
-  refine .code path (stage.popped (os := popSlots) (g := put r 3 E.vec)
-    (back := evalEntry + 12725)
-    (Q := fun t => t.pc = evalEntry + 12725 ∧ t.fsBase = fsV ∧ t.regs 4 = E.sp ∧
-      ∀ j ∈ calleeSaved, t.regs j = put r 3 E.vec j) fixed
-    (path.direction.trans df) (by decide) (by decide) (by decide) ?_ ?_ ?_)
-  · obtain ⟨pcW, rW, fW, mW, fsW⟩ := w
-    obtain ⟨pcE, tls, mem, topW, kept⟩ := call
-    dsimp only at *
-    subst pcE tls
-    rw [linkSlot_eq] at topW
-    have := popBody (f := fW) (fs := fsW) (back := evalEntry + 12725) (guard := E.guard) linkedW
-      room' topW arg (by decide) linkAt
-      ((fixed.ses.canary stage.work).trans fixed.guard) fixed.ses.tls
-      (fixed.frame.guard fixed.ses) readVec writeVec fixed.apart away
-      (fixed.ses.away.mono fixed.inside).reads stage.stack.first end_ rfl few source
-      (stage.topVec fixed) header.first header.stop
-    obtain ⟨user, t, pathT, keep, ended, tlsT, keptT, rest⟩ := this
-    refine ⟨user, t, pathT, t.mem, keep, ended, ?_⟩
-    have keptT' (j : Nat) (mem : j ∈ calleeSaved) := (keptT j mem).trans (kept j mem)
-    by_cases none : row.ptr = 0
-    · rw [ite_eq_left none] at rest ⊢
-      exact ⟨⟨rest.1, tlsT, rest.2, keptT'⟩, rfl⟩
-    · rw [ite_eq_right none] at rest ⊢
-      have linkT := (keep.read (Clear.apart (r := (E.sp + 18446744073709551608#64, 8))
-        (List.forall_mem_cons.mpr ⟨((fixed.apart.mono (E.slot 18446744073709551608#64 8
-          (by decide))).mono_right (vecEnd E)).symm, List.forall_mem_singleton.mpr
-            (SlotsApart.spots (r := (18446744073709551576#64, 32))
-              (s := (18446744073709551608#64, 8)) (by decide))⟩))).trans linkAt
-      rw [← linkSlot_eq] at linkT
-      exact ⟨⟨rest.1, tlsT, (same_store linkT).symm, rest.2.1.trans (linkSlot_eq _).symm, keptT'⟩,
-        rest.2.2⟩
-  · intro t dfT done _ stageT
-    obtain ⟨pcT, tlsT, topT, keptT⟩ := done
-    rw [calleeSaved_all] at keptT
-    simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at keptT
-    exact verifyDone fixed stageT ⟨pcT, topT, keptT.2.1.trans frame, keptT.2.2.1.trans script,
-      tlsT, dfT⟩ keptT.1 next
-  · intro v siteV _ stageV
-    have keptV := siteV.kept
-    rw [calleeSaved_all] at keptV
-    simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at keptV
-    exact verifyDone fixed stageV ⟨siteV.pc, siteV.top, keptV.2.1.trans frame,
-      keptV.2.2.1.trans script, siteV.tls, siteV.direction⟩ keptV.1 next
+  refine .code path (h.popCall fixed call arg (path.direction.trans df) (by decide)
+    fun v site stage => ?_)
+  have kept := site.kept
+  rw [calleeSaved_all] at kept
+  simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at kept
+  exact verifyDone fixed stage ⟨site.pc, site.top, kept.2.1.trans frame, kept.2.2.1.trans script,
+    site.tls, site.direction⟩ kept.1 next
 
 end BtcLean.Impl.ISA.X86.Interpreter
