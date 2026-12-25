@@ -173,7 +173,7 @@ private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
         work := done.work.fewer })
 
 /-- The registers and arguments are stored. -/
-private theorem starts (world : ExecuteSetting p H lib S base u.mem fs C)
+theorem executeStarts (world : ExecuteSetting p H lib S base u.mem fs C)
     (entry : ExecuteEntry p H S base fs C src rows mine k u) :
     ∃ t, CheckedTrace p u t ∧ t.pc = executeEntry + 70 ∧ t.fsBase = fs ∧ t.regs 4 = C.sp ∧
       t.regs 5 = C.sp + 144#64 ∧ t.regs 14 = C.script ∧ t.regs 7 = src ∧
@@ -207,7 +207,8 @@ theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
     Served p lib post u := by
   have fixed := world.fixed
   have few := input.few
-  obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ := starts world entry
+  obtain ⟨t, path, pc, tls, top, frame, script, a7, a6, zero, zero', state⟩ :=
+    executeStarts world entry
   have df := path.direction.trans entry.direction
   have linked := world.linked.work fixed.ses state.work
   refine .code path ?_
