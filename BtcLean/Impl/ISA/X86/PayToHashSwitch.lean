@@ -22,13 +22,26 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room old : Word}
+variable {p : Permissions} {H : GoHeap} {L : Layout} {l : Fields}
+  {sp g vm main data len room old : Word}
   {rs : List (Word × Nat)}
-  {depth cost n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
+  {depth cost n : Nat} {I : Word → Prop} {start first m : Memory} {s : State} {v : View}
 
 /-- The frame words while Step reads the redeem script. -/
 abbrev redeemed (data len room : Word) (l : Fields) : Fields :=
   (96, 8, room) :: (80, 8, len) :: (200, 8, data) :: l
+
+/-- The other known words of the frame. -/
+theorem without (k : Kept p H L sp g depth I start first (redeemed data len room l) cost m) :
+    Kept p H L sp g depth I start first l cost m :=
+  k.forget fun _ mem => .tail _ (.tail _ (.tail _ mem))
+
+/-- They leave the first 80 bytes free. -/
+theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Tail.Held.busy (F : Held L vm l) (fits : n ≤ 80) :
+    Avoid (redeemed data len room l) [(0, n)] L.top :=
+  F.more (by omega) (F.more (by omega) (F.more (by omega) (F.away (by omega))
+    (.inl (by dsimp only; omega)) (by dsimp only; decide)) (.inl (by dsimp only; omega))
+    (by dsimp only; decide)) (.inl (by dsimp only; omega)) (by dsimp only; decide)
 
 /-- A list with an item has a last index. -/
 theorem below_last (small : n + 1 < 2 ^ 31) :
@@ -41,18 +54,18 @@ theorem below_last (small : n + 1 < 2 ^ 31) :
   omega
 
 /-- Step takes the top item of the saved stack. -/
-theorem fetch (b : Stage p H layout rs sp g depth I start first
-      (links sp vm bp ra) cost s.mem)
-    (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+theorem fetch (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
+      l cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 655) sp g s) (r0 : s.regs 0 = 0)
     (saved : v.saved.1 = old ∧ v.saved.2.1 = word (n + 1)) (small : n + 1 < 2 ^ 31)
-    (slot : Source p H ⟨sp, depth, layout.top⟩ s.mem (old + word (24 * n)) 24)
+    (slot : Source p H ⟨sp, depth, L.top⟩ s.mem (old + word (24 * n)) 24)
     (header : SliceAt s.mem (old + word (24 * n)) data len room) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout rs sp g depth I start first
-        (redeemed data len room (links sp vm bp ra)) cost m ∧
-      Engine p H ⟨sp, depth, layout.top⟩ I m vm main (v.fields main) ∧
+      Stage p H L rs sp g depth I start first
+        (redeemed data len room l) cost m ∧
+      Engine p H ⟨sp, depth, L.top⟩ I m vm main (v.fields main) ∧
       Enters btcdAMD64CheckScriptParsesBase (here + 745) sp g m u ∧ u.regs 0 = 0 ∧
         u.regs 3 = data ∧ u.regs 1 = len ∧ u.regs 7 = room := by
   have ex := code.1
@@ -62,9 +75,9 @@ theorem fetch (b : Stage p H layout rs sp g depth I start first
   refine from_pc run.pc ?_
   go_step text run [r0]
   rw [ite_eq_right (by decide)]
-  go_step text run [known% k 256 8 (vm), (field% e 272 8 (v.saved.2.1)).trans saved.2,
+  go_step text run [F.engine k, (field% e 272 8 (v.saved.2.1)).trans saved.2,
     (field% e 264 8 (v.saved.1)).trans saved.1]
-  refine ⟨k.get user 256 8 (by decide), e.get user 272 8 (by decide), ?_⟩
+  refine ⟨k.get user 256 8 F.top, e.get user 272 8 (by decide), ?_⟩
   rw [ite_eq_right (below_last small)]
   have at0 : old + ((word (n + 1) + word (n + 1) <<< 1) <<< 3 + -24) = old + word (24 * n) :=
     congrArg _ (by simp only [word]; bv_omega)
@@ -72,23 +85,29 @@ theorem fetch (b : Stage p H layout rs sp g depth I start first
       old + word (24 * n) + 8 := by simp only [word]; bv_omega
   have at2 : old + ((word (n + 1) + word (n + 1) <<< 1) <<< 3 + -8) =
       old + word (24 * n) + 16 := by simp only [word]; bv_omega
-  have part (off : Nat) (le : off + 8 ≤ 24) : Source p H ⟨sp, depth, layout.top⟩ s.mem
+  have part (off : Nat) (le : off + 8 ≤ 24) : Source p H ⟨sp, depth, L.top⟩ s.mem
       (old + word (24 * n) + BitVec.ofNat 64 off) 8 :=
     ⟨slot.1.field off 8 le, slot.2.1.field off 8 le, slot.2.2.field off 8 le⟩
-  have one : Source p H ⟨sp, depth, layout.top⟩ s.mem (old + word (24 * n) + 8) 8 :=
+  have one : Source p H ⟨sp, depth, L.top⟩ s.mem (old + word (24 * n) + 8) 8 :=
     part 8 (by decide)
-  have two : Source p H ⟨sp, depth, layout.top⟩ s.mem (old + word (24 * n) + 16) 8 :=
+  have two : Source p H ⟨sp, depth, L.top⟩ s.mem (old + word (24 * n) + 16) 8 :=
     part 16 (by decide)
   have zero : readLE s.mem (old + word (24 * n)) 8 = data := by simpa using header.1
   go_step text run [(field% e 264 8 (v.saved.1)).trans saved.1, at0, zero]
   refine ⟨e.get user 264 8 (by decide), by simpa using user.read (part 0 (by decide)).1, ?_⟩
-  go_put user code k text 200 8 (data) rfl
+  refine k.put user code 200 8 (x := data) (F.away (by decide)) (F.fits (by decide))
+    (fun q => read_word _ _ q) fun _ k text => ?_
   go_step text run [at1, (k.word one).trans header.2.1]
   refine ⟨user.read one.1, ?_⟩
-  go_put user code k text 80 8 (len) rfl
+  refine k.put user code 80 8 (x := len) (F.more (by decide) (F.away (by decide))
+    (.inl (by dsimp only; decide)) (by dsimp only; decide)) (F.fits (by decide))
+    (fun q => read_word _ _ q) fun _ k text => ?_
   go_step text run [at2, (k.word two).trans header.2.2]
   refine ⟨user.read two.1, ?_⟩
-  go_put user code k text 96 8 (room) rfl
+  refine k.put user code 96 8 (x := room) (F.more (by decide) (F.more (by decide)
+    (F.away (by decide)) (.inl (by dsimp only; decide)) (by dsimp only; decide))
+    (.inr (by dsimp only; decide)) (by dsimp only; decide)) (F.fits (by decide))
+    (fun q => read_word _ _ q) fun _ k text => ?_
   have e := e.kept k
   go_step text run [field% e 80 2 (0)]
   exact ⟨e.get user 80 2 (by decide), k.below user deep, by dsimp only; decide, _, .refl, _,
@@ -96,29 +115,29 @@ theorem fetch (b : Stage p H layout rs sp g depth I start first
     rfl, rfl⟩
 
 /-- The list of scripts is full, so Step asks for a longer one. -/
-theorem extend (b : Stage p H layout rs sp g depth I start first
-      (redeemed data len room (links sp vm bp ra)) cost s.mem)
-    (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+theorem extend (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
+      (redeemed data len room l) cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 745) sp g s) (r0 : s.regs 0 = 0)
     (list : v.count = word 2 ∧ v.limit = word 2) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout rs sp g depth I start first
-        (redeemed data len room (links sp vm bp ra)) cost m ∧
-      Engine p H ⟨sp, depth, layout.top⟩ I m vm main (v.fields main) ∧
+      Stage p H L rs sp g depth I start first
+        (redeemed data len room l) cost m ∧
+      Engine p H ⟨sp, depth, L.top⟩ I m vm main (v.fields main) ∧
       Enters btcdAMD64GrowSliceBase (here + 811) sp g m u ∧ u.regs 0 = v.list ∧
         (u.regs 3 = word 3 ∧ u.regs 1 = word 2 ∧ u.regs 7 = 1) ∧
         u.regs 6 = GoElement.bytes.base := by
   have ex := code.1
-  have k := b.kept
+  have k := without b.kept
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
   go_step text run [r0]
   rw [ite_eq_right (by decide)]
-  go_step text run [known% k 256 8 (vm), field% e 128 8 (v.list),
+  go_step text run [F.engine k, field% e 128 8 (v.list),
     (field% e 136 8 (v.count)).trans list.1, (field% e 144 8 (v.limit)).trans list.2]
-  refine ⟨k.get user 256 8 (by decide), e.get user 144 8 (by decide), e.get user 136 8 (by decide),
+  refine ⟨k.get user 256 8 F.top, e.get user 144 8 (by decide), e.get user 136 8 (by decide),
     e.get user 128 8 (by decide), ?_⟩
   rw [ite_eq_right (by decide)]
   go_step text run []

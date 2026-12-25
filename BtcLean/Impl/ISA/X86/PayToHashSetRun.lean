@@ -41,8 +41,8 @@ structure Refill (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pr
   source : Source p H a m src (24 * n)
   /-- The table lies outside the engine. -/
   engine : DisjointRead main size vm 440
-  /-- The array lies outside the engine and the table. -/
-  far : DisjointRead vm 440 src (24 * n) ∧ DisjointRead main size src (24 * n)
+  /-- The array lies outside the slice of the stack and the table. -/
+  far : DisjointRead (vm + 296) 8 src (24 * n) ∧ DisjointRead main size src (24 * n)
 
 /-- The premises hold during the whole routine. -/
 theorem Refill.kept (h : Refill p H ⟨sp, depth, Set.layout.top⟩ I first vm main src n cap size)
@@ -68,7 +68,7 @@ theorem Refill.kept (h : Refill p H ⟨sp, depth, Set.layout.top⟩ I first vm m
     rcases List.mem_append.mp mem with mem | mem
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl
-      · exact h.far.1.storeField 296 8 (by decide)
+      · exact h.far.1
       exact h.far.2
     exact b.kept.clear h.source r mem
   refine ⟨{ h with

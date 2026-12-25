@@ -135,7 +135,8 @@ theorem Opened.run {lib : Library} {d fee : Nat} {sdata scap data cap : Word}
   have none (P : Word → Prop) (a : Word) : Span P a (24 * ([] : List (List UInt8)).length) :=
     ⟨by have := a.isLt; simp; omega, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
   refine arrives_mono (open_run h.world h.unlocking
-    ⟨h.world.engine, h.world.items, h.world.apart, h.fields, by simp⟩ h.callback h.fresh entry)
+    (.of_whole h.world.engine h.world.items h.world.apart h.fields (by simp)) h.callback h.fresh
+    entry)
     fun u ⟨ready, since⟩ => ⟨I, ready, ?_⟩
   have start : Stands p H I t.mem k (unlock sdata scap bytes) [] [] v 0 I t.mem :=
     { on := ⟨rfl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩

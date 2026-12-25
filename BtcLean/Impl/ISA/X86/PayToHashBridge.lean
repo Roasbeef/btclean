@@ -107,7 +107,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.known (h : Passed p H I k c t
     (fixed : Holds t.mem k.vm v.fixed) (small : c.pos < 2 ^ 31) :
     Engine p H ⟨base k.old, k.depth, layout.top⟩ I t.mem k.vm k.main
       ((v.at c (readLE t.mem (k.vm + 208) 4)).fields k.main) := by
-  refine ⟨h.world.engine, h.world.items, h.world.apart, ?_, by simp⟩
+  refine .of_whole h.world.engine h.world.items h.world.apart ?_ (by simp)
   obtain ⟨idx, cnt, -, alt, tap, cond, minimal⟩ := h.step.context
   obtain ⟨one, two, three⟩ := h.step.header
   have input := h.step.input
