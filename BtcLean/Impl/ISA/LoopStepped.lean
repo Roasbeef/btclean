@@ -1,3 +1,4 @@
+import BtcLean.Script.Interpreter.SeparatorPosition
 import BtcLean.Impl.ISA.LoopLanded
 
 /-!
@@ -124,6 +125,13 @@ theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.leng
         have := h.nested
         change new.conditions.length ≤ new.opcodePosition + 1
         omega
+      parses := by
+        change Spend.Parses (j.ctx.script.drop (new.codeSeparator.elim 0 (·.byteAfter)))
+        rcases Script.Interpreter.dispatch_separator ok with old | moved
+        · rw [old]
+          exact h.parses
+        · rw [moved]
+          exact suffix ▸ left
       parsed := suffix ▸ left
       mode := fun u mem => by
         have old := h.mode u (by

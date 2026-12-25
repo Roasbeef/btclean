@@ -292,6 +292,9 @@ theorem given : Given job visit memory where
   next := by decide +kernel
   position := by decide +kernel
   nested := by decide
+  parses := by
+    unfold Spend.Parses
+    decide +kernel
   mode := ⟨rfl, .inl (by decide +kernel)⟩
   enabled := by decide
   reached := by decide
