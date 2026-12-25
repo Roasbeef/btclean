@@ -76,15 +76,13 @@ theorem spareRows_pair {pl : Place} : (spareRows pl cap).Pairwise Apart := by
   · exact List.pairwise_singleton _ _
   · exact .nil
 
-/-- The premises of the call. -/
-theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j w cap m)
+/-- What the call finds in the engine for every kind of program. -/
+theorem Passing.seated (h : Passing j w back link n rs cost m heap) (S : Spare j w cap m)
     (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
     (N : VerifyNeeds j lib e depth fee turn copy)
     (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
-    (P : Programs j.pl.vm prog program.length m) (version : readLE heap (j.pl.vm + 80) 2 = 0)
-    (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
-    (rich : verifyPrice j.H turn copy ≤ j.H.room heap) :
-    Asked (verifyAsk j w heap prog program wit items room cap) lib e depth fee turn copy := by
+    (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top) :
+    Seated (verifyAsk j w heap prog program wit items room cap) lib e depth fee := by
   have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
   have need := N.deep
   have E : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
@@ -117,29 +115,7 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
     deep := by
       change 328 ≤ w.a.depth - 640 ∧ e + 144 ≤ w.a.depth - 640 ∧ depth ≤ w.a.depth - 640
       omega
-    even := by
-      change btcdRV64EngineStepBase + word 768 &&& ~~~1 = btcdRV64EngineStepBase + word 768
-      decide
     engine := E.write
-    known := by
-      have := h.programs P
-      exact ⟨E.read, E.lined.1, this.1, V.some.1, this.2⟩
-    fields := by
-      change GoOwned _ _ ⟨w.a.sp - word 640 + word 384, 384 + (w.a.depth - 640), 48⟩ _ _ _ _ ∧ _
-      rw [area]
-      refine ⟨down (still _ last), fun r mem => ?_⟩
-      rcases List.mem_append.mp mem with mem | mem
-      · rcases List.mem_append.mp mem with mem | mem
-        · exact (S.extra r mem).2 _ (.inl last)
-        · obtain rfl := List.mem_singleton.mp mem
-          exact field_apart small 128 24 384 32 (by decide) (by decide)
-      · rcases others mem with rfl | rfl
-        · exact field_apart small 296 8 384 32 (by decide) (by decide)
-        · exact (clear _ last _ main_).symm
-    version := ⟨(E.fixed (j.pl.vm, 128) (.head _)).field 80 2 (show 80 + 2 ≤ 128 by decide),
-      version⟩
-    program := V.bytes
-    short := V.some.2
     witness := V.witness
     few := V.few
     before := ⟨k, few, count⟩
@@ -175,11 +151,67 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
         rcases List.mem_append.mp mem with mem | mem
         · exact (S.extra r mem).2 q (.inr there) x hit other
         · obtain rfl := List.mem_singleton.mp mem
-          exact clear _ first q there x (part x hit) other
+          exact clear _ first q there x (part x hit) other }
+
+/-- The premises of the call. -/
+theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j w cap m)
+    (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
+    (N : VerifyNeeds j lib e depth fee turn copy)
+    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
+    (P : Programs j.pl.vm prog program.length m) (version : readLE heap (j.pl.vm + 80) 2 = 0)
+    (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
+    (rich : verifyPrice j.H turn copy ≤ j.H.room heap) :
+    Asked (verifyAsk j w heap prog program wit items room cap) lib e depth fee turn copy := by
+  have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
+  have need := N.deep
+  have E : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
+  have area := verify_area (w := w) (by omega)
+  have down {o : Word} {l : Nat} (own : GoOwned j.p j.H w.a w.I o l m) :
+      GoOwned j.p j.H (w.a.callee 256 (w.a.depth - 256) 48) w.I o l heap :=
+    (own.after h.spent.grown).callee h.frames.frame (by omega) (by omega)
+  have still := h.ready.holds.still
+  have clear := h.ready.holds.clear
+  have small := E.read.1
+  have head := h.ready.late_own _ (.head _)
+  have first : (j.pl.vm + 128, 40) ∈ stillWords j.pl.vm := .head _
+  have last : (j.pl.vm + 384, 32) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
+  have depth_ : (j.pl.vm + 296, 8) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+    List.mem_of_getElem? (i := 1) rfl
+  have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+    List.mem_of_getElem? (i := 5) rfl
+  have part : Part (j.pl.vm + 128, 24) (j.pl.vm + 128, 40) := Part.head (by decide)
+  have others {r : Word × Nat} (mem : r ∈ home (ground j ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I,
+      w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * 1003) := by
+    simpa [home, ground] using mem
+  exact {
+    toSeated := h.seated S listed N V count few top
+    even := by
+      change btcdRV64EngineStepBase + word 768 &&& ~~~1 = btcdRV64EngineStepBase + word 768
+      decide
+    known := by
+      have := h.programs P
+      exact ⟨E.read, E.lined.1, this.1, V.some.1, this.2⟩
+    fields := by
+      change GoOwned _ _ ⟨w.a.sp - word 640 + word 384, 384 + (w.a.depth - 640), 48⟩ _ _ _ _ ∧ _
+      rw [area]
+      refine ⟨down (still _ last), fun r mem => ?_⟩
+      rcases List.mem_append.mp mem with mem | mem
+      · rcases List.mem_append.mp mem with mem | mem
+        · exact (S.extra r mem).2 _ (.inl last)
+        · obtain rfl := List.mem_singleton.mp mem
+          exact field_apart small 128 24 384 32 (by decide) (by decide)
+      · rcases others mem with rfl | rfl
+        · exact field_apart small 296 8 384 32 (by decide) (by decide)
+        · exact (clear _ last _ main_).symm
+    version := ⟨(E.fixed (j.pl.vm, 128) (.head _)).field 80 2 (show 80 + 2 ≤ 128 by decide),
+      version⟩
+    program := V.bytes
+    short := V.some.2
     cached := N.cached
     turns := N.turns
     copies := N.copies
-    rich := rich }
+    rich := rich
+    total := rfl }
 
 /-- The call of verifyWitnessProgram. -/
 theorem Passing.verifies {r : Nat → Word}

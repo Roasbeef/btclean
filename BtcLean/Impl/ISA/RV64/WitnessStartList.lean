@@ -34,7 +34,8 @@ def listed (m : Memory) (vm row : Word) (k : Nat) (ptr len cap : Word) : Memory 
 structure ListCode (p : Permissions) (q : ListSite) : Prop where
   /-- A full list goes to growslice. -/
   grows : ∀ {r : Nat → Word} {m : Memory} {f vm table : Word} {k : Nat},
-    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → (q.asks = true → r 10 = 0) → k < 2 ^ 31 →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f →
+      (q.asks = true → r 10 = 0) → k < 2 ^ 31 →
     Span p.readable f 432 → f.toNat % 8 = 0 → readLE m (f + 392) 8 = vm →
     Span p.readable vm 440 → vm.toNat % 8 = 0 →
     NewEngine.SliceAt m (vm + 128) table (word k) (word k) →
@@ -44,7 +45,8 @@ structure ListCode (p : Permissions) (q : ListSite) : Prop where
         t.regs 13 = 1 ∧ t.regs 14 = btcdRV64ByteSliceTypeBase ∧ t.mem = m
   /-- A list with room stays. -/
   fits : ∀ {r : Nat → Word} {m : Memory} {f vm table : Word} {k c : Nat},
-    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → (q.asks = true → r 10 = 0) → k < c → c < 2 ^ 31 →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f →
+      (q.asks = true → r 10 = 0) → k < c → c < 2 ^ 31 →
     Span p.readable f 432 → f.toNat % 8 = 0 → readLE m (f + 392) 8 = vm →
     Span p.readable vm 440 → vm.toNat % 8 = 0 →
     NewEngine.SliceAt m (vm + 128) table (word k) (word c) →

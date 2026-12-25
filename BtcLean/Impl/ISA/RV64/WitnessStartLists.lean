@@ -45,7 +45,8 @@ private theorem header (H : Seated A lib e depth fee)
 
 /-- The list has room for the script. -/
 private theorem fitting (H : Seated A lib e depth fee) (which : Which q)
-    (C : Chosen A q J cost script text size t) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
+    (C : Chosen A q J cost script text size t)
+    (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (less : A.count < A.capacity) (small : A.capacity < 2 ^ 31) :
     CheckedArrives A.G.p t fun u => ∃ K : Word → Prop, (∀ x, J x → A.G.I x ∨ K x) ∧
       Relisted A q K cost n script A.table A.capacity text size u := by
@@ -107,7 +108,8 @@ private theorem renewed {m : Memory} {vm arr more : Word} :
 
 /-- A full list moves to a new array. -/
 private theorem growing (H : Seated A lib e depth fee) (which : Which q)
-    (C : Chosen A q J cost script text size t) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
+    (C : Chosen A q J cost script text size t)
+    (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (full : A.count = 2 ∧ A.capacity = 2) (rich : A.G.H.charge 96 ≤ A.G.H.room t.mem)
     (next : ∀ u arr K, (∀ x, J x → A.G.I x ∨ K x) →
       Relisted A q K (cost + A.G.H.charge 96) n script arr 4 text size u →
@@ -227,7 +229,8 @@ private theorem growing (H : Seated A lib e depth fee) (which : Which q)
 
 /-- After the parser the script gets into the list, and the function calls setStack. -/
 theorem Chosen.lists (C : Chosen A q J cost script text size t)
-    (H : Seated A lib e depth fee) (which : Which q) (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
+    (H : Seated A lib e depth fee) (which : Which q)
+    (count : (q.num, word (n + q.less)) ∈ A.chosen q script text size)
     (rich : A.G.H.charge 96 ≤ A.G.H.room t.mem)
     (next : ∀ u arr capacity K, (∀ x, J x → A.G.I x ∨ K x) →
       Relisted A q K (cost + A.G.H.charge 96) n script arr capacity text size u →

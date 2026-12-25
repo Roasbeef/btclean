@@ -11726,3 +11726,4 @@ import BtcLean.Impl.ISA.RV64.TreePathSpent
 import BtcLean.Impl.ISA.RV64.TreePathStackCall
 import BtcLean.Impl.ISA.RV64.TreePathStage
 import BtcLean.Impl.ISA.RV64.TreePathStart
+import BtcLean.Impl.ISA.RV64.WitnessStartSeated

@@ -139,7 +139,8 @@ theorem leafStored
     (Taproot.read_kept (fun x mem => (keep3 x mem).2.trans (keep2 x mem).2) field).trans held
   -- The copy to the Taproot data.
   refine RV64.Served.block (leafStore code.1 image3 sp3 low3.1 low3.2.2
-    (Q3.words (392, G.vm) known.2.2.2) P.stage.read P.stage.lined.1 held3 object own.write whole') ?_
+    (Q3.words (392, G.vm) known.2.2.2) P.stage.read P.stage.lined.1 held3 object
+    own.write whole') ?_
   rintro ⟨_, r4, m4⟩ ⟨pc, sp4, g4, writes4, copy4⟩
   dsimp only at pc sp4 g4 writes4 copy4
   have Q4 := Phase.write (mine := [leafSlot o]) Q3 writes4 fun w mem => (place w mem).2

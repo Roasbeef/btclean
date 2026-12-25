@@ -63,7 +63,8 @@ theorem Chosen.finishes (C : Chosen A q J cost script text size t)
     fun u arr capacity K _ R => ?_
   refine (R.stacks H.toSeated even items (R.phase.room (by omega))).bind fun v S => ?_
   refine S.ends H.toSeated (S.calls H which) H.even (H.copies _ (by omega)) items (by omega)
-    (fun w short W => good w K arr capacity short { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
+    (fun w short W => good w K arr capacity short
+      { W with leaves := W.leaves.raise (fun _ h => h) ?_ })
     fun w long leaves some_ => bad w long (leaves.raise (fun _ h => h) ?_) some_ <;>
   · unfold Ask.price
     omega
