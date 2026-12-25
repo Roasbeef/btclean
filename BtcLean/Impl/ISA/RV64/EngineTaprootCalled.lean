@@ -110,6 +110,7 @@ theorem judges_taproot
   have room := G.deep.2.2.2.2
   have tight := A.stack
   have base := G.deep.1
+  have depths : e + 904 ≤ 384 + (a.depth - 640) := by omega
   have M (heap : Memory) := A.memory h P inside found ret arrival tab (heap := heap)
   have M0 := M s.mem (fun _ _ => rfl) fun _ _ => rfl
   have shape : pk = 0x51 :: 0x20 :: key := by
@@ -157,11 +158,7 @@ theorem judges_taproot
       (rule : verifyTaproot flags ⟨coins.map Coin.output, i, tx⟩ (items.map Item.bytes).reverse
         key = .ok () ↔ ok) (cheap : 3 * H.charge 24 + price ≤ spare) :
       Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-    refine Served.mono (?_ : Served p lib (Loop.Returned _ _ ra
-      (scriptCheck flags coins i tx = true) (invoke s ra)) _) fun _ done =>
-        h.judged ⟨rfl, rfl⟩ done
-    rw [verdict]
-    exact h.finish N ⟨rfl, rfl⟩ shape size active {
+    have run := h.finish (price := price) (ok := ok) N ⟨rfl, rfl⟩ shape size active {
       input := h.witness_slice P ret arrival wide
       found := M0.found
       table := ret.lined.2.1
@@ -171,6 +168,8 @@ theorem judges_taproot
           (by rw [sa]; exact st) (th.trans sg.symm)
           ⟨args.1, args.2.1, args.2.2.1.trans many.symm, args.2.2.2⟩ left'
       rich := cheap } (by rw [same]; exact rule) called
+    rw [← verdict] at run
+    exact run.mono fun _ done => h.judged ⟨rfl, rfl⟩ done
   unfold taprootBudget at rich
   have inputs {w' : Turn} (more : ∀ x, taken vm pair (withCell r q I) x → w'.I x) (x : Word)
       (mem : coreInputs r vm q I x) : w'.I x ∧ ¬Hits (vm + 432, 8) x :=
@@ -192,7 +191,7 @@ theorem judges_taproot
       ⟨by
         change readLE heap vm 4 &&& 65536 ≠ 0
         rw [M.flagged]
-        have on := active.1
+        have on := active.2
         revert on
         generalize flags = f
         cases f
@@ -200,6 +199,7 @@ theorem judges_taproot
       ⟨args.1, args.2.1, by rw [args.2.2.1, none_]; rfl, args.2.2.2⟩
   | [one] =>
     rw [split] at rich
+    dsimp only at rich
     have alone : stripAnnex (items.map Item.bytes).reverse = [one] := by
       rw [← List.reverse_reverse (stripAnnex _), split]
       rfl
@@ -207,7 +207,8 @@ theorem judges_taproot
       pass.keyed (by rw [sa]; omega) (by rw [sa]; exact h.area.2)
         (by rw [sa]; exact M.keyed P A size active.2 alone (by omega)) (inputs more)
         (by rw [sg]; exact guard) (A.cached heap (le_trans ?_ left')) left' ret' st th
-        ⟨args.1, args.2.1, args.2.2.1⟩) (verifyTaproot_keyPath alone) rich
+        ⟨args.1, args.2.1, args.2.2.1⟩) (by rw [Spend.verifyTaproot_keyPath alone]) rich
+    change H.charge 24 ≤ keyCost H call _
     unfold keyCost Taproot.spendCost
     omega
   | control :: script :: inner_ =>
@@ -220,7 +221,11 @@ theorem judges_taproot
           (by rw [sa, sg]; exact M.treed P A size active.2 split (by omega)) (inputs more)
           (by rw [sg]; exact guard) (A.cached heap (le_trans ?_ left')) early left' ret' st th
           ⟨args.1, args.2.1, args.2.2.1⟩) (Spend.earlyVerdict_rule split early)
-        (by unfold leafPrice at rich; omega)
+        (by
+          change 3 * H.charge 24 + treeCost H call more control ≤ spare
+          unfold leafPrice at rich
+          omega)
+      change H.charge 24 ≤ treeCost H call _ control
       unfold treeCost WitnessTree.earlyCost WitnessTree.checkCost
       omega
     | none =>
@@ -233,7 +238,8 @@ theorem judges_taproot
       have input := h.program_input P ret arrival (k := 1) (d := 2) (program := key) (by decide)
         (by decide) (by omega) (by change pk.drop 2 = key; rw [shape]; rfl) wide
       have list := arrival.list.read
-      refine (N.tapped_accepts W (key := key) (control := control) (script := script)
+      refine (N.tapped_accepts (w := opening a (r 27) vm pair (withCell r q I) spare)
+        (s := invoke s ra) W (key := key) (control := control) (script := script)
         (inputs := inner_) (I := coreInputs r vm q I) (prog := r 10 + 2) (wit := wit)
         (room := space) (deep' := e + 568) (below := e + 88) (e' := e) (fee := call)
         (most := most) (more := more) {
@@ -243,7 +249,8 @@ theorem judges_taproot
               (fun x mem => (within extra x mem).1) fun x mem => (within extra x mem).2⟩
           null := A.null
           cached := fun ext heap le => A.cached heap (le_trans (Nat.le_add_left ..) le)
-          stack := ⟨A.stack.1, le_rfl, by change 1280 + (e + 568) ≤ need; omega⟩
+          stack := ⟨A.stack.1, le_rfl,
+            (Nat.le_of_eq (Nat.add_left_comm 1280 e 568)).trans A.stack.2⟩
           price := A.price
           fees := eq ▸ A.fees x here } {
           at_ := ⟨input, ⟨ret.fields.program 1, ret.fields.program 0⟩,
@@ -252,8 +259,7 @@ theorem judges_taproot
             ⟨ret.lined.2.1, list.1⟩,
             ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
             .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩
-          asked := fun heap one two_ => (M heap one two_).treed P A size active.2 split (by
-            change e + 904 ≤ 384 + (a.depth - 640); omega)
+          asked := fun heap one two_ => (M heap one two_).treed P A size active.2 split depths
           sub := sub
           guard := guard
           early := early

@@ -63,8 +63,9 @@ theorem nested_input
     exact absurd three (by change (0 : Nat) ≠ _; omega)
   · refine ⟨by omega, fun k lt => ?_⟩
     have := (h.unlocking.access.lookup (3 + k) (by omega)).2.2.1.2 (3 + k) (by omega)
-    rw [BitVec.ofNat_add, ← BitVec.add_assoc] at this
-    exact this
+    have mine := h.scripts.1.2 (3 + k) (by omega)
+    rw [BitVec.ofNat_add, ← BitVec.add_assoc] at this mine
+    exact ⟨this, .inl mine⟩
 
 /-- The loop starts at the input script, which has one push and no signature opcode. -/
 theorem nested_bare (only : sig = pushEncoding redeem)
