@@ -57,7 +57,8 @@ theorem redeemCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
 /-- The third call has returned. -/
 theorem redeemReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) {ok : Prop}
-    [Decidable ok] (value : (r 0).truncate 8 = if ok then 1#8 else 0#8) (first : readLE m (sp + 112#64) 8 = out)
+    [Decidable ok] (value : (r 0).truncate 8 = if ok then 1#8 else 0#8)
+    (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :
     CheckedArrives p ⟨verifyEntry + 2647, r, f, m, fs⟩ (fun t =>
       t.pc = (if ok then verifyEntry + 2672 else verifyEntry + 2855) ∧ t.fsBase = fs ∧

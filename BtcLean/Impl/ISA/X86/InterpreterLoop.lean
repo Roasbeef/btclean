@@ -40,7 +40,8 @@ def statusOf {α : Type} : Except ScriptError α → Word
 
 /-- What follows the loop when it has the result of the reference. The
 machine is at the common exit. R14 holds the verdict in its low byte, the
-status is stored, and R15 holds the start of the alternative stack. After success the memory agrees with the final state. -/
+status is stored, and R15 holds the start of the alternative stack. After
+success the memory agrees with the final state. -/
 def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State → Prop)
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k : Nat) (result : Except ScriptError ExecState) : Prop :=
