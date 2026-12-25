@@ -51,6 +51,7 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64EngineTypeBase then 440
   else if type = btcdRV64ScriptPairTypeBase then 48
   else if type = btcdRV64Bytes3TypeBase then 3
+  else if type = btcdRV64TaprootContextTypeBase then 72
   else 24
 
 /-- Return three words to the caller. -/
