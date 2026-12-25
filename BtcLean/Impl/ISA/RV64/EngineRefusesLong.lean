@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.BuildWitnessImage
 import BtcLean.Impl.ISA.RV64.EngineLongBox
 import BtcLean.Impl.ISA.RV64.EnginePushLoop
 import BtcLean.Impl.ISA.RV64.EngineRefusesParse
-import BtcLean.Impl.ISA.Spend.ScriptTooLong
+import BtcLean.Impl.ISA.Spend.LongScript
 
 /-!
   # NewEngine refuses every spend with a script of more than 10,000 bytes on RV64
@@ -126,7 +126,7 @@ theorem refuses_long_input (ordered : coins.length = tx.body.inputs.val.length)
     (bound : sig.length < 2 ^ 63) :
     RejectedLong p live respond sp r m (scriptCheck flags coins i tx) := by
   subst left
-  rw [Spend.scriptCheck_tooLong flags ordered selected spent (.inl long)]
+  rw [Spend.scriptCheck_long flags ordered selected spent (.inl long)]
   obtain ⟨vm, pair, ⟨pc, rs, heap⟩, path, start⟩ := enterOutside env e
     (.inl (longWord long bound)) clean push outside stack guard room objects
   obtain ⟨addr, top, g, ptr, idx, _, alloc, _, unlock, _, _, _, saved, kept⟩ := start
@@ -158,7 +158,7 @@ theorem refuses_long_redeem (ordered : coins.length = tx.body.inputs.val.length)
     (long : 10000 < sig.length) (bound : sig.length < 2 ^ 31) :
     RejectedLong p live respond sp r m (scriptCheck flags coins i tx) := by
   subst left
-  rw [Spend.scriptCheck_tooLong flags ordered selected spent (.inl long)]
+  rw [Spend.scriptCheck_long flags ordered selected spent (.inl long)]
   obtain ⟨vm, t, path, marked⟩ := requestScriptsHash env e clean push active stack objects.1
     apart free parser scanner first second size hash bound valid
   obtain ⟨pair, ⟨pc, rs, heap⟩, last, start⟩ := marked.toLoop env (objects.2 vm t path)
@@ -189,7 +189,7 @@ theorem refuses_long_output (ordered : coins.length = tx.body.inputs.val.length)
     (short : sig.length ≤ 10000) (long : 10000 < pk.length) (bound : pk.length < 2 ^ 63) :
     RejectedLong p live respond sp r m (scriptCheck flags coins i tx) := by
   subst right
-  rw [Spend.scriptCheck_tooLong flags ordered selected spent (.inr long)]
+  rw [Spend.scriptCheck_long flags ordered selected spent (.inr long)]
   have outside : OutsideHash p live m sp r := fun _ candidate => by
     have h := congrArg BitVec.toNat (size.symm.trans candidate)
     rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at h
