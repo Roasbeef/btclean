@@ -57,12 +57,12 @@ structure PushAfter (p : Permissions) (live : Word → Prop) (m : Memory)
 frame, all previous items and the newly appended item intact.
 The cursor advances by exactly the encoded size of this token. -/
 theorem PushReady.push
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) data index bytes pos capacity.toNat
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal count t)
-    (h : Success p live old fs vm pair m r script len sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -73,9 +73,9 @@ theorem PushReady.push
     (limit : token.data.length ≤ 520) :
     bytes.drop (pos + token.byteSize) = rest ∧ Spend.Parses rest ∧
     ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat token rest ordinal count u ∧
-      Returns p u (PushAfter p live m old vm main (r 5) ra data bytes pos capacity.toNat d
+      Returns p u (PushAfter p live m old vm main bp ra data bytes pos capacity.toNat d
         token ordinal count t u) := by
-  have engine := (returnedFrame h).engine
+  have engine := h.engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
   have space : PushSpace p (child old) vm main data bytes.length d 1003 :=
     { PushSpace.ofReturned h env image ctx outside with room }
@@ -93,12 +93,12 @@ theorem PushReady.push
 /-- A repeated push, including OP_0, preserves the caller frame and
 the old slots, then advances the cursor by the token width. -/
 theorem PushReady.pushData
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) data index bytes pos capacity.toNat
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal count t)
-    (h : Success p live old fs vm pair m r script len sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) data capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -109,11 +109,11 @@ theorem PushReady.pushData
     (limit : token.data.length ≤ 520) :
     bytes.drop (pos + token.byteSize) = rest ∧ Spend.Parses rest ∧
     ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat token rest ordinal count u ∧
-      Returns p u (PushAfter p live m old vm main (r 5) ra data bytes pos capacity.toNat d
+      Returns p u (PushAfter p live m old vm main bp ra data bytes pos capacity.toNat d
         token ordinal count t u) := by
   rcases push with ordinary | nil
   · exact ready.push h env images image ctx code free clear outside room bound read ordinary limit
-  have engine := (returnedFrame h).engine
+  have engine := h.engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
   have space : PushSpace p (child old) vm main data bytes.length d 1003 :=
     { PushSpace.ofReturned h env image ctx outside with room }

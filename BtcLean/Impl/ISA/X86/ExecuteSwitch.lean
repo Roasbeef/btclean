@@ -82,7 +82,7 @@ theorem FirstPush.switch
   have obj := returnedFrame h
   have apart := (obj.array.apart obj.engine.protectedSpan).flip
   have access := StepAccess.ofParseInput env images image second obj.engine free clear
-  have space := PushSpace.ofReturned h env image second outside
+  have space := PushSpace.ofReturned (.of h) env image second outside
   obtain ⟨_, _, _, empty, _, depth, _⟩ := fields.context
   obtain ⟨_, a, finish, call⟩ := post.singleDrop read entry.2.2.2.2.1 entry.2.2.2.2.2.1
     obj.engine env images first bound (by decide) depth empty
