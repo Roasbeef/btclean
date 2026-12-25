@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Acquire
+import BtcLean.Impl.ISA.RV64.SpendKey
+import BtcLean.Impl.ISA.RV64.SpendProgramRun
 import BtcLean.Impl.ISA.RV64.Finality
 import BtcLean.Impl.ISA.RV64.Guard
 import BtcLean.Impl.ISA.RV64.EvalEmpty
@@ -99102,3 +99104,41 @@ run_cmd
       unless used.contains ``ISA.X86.arrives_block do
         throwError "{n} does not reach the runtime through checked blocks"
     logInfo m!"{n} uses checked blocks and excludes both manual step rules"
+
+-- The spends beyond P2PKH on btcd for RV64. Each agreement runs the linked
+-- constructor and loop through checked blocks and compares the result with
+-- the independent rule. Each concrete state meets the premises.
+set_option maxHeartbeats 800000 in
+run_cmd do
+  let env ← getEnv
+  let mut edges : Graph := {}
+  for (root, parts) in [
+      (``ISA.RV64.OpCheckSig.agree_keyScript,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64OpcodeCheckSig, ``ISA.RV64.checked_arrives_block]),
+      (``ISA.RV64.ScriptHash.agree_scriptHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64OpcodeHash160, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
+          ``ISA.RV64.checked_arrives_block]),
+      (``ISA.RV64.ScriptHash.agree_scriptHashKeyHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64OpcodeEqualVerify, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
+          ``ISA.RV64.checked_arrives_block]),
+      (``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash,
+        [``Script.scriptCheck, ``ISA.SpendImages.btcdRV64NewEngine,
+          ``ISA.SpendImages.btcdRV64VerifyWitnessProgram,
+          ``ISA.SpendImages.btcdRV64PayToPubKeyHashScript,
+          ``ISA.SpendImages.btcdRV64OpcodeEqualVerify, ``ISA.SpendImages.btcdRV64OpcodeCheckSig,
+          ``ISA.RV64.WitnessKeyHash.ProgramEntry.start, ``ISA.RV64.WitnessKeyHash.programEntered,
+          ``ISA.RV64.WitnessKeyHash.witnessSignRun, ``ISA.RV64.checked_arrives_block]),
+      (``ISA.RV64.Example.runs_key,
+        [``ISA.RV64.Example.keyEntry, ``ISA.RV64.OpCheckSig.agree_keyScript]),
+      (``ISA.RV64.Example.runs,
+        [``ISA.RV64.Example.entry, ``ISA.RV64.ScriptHash.agree_scriptHashKeyHash]),
+      (``ISA.RV64.Example.runs_program,
+        [``ISA.RV64.Example.programEntry, ``ISA.RV64.WitnessKeyHash.agree_witnessKeyHash])] do
+    let (_, used, next) := (visit env root).run ({}, edges)
+    edges := next
+    for part in parts do
+      unless used.contains part do throwError "{root} does not include {part}"
+    logInfo m!"{root} covers its checked parts"
