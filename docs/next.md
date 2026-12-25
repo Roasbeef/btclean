@@ -8,19 +8,32 @@
 pushes of 0 to 520 bytes each. Bitcoin Core on both architectures and btcd
 on RV64 also agree with Script on every P2PK spend with one nonempty push
 of at most 520 bytes.** btcd on x86-64 has the same P2PK result under
-conditions on the caller and the Go runtime. **P2SH is proved on one of the
-four binaries:** Core on x86-64, for P2SH around P2PK and P2PKH.
+conditions on the caller and the Go runtime. **P2SH around P2PK and P2PKH
+is proved on two of the four binaries:** Core on x86-64 and btcd on RV64.
 
-**The P2SH theorems for btcd on RV64 are vacuous.** Two conditions of
-[`World`](../BtcLean/Impl/ISA/RV64/ExecuteWorld.lean) contradict each other.
-`World.env` puts the constructor's live stack slots, such as `old + 72`,
-into the set `I` of fixed inputs. `World.frame` says that `I` does not meet
-the stack area, and the area contains those slots. Lean derives `False` from
-any `World`. `HashEntry.later` asks for one, so `agree_scriptHash` and
-`agree_scriptHashKeyHash` say nothing about the binary. The same holds for
-every other theorem that assumes a `World`, which includes the first parts
-of the P2WPKH work. A repair is in progress. `exists_services` did not catch
-this, because it covers only the runtime contracts and not `World`.
+**The P2SH theorems for btcd on RV64 were vacuous and are repaired.** Two
+conditions of [`World`](../BtcLean/Impl/ISA/RV64/ExecuteWorld.lean)
+contradicted each other: the live stack slots of the constructor counted as
+fixed inputs, and the fixed inputs had to miss the stack area. The slots are
+now separate from the inputs. To rule out another contradiction, one concrete
+memory, stack, Go runtime and cryptographic library meets all assumptions at
+once:
+
+* [`Example.entry`](../BtcLean/Impl/ISA/RV64/SpendAgree.lean) for P2SH, for
+  every unlocking script of data pushes, every 20-byte hash and all flags with
+  P2SH and without WITNESS. `Example.runs` is the agreement with Script for
+  P2SH around P2PKH in this state, with no assumption about the machine.
+* [`Example.keyEntry`](../BtcLean/Impl/ISA/RV64/SpendKey.lean) for P2PK, for
+  every key script and all flags where WITNESS implies P2SH. `Example.runs_key`
+  is the agreement.
+* [`Model.keyEntry`](../BtcLean/Impl/ISA/X86/ModelKey.lean) for P2PK on
+  x86-64.
+
+These states show that the assumptions can hold together. They do not show
+that the real Go runtime and secp256k1 package meet their contracts. In the
+concrete library these calls evaluate the specification. The parts of the
+P2WPKH work do not assume a `World`. Their full set of assumptions still needs
+its own concrete state.
 
 The target remains four Lean refinements to
 `BtcLean.Script.scriptCheck flags coins i tx` and a fifth agreement
@@ -43,10 +56,10 @@ of spends. General Script agreement is open.
 | Empty key on Core x86-64 | The public caller observes zero and the first error for both comparison branches and every bounded signature. | [`existsZeroKeyReturn_of_weight`](../BtcLean/Impl/ISA/X86/VerifyZeroKeyPublic.lean) |
 | Empty key on both Core binaries | Both callers read the same status word: 11 for a wrong commitment, 23 for a refused signature encoding and 2 otherwise. | [`agree_core_zeroKey_of_weight`](../BtcLean/Impl/ISA/Spend/KeyHashZeroKeyCore.lean) |
 | P2PK, one nonempty push of at most 520 bytes, key 1 to 520 bytes | Core agrees with Script on acceptance and rejection, and the caller reads the matching status word. WITNESS implies P2SH. An empty signature is open. | [RV64](../BtcLean/Impl/ISA/RV64/VerifyStackPubKey.lean), [x86-64](../BtcLean/Impl/ISA/X86/VerifyStackAgree.lean) |
-| One key push and OP_CHECKSIG, unlocked by 1 to 901 nonempty pushes | btcd RV64 agrees with Script on acceptance and rejection. The conditions on the caller, the image and the Go runtime are fields of `KeyEntry`. No concrete state meets all of them yet. | [`agree_keyScript`](../BtcLean/Impl/ISA/RV64/OpCheckSigAgree.lean) |
+| One key push and OP_CHECKSIG, unlocked by 1 to 901 nonempty pushes | btcd RV64 agrees with Script on acceptance and rejection. The conditions on the caller, the image and the Go runtime are fields of `KeyEntry`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendKey.lean) meets all of them. | [`agree_keyScript`](../BtcLean/Impl/ISA/RV64/OpCheckSigAgree.lean) |
 | The same spends on btcd x86-64 | NewEngine and Execute agree with Script. The conditions are the fields of `KeyEntry` for x86-64. | [`agree_keyScript`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean) |
-| P2SH on btcd RV64, redeem script of one key push and OP_CHECKSIG | **Vacuous, under repair.** The conditions in `HashEntry` contradict each other, so this proves nothing yet. | [`agree_scriptHash`](../BtcLean/Impl/ISA/RV64/ScriptHashAgree.lean) |
-| P2SH on btcd RV64 around P2PKH | **Vacuous, under repair.** It assumes the same `HashEntry`. | [`agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashAgree.lean) |
+| P2SH on btcd RV64, redeem script of one key push and OP_CHECKSIG | NewEngine and Execute agree with Script. The conditions are the fields of `HashEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendAgree.lean) meets all of them. | [`agree_scriptHash`](../BtcLean/Impl/ISA/RV64/ScriptHashAgree.lean) |
+| P2SH on btcd RV64 around P2PKH | The same, with the same `HashEntry`. | [`agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashAgree.lean) |
 | P2SH on Core x86-64, around P2PK and P2PKH | VerifyScript agrees with Script. The P2SH flag is on and no script is empty. | [`agree_scriptHashPubKey`, `agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/X86/ScriptHashAgree.lean), [loaded caller](../BtcLean/Impl/ISA/X86/ScriptHashLoaded.lean) |
 | Taproot key spend, only the function `verifyTaprootKeySpend` of btcd on both architectures | It returns nil exactly if Script accepts the signature. It is not joined to Execute. | [RV64](../BtcLean/Impl/ISA/RV64/TaprootSpendRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/TaprootSpendRun.lean) |
 | Taproot leaf commitment, only that function of btcd on both architectures | It accepts exactly the leaves to which the program commits. It is not joined to Execute. | [RV64](../BtcLean/Impl/ISA/RV64/LeafCommitRun.lean), [x86-64](../BtcLean/Impl/ISA/X86/LeafCommitRun.lean) |
@@ -150,19 +163,14 @@ Script supplies its own verdict and the last step compares the two.
    relates the verdict to the rule. It assumes the double hash
    (`Digest.Hashes`), the secp256k1 package (`Ecdsa.Verifies`,
    `Ecdsa.Parses`), the calls into the Go runtime (`Moves`, `Allocates`,
-   `Creates`, `MakesTables`, `Boxes`) and no signature cache. No concrete
-   state meets all of these at once yet.
+   `Creates`, `MakesTables`, `Boxes`) and no signature cache.
    [`execute_served`](../BtcLean/Impl/ISA/RV64/OpCheckSigExecute.lean) joins
    it with OP_CHECKSIG's pops and its boolean push.
 3. **btcd x86-64 has the P2PK result.** `agree_keyScript` in
    [`OpCheckSigAgree`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean)
    discharges the old hypothesis `KeyRuns`.
-4. Repair `World` on btcd RV64, then exhibit a state that meets `KeyEntry`
-   and one that meets `HashEntry`. `exists_services` settles the runtime contracts. Nothing in
-   Lean shows yet that the memory premises can hold with them. Then P2PK with
-   an empty signature.
-5. **P2SH on btcd RV64 is not done.** Its theorems for one-key and key-hash
-   redeem scripts assume the contradictory `World` described above.
+4. P2PK with an empty signature on both btcd binaries.
+5. **P2SH on btcd RV64 is done for one-key and key-hash redeem scripts.**
    [`arriveRun`](../BtcLean/Impl/ISA/RV64/ScriptHashArrive.lean) runs the
    pushes, the saved stack, HASH160 and EQUAL, up to the first opcode of the
    redeem script. [`missRun`](../BtcLean/Impl/ISA/RV64/ScriptHashMiss.lean)
@@ -188,7 +196,7 @@ Script supplies its own verdict and the last step compares the two.
      [`exists_services`](../BtcLean/Impl/ISA/RV64/GoRuntimeExists.lean) shows
      that one library and one heap view meet all of these contracts at once.
    * `HashEntry.later` states the memory facts of the caller for every engine
-     that the constructor may return. No state can meet it before the repair.
+     that the constructor may return.
 
 6. P2SH on btcd x86-64 and Core RV64, then P2WPKH, P2WSH and P2TR on all four.
 
