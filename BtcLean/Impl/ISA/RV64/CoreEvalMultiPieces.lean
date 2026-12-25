@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.ApartReads
 import BtcLean.Impl.ISA.RV64.CoreEvalPieces
 import BtcLean.Impl.ISA.StackBlock
+import BtcLean.Impl.ISA.X86.StackReads
 
 /-!
   # The parts of the RV64 EvalScript code for CHECKMULTISIG
@@ -210,5 +211,11 @@ theorem apartSlot {sp b : Word} {j : Nat}
     (fit : (o + 65776#64).toNat + n ≤ 67520) : DisjointRead b j (sp + o) n := by
   have := clear.field (o + 65776#64).toNat n fit
   rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, inStack] at this
+
+/-- Show that a written chain of stack stores changes only the listed slots. -/
+macro "slot_changes" : tactic => `(tactic| repeat first
+  | with_reducible exact Changes.refl
+  | with_reducible refine X86.StackReads.spot ?_ _ (by decide)
+  | with_reducible refine X86.StackReads.spotTop ?_ (by decide))
 
 end BtcLean.Impl.ISA.RV64.CoreEval.Multi
