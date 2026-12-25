@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.HandlerNumbers
 import BtcLean.Impl.ISA.HandlerPush
+import BtcLean.Impl.ISA.HashStack
 import BtcLean.Impl.ISA.HeapScriptAppend
 import BtcLean.Impl.ISA.RV64.DigestCode
 import BtcLean.Impl.ISA.RV64.HashRoutine
@@ -33,12 +34,6 @@ open BtcLean.Script
 variable {G : Ground} {lib : Library} {out : State → Prop} {m heap : Memory} {r : Nat → Word}
   {base type entry f link : Word} {img : Array (BitVec 8)} {q : DigestLayout} {d depth fee : Nat}
   {hash : List UInt8 → List UInt8} {items : List Item}
-
-/-- The rule of a hash opcode on the main stack. -/
-def hashStack (hash : List UInt8 → List UInt8) :
-    List (List UInt8) → Except ScriptError (List (List UInt8))
-  | [] => .error .invalidStackOperation
-  | x :: rest => .ok (hash x :: rest)
 
 /-- What a hash opcode needs besides its own code. -/
 structure DigestNeeds (G : Ground) (lib : Library) (q : DigestLayout) (type entry : Word)
