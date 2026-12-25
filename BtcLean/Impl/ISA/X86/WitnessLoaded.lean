@@ -35,10 +35,10 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i n k : Nat} {t
   {program : List UInt8} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {H : Heap (Data permissions)} {lib : Library}
 
-/-- Input `i` of a transaction spends an output with the version 0 program
-`program`. The unlocking script has at most `n` simple tokens. -/
-structure WitnessOutput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin)
-    (program : List UInt8) (n : Nat) : Prop where
+/-- Input `i` of a transaction with sizes for which the caller's memory has
+room. -/
+structure LoadedInput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
+    Prop where
   /-- The transaction is not larger than a block. -/
   limits : Spend.TxLimits tx.body
   /-- There is one coin for each input. -/
@@ -49,36 +49,33 @@ structure WitnessOutput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (
   spent : coins[i]? = some coin
   /-- The amount is not negative as a signed word. -/
   amount : coin.output.value.toBitVec.toNat < 2 ^ 63
-  /-- The locking script. -/
-  lock : coin.output.scriptPubKey.code.val = versionZeroScript program
-  /-- The size of the program. -/
-  size : program.length = 20 ∨ program.length = 32
+  /-- The size of the locking script. -/
+  small : coin.output.scriptPubKey.code.val.length ≤ 10000
   /-- The unlocking script fits in its page. -/
   short : input.scriptSig.code.val.length ≤ 3840
-  /-- It has only simple tokens. -/
-  simple : SimpleScript n input.scriptSig.code.val
-  /-- There are not too many. -/
-  tokens : n ≤ 35
   /-- The size of the witness. -/
   witness : WitnessLimits (tx.inputWitness i)
 
 /-- The input exists. -/
-theorem WitnessOutput.valid (h : WitnessOutput coins i tx input coin program n) :
+theorem LoadedInput.valid (h : LoadedInput coins i tx input coin) :
     i < tx.body.inputs.val.length :=
   (List.getElem?_eq_some_iff.mp h.selected).choose
 
-/-- The locking script is short. -/
-theorem WitnessOutput.small (h : WitnessOutput coins i tx input coin program n) :
-    coin.output.scriptPubKey.code.val.length ≤ 10000 := by
-  have := h.size
-  rw [h.lock, versionZeroScript, List.length_cons,
-    Script.pushEncoding_of_length_le (by omega), List.length_cons]
-  omega
-
 /-- The amount of the coin is the amount of the spend. -/
-theorem WitnessOutput.paid (h : WitnessOutput coins i tx input coin program n) :
+theorem LoadedInput.paid (h : LoadedInput coins i tx input coin) :
     (inputSpend coins i tx).amount = coin.output.value := by
   simp [Script.SpendContext.amount, h.spent]
+
+/-- Input `i` of a transaction spends an output with the version 0 program
+`program`. The unlocking script has at most `n` simple tokens. -/
+structure WitnessOutput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin)
+    (program : List UInt8) (n : Nat) : Prop extends LoadedInput coins i tx input coin where
+  /-- The locking script. -/
+  lock : coin.output.scriptPubKey.code.val = versionZeroScript program
+  /-- The unlocking script has only simple tokens. -/
+  simple : SimpleScript n input.scriptSig.code.val
+  /-- There are not too many. -/
+  tokens : n ≤ 35
 
 /-- The caller is about to check input `i` of the transaction. -/
 def witnessCaller (flags : Script.Flags) (f : Flags) (i : Nat) (tx : Tx) (input : TxIn)
@@ -88,7 +85,7 @@ def witnessCaller (flags : Script.Flags) (f : Flags) (i : Nat) (tx : Tx) (input 
 
 /-- What stays fixed during the call. -/
 theorem witnessFixed (functions : Outside permissions H lib encode pair)
-    (spent : WitnessOutput coins i tx input coin program n)
+    (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
     VerifyFixed permissions H lib stack (witnessCaller flags f i tx input coin).mem
       (witnessCaller flags f i tx input coin).mem 0x6000
@@ -132,7 +129,7 @@ theorem witnessFixed (functions : Outside permissions H lib encode pair)
     staticClear := all.staticClear }
 
 /-- The state is one at the entry. -/
-theorem witnessEntry (spent : WitnessOutput coins i tx input coin program n)
+theorem witnessEntry (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem)
     (room : H.room (witnessCaller flags f i tx input coin).mem k) :
     VerifyEntry permissions H stack (witnessCaller flags f i tx input coin).mem 0x6000
@@ -155,7 +152,7 @@ theorem witnessEntry (spent : WitnessOutput coins i tx input coin program n)
     work := all.work }
 
 /-- The checker and the flags. -/
-theorem witnessMain (spent : WitnessOutput coins i tx input coin program n)
+theorem witnessMain (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
     VerifySpend permissions H stack (witnessCaller flags f i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
@@ -171,7 +168,7 @@ theorem witnessMain (spent : WitnessOutput coins i tx input coin program n)
   flagsArg := rfl
 
 /-- The witness and the data of its signature hash. -/
-theorem witnessSpend (spent : WitnessOutput coins i tx input coin program n)
+theorem witnessSpend (spent : LoadedInput coins i tx input coin)
     (held : Reserved H (witnessCaller flags f i tx input coin).mem) :
     Witness.WitnessSpend permissions H stack (witnessCaller flags f i tx input coin).mem
       (witnessCall flags input.scriptSig.code.val coin.output.scriptPubKey.code.val
@@ -192,10 +189,11 @@ theorem served_witnessKeyHash (functions : Outside permissions H lib encode pair
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_witnessKeyHash (services functions faithful held spent.small)
-    (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
-    (witnessMain spent held) (witnessSpend spent held) p2sh on
-    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    spent.simple (spent.tokens.trans (by decide)) spent.lock size
+    (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
+    (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
+    (witnessEntry spent.toLoadedInput held room) spent.simple
+    (spent.tokens.trans (by decide)) spent.lock size
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 
@@ -210,10 +208,11 @@ theorem served_witnessPubKey (functions : Outside permissions H lib encode pair)
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_witnessPubKey (services functions faithful held spent.small)
-    (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
-    (witnessMain spent held) (witnessSpend spent held) p2sh on
-    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    spent.simple (spent.tokens.trans (by decide)) spent.lock size supplied lock
+    (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
+    (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
+    (witnessEntry spent.toLoadedInput held room) spent.simple
+    (spent.tokens.trans (by decide)) spent.lock size supplied lock
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 
@@ -229,10 +228,11 @@ theorem served_witnessScriptKeyHash (functions : Outside permissions H lib encod
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags f i tx input coin) :=
   agree_witnessScriptKeyHash (services functions faithful held spent.small)
-    (witnessFixed functions spent held) (witnessCode spent.small spent.witness)
-    (witnessMain spent held) (witnessSpend spent held) p2sh on
-    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩ (witnessEntry spent held room)
-    spent.simple (spent.tokens.trans (by decide)) spent.lock size width supplied
+    (witnessFixed functions spent.toLoadedInput held) (witnessCode spent.small spent.witness)
+    (witnessMain spent.toLoadedInput held) (witnessSpend spent.toLoadedInput held) p2sh on
+    ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
+    (witnessEntry spent.toLoadedInput held room) spent.simple
+    (spent.tokens.trans (by decide)) spent.lock size width supplied
     fun _ done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
       done.status⟩
 
