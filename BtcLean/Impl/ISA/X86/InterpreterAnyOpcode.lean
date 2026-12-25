@@ -33,7 +33,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {k cost next pos : Nat} {s : ExecState} {L : Layout} {u : State}
-  {post : State → Prop} {t : Token} {op : UInt8} {data : List UInt8}
+  {post : State → Prop} {t : Token} {op : UInt8} {data : List UInt8} {long : Prop}
 
 /-- The loop reads the token at the cursor. -/
 theorem Between.token (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
@@ -69,10 +69,10 @@ private theorem afterCount
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite fs E (evalEntry + 589) u) (code : u.regs 6 = word op.toNat)
     (one : u.regs 13 = 1) (opcode : readLE u.mem (E.sp + 180#64) 4 = word op.toNat)
-    (runs : OpcodeRun p H lib S base start fs E c mine cost op)
+    (runs : OpcodeRunIf long p H lib S base start fs E c mine cost op)
     (numbers : (if (Opcode.ofByte op).isDisabled = true then .error .disabledOpcode
       else if Reached op s then (handle c op data next s).bind checkStackSize
-      else checkStackSize s) ≠ .error .invalidNumber)
+      else checkStackSize s) = .error .invalidNumber → long)
     (done : Stepped p H lib post S base start fs E mine k next
       (if (Opcode.ofByte op).isDisabled = true then .error .disabledOpcode
         else if Reached op s then (handle c op data next s).bind checkStackSize
@@ -173,8 +173,8 @@ theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache 
     (budget : E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
     (site : EvalSite fs E (evalEntry + 533) u) (value : u.regs 0 = 1)
     (opcode : readLE u.mem (E.sp + 180#64) 4 = word t.opcode.toNat)
-    (runs : OpcodeRun p H lib S base start fs E c mine cost t.opcode)
-    (numbers : Script.Interpreter.step c t next s ≠ .error .invalidNumber)
+    (runs : OpcodeRunIf long p H lib S base start fs E c mine cost t.opcode)
+    (numbers : Script.Interpreter.step c t next s = .error .invalidNumber → long)
     (done : Stepped p H lib post S base start fs E mine k next
       (Script.Interpreter.step c t next s)) : Served p lib post u := by
   have fixed := around.fixed

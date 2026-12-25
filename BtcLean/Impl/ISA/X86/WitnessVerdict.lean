@@ -109,15 +109,15 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
 /-- If the last witness item has the committed hash, it is a script that
 EvalScript runs like the reference on the other items, unless one of them is
 too long. It needs at most `need` storage requests. -/
-def ScriptRuns (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
-    (program : List UInt8) (need : Nat) : Prop :=
+def ScriptRuns (long : Prop) (flags : Script.Flags) (ctx : SpendContext)
+    (witness : List (List UInt8)) (program : List UInt8) (need : Nat) : Prop :=
   ∀ init code, witness = init ++ [code] → Sha256.sha256 code = program →
-    ItemsFit init → Runnable .witnessV0 flags ctx need code init.reverse
+    ItemsFit init → Runnable long .witnessV0 flags ctx need code init.reverse
 
 /-- Simple scripts are such scripts. -/
-theorem ScriptRuns.simple (known : ∀ code, witness.getLast? = some code →
+theorem ScriptRuns.simple {long : Prop} (known : ∀ code, witness.getLast? = some code →
       Sha256.sha256 code = program → SimpleScript n code) :
-    ScriptRuns flags ctx witness program (23 * n) := by
+    ScriptRuns long flags ctx witness program (23 * n) := by
   rintro init code rfl same
   exact fun _ => runnable_simple (known code (by simp) same)
 
@@ -128,7 +128,7 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 32) (few : R.items.length ≤ 1101)
-    (known : ScriptRuns flags ctx R.items program need) :
+    (known : ScriptRuns (Throws p H lib S base) flags ctx R.items program need) :
     ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness
       (need + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   intro C mine k u post hash flags' checker setting entry _ next

@@ -186,7 +186,8 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
     (h : HeldStage H S base start R mine (k + need + cost) u.mem dst code.length out cap rows
       out' cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (runs : Runnable .base flags ctx cost code (stackItems rows)) (few : rows.length ≤ 1000)
+    (runs : Runnable (Throws p H lib S base) .base flags ctx cost code (stackItems rows))
+    (few : rows.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
       (stackItems rows) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start fs R code stack last need)
@@ -260,7 +261,8 @@ theorem runRedeem (services : Services p H lib S base encode pair)
     (h : HeldStage H S base start R mine (k + cost) u.mem dst code.length out cap rows out'
       cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (runs : Runnable .base flags ctx cost code (stackItems rows)) (few : rows.length ≤ 1000)
+    (runs : Runnable (Throws p H lib S base) .base flags ctx cost code (stackItems rows))
+    (few : rows.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemRule flags ctx R.items code (stackItems rows)))

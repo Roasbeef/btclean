@@ -55,11 +55,11 @@ theorem verifyBare (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine (k + runRequests 0 cost n first) u)
     (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (bare : flags.p2sh = false ∨ Script.isPayToScriptHash R.lockCode = false)
-    (runs : Runnable .base flags ctx first R.sigCode [])
+    (runs : Runnable (Throws p H lib S base) .base flags ctx first R.sigCode [])
     (bound : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
       .ok stack → stack.length ≤ n) (few : n ≤ 1000)
     (locks : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 R.sigCode [] =
-      .ok stack → Runnable .base flags ctx cost R.lockCode stack)
+      .ok stack → Runnable (Throws p H lib S base) .base flags ctx cost R.lockCode stack)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -138,13 +138,6 @@ theorem entryFewer {j : Nat} (entry : VerifyEntry p H S base fs R mine (k + n) u
   rw [show k + j + (n - j) = k + n by omega]
   exact entry.work
 
-/-- A larger bound on the storage requests is also a bound. -/
-private theorem runnableMore {need more : Nat} {code : List UInt8} {stack : List (List UInt8)}
-    (runs : Runnable .base flags ctx need code stack) (le : need ≤ more) :
-    Runnable .base flags ctx more code stack :=
-  have ⟨P, cost, each, covered, fine⟩ := runs
-  ⟨P, cost, each, covered.more _ le, fine⟩
-
 /-- VerifyScript has the result of the reference rule for every legacy
 spend. -/
 theorem verifyLegacy (services : Services p H lib S base encode pair)
@@ -156,21 +149,22 @@ theorem verifyLegacy (services : Services p H lib S base encode pair)
     (inner : flags.witness = true → Script.isPayToScriptHash R.lockCode = true →
       ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
         R.lockCode = .ok (code :: rest) → Script.witnessProgram? code = none)
-    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items ≠
-      .error (.script .invalidNumber))
+    (numbers : verifyScript flags ctx R.sigCode R.lockCode R.items =
+      .error (.script .invalidNumber) → Throws p H lib S base)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
-  have runs : Runnable .base flags ctx (403 * R.sigCode.length) R.sigCode [] :=
-    runnable_all everyRuns fun bad => numbers (verify_firstError bad)
+  have runs : Runnable (Throws p H lib S base) .base flags ctx (403 * R.sigCode.length)
+      R.sigCode [] :=
+    runnable_all fun bad => numbers (verify_firstError bad)
   have bound (stack : List (List UInt8)) (ran : Script.eval flags .base
       (ctx.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
       stack.length ≤ 1000 := Script.Interpreter.eval_stackCount_le (by simp) ran
   have locks (stack : List (List UInt8)) (ran : Script.eval flags .base
       (ctx.signatureChecker Option.none Option.none) 0 R.sigCode [] = .ok stack) :
-      Runnable .base flags ctx (403 * R.lockCode.length) R.lockCode stack :=
-    runnable_all everyRuns fun bad => numbers (verify_secondError ran bad)
+      Runnable (Throws p H lib S base) .base flags ctx (403 * R.lockCode.length) R.lockCode stack :=
+    runnable_all fun bad => numbers (verify_secondError ran bad)
   by_cases hash : flags.p2sh = true ∧ Script.isPayToScriptHash R.lockCode = true
   · obtain ⟨p2sh, yes⟩ := hash
     obtain ⟨h20, size, lock⟩ := scriptHash_form yes
@@ -194,8 +188,7 @@ theorem verifyLegacy (services : Services p H lib S base encode pair)
     case isTrue top =>
     obtain rfl := Except.ok.inj legacy
     have short := (Script.Interpreter.eval_fits (by simp) (by simp) ran).2 code List.mem_cons_self
-    refine runnableMore (runnable_all everyRuns fun bad => numbers ?_) (Nat.mul_le_mul_left 403
-      short)
+    refine (runnable_all fun bad => numbers ?_).more (Nat.mul_le_mul_left 403 short)
     rw [verify_hash p2sh (lock ▸ Script.witnessProgram?_scriptHashScript h20) yes ran second top
       fun active => inner active yes code rest whole, hashRule, push, redeemRule, bad]
     rfl

@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {front : List StackRow} {value lower upper : StackRow} {x low high : Int} {bit : Bool}
 
 /-- A stack has at most two elements or three known ones at the top. -/
-private theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
+theorem three_rows (rows : List StackRow) : rows.length ≤ 2 ∨
     ∃ front value lower upper, rows = front ++ [value] ++ [lower] ++ [upper] := by
   rcases two_rows rows with few | ⟨front, lower, upper, rfl⟩
   · exact .inl (by omega)

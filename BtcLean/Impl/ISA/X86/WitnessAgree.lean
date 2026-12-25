@@ -79,7 +79,8 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
     (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1101)
-    (known : Witness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
+    (known : Witness.ScriptRuns (Throws p H lib S base) flags (inputSpend coins i tx)
+      (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →

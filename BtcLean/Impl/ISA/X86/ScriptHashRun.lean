@@ -114,7 +114,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       (18446744073709551592#64, 8, ret)]) (user : ret.toNat < 2 ^ 47)
     (place : x = 304#64 ∨ x = 432#64 ∨ x = 560#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (runs : Runnable .base flags ctx need code
+      x).ranges obj data code) (runs : Runnable (Throws p H lib S base) .base flags ctx need code
       (stackItems rows)) (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)

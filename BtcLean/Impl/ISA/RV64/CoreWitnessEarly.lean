@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Free program_numbers)
 open BtcLean.Script (SpendContext SpendError verifyWitnessProgram)
 open BtcLean.Secp256k1 (Point)
-open CoreEval (Services everyRuns runnable_all)
+open CoreEval (Services runnable_all)
 open CoreScriptHash (VerifyCall VerifySpend)
 open CoreSpend hiding Linked
 
@@ -65,8 +65,8 @@ theorem runs_zero (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (few : program.length = 32 → R.items.length ≤ 1101)
-    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped ≠
-      .error (.script .invalidNumber)) :
+    (numbers : verifyWitnessProgram flags ctx R.items 0 program wrapped =
+      .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
       (requests R.items) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
   by_cases key : program.length = 20
@@ -78,7 +78,8 @@ theorem runs_zero (services : Services p H lib S base encode pair)
       rw [items, scriptLength, List.getLast?_append, List.getLast?_singleton]
       rfl
     rw [length]
-    exact fun fit => runnable_all everyRuns (program_numbers script items same fit numbers)
+    exact fun fit => runnable_all fun bad => numbers (by_contra fun fine =>
+      program_numbers script items same fit fine bad)
   · exact runs_more (runs_wrongSize services spend key script) (Nat.zero_le _)
 
 /-- Consensus never sets the flag for upgradable witness programs. -/
@@ -121,8 +122,8 @@ theorem runs_early (services : Services p H lib S base encode pair)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx) (small : version ≤ 16)
     (early : version ≠ 0 → Free flags version program wrapped)
     (few : version = 0 → program.length = 32 → R.items.length ≤ 1101)
-    (numbers : verifyWitnessProgram flags ctx R.items version program wrapped ≠
-      .error (.script .invalidNumber)) :
+    (numbers : verifyWitnessProgram flags ctx R.items version program wrapped =
+      .error (.script .invalidNumber) → Throws p H lib S base) :
     ProgramRuns p H lib S base cell version wrapped program R.flags R.checker R.witness
       (requests R.items) (verifyWitnessProgram flags ctx R.items version program wrapped) := by
   by_cases zero : version = 0

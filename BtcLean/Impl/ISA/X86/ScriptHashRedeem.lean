@@ -33,7 +33,8 @@ theorem runHashWith (services : Services p H lib S base encode pair)
     (h : VerifyStage H S base start R mine (k + need + cost + 1) u.mem (testCells R) out
       cap rows out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
     (runs : Script.isPushOnly R.sigCode = true →
-      Runnable .base flags ctx cost row.bytes (stackItems init)) (few : init.length ≤ 1000)
+      Runnable (Throws p H lib S base) .base flags ctx cost row.bytes (stackItems init))
+    (few : init.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
       (stackItems init) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start fs R row.bytes stack last need)
@@ -68,7 +69,8 @@ theorem runHash (services : Services p H lib S base encode pair)
     (h : VerifyStage H S base start R mine (k + cost + 1) u.mem (testCells R) out cap rows
       out' cap' (init ++ [row]) []) (site : RunSite fs R (verifyEntry + 2104) u)
     (runs : Script.isPushOnly R.sigCode = true →
-      Runnable .base flags ctx cost row.bytes (stackItems init)) (few : init.length ≤ 1000)
+      Runnable (Throws p H lib S base) .base flags ctx cost row.bytes (stackItems init))
+    (few : init.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? row.bytes = none)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init)))
