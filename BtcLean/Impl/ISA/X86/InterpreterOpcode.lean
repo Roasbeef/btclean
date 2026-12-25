@@ -1,8 +1,7 @@
 import BtcLean.Impl.ISA.Spend.StatusCode
+import BtcLean.Impl.ISA.X86.InterpreterAround
 import BtcLean.Impl.ISA.X86.InterpreterBetween
 import BtcLean.Impl.ISA.X86.InterpreterExecData
-import BtcLean.Impl.ISA.X86.InterpreterServices
-import BtcLean.Impl.ISA.X86.InterpreterSpend
 import BtcLean.Impl.ISA.X86.InterpreterTarget
 
 /-!
@@ -36,23 +35,6 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (Reached handle)
 open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
 open BtcLean.Secp256k1 (Point)
-
-/-- The facts that hold during the whole call and do not mention its local
-variables. The reference context `c` describes the same call. -/
-structure EvalAround (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (E : EvalCall) (table tx cache : Word) (ctx : SpendContext)
-    (c : Context) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
-    Prop where
-  /-- The library functions and the tables. -/
-  services : Services p H lib S base encode pair
-  /-- The frame, the arguments and the script. -/
-  fixed : EvalFixed p H lib S base start fs E
-  /-- The signature checker, the flags and the version. -/
-  spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion
-  /-- The script of the reference. -/
-  code : E.code = c.script
-  /-- The transaction checks of the reference. -/
-  checker : c.checker = ctx.signatureChecker none none
 
 /-- The state in which the loop jumps to the handler of the opcode `op`. The
 payload is `data`, and the token ends at the position `next` of the script.
