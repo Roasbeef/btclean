@@ -69,6 +69,17 @@ theorem HelperHold.same (h : HelperHold E r) (same : ∀ j ∈ 2 :: saved, t j =
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp [saved]
 
+/-- The registers that hold the arguments. -/
+def helperKept : List Nat := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23]
+
+/-- The arguments stay if these registers are the same. -/
+theorem HelperHold.keep (h : HelperHold E r) (same : ∀ j ∈ helperKept, t j = r j) :
+    HelperHold E t := fun v mem => by
+  refine (same v.1 ?_).trans (h v mem)
+  simp only [HelperCall.live, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [helperKept]
+
 /-- The arguments one by one. -/
 theorem HelperHold.all (h : HelperHold E r) : r 2 = E.sp ∧ r 3 = E.g 3 ∧ r 4 = E.g 4 ∧
     r 8 = versionWord E.version ∧ r 9 = X86.Eval.Consensus.argument E.flags ∧ r 18 = E.sig ∧

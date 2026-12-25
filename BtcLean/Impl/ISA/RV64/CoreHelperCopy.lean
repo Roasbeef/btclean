@@ -28,20 +28,17 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {m heap : Memory} {r : Nat → Word} {sp src dst : Word} {s n i : Nat}
 
-/-- The registers that the copy keeps. -/
-def helperCopyKept : List Nat := [2, 3, 4, 8, 9, 18, 19, 20, 21, 22, 23]
-
 /-- A short script goes to the object itself. -/
 theorem copyInline (linked : Linked p m) (top : r 2 = sp) :
     CheckedArrives p ⟨helperEntry + 572, r, m⟩ (fun t => t.pc = helperEntry + 340 ∧
-      t.regs 6 = sp + 56#64 ∧ (∀ j ∈ 12 :: 24 :: 25 :: 27 :: helperCopyKept, t.regs j = r j) ∧
+      t.regs 6 = sp + 56#64 ∧ (∀ j ∈ 12 :: 24 :: 25 :: 27 :: helperKept, t.regs j = r j) ∧
       t.mem = m) := by
   have ex := (linked .helper).2
   replace linked := (linked .helper).1
   simp only [Code.base, Code.image] at linked ex
   rv_block linked 340
   rv_norm [top]
-  exact ⟨_, .refl, rfl, rfl, by simp [helperCopyKept, put_apply], rfl⟩
+  exact ⟨_, .refl, rfl, rfl, by simp [helperKept, put_apply], rfl⟩
 
 /-- A long script goes to the block that malloc has returned. -/
 theorem copyResume (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r 2 = sp)
@@ -49,7 +46,7 @@ theorem copyResume (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r
     (size : r 25 = word n) (wide : r 26 = 28#64) (long : 28 < n) (small : n < 2 ^ 30) :
     CheckedArrives p ⟨helperEntry + 322, r, m⟩ (fun t => t.pc = helperEntry + 340 ∧
       t.regs 6 = dst ∧ t.regs 12 = src ∧ t.regs 25 = word (n + 29) ∧
-      (∀ j ∈ 24 :: 27 :: helperCopyKept, t.regs j = r j) ∧
+      (∀ j ∈ 24 :: 27 :: helperKept, t.regs j = r j) ∧
       t.mem = storeLE 8 (storeLE 4 m (sp + 64#64) (word n)) (sp + 56#64) dst) := by
   have ex := (linked .helper).2
   replace linked := (linked .helper).1
@@ -60,7 +57,7 @@ theorem copyResume (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r
   have value : (word (n + 29)).toNat = n + 29 := X86.Counts.value (by omega)
   have wide2 : decide (n + 29 ≤ 28) = false := by simp
   rv_steps 4 linked ex room [top, block, some, spill, size, sum, sign, value, wide, wide2] 340
-  exact ⟨_, .refl, rfl, rfl, rfl, rfl, by simp [helperCopyKept, put_apply], rfl⟩
+  exact ⟨_, .refl, rfl, rfl, rfl, rfl, by simp [helperKept, put_apply], rfl⟩
 
 /-- The size field is stored and the loop is entered unless the script is
 empty. -/
@@ -69,7 +66,7 @@ theorem copyCount (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r 
     (small : n < 2 ^ 32) :
     CheckedArrives p ⟨helperEntry + 340, r, m⟩ (fun t =>
       t.pc = (if n = 0 then helperEntry + 366 else helperEntry + 350) ∧
-      t.regs 14 = dst + word n ∧ (∀ j ∈ 6 :: 12 :: helperCopyKept, t.regs j = r j) ∧
+      t.regs 14 = dst + word n ∧ (∀ j ∈ 6 :: 12 :: helperKept, t.regs j = r j) ∧
       t.mem = storeLE 4 m (sp + 84#64) (r 25)) := by
   have ex := (linked .helper).2
   replace linked := (linked .helper).1
@@ -79,7 +76,7 @@ theorem copyCount (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r 
     rwa [show src + word 0 = src from BitVec.add_zero _] at this
   rv_steps 2 linked ex room [top, place, first, count, last, none]
   exact ⟨_, .refl, by simp only [decide_eq_true_eq], rfl,
-    by simp [helperCopyKept, put_apply], rfl⟩
+    by simp [helperKept, put_apply], rfl⟩
 
 /-- One byte is copied. -/
 private theorem copyStep (linked : Linked p heap) (r12 : r 12 = src + word i)
@@ -90,7 +87,7 @@ private theorem copyStep (linked : Linked p heap) (r12 : r 12 = src + word i)
       (∃ v : Word, v.truncate 8 = heap (src + word i) ∧
         t.mem = storeLE 1 heap (dst + word i) v) ∧
       t.regs 12 = src + word (i + 1) ∧ t.regs 6 = dst + word (i + 1) ∧
-      ∀ j ∈ 14 :: helperCopyKept, t.regs j = r j) := by
+      ∀ j ∈ 14 :: helperKept, t.regs j = r j) := by
   have ex := (linked .helper).2
   replace linked := (linked .helper).1
   simp only [Code.base, Code.image] at linked ex
@@ -106,7 +103,7 @@ private theorem copyStep (linked : Linked p heap) (r12 : r 12 = src + word i)
   refine ⟨rd, store_next linked ex wr fun linked => ?_⟩
   rv_block linked
   rv_norm [r14, bne, same_place dst (i := i + 1) (j := n) (by omega) (by omega)]
-  refine ⟨_, .refl, ?_, ⟨_, byte_low _, rfl⟩, rfl, rfl, by simp [helperCopyKept, put_apply]⟩
+  refine ⟨_, .refl, ?_, ⟨_, byte_low _, rfl⟩, rfl, rfl, by simp [helperKept, put_apply]⟩
   by_cases h : i + 1 = n <;> simp [h]
 
 /-- From +340 the helper reaches +366 with a complete copy. -/
@@ -116,7 +113,7 @@ theorem copyBytes (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r 
     (write : Span p.writable dst n) (apart : DisjointRead dst n src n) :
     CheckedArrives p ⟨helperEntry + 340, r, m⟩ (fun t => t.pc = helperEntry + 366 ∧
       ByteCopy (storeLE 4 m (sp + 84#64) (word s)) t.mem dst src n n ∧
-      ∀ j ∈ helperCopyKept, t.regs j = r j) := by
+      ∀ j ∈ helperKept, t.regs j = r j) := by
   obtain ⟨⟨c, r2, m2⟩, path, pc, stop, kept, rfl⟩ :=
     copyCount linked room top place first count last small
   dsimp only at *
@@ -135,7 +132,7 @@ theorem copyBytes (linked : Linked p m) (room : Room p 65536 240 0 sp) (top : r 
       t.pc = (if i = n then helperEntry + 366 else helperEntry + 350) ∧
       ByteCopy (storeLE 4 m (sp + 84#64) (word s)) t.mem dst src n i ∧
       t.regs 12 = src + word i ∧ t.regs 6 = dst + word i ∧
-      ∀ j ∈ 14 :: helperCopyKept, t.regs j = r2 j by
+      ∀ j ∈ 14 :: helperKept, t.regs j = r2 j by
     obtain ⟨t, path2, pc, copied, -, -, kept2⟩ := this n le_rfl
     exact ⟨t, path.trans path2, pc.trans (ite_eq_left rfl), copied, fun j mem =>
       (kept2 j (by simp [mem])).trans (kept j (by simp [mem]))⟩

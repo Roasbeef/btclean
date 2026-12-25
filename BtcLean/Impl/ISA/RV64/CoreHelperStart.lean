@@ -92,11 +92,8 @@ private theorem copyFinish (ses : Session p H lib S base E.cell)
   have field : readLE t.mem (E.sp + 84#64) 4 = word s :=
     (copied.changes.read (.single (clear 84 4 (by decide) (by decide)).reads)).trans
       ((X86.StackReads.four ..).trans (X86.Counts.low fits))
-  refine .code path (next t pc (fun w mem => (kept w.1 ?_).trans (hold w mem))
+  refine .code path (next t pc (hold.keep kept)
     ⟨work2, ⟨?_, ?_⟩, saves2⟩)
-  · simp only [HelperCall.live, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [helperCopyKept]
   · rw [BitVec.add_assoc]
     cases plan with
     | inline short place => exact .inl ⟨short, place, rfl, field⟩
@@ -150,15 +147,12 @@ theorem startHelper (ses : Session p H lib S base E.cell) (frame : StackFrame S 
     obtain ⟨rfl, r12⟩ := state
     obtain ⟨t2, path2, pc2, r6, kept2, mem2⟩ := copyInline (ses.code work1) hold.all.1
     refine .code path2 (copyFinish ses frame (d := E.sp + 56#64) (cap := 0) ?_ pc2
-      (fun w mem => (kept2 w.1 ?_).trans (hold w mem)) r6 ((kept2 12 (by simp)).trans r12)
+      (hold.keep fun j mem => kept2 j (by simp [mem])) r6 ((kept2 12 (by simp)).trans r12)
       ((kept2 24 (by simp)).trans r24) ((kept2 27 (by simp)).trans r27)
       ((kept2 25 (by simp)).trans r25) (mem2 ▸ saves) (.inline short rfl) small read own gap bytes
       fun t => next t _ _)
     · rw [scriptBlocks_none, mem2]
       exact work1.fewer
-    · simp only [HelperCall.live, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp [helperCopyKept]
   · rw [ite_eq_right short] at state
     obtain ⟨pc1, link1, r10, spill⟩ := state
     have call : Calling E.sp t.regs t.mem HeapService.malloc.base (helperEntry + 322) t :=
@@ -187,7 +181,7 @@ theorem startHelper (ses : Session p H lib S base E.cell) (frame : StackFrame S 
       rw [mem4]
       exact X86.StackReads.spot (X86.StackReads.spot .refl _ (by decide)) _ (by decide)
     refine .code path4 (copyFinish ses frame (d := r3 10) (cap := code.length) ?_ pc4
-      (fun w mem => (kept4 w.1 ?_).trans (hold2 w mem)) r6 r12
+      (hold2.keep fun j mem => kept4 j (by simp [mem])) r6 r12
       ((kept4 24 (by simp)).trans ((kept3 24 (by simp [saved])).trans r24))
       ((kept4 27 (by simp)).trans ((kept3 27 (by simp [saved])).trans r27)) r25'
       (saves2.changes keep4 (lo := 120) (n := 120) (StackBlock.clearSpot E.sp 120 120 (by decide))
@@ -195,9 +189,6 @@ theorem startHelper (ses : Session p H lib S base E.cell) (frame : StackFrame S 
       fun t => next t _ _)
     · rw [scriptBlocks_some (by omega)]
       exact frame.changes work2 keep4 (by decide)
-    · simp only [HelperCall.live, List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp [helperCopyKept]
     · rw [mem4]
       rv_norm [BitVec.add_zero]
     · rw [mem4]
