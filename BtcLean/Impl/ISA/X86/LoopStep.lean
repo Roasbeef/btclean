@@ -115,7 +115,8 @@ theorem fetches (h : AtStep j w s) (deep : 368 ≤ w.a.depth)
     same1 k far.1 far.2.1 far.2.2
   have parts {l : List (Nat × Nat × Word)}
       (cover : Segwit.covers [(0, 248), (256, 8)] l = true) :
-      Changes [(w.a.sp - word 248, 248), (w.a.sp + word 8, 8)] m (puts m (w.a.sp - word 248) l) := by
+      Changes [(w.a.sp - word 248, 248), (w.a.sp + word 8, 8)] m
+        (puts m (w.a.sp - word 248) l) := by
     have := puts_changes (m := m) (sp := w.a.sp - word 248) cover
     simp only [List.map_cons, List.map_nil] at this
     rwa [show w.a.sp - word 248 + word 0 = w.a.sp - word 248 from BitVec.add_zero _,
@@ -127,8 +128,9 @@ theorem fetches (h : AtStep j w s) (deep : 368 ≤ w.a.depth)
   obtain ⟨_, h1, _, _, x1⟩ := h.scratch (k := 248) (by omega) first
   have c1 := code _ _ x1
   have e1 : Engine j.p w.I j.ctx j.pl m1 := h1.engine
-  refine arrives_bind (asks c1.step.2.2 c1.step.1 user ⟨rfl, sp1, (same 14 (by decide)).trans thread,
-    (same 46 (by decide)).trans low, (same 47 (by decide)).trans high⟩
+  refine arrives_bind (asks c1.step.2.2 c1.step.1 user ⟨rfl, sp1,
+    (same 14 (by decide)).trans thread, (same 46 (by decide)).trans low,
+    (same 47 (by decide)).trans high⟩
     ((same 0 (by decide)).trans self) e1.read e1.index.1 e1.scripts.2 e1.index.2 few
     (user.write area) hole) fun u ⟨enters, self2⟩ => ?_
   have all : puts m1 (w.a.sp - word 248) [(232, 8, j.pl.vm + 176)] =
@@ -298,7 +300,8 @@ theorem step_opcode {d : Nat} (N : StepNeeds j lib d) (h : AtStep j w s)
     (read : Token.read j.ctx.script[w.pos] (j.ctx.script.drop (w.pos + 1)) = some (t, rest))
     (left : Spend.Parses rest) :
     Served j.p lib (fun u =>
-        (∃ e, Script.Interpreter.step j.ctx t (w.pos + t.byteSize) w.st = .error e ∧ Rejects j w s u) ∨
+        (∃ e, Script.Interpreter.step j.ctx t (w.pos + t.byteSize) w.st = .error e ∧
+          Rejects j w s u) ∨
         ∃ w', Script.Interpreter.step j.ctx t (w.pos + t.byteSize) w.st = .ok w'.st ∧
           w'.pos = w.pos + t.byteSize ∧ Stepped j w w' s u) s := by
   have ready := h.ready
