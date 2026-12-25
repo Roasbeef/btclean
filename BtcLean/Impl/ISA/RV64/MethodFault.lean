@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.MethodBox
 import BtcLean.Impl.ISA.RV64.MethodNeeds
 
 /-!

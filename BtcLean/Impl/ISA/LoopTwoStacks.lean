@@ -38,11 +38,11 @@ theorem Given.altFixed (g : Given j v m) :
   have fixed := g.holds.engine.fixed
   constructor
   · have := (fixed (j.pl.vm + 304, 24) (by simp [fixedWords])).field 16 8 (by simp)
-    rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 16 = j.pl.vm + 320 by
-      dsimp only; bv_decide] at this
+    rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 16 = j.pl.vm + 320 from
+      BitVec.add_assoc _ _ _] at this
   have := (fixed (j.pl.vm + 336, 16) (by simp [fixedWords])).field 0 8 (by simp)
-  rwa [show (j.pl.vm + 336, 16).1 + BitVec.ofNat 64 0 = j.pl.vm + 320 + 16 by
-    dsimp only; bv_decide] at this
+  rwa [show (j.pl.vm + 336, 16).1 + BitVec.ofNat 64 0 = j.pl.vm + 320 + 16 from
+    (BitVec.add_zero _).trans (BitVec.add_assoc j.pl.vm 320 16).symm] at this
 
 /-- The fixed words in the header of the main stack are inputs. -/
 theorem Given.mainFixed (g : Given j v m) :
@@ -50,8 +50,8 @@ theorem Given.mainFixed (g : Given j v m) :
   have fixed := g.holds.engine.fixed
   refine ⟨fixed (j.pl.vm + 288, 8) (by simp [fixedWords]), ?_⟩
   have := (fixed (j.pl.vm + 304, 24) (by simp [fixedWords])).field 0 8 (by simp)
-  rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 0 = j.pl.vm + 288 + 16 by
-    dsimp only; bv_decide] at this
+  rwa [show (j.pl.vm + 304, 24).1 + BitVec.ofNat 64 0 = j.pl.vm + 288 + 16 from
+    (BitVec.add_zero _).trans (BitVec.add_assoc j.pl.vm 288 16).symm] at this
 
 /-- An array that a function may write lies outside a header if it lies outside
 the count, because the other words of the header are inputs. -/
@@ -81,7 +81,8 @@ theorem Given.altOwned (g : Given j v m) (deep : d ≤ v.a.depth) (fits : top �
   have apart := (g.cells_apart (i := 2) (k := 6) rfl rfl (by decide)).reads
   exact .ofParts (f.enter deep fits) (e.read.field 320 24 (by decide))
     (e.write.field 320 24 (by decide)) g.altFixed
-    (show j.pl.vm + 328 = j.pl.vm + 320 + 8 by bv_decide) (count.enter f deep fits)
+    (show j.pl.vm + 328 = j.pl.vm + 320 + 8 from (BitVec.add_assoc j.pl.vm 320 8).symm)
+    (count.enter f deep fits)
     (rows.enter f deep fits) apart ⟨by
       have := e.lined.1
       bv_omega, e.lined.2.2⟩ (by decide)
@@ -89,15 +90,16 @@ theorem Given.altOwned (g : Given j v m) (deep : d ≤ v.a.depth) (fits : top �
 /-- The altstack as the records of a stack method. -/
 theorem Given.altHolds (g : Given j v m) (st : Alts j v alts m) :
     ScriptStack.Holds m (j.pl.vm + 320) j.pl.alt 1000 alts :=
-  .ofStacked st (show j.pl.vm + 328 = j.pl.vm + 320 + 8 by bv_decide) g.holds.engine.alt.1 (by
-    rw [show j.pl.vm + 320 + 16 = j.pl.vm + 336 by bv_decide]
+  .ofStacked st (show j.pl.vm + 328 = j.pl.vm + 320 + 8 from
+    (BitVec.add_assoc j.pl.vm 320 8).symm) g.holds.engine.alt.1 (by
+    rw [show j.pl.vm + 320 + 16 = j.pl.vm + 336 from BitVec.add_assoc _ _ _]
     exact g.holds.engine.alt.2)
 
 /-- Changes of the main stack spare the altstack. -/
 theorem Given.besideAlt (g : Given j v m) :
     Beside (j.pl.vm + 288) j.pl.main 1003 (j.pl.vm + 320) j.pl.alt 1000 := by
-  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := by bv_decide
-  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := by bv_decide
+  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := BitVec.add_assoc _ _ _
+  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := BitVec.add_assoc _ _ _
   have rows := g.holds.owned (j.pl.main, 24 * 1003) (by simp [cells, openWords])
   constructor <;> intro r mem <;>
     simp only [ranges, count, List.mem_cons, List.not_mem_nil, or_false] at mem <;>
@@ -112,8 +114,8 @@ theorem Given.besideAlt (g : Given j v m) :
 /-- Changes of the altstack spare the main stack. -/
 theorem Given.besideMain (g : Given j v m) :
     Beside (j.pl.vm + 320) j.pl.alt 1000 (j.pl.vm + 288) j.pl.main 1003 := by
-  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := by bv_decide
-  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := by bv_decide
+  have count : j.pl.vm + 288 + 8 = j.pl.vm + 296 := BitVec.add_assoc _ _ _
+  have count' : j.pl.vm + 320 + 8 = j.pl.vm + 328 := BitVec.add_assoc _ _ _
   have rows := g.holds.owned (j.pl.alt, 24 * 1000) (by simp [cells, openWords])
   constructor <;> intro r mem <;>
     simp only [ranges, count', List.mem_cons, List.not_mem_nil, or_false] at mem <;>
@@ -144,8 +146,8 @@ theorem spent_both {n : Nat}
     GoSpent j.H v.a.sp (slots v.a.sp :: [(j.pl.vm + 296, 8), (j.pl.main, 24 * 1003),
       (j.pl.vm + 328, 8), (j.pl.alt, 24 * 1000)]) cost m heap := by
   refine spent.mono fun q mem => ?_
-  rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide,
-    show j.pl.vm + 320 + 8 = j.pl.vm + 328 by bv_decide] at mem
+  rw [ranges, ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _,
+    show j.pl.vm + 320 + 8 = j.pl.vm + 328 from BitVec.add_assoc _ _ _] at mem
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl
   · exact ⟨_, .tail _ (.head _), .refl _⟩
@@ -191,8 +193,10 @@ theorem Given.moveBoth {st : ExecState} {ys zs : List Item} {n : Nat} (g : Given
   exact g.holds.rebuild [1, 5, 2, 6] calm
     (fun i q at_ ne => (g.holds.others g.frame top narrow [1, 5, 2, 6] (listed_both v) at_ ne).1)
     (fun r mem => owned_joined (g.holds.owned r mem) narrow.grown nofun)
-    (.inr ⟨ys, rfl, one.stacked (by bv_decide) fun y mem => kept y (.inl mem)⟩)
-    (.inr ⟨zs, rfl, two.stacked (by bv_decide) fun y mem => kept y (.inr mem)⟩)
+    (.inr ⟨ys, rfl, one.stacked (BitVec.add_assoc j.pl.vm 288 8).symm
+      fun y mem => kept y (.inl mem)⟩)
+    (.inr ⟨zs, rfl, two.stacked (BitVec.add_assoc j.pl.vm 320 8).symm
+      fun y mem => kept y (.inr mem)⟩)
     (.inl ⟨by decide, by decide, rfl⟩) (.inl ⟨by decide, rfl⟩) (.inl ⟨by decide, rfl⟩)
     (.inl ⟨by decide, by decide, rfl, rfl⟩)
 

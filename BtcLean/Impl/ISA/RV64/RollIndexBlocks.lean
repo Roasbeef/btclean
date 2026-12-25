@@ -74,7 +74,8 @@ theorem passes
     refine Eq.trans_le ?_ (show -2147483648 ≤ n by omega)
     decide))]
   rv_step text run [w24]
-  refine ⟨h.load 24 (by decide) rfl, _, .refl, ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
+  refine ⟨h.load 24 (by decide) rfl, _, .refl,
+    ⟨⟨by dsimp only; decide, run.stack, run.thread⟩, rfl, rfl⟩,
     rfl, ?_⟩
   exact (congrArg (fun w : Word => (w.truncate 32).toInt) value).trans (Loop.low_index small)
 

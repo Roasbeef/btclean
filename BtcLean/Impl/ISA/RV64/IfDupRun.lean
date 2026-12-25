@@ -31,7 +31,8 @@ variable {j : Job} {lib : Library} {p : Permissions} {H : GoHeap} {rs : List (Wo
 /-- The scan of the bytes of the item from the index `i`. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Method.IfDup.scan
     (k : Stage p H IfDup.layout rs sp g depth I start first [(0, 8, link)] cost s.mem)
-    (code : Linked p I start (IfDup.here, btcdRV64OpIfDup)) (run : Method.Runs (IfDup.here + 176) sp g s)
+    (code : Linked p I start (IfDup.here, btcdRV64OpIfDup))
+    (run : Method.Runs (IfDup.here + 176) sp g s)
     (r : IfDup.Loaded vm x s.regs) (index : s.regs 9 = word i) (small : x.bytes.length < 2 ^ 63)
     (more : i + bytes.length = x.bytes.length) (read : Span p.readable x.ptr x.bytes.length)
     (view : ∀ k (h : k < bytes.length), s.mem (x.ptr + word (i + k)) = bytes[k].toBitVec) :
@@ -80,7 +81,8 @@ theorem if_dup_runs (deep : 128 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
       fun u ⟨m, ptr, k, at_, r10, r11⟩ => ?_
     refine (b.stage.turn k).fault at_ needs.errors (by decide) r10 r11 (by decide) (by omega)
       fun t run fault last => ?_
-    refine .block (IfDup.refuses last text o.enter.even run) fun v ⟨run, same, r10⟩ => .done ?_
+    refine .block (IfDup.refuses last text o.enter.even run)
+      fun v ⟨run, same, r10⟩ => .done ?_
     rw [← same] at last
     have ⟨back, spent⟩ := close last run
     refine ⟨back, by simpa using spent, ?_⟩
@@ -105,7 +107,8 @@ theorem if_dup_runs (deep : 128 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
       rw [ifDuped, ite_eq_left value]
       exact ⟨r10, last.holds⟩
     rw [ite_eq_right value] at run
-    refine Served.block (IfDup.ends next.stage text o.enter.even run) fun v ⟨run, same, r10⟩ => .done ?_
+    refine Served.block (IfDup.ends next.stage text o.enter.even run)
+      fun v ⟨run, same, r10⟩ => .done ?_
     rw [← same] at next
     have ⟨back, spent⟩ := close next.stage run
     refine ⟨back, spent.wider (fun _ mem => mem) (Nat.zero_le _), ?_⟩
