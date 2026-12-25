@@ -82,14 +82,33 @@ theorem plan_object (pc : s.pc = btcdRV64NewObjectBase) (h : object (s.regs 10) 
   rw [ite_eq_left rfl]
 
 /-- The plan of convT. -/
-theorem plan_box (pc : s.pc = btcdRV64ConvTBase) :
-    plan A s = (24, ret s (A.top s.mem) 0 0
-      (A.take s.mem 24 fun i => s.mem (s.regs 11 + word i))) := by
+theorem plan_boxed (pc : s.pc = btcdRV64ConvTBase) :
+    let free := skip (A.top s.mem) (s.regs 2)
+    plan A s = (free + 24, ret s (A.top s.mem + word free) 0 0
+      (A.take s.mem (free + 24) fun i => s.mem (s.regs 11 + word (i - free)))) := by
   unfold plan
   dsimp only
   rw [pc]
   iterate 3 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
+
+/-- For a call from the stack, the box is the next object. -/
+theorem plan_box (pc : s.pc = btcdRV64ConvTBase) (high : A.floor ≤ (s.regs 2).toNat)
+    (room : 24 ≤ A.strict.room s.mem) :
+    plan A s = (24, ret s (A.top s.mem) 0 0
+      (A.take s.mem 24 fun i => s.mem (s.regs 11 + word i))) := by
+  have near : skip (A.top s.mem) (s.regs 2) = 0 := by
+    have wide := room.trans GoBump.strict_le
+    change 24 ≤ 8 * (A.size - A.used s.mem) at wide
+    have stop := A.stop.1
+    refine ite_eq_left (.inl ?_)
+    rw [GoBump.top, word, BitVec.toNat_ofNat]
+    have := Nat.mod_le (A.low + 8 * A.used s.mem) (2 ^ 64)
+    omega
+  rw [plan_boxed pc]
+  dsimp only
+  rw [near]
+  simp only [word, Nat.zero_add, Nat.sub_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
 
 /-- The plan of growslice. -/
 theorem plan_grow (pc : s.pc = btcdRV64GrowSliceBase) :
@@ -158,10 +177,14 @@ theorem tables (u : Usable p A) : MakesTables p (library A) A.strict := by
 
 /-- It copies a script error to the heap. -/
 theorem boxes (u : Usable p A) : Boxes p (library A) A.strict := by
-  refine ⟨fun s call room => ready (plan_box call.pc) room,
-    fun s call room => ⟨_, rfl, ready (plan_box call.pc) room⟩,
-    fun s t call reply => ?_⟩
-  obtain ⟨rfl, room⟩ := replied (plan_box call.pc) reply
+  refine ⟨fun s call high room => ready (plan_box call.pc high room) room,
+    fun s call high room => ⟨_, rfl, ready (plan_box call.pc high room) room⟩,
+    fun s t call high reply => ?_⟩
+  have least : 24 ≤ A.strict.room s.mem := by
+    have := (replied (plan_boxed call.pc) reply).2
+    change 8 * _ ≤ _ at this
+    omega
+  obtain ⟨rfl, room⟩ := replied (plan_box call.pc high least) reply
   obtain ⟨lined, read, -, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := []) u room fun i => s.mem (s.regs 11 + word i)
   exact ⟨rfl, rfl, rfl, ⟨lined, read⟩, fresh, live, bytes, effect.grown,

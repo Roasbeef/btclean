@@ -62,6 +62,12 @@ def bit (b : Bool) : Word := if b then 1 else 0
 def put (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
   if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
 
+/-- The number of bytes that the allocator leaves free below a new box. The box
+must miss the 296 bytes from the stack pointer `sp`. This is only a restriction
+if the stack pointer lies inside the arena. -/
+def skip (top sp : Word) : Nat :=
+  if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
+
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   let m := s.mem
@@ -73,7 +79,10 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64MakeSliceBase then
     new (width (s.regs 10) * (s.regs 12).toNat) 0 0 fun _ => 0
   else if s.pc = btcdRV64NewObjectBase then new (object (s.regs 10)) 0 0 fun _ => 0
-  else if s.pc = btcdRV64ConvTBase then new 24 0 0 fun i => m (s.regs 11 + word i)
+  else if s.pc = btcdRV64ConvTBase then
+    let free := skip (A.top m) (s.regs 2)
+    (free + 24, ret s (A.top m + word free) 0 0
+      (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
   else if s.pc = btcdRV64GrowSliceBase then new 96 3 4 fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
