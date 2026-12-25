@@ -5,9 +5,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 
   CheckLockTime and CheckSequence read the checker object, the header of the
   transaction and the sequence number of the input. The other parts of a
-  spend depend on the signature version, but these do not. A proof of the two
-  opcodes also needs their entries in the method table, which are not part of
-  this structure yet.
+  spend depend on the signature version, but these do not. The two entries of
+  the method table belong to them.
 
   Checked claims:
   * `EvalSpend.timelock`: the arguments for an ECDSA signature version
@@ -57,6 +56,8 @@ structure TimelockArgs (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   sequence : ∀ input, ctx.input = some input →
     (readLE base (readLE base tx 8 + word (104 * ctx.index) + 72#64) 4).truncate 32 =
       input.sequence.toBitVec
+  /-- The two entries of the method table. -/
+  methods : TimelockMethods p H S base table
 
 variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base : Memory} {E : EvalCall}
   {table tx cache : Word} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
@@ -74,7 +75,8 @@ theorem EvalSpend.timelock (h : EvalSpend p H S base E table tx cache ctx flags 
   refine ⟨⟨⟨object.read.1, fun i lt => ⟨object.read.2 i lt, object.own i lt⟩⟩, ?_⟩, object.even,
     object.method, object.tx, object.index, by omega, valid, body.header,
     h.spend.transaction.even, body.version, body.lockTime, h.spend.transaction.inputsEven,
-    row.record.field 72 4 (by decide), fun input' found' => ?_⟩
+    row.record.field 72 4 (by decide), fun input' found' => ?_,
+    h.timelocks⟩
   · have := object.away.reads
     change StackBlock.Away (0#64, S.2) S.1 E.checker 40
     unfold StackBlock.Away
