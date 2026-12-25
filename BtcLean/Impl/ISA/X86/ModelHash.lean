@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.BodyMoved
+import BtcLean.Impl.ISA.RV64.LegacyEnv
 import BtcLean.Impl.ISA.Spend.OneInput
 import BtcLean.Impl.ISA.X86.GoServicesHash
 import BtcLean.Impl.ISA.X86.ModelHashWorld
@@ -37,7 +38,7 @@ open BtcLean.Impl.ISA.X86.PayToHash (View Opened Signer Verdict)
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk digest bytes inner : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {f : Flags} {prior : List Token}
-  {redeem signature pub push : Token}
+  {redeem signature pub push : Token} {mark : Bool}
 
 /-- The loop of the example. -/
 def site : Site where
@@ -71,10 +72,10 @@ def opening (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
   input := word i
 
 /-- The caller has just called Execute. -/
-def arriving (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
+def arriving (mark : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
     (flags : Script.Flags) (f : Flags) : State :=
   ⟨btcdAMD64ExecuteBase, fun j => if j = 4 then old + 200 else if j = 14 then thread
-    else if j = 0 then spot 0 else 0, f, board body i input sig pk flags, 0⟩
+    else if j = 0 then spot 0 else 0, f, board mark body i input sig pk flags, 0⟩
 
 private theorem whole (v : Word) (n : Nat) (h : n = 0) :
     v >>> n &&& BitVec.ofNat 64 (2 ^ (8 * 8) - 1) = v := by
@@ -82,7 +83,7 @@ private theorem whole (v : Word) (n : Nat) (h : n = 0) :
   exact (BitVec.and_allOnes).trans (BitVec.ushiftRight_zero _)
 
 /-- The engine has these fields. -/
-private theorem board_holds : Holds (board body i input sig pk flags) (spot 0)
+private theorem board_holds : Holds (board true body i input sig pk flags) (spot 0)
     ((opening body i input sig pk flags).fields (spot 61)) := by
   have low : flagWord flags >>> 0 &&& BitVec.ofNat 64 (2 ^ (8 * 4) - 1) = flagWord flags := by
     cases flags
@@ -140,16 +141,16 @@ private theorem named (l : Fits body i input sig pk) :
   exact byte _ (by change _ < btcdAMD64Opcodes.size * 32; omega)
 
 /-- The inputs of the example keep their values. -/
-private theorem lasting_frame (l : Fits body i input sig pk) :
+theorem lasting_frame (l : Fits body i input sig pk) :
     GoFrame permissions arena.heap (loopArea old 4096) thread (Lasting live old)
-      (start body i input sig pk) (board body i input sig pk flags) :=
+      (start body i input sig pk) (board mark body i input sig pk flags) :=
   board_frame board_used (by decide) (fun _ => issued_lasting) (fun _ => board_same) guard_held
     (word_loaded l (field_mem (by simp [fields])))
 
 /-- The linked program outside the signature check. -/
-private theorem hash_image (l : Fits body i input sig pk) :
-    PayToHash.Image permissions issued (board body i input sig pk flags) := by
-  have frame := lasting_frame (flags := flags) l
+theorem hash_image (l : Fits body i input sig pk) :
+    PayToHash.Image permissions issued (board mark body i input sig pk flags) := by
+  have frame := lasting_frame (mark := mark) (flags := flags) l
   have sub := fun x (h : Lasting live old x) => issued_lasting h
   have old' := (image l).now frame sub
   exact {
@@ -175,11 +176,12 @@ private theorem hash_image (l : Fits body i input sig pk) :
           now.2⟩ }
 
 /-- The transaction in the engine is the one of the example. -/
-private theorem transaction (l : Fits body i input sig pk) :
+theorem transaction (l : Fits body i input sig pk) :
     Spend.TxRead.Spans (PayToHash.Of permissions issued (spot 0))
-        (board body i input sig pk flags) (spot 0 + 8) ∧
-      Spend.TxRead.Sized (board body i input sig pk flags) (spot 0 + 8) ∧
-      Spend.TxRead.body (board body i input sig pk flags) (spot 0 + 8) = body := by
+        (board mark body i input sig pk flags) (spot 0 + 8) ∧
+      Spend.TxRead.Sized (board mark body i input sig pk flags) (spot 0 + 8) ∧
+      Spend.TxRead.Aligned (board mark body i input sig pk flags) (spot 0 + 8) ∧
+      Spend.TxRead.body (board mark body i input sig pk flags) (spot 0 + 8) = body := by
   have seen := l.complete
   have spans : Spend.TxRead.Spans (Fixed permissions live old) (start body i input sig pk)
       0x2000 := by
@@ -193,9 +195,9 @@ private theorem transaction (l : Fits body i input sig pk) :
   have sized : Spend.TxRead.Sized (start body i input sig pk) 0x2000 :=
     ⟨seen.full, by rw [Spend.TxRead.readBody seen]; exact l.bounds.short⟩
   have same (x : Word) (h : Fixed permissions live old x) :
-      board body i input sig pk flags x = start body i input sig pk x := board_same h.2
+      board mark body i input sig pk flags x = start body i input sig pk x := board_same h.2
   have spans' := spans.kept same
-  have moved : Spend.TxRead.SameHeader (board body i input sig pk flags) 0x2000
+  have moved : Spend.TxRead.SameHeader (board mark body i input sig pk flags) 0x2000
       (spot 0 + 8) := fun k => by
     have lt := k.isLt
     have one := spans.header.field (8 * k.val) 8 (by omega)
@@ -204,7 +206,8 @@ private theorem transaction (l : Fits body i input sig pk) :
       rw [BitVec.add_assoc, show (8 : Word) = BitVec.ofNat 64 8 from rfl, ← BitVec.ofNat_add,
         Nat.mul_succ, Nat.add_comm 8], board_word (by omega), engineWord,
       ite_eq_right (by omega), ite_eq_left (by omega), Nat.add_sub_cancel]
-  refine ⟨moved.spans ?_ ?_, moved.sized (sized.kept same spans), ?_⟩
+  refine ⟨moved.spans ?_ ?_, moved.sized (sized.kept same spans),
+    moved.aligned (RV64.Legacy.aligned_after same spans (seen.aligned (by decide))) (by decide), ?_⟩
   · obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := spans'
     have up {b : Word} {n : Nat} (s : Span (Fixed permissions live old) b n) :
         Span (PayToHash.Of permissions issued (spot 0)) b n :=
@@ -225,7 +228,7 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
     (size : digest.length = 20) (parses : Spend.Parses bytes) (some' : 0 < bytes.length)
     (active : flags.p2sh = true) :
     Opened permissions (Services.library arena) arena.heap issued
-      (board body i input bytes (payToScriptHashScript digest) flags) site
+      (board true body i input bytes (payToScriptHashScript digest) flags) site
       (opening body i input bytes (payToScriptHashScript digest) flags) 1024 0 0xc000
       (word bytes.length) 0x9000 (word (payToScriptHashScript digest).length) bytes digest := by
   have right := Spend.scriptHash_parses size
@@ -292,9 +295,9 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
 theorem signer (l : Fits ctx.tx.body i input sig pk) (index : ctx.index = i)
     (small : redeem.data.length ≤ 520) (short : signature.data.length ≤ 520) :
     Signer permissions (Services.library arena) arena.heap issued
-      (board ctx.tx.body i input sig pk flags) site (opening ctx.tx.body i input sig pk flags)
+      (board true ctx.tx.body i input sig pk flags) site (opening ctx.tx.body i input sig pk flags)
       flags ctx redeem.data signature.data 1024 0 32 0 0 (2 ^ 25) := by
-  obtain ⟨spans, sized, same⟩ := transaction (flags := flags) l
+  obtain ⟨spans, sized, _, same⟩ := transaction (mark := true) (flags := flags) l
   have holds := board_holds (body := ctx.tx.body) (i := i) (input := input) (sig := sig) (pk := pk)
     (flags := flags)
   exact {
@@ -319,11 +322,12 @@ theorem signer (l : Fits ctx.tx.body i input sig pk) (index : ctx.index = i)
       cost_small (vm ▸ tx) l.bounds (small.trans (by decide)) short }
 
 /-- The caller of the example has called Execute. -/
-theorem arrived : PayToHash.Called site (arriving body i input sig pk flags f) :=
+theorem arrived : PayToHash.Called site (arriving mark body i input sig pk flags f) :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, board_back⟩
 
 /-- The arena has room for the whole run. -/
-theorem board_room : arena.heap.room (board body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
+theorem board_room :
+    arena.heap.room (board true body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
   change 8 * (2 ^ 42 - arena.used _) = _
   rw [board_used]
 
@@ -355,7 +359,7 @@ theorem hash_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (seq : PushSequence bytes (prior ++ [signature, redeem])) (few : prior.length ≤ 899)
     (lock : KeyScript redeem.data push) (small : bytes.length ≤ 10000) :
     Served permissions (Services.library arena) (Verdict site (scriptCheck flags coins i tx))
-      (arriving tx.body i input bytes (payToScriptHashScript digest) flags f) := by
+      (arriving true tx.body i input bytes (payToScriptHashScript digest) flags f) := by
   have l := fits_of (pk := payToScriptHashScript digest) bounds selected left small
     (by simp [payToScriptHashScript, size])
   have some' : 0 < bytes.length := by
@@ -382,14 +386,14 @@ theorem hash_pair_example {coins : List Coin} {tx : Tx} {coin : Coin}
     (lock : redeem.data = payToPubKeyHashScript inner) (width : inner.length = 20)
     (small : bytes.length ≤ 10000) :
     Served permissions (Services.library arena) (Verdict site (scriptCheck flags coins i tx))
-      (arriving tx.body i input bytes (payToScriptHashScript digest) flags f) := by
+      (arriving true tx.body i input bytes (payToScriptHashScript digest) flags f) := by
   have l := fits_of (pk := payToScriptHashScript digest) bounds selected left small
     (by simp [payToScriptHashScript, size])
   have some' : 0 < bytes.length := by
     refine List.length_pos_iff.mpr fun none => ?_
     simpa using seq.nil_iff.mp none
   have helper : Linked permissions issued
-      (board tx.body i input bytes (payToScriptHashScript digest) flags)
+      (board true tx.body i input bytes (payToScriptHashScript digest) flags)
       (btcdAMD64DupNBase, btcdAMD64DupN) :=
     (linked l (by simp [code, hashing])).later (lasting_frame l) fun _ => issued_lasting
   refine PayToHash.agree_scriptHashKeyHash (opened l size seq.parses some' active)
