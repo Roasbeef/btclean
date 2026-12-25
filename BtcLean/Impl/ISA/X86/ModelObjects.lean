@@ -146,7 +146,7 @@ private theorem busy_vm (idle : ∀ x, alive x → Busy 0 x) :
     ∀ x, withObject alive (spot 0) 440 x → Busy 55 x := busy_object idle (by decide)
 
 /-- The bytes that NewEngine protects are in use after the second allocation. -/
-theorem busy_objects (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
+theorem busy_objects (idle : ∀ x, alive x → Busy 0 x) :
     ∀ x, roots alive (spot 0) (spot 55) x → Busy 61 x := busy_object (busy_vm idle) (by decide)
 
 private theorem busy_main (idle : ∀ x, alive x → Busy 0 x) : ∀ x,

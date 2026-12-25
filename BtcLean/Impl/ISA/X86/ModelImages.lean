@@ -173,7 +173,8 @@ def keyConstants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64TapSighashTagBase, btcdAMD64TapSighashTag),
     (btcdAMD64TapSighashTextBase, btcdAMD64TapSighashText),
     (btcdAMD64ErrSighashTypeBase, btcdAMD64ErrSighashType),
-    (btcdAMD64ErrSighashSingleBase, btcdAMD64ErrSighashSingle)]
+    (btcdAMD64ErrSighashSingleBase, btcdAMD64ErrSighashSingle),
+    (GoType.context.base, GoType.context.image)]
 
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
