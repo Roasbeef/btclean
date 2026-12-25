@@ -9976,3 +9976,10 @@ import BtcLean.Impl.ISA.X86.SchnorrHashSigned
 import BtcLean.Impl.ISA.X86.SchnorrHashSingle
 import BtcLean.Impl.ISA.X86.SchnorrHashStage
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
+import BtcLean.Impl.ISA.RV64.ScriptProgramAppend
+import BtcLean.Impl.ISA.RV64.ScriptProgramAsk
+import BtcLean.Impl.ISA.RV64.ScriptProgramList
+import BtcLean.Impl.ISA.RV64.ScriptProgramRun
+import BtcLean.Impl.ISA.RV64.ScriptProgramSizes
+import BtcLean.Impl.ISA.RV64.ScriptProgramTools
+import BtcLean.Impl.ISA.RV64.ScriptProgramVerify
