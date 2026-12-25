@@ -128,7 +128,8 @@ theorem witnessEnds (fixed : VerifyFixed p H lib S base start R)
 private theorem afterRun (fixed : VerifyFixed p H lib S base start R)
     (h : HeldStage H S base start R mine (k + rest) u.mem dst code.length out cap rows out' cap'
       rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
-    (ends : RedeemEnds p H lib S base start R code (stackItems rows) last rest)
+    (ends : topTrue (stackItems rows) = true →
+      RedeemEnds p H lib S base start R code (stackItems rows) last rest)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1478) u)
     (next : ∀ v res, res = (if topTrue (stackItems rows) then last else .error .evalFalse) →
       VerifyDone p H S base start R mine k (spendValue res) (spendStatus res) v →
@@ -148,7 +149,7 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start R)
   by_cases yes : topTrue (stackItems rows) = true
   · rw [ite_eq_left (truth.mp yes)] at pc
     simp only [yes, ↓reduceIte] at next
-    exact ends.run rfl h held ⟨pc, regs⟩ fun v done => next v last rfl done
+    exact (ends yes).run rfl h held ⟨pc, regs⟩ fun v done => next v last rfl done
   · rw [ite_eq_right (mt truth.mpr yes)] at pc
     simp only [yes, Bool.false_eq_true, ↓reduceIte] at next
     obtain ⟨pcU, g, m1⟩ := t
@@ -237,7 +238,8 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
     (runs : Runnable .base flags ctx need code (stackItems rows)) (few : rows.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
-      (stackItems rows) = .ok stack → RedeemEnds p H lib S base start R code stack last rest)
+      (stackItems rows) = .ok stack → topTrue stack = true →
+      RedeemEnds p H lib S base start R code stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (redeemWith last flags ctx code (stackItems rows)))
         (spendStatus (redeemWith last flags ctx code (stackItems rows))) v →

@@ -23,7 +23,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript)
+open BtcLean.Impl.ISA.Spend (ItemsFit SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter hiding Linked
 open BtcLean.Impl.ISA.X86.ScriptHash (VerifyCall VerifySpend)
@@ -106,12 +106,12 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
     (Spend.keyHashScript_simple size) (items := R.items.reverse) (by rw [two]; decide) 0
 
 /-- If the last witness item has the committed hash, it is a script of at most
-10000 bytes that EvalScript runs like the reference on the other items. It
-needs at most `need` storage requests. -/
+10000 bytes. EvalScript runs it like the reference on the other items, unless
+one of them is too long, and needs at most `need` storage requests. -/
 def ScriptRuns (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
     (program : List UInt8) (need : Nat) : Prop :=
   ∀ init code, witness = init ++ [code] → Sha256.sha256 code = program →
-    code.length ≤ 10000 ∧ Runnable .witnessV0 flags ctx need code init.reverse
+    code.length ≤ 10000 ∧ (ItemsFit init → Runnable .witnessV0 flags ctx need code init.reverse)
 
 /-- Simple scripts are such scripts. -/
 theorem ScriptRuns.simple (known : ∀ code, witness.getLast? = some code →
@@ -119,7 +119,7 @@ theorem ScriptRuns.simple (known : ∀ code, witness.getLast? = some code →
     ScriptRuns flags ctx witness program (23 * n) := by
   rintro init code rfl same
   obtain ⟨short, simple⟩ := known code (by simp) same
-  exact ⟨short, runnable_simple simple⟩
+  exact ⟨short, fun _ => runnable_simple simple⟩
 
 /-- P2WSH. VerifyWitnessProgram has the verdict of the reference rule for
 every witness whose script has only opcodes with a proof. Only a script with
@@ -143,9 +143,10 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
   rw [List.reverse_reverse] at runs
   have total := congrArg List.length items
   rw [List.length_append, List.length_reverse, List.length_singleton] at total
-  refine ⟨short, ?_⟩
+  refine ⟨short, fun fit => ?_⟩
   rw [eq, flags', checker, main.flagsArg]
-  exact runs.runs (checker := R.checker) services (spend.eval main) (by omega)
+  exact (runs fun item mem => fit item (List.mem_reverse.mp mem)).runs (checker := R.checker)
+    services (spend.eval main) (by omega)
 
 /-- A program of another size is an error. -/
 theorem runs_wrongSize (spend : WitnessSpend p H S base R table tx cache src rows ctx)

@@ -50,7 +50,7 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
-  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code
+  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
   /-- The constant for the length of a vector. -/
   third : StaticWord p H S base thirdAt 8 third
   /-- The constant for the distance between two headers. -/
@@ -182,7 +182,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small
+      fits := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := world.third
       span := world.span
       most := world.most } rfl rfl rfl rfl same

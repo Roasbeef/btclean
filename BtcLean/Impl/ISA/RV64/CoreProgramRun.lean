@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreWitness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (itemsRule)
+open BtcLean.Impl.ISA.Spend (ItemsFit itemsRule)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (ScriptError)
@@ -79,9 +79,10 @@ private theorem ranges_eq {g : Nat → Word} : ∀ r ∈
 
 /-- The call with the state of VerifyWitnessProgram around it. -/
 theorem runWitness (world : ProgramSetting p H lib S base start C)
-    (runs : EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (small : code.length ≤ 10000) (even : back.toNat % 2 = 0)
+    (small : code.length ≤ 32768) (even : back.toNat % 2 = 0)
     (script : HeapScript u.mem (C.sp + 152#64) data cap code)
     (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
       u.mem C.cells (scriptBlocks data cap))

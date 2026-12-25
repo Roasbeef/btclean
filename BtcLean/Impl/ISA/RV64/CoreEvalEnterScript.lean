@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalPopCode
   Checked claims:
   * Both forms of script storage give the same local variables.
   * A script of at most 10000 bytes passes the size check.
+  * A longer script leads to the release of the payload with the status for
+    the script size.
   * Outside the frame only the status and the execution data change.
 -/
 
@@ -31,11 +33,11 @@ variable {p : Permissions} {m : Memory} {sp err v script data exec flags stop : 
   {r : Nat → Word} {n : Nat}
 
 /-- The length behind a pointer is stored with an offset of 29. -/
-private theorem lengthWord (small : n ≤ 10000) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem lengthWord (fits : n + 29 < 2 ^ 31) : BitVec.signExtend 64 (BitVec.truncate 32
     (word (n + 29) + 18446744073709551587#64)) = word n := by
-  have bound : word n < 10001#64 := by
+  have bound : word n < 2147483619#64 := by
     rw [BitVec.lt_def, X86.Counts.value (by omega)]
-    change n < 10001
+    change n < 2147483619
     omega
   rw [← X86.Counts.add]
   generalize word n = x at bound ⊢
@@ -44,10 +46,10 @@ private theorem lengthWord (small : n ≤ 10000) : BitVec.signExtend 64 (BitVec.
   bv_decide
 
 /-- A short length has no high half. -/
-private theorem shifted (small : n ≤ 10000) : word n <<< 32 >>> 32 = word n := by
-  have bound : word n < 10001#64 := by
+private theorem shifted (small : n ≤ 28) : word n <<< 32 >>> 32 = word n := by
+  have bound : word n < 29#64 := by
     rw [BitVec.lt_def, X86.Counts.value (by omega)]
-    change n < 10001
+    change n < 29
     omega
   generalize word n = x at bound ⊢
   bv_decide
@@ -60,11 +62,11 @@ found. -/
 theorem enterScript (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
     (zero : r 10 = 0) (version : readLE m (sp + 188#64) 4 = v) (old : v = 0 ∨ v = 1)
     (obj : r 18 = script) (read : Span p.readable script 32) (even : script.toNat % 8 = 0)
-    (object : Core.Storage m script data n) (small : n ≤ 10000) :
+    (object : Core.Storage m script data n) (fits : n + 29 < 2 ^ 31) :
     CheckedArrives p ⟨evalEntry + 232, r, m⟩ (fun t =>
       t.pc = evalEntry + 284 ∧ (∀ j ∈ enterKept, t.regs j = r j) ∧ t.regs 21 = v ∧
       t.regs 22 = v ∧ t.regs 27 = data + word n ∧
-      (∃ size ≤ 10029, t.regs 15 = word size) ∧
+      (∃ size < 2 ^ 31, (size ≤ 10029 ↔ n ≤ 10000) ∧ t.regs 15 = word size) ∧
       t.mem = storeLE 8 m (sp + 48#64) data) := by
   have whole := linked
   have ex := (linked.piece .start).2
@@ -85,17 +87,17 @@ theorem enterScript (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top :
     have sign := X86.Counts.signed (n := n) (by omega)
     have value : (word n).toNat = n := X86.Counts.value (by omega)
     rv_steps 4 code ex2 room [top, version, same, pass, obj, size, sign, value, inline,
-      shifted small] 48
+      shifted inline] 48
     exact ⟨_, .refl, by dsimp only; decide, by simp [enterKept, put_apply], rfl, rfl, rfl,
-      ⟨n, by omega, rfl⟩, rfl⟩
+      ⟨n, by omega, by omega, rfl⟩, rfl⟩
   · replace size : readLE m (script + 28#64) 4 = word (n + 29) := size
     have sign := X86.Counts.signed (n := n + 29) (by omega)
     have value : (word (n + 29)).toNat = n + 29 := X86.Counts.value (by omega)
     have wide : decide (n + 29 ≤ 28) = false := by simp
     rv_steps 4 code ex2 room [top, version, same, pass, obj, size, sign, value, wide, ptr,
-      lengthWord small] 48
+      lengthWord fits] 48
     exact ⟨_, .refl, by dsimp only; decide, by simp [enterKept, put_apply], rfl, rfl, rfl,
-      ⟨n + 29, by omega, rfl⟩, rfl⟩
+      ⟨n + 29, by omega, by omega, rfl⟩, rfl⟩
 
 /-- The local variables that describe the script and the two empty vectors. -/
 def scriptCells (data : Word) : List (Word × Nat × Word) :=
@@ -165,5 +167,64 @@ theorem enterStatus {size : Nat} (linked : Linked p m) (room : Room p 65776 1744
   · simp only [Cells, scriptCells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
       implies_true, and_true]
     rv_norm [StackReads.beyondTop errAway, StackReads.beyond execAway, and_self]
+
+/-- The local variables are cleared. -/
+private theorem enterCleared (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r 2 = sp)
+    (first : readLE m (sp + 48#64) 8 = data) :
+    CheckedArrives p ⟨evalEntry + 284, r, m⟩ (fun t =>
+      t.pc = evalEntry + 302 ∧ (∀ i ∈ [2, 3, 4, 15, 19, 22], t.regs i = r i) ∧ t.regs 14 = 1 ∧
+      Changes ((err, 4) :: (exec, j) :: spots sp scriptSlots) m t.mem ∧
+      readLE t.mem (sp + 312#64) 8 = 0 ∧ readLE t.mem (sp + 328#64) 8 = 0) := by
+  have ex := (linked.piece .loop).2
+  replace linked := (linked.piece .loop).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 284 = Piece.loop.base + 48 by decide]
+  rv_steps 8 linked ex room [top, first] 66
+  refine ⟨_, .refl, by dsimp only; decide, by simp [put_apply], rfl, ?_,
+    by rv_norm [and_self], by rv_norm [and_self]⟩
+  refine slotStore (slotStore (slotStore (slotStore ?_ _ (by decide)) _ (by decide)) _
+    (by decide)) _ (by decide)
+  exact slotStore (slotStore (slotStore .refl _ (by decide)) _ (by decide)) _ (by decide)
+
+/-- A script that is too long gets its status. The loop does not start. -/
+theorem enterTooLong {size : Nat} (linked : Linked p m) (room : Room p 65776 1744 0 sp)
+    (top : r 2 = sp) (errAt : r 19 = err) (some : err ≠ 0) (version : r 22 = v)
+    (old : v = 0 ∨ v = 1) (length : r 15 = word size) (long : 10029 < size)
+    (fits : size < 2 ^ 31) (first : readLE m (sp + 48#64) 8 = data)
+    (errWrite : DataAccess p.writable err 4)
+    (errAway : DisjointRead err 4 (sp - BitVec.ofNat 64 65776) 67520) :
+    CheckedArrives p ⟨evalEntry + 284, r, m⟩ (fun t =>
+      t.pc = evalEntry + 590 ∧ (∀ i ∈ [2, 3, 4], t.regs i = r i) ∧ t.regs 8 = 0 ∧
+      Changes ((err, 4) :: (exec, j) :: spots sp scriptSlots) m t.mem ∧
+      readLE t.mem (sp + 312#64) 8 = 0 ∧ readLE t.mem (sp + 328#64) 8 = 0 ∧
+      readLE t.mem err 4 = 4) := by
+  obtain ⟨t, path, pc, kept, one, keep, start, stop⟩ :=
+    enterCleared (err := err) (exec := exec) (j := j) linked room top first
+  replace linked := linked.trace path
+  replace errAt := (kept 19 (by simp)).trans errAt
+  replace version := (kept 22 (by simp)).trans version
+  replace length := (kept 15 (by simp)).trans length
+  obtain ⟨pcT, q, heap⟩ := t
+  dsimp only at *
+  subst pc
+  refine (fun ⟨t, path', done⟩ => ⟨t, path.trans path', done⟩ :
+    CheckedArrives p ⟨evalEntry + 302, q, heap⟩ _ → _) ?_
+  have ex := (linked.piece .loop).2
+  replace linked := (linked.piece .loop).1
+  simp only [Piece.image] at linked ex
+  have null : (err == 0#64) = false := by simpa using some
+  have pass : decide (v.toNat ≤ 1) = true := by
+    rcases old with rfl | rfl <;> decide
+  have value : (word size).toNat = size := X86.Counts.value (by omega)
+  have over : decide (10029 < size) = true := decide_eq_true long
+  rw [show evalEntry + 302 = Piece.loop.base + 66 by decide]
+  rv_steps 5 linked ex room [errAt, one, null, version, pass, length, value, over] 850 1060
+  rv_steps 1 linked ex room [] 354
+  exact ⟨_, .refl, by dsimp only; decide,
+    by simp [put_apply, kept 2 (by simp), kept 3 (by simp), kept 4 (by simp)], rfl,
+    errStore (errStore keep),
+    by rv_norm [StackReads.beyondTop errAway, start],
+    by rv_norm [StackReads.beyondTop errAway, stop],
+    by rw [X86.StackReads.four]; decide⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

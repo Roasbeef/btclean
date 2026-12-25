@@ -129,7 +129,8 @@ theorem witnessEnds (fixed : VerifyFixed p H lib S base start fs R)
 private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
     (h : HeldStage H S base start R mine (k + need) u.mem dst code.length out cap rows out' cap'
       rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
-    (ends : RedeemEnds p H lib S base start fs R code (stackItems rows) last need)
+    (ends : topTrue (stackItems rows) = true →
+      RedeemEnds p H lib S base start fs R code (stackItems rows) last need)
     (site : RunSite fs R (verifyEntry + 2672) u) (r13 : u.regs 13 = out)
     (r3 : u.regs 3 = out + word (24 * rows.length)) (r14 : u.regs 14 = out')
     (next : ∀ v res, res = (if topTrue (stackItems rows) then last else .error .evalFalse) →
@@ -153,7 +154,7 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
   by_cases yes : topTrue (stackItems rows) = true
   · rw [ite_eq_left (truth.mp yes)] at pcT
     simp only [yes, ↓reduceIte] at next
-    exact ends.run rfl (same.symm ▸ h) (same.symm ▸ held)
+    exact (ends yes).run rfl (same.symm ▸ h) (same.symm ▸ held)
       ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans r4, (reg 5 (by decide)).trans r5,
         (reg 15 (by decide)).trans r15⟩, lowByte_eq (reg 12 (by decide)) r12⟩
       ((reg 13 (by decide)).trans r13) ((reg 3 (by decide)).trans r3)
@@ -187,7 +188,8 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
     (runs : Runnable .base flags ctx cost code (stackItems rows)) (few : rows.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
-      (stackItems rows) = .ok stack → RedeemEnds p H lib S base start fs R code stack last need)
+      (stackItems rows) = .ok stack → topTrue stack = true →
+      RedeemEnds p H lib S base start fs R code stack last need)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemWith last flags ctx code (stackItems rows)))
         (spendStatus (redeemWith last flags ctx code (stackItems rows))) v →
@@ -265,6 +267,6 @@ theorem runRedeem (services : Services p H lib S base encode pair)
         (spendStatus (redeemRule flags ctx R.items code (stackItems rows))) v →
       Served p lib post v) : Served p lib post u :=
   runRedeemWith (need := 0) services fixed spend h held site r14 runs few
-    (fun stack _ => witnessEnds fixed spend none stack) next
+    (fun stack _ _ => witnessEnds fixed spend none stack) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

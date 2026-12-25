@@ -12,7 +12,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus hashRule hashWith)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue hashRule hashWith)
 open CoreSpend hiding Linked
 open CoreEval
 open BtcLean.Script (SpendContext SpendError verifyLegacyStacks)
@@ -45,7 +45,8 @@ theorem runHashWith (services : Services p H lib S base encode pair)
     (runs : Script.isPushOnly R.sigCode = true →
       Runnable .base flags ctx need row.bytes (stackItems init)) (few : init.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
-      (stackItems init) = .ok stack → RedeemEnds p H lib S base start R row.bytes stack last rest)
+      (stackItems init) = .ok stack → topTrue stack = true →
+      RedeemEnds p H lib S base start R row.bytes stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
         (spendValue (hashWith last flags ctx R.sigCode row.bytes (stackItems init)))
         (spendStatus (hashWith last flags ctx R.sigCode row.bytes (stackItems init))) v →
@@ -76,6 +77,6 @@ theorem runHash (services : Services p H lib S base encode pair)
         (spendStatus (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init))) v →
       Served p lib post v) : Served p lib post u :=
   runHashWith (rest := 0) services fixed spend h site runs few
-    (fun stack _ => witnessEnds fixed spend none stack) next
+    (fun stack _ _ => witnessEnds fixed spend none stack) next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

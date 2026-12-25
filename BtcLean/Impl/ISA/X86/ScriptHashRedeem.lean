@@ -35,7 +35,7 @@ theorem runHashWith (services : Services p H lib S base encode pair)
     (runs : Script.isPushOnly R.sigCode = true →
       Runnable .base flags ctx cost row.bytes (stackItems init)) (few : init.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 row.bytes
-      (stackItems init) = .ok stack →
+      (stackItems init) = .ok stack → topTrue stack = true →
       RedeemEnds p H lib S base start fs R row.bytes stack last need)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (hashWith last flags ctx R.sigCode row.bytes (stackItems init)))
@@ -75,6 +75,6 @@ theorem runHash (services : Services p H lib S base encode pair)
         (spendStatus (hashRule flags ctx R.items R.sigCode row.bytes (stackItems init))) v →
       Served p lib post v) : Served p lib post u :=
   runHashWith (need := 0) services fixed spend h site runs few
-    (fun stack _ => witnessEnds fixed spend none stack) next
+    (fun stack _ _ => witnessEnds fixed spend none stack) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

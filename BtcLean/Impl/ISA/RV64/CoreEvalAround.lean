@@ -12,9 +12,10 @@ import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 namespace BtcLean.Impl.ISA.RV64.CoreEval
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Core
+open CoreSpend
 open BtcLean.Script (Context SpendContext)
 open BtcLean.Secp256k1 (Point)
-open CoreSpend
 
 /-- The facts that hold during the whole call and do not mention its local
 variables. The reference context `c` describes the same call. -/

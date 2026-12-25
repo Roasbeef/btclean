@@ -12,7 +12,9 @@ import BtcLean.Impl.ISA.RV64.CoreEvalEntry
   an empty payload, no counted opcode and the caller's script stack.
 
   Checked claims:
-  * `EvalEntry.opens`: every call finds its script and stores its arguments.
+  * `EvalEntry.stores`: every call stores its arguments and finds its script.
+  * `EvalEntry.opens`: a script that is not too long reaches the test for an
+    empty script.
   * `EvalEntry.reaches`: a call with a nonempty script reaches the top of the
     loop with the first state of the reference.
   * The prologue changes only its frame, the status and the execution data.
@@ -54,7 +56,7 @@ theorem entryParts (fit : ∀ o ∈ os, o.1.toNat + o.2 ≤ 1744) :
 
 /-- These ranges lie on the shared stack. -/
 theorem EvalEntry.ranges (entry : EvalEntry p H S base E exec out cap rows mine k u)
-    (fixed : EvalFixed p H lib S base m cell E) : ∀ r ∈ entryRanges E exec, Part r S := by
+    (fixed : EvalCaller p H lib S base m cell E) : ∀ r ∈ entryRanges E exec, Part r S := by
   simp only [entryRanges, spots, List.map_cons, List.map_nil, List.forall_mem_cons,
     List.not_mem_nil, false_imp_iff, implies_true, and_true]
   exact ⟨fixed.errInside, entry.execInside,
@@ -62,7 +64,7 @@ theorem EvalEntry.ranges (entry : EvalEntry p H S base E exec out cap rows mine 
 
 /-- The prologue keeps the script stack and the storage. -/
 theorem EvalEntry.holds (entry : EvalEntry p H S base E exec out cap rows mine k u)
-    (fixed : EvalFixed p H lib S base u.mem cell E)
+    (fixed : EvalCaller p H lib S base u.mem cell E)
     (keep : Changes (entryRanges E exec) u.mem heap) :
     StackVector heap E.vec out cap rows ∧
       HeapWork H S base heap (stackBlocks out cap rows ++ mine) k ∧
@@ -113,11 +115,14 @@ def Opened (E : EvalCall) (r : Nat → Word) : Prop :=
   r 2 = E.sp ∧ r 3 = E.g 3 ∧ r 4 = E.g 4 ∧ r 9 = E.vec ∧ r 18 = E.script ∧ r 19 = E.err ∧
     r 21 = E.version ∧ r 22 = E.version ∧ r 27 = E.data + word E.code.length
 
-/-- The prologue finds the script and stores all arguments. -/
-theorem EvalEntry.opens (entry : EvalEntry p H S base E exec out cap rows mine k u)
-    (fixed : EvalFixed p H lib S base u.mem cell E) (services : Services p H lib S base encode pair)
-    (next : ∀ t, t.pc = evalEntry + 1122 → Opened E t.regs → t.regs 15 = E.data →
-      Changes (entryRanges E exec) u.mem t.mem → Cells t.mem E.sp (openCells E u.regs) →
+/-- The prologue stores all arguments and finds the script. -/
+theorem EvalEntry.stores (entry : EvalEntry p H S base E exec out cap rows mine k u)
+    (fixed : EvalCaller p H lib S base u.mem cell E)
+    (services : Services p H lib S base encode pair)
+    (next : ∀ (t : State) (size : Nat), t.pc = evalEntry + 284 → Opened E t.regs →
+      t.regs 15 = word size → size < 2 ^ 31 → (size ≤ 10029 ↔ E.code.length ≤ 10000) →
+      Changes (entryRanges E exec) u.mem t.mem →
+      Cells t.mem E.sp (openedCells u.regs E.guard ++ [(48#64, 8, E.data)]) →
       Served p lib post t) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
   have work (heap : Memory) (keep : Changes (entryRanges E exec) u.mem heap) :=
@@ -190,10 +195,10 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base E exec out cap rows mine k
   obtain ⟨pcT, r, m⟩ := v4
   dsimp only at *
   subst pcV4
-  obtain ⟨t5, path5, pc5, kept5, r21, r22, r27, ⟨size, small, r15⟩, same5⟩ :=
+  obtain ⟨t5, path5, pc5, kept5, r21, r22, r27, ⟨size, bound, limit, r15⟩, same5⟩ :=
     enterScript (code _ total1) room r2 zero4
       (hit 188#64 4 _ cells1 (by simp [openedCells])) version (r18.trans entry.scriptArg)
-      fixed.objectRead fixed.objectEven (objectKept fixed.object total1 clear) fixed.small
+      fixed.objectRead fixed.objectEven (objectKept fixed.object total1 clear) fixed.fits
   have keep5 : Changes (spots E.sp [(48#64, 8)]) m t5.mem := by
     rw [same5]
     exact storeLE_changes.mono (by simp [spots])
@@ -202,44 +207,69 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base E exec out cap rows mine k
     Cells.append (cells1.changes keep5 (spots_apart (by
       simp only [openedCells, cellSlots, List.map_cons, List.map_nil]
       decide))) (List.forall_mem_singleton.mpr (by rw [same5, X86.StackReads.eight]))
-  refine .code path5 ?_
-  -- the status and the execution data
-  obtain ⟨pcT, r5, m5⟩ := t5
-  dsimp only at *
-  subst pc5
-  have same (j : Nat) (mem : j ∈ enterKept) : r5 j = r j := kept5 j mem
-  have errArg : r5 19 = E.err := (same 19 (by simp [enterKept])).trans (r19.trans entry.errArg)
-  obtain ⟨t6, path6, pc6, kept6, data6, keep6, cells6⟩ :=
-    enterStatus (code _ total5) room ((same 2 (by simp [enterKept])).trans r2) errArg fixed.errSome
-      r22 version r15 small (hit 48#64 8 E.data cells5 (by simp))
-      (hit 80#64 8 exec cells5 (by simp [openedCells, entry.execArg]))
-      (hit 56#64 8 E.flags cells5 (by simp [openedCells, entry.flagsArg])) entry.plain
-      ⟨fixed.errEven, span_part fixed.ses.write fixed.errInside fixed.ses.gap⟩
-      (span_part fixed.ses.write entry.execInside fixed.ses.gap) entry.execEven
-      fixed.errApart.symm.reads entry.execApart.symm.reads
-  have total6 := total5.trans (keep6.parts (List.forall_mem_cons.mpr
-    ⟨⟨_, by simp [entryRanges], .refl⟩, List.forall_mem_cons.mpr
-      ⟨⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩, entryParts (by decide)⟩⟩))
-  have fit : ∀ o ∈ cellSlots (openedCells u.regs E.guard ++ [(48#64, 8, E.data)]),
+  have same (j : Nat) (mem : j ∈ enterKept) : t5.regs j = r j := kept5 j mem
+  have g3 := entry.saved 3 (by simp [CoreSha.saved])
+  have g4 := entry.saved 4 (by simp [CoreSha.saved])
+  exact .code path5 (next t5 size pc5
+    ⟨(same 2 (by simp [enterKept])).trans r2, (same 3 (by simp [enterKept])).trans (r3.trans g3),
+      (same 4 (by simp [enterKept])).trans (r4.trans g4),
+      (same 9 (by simp [enterKept])).trans (r9.trans entry.vecArg),
+      (same 18 (by simp [enterKept])).trans (r18.trans entry.scriptArg),
+      (same 19 (by simp [enterKept])).trans (r19.trans entry.errArg),
+      r21.trans entry.versionArg, r22.trans entry.versionArg, r27⟩ r15 bound limit total5 cells5)
+
+/-- The status and the execution data are among the ranges of the prologue. -/
+theorem statusParts : ∀ r ∈ (E.err, 4) :: (exec, 40) :: spots E.sp scriptSlots,
+    ∃ q ∈ entryRanges E exec, Part r q :=
+  List.forall_mem_cons.mpr ⟨⟨_, by simp [entryRanges], .refl⟩, List.forall_mem_cons.mpr
+    ⟨⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩, entryParts (by decide)⟩⟩
+
+/-- These stores do not touch the arguments. -/
+theorem EvalEntry.statusAway (entry : EvalEntry p H S base E exec out cap rows mine k u)
+    (fixed : EvalCaller p H lib S base m cell E) {r : Nat → Word} :
+    ∀ a ∈ (E.err, 4) :: (exec, 40) :: spots E.sp scriptSlots,
+      ∀ q ∈ spots E.sp (cellSlots (openedCells r E.guard ++ [(48#64, 8, E.data)])),
+        Apart a q := by
+  have fit : ∀ o ∈ cellSlots (openedCells r E.guard ++ [(48#64, 8, E.data)]),
       (o.1 + 65776#64).toNat + o.2 ≤ 67520 := by
     simp only [openedCells, cellSlots, List.map_append, List.map_cons, List.map_nil]
     decide
-  have cells : Cells t6.mem E.sp (openCells E u.regs) := by
-    refine Cells.append (cells5.changes keep6 (List.forall_mem_cons.mpr
-      ⟨fun q mem => (fixed.errApart.mono (E.slots fit q mem)).symm, List.forall_mem_cons.mpr
-        ⟨fun q mem => (entry.execApart.mono (E.slots fit q mem)).symm, spots_apart ?_⟩⟩)) cells6
-    simp only [openedCells, cellSlots, List.map_append, List.map_cons, List.map_nil]
-    decide
-  refine .code path6 (next t6 pc6 ?_ data6 total6 cells)
-  have g3 := entry.saved 3 (by simp [CoreSha.saved])
-  have g4 := entry.saved 4 (by simp [CoreSha.saved])
-  exact ⟨(kept6 2 (by simp)).trans ((same 2 (by simp [enterKept])).trans r2),
-    (kept6 3 (by simp)).trans ((same 3 (by simp [enterKept])).trans (r3.trans g3)),
-    (kept6 4 (by simp)).trans ((same 4 (by simp [enterKept])).trans (r4.trans g4)),
-    (kept6 9 (by simp)).trans ((same 9 (by simp [enterKept])).trans (r9.trans entry.vecArg)),
-    (kept6 18 (by simp)).trans ((same 18 (by simp [enterKept])).trans (r18.trans entry.scriptArg)),
-    (kept6 19 (by simp)).trans errArg, (kept6 21 (by simp)).trans (r21.trans entry.versionArg),
-    (kept6 22 (by simp)).trans (r22.trans entry.versionArg), (kept6 27 (by simp)).trans r27⟩
+  refine List.forall_mem_cons.mpr
+    ⟨fun q mem => (fixed.errApart.mono (E.slots fit q mem)).symm, List.forall_mem_cons.mpr
+      ⟨fun q mem => (entry.execApart.mono (E.slots fit q mem)).symm, spots_apart ?_⟩⟩
+  simp only [openedCells, cellSlots, List.map_append, List.map_cons, List.map_nil]
+  decide
+
+/-- The prologue sets all variables for a script that is not too long. -/
+theorem EvalEntry.opens (entry : EvalEntry p H S base E exec out cap rows mine k u)
+    (fixed : EvalFixed p H lib S base u.mem cell E) (services : Services p H lib S base encode pair)
+    (next : ∀ t, t.pc = evalEntry + 1122 → Opened E t.regs → t.regs 15 = E.data →
+      Changes (entryRanges E exec) u.mem t.mem → Cells t.mem E.sp (openCells E u.regs) →
+      Served p lib post t) : Served p lib post u := by
+  refine entry.stores fixed.toEvalCaller services
+    fun t size pc regs r15 _ limit total cells => ?_
+  have hit (o : Word) (i : Nat) (v : Word) (mem : (o, i, v) ∈
+      openedCells u.regs E.guard ++ [(48#64, 8, E.data)]) : readLE t.mem (E.sp + o) i = v :=
+    cells _ mem
+  have linked := fixed.linked.work fixed.ses (entry.holds fixed.toEvalCaller total).2.1
+  obtain ⟨r2, r3, r4, r9, r18, r19, r21, r22, r27⟩ := regs
+  obtain ⟨pcT, r, m⟩ := t
+  dsimp only at *
+  subst pc
+  obtain ⟨t6, path6, pc6, kept6, data6, keep6, cells6⟩ :=
+    enterStatus linked (fixed.frame.room fixed.ses) r2 r19 fixed.errSome r22 entry.old r15
+      (limit.mpr fixed.small) (hit 48#64 8 E.data (by simp))
+      (hit 80#64 8 exec (by simp [openedCells, entry.execArg]))
+      (hit 56#64 8 E.flags (by simp [openedCells, entry.flagsArg])) entry.plain
+      ⟨fixed.errEven, span_part fixed.ses.write fixed.errInside fixed.ses.gap⟩
+      (span_part fixed.ses.write entry.execInside fixed.ses.gap) entry.execEven
+      fixed.errApart.symm.reads entry.execApart.symm.reads
+  exact .code path6 (next t6 pc6
+    ⟨(kept6 2 (by simp)).trans r2, (kept6 3 (by simp)).trans r3, (kept6 4 (by simp)).trans r4,
+      (kept6 9 (by simp)).trans r9, (kept6 18 (by simp)).trans r18, (kept6 19 (by simp)).trans r19,
+      (kept6 21 (by simp)).trans r21, (kept6 22 (by simp)).trans r22,
+      (kept6 27 (by simp)).trans r27⟩ data6 (total.trans (keep6.parts statusParts))
+    (Cells.append (cells.changes keep6 (entry.statusAway fixed.toEvalCaller)) cells6))
 
 /-- The blocks after the prologue. There is no payload and no alternative
 stack. -/
@@ -255,7 +285,7 @@ private theorem EvalEntry.between (entry : EvalEntry p H S base E exec out cap r
       (entryLayout out cap rows) := by
   have hit (o : Word) (i : Nat) (v : Word) (mem : (o, i, v) ∈ openCells E u.regs ++
       localCells E.sp) : readLE heap (E.sp + o) i = v := cells _ mem
-  obtain ⟨stack, work, trail⟩ := entry.holds fixed keep
+  obtain ⟨stack, work, trail⟩ := entry.holds fixed.toEvalCaller keep
   refine ⟨⟨?_, hit 72#64 8 0 (by simp [localCells]),
     .none (hit _ _ _ (by simp [openCells, scriptCells])) ?_ ?_, stack, entry.even, entry.short,
     by simpa [stageBlocks, scriptBlocks, stackBlocks, rowBlocks, Layout.altBlocks, entryLayout]
@@ -310,8 +340,8 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base E exec out cap rows mine
   dsimp only at *
   subst pc
   obtain ⟨t1, path, pc1, kept, r23, r24, keep, more⟩ := enterLocals
-    (fixed.linked.work fixed.ses (entry.holds fixed total).2.1) (fixed.frame.room fixed.ses) r2 r15
-    r27 before
+    (fixed.linked.work fixed.ses (entry.holds fixed.toEvalCaller total).2.1)
+    (fixed.frame.room fixed.ses) r2 r15 r27 before
   replace total := total.trans (keep.parts (entryParts (E := E) (exec := exec) (by decide)))
   replace cells := Cells.append (cells.changes keep (spots_apart (by
     simp only [openCells, openedCells, scriptCells, cellSlots, List.map_append, List.map_cons,
