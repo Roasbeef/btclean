@@ -29,5 +29,7 @@ structure Kind (C : ProgramCall) (src : Word) (n : Nat) (v : State) : Prop where
   status : v.regs 13 = C.err
   /-- The items. -/
   items : v.regs 14 = src
+  /-- The low byte of R15 is the argument for P2SH, which is false. -/
+  bare : (v.regs 15).truncate 8 = 0#8
 
 end BtcLean.Impl.ISA.X86.CoreTaproot

@@ -29,6 +29,7 @@ private def annexRaw := isa_region coreAMD64VerifyWitnessProgram 1926 174
 private def sizeRaw := isa_region coreAMD64VerifyWitnessProgram 1402 79
 private def commitRaw := isa_region coreAMD64VerifyWitnessProgram 1597 329
 private def leafRaw := isa_region coreAMD64VerifyWitnessProgram 2105 72
+private def acceptRaw := isa_region coreAMD64VerifyWitnessProgram 1568 22
 
 /-- The test for version 1. -/
 def routeCode := routeRaw.val
@@ -57,6 +58,9 @@ def commitCode := commitRaw.val
 /-- The choice by the leaf version. -/
 def leafCode := leafRaw.val
 
+/-- The success of a leaf with an unknown version. -/
+def acceptCode := acceptRaw.val
+
 /-- The Taproot parts of VerifyWitnessProgram. -/
 inductive Piece where
   /-- The test for version 1. -/
@@ -77,6 +81,8 @@ inductive Piece where
   | commit
   /-- The choice by the leaf version. -/
   | leaf
+  /-- The success of a leaf with an unknown version. -/
+  | accept
 
 /-- The offset of the part. -/
 def Piece.offset : Piece → Nat
@@ -89,6 +95,7 @@ def Piece.offset : Piece → Nat
   | .size => 1402
   | .commit => 1597
   | .leaf => 2105
+  | .accept => 1568
 
 /-- The linked address of the part. -/
 def Piece.base (k : Piece) : Word := programEntry + BitVec.ofNat 64 k.offset
@@ -104,6 +111,7 @@ def Piece.image : Piece → Array (BitVec 8)
   | .size => sizeCode
   | .commit => commitCode
   | .leaf => leafCode
+  | .accept => acceptCode
 
 /-- Each part is a slice of the function. -/
 private theorem Piece.slice (k : Piece) :
@@ -119,6 +127,7 @@ private theorem Piece.slice (k : Piece) :
   · exact ⟨_, by decide +kernel, sizeRaw.property⟩
   · exact ⟨_, by decide +kernel, commitRaw.property⟩
   · exact ⟨_, by decide +kernel, leafRaw.property⟩
+  · exact ⟨_, by decide +kernel, acceptRaw.property⟩
 
 variable {p : Permissions} {m : Memory}
 

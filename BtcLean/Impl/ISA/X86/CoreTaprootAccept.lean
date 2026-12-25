@@ -26,7 +26,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k : Nat} {rows : List StackRow} {u : State} {post : State → Prop}
 
 /-- The status is zero and the result is true. -/
-theorem acceptCode (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
+theorem acceptBlock (linked : Linked p m) (room : StackRoom p 67808 744 0 sp)
     (frame : r 5 = sp + 720#64) (status : r 9 = err) (some : err ≠ 0)
     (write : UserSpan p.writable err 4) :
     CheckedArrives p ⟨programEntry + 449, r, f, m, fs⟩ (fun t =>
@@ -56,7 +56,7 @@ theorem programAccept (world : ProgramSetting p H lib S base start fs C)
   obtain ⟨pc, tls, df, top, frame⟩ := site
   dsimp only at *
   subst pc tls
-  obtain ⟨-, t, path, pcT, tlsT, regs, memT⟩ := acceptCode (f := f) (fs := fsV) linked fixed.room
+  obtain ⟨-, t, path, pcT, tlsT, regs, memT⟩ := acceptBlock (f := f) (fs := fsV) linked fixed.room
     frame status world.errSome world.stored
   have keep : Changes ([(C.err, 4)] ++ spots C.sp [(56#64, 1)]) m t.mem := by
     rw [memT]

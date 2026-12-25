@@ -91,8 +91,9 @@ theorem begin (world : ProgramSetting p H lib S base u.mem fs C)
   obtain ⟨_, trail, -⟩ := h1.trail
   have input := world.program.now trail
   have cell (v : Word × Nat × Word) (mem : v ∈ startCells C rows.length) := h2.cells v mem
+  have low : (r' 15).truncate 8 = 0#8 := by rw [r15]; bv_decide
   obtain ⟨-, w, path, pcW, tlsW, regs, memW⟩ := kind (f := f') (fs := fsV) (flags := C.flags)
-    linked fixed.room frameT (r7.trans version) (by rw [r15]; bv_decide)
+    linked fixed.room frameT (r7.trans version) low
     (cell (56#64, 8, C.program) (by simp [startCells, ProgramCall.building])) input.read
     input.first (size ▸ input.last)
     (cell (52#64, 4, C.flags) (by simp [startCells, ProgramCall.building, ProgramCall.cells]))
@@ -103,7 +104,8 @@ theorem begin (world : ProgramSetting p H lib S base u.mem fs C)
     ⟨(regs 0 (by decide) (by decide)).trans r0,
       (regs 9 (by decide) (by decide)).trans (r9.trans err),
       (regs 13 (by decide) (by decide)).trans (r13.trans err),
-      (regs 14 (by decide) (by decide)).trans r14⟩ h2)
+      (regs 14 (by decide) (by decide)).trans r14,
+      (congrArg (·.truncate 8) (regs 15 (by decide) (by decide))).trans low⟩ h2)
 
 /-- A witness without items is an error. -/
 theorem emptyWitness (world : ProgramSetting p H lib S base start fs C)

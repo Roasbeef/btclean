@@ -20,5 +20,7 @@ structure Site (C : ProgramCall) (fs src pc : Word) (u : State) : Prop where
   status : u.regs 13 = C.err
   /-- The witness items. -/
   items : u.regs 14 = src
+  /-- The low byte of R15 is the argument for P2SH, which is false. -/
+  bare : (u.regs 15).truncate 8 = 0#8
 
 end BtcLean.Impl.ISA.X86.CoreTaproot
