@@ -235,14 +235,14 @@ theorem matchAsk (linked : Linked p m) (room : Room p 4096 96 0 sp)
       (by simp [Regs, put_apply]), by rv_spots⟩
 
 /-- The registers of the copy loop. -/
-def copyRegs (g : Nat → Word) (sp cell vec new : Word) (l : Nat) : List (Nat × Word) :=
+def fillRegs (g : Nat → Word) (sp cell vec new : Word) (l : Nat) : List (Nat × Word) :=
   matchRegs g sp cell vec ++ [(12, new + word l), (16, new), (20, new + word l)]
 
 /-- The block is there. -/
 theorem matchGranted (linked : Linked p m) (hold : Regs (askRegs g sp cell vec data l) r)
     (at_ : r 10 = new) (pos : 0 < l) (small : l ≤ 40) :
     CheckedArrives p ⟨programEntry + 248, r, m⟩ fun t => t.pc = programEntry + 264 ∧
-      Regs (copyRegs g sp cell vec new l) t.regs ∧ t.regs 14 = data + 2#64 ∧ t.regs 15 = new ∧
+      Regs (fillRegs g sp cell vec new l) t.regs ∧ t.regs 14 = data + 2#64 ∧ t.regs 15 = new ∧
       t.mem = m := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
@@ -264,18 +264,18 @@ theorem matchGranted (linked : Linked p m) (hold : Regs (askRegs g sp cell vec d
     (by simp [Regs, put_apply, BitVec.add_comm]), rfl, rfl, rfl⟩
 
 /-- One byte is copied. -/
-theorem matchByte (linked : Linked p m) (hold : Regs (copyRegs g sp cell vec new l) r)
+theorem matchByte (linked : Linked p m) (hold : Regs (fillRegs g sp cell vec new l) r)
     (from_ : r 14 = data + word i) (into : r 15 = new + word i) (small : l ≤ 40) (lt : i < l)
     (read : Span p.readable (data + word i) 1) (write : Span p.writable (new + word i) 1) :
     CheckedArrives p ⟨programEntry + 264, r, m⟩ fun t =>
       t.pc = (if i + 1 = l then programEntry + 280 else programEntry + 264) ∧
-      Regs (copyRegs g sp cell vec new l) t.regs ∧ t.regs 14 = data + word (i + 1) ∧
+      Regs (fillRegs g sp cell vec new l) t.regs ∧ t.regs 14 = data + word (i + 1) ∧
       t.regs 15 = new + word (i + 1) ∧
       t.mem = storeLE 1 m (new + word i) (readLE m (data + word i) 1) := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
   simp only [CoreEval.Code.base, CoreEval.Code.image] at linked ex
-  have r12 : r 12 = new + word l := hold (12, _) (by simp [copyRegs])
+  have r12 : r 12 = new + word l := hold (12, _) (by simp [fillRegs])
   have r0 : DataAccess p.readable (data + word i) 1 := ⟨Nat.mod_one _, read⟩
   have w0 : DataAccess p.writable (new + word i) 1 := ⟨Nat.mod_one _, write⟩
   have next (q : Word) : q + word i + 1#64 = q + word (i + 1) := by
@@ -293,7 +293,7 @@ theorem matchByte (linked : Linked p m) (hold : Regs (copyRegs g sp cell vec new
       rfl
   rv_steps 1 linked ex linked [from_, into, next, back]
   rv_steps 1 linked ex linked [r12, next, bne, test]
-  refine ⟨_, .refl, ?_, keepRegs hold (by simp [copyRegs, matchRegs, put_apply]), rfl, rfl, rfl⟩
+  refine ⟨_, .refl, ?_, keepRegs hold (by simp [fillRegs, matchRegs, put_apply]), rfl, rfl, rfl⟩
   by_cases last : i + 1 = l
   · simp [last]
   · simp [last, Ne.symm last]
@@ -305,15 +305,15 @@ private theorem byte_low (heap : Memory) (a : Word) :
   simp
 
 /-- All bytes are copied. -/
-theorem matchCopy (linked : Linked p m) (hold : Regs (copyRegs g sp cell vec new l) r)
+theorem matchCopy (linked : Linked p m) (hold : Regs (fillRegs g sp cell vec new l) r)
     (from_ : r 14 = data) (into : r 15 = new) (pos : 0 < l) (small : l ≤ 40)
     (read : Span p.readable data l) (write : Span p.writable new l)
     (apart : DisjointRead new l data l) :
     CheckedArrives p ⟨programEntry + 264, r, m⟩ fun t => t.pc = programEntry + 280 ∧
-      Regs (copyRegs g sp cell vec new l) t.regs ∧ ByteCopy m t.mem new data l l := by
+      Regs (fillRegs g sp cell vec new l) t.regs ∧ ByteCopy m t.mem new data l l := by
   suffices ∀ i ≤ l, ∃ t, CheckedTrace p ⟨programEntry + 264, r, m⟩ t ∧
       t.pc = (if i = l then programEntry + 280 else programEntry + 264) ∧
-      Regs (copyRegs g sp cell vec new l) t.regs ∧ ByteCopy m t.mem new data l i ∧
+      Regs (fillRegs g sp cell vec new l) t.regs ∧ ByteCopy m t.mem new data l i ∧
       t.regs 14 = data + word i ∧ t.regs 15 = new + word i by
     obtain ⟨t, path, pc, regs, copied, -⟩ := this l le_rfl
     rw [ite_eq_left rfl] at pc
@@ -342,19 +342,19 @@ def headerMemory (m : Memory) (vec new : Word) (l : Nat) : Memory :=
     (new + word l)
 
 /-- The empty vector takes the block. -/
-theorem matchStore (linked : Linked p m) (hold : Regs (copyRegs g sp cell vec new l) r)
+theorem matchStore (linked : Linked p m) (hold : Regs (fillRegs g sp cell vec new l) r)
     (even : vec.toNat % 8 = 0) (read : Span p.readable vec 24) (write : Span p.writable vec 24)
     (empty : readLE m vec 8 = 0) :
     CheckedArrives p ⟨programEntry + 280, r, m⟩ fun t => t.pc = programEntry + 104 ∧
-      t.regs 10 = 1 ∧ Regs (copyRegs g sp cell vec new l) t.regs ∧
+      t.regs 10 = 1 ∧ Regs (fillRegs g sp cell vec new l) t.regs ∧
       t.mem = headerMemory m vec new l := by
   have ex := (linked .witness).2
   replace linked := (linked .witness).1
   simp only [CoreEval.Code.base, CoreEval.Code.image] at linked ex
   have r9 := (matchRegs_all (headRegs hold)).2.2
-  have r12 : r 12 = new + word l := hold (12, _) (by simp [copyRegs])
-  have r16 : r 16 = new := hold (16, new) (by simp [copyRegs])
-  have r20 : r 20 = new + word l := hold (20, _) (by simp [copyRegs])
+  have r12 : r 12 = new + word l := hold (12, _) (by simp [fillRegs])
+  have r16 : r 16 = new := hold (16, new) (by simp [fillRegs])
+  have r20 : r 20 = new + word l := hold (20, _) (by simp [fillRegs])
   have l0 := first_access read even 8 (by decide) (by decide)
   have l16 := field_access read even 16#64 8 (by decide) (by decide)
   have s0 := first_access write even 8 (by decide) (by decide)
@@ -363,6 +363,6 @@ theorem matchStore (linked : Linked p m) (hold : Regs (copyRegs g sp cell vec ne
   rv_steps 4 linked ex linked [r9, r12, r16, r20, empty]
   rv_steps 1 linked ex linked [] 104
   exact ⟨_, .refl, by dsimp only; decide, rfl,
-    keepRegs hold (by simp [copyRegs, matchRegs, put_apply]), rfl⟩
+    keepRegs hold (by simp [fillRegs, matchRegs, put_apply]), rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

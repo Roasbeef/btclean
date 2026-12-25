@@ -188,7 +188,8 @@ private theorem bodyFrame (frame : StackFrame S 4096 96 sp) : StackFrame S 0 96 
 
 /-- The function stores the version and knows the bounds of the script. -/
 private theorem matchTests
-    (fixed : FrameFixed p H lib S base cell matchShape sp (matchRest vec dst)) (linked : Linked p base)
+    (fixed : FrameFixed p H lib S base cell matchShape sp (matchRest vec dst))
+    (linked : Linked p base)
     (entry : MatchEntry p H S base sp script data vec dst back g code mine k u)
     (some : Script.witnessProgram? code = some (version, program)) :
     ∃ t, CheckedTrace p u t ∧ t.pc = programEntry + 216 ∧
@@ -297,7 +298,7 @@ private theorem matchBlock (fixed : FrameFixed p H lib S base cell matchShape sp
     (pc : u.pc = programEntry + 216)
     (hold : Regs (boundRegs g sp cell vec data program.length) u.regs)
     (next : ∀ v new, v.pc = programEntry + 280 →
-      Regs (copyRegs g sp cell vec new program.length) v.regs → new ≠ 0 →
+      Regs (fillRegs g sp cell vec new program.length) v.regs → new ≠ 0 →
       ShaReply.argument v.mem new (word program.length) = program →
       FrameState H S base start matchShape sp [] mine k v.mem (programSaved guard back g)
         [(new, program.length)] → Served p lib post v) :
