@@ -96,7 +96,7 @@ instance (os : List (Word × Nat)) (o : Word) (i : Nat) : Decidable (Quiet os o 
 /-- The code removes the top element. An element with a block needs a
 release. -/
 theorem Stage.popped (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) [])
+    (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) temp)
     (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47)
     (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
@@ -107,10 +107,10 @@ theorem Stage.popped (fixed : EvalFixed p H lib S base start fs E)
         t.regs 6 = word row.cap))
     (none : ∀ t, t.directionFlag = false → Q t →
       (∀ o i, Quiet os o i → readLE t.mem (E.sp + o) i = readLE u.mem (E.sp + o) i) →
-      Stage H S base start E mine k t.mem n old room last out cap rows [] → Served p lib post t)
+      Stage H S base start E mine k t.mem n old room last out cap rows temp → Served p lib post t)
     (some : ∀ v, CallSite E.sp fs g back v →
       (∀ o i, Quiet os o i → readLE v.mem (E.sp + o) i = readLE u.mem (E.sp + o) i) →
-      Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v) :
+      Stage H S base start E mine k v.mem n old room last out cap rows temp → Served p lib post v) :
     Served p lib post u := by
   obtain ⟨header, -⟩ := h.top fixed
   obtain ⟨-, w, path, heap, keep, ended, rest⟩ := run
@@ -148,22 +148,22 @@ theorem Stage.popped (fixed : EvalFixed p H lib S base start fs E)
 
 /-- A false answer needs no block. -/
 theorem Stage.answeredFalse (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine k m n old room last out cap rows []) (some : rows.length < cap)
+    (h : Stage H S base start E mine k m n old room last out cap rows temp) (some : rows.length < cap)
     (keep : Changes [(nextPlace out rows, 24), (E.vec + 8#64, 8)] m heap)
     (first : readLE heap (nextPlace out rows) 8 = 0)
     (end_ : readLE heap (nextPlace out rows + 8#64) 8 = 0)
     (stop : readLE heap (nextPlace out rows + 16#64) 8 = 0)
     (top : readLE heap (E.vec + 8#64) 8 = nextPlace out rows + 24#64) :
     Stage H S base start E mine k heap n old room last out cap
-      (rows ++ [⟨0, 0, encodeBool false⟩]) [] :=
-  Stage.publish (b := 0) (c := 0) (os := []) (temp := []) fixed (by simpa [scriptBlocks] using h)
+      (rows ++ [⟨0, 0, encodeBool false⟩]) temp :=
+  Stage.publish (b := 0) (c := 0) (os := []) (temp := temp) fixed (by simpa [scriptBlocks] using h)
     some keep (by simp) (by simp) (h.skipKept fixed some (os := []) keep (by simp)) first
     (by simpa [word, encodeBool] using end_) stop rfl (by simp) (by simp [encodeBool])
     (by simp [ShaReply.argument, word, encodeBool]) top
 
 /-- A true answer goes to a new block. -/
 theorem Stage.answeredTrue (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine k m n old room last out cap rows [(b, 1)])
+    (h : Stage H S base start E mine k m n old room last out cap rows ((b, 1) :: temp))
     (some : rows.length < cap) (nonnull : b ≠ 0) (static : StaticVector p H S base
       (answerAt true) a (encodeBool true))
     (keep : Changes [(nextPlace out rows, 24)] m heap)
@@ -174,11 +174,11 @@ theorem Stage.answeredTrue (fixed : EvalFixed p H lib S base start fs E)
     (end_ : readLE out' (nextPlace out rows + 8#64) 8 = b + 1#64)
     (top : readLE out' (E.vec + 8#64) 8 = nextPlace out rows + 24#64) :
     Stage H S base start E mine k out' n old room last out cap
-      (rows ++ [⟨b, 1, encodeBool true⟩]) [] := by
+      (rows ++ [⟨b, 1, encodeBool true⟩]) temp := by
   have staged := h.placed (os := []) fixed some keep (by simp) (by simp)
   have byte : Changes ((b, 1) :: spots E.sp []) heap (storeLE 1 heap b (readLE heap a 1)) :=
     .store (off := 0) List.mem_cons_self (by decide) (by simp) _ _
-  have parts : ∀ q ∈ (b, 1) :: spots E.sp [], Part q S ∨ q ∈ [((b : Word), 1)] := by simp [spots]
+  have parts : ∀ q ∈ (b, 1) :: spots E.sp [], Part q S ∨ q ∈ ((b : Word), 1) :: temp := by simp [spots]
   have keep0 := staged.placeRead some byte parts 0#64 8 (by decide)
   have keep16 := staged.placeRead some byte parts 16#64 8 (by decide)
   rw [BitVec.add_zero] at keep0
@@ -198,7 +198,7 @@ theorem Stage.answeredTrue (fixed : EvalFixed p H lib S base start fs E)
     refine more.parts (List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_self,
       vecField (nextPlace out rows)⟩, List.forall_mem_singleton.mpr
         ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .refl⟩⟩)
-  refine Stage.publish (b := b) (c := 1) (os := []) (temp := []) fixed
+  refine Stage.publish (b := b) (c := 1) (os := []) (temp := temp) fixed
     (by simpa [scriptBlocks] using filled) some wide (by simp) (by simp)
     (filled.skipKept fixed some (os := []) wide (by simp))
     ((more.read clear0).trans (keep0.trans first)) end_
