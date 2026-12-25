@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LegacyImages
+import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackArea
 
@@ -6,7 +7,8 @@ import BtcLean.Impl.ISA.StackArea
   # The element types of Go slices on x86-64
 
   btcd asks runtime.makeslice for bytes and for the tables and records of a
-  transaction copy. The first argument is the linked descriptor of the element
+  transaction copy. opcodeCheckMultiSig asks it for a table of keys and a table
+  of signatures. The first argument is the linked descriptor of the element
   type.
 
   Checked claims:
@@ -19,7 +21,7 @@ open BtcLean.Impl.Btcd.RiscV (Word readLE)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The element types that the signature hash allocates. -/
+/-- The element types that the signature hash and OP_CHECKMULTISIG allocate. -/
 inductive GoElement where
   /-- One byte of a script. -/
   | byte
@@ -31,6 +33,10 @@ inductive GoElement where
   | input
   /-- A transaction output. -/
   | output
+  /-- A byte slice, for a key. -/
+  | slice
+  /-- A pointer to the record of a signature. -/
+  | parsedPointer
 
 namespace GoElement
 
@@ -41,6 +47,8 @@ def base : GoElement → Word
   | outputPointer => btcdAMD64TxOutPointerTypeBase
   | input => btcdAMD64TxInTypeBase
   | output => btcdAMD64TxOutTypeBase
+  | slice => btcdAMD64ByteSliceTypeBase
+  | parsedPointer => btcdAMD64ParsedSigPointerTypeBase
 
 /-- The bytes of the descriptor. -/
 def image : GoElement → Array (BitVec 8)
@@ -49,6 +57,8 @@ def image : GoElement → Array (BitVec 8)
   | outputPointer => btcdAMD64TxOutPointerType
   | input => btcdAMD64TxInType
   | output => btcdAMD64TxOutType
+  | slice => btcdAMD64ByteSliceType
+  | parsedPointer => btcdAMD64ParsedSigPointerType
 
 /-- The size of one element. -/
 def width : GoElement → Nat
@@ -57,6 +67,8 @@ def width : GoElement → Nat
   | outputPointer => 8
   | input => 96
   | output => 32
+  | slice => 24
+  | parsedPointer => 8
 
 /-- The first word of the descriptor is the size of the type. -/
 theorem size_eq (k : GoElement) :

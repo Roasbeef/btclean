@@ -70,6 +70,7 @@ private def normalize : instruction → Option Instruction
   | .MUL (b, a, d, ⟨.Low, .Signed, .Signed⟩) => some (.mul (regNo d) (regNo a) (regNo b))
   | .MUL (b, a, d, ⟨.High, .Unsigned, .Unsigned⟩) => some (.mulhu (regNo d) (regNo a) (regNo b))
   | .MULW (b, a, d) => some (.mulw (regNo d) (regNo a) (regNo b))
+  | .RTYPE (b, a, d, .SLL) => some (.sll (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SRL) => some (.srl (regNo d) (regNo a) (regNo b))
   | .RTYPE (b, a, d, .SRA) => some (.sra (regNo d) (regNo a) (regNo b))
   | .SHIFTIOP (n, a, d, .SLLI) => some (.slli (regNo d) (regNo a) n.toNat)
@@ -968,7 +969,7 @@ private theorem branch_effects (i : BitVec 13) (b a : regidx) (kind : bop)
 /-- These operations need no data memory interface. -/
 def registerOnly : Instruction → Bool
   | .addi .. | .andi .. | .xori .. | .ori .. | .addiw .. | .addw .. | .subw .. | .lui .. | .auipc ..
-  | .sltiu .. | .srl .. | .mul .. | .mulhu .. | .mulw ..
+  | .sltiu .. | .sll .. | .srl .. | .mul .. | .mulhu .. | .mulw ..
   | .sltu .. | .fence | .add .. | .sub .. | .bor .. | .band .. | .bxor ..
   | .slli .. | .srli .. | .srai .. | .slliw .. | .srliw .. | .sraiw .. | .sra ..
   | .beq .. | .bne .. | .blt .. | .bge .. | .bltu .. | .bgeu ..
