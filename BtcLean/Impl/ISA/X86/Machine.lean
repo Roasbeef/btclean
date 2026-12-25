@@ -161,6 +161,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .storeImmByte (.mem f b i k v) val =>
     some { fall with mem := storeLE 1 s.mem (addressOf s f b i k v) (val.zeroExtend 64) }
   | .storeByte .. | .storeImmByte .. => none
+  | .storeImmWord (.mem f b i k v) val =>
+    some { fall with mem := storeLE 2 s.mem (addressOf s f b i k v) (val.zeroExtend 64) }
+  | .storeImmWord .. => none
   | .pushRbx disp =>
     let value := readLE s.mem (s.regs 3 + disp) 8
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
@@ -333,6 +336,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .shlCl d =>
     let k := (s.regs 1).toNat % 64
     let result := s.regs d <<< k
+    let flags := if k = 0 then s.flags else Flags.shift result
+    some { fall with regs := put s.regs d result, flags := flags }
+  | .shrCl d =>
+    let k := (s.regs 1).toNat % 64
+    let result := s.regs d >>> k
     let flags := if k = 0 then s.flags else Flags.shift result
     some { fall with regs := put s.regs d result, flags := flags }
   | .shrOne32 d =>

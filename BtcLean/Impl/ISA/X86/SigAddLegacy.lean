@@ -144,11 +144,9 @@ theorem sigAdd_refuses (old : j.ctx.sigVersion ≠ .tapscript)
       (qs := slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) (fun r mem => by
         obtain rfl := List.mem_singleton.mp mem
         exact .head _) le_rfl
-    have quiet := g.holds.quiet g.frame area.2.ge wide (j.pl.vm + 384, 48) (by simp [stillWords])
-    have := read_part quiet (engine.read.field 384 48 (by decide)).1 (off := 40) (k := 8)
-      (by decide)
-    rw [BitVec.add_assoc] at this
-    exact this.trans (engine.tap.trans tap)
+    have quiet := g.holds.quiet g.frame area.2.ge wide (j.pl.vm + 424, 8) (by simp [stillWords])
+    exact (read_first quiet (engine.read.field 424 8 (by decide)).1 (k := 8) (by decide)).trans
+      (engine.tap.trans tap)
   rw [same 8 (by decide) k] at r7
   rw [same 16 (by decide) k] at r6
   obtain ⟨name, _, size⟩ := error.names v.op

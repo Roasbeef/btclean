@@ -150,6 +150,7 @@ theorem Halted.judges {u : State} (h : Halted j w link items m t)
       by rw [sp, g]; exact frame1.enter le_rfl (by omega)⟩
   have still {o : Word} {n : Nat} (mem : (o, n) ∈ stillWords j.pl.vm) :
       GoOwned j.p j.H w.a w.I o n t.mem := (ready.holds.still (o, n) mem).after spent.grown
+  have amount : RV64.Span w.I (j.pl.vm + 416) 8 := e.fixed (j.pl.vm + 416, 8) (by simp [fixedWords])
   have known (heap : Memory)
       (one : GoSpent j.H w.a.sp [(w.a.sp + word 8, 16)] 0 u.mem heap) :
       FinalCheck.Behind j.pl.vm heap ∧ FinalCheck.Rules j.p j.pl.vm heap true clean := by
@@ -165,7 +166,8 @@ theorem Halted.judges {u : State} (h : Halted j w link items m t)
       (one.kept x (frame1.safe x mem) fun r one => by
         obtain rfl := List.mem_singleton.mp one
         exact frame.held.off_high (frame.off x mem) (by omega)).trans (away x (frame.off x mem))
-    refine ⟨?_, rules heap inputs (kept (still (o := j.pl.vm + 384) (by simp [stillWords])))⟩
+    refine ⟨?_, rules heap inputs (fields_same e.read.1 amount inputs fun r mem =>
+      kept (o := r.1) (n := r.2) (still mem))⟩
     obtain ⟨i, k, at_, count, le, lim⟩ := h.index
     have list := still (o := j.pl.vm + 128) (n := 40) (.head _)
     have two : readLE heap (j.pl.vm + 152) 8 = word i := by

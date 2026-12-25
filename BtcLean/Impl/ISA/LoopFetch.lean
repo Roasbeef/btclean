@@ -167,10 +167,10 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
     second.kept x ((h.frame.safe x mem).grown first.grown) fun r one => by
       obtain rfl := List.mem_singleton.mp one
       exact h.frame.held.off_high (h.frame.off x mem) (by omega)
-  have at_ (off n : Nat) (le : off + n ≤ 48) : readLE heap (j.pl.vm + 384 + word off) n =
+  have at_ (off n : Nat) (le : off + n ≤ 32) : readLE heap (j.pl.vm + 384 + word off) n =
       readLE m (j.pl.vm + 384 + word off) n :=
-    read_part (script (j.pl.vm + 384, 48) (.tail _ (.head _)))
-      (h.holds.still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))).read.1 le
+    read_part (script (j.pl.vm + 384, 32) (.tail _ (.head _)))
+      (h.holds.still (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _)))).read.1 le
   have place (off add : Nat) : j.pl.vm + BitVec.ofNat 64 off + word add =
       j.pl.vm + BitVec.ofNat 64 (off + add) := by
     rw [BitVec.add_assoc, word, ← BitVec.ofNat_add]

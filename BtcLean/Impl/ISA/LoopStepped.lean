@@ -153,9 +153,9 @@ theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.leng
           change u ∈ Token.readAll (j.ctx.script.drop w.pos)
           rw [List.drop_eq_getElem_cons lt, Token.readAll_of_read_some read]
           exact .tail _ (suffix ▸ mem))
-        have part (off : Nat) (le : off + 8 ≤ 48) := read_part (k := 8)
-          (words (j.pl.vm + 384, 48) (.tail _ (.head _)))
-          (h.holds.still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))).read.1 le
+        have part (off : Nat) (le : off + 8 ≤ 32) := read_part (k := 8)
+          (words (j.pl.vm + 384, 32) (.tail _ (.head _)))
+          (h.holds.still (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _)))).read.1 le
         refine old.kept ?_ ?_
         · have := part 0 (by decide)
           rwa [show j.pl.vm + 384 + word 0 = j.pl.vm + 384 from BitVec.add_zero _] at this

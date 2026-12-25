@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.RV64.FinalCheck
-import BtcLean.Impl.ISA.RV64.LoopLeft
+import BtcLean.Impl.ISA.RV64.LoopResting
 
 /-!
   # The end of btcd's loop on RV64
@@ -21,13 +20,6 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
-
-/-- The rule on the items of the memory. -/
-theorem passes_iff {clean : Bool} {items : List Item} :
-    Passes clean items ↔ TopTrue clean (items.map Item.bytes) := by
-  cases items with
-  | nil => exact Iff.rfl
-  | cons x rest => simp [Passes, TopTrue]
 
 variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {t : State} {link : Word}
   {clean : Bool}
@@ -74,6 +66,23 @@ theorem Ended.halted (h : Ended j w link m t) :
     rw [eq, List.length_map] at this
     omega
 
+/-- The words of the engine are in place for the final check. -/
+theorem Halted.resting {items : List Item} (h : Halted j w link items m t) :
+    Resting j w link items t := by
+  obtain ⟨cost, turn⟩ := h.spent
+  have ready := h.ready
+  have e : Engine j.p w.I j.ctx j.pl m := ready.holds.engine
+  have amount : Span w.I (j.pl.vm + 416) 8 :=
+    e.fixed (j.pl.vm + 416, 8) (by simp [fixedWords])
+  obtain ⟨same, frame⟩ := ready.stretch (turn_spent (w := w) turn)
+  let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
+  have old : Handler.Stage (ground j v m) v.a m := ready.holds.stage ready.frame
+  exact ⟨h.pc, h.stack, h.thread, h.reply, h.hold,
+    j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩,
+    old.rebase frame same turn.grown,
+    fun r one => (ready.holds.still r one).after turn.grown,
+    ⟨e.read.1, amount⟩, h.index, h.held, h.few⟩
+
 /-- The loop checks the final stack and returns. -/
 theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)
     (N : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteLoopBase, btcdRV64ExecuteLoop))
@@ -83,80 +92,12 @@ theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)
     (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm 1 heap clean) :
-    Served j.p lib (Left j w link clean (items.map Item.bytes) m) t := by
-  obtain ⟨pc, r, heap⟩ := t
-  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, ready, ⟨cost, turn⟩, index, st, small⟩ := h
-  dsimp only at pc stack thread done good hold turn index room rules st
-  subst pc
-  obtain ⟨same, frame⟩ := ready.stretch (turn_spent (w := w) turn)
-  have extra := j.steady _ _ _ heap ready.extra fun x mem => ⟨mem, same x mem⟩
-  have loop := N _ _ extra
-  have whole := frame.held.base frame.held.read
-  have area : Span j.p.readable w.a.sp 40 :=
-    ⟨by have := whole.1; omega, fun i hi => whole.2 i (by omega)⟩
-  refine Served.block (Rounds.checks loop.2.2 loop.1 done good stack area frame.aligned hold.2)
-    fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, self1, last1, mem1⟩ => ?_
-  dsimp only at pc1 link1 sp1 g1 self1 last1 mem1
-  subst pc1 mem1
-  let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
-  have old : Handler.Stage (ground j v m) v.a m := ready.holds.stage ready.frame
-  have stage : Handler.Stage (ground j v m1) v.a m1 := old.rebase frame same turn.grown
-  have calls : Calls (ground j v m1) w.a.depth btcdRV64CheckErrorConditionBase
-      ⟨btcdRV64CheckErrorConditionBase, r1, m1⟩ := by
-    refine ⟨rfl, by dsimp only; rw [link1]; decide, g1.trans thread, ?_⟩
-    dsimp only
-    rw [sp1]
-    exact stage.enter le_rfl top
-  have list := (ready.holds.still (j.pl.vm + 128, 40) (.head _)).after turn.grown
-  have fields := (ready.holds.still (j.pl.vm + 384, 48)
-    (.tail _ (.tail _ (.head _)))).after turn.grown
-  refine checkErrorCondition (clean := clean) (C v m1 extra) calls deep st small self1
-    (fun heap one => ?_) room fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent2 judged => ?_
-  · dsimp only at one last1 ⊢
-    rw [sp1] at one
-    rw [last1]
-    have kept {o : Word} {n : Nat} (own : GoOwned j.p j.H w.a w.I o n m1) :
-        ∀ x, Hits (o, n) x → heap x = m1 x := by
-      intro x hit
-      obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact one.kept _ (own.safe.2 i lt) nofun
-    refine ⟨rules heap (fun x mem => one.kept x (frame.safe x mem) nofun) (kept fields), ?_⟩
-    obtain ⟨i, k, at_, count, le, lim⟩ := index
-    refine ⟨i, k, ?_, ?_, by omega, le⟩
-    · have := read_part (kept list) list.read.1 (off := 24) (k := 8)
-        (show 24 + 8 ≤ 40 by decide)
-      rw [BitVec.add_assoc] at this
-      exact this.trans at_
-    · have := read_part (kept list) list.read.1 (off := 8) (k := 8)
-        (show 8 + 8 ≤ 40 by decide)
-      rw [BitVec.add_assoc] at this
-      exact this.trans count
-  dsimp only at pc2 sp2 g2 spent2 judged
-  rw [link1] at pc2
-  subst pc2
-  rw [sp1] at spent2
-  have own : GoOwned j.p j.H w.a w.I (j.pl.vm + 296) 8 m1 := stage.depth
-  have more : GoSpent j.H w.a.sp (turnWords j.pl) (j.H.charge 24 + j.H.charge 24) m1 m2 :=
-    spent2.wider (fun q mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact .tail _ (.tail _ (.tail _ (.head _)))) le_rfl
-  obtain ⟨same2, frame2⟩ := ready.stretch (turn_spent (w := w) (turn.trans more))
-  have loop2 := N _ _ (j.steady _ _ _ m2 ready.extra fun x mem => ⟨mem, same2 x mem⟩)
-  have link2 : readLE m2 w.a.sp 8 = link := by
-    have slot := frame.slot (off := 0) (k := 8) (by omega)
-    have clear := (own.frame frame (show 0 + 8 ≤ w.a.top by omega)).flip
-    rw [show w.a.sp + word 0 = w.a.sp from BitVec.add_zero _] at slot clear
-    exact (spent2.read slot fun q mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact clear).trans hold.1
-  refine Served.block (Rounds.leaves loop2.2.2 loop2.1 (sp2.trans sp1)
-    (slot_first 8 area frame.aligned (by decide) (by decide)) link2)
-    fun t ⟨pc, sp, g, ten, mem⟩ => .done ⟨pc, sp, g.trans (g2.trans (g1.trans thread)), ?_, _, by
-      rw [mem]; exact turn.trans more⟩
-  rw [ten, ← passes_iff]
-  rcases judged with ⟨yes, zero, _, _⟩ | ⟨no, some⟩
-  · exact ⟨fun _ => yes, fun _ => zero⟩
-  · exact ⟨fun zero => absurd zero some, fun yes => absurd yes no⟩
+    Served j.p lib (Over j w link (turnWords j.pl) (TopTrue clean (items.map Item.bytes)) m) t := by
+  obtain ⟨cost, turn⟩ := h.spent
+  refine (h.resting.leaves N C top deep room rules).mono fun u over => over.after turn ?_
+  intro q mem
+  obtain rfl := List.mem_singleton.mp mem
+  exact .tail _ (.tail _ (.tail _ (.head _)))
 
 /-- The loop checks the stack that the last script left and returns. -/
 theorem Ended.leaves (h : Ended j w link m t)
@@ -167,7 +108,7 @@ theorem Ended.leaves (h : Ended j w link m t)
     (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm 1 heap clean) :
-    Served j.p lib (Left j w link clean w.st.stack m) t := by
+    Served j.p lib (Over j w link (turnWords j.pl) (TopTrue clean w.st.stack) m) t := by
   obtain ⟨items, eq, halted⟩ := h.halted
   rw [eq]
   exact halted.leaves N C top deep room rules

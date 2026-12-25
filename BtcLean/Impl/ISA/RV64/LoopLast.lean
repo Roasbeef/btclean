@@ -1,0 +1,109 @@
+import BtcLean.Impl.ISA.LoopWitnessRule
+import BtcLean.Impl.ISA.RV64.LoopExit
+import BtcLean.Impl.ISA.RV64.LoopRuns
+
+/-!
+  # The witness script in btcd's loop on RV64
+
+  The witness script of a version-zero program is the last one of the list. After it the
+  final check asks for exactly one true item.
+
+  Checked claims:
+  * From any place in the witness script the loop returns nil if and only if the script
+    runs without an error and leaves exactly one item, which is true.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Loop
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Script.Interpreter (run)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Handler (ground)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+
+set_option maxRecDepth 100000
+
+variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link : Word} {S : Scripts}
+  {s : State}
+
+/-- The final check of a spend with a version-zero program. -/
+theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x)
+    (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
+    (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
+    FinalCheck.Rules j.p j.pl.vm 1 heap true := by
+  have part (off : Nat) (fits : off + 8 ≤ 48) :
+      readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
+    rw [← BitVec.add_assoc]
+    exact read_part fields (e.read.field 384 48 (by decide)).1 fits
+  have flags : readLE heap j.pl.vm 4 = readLE m j.pl.vm 4 :=
+    read_first (n := 128) (fun x hit => by
+      obtain ⟨o, lt, rfl⟩ := hit.offset
+      exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
+      (by have := e.read.1; omega) (by decide)
+  refine ⟨rfl, ?_, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
+    .inl ⟨(part 40 (by decide)).trans (e.tap.trans mode.1), (part 0 (by decide)).trans mode.2.2⟩⟩
+  rw [flags, e.flags]
+  cases j.ctx.flags
+  decide +revert +kernel
+
+/-- The loop runs the witness script, which is the last one of the list, and returns. -/
+theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
+    (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib) (top : 48 ≤ w.a.top)
+    (last : j.pl.count = j.pl.index + 1)
+    (kind : (j.pl.index = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
+      3 ≤ j.pl.index)
+    (inside : w.pos < j.ctx.script.length) (keep : 3 * j.H.charge 24 ≤ w.spare)
+    (mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
+      readLE s.mem (j.pl.vm + 384) 8 = 0) (h : Round j w link s) :
+    Served j.p lib (Exited j w link
+      (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
+  have ready : Ready (j.under 256) w s.mem := h.ready
+  refine (runs N T (by omega) (by omega) inside h).bind fun t out => ?_
+  rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩
+  · refine .done (broke.exits ?_)
+    rw [bad]
+    exact id
+  obtain ⟨pc, r, m⟩ := t
+  obtain ⟨pc1, sp1, g1, five, keeps, hold, ready1, pos1, cost, went⟩ := there
+  dsimp only at pc1 sp1 g1 five keeps hold ready1 went
+  subst pc1
+  obtain ⟨sameA, sameG, sameS⟩ := went.same
+  have program : readLE m (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 :=
+    went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
+  have version : readLE m (j.pl.vm + 384) 8 = readLE s.mem (j.pl.vm + 384) 8 :=
+    went.rest_read ready (o := 384) (k := 48) 384 8 (by simp [restWords, word]) (by decide)
+  rw [← sameA] at top sp1 keeps hold
+  rw [← sameG] at g1
+  have none (i : Nat) (lt : i < j.pl.count) (more : j.pl.index < i) : False := by omega
+  refine (forward T ready1 (by omega) closed (fun i lt more => (none i lt more).elim) ?_
+    (.inr fun i lt more => (none i lt more).elim) (spare := fun _ => 0) (by rw [sameS]; omega)
+    (fun i lt more => (none i lt more).elim) sp1 g1 five keeps hold).bind fun t out => ?_
+  · rcases kind with ⟨two, mark⟩ | three
+    · exact .inr (.inr (.inl ⟨two, .inr (mark _ _ ready1.extra)⟩))
+    · exact .inr (.inr (.inr three))
+  have stop : nextIndex S (j.pl.index + 1) j.pl.count = j.pl.index + 1 :=
+    ite_eq_right fun yes => by omega
+  rw [stop] at out
+  rcases out with ⟨more, _⟩ | ⟨_, ended⟩
+  · exact absurd more (by omega)
+  have after := ended.spent
+  have kept := (ready1.stretch (turn_spent (w := w1) (advance_turn after))).1
+  have others := (ready1.turn_kept (advance_turn after)).2
+  refine (ended.leaves (clean := true) T.loop C top ?_ ?_ fun heap one two => ?_).mono fun v L => ?_
+  · have := T.deep
+    have : j.need + 256 ≤ w1.a.depth := ready1.area.1
+    omega
+  · have one : _ + w1.spare ≤ j.H.room m := ready1.enough
+    have two : j.H.room m ≤ j.H.room t.mem + j.H.charge 24 := after.grown.room
+    omega
+  · exact rules_clean ready1.holds.engine (fun x mem => (one x mem).trans (kept x mem))
+      (fun x mem => (two x mem).trans (others x mem))
+      ⟨mode.1, by rw [program]; exact mode.2.1, by rw [version]; exact mode.2.2⟩
+  obtain ⟨more, then_⟩ := L.spent
+  refine ⟨L.pc, L.stack.trans (by rw [sameA]), L.thread.trans sameG, ?_, _,
+    went.spent_trans (w' := w1) (turn_spent then_)⟩
+  rw [result]
+  exact L.verdict
+
+end BtcLean.Impl.ISA.RV64.Loop

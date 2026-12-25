@@ -82,8 +82,9 @@ theorem execute_runs {left : Nat}
   have away : ∀ x, w.a.Off x → u.mem x = s.mem x := fun x off => writes x fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
     exact first.frame.held.off_base off (by omega)
-  have fields := area_still first.holds away (j.pl.vm + 384, 48)
-    (.tail _ (.tail _ (.head _)))
+  have fields := fields_same first.holds.engine.read.1
+    (first.holds.engine.fixed (j.pl.vm + 416, 8) (by simp [fixedWords]))
+    (fun x mem => away x (first.frame.off x mem)) (area_still first.holds away)
   have program {m heap : Memory} (e : Engine j.p w.I (Job.at_ j S i).ctx (Job.at_ j S i).pl m)
       (kept : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) :
       readLE heap (j.pl.vm + 392) 8 = readLE m (j.pl.vm + 392) 8 := by

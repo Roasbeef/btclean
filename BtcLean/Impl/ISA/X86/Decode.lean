@@ -196,9 +196,9 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     | 7 => return .cmp wide operand imm
     | _ => failure
   | 0xd3 =>
-    guard (rex == 0x48 && group == 4)
+    guard (rex == 0x48 && (group == 4 || group == 5))
     let .reg d := operand | failure
-    return .shlCl d
+    return if group == 4 then .shlCl d else .shrCl d
   | 0xd1 =>
     guard (rex == 0 && group == 5)
     let .reg d := operand | failure
@@ -263,6 +263,12 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
       if second == 0x89 then return .storeWord a group
       guard (group == 7)
       return .cmpWord a ((← signed 1).truncate 16)
+    if second == 0xc7 then
+      let (group, a) ← modRM false 0
+      let .mem .. := a | failure
+      guard (group == 0)
+      let low ← byte
+      return .storeImmWord a (BitVec.ofNat 16 (low + 256 * (← byte)))
     if second == 0x85 then
       let (left, .reg right) ← modRM false 0 | failure
       return .testWord left right
@@ -507,6 +513,15 @@ example : decodeExact [0x41, 0xff, 0x24, 0xd0] =
     decodeExact [0x66, 0x83, 0x38, 0xff] =
       some (.cmpWord (.mem false (some 0) none 0 0) 0xffff) ∧
     decodeExact [0x66, 0x83, 0x38] = none := by decide +kernel
+
+-- The two bytes of the immediate follow the displacement in memory order.
+example : decodeExact [0x66, 0xc7, 0x40, 0x01, 0xa9, 0x14] =
+      some (.storeImmWord (.mem false (some 0) none 0 1) 0x14a9) ∧
+    decodeExact [0x66, 0xc7, 0x44, 0x03, 0xfe, 0x88, 0xac] =
+      some (.storeImmWord (.mem false (some 3) (some 0) 0 (-2)) 0xac88) ∧
+    decodeExact [0x66, 0xc7, 0xc0, 0xa9, 0x14] = none ∧
+    decodeExact [0x66, 0xc7, 0x48, 0x01, 0xa9, 0x14] = none ∧
+    decodeExact [0x66, 0xc7, 0x40, 0x01, 0xa9] = none := by decide +kernel
 
 -- BT wraps its index to the operand width. The accumulator immediate is signed.
 example : decodeExact [0x0f, 0xba, 0xe2, 37] = some (.bt 2 5) ∧
