@@ -1,10 +1,9 @@
-import BtcLean.Impl.ISA.LoopAdvance
+import BtcLean.Impl.ISA.LoopAltstack
 import BtcLean.Impl.ISA.LoopScratch
 import BtcLean.Impl.ISA.RV64.LoopNextCode
 import BtcLean.Impl.ISA.RV64.LoopRounds
 import BtcLean.Impl.ISA.RV64.MethodDropNone
 import BtcLean.Impl.ISA.RV64.MethodDropRun
-import BtcLean.Impl.ISA.ScriptStackEngine
 
 /-!
   # Step clears the altstack at the end of a script on RV64
@@ -28,9 +27,6 @@ set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {r : Nat → Word}
   {link back : Word} {cost : Nat} {rs : List (Word × Nat)}
-
-/-- The words of the altstack that DropN changes. -/
-def altWords (pl : Place) : List (Word × Nat) := [(pl.vm + 328, 8), (pl.alt, 24 * 1000)]
 
 /-- The saved words of Step and of the loop survive a call from Step. -/
 theorem kept_frames (f : GoFrame j.p j.H w.a w.g w.I m m) (deep : 256 ≤ w.a.depth)
@@ -65,47 +61,6 @@ structure ClearCode (p : Permissions) (lib : Library) (H : GoHeap) (I : Word →
   /-- The removal of one item, and the errors. -/
   needs : StackNeeds p lib H I m
 
-/-- The altstack as the object of a stack method. -/
-theorem _root_.BtcLean.Impl.ISA.Loop.Ready.altObject {k d : Nat} (h : Ready j w m)
-    (deep : k + d ≤ w.a.depth) (fits : 24 ≤ k) (even : k % 8 = 0) :
-    ∃ items, w.st.altStack = items.map Multisig.Item.bytes ∧
-      ScriptStack.Owned j.p j.H (w.a.callee k d 24) w.I (j.pl.vm + 320) j.pl.alt 1000 m ∧
-      ScriptStack.Holds m (j.pl.vm + 320) j.pl.alt 1000 items := by
-  have e := h.holds.engine
-  obtain ⟨items, eq, st⟩ := h.holds.altStack
-  have own (i : Nat) {q : Word × Nat}
-      (at_ : (cells j.pl w.conds w.room j.ctx.sigVersion)[i]? = some q) :
-      GoOwned j.p j.H (w.a.callee k d 24) w.I q.1 q.2 m :=
-    (h.holds.owned q (List.mem_of_getElem? at_)).callee h.frame deep (by omega)
-  have fixed3 : Span w.I (j.pl.vm + 304) 24 := e.fixed (j.pl.vm + 304, 24) (by simp [fixedWords])
-  have fixed4 : Span w.I (j.pl.vm + 336) 16 := e.fixed (j.pl.vm + 336, 16) (by simp [fixedWords])
-  have one : Span w.I (j.pl.vm + 320) 8 := by
-    have := fixed3.field 16 8 (by decide)
-    rwa [BitVec.add_assoc] at this
-  have two : Span w.I (j.pl.vm + 320 + 16) 8 := by
-    have := fixed4.field 0 8 (by decide)
-    rw [BitVec.add_assoc] at this ⊢
-    exact this
-  have cap : j.pl.vm + 320 + 16 = j.pl.vm + 336 := by rw [BitVec.add_assoc]; rfl
-  have count : j.pl.vm + 328 = j.pl.vm + 320 + 8 := by rw [BitVec.add_assoc]; rfl
-  refine ⟨items, eq, ?_, .ofStacked st count e.alt.1 (by rw [cap]; exact e.alt.2)⟩
-  refine .ofParts (h.frame.callee deep (by omega) even) (e.read.field 320 24 (by decide))
-    (e.write.field 320 24 (by decide)) ⟨one, two⟩ count (own 2 rfl) (own 6 rfl) ?_ ⟨?_, e.lined.2.2⟩
-    (by decide)
-  · have := List.pairwise_iff_getElem.mp h.holds.apart 2 6 (by simp [cells, openWords])
-      (by simp [cells, openWords]) (by decide)
-    exact Apart.reads (n := 8) this
-  · have := e.lined.1
-    rw [BitVec.toNat_add]
-    simp
-    omega
-
-/-- All items go. -/
-theorem drops_all {α : Type} (xs : List α) : StackMoves.drops xs.length xs = some [] := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => exact ih
-
 /-- Step clears the altstack at the end of a script. -/
 theorem clears (code : ClearCode j.p lib j.H w.I m) (h : Ready (j.under 256) w m)
     (need : 248 ≤ j.need) (top : 40 ≤ w.a.top) (closed : w.st.conditions = [])
@@ -119,8 +74,8 @@ theorem clears (code : ClearCode j.p lib j.H w.I m) (h : Ready (j.under 256) w m
       readLE t.mem (j.pl.vm + 328) 8 = 0) ⟨btcdRV64EngineStepBase + word 272, r, m⟩ := by
   have deep : j.need + 256 ≤ w.a.depth := h.area.1
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
-  obtain ⟨items, eq, own, held⟩ := h.altObject (k := 256) (d := w.a.depth - 256) (by omega)
-    (by decide) rfl
+  obtain ⟨items, eq, own, held⟩ := h.altObject (k := 256) (d := w.a.depth - 256) (top := 24)
+    (by omega) (by omega) rfl
   replace held : ScriptStack.Holds m (j.pl.vm + 320) j.pl.alt 1000 items := held
   have at_ : j.pl.vm + 320 + 8 = j.pl.vm + 328 := by rw [BitVec.add_assoc]; rfl
   have few : items.length ≤ 1000 := held.room
