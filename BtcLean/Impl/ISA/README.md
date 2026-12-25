@@ -5556,8 +5556,18 @@ Checked claims:
   of older scripts: the leaf hash, the annex and the spent outputs in memory,
   the services of the signature check, and enough stack and heap.
 
-SHA-256, the curve functions and the Go runtime are contracts. There is no
-loaded example for the tapscript premises yet.
+* [sample_premises](RV64/LeafModelExample.lean) gives one concrete spend that
+  meets all these premises together, with the linked code, one memory and one
+  library. The witness has an annex. `sample_runs` shows that btcd's loop runs
+  its leaf script `<key> OP_CHECKSIG OP_NOT` to the end and leaves `1` on the
+  stack.
+* [leaf_runs](RV64/LeafModelRun.lean) states the same agreement with the Script
+  rule for every leaf script of at most 10,000 bytes in this memory, for any
+  transaction in range and any witness, with an annex and without one.
+
+SHA-256, the curve functions and the Go runtime are contracts. The example
+starts at the first opcode of the leaf script, so it says nothing about the
+check of the commitment.
 
 Why it matters: P2TR script path spends run these opcodes. The script loop
 needs one proof for each opcode, and these were the last ones for tapscript.

@@ -9270,6 +9270,16 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.LeafModelExample
+import BtcLean.Impl.ISA.RV64.LeafModelSample
+import BtcLean.Impl.ISA.RV64.LeafModelRun
+import BtcLean.Impl.ISA.RV64.LeafModelNeeds
+import BtcLean.Impl.ISA.RV64.LeafModelCoins
+import BtcLean.Impl.ISA.RV64.LeafModelGiven
+import BtcLean.Impl.ISA.RV64.LeafModelReady
+import BtcLean.Impl.ISA.RV64.LeafModelFrame
+import BtcLean.Impl.ISA.RV64.LeafModelMemory
+import BtcLean.Impl.ISA.RV64.LeafModelPath
 import BtcLean.Impl.ISA.Spend.TapscriptOpcode
 import BtcLean.Impl.ISA.RV64.TapscriptRuns
 import BtcLean.Impl.ISA.RV64.TapscriptNeeds
