@@ -101,7 +101,8 @@ theorem textString (h : Throwing p H F lib S base) (ses : Session p H lib S base
     (kept4.2.2.2.2.2.1.trans (s19.trans (kept2.2.2.2.2.2.1.trans a19)))
   simp only [textHeld, List.forall_mem_cons] at same5
   obtain ⟨t2, t8, t9, t19, t20, t3, t4, t21, t22, t23, t24, t25, t26, t27, -⟩ := same5
-  obtain ⟨work5, trail5⟩ := frame.stored (zs := textSlots) work4 trail4 keep5 (by decide) (by decide)
+  obtain ⟨work5, trail5⟩ := frame.stored (zs := textSlots) work4 trail4 keep5 (by decide)
+    (by decide)
   have saved5 := saved4.changes keep5 (spots_clear (o := 18446744073709551560#64) (n := 56)
     (by decide)) (by simp [textSaved])
   have own : (r4 10, 23) ∈ (r4 10, 23) :: mine := List.mem_cons_self

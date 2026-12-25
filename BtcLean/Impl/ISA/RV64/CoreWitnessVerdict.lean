@@ -31,7 +31,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue Reported)
 open BtcLean.Script (SpendContext SpendError payToWitnessKeyHashScript verifyWitnessProgram)
 open BtcLean.Secp256k1 (Point)
-open CoreEval (EvalCall EvalSpend Runnable Services Throws evalRuns_simple runnable_simple)
+open CoreEval (EvalCall EvalSpend Runnable Services evalRuns_simple runnable_simple)
 open CoreScriptHash (VerifyCall VerifySpend)
 open CoreSpend hiding Linked
 

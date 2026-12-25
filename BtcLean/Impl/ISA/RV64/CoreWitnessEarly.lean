@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (Free program_numbers)
 open BtcLean.Script (SpendContext SpendError verifyWitnessProgram)
 open BtcLean.Secp256k1 (Point)
-open CoreEval (Services Throws runnable_all)
+open CoreEval (Services runnable_all)
 open CoreScriptHash (VerifyCall VerifySpend)
 open CoreSpend hiding Linked
 

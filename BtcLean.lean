@@ -9883,9 +9883,9 @@ import BtcLean.Impl.ISA.RV64.CoreEvalCallSlots
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCounted
-import BtcLean.Impl.ISA.RV64.CoreEvalDigest
 import BtcLean.Impl.ISA.RV64.CoreEvalCut
 import BtcLean.Impl.ISA.RV64.CoreEvalDepthCode
+import BtcLean.Impl.ISA.RV64.CoreEvalDigest
 import BtcLean.Impl.ISA.RV64.CoreEvalDispatch
 import BtcLean.Impl.ISA.RV64.CoreEvalDrop
 import BtcLean.Impl.ISA.RV64.CoreEvalExecData
@@ -9920,10 +9920,10 @@ import BtcLean.Impl.ISA.RV64.CoreEvalItem
 import BtcLean.Impl.ISA.RV64.CoreEvalLayout
 import BtcLean.Impl.ISA.RV64.CoreEvalLinked
 import BtcLean.Impl.ISA.RV64.CoreEvalLoopCode
-import BtcLean.Impl.ISA.RV64.CoreEvalMultiPieces
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveCall
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveCode
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveGrowCode
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiPieces
 import BtcLean.Impl.ISA.RV64.CoreEvalNumberCode
 import BtcLean.Impl.ISA.RV64.CoreEvalNumberEnd
 import BtcLean.Impl.ISA.RV64.CoreEvalNumberEndCode
