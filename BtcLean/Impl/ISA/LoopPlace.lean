@@ -39,9 +39,16 @@ structure Place where
   /-- The record of the script path in a tapscript. -/
   tap : Word
 
-/-- The words of the engine that no opcode changes. -/
+/-- The words of the engine that never change after its construction. -/
 def fixedWords (vm : Word) : List (Word × Nat) :=
-  [(vm, 168), (vm + 176, 120), (vm + 304, 24), (vm + 336, 16), (vm + 384, 56)]
+  [(vm, 128), (vm + 288, 8), (vm + 304, 24), (vm + 336, 16), (vm + 432, 8)]
+
+/-- The words of the engine that no opcode changes, but the loop does: the list
+of scripts with the two indices, the tokenizer with the saved stack, and the
+fields for the witness program. They are not inputs, so no stack item can point
+into them. -/
+def stillWords (vm : Word) : List (Word × Nat) :=
+  [(vm + 128, 40), (vm + 176, 112), (vm + 384, 48)]
 
 /-- The words of the engine that an opcode may change: the position after the
 last OP_CODESEPARATOR, the depths of the two stacks, the slice of open

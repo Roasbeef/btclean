@@ -42,36 +42,36 @@ variable {u w : State} {bytes sig rest : List UInt8} {pos start cap count : Nat}
 /-- The nonempty stack and charged opcode pass through the linked
 reader, dispatch and DupN call. Both headers reference the original
 top item at the return to Step, before the depth test. -/
-theorem PushReady.dup {source sourceCap sigLen : Word}
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+theorem PushReady.dup {source sourceCap : Word}
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       (d + 1) ordinal (word count) t)
     (item : PushItem p t.mem main source sig.length start sourceCap.toNat d token)
-    (src : ParseInput p live m old (r 14) source sourceCap sig)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (src : ParseInput p live m old g source sourceCap sig)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (helper : Loaded live old m btcdAMD64DupNBase btcdAMD64DupN
       (UserSpan p.executable btcdAMD64DupNBase btcdAMD64DupN.size))
     (deep : DupFrame p live old vm main 1003)
-    (room : (readLE m (r 14 + 16) 8).toNat < (dupBase (child old) + 128).toNat)
+    (room : (readLE m (g + 16) 8).toNat < (dupBase (child old) + 128).toNat)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
     (bound : bytes.length ≤ 10000) (charge : count < 201) (depth : d + 1 ≤ 1000)
     (op : bytes[pos]'ready.remaining.1 = 118) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat dupToken
+    ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat dupToken
         (bytes.drop (pos + 1)) ordinal (word count) u ∧
       Returns p u (fun w =>
-        DupAfter live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+        DupAfter live m old fs vm main bp ra g data index bytes pos capacity.toNat
           d count ordinal (sliceBase source start sourceCap.toNat token.opcode)
           (word token.data.length) (sliceCapacity start sourceCap.toNat token.opcode) t u w ∧
         PushItem p w.mem main source sig.length start sourceCap.toNat d token ∧
         PushItem p w.mem main source sig.length start sourceCap.toNat (d + 1) token) := by
-  have engine := (returnedFrame h).engine
+  have engine := h.engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
-  have space : PushSpace p (child old) vm main (r 0) bytes.length (d + 1) 1003 :=
+  have space : PushSpace p (child old) vm main data bytes.length (d + 1) 1003 :=
     { PushSpace.ofReturned h env image ctx outside with room := by omega }
   obtain ⟨parsed, u, path⟩ := ready.readDup images image ctx access bound op
   have gap := separate clear

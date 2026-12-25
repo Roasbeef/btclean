@@ -100,6 +100,57 @@ theorem nip_map (f : α → β) (i : Int) (xs : List α) :
   rw [List.getElem?_map, List.eraseIdx_map]
   cases xs[i.toNat]? <;> rfl
 
+/-- The removed item and the others were on the stack. -/
+theorem nip_mem {x : α} {ys : List α} (h : nip i xs = some (x, ys)) :
+    x ∈ xs ∧ ∀ y ∈ ys, y ∈ xs := by
+  unfold nip at h
+  split_ifs at h
+  obtain ⟨z, at_, eq⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj eq
+  exact ⟨List.mem_of_getElem? at_, fun y mem => List.mem_of_mem_eraseIdx mem⟩
+
+/-- The items that are left were on the stack. -/
+theorem drops_mem {k : Nat} {ys : List α} (h : drops k xs = some ys) : ∀ y ∈ ys, y ∈ xs := by
+  induction k generalizing xs with
+  | zero => obtain rfl := Option.some.inj h; exact fun _ mem => mem
+  | succ k ih =>
+    cases xs with
+    | nil => cases h
+    | cons x xs => exact fun y mem => .tail _ (ih h y mem)
+
+/-- The copies were on the stack. -/
+theorem copies_mem {j k : Nat} {ys : List α} (h : copies j k xs = some ys) :
+    ∀ y ∈ ys, y ∈ xs := by
+  induction k generalizing xs with
+  | zero => obtain rfl := Option.some.inj h; exact fun _ mem => mem
+  | succ k ih =>
+    obtain ⟨x, at_, h⟩ := Option.bind_eq_some_iff.mp h
+    intro y mem
+    rcases List.mem_cons.mp (ih h y mem) with rfl | mem
+    · exact List.mem_of_getElem? at_
+    exact mem
+
+/-- The moved items were on the stack. -/
+theorem moves_mem {k : Nat} {ys : List α} (h : moves i k xs = some ys) : ∀ y ∈ ys, y ∈ xs := by
+  induction k generalizing xs with
+  | zero => obtain rfl := Option.some.inj h; exact fun _ mem => mem
+  | succ k ih =>
+    obtain ⟨⟨x, rest⟩, at_, h⟩ := Option.bind_eq_some_iff.mp h
+    have ⟨one, others⟩ := nip_mem at_
+    intro y mem
+    rcases List.mem_cons.mp (ih h y mem) with rfl | mem
+    · exact one
+    exact others y mem
+
+/-- The copy below the second item was on the stack. -/
+theorem tuck_mem {ys : List α} (h : tuck xs = some ys) : ∀ y ∈ ys, y ∈ xs := by
+  rcases xs with _ | ⟨a, _ | ⟨b, xs⟩⟩
+  · cases h
+  · cases h
+  obtain rfl := Option.some.inj h
+  simp only [List.mem_cons]
+  tauto
+
 /-- The rules for the opcodes that call one of the methods. -/
 theorem shuffle_methods (f : α → List UInt8) (xs : List α) :
     shuffle .twoDrop (xs.map f) = (drops 2 xs).map (List.map f) ∧

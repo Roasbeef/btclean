@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopKept
+import BtcLean.Impl.ISA.HandlerStage
 import BtcLean.Impl.ISA.ScriptStack
 
 /-!
@@ -90,5 +90,52 @@ theorem Owned.ofParts (f : GoFrame p H a g I start m) (read : Span p.readable st
       omega
   lined := lined
   small := small
+
+section
+
+open BtcLean.Impl.ISA.Handler (Ground Stage Items)
+
+variable {G : Ground} {d top n cost : Nat} {items : List Item}
+
+/-- The main stack of the engine as the object of a stack method. -/
+theorem _root_.BtcLean.Impl.ISA.Handler.Stage.owned (e : Stage G a m)
+    (write : Span G.p.writable G.vm 440) (deep : d ≤ a.depth) (fits : top ≤ a.top) :
+    Owned G.p G.H ⟨a.sp, d, top⟩ G.I (G.vm + 288) G.main 1003 m := by
+  have limit : Span G.I (G.vm + 288 + 16) 8 := by
+    rw [show G.vm + 288 + 16 = G.vm + 304 by bv_decide]
+    simpa using e.fixed.2.field 0 8 (by decide)
+  exact .ofParts (e.frame.enter deep fits) (e.read.field 288 24 (by decide))
+    (write.field 288 24 (by decide)) ⟨e.fixed.1, limit⟩
+    (show G.vm + 296 = G.vm + 288 + 8 by bv_decide)
+    (e.depth.enter e.frame deep fits) (e.rows.enter e.frame deep fits) e.apart
+    ⟨by
+      have := e.lined.1
+      bv_omega, e.lined.2⟩ (by decide)
+
+/-- The items of the engine as the records of a stack method. -/
+theorem _root_.BtcLean.Impl.ISA.Handler.Stage.holds (e : Stage G a m) {items : List Multisig.Item}
+    (st : Items G items m) : Holds m (G.vm + 288) G.main 1003 items := by
+  have limit : Span G.I (G.vm + 304) 8 := by simpa using e.fixed.2.field 0 8 (by decide)
+  refine .ofStacked st (show G.vm + 296 = G.vm + 288 + 8 by bv_decide)
+    ((e.frame.read e.fixed.1).trans e.header.1) ?_
+  rw [show G.vm + 288 + 16 = G.vm + 304 by bv_decide]
+  exact (e.frame.read limit).trans e.header.2.1
+
+/-- The stack of the engine after a method that kept or copied some of its
+items. -/
+theorem _root_.BtcLean.Impl.ISA.Handler.Stage.moved (e : Stage G a m) (st : Items G items m)
+    (sub : ∀ y ∈ ys, y ∈ items) (holds : Holds heap (G.vm + 288) G.main 1003 ys)
+    (spent : GoSpent G.H a.sp (ranges (G.vm + 288) G.main 1003 ++ [(a.sp + 8, n)]) cost m heap)
+    (fits : 8 + n ≤ a.top) : Items G ys heap := by
+  have same : ∀ x, G.I x → heap x = m x := e.still (o := 8) (n := n) (cost := cost)
+    (spent.wider (fun r mem => by
+      rw [ranges, show G.vm + 288 + 8 = G.vm + 296 by bv_decide] at mem
+      simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+        or_false] at mem ⊢
+      tauto) le_rfl) fits
+  exact holds.stacked (show G.vm + 296 = G.vm + 288 + 8 by bv_decide) fun y mem =>
+    Loop.item_kept (st.2.2.2 y (sub y mem)) fun x mine => ⟨mine, same x mine⟩
+
+end
 
 end BtcLean.Impl.ISA.ScriptStack

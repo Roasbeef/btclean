@@ -61,6 +61,10 @@ theorem count_wide {k : Nat} (small : k < 2 ^ 31) :
     (BitVec.ofNat 32 k).signExtend 64 = word k := by
   rw [BitVec.signExtend, count_int small, word, BitVec.ofInt_natCast]
 
+/-- The low half of a number that was loaded with its sign. -/
+theorem low_wide (v : BitVec 32) : (v.signExtend 64 : Word).setWidth 32 = v := by
+  bv_decide
+
 /-- A small number as a signed 64-bit number. -/
 theorem word_int {k : Nat} (small : k < 2 ^ 63) : (word k).toInt = k := by
   rw [word, ← BitVec.ofInt_natCast, BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)]

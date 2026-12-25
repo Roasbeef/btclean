@@ -81,7 +81,7 @@ private theorem stored (h : Given j v m) :
         rfl
       have old := read_first (keep 9 _ c9 (by decide))
         (h.holds.owned _ (List.mem_of_getElem? c9)).read.1 le_rfl
-      have still := Taproot.read_kept (fun x own => (same x own).2) (seen.mono fun _ s => s.2)
+      have still := Taproot.read_kept (fun x own => (same.1 x own).2) (seen.mono fun _ s => s.2)
       have new : readLE (separated j.pl v.next v.st.opcodePosition m j.ctx.sigVersion)
           (j.pl.tap + 24) 4 = (UInt32.ofNat v.st.opcodePosition).toBitVec.zeroExtend 64 := by
         rw [tap]
