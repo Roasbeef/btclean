@@ -108,10 +108,10 @@ theorem releaseFrom (world : ExecuteSetting p H lib S base start fs C)
     by rw [regs 15]; exact low⟩ (same.symm ▸ h) (same.symm ▸ code) next)
 
 /-- Long items fail before EvalScript, and short ones go to it. -/
-theorem fromLengths (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalFrom p H lib S base start fs C items cost result)
-    (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
-    (same : stackItems rows = items) (some : rows ≠ [])
+theorem fromLengths (world : ExecuteSetting p H lib S base start fs C.narrow)
+    (runs : EvalNarrow p H lib S base start fs C items cost result)
+    (h : ExecuteStage H S base start C.narrow mine (k + cost) u.mem C.cells out cap rows)
+    (same : stackItems rows = items) (few' : rows.length ≤ 1000) (some : rows ≠ [])
     (cell : readLE u.mem (C.sp + 40#64) 8 = out + word (24 * rows.length))
     (pc : u.pc = executeEntry + 374) (tls : u.fsBase = fs) (df : u.directionFlag = false)
     (top : u.regs 4 = C.sp) (frame : u.regs 5 = C.sp + 144#64) (cur : u.regs 13 = out)
@@ -138,7 +138,7 @@ theorem fromLengths (world : ExecuteSetting p H lib S base start fs C)
       obtain ⟨row, mem, rfl⟩ := mem
       exact absurd (short row mem) (by simpa using gt)
     rw [rule] at next
-    exact runs world (same'.symm ▸ h) same short
+    exact runs (same'.symm ▸ h) same few' short
       (pcW.trans (by rw [List.drop_zero, ite_eq_left short]))
       (tlsW.trans tls) dfW topW frameW ((regs 14 (by decide) (by decide)).trans script) next
   · rw [List.drop_zero, ite_eq_right short] at pcW
@@ -150,7 +150,7 @@ theorem fromLengths (world : ExecuteSetting p H lib S base start fs C)
       rw [← same, stackItems, List.mem_reverse]
       exact List.mem_map_of_mem mem
     rw [long] at next
-    have h2 : ExecuteStage H S base start C mine (k + cost) w.mem C.cells out cap rows :=
+    have h2 : ExecuteStage H S base start C.narrow mine (k + cost) w.mem C.cells out cap rows :=
       same'.symm ▸ h
     have own := fixed.ses.writable h2.state.work (r := (C.err, 4))
       ⟨S, List.mem_cons_self, fixed.inside _ (by simp [ExecuteCall.rest])⟩ (by simp)
@@ -163,8 +163,8 @@ theorem fromLengths (world : ExecuteSetting p H lib S base start fs C)
     exact .code path (executeFail world (h2.stored fixed sameX) pcX (tlsX.trans (tlsW.trans tls))
       (path.direction.trans dfW) ((regsX 4 (by decide) (by decide) (by decide)).trans topW)
       ((regsX 5 (by decide) (by decide) (by decide)).trans frameW) r12 r14
-      (sameX ▸ status_read (by decide)) fun v done => next v { done with
-        work := done.work.fewer })
+      (sameX ▸ status_read (by decide)) fun v done => next v (ExecuteDone.widen (C := C)
+        { done with work := done.work.fewer }))
 
 /-- The slots of the scan are apart from these frame slots. -/
 private theorem slotRead {m heap : Memory} {sp : Word} {o : Word} {n : Nat}
@@ -175,10 +175,10 @@ private theorem slotRead {m heap : Memory} {sp : Word} {o : Word} {n : Nat}
       List.mem_cons_self)
 
 /-- From the start of the scan at offset 574 to the return. -/
-theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapLinked p base)
-    (policy : C.flags &&& 524288#64 = 0)
-    (runs : EvalFrom p H lib S base start fs C items cost result)
-    (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
+theorem scanExits (world : ExecuteSetting p H lib S base start fs C.narrow)
+    (tap : TapLinked p base) (policy : C.flags &&& 524288#64 = 0)
+    (runs : EvalNarrow p H lib S base start fs C items cost result)
+    (h : ExecuteStage H S base start C.narrow mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items)
     (first : readLE u.mem (C.sp + 16#64) 8 = out)
     (last : readLE u.mem (C.sp + 40#64) 8 = out + word (24 * rows.length))
@@ -194,7 +194,7 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
   obtain ⟨v, path, tlsV, dfV, topV, frameV, -, heap, keep, stop⟩ := scanRun (q := u.regs 13)
     room (scanEnv world tap h) pc tls top frame rfl script df
   refine .code path ?_
-  have h1 : ExecuteStage H S base start C mine (k + cost) heap C.cells out cap rows :=
+  have h1 : ExecuteStage H S base start C.narrow mine (k + cost) heap C.cells out cap rows :=
     h.changes (rs := []) (os := scanSlots) fixed (by simpa using keep) (by simp) (by decide)
       (by decide) (h.state.cells.changes keep (spots_apart (by
         simp only [scanSlots, ExecuteCall.cells, cellSlots, List.map_cons, List.map_nil]
@@ -203,6 +203,8 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
   rw [BitVec.add_assoc, show (64#64 : Word) + 8#64 = 72#64 by decide] at stackLast
   have errAt := h1.state.cells (24#64, 8, C.err) (by simp [ExecuteCall.cells])
   unfold tapRule at next
+  simp only [ExecuteCall.narrow_code, ExecuteCall.narrow_flags, ExecuteCall.narrow_err,
+    ExecuteCall.narrow_sp, ExecuteCall.narrow_script] at stop
   generalize OpSuccessScan.scan C.code = s at stop next
   cases s with
   | found =>
@@ -212,12 +214,13 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
     exact releaseFrom world (h1.stored fixed memV) pcV tlsV dfV topV frameV r12 r14
       (r15.trans (show (1 : BitVec 8) = (1#64 : Word).truncate 8 by decide))
       (memV ▸ status_read (by decide)) fun v done => next v
-        { done with work := done.work.fewer }
+        (ExecuteDone.widen (C := C) { done with work := done.work.fewer })
   | malformed =>
     obtain ⟨pcV, r15, r12, r14, memV⟩ := stop
     exact releaseFrom world (h1.stored fixed memV) pcV tlsV dfV topV frameV r12 r14
       (by rw [r15]; rfl) (memV ▸ (status_read (by decide)).trans badOpcode_status.symm)
-      fun v done => next v { done with work := done.work.fewer }
+      fun v done => next v
+        (ExecuteDone.widen (C := C) { done with work := done.work.fewer })
   | exhausted =>
     obtain ⟨pcV, r12, r14, memV⟩ := stop
     subst memV
@@ -234,7 +237,8 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
     · rw [ite_eq_left big] at rest
       obtain ⟨pcW, r13W, keptW, memW⟩ := rest
       rw [ite_eq_right (show ¬1000 < items.length by omega)] at next
-      have h2 : ExecuteStage H S base start C mine (k + cost) w.mem C.cells out cap rows :=
+      have h2 : ExecuteStage H S base start C.narrow mine (k + cost) w.mem C.cells out cap
+          rows :=
         memW ▸ h1
       have topW := (keptW 4 (by decide)).trans topV
       have frameW := (keptW 5 (by decide)).trans frameV
@@ -246,10 +250,10 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
           rw [← same]
           rfl
         rw [rule] at next
-        exact runs world h2 same (by simp) pcW (tlsW.trans tlsV) dfW topW frameW scriptW next
+        exact runs h2 same (by simp) (by simp) pcW (tlsW.trans tlsV) dfW topW frameW scriptW next
       · have pos : rows.length ≠ 0 := by simpa using none
         rw [ite_eq_right pos] at pcW
-        exact fromLengths world runs h2 same none (memW ▸ last') pcW (tlsW.trans tlsV) dfW topW
+        exact fromLengths world runs h2 same big none (memW ▸ last') pcW (tlsW.trans tlsV) dfW topW
           frameW (r13W pos) scriptW next
     · rw [ite_eq_right big] at rest
       obtain ⟨pcW, r12W, r14W, keptW, memW⟩ := rest
@@ -258,6 +262,6 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
         ((keptW 4 (by decide)).trans topV) ((keptW 5 (by decide)).trans frameV)
         (r12W.trans stackLast) (r14W.trans h1.stack.first)
         (memW ▸ (status_read (by decide)).trans stackSize_status.symm) fun v done => next v
-          { done with work := done.work.fewer }
+          (ExecuteDone.widen (C := C) { done with work := done.work.fewer })
 
 end BtcLean.Impl.ISA.X86.CoreTapscript
