@@ -15,13 +15,7 @@ open BtcLean.Script (SpendContext SpendError)
 open BtcLean.Script.Sighash (ScriptPathExtension)
 open Core (SchnorrPlaces outputCache)
 open Core.Bip341 (ExecData)
-
-/-- The place for the error is written only after a failure. -/
-def report (err : Word) (verdict : Except SpendError Unit) : List (Word × Nat) :=
-  if err = 0 then [] else
-    match verdict with
-    | .ok _ => []
-    | .error _ => [(err, 4)]
+open Core.SchnorrVerdict (report)
 
 /-- The state after the return, for the call in `s` and the verdict of the
 reference. -/

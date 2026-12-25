@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Changes
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.RV64.WitnessHashCall
+import BtcLean.Impl.ISA.RV64.XOnlyAvoids
 import BtcLean.Impl.ISA.RV64.XOnlyService
 
 /-!
@@ -38,15 +39,6 @@ structure Linked (p : Permissions) (m : Memory) : Prop where
   context : Mapped coreRV64SecpContextBase coreRV64SecpContextLoaded m
   /-- The context can be read. -/
   contextRead : Span p.readable coreRV64SecpContextBase coreRV64SecpContextLoaded.size
-
-/-- The data that the calls need is clear of the listed ranges. -/
-structure Avoids (rs : List (Word × Nat)) : Prop where
-  /-- The entry of the global offset table. -/
-  got : Clear rs coreRV64SecpContextGOTBase 8
-  /-- The pointer. -/
-  slot : Clear rs coreRV64SecpContextSlotBase 8
-  /-- The context. -/
-  context : Clear rs coreRV64SecpContextBase coreRV64SecpContextLoaded.size
 
 variable {p : Permissions} {rs : List (Word × Nat)} {m heap : Memory}
 

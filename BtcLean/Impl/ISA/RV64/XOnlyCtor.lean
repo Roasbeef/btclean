@@ -1,6 +1,9 @@
 import BtcLean.Impl.ISA.RV64.CoreShaLibrary
 import BtcLean.Impl.ISA.RV64.XOnlyCall
+import BtcLean.Impl.ISA.RV64.XOnlyClears
 import BtcLean.Impl.ISA.RV64.XOnlyCtorFrame
+import BtcLean.Impl.ISA.RV64.XOnlyCtorReply
+import BtcLean.Impl.ISA.RV64.XOnlyCtorRequest
 import BtcLean.Impl.ISA.RV64.XOnlyGlobals
 
 /-!
@@ -25,62 +28,6 @@ open ShaReply (argument)
 open StackBlock (Foreign Within Nested spots clearSpot spots_cover)
 
 set_option maxRecDepth 65536
-
-/-- The ranges that the constructor and its calls may change. The object is
-at offset `o` from the bottom of the constructor's frame. -/
-abbrev ctorWrites (o : Word) : List (Word × Nat) := [(low.1, 49232), (o, 32)]
-
-/-- The object lies above the frame of the constructor. -/
-structure Clears (o : Word) : Prop where
-  /-- It is clear of the frame and of the stack below it. -/
-  under : ∀ i : Fin 32, 49232 ≤ (o + BitVec.ofNat 64 i.val - low.1).toNat
-  /-- The frame is clear of it. -/
-  slots : ∀ i : Fin 80, 32 ≤ (0#64 + BitVec.ofNat 64 i.val - o).toNat
-
-instance (o : Word) : Decidable (Clears o) :=
-  decidable_of_iff (_ ∧ _) ⟨fun h => ⟨h.1, h.2⟩, fun h => ⟨h.under, h.slots⟩⟩
-
-/-- A call of the constructor. The stack pointer at entry is `sp + 80`. The
-block of `n` bytes above `sp` includes the frame of the caller. -/
-structure CtorRequest (p : Permissions) (sp cell : Word) (n : Nat) (s : State) (o src : Word) :
-    Prop where
-  /-- Control is at the linked entry. -/
-  pc : s.pc = ctorBase
-  /-- The caller's stack pointer. -/
-  top : s.regs 2 = sp + 80#64
-  /-- The code of the constructor is mapped. -/
-  env : Env ctorRoutine p sp s.mem
-  /-- The stack of the constructor, its calls and its caller. -/
-  room : Room p sp n
-  /-- The linked data. -/
-  globals : Globals p (zone n) sp cell s.mem
-  /-- RA is an instruction address. -/
-  link : (s.regs 1).toNat % 2 = 0
-  /-- A0 is the object. -/
-  objArg : s.regs 10 = sp + o
-  /-- A1 is the span. -/
-  srcArg : s.regs 11 = src
-  /-- A2 is its length. -/
-  lenArg : s.regs 12 = 32
-  /-- The object is in the block. -/
-  inside : Within (zone n) (ctorWrites o)
-  /-- It lies above the frame of the constructor. -/
-  apart : Clears o
-  /-- The span is a caller range. -/
-  source : Foreign p.readable (zone n) sp src 32
-
-/-- The state after the return, for the call in `s`. -/
-structure CtorReply (sp : Word) (s : State) (o src : Word) (u : State) : Prop where
-  /-- Control is at the caller's link. -/
-  pc : u.pc = s.regs 1
-  /-- The frame is released. -/
-  top : u.regs 2 = s.regs 2
-  /-- Callee-saved registers have their values at entry. -/
-  kept : ∀ j ∈ saved, u.regs j = s.regs j
-  /-- The object holds the bytes of the span. -/
-  stored : argument u.mem (sp + o) 32#64 = argument s.mem src 32#64
-  /-- Only the object and the stack below the caller change. -/
-  mem : Changes (spots sp (ctorWrites o)) s.mem u.mem
 
 variable {p : Permissions} {lib : Library} {sp cell src o : Word} {s : State} {n : Nat}
   {encode : Point → Vector UInt8 64}
