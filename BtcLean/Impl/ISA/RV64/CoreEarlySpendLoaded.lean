@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessLoaded
   * `served_beforeTaproot_every`: with a C++ exception runtime among the
     outside functions this also holds if a number is too long.
   * `exists_beforeTaproot`: such outside functions and an allocator with
-    enough room exist, for witness scripts of up to 10,000 bytes.
+    enough room exist.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
@@ -73,8 +73,7 @@ contracts, and with them the call returns the judgment. -/
 theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
     (needs : flags.witness = true → flags.p2sh = true)
     (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (few : (tx.inputWitness i).length ≤ 1101)
-    (short : CoreWitness.scriptLength (tx.inputWitness i) ≤ 10000) :
+    (few : (tx.inputWitness i).length ≤ 1101) :
     ∃ (H : Heap (Data permissions)) (F : Flight H) (lib : Library),
       lib.Covers (throwLibrary H F) ∧ Outside permissions H lib pointBytes pairBytes ∧
       Served permissions lib (Judged flags coins i tx input coin)
@@ -85,9 +84,14 @@ theorem exists_beforeTaproot (spent : LoadedInput coins i tx input coin)
   refine ⟨_, F, lib, raise, functions, served_beforeTaproot_every functions raise
     faithful_example (arenaReserved _) ?_ spent needs early few⟩
   change _ ≤ (SlotHeap.free start arena start).card
-  rw [SlotHeap.free_blank, show SlotHeap.slots 40 = 2 ^ 24 from rfl]
+  rw [SlotHeap.free_blank, show SlotHeap.slots 41 = 2 ^ 25 from rfl]
   have := spent.small
   have := spent.short
+  have : CoreWitness.scriptLength (tx.inputWitness i) ≤ 32736 := by
+    unfold CoreWitness.scriptLength
+    cases last : (tx.inputWitness i).getLast? with
+    | none => exact Nat.zero_le _
+    | some item => exact spent.witness.each item (List.mem_of_getLast? last)
   unfold earlyRequests legacyRequests programRequests scriptRequests CoreWitness.requests
   omega
 
