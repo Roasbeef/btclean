@@ -82,7 +82,7 @@ theorem tests (N : EndNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (
         Passing j w (btcdRV64ExecuteLoopBase + word 40) link j.pl.count (turnWords j.pl)
           (j.H.charge 24 + (j.H.charge 24 + j.H.charge 24)) m t.mem ∧
         (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = m x) ∧
-        ∃ its : List Item, its.length ≤ 1000 ∧
+        ∃ its : List Item, its.map Item.bytes = w.st.stack.tail ∧ its.length ≤ 1000 ∧
           Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 its))
       ⟨btcdRV64EngineStepBase + word 272, r, m⟩ := by
   have enough : j.H.charge 24 + (j.H.charge 24 + j.H.charge 24) ≤ j.H.room m := by
@@ -144,7 +144,8 @@ theorem tests (N : EndNeeds j lib S) (C : ∀ v m, j.extra v.I m → CheckCode (
   have down : (w.a.sp - word 256).toNat % 8 = 0 := M3.frames.spans.2.2
   rcases judged with ⟨yes, zero, held⟩ | ⟨no, some⟩
   · refine .done (.inr ⟨yes, rfl, sp3, g3, zero, M3, fun x hit =>
-      (M.head_kept .none spent3 (fun _ => id) x hit).trans (listed _ hit), its.tail, ?_, held⟩)
+      (M.head_kept .none spent3 (fun _ => id) x hit).trans (listed _ hit), its.tail, List.map_tail,
+      ?_, held⟩)
     rw [List.length_tail]
     omega
   · exact (M3.breaks N (r := r3) (Stepping.program_refused M3.frames.step.2.2 M3.frames.step.1 some

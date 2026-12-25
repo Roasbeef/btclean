@@ -34,17 +34,17 @@ def ProgramRule (ctx : Script.Context) (program : List UInt8) (witness : List (L
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link back prog wit : Word}
   {program : List UInt8} {items : List Item} {S : Scripts} {r : Nat → Word}
-  {i n room cap cost e depth fee turn copy : Nat}
+  {i n room cap cost e depth fee turn copy count : Nat}
 
 /-- Step reads the witness of the input and calls verifyWitnessProgram. -/
 theorem Passing.reads (h : Passing j w back link n (turnWords j.pl) cost m heap)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
+    (V : InputSlice j.p j.pl.vm i wit count room w.I heap)
     (good : r 10 = 0) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) :
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 722, r, heap⟩ fun t =>
       t.pc = btcdRV64VerifyWitnessProgramBase ∧
         t.regs 1 = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
         t.regs 27 = w.g ∧ t.regs 10 = j.pl.vm ∧ t.regs 11 = wit ∧
-        t.regs 12 = word items.length ∧ t.regs 13 = word room ∧ t.mem = heap := by
+        t.regs 12 = word count ∧ t.regs 13 = word room ∧ t.mem = heap := by
   obtain ⟨read, _, align⟩ := h.frames.spans
   have eight : j.pl.vm + 8 + 8 = j.pl.vm + 16 := by rw [BitVec.add_assoc]; rfl
   have lt : i < TxRead.count heap (j.pl.vm + 8 + 8) := by rw [eight]; exact V.index.2.2
@@ -97,13 +97,13 @@ theorem program_exits (N : EndNeeds j lib S)
       List.mem_append_right _ (turn_stretch one)
   refine (tests N C h (by omega) closed last tap ⟨kind.imp (fun one => ⟨one.1, one.2 _ _ h.extra⟩)
     id, some⟩ (by omega) stack thread self keeps hold).bind fun ⟨pc1, r1, m1⟩ out => ?_
-  rcases out with ⟨no, broke⟩ | ⟨yes, pc1, sp1, g1, zero, M, listed, its, few, held⟩
+  rcases out with ⟨no, broke⟩ | ⟨yes, pc1, sp1, g1, zero, M, listed, its, _, few, held⟩
   · exact .done (broke.wider (fun q one => List.mem_append_right _ (turn_stretch one))
       (iff_of_false id fun yes => no yes.1))
   dsimp only at pc1 sp1 g1 zero M listed held
   subst pc1
   have V1 := V.steady fun x mem => ⟨mem, M.same x mem⟩
-  refine Served.block (M.reads V1 zero sp1 g1)
+  refine Served.block (M.reads V1.sliced zero sp1 g1)
     fun ⟨_, r2, m2⟩ ⟨pc2, ret, sp2, g2, a0, a1, a2, a3, mem2⟩ => ?_
   dsimp only at pc2 ret sp2 g2 a0 a1 a2 a3 mem2
   subst pc2 mem2
