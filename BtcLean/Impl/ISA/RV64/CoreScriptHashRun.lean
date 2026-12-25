@@ -167,7 +167,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      fits := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := fixed.third
       span := fixed.span
       most := fixed.most }
@@ -186,7 +186,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       errArg := a16
       execEven := room.even x 8 (by rcases place with rfl | rfl | rfl <;> decide)
       plain := plain
-      old := .inl rfl
+      versions := .inl rfl
       execInside := fixed.slot x 40 p1
       execApart := by
         rw [range_eq]

@@ -81,7 +81,7 @@ private theorem ranges_eq {g : Nat → Word} : ∀ r ∈
 /-- The call with the state of VerifyWitnessProgram around it, for any proof
 of the callee. -/
 theorem callAround (world : ProgramSetting p H lib S base start fs C)
-    (small : code.length ≤ 10000) (user : back.toNat < 2 ^ 47)
+    (small : code.length ≤ 32768) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)
     (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
       u.mem C.cells (scriptBlocks data cap))
@@ -203,7 +203,7 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
 theorem runWitness (world : ProgramSetting p H lib S base start fs C)
     (runs : ItemsFit items → EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
-    (small : code.length ≤ 10000) (user : back.toNat < 2 ^ 47)
+    (small : code.length ≤ 32768) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)
     (h : FrameState H S base start programShape C.sp C.rest mine (k + cost + rows.length + 1)
       u.mem C.cells (scriptBlocks data cap))

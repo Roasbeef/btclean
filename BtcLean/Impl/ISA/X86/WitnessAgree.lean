@@ -135,7 +135,7 @@ theorem agree_witnessPubKey (services : Services p H lib S base encode pair)
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : script = code := Option.some.inj last
-      exact ⟨lock.length_le.trans (by decide), lock.simple⟩) next
+      exact lock.simple) next
 
 /-- P2WSH around P2PKH. The witness is a signature, a key and the script. -/
 theorem agree_witnessScriptKeyHash (services : Services p H lib S base encode pair)
@@ -158,7 +158,7 @@ theorem agree_witnessScriptKeyHash (services : Services p H lib S base encode pa
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : payToPubKeyHashScript inner = code := Option.some.inj last
-      exact ⟨(Spend.keyHashLength width).le.trans (by decide), Spend.keyHashScript_simple width⟩)
+      exact Spend.keyHashScript_simple width)
     next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

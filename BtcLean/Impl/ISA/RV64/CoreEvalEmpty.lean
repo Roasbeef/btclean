@@ -33,7 +33,7 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem cell E)
     (next : ∀ v, EvalDone p H S base u.mem E mine k (.ok (stackItems rows)) out cap rows v →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
-  refine entry.opens fixed services fun t pc regs r15 total cells => ?_
+  refine entry.opens fixed services fun t start regs total _ _ cells => ?_
   have none : E.data + word E.code.length = E.data := by simp [empty, word]
   have write : DataAccess p.writable E.err 4 :=
     ⟨fixed.errEven, span_part fixed.ses.write fixed.errInside fixed.ses.gap⟩
@@ -42,10 +42,9 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem cell E)
     cells _ mem
   obtain ⟨r2, r3, r4, -, -, r19, -, -, r27⟩ := regs
   obtain ⟨pcT, r, m⟩ := t
-  dsimp only at *
-  subst pc
+  dsimp only at total cells r2 r3 r4 r19 r27
   obtain ⟨t1, path1, pc1, kept1, r25, r26, r8, same1⟩ := enterEmpty
-    (fixed.linked.work fixed.ses (entry.holds fixed.toEvalCaller total).2.1) room r2 r15
+    (fixed.linked.work fixed.ses (entry.holds fixed.toEvalCaller total).2.1) room r2 start
     (r27.trans none) r19
     (hit cells 336#64 8 0 (by simp [openCells, scriptCells]))
     (hit cells 344#64 8 0 (by simp [openCells, scriptCells])) write
