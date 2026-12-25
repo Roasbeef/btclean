@@ -62,7 +62,7 @@ theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread 
       readLE m (txs + BitVec.ofNat 64 (8 * k.val)) 8)
     (index : readLE heap (c.vm + 72) 8 = word c.index)
     (cache : readLE heap (c.vm + 88) 8 = 0)
-    (legacy : readLE heap (c.vm + 392) 8 = 0 ∧ readLE heap (c.vm + 424) 8 = 0)
+    (route : Execute.Route c.witness c.vm heap ∧ readLE heap (c.vm + 424) 8 = 0)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (read : Span p.readable c.vm 440) (lined : c.vm.toNat % 8 = 0)
     (cursor : c.cur.At p H a c.vm script heap)
@@ -111,7 +111,7 @@ theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread 
     sigAt := sigAt
     cursor := cursor
     engine := engine
-    legacy := legacy
+    route := route
     cache := cache
     index := index
     tx := same.spans (there.mono fun _ => single) (engine.field 8 64 (by decide))
@@ -136,7 +136,7 @@ theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread 
 /-- The opcode has all its inputs at every point where the engine still holds
 the arguments of NewEngine. -/
 theorem Images.env (images : Images p live old S V E a c.thread m)
-    (around : Shared H a live old c.vm pair main heap)
+    (plain : c.witness = false) (around : Shared H a live old c.vm pair main heap)
     (kept : Preserved live old 296 m heap) (opened : CheckFields c.vm pair r m heap)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
     (read : Span p.readable c.vm 440 ∧ Span p.readable pair 48) (lined : c.vm.toNat % 8 = 0)
@@ -154,8 +154,9 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
     ⟨around.pair.1, fun i hi => (around.pair.2 i hi).input (read.2.2 i hi)⟩
   have record : pair + word 1 * 24 = pair + 24 := by rw [word]; simp
   refine images.env_at around kept (opened.flags.trans (by rw [word_]; rfl)) opened.tx
-    (opened.index.trans at_) (opened.cache.trans nocache) opened.legacy tables read.1 lined ?_
-    spans aligned sized keyAt sigAt
+    (opened.index.trans at_) (opened.cache.trans nocache)
+    ⟨plain ▸ opened.legacy.1, opened.legacy.2⟩ tables read.1 lined ?_ spans
+    aligned sized keyAt sigAt
   rw [cursor]
   have locking := opened.locking
   simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at locking

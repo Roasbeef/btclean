@@ -63,7 +63,7 @@ private theorem CopyState.headerRead
     (h : CopyState H S base start R mine k m vals out cap rows new done extra)
     (fixed : VerifyFixed p H lib S base start fs R) (more : done.length < rows.length)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ extra, Part r b)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (o : Word) (le : o.toNat + 8 ≤ 24) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (o : Word) (le : o.toNat + 8 ≤ 24) :
     readLE heap ((nextHeader new done).1 + o) 8 = readLE m ((nextHeader new done).1 + o) 8 := by
   have part : Part ((nextHeader new done).1 + o, 8) (new, 24 * rows.length) :=
     (Part.at_ (s := nextHeader new done) o 8 le).trans (h.header more)
@@ -89,7 +89,7 @@ private theorem CopyState.fresh
     (h : CopyState H S base start R mine k m vals out cap rows new done extra)
     (fixed : VerifyFixed p H lib S base start fs R) (more : done.length < rows.length)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ extra, Part r b)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (header : FreshHeader m (nextHeader new done).1 q l) :
     FreshHeader heap (nextHeader new done).1 q l := by
   have at_ := h.headerRead fixed more keep own fit

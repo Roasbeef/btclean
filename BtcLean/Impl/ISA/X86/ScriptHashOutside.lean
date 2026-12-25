@@ -7,7 +7,7 @@ import BtcLean.Impl.ISA.X86.ScriptHashLibrary
   their contracts.
 
   Checked claims:
-  * There are functions that meet all six contracts together.
+  * There are functions that meet all five contracts together.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -31,8 +31,6 @@ structure Outside (p : Permissions) (H : Heap (Data p)) (lib : Library)
   ripemd : lib.Covers (CoreRipemd.library p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
-  /-- The test for a script that only pushes data. -/
-  push : lib.Covers (pushLibrary p)
 
 /-- With the slot allocator there is such a library. -/
 theorem outside_exists {p : Permissions} (blank : Memory) {arena : Word}
@@ -40,8 +38,8 @@ theorem outside_exists {p : Permissions} (blank : Memory) {arena : Word}
     (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ lib, Outside p (slotHeap (Data p) blank arena own) lib encode pair := by
-  obtain ⟨lib, heap, sha, secp, ripemd, compare, push⟩ :=
+  obtain ⟨lib, heap, sha, secp, ripemd, compare⟩ :=
     slotSpendLibrary_covers (blank := blank) (encode := encode) (pair := pair) own even low fit
-  exact ⟨lib, heap, sha, secp, ripemd, compare, push⟩
+  exact ⟨lib, heap, sha, secp, ripemd, compare⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.SameStore
+import BtcLean.Impl.ISA.X86.BooleanTest
 import BtcLean.Impl.ISA.X86.ScriptHashCopyCode
-import BtcLean.Script.Bool
 
 /-!
   # The test of the top element after the second call on x86-64
@@ -31,15 +31,6 @@ variable {p : Permissions} {m : Memory} {fs sp data keep : Word} {bytes : List U
 /-- The registers that the test uses. -/
 def testRegs : List Nat := [0, 1, 2, 6, 7, 11]
 
-/-- The test of a zero byte. -/
-theorem zeroByte : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
-    (BitVec.truncate 8 (BitVec.zeroExtend 64 0#8)))) == 0#64) = true := by decide
-
-/-- The test of another byte. -/
-theorem someByte {x : BitVec 8} (some : x ≠ 0#8) : (BitVec.zeroExtend 64 (BitVec.truncate 32
-    (BitVec.signExtend 64 (BitVec.truncate 8 (BitVec.zeroExtend 64 x)))) == 0#64) = false := by
-  bv_decide
-
 /-- Two flags are combined. -/
 theorem bothFlags (w : Word) (a b : Bool) :
     (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64 (BitVec.truncate 8
@@ -47,44 +38,8 @@ theorem bothFlags (w : Word) (a b : Bool) :
         (w &&& ~~~255#64 ||| if b = true then 1#64 else 0#64))))) == 0#64) = !(a && b) := by
   cases a <;> cases b <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> bv_decide
 
-/-- The end of a byte string that starts with a nonzero byte is found by
-its length. -/
-theorem lastByte {n : Nat} (lt : i < n) (small : n ≤ 520) :
-    (word n + 18446744073709551615#64 == word i) = decide (n = i + 1) := by
-  have value := Counts.value (n := n) (by omega)
-  have value' := Counts.value (n := i) (by omega)
-  by_cases last : n = i + 1
-  · simp only [last, decide_true, beq_iff_eq]
-    rw [← Counts.add, BitVec.add_assoc]
-    exact BitVec.add_zero _
-  · simp only [last, decide_false, beq_eq_false_iff_ne, ne_eq]
-    intro eq
-    have := congrArg BitVec.toNat eq
-    rw [BitVec.toNat_add, value, value', BitVec.toNat_ofNat] at this
-    omega
-
-/-- A nonzero byte is false only as a final sign byte. -/
-theorem castToBool_some {c : UInt8} {rest : List UInt8} (some : c ≠ 0) :
-    castToBool (c :: rest) = !(decide (rest = []) && decide (c = 0x80)) := by
-  simp only [castToBool, beq_iff_eq, some, ↓reduceIte]
-  cases rest <;> simp
-
-/-- The comparison with the sign byte. -/
-theorem signByte (c : UInt8) : (BitVec.zeroExtend 64 c.toBitVec <<< 56 ==
-    BitVec.zeroExtend 64 128#8 <<< 56) = decide (c = 0x80) := by
-  rw [show (decide (c = 0x80)) = decide (c.toBitVec = 128#8) from
-    decide_eq_decide.mpr UInt8.toBitVec_inj.symm]
-  generalize c.toBitVec = x
-  rw [Bool.eq_iff_iff]
-  simp only [beq_iff_eq, decide_eq_true_eq]
-  constructor
-  · intro h
-    bv_decide
-  · rintro rfl
-    rfl
-
 /-- The search for the first byte that is not zero. -/
-private theorem topLoop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+private theorem topLoop (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (at_ : r 7 = data) (count : r 6 = word bytes.length)
     (index : r 0 = word i) (same : r 2 = word i) (hold : r 11 = keep)
     (cell : readLE m (sp + 56#64) 8 = keep) (small : bytes.length ≤ 520)
@@ -149,8 +104,8 @@ private theorem topLoop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp
 
 /-- The top element is tested. -/
 theorem topTest {out a : Word} {n : Nat} (linked : Linked p m)
-    (room : StackRoom p 67648 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
-    (last : r 3 = out + word (24 * n)) (few : n ≤ 1365)
+    (room : StackRoom p 68560 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
+    (last : r 3 = out + word (24 * n)) (few : n ≤ 2048)
     (cell : readLE m (sp + 56#64) 8 = keep)
     (top : 0 < n → UserSpan p.readable (out + word (24 * (n - 1))) 24 ∧
       readLE m (out + word (24 * (n - 1))) 8 = a ∧

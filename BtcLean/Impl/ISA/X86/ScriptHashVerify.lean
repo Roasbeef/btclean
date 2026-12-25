@@ -52,12 +52,12 @@ def verifyRequests (n tokens : Nat) : Nat := 23 * tokens + 1 + 23 * 3 + (n + 1) 
 
 /-- VerifyScript has the result of the reference rule. -/
 theorem verifyScriptHash (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base u.mem fs R)
+    (fixed : VerifyFixed p H lib S base u.mem fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base fs R mine (k + verifyRequests n tokens) u)
     (lock : R.lockCode = payToScriptHashScript hash) (size : hash.length = 20)
-    (some : R.sigCode ≠ []) (simple : SimpleScript n R.sigCode) (few : n + tokens ≤ 682)
-    (few3 : n + 3 ≤ 682) (redeem : Redeemable flags ctx R.sigCode R.lockCode tokens)
+    (simple : SimpleScript n R.sigCode) (few : n ≤ 1000)
+    (redeem : Redeemable flags ctx R.sigCode R.lockCode tokens)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -70,7 +70,7 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
   refine enterCall fixed entry free fun c pcC c4 tlsC dfC c5 c15 args pushed h => ?_
   rw [verifyRequests, ← Nat.add_assoc] at h
   refine runScript services fixed spend h pcC c4 tlsC dfC args pushed (by decide) (.inl rfl)
-    (h.input fixed.sig (.inl rfl)) some simple (by simpa using by omega) plain
+    (h.input fixed.sig (.inl rfl)) simple (by simp) plain
     (by rw [startSlots]; decide) (by rw [startSlots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
   obtain ⟨pcV, v4, keptV, tlsV, dfV⟩ := back
@@ -87,11 +87,13 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
     dsimp only at *
     subst pcV tlsV
     obtain ⟨-, w, path, pcW, tlsW, w4, w5, w15, w12, same⟩ := firstFailed (f := f) (r := g)
-      (fs := fsU) linked room v4 value
+      (fs := fsU) linked room v4
+      (value.trans (by simp [verdictWord]))
     exact .code path (verifyExitFirst fixed (same.symm ▸ (h2.fewer (j :=
       23 * tokens + 1 + 23 * 3 + (n + 1))).forget fun v mem => by
         simp [startCells, VerifyCall.cells, mem]) ⟨pcW, tlsW, path.direction.trans dfV, w4,
-      w5.trans (v5.trans c5), w15.trans (v15.trans c15)⟩ w12 (same ▸ status) (by decide) next)
+      w5.trans (v5.trans c5), w15.trans (v15.trans c15)⟩ rfl (same ▸ status)
+        fun v done => next v { done with value := done.value.trans w12 })
   | ok stack =>
     obtain rfl := items stack rfl
     have short := eval_simple_length simple (by simpa using by omega) first
@@ -104,10 +106,10 @@ theorem verifyScriptHash (services : Services p H lib S base encode pair)
       omega
     refine copyStack fixed h3 startAbove (by rw [startSlots]; decide)
       (by simp [startCells, VerifyCall.cells]) on pcV tlsV dfV v4 (v5.trans c5) (v15.trans c15)
-      value fun w new' cap' copies site copied h => ?_
-    exact runLock services cover fixed spend p2sh lock size first redeem (h.forget fun v mem => by
+      (value.trans (by simp [verdictWord])) fun w new' cap' copies site copied h => ?_
+    exact runLock services fixed spend p2sh lock size first redeem (h.forget fun v mem => by
       simp only [mainCells, startCells, List.mem_cons, List.mem_append, List.not_mem_nil,
         or_false] at mem ⊢
-      tauto) site copied (by omega) (by omega) next
+      tauto) site copied (by omega) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

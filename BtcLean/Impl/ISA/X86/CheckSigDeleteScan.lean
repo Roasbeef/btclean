@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.ScriptDeletion
+import BtcLean.Impl.ISA.DeleteProgress
 import BtcLean.Impl.ISA.X86.CheckSigDeleteAsk
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInput
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInsert
@@ -29,19 +30,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine news : List (Word × Nat)} {k cap pcap found q : Nat} {g q' : Nat → Word} {u : State}
   {post : State → Prop} {code pat out : List UInt8}
 
-/-- The bytes kept so far, when the scan has read `q` bytes. -/
-structure DeleteProgress (code pat out : List UInt8) (q found : Nat) : Prop where
-  /-- The iterator is in the script. -/
-  within : q ≤ code.length
-  /-- The deletion of the rest completes the result. -/
-  total : out ++ findAndDeleteFrom pat (code.drop q) = findAndDeleteFrom pat code
-  /-- Without a match everything was kept. -/
-  whole : found = 0 → out = code.take q
-  /-- Each match has at least one byte. -/
-  few : found ≤ q
-  /-- Nothing is kept twice. -/
-  short : out.length ≤ q
-
 /-- The state at the end of the scan. -/
 def Scanned (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
     (mine : List (Word × Nat)) (k : Nat) (g : Nat → Word) (sp fs back script pattern ptr : Word)
@@ -66,7 +54,7 @@ theorem deleteScan (ses : Session p H lib S base fs) (frame : StackFrame S 4112 
     (state : Appended H S base start mine k code.length g q' sp fs back script (ptr + word q) out u)
     (live : DeleteLive q' pattern (ptr + word code.length) found)
     (progress : DeleteProgress code pat out q found) : Served p lib post u := by
-  have lim : heapLimit = 32768 := rfl
+  have lim : heapLimit = 49152 := rfl
   have most : code.length ≤ 32768 := by unfold slack at limit; omega
   have room := frame.room ses (by decide)
   have shortp := target.object.short

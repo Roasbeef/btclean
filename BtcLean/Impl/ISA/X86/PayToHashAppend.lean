@@ -90,7 +90,8 @@ theorem append {new : Word}
   refine ⟨k.get user 256 8 (by decide), ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl (by decide)
+  refine e.write user mine b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl
+    (by decide)
     (fun q => (read_word _ _ q).trans r1) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have quiet : readLE m btcdAMD64Barrier 4 = 0 := (tables.now b.kept.frame).2
@@ -101,7 +102,8 @@ theorem append {new : Word}
   go_step text run []
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 128 8 (({ v with list := new, limit := 4 } : View).fields main) rfl rfl
+  refine e.write user mine b code 128 8 (({ v with list := new, limit := 4 } : View).fields main)
+    rfl rfl
     (by decide) (fun q => (read_word _ _ q).trans r0) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept
@@ -109,7 +111,8 @@ theorem append {new : Word}
   refine ⟨k.get user 256 8 (by decide), ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 136 8 (({ v with list := new, limit := 4, count := 3 } : View).fields
+  refine e.write user mine b code 136 8 (({ v with list := new, limit := 4, count := 3 } :
+    View).fields
     main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r3) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept

@@ -21,16 +21,17 @@ open Eval.WitnessHash (Foreign zone below here)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base m : Memory} {fs sp data script tx amount cache : Word} {k need cap i : Nat}
+  {base m : Memory} {fs sp o data script tx amount cache : Word} {k need cap i : Nat}
   {code : List UInt8} {body : TxBody} {last : UInt8} {post : State → Prop}
 
 /-- SignatureHash meets the digest condition for a legacy signature. -/
 theorem legacyDigest (cover : lib.Covers (CoreSha.library p)) (ses : Session p H lib S base fs)
-    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + 272#64, 32) S)
+    (frame : StackFrame S 61440 224 sp) (inside : Part (sp + o, 32) S)
+    (above : 4896 ≤ (o + 4920#64).toNat ∧ (o + 4920#64).toNat + 32 ≤ 2 ^ 64)
     (object : HeldTx p H S base tx body) (valid : i < body.inputs.val.length)
     (one : Mapped coreAMD64LegacyOneBase coreAMD64LegacyOne base)
     (oneRange : StackBlock.Foreign (Held p H base) (0#64, S.2) S.1 coreAMD64LegacyOneBase 32) :
-    DigestCall p H lib post S base k need fs sp (sp + 272#64) tx (word i) amount 0 cache
+    DigestCall p H lib post S base k need fs sp (sp + o) tx (word i) amount 0 cache
       (scriptBlocks data cap) data cap code last
       (Script.Sighash.legacyBody code body i last.toUInt32).bytes := by
   intro u m b q call df a7 a6 a2 a1 a8 a9 version cached work script next
@@ -42,9 +43,9 @@ theorem legacyDigest (cover : lib.Covers (CoreSha.library p)) (ses : Session p H
     rw [call.top, hash_add, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
   have obj := hashScript frame work (fun r mem => List.mem_cons_of_mem _ mem)
-    (foreign_slot ses 272#64 inside (by decide) (by decide)) script
+    (foreign_slot ses o inside (by decide) above) script
   have dest := foreign_slot ses 48#64 (frame.slot 48 32 (by decide)) (by decide) (by decide)
-  have request : Eval.LegacyAny.Request p (hashBody sp) u (sp + 272#64) data tx (sp + 48#64)
+  have request : Eval.LegacyAny.Request p (hashBody sp) u (sp + o) data tx (sp + 48#64)
       code body i last := {
     pc := call.pc
     top := top

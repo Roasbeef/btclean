@@ -29,8 +29,9 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- A push onto a full stack. -/
 private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (full : rows.length = cap) (few : rows.length ≤ 682)
+    (full : rows.length = cap) (few : rows.length ≤ 1024)
     (site : EvalSite fs E (evalEntry + 1754) u) (short : last.length ≤ 520)
+    (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.work
@@ -56,8 +57,8 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
   have linkedV := fixed.linked.work fixed.ses stageV.work
   have cellV (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ E.cells) :
       readLE v.mem (E.sp + o) i = w := stageV.cells _ mem
-  have alt := cellV 320#64 8 0 (by simp [EvalCall.cells])
-  have altEnd := cellV 328#64 8 0 (by simp [EvalCall.cells])
+  have alt := cellV 320#64 8 E.altFirst (by simp [EvalCall.cells])
+  have altEnd := cellV 328#64 8 E.altLast (by simp [EvalCall.cells])
   obtain ⟨pcV, rV, fV, mV, fsW⟩ := v
   obtain ⟨pcE, topV, keptV, tlsV, dfV⟩ := siteV
   dsimp only at *
@@ -72,18 +73,19 @@ private theorem pushRegrown (fixed : EvalFixed p H lib S base start fs E)
     (rows ++ [{ ptr := a, cap := last.length, bytes := last }]) ⟨pcZ, topZ, frameZ,
     scriptZ.trans (keptV.2.2.1.trans script), tlsZ, pathZ.direction.trans dfV⟩ r13 r15
     (by simpa using r2) stackItems_snoc
-    (stageV.reset fixed keep (by decide) (by decide) cond))
+    (stageV.reset fixed keep (by decide) (by decide) (cond.trans run.symm)))
 
 /-- The push handler from its first instruction to the size check. -/
 theorem pushOpcode (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap rows [])
-    (few : rows.length ≤ 682) (site : EvalSite fs E (evalEntry + 1754) u)
+    (few : rows.length ≤ 1024) (site : EvalSite fs E (evalEntry + 1754) u)
     (short : last.length ≤ 520)
+    (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post u := by
   by_cases full : rows.length = cap
-  · exact pushRegrown fixed h full few site short next
+  · exact pushRegrown fixed h full few site short run next
   · have := h.stack.fits
-    exact pushFit fixed (h.fewer (j := 1)) (by omega) (by omega) site short next
+    exact pushFit fixed (h.fewer (j := 1)) (by omega) (by omega) site short run next
 
 end BtcLean.Impl.ISA.X86.Interpreter

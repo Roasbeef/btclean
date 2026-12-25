@@ -30,7 +30,7 @@ variable {p : Permissions} {m : Memory} {fs sp data keep : Word} {bytes : List U
 def secondRegs : List Nat := [0, 1, 2, 6, 7, 10]
 
 /-- The search for the first byte that is not zero. -/
-private theorem secondLoop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+private theorem secondLoop (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (at_ : r 7 = data) (count : r 2 = word bytes.length)
     (index : r 0 = word i) (same : r 6 = word i) (hold : r 10 = keep)
     (cell : readLE m (sp + 56#64) 8 = keep) (small : bytes.length ≤ 520)
@@ -103,8 +103,8 @@ private theorem secondLoop (linked : Linked p m) (room : StackRoom p 67648 768 0
 
 /-- The top element is tested. -/
 theorem secondTest {out a : Word} {n : Nat} (linked : Linked p m)
-    (room : StackRoom p 67648 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
-    (last : r 3 = out + word (24 * n)) (few : n ≤ 1365)
+    (room : StackRoom p 68560 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
+    (last : r 3 = out + word (24 * n)) (few : n ≤ 2048)
     (cell : readLE m (sp + 56#64) 8 = keep)
     (top : 0 < n → UserSpan p.readable (out + word (24 * (n - 1))) 24 ∧
       readLE m (out + word (24 * (n - 1))) 8 = a ∧

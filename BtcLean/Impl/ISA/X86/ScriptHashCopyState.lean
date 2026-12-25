@@ -68,7 +68,7 @@ private theorem CopyState.both
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done := by
   have few := h.few
   have small := h.stack.small
@@ -100,7 +100,7 @@ private theorem CopyState.both
           part, ?_, fun c mem'' => ((inner.2.2 c mem'' b mem').symm).mono part⟩
       exact (((tail.1 b (List.mem_append_right _ mem')).symm).mono part).mono_right
         (.head (by omega))
-  have slot (o : Word) (n : Nat) (fit : (o + 67648#64).toNat + n ≤ 68416) :
+  have slot (o : Word) (n : Nat) (fit : (o + 68560#64).toNat + n ≤ 69328) :
       Part (R.sp + o, n) S := fixed.slot o n fit
   have stacked (r : Word × Nat) (mem : r ∈ spots R.sp os) : Part r S :=
     (R.slots fit r mem).trans fixed.frame.inside
@@ -139,7 +139,7 @@ theorem CopyState.next
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done :=
   h.both fixed (fun _ => more) keep own gap fit
 
@@ -148,7 +148,7 @@ theorem CopyState.still
     (h : CopyState H S base start R mine k m vals out cap rows new done extra)
     (fixed : VerifyFixed p H lib S base start fs R) (keep : H.Keeps (spots R.sp os) m heap)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     StackVector heap (R.sp + 112#64) out cap rows ∧ RowsAt heap new done :=
   h.both (rs := []) fixed (fun some => absurd rfl some) keep (by simp) gap fit
 
@@ -160,7 +160,7 @@ theorem CopyState.changes
     (keep : Changes (rs ++ spots R.sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 24))
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (cells : Cells heap R.sp news) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (cells : Cells heap R.sp news) :
     CopyState H S base start R mine k heap news out cap rows new done extra := by
   have inside : ∀ r ∈ rs, ∃ b ∈ copyBlocks out cap rows new done extra, Part r b := by
     intro r mem

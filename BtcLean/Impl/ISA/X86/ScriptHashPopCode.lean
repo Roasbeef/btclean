@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {fs sp last ptr : Word} {cap : Nat}
   {r : Nat → Word} {f : Flags}
 
 /-- The new end is stored and the block goes to operator delete. -/
-theorem popTop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem popTop (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (r6 : r 6 = last + 24#64) (read : UserSpan p.readable last 24)
     (first : readLE m last 8 = ptr) (stop : readLE m (last + 16#64) 8 = ptr + word cap)
     (away : DisjointRead (sp + 120#64) 8 last 24) (null : cap = 0 ↔ ptr = 0) :

@@ -98,7 +98,8 @@ private theorem made (u : Usable p A)
   iterate 3 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl, size]
 
-private theorem copied {out : Memory} {src dst : Word} {off : Nat}
+/-- A copy of three words holds the same words. -/
+theorem copied {out : Memory} {src dst : Word} {off : Nat}
     (h : ∀ i, i < 24 → out (dst + word i) = m (src + word i)) (fits : off + 8 ≤ 24) :
     readLE out (dst + word off) 8 = readLE m (src + word off) 8 := by
   have part (k : Nat) (le : k ≤ 8) :
@@ -121,7 +122,16 @@ private theorem boxes (u : Usable p A) : Boxes p (library A) A.heap depth := by
   have zero (a : Word) : a + word 0 = a := BitVec.add_zero a
   have first := copied (off := 0) bytes (by decide)
   rw [zero, zero] at first
-  refine answer (t := ret s (A.top s.mem) (word 24) (word 24)
+  have near : skip (A.top s.mem) (s.regs 4) = 0 := by
+    have deep := e.frame.held.deep
+    have stop := A.stop.1
+    change A.floor + depth ≤ (s.regs 4).toNat at deep
+    change 8 * 3 ≤ 8 * (A.size - A.used s.mem) at room
+    refine ite_eq_left (.inl ?_)
+    rw [GoBump.top, word, BitVec.toNat_ofNat]
+    have := Nat.mod_le (A.low + 8 * A.used s.mem) (2 ^ 64)
+    omega
+  refine answer (t := ret s (A.top s.mem) 0 0
     (A.take s.mem 24 fun i => s.mem (s.regs 3 + word i))) ?_
     ⟨back e, ⟨lined, ⟨read, write, free, live⟩, first.trans err.1,
       (copied (off := 8) bytes (by decide)).trans err.2.1,
@@ -130,7 +140,8 @@ private theorem boxes (u : Usable p A) : Boxes p (library A) A.heap depth := by
   dsimp only
   rw [e.run.pc]
   iterate 4 rw [ite_eq_right (by decide)]
-  rw [ite_eq_left rfl]
+  rw [ite_eq_left rfl, near]
+  simp only [Nat.zero_add, Nat.sub_zero, zero]
 
 /-- Writes to the argument slots are an effect of the call. -/
 private theorem stacked {out : Memory} {off k : Nat}

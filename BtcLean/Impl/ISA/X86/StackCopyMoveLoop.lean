@@ -67,7 +67,8 @@ theorem beginMove (mapped : Mapped base coreAMD64StackCopy m)
   have e := Eval.mapStore (v := ptr + word n) mapped ex middle
   x86_block e
   have diff : beginPtr + word (24 * count) ≠ beginPtr := by
-    simpa [word] using Ne.symm (mt (Relocated.sameSlot beginPtr (Nat.zero_le _) bound).mp more.ne)
+    simpa [word] using Ne.symm (mt (Relocated.sameSlot beginPtr (Nat.zero_le _)
+      (bound.trans (by decide))).mp more.ne)
   rw [left, old, ite_eq_right (by simp [diff])]
   x86_block e 304
   exact ⟨(ex.2 304 (by decide +kernel)).1, _, .refl, rfl, rfl,
@@ -134,7 +135,7 @@ theorem relocate {heap : Memory} {regs : Nat → Word} {f : Flags} {i : Nat}
     (read : UserSpan p.readable beginPtr (24 * count))
     (write : UserSpan p.writable array (24 * count))
     (apart : DisjointRead array (24 * count) beginPtr (24 * count))
-    (bound : count ≤ 1000) (more : i < count)
+    (bound : count ≤ 1024) (more : i < count)
     (prev : Relocated m heap beginPtr array i)
     (held : Moving sp beginPtr (beginPtr + word (24 * count)) array
       (beginPtr + word (24 * i)) (array + word (24 * i)) r regs) :

@@ -70,7 +70,8 @@ theorem PushReady.pushed (env : LoopEnv p live m old g vm pair main)
     CheckedArrives p t (fun w =>
       Stepped live m old fs vm main bp ra g data index bytes (pos + token.byteSize) capacity.toNat
         (d + 1) ordinal count w ∧
-      EngineKept vm t.mem w.mem ∧ PushItem p w.mem main data bytes.length pos capacity.toNat d token ∧
+      EngineKept vm t.mem w.mem ∧ PushItem p w.mem main data bytes.length pos capacity.toNat d
+        token ∧
       ∀ off n : Nat, off + n ≤ 24 * d →
         readLE w.mem (main + word off) n = readLE t.mem (main + word off) n) := by
   obtain ⟨-, -, u, path, back⟩ := ready.pushData env.held env.setup env.images env.parser ctx

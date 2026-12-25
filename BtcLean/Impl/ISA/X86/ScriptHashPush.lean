@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.CorePushOnly
 import BtcLean.Impl.ISA.X86.ScriptHashHash
 import BtcLean.Impl.ISA.X86.ScriptHashLeave
 import BtcLean.Impl.ISA.X86.ScriptHashPushCode
@@ -114,7 +115,6 @@ private theorem pointerFree : ∀ z ∈ cellSlots (testCells R), SlotsApart (16#
 
 /-- The call of IsPushOnly and the test of its result. -/
 private theorem pushTest (fixed : VerifyFixed p H lib S base start fs R)
-    (cover : lib.Covers (pushLibrary p))
     (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' temp)
     (site : RunSite fs R (verifyEntry + 2104) u)
     (next : ∀ v, RunSite fs R (if Script.isPushOnly R.sigCode = true then verifyEntry + 2239 else
@@ -134,33 +134,39 @@ private theorem pushTest (fixed : VerifyFixed p H lib S base start fs R)
   have h2 := h.put fixed 16#64 8 (fun m a => StackReads.eight ..) (w := R.sp + 176#64)
     (by decide) (by decide) pointerFree
   have h3 := h2.link fixed (pointerAbove testAbove) call
-  have low : c.regs 4 - 4096 = R.sp + 18446744073709547512#64 := by
-    rw [call.top]
-    exact callStack_eq R.sp
   have ranges : R.range ∈ R.ranges := by simp [VerifyCall.ranges]
-  have slot := R.slot 18446744073709547512#64 4104 (by decide)
-  have entry : SysVEntry p 4096 c := by
-    refine call.entry (path.direction.trans df) room.aligned (by decide) ?_ ?_
-    · rw [callStack_eq]
-      exact room.load _ _ (by decide)
-    · rw [callStack_eq]
-      exact room.store _ _ (by decide)
   obtain ⟨names, trail, -⟩ := h3.trail
-  have own := fixed.sig.now trail
-  refine .code path (.cover cover ⟨call.pc, entry, R.sigData, R.sigCode, by rwa [r7], ?_, ?_⟩
-    fun w reply => ?_)
-  · rw [low, r7]
-    exact (fixed.sig.objectClear _ ranges).mono slot
-  · rw [low]
-    exact (fixed.sig.clear _ ranges).mono slot
-  obtain ⟨back, keep, value⟩ := reply
-  have value := value R.sigData R.sigCode (by rwa [r7])
-  rw [low] at keep
+  have callee : R.sp = R.sp - 64#64 + 64#64 := (BitVec.sub_add_cancel ..).symm
+  have low : R.sp - 64#64 - BitVec.ofNat 64 4032 = R.sp + 18446744073709547520#64 := by
+    rw [BitVec.sub_sub, BitVec.sub_eq_add_neg]
+    exact congrArg (R.sp + ·) (by decide)
+  have inner := fixed.frame.callee (low := 4032) (taken := 64) callee (by decide) (by decide)
+    (by decide)
+  have slot := R.slot 18446744073709547520#64 4096 (by decide)
+  have called := call
+  rw [callee] at called
+  obtain ⟨w, path1, site, keep, value⟩ := pushOnly called (path.direction.trans df)
+    ⟨inner.room fixed.ses (by decide), by decide, fixed.ses.tls, fixed.ses.away.mono inner.inside,
+      (fixed.sig.objectClear _ ranges).mono (low ▸ slot),
+      (fixed.sig.clear _ ranges).mono (low ▸ slot)⟩ r7
+    ⟨fixed.linked.work fixed.ses h3.work, fixed.ses.code h3.work, fixed.ses.canary h3.work,
+      fixed.sig.now trail⟩
+  rw [← callee] at site
+  have value : (w.regs 0).truncate 8 = if Script.isPushOnly R.sigCode = true then
+      (1 : BitVec 8) else 0 := by
+    rw [value]
+    split <;> rfl
+  refine .code (path.trans path1) ?_
+  replace keep : Changes (spots R.sp scratchSlots) c.mem w.mem := keep.parts fun q mem => by
+    obtain rfl : q = (R.sp - 64#64 + 18446744073709551520#64, 152) := List.mem_singleton.mp mem
+    refine ⟨_, List.mem_singleton_self _, ?_⟩
+    rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
+    exact Part.offsets (by decide)
   have h4 := (h3.changes (os := scratchSlots) fixed keep (by decide) (by decide)
     (h3.cells.changes keep (spots_apart (List.forall_mem_singleton.mpr fun z mem =>
       (pointerAbove testAbove z mem).1)))).forget (news := ruleCells R)
         (by simp [testCells, ruleCells]; tauto)
-  obtain ⟨pcW, topW, keptW, tlsW, dfW⟩ := call.returned back
+  obtain ⟨pcW, topW, keptW, tlsW, dfW⟩ := site
   rw [calleeSaved_all] at keptW
   obtain ⟨w3, w5, w12, w13, w14, w15⟩ := keptW
   obtain ⟨pcX, rW, fW, mW, fsW⟩ := w
@@ -172,12 +178,11 @@ private theorem pushTest (fixed : VerifyFixed p H lib S base start fs R)
   have h5 := boundsStage (a := out) (n := cap) (j := rows.length) h4 fixed
   rw [← same] at h5
   exact .code path2 (next x ⟨⟨pcX, tlsX, path2.direction.trans dfW, x4.trans topW,
-    x5.trans (w5.trans frame), x15.trans (w15.trans r15)⟩, x12.trans (w12.trans r12)⟩ x14 x0 x6 x2
-    h5)
+    x5.trans (w5.trans frame), x15.trans (w15.trans r15)⟩, lowByte_eq (x12.trans w12) r12⟩ x14 x0
+    x6 x2 h5)
 
 /-- The push-only test up to the first EvalScript call for a redeem script. -/
 theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
-    (cover : lib.Covers (pushLibrary p))
     (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' [])
     (site : RunSite fs R (verifyEntry + 2104) u) (some : rows' ≠ [])
     (reject : Script.isPushOnly R.sigCode = false → ∀ v,
@@ -186,7 +191,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
       v.regs 14 = out → v.regs 6 = out' + word (24 * rows'.length) →
       VerifyStage H S base start R mine k v.mem (swapCells R out rows.length cap) out' cap' rows'
         out cap rows [] → Served p lib post v) : Served p lib post u := by
-  refine pushTest fixed cover h site fun x site x14 x0 x6 x2 h5 => ?_
+  refine pushTest fixed h site fun x site x14 x0 x6 x2 h5 => ?_
   have room := fixed.frame.room fixed.ses (by decide)
   have linked := fixed.linked.work fixed.ses h5.work
   obtain ⟨pcY, rX, fX, mX, fsX⟩ := x
@@ -207,7 +212,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
         simp [eq] at this)
     refine .code path3 (next ok y ⟨⟨pcY, tlsY, path3.direction.trans df,
       y4.trans top, y5.trans frame,
-      y15.trans r15⟩, y12.trans r12⟩ y14 y6
+      y15.trans r15⟩, lowByte_eq y12 r12⟩ y14 y6
       (h5.exchange fixed keep ?_ main copy))
     rw [swap_slots]
     decide
@@ -221,7 +226,7 @@ theorem afterPush (fixed : VerifyFixed p H lib S base start fs R)
       (h6.forget (news := ruleCells R) (by simp [swapCells]; tauto)) fixed
     refine .code path3 (leaveCommon fixed (same3.symm ▸ h7.forget leaveCells_sub) ⟨pcY, tlsY,
       path3.direction.trans df, y4.trans top, y5.trans frame,
-      y12, y13, y3⟩ y14 ?_ (by decide) (reject (by simpa using ok)))
+      y12, y13, y3⟩ y14 ?_ (reject (by simpa using ok)))
     rw [same3, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
     exact (StackReads.four ..).trans (by decide)
 

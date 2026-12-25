@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {fs sp vec out a b head : Word} {r : Nat
   {f : Flags} {n j count : Nat}
 
 /-- The arithmetic of a stack with two operands. -/
-theorem two_operands (at_ : head = out + word (24 * count)) (small : count ≤ 1363) :
+theorem two_operands (at_ : head = out + word (24 * count)) (small : count ≤ 2046) :
     head + 48#64 = out + word (24 * (count + 2)) ∧
       out + (word (24 * (count + 2)) + 18446744073709551568#64) = head ∧
       out + (word (24 * (count + 2)) + 18446744073709551592#64) = head + 24#64 ∧
@@ -62,7 +62,7 @@ theorem equalEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (one : r 13 = 1)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 48#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1363)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2046)
     (source : UserSpan p.readable head 24) (source' : UserSpan p.readable (head + 24#64) 24)
     (begin_ : readLE m head 8 = a) (end_ : readLE m (head + 8#64) 8 = a + word n)
     (begin' : readLE m (head + 24#64) 8 = b) (end' : readLE m (head + 32#64) 8 = b + word j)
@@ -153,7 +153,7 @@ theorem equalAnswer (linked : Linked p m) :
 theorem equalFirst {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (writeVec : UserSpan p.writable vec 24) (ended : r 3 = head + 24#64) (start : r 14 = out)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1364)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 17771, r, f, m, fs⟩ (fun t => ∃ heap,
@@ -212,7 +212,7 @@ theorem equalBetween (linked : Linked p m) (at_ : r 15 = vec) (read : UserSpan p
 theorem equalSecond {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (writeVec : UserSpan p.writable vec 24) (ended : r 0 = head + 24#64) (start : r 14 = out)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1364)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 17823, r, f, m, fs⟩ (fun t => ∃ heap,

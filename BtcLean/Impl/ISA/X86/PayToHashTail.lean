@@ -76,7 +76,8 @@ theorem close (b : Stage p H layout rs sp g depth I start first
   go_step text run [field% e 160 8 (v.ordinal)]
   rw [and_assoc]
   refine ⟨e.get user 160 8 (by decide), ?_⟩
-  refine e.write user mine b code 160 8 (({ v with ordinal := v.ordinal + 1 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with ordinal := v.ordinal + 1 } : View).fields main)
+    rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [field% e 248 8 (0)]
   refine ⟨e.get user 248 8 (by decide), ?_⟩
@@ -115,7 +116,8 @@ theorem save (b : Stage p H layout rs sp g depth I start first
   refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
-  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields
+    main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩
@@ -154,7 +156,8 @@ theorem judge (b : Stage p H layout rs sp g depth I start first
   refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run []
-  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields
+    main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩
@@ -193,7 +196,8 @@ theorem finish (b : Stage p H layout rs sp g depth I start first
   refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1220 run []
-  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields main) rfl
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields
+    main) rfl
     rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1220 run [(field% e 152 8 (v.index)).trans index]
   refine ⟨e.get user 152 8 (by decide), ?_⟩

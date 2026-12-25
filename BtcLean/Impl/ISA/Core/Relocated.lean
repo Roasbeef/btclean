@@ -32,7 +32,7 @@ def Relocated (m heap : Memory) (src out : Word) (i : Nat) : Prop :=
 all bytes outside the longer destination prefix unchanged. -/
 theorem Relocated.advance (prev : Relocated m heap src out i)
     (apart : DisjointRead out (24 * count) src (24 * count))
-    (more : i < count) (bounded : count ≤ 1000)
+    (more : i < count) (bounded : count ≤ 1024)
     (now : Scan.Framed heap next (out + word (24 * i)) 24)
     (copied : ∀ a b c, Output.Header heap (src + word (24 * i)) a b c →
       Output.Header next (out + word (24 * i)) a b c) :
@@ -62,13 +62,13 @@ theorem Relocated.advanceSlot (a : Word) (i : Nat) :
   rw [BitVec.add_assoc, Nat.mul_succ, word, word, BitVec.ofNat_add]
   rfl
 
-/-- Two cursors in a stack of at most 1,000 headers agree exactly
+/-- Two cursors in a stack of at most 1,024 headers agree exactly
 when their slot indices agree. -/
-theorem Relocated.sameSlot (a : Word) (le : i ≤ count) (bound : count ≤ 1000) :
+theorem Relocated.sameSlot (a : Word) (le : i ≤ count) (bound : count ≤ 1024) :
     a + word (24 * i) = a + word (24 * count) ↔ i = count := by
   constructor
   · intro eq
-    have small (j : Nat) (hj : j ≤ 1000) :
+    have small (j : Nat) (hj : j ≤ 1024) :
         (a + word (24 * j) - a).toNat = 24 * j := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
       exact Nat.mod_eq_of_lt (lt_of_le_of_lt (Nat.mul_le_mul_left 24 hj) (by decide))

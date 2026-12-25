@@ -130,7 +130,8 @@ theorem copy (h : Kept p H layout sp g depth I start first
   have fits : 20 ≤ layout.top := by decide
   have access := copy_access user h.frame own fits
   have apart : DisjointRead obj 20 sp 20 := by
-    simpa [word] using (own.frame h.frame (off := 0) (l := 20) (show 0 + 20 ≤ layout.top by decide)).flip
+    simpa [word] using (own.frame h.frame (off := 0) (l := 20)
+      (show 0 + 20 ≤ layout.top by decide)).flip
   obtain ⟨half, last⟩ := copied_code (sp := sp) user own text ex
   have moves := copied apart s.mem
   refine from_pc run.pc ?_

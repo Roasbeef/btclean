@@ -26,7 +26,7 @@ structure Entered (p : Permissions) (H : GoHeap) (I : Word → Prop) (m heap : M
   /-- The premises of the loop. The new script list is a further input. -/
   world : World p H (fun x => I x ∨ Inner arr 96 x) heap old g vm arr main depth
   /-- The loop calls Step. -/
-  ready : PushReady (fun x => (I x ∨ Inner arr 96 x) ∨ H.records x) heap old vm main ra g data 2
+  ready : PushReady (Wide H (fun x => I x ∨ Inner arr 96 x) old) heap old vm main ra g data 2
     bytes 0 cap.toNat n
     0 0 u
   /-- The inputs are unchanged. -/
