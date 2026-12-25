@@ -240,7 +240,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
       ((ph.stage.work.read spend.entryOwn spend.entryAway.reads).trans spend.entry)
   have split : E.sp - 224#64 + 224#64 = E.sp := BitVec.sub_add_cancel E.sp _
   have outer : StackFrame S 65536 0 (E.sp - 224#64 + 224#64) :=
-    fixed.frame.callee (split.symm.trans (BitVec.add_zero _).symm) (by decide) (by decide) (by decide)
+    fixed.frame.callee (split.symm.trans (BitVec.add_zero _).symm) (by decide) (by decide)
+      (by decide)
   have frame1 : StackFrame S 61440 224 (E.sp - 224#64) :=
     fixed.frame.callee split.symm (by decide) (by decide) (by decide)
   have inside : ISA.Part (E.sp + 896#64, 32) S := fixed.frame.slot 896#64 32 (by decide)

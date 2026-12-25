@@ -90,7 +90,8 @@ theorem sigsGood {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 17
     CheckedArrives p ⟨evalEntry + 10410, r, m⟩ (fun t => ∃ heap,
       Changes (spots sp sigSlots) m heap ∧
       if count < keys + 3 + sigs then FailedAt r altEnd alt (storeLE 4 heap err 17) t
-      else (readLE heap (sp + 128#64) 8 = word sigs ∧ readLE heap (sp + 136#64) 8 = word (keys + 3) ∧
+      else (readLE heap (sp + 128#64) 8 = word sigs ∧
+          readLE heap (sp + 136#64) 8 = word (keys + 3) ∧
           readLE heap (sp + 184#64) 4 = word (keys + 3 + sigs)) ∧
         CallSite sp (put r 26 (out + word (24 * count))) (evalEntry + 10482) t ∧
         t.regs 13 = out ∧ t.regs 14 = out ∧ t.regs 16 = word sigs ∧ t.mem = heap) := by

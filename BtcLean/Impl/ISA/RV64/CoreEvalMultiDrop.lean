@@ -277,7 +277,8 @@ private theorem dropOne
       · exact fun z own => ((clear z own _ List.mem_cons_self).spots).mono
           (.offsets (by decide))
   have sized := pushSize _ small
-  exact dropErase ph clear mid2 ext.script sized.2 sized.1 limit site.pc ret (dropCalled live site) next
+  exact dropErase ph clear mid2 ext.script sized.2 sized.1 limit site.pc ret (dropCalled live site)
+    next
 
 /-- One round of the loop. -/
 private theorem dropRound

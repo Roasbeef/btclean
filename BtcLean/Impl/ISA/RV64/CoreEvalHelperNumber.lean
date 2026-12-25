@@ -32,7 +32,8 @@ open Multi
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {m : Memory}
-  {sp vec ptr dst back cell guard o : Word} {r g : Nat → Word} {bytes : List UInt8} {i n limit : Nat}
+  {sp vec ptr dst back cell guard o : Word} {r g : Nat → Word} {bytes : List UInt8}
+  {i n limit : Nat}
 
 /-- One byte of a buffer in a register. -/
 private theorem byteAt (data : ShaReply.argument m ptr (word bytes.length) = bytes)
@@ -47,12 +48,14 @@ private theorem byteAt (data : ShaReply.argument m ptr (word bytes.length) = byt
   simp [readLE]
 
 /-- The registers that the loop does not change. -/
-def numberKept : List Nat := [2, 3, 4, 6, 8, 9, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+def numberKept : List Nat :=
+  [2, 3, 4, 6, 8, 9, 10, 11, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 
 /-- One round of the loop. -/
 private theorem numberRound (helpers : StackHelpers p m)
     (small : bytes.length ≤ 5) (lt : i < bytes.length)
-    (at_ : r 15 = ptr + word i) (shift : r 13 = word (8 * i)) (end_ : r 11 = ptr + word bytes.length)
+    (at_ : r 15 = ptr + word i) (shift : r 13 = word (8 * i))
+    (end_ : r 11 = ptr + word bytes.length)
     (so : r 12 = word (littleEndianValue (bytes.take i)))
     (read : Span p.readable ptr bytes.length)
     (data : ShaReply.argument m ptr (word bytes.length) = bytes) :
@@ -194,8 +197,8 @@ private theorem numberEnter (helpers : StackHelpers p m) (room' : Room p 65776 1
     have differ : (ptr + word bytes.length == ptr) = false := X86.Counts.differ ptr some (by omega)
     rv_steps 7 linked ex room' [top, link, result, from_, minimal, largest, numberGuard, first,
       last, fits, seen.slot, seen.value, StackReads.foreign seen.slotGap,
-      StackReads.foreign seen.gap, StackReads.foreign g8, StackReads.foreign g0, X86.Counts.distance,
-      beq_self_eq_true, differ] 120
+      StackReads.foreign seen.gap, StackReads.foreign g8, StackReads.foreign g0,
+      X86.Counts.distance, beq_self_eq_true, differ] 120
     have minus : ptr + word bytes.length + 18446744073709551615#64 =
         ptr + word (bytes.length - 1) := by
       obtain ⟨j, eq⟩ : ∃ j, bytes.length = j + 1 := ⟨bytes.length - 1, by omega⟩

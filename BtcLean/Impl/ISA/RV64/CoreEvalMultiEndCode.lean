@@ -129,14 +129,16 @@ theorem answerPush (linked : Linked p m) (hold : Regs (endLive E ok) r) :
   · simp only [Bool.false_eq_true, ↓reduceIte] at r8 ⊢
     rv_steps 2 linked ex linked [r8, r9, bne, show (0#64 == 0#64) = true from rfl]
     exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, show Part.clean.base + 144#64 = _ by decide, r2,
-      by simp [saved, put_apply]⟩, by simp [put_apply], by simp [put_apply]; decide⟩
+      by simp [saved, put_apply]⟩, by simp [put_apply],
+      by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide⟩
   · simp only [↓reduceIte] at r8 ⊢
     rv_steps 1 linked ex linked [r8, r9, bne, show (1#64 == 0#64) = false from rfl]
     refine enterPart .truth 0 full (by decide) fun code exT => ?_
     simp only [Part.image] at code exT
     rv_steps 1 code exT linked [r9]
     exact ⟨_, .refl, ⟨by dsimp only; decide, rfl, show Part.truth.base + 14#64 = _ by decide, r2,
-      by simp [saved, put_apply]⟩, by simp [put_apply], by simp [put_apply]; decide⟩
+      by simp [saved, put_apply]⟩, by simp [put_apply],
+      by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide⟩
 
 /-- The byte of OP_CHECKMULTISIG or OP_CHECKMULTISIGVERIFY. -/
 def codeOf (verify : Bool) : Word := if verify then 175#64 else 174#64

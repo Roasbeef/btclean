@@ -142,7 +142,8 @@ private theorem Stage.pushFill (helpers : StackHelpers p base)
     (helpers.work fixed.ses h.work) hold block count short
     (span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩)
     (span_part fixed.ses.write fixed.inside fixed.ses.gap) fixed.vecEven h.stack.last
-    (fixed.ses.writable h.work (r := (nextPlace out rows, 24)) ⟨_, List.mem_cons_of_mem _ own, part⟩)
+    (fixed.ses.writable h.work (r := (nextPlace out rows, 24))
+      ⟨_, List.mem_cons_of_mem _ own, part⟩)
     (place_even h.even rows) static.read levelItem now.first now.last
     (outer.mono_right fixed.inside) ((fresh (q := (item, 24)) static.owned own).mono part)
     fun one => by
@@ -221,7 +222,8 @@ theorem Stage.pushCall (helpers : StackHelpers p base) (answers : Answers p H S 
     (fixed.frame.seen fixed.ses h.work) top at_ from_ link
     (span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩) fixed.vecEven fixed.apart.reads
     h.stack.last h.stack.stop (nextPlace_ne h some)
-    (fixed.ses.writable h.work (r := (nextPlace out rows, 24)) ⟨_, List.mem_cons_of_mem _ own, part⟩)
+    (fixed.ses.writable h.work (r := (nextPlace out rows, 24))
+      ⟨_, List.mem_cons_of_mem _ own, part⟩)
     (place_even h.even rows) static.read (answer_even bit)
     (static.away.mono fixed.frame.inside).reads now.first now.last short
   have h1 := h.changes fixed keep (by decide) (by decide)

@@ -79,8 +79,9 @@ theorem bodyLive_all (h : Regs (bodyLive E last) r) : (r 2 = E.sp ∧ r 3 = E.g 
 theorem dropStart {keys sigs : Nat} (linked : Linked p m) (room : Room p 65776 1744 0 E.sp)
     (hold : Regs (bodyLive E (out + word (24 * count))) r) (r14 : r 14 = out) (r13 : r 13 = out)
     (r16 : r 16 = word sigs) (sigsAt : readLE m (E.sp + 128#64) 8 = word sigs)
-    (keysAt : readLE m (E.sp + 120#64) 8 = word keys) (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags)
-    (policy : 65536#64 &&& E.flags = 0) (few : keys ≤ 20) (good : sigs ≤ keys) :
+    (keysAt : readLE m (E.sp + 120#64) 8 = word keys)
+    (flagsAt : readLE m (E.sp + 56#64) 8 = E.flags) (policy : 65536#64 &&& E.flags = 0)
+    (few : keys ≤ 20) (good : sigs ≤ keys) :
     CheckedArrives p ⟨evalEntry + 10612, r, m⟩ (fun t =>
       if sigs = 0 then t.pc = evalEntry + 14734 ∧ t.mem = m ∧
         Regs (bodyLive E (out + word (24 * count))) t.regs

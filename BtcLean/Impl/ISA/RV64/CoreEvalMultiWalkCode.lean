@@ -338,8 +338,8 @@ theorem cleanEnter (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) {end'
   have a8 := field_access read even 8#64 8 (by decide) (by decide)
   have a0 := first_access read even 8 (by decide) (by decide)
   rw [show evalEntry + 14734 = Part.none.base + 0 by decide]
-  rv_steps 1 linked ex room [r2, r9, totalAt, first, end_, X86.Counts.signed (n := total) (by omega),
-    fewer some (by omega)]
+  rv_steps 1 linked ex room [r2, r9, totalAt, first, end_,
+    X86.Counts.signed (n := total) (by omega), fewer some (by omega)]
   refine ⟨_, .refl, by dsimp only; decide, rfl, ?_⟩
   simp [Regs, cleanLive, put_apply, *]
 

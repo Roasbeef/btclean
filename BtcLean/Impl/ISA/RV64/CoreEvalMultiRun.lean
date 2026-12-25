@@ -192,7 +192,8 @@ theorem multisigRuns (verify : Bool) : StackRuns 402 (multiByte verify) := by
   have element (i : Nat) (lt : i < rows.length) : s.stack[i]? =
       some (rows[rows.length - (i + 1)]'(by omega)).bytes := by
     rw [← items, List.getElem?_eq_getElem (by rw [stackItems_length]; omega), stackItems_get]
-  refine keysRead around.services.helpers fixed legacy h site at_.one (fun empty => ?_) fun some => ?_
+  refine keysRead around.services.helpers fixed legacy h site at_.one (fun empty => ?_)
+    fun some => ?_
   · subst empty
     rw [Spend.checkMultiSig_empty old_ items.symm] at done
     exact failing_more done
