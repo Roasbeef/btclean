@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreTaprootEntry
 import BtcLean.Impl.ISA.RV64.CoreTaprootEnterCode
+import BtcLean.Impl.ISA.RV64.CoreTaprootEntry
 import BtcLean.Impl.ISA.RV64.CoreTaprootItemsCode
 
 /-!

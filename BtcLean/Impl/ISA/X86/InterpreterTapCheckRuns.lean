@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.X86.InterpreterCheckPushCode
 import BtcLean.Impl.ISA.X86.InterpreterCheckVerify
 import BtcLean.Impl.ISA.X86.InterpreterOpcode
-import BtcLean.Impl.ISA.X86.InterpreterResume
 import BtcLean.Impl.ISA.X86.InterpreterRestart
+import BtcLean.Impl.ISA.X86.InterpreterResume
 import BtcLean.Impl.ISA.X86.InterpreterShort
 import BtcLean.Impl.ISA.X86.InterpreterTapOperands
 import BtcLean.Impl.ISA.X86.InterpreterTop

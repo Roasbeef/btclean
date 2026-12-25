@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterCheckCall
 import BtcLean.Impl.ISA.Core.ExecHeld
+import BtcLean.Impl.ISA.X86.InterpreterCheckCall
 import BtcLean.Impl.ISA.X86.InterpreterExecData
 import BtcLean.Impl.ISA.X86.TapCheckSigRequest
 import BtcLean.Impl.ISA.X86.TapSigning

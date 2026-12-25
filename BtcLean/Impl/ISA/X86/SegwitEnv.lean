@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.SegwitModes
+import BtcLean.Impl.ISA.Spend.BodyFull
 import BtcLean.Impl.ISA.X86.SegwitOutput
 import BtcLean.Impl.ISA.X86.SegwitRequests
 import BtcLean.Impl.ISA.X86.SegwitStage
 import BtcLean.Impl.ISA.X86.WireRuns
-import BtcLean.Impl.ISA.SegwitModes
-import BtcLean.Impl.ISA.Spend.BodyFull
 
 /-!
   # The surroundings of the btcd BIP143 serializer on x86-64

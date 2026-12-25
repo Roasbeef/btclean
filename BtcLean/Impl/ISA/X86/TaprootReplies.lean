@@ -169,7 +169,8 @@ theorem digest_spec (u : Usable p A) {digest : List UInt8} {sp : Word}
     (digestAt A s digest).regs 0 ≠ 0 ∧ Span p.readable ((digestAt A s digest).regs 0) 32 ∧
       Span p.writable ((digestAt A s digest).regs 0) 32 ∧
       (∀ i, i < 32 → ¬A.heap.live s.mem ((digestAt A s digest).regs 0 + word i)) ∧
-      (∀ i, i < 32 → A.heap.live (digestAt A s digest).mem ((digestAt A s digest).regs 0 + word i)) ∧
+      (∀ i, i < 32 → A.heap.live (digestAt A s digest).mem
+        ((digestAt A s digest).regs 0 + word i)) ∧
       ShaReply.argument (digestAt A s digest).mem ((digestAt A s digest).regs 0) 32 = digest ∧
       GoEffect p writerAssert A.heap sp rs (A.heap.charge 32) s.mem (digestAt A s digest).mem := by
   obtain ⟨-, read, write, free, live, bytes, effect⟩ := A.take_spec (C := writerAssert) (p := p)

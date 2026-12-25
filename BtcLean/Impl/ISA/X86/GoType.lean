@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.LegacyImages
 import BtcLean.Impl.ISA.MultisigImages
-import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TaprootImages
+import BtcLean.Impl.ISA.X86.GoEnter
 
 /-!
   # The Go allocation of a fixed-size object on x86-64

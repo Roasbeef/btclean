@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Flags
 import BtcLean.Impl.ISA.X86.Fetch
+import BtcLean.Impl.ISA.X86.Flags
 
 /-!
   # Executing linked x86-64 blocks

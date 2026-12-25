@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.X86.HashDriverRun
 import BtcLean.Impl.ISA.X86.WireRuns
-import BtcLean.Impl.ISA.SegwitImages
 
 /-!
   # The closure that hashes one output on x86-64

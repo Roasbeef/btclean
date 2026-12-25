@@ -90,7 +90,8 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     unfold taprootReply
     rw [e.run.pc, ite_eq_left rfl]
   write I start first ptr cap msg input s e own few room size _ _ _ actual := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own few room _
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own few
+      room _
       (a := s.regs 1) (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.2, grow, effect⟩
     unfold taprootReply
     dsimp only
@@ -114,7 +115,8 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     iterate 3 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   output I start first ptr cap msg s e itab image own _ _ few room _ _ _ _ _ := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun one => absurd one (no_digest itab image))
+    refine append u bound price (by unfold Late; decide) e.run.pc
+      (fun one => absurd one (no_digest itab image))
       own few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
@@ -140,7 +142,8 @@ theorem annex_services (u : Usable p A) (bound : most < 2 ^ 62)
     (price : A.heap.charge most ≤ fee) (enough : 32 ≤ fee) :
     AnnexCalls p (loopLibrary A) A.heap depth most fee where
   varBytes I start first ptr cap msg input s e itab image own few _ _ _ _ _ actual room := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun one => absurd one (no_digest itab image))
+    refine append u bound price (by unfold Late; decide) e.run.pc
+      (fun one => absurd one (no_digest itab image))
       own few room _ (fun _ _ _ => back e) ?_
       fun t h grow effect => ⟨h.1, h.2.1, grow, effect⟩
     unfold taprootReply
