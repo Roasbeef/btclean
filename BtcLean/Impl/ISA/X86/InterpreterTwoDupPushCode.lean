@@ -59,7 +59,7 @@ theorem twoDupThirdGot (p : Permissions) : GotCode p 22540 22543 := by
 
 /-- The copy of the first vector returns. -/
 theorem twoDupThirdBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
-    (t : Word) (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap (twoDupThirdRegs g t n)
+    (t : Word) (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap (twoDupThirdRegs g t n)
       22601 22604 (fun b t => t.regs 1 = b) := by
   back_code pushPart pushCode 142 145
 
@@ -101,11 +101,11 @@ theorem twoDupFourthGot (p : Permissions) : GotCode p 22721 22724 := by
 
 /-- The copy of the second vector returns. -/
 theorem twoDupFourthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
-    (t : Word) (n : Nat) (some : n ≠ 0) : BackCode p fs sp vec out count cap
+    (t : Word) (n : Nat) (some : 1 < n) : BackCode p fs sp vec out count cap
       (twoDupFourthRegs g t n)
       22785 (if n = 0 then 23041 else 22791)
       (fun b t => t.regs 1 = b + word n) := by
-  rw [ite_eq_right some]
+  rw [ite_eq_right (show ¬n = 0 by omega)]
   back_add pushPart pushCode 326 332 twoDupFourthRegs
 
 /-- The second vector is on the stack. -/

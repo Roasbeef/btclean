@@ -97,7 +97,7 @@ variable {slot : Word} {j need start hold got back : Nat} {done next : Nat → N
 /-- The parts together copy the element. -/
 theorem SaveSite.of (startC : SaveStart slot j need start hold got pre good)
     (gotC : ∀ p, GotCode p got hold) (holdC : SaveHold slot j hold back done good g' cx)
-    (backC : ∀ p fs sp vec out count cap g n, n ≠ 0 → BackCode p fs sp vec out count cap
+    (backC : ∀ p fs sp vec out count cap g n, 1 < n → BackCode p fs sp vec out count cap
       (g' g (out + word (24 * count)) n) back (done n) (cx n))
     (finish : SaveFinish slot done next g' cx after cell)
     (frame : ∀ g q n b, g' g q n b 5 = g 5) (script : ∀ g q n b, g' g q n b 12 = g 12)

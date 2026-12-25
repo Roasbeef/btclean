@@ -62,7 +62,7 @@ theorem twoDupFirstGot (p : Permissions) : GotCode p 22220 22223 := by
 
 /-- The copy of the second element returns. -/
 theorem twoDupFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (twoDupFirstRegs g (out + word (24 * count)) n) 22280 22283
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 117 120
@@ -93,7 +93,7 @@ theorem twoDupSecondGot (p : Permissions) : GotCode p 22378 22381 := by
 
 /-- The copy of the top element returns. -/
 theorem twoDupSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (twoDupSecondRegs g (out + word (24 * count)) n) 22439 22442
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 276 279

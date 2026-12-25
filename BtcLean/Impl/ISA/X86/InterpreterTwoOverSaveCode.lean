@@ -62,7 +62,7 @@ theorem twoOverFirstGot (p : Permissions) : GotCode p 14923 14926 := by
 
 /-- The copy of the fourth element returns. -/
 theorem twoOverFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat) (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (twoOverFirstRegs g (out + word (24 * count)) n) 14979 14982
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 113 116
@@ -96,7 +96,7 @@ theorem twoOverSecondGot (p : Permissions) : GotCode p 15138 15141 := by
 /-- The copy of the third element returns. -/
 theorem twoOverSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (twoOverSecondRegs g (out + word (24 * count)) n) 15198 15201
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 332 335

@@ -64,11 +64,11 @@ theorem threeDupSixthGot (p : Permissions) : GotCode p 19241 19244 := by
 /-- The copy of the third vector returns. -/
 theorem threeDupSixthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (t : Word) (n : Nat) (some : n ≠ 0) : BackCode p fs sp vec out count cap
+    (t : Word) (n : Nat) (some : 1 < n) : BackCode p fs sp vec out count cap
       (threeDupSixthRegs g t n)
       19312 (if n = 0 then 19709 else 19318)
       (fun b t => t.regs 1 = b + word n) := by
-  rw [ite_eq_right some]
+  rw [ite_eq_right (show ¬n = 0 by omega)]
   back_add pushPart pushCode 170 176 threeDupSixthRegs
 
 /-- The third vector is on the stack. -/

@@ -162,7 +162,7 @@ variable {hold got grown backN : Nat} {start done next : Nat → Nat}
 /-- The parts together push the vector. -/
 theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow good)
     (gotC : ∀ p, GotCode p got hold) (holdC : PushHold slot hold backN done good g' cx)
-    (backC : ∀ p fs sp vec out count cap g t n, n ≠ 0 → BackCode p fs sp vec out count cap
+    (backC : ∀ p fs sp vec out count cap g t n, 1 < n → BackCode p fs sp vec out count cap
       (g' g t n) backN (done n) (cx n))
     (finish : PushFinish done next good g' cx after)
     (grownC : PushGrown slot grown next goodGrow after)

@@ -49,7 +49,7 @@ private theorem Loaded.held (fixed : EvalFixed p H lib S base start fs E)
     (short : bytes.length ≤ 520) (spill : readLE u.mem (E.sp + 56#64) 8 = w)
     (holdC : HoldCode p fs E.sp E.vec out rows.length cap src a D w bytes.length g hold back
       done g' cx)
-    (backC : bytes.length ≠ 0 → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
+    (backC : 1 < bytes.length → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
     (user : (evalEntry + BitVec.ofNat 64 back).toNat < 2 ^ 47)
     (site : Reached fs E.sp g hold u.mem u) (block : u.regs 1 = t)
     (null : bytes.length = 0 ↔ t = 0) (df : u.directionFlag = false)
@@ -146,7 +146,7 @@ private theorem Loaded.held (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨pcE, topZ, keptZ, tlsZ, dfZ⟩ := siteZ
   dsimp only at *
   subst pcE tlsZ
-  obtain ⟨-, x, pathX, siteX, r1⟩ := backC none (f := fZ) bodyZ topZ keptZ block'
+  obtain ⟨-, x, pathX, siteX, r1⟩ := backC (by omega) (f := fZ) bodyZ topZ keptZ block'
   refine .code pathX (next x t (siteX.mem.symm ▸ filled) ⟨siteX.pc, siteX.tls, siteX.top,
     siteX.kept, rfl⟩ r1 (pathX.direction.trans dfZ)
     (siteX.mem.symm ▸ cellZ))
@@ -160,7 +160,7 @@ theorem Loaded.copy (fixed : EvalFixed p H lib S base start fs E)
     (gotC : GotCode p got hold)
     (holdC : HoldCode p fs E.sp E.vec out rows.length cap src a D w bytes.length g hold back
       done g' cx)
-    (backC : bytes.length ≠ 0 → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
+    (backC : 1 < bytes.length → BackCode p fs E.sp E.vec out rows.length cap g' back done cx)
     (user : (evalEntry + BitVec.ofNat 64 got).toNat < 2 ^ 47 ∧
       (evalEntry + BitVec.ofNat 64 back).toNat < 2 ^ 47)
     (req : Requested fs E.sp g hold got bytes.length m0 u) (df : u.directionFlag = false)

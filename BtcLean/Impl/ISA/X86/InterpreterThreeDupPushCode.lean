@@ -61,7 +61,7 @@ theorem threeDupFourthGot (p : Permissions) : GotCode p 18835 18838 := by
 /-- The copy of the first vector returns. -/
 theorem threeDupFourthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (t : Word) (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap (threeDupFourthRegs g t n)
+    (t : Word) (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap (threeDupFourthRegs g t n)
       18903 18906 (fun b t => t.regs 1 = b) := by
   back_code pushPart pushCode 164 167
 
@@ -105,7 +105,7 @@ theorem threeDupFifthGot (p : Permissions) : GotCode p 19038 19041 := by
 /-- The copy of the second vector returns. -/
 theorem threeDupFifthBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (t : Word) (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap (threeDupFifthRegs g t n)
+    (t : Word) (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap (threeDupFifthRegs g t n)
       19106 19109 (fun b t => t.regs 1 = b) := by
   back_code pushPart pushCode 367 370
 

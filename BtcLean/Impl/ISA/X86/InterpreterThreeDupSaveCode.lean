@@ -67,7 +67,7 @@ theorem threeDupFirstGot (p : Permissions) : GotCode p 18285 18288 := by
 /-- The copy of the third element returns. -/
 theorem threeDupFirstBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (threeDupFirstRegs g (out + word (24 * count)) n) 18341 18344
       (fun b t => t.regs 1 = b) := by
   back_code lowPart lowCode 113 116
@@ -102,7 +102,7 @@ theorem threeDupSecondGot (p : Permissions) : GotCode p 18500 18503 := by
 /-- The copy of the second element returns. -/
 theorem threeDupSecondBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (threeDupSecondRegs g (out + word (24 * count)) n) 18560 18563
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 189 192
@@ -135,7 +135,7 @@ theorem threeDupThirdGot (p : Permissions) : GotCode p 18658 18661 := by
 /-- The copy of the top element returns. -/
 theorem threeDupThirdBack (p : Permissions) (fs sp vec out : Word) (count cap : Nat)
     (g : Nat → Word)
-    (n : Nat) (_ : n ≠ 0) : BackCode p fs sp vec out count cap
+    (n : Nat) (_ : 1 < n) : BackCode p fs sp vec out count cap
       (threeDupThirdRegs g (out + word (24 * count)) n) 18719 18722
       (fun b t => t.regs 1 = b) := by
   back_code savePart saveCode 348 351
