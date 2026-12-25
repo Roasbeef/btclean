@@ -42068,7 +42068,7 @@ private def interpreter : List Name :=
     ``ISA.RV64.EngineWitness.WithWitness.ComparedHash.checkSig,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.invokeReady,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigCallFrom.removeKey,
-    ``ISA.RV64.Execute.selectLegacyWith,
+    ``ISA.RV64.Execute.selectVerifier,
     ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectWith,
     ``ISA.RV64.EngineWitness.KeyHash.KeyRemoved.removeSignatureFrom,
     ``ISA.RV64.EngineWitness.WithWitness.ReachedCheckSig.invoke,
@@ -52543,7 +52543,7 @@ private def forEachRV64Path
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
             ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved,
             ``ISA.RV64.Execute.saveSignature,
-            ``ISA.RV64.Execute.selectLegacyWith]),
+            ``ISA.RV64.Execute.selectVerifier]),
           (``ISA.RV64.EngineWitness.KeyHash.LegacyReady.prepare, [
             ``ISA.RV64.Execute.clearObject, ``ISA.RV64.Execute.nextVerifier,
             ``ISA.RV64.Execute.SignatureRegs.trans]),
@@ -75333,7 +75333,7 @@ private def forEachSpendPath
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.result,
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.saved,
           ``ISA.RV64.Execute.saveSignature,
-          ``ISA.RV64.Execute.selectLegacyWith] do
+          ``ISA.RV64.Execute.selectVerifier] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.RV64.Execute.firstZero] do
@@ -75348,7 +75348,7 @@ private def forEachSpendPath
           ``ISA.RV64.EngineWitness.KeyHash.CheckSigPopped.selectSignatureWith,
           ``ISA.Spend.btcdFlagArgument_legacy,
           ``ISA.RV64.Execute.saveSignature,
-          ``ISA.RV64.Execute.selectLegacyWith] do
+          ``ISA.RV64.Execute.selectVerifier] do
         unless used.contains part do throwError "{n} omits {part}"
       for part in [
           ``ISA.RV64.Execute.firstZero,
@@ -77079,7 +77079,7 @@ private def forEachSpendPath
             ``ISA.RV64.EngineWitness.KeyHash.EqualReturns.afterFrom]),
           (``ISA.RV64.EngineWitness.KeyHash.CheckReady.nextByte, [
             ``ISA.RV64.EngineWitness.KeyHash.CheckReadyFrom.nextByte]),
-          (``ISA.RV64.Execute.selectLegacy, [``ISA.RV64.Execute.selectLegacyWith]),
+          (``ISA.RV64.Execute.selectLegacy, [``ISA.RV64.Execute.selectVerifier]),
           (``ISA.X86.Execute.selectLegacy, [``ISA.X86.Execute.selectLegacyWith]),
           (``ISA.RV64.EngineWitness.KeyHash.EncodingState.after, [
             ``ISA.RV64.EngineWitness.KeyHash.EncodingState.afterWith]),
@@ -77665,7 +77665,7 @@ private def forEachSpendPath
           ``ISA.Spend.scriptCheck_keyHash,
           ``ISA.RV64.Execute.PushReady.checkSig,
           ``ISA.X86.Execute.PushReady.checkSig,
-          ``ISA.RV64.Execute.selectLegacyWith,
+          ``ISA.RV64.Execute.selectVerifier,
           ``ISA.X86.Execute.selectLegacyWith,
           ``ISA.RV64.Execute.callBaseVerifier,
           ``ISA.X86.Execute.callBaseVerifier,
