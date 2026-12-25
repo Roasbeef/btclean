@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
+import BtcLean.Impl.ISA.RV64.CoreEvalNumeric
 import BtcLean.Impl.ISA.RV64.CoreEvalStatic
 import BtcLean.Impl.ISA.RV64.CoreGuardLibrary
 import BtcLean.Impl.ISA.RV64.CoreHelperLinked
@@ -58,6 +59,8 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   helpers : StackHelpers p base
   /-- The two timelock functions. -/
   timelocks : TimelockCode p base
+  /-- The functions and the data behind the arithmetic opcodes. -/
+  numeric : Numeric p H S base
   /-- The test of a guard. -/
   guards : lib.Covers (guardLibrary p)
   /-- The guard bytes of the static vectors are set. -/
