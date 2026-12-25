@@ -41,19 +41,16 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link : Word
 
 /-- The loop owns the pointer to the Taproot data. -/
 theorem tap_own (h : Ready (j.under need) w m) :
-    GoOwned j.p j.H w.a w.I (j.pl.vm + 424#64) 8 m := by
-  have : GoOwned j.p j.H w.a w.I (j.pl.vm + 384 + word 40) 8 m :=
-    owned_part (h.holds.still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
-      (show 40 + 8 ≤ 48 by decide)
-  rwa [BitVec.add_assoc] at this
+    GoOwned j.p j.H w.a w.I (j.pl.vm + 424#64) 8 m :=
+  h.holds.still (j.pl.vm + 424, 8) (.tail _ (.tail _ (.tail _ (.head _))))
 
 /-- A change of this pointer is a change of the loop. -/
 theorem tap_spent (h : GoSpent j.H w.a.sp [(j.pl.vm + 424#64, 8)] cost m heap) :
     GoSpent j.H w.a.sp (stretchWords j w) cost m heap :=
   h.mono fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
-    exact ⟨(j.pl.vm + 384, 48), by simp [stretchWords, stillWords], 40,
-      by rw [BitVec.add_assoc]; rfl, show 40 + 8 ≤ 48 by decide⟩
+    exact ⟨(j.pl.vm + 424, 8), by simp [stretchWords, stillWords], 0, (BitVec.add_zero _).symm,
+      le_rfl⟩
 
 /-- The fields for the witness program keep their values at the end of a script. -/
 theorem turn_read (h : Ready (j.under need) w m)
