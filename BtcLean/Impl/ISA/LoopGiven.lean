@@ -51,6 +51,8 @@ structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
   /-- The number of opcodes before this one. -/
   position : readLE m (j.pl.vm + 208) 4 = word v.st.opcodePosition ∧
     v.st.opcodePosition < v.next
+  /-- Every opcode opens at most one conditional. -/
+  nested : v.st.conditions.length ≤ v.st.opcodePosition
   /-- The rules of the current script. -/
   mode : Mode m j.pl v.op j.ctx.sigVersion
   /-- btcd has rejected the disabled opcodes before. -/

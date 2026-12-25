@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.LoopKept
   Checked claims:
   * The inputs keep their values.
   * A cell that the opcode does not list keeps all of its bytes.
+  * The words that only the loop changes keep their bytes too.
   * The routine still owns every cell.
 -/
 
@@ -79,5 +80,27 @@ theorem Holds.inputs (h : Holds p H a I ctx pl conds room st m)
   rcases List.mem_cons.mp one with rfl | one
   · exact f.held.off_high (f.off x mem) (by change 8 + 40 ≤ a.top; omega)
   · exact (h.owned r one).apart x mem
+
+/-- The words that only the loop changes keep their bytes. -/
+theorem Holds.quiet (h : Holds p H a I ctx pl conds room st m)
+    (f : GoFrame p H a g I start m) (top : 48 ≤ a.top)
+    (spent : GoSpent H a.sp (slots a.sp :: cells pl conds room ctx.sigVersion) cost m heap) :
+    ∀ r ∈ stillWords pl.vm, ∀ x, Hits r x → heap x = m x := by
+  intro r mem x hit
+  have own := h.still r mem
+  obtain ⟨o, lt, rfl⟩ := hit.offset
+  refine spent.kept _ (own.safe.2 o lt) fun q other => ?_
+  rcases List.mem_cons.mp other with rfl | other
+  · exact f.held.off_high (own.off.2 o lt) (by change 8 + 40 ≤ a.top; omega)
+  · by_contra! inside
+    exact h.clear r mem q other _ hit inside
+
+/-- What an opcode leaves alone. The new inputs were not in use before. -/
+theorem Holds.calm (h : Holds p H a I ctx pl conds room st m)
+    (f : GoFrame p H a g I start m) (top : 48 ≤ a.top)
+    (spent : GoSpent H a.sp (slots a.sp :: cells pl conds room ctx.sigVersion) cost m heap)
+    (fresh : ∀ x, J x → ¬H.live m x) : Calm p H a I (fun x => I x ∨ J x) pl.vm m heap :=
+  ⟨h.inputs f top spent, fun r mem =>
+    ⟨owned_joined (h.still r mem) spent.grown fresh, h.quiet f top spent r mem⟩⟩
 
 end BtcLean.Impl.ISA.Loop

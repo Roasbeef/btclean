@@ -24,7 +24,7 @@ variable {p : Permissions} {H : GoHeap} {a b : StackArea} {conds : Word} {I K : 
 /-- The state after a change. The list `C` has the numbers of the cells that
 may have changed. A part that does not use one of them keeps its value. -/
 theorem Holds.rebuild (h : Holds p H a I ctx pl conds room st m) (C : List Nat)
-    (same : ∀ x, I x → K x ∧ heap x = m x)
+    (calm : Calm p H b I K pl.vm m heap)
     (keep : ∀ i q, (cells pl conds room ctx.sigVersion)[i]? = some q → i ∉ C →
       ∀ x, Hits q x → heap x = m x)
     (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, GoOwned p H b K r.1 r.2 heap)
@@ -52,7 +52,9 @@ theorem Holds.rebuild (h : Holds p H a I ctx pl conds room st m) (C : List Nat)
   have word8 {i : Nat} {b : Word} (at_ : (cells pl conds room ctx.sigVersion)[i]? = some (b, 8))
       (ne : i ∉ C) : readLE heap b 8 = readLE m b 8 :=
     read_first (keep i _ at_ ne) (fits at_) le_rfl
-  refine ⟨owned, h.apart, h.engine.kept same, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have same := calm.1
+  refine ⟨owned, h.apart, fun r mem => (calm.2 r mem).1, h.clear,
+    h.engine.kept same fun r mem => (calm.2 r mem).2, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine stack.elim (fun ⟨one, two, eq⟩ => ?_) id
     obtain ⟨items, eq', old⟩ := h.stack
     exact ⟨items, eq.trans eq', stacked_kept old same (word8 (i := 1) rfl one)
