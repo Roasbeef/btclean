@@ -154,7 +154,28 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64ShaResetBase, btcdRV64ShaReset), (btcdRV64ShaWriteBase, btcdRV64ShaWrite),
     (btcdRV64ShaSumBase, btcdRV64ShaSum),
     (btcdRV64CanonicalDataPushBase, btcdRV64CanonicalDataPush),
-    (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData)]
+    (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData),
+    (btcdRV64NewTaprootSigVerifierBase, btcdRV64NewTaprootSigVerifier),
+    (btcdRV64ParseTaprootSigAndPubKeyBase, btcdRV64ParseTaprootSigAndPubKey),
+    (btcdRV64TaprootSigVerifierVerifyBase, btcdRV64TaprootSigVerifierVerify),
+    (btcdRV64TaprootSignatureHashBase, btcdRV64TaprootSignatureHash),
+    (btcdRV64KeyPathWithAnnexBase, btcdRV64KeyPathWithAnnex),
+    (btcdRV64WriteDigestExtensionsBase, btcdRV64WriteDigestExtensions),
+    (btcdRV64BufferWriteByteTrampolineBase, btcdRV64BufferWriteByteTrampoline),
+    (btcdRV64BufferWriteByteBase, btcdRV64BufferWriteByte),
+    (btcdRV64BufferWriteTrampolineBase, btcdRV64BufferWriteTrampoline),
+    (btcdRV64BufferWriteBase, btcdRV64BufferWrite),
+    (btcdRV64BufferBytesTrampolineBase, btcdRV64BufferBytesTrampoline),
+    (btcdRV64BufferBytesBase, btcdRV64BufferBytes),
+    (btcdRV64WriteOutPointBase, btcdRV64WriteOutPoint),
+    (btcdRV64TaggedHashBase, btcdRV64TaggedHash), (btcdRV64HashBBase, btcdRV64HashB),
+    (btcdRV64SchnorrParsePubKeyBase, btcdRV64SchnorrParsePubKey),
+    (btcdRV64SchnorrSignatureParseBase, btcdRV64SchnorrSignatureParse),
+    (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify),
+    (btcdRV64ScriptPathWithAnnexBase, btcdRV64ScriptPathWithAnnex),
+    (btcdRV64ScriptPathWithVersionBase, btcdRV64ScriptPathWithVersion),
+    (btcdRV64NewBaseTapscriptSigVerifierBase, btcdRV64NewBaseTapscriptSigVerifier),
+    (btcdRV64VerifyTapscriptBase, btcdRV64VerifyTapscript)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -182,7 +203,12 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64EngineTypeBase, btcdRV64EngineType), (btcdRV64ErrorITabBase, btcdRV64ErrorITab),
     (btcdRV64HashITabBase, btcdRV64HashITab),
     (btcdRV64LittleEndianITabBase, btcdRV64LittleEndianITab),
-    (btcdRV64SuccessBase, btcdRV64Success), (btcdRV64ErrECDSAParseBase, btcdRV64ErrECDSAParse)]
+    (btcdRV64SuccessBase, btcdRV64Success), (btcdRV64ErrECDSAParseBase, btcdRV64ErrECDSAParse),
+    (btcdRV64WriterITabBase, btcdRV64WriterITab), (btcdRV64Int32TypeBase, btcdRV64Int32Type),
+    (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag),
+    (btcdRV64TapSighashTextBase, btcdRV64TapSighashText),
+    (btcdRV64ErrSighashTypeBase, btcdRV64ErrSighashType),
+    (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle)]
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
