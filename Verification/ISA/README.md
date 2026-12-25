@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 559
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 571
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -2991,6 +2991,14 @@ the first function and restores it with the second.
 that record and of its pointer. `runtime.gcWriteBarrier1` has a linker
 trampoline on RV64. Core runs CHECKMULTISIG inside EvalScript and needs
 no new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
+
+[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
+`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
+program the function calls `payToPubKeyHashScript`, which builds the
+script in a stack buffer with `runtime.growsliceBuf` and moves it to the
+heap with `runtime.moveSliceNoScan`. The module also binds
+`fetchInputPrevOut`, the lookup of the spent output in the constructor.
+Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body

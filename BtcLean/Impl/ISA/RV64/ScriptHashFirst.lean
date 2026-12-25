@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.ExecutePushReady
   constructor, so it also covers an engine with the P2SH mark.
 
   Checked claims:
-  * Execute calls Step for the first opcode of the unlocking script.
+  * Execute calls Step for the first opcode of the script at any index.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.ScriptHash
@@ -25,19 +25,19 @@ open BtcLean.Impl.ISA.RV64.NewEngine
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {m : Memory}
-  {old g vm pair main ra data cap : Word} {bytes : List UInt8} {depth : Nat} {t : State}
+  {old g vm pair main ra data cap index : Word} {bytes : List UInt8} {depth : Nat} {t : State}
 
-/-- From the entry of Execute on an engine at its first script. -/
+/-- From the entry of Execute on an engine that has not run an opcode of its script. -/
 theorem firstRun (w : World p H I m old g vm pair main depth)
     (script : ParseInput p I m old g data cap bytes)
-    (fields : PushFields m vm 0) (header : SliceAt m (vm + 288) main (word 0) 1003)
+    (fields : PushFields m vm index) (header : SliceAt m (vm + 288) main (word 0) 1003)
     (version : readLE m (vm + 80) 2 = 0) (callback : readLE m (vm + 432) 8 = 0)
     (fresh : Scan.Fresh m (vm + 176) data (word bytes.length) cap)
     (counters : readLE m (vm + 160) 8 = 0 ∧ readLE m (vm + 376) 8 = 0)
     (pc : t.pc = btcdRV64ExecuteBase) (link : t.regs 1 = ra) (top : t.regs 2 = old + 200)
     (thread : t.regs 27 = g) (ptr : t.regs 10 = vm) (mem : t.mem = m) :
     CheckedArrives p t (fun u => u.mem = saved m (base old) vm ra ∧
-      PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 0 bytes 0 cap.toNat 0 0 0
+      PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes 0 cap.toNat 0 0 0
         u) := by
   obtain ⟨_, r, _⟩ := t
   dsimp only at pc link top thread ptr mem
