@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreEvalLinked
+import BtcLean.Impl.ISA.RV64.CoreEvalNumeric
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedLayout
 import BtcLean.Impl.ISA.RV64.CoreSecpMapped
 
@@ -7,8 +8,8 @@ import BtcLean.Impl.ISA.RV64.CoreSecpMapped
   # What the loaded memory holds
 
   Checked claims:
-  * The functions of the interpreter, of the signature check and of the
-    curve library are mapped and can be executed.
+  * The functions of the interpreter, of its opcode handlers, of the
+    signature check and of the curve library are mapped and can be executed.
   * Listed words and constants have their values.
 -/
 
@@ -108,6 +109,28 @@ theorem helpers (small : pk.length ≤ 10000) :
   · cases k <;> decide +kernel
   · cases k <;> simp [codes]
   · cases k <;> decide +kernel
+
+/-- The two timelock functions. -/
+theorem timelockCode (small : pk.length ≤ 10000) :
+    CoreEval.TimelockCode permissions (memory m empty sig pk) := fun k => by
+  have listed : (parts empty pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+    cases k <;> rfl
+  refine ⟨image small listed ?_, executable ?_ ?_⟩
+  · cases k <;> decide +kernel
+  · cases k <;> simp [codes]
+  · cases k <;> decide +kernel
+
+/-- The function that writes a number as bytes. -/
+theorem writer (small : pk.length ≤ 10000) :
+    CoreEval.WriterLinked permissions (memory m empty sig pk) :=
+  ⟨image (j := imageIndex coreRV64ScriptNumBase) small rfl (by decide +kernel),
+    executable (by simp [codes]) (by decide +kernel)⟩
+
+/-- The function that moves a byte vector onto the script stack. -/
+theorem mover (small : pk.length ≤ 10000) :
+    CoreEval.MoveLinked permissions (memory m empty sig pk) :=
+  ⟨image (j := imageIndex coreRV64StackMoveBase) small rfl (by decide +kernel),
+    executable (by simp [codes]) (by decide +kernel)⟩
 
 /-- The functions of the signature check. -/
 theorem helper (small : pk.length ≤ 10000) :

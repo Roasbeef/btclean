@@ -114,6 +114,7 @@ theorem witnessMain (spent : LoadedInput coins i tx input coin)
   entryRead := access (by decide) (by decide)
   entryOwn := held.owned (by decide)
   entryAway := apart (.inr (by decide)) (by decide)
+  timelocks := timelockMethods spent.small held
   flagsArg := rfl
 
 /-- The witness and the data of its signature hash. -/
