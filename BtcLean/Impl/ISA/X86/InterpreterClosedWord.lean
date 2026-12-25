@@ -11,6 +11,7 @@ import BtcLean.Script.Interpreter.ConditionStack
   Checked claims:
   * The position of a false conditional is never the value for none.
   * The registers hold small counts without a change.
+  * The value for none says that the current branch runs.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -63,5 +64,29 @@ theorem noneSame : BitVec.zeroExtend 64 (BitVec.truncate 32 4294967295#64) =
 theorem count_succ_ne (small : n < 2 ^ 31) : (word (n + 1) == 0#64) = false := by
   rw [show (0#64 : Word) = word 0 from rfl, Counts.same (by omega) (by decide)]
   simp
+
+/-- The variable for the first false conditional says if the branch runs. -/
+theorem noneClosed_closedWord {bits : List Bool} (few : bits.length ≤ 10000) :
+    noneClosed (closedWord (.ofList bits)) = bits.all id := by
+  have test := ConditionStack.allTrue_ofList bits
+  rw [ConditionStack.allTrue] at test
+  rw [← test, closedWord]
+  cases first : (ConditionStack.ofList bits).firstFalse with
+  | none => decide
+  | some i =>
+    have lt := (List.findIdx?_eq_some_iff_findIdx_eq.mp first).1
+    rw [List.length_reverse] at lt
+    change noneClosed (word i) = false
+    rw [noneClosed, Counts.low (by omega)]
+    exact closed_ne_none (by omega)
+
+/-- A new conditional is the first false one if all others are true and it is
+false. -/
+theorem closedWord_cons {bit : Bool} {bits : List Bool} : closedWord (.ofList (bit :: bits)) =
+    if bits.all id && !bit then word bits.length else closedWord (.ofList bits) := by
+  rw [ConditionStack.ofList_cons, ← ConditionStack.allTrue_ofList bits, closedWord,
+    ConditionStack.pushBack, ConditionStack.allTrue]
+  dsimp only
+  split <;> rfl
 
 end BtcLean.Impl.ISA.X86.Interpreter
