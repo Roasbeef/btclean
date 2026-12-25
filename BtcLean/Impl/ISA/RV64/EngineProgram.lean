@@ -1,161 +1,161 @@
-import BtcLean.Impl.ISA.RV64.EngineNestedCalled
-import BtcLean.Impl.ISA.RV64.EngineProgramCaller
-import BtcLean.Impl.ISA.RV64.LoopNativeInput
-import BtcLean.Impl.ISA.RV64.LoopNestedInput
+import BtcLean.Impl.ISA.RV64.EngineProgramFinish
+import BtcLean.Impl.ISA.RV64.EngineWitnessAbsent
 
 /-!
-  # P2WPKH and P2WSH spends from NewEngine to the verdict on RV64
+  # RV64 NewEngine accepts a native witness program
 
-  NewEngine returned an engine with a version-zero witness program. The program comes from
-  the output script, or from the redeem script of a P2SH spend. The caller then calls Execute.
+  The locking script is a witness program and the unlocking script is empty.
+  P2SH and WITNESS are on. The caller passes a hash cache and a nil fetcher,
+  which is all that a version 0 program needs.
 
   Checked claims:
-  * Execute returns nil if and only if the Script rule accepts the spend. The witness is
-    arbitrary up to 1000 items.
+  * The constructor returns an engine and a nil error, for any number of witness
+    elements.
+  * The engine holds the version and the program, and starts at the locking
+    script.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Item Seen)
-open BtcLean.Impl.ISA.RV64.Digest (Service)
-open BtcLean.Impl.ISA.RV64.Execute (invoke)
-open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script
-open BtcLean.Serialize
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
-  {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {room space i count need fee spare depth cost inner e sum deep big : Nat} {m : Memory}
-  {r : Nat → Word} {old ra vm pair main alt wit c : Word} {sig pk redeem program : List UInt8}
-  {lib : Library} {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item}
-  {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
-  {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
+set_option maxRecDepth 32768
 
-/-- The heap for a spend with a version-zero witness program. The number `big` bounds the heap
-for a copy of a stack. -/
-def witnessBudget (H : GoHeap) (fee big : Nat) : Nat :=
-  20522 * fee + WitnessKeyHash.payCost H + 2 * H.charge 96 + 13 * H.charge 24 + 2 * big
+variable {p : Permissions} {live : Word → Prop} {m : Memory} {r : Nat → Word}
+  {respond : State → Option State} {sp vm pair script len cap main alt : Word} {s : State}
+  {pk program : List UInt8} {ver i count n : Nat}
 
-namespace EngineCaller
+/-- The engine that holds a witness program, before the tokenizer is set up. -/
+def programStacks (vm pair len : Word) (r : Nat → Word) (main alt ver ptr n k : Word) : Memory :=
+  BuildWitness.stored (stacksModel vm pair len r main alt) vm ver ptr n k
 
-/-- The engine and the memory hold the program and the witness of the input. The program is
-the rest of the script `k` after `d` bytes. -/
-theorem program_input {hash : Bool} {g : Fin 4 → Word}
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
-    (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
-    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem) {k d : Nat}
-    (lt : k < 2) (later : 0 < d) (some' : 0 < program.length)
-    (part : (given sig pk at_.script at_.cap r k).1.drop d = program) :
-    WitnessInput p vm i ((given sig pk at_.script at_.cap r k).2.1 + word d) program wit items space
-      (taken vm pair I) s.mem := by
-  obtain ⟨tx, lined, index, slice⟩ := h.witness_slice A ret arrival
-  obtain ⟨span, text⟩ := (h.listed ret arrival k lt).code
-  have short := (h.given_good k).1
-  have length := congrArg List.length part
-  rw [List.length_drop] at length
-  refine ⟨tx, lined, index, slice, A.witness.kept fun x mem => ⟨.inl mem, h.same ret x mem⟩,
-    A.few, ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
-  · rw [← length]
-    exact span.field d _ (by omega)
-  · rw [word, word, BitVec.add_assoc, ← BitVec.ofNat_add]
-    refine (text (d + j) (by omega)).trans ?_
-    simp [← part]
-  · have low := span.1
-    have := congrArg BitVec.toNat nil
-    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat] at this
-    change _ = 0 at this
+/-- The engine that the constructor returns for a witness program with an empty
+unlocking script. -/
+def programEngine (m : Memory) (vm pair : Word) (r : Nat → Word) (main alt ver ptr n k : Word) :
+    Memory :=
+  withoutOutputs (storeLE 8 (txCopy m (tokenizer (programStacks vm pair 0 r main alt ver ptr n k)
+    vm (r 10) (r 11) (r 12)) vm (r 13)) (vm + 72) (r 14)) vm
+
+/-- The model of the returned engine holds the program. -/
+theorem programEngine_program (m : Memory) (vm pair : Word) (r : Nat → Word)
+    (main alt ver ptr n k : Word) :
+    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 384) 8 = ver ∧
+    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 392) 8 = ptr ∧
+    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 400) 8 = n ∧
+    readLE (programEngine m vm pair r main alt ver ptr n k) (vm + 408) 8 = k := by
+  simp (disch := decide) only [programEngine, withoutOutputs, txCopy, List.foldl_cons,
+    List.foldl_nil, tokenizer, tokenFields, programStacks, BuildWitness.stored,
+    DisjointRead.read_field, Scan.read_eight, and_self]
+
+private theorem nonzero {n : Nat} (low : 0 < n) (high : n < 2 ^ 64) : word n ≠ 0 := by
+  intro h
+  have := congrArg BitVec.toNat h
+  rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt high] at this
+  change n = 0 at this
+  omega
+
+/-- On a native witness program the constructor returns the engine that holds
+the program, and a nil error. -/
+theorem returns_program (env : Setup p live sp m)
+    (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count 0)
+    (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
+    (push : ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0)
+    (plain : Script.isPayToScriptHash pk = false)
+    (found : Script.witnessProgram? pk = some (ver, program))
+    (stack : r 2 = sp + 200)
+    (guard : DataAccess p.readable (r 27 + 16) 8)
+    (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat)
+    (runtime : Objects p live respond sp r m)
+    (apart : ∀ vm pair t, ViaPair p live respond sp vm pair r m t →
+      Clear sp vm 440 ∧ Clear sp pair 48)
+    (free : StackClear live sp)
+    (image : ParserImage p live m sp (r 27))
+    (first : ParseInput p live m sp (r 27) e.script e.cap [])
+    (second : ParseInput p live m sp (r 27) (r 10) (r 12) pk)
+    (size : r 11 = word pk.length)
+    (support : StackSetup p live sp m) (allocations : StackAllocations p live respond sp r m)
+    (minimal : ((r 15).truncate 32).zeroExtend 64 &&& 256 = 0)
+    (witness : ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0)
+    (p2sh : ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0)
+    (observed : e.WitnessFields live n) (helper : BuildWitness.NativeImage p live m sp)
+    (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
+      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
+    (present : r 10 ≠ 0) (cache : r 17 ≠ 0) (fetcher : r 9 = 0)
+    (src : Transaction p live sp (r 13)) (even : r 1 &&& ~~~1 = r 1) :
+    ∃ vm pair main alt before t, ViaStacks p live respond sp vm pair main alt r m before ∧
+      (∃ n, BtcLean.Impl.ISA.RV64.fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
+      SuccessWith (programEngine m vm pair r main alt (word ver) (r 10 + 2) (word program.length)
+        (r 12 + -2)) p live sp vm pair m r e.script 0 e.cap main alt t := by
+  have fits := Program.size found
+  obtain ⟨vm, pair, u, objects, atMain⟩ :=
+    parseUnlessHash (sig := []) env e (.inr (by rw [size]; exact nonzero (by omega) (by omega)))
+      clean push (.inr plain) stack guard room runtime apart free image first second size
+      (show ([] : List UInt8).length ≤ 10000 by decide) (by omega) support minimal
+  obtain ⟨clear, pairClear⟩ := apart vm pair u objects
+  obtain ⟨mainCall, next⟩ := allocations vm pair u objects
+  obtain ⟨main, v, firstStack, atAlt⟩ := atMain.toAlt env support mainCall
+  obtain ⟨alt, s, secondStack, called, allocMain, allocAlt, frameData⟩ :=
+    AtAlt.toBuildWithFrame e atAlt env witness p2sh observed (next main v firstStack)
+  have path : ViaStacks p live respond sp vm pair main alt r m s :=
+    ⟨u, v, objects, firstStack, secondStack⟩
+  obtain ⟨entry, link, top, tls, dst, _, unlocked, _, ptr, len, cap, bit, _, _, alloc, kept⟩ :=
+    called
+  obtain ⟨before, ⟨pc, regs, out⟩, trace, _, last, back, rsp, g, nil, _, mid, frame, old, eq⟩ :=
+    BuildWitness.returns_native (present := decide (n ≠ 0)) env image second helper free kept alloc
+      clear entry top tls (by rw [link]; decide) dst unlocked ptr (len.trans size) cap present
+      (by rw [bit]; simp) found
+  dsimp only at back rsp g nil eq
+  rw [link] at back
+  subst pc
+  have now := (frameData.afterWitness free clear pairClear frame old).written
+    (stored_framed mid vm (word ver) (r 10 + 2) (word program.length) (r 12 + -2))
+    ((frameData.afterWitness free clear pairClear frame old).bytes.stored _ _ _ _)
+  rw [← eq] at now
+  have loaded := (env.after now.kept).engine
+  obtain ⟨t, run, dest, stack', tg, reg, same⟩ :=
+    resumeWitness loaded.1 loaded.2.1 env.read env.aligned rsp nil now.vmSlot
+  have start : AtTokenizerWith (programStacks vm pair 0 r main alt (word ver) (r 10 + 2)
+      (word program.length) (r 12 + -2)) p live sp vm pair m r e.script 0 e.cap main alt t :=
+    ⟨dest, stack', tg.trans (g.trans tls), reg, allocMain, allocAlt, by rw [same]; exact now⟩
+  have through := path.append ((trace.tail last).trans run)
+  have index : readLE t.mem (vm + 152) 8 = (if (0 : Word) = 0 then 1 else 0) := by
+    rw [same]
+    simp (disch := decide) only [now.bytes.read, BuildWitness.stored, DisjointRead.read_field]
+    exact (stacksModel_headers vm pair 0 r main alt).2.1
+  obtain ⟨u, init, copy⟩ := start.initialize (start.select index env) env
+  obtain ⟨v, stores, ready⟩ := copy.finish env src
+  simp only at ready
+  have layout := second.access.layout
+  have nonnull : r 10 + 2 ≠ 0 := by
+    have span := (second.access.lookup 0 (by omega)).2.2.1.1
+    intro zero
+    have h := congrArg BitVec.toNat zero
+    rw [BitVec.toNat_add, show (2 : Word).toNat = 2 from rfl] at h
+    change _ = 0 at h
     omega
-
-/-- Execute agrees with the full Script check on every engine with a native version-zero
-witness program. This covers P2WPKH and P2WSH outputs. -/
-theorem judges_native
-    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
-      flags ⟨coins.map Coin.output, i, tx⟩)
-    (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
-    (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big)
-    (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
-    (ordered : coins.length = tx.body.inputs.val.length)
-    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
-    (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
-    (none' : sig = []) (found : witnessProgram? pk = some (0, program))
-    (active : flags.witness = true)
-    (ret : Built false (words (word 0) (r 10 + 2) (word program.length) (r 12 + -2)) rest p live
-      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
-    Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
-  obtain ⟨shape, low, -⟩ := program_shape found
-  have input := h.program_input A ret arrival (k := 1) (d := 2) (program := program) (by decide)
-    (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl)
-  have list := arrival.list.read
-  exact ((h.needs G ret arrival).native_accepts (h.program_needs A ret arrival)
-    ⟨h.called ret arrival (by rw [none']; rfl) stack
-        (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
-        (.inr (program_bare found)), ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
-      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩,
-        (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
-          ret.fields.list.1.2.2,
-        ⟨ret.lined.2.1, list.1⟩,
-        ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
-        .inl ⟨rfl, rfl⟩, fun _ mem => absurd mem List.not_mem_nil⟩, h.area.2, by
-      change 10000 * fee + 3 * H.charge 24 + (3 * H.charge 24 + (WitnessKeyHash.payCost H + fee +
-        H.charge 96 + H.charge 24 + big + H.charge 24)) ≤ spare
-      unfold witnessBudget at rich
-      omega⟩
-    ordered selected spent left right A.same found active).mono fun _ done =>
-      h.judged ⟨rfl, rfl⟩ done
-
-/-- Execute agrees with the full Script check on every engine with a version-zero witness
-program inside P2SH. -/
-theorem judges_nested
-    (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
-      flags ⟨coins.map Coin.output, i, tx⟩)
-    (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
-    (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big)
-    (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
-    (ordered : coins.length = tx.body.inputs.val.length)
-    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
-    (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
-    (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
-    (found : witnessProgram? redeem = some (0, program))
-    (p2sh : flags.p2sh = true) (active : flags.witness = true)
-    (ret : Built true (words (word 0) (at_.script + 3) (word program.length) c) rest p live
-      respond old vm pair main alt r m at_.script (word sig.length) at_.cap s) :
-    Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨arrival, enough⟩ := h.later _ _ _ _ _ _ _ ret
-  obtain ⟨shape, low, -⟩ := program_shape found
-  have whole := (FinalToken.nested_shape found).2.1
-  have input := h.program_input A ret arrival (k := 0) (d := 3) (program := program) (by decide)
-    (by decide) (by omega) (by change sig.drop 3 = program; rw [only, whole, shape]; rfl)
-  have filled : sig ≠ [] := by
-    rw [only, whole]
-    exact List.cons_ne_nil _ _
-  have list := arrival.list.read
-  exact ((h.needs G ret arrival).nested_accepts (h.program_needs A ret arrival)
-    ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
-        (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
-        (.inr (nested_bare only found)), ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,
-      ⟨input, ⟨ret.fields.program 1, ret.fields.program 2, ret.fields.program 0⟩⟩,
-      (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans
-        ret.fields.list.1.2.2,
-      ⟨list.1, fun k lt => ⟨list.2 k lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩,
-      h.area.2, by
-      have := Nat.mul_le_mul_right fee h.short.2
-      change pk.length * fee + (520 * fee + (10000 * fee + 3 * H.charge 24 + (3 * H.charge 24 +
-        (WitnessKeyHash.payCost H + fee + H.charge 96 + H.charge 24 + big + H.charge 24))) +
-          (H.charge 24 + (H.charge 24 + H.charge 24) + fee + H.charge 96 + H.charge 24)) +
-            H.charge 24 + big ≤ spare
-      unfold witnessBudget at rich
-      omega⟩
-    ordered selected spent left right A.same only lock found p2sh active).mono fun _ done =>
-      h.judged ⟨rfl, rfl⟩ done
-
-end EngineCaller
+  have held := programEngine_program m vm pair r main alt (word ver) (r 10 + 2)
+    (word program.length) (r 12 + -2)
+  have stays : readLE (storeLE 8 (txCopy m (tokenizer (programStacks vm pair 0 r main alt
+      (word ver) (r 10 + 2) (word program.length) (r 12 + -2)) vm (r 10) (r 11) (r 12)) vm (r 13))
+      (vm + 72) (r 14)) (vm + 392) 8 ≠ 0 := by
+    have h := held.2.1
+    simp (disch := decide) only [programEngine, withoutOutputs, DisjointRead.read_field] at h
+    simp (disch := decide) only [DisjointRead.read_field]
+    rw [h]
+    exact nonnull
+  have low : sp.toNat = (child sp).toNat + 224 := by
+    have := layout.read.1
+    conv_lhs => rw [← child_top sp]
+    rw [BitVec.toNat_add, show (224 : Word).toNat = 224 from rfl]
+    omega
+  obtain ⟨before, out, tail, ret, last, ok⟩ := ready.finishProgram stays cache fetcher env free
+    clear pairClear fetch (lookup_region layout.read env.read)
+    (lookup_region layout.write env.write)
+    guard image.guard image.apart (by have := image.room; omega) stack even
+  exact ⟨vm, pair, main, alt, before, out, through.append (init.trans (stores.trans tail)),
+    ret, last, ok⟩
 
 end BtcLean.Impl.ISA.RV64.NewEngine

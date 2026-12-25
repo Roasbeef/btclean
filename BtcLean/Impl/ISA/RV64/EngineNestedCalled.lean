@@ -65,7 +65,8 @@ theorem returns_nested
       (fun none => absurd ((p2sh.mp none).symm.trans both) (by decide)) h.top h.objects h.engine
       h.array h.free deep h.parser h.scanner h.unlocking h.locking h.size lock h.short.1 pushes
       (scriptHash_plain lock) (final.symm ▸ found) (by rw [final]; exact only.trans shape)
-      h.stack h.allocations helper take more fetch cache fetcher (final.symm ▸ answers) h.source h.link
+      h.stack h.allocations helper take more fetch cache fetcher (final.symm ▸ answers) h.source
+      h.link
   obtain ⟨mid, before, model, via, run, ret⟩ := ret
   rw [final] at run
   exact ⟨vm, pair, main, alt, s, c, fits, mid, before, model, via, weaker _ _ run, ret⟩
