@@ -144,6 +144,7 @@ theorem Between.sideItem (fixed : EvalFixed p H lib S base start cell E)
   exact ⟨at_, place_even h.altEven front, ⟨b, List.mem_append_left _ mem, part⟩,
     fun q mem => row_block (by simp [rows]) mem,
     fun b mem => Heap.block_owned (h.stage.work.live b
-      (List.mem_append_right _ (List.mem_append_left _ mem))), h.altApart fixed⟩
+      (List.mem_append_right _ (List.mem_append_left _ mem))),
+    h.altApart fixed fun _ own => .inl own⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval

@@ -105,7 +105,7 @@ theorem ifCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp) (top : r
     (start : r 13 = out) (ended : r 26 = out + word (24 * count)) (small : count ≤ 2048)
     (alt : readLE m (sp + 336#64) 8 = altLo) (altEnd : readLE m (sp + 344#64) 8 = altHi)
     (ratio : readLE m thirdAt 8 = third) (ratioRead : DataAccess p.readable thirdAt 8)
-    (depth : readLE m (sp + 96#64) 8 = word n) (few : n < 10000) :
+    (depth : readLE m (sp + 96#64) 8 = word n) (few : n < 32768) :
     CheckedArrives p ⟨evalEntry + 2320, r, m⟩
       (Counted r altHi altLo count (storeLE 8 m (sp + 96#64) (word (n + 1)))) := by
   have at_ : ifSlice.base + 2796408#64 = thirdAt := by decide

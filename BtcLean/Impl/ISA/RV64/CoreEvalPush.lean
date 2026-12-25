@@ -33,7 +33,8 @@ theorem Stage.pushed (fixed : EvalFixed p H lib S base start cell E)
     Served p lib post u := by
   have source := h.slotItem fixed h.payload (by decide) (by decide) (by decide)
     fun b mem => List.mem_append_left _ mem
-  refine h.append (os := []) (spill := []) fixed source short few ⟨by simp, by simp⟩
+  refine h.append (os := []) (spill := []) fixed source short
+    (few.trans (by decide)) ⟨by simp, by simp⟩
     (pushCode few short run (fixed.frame.room fixed.ses)
       (span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩) fixed.vecEven fixed.third.read
       site) fun v array more a check _ stage => ?_

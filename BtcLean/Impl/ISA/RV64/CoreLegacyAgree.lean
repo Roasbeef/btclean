@@ -43,7 +43,7 @@ theorem agree_legacy (services : Services p H lib S base encode pair)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base R mine (k + legacyRequests price R.sigCode R.lockCode) u)
-    (proved : ∀ op, OpcodeRuns price op) (legacy : LegacySpend flags coins i tx input coin)
+    (proved : ∀ op, EcdsaRuns price op) (legacy : LegacySpend flags coins i tx input coin)
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →

@@ -27,7 +27,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- EvalScript does not run a script of more than 10000 bytes. -/
 theorem evalTooLong (fixed : EvalCaller p H lib S base u.mem cell E)
     (entry : EvalEntry p H S base E exec out cap rows mine k u)
-    (services : Services p H lib S base encode pair) (long : 10000 < E.code.length)
+    (services : Services p H lib S base encode pair) (old : E.version ≠ 3#64)
+    (long : 10000 < E.code.length)
     (next : ∀ v, EvalDone p H S base u.mem E mine k (.error .scriptSize) out cap rows v →
       Served p lib post v) : Served p lib post u := by
   refine entry.stores fixed services fun t size pc regs r15 bound limit total cells => ?_
@@ -36,8 +37,10 @@ theorem evalTooLong (fixed : EvalCaller p H lib S base u.mem cell E)
   obtain ⟨pcT, r, m⟩ := t
   dsimp only at *
   subst pc
+  have version : E.version = 0 ∨ E.version = 1 := entry.versions.imp_right fun h =>
+    h.resolve_right old
   obtain ⟨t, path, pc, kept, r8, keep, start, stop, status⟩ := enterTooLong (exec := exec)
-    (j := 40) linked (fixed.frame.room fixed.ses) r2 r19 fixed.errSome r22 entry.old r15
+    linked (fixed.frame.room fixed.ses) r2 r19 fixed.errSome r22 version r15
     (by omega) bound (cells (48#64, 8, E.data) (by simp))
     ⟨fixed.errEven, span_part fixed.ses.write fixed.errInside fixed.ses.gap⟩
     fixed.errApart.symm.reads
