@@ -269,7 +269,8 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
     simpa [word] using this
   refine .block (fill (code.text.now fr2) code.text.1 sp3
     (by simpa using read.field 0 144 (by decide)) align rfl
-    (b2.words.get (off := 104) rfl) (b2.words.get (off := 136) rfl) small zero allow look apart) fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, buf4, size4, len4, stored, writes⟩ => ?_
+    (b2.words.get (off := 104) rfl) (b2.words.get (off := 136) rfl) small zero allow look apart)
+    fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, buf4, size4, len4, stored, writes⟩ => ?_
   dsimp only at pc4 sp4 g4 buf4 size4 len4 stored writes
   subst pc4
   have whole := call.fill free writes
