@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopVerdict
 import BtcLean.Impl.ISA.RV64.FinalCheck
 import BtcLean.Impl.ISA.RV64.LoopTurns
 
@@ -19,15 +20,8 @@ open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (castToBool)
 
 set_option maxRecDepth 100000
-
-/-- The rule for the final stack: the top item is true, and with `clean` it is
-the only one. -/
-def TopTrue (clean : Bool) : List (List UInt8) → Prop
-  | [] => False
-  | x :: rest => castToBool x = true ∧ (clean = true → rest = [])
 
 /-- The rule on the items of the memory. -/
 theorem passes_iff {clean : Bool} {items : List Item} :
@@ -49,7 +43,7 @@ structure Left (j : Job) (w : Turn) (link : Word) (clean : Bool) (stack : List (
   /-- The verdict. -/
   verdict : t.regs 10 = 0 ↔ TopTrue clean stack
   /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H w.a.sp (stretchWords j w) cost m t.mem
+  spent : ∃ cost, GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem
 
 variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {t : State} {link : Word}
   {S : Scripts} {clean : Bool}
@@ -68,8 +62,8 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib S)
   dsimp only at pc stack thread done good hold spent index room rules
   subst pc
   have e : Engine j.p w.I j.ctx j.pl m := ready.holds.engine
-  have wide := turn_spent (w := w) (advance_turn spent)
-  obtain ⟨same, frame⟩ := ready.stretch wide
+  have turn := advance_turn spent
+  obtain ⟨same, frame⟩ := ready.stretch (turn_spent (w := w) turn)
   have extra := j.steady _ _ _ heap ready.extra fun x mem => ⟨mem, same x mem⟩
   obtain ⟨⟨items, eq, st⟩, scripts⟩ := ready.advance_kept spent
   have loop := N.loop _ _ extra
@@ -125,11 +119,11 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib S)
   subst pc2
   rw [sp1] at spent2
   have own : GoOwned j.p j.H w.a w.I (j.pl.vm + 296) 8 m1 := stage.depth
-  have more : GoSpent j.H w.a.sp (stretchWords j w) (j.H.charge 24 + j.H.charge 24) m1 m2 :=
+  have more : GoSpent j.H w.a.sp (turnWords j.pl) (j.H.charge 24 + j.H.charge 24) m1 m2 :=
     spent2.wider (fun q mem => by
       obtain rfl := List.mem_singleton.mp mem
-      exact List.mem_append_right _ (List.mem_of_getElem? (i := 1) rfl)) le_rfl
-  obtain ⟨same2, frame2⟩ := ready.stretch (wide.trans more)
+      exact .tail _ (.tail _ (.tail _ (.head _)))) le_rfl
+  obtain ⟨same2, frame2⟩ := ready.stretch (turn_spent (w := w) (turn.trans more))
   have loop2 := N.loop _ _ (j.steady _ _ _ m2 ready.extra fun x mem => ⟨mem, same2 x mem⟩)
   have link2 : readLE m2 w.a.sp 8 = link := by
     have slot := frame.slot (off := 0) (k := 8) (by omega)
@@ -141,7 +135,7 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib S)
   refine Served.block (Rounds.leaves loop2.2.2 loop2.1 (sp2.trans sp1)
     (slot_first 8 area frame.aligned (by decide) (by decide)) link2)
     fun t ⟨pc, sp, g, ten, mem⟩ => .done ⟨pc, sp, g.trans (g2.trans (g1.trans thread)), ?_, _, by
-      rw [mem]; exact wide.trans more⟩
+      rw [mem]; exact turn.trans more⟩
   rw [ten, eq, ← passes_iff]
   rcases judged with ⟨yes, zero, _, _⟩ | ⟨no, some⟩
   · exact ⟨fun _ => yes, fun _ => zero⟩

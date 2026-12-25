@@ -164,7 +164,8 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (Job.at_ j S
     exact this.trans plain1
   refine (ih _ (by omega) (w := w1.start (fun _ => False) w1.st.stack 0
       (budget S j.fee (j.H.charge 24) (nextIndex S (i + 1) j.pl.count + 1) j.pl.count + left))
-    more (by change 0 < _; exact List.length_pos_iff.mpr some) top le_rfl round plain2 rfl).mono fun u out => ?_
+    more (by change 0 < _; exact List.length_pos_iff.mpr some) top le_rfl round plain2 rfl).mono
+    fun u out => ?_
   rw [restResult_start more, ← whole] at out
   rcases out with ⟨e, bad, pc2, sp2, g2, err, cost', broke⟩ | ⟨stack, good, n, w2, m2, F⟩
   · exact .inl ⟨e, bad, pc2, sp2.trans (congrArg (·.sp + 24) sameA), g2.trans sameG, err, _,
