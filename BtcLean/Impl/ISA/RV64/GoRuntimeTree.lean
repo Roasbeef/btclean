@@ -1,4 +1,3 @@
-import BtcLean.Impl.ISA.RV64.GoConcatFour
 import BtcLean.Impl.ISA.RV64.GoRuntimeCalls
 import BtcLean.Impl.ISA.RV64.TreeCalls
 
@@ -8,7 +7,6 @@ import BtcLean.Impl.ISA.RV64.TreeCalls
   Checked claims:
   * The library serves TaggedHash for the three tags of the tree, the allocator
     of slices, the two comparisons and the key tweak.
-  * It answers the request to join four strings.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -112,19 +110,5 @@ theorem commits (u : Usable p A) (small : most < 2 ^ 64) (digest : A.strict.char
       rw [ite_eq_left rfl]
     change bit _ &&& 0xff = _
     by_cases same : s.regs 11 = s.regs 12 <;> simp [same, bit]
-
-/-- The library answers the request to join four strings. The proofs use no
-byte of the result. -/
-theorem joinsFour : JoinsFour p (library A) A.strict := by
-  have eq {s : State} (call : FourCall p s) : plan A s = (0, ret s 0 0 0 s.mem) := by
-    unfold plan
-    dsimp only
-    rw [call.1]
-    iterate 32 rw [ite_eq_right (by decide)]
-  refine ⟨fun s call _ => ready (eq call) free kept_same,
-    fun s call _ => ⟨_, rfl, ready (eq call) free kept_same⟩, fun s t call reply => ?_⟩
-  obtain ⟨rfl, -⟩ := replied (eq call) reply
-  exact ⟨rfl, rfl, rfl, ⟨fun _ h => h, Nat.le_add_right _ _⟩,
-    fun _ _ _ => rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Runtime

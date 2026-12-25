@@ -50,7 +50,8 @@ private theorem pooled (xs : List (List UInt8)) (j : Nat) (lt : j < xs.length) :
   simp only [List.length_append]
   omega
 
-private theorem input_place (seen : BodyAt m base i body) (j : Nat)
+/-- The place of an input record. -/
+theorem BodyAt.input_place (seen : BodyAt m base i body) (j : Nat)
     (lt : j < body.inputs.val.length) :
     (inputPtr i j).toNat = 0x4000 ∨
       0x2800000 ≤ (inputPtr i j).toNat ∧ (inputPtr i j).toNat + 96 ≤ 0x2c00000 := by
@@ -62,7 +63,8 @@ private theorem input_place (seen : BodyAt m base i body) (j : Nat)
   rw [show (0x2800000 : Word) = BitVec.ofNat 64 0x2800000 from rfl, eq]
   omega
 
-private theorem output_place (seen : BodyAt m base i body) (j : Nat)
+/-- The place of an output record. -/
+theorem BodyAt.output_place (seen : BodyAt m base i body) (j : Nat)
     (lt : j < body.outputs.val.length) :
     0x2c00000 ≤ (outputPtr j).toNat ∧ (outputPtr j).toNat + 32 ≤ 0x3000000 := by
   have few := seen.limits.outputs
@@ -71,7 +73,8 @@ private theorem output_place (seen : BodyAt m base i body) (j : Nat)
   rw [show (0x2c00000 : Word) = BitVec.ofNat 64 0x2c00000 from rfl, eq]
   omega
 
-private theorem unlock_place (seen : BodyAt m base i body)
+/-- The place of an unlocking script. -/
+theorem BodyAt.unlock_place (seen : BodyAt m base i body)
     (small : (body.inputs.val[i]'seen.valid).scriptSig.code.val.length ≤ 10000) (j : Nat)
     (lt : j < body.inputs.val.length) :
     (inputScript body i j).toNat = 0xc000 ∧ body.inputs.val[j].scriptSig.code.val.length ≤ 10000 ∨
@@ -89,7 +92,8 @@ private theorem unlock_place (seen : BodyAt m base i body)
     at_word _ (by omega) (by decide)]
   omega
 
-private theorem lock_place (seen : BodyAt m base i body) (j : Nat)
+/-- The place of a locking script. -/
+theorem BodyAt.lock_place (seen : BodyAt m base i body) (j : Nat)
     (lt : j < body.outputs.val.length) :
     0x3200000 ≤ (outputScript body j).toNat ∧ (outputScript body j).toNat +
       body.outputs.val[j].scriptPubKey.code.val.length ≤ 0x4000000 := by
@@ -102,7 +106,7 @@ private theorem lock_place (seen : BodyAt m base i body) (j : Nat)
   omega
 
 /-- The two counts and the entries of the two tables. -/
-private theorem tables (seen : BodyAt m base i body) :
+theorem BodyAt.tables (seen : BodyAt m base i body) :
     (count m (base + 8) = body.inputs.val.length ∧ count m (base + 32) =
       body.outputs.val.length) ∧ (∀ j < body.inputs.val.length,
         entry m (base + 8) j = inputPtr i j) ∧
@@ -117,7 +121,8 @@ private theorem tables (seen : BodyAt m base i body) :
   rw [entry, seen.outs.1]
   exact (seen.output j lt).1
 
-private theorem sizes (seen : BodyAt m base i body) :
+/-- The headers of the scripts. -/
+theorem BodyAt.sizes (seen : BodyAt m base i body) :
     (∀ j (lt : j < body.inputs.val.length), readLE m (inputPtr i j + 40) 8 = inputScript body i j ∧
       count m (inputPtr i j + 40) = body.inputs.val[j].scriptSig.code.val.length ∧
       (readLE m (inputPtr i j + 56) 8).toNat = body.inputs.val[j].scriptSig.code.val.length) ∧
@@ -146,8 +151,8 @@ the regions of the layout. -/
 theorem BodyAt.spans (seen : BodyAt m base i body)
     (small : (body.inputs.val[i]'seen.valid).scriptSig.code.val.length ≤ 10000)
     (header : Span P base 64) (all : ∀ x : Word, Held x.toNat → P x) : Spans P m base := by
-  obtain ⟨⟨ins, outs⟩, input, output⟩ := tables seen
-  obtain ⟨unlock, lock⟩ := sizes seen
+  obtain ⟨⟨ins, outs⟩, input, output⟩ := seen.tables
+  obtain ⟨unlock, lock⟩ := seen.sizes
   have few := seen.limits.inputs
   have some' := seen.limits.outputs
   refine ⟨header, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -160,28 +165,28 @@ theorem BodyAt.spans (seen : BodyAt m base i body)
   · intro j lt
     rw [ins] at lt
     rw [input j lt]
-    have place := input_place seen j lt
+    have place := seen.input_place j lt
     exact span (by omega) (fun k hk => by unfold Held; omega) all
   · intro j lt
     rw [outs] at lt
     rw [output j lt]
-    have place := output_place seen j lt
+    have place := seen.output_place j lt
     exact span (by omega) (fun k hk => by unfold Held; omega) all
   · intro j lt
     rw [ins] at lt
     rw [input j lt, (unlock j lt).1, (unlock j lt).2.1]
-    have place := unlock_place seen small j lt
+    have place := seen.unlock_place small j lt
     exact span (by omega) (fun k hk => by unfold Held; omega) all
   intro j lt
   rw [outs] at lt
   rw [output j lt, (lock j lt).1, (lock j lt).2.1]
-  have place := lock_place seen j lt
+  have place := seen.lock_place j lt
   exact span (by omega) (fun k hk => by unfold Held; omega) all
 
 /-- Each capacity is the length of its script. -/
 theorem BodyAt.full (seen : BodyAt m base i body) : Full m base := by
-  obtain ⟨⟨ins, outs⟩, input, output⟩ := tables seen
-  obtain ⟨unlock, lock⟩ := sizes seen
+  obtain ⟨⟨ins, outs⟩, input, output⟩ := seen.tables
+  obtain ⟨unlock, lock⟩ := seen.sizes
   refine ⟨fun j lt => ?_, fun j lt => ?_⟩
   · rw [ins] at lt
     rw [input j lt, (unlock j lt).2.1, (unlock j lt).2.2]
@@ -191,7 +196,7 @@ theorem BodyAt.full (seen : BodyAt m base i body) : Full m base := by
 /-- The tables and the records are aligned. -/
 theorem BodyAt.aligned (seen : BodyAt m base i body) (lined : base.toNat % 8 = 0) :
     Aligned m base := by
-  obtain ⟨⟨ins, outs⟩, input, output⟩ := tables seen
+  obtain ⟨⟨ins, outs⟩, input, output⟩ := seen.tables
   have few := seen.limits.inputs
   have some' := seen.limits.outputs
   refine ⟨lined, by rw [seen.ins.1]; decide, by rw [seen.outs.1]; decide, fun j lt => ?_,

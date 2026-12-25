@@ -9,12 +9,13 @@ import BtcLean.Impl.ISA.X86.ModelLoop
 
   Checked claims:
   * The facts about the arena hold for the guarded heap.
-  * The example memory has the same room in both views.
+  * The example memory has the same room in both views, for every engine in it.
+  * An allocation takes at most seven more bytes than its size.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
 
-open BtcLean.Impl.Btcd.RiscV (Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Serialize
 
 variable {body : TxBody} {i depth : Nat} {input : TxIn} {sig pk : List UInt8}
@@ -25,12 +26,20 @@ theorem carried : Carried heap depth m where
   frame f := GoFrame.guarded f
   owned _ _ o := GoOwned.guarded o
 
+/-- An allocation takes at most seven more bytes than its size. -/
+theorem heap_charge (n : Nat) : heap.charge n ≤ n + 7 := by
+  change 8 * ((n + 7) / 8) ≤ _
+  omega
+
+/-- The room at the entry of Execute, for every engine. -/
+theorem ground_room {E : Nat → Word} {low : Memory} :
+    heap.room (ground E low) = 8 * (2 ^ 42 - 6070) := by
+  refine (GoHeap.guarded_room ground_cached).trans ?_
+  change 8 * (2 ^ 42 - arena.used _) = _
+  rw [ground_used]
+
 /-- The room at the entry of Execute. -/
 theorem heap_room :
-    heap.room (board mark body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
-  unfold heap
-  rw [GoHeap.guarded_room board_cached]
-  change 8 * (2 ^ 42 - arena.used _) = _
-  rw [board_used]
+    heap.room (board mark body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := ground_room
 
 end BtcLean.Impl.ISA.X86.Model

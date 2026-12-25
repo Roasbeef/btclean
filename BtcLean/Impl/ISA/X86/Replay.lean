@@ -87,7 +87,7 @@ private def region (s : State) (n : Nat) (op : Instruction) : Word × Nat :=
   | .neg w d | .dec w d | .inc w d => dest fall (if w then 8 else 4) d
   | .shl d _ | .sar d _ | .shr d _ => dest fall 8 d
   | .storeByte d _ | .storeImmByte d _ | .setcc _ d => dest fall 1 d
-  | .storeWord d _ => dest fall 2 d
+  | .storeWord d _ | .storeImmWord d _ => dest fall 2 d
   | .repStosq | .repMovsq => (s.regs 7, 8 * (s.regs 1).toNat)
   | .repStosd => (s.regs 7, 4 * (s.regs 1).toNat)
   | .movqStore d _ | .movhps d _ => dest fall 8 d
@@ -135,7 +135,8 @@ private theorem execute_out {op : Instruction} {n : Nat}
       simp only [execute, bit, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     all_goals first | rfl | exact store_out _ _ out
-  case storeWord d _ | storeByte d _ | storeImmByte d _ | movqStore d _ | movhps d _ =>
+  case storeWord d _ | storeByte d _ | storeImmByte d _ | storeImmWord d _ | movqStore d _
+      | movhps d _ =>
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     exact store_out _ _ out

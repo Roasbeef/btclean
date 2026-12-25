@@ -106,8 +106,8 @@ theorem execute_redeem (N : RedeemNeeds j lib d e k fee c S)
     area_still first.holds away q mem
   have fits := first.holds.engine.read
   have plain1 : readLE u.mem (j.pl.vm + 392) 8 = 0 := by
-    have := read_part (keep (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
-      (fits.field 384 48 (by decide)).1 (off := 8) (k := 8) (by decide)
+    have := read_part (keep (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _))))
+      (fits.field 384 32 (by decide)).1 (off := 8) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
     exact this.trans plain
   have limit1 : readLE u.mem (j.pl.vm + 144) 8 = 2 := by

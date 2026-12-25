@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.LegacyEnv
 import BtcLean.Impl.ISA.Spend.BodyMoved
 import BtcLean.Impl.ISA.Spend.OneInput
 import BtcLean.Impl.ISA.X86.GoServicesHash
+import BtcLean.Impl.ISA.X86.LoopRedeemJob
 import BtcLean.Impl.ISA.X86.ModelHashWorld
 import BtcLean.Impl.ISA.X86.ModelKey
 import BtcLean.Impl.ISA.X86.OpCheckSigImageNow
@@ -74,8 +75,7 @@ def opening (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
 /-- The caller has just called Execute. -/
 def arriving (mark : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8)
     (flags : Script.Flags) (f : Flags) : State :=
-  ⟨btcdAMD64ExecuteBase, fun j => if j = 4 then old + 200 else if j = 14 then thread
-    else if j = 0 then spot 0 else 0, f, board mark body i input sig pk flags, 0⟩
+  executing f (board mark body i input sig pk flags)
 
 private theorem whole (v : Word) (n : Nat) (h : n = 0) :
     v >>> n &&& BitVec.ofNat 64 (2 ^ (8 * 8) - 1) = v := by
@@ -147,21 +147,27 @@ theorem lasting_frame (l : Fits body i input sig pk) :
   board_frame board_used (by decide) (fun _ => issued_lasting) (fun _ => board_same) guard_held
     (word_loaded l (field_mem (by simp [fields])))
 
-/-- The linked program outside the signature check, before NewEngine runs. -/
-theorem first_image (l : Fits body i input sig pk) :
-    PayToHash.Image permissions (Lasting live old) (start body i input sig pk) where
+/-- The linked program outside the signature check, before NewEngine runs. The inputs are only
+the bytes of the linked program. -/
+theorem first_image_root (l : Fits body i input sig pk) :
+    PayToHash.Image permissions Rooted (start body i input sig pk) where
   user := Model.user
-  code := fun t mem => linked l (by
+  code := fun t mem => linked_root l (by
     simp only [PayToHash.texts, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [code, OpCheckSig.texts, HashDriver.texts, Wire.lendTexts, engine, hashing])
-  data := fun t mem => constant l (by
+  data := fun t mem => constant_root l (by
     simp only [PayToHash.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp [data, OpCheckSig.tables, constants, GoElement.base, GoElement.image])
-  opcodes := (image l).opcodes
+  opcodes := (image_root l).opcodes
   named := named l
+
+/-- The same with all bytes that never change as inputs. -/
+theorem first_image (l : Fits body i input sig pk) :
+    PayToHash.Image permissions (Lasting live old) (start body i input sig pk) :=
+  (first_image_root l).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 /-- The linked program outside the signature check. -/
 theorem hash_image (l : Fits body i input sig pk) :

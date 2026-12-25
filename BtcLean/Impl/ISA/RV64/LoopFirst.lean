@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.LoopCopied
 import BtcLean.Impl.ISA.RV64.LoopTurned
+import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
 import BtcLean.Impl.ISA.RV64.LoopTurns
 
 /-!
@@ -15,6 +16,7 @@ import BtcLean.Impl.ISA.RV64.LoopTurns
 
 namespace BtcLean.Impl.ISA.RV64.Loop
 
+open BtcLean.Script (Token)
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.Multisig (Item)
@@ -30,7 +32,8 @@ variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {r : Nat → Word} {l
 theorem saves (N : TurnNeeds j lib S) (save : ∀ I m, j.extra I m → SaveCode j.p lib j.H I m)
     (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top) (closed : w.st.conditions = [])
     (first : j.pl.index = 0) (more : 1 < j.pl.count) (some : (S 1).1 ≠ [])
-    (marked : readLE m (j.pl.vm + 82) 1 = 1) (plain : readLE m (j.pl.vm + 392) 8 = 0)
+    (marked : readLE m (j.pl.vm + 82) 1 = 1)
+    (quiet : readLE m (j.pl.vm + 392) 8 = 0 ∨ ∀ t ∈ Token.readAll (S 1).1, Bare t.opcode)
     {spare : Nat} (rich : (S 1).1.length * j.fee + spare + j.H.charge 24 +
       j.H.charge (24 * w.st.stack.length) ≤ w.spare)
     (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) (self : r 5 = j.pl.vm)
@@ -102,7 +105,7 @@ theorem saves (N : TurnNeeds j lib S) (save : ∀ I m, j.extra I m → SaveCode 
       (list 1 more (by omega))
       ⟨T.index, more⟩ ⟨(T.high h2 328 (by decide) (by decide)).trans C.zeros.1,
         (T.high h2 376 (by decide) (by decide)).trans C.zeros.2, T.separator⟩ (T.token more)
-      (N.parsed 1 more (by omega)) ⟨N.base.2, .inl plain⟩ ?_
+      (N.parsed 1 more (by omega)) ⟨N.base.2, quiet⟩ ?_
     have three : j.H.room m ≤ j.H.room m3 + _ := total3.grown.room
     change (S 1).1.length * j.fee + spare ≤ j.H.room m3
     omega

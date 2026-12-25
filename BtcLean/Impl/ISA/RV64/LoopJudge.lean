@@ -1,7 +1,10 @@
+import BtcLean.Impl.ISA.RV64.LoopCounts
 import BtcLean.Impl.ISA.RV64.LoopJudgeCode
 import BtcLean.Impl.ISA.RV64.LoopLeaves
 import BtcLean.Impl.ISA.RV64.LoopMiddle
-import BtcLean.Impl.ISA.RV64.LoopSave
+import BtcLean.Impl.ISA.RV64.LoopPassed
+import BtcLean.Impl.ISA.RV64.LoopRefused
+import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
 import BtcLean.Impl.ISA.RV64.ScriptHashRedeem
 
 /-!
@@ -36,19 +39,10 @@ theorem Middle.breaks (h : Middle j w (btcdRV64ExecuteLoopBase + word 40) link q
     (there : CheckedArrives j.p u (Stepping.Declined (w.a.sp - word 256)
       (btcdRV64ExecuteLoopBase + word 40) r heap)) (thread : r 27 = w.g) (bad : r 10 ≠ 0) :
     Served j.p lib (Broke j w link s) u := by
-  refine Served.block there fun ⟨pc, r1, m1⟩ ⟨pc1, sp1, g1, _, res1, mem1⟩ => ?_
-  dsimp only at pc1 sp1 g1 res1 mem1
-  rw [show btcdRV64ExecuteLoopBase + word 40 &&& ~~~1 = btcdRV64ExecuteLoopBase + word 40 by
-    decide] at pc1
-  subst pc1 mem1
-  have wide : GoSpent j.H w.a.sp (stretchWords j w) cost m m1 := turn_spent (w := w) h.spent
-  obtain ⟨same, frame⟩ := h.ready.stretch wide
-  have loop := N.loop _ _ (j.steady _ _ _ m1 h.ready.extra fun x mem => ⟨mem, same x mem⟩)
-  refine Served.block (Loop.breaks loop frame h.frames.area.2 h.hold
-    (sp1.trans (BitVec.sub_add_cancel _ _)) (g1.trans thread) (by rw [res1]; exact bad))
-    fun t ⟨pc3, sp3, g3, res, mem3⟩ => .done ⟨pc3, sp3, g3, res, cost, ?_⟩
-  rw [mem3, start]
-  exact wide
+  subst start
+  refine (h.toPassing.breaks N.toEndNeeds there thread bad).mono fun t broke => ?_
+  obtain ⟨more, spent⟩ := broke.spent
+  exact ⟨broke.pc, broke.stack, broke.thread, broke.verdict.mp, more, turn_spent (w := w) spent⟩
 
 /-- Step counts the output script and calls CheckErrorCondition. -/
 theorem judge_asks (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
@@ -65,24 +59,17 @@ theorem judge_asks (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
         (∀ x, Hits (j.pl.vm + 128, 24) x → t.mem x = m x) ∧
         ∃ its, w.st.stack = its.map Item.bytes ∧
           Stacked j.p w.I t.mem (j.pl.vm + 296) j.pl.main 1003 its := by
-  have own : ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 m :=
-    fun q mem => h.advance_own q mem
-  have own' : ∀ q ∈ advanceWords j.pl, GoOwned j.p j.H w.a w.I q.1 q.2 heap :=
-    fun q mem => (own q mem).after spent.grown
-  have sub : ∀ q ∈ altWords j.pl, q ∈ advanceWords j.pl := fun q mem => by
-    simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> simp [advanceWords]
-  have h0 := (h.frames top code).after spent fun x mem q one => (own q (sub q one)).apart x mem
+  have h0 := (h.frames top code).after spent fun x mem q one => (h.advance_own q
+    (alt_advance q one)).apart x mem
   obtain ⟨read, write, align⟩ := h0.spans
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   obtain ⟨same, list, program⟩ : (∀ x, w.I x → heap x = m x) ∧
       (∀ x, Hits (j.pl.vm + 128, 40) x → heap x = m x) ∧
       ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := h.alt_kept spent
-  have wide : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) m heap :=
-    spent.wider sub le_rfl
-  have fixed (off k : Nat) (fits : off + k ≤ 128) :
-      readLE heap (j.pl.vm + word off) k = readLE m (j.pl.vm + word off) k :=
-    Taproot.read_kept same ((e.fixed (j.pl.vm, 128) (.head _)).field off k fits)
+  have marked1 : readLE heap (j.pl.vm + 82) 1 = 1 :=
+    (Taproot.read_kept same ((e.fixed (j.pl.vm, 128) (.head _)).field 82 1
+      (show 82 + 1 ≤ 128 by decide))).trans
+      marked
   have index : readLE heap (j.pl.vm + 152) 8 = 1 := by
     have := read_part list (e.read.field 128 40 (by decide)).1 (off := 24) (k := 8) (by decide)
     rw [BitVec.add_assoc] at this
@@ -91,62 +78,22 @@ theorem judge_asks (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
     rw [second] at old
     exact old
   refine Stepping.arrives (checkCall h0.step.2.2 h0.step.1 (codeAway h0.engine.2.1 h0.step.1.2) read
-    align h0.engine.1 h0.engine.2.1 h0.engine.2.2 stack keeps.2.2 index
-    ((fixed 82 1 (by decide)).trans marked)) fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, arg2, arg3,
-      mem2⟩ => ?_
+    align h0.engine.1 h0.engine.2.1 h0.engine.2.2 stack keeps.2.2 index marked1)
+    fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, arg2, arg3, mem2⟩ => ?_
   dsimp only at pc2 link2 sp2 g2 arg2 arg3 mem2
   subst pc2
-  have writes2 : Changes (countWords j.pl.vm) heap m2 := by
-    rw [mem2]
-    refine .trans (.trans (.store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _)
-      (.store (base := j.pl.vm + 152) (size := 16) (off := 8) (.tail _ (.head _)) (by decide) ?_ _
-        _)) (.store (base := j.pl.vm + 152) (size := 16) (off := 0) (.tail _ (.head _)) (by decide)
-        (BitVec.add_zero _).symm _ _)
-    rw [BitVec.add_assoc]
-    rfl
-  have mine (q : Word × Nat) (mem : q ∈ countWords j.pl.vm) :
-      q ∈ advanceWords j.pl := by
-    simp only [countWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> simp [advanceWords]
-  have spent2 : GoSpent j.H w.a.sp (countWords j.pl.vm) 0 heap m2 :=
-    .changed (k := 136) (n := 88) h0.frame (writes2.mono fun q mem => .tail _ mem)
-      (by have := h0.area.1; omega) (by decide) fun x at_ q one => owned_free (own' q (mine q one))
-        at_
-  have h2 := h0.after spent2 fun x mem q one => (own' q (mine q one)).apart x mem
-  obtain ⟨keeps2, hold2⟩ := h0.words (writes2.mono fun q mem => .tail _ mem) (fun q mem => by
-    simp only [countWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · exact ⟨376, rfl, show 376 + 8 ≤ 440 by decide⟩
-    · exact ⟨152, rfl, show 152 + 16 ≤ 440 by decide⟩) keeps hold
-  have total : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) m m2 :=
-    wide.trans (spent2.wider mine le_rfl)
-  have same2 : ∀ x, w.I x → m2 x = m x := (h.stretch (turn_spent (advance_turn total))).1
-  refine ⟨_, .refl, rfl, link2, sp2, g2.trans thread, arg2, arg3, ⟨h, h2, keeps2, hold2,
-    advance_turn total, ?_, ⟨?_, ?_⟩, ?_⟩, (h.advance_kept total).2,
-    (h.advance_kept total).1⟩
-  · rw [mem2]
-    exact Scan.read_eight _ _ _
-  · refine (writes2.read fun r mem => ?_).trans none
-    simp only [countWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · exact fields_apart j.pl.vm (i := 328) (n := 8) (j := 376) (k := 8) (by decide) (by decide)
-    · exact fields_apart j.pl.vm (i := 328) (n := 8) (j := 152) (k := 16) (by decide) (by decide)
-  · rw [mem2]
-    simp (disch := decide) only [checking, Execute.resetCounters, DisjointRead.read_field,
-      Scan.read_eight, BitVec.ofNat_eq_ofNat]
-  · have both : GoSpent j.H w.a.sp (altWords j.pl ++ countWords j.pl.vm) (j.H.charge 24) m m2 :=
-      (spent.wider (fun q mem => List.mem_append_left _ mem) le_rfl).trans
-        (spent2.wider (fun q mem => List.mem_append_right _ mem) le_rfl)
-    refine saved.kept (fun x mem => ⟨mem, same2 x mem⟩) (h.copy_kept both fun r mem => ?_) e.read.1
-    have fits := e.read.1
-    simp only [altWords, countWords, List.cons_append, List.nil_append, List.mem_cons,
-      List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl
-    · exact field_apart fits 264 24 328 8 (by decide) (by decide)
-    · exact (h.holds.clear (j.pl.vm + 176, 112) (.tail _ (.head _)) _
-        (List.mem_of_getElem? (i := 6) rfl)).mono (.offsets (by simp))
-    · exact field_apart fits 264 24 376 8 (by decide) (by decide)
-    · exact field_apart fits 264 24 152 16 (by decide) (by decide)
+  obtain ⟨P, both, listed, stacked⟩ := h.counts top code spent none keeps hold mem2
+  refine ⟨_, .refl, rfl, link2, sp2, g2.trans thread, arg2, arg3, ⟨P, ?_⟩, listed, stacked⟩
+  refine saved.kept (fun x mem => ⟨mem, P.same x mem⟩) (h.copy_kept both fun r mem => ?_) e.read.1
+  have fits := e.read.1
+  simp only [altWords, countWords, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl
+  · exact field_apart fits 264 24 328 8 (by decide) (by decide)
+  · exact (h.holds.clear (j.pl.vm + 176, 112) (.tail _ (.head _)) _
+      (List.mem_of_getElem? (i := 6) rfl)).mono (.offsets (by simp))
+  · exact field_apart fits 264 24 376 8 (by decide) (by decide)
+  · exact field_apart fits 264 24 152 16 (by decide) (by decide)
 
 /-- From the end of the output script to the return of CheckErrorCondition. -/
 theorem judges (N : TurnNeeds j lib S)
@@ -181,93 +128,34 @@ theorem judges (N : TurnNeeds j lib S)
     fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, self2, last2, M, listed, its, eq, st⟩ => ?_
   dsimp only at pc2 link2 sp2 g2 self2 last2 M listed st
   subst pc2
-  have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
   have few : its.length ≤ 1000 := by
     have : w.st.stack.length + w.st.altStack.length ≤ 1000 := h.small
     rw [eq, List.length_map] at this
     omega
-  obtain ⟨same, frame⟩ := h.stretch (turn_spent (w := w) M.spent)
-  have extra := j.steady _ _ _ m2 h.extra fun x mem => ⟨mem, same x mem⟩
-  let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
-  have old : Handler.Stage (ground j v m) v.a m := h.holds.stage h.frame
-  have stage : Handler.Stage (ground j v m2) v.a m2 := old.rebase frame same M.spent.grown
-  have calls : Calls (ground j v m2) (w.a.depth - 256) btcdRV64CheckErrorConditionBase
-      ⟨btcdRV64CheckErrorConditionBase, r2, m2⟩ := by
-    refine ⟨rfl, by dsimp only; rw [link2]; decide, g2, ?_⟩
-    dsimp only
-    rw [sp2]
-    exact stage.callee (k := 256) (d := w.a.depth - 256) (top := 48)
-      (by change _ ≤ w.a.depth; omega) (by omega) rfl
-  have still := (h.holds.still (j.pl.vm + 128, 40) (.head _)).after M.spent.grown
-  refine checkErrorCondition (clean := false) (C v m2 extra) calls
-    (by have := N.deep; omega) st few self2 (fun heap one => ?_)
+  have scripts : readLE m2 (j.pl.vm + 136) 8 = word 2 := by
+    have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
+    have := read_part listed (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8) (by decide)
+    rw [BitVec.add_assoc] at this
+    exact this.trans (e.scripts.2.trans (congrArg word second.2))
+  refine (M.toPassing.asks C (by have := N.deep; omega) N.base.2 scripts ⟨le_rfl, by decide⟩ st few
     (by
       have := M.spent.grown.room
-      change j.H.charge 24 + j.H.charge 24 ≤ j.H.room m2
-      omega)
-    fun ⟨_, r3, m3⟩ ⟨pc3, sp3, g3⟩ spent3 judged => ?_
-  · dsimp only at one last2 ⊢
-    rw [sp2] at one
-    rw [last2]
-    have up : GoSpent j.H w.a.sp [] 0 m2 heap :=
-      spent_up M.frames.frame (by decide) M.frames.area.1 (one.wider nofun le_rfl)
-    have kept : ∀ x, w.I x → heap x = m2 x := fun x mem => up.kept x (frame.safe x mem) nofun
-    have fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by
-      intro x hit
-      refine Eq.trans ?_ ((h.turn_kept M.spent).2 x hit)
-      obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact up.kept _ (((h.holds.still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))).after
-        M.spent.grown).safe.2 i lt) nofun
-    have flags : readLE heap j.pl.vm 4 = readLE m j.pl.vm 4 :=
-      read_first (n := 128) (fun x hit => by
-        obtain ⟨o, lt, rfl⟩ := hit.offset
-        have mem := (e.fixed (j.pl.vm, 128) (.head _)).2 o lt
-        exact (kept _ mem).trans (same _ mem)) (by have := e.read.1; omega) (by decide)
-    have tap := read_part fields (e.read.field 384 48 (by decide)).1 (off := 40) (k := 8)
-      (by decide)
-    rw [BitVec.add_assoc] at tap
-    refine ⟨⟨.inl rfl, ?_, tap.trans (e.tap.trans N.base.2), .inl rfl⟩, 2, 2, ?_, ?_, by decide,
-      le_rfl⟩
-    · change readLE heap j.pl.vm 4 &&& 32 = 0
-      rw [flags, e.flags]
-      cases j.ctx.flags
-      decide +revert +kernel
-    · have := up.read (still.safe.field 24 8 (show 24 + 8 ≤ 40 by decide)) fun _ => nofun
-      dsimp only at this
-      rw [BitVec.add_assoc] at this
-      exact this.trans M.index
-    · have := up.read (still.safe.field 8 8 (show 8 + 8 ≤ 40 by decide)) fun _ => nofun
-      dsimp only at this
-      rw [BitVec.add_assoc] at this
-      have same := read_part listed (e.read.field 128 24 (by decide)).1 (off := 8) (k := 8)
-        (by decide)
-      rw [BitVec.add_assoc] at same
-      exact this.trans (same.trans (e.scripts.2.trans (congrArg word second.2)))
+      omega) link2 (by decide) sp2 g2 self2 last2).bind
+    fun ⟨pc3, r3, m3⟩ ⟨pc3, sp3, g3, spent3, judged⟩ => ?_
   dsimp only at pc3 sp3 g3 spent3 judged
-  rw [link2] at pc3
   subst pc3
-  rw [sp2] at spent3
-  have M3 := M.called (rs := [(j.pl.vm + 296, 8)]) (spent3.wider
-    (fun q mem => List.mem_cons_of_mem _ mem) le_rfl) (fun q mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact .tail _ (.head _))
-  rw [eq, ← passes_iff]
+  have M3 := M.called spent3 (fun q mem => by
+    obtain rfl := List.mem_singleton.mp mem
+    exact .tail _ (.head _))
+  rw [eq]
   have down : (w.a.sp - word 256).toNat % 8 = 0 := M3.frames.spans.2.2
-  rcases judged with ⟨yes, zero, _, held⟩ | ⟨no, some⟩
-  · refine .done (.inr ⟨yes, rfl, sp3.trans sp2, g3.trans g2, zero, M3, fun x hit => ?_,
-      its.tail, ?_, held⟩)
-    · obtain ⟨o, lt, rfl⟩ := hit.offset
-      refine Eq.trans ?_ (listed _ hit)
-      have own := (h.late_own _ (.head _)).after M.spent.grown
-      refine (spent_up M.frames.frame (by decide) M.frames.area.1 (spent3.wider
-        (fun q mem => List.mem_cons_of_mem _ mem) le_rfl)).kept _ (own.safe.2 o lt) fun r one => ?_
-      obtain rfl := List.mem_singleton.mp one
-      by_contra! inside
-      exact field_apart e.read.1 128 24 296 8 (by decide) (by decide) _ hit inside
+  rcases judged with ⟨yes, zero, held⟩ | ⟨no, some⟩
+  · refine .done (.inr ⟨yes, rfl, sp3, g3, zero, M3, fun x hit =>
+      (M.head_kept .none spent3 (fun _ => id) x hit).trans (listed _ hit), its.tail, ?_, held⟩)
     rw [List.length_tail]
     omega
   · refine (M3.breaks N start (r := r3) (Stepping.unproven M3.frames.step.2.2 M3.frames.step.1 some
-      (sp3.trans sp2) M3.keeps.1 (slot_first 8 M3.frames.spans.1 down (by decide) (by decide)))
-      (g3.trans g2) some).mono fun t broke => .inl ⟨no, broke⟩
+      sp3 M3.keeps.1 (slot_first 8 M3.frames.spans.1 down (by decide) (by decide)))
+      g3 some).mono fun t broke => .inl ⟨no, broke⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

@@ -1,9 +1,8 @@
 import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopModelImage
-import BtcLean.Impl.ISA.X86.LoopModelPrices
 import BtcLean.Impl.ISA.X86.LoopRedeemLibrary
 import BtcLean.Impl.ISA.X86.LoopRedeemRun
-import BtcLean.Impl.ISA.X86.ModelLoop
+import BtcLean.Impl.ISA.X86.ModelGuarded
 
 /-!
   # btcd's Execute on concrete P2SH spends on x86-64
@@ -30,22 +29,6 @@ open BtcLean.Script
 variable {body : TxBody} {i depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {mark : Bool} {f : Flags}
 
-/-- The guarded heap has the same frames and the same objects. -/
-private theorem heap_carried {m : Memory} : Carried heap depth m where
-  frame h := h.guarded
-  owned _ _ h := h.guarded
-
-/-- The guarded heap has room for the whole run. -/
-private theorem heap_room :
-    heap.room (board mark body i input sig pk flags) = 8 * (2 ^ 42 - 6070) := by
-  refine (GoHeap.guarded_room board_cached).trans ?_
-  change 8 * (2 ^ 42 - arena.used _) = _
-  rw [board_used]
-
-private theorem heap_charge (n : Nat) : heap.charge n ≤ n + 7 := by
-  change 8 * ((n + 7) / 8) ≤ _
-  omega
-
 /-- The fixed facts of a P2SH spend hold in the example. -/
 private theorem redeem_facts {ctx : SpendContext} (l : Fits ctx.tx.body i input sig pk)
     (index : ctx.index = i) :
@@ -71,7 +54,7 @@ private theorem redeem_called {ctx : SpendContext} (l : Fits ctx.tx.body i input
       0x400000 (arriving true ctx.tx.body i input sig pk flags f) := by
   rw [show nextIndex (pair sig pk) 0 2 = 0 from ite_eq_right fun both => some' both.2]
   refine dawned l _ (Spend.parses_of_isPushOnly push) (by decide : 2448 + 256 ≤ 2704)
-    (by decide) heap_carried ?_
+    (by decide) carried ?_
     (redeem_facts l index)
   have := l.sigSmall
   have : sig.length * toll ≤ 10000 * toll := Nat.mul_le_mul_right _ this

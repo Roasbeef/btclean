@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
+import BtcLean.Impl.ISA.RV64.LoopEndNeeds
 
 /-!
   # From one script to the next in btcd's loop on RV64
@@ -49,7 +49,7 @@ variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {r : Nat → Word} {l
   {S : Scripts}
 
 /-- A script with an open conditional makes the loop fail. -/
-theorem open_breaks (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
+theorem open_breaks (N : EndNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
     (opened : w.st.conditions ≠ []) (room : j.H.charge 24 ≤ w.spare)
     (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) (self : r 5 = j.pl.vm)
     (keeps : Keeps (btcdRV64ExecuteLoopBase + word 40) j.pl.vm w.a.sp m)
@@ -96,8 +96,9 @@ theorem open_breaks (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top :
 
 /-- The default case. The number `spare i` is the heap that has to be left at the
 end of the script `i`. -/
-theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
+theorem forward (N : EndNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)
     (closed : w.st.conditions = [])
+    (base : ∀ i < j.pl.count, j.pl.index < i → j.ctx.sigVersion = .base ∧ j.pl.tap = 0)
     (kind : Stepping.Default j.pl.index (readLE m (j.pl.vm + 82) 1) (readLE m (j.pl.vm + 392) 8))
     (bare : readLE m (j.pl.vm + 392) 8 = 0 ∨
       ∀ i < j.pl.count, j.pl.index < i → ∀ t ∈ Token.readAll (S i).1, Bare t.opcode)
@@ -145,9 +146,9 @@ theorem forward (N : TurnNeeds j lib S) (h : Ready (j.under 256) w m) (top : 40 
       i, T.index, Nat.not_lt.mp lt, more.2⟩)
   have ready : Ready ((Job.at_ j S i).under 256)
       (w.start (fun _ => False) w.st.stack 0 (spare i)) m2 := by
-    refine Ready.advance (j := j.under 256) h T.spent closed N.base.1 (list i lt more.1)
+    refine Ready.advance (j := j.under 256) h T.spent closed (base i lt more.1).1 (list i lt more.1)
       ⟨T.index, lt⟩ T.zeros (T.token lt) (N.parsed i lt more.1)
-      ⟨N.base.2, bare.imp_right fun all => all i lt more.1⟩ ?_
+      ⟨(base i lt more.1).2, bare.imp_right fun all => all i lt more.1⟩ ?_
     have one := rich i lt more.1
     have two : _ + w.spare ≤ j.H.room m := h.enough
     have three : j.H.room m ≤ j.H.room m2 + j.H.charge 24 := T.spent.grown.room

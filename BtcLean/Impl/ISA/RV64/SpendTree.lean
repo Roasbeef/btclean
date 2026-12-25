@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeBuffer
 import BtcLean.Impl.ISA.RV64.GoRuntimeSchnorr
 import BtcLean.Impl.ISA.RV64.GoRuntimeTree
 import BtcLean.Impl.ISA.RV64.LeafCode
+import BtcLean.Impl.ISA.RV64.LoopServices
 import BtcLean.Impl.ISA.RV64.SeparatorSite
 import BtcLean.Impl.ISA.RV64.SpendTaproot
 import BtcLean.Impl.ISA.RV64.TreePathCarry
@@ -106,7 +107,7 @@ theorem leaf_code : LeafCode access (Responds respond) arena.strict thread Input
           two := responds ▸ Runtime.concats usable
           fourJump := text (by pick_image)
           fourCode := text (by pick_image)
-          four := responds ▸ joinsFour
+          four := responds ▸ Runtime.quads usable
           names := fun op => by
             have old := Tokenizer.names_rv64 (records_mapped (wit := wit) one two) op
             have one := Taproot.read_kept same ((row op).field 8 8 (by decide))

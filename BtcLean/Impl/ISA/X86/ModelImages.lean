@@ -1,8 +1,10 @@
 import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.PushOnlyImages
 import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SigAddImages
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackOpcodeImages
@@ -97,10 +99,24 @@ def others : List (Word × Array (BitVec 8)) :=
     (btcdAMD64OpCheckSequenceVerifyBase, btcdAMD64OpCheckSequenceVerify),
     (btcdAMD64OpcodeCheckSigAddBase, btcdAMD64OpcodeCheckSigAdd)]
 
+/-- The code that only a witness program needs. -/
+def native : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64VerifyWitnessProgramBase, btcdAMD64VerifyWitnessProgram),
+    (btcdAMD64PayToPubKeyHashScriptBase, btcdAMD64PayToPubKeyHashScript),
+    (btcdAMD64GrowSliceBufBase, btcdAMD64GrowSliceBuf),
+    (btcdAMD64MoveSliceNoScanBase, btcdAMD64MoveSliceNoScan),
+    (btcdAMD64WitnessSignatureHashBase, btcdAMD64WitnessSignatureHash),
+    (btcdAMD64WitnessSignatureHashFuncBase, btcdAMD64WitnessSignatureHashFunc),
+    (btcdAMD64WriteVarBytesBase, btcdAMD64WriteVarBytes),
+    (btcdAMD64WitnessSingleOutputFuncBase, btcdAMD64WitnessSingleOutputFunc),
+    (btcdAMD64WriteTxOutBase, btcdAMD64WriteTxOut),
+    (btcdAMD64NewBaseSegwitSigVerifierBase, btcdAMD64NewBaseSegwitSigVerifier),
+    (btcdAMD64VerifySegwitV0Base, btcdAMD64VerifySegwitV0)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig ++ hashing ++ others
+    engine ++ multisig ++ hashing ++ others ++ native
 
 /-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
@@ -118,9 +134,16 @@ def constants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64VerifyFailedBase, btcdAMD64VerifyFailed),
     (btcdAMD64IntTypeBase, btcdAMD64IntType), (btcdAMD64Bytes32TypeBase, btcdAMD64Bytes32Type)]
 
+/-- The type descriptors that only a witness program needs. -/
+def descriptors : List (Word × Array (BitVec 8)) :=
+  [(GoType.options.base, GoType.options.image), (GoType.buffer.base, GoType.buffer.image),
+    (GoType.annex.base, GoType.annex.image), (GoType.version.base, GoType.version.image),
+    (GoType.verifier.base, GoType.verifier.image), (GoType.eight.base, GoType.eight.image),
+    (GoType.four.base, GoType.four.image), (btcdAMD64Bytes3TypeBase, btcdAMD64Bytes3Type)]
+
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=
-  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants
+  OpCheckSig.tables ++ HashDriver.constants ++ Wire.tagTables ++ constants ++ descriptors
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000

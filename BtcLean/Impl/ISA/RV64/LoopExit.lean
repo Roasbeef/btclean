@@ -21,20 +21,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
 
-/-- The loop returned to its caller. The result is nil if and only if `good`
-holds. The memory was `m` at the start. -/
-structure Exited (j : Job) (w : Turn) (link : Word) (good : Prop) (m : Memory) (t : State) :
-    Prop where
-  /-- The return address. -/
-  pc : t.pc = link &&& ~~~1
-  /-- The stack pointer. -/
-  stack : t.regs 2 = w.a.sp + 24
-  /-- The goroutine. -/
-  thread : t.regs 27 = w.g
-  /-- The verdict. -/
-  verdict : t.regs 10 = 0 ↔ good
-  /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H w.a.sp (stretchWords j w) cost m t.mem
+/-- The loop returned to its caller. Only the words of the engine and the argument slot of
+Step have changed. -/
+abbrev Exited (j : Job) (w : Turn) (link : Word) (good : Prop) (m : Memory) (t : State) : Prop :=
+  Over j w link (stretchWords j w) good m t
 
 variable {j : Job} {lib : Library} {w w' : Turn} {link : Word} {S : Scripts} {i cost : Nat}
   {s t : State} {m heap : Memory} {good : Prop}
@@ -57,10 +47,11 @@ theorem Broke.exits (h : Broke j w link s t) (bad : ¬good) : Exited j w link go
   obtain ⟨pc, sp, g, some, spent⟩ := h
   exact ⟨pc, sp, g, iff_of_false some bad, spent⟩
 
-/-- The final check of a spend without a witness program. -/
+/-- The final check of a spend without a witness program, or with one of a later version. -/
 theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
     (same : ∀ x, w.I x → heap x = m x) (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
-    (zero : j.pl.tap = 0) (plain : readLE m (j.pl.vm + 392) 8 = 0) :
+    (zero : j.pl.tap = 0)
+    (plain : readLE m (j.pl.vm + 392) 8 = 0 ∨ readLE m (j.pl.vm + 384) 8 ≠ 0) :
     FinalCheck.Rules j.p j.pl.vm 1 heap false := by
   have part (off : Nat) (fits : off + 8 ≤ 48) :
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
@@ -72,7 +63,8 @@ theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
       exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
       (by have := e.read.1; omega) (by decide)
   refine ⟨.inr rfl, ?_, (part 40 (by decide)).trans (e.tap.trans zero),
-    .inr ((part 8 (by decide)).trans plain)⟩
+    .inr (plain.imp (part 8 (by decide)).trans fun some none => some
+      ((part 0 (by decide)).symm.trans none))⟩
   rw [flags, e.flags]
   cases j.ctx.flags
   decide +revert +kernel
@@ -112,11 +104,11 @@ theorem scripts_exit {left : Nat}
     omega
   · exact rules_base (j := Job.at_ j S n) last.holds.engine
       (fun x mem => (one x mem).trans (kept x mem)) (fun x mem => (two x mem).trans (others x mem))
-      T.base.2 F.plain
+      T.base.2 (.inl F.plain)
   obtain ⟨cost, before⟩ := F.spent
   obtain ⟨more, then_⟩ := L.spent
   rw [sameA] at then_
-  refine .done ⟨L.pc, L.sp.trans (by rw [sameA]), L.thread.trans sameG, ?_, _,
+  refine .done ⟨L.pc, L.stack.trans (by rw [sameA]), L.thread.trans sameG, ?_, _,
     before.trans (turn_spent then_)⟩
   rw [good, ← F.top]
   exact L.verdict

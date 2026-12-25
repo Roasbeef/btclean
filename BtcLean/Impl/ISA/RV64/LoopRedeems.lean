@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.LoopChoose
 
 namespace BtcLean.Impl.ISA.RV64.Loop
 
+open BtcLean.Script (Token)
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Handler (ground)
 open BtcLean.Impl.ISA.Loop
@@ -34,9 +35,11 @@ def Resumed (j : Job) (w : Turn) (link : Word) (x : Item) (rest : List Item) (sp
     (m : Memory) (t : State) : Prop :=
   Ready (j.under 256) w m ∧
     ((x.bytes = [] ∧ spare ≤ j.H.room t.mem ∧ Halted j w link rest m t) ∨
-      ∃ arr, arr.toNat % 8 = 0 ∧ x.bytes ≠ [] ∧
-        Round (Job.redeem j arr x) (w.start (Hits (arr, 96)) (rest.map Item.bytes) 0 spare)
+      ∃ arr, arr.toNat % 8 = 0 ∧ (∀ i < 96, ¬j.H.live m (arr + word i)) ∧ x.bytes ≠ [] ∧
+        Round (Job.redeem j arr x) (w.start (Hits (arr, 72)) (rest.map Item.bytes) 0 spare)
           link t ∧
+        Spare (Job.redeem j arr x) (w.start (Hits (arr, 72)) (rest.map Item.bytes) 0 spare) 4
+          t.mem ∧
         ∃ cost, GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem)
 
 /-- A word of the engine survives changes that are apart from it. -/
@@ -51,7 +54,8 @@ theorem Middle.redeems (M : Middle j w (btcdRV64ExecuteLoopBase + word 40) link 
       heap) (N : TurnNeeds j lib S) (code : ∀ v m, j.extra v.I m → RedeemCode (ground j v m) lib)
     (pay : ∀ n ≤ 128, j.H.charge n + j.H.charge 24 ≤ j.fee) (need : 328 ≤ j.need)
     (top : 40 ≤ w.a.top) (closed : w.st.conditions = [])
-    (plain : readLE m (j.pl.vm + 392) 8 = 0) (records : Span (Seen j.p w.I) j.pl.table 48)
+    (quiet : readLE m (j.pl.vm + 392) 8 = 0 ∨ ∀ t ∈ Token.readAll x.bytes, Bare t.opcode)
+    (records : Span (Seen j.p w.I) j.pl.table 48)
     (list : readLE heap (j.pl.vm + 128) 8 = j.pl.table ∧
       readLE heap (j.pl.vm + 136) 8 = 2 ∧ readLE heap (j.pl.vm + 144) 8 = 2)
     (count : readLE heap (j.pl.vm + 296) 8 = word k) (old : k ≤ 1000) {spare : Nat}
@@ -92,8 +96,8 @@ theorem Middle.redeems (M : Middle j w (btcdRV64ExecuteLoopBase + word 40) link 
   rw [zero] at count2
   refine (L.refills code (by omega) (count2.trans (count1.trans count)) old (by omega)).bind
     fun t2 R => ?_
-  refine Served.block (R.goes N top closed plain parsed rich) fun t3 out => .done (.inr
+  refine Served.block (R.goes N top closed quiet parsed rich) fun t3 out => .done (.inr
     ⟨parsed, M.ready, ?_⟩)
-  exact out.imp_right fun more => ⟨arr, R.lined, more⟩
+  exact out.imp_right fun more => ⟨arr, R.lined, R.fresh, more⟩
 
 end BtcLean.Impl.ISA.RV64.Loop
