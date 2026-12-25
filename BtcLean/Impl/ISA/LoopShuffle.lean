@@ -31,7 +31,7 @@ open BtcLean.Script.Interpreter (shuffle applyShuffle execute)
 def shuffleRule (op : UInt8) : StackRule := fun _ stack =>
   (shuffle (Opcode.ofByte op) stack).elim (.error .invalidStackOperation) .ok
 
-variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {n : Nat} {items : List Item}
+variable {j : Job} {v : Visit} {m heap : Memory} {err : Word} {n cost : Nat} {items : List Item}
   {r : Option (List Item)} {op : UInt8}
 
 /-- The opcodes that rearrange the main stack without a function of their own. -/
@@ -48,32 +48,40 @@ theorem shuffle_rule (ctx : Context) (mem : op ∈ shuffles) : OnStack ctx op (s
   unfold applyShuffle shuffleRule
   cases shuffle (Opcode.ofByte op) st.stack <;> rfl
 
-/-- A method that ran with the engine at `vm` and `n` bytes of argument slots.
+/-- A method ran with the engine at `vm`. It has `n` bytes of argument slots.
 It left the items `r`, or returned an error if there are none. -/
-def Shuffled (H : GoHeap) (sp vm main : Word) (n : Nat) (m : Memory) (err : Word)
+def Shuffled (H : GoHeap) (sp vm main : Word) (n cost : Nat) (m : Memory) (err : Word)
     (heap : Memory) (r : Option (List Item)) : Prop :=
-  GoSpent H sp (ranges (vm + 288) main 1003 ++ [(sp + 8, n)]) (H.charge 24) m heap ∧
+  GoSpent H sp (ranges (vm + 288) main 1003 ++ [(sp + 8, n)]) cost m heap ∧
     match r with
     | some ys => err = 0 ∧ ScriptStack.Holds heap (vm + 288) main 1003 ys
     | none => err ≠ 0
 
-/-- Such a method meets the contract of the loop. -/
-theorem Given.shuffled (g : Given j v m) (eq : v.st.stack = items.map Item.bytes)
+/-- A method that leaves some of the items of the main stack meets the contract
+of the loop for a rule with the same result. -/
+theorem Given.moved {out : Except ScriptError (List (List UInt8))} (g : Given j v m)
     (st : Items (ground j v m) items m)
-    (same : shuffle (Opcode.ofByte op) (items.map Item.bytes) = r.map (List.map Item.bytes))
-    (sub : ∀ ys, r = some ys → ∀ y ∈ ys, y ∈ items) (fits : n ≤ 40)
-    (fee : j.H.charge 24 ≤ j.fee)
-    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main n m err heap r) :
-    StackAfter j v m (shuffleRule op v.data.bytes v.st.stack) err heap := by
+    (same : out.toOption = r.map (List.map Item.bytes))
+    (sub : ∀ ys, r = some ys → ∀ y ∈ ys, y ∈ items) (fits : n ≤ 40) (fee : cost ≤ j.fee)
+    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main n cost m err heap r) :
+    StackAfter j v m out err heap := by
   have top := g.area.2
-  have ⟨spent, out⟩ := run
-  refine Answer.after (cost := j.H.charge 24) ?_ fee ?_
-  · rw [eq, shuffleRule, same]
-    cases r with
-    | none => exact out
+  have ⟨spent, done⟩ := run
+  refine Answer.after (cost := cost) ?_ fee ?_
+  · cases r with
+    | none =>
+      obtain ⟨e, rfl⟩ : ∃ e, out = .error e := by
+        cases out with
+        | error e => exact ⟨e, rfl⟩
+        | ok _ => cases same
+      exact done
     | some ys =>
-      have now := g.stage.moved st (sub ys rfl) out.2 spent (by omega)
-      exact ⟨out.1, fun _ => False, ys, nofun, rfl, now.1, now.2.1, now.2.2.1, fun y mem =>
+      obtain rfl : out = .ok (ys.map Item.bytes) := by
+        cases out with
+        | error e => cases same
+        | ok _ => exact congrArg _ (Option.some.inj same)
+      have now := g.stage.moved st (sub ys rfl) done.2 spent (by omega)
+      exact ⟨done.1, fun _ => False, ys, nofun, rfl, now.1, now.2.1, now.2.2.1, fun y mem =>
         item_kept (now.2.2.2 y mem) fun x mine => ⟨.inl mine, rfl⟩⟩
   refine spent.mono fun q mem => ?_
   rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide] at mem
@@ -82,5 +90,16 @@ theorem Given.shuffled (g : Given j v m) (eq : v.st.stack = items.map Item.bytes
   · exact ⟨_, .tail _ (.head _), .refl _⟩
   · exact ⟨_, .tail _ (.tail _ (.head _)), .refl _⟩
   exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only; omega⟩
+
+/-- A method that rearranges the items as the rule of the opcode says. -/
+theorem Given.shuffled (g : Given j v m) (eq : v.st.stack = items.map Item.bytes)
+    (st : Items (ground j v m) items m)
+    (same : shuffle (Opcode.ofByte op) (items.map Item.bytes) = r.map (List.map Item.bytes))
+    (sub : ∀ ys, r = some ys → ∀ y ∈ ys, y ∈ items) (fits : n ≤ 40) (fee : cost ≤ j.fee)
+    (run : Shuffled j.H v.a.sp j.pl.vm j.pl.main n cost m err heap r) :
+    StackAfter j v m (shuffleRule op v.data.bytes v.st.stack) err heap := by
+  refine g.moved st ?_ sub fits fee run
+  rw [eq, shuffleRule, same]
+  cases r <;> rfl
 
 end BtcLean.Impl.ISA.Loop

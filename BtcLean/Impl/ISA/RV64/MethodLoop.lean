@@ -42,7 +42,7 @@ theorem low_count (n : Nat) : (word n).truncate 32 = BitVec.ofNat 32 n :=
 theorem _root_.BtcLean.Impl.ISA.RV64.Method.MethodOutcome.shuffled {p : Permissions} {H : GoHeap}
     {sp vm main : Word} {m : Memory} {t : State} {r : Option (List Item)}
     (h : MethodOutcome p H sp (vm + 288) main 1003 n m t r) :
-    Shuffled H sp vm main n m (t.regs 10) t.mem r := by
+    Shuffled H sp vm main n (H.charge 24) m (t.regs 10) t.mem r := by
   cases r with
   | none => exact ⟨h.2, h.1.ne_nil⟩
   | some ys => exact ⟨h.2.2.2.wider (fun _ mem => mem) (Nat.zero_le _), h.1, h.2.2.1⟩
@@ -63,8 +63,8 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
         s.mem →
       ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items →
       j.H.charge 24 ≤ j.H.room s.mem →
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n s.mem
-        (err t.regs) t.mem (r items)) s) :
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n (j.H.charge 24)
+        s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
   have g := e.given
