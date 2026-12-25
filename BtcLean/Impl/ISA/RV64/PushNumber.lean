@@ -1,9 +1,7 @@
 import BtcLean.Impl.ISA.GoSource
-import BtcLean.Impl.ISA.HandlerBody
 import BtcLean.Impl.ISA.HandlerPush
-import BtcLean.Impl.ISA.RV64.GoEnter
 import BtcLean.Impl.ISA.RV64.GoSlice
-import BtcLean.Impl.ISA.RV64.OpCheckSigPops
+import BtcLean.Impl.ISA.RV64.HandlerCall
 import BtcLean.Impl.ISA.RV64.PushNumberLoop
 import BtcLean.Impl.ISA.TokenizerImages
 
@@ -29,18 +27,6 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.ScriptNum
-
-/-- The state at the first instruction of a function that a handler calls. The
-stack area above the stack pointer has 48 bytes. -/
-structure Calls (G : Ground) (d : Nat) (base : Word) (s : State) : Prop where
-  /-- Execution is at the entry. -/
-  pc : s.pc = base
-  /-- The return link is even. -/
-  even : s.regs 1 &&& ~~~1 = s.regs 1
-  /-- The goroutine. -/
-  thread : s.regs 27 = G.g
-  /-- The stack area and the main stack. -/
-  stage : Stage G ⟨s.regs 2, d, 48⟩ s.mem
 
 /-- What PushInt needs besides the stack: its linked code, the byte type, the
 write barrier switched off, and an allocator. -/
@@ -74,14 +60,7 @@ theorem makeSlice_jump
 namespace PushNumber
 
 variable {f link : Word} {first : Memory} {cost : Nat} {l : List (Nat × Word)} {x : Item}
-  {J : Word → Prop}
-
-/-- The base of the frame as a part of the stack area. -/
-theorem _root_.BtcLean.Impl.ISA.Handler.Body.low {size args : Nat}
-    (b : Body G f d size args first cost l m) :
-    Span G.p.readable f (size + 48) ∧ Span G.p.writable f (size + 48) ∧ f.toNat % 8 = 0 :=
-  ⟨b.stage.frame.held.base b.stage.frame.held.read,
-    b.stage.frame.held.base b.stage.frame.held.write, b.stage.frame.aligned⟩
+  {J : Word → Prop} {rs : List (Word × Nat)}
 
 /-- PushInt appends its slice to the main stack. -/
 theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
@@ -122,8 +101,8 @@ theorem append {a : StackArea} (code : PushCode G lib) (e : Stage G a m)
 
 /-- PushInt pushes the item that its registers describe and returns. -/
 theorem finish {a : StackArea} (code : PushCode G lib) (e0 : Stage G a first)
-    (b : Body G f d 120 16 first cost l m) (st : Items G items m) (few : items.length < 1003)
-    (home : l.lookup 0 = some link) (inner : Avoids l 0 0 168 = true)
+    (b : Body G f d 120 16 (home G) first cost l m) (st : Items G items m)
+    (few : items.length < 1003) (home : l.lookup 0 = some link) (inner : Avoids l 0 0 168 = true)
     (even : link &&& ~~~1 = link) (seen : x.At G.p (fun y => G.I y ∨ J y) m)
     (live : ∀ y, J y → G.H.live m y ∧ ¬G.H.live first y) (stack : r 2 = f) (thread : r 27 = G.g)
     (self : r 10 = G.vm + 288)
@@ -187,9 +166,9 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
       ?_
   dsimp only at pc0 sp0 g0 self0 arg0 mem0
   let frame0 : Segwit.Fields := [(0, 8, r 1), (0, 8, r 1), (128, 8, r 10)]
-  have b0 : Body G f 0 120 16 m 0 [(0, r 1), (128, r 10)] m0 := by
+  have b0 : Body G f 0 120 16 (home G) m 0 [(0, r 1), (128, r 10)] m0 := by
     rw [mem0]
-    exact Body.enter (st := frame0) e (by decide) deep rfl rfl rfl
+    exact Body.enter (st := frame0) e (by decide) deep rfl (fun _ h => h) rfl rfl
   have st0 : Items G items m0 := by
     rw [mem0]
     exact Body.enter_items (args := 16) (st := frame0) e (by decide) deep rfl rfl st
@@ -219,7 +198,7 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   rw [arg0, arg, magnitude_word small] at mem1
   subst pc1
   let frame1 : Segwit.Fields := [(136, 8, BitVec.ofInt 64 n), (104, 8, BitVec.ofNat 64 n.natAbs)]
-  have b1 : Body G f 0 120 16 m 0 [(0, r 1), (128, r 10), (136, BitVec.ofInt 64 n),
+  have b1 : Body G f 0 120 16 (home G) m 0 [(0, r 1), (128, r 10), (136, BitVec.ofInt 64 n),
       (104, BitVec.ofNat 64 n.natAbs)] m1 := by
     rw [mem1]
     exact b0.puts (st := frame1) (by decide) rfl rfl
@@ -260,7 +239,7 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   rw [sp2] at kept
   have call : GoSpent G.H f [(f + word 0, 0)] (G.H.charge 9) m2 m3 :=
     ⟨grown, fun x safe _ => kept x safe⟩
-  have b2 := b1.step (o := 0) (n := 0) (call.wider (by simp [spots]) le_rfl) rfl (by decide)
+  have b2 := b1.step (o := 0) (n := 0) (call.wider (by simp) le_rfl) rfl (by decide)
     (by decide)
   have fr2 := b2.stage.frame
   have own := GoOwned.fresh fr1 look allow free live
@@ -274,7 +253,7 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   dsimp only at pc4 sp4 g4 buf4 size4 len4 stored writes
   subst pc4
   have whole := call.fill free writes
-  have b3 := b1.step (o := 0) (n := 0) (whole.wider (by simp [spots]) le_rfl) rfl (by decide)
+  have b3 := b1.step (o := 0) (n := 0) (whole.wider (by simp) le_rfl) rfl (by decide)
     (by decide)
   have st3 := b1.stage.same st1 whole (by dsimp only; omega)
   have fr3 := b3.stage.frame

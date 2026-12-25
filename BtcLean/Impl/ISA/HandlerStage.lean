@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.FrameWords
 import BtcLean.Impl.ISA.GoDeeper
+import BtcLean.Impl.ISA.HandlerGround
 import BtcLean.Impl.ISA.LoopKept
 import BtcLean.Impl.ISA.LoopStackAfter
 
@@ -26,28 +27,6 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The ranges that a routine on the main stack may change: `n` bytes of
-argument slots, the depth and the rows. -/
-def spots (vm main slots : Word) (n : Nat) : List (Word × Nat) :=
-  [(slots, n), (vm + 296, 8), (main, 24 * 1003)]
-
-/-- What stays the same during an opcode function. -/
-structure Ground where
-  /-- The access rights. -/
-  p : Permissions
-  /-- The view of the Go runtime on its heap. -/
-  H : GoHeap
-  /-- The goroutine. -/
-  g : Word
-  /-- The inputs. -/
-  I : Word → Prop
-  /-- The memory with the values of the inputs. -/
-  start : Memory
-  /-- The engine. -/
-  vm : Word
-  /-- The rows of the main stack. -/
-  main : Word
-
 /-- A routine with the stack area `a` works on the main stack. -/
 structure Stage (G : Ground) (a : StackArea) (m : Memory) : Prop where
   /-- The stack area and the inputs. -/
@@ -67,6 +46,9 @@ structure Stage (G : Ground) (a : StackArea) (m : Memory) : Prop where
   rows : GoOwned G.p G.H a G.I G.main (24 * 1003) m
   /-- The depth is not one of the rows. -/
   apart : DisjointRead (G.vm + 296) 8 G.main (24 * 1003)
+
+/-- The parts of the main stack that a routine may change. -/
+def home (G : Ground) : List (Word × Nat) := [(G.vm + 296, 8), (G.main, 24 * 1003)]
 
 /-- The main stack holds these items, and their bytes are inputs. -/
 def Items (G : Ground) (items : List Item) (m : Memory) : Prop :=
@@ -90,6 +72,16 @@ theorem _root_.BtcLean.Impl.ISA.GoOwned.clear {p : Permissions} {H : GoHeap} {I 
   have live := (own.safe.2 _ inside).live
   rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at live
   exact free live
+
+/-- Two adjacent ranges as one. -/
+theorem _root_.BtcLean.Impl.Btcd.RiscV.DisjointRead.join {b c : Word} {l : Nat}
+    (one : DisjointRead b n c k) (two : DisjointRead b n (c + word k) l) :
+    DisjointRead b n c (k + l) := by
+  intro i lt
+  by_cases low : i < k
+  · exact one i low
+  have := two (i - k) (by omega)
+  rwa [word, BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_sub_cancel' (by omega)] at this
 
 /-- Writes to a buffer that was free before a stretch belong to the stretch. -/
 theorem _root_.BtcLean.Impl.ISA.GoSpent.fill {H : GoHeap} {sp b : Word} {rs : List (Word × Nat)}
@@ -171,6 +163,15 @@ theorem still (h : Stage G a m)
     (fits : o + n ≤ a.top) :
     ∀ x, G.I x → heap x = m x := fun x mem =>
   s.kept x (h.frame.safe x mem) (h.spare fits x mem)
+
+/-- An item whose bytes are inputs is the same at both ends of a stretch. -/
+theorem item {b : StackArea} {x : Item} (h : Stage G a m) (later : Stage G b heap)
+    (seen : x.At G.p G.I m) : x.At G.p G.I heap :=
+  item_kept seen fun y own =>
+    ⟨own, (later.frame.same y own).trans (h.frame.same y own).symm⟩
+
+/-- The bytes of the top item. -/
+theorem peek {x : Item} (st : Items G (x :: rest) m) : x.At G.p G.I m := st.2.2.2 x (.head _)
 
 /-- After the removal of some items the others are still on the stack. -/
 theorem popped (h : Stage G a m)

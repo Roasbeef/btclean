@@ -9202,6 +9202,13 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.NumberPop
+import BtcLean.Impl.ISA.RV64.NumberRead
+import BtcLean.Impl.ISA.RV64.NumberReadCode
+import BtcLean.Impl.ISA.RV64.HandlerBox
+import BtcLean.Impl.ISA.RV64.HandlerCall
+import BtcLean.Impl.ISA.Spend.NumberWide
+import BtcLean.Impl.ISA.HandlerGround
 import BtcLean.Impl.ISA.RV64.PushNumber
 import BtcLean.Impl.ISA.RV64.PushNumberLoop
 import BtcLean.Impl.ISA.RV64.PushNumberCode
