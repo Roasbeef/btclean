@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.X86.PayToHashView
 import BtcLean.Impl.ISA.X86.PayToHashEngine
 import BtcLean.Impl.ISA.X86.WitnessStartErrors
+import BtcLean.Impl.ISA.X86.WitnessStartSetup
 
 /-!
   # The entry of verifyWitnessProgram on x86-64
@@ -23,30 +24,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.PayToHash (Engine)
 
 set_option maxRecDepth 32768
-
-/-- The words of the engine that the function reads or writes. -/
-structure Setup where
-  /-- The list of scripts. -/
-  list : Word
-  /-- Its length. -/
-  count : Nat
-  /-- Its capacity. -/
-  limit : Nat
-  /-- The number of items on the main stack. -/
-  items : Nat
-  /-- The first byte of the program. -/
-  data : Word
-  /-- Its size. -/
-  size : Nat
-  /-- The capacity of its slice. -/
-  room : Word
-
-/-- These words at their offsets. The array of the main stack is `main`, and the
-version of the program is zero. -/
-abbrev Setup.fields (v : Setup) (main : Word) : Fields :=
-  [(80, 2, 0), (128, 8, v.list), (136, 8, word v.count), (144, 8, word v.limit), (288, 8, main),
-    (296, 8, word v.items), (304, 8, word 1003), (384, 8, 0), (392, 8, v.data),
-    (400, 8, word v.size), (408, 8, v.room)]
 
 /-- The arguments of the function in its argument slots, and the return address. -/
 abbrev spilled (vm wit cap link : Word) (count : Nat) : Fields :=
