@@ -30,17 +30,20 @@ section
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {g vm o b : Word} {I : Word → Prop}
   {m : Memory} {n k : Nat}
 
+/-- Bytes outside of the stack that no runtime call changes can become inputs. -/
+theorem Frames.join {J : Word → Prop} (h : Frames p H a g I vm m)
+    (off : ∀ x, J x → a.Off x ∧ H.Safe a.sp m x) : Frames p H a g (fun x => I x ∨ J x) vm m :=
+  { h with
+    frame := h.frame.protect (fun x new => (off x new).1) fun x new => (off x new).2
+    step := ⟨h.step.1, h.step.2.1.mono fun _ => .inl, h.step.2.2⟩
+    barrier := ⟨h.barrier.1, h.barrier.2.1.mono fun _ => .inl, h.barrier.2.2⟩ }
+
 /-- A new object of the loop becomes an input. -/
 theorem Frames.protect (h : Frames p H a g I vm m) (own : GoOwned p H a I o n m) :
     Frames p H a g (fun x => I x ∨ Hits (o, n) x) vm m :=
-  { h with
-    frame := h.frame.protect (fun x hit => by
-      obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact own.off.2 i lt) fun x hit => by
-      obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact own.safe.2 i lt
-    step := ⟨h.step.1, h.step.2.1.mono fun _ => .inl, h.step.2.2⟩
-    barrier := ⟨h.barrier.1, h.barrier.2.1.mono fun _ => .inl, h.barrier.2.2⟩ }
+  h.join fun x hit => by
+    obtain ⟨i, lt, rfl⟩ := hit.offset
+    exact ⟨own.off.2 i lt, own.safe.2 i lt⟩
 
 /-- An older object is apart from the new input. -/
 theorem owned_protect {old : Memory} (h : GoOwned p H a I b k m) (was : GoOwned p H a I b k old)
@@ -58,7 +61,8 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link back q
   {x : Item} {rest items its : List Item} {cost more : Nat} {S : Scripts}
 
 /-- The last part of Step keeps the main stack. -/
-theorem Middle.main_kept (M : Middle j w back link q items cost m heap)
+theorem Passing.main_kept {n : Nat} {rs : List (Word × Nat)}
+    (M : Passing j w back link n rs cost m heap)
     (s : GoSpent j.H w.a.sp (lastWords j.pl.vm) more heap out)
     (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 its) :
     Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 its := by

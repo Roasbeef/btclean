@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.LoopJudgeCode
 import BtcLean.Impl.ISA.RV64.LoopLeaves
 import BtcLean.Impl.ISA.RV64.LoopMiddle
 import BtcLean.Impl.ISA.RV64.LoopPassed
+import BtcLean.Impl.ISA.RV64.LoopRefused
 import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
 import BtcLean.Impl.ISA.RV64.ScriptHashRedeem
 
@@ -38,19 +39,10 @@ theorem Middle.breaks (h : Middle j w (btcdRV64ExecuteLoopBase + word 40) link q
     (there : CheckedArrives j.p u (Stepping.Declined (w.a.sp - word 256)
       (btcdRV64ExecuteLoopBase + word 40) r heap)) (thread : r 27 = w.g) (bad : r 10 ≠ 0) :
     Served j.p lib (Broke j w link s) u := by
-  refine Served.block there fun ⟨pc, r1, m1⟩ ⟨pc1, sp1, g1, _, res1, mem1⟩ => ?_
-  dsimp only at pc1 sp1 g1 res1 mem1
-  rw [show btcdRV64ExecuteLoopBase + word 40 &&& ~~~1 = btcdRV64ExecuteLoopBase + word 40 by
-    decide] at pc1
-  subst pc1 mem1
-  have wide : GoSpent j.H w.a.sp (stretchWords j w) cost m m1 := turn_spent (w := w) h.spent
-  obtain ⟨same, frame⟩ := h.ready.stretch wide
-  have loop := N.loop _ _ (j.steady _ _ _ m1 h.ready.extra fun x mem => ⟨mem, same x mem⟩)
-  refine Served.block (Loop.breaks loop frame h.frames.area.2 h.hold
-    (sp1.trans (BitVec.sub_add_cancel _ _)) (g1.trans thread) (by rw [res1]; exact bad))
-    fun t ⟨pc3, sp3, g3, res, mem3⟩ => .done ⟨pc3, sp3, g3, res, cost, ?_⟩
-  rw [mem3, start]
-  exact wide
+  subst start
+  refine (h.toPassing.breaks N.toEndNeeds there thread bad).mono fun t broke => ?_
+  obtain ⟨more, spent⟩ := broke.spent
+  exact ⟨broke.pc, broke.stack, broke.thread, broke.verdict.mp, more, turn_spent (w := w) spent⟩
 
 /-- Step counts the output script and calls CheckErrorCondition. -/
 theorem judge_asks (h : Ready (j.under 256) w m) (top : 40 ≤ w.a.top)

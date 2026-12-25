@@ -37,4 +37,10 @@ theorem Over.after (h : Over j w link rs good heap t) (s : GoSpent j.H w.a.sp qs
   obtain ⟨_, spent⟩ := h.spent
   exact ⟨h.pc, h.stack, h.thread, h.verdict, _, s.trans (spent.wider one le_rfl)⟩
 
+/-- The same with a longer list of changes and an equivalent verdict. -/
+theorem Over.wider {same : Prop} (h : Over j w link rs good m t) (one : ∀ r ∈ rs, r ∈ qs)
+    (eq : good ↔ same) : Over j w link qs same m t := by
+  obtain ⟨_, spent⟩ := h.spent
+  exact ⟨h.pc, h.stack, h.thread, h.verdict.trans eq, _, spent.wider one le_rfl⟩
+
 end BtcLean.Impl.ISA.RV64.Loop
