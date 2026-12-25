@@ -22,7 +22,10 @@ open BtcLean.Impl.ISA.Tokenizer (record)
 
 /-- The code outside the signature check. -/
 def texts : List (Word × Array (BitVec 8)) :=
-  [(btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160),
+  [(btcdAMD64EngineStepBase, btcdAMD64EngineStep),
+    (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop),
+    (btcdAMD64ExecuteBase, btcdAMD64Execute),
+    (btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160),
     (btcdAMD64OpcodeEqualBase, btcdAMD64OpcodeEqual),
     (btcdAMD64OpcodeEqualVerifyBase, btcdAMD64OpcodeEqualVerify),
     (btcdAMD64AbstractVerifyBase, btcdAMD64AbstractVerify),
