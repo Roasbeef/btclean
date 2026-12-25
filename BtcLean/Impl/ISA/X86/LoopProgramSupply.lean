@@ -24,52 +24,51 @@ open BtcLean.Script
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl pl' : Place} {S : Scripts} {base F need c : Nat} {mark : Word}
+  {hashed : Prop}
 
 /-- The prices of all scripts of the spend `ctx`. The mark is 1 for a program inside P2SH. -/
 def ProgramPrices (p : Permissions) (H : GoHeap) (flags : Script.Flags) (ctx : SpendContext)
-    (pl : Place) (S : Scripts) (base need : Nat) (f : Fees) (mark : Word := 0) : Prop :=
+    (pl : Place) (S : Scripts) (base need : Nat) (f : Fees) (mark : Word := 0)
+    (hashed : Prop := True) : Prop :=
   ∀ (version : SigVersion) (pl' : Place) script, version ≠ .tapscript → pl'.vm = pl.vm →
-    script.length ≤ 10000 → Prices ((programJob p H flags ctx pl S base need mark).next
+    script.length ≤ 10000 → Prices ((programJob p H flags ctx pl S base need mark hashed).next
       ⟨flags, version, ctx.signatureChecker none none, script⟩ pl') f
 
 /-- Step does what the Script rule says in every script of the spend. -/
 theorem program_steps {version : SigVersion} {script : List UInt8}
     (r : Runtime p lib H f) (wires : WireCalls p lib H f.stack f.wire)
     (sums : ShaCalls p lib H f.stack f.wire) (user : Canonical p)
-    (P : ProgramPrices p H flags ctx pl S base need f mark)
+    (P : ProgramPrices p H flags ctx pl S base need f mark hashed)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (ecdsa : version ≠ .tapscript)
+    (cached : version = .witnessV0 → hashed)
     (vm : pl'.vm = pl.vm) (short : script.length ≤ 10000)
     (list : pl'.count < 2 ^ 63 ∧ (pl'.table + word (24 * pl'.index)).toNat % 8 = 0) :
-    StepNeeds ((programJob p H flags ctx pl S F (need + 248) mark).next
+    StepNeeds ((programJob p H flags ctx pl S F (need + 248) mark hashed).next
       ⟨flags, version, ctx.signatureChecker none none, script⟩ pl') lib f.stack :=
-  steps_need (j := (programJob p H flags ctx pl S base need mark).next
+  steps_need (j := (programJob p H flags ctx pl S base need mark hashed).next
       ⟨flags, version, ctx.signatureChecker none none, script⟩ pl')
     (fun _ _ h => h.whole.inputs.image) (fun _ _ h => vm ▸ h.whole.inputs.spend) r user
     (P version pl' script ecdsa vm short) ecdsa
-    (fun _ => ⟨fun _ _ h => h.whole.digest, fun _ _ h => vm ▸ h.whole.given, wires, sums⟩) rfl list
+    (fun zero => ⟨fun _ _ h => h.whole.digest, fun _ _ h => vm ▸ h.whole.given (cached zero), wires,
+      sums⟩) rfl list
     more
 
-/-- The loop has everything it needs for the script that leaves the program. This is the output
+/-- The loop has what it needs for the end of the script that leaves the program. This is the output
 script, or it is the redeem script of a P2SH input. -/
-theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (user : Canonical p) (P : ProgramPrices p H flags ctx pl S base need f mark)
+theorem exit_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
+    (P : ProgramPrices p H flags ctx pl S base need f mark hashed)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) {script : List UInt8} (vm : pl'.vm = pl.vm)
     (place : Precedes pl'.index pl'.count mark) :
-    ProgramNeeds ((programJob p H flags ctx pl S F (need + 248) mark).next
-      ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl') lib f.stack f.stack f.stack f.hash
-      f.stack f.hash (2 * F) c := by
+    ExitNeeds ((programJob p H flags ctx pl S F (need + 248) mark hashed).next
+      ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl') lib f.stack f.stack f.hash f.stack
+      f.hash (2 * F) c := by
   have first := P .base pl [] nofun rfl (by simp)
   have deep : 2200 + f.stack ≤ need := first.deep
   have le : base ≤ F := (Nat.le_add_right _ _).trans (more 0 (by decide))
   have small (n : Nat) (le' : n ≤ 128) : 4 * H.charge 24 + H.charge 1 + H.charge n ≤ base :=
     first.small n le'
   have digest : H.charge 32 + H.charge 20 + f.hash ≤ base := first.digest
-  have even (table : Word) (k : Nat) (h : table.toNat % 8 = 0) :
-      (table + word (24 * k)).toNat % 8 = 0 := by
-    rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
-    omega
   exact {
     check := fun _ _ h => h.whole.inputs.image.final r
     tools := fun _ _ h => {
@@ -102,15 +101,31 @@ theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.st
       change 232 + f.stack ≤ need + 248 ∧ 744 + f.stack ≤ need + 248 ∧
         392 + f.stack ≤ need + 248
       omega
-    place := ⟨mark, place, fun _ _ h => vm ▸ h.whole.inputs.spend.mark⟩
-    steps := fun table text room script lined short =>
-      program_steps (version := .witnessV0) r wires sums user P more nofun vm short
-        ⟨by have := place.last.2; change pl'.count + 1 < 2 ^ 63; omega, even _ _ lined⟩ }
+    place := ⟨mark, place, fun _ _ h => vm ▸ h.whole.inputs.spend.mark⟩ }
+
+/-- The loop has everything it needs for the script that leaves a version-zero program. This is the
+output script, or it is the redeem script of a P2SH input. -/
+theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
+    (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
+    (user : Canonical p) (P : ProgramPrices p H flags ctx pl S base need f mark hashed)
+    (cached : hashed) (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) {script : List UInt8} (vm : pl'.vm = pl.vm)
+    (place : Precedes pl'.index pl'.count mark) :
+    ProgramNeeds ((programJob p H flags ctx pl S F (need + 248) mark hashed).next
+      ⟨flags, .base, ctx.signatureChecker none none, script⟩ pl') lib f.stack f.stack f.stack f.hash
+      f.stack f.hash (2 * F) c where
+  toExitNeeds := exit_needs r calls P more copy vm place
+  steps table text room script lined short :=
+    program_steps (version := .witnessV0) r wires sums user P more nofun (fun _ => cached) vm short
+      ⟨by have := place.last.2; change pl'.count + 1 < 2 ^ 63; omega, by
+        change (table + word (24 * _)).toNat % 8 = 0
+        rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
+        omega⟩
 
 /-- The loop has what it needs for the change from the input script to the output script. -/
 theorem program_turns (r : Runtime p lib H f) (two : pl.count = 2) (tap : pl.tap = 0)
     (deep : 2200 + f.stack ≤ need) (parsed : ∀ k < 2, Spend.Parses (S k).1) :
-    TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark) lib f.stack S where
+    TurnNeeds (programJob p H flags ctx pl S F (need + 248) mark hashed) lib f.stack S where
   code _ _ h := h.whole.inputs.image.step
   loop _ _ h := h.whole.inputs.image.text (by simp [loopTexts])
   clear _ _ h := h.whole.inputs.image.clear r

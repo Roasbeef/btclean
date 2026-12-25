@@ -62,9 +62,9 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
       · rename_i run
         exact Spend.parses_of_run run
   refine (execute_native (j := programJob p H flags ctx pl S F (need + 248)) (d := f.stack)
-    (k := f.stack) two (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩)
+    (k := f.stack) two (program_steps r wires sums user P more nofun nofun rfl ?_ ⟨?_, ?_⟩)
     (program_turns r two tap deep parsed)
-    (program_needs r calls wires sums user P more copy rfl (.inl ⟨rfl, two, rfl⟩))
+    (program_needs r calls wires sums user P trivial more copy rfl (.inl ⟨rfl, two, rfl⟩))
     (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])) found A program_headless fresh
     top rich h).mono fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · rw [shape, List.length_cons, List.length_cons]

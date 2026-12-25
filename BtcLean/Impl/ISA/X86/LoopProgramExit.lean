@@ -61,7 +61,7 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, ⟨limit, names⟩, Y⟩
-  · exact .done ((broke.congr (iff_of_false id fun good => no good.1)).more fun _ => .tail _)
+  · exact .done ((broke.congr (iff_of_false id fun good => no good.1)).widen fun _ => .tail _)
   have left := Y.between.spent.grown.room
   obtain ⟨list, count, index, _⟩ := Y.known
   have rows := rows_spare (j := j) list count limit
@@ -75,10 +75,10 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   refine ((rows ▸ Y).starts N Q.tools Q.prices (limit ▸ free) names input few deep.2 (by omega) top
     canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
-  rcases out with ⟨none, broke⟩ | ⟨J, new, more, text, room, script, rest, starts, B⟩
+  rcases out with ⟨none, broke⟩ | ⟨J, new, text, room, script, rest, starts, B⟩
   · rw [rows] at broke
     exact .done ((broke.congr (iff_of_false id fun ⟨_, script, stack, starts, _⟩ =>
-      none script stack starts)).more fun _ => .tail _)
+      none script stack starts)).widen fun _ => .tail _)
   have some : readLE s.mem (j.pl.vm + 392) 8 ≠ 0 := by
     rw [named.1]
     exact input.some.1
@@ -88,8 +88,11 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
   have few : rest.length ≤ 1000 := by
     have := A.small _ _ starts
     rwa [List.length_map] at this
-  refine (WitnessTurn.begins N B small index count few starts.2.2.1 closed mode top hold
-    (spare := 2 * j.H.charge 24) (by omega)).bind fun q ⟨spent, goes⟩ => ?_
+  refine (WitnessTurn.begins N.toTurnCode B small index count few starts.2.2.1 closed
+    (ver := .witnessV0) (c := j.ctx.checker) (weight := 0) (steady := j.steady)
+    (fun _ => mode) (fun _ _ => id) nofun trivial (j.steady _ _ _ _ h.extra fun x mem =>
+      ⟨.inl mem, B.between.steady.1 x mem⟩) top hold (spare := 2 * j.H.charge 24)
+    (by omega)).bind fun q ⟨spent, frame, goes⟩ => ?_
   change Served j.p lib _ q
   have left := spent.grown.room
   rw [rows] at spent goes
@@ -98,9 +101,15 @@ theorem program_exits (N : EndNeeds j lib d) (Q : ProgramNeeds j lib d k f fee e
     rcases before with ⟨_, two, rfl⟩ | ⟨_, three, _⟩
     · exact .inl ⟨two, marked⟩
     · exact .inr three
-  refine (goes.exits h free.extra spent (fun _ => Q.steps new text room script
-    B.started.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
-    (by omega) mode).mono fun u L => (L.more fun _ => .tail _).congr
+  obtain ⟨kept, -, -, fields⟩ := h.spread free.extra spent
+  have L := goes.exits h spent frame (fun _ _ => id) (fun _ => Q.steps new text room script
+    B.entry.lined starts.2.1) N.toTurnCode Q.check kind N.version top canonical le_rfl
+    (by omega) fun out one two => rules_clean h.holds.engine
+      (fun x mem => (one x (.inl mem)).trans (kept x mem))
+      (fun x mem => (two x mem).trans (fields x mem)) mode
+  rw [show tapWords j.pl.tap .witnessV0 = [] from rfl, List.append_nil] at L
+  refine L.mono fun u L =>
+    ((L.widen fun _ => .tail _).congr (clean_last (segwit j.ctx) script _)).congr
       ⟨fun clean => ⟨yes, script, _, starts, clean⟩, fun ⟨_, script', stack', starts', clean⟩ => ?_⟩
   obtain ⟨rfl, rfl⟩ := starts.unique starts'
   exact clean

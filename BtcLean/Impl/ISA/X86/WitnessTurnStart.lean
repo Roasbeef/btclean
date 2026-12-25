@@ -51,25 +51,43 @@ theorem View.sets (zeros : v.ordinal = 0 ∧ v.counted = 0 ∧ v.number = 0) (ma
     refine List.forall_mem_cons.mpr ⟨by simp only [setup, List.mem_cons, true_or, or_true], ?_⟩
   exact fun _ mem => absurd mem List.not_mem_nil
 
+/-- The words of the engine that the last part of Step needs. The script is the last one of
+the list at `new`, and the main stack has `n` items. -/
+abbrev View.last (v : View) (new : Word) (n : Nat) : Segwit.Fields :=
+  [(152, 8, word v.index), (160, 8, 0), (376, 8, 0), (136, 8, word (v.count + 1)), (128, 8, new),
+    (80, 2, 0), (328, 8, 0), (296, 8, word n)]
+
+/-- They are words of the engine after verifyWitnessProgram. -/
+theorem View.last_sets (new main : Word) (limit n : Nat) :
+    ∀ q ∈ v.last new n, q ∈ (({ v.setup with
+      list := new, count := v.count + 1, limit := limit, items := n } : Setup).fields main) := by
+  iterate 8
+    refine List.forall_mem_cons.mpr ⟨by simp only [setup, List.mem_cons, true_or, or_true], ?_⟩
+  exact fun _ mem => absurd mem List.not_mem_nil
+
 /-- The program has started its script. Step is at the place where all cases of the end
-of a script meet. The memory was `m` at the end of the script before. -/
+of a script meet. The memory was `m` at the end of the script before. The bytes `J` are new
+inputs. -/
 structure Begun (j : Job) (w : Turn) (v : View) (o : Nat → Word) (J : Word → Prop)
-    (new : Word) (limit : Nat) (text : Word) (room : Nat) (script : List UInt8) (rest : List Item)
-    (cost : Nat) (m : Memory) (t : State) : Prop where
+    (new text : Word) (room : Nat) (script : List UInt8) (rest : List Item) (cost : Nat)
+    (m : Memory) (t : State) : Prop where
   /-- The place in Step. -/
   run : Runs (step + word 1220) (w.a.sp - word 248) w.g t
   /-- The engine. -/
   self : t.regs 2 = j.pl.vm
   /-- The frames and the changes. -/
   between : Between j w (btcdAMD64ExecuteLoopBase + word 31) o v.setup.rows cost m t.mem
-  /-- The script and its stack. -/
-  started : Started j.p j.H w.I J j.pl.vm j.pl.main v.setup new limit text room script rest m
-    t.mem
+  /-- The new inputs were free, or they are in the free row of the old list. -/
+  fresh : ∀ x, J x → j.H.live t.mem x ∧ (¬j.H.live m x ∨ ∃ r ∈ v.setup.rows, Hits r x)
+  /-- The script. -/
+  entry : ScriptAt j.p (fun x => w.I x ∨ J x) t.mem new v.count text room script
+  /-- The rows of the main stack. -/
+  rows : Rows t.mem j.pl.main rest
+  /-- Its items. -/
+  items : ∀ x ∈ rest, x.At j.p w.I t.mem
   /-- The words of the engine. -/
   engine : PayToHash.Engine j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I
-    t.mem j.pl.vm j.pl.main (({ v.setup with
-      list := new, count := v.count + 1, limit := limit, items := rest.length } :
-        Setup).fields j.pl.main)
+    t.mem j.pl.vm j.pl.main (v.last new rest.length)
 
 /-- The inputs of verifyWitnessProgram. The set `K` has the list of scripts and the witness. -/
 theorem Asked.given {m0 : Memory} {ex : List (Word × Nat)} {K : Word → Prop}
@@ -119,9 +137,9 @@ theorem Asked.starts {m0 : Memory}
     Served j.p lib (fun t =>
       ((∀ script stack, ¬Starts program (sent items) script stack) ∧
         Over j w link v.setup.rows False m t) ∨
-      ∃ J new limit text room script rest,
+      ∃ J new text room script rest,
         Starts program (sent items) script (rest.map Item.bytes) ∧
-        Begun j w v o J new limit text room script rest (cost + startCost j.H pay copy) m t)
+        Begun j w v o J new text room script rest (cost + startCost j.H pay copy) m t)
       u := by
   have G := Y.given (fun x mem => (Y.between.kept.entered Y.enters (by
     have : j.need + 256 ≤ w.a.depth := Y.between.ready.area.1
@@ -163,13 +181,22 @@ theorem Asked.starts {m0 : Memory}
       fun t broke => .inl ⟨none, broke⟩
   have E2 := (E.forget (F := []) nofun).after b.effect nofun
   refine .block (passes held M1.kept code.step user at_ nil) fun z ⟨run, self, mem⟩ =>
-    .done (.inr ⟨J, new, limit, text, room, script, rest, starts, run, self, ?_, ?_, ?_⟩)
+    .done (.inr ⟨J, new, text, room, script, rest, starts, run, self, ?_, fun x one => ?_, ?_, ?_,
+      ?_, ?_⟩)
   · rwa [mem]
+  · have := S.fresh x one
+    rw [mem]
+    exact ⟨this.1, this.2.imp_left fun free was =>
+      free (hidden.grown.live _ (M.spent.grown.live _ was))⟩
   · rw [mem]
-    exact { S with
-      fresh := fun x mem => ⟨(S.fresh x mem).1, (S.fresh x mem).2.imp_left fun free was =>
-        free (hidden.grown.live _ (M.spent.grown.live _ was))⟩ }
+    exact S.entry
   · rw [mem]
-    exact { E2 with fields := S.fields, inside := by simp }
+    exact S.rows
+  · rw [mem]
+    exact S.items
+  · rw [mem]
+    exact { E2 with
+      fields := fun q one => S.fields q (View.last_sets new _ limit _ q one)
+      inside := by simp }
 
 end BtcLean.Impl.ISA.X86.WitnessTurn

@@ -43,7 +43,7 @@ private theorem placed (busy : ∀ x, protect x → Busy k x) (few : 8 * k + n �
   · rw [zero] at at_
     change 0 = _ at at_
     omega
-  · exact ⟨by omega, show x.toNat < 2 ^ 47 by omega⟩
+  · exact ⟨by omega, show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
   · have := (busy x mine).1
     omega
   · exact ⟨by omega, show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
@@ -74,18 +74,18 @@ private theorem first_env (l : Fits body i input sig pk) (left : Spend.Parses si
     free := fun a n alive away => (c.free a n alive away).1
     outside := apart (by decide) (by decide) (.inl (by decide))
     frame := {
-      read := interval (by decide) fun x _ hi =>
+      read := interval (by decide) fun x lo hi =>
         have low := hi.trans_le (show (dupBase (child old)).toNat + 148 ≤ 2 ^ 47 by decide)
-        ⟨low, low⟩
+        ⟨low, Nat.le_trans (by decide) lo, low⟩
       write := interval (by decide) fun x lo hi =>
         have low := hi.trans_le (show (dupBase (child old)).toNat + 148 ≤ 2 ^ 47 by decide)
         ⟨low, (show 0x4000000 ≤ (dupBase (child old)).toNat by decide).trans lo, low⟩
       outside := fun a n alive away => live_apart alive away (by decide) (by decide)
       engine := apart (by decide) (by decide) (.inr (by decide))
       array := apart (by decide) (by decide) (.inr (by decide))
-      items := interval (by decide) fun x _ hi =>
+      items := interval (by decide) fun x lo hi =>
         have low := hi.trans_le (show (spot 61).toNat + 24 * 1003 ≤ 2 ^ 47 by decide)
-        ⟨low, low⟩ } }
+        ⟨low, Nat.le_trans (by decide) lo, low⟩ } }
 
 /-- The first memory is still there for the reads of the loop. -/
 private theorem board_kept :
@@ -180,7 +180,7 @@ private theorem loop_held (small : depth ≤ 2 ^ 40) :
   · change (Execute.base old - word depth).toNat ≤ _ at lo
     change _ < (Execute.base old - word depth).toNat + (depth + 400) at hi
     rw [at_] at lo hi
-    change x.toNat < 2 ^ 47
+    change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   have := records mine
   exact area_off small (by omega)
@@ -206,8 +206,9 @@ theorem board_frame {I : Word → Prop} {first : Memory} (used : arena.used m = 
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x _ hi =>
-      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), guard⟩
+  guard := ⟨by decide, interval (by decide) fun x lo hi =>
+      ⟨Nat.le_trans (by decide) lo,
+        hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩, guard⟩
   bound := by
     rw [bound]
     change 0 + depth ≤ (Execute.base old).toNat
@@ -222,7 +223,8 @@ theorem board_owned (used : arena.used m = 6070) (small : depth ≤ 2 ^ 40)
     (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4000000 + 8 * 6070)
     (free : a.toNat + n ≤ 0x40001b8 ∨ 0x40001e8 ≤ a.toNat) :
     GoOwned permissions arena.heap (loopArea old depth) issued a n m where
-  read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
+  read := interval (by omega) fun x lo up =>
+    show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega
   write := interval (by omega) fun x down up =>
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => kept_safe used (fun mine => by

@@ -28,10 +28,10 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk redeem program : List 
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
   {coin : Coin} {amount : Word} {given : Given}
 
-/-- All user addresses are readable, so whole blocks are. -/
+/-- The readable addresses form whole blocks. -/
 theorem user_blocks : Execute.Blocks permissions := fun x y same low => by
-  change x.toNat < 2 ^ 47 at low
-  change y.toNat < 2 ^ 47
+  change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 at low
+  change 0x1000 ≤ y.toNat ∧ y.toNat < 2 ^ 47
   omega
 
 /-- The example memory with a witness has the deeper stack for a P2SH spend. -/
@@ -104,8 +104,8 @@ theorem engine_nested_example (bounds : Spend.TxLimits tx.body)
     (fun _ => both) rfl (by decide) (by unfold levy; decide)
   obtain ⟨g, more⟩ := witness_supplies (given := none) l r
   obtain ⟨vm, pair, main, alt, s, cap, ret, run⟩ := h.nested_spends g more
-    (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_push l r)
-    (stocked_redeem l r) (witness_fetch r)
+    (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)
+    (stocked_push l r) (stocked_redeem l r) (witness_fetch r)
     (push_runtime (stocked_used l r) (by omega) fun _ => relied_busy)
     (fun n few => (charged _).trans (by omega))
     (fun more => absurd (stocked_few r) (Nat.not_le.mpr more))

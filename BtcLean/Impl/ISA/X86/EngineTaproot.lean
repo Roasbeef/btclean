@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.X86.EngineArguments
 import BtcLean.Impl.ISA.X86.EngineFetcher
+import BtcLean.Impl.ISA.X86.EngineTapscript
 import BtcLean.Impl.ISA.X86.KeyPathEngine
 import BtcLean.Impl.ISA.X86.TapPathEmptySpends
 import BtcLean.Impl.ISA.X86.TreePathEngine
@@ -13,9 +14,8 @@ import BtcLean.Impl.ISA.X86.TreePathEngine
 
   Checked claims:
   * For every such spend, NewEngine returns an engine, and Execute agrees with
-    the full Script check. For the script path the verdict must not depend on a
-    run of the script. This is so for a wrong control block, for an unknown leaf
-    version, for a script with OP_SUCCESS and for a script that does not parse.
+    the full Script check. This includes every tapscript, and also the spends
+    of the script path that have a verdict before any script runs.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine
@@ -47,14 +47,13 @@ def TaprootSupplies (p : Permissions) (lib : Library) (H : GoHeap) (a : StackAre
 
 /-- The heap for the check of the witness, whatever path it is for. -/
 def taprootBudget (H : GoHeap) (low call extra : Nat) (witness : List (List UInt8)) : Nat :=
-  tapBudget H low (H.charge 24 + keyCost H call (annex? witness) +
+  WitnessTap.tapBudget H low (H.charge 24 + keyCost H call (annex? witness) +
     treeCost H call extra ((stripAnnex witness).getLast?.getD []))
 
 /-- What the caller provides for a spend of the Taproot output with the key `key`, besides the
 witness and the fetcher. The answer of the fetcher is at `out`. -/
 structure TaprootArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r : Nat → Word)
-    (ctx : SpendContext) (out : Word) (items : List Item) (key : List UInt8) (most : Nat) :
-    Prop where
+    (ctx : SpendContext) (out : Word) (items : List Item) (most : Nat) : Prop where
   /-- They fit the main stack. -/
   few : items.length ≤ 1000
   /-- Every item of the witness with bytes has an address. -/
@@ -66,10 +65,6 @@ structure TaprootArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r
   cached : Hashed (Multisig.Seen p I) m (r 10) ctx.tx.body ctx.spentOutputs
   /-- The output at `out` is the one that the signed input spends. -/
   output : ∃ o, ctx.spentOutputs[ctx.index]? = some o ∧ SpentAt (Multisig.Seen p I) m out o most
-  /-- The verdict does not depend on a run of the script. -/
-  early : ∀ control script inputs,
-    (stripAnnex (items.map Item.bytes).reverse).reverse = control :: script :: inputs →
-      ∃ ok, earlyVerdict key control script = some ok
 
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
   {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags}
@@ -107,7 +102,8 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
     (F : Fetcher p live I respond H a more m r f old fs false at_.script 0 at_.cap n rows row itab
       obj method out) (enough : room ≤ more)
     (w : WitnessArguments p I m r ctx wit items wcap)
-    (few : items.length ≤ 1000) (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
+    (few : items.length ≤ 1000) (cache : r 10 ≠ 0)
+    (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
     TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit items
       wcap key at_ flags ctx where
   toEngineBase := h
@@ -120,17 +116,19 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
   slice := h.body.2 ▸ w.slice
   held := w.witness
   few := few
-  hashes := w.present
+  hashes := cache
   later := fun _ _ _ _ _ _ ret =>
     (F.later _ _ _ _ _ _ _ ret.lookedUp).imp_right enough.trans
 
-/-- For every spend of a Taproot output that does not run a tapscript, NewEngine returns an engine,
-and Execute agrees with the full Script check. -/
+/-- For every spend of a Taproot output, NewEngine returns an engine, and Execute agrees with the
+full Script check. -/
 theorem TaprootSupplies.spends
     (g : TaprootSupplies p lib H a fee I m tx.body base F need call extra most)
     (h : TapCaller p live I respond H a (34 * F + spare) m r f old fs ra n rows row itab obj method
       out wit items wcap key at_ flags ⟨coins.map Coin.output, i, tx⟩)
-    (t : TaprootArguments p I m r ⟨coins.map Coin.output, i, tx⟩ out items key most)
+    (t : TaprootArguments p I m r ⟨coins.map Coin.output, i, tx⟩ out items most)
+    (leaf : TapscriptSupplies p lib H a fee I m tx.body base F need call extra most spare key
+      (tx.inputWitness i))
     (rich : taprootBudget H base call extra (tx.inputWitness i) ≤ spare)
     (selected : tx.body.inputs.val[i]? = some input) (coined : coins[i]? = some coin)
     (ordered : coins.length = tx.body.inputs.val.length) (left : input.scriptSig.code.val = [])
@@ -139,41 +137,50 @@ theorem TaprootSupplies.spends
     ∃ vm pair main alt q s, ReturnedFetched p live respond old fs vm pair main alt r f m at_.script
         at_.cap (nativeWords r 1 key.length) n row obj method out q s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  rw [witness] at rich
-  unfold taprootBudget tapBudget at rich
+  rw [witness] at rich leaf
+  unfold taprootBudget WitnessTap.tapBudget at rich
   have item {x : List UInt8} (mem : x ∈ (items.map Item.bytes).reverse) : x.length < 2 ^ 31 ∧
       (Script.Sighash.serializeScriptCode x).length + 1 ≤ most := by
     obtain ⟨y, own, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp mem)
     exact t.lengths.2 y own
+  have signs : SignCaller p live I respond H a (34 * F + spare) m r f old fs ra n rows row itab obj
+      method out wit items wcap most key at_ flags ⟨coins.map Coin.output, i, tx⟩ := { h with
+    annex := fun x mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)
+    cached := t.cached
+    spent := by simpa using ordered
+    output := t.output }
   rcases taproot_paths (items.map Item.bytes).reverse with none | ⟨sig, one⟩ |
       ⟨control, script, inputs, split⟩
   · obtain rfl : items = [] := by simpa using none
-    exact h.spends_empty g.1.toTapSupplies (by unfold tapBudget; omega) selected coined ordered left
+    exact h.spends_empty g.1.toTapSupplies (by unfold WitnessTap.tapBudget; omega) selected coined
+      ordered left
       right witness
   · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
-    refine KeyCaller.spends (sig := sig) { h with
+    refine KeyCaller.spends (sig := sig) { signs with
       shape := one
-      lengths := ⟨?_, fun x mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)⟩
-      cached := t.cached
-      spent := by simpa using ordered
-      output := t.output } g.1 ?_ selected coined left right witness
+      length := ?_ } g.1 ?_ selected coined left right witness
     · have := (item some_).2
       unfold Script.Sighash.serializeScriptCode at this
       rw [List.length_append] at this
       omega
-    unfold keyBudget tapBudget
+    unfold keyBudget WitnessTap.tapBudget
     omega
-  · obtain ⟨ok, early⟩ := t.early control script inputs split
-    have mem : script ∈ (items.map Item.bytes).reverse := stripped_mem (by
+  · have mem : script ∈ (items.map Item.bytes).reverse := stripped_mem (by
       rw [← List.mem_reverse, split]
       simp)
+    cases early : earlyVerdict key control script with
+    | none =>
+      obtain ⟨supplies, weight, budget⟩ := leaf control script inputs split early
+      exact supplies.spends signs split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ weight
+        budget selected coined ordered left right witness
+    | some ok =>
     refine g.2.spends h split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ ?_ selected coined
       ordered left right witness
     have last : (stripAnnex (items.map Item.bytes).reverse).getLast?.getD [] = control := by
       rw [← List.head?_reverse, split]
       rfl
     rw [last] at rich
-    unfold tapBudget
+    unfold WitnessTap.tapBudget
     omega
 
 /-- What a spend of the Taproot output with the key `key` needs besides the arguments for every
@@ -187,16 +194,18 @@ def TaprootSpend (p : Permissions) (lib : Library) (live I : Word → Prop)
     Fetcher p live I respond H a room m r f old fs false script 0 cap n rows row itab obj method
         out ∧
       TaprootSupplies p lib H a fee I m ctx.tx.body base F need call extra most ∧
-      TaprootArguments p I m r ctx out items key most ∧
+      TaprootArguments p I m r ctx out items most ∧
+      TapscriptSupplies p lib H a fee I m ctx.tx.body base F need call extra most spare key
+        (ctx.tx.inputWitness ctx.index) ∧
       taprootBudget H base call extra (ctx.tx.inputWitness ctx.index) ≤ spare
 
-/-- For every spend of a Taproot output that does not run a tapscript, NewEngine returns an engine,
-and Execute agrees with the full Script check. -/
+/-- For every spend of a Taproot output, NewEngine returns an engine, and Execute agrees with the
+full Script check. -/
 theorem EngineBase.taproot_spends {room : Nat}
     (h : EngineBase p live I respond a m r f old fs ra (sig := []) (pk := versionOneScript key) at_
       flags ⟨coins.map Coin.output, i, tx⟩)
     (active : flags.witness = true ∧ flags.taproot = true) (size : key.length = 32)
-    (some_ : r 0 ≠ 0)
+    (some_ : r 0 ≠ 0) (cache : r 10 ≠ 0)
     (t : TaprootSpend p lib live I respond H a fee room m r f old fs at_.script at_.cap
       ⟨coins.map Coin.output, i, tx⟩ items key base F need spare) (enough : 34 * F + spare ≤ room)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items wcap)
@@ -206,10 +215,10 @@ theorem EngineBase.taproot_spends {room : Nat}
     ∃ vm pair main alt s g, Created false p live respond old fs vm pair main alt r f m at_.script
         (word ([] : List UInt8).length) at_.cap s g ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨n, rows, row, itab, obj, method, out, call, extra, most, F', g, args, rich⟩ := t
-  have c := h.taproot active size some_ F' enough w args.few args.present
-  obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ := g.spends c args rich selected coined ordered left
-    right w.same
+  obtain ⟨n, rows, row, itab, obj, method, out, call, extra, most, F', g, args, leaf, rich⟩ := t
+  have c := h.taproot active size some_ F' enough w args.few cache args.present
+  obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ := g.spends c args leaf rich selected coined ordered
+    left right w.same
   exact ⟨vm, pair, main, alt, s, _, .inr ⟨_, _, _, _, _, _, _, rfl, ret.lookedUp⟩, run⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

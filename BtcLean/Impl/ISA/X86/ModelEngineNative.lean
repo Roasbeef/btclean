@@ -131,7 +131,8 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
     generalize levy = most at *
     omega
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.native_spends g more
-    (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (witness_fetch r)
+    (stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _)) (stocked_hashes r few 0)
+    (witness_fetch r)
     (fun n few => (charged _).trans (by omega))
     (fun more => absurd (stocked_few r) (Nat.not_le.mpr more))
     (ShortStack.few (stocked_few r) _ found)

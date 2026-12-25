@@ -111,7 +111,7 @@ theorem seat_held (small : depth ≤ 2 ^ 40) :
   · change (old + 144 - word depth).toNat ≤ _ at lo
     change _ < (old + 144 - word depth).toNat + (depth + 152) at hi
     rw [at_] at lo hi
-    change x.toNat < 2 ^ 47
+    change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   have := records mine
   exact seat_off small (.inl (by omega))
@@ -131,8 +131,8 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun x _ hi =>
-      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide),
+  guard := ⟨by decide, interval (by decide) fun x lo hi =>
+      ⟨Nat.le_trans (by decide) lo, hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide)⟩,
     guard_held.mono fun _ h => .inl (issued_lasting h)⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep (fun _ h => ground_same h) guard_held).trans guard]
@@ -154,7 +154,8 @@ theorem seat_owned (small : depth ≤ 2 ^ 40) (up : 0x4000000 ≤ a.toNat)
             0x40001a8 ≤ a.toNat ∧ a.toNat + n ≤ 0x40001b0 ∨ 0x40001e8 ≤ a.toNat) :
     GoOwned permissions arena.heap (seat depth) granted a n
       (ground E low) where
-  read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
+  read := interval (by omega) fun x lo up =>
+    show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega
   write := interval (by omega) fun x down up =>
     ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
   safe := interval (by omega) fun x down up => seat_safe ground_used.ge (fun mine => by
@@ -177,10 +178,11 @@ theorem seat_none :
   apart _ _ := Nat.zero_le _
 
 /-- A range of inputs of the loop. -/
-theorem seat_reach {I : Word → Prop} (fits : a.toNat + n ≤ 2 ^ 47)
+theorem seat_reach {I : Word → Prop} (fits : 0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 2 ^ 47)
     (all : ∀ x : Word, a.toNat ≤ x.toNat → x.toNat < a.toNat + n → I x) :
     Span (Multisig.Seen permissions I) a n :=
-  interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, all x lo hi⟩
+  interval (by omega) fun x lo hi =>
+    ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, all x lo hi⟩
 
 /-- Two ranges with a gap. -/
 theorem seat_split {r q : Word × Nat}

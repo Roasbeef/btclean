@@ -46,10 +46,8 @@ theorem last_runs (N : StepNeeds j lib d) (T : TurnCode j lib e)
     (version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0) (top : 64 ≤ w.a.top)
     (canonical : link.toNat < 2 ^ 47) (rich : 2 * j.H.charge 24 ≤ w.spare)
     (lt : w.pos < j.ctx.script.length)
-    (rules : ∀ I m heap, Engine j.p I j.ctx j.pl m →
-      readLE m (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 →
-      readLE m (j.pl.vm + 384) 8 = readLE s.mem (j.pl.vm + 384) 8 →
-      (∀ x, I x → heap x = m x) → (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) →
+    (rules : ∀ heap, (∀ x, w.I x → heap x = s.mem x) →
+      (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = s.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean) (h : Round j w link s) :
     Served j.p lib (Over j w link []
       (∃ st, run j.ctx (j.ctx.script.drop w.pos) w.st = .ok st ∧ TopTrue clean st.stack) s.mem)
@@ -63,8 +61,8 @@ theorem last_runs (N : StepNeeds j lib d) (T : TurnCode j lib e)
   obtain ⟨sameA, sameG, sameS⟩ := went.same
   have program : readLE t.mem (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 :=
     went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
-  have number : readLE t.mem (j.pl.vm + 384) 8 = readLE s.mem (j.pl.vm + 384) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 384 8 (by simp [restWords, word]) (by decide)
+  have first := (ready.stretch (loop_stretch went.spent)).1
+  have fields := went.rest ready (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
   have enough : _ + w1.spare ≤ j.H.room t.mem := ready1.enough
@@ -86,9 +84,11 @@ theorem last_runs (N : StepNeeds j lib d) (T : TurnCode j lib e)
   have grown := T'.spent.grown.room
   have others := (ready1.turn_kept (advance_turn T'.spent)).2
   refine (halted.leaves (clean := clean) T C top ?_ canonical (by omega) fun heap one two =>
-    rules _ _ _ ready1.holds.engine program number
-      (fun x mem => (one x mem).trans (halted.kept.1 x mem))
-      fun x mem => (two x mem).trans (others x mem)).mono fun v L => ?_
+    rules heap (fun x mem =>
+      have mem1 := (went.inputs x).mpr (.inl mem)
+      ((one x (halted.kept.2.safe x mem1) (halted.kept.2.off x mem1)).trans
+        (halted.kept.1 x mem1)).trans (first x mem))
+      fun x mem => ((two x mem).trans (others x mem)).trans (fields x mem)).mono fun v L => ?_
   · have := T.deep
     have : j.need + 256 ≤ w1.a.depth := ready1.area.1
     omega

@@ -30,7 +30,8 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags} {fs : Word}
   {sp vm o wit data len cap x link : Word} {n : Nat}
 
-/-- The function initializes the object and stores it in the engine. -/
+/-- The function initializes the object with the saved budget and stores it in the
+engine. -/
 theorem openRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
     (ex : UserSpan p.executable verify btcdAMD64VerifyWitnessProgram.size)
     (safeNew : DisjointRead o 72 verify btcdAMD64VerifyWitnessProgram.size)
@@ -39,8 +40,10 @@ theorem openRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
     (off : readLE m btcdAMD64Barrier 4 = 0) (away : DisjointRead o 72 btcdAMD64Barrier 4)
     (apart : DisjointRead o 72 sp 424) (top : r 4 = sp) (reply : r 0 = o)
     (saved : readLE m (sp + 392) 8 = vm) :
-    CheckedArrives p ⟨verify + 2565, r, f, m, fs⟩ fun t => ∃ x,
-      t.pc = verify + 2635 ∧ Keeps t.regs r ∧ t.regs 9 = vm ∧ t.mem = opened m vm o x := by
+    CheckedArrives p ⟨verify + 2565, r, f, m, fs⟩ fun t =>
+      t.pc = verify + 2635 ∧ Keeps t.regs r ∧ t.regs 9 = vm ∧
+        t.mem = opened m vm o
+          (BitVec.zeroExtend 64 (BitVec.truncate 32 (readLE m (sp + 140) 4))) := by
   have kept {a y : Word} {n : Nat} (off : Nat) (fits : off + 4 ≤ 72) (m' : Memory) (v : Word)
       (gap : DisjointRead o 72 a n) (old : readLE m' a n = y) :
       readLE (storeLE 4 m' (o + BitVec.ofNat 64 off) v) a n = y :=
@@ -55,7 +58,9 @@ theorem openRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
   x86_block i1
   simp only [zeroAdd, reply, top]
   refine ⟨frame.field 140 4 (by decide), new.field 60 4 (by decide), ?_⟩
-  generalize BitVec.zeroExtend 64 (BitVec.truncate 32 (readLE _ _ 4)) = x
+  rw [show readLE (storeLE 4 m (o + 24#64) (-1#64)) (sp + 140) 4 = readLE m (sp + 140) 4 from
+    kept 24 (by decide) m (-1) (apart.field 140 4 (by decide)) rfl]
+  generalize BitVec.zeroExtend 64 (BitVec.truncate 32 (readLE m (sp + 140) 4)) = x
   have i2 := i1.afterStore 4 x (safeNew.storeField 60 4 (by decide))
   have quiet := kept 60 (by decide) _ x away (kept 24 (by decide) m (-1) away off)
   have again := kept 60 (by decide) _ x slot392 (kept 24 (by decide) m (-1) slot392 saved)
@@ -70,7 +75,7 @@ theorem openRun (mapped : Mapped verify btcdAMD64VerifyWitnessProgram m)
   refine ⟨frame.field 392 8 (by decide), ?_⟩
   x86_block i2 2635
   simp only [zeroAdd, reply]
-  exact ⟨write.field 424 8 (by decide), by dsimp only; decide, _, .refl, x,
+  exact ⟨write.field 424 8 (by decide), by dsimp only; decide, _, .refl,
     by change _ + _ = _; decide, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- The offset of a field in the last header. -/
@@ -80,7 +85,12 @@ private theorem row_at (some_ : 0 < n) (x y : Word) (back : x = -24 + y) :
   subst back
   rw [Nat.add_sub_cancel, word, word, BitVec.ofNat_add, BitVec.ofNat_mul]
   generalize BitVec.ofNat 64 j = z
-  bv_decide
+  -- The solver of `bv_decide` takes too long for the product by 24.
+  rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.shiftLeft_eq_mul_twoPow,
+    show BitVec.twoPow 64 1 = 2 by decide, show BitVec.twoPow 64 3 = 8 by decide,
+    show (0#64 : Word) = 0 from rfl, show BitVec.ofNat 64 1 = 1 from rfl,
+    show BitVec.ofNat 64 24 = 24 from rfl]
+  ring
 
 /-- The function subtracts one from the number of items. -/
 private theorem word_pred (some_ : 0 < n) : 0 + (word n + (0 + -1)) = word (n - 1) := by

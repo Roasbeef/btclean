@@ -139,8 +139,8 @@ theorem opcode_by {D : Nat}
     have given := given.after k
     refine (push_run (b.turn k) site code user make type makes image.opcodes deep.2
       enter.canonical items' (count'.trans count)
-      ⟨user.read given.untapped.1.1, given.untapped.2⟩
-      ⟨user.read given.flagsAt.1.1, given.flagsAt.2⟩ (by omega)).bind
+      (fun _ => ⟨user.read given.untapped.1.1, given.untapped.2⟩)
+      (fun _ => ⟨user.read given.flagsAt.1.1, given.flagsAt.2⟩) (by omega)).bind
       fun v ⟨run, v0, v3, c, count, pushed⟩ => ?_
     have ⟨back, effect⟩ := close c run
     refine .done ⟨back, ⟨v0, v3, count, pushed.before (b.turn k).effect.grown⟩,

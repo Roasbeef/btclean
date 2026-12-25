@@ -198,7 +198,7 @@ def stockedEntry (l : Fits body i input sig pk) (r : Room ledge items) :
 theorem stocked_above (few : items.flatten.length ≤ 2 ^ 40) :
     Above ledge items (Seen permissions (Lasting Relied old)) := fun x lo hi => by
   rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
-  exact ⟨show x.toNat < 2 ^ 47 by omega, relied_high lo⟩
+  exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, relied_high lo⟩
 
 /-- NewEngine finds the length of the witness. -/
 theorem stocked_length (l : Fits body i input sig pk) (r : Room ledge items) :
@@ -273,9 +273,14 @@ theorem stocked_arguments (l : Fits ctx.tx.body i input sig pk) (r : Room ledge 
   small := (stocked_few r).trans_lt (by decide)
   same := by rw [index, same, WitnessFixture.things_bytes]
   amount := value
+
+/-- NewEngine gets the cached hashes. -/
+theorem stocked_hashes (r : Room ledge items) (few : items.flatten.length ≤ 2 ^ 40) (ver : Nat) :
+    HashArguments permissions (Lasting Relied old)
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount) ctx ver where
   present := by
     change WitnessFixture.cache ledge ≠ 0
     decide
-  hashes := WitnessFixture.cached_hashes r (stocked_witness r) (stocked_above few)
+  hashes _ := WitnessFixture.cached_hashes r (stocked_witness r) (stocked_above few)
 
 end BtcLean.Impl.ISA.X86.Model

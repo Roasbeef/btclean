@@ -107,11 +107,12 @@ theorem EngineBase.later_runs
   obtain ⟨⟨text, read⟩, some'⟩ := h.native_text found
   have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
-      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) (headless vm J) heap 0
+        False)
     found ret arrival wide (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
     g.deep
     (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide
+    (h.witness_facts g.image more w False.elim ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
     (steady := fun _ _ _ _ h same => h.thin same)
   have starts : Unstarted flags ver program false := ⟨later, fun one size _ =>
@@ -153,16 +154,16 @@ theorem EngineBase.later_nested_runs
   have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
     (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) (headless vm J) heap
-        1) only found ret arrival wide
+        1 False) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide
+    (h.witness_facts g.image more w False.elim ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
     (steady := fun _ _ _ _ h same => h.thin same)
   obtain ⟨input, full⟩ := h.later_at (ra := ra) w ret arrival wide text read some'
   refine (execute_later_nested_accepts (base := base) (F := F) (need := need) (c := c)
     (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
-    (w := opening a r vm pair J spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    (w := opening a r vm pair J spare) g.runtime more.calls rfl rfl ?_
     g.more copy ordered selected spent left.symm right.symm only lock found
     later (h.witness active).1 active ⟨rfl, rfl⟩ h.area.2 (by
       have := g.more 24 (by decide)

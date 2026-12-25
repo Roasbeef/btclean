@@ -13,8 +13,8 @@ import BtcLean.Impl.ISA.X86.ModelStockedTaproot
   Checked claims:
   * For every spend with two good scripts that fits in the example, btcd accepts it if and only
     if the full Script check does. A witness program can have any version, and the caller can pass
-    a fetcher for spent outputs. For Taproot this covers the key path, and every script path whose
-    verdict does not depend on a run of the script. The witness has at most 1,000 items.
+    a fetcher for spent outputs. For Taproot this covers the key path and every tapscript that fits
+    in the example. The witness has at most 1,000 items.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -22,7 +22,7 @@ namespace BtcLean.Impl.ISA.X86.Model
 open BtcLean.Serialize
 open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.RV64.NewEngine (Loaded)
-open BtcLean.Impl.ISA.Spend (earlyVerdict versionOneScript)
+open BtcLean.Impl.ISA.Spend (earlyVerdict split_items versionOneScript)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.WitnessFixture (Room)
@@ -60,7 +60,7 @@ theorem spend_services (l : Fits body i input sig pk) (r : Room ledge items) :
 /-- In the example, btcd accepts a spend if and only if the full Script check does. The two
 scripts have at most 10,000 bytes and complete pushes. A witness program can have any version. The
 caller passes nil or a fetcher, and for a Taproot output it passes a fetcher that knows the spent
-outputs. The spend does not run a tapscript. -/
+outputs. A tapscript has at most 10,000 bytes, and its witness has at most 16,000,000 bytes. -/
 theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -73,7 +73,8 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
         given = some (coins.map Coin.output, coin.output.value.toBitVec) ∧
           ∀ control script inputs,
             (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs →
-              ∃ ok, earlyVerdict key control script = some ok) :
+              earlyVerdict key control script = none →
+                script.length ≤ 10000 ∧ (tx.inputWitness i).flatten.length ≤ 16000000) :
     Agrees permissions (Services.loopLibrary arena) Relied Fixed respond
       (stocked tx.body i input sig pk (tx.inputWitness i) given) (asking flags i pk
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) f old 0 0x400000 0xc000
@@ -90,24 +91,62 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
   refine h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => ⟨stocked_arguments l r small rfl rfl (UInt64.ofBitVec_toBitVec _),
       stocked_fetching l r (by decide) (by unfold levy; decide)⟩)
-    (fun key on nil size eq => ?_) (fun n few => (charged _).trans (by omega))
+    (fun _ ver _ => stocked_hashes r small ver) (fun key on nil size eq => ?_)
+    (fun n few => (charged _).trans (by omega))
     (fun more => absurd few' (Nat.not_le.mpr more)) ⟨.few few', .few few'⟩ nested_reserve
     ordered selected spent left right
   subst nil eq
-  obtain ⟨rfl, early⟩ := fetcher key on size rfl
+  obtain ⟨rfl, leaf⟩ := fetcher key on size rfl
   have coin' : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).spentOutputs[i]? =
       some coin.output := by simp [spent]
   have worth : (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec =
       coin.output.value.toBitVec := by simp [SpendContext.amount, spent]
-  refine ⟨_, _, _, _, _, _, _, message, 166, message,
-    stocked_fetches l r (by decide) (by unfold levy; decide), stocked_taproot l r, ?_,
-    (taproot_budget _).trans (by unfold message levy; decide)⟩
-  rw [worth]
-  refine stocked_given (ctx := ⟨coins.map Coin.output, i, tx⟩) l r (fun x mem => ?_) rfl coin'
-    right size early
-  have : x.length ≤ (tx.inputWitness i).flatten.length := by
+  have cheap : 170 * message ≤ 10546 * levy + 100000 := by decide
+  have item {x : List UInt8} (mem : x ∈ tx.inputWitness i) :
+      x.length ≤ (tx.inputWitness i).flatten.length := by
     rw [List.length_flatten]
     exact List.le_sum_of_mem (List.mem_map_of_mem mem)
-  omega
+  have fetches := fun cap hash => stocked_fetches (cap := cap) (hash := hash)
+    (one := (coins.map Coin.output, coin.output.value.toBitVec))
+    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
+    (flags := flags) l r (depth := 2720)
+    (room := 10000 * levy + (10546 * levy + 100000)) (f := f) (by decide) (by decide)
+  by_cases run : ∃ control script inputs,
+      (stripAnnex (tx.inputWitness i)).reverse = control :: script :: inputs ∧
+        earlyVerdict key control script = none
+  · obtain ⟨control, script, inputs, split, early⟩ := run
+    obtain ⟨short, light⟩ := leaf control script inputs split early
+    refine ⟨_, _, _, _, _, _, _, leafLimit, 166, leafLimit, fetches _ _, (stocked_leaf l r short
+      (annex := none)).1, ?_, fun control' script' inputs' split' _ => ?_,
+      (taproot_budget _ (by decide)).trans cheap⟩
+    · rw [worth]
+      refine stocked_given (ctx := ⟨coins.map Coin.output, i, tx⟩) l r (by decide)
+        (fun x mem => ?_) rfl coin' right size
+      have := item mem
+      have := Services.code_length x
+      unfold leafLimit
+      omega
+    · obtain ⟨rfl, rfl, rfl⟩ : control = control' ∧ script = script' ∧ inputs = inputs' := by
+        simpa using split.symm.trans split'
+      have less : inputs.length ≤ 1000 := by
+        have parts := congrArg List.length split
+        have := (split_items split).2.1
+        simp only [List.length_reverse, List.length_cons] at parts
+        omega
+      refine ⟨(stocked_leaf l r short).2, ?_, (leaf_budget short less).trans ?_⟩
+      · have := weight_small many
+        change witnessSerializedSize (tx.inputWitness i) + 50 < _
+        omega
+      · decide
+  · refine ⟨_, _, _, _, _, _, _, message, 166, message, fetches _ _, stocked_taproot l r, ?_,
+      fun control script inputs split early => absurd ⟨control, script, inputs, split, early⟩ run,
+      (taproot_budget _ le_rfl).trans cheap⟩
+    rw [worth]
+    refine stocked_given (ctx := ⟨coins.map Coin.output, i, tx⟩) l r (by decide)
+      (fun x mem => ?_) rfl coin' right size
+    have := item mem
+    have := Services.code_length x
+    unfold message
+    omega
 
 end BtcLean.Impl.ISA.X86.Model

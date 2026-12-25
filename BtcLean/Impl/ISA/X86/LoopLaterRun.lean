@@ -50,18 +50,19 @@ theorem later_leaves {ctx : Script.Context} {pk : List UInt8}
 program of a later version. The witness is arbitrary. -/
 theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (two : pl.count = 2) (tap : pl.tap = 0) (P : ProgramPrices p H flags ctx pl S base need f)
+    (two : pl.count = 2) (tap : pl.tap = 0)
+    (P : ProgramPrices p H flags ctx pl S base need f 0 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (none : (S 0).1 = [])
     (found : witnessProgram? (S 1).1 = some (n, program))
     (U : Unstarted flags n program false) (active : flags.witness = true)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (rich : laterBudget H ≤ w.spare)
     (A : LaterInput p pl.vm i prog program n wit count room w.I s.mem)
-    (h : Called ((programJob p H flags ctx pl S F (need + 248)).script S 1) w link s)
+    (h : Called ((programJob p H flags ctx pl S F (need + 248) 0 False).script S 1) w link s)
     (witness : List (List UInt8)) :
-    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248)) w link
+    Served p lib (Returned (programJob p H flags ctx pl S F (need + 248) 0 False) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
-  have facts : ProgramInputs p ctx pl S w.I s.mem :=
+  have facts : ProgramInputs p ctx pl S w.I s.mem 0 False :=
     ProgramInputs.whole h.ready.extra
   have user := facts.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
@@ -74,18 +75,19 @@ theorem execute_later_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib 
       exact Spend.parses_nil
     · exact later_parses found U.1
   obtain ⟨c, copy⟩ := copy_bound H
-  have N := program_turns (flags := flags) (ctx := ctx) (F := F) (mark := 0) r two tap deep parsed
-  have Q := program_needs (script := (S 1).1) (pl' := { pl with index := 1 }) r calls wires sums
-    user P more copy rfl (.inl ⟨rfl, two, rfl⟩)
+  have N := program_turns (hashed := False) (flags := flags) (ctx := ctx) (F := F) (mark := 0) r two
+    tap deep parsed
+  have Q := exit_needs (hashed := False) (mark := 0) (F := F) (script := (S 1).1)
+    (pl' := { pl with index := 1 }) r calls P more copy rfl (.inl ⟨rfl, two, rfl⟩)
   have first := h.ready
   have inside : w.pos < (S 1).1.length := by
     rw [fresh.2, shape]
     exact Nat.succ_pos _
   rw [none, propext (later_native_rule found U active)]
-  refine (execute_over (j := (programJob p H flags ctx pl S F (need + 248)).script S 1)
+  refine (execute_over (j := (programJob p H flags ctx pl S F (need + 248) 0 False).script S 1)
     (N.script 1).toTurnCode (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts]))
     N.version top h .none fun u round away => later_runs (nested := false)
-      (program_steps r wires sums user P more nofun rfl ?_ ⟨?_, ?_⟩) (N.script 1).toEndNeeds
+      (program_steps r wires sums user P more nofun nofun rfl ?_ ⟨?_, ?_⟩) (N.script 1).toEndNeeds
       Q.check Q.tools (by change 232 + f.stack ≤ need + 248 ∧ 440 + f.stack ≤ need + 248; omega)
       (A.steady first.holds.engine.read.1 (fun x mem => ⟨mem, away x (first.frame.off x mem)⟩)
         (area_still first.holds away (pl.vm + 384, 32) (.tail _ (.tail _ (.head _))))) U
@@ -108,7 +110,7 @@ theorem execute_later_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : T
     (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
     (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
     (two : pl.count = 2) (tap : pl.tap = 0)
-    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f)
+    (P : ProgramPrices p H flags ⟨coins.map Coin.output, k, tx⟩ pl S base need f 0 False)
     (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[k]? = some input) (spent : coins[k]? = some coin)
@@ -120,9 +122,9 @@ theorem execute_later_accepts {coins : List Coin} {tx : Tx} {k : Nat} {input : T
     (rich : laterBudget H ≤ w.spare)
     (A : LaterInput p pl.vm i prog program n wit count room w.I s.mem)
     (h : Called ((programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)).script S 1) w link s) :
+      (need + 248) 0 False).script S 1) w link s) :
     Served p lib (Returned (programJob p H flags ⟨coins.map Coin.output, k, tx⟩ pl S F
-      (need + 248)) w link (scriptCheck flags coins k tx = true) s) s := by
+      (need + 248) 0 False) w link (scriptCheck flags coins k tx = true) s) s := by
   rw [propext (scriptCheck_iff ordered selected spent left right)]
   exact execute_later_spend r calls wires sums two tap P more none found U active fresh top rich A h
     (tx.inputWitness k)

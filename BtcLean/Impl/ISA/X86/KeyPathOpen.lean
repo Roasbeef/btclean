@@ -24,7 +24,7 @@ open BtcLean.Impl.ISA.RV64.ScriptHash (Inner inner)
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (Wide written)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.X86.Taproot (BuildTools)
-open BtcLean.Impl.ISA.Taproot (read_kept)
+open BtcLean.Impl.ISA.Taproot (itemSizes_kept read_kept witnessBudget)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
@@ -35,9 +35,9 @@ abbrev touched (vm sp : Word) : List (Word × Nat) :=
   [(vm + 424#64, 8), (sp, 384), (sp + word 392, 32)]
 
 /-- The state after the stores to the new object. The inputs now include the
-engine and the object. -/
+engine and the object. The slice `data`, `len`, `room` is the annex if there is one. -/
 structure Filled (p : Permissions) (H : GoHeap) (sp g : Word) (d : Nat) (I : Word → Prop)
-    (vm o wit cap link : Word) (k : Nat) (m : Memory) (t : State) : Prop where
+    (vm o wit cap link data len room : Word) (n k : Nat) (m : Memory) (t : State) : Prop where
   /-- The function is before the count of the items. -/
   run : Runs (verify + 2757) sp g t
   /-- The engine, the number of items without the annex, and the table of items. -/
@@ -62,6 +62,8 @@ structure Filled (p : Permissions) (H : GoHeap) (sp g : Word) (d : Nat) (I : Wor
   slots : readLE t.mem (sp + 392) 8 = vm ∧ readLE t.mem (sp + 384) 8 = link
   /-- The saved slice of the witness. -/
   table : readLE t.mem (sp + 400) 8 = wit ∧ readLE t.mem (sp + 416) 8 = cap
+  /-- The contents of the object. -/
+  made : Made t.mem o (witnessBudget m wit n &&& 0xffffffff) data len room n k
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {post : State → Prop} {I : Word → Prop}
   {g sp link vm wit cap prog data len room : Word} {d depth e fee most n k : Nat} {s : State}
@@ -80,7 +82,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
     (rows : Span (fun x => p.readable x ∧ I x) wit (24 * n))
     (some' : 0 < n) (last : RV64.WitnessKeyPath.Kept p I s.mem vm wit n k data len room)
     (left : H.charge 72 ≤ H.room s.mem)
-    (next : ∀ t o, Filled p H sp g d I vm o wit cap link k s.mem t → Served p lib post t) :
+    (next : ∀ t o, Filled p H sp g d I vm o wit cap link data len room n k s.mem t →
+      Served p lib post t) :
     Served p lib post s := by
   have user := tools.parse.user
   obtain ⟨a0, a3, a1, a7⟩ := args
@@ -99,10 +102,11 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   refine .block (keyEnter user codeV start a0 a3 a1 a7) fun t ⟨ht, t0, t3, t1⟩ => ?_
   refine .block (keyRoute user codeV ht t0 own.read input program some_ version plain active)
     fun u ⟨hu, u3, u1⟩ => ?_
-  refine .block (keyItems codeV hu (u3.trans t3) (u1.trans t1) few) fun v ⟨hv, v3, v8, v1⟩ => ?_
+  refine .block (keyItems codeV hu (u3.trans t3) (u1.trans t1) few) fun v ⟨hv, v3, v8, v1, v2⟩ => ?_
   refine .block (from_pc hv.run.pc (lengthsLoop user (codeV.now hv.locals.frame) code.1
     (rows.mono fun _ h => h.1) few.2 n 0 v.regs v.flags v.fsBase (by omega)
-    (v3.trans (BitVec.add_zero _).symm) v8 v1)) fun w ⟨wpc, keep, wm⟩ => ?_
+    (v3.trans (BitVec.add_zero _).symm) v8 v1 (v2.trans (BitVec.add_zero _).symm)))
+    fun w ⟨wpc, keep, w2, wm⟩ => ?_
   have hw := hv.goto (hv.run.next wpc keep) wm
   refine .block (keyObject user codeV hw (of_decide_eq_true rfl) (by omega))
     fun x ⟨hx, x0⟩ => ?_
@@ -135,7 +139,12 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   have rows1 : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n) :=
     rows.mono fun _ h => ⟨h.1, .inl h.2⟩
   have slot (q : Nat × Nat × Word) (mem : q ∈ entered link vm wit (word n) cap) :=
-    hy.locals.holds q mem
+    hy.locals.holds q (.tail _ mem)
+  have saved : readLE y.mem (sp + 140) 4 = witnessBudget s.mem wit n &&& 0xffffffff := by
+    refine (hy.locals.holds _ (.head _)).trans ?_
+    rw [w2, witnessBudget, itemSizes_kept fun j lt => ?_]
+    exact hv.locals.frame.read (((rows.field (24 * j) 24 (by omega)).field 8 8 (by decide)).mono
+      fun _ h => .inl h.2)
   have last1 := last.move (m' := y.mem) (rows1.mono fun _ h => h.2) keep
   have ypc := hy.run.pc
   have quiet1 := (tools.carry (less := 8 + e) (fun _ => id) (fun x mem => wide x (.inl mem))
@@ -145,8 +154,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
   refine .block (from_pc ypc (fillRun (data := data) (len := len) (cap := room) user
     codeY quiet1 f1 own1 new1 apart hy.run.stack y0
     ⟨slot (392, 8, vm) (by simp [entered]), slot (400, 8, wit) (by simp [entered]),
-      slot (408, 8, word n) (by simp [entered])⟩ rows1 last1))
-    fun z ⟨zpc, zk, z9, z1, z13, ch, held⟩ => ?_
+      slot (408, 8, word n) (by simp [entered])⟩ zero saved rows1 last1))
+    fun z ⟨zpc, zk, z9, z1, z13, ch, held, made⟩ => ?_
   have e1 : GoEffect p writerAssert H sp (written vm o) 0 y.mem z.mem := by
     refine .changes ch fun y mine q mem => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -188,8 +197,8 @@ theorem contextRun (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
     ⟨lined, placed, apart⟩, held,
     ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp [entered])),
       (tail 384 (by decide)).trans (slot (384, 8, link) (by simp [entered]))⟩,
-    (tail 400 (by decide)).trans (slot (400, 8, wit) (by simp [entered])),
-    (tail 416 (by decide)).trans (slot (416, 8, cap) (by simp [entered]))⟩
+    ⟨(tail 400 (by decide)).trans (slot (400, 8, wit) (by simp [entered])),
+      (tail 416 (by decide)).trans (slot (416, 8, cap) (by simp [entered]))⟩, made⟩
   have := ch.byte (clearWide own1 new1 apart (one mem)) (Nat.lt_succ_self 0)
   exact (by simpa [word] using this : z.mem x = y.mem x).trans (wide x mem)
 

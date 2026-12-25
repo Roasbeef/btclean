@@ -47,6 +47,7 @@ theorem EngineBase.nested_runs
       ⟨coins.map Coin.output, i, tx⟩)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (hashes : HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ 0)
     (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
     (long : 1000 < items.length → LongSupplies p lib H fee.stack items.length c)
     (small : ∀ script stack, Starts program (sent items) script stack → stack.length ≤ 1000)
@@ -73,7 +74,7 @@ theorem EngineBase.nested_runs
         1) only found ret arrival wide
     (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
     (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
-    (h.witness_facts g.image more w ret arrival wide
+    (h.witness_facts g.image more w (fun _ => hashes) ret arrival wide
       ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
     (steady := fun _ _ _ _ h same => h.thin same)
   refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
@@ -97,6 +98,7 @@ theorem EngineCaller.nested_spends
       ⟨coins.map Coin.output, i, tx⟩)
     (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
     (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (hashes : HashArguments p I m r ⟨coins.map Coin.output, i, tx⟩ 0)
     (code : PushCode p live m old) (deep : RedeemStack p live respond m r f old fs)
     (arguments : FetchArguments m r old)
     (answers : PushRuntime p live respond old fs r f m (at_.script + 1) redeem.length)
@@ -118,7 +120,7 @@ theorem EngineCaller.nested_spends
     code arguments answers
   have marked : (flags.p2sh && isPayToScriptHash pk) = true := by rw [p2sh, lock]; rfl
   obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ (marked.symm ▸ ret)
-  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w copy long small rich ordered
-    selected spent left right only lock found active ret.done arrival (fun _ h => h) enough⟩
+  exact ⟨vm, pair, main, alt, s, cap, ret, h.nested_runs g more w hashes copy long small rich
+    ordered selected spent left right only lock found active ret.done arrival (fun _ h => h) enough⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine

@@ -84,7 +84,7 @@ theorem area_held (small : depth ≤ 2 ^ 40) :
     omega
   · change ((area old depth).sp - word depth).toNat ≤ _ at lo
     change _ < ((area old depth).sp - word depth).toNat + (depth + 48) at hi
-    change x.toNat < 2 ^ 47
+    change 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
     omega
   have := records mine
   change depth + 48 ≤ (x - ((area old depth).sp - word depth)).toNat

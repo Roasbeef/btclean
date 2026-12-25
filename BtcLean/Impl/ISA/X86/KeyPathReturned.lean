@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.KeyPathCaller
 import BtcLean.Impl.ISA.X86.KeyPathOpened
-import BtcLean.Impl.ISA.X86.TapPathReturned
+import BtcLean.Impl.ISA.X86.SignReturned
 
 /-!
   # The engine that NewEngine returns for a key spend on x86-64
@@ -14,12 +14,11 @@ namespace BtcLean.Impl.ISA.X86.WitnessKeyPath
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop (taken)
 open BtcLean.Impl.ISA.X86.NewEngine
-open BtcLean.Impl.ISA.X86.WitnessTap (TapOpened cell_eq fetched_done withCell)
+open BtcLean.Impl.ISA.X86.WitnessTap (TapOpened withCell)
 open BtcLean.Script (SpendContext)
 
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
@@ -40,35 +39,7 @@ theorem KeyCaller.given
     (same : ∀ x, I x → taken vm pair (withCell r q I) x ∧ s.mem x = m x) :
     KeyGiven p vm ctx (r 0 + 2) wit key sig items wcap most (taken vm pair (withCell r q I))
       s.mem := by
-  obtain ⟨done, entry, table, even⟩ := fetched_done ret
-  have seen : ∀ x, Seen p I x → Seen p (taken vm pair (withCell r q I)) x ∧ s.mem x = m x :=
-    fun x mem => ⟨⟨mem.1, (same x mem.2).1⟩, (same x mem.2).2⟩
-  have index := h.body.2
-  have small : ctx.index < 2 ^ 60 := by
-    have one := h.look.inside
-    have two := h.look.few
-    have three := at_.valid
-    have four := at_.fits
-    rw [at_.index, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at one
-    omega
-  have inside : ctx.index < n.toNat := by
-    have one := h.look.inside
-    rwa [at_.index, index, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at one
-  have place : cell r q = q + word (8 * ctx.index) :=
-    cell_eq (at_.index.trans (congrArg word index))
-  have outs := done.outputs
-  obtain ⟨o, own, prev⟩ := h.output
-  refine key_given (cap := r 1 + -2) (count := n) (prevs := q) (at_ := out) (out := o) opened.spend
-    opened.input opened.names h.program opened.large h.shape h.present.2 h.lengths.1 h.lengths.2
-    ?_ ?_ ⟨outs.1, outs.2.1⟩ ⟨inside, h.look.few.trans (by decide)⟩ even ?_ (place ▸ entry)
-    (prev.kept seen) (index ▸ own)
-  · rw [done.cached.1]
-    exact h.cached.kept seen
-  · rw [h.spent, opened.spend.body, Spend.TxRead.body_inputs, BitVec.add_assoc]
-    rfl
-  · rw [← place]
-    have part := table.field (8 * ctx.index) 8 (by omega)
-    exact ⟨place ▸ part.1, fun j lt => ⟨place ▸ part.2 j lt, .inl (.inr (hits_offset
-      (i := j) lt))⟩⟩
+  exact key_given (cap := r 1 + -2) opened.spend opened.input opened.names h.program opened.large
+    h.shape h.present.2 h.length h.annex (h.args ret opened same)
 
 end BtcLean.Impl.ISA.X86.WitnessKeyPath

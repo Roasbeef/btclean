@@ -64,9 +64,9 @@ theorem stocked_look (l : Fits body i input sig pk) (r : Room ledge items) :
   point :=
     have low : Low 0x4000 36 := .inl (by decide)
     ⟨low.read, low_relied low, low.apart (by decide) (by decide)⟩
-  slot := ⟨⟨interval (by decide) fun x _ hi =>
+  slot := ⟨⟨interval (by decide) fun x lo hi =>
       have user : x.toNat < 2 ^ 47 := hi.trans (by decide)
-      ⟨user, user⟩,
+      ⟨user, Nat.le_trans (by decide) lo, user⟩,
     interval (by decide) fun x lo hi => .inr (Nat.le_trans (by decide) lo),
     apart (by decide) (by decide) (.inl (by decide)),
     KeyFixture.method_at (coined_installed r)⟩, by decide⟩
