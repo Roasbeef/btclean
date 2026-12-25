@@ -81,12 +81,12 @@ theorem PushReady.keyCheckSig
   have size := lock.size
   obtain ⟨tail, rfl, parsed⟩ := id lock.read
   obtain ⟨-, valid, call, next, _, x, trace, -, last, after⟩ :=
-    ready.pushData h env images image ctx code free clear outside (by omega) (by omega)
+    ready.pushData (.of h) env images image ctx code free clear outside (by omega) (by omega)
       (by simpa using parsed) lock.kind lock.2.2.2
   have engine := (returnedFrame h).engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
   have space : PushSpace p (child old) vm main (r 0) (key.opcode :: tail).length d 1003 :=
-    { PushSpace.ofReturned h env image ctx outside with room := by omega }
+    { PushSpace.ofReturned (.of h) env image ctx outside with room := by omega }
   obtain ⟨addr, _, _, _, thread, tls, _⟩ := id ready.entry
   rw [← thread] at access
   obtain ⟨-, w, steps, mem, control, again, same⟩ :=
@@ -98,7 +98,7 @@ theorem PushReady.keyCheckSig
     have := next.suffix
     rw [Nat.zero_add, List.drop_eq_getElem_cons inside] at this
     exact (List.cons.inj this).1
-  obtain ⟨-, v, path⟩ := again.checkSig (count := 0) h env images image ctx code free clear
+  obtain ⟨-, v, path⟩ := again.checkSig (count := 0) (.of h) env images image ctx code free clear
     outside (by omega) (by decide) depth deep first
   have array := h.2.2.2.2.2.2.2.2.2.2.2.1.apart (returnedFrame h).array.protectedSpan
   have moved := (locked.pushed (after.done.frame next (by omega)) clear headers space.away

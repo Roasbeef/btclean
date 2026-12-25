@@ -67,7 +67,7 @@ theorem PushStage.appendThrough
   rw [← thread] at access
   have depth : prior.length + 1 ≤ 1000 := by simpa using room
   have space : PushSpace p (child old) vm main data bytes.length prior.length 1003 :=
-    { PushSpace.ofReturned h env image ctx outside with room := by omega }
+    { PushSpace.ofReturned (.of h) env image ctx outside with room := by omega }
   have full := (Spend.parses_cons op tail).mpr ⟨_, _, read, valid⟩
   obtain ⟨pc, start, run, again, ready, same⟩ :=
     post.done.nextStepWith path access space engine

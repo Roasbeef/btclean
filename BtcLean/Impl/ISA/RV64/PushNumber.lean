@@ -195,7 +195,7 @@ theorem pushInt (code : PushCode G lib) (c : Calls G d btcdRV64PushIntBase s) (d
   refine .block (askBuffer (code.text.now b0.stage.frame) code.text.1 sp0 write' align)
     fun ⟨_, r1, m1⟩ ⟨pc1, link1, sp1, g1, type1, len1, cap1, mem1⟩ => ?_
   dsimp only at pc1 link1 sp1 g1 type1 len1 cap1 mem1
-  rw [arg0, arg, magnitude_word small] at mem1
+  rw [arg0, arg, Spend.magnitude_word small] at mem1
   subst pc1
   let frame1 : Segwit.Fields := [(136, 8, BitVec.ofInt 64 n), (104, 8, BitVec.ofNat 64 n.natAbs)]
   have b1 : Body G f 0 120 16 (home G) m 0 [(0, r 1), (128, r 10), (136, BitVec.ofInt 64 n),

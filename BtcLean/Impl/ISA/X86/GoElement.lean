@@ -25,6 +25,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 inductive GoElement where
   /-- One byte of a script. -/
   | byte
+  /-- A slice of bytes. -/
+  | bytes
   /-- A pointer to a transaction input. -/
   | inputPointer
   /-- A pointer to a transaction output. -/
@@ -43,6 +45,7 @@ namespace GoElement
 /-- The linked descriptor. -/
 def base : GoElement → Word
   | byte => btcdAMD64ByteTypeBase
+  | bytes => btcdAMD64ByteSliceTypeBase
   | inputPointer => btcdAMD64TxInPointerTypeBase
   | outputPointer => btcdAMD64TxOutPointerTypeBase
   | input => btcdAMD64TxInTypeBase
@@ -53,6 +56,7 @@ def base : GoElement → Word
 /-- The bytes of the descriptor. -/
 def image : GoElement → Array (BitVec 8)
   | byte => btcdAMD64ByteType
+  | bytes => btcdAMD64ByteSliceType
   | inputPointer => btcdAMD64TxInPointerType
   | outputPointer => btcdAMD64TxOutPointerType
   | input => btcdAMD64TxInType
@@ -63,6 +67,7 @@ def image : GoElement → Array (BitVec 8)
 /-- The size of one element. -/
 def width : GoElement → Nat
   | byte => 1
+  | bytes => 24
   | inputPointer => 8
   | outputPointer => 8
   | input => 96
