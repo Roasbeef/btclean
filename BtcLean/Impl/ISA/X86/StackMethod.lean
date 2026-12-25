@@ -42,6 +42,16 @@ theorem count_down (k : Nat) :
   simp only [BitVec.ofNat_add]
   bv_decide
 
+/-- The length after a push. -/
+theorem next_count (n : Nat) : word n + 1 = word (n + 1) := (BitVec.ofNat_add n 1).symm
+
+/-- The array has a free slot, so a push does not ask for a larger array. -/
+theorem fits_array {n slots : Nat} (free : n < slots) (small : slots < 2 ^ 31) :
+    (!decide ((word slots).toNat < (word (n + 1)).toNat)) = true := by
+  rw [Bool.not_eq_true', decide_eq_false_iff_not, word, word, BitVec.toNat_ofNat,
+    BitVec.toNat_ofNat]
+  omega
+
 /-- A method at its return. It has `n` bytes of argument slots. -/
 def MethodOutcome (p : Permissions) (H : GoHeap) (sp stk main : Word) (slots n : Nat) (m : Memory)
     (t : State) : Option (List Item) → Prop
@@ -65,6 +75,13 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {rs : List 
   {sp g stk main base ret : Word} {depth d slots cost n : Nat} {I : Word → Prop}
   {start first m : Memory} {l : Fields} {xs : List Item} {code : Array (BitVec 8)}
   {r : Option (List Item)} {s u : State} {post : State → Prop}
+
+/-- The routine can load the header of the stack object. -/
+theorem StackStage.loads
+    (b : StackStage p H L rs sp g depth I start first stk main slots l cost xs m)
+    (user : Canonical p) : UserSpan p.readable (stk + 16) 8 ∧ UserSpan p.readable (stk + 8) 8 ∧
+      UserSpan p.readable stk 8 :=
+  ⟨user.read b.owned.fixed.2.1, user.read b.owned.count.read, user.read b.owned.fixed.1.1⟩
 
 /-- A proof about the frame of a method gives the contract of the method. -/
 theorem method_run (e : GoEnter p H depth (8 + L.args) base code I start s)

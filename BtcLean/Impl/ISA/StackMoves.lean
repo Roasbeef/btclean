@@ -68,6 +68,17 @@ theorem nip_none (out : i < 0 ∨ (xs.length : Int) ≤ i) : nip i xs = none := 
   · rfl
   rw [List.getElem?_eq_none (by omega), Option.map_none]
 
+/-- A removal leaves one item less. -/
+theorem nip_length {x : α} {ys : List α} (eq : nip i xs = some (x, ys)) :
+    xs.length = ys.length + 1 := by
+  by_cases out : i < 0 ∨ (xs.length : Int) ≤ i
+  · rw [nip_none out] at eq
+    cases eq
+  obtain ⟨hi, y, lo, rfl, -, one⟩ := nip_split (i := i) (xs := xs) (by omega) (by omega)
+  obtain ⟨-, rfl⟩ : y = x ∧ hi ++ lo = ys := by simpa [one] using eq
+  simp only [List.length_append, List.length_cons]
+  omega
+
 /-- The methods do not look at the items. -/
 theorem nip_map (f : α → β) (i : Int) (xs : List α) :
     nip i (xs.map f) = (nip i xs).map fun r => (f r.1, r.2.map f) := by
