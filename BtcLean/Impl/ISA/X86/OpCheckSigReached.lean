@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Spend (checkSigAnswer)
-open BtcLean.Impl.ISA.Spend.TxRead (body)
+open BtcLean.Impl.ISA.Spend.TxRead (Spans SameHeader body)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word sliceBase sliceCapacity)
 open BtcLean.Impl.ISA.X86.Execute
@@ -53,6 +53,30 @@ theorem entry_top : dupBase (child old) + 128 = child old - 72 := by
   rw [dupBase, BitVec.add_assoc, BitVec.sub_eq_add_neg]
   rfl
 
+/-- At this call, the locking script is still the active one. -/
+private theorem call_active
+    (call : KeyCall p live m old fs vm pair main ra script sigCap r bytes pk pos d sig key s.mem w
+      v) : PushContext v.mem vm 1 := by
+  obtain ⟨⟨u, w', -, -, counted, -, entry⟩, -⟩ := call
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := counted.context
+  exact ⟨(entry.engine 152 8 (by decide)).trans h1, (entry.engine 136 8 (by decide)).trans h2, h3,
+    (entry.engine 328 8 (by decide)).trans h4, (entry.engine 424 8 (by decide)).trans h5,
+    (entry.engine 360 8 (by decide)).trans h6, (entry.engine 312 1 (by decide)).trans h7⟩
+
+/-- At this call, the engine holds the transaction that NewEngine got. -/
+theorem call_body
+    (call : KeyCall p live m old fs vm pair main ra script sigCap r bytes pk pos d sig key s.mem w
+      v)
+    (success : Success p live old fs vm pair m r script len sigCap main alt s)
+    (spans : Spans (Fixed p live old) m (r 7)) : body v.mem (vm + 8) = body m (r 7) := by
+  have active := call_active call
+  obtain ⟨⟨u, w', -, -, counted, -, entry⟩, -, -, locked⟩ := call
+  have byte (x : Word) (fixed : Fixed p live old x) : v.mem x = m x := fixed.2.byte entry.kept
+  have moved : SameHeader v.mem (r 7) (vm + 8) := fun k => by
+    refine ((locked.opened success active).tx k).trans (Spans.keep byte ?_).symm
+    exact spans.header.field (8 * k.val) 8 (by have := k.isLt; omega)
+  exact moved.body.trans (spans.body byte)
+
 /-- When the engine calls OP_CHECKSIG of a key script, every run returns to the
 dispatcher with the answer of the Script rule. -/
 theorem engine_served
@@ -70,9 +94,12 @@ theorem engine_served
     Served p lib (fun t =>
       CheckSigReturned p live old fs vm main (r 14) d flags sig.data
         (checkSigAnswer flags ctx .base pk sig.data key.data) v.mem t ∧
+      Returned p H vm main d flags sig.data (checkSigAnswer flags ctx .base pk sig.data key.data)
+        v t ∧
       GoEffect p writerAssert H (child old - 72) (late old vm main d)
         (opcodeCost H fee shaFee checkFee askFee (operands r vm script sigCap pos sig key)
           (cursor pair r) pk sig.data v.mem) v.mem t.mem) v := by
+  have active := call_active call
   obtain ⟨⟨u, w', -, -, counted, -, entry⟩, keyItem, sigItem, locked⟩ := call
   have user := image.user
   have around := ready.around
@@ -84,11 +111,6 @@ theorem engine_served
   have readMain : Span p.readable main (24 * 1003) := items.1.2.1.mono fun _ h => h.2
   have top : v.regs 4 = child old - 72 := entry.top.trans entry_top
   have thread : v.regs 14 = r 14 := entry.thread.1
-  have active : PushContext v.mem vm 1 := by
-    obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := counted.context
-    exact ⟨(entry.engine 152 8 (by decide)).trans h1, (entry.engine 136 8 (by decide)).trans h2, h3,
-      (entry.engine 328 8 (by decide)).trans h4, (entry.engine 424 8 (by decide)).trans h5,
-      (entry.engine 360 8 (by decide)).trans h6, (entry.engine 312 1 (by decide)).trans h7⟩
   have header : SliceAt v.mem (vm + 288) main (word (d + 2)) (word 1003) := by
     have h := counted.header
     simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
@@ -161,6 +183,6 @@ theorem engine_served
   have result := returned_done user around place.held objects (by omega) top
     (entry.link.trans rfl) header (segment.trans entry.thread.2) back done effect
   rw [thread] at result
-  exact ⟨result, effect⟩
+  exact ⟨result, done, effect⟩
 
 end BtcLean.Impl.ISA.X86.OpCheckSig

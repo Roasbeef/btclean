@@ -39,6 +39,8 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
   else if type = btcdAMD64ParsedSigTypeBase then 32
+  else if type = btcdAMD64EngineTypeBase then 440
+  else if type = btcdAMD64ScriptPairTypeBase then 48
   else 24
 
 /-- The width of each element type. -/
@@ -56,6 +58,12 @@ def ret (s : State) (first second third : Word) (m : Memory) : State :=
 /-- A Go Boolean in a register. -/
 def bit (b : Bool) : Word := if b then 1 else 0
 
+/-- The number of bytes that the allocator leaves free below a new box. The box
+must miss the 296 bytes from the stack pointer `sp`. This is only a restriction
+if the stack pointer lies inside the arena. -/
+def skip (top sp : Word) : Nat :=
+  if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
+
 /-- The reply to a call. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
@@ -67,7 +75,10 @@ def next (A : GoBump writerAssert) (s : State) : State :=
   else if s.pc = btcdAMD64MakeSliceBase then
     new (width (s.regs 0) * (s.regs 1).toNat) fun _ => 0
   else if s.pc = btcdAMD64NewObjectBase then new (object (s.regs 0)) fun _ => 0
-  else if s.pc = btcdAMD64ConvTBase then new 24 fun i => m (s.regs 3 + word i)
+  else if s.pc = btcdAMD64ConvTBase then
+    let free := skip (A.top m) (s.regs 4)
+    ret s (A.top m + word free) 0 0
+      (A.take m (free + 24) fun i => m (s.regs 3 + word (i - free)))
   else if s.pc = btcdAMD64ShaWriteBase then
     ret s (s.regs 1) 0 0 (ShaStream.write m (s.regs 0) (s.regs 3) (s.regs 1))
   else if s.pc = btcdAMD64ShaSumBase then
