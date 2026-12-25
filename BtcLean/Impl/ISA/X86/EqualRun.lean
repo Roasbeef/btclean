@@ -139,8 +139,8 @@ theorem equal_run (enter : GoEnter p H depth 48 here btcdAMD64OpcodeEqual I star
       have shortX := ax.2.2.1
       have shortY := ay.2.2.1
       by_cases even : y.bytes.length = x.bytes.length
-      · refine .block (PayToHash.Equal.compare next'.stage.kept code user (by omega) run' popped'.ptr
-          (even ▸ popped'.size) popped'.fine.1) fun u ⟨at3, r0, r3, r1⟩ => ?_
+      · refine .block (PayToHash.Equal.compare next'.stage.kept code user (by omega) run'
+          popped'.ptr (even ▸ popped'.size) popped'.fine.1) fun u ⟨at3, r0, r3, r1⟩ => ?_
         refine next'.stage.kept.compare needs.compares at3 needs.equal needs.body (by omega)
           (by decide) r0 r3 r1 (by omega) even (source ax).1 (source ay).1 (source ax).2
           (source ay).2 fun v run answer k => ?_
@@ -150,8 +150,8 @@ theorem equal_run (enter : GoEnter p H depth 48 here btcdAMD64OpcodeEqual I star
           rfl
         rw [ite_eq_right same, ite_eq_right fun eq => same eq.symm]
         rfl
-      refine .block (PayToHash.Equal.differ next'.stage.kept code user run' popped'.size popped'.fine.1
-        fun eq => even ?_) fun v ⟨run, answer, same⟩ => ?_
+      refine .block (PayToHash.Equal.differ next'.stage.kept code user run' popped'.size
+        popped'.fine.1 fun eq => even ?_) fun v ⟨run, answer, same⟩ => ?_
       · exact (StackWords.word_inj (by omega) (by omega)).mp eq
       rw [← same] at next'
       exact finish run (answer.trans (ite_eq_right fun eq => even (congrArg _ eq)).symm) next'

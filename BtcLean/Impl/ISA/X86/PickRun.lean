@@ -72,8 +72,8 @@ theorem pick_runs (deep : 328 + d ≤ j.need ∧ 392 ≤ j.need) (fee : 2 * j.H.
     refine .block (Pick.reads next text user run r2 r8 index)
       fun u ⟨mem, run, r2, ptr, len, cap⟩ => ?_
     rw [← mem] at next
-    refine .block (Pick.pushes next text user needs.slices.quiet o.enter.canonical run r2 ptr len cap
-      (by rw [List.length_cons] at few; omega)) fun v ⟨run, nil, last⟩ => .done ?_
+    refine .block (Pick.pushes next text user needs.slices.quiet o.enter.canonical run r2 ptr len
+      cap (by rw [List.length_cons] at few; omega)) fun v ⟨run, nil, last⟩ => .done ?_
     have ⟨back, spent⟩ := close last.stage run
     refine ⟨back, spent.spent.wider (fun _ mem => mem) (by omega), ?_⟩
     rw [picked_cons number, nip]

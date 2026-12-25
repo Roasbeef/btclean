@@ -120,7 +120,8 @@ theorem finds
   have e8 : vm + 288 + 8 = vm + 296 := by bv_decide
   rw [e8] at load8 count
   have len : (word xs.length).truncate 32 = BitVec.ofNat 32 xs.length := by simp [word]
-  go_step text 103 179 run [w160, count, value, narrow, len, count_int (show xs.length < 2 ^ 31 by omega)]
+  go_step text 103 179 run [w160, count, value, narrow, len,
+    count_int (show xs.length < 2 ^ 31 by omega)]
   refine ⟨h.get user 160 8 (by decide), load8, ?_⟩
   by_cases short : (xs.length : Int) ≤ n
   · rw [ite_eq_right (by simpa using short)]
@@ -157,7 +158,8 @@ theorem reads
   have inside := (b.owned.slot (d := lo.length) (by omega)).read
   exact ⟨(b.loads user).2.2, user.read (inside.field 0 8 (by decide)),
     user.read (inside.field 8 8 (by decide)), user.read (inside.field 16 8 (by decide)),
-    by dsimp only; decide, _, .refl, rfl, ⟨rfl, run.stack, run.thread, run.low, run.high⟩, r2, item.1,
+    by dsimp only; decide, _, .refl, rfl,
+    ⟨rfl, run.stack, run.thread, run.low, run.high⟩, r2, item.1,
     item.2.1, item.2.2⟩
 
 /-- The function pushes the copy and returns nil. -/

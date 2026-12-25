@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.ScriptStackBody
 import BtcLean.Impl.ISA.RV64.MethodCopy
-import BtcLean.Impl.ISA.RV64.MethodStack
+import BtcLean.Impl.ISA.RV64.MethodPushing
 
 /-!
   # A stack method that removes an item on RV64

@@ -26,10 +26,12 @@ variable {p : Permissions} {H : GoHeap} {L : Layout} {sp g stk main stk' main' :
 
 /-- The routine goes on with the second stack. Its changes count from here. -/
 theorem StackStage.other
-    (b : StackStage p H L (ranges stk main slots) sp g depth I start first stk main slots l cost xs m)
+    (b : StackStage p H L (ranges stk main slots) sp g depth I start first stk main slots l cost xs
+      m)
     (owned : Owned p H ⟨sp, depth, L.top⟩ I stk' main' slots' first)
     (holds : Holds first stk' main' slots' ys) (apart : Beside stk main slots stk' main' slots') :
-    StackStage p H L (ranges stk' main' slots') sp g depth I start m stk' main' slots' l 0 ys m where
+    StackStage p H L (ranges stk' main' slots') sp g depth I start m stk' main' slots' l 0 ys
+      m where
   stage := ⟨b.stage.kept, .refl⟩
   owned := owned.after b.stage.effect.grown
   holds := holds.beside owned apart b.stage.effect.spent (b.stage.kept.clear owned.source)
@@ -38,7 +40,8 @@ theorem StackStage.other
 
 /-- The routine knows both stacks after its changes of the second one. -/
 theorem StackStage.both
-    (b : StackStage p H L (ranges stk main slots) sp g depth I start first stk main slots l cost xs m)
+    (b : StackStage p H L (ranges stk main slots) sp g depth I start first stk main slots l cost xs
+      m)
     (c : StackStage p H L (ranges stk' main' slots') sp g depth I start m stk' main' slots' l' more
       zs heap) (apart : Beside stk' main' slots' stk main slots) :
     Stage p H L (ranges stk main slots ++ ranges stk' main' slots') sp g depth I start first l'
