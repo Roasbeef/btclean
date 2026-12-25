@@ -10,10 +10,10 @@ import BtcLean.Impl.ISA.StackImages
 
   The signature hashes ask runtime.newobject for a SHA-256 digest, for
   byte arrays of four sizes, for a buffer and for the options of the BIP341
-  hash. The Taproot verifier asks for its own record and for the closure that
-  holds an annex. opcodeCheckMultiSig asks for a record of each signature. The
-  contract covers all ten types. The new object is zero, and no byte of it was
-  in use before.
+  hash. The Taproot verifiers ask for their own record and for the closures that
+  hold an annex or the BIP342 extension. opcodeCheckMultiSig asks for a record of
+  each signature. The contract covers all these types. The new object is zero, and
+  no byte of it was in use before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -37,6 +37,8 @@ inductive GoType where
   | buffer
   /-- The closure that holds an annex. -/
   | annex
+  /-- The closure that holds the BIP342 extension. -/
+  | version
   /-- The verifier of a Taproot signature. -/
   | verifier
   /-- An array of 32 bytes. -/
@@ -58,6 +60,7 @@ def base : GoType → Word
   | options => btcdAMD64TaprootOptionsTypeBase
   | buffer => btcdAMD64BufferTypeBase
   | annex => btcdAMD64AnnexClosureTypeBase
+  | version => btcdAMD64VersionClosureTypeBase
   | verifier => btcdAMD64TaprootVerifierTypeBase
   | hash => btcdAMD64SingleTypeBase
   | eight => btcdAMD64Bytes8TypeBase
@@ -71,6 +74,7 @@ def image : GoType → Array (BitVec 8)
   | options => btcdAMD64TaprootOptionsType
   | buffer => btcdAMD64BufferType
   | annex => btcdAMD64AnnexClosureType
+  | version => btcdAMD64VersionClosureType
   | verifier => btcdAMD64TaprootVerifierType
   | hash => btcdAMD64SingleType
   | eight => btcdAMD64Bytes8Type
@@ -84,6 +88,7 @@ def size : GoType → Nat
   | options => 64
   | buffer => 40
   | annex => 32
+  | version => 40
   | verifier => 160
   | hash => 32
   | eight => 8

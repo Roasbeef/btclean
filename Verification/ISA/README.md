@@ -3000,6 +3000,9 @@ heap with `runtime.moveSliceNoScan`. The module also binds
 `fetchInputPrevOut`, the lookup of the spent output in the constructor.
 Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
 
+[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
+`opcodeCheckSigAdd` on both btcd targets.
+
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
 occupies 430 bytes at 0x2d5cd8 and the x86-64 body occupies 532
@@ -3066,10 +3069,18 @@ at the Schnorr boundary in both btcd executables. It also binds the
 buffer methods, HashB, type descriptors, tag and static errors that the BIP341
 sighash uses. For the script path it binds the parser of the control block, the
 byte and interface comparisons, the tags of the three tree hashes and the two
-static errors of the key tweak. The Core functions
-for this path are not pinned yet. These bytes identify call targets.
+static errors of the key tweak. These bytes identify call targets.
 They make no claim about a digest or a signature verdict.
 Replay with `lake build BtcLean.Impl.ISA.TaprootImages`.
+
+[CoreTaprootImages](../../BtcLean/Impl/ISA/CoreTaprootImages.lean) binds
+`SignatureHashSchnorr`, `CheckSchnorrSignature`, `VerifySchnorrSignature`,
+the `XOnlyPubKey` methods and the leaf, branch and root hashes in both
+Core executables. It also binds the three libsecp256k1 entry points that
+these functions call. The four tagged hashers live in BSS, so the module
+records only their addresses. A proof must assume or derive the state
+that the static constructors leave there.
+Replay with `lake build BtcLean.Impl.ISA.CoreTaprootImages`.
 
 [LegacyCheckImages](../../BtcLean/Impl/ISA/LegacyCheckImages.lean)
 binds `verifySigCheck` and `scriptcrypto.ECDSAVerify` in both btcd

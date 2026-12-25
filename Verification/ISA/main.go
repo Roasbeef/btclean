@@ -231,6 +231,41 @@ var programSymbols = []image{
 	{"runtime.moveSliceNoScan", "MoveSliceNoScan"},
 }
 
+// OP_CHECKSIGADD counts the valid signatures of a tapscript.
+var sigAddSymbols = []image{
+	{script + "opcodeCheckSigAdd", "OpcodeCheckSigAdd"},
+}
+
+// Core reaches the BIP341 signature hash through CheckSchnorrSignature and
+// the leaf commitment through CheckTapTweak. The last three functions belong
+// to libsecp256k1.
+const coreCheckerStem = "_ZNK34GenericTransactionSignatureCheckerI12CTransactionE"
+
+var coreTaprootSymbols = []image{
+	{"_Z20SignatureHashSchnorrI12CTransactionEbR7uint256R19ScriptExecutionDataRKT_jh10SigVersionRK26PrecomputedTransactionData19MissingDataBehavior", "SignatureHashSchnorr"},
+	{coreCheckerStem + "21CheckSchnorrSignatureE4SpanIKhES4_10SigVersionR19ScriptExecutionDataP13ScriptError_t", "CheckSchnorrSignature"},
+	{coreCheckerStem + "22VerifySchnorrSignatureE4SpanIKhERK11XOnlyPubKeyRK7uint256", "VerifySchnorrSignature"},
+	{"_ZN11XOnlyPubKeyC1E4SpanIKhE", "XOnlyPubKeyCtor"},
+	{"_ZNK11XOnlyPubKey13VerifySchnorrERK7uint2564SpanIKhE", "XOnlyVerifySchnorr"},
+	{"_ZNK11XOnlyPubKey13CheckTapTweakERKS_RK7uint256b", "XOnlyCheckTapTweak"},
+	{"_ZNK11XOnlyPubKey19ComputeTapTweakHashEPK7uint256", "ComputeTapTweakHash"},
+	{"_Z18ComputeTapleafHashh4SpanIKhE", "ComputeTapleafHash"},
+	{"_Z20ComputeTapbranchHash4SpanIKhES1_", "ComputeTapbranchHash"},
+	{"_Z24ComputeTaprootMerkleRoot4SpanIKhERK7uint256", "ComputeTaprootMerkleRoot"},
+	{"secp256k1_xonly_pubkey_parse", "SecpXOnlyParse"},
+	{"secp256k1_schnorrsig_verify", "SecpSchnorrVerify"},
+	{"secp256k1_xonly_pubkey_tweak_add_check", "SecpXOnlyTweakCheck"},
+}
+
+// Each tagged hash starts from a copy of a HashWriter in BSS. A static
+// constructor fills it with the state after the two tag digests.
+var coreHashers = []image{
+	{"HASHER_TAPSIGHASH", "HasherTapSighash"},
+	{"HASHER_TAPLEAF", "HasherTapLeaf"},
+	{"HASHER_TAPBRANCH", "HasherTapBranch"},
+	{"_ZL15HASHER_TAPTWEAK", "HasherTapTweak"},
+}
+
 // lookup returns the Lean suffix for a symbol in one of the tables above.
 func lookup(table []image, symbol string) (string, bool) {
 	for _, entry := range table {
@@ -584,6 +619,9 @@ func extract(f *elf.File, raw []byte, s elf.Symbol) ([]byte, error) {
 	case "runtime.writeBarrier":
 		zeroSize = 16
 	}
+	if _, ok := lookup(coreHashers, s.Name); ok {
+		zeroSize = 104
+	}
 	if zeroSize != 0 || s.Name == script+"opcodeArray" || s.Name == script+"successOpcodes" {
 		kind, flags = elf.STT_OBJECT, elf.PF_R|elf.PF_W
 	}
@@ -723,7 +761,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -1131,6 +1169,19 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = program, name
 			break
 		}
+		if name, ok := lookup(sigAddSymbols, symbol); ok {
+			dst, suffix = sigAdd, name
+			break
+		}
+		if name, ok := lookup(coreTaprootSymbols, symbol); ok {
+			dst, suffix = coreTaproot, name
+			break
+		}
+		if name, ok := lookup(coreHashers, symbol); ok {
+			fmt.Fprintf(coreTaproot, "\n/-- Linked address of the %d-byte %s in BSS. -/\n", s.Size, symbol)
+			fmt.Fprintf(coreTaproot, "def %s%s : BitVec 64 := %#x\n", t.name, name, s.Value)
+			return
+		}
 		switch {
 		case allocationType(symbol) || symbol == goDispatch.Name:
 			dst, suffix = spend, symbol
@@ -1241,7 +1292,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1256,11 +1307,16 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		if t.machine == elf.EM_X86_64 {
 			names = append(names, verify+".cold", eval+".cold")
 		}
+		for _, table := range [][]image{coreTaprootSymbols, coreHashers} {
+			for _, entry := range table {
+				names = append(names, entry.symbol)
+			}
+		}
 	} else if t.machine == elf.EM_RISCV {
 		names = append(names, rv64Trampolines...)
 	}
 	if t.debugDigest == "" {
-		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols, programSymbols} {
+		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols, programSymbols, sigAddSymbols} {
 			for _, entry := range table {
 				names = append(names, entry.symbol)
 			}
@@ -1418,7 +1474,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1431,7 +1487,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, program, sigAdd, coreTaproot bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1599,6 +1655,16 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	sigAdd.WriteString(`/-!
+  # Linked btcd OP_CHECKSIGADD
+
+  Verification/ISA extracts opcodeCheckSigAdd from the two pinned btcd
+  binaries. The images identify its address and bytes. They make no
+  claim about its behavior.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	taproot.WriteString(`/-!
   # Linked btcd Taproot signing and commitment helpers
 
@@ -1640,6 +1706,20 @@ namespace BtcLean.Impl.ISA.EvalImages
 -/
 
 namespace BtcLean.Impl.ISA.EvalImages
+`)
+	coreTaproot.WriteString(`/-!
+  # Linked Bitcoin Core Taproot functions
+
+  Verification/ISA extracts the BIP341 signature hash, the Schnorr
+  signature check, the leaf commitment functions and three libsecp256k1
+  entry points from both Core executables. The four tagged hashers live
+  in zero-filled memory, so only their addresses come from the files.
+  The images make no claim about any digest or signature verdict.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+
+set_option maxRecDepth 4096
 `)
 	coreStack.WriteString(`/-!
   # Linked Core stack removal and Boolean vectors
@@ -1689,7 +1769,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &program)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &program, &sigAdd, &coreTaproot)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1706,18 +1786,21 @@ set_option maxRecDepth 65536
 	saved.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	multisig.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	program.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	sigAdd.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	taproot.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	witness.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	hash.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreStack.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreCompact.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreWriter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreTaproot.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreSignature.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	for path, data := range map[string][]byte{
 		"../../BtcLean/Impl/ISA/CoreCompactImages.lean":      coreCompact.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreWriterImages.lean":       coreWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean":    coreSignature.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreTaprootImages.lean":      coreTaproot.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreStackImages.lean":        coreStack.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreHashImages.lean":         hash.Bytes(),
 		"../../BtcLean/Impl/ISA/EvalImages.lean":             interpreter.Bytes(),
@@ -1728,6 +1811,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/SavedStackImages.lean":       saved.Bytes(),
 		"../../BtcLean/Impl/ISA/MultisigImages.lean":         multisig.Bytes(),
 		"../../BtcLean/Impl/ISA/ProgramImages.lean":          program.Bytes(),
+		"../../BtcLean/Impl/ISA/SigAddImages.lean":           sigAdd.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacyCheckImages.lean":      check.Bytes(),
 		"../../BtcLean/Impl/ISA/BinaryWriterImages.lean":     binaryWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacySerializerImages.lean": serializer.Bytes(),

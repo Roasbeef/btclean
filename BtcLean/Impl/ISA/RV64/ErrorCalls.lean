@@ -44,6 +44,27 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g b : Word}
   {depth cost top e off : Nat} {I : Word → Prop} {start first : Memory} {l : Fields}
   {s : State} {area : List (Nat × Nat)} {post : State → Prop}
 
+/-- A routine calls the conversion of the error at the offset `off` of its frame
+and expects it back at `b`. -/
+def Raises (top : Nat) (area : List (Nat × Nat)) (p : Permissions) (H : GoHeap) (sp g : Word)
+    (depth : Nat) (I : Word → Prop) (start first : Memory) (l : Fields) (cost off : Nat) (b : Word)
+    (t : State) : Prop :=
+  ReadyIn top area p H sp g depth I start first btcdRV64ConvTTrampolineBase l cost t ∧
+    t.regs 1 = b ∧ t.regs 10 = btcdRV64ScriptErrorTypeBase ∧ t.regs 11 = sp + word off
+
+/-- A routine with a frame of `size` bytes has returned an error. -/
+def Fails (size : Nat) (sp g link : Word) (t : State) : Prop :=
+  t.pc = link ∧ t.regs 2 = sp + word size ∧ t.regs 27 = g ∧ t.regs 10 ≠ 0
+
+/-- One store to the error value in the frame. -/
+macro "error_step " h:ident seat:ident text:ident ex:ident code:ident o:num : tactic =>
+  `(tactic|
+    (rv_window $text $ex
+     simp only [($h).stack]
+     refine Taproot.put $seat $code $o 8 (of_decide_eq_true rfl) (by decide) (by decide)
+       (fun _ => Scan.read_eight _ _ _) fun _ $seat $text => ?_
+     have $seat := ($seat).forget fun _ mem => List.mem_cons_of_mem _ mem))
+
 /-- The trampoline to the conversion. -/
 theorem hopError (code : Linked p I start (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline)) :
     Hops p I start btcdRV64ConvTTrampolineBase btcdRV64ConvTBase := by
