@@ -57,6 +57,7 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
     (list : Span p.readable v.list 48 ∧ Span I v.list 48)
     (header : SliceAt first (v.list + word (24 * 1)) data (word bytes.length) room)
     (script : ParseInput p (Around I k.old) first k.old k.g data room bytes)
+    (text : Span I data bytes.length)
     (some' : 0 < bytes.length ∧ bytes.length < 2 ^ 31)
     (heap : cost + H.charge 24 + H.charge (24 * xs.length) ≤ H.room first) :
     Served p lib (fun u => ∃ copy, Here p H I first k ⟨data, room, 1, bytes, 0, xs.length, 0, 0⟩
@@ -106,13 +107,15 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
   have slots : Same u2.mem t.mem k.main (24 * xs.length) := fun off n fits =>
     (b2.far (.owned w.items) (.single w.apart.flip)).2 off n (by omega)
   refine Stands.along (m := u2.mem) (xs := xs) (c := ⟨data, room, 1, bytes, 0, xs.length, 0, 0⟩) ⟨?_, ?_, ?_,
-    ?_, s.moved.trans moved⟩ ⟨rfl, ?_⟩ since.trail
+    ?_, s.moved.trans moved, text.mono fun x mem => moved.more x (s.moved.more x mem), ?_⟩
+    ⟨rfl, ?_⟩ since.trail ⟨rfl, rfl, rfl, rfl⟩
   · exact ⟨rfl, s.on.2.after moved.more moved.same slots⟩
   · intro q mem
     rw [← size] at mem
     exact e2.fields q (fixed_sub _ q mem)
   · exact ⟨by rw [← size]; exact new.read, span⟩
   · exact s.on.2.copied moved.more moved.same fun i lt => copied i (by omega)
+  · exact fun bad => absurd bad (show (1 : Word) ≠ 2 by decide)
   · exact (s.on.2.after moved.more moved.same slots).after (fun _ h => h) since.frame.same
       fun off n fits => since.slots off n (by omega)
 

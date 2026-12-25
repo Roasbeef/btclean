@@ -152,16 +152,42 @@ structure Stands (p : Permissions) (H : GoHeap) (I : Word → Prop) (first : Mem
   kept : Stack p J v.saved.1 old m
   /-- The steps from the start of the spend. -/
   moved : Moved p H I J cost first m
+  /-- The script is an input. -/
+  text : Span J c.data c.bytes.length
+  /-- The entry of the third script. -/
+  place : c.index = 2 → (Span p.readable (v.list + 48) 24 ∧ Span J (v.list + 48) 24) ∧
+    (v.list + 48).toNat % 8 = 0 ∧ SliceAt m (v.list + 48) c.data (word c.bytes.length) c.cap
+
+/-- The premises of a signature check in the redeem script. -/
+theorem Stands.third (h : Stands p H I first k c xs old v cost J m) (index : c.index = 2)
+    (sep : v.separator = 0) : Third p J k.vm v.list c m :=
+  have ⟨slot, even, header⟩ := h.place index
+  { table := h.fixed (128, 8, v.list) (by simp)
+    separator := (h.fixed (168, 8, v.separator) (by simp)).trans sep
+    legacy := h.fixed (392, 8, 0) (by simp)
+    slot := slot
+    even := even
+    header := header
+    text := h.text }
 
 /-- Opcodes keep all of this. -/
 theorem Stands.along (h : Stands p H I first k c xs old v cost J m) (on : On p K k d ys heap)
-    (t : Trail p H k.vm J K extra m heap) :
+    (t : Trail p H k.vm J K extra m heap)
+    (script : d.data = c.data ∧ d.cap = c.cap ∧ d.index = c.index ∧ d.bytes = c.bytes) :
     Stands p H I first k d ys old v (cost + extra) K heap where
   on := on
   fixed := View.along h.fixed t
   copy := ⟨h.copy.1, h.copy.2.mono t.more⟩
   kept := h.kept.after t.more t.same (t.moved.words h.copy.2)
   moved := h.moved.trans t.moved
+  text := by rw [script.1, script.2.2.2]; exact h.text.mono t.more
+  place index := by
+    obtain ⟨slot, even, header⟩ := h.place (script.2.2.1.symm.trans index)
+    rw [script.1, script.2.1, script.2.2.2]
+    refine ⟨⟨slot.1, slot.2.mono t.more⟩, even, ?_⟩
+    simpa only [word, Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using
+      (t.moved.words slot.2).header (k := 0) (by decide)
+        (by simpa only [word, Nat.mul_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero] using header)
 
 /-- The loop is at an opcode. -/
 def Here (p : Permissions) (H : GoHeap) (I : Word → Prop) (first : Memory) (k : Site)
@@ -175,8 +201,10 @@ def Gone (p : Permissions) (H : GoHeap) (I : Word → Prop) (first : Memory) (k 
 
 /-- The result of an opcode. -/
 theorem Stands.went (h : Stands p H I first k c xs old v cost J m)
-    (t : Went p H J k d ys extra m u) : Gone p H I first k d ys old v (cost + extra) u :=
-  t.imp fun _ t => ⟨t.1, h.along t.2.1 t.2.2⟩
+    (t : Went p H J k d ys extra m u)
+    (script : d.data = c.data ∧ d.cap = c.cap ∧ d.index = c.index ∧ d.bytes = c.bytes) :
+    Gone p H I first k d ys old v (cost + extra) u :=
+  t.imp fun _ t => ⟨t.1, h.along t.2.1 t.2.2 script⟩
 
 /-- The next opcode of the script. -/
 theorem Gone.next (h : Gone p H I first k c xs old v cost u) (some' : 0 < xs.length)
@@ -186,6 +214,6 @@ theorem Gone.next (h : Gone p H I first k c xs old v cost u) (some' : 0 < xs.len
       (Here p H I first k { c with ordinal := c.ordinal + 1 } xs old v cost) := by
   obtain ⟨J, passed, s⟩ := h
   exact arrives_mono (Went.next ⟨J, passed, s.on, .refl⟩ some' few bound more valid)
-    fun u ⟨K, ready, on, trail⟩ => ⟨K, ready, by simpa using s.along on trail⟩
+    fun u ⟨K, ready, on, trail⟩ => ⟨K, ready, by simpa using s.along on trail ⟨rfl, rfl, rfl, rfl⟩⟩
 
 end BtcLean.Impl.ISA.X86.PayToHash
