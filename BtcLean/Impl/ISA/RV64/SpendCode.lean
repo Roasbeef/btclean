@@ -18,7 +18,8 @@ open BtcLean.Impl.ISA.Tokenizer (word record LiveTables)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
 
-variable {unlocking locking : List UInt8} {t : Word × Array (BitVec 8)} {a x : Word} {n : Nat}
+variable {unlocking locking : List UInt8} {wit : Wit} {t : Word × Array (BitVec 8)}
+  {a x : Word} {n : Nat}
 
 /-- Everything can be read. -/
 theorem readable (fits : a.toNat + n ≤ 2 ^ 64) : Span access.readable a n :=
@@ -36,14 +37,14 @@ private theorem text (at_ : t ∈ Digest.codeParts ++ code) : TextAccess access 
   omega
 
 private theorem code_piece (at_ : t ∈ Digest.codeParts ++ code) :
-    t ∈ pieces unlocking locking := by
+    t ∈ pieces unlocking locking wit := by
   refine List.mem_append_left _ ?_
   rcases List.mem_append.mp at_ with hash | own
   · exact List.mem_append_left _ (Digest.parts (List.mem_append_left _ hash))
   · exact List.mem_append_right _ (List.mem_append_left _ own)
 
 private theorem data_piece (at_ : t ∈ Digest.constantParts ++ data) :
-    t ∈ pieces unlocking locking := by
+    t ∈ pieces unlocking locking wit := by
   refine List.mem_append_left _ ?_
   rcases List.mem_append.mp at_ with hash | own
   · exact List.mem_append_left _ (Digest.parts (List.mem_append_right _ hash))
@@ -57,19 +58,20 @@ include one two
 
 /-- Each code range is linked. -/
 theorem code_linked (at_ : t ∈ Digest.codeParts ++ code) :
-    Linked access Input (mem unlocking locking) t :=
-  ⟨text at_, piece_input one two (code_piece at_), piece_mapped one two (code_piece at_)⟩
+    Linked access Input (mem unlocking locking wit) t :=
+  ⟨text at_, piece_input (wit := wit) one two (code_piece at_),
+    piece_mapped one two (code_piece at_)⟩
 
 /-- Each code range is loaded. -/
 theorem code_loaded (at_ : t ∈ Digest.codeParts ++ code) :
-    Loaded Input old (mem unlocking locking) t.1 t.2 (TextAccess access t.1 t.2.size) :=
-  have span := piece_input one two (code_piece at_)
+    Loaded Input old (mem unlocking locking wit) t.1 t.2 (TextAccess access t.1 t.2.size) :=
+  have span := piece_input (wit := wit) one two (code_piece at_)
   ⟨piece_mapped one two (code_piece at_), text at_, span, off_frame span (by decide) (by decide)⟩
 
 /-- Each type and each table is loaded. -/
 theorem data_loaded (at_ : t ∈ Digest.constantParts ++ data) :
-    Loaded Input old (mem unlocking locking) t.1 t.2 (Span access.readable t.1 t.2.size) :=
-  have span := piece_input one two (data_piece at_)
+    Loaded Input old (mem unlocking locking wit) t.1 t.2 (Span access.readable t.1 t.2.size) :=
+  have span := piece_input (wit := wit) one two (data_piece at_)
   ⟨piece_mapped one two (data_piece at_), readable span.1, span,
     off_frame span (by decide) (by decide)⟩
 
@@ -77,7 +79,7 @@ theorem data_loaded (at_ : t ∈ Digest.constantParts ++ data) :
 theorem data_held {base : Word} {image : Array (BitVec 8)}
     (at_ : (base, image) ∈ Digest.constantParts ++ data) :
     Span access.readable base image.size ∧ Span Input base image.size ∧
-      Mapped base image (mem unlocking locking) :=
+      Mapped base image (mem unlocking locking wit) :=
   have h := data_loaded one two at_
   ⟨h.2.1, h.2.2.1, h.1⟩
 
@@ -98,15 +100,15 @@ include one two
 /-- Each code range is loaded for the runtime. -/
 theorem code_live {base : Word} {image : Array (BitVec 8)}
     (at_ : (base, image) ∈ Digest.codeParts ++ code) :
-    Loaded Live old (mem unlocking locking) base image (TextAccess access base image.size) :=
+    Loaded Live old (mem unlocking locking wit) base image (TextAccess access base image.size) :=
   (code_loaded one two at_).live
 
 /-- Each type and each table is loaded for the runtime. -/
 theorem data_live {base : Word} {image : Array (BitVec 8)}
     (at_ : (base, image) ∈ Digest.constantParts ++ data) :
-    Loaded Live old (mem unlocking locking) base image
+    Loaded Live old (mem unlocking locking wit) base image
       (Span access.readable base image.size) :=
-  (data_loaded one two at_).live
+  (data_loaded (wit := wit) one two at_).live
 
 end
 
@@ -149,22 +151,24 @@ variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
 include one two
 
 /-- The opcode table is in memory. -/
-theorem opcodes_mapped : Mapped btcdRV64OpcodesBase opcodeBytes (mem unlocking locking) :=
+theorem opcodes_mapped : Mapped btcdRV64OpcodesBase opcodeBytes (mem unlocking locking wit) :=
   piece_mapped one two (t := (btcdRV64OpcodesBase, opcodeBytes))
     (List.mem_append_right _ (List.mem_cons_self ..))
 
 /-- Each range of the last list is in memory. -/
-theorem spend_mapped (at_ : t ∈ spend unlocking locking) :
-    Mapped t.1 t.2 (mem unlocking locking) ∧ Span Input t.1 t.2.size :=
+theorem spend_mapped (at_ : t ∈ spend unlocking locking wit) :
+    Mapped t.1 t.2 (mem unlocking locking wit) ∧ Span Input t.1 t.2.size :=
   have here := List.mem_append_right _ (List.mem_cons_of_mem _ at_)
-  ⟨piece_mapped one two here, piece_input one two here⟩
+  ⟨piece_mapped one two here, piece_input (wit := wit) one two here⟩
 
 /-- The tables of the tokenizer. -/
 theorem tables_live :
-    LiveTables (mem unlocking locking) btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase := by
+    LiveTables (mem unlocking locking wit) btcdRV64Slot btcdRV64OpcodesBase
+      btcdRV64SuccessBase := by
   refine Tokenizer.live_rv64 ?_ (fun i hi j hj => ?_)
-    (data_loaded one two (t := (btcdRV64SuccessBase, btcdRV64Success)) (by pick_image)).1
-  · have held := (data_loaded one two
+    (data_loaded (wit := wit) one two (t := (btcdRV64SuccessBase, btcdRV64Success))
+      (by pick_image)).1
+  · have held := (data_loaded (wit := wit) one two
       (t := (btcdRV64Slot, Pinned.words [btcdRV64OpcodesBase])) (by pick_image)).1
     simpa using Pinned.read_words held (i := 0) Nat.one_pos
   · have small : i < 256 := opcodes_count ▸ hi
@@ -172,10 +176,11 @@ theorem tables_live :
     exact opcodes_mapped one two _ (by rw [opcodes_size]; omega)
 
 /-- The write barrier is off. -/
-theorem barrier_off : readLE (mem unlocking locking) btcdRV64Barrier 4 = 0 := by
-  have held := (data_loaded one two (t := (btcdRV64Barrier, #[0, 0, 0, 0])) (by pick_image)).1
+theorem barrier_off : readLE (mem unlocking locking wit) btcdRV64Barrier 4 = 0 := by
+  have held := (data_loaded (wit := wit) one two
+    (t := (btcdRV64Barrier, #[0, 0, 0, 0])) (by pick_image)).1
   have each (i : Nat) (hi : i < 4) :
-      mem unlocking locking (btcdRV64Barrier + BitVec.ofNat 64 i) = 0 := by
+      mem unlocking locking wit (btcdRV64Barrier + BitVec.ofNat 64 i) = 0 := by
     rw [held i hi]
     interval_cases i <;> rfl
   have first := each 0 (by decide)
@@ -183,14 +188,14 @@ theorem barrier_off : readLE (mem unlocking locking) btcdRV64Barrier 4 = 0 := by
   simp [readLE, each, first]
 
 /-- The stack guard is zero. -/
-theorem guard_zero : readLE (mem unlocking locking) (thread + 16) 8 = 0 := by
-  have held := (spend_mapped one two (t := (0x30000010, Pinned.words [0]))
+theorem guard_zero : readLE (mem unlocking locking wit) (thread + 16) 8 = 0 := by
+  have held := (spend_mapped (wit := wit) one two (t := (0x30000010, Pinned.words [0]))
     (List.mem_cons_self ..)).1
-  exact (congrArg (fun a => readLE (mem unlocking locking) a 8) (by decide)).trans
+  exact (congrArg (fun a => readLE (mem unlocking locking wit) a 8) (by decide)).trans
     (Pinned.read_words held (i := 0) Nat.one_pos)
 
 /-- The assumptions about the constructor. -/
-theorem setup : Setup access Live old (mem unlocking locking) where
+theorem setup : Setup access Live old (mem unlocking locking wit) where
   engine := code_live one two (by pick_image)
   jump := code_live one two (by pick_image)
   allocator := code_live one two (by pick_image)
@@ -212,7 +217,7 @@ theorem setup : Setup access Live old (mem unlocking locking) where
   aligned := by decide
 
 /-- The assumptions about the parser. -/
-theorem parser : ParserImage access Live (mem unlocking locking) old thread where
+theorem parser : ParserImage access Live (mem unlocking locking wit) old thread where
   parser := code_live one two (by pick_image)
   next := code_live one two (by pick_image)
   guard := (high_input (by decide) (by decide)).mono fun _ => .inl
@@ -224,12 +229,12 @@ theorem parser : ParserImage access Live (mem unlocking locking) old thread wher
   tables := tables_live one two
 
 /-- The assumptions about the allocation of stacks. -/
-theorem stack : StackSetup access Live old (mem unlocking locking) :=
+theorem stack : StackSetup access Live old (mem unlocking locking wit) :=
   ⟨code_live one two (by pick_image), code_live one two (by pick_image),
     data_live one two (by pick_image)⟩
 
 /-- The code between the scripts. -/
-theorem tools : ScriptHash.Tools access Input (mem unlocking locking) where
+theorem tools : ScriptHash.Tools access Input (mem unlocking locking wit) where
   step := code_linked one two (by pick_image)
   check := code_linked one two (by pick_image)
   pop := code_linked one two (by pick_image)
@@ -250,7 +255,7 @@ theorem tools : ScriptHash.Tools access Input (mem unlocking locking) where
   barrier := ⟨Low.input (by decide), ⟨by decide, readable (by decide)⟩, barrier_off one two⟩
 
 /-- The code of OP_HASH160 and OP_EQUAL. -/
-theorem handlers : ScriptHash.Handlers access Input (mem unlocking locking) where
+theorem handlers : ScriptHash.Handlers access Input (mem unlocking locking wit) where
   hash := code_linked one two (by pick_image)
   equal := code_linked one two (by pick_image)
   nip := code_linked one two (by pick_image)
@@ -264,12 +269,12 @@ theorem handlers : ScriptHash.Handlers access Input (mem unlocking locking) wher
   barrier := ⟨Low.input (by decide), ⟨by decide, readable (by decide)⟩, barrier_off one two⟩
 
 /-- The code of the opcodes loop. -/
-theorem loop : Execute.Images access Live old (mem unlocking locking) :=
+theorem loop : Execute.Images access Live old (mem unlocking locking wit) :=
   ⟨code_live one two (by pick_image), code_live one two (by pick_image),
     code_live one two (by pick_image)⟩
 
 /-- The code of OP_EQUALVERIFY. -/
-theorem verify : ScriptHash.VerifyCode access Input (mem unlocking locking) where
+theorem verify : ScriptHash.VerifyCode access Input (mem unlocking locking wit) where
   outer := code_linked one two (by pick_image)
   helper := code_linked one two (by pick_image)
   pop := code_linked one two (by pick_image)
@@ -281,8 +286,8 @@ theorem verify : ScriptHash.VerifyCode access Input (mem unlocking locking) wher
   error := data_held one two (by pick_image)
   record := by
     have field (off : Nat) (fits : off + 8 ≤ 32) :
-        readLE (mem unlocking locking) (record btcdRV64OpcodesBase 136 + BitVec.ofNat 64 off) 8 =
-          (btcdRV64Opcodes[136]! >>> (8 * off)).truncate 64 :=
+        readLE (mem unlocking locking wit) (record btcdRV64OpcodesBase 136 +
+          BitVec.ofNat 64 off) 8 = (btcdRV64Opcodes[136]! >>> (8 * off)).truncate 64 :=
       Tokenizer.RecordsMapped.read (fun i hi j hj => by
         have small : i < 256 := opcodes_count ▸ hi
         rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← opcode_byte small hj]

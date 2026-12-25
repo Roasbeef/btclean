@@ -45,11 +45,12 @@ def Input (x : Word) : Prop :=
 /-- What the runtime protects during NewEngine. -/
 abbrev Live : Word → Prop := Execute.Around Input old
 
-variable {unlocking locking : List UInt8} {t : Word × Array (BitVec 8)} {a q x : Word} {n k : Nat}
+variable {unlocking locking : List UInt8} {wit : Wit} {t : Word × Array (BitVec 8)}
+  {a q x : Word} {n k : Nat}
 
 /-- The memory. The runtime has made no allocation yet. -/
-def mem (unlocking locking : List UInt8) : Memory :=
-  Pinned.lookup (pieces unlocking locking) (arena.settle (fun _ => 0) 0)
+def mem (unlocking locking : List UInt8) (wit : Wit) : Memory :=
+  Pinned.lookup (pieces unlocking locking wit) (arena.settle (fun _ => 0) 0)
 
 /-- The addresses of the records. -/
 theorem record_cells (mine : arena.Record x) :
@@ -88,16 +89,19 @@ private theorem linked_low : ∀ b ∈ Pinned.sizes linked, Low b.1 b.2 := by
   decide +kernel
 
 private theorem spend_high (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
-    (mem : t ∈ spend unlocking locking) :
+    (mem : t ∈ spend unlocking locking wit) :
     0x30000000 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0x50000000 := by
   simp only [spend, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+  have := wit.sigShort
+  have := wit.keyShort
+  have := wit.full
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [Pinned.words_size, octets_size, List.length_cons, List.length_nil,
       BitVec.reduceToNat] <;> omega
 
 /-- Every range holds inputs. -/
 theorem piece_input (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
-    (mem : t ∈ pieces unlocking locking) : Span Input t.1 t.2.size := by
+    (mem : t ∈ pieces unlocking locking wit) : Span Input t.1 t.2.size := by
   rcases List.mem_append.mp mem with low | high
   · exact (linked_low _ (List.mem_map_of_mem low)).input
   rcases List.mem_cons.mp high with rfl | high
@@ -108,12 +112,12 @@ theorem piece_input (one : unlocking.length ≤ 10000) (two : locking.length ≤
 
 /-- The memory holds every range. -/
 theorem piece_mapped (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
-    (at_ : t ∈ pieces unlocking locking) : Mapped t.1 t.2 (mem unlocking locking) :=
+    (at_ : t ∈ pieces unlocking locking wit) : Mapped t.1 t.2 (mem unlocking locking wit) :=
   Pinned.mapped (separate one) at_ (piece_input one two at_).1
 
 /-- The memory agrees with the image of the double hash. -/
-theorem mem_pinned : mem unlocking locking = Digest.pinned (Pinned.lookup
-    (code ++ data ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking)
+theorem mem_pinned : mem unlocking locking wit = Digest.pinned (Pinned.lookup
+    (code ++ data ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking wit)
     (arena.settle (fun _ => 0) 0)) := by
   rw [mem, pieces, linked, List.append_assoc, List.append_assoc, Digest.pinned,
     Pinned.lookup_append]

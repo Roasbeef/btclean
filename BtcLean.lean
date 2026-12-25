@@ -9696,3 +9696,16 @@ import BtcLean.Impl.ISA.RV64.ProgramEntered
 import BtcLean.Impl.ISA.RV64.ScriptHashAtSign
 import BtcLean.Impl.ISA.RV64.ScriptHashFresh
 import BtcLean.Impl.ISA.RV64.ScriptHashKeyHashReach
+import BtcLean.Impl.ISA.RV64.GoRuntimeWitness
+import BtcLean.Impl.ISA.RV64.ProgramAgree
+import BtcLean.Impl.ISA.RV64.ProgramBuilt
+import BtcLean.Impl.ISA.RV64.ProgramEntry
+import BtcLean.Impl.ISA.RV64.ProgramExecute
+import BtcLean.Impl.ISA.RV64.ProgramOpened
+import BtcLean.Impl.ISA.RV64.ProgramSign
+import BtcLean.Impl.ISA.RV64.ProgramSpend
+import BtcLean.Impl.ISA.RV64.ProgramStart
+import BtcLean.Impl.ISA.RV64.SpendProgram
+import BtcLean.Impl.ISA.RV64.SpendProgramRun
+import BtcLean.Impl.ISA.RV64.SpendWit
+import BtcLean.Impl.ISA.Spend.WitnessKeyHashRule

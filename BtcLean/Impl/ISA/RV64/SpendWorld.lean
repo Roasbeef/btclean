@@ -20,8 +20,8 @@ open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
 open BtcLean.Impl.ISA.RV64.ScriptHash (Inner byte_of_read at_byte)
 
-variable {unlocking locking : List UInt8} {q b x vm pair main alt script len cap : Word}
-  {n k : Nat} {r : Nat → Word} {m : Memory} {s u : State}
+variable {unlocking locking : List UInt8} {wit : Wit} {q b x vm pair main alt script len cap : Word}
+  {n k : Nat} {r : Nat → Word} {m model : Memory} {s u : State}
 
 /-- The stack is high enough for the runtime. -/
 theorem stack_high : arena.floor ≤ old.toNat ∧ old.toNat + 296 ≤ 2 ^ 64 := by decide
@@ -139,14 +139,16 @@ theorem owned {K : Word → Prop} {room : Nat} (stage : Stage K room m) (inside 
     · exact off_arena input inside
     · exact ScriptHash.inner_apart gap inner
 
-/-- The premises of Execute hold after every return of NewEngine. -/
+/-- The premises of Execute hold after every successful return of NewEngine. -/
 theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
     (valid : Spend.Parses unlocking)
-    (ret : ReturnedHash access Live respond old vm pair main alt r (mem unlocking locking) script
-      len cap s) :
+    (allocated : ViaStacks access Live respond old vm pair main alt r (mem unlocking locking wit) u)
+    (last : CheckedStep access u s)
+    (ok : SuccessWith model access Live old vm pair (mem unlocking locking wit) r script len cap
+      main alt s) :
     World access arena.strict (fun x => Input x ∨ Inner pair 48 x) s.mem old thread vm pair main
       0x10000 ∧ 0x7f0000 ≤ arena.strict.room s.mem := by
-  obtain ⟨_, allocated, -, last, ⟨-, -, -, -, -, -, -, items, -, data⟩, -⟩ := ret
+  obtain ⟨-, -, -, -, -, -, -, items, -, data⟩ := ok
   obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started one two) allocated (.tail .refl last)
   have vmPair : DisjointRead vm 440 pair 48 := by
     intro i hi
@@ -158,7 +160,7 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
     refine items.1.2.2.2 _ hit ?_
     rw [← back]
     exact .inr ⟨i, hi, rfl⟩
-  have env : LoopEnv access Live (mem unlocking locking) old thread vm pair main := {
+  have env : LoopEnv access Live (mem unlocking locking wit) old thread vm pair main := {
     setup := setup one two
     images := loop one two
     parser := parser one two
@@ -193,7 +195,7 @@ theorem world (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000
     funext x
     exact propext or_right_comm
   rw [same] at wide
-  have kept (x : Word) (input : Input x) : s.mem x = mem unlocking locking x :=
+  have kept (x : Word) (input : Input x) : s.mem x = mem unlocking locking wit x :=
     byte_of_read (data.kept x 1 ⟨by have := x.isLt; omega, fun j hj => by
       obtain rfl : j = 0 := by omega
       exact (BitVec.add_zero x).symm ▸ Or.inl input⟩ (at_byte (input.off (by decide) (by decide))))

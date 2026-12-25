@@ -20,7 +20,8 @@ open BtcLean.Impl.ISA.RV64.Execute (base)
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
 
-variable {unlocking locking : List UInt8} {t : Word × Array (BitVec 8)} {a q x : Word} {n k : Nat}
+variable {unlocking locking : List UInt8} {wit : Wit} {t : Word × Array (BitVec 8)}
+  {a q x : Word} {n k : Nat}
 
 /-- The stack can be written. -/
 theorem writable (lo : 0x10000100 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
@@ -75,18 +76,19 @@ include one two
 /-- A script among the inputs meets the assumptions of the parser. -/
 theorem parse_input {bytes : List UInt8} (span : Span Input a bytes.length)
     (contents : ∀ i (hi : i < bytes.length),
-      mem unlocking locking (a + word i) = bytes[i].toBitVec)
+      mem unlocking locking wit (a + word i) = bytes[i].toBitVec)
     (short : bytes.length ≤ 10000) (valid : Spend.Parses bytes) :
-    ParseInput access Live (mem unlocking locking) old thread a (word bytes.length) bytes where
+    ParseInput access Live (mem unlocking locking wit) old thread a (word bytes.length) bytes where
   access := {
     layout := {
-      parser := (code_linked one two
+      parser := (code_linked (wit := wit) one two
         (t := (btcdRV64CheckScriptParsesBase, btcdRV64CheckScriptParses)) (by pick_image)).1
       separate := off_frame (Low.input (by decide +kernel)) (by decide) (by decide)
       read := readable (by decide)
       write := writable (by decide) (by decide)
       aligned := by decide
-      next := (code_linked one two (t := (btcdRV64NextBase, btcdRV64Next)) (by pick_image)).1
+      next := (code_linked (wit := wit) one two (t := (btcdRV64NextBase, btcdRV64Next))
+        (by pick_image)).1
       away := off_frame (Low.input (by decide +kernel)) (by decide) (by decide)
       spill := ⟨by decide, writable (by decide) (by decide)⟩
       reload := ⟨by decide, readable (by decide)⟩ }
@@ -124,12 +126,12 @@ theorem script_spans :
 
 omit one two in
 private theorem field {v : Word} (at_ : 0x30000000 ≤ a.toNat ∧ a.toNat + 8 ≤ 0x50000000)
-    (even : a.toNat % 8 = 0) (eq : readLE (mem unlocking locking) a 8 = v) :
-    Spend.Field (DataAccess access.readable) (mem unlocking locking) old a v :=
+    (even : a.toNat % 8 = 0) (eq : readLE (mem unlocking locking wit) a 8 = v) :
+    Spend.Field (DataAccess access.readable) (mem unlocking locking wit) old a v :=
   ⟨⟨even, readable (by omega)⟩, off_frame (high_input at_.1 at_.2) (by decide) (by decide), eq⟩
 
 /-- The arguments of NewEngine. -/
-def arguments : Spend.Entry (DataAccess access.readable) (mem unlocking locking) old tx 0 0 1
+def arguments : Spend.Entry (DataAccess access.readable) (mem unlocking locking wit) old tx 0 0 1
     unlocking.length where
   slots := 0x40000100
   input := 0x40000200
@@ -141,19 +143,34 @@ def arguments : Spend.Entry (DataAccess access.readable) (mem unlocking locking)
   size := field (by decide) (by decide) (header one two (i := 2) (by decide))
   data := field (by decide) (by decide) (header one two (i := 1) (by decide))
   slot := field (by decide) (by decide) (by
-    have := entry_in one two
-    have slots : readLE (mem unlocking locking) (tx + 8) 8 = 0x40000100 :=
+    have := entry_in (wit := wit) one two
+    have slots : readLE (mem unlocking locking wit) (tx + 8) 8 = 0x40000100 :=
       header one two (i := 1) (by decide)
     rw [Spend.TxRead.entry, slots] at this
     exact this)
-  ptr := field (by decide) (by decide) (input_word one two (i := 5) (by decide))
-  length := field (by decide) (by decide) (input_word one two (i := 6) (by decide))
-  capacity := field (by decide) (by decide) (input_word one two (i := 7) (by decide))
+  ptr := field (by decide) (by decide) (input_word (wit := wit) one two (i := 5) (by decide))
+  length := field (by decide) (by decide) (input_word (wit := wit) one two (i := 6) (by decide))
+  capacity := field (by decide) (by decide) (input_word (wit := wit) one two (i := 7) (by decide))
+
+/-- The constructor reads the number of witness items. -/
+theorem witness_fields : (arguments (wit := wit) one two).WitnessFields Live wit.count := by
+  have at_ {b : Word} (lo : 0x30000000 ≤ b.toNat) (hi : b.toNat + 8 ≤ 0x50000000) :
+      Span Live b 8 := (high_input lo hi).mono fun _ => .inl
+  exact {
+    length := (⟨⟨by decide, readable (by decide)⟩,
+      off_frame (high_input (by decide) (by decide)) (by decide) (by decide),
+      input_word one two (i := 9) (by decide)⟩ : Spend.Field (DataAccess access.readable)
+        (mem unlocking locking wit) old (0x40000200 + 72) (word wit.count))
+    fits := by have := wit.count.isLt; omega
+    sizeLive := at_ (by decide) (by decide)
+    dataLive := at_ (by decide) (by decide)
+    slotLive := at_ (b := 0x40000100) (by decide) (by decide)
+    lengthLive := at_ (b := 0x40000200 + 72) (by decide) (by decide) }
 
 /-- The arena is empty, and nothing in use belongs to it. -/
-theorem started : Stage Live 0x800000 (mem unlocking locking) := by
+theorem started : Stage Live 0x800000 (mem unlocking locking wit) := by
   have same : ∀ x, arena.strict.records x →
-      mem unlocking locking x = arena.settle (fun _ => 0) 0 x := by
+      mem unlocking locking wit x = arena.settle (fun _ => 0) 0 x := by
     intro x mine
     refine Pinned.lookup_other (List.any_eq_false.mpr fun t at_ hit => ?_)
     have span := piece_input one two at_
