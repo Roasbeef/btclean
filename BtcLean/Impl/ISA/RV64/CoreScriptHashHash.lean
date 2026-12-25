@@ -98,7 +98,7 @@ theorem VerifyStage.first
 theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     (h : VerifyStage H S base start R mine k u.mem (mainCells R) out cap rows out' cap' rows' temp)
     (site : VerifySite R.tested (verifyEntry + 646) u)
-    (none : Script.witnessProgram? R.lockCode = none)
+    (none : witnessFlag R.flags ≠ 0 → Script.witnessProgram? R.lockCode = none)
     (next : ∀ v, VerifySite R.ruled (verifyEntry + 878) v →
       VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
@@ -142,7 +142,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     obtain ⟨news, trail, -⟩ := h2.trail
     obtain ⟨w, path2, siteW, valueW, keepW⟩ := programFalse (fixed.linked.work fixed.ses h2.work)
       room' ((mainRegs (ruledRegs regsC)).1.trans at_) link (by decide) arg seen
-      (fixed.lock.now trail) obj bytes none
+      (fixed.lock.now trail) obj bytes (none off)
     change CallSite (R.sp - word 96 + word 96) _ _ _ at siteW
     rw [← at_] at siteW
     have h3 := h2.leaf fixed flagAbove keepW (List.forall_mem_singleton.mpr low)

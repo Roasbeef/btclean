@@ -18,6 +18,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 
 open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput)
+open BtcLean.Impl.ISA.Spend (LegacySpend)
 open BtcLean.Secp256k1 (Point)
 open Verify.SequencePool (permissions)
 

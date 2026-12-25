@@ -5861,7 +5861,7 @@ VerifyScript from entry to return, at any stack and heap address.
   spend: any unlocking script, any locking script and, for P2SH, any redeem
   script, with any opcodes. The P2SH and witness flags may be on or off. RAX
   is one exactly if `scriptCheck` accepts, and the status word is the code of
-  the reference error. [LegacySpend](X86/LegacyAgree.lean) lists what it
+  the reference error. [LegacySpend](Spend/LegacySpend.lean) lists what it
   excludes: witness programs while the witness flag is on, the witness flag
   without the P2SH flag, and scripts that read an invalid number, because
   Core reports that with a C++ exception.
@@ -5936,9 +5936,18 @@ statements have the form of the x86-64 ones above.
   and `agree_scriptHashKeyHash` in the same module cover P2SH around P2PK
   and around P2PKH. A0 is one exactly if `scriptCheck` accepts. The status
   word is the code of the reference error.
-* `agree_scriptHashAny` in the same module is the general form. The
+* `agree_scriptHashAny` in the same module is the general P2SH form. The
   unlocking script and the redeem script may have any opcodes with a proof.
   [Runnable](RV64/CoreEvalRunnable.lean) states this condition.
+* [RV64.CoreScriptHash.verifyBare](RV64/CoreBareVerify.lean) covers locking
+  scripts that are not a script hash, with the P2SH and witness flags on or
+  off, for scripts whose opcodes have a proof. The code that only these
+  scripts reach is in [CoreBareCode](RV64/CoreBareCode.lean) and
+  [CoreBareEnd](RV64/CoreBareEnd.lean).
+* [RV64.CoreScriptHash.agree_legacy](RV64/CoreLegacyAgree.lean) covers every
+  [legacy spend](Spend/LegacySpend.lean) under the condition that all 256
+  opcodes have a proof. Some opcodes still lack one on RV64, so this theorem
+  is conditional.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)
   and `exists_scriptHashKeyHash` in the same module start the call in one
   concrete [memory](RV64/CoreScriptHashLoadedLayout.lean) with the linked
@@ -5975,7 +5984,6 @@ ask if a static variable has been built. Its contract covers only variables
 that have been built. Its first instruction is a fence, which the machine
 model does not have.
 
-The P2SH rule must be active. If the witness rules are active, the redeem
-script is not a witness program. The unlocking script leaves at most 1000
-elements. The general form excludes spends that stop at a number that is
-too long.
+If the witness rules are active, neither the locking script nor the redeem
+script is a witness program. The theorems exclude spends that stop at a
+number that is too long.

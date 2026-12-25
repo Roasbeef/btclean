@@ -113,10 +113,10 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (same ▸ witnessProgram_versionZero low high)
   rw [result] at next
   rw [show k + (need + 52) = k + (need + 3) + 24 * 2 + 1 by omega] at stage
-  refine afterProgram fixed stage done.site bare fun v site h => ?_
+  refine afterProgram fixed stage done.site (fun _ => bare) fun v site h => ?_
   refine afterHash fixed h site yes fun v site h => ?_
   refine runHashWith services fixed spend h site
-    (runnable_simple (same ▸ versionZero_simple high)) (by
+    (fun _ => runnable_simple (same ▸ versionZero_simple high)) (by
       rw [List.length_append, List.length_singleton] at count
       omega) (fun stack third => ?_) next
   rw [same] at first third ⊢

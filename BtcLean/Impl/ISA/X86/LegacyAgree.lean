@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.LegacySpend
 import BtcLean.Impl.ISA.X86.BareVerify
 import BtcLean.Impl.ISA.X86.ScriptHashAgree
 
@@ -14,8 +15,8 @@ import BtcLean.Impl.ISA.X86.ScriptHashAgree
   * This holds for every unlocking script, every locking script and every
     redeem script, with any opcodes, and with the P2SH and witness flags on
     or off.
-  * The one exception is a script that reads an invalid number. The machine
-    throws an exception there, and the theorem does not follow it.
+  * The one exception is a script that reads an invalid number, because Core
+    reports it with a C++ exception.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -23,7 +24,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (inputSpend)
+open BtcLean.Impl.ISA.Spend (LegacySpend inputSpend)
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (scriptCheck verifyScript)
 open BtcLean.Secp256k1 (Point)
@@ -33,25 +34,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {u : State} {post : State → Prop} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin}
-
-/-- The input is a legacy spend that the theorem covers. -/
-structure LegacySpend (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx)
-    (input : TxIn) (coin : Coin) : Prop where
-  /-- Bitcoin Core allows the witness flag only together with the P2SH flag. -/
-  needs : flags.witness = true → flags.p2sh = true
-  /-- The locking script is not a witness program. -/
-  plain : flags.witness = true →
-    Script.witnessProgram? coin.output.scriptPubKey.code.val = none
-  /-- The redeem script of a P2SH spend is not a witness program. -/
-  inner : flags.witness = true →
-    Script.isPayToScriptHash coin.output.scriptPubKey.code.val = true →
-    ∀ code rest, Script.verifyLegacyStacks flags
-        ((inputSpend coins i tx).signatureChecker none none) input.scriptSig.code.val
-        coin.output.scriptPubKey.code.val = .ok (code :: rest) →
-      Script.witnessProgram? code = none
-  /-- No script reads an invalid number. -/
-  numbers : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
-    coin.output.scriptPubKey.code.val (tx.inputWitness i) ≠ .error (.script .invalidNumber)
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every legacy
 spend. -/
