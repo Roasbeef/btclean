@@ -13,25 +13,27 @@ namespace BtcLean.Impl.ISA.SlotHeap
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-variable {ok : Word → Prop} {arena b : Word} {blank m : Memory} {k n : Nat}
-  {rs : List (Word × Nat)} {own : ∀ i < 2 ^ 26, ok (arena + word i)}
+variable {ok : Word → Prop} {arena b : Word} {blank m : Memory} {k n w : Nat}
+  {rs : List (Word × Nat)} {own : ∀ i < 2 ^ w, ok (arena + word i)}
 
-private theorem slot_nat (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) {i : Nat} (lt : i < 1024) :
+private theorem slot_nat (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i : Nat} (lt : i < slots w) :
     (slot arena i).toNat = arena.toNat + 65536 * i := by
+  have bound := slots_le w
   rw [slot, word, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 /-- Different slots have different addresses. -/
-theorem slot_inj (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) {i j : Nat} (one : i < 1024)
-    (two : j < 1024) (same : slot arena i = slot arena j) : i = j := by
+theorem slot_inj (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) {i j : Nat} (one : i < slots w)
+    (two : j < slots w) (same : slot arena i = slot arena j) : i = j := by
   have := congrArg BitVec.toNat same
   rw [slot_nat fit one, slot_nat fit two] at this
   omega
 
-private theorem slot_byte {i j : Nat} (lt : i < 1024) (small : j < 65536)
-    (taken : Taken blank arena m (slot arena i + word j)) : j < size blank arena m i := by
+private theorem slot_byte {i j : Nat} (lt : i < slots w) (small : j < 65536)
+    (taken : Taken w blank arena m (slot arena i + word j)) : j < size w blank arena m i := by
   have at_ : slot arena i + word j = arena + word (65536 * i + j) := by
     rw [slot, BitVec.add_assoc, word, word, word, ← BitVec.ofNat_add]
+  have bound := slots_le w
   have := taken (by rw [at_, distance] <;> omega)
   rwa [at_, distance (by omega), show (65536 * i + j) % 65536 = j by omega,
     show (65536 * i + j) / 65536 = i by omega] at this
@@ -49,9 +51,9 @@ private theorem slot_offset {i j : Nat} (small : j < 2 ^ 64) :
   rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small]
 
 /-- Taken bytes stay taken unless they belonged to the changed slot. -/
-private theorem taken_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344) {x : Word}
-    (taken : Taken blank arena m x) (gap : size blank arena m i ≤ (x - slot arena i).toNat ∨
-      size blank arena m i ≤ n) : Taken blank arena (resize blank arena m i n) x := by
+private theorem taken_resize {i : Nat} (lt : i < slots w) (small : n ≤ 57344) {x : Word}
+    (taken : Taken w blank arena m x) (gap : size w blank arena m i ≤ (x - slot arena i).toNat ∨
+      size w blank arena m i ≤ n) : Taken w blank arena (resize blank arena m i n) x := by
   intro near
   have old := taken near
   rw [size_resize lt small]
@@ -66,7 +68,7 @@ private theorem taken_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344) {x 
     · omega
   · exact old
 
-private theorem block_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344)
+private theorem block_resize {i : Nat} (lt : i < slots w) (small : n ≤ 57344)
     {c : Word} {j : Nat}
     (block : (slotHeap ok blank arena own).block m c j) (other : c ≠ slot arena i) :
     (slotHeap ok blank arena own).block (resize blank arena m i n) c j := by
@@ -75,9 +77,10 @@ private theorem block_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344)
   rw [size_resize lt small, ite_eq_right fun same => other (by rw [same])]
   exact size
 
-private theorem free_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344) :
-    (free blank arena m).card ≤ (free blank arena (resize blank arena m i n)).card + 1 := by
-  refine le_trans (Finset.card_le_card (t := insert i (free blank arena
+private theorem free_resize {i : Nat} (lt : i < slots w) (small : n ≤ 57344) :
+    (free (w := w) blank arena m).card ≤
+      (free (w := w) blank arena (resize blank arena m i n)).card + 1 := by
+  refine le_trans (Finset.card_le_card (t := insert i (free (w := w) blank arena
       (resize blank arena m i n))) ?_)
     (Finset.card_insert_le _ _)
   intro j mem
@@ -89,15 +92,16 @@ private theorem free_resize {i : Nat} (lt : i < 1024) (small : n ≤ 57344) :
 
 /-- A request has a result. -/
 theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
     (room : (slotHeap ok blank arena own).room m (k + 1)) :
     ∃ heap a, (slotHeap ok blank arena own).Grant rs m heap n a := by
-  have some : (free blank arena m).Nonempty := Finset.card_pos.mp (lt_of_lt_of_le (Nat.succ_pos k)
-      room)
+  have some : (free (w := w) blank arena m).Nonempty :=
+    Finset.card_pos.mp (lt_of_lt_of_le (Nat.succ_pos k) room)
   obtain ⟨i, mem⟩ := some
   simp only [free, Finset.mem_filter, Finset.mem_range] at mem
   obtain ⟨lt, none⟩ := mem
   have at_ := slot_nat fit lt
+  have bound := slots_le w
   refine ⟨resize blank arena m i n, slot arena i, ?_, ?_, ?_, ?_,
       fun x taken _ => resize_kept lt taken,
     fun x taken => taken_resize lt small taken (.inr (by omega)), ?_, fun b j block => ?_,
@@ -117,7 +121,7 @@ theorem grants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
     obtain ⟨q, valid, eq, pos, size⟩ := block
     obtain rfl := slot_inj fit valid lt (eq.symm.trans same)
     omega
-  · have := free_resize (blank := blank) (arena := arena) (m := m) lt small
+  · have := free_resize (w := w) (blank := blank) (arena := arena) (m := m) lt small
     change j + 1 ≤ _ at room
     change j ≤ _
     omega
@@ -136,12 +140,13 @@ theorem releases (block : (slotHeap ok blank arena own).block m b n) :
 
 /-- A change of size has a result in the same place. -/
 theorem regrants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (pos : 0 < n) (small : n ≤ 57344)
     (block : (slotHeap ok blank arena own).block m b k) :
     ∃ heap a, (slotHeap ok blank arena own).Regrant rs m heap b k n a := by
   obtain ⟨i, lt, rfl, -, same⟩ := block
   have at_ := slot_nat fit lt
-  have most := size_le (blank := blank) (arena := arena) (m := m) (i := i)
+  have bound := slots_le w
+  have most := size_le (w := w) (blank := blank) (arena := arena) (m := m) (i := i)
   refine ⟨resize blank arena m i n, slot arena i, ?_, ?_, ?_, ?_, fun j one two => ?_,
     fun x taken _ => resize_kept lt taken,
     fun x taken far => taken_resize lt small taken (.inl (same ▸ far)), ?_,
@@ -159,7 +164,7 @@ theorem regrants (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
   · refine resize_kept lt ((slotHeap ok blank arena own).inside m _ k ⟨i, lt, rfl, ?_, same⟩ j one)
     omega
   · exact ⟨i, lt, rfl, pos, by rw [size_resize lt small, ite_eq_left rfl]⟩
-  · have := free_resize (blank := blank) (arena := arena) (m := m) lt small
+  · have := free_resize (w := w) (blank := blank) (arena := arena) (m := m) lt small
     change j + 1 ≤ _ at room
     change j ≤ _
     omega
