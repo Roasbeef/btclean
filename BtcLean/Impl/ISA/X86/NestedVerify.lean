@@ -103,7 +103,7 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     lock ▸ Script.witnessProgram?_scriptHashScript hash
   have yes : Script.isPayToScriptHash R.lockCode = true :=
     lock ▸ Script.isPayToScriptHash_scriptHashScript size
-  refine runBoth services fixed spend p2sh entry simple few
+  refine runBothSimple services fixed spend p2sh entry simple few
     (lock ▸ Spend.scriptHashScript_simple size)
     (fun v out cap rows out' cap' rows' count done => ?_) next
   have first := done.first
@@ -123,9 +123,10 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (same ▸ witnessProgram_versionZero low high)
   rw [result] at next
   rw [show k + (need + 50) = k + (need + 3) + 23 * 2 + 1 by omega] at stage
-  refine afterProgram fixed stage done.site bare fun v site h => ?_
+  refine afterProgram fixed stage done.site (fun _ => bare) fun v site h => ?_
   refine afterHash fixed h site yes fun v site h => ?_
-  refine runHashWith services fixed spend h site (same ▸ versionZero_simple high) (by
+  refine runHashWith services fixed spend h site (fun _ =>
+    runnable_simple (same ▸ versionZero_simple high)) (by
     rw [List.length_append, List.length_singleton] at count
     omega) (fun stack third => ?_) next
   rw [same] at first third ⊢

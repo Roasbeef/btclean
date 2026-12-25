@@ -5,8 +5,10 @@ import BtcLean.Impl.ISA.X86.ScriptHashTestCode
   # From the locking script to the redeem script on x86-64
 
   Checked claims:
+  * Neither test changes the two stacks, and the test for a script hash has
+    the reference answer.
   * If the locking script is a script hash, VerifyScript goes on with the
-    push-only test. Both stacks are unchanged.
+    push-only test.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
@@ -209,7 +211,7 @@ private theorem hadStage
 theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (mainCells R) out cap rows out' cap' rows' temp)
     (site : RunSite fs R (verifyEntry + 950) u)
-    (none : Script.witnessProgram? R.lockCode = none)
+    (none : witnessFlag R.flags ≠ 0 → Script.witnessProgram? R.lockCode = none)
     (next : ∀ v, RunSite fs R (verifyEntry + 1465) v →
       VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
@@ -269,7 +271,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
     subst pcE tlsC
     obtain ⟨-, w, path2, pcW, tlsW, topW, keptW, valueW, keepW⟩ := programFalse (f := fC)
       (fixed.linked.work fixed.ses h3.work) room' top' r7 fixed.ses.tls away canary link
-      (by decide) own objApart clear none
+      (by decide) own objApart clear (none off)
     have h4 := (h3.leaf fixed (pointerAbove flagAbove) (by decide) (by decide) keepW).forget
       (news := flagCells R) fun v mem => List.mem_cons_of_mem _ mem
     rw [calleeSaved_all] at keptW kept'
@@ -288,12 +290,13 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
       (x15.trans (w15.trans (c15.trans (k15.trans r15))))
       (lowByte_eq (x12.trans (w12.trans (c12.trans k12))) r12) h4 same)
 
-/-- The locking script is a script hash. -/
-theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)
+/-- The test for a script hash has the reference answer. -/
+theorem afterTest (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' temp)
     (site : RunSite fs R (verifyEntry + 1465) u)
-    (hash : Script.isPayToScriptHash R.lockCode = true)
-    (next : ∀ v, RunSite fs R (verifyEntry + 2104) v →
+    (next : ∀ v, RunSite fs R (verifyEntry + 1491) v →
+      (v.regs 0).truncate 8 =
+        (if Script.isPayToScriptHash R.lockCode then (1 : BitVec 8) else 0) →
       VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
@@ -329,15 +332,26 @@ theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨w3, w5, w12, w13, w14, w15⟩ := keptW
   obtain ⟨c3, c5, c12, c13, c14, c15⟩ := kept'
   have dfW := path2.direction.trans dfC
-  rw [hash, ite_eq_left rfl] at valueW
-  obtain ⟨pcX, rW, fW, mW, fsW⟩ := w
+  exact .code (path.trans path2) (next w ⟨⟨pcW, tlsW, dfW, topW.trans full,
+    w5.trans (c5.trans frame), w15.trans (c15.trans r15)⟩, lowByte_eq (w12.trans c12) r12⟩ valueW h4)
+
+/-- The locking script is a script hash. -/
+theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)
+    (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' temp)
+    (site : RunSite fs R (verifyEntry + 1465) u)
+    (hash : Script.isPayToScriptHash R.lockCode = true)
+    (next : ∀ v, RunSite fs R (verifyEntry + 2104) v →
+      VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
+      Served p lib post v) : Served p lib post u := by
+  refine afterTest fixed h site fun w site value h => ?_
+  rw [hash, ite_eq_left rfl] at value
+  obtain ⟨pc, r, f, m, fsU⟩ := w
+  obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
   dsimp only at *
-  subst pcW tlsW
-  obtain ⟨-, x, path3, pcX, tlsX, regs, same⟩ := hashReturn (f := fW) (fs := fsW)
-    (fixed.linked.work fixed.ses h4.work) valueW
-  exact .code (path.trans (path2.trans path3)) (next x ⟨⟨pcX, tlsX, path3.direction.trans dfW,
-    (regs 4).trans (topW.trans full), (regs 5).trans (w5.trans (c5.trans frame)),
-    (regs 15).trans (w15.trans (c15.trans r15))⟩, lowByte_eq ((regs 12).trans (w12.trans c12)) r12⟩
-    (same.symm ▸ h4))
+  subst pcE tls
+  obtain ⟨-, x, path, pcX, tlsX, regs, same⟩ := hashReturn (f := f) (fs := fsU)
+    (fixed.linked.work fixed.ses h.work) value
+  exact .code path (next x ⟨⟨pcX, tlsX, path.direction.trans df, (regs 4).trans r4,
+    (regs 5).trans r5, (regs 15).trans r15⟩, lowByte_eq (regs 12) r12⟩ (same.symm ▸ h))
 
 end BtcLean.Impl.ISA.X86.ScriptHash

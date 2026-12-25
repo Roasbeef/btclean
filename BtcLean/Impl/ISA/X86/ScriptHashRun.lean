@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterSimple
+import BtcLean.Impl.ISA.X86.InterpreterRunnable
 import BtcLean.Impl.ISA.X86.ScriptHashEnterCode
 import BtcLean.Impl.ISA.X86.ScriptHashSpend
 
@@ -20,7 +20,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext)
@@ -29,7 +28,7 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out out' table tx cache obj data ret x : Word} {R : VerifyCall}
-  {mine temp : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine temp : List (Word × Nat)} {k cap cap' need : Nat} {rows rows' : List StackRow}
   {vals : List (Word × Nat × Word)} {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8}
@@ -106,7 +105,7 @@ private theorem flagsWord (spend : VerifySpend p H S base R table tx cache ctx f
 theorem runScript (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens) u.mem vals out cap rows out' cap'
+    (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap'
       rows' temp)
     (pc : u.pc = evalEntry) (top : u.regs 4 = R.sp + 18446744073709551592#64) (tls : u.fsBase = fs)
     (df : u.directionFlag = false)
@@ -115,8 +114,8 @@ theorem runScript (services : Services p H lib S base encode pair)
       (18446744073709551592#64, 8, ret)]) (user : ret.toNat < 2 ^ 47)
     (place : x = 304#64 ∨ x = 432#64 ∨ x = 560#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
-      x).ranges obj data code) (simple : SimpleScript tokens code)
-    (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
+      x).ranges obj data code) (runs : Runnable .base flags ctx need code
+      (stackItems rows)) (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
@@ -152,9 +151,9 @@ theorem runScript (services : Services p H lib S base encode pair)
   have errRange (z : Word) (n : Nat) (fit : (z + 68560#64).toNat + n ≤ 69328) :
       Apart (R.sp + z, n) (R.err, 4) := fixed.errApart.mono (R.slot z n fit)
   have own := h.work.apart
-  refine evalSimple (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
-    (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (tokens := tokens)
-    (exec := R.sp + x) (weight := 0) services
+  refine evalRunnable (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
+    (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (need := need)
+    (exec := R.sp + x) services
     { ses := fixed.ses
       linked := fixed.linked
       frame := frame
@@ -212,7 +211,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       blocks := fun _ mem => mem
       stack := h.stack
       short := h.short
-      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } simple few ?_
+      work := by simpa only [verifyBlocks, List.append_assoc] using h.work } runs few ?_
   intro v new cap1 rows1 done
   obtain ⟨names, trail, listed⟩ := done.trail
   have bound {r : Word × Nat}
