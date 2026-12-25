@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.X86.InterpreterBranch
-import BtcLean.Impl.ISA.X86.InterpreterExecUpdate
 import BtcLean.Impl.ISA.X86.InterpreterElseCode
 import BtcLean.Impl.ISA.X86.InterpreterEndIfCode
 import BtcLean.Impl.ISA.X86.InterpreterOpcode

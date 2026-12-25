@@ -1,8 +1,8 @@
+import BtcLean.Impl.ISA.Core.ExecHeld
 import BtcLean.Impl.ISA.RangeOffsets
-import BtcLean.Impl.ISA.X86.InterpreterExecHeld
 
 /-!
-  # New values in the execution data of a tapscript on x86-64
+  # New values in the execution data of a tapscript
 
   OP_CODESEPARATOR stores its position. A signature opcode lowers the
   budget, and the first check of a SINGLE signature stores the hash of the
@@ -15,7 +15,7 @@ import BtcLean.Impl.ISA.X86.InterpreterExecHeld
   * `ExecHeld.stores`: the same for a bounded list of changes.
 -/
 
-namespace BtcLean.Impl.ISA.X86.Interpreter
+namespace BtcLean.Impl.ISA.Core
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -61,4 +61,4 @@ theorem ExecHeld.stores (h : ExecHeld start m exec single s) (keep : Changes rs 
   · exact one (part x own)
   · exact two (part x own)
 
-end BtcLean.Impl.ISA.X86.Interpreter
+end BtcLean.Impl.ISA.Core

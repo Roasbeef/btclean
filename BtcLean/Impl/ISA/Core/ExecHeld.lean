@@ -3,12 +3,13 @@ import BtcLean.Impl.ISA.ShaReply
 import BtcLean.Script.Interpreter.Signature
 
 /-!
-  # The execution data of a tapscript between two opcodes on x86-64
+  # The execution data of a tapscript between two opcodes
 
   Core keeps two parts of the interpreter state of a tapscript in the
-  execution data of the caller: the position of the last OP_CODESEPARATOR
-  and the signature budget. The object also has a field for the hash of the
-  output that SINGLE signs. The first check of such a signature fills it.
+  execution data of the caller of EvalScript: the position of the last
+  OP_CODESEPARATOR and the signature budget. The object also has a field for
+  the hash of the output that SINGLE signs. The first check of such a
+  signature fills it.
 
   Checked claims:
   * `ExecHeld.move`: the facts survive every step that keeps these bytes.
@@ -16,7 +17,7 @@ import BtcLean.Script.Interpreter.Signature
     from the start of the call.
 -/
 
-namespace BtcLean.Impl.ISA.X86.Interpreter
+namespace BtcLean.Impl.ISA.Core
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -113,4 +114,4 @@ theorem ExecHeld.argument (h : ExecHeld start m exec single s) (o len : Word)
   obtain ⟨z, mem, fits⟩ := fit
   exact sameArgument fun x hit => h.still z mem x (Part.offsets fits x hit)
 
-end BtcLean.Impl.ISA.X86.Interpreter
+end BtcLean.Impl.ISA.Core
