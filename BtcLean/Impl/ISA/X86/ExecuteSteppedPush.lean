@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.ExecuteEngineFields
 import BtcLean.Impl.ISA.X86.ExecuteLoopEnv
 import BtcLean.Impl.ISA.X86.ExecutePushIteration
+import BtcLean.Impl.ISA.X86.ExecuteReceiver
 import BtcLean.Impl.ISA.X86.ExecuteStepped
 import BtcLean.Impl.ISA.X86.GoBlocks
 
@@ -44,6 +45,18 @@ theorem PushedSlice.engineKept {sp : Word}
     _ _ _ _).trans
     (path.kept frame (field_apart (at_ := 176) (size := 88) fits (by omega) (by decide)))
 
+/-- A dispatched push keeps the address of the tokenizer in Step's frame. -/
+theorem PushedSlice.receiver {sp : Word}
+    (done : PushedSlice p s sp vm main data bytes pos cap d slots token ordinal count u t)
+    (path : ReadOpcode p s sp vm data bytes pos cap token rest ordinal count u)
+    (away : DisjointRead (StackPush.slot main d) 24 sp 440)
+    (apart : DisjointRead sp 440 vm 440) : readLE t.mem (sp + 360) 8 = vm + 176 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, mem, _⟩ := done.back
+  rw [mem]
+  exact (pushMemory_read (receiver_low sp)
+    ((apart.flip.storeField 296 8 (by decide)).field 360 8 (by decide))
+    (away.field 360 8 (by decide)) _ _ _ _).trans (path.receiver apart)
+
 /-- A data push leads to the next test of the outcome. -/
 theorem PushReady.pushed (env : LoopEnv p live m old g vm pair main)
     (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
@@ -73,6 +86,8 @@ theorem PushReady.pushed (env : LoopEnv p live m old g vm pair main)
     entry := ⟨pc, top, thread.trans ready.entry.2.2.2.2.1, seg.trans ready.entry.2.2.2.2.2.1, lo,
       hi, nil⟩
     saved := after.saved
+    receiver := after.done.receiver path
+      (env.outside.storeField (24 * d) 24 (by omega)) gap
     kept := after.kept
     context := after.done.context path space gap ready.context
     header := header

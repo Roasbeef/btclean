@@ -75,6 +75,7 @@ theorem Handling.done (env : LoopEnv p live m old g vm pair main)
       hi2.trans (hi1.trans hi), tag2.trans (tag1.trans nil)⟩
     saved := by
       simpa (disch := decide) only [SavedCalls, kept.frame] using at_.saved
+    receiver := (kept.frame 360 8 (by decide) (by decide)).trans at_.receiver
     kept := all
     context := by simpa (disch := decide) only [PushContext, kept.field] using at_.context
     header := header

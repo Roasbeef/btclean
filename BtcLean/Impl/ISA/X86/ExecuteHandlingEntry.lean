@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.X86.ExecuteCalls
 import BtcLean.Impl.ISA.X86.ExecuteHandling
 import BtcLean.Impl.ISA.X86.ExecuteLoopEnv
+import BtcLean.Impl.ISA.X86.ExecuteReceiver
 import BtcLean.Impl.ISA.X86.GoBlocks
 
 /-!
@@ -108,6 +109,7 @@ theorem PushReady.handle (env : LoopEnv p live m old g vm pair main)
     link := (low.trans rfl).symm ▸ entry.top ▸ entry.link
     links := by simpa (disch := decide) only [upper] using links
     saved := by simpa (disch := decide) only [SavedCalls, upper] using at_.saved
+    receiver := (upper 360 8 (by decide)).trans (at_.receiver path gap)
     kept := entry.kept
     context := by simpa (disch := decide) only [PushContext, field] using at_.context
     header := ?_

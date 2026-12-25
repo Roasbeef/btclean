@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.PayToHashCalls
+import BtcLean.Impl.ISA.X86.PayToHashEngine
 import BtcLean.Impl.ISA.X86.PayToHashGet
 import BtcLean.Impl.ISA.X86.PayToHashImage
 import BtcLean.Impl.ISA.X86.PayToHashItem
@@ -67,22 +68,6 @@ theorem Copied.other {i j : Nat} {heap : Memory} (h : Copied m first dst main i)
   h.spared writes fun r mem => by
     obtain rfl := List.mem_singleton.mp mem
     exact slots_apart ne wide
-
-/-- A part of an object of the routine is such an object. -/
-theorem part_owned {a : StackArea} {o : Word} {size : Nat} (own : GoOwned p H a I o size m)
-    (j k : Nat) (fits : j + k ≤ size) : GoOwned p H a I (o + word j) k m where
-  read := own.read.field j k fits
-  write := own.write.field j k fits
-  safe := own.safe.field j k fits
-  off := own.off.field j k fits
-  apart x mem := by
-    have out := own.apart x mem
-    have wide := own.read.1
-    simp only [word]
-    by_contra! inside
-    have eq : x - o = x - (o + BitVec.ofNat 64 j) + BitVec.ofNat 64 j := by bv_omega
-    rw [eq, BitVec.toNat_add, BitVec.toNat_ofNat] at out
-    omega
 
 /-- The loop copies the headers from the top item downwards. -/
 theorem get_loop (code : Linked p I start (Get.here, btcdAMD64GetStack)) (user : Canonical p)

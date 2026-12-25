@@ -39,6 +39,8 @@ structure Handling (live : Word → Prop) (m : Memory) (old fs vm main bp ra g d
     readLE v.mem (child old + 120) 8 = btcdAMD64EngineStepBase + 331
   /-- The saved links of Step, the loop and Execute. -/
   saved : SavedCalls v.mem (child old) vm bp ra
+  /-- Step keeps the address of the tokenizer in its frame. -/
+  receiver : readLE v.mem (child old + 360) 8 = vm + 176
   /-- The live bytes keep their values. -/
   kept : Preserved live old 296 m v.mem
   /-- The engine still selects the same script. -/

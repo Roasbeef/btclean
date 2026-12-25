@@ -26,6 +26,8 @@ structure Stepped (live : Word → Prop) (m : Memory) (old fs vm main bp ra g da
     t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0
   /-- The saved links of Step, the loop and Execute. -/
   saved : SavedCalls t.mem (child old) vm bp ra
+  /-- Step keeps the address of the tokenizer in its frame. -/
+  receiver : readLE t.mem (child old + 360) 8 = vm + 176
   /-- The live bytes keep their values. -/
   kept : Preserved live old 296 m t.mem
   /-- The engine still selects the same script. -/
