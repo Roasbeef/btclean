@@ -46,12 +46,14 @@ private theorem multisig_same {c : Call} {script : List UInt8} {m : Memory} :
   rw [Multisig.multisigCost, Multisig.multisigCost, removal_same]
   rfl
 
-/-- One opcode takes at most 1 GiB. -/
-theorem prices {j : Job} {tx : TxBody} (heapAt : j.H = heap) (perms : j.p = permissions)
+/-- One opcode takes at most 1 GiB, also when a call of the library may use `d` bytes of the
+stack. -/
+theorem prices_at (d : Nat) {j : Job} {tx : TxBody} (heapAt : j.H = heap)
+    (perms : j.p = permissions)
     (limits : Spend.TxLimits tx)
     (body : ∀ I m, j.extra I m → Spend.TxRead.body m (j.pl.vm + 8) = tx)
-    (small : j.ctx.script.length ≤ 10000) (deep : 2200 ≤ j.need) (rich : 2 ^ 30 ≤ j.fee) :
-    Prices j fees where
+    (small : j.ctx.script.length ≤ 10000) (deep : 2200 + d ≤ j.need)
+    (rich : 2 ^ 30 ≤ j.fee) : Prices j ⟨d, 32, 0, 32, 0, 0, 32⟩ where
   deep := deep
   words k le := by
     rw [heapAt]
@@ -104,5 +106,13 @@ theorem prices {j : Job} {tx : TxBody} (heapAt : j.H = heap) (perms : j.p = perm
     rw [heapAt] at room ⊢
     rw [perms]
     exact GoHeap.guarded_cached (lt_of_lt_of_le (lt_of_lt_of_le (by decide) rich) room)
+
+/-- One opcode takes at most 1 GiB. -/
+theorem prices {j : Job} {tx : TxBody} (heapAt : j.H = heap) (perms : j.p = permissions)
+    (limits : Spend.TxLimits tx)
+    (body : ∀ I m, j.extra I m → Spend.TxRead.body m (j.pl.vm + 8) = tx)
+    (small : j.ctx.script.length ≤ 10000) (deep : 2200 ≤ j.need) (rich : 2 ^ 30 ≤ j.fee) :
+    Prices j fees :=
+  prices_at 0 heapAt perms limits body small deep rich
 
 end BtcLean.Impl.ISA.X86.Model

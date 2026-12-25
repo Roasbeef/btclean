@@ -66,9 +66,10 @@ theorem relied_high (high : 0x700000000000 ≤ x.toNat) : Lasting Relied old x :
   omega
 
 /-- What NewEngine keeps lies below the arena or above the stack. -/
-theorem relied_idle (h : Lasting Relied old x) : Idle x := by
+theorem relied_place (h : Lasting Relied old x) :
+    (x.toNat < 0x4000000 ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x := by
   obtain ⟨old' | high, away⟩ := h
-  · exact lasting_idle ⟨old', away⟩
+  · exact (lasting_low ⟨old', away⟩).imp_left .inl
   refine ⟨.inr high, fun mine => ?_⟩
   have := records mine
   omega
@@ -78,7 +79,7 @@ theorem relied_apart (alive : Span Relied a n) (away : DisjointRead old 296 a n)
     (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 0x700000000000) :
     DisjointRead b k a n := by
   intro j hj
-  have := (relied_idle ⟨alive.2 j hj, away j hj⟩).1
+  have := (relied_place ⟨alive.2 j hj, away j hj⟩).1
   rw [BitVec.toNat_sub]
   omega
 

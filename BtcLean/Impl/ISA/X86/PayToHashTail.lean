@@ -236,7 +236,7 @@ theorem finish (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
     (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
-    (run : Runs (here + 453) sp g s) (index : v.index = 2) :
+    (run : Runs (here + 453) sp g s) (index : v.index = 2) (plain : v.program = 0) :
     CheckedArrives p s fun u => Runs (here + 1220) sp g u ∧ u.regs 2 = vm ∧
       Stage p H L rs sp g depth I start first l cost
         u.mem ∧
@@ -260,7 +260,7 @@ theorem finish (F : Held L vm l) (b : Stage p H L rs sp g depth I start first
   rw [ite_eq_left (by decide)]
   go_step text 1220 run []
   go_step text 1220 run []
-  go_step text 1220 run [field% e 392 8 (0)]
+  go_step text 1220 run [(field% e 392 8 (v.program)).trans plain]
   refine ⟨e.get user 392 8 (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
   go_step text 1220 run []

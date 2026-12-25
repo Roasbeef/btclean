@@ -83,7 +83,7 @@ theorem judges (N : TurnNeeds j lib d S)
     (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H d I m)
     (h : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top) (closed : w.st.conditions = [])
     (second : j.pl.index = 1 ∧ j.pl.count = 2)
-    (marked : readLE s.mem (j.pl.vm + 82) 1 = 1) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
+    (marked : readLE s.mem (j.pl.vm + 82) 1 = 1)
     (limit : readLE s.mem (j.pl.vm + 144) 8 = 2) (saved : Saved j.p w.I s.mem j.pl.vm q items)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need)
     (rich : 2 * j.H.charge 24 ≤ w.spare)
@@ -113,7 +113,7 @@ theorem judges (N : TurnNeeds j lib d S)
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
   change Served j.p lib _ t
-  obtain ⟨its, K⟩ := h.closed closed marked (N.version _ _ h.extra) plain N.base.2 top spent1 none1
+  obtain ⟨its, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 top spent1 none1
   have wide1 : GoSpent j.H w.a.sp (advanceWords j.pl) (j.H.charge 24) s.mem t.mem :=
     spent1.wider (fun q mem => by
       simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem

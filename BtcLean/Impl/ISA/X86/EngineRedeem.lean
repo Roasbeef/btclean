@@ -144,7 +144,7 @@ theorem redeem_ready (env : Setup p live sp m)
     exact ⟨before, t, run, ret, last, pc', rsp, rbp, g, fs', l.trans low₀.symm,
       h.trans high₀.symm, nil, t.mem, of_framed keep, rfl⟩
   obtain ⟨t, run, ready⟩ := call.readied (hash := true) path data back one two env src area
-  exact ⟨vm, pair, main, alt, t, engine, array, run, ready⟩
+  exact ⟨vm, pair, main, alt, t, engine, array, run, ready.1⟩
 
 /-- For such an input the constructor returns the engine with the P2SH mark and
 without a program, and a nil error. -/

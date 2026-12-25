@@ -55,7 +55,7 @@ theorem inputs_open
     (by rw [four]; omega) (of_decide_eq_true rfl) (by decide) fun z run z3 _ h => ?_
   refine Served.block (inputCount h code user some' run z3 whole) fun u ⟨m, h, at_, args⟩ => ?_
   refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs le_rfl
-    (h.lend at_ calls (by decide)) own args whole.inputs
+    (h.lend at_ calls (by decide)) own args (whole.inputs.trans (by decide))
     (by rw [List.length_append, four]; omega)).bind fun x wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (inputStart h code user (at_.back wrote.1) wrote.2.1 whole)
@@ -83,7 +83,7 @@ theorem outputs_open
   have total := whole.short
   refine Served.block (outputCount h code user some' run loop whole) fun u ⟨m, h, at_, args⟩ => ?_
   refine (compact_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs le_rfl
-    (h.lend at_ calls (by decide)) own args whole.outputs
+    (h.lend at_ calls (by decide)) own args (whole.outputs.trans (by decide))
     (by rw [List.length_append]; omega)).bind fun x wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (outputStart h code user (at_.back wrote.1) wrote.2.1 whole)

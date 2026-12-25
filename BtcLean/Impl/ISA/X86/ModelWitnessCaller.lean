@@ -156,9 +156,11 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ :=
         built_place used ret fun _ => relied_busy
-      refine ⟨kept_arrival (fun _ => relied_idle) (fun _ => lasting_relied) small count.1
-        ((ret.data.kept _ _ ⟨guard_held.1, fun j lt => .inl (guard_held.2 j lt).1⟩
-          fun j lt => (guard_held.2 j lt).2).trans (stocked_guard l r)), ?_⟩
+      refine ⟨kept_arrival small count.1
+        ((ret.done.data.kept _ _ ⟨guard_held.1, fun j lt => .inl (guard_held.2 j lt).1⟩
+          fun j lt => (guard_held.2 j lt).2).trans (stocked_guard l r))
+        (guard_held.mono fun _ => lasting_relied) fun x mine =>
+          ⟨(relied_place mine).1.imp_right .inr, (relied_place mine).2⟩, ?_⟩
       rw [heap, GoHeap.guarded_room cached]
       change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
       have := count.2

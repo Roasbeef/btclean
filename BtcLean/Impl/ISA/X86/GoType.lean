@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 
 /-!
   # The Go allocation of a fixed-size object on x86-64
@@ -12,9 +13,9 @@ import BtcLean.Impl.ISA.StackImages
   byte arrays of four sizes, for a buffer and for the options of the BIP341
   hash. The Taproot verifiers ask for their own record and for the closures that
   hold an annex or the BIP342 extension. OP_HASH160 asks for an array of 20
-  bytes, and opcodeCheckMultiSig asks for a record of each signature. The
-  contract covers all these types. The new object is zero, and no byte of it was
-  in use before.
+  bytes, opcodeCheckMultiSig for a record of each signature, and
+  verifyWitnessProgram for the Taproot data of the engine. The contract covers
+  all these types. The new object is zero, and no byte of it was in use before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -54,6 +55,8 @@ inductive GoType where
   | one
   /-- A signature of OP_CHECKMULTISIG with two bytes for its parse result. -/
   | parsed
+  /-- The Taproot data of an engine. -/
+  | context
 
 namespace GoType
 
@@ -71,6 +74,7 @@ def base : GoType → Word
   | four => btcdAMD64Bytes4TypeBase
   | one => btcdAMD64TrueTypeBase
   | parsed => btcdAMD64ParsedSigTypeBase
+  | context => btcdAMD64TaprootContextTypeBase
 
 /-- The bytes of the descriptor. -/
 def image : GoType → Array (BitVec 8)
@@ -86,6 +90,7 @@ def image : GoType → Array (BitVec 8)
   | four => btcdAMD64Bytes4Type
   | one => btcdAMD64TrueType
   | parsed => btcdAMD64ParsedSigType
+  | context => btcdAMD64TaprootContextType
 
 /-- The size of an object. -/
 def size : GoType → Nat
@@ -101,6 +106,7 @@ def size : GoType → Nat
   | four => 4
   | one => 1
   | parsed => 32
+  | context => 72
 
 /-- The first word of the descriptor is the size of the type. -/
 theorem size_eq (k : GoType) :

@@ -1,7 +1,5 @@
 import BtcLean.Impl.ISA.X86.LoopNative
-import BtcLean.Impl.ISA.X86.LoopProgramCalls
-import BtcLean.Impl.ISA.X86.LoopProgramJob
-import BtcLean.Impl.ISA.X86.LoopStepsNeed
+import BtcLean.Impl.ISA.X86.LoopProgramSupply
 
 /-!
   # btcd's Execute for P2WPKH and P2WSH outputs on x86-64
@@ -28,85 +26,7 @@ open BtcLean.Script
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {f : Fees} {flags : Script.Flags}
   {ctx : SpendContext} {pl : Place} {S : Scripts} {base F need c : Nat} {w : Turn} {link : Word}
-  {s : State} {i room : Nat} {prog wit : Word} {program : List UInt8} {items : List Item}
-
-/-- The prices of all scripts of the spend `ctx`. -/
-def ProgramPrices (p : Permissions) (H : GoHeap) (flags : Script.Flags) (ctx : SpendContext)
-    (pl : Place) (S : Scripts) (base need : Nat) (f : Fees) : Prop :=
-  ∀ (version : SigVersion) (pl' : Place) script, version ≠ .tapscript → pl'.vm = pl.vm →
-    script.length ≤ 10000 → Prices ((programJob p H flags ctx pl S base need).next
-      ⟨flags, version, ctx.signatureChecker none none, script⟩ pl') f
-
-/-- Step does what the Script rule says in every script of the spend. -/
-theorem program_steps {version : SigVersion} {pl' : Place} {script : List UInt8}
-    (r : Runtime p lib H f) (wires : WireCalls p lib H f.stack f.wire)
-    (sums : ShaCalls p lib H f.stack f.wire) (user : Canonical p)
-    (P : ProgramPrices p H flags ctx pl S base need f)
-    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F) (ecdsa : version ≠ .tapscript)
-    (vm : pl'.vm = pl.vm) (short : script.length ≤ 10000)
-    (list : pl'.count < 2 ^ 63 ∧ (pl'.table + word (24 * pl'.index)).toNat % 8 = 0) :
-    StepNeeds ((programJob p H flags ctx pl S F (need + 248)).next
-      ⟨flags, version, ctx.signatureChecker none none, script⟩ pl') lib f.stack :=
-  steps_need (j := (programJob p H flags ctx pl S base need).next
-      ⟨flags, version, ctx.signatureChecker none none, script⟩ pl')
-    (fun _ _ h => h.inputs.image) (fun _ _ h => vm ▸ h.inputs.spend) r user
-    (P version pl' script ecdsa vm short) ecdsa
-    (fun _ => ⟨fun _ _ h => h.digest, fun _ _ h => vm ▸ h.given, wires, sums⟩) rfl list more
-
-/-- The loop has everything it needs for the spend `ctx`. -/
-theorem program_needs (r : Runtime p lib H f) (calls : ProgramCalls p lib H f.stack)
-    (wires : WireCalls p lib H f.stack f.wire) (sums : ShaCalls p lib H f.stack f.wire)
-    (user : Canonical p) (P : ProgramPrices p H flags ctx pl S base need f)
-    (more : ∀ n ≤ 29, base + (H.charge n + H.charge 24) ≤ F)
-    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (two : pl.count = 2) :
-    ProgramNeeds ((programJob p H flags ctx pl S F (need + 248)).script S 1) lib f.stack f.stack
-      f.stack f.hash f.stack f.hash (2 * F) c := by
-  have first := P .base pl [] nofun rfl (by simp)
-  have deep : 2200 + f.stack ≤ need := first.deep
-  have le : base ≤ F := (Nat.le_add_right _ _).trans (more 0 (by decide))
-  have small (n : Nat) (le' : n ≤ 128) : 4 * H.charge 24 + H.charge 1 + H.charge n ≤ base :=
-    first.small n le'
-  have digest : H.charge 32 + H.charge 20 + f.hash ≤ base := first.digest
-  have even (table : Word) (k : Nat) (h : table.toNat % 8 = 0) :
-      (table + word (24 * k)).toNat % 8 = 0 := by
-    rw [BitVec.toNat_add, word, BitVec.toNat_ofNat]
-    omega
-  exact {
-    check := fun _ _ h => h.inputs.image.final r
-    tools := fun _ _ h => {
-      image := h.image
-      code := h.verify.codes _ (by simp [programCodes])
-      calls := {
-        makes := (r.signing (fun _ => False) fun _ => 0).makes
-        slices := (r.signing (fun _ => False) fun _ => 0).slices
-        compares := (r.signing (fun _ => False) fun _ => 0).compares
-        boxes := (r.signing (fun _ => False) fun _ => 0).boxes
-        concats := r.joins
-        grows := calls.scripts
-        hashes := r.hash160 }
-      error := h.inputs.image.error r
-      needs := h.inputs.image.stack r
-      pay := h.verify.pay calls
-      sha := r.sums
-      shaCode := h.verify.codes _ (by simp [programCodes]) }
-    prices := {
-      script := by
-        have := small 3 (by decide)
-        change H.charge 3 + H.charge 24 + H.charge 32 ≤ 2 * F
-        omega
-      message := fun n le' => by
-        have := small n le'
-        change H.charge n + H.charge 24 ≤ 2 * F
-        omega
-      stack := copy }
-    deep := by
-      change 232 + f.stack ≤ need + 248 ∧ 744 + f.stack ≤ need + 248 ∧
-        392 + f.stack ≤ need + 248
-      omega
-    mark := fun _ _ h => h.inputs.spend.mark
-    steps := fun table text room script lined short =>
-      program_steps (version := .witnessV0) r wires sums user P more nofun rfl short
-        ⟨by change pl.count + 1 < 2 ^ 63; omega, even _ _ lined⟩ }
+  {s : State} {i room : Nat} {prog wit mark : Word} {program : List UInt8} {items : List Item}
 
 /-- btcd's Execute agrees with the Script rule on every spend of an output with a
 version-zero witness program. -/
@@ -140,7 +60,7 @@ theorem execute_native_spend (r : Runtime p lib H f) (calls : ProgramCalls p lib
       entry := fun _ _ h => h.inputs.entry
       parsed := ?_
       base := ⟨rfl, tap⟩ }
-    (program_needs r calls wires sums user P more copy two)
+    (program_needs r calls wires sums user P more copy rfl (.inl ⟨rfl, two, rfl⟩))
     (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) found A fresh top rich h).mono
     fun t done => ⟨done.run, done.verdict.trans ?_, done.spent⟩
   · rw [shape, List.length_cons, List.length_cons]

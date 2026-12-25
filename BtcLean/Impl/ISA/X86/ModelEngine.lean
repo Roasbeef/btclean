@@ -27,8 +27,8 @@ open BtcLean.Script (SpendContext isPayToScriptHash)
 
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {a x vm pair main alt script len size fs : Word} {m : Memory}
-  {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext}
-  {g : Option ProgramWords} {alive I : Word → Prop}
+  {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext} {I : Word → Prop}
+  {g : Option ProgramWords} {alive : Word → Prop}
 
 /-- The addresses of the four objects when NewEngine returns. A witness program inside
 P2SH takes at most 11 more words of the arena. The caches are valid. -/
@@ -48,18 +48,20 @@ theorem built_place (used : arena.used m = 0)
   obtain ⟨count, cached⟩ := push_place push final (by decide) few
   exact ⟨count, cached_frozen (.single last) cached⟩
 
-/-- A byte below the arena or above the stack that is no record of the allocator. -/
-def Idle (x : Word) : Prop :=
-  (x.toNat < 0x4000000 ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x
+/-- The places of the inputs of Execute. They lie below the arena, in the part of the arena
+that is in use behind the four objects of NewEngine, or above the stack. -/
+def Beside (m : Memory) (x : Word) : Prop :=
+  (x.toNat < 0x4000000 ∨ 0x4000000 + 8 * 6070 ≤ x.toNat ∧
+    x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x700000000000 ≤ x.toNat) ∧ ¬arena.Record x
 
-/-- What NewEngine keeps lies below the arena. -/
-theorem lasting_idle (h : Lasting live old x) : Idle x := (lasting_low h).imp_left .inl
+/-- The bytes that NewEngine keeps lie below the arena. -/
+theorem lasting_beside (h : Lasting live old x) : Beside m x :=
+  ⟨.inl (lasting_low h).1, (lasting_low h).2⟩
 
-/-- The stack area and the goroutine when NewEngine returns. The inputs are all
-bytes that NewEngine keeps, and perhaps more. -/
-theorem kept_frame (idle : ∀ x, I x → Idle x) (more : ∀ x, Lasting live old x → I x)
-    (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
-    (guard : readLE m (thread + 16) 8 = 0) :
+/-- The stack area and the goroutine when NewEngine returns, for any inputs. -/
+theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
+    (guard : readLE m (thread + 16) 8 = 0) (held : Span I (thread + 16) 8)
+    (inputs : ∀ x, I x → Beside m x) :
     GoFrame permissions arena.heap (seat depth) thread I m m where
   held := seat_held small
   aligned := (by decide : (old + 144).toNat % 8 = 0)
@@ -73,19 +75,24 @@ theorem kept_frame (idle : ∀ x, I x → Idle x) (more : ∀ x, Lasting live ol
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
   guard := ⟨by decide, interval (by decide) fun x _ hi =>
-      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), guard_held.mono more⟩
+      hi.trans (show (thread + 16).toNat + 8 < 2 ^ 47 by decide), held⟩
   bound := by
     rw [guard]
     change 0 + depth ≤ (old + 144).toNat
     rw [show (old + 144).toNat = 0x600000000090 from by decide]
     omega
-  off x mem := seat_off small (by have := (idle x mem).1; omega)
+  off x mem := seat_off small (by
+    have few : arena.used m ≤ 2 ^ 42 := Nat.min_le_left _ _
+    have := (inputs x mem).1
+    omega)
   same _ _ := rfl
-  safe x mem := seat_safe used (idle x mem).2 (by have := (idle x mem).1; omega)
+  safe x mem := seat_kept (inputs x mem).2 (by
+    have := (inputs x mem).1
+    omega)
 
 /-- An object of NewEngine holds none of these inputs. -/
-theorem kept_owned (idle : ∀ x, I x → Idle x) (small : depth ≤ 2 ^ 40)
-    (used : 6070 ≤ arena.used m) (low : 0x4000000 ≤ a.toNat)
+theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
+    (inputs : ∀ x, I x → Beside m x) (low : 0x4000000 ≤ a.toNat)
     (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
     GoOwned permissions arena.heap (seat depth) I a n m where
   read := interval (by omega) fun x _ up => show x.toNat < 2 ^ 47 by omega
@@ -96,20 +103,20 @@ theorem kept_owned (idle : ∀ x, I x → Idle x) (small : depth ≤ 2 ^ 40)
     omega) (.inl (by omega))
   off := interval (by omega) fun x _ up => seat_off small (.inl (by omega))
   apart x mine := by
-    have := (idle x mine).1
+    have := (inputs x mine).1
     rw [BitVec.toNat_sub]
     omega
 
 /-- When NewEngine returns, the loop of the example owns what it needs. -/
-theorem kept_arrival (idle : ∀ x, I x → Idle x) (more : ∀ x, Lasting live old x → I x)
-    (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
-    (guard : readLE m (thread + 16) 8 = 0) :
+theorem kept_arrival (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
+    (guard : readLE m (thread + 16) 8 = 0) (held : Span I (thread + 16) 8)
+    (inputs : ∀ x, I x → Beside m x) :
     Arrival permissions heap (seat depth) thread I (spot 0) (spot 55) (spot 61) (spot 3070) m where
-  frame := (kept_frame idle more small used guard).guarded
-  engine := (kept_owned idle small used (by decide) (by decide)).guarded
-  list := (kept_owned idle small used (by decide) (by decide)).guarded
-  items := (kept_owned idle small used (by decide) (by decide)).guarded
-  others := (kept_owned idle small used (by decide) (by decide)).guarded
+  frame := (kept_frame small used guard held inputs).guarded
+  engine := (kept_owned small used inputs (by decide) (by decide)).guarded
+  list := (kept_owned small used inputs (by decide) (by decide)).guarded
+  items := (kept_owned small used inputs (by decide) (by decide)).guarded
+  others := (kept_owned small used inputs (by decide) (by decide)).guarded
 
 /-- No word of the arena is in use at the start. -/
 theorem start_used (l : Fits body i input sig pk) :
@@ -121,7 +128,7 @@ theorem start_used (l : Fits body i input sig pk) :
 private theorem script_kept (fits : a.toNat + n ≤ 0xf9bc40) : Span (Lasting live old) a n :=
   (Low.held (.inl fits)).mono fun _ h => h.2
 
-/-- The first byte of the record of an opcode. -/
+/-- The first byte of a record of the opcode table lies below the arena. -/
 theorem opcode_first (op : UInt8) :
     Low (Tokenizer.record btcdAMD64OpcodesBase op) 1 := by
   have small := op.toBitVec.isLt
@@ -190,9 +197,9 @@ theorem engine_caller (l : Fits ctx.tx.body i input sig pk) (index : ctx.index =
     area := ⟨rfl, (by decide : 64 ≤ 152)⟩
     later := fun vm pair main alt s _ ret => by
       obtain ⟨⟨rfl, rfl, rfl, rfl⟩, count, cached⟩ := built_place used ret
-      refine ⟨kept_arrival (fun _ => lasting_idle) (fun _ => id) small count.1
-        ((ret.data.kept _ _ ⟨guard_held.1, fun j lt => (guard_held.2 j lt).1⟩ fun j lt =>
-          (guard_held.2 j lt).2).trans (word_loaded l (field_mem (by simp [fields])))), ?_⟩
+      refine ⟨kept_arrival small count.1 ((ret.done.data.kept _ _ ⟨guard_held.1, fun j lt =>
+        (guard_held.2 j lt).1⟩ fun j lt => (guard_held.2 j lt).2).trans
+          (word_loaded l (field_mem (by simp [fields])))) guard_held fun _ => lasting_beside, ?_⟩
       rw [heap, GoHeap.guarded_room cached]
       change n ≤ 8 * (2 ^ 42 - arena.used s.mem)
       have := count.2

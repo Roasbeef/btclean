@@ -45,8 +45,8 @@ theorem witness_image_root (l : Fits body i input sig pk) :
   codes t mem := linked_root l (witness_sub t mem)
   tables t mem := constant_root l (by simp only [data, List.mem_append, mem, true_or, or_true])
   types k := constant_root l (by
-    cases k <;> simp [data, constants, descriptors, HashDriver.constants, OpCheckSig.tables,
-      Wire.tagTables])
+    cases k <;> simp [data, constants, descriptors, keyConstants, HashDriver.constants,
+      OpCheckSig.tables, Wire.tagTables])
 
 /-- The example memory holds the code of verifyWitnessProgram. -/
 theorem program_image_root (l : Fits body i input sig pk) :

@@ -58,9 +58,7 @@ theorem Passing.later (h : Passing j w back link k rs cost m heap)
   have deep' : j.need + 256 ≤ w.a.depth := h.ready.area.1
   have E : Engine j.p w.I j.ctx j.pl m := h.ready.holds.engine
   have area := later_area (w := w) (by omega)
-  have own := owned_part (h.ready.holds.still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _))))
-    (off := 0) (k := 32) (show 0 + 32 ≤ 48 by decide)
-  rw [show (j.pl.vm + 384, 48).1 + word 0 = j.pl.vm + 384 from BitVec.add_zero _] at own
+  have own := h.ready.holds.still (j.pl.vm + 384, 32) (.tail _ (.tail _ (.head _)))
   have fixed : Span w.I j.pl.vm 128 := E.fixed (j.pl.vm, 128) (.head _)
   have flags : readLE heap j.pl.vm 4 = Spend.flagWord j.ctx.flags :=
     (read_first (n := 128) (fun y hit => by

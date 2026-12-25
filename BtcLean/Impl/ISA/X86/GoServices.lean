@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
@@ -46,6 +47,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
   else if type = btcdAMD64ParsedSigTypeBase then 32
+  else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
   else 24
@@ -75,9 +77,13 @@ def skip (top sp : Word) : Nat :=
 def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
   if (x - a).toNat < bytes.length then (bytes.getD (x - a).toNat 0).toBitVec else m x
 
+/-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
+def fetchAt : Word := 0x300000
+
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24
-bytes to a list of two entries, and it doubles its capacity. -/
+bytes to a list of two entries, and it doubles its capacity. The object of the fetcher is the
+output record that its method returns. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -117,6 +123,7 @@ def next (A : GoBump writerAssert) (s : State) : State :=
       if i < left then m (s.regs 3 + word i) else m (s.regs 7 + word (i - left))
   else if s.pc = btcdAMD64Hash160Base then
     ret s 0 0 0 (lay m (s.regs 4 + 8) (Hash160.hash160 (arg 0 3)))
+  else if s.pc = fetchAt then ret s (s.regs 0) 0 0 m
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

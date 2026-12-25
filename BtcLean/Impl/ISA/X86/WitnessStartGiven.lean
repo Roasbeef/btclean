@@ -17,10 +17,12 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 witness is the first one of the list. -/
 structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (wit : Word) (v : Setup)
     (program : List UInt8) (items : List Item) : Prop where
-  /-- The list has two scripts and no more room. -/
-  list : v.limit = 2 ∧ v.count = 2
+  /-- The list is full with two scripts, or it has a free row. -/
+  space : (v.count = 2 ∧ v.limit = 2) ∨ (v.count < v.limit ∧ v.limit < 2 ^ 31)
+  /-- The list is aligned. -/
+  lined : v.list.toNat % 8 = 0
   /-- Its entries. -/
-  old : Span (Seen p I) v.list 48
+  old : Span (Seen p I) v.list (24 * v.count)
   /-- There is a program. -/
   some' : v.data ≠ 0
   /-- Its size. -/

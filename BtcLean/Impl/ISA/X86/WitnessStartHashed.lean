@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.PayToHash (Engine engineWrites texts)
+open BtcLean.Impl.ISA.X86.PayToHash (Engine texts)
 
 set_option maxRecDepth 32768
 
@@ -39,10 +39,11 @@ theorem word_nat {n : Nat} (small : n < 2 ^ 63) : (word n).toNat = n := by
 /-- The last item has the right hash. -/
 theorem parsed_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay copy)
     (G : Given p I s.mem wit v program (x :: rest))
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+    (b : Stage p H layout (v.writes vm main) sp g depth I start first
       (scripted x.ptr (word x.cap) x.bytes.length
         (spilled vm wit cap link (x :: rest).length)) 0 s.mem)
     (E : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (F : Free p H ⟨sp, depth, layout.top⟩ I vm main v s.mem)
     (deep : 360 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
     (run : Runs (here + word 746) sp g s) (r0 : (s.regs 0).truncate 8 = 1)
     (size : program.length = 32) (short : x.bytes.length ≤ 10000)
@@ -56,7 +57,7 @@ theorem parsed_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
   have few := G.few
   rw [List.length_cons] at few
   obtain ⟨span, stored, fits, limit⟩ := G.witness.bytes x (.head _)
-  obtain ⟨place, apart⟩ := input_apart b.kept E span
+  have place := (input_apart b.kept E span).1
   have copies := P.stack rest.length (by omega)
   have most : startCost H pay copy = pay + (H.charge 96 + H.charge 24 + (copy + H.charge 24)) :=
     rfl
@@ -73,13 +74,12 @@ theorem parsed_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
     have left := k.effect.grown.room
     refine (delivers (.inr rfl) T.image T.code T.calls T.error T.needs (front := [x])
       (rest := rest) (script := x.bytes) (room := x.cap) (K := fun _ => False)
-      total (E.kept k) (by omega) canonical run nil G.some' G.list G.old (G.witness.kept ?_) rfl
-      rfl G.few.1 G.few.2 (by unfold listCost; omega) (k.source place) apart
+      total (E.kept k) (by omega) canonical run nil (G.kept ?_) (F.after k.effect.grown) rfl
+      rfl (by unfold listCost; omega) (k.source place) (input_clear F E span)
       (fun i lt => (k.same place i lt).trans (stored i lt)) (fun i lt => .inl (span.2 i lt).2)
       ⟨fits, limit, by omega⟩ nofun).mono fun y ⟨run, b, out⟩ => ⟨run, b.weaken ?_, delivered ?_ ?_
         out⟩
-    · exact fun y mem => ⟨mem,
-        (total.kept.frame.same y mem).trans (b.kept.frame.same y mem).symm⟩
+    · exact fun y mem => (total.kept.frame.same y mem).trans (b.kept.frame.same y mem).symm
     · unfold listCost
       omega
     · exact fun all => (starts_hash size).mpr ⟨hash, short, valid, rfl, rfl, all⟩
@@ -104,9 +104,10 @@ theorem parsed_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay c
 /-- The script hash program. -/
 theorem hash_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay copy)
     (G : Given p I s.mem wit v program items)
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+    (b : Stage p H layout (v.writes vm main) sp g depth I start first
       (spilled vm wit cap link items.length) 0 s.mem)
     (E : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (F : Free p H ⟨sp, depth, layout.top⟩ I vm main v s.mem)
     (deep : 360 + d ≤ depth ∧ 8 + e ≤ depth) (canonical : link.toNat < 2 ^ 47)
     (run : Runs (here + word 102) sp g s)
     (regs : s.regs 0 = vm ∧ s.regs 2 = v.data ∧ s.regs 6 = word v.size ∧ s.regs 3 = wit ∧
@@ -136,7 +137,7 @@ theorem hash_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay cop
     refine .block (loads (n := rest.length) ⟨run, b.kept, regs⟩ T.code user wide rfl
       (by simp only [List.length_cons]; omega) (slot.part _ _ (by omega)) row)
       fun t ⟨run, same, t6, t8, t2⟩ => ?_
-    rw [← same] at b E G rich stored
+    rw [← same] at b E F G rich stored
     by_cases long : 10000 < x.bytes.length
     · refine .block (lengthy b.kept T.code run t6 long (by omega)) fun u ⟨run, same⟩ => ?_
       rw [← same] at b rich
@@ -167,7 +168,7 @@ theorem hash_runs (T : Tools p lib H d fee e turn I start) (P : Prices H pay cop
     have left3 := k3.effect.grown.room
     by_cases hash : Sha256.sha256 x.bytes = program
     · rw [ite_eq_left hash] at answer
-      exact parsed_runs T P G3 total E3 deep.1 canonical run answer size (by omega) hash
+      exact parsed_runs T P G3 total E3 ((F.after k2.effect.grown).after k3.effect.grown) deep.1 canonical run answer size (by omega) hash
         (by omega)
     rw [ite_eq_right hash] at answer
     refine .block (differs total.kept T.code run answer) fun z ⟨run, same⟩ => ?_

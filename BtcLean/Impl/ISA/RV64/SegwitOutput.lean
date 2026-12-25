@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.HashDriverRun
-import BtcLean.Impl.ISA.RV64.WireCalls
+import BtcLean.Impl.ISA.RV64.WireRuns
 import BtcLean.Impl.ISA.SegwitImages
 
 /-!
@@ -106,12 +106,14 @@ def texts : List (Word × Array (BitVec 8)) :=
   [(fn, btcdRV64WitnessSingleOutputFunc), (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut)]
 
 /-- The closure serializes the output at its index. -/
-theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCalls p lib H e fee)
+theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireRuns p lib H e fee I start)
     (deep : e + 40 ≤ depth) (captured : c.toNat % 8 = 0 ∧ Span p.readable c 24 ∧ Span I c 24)
     (txAt : readLE start (c + 8) 8 = tx) (indexAt : readLE start (c + 16) 8 = word i)
     (spans : TxRead.Spans (fun x => p.readable x ∧ I x) start tx) (lined : TxRead.Aligned start tx)
     (inside : i < TxRead.count start (tx + 32))
-    (short : TxRead.count start (TxRead.entry start (tx + 32) i + 8) < 2 ^ 60) :
+    (short : TxRead.count start (TxRead.entry start (tx + 32) i + 8) < 2 ^ 60)
+    (full : TxRead.count start (TxRead.entry start (tx + 32) i + 8) ≤
+      (readLE start (TxRead.entry start (tx + 32) i + 24) 8).toNat) :
     HashDriver.Serializes p lib H depth fee I start fn c
       (Codec.encode (TxRead.output start (TxRead.entry start (tx + 32) i))) := by
   intro s pc closure even f table cached sink room
@@ -194,7 +196,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
   rw [t10] at u10
   rw [t11] at u11
   obtain ⟨row, rowIs⟩ : ∃ row, row = TxRead.entry start (tx + 32) i := ⟨_, rfl⟩
-  rw [← rowIs] at u14 short ⊢
+  rw [← rowIs] at u14 short full ⊢
   have record : Span (fun x => p.readable x ∧ I x) row 32 := by
     rw [rowIs]
     exact spans.output i inside
@@ -207,6 +209,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
     exact lined.output i inside
   have ptrAt : readLE t.mem (row + 8) 8 = readLE start (row + 8) 8 :=
     f1.read ((record.field 8 8 (by decide)).mono fun _ h => h.2)
+  have capAt : readLE t.mem (row + 24) 8 = readLE start (row + 24) 8 :=
+    f1.read ((record.field 24 8 (by decide)).mono fun _ h => h.2)
   have lenAt : TxRead.count t.mem (row + 8) = TxRead.count start (row + 8) := by
     rw [TxRead.count, TxRead.count, BitVec.add_assoc]
     exact congrArg BitVec.toNat (f1.read ((record.field 16 8 (by decide)).mono fun _ h => h.2))
@@ -219,7 +223,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
       Clear [(s.regs 11, 120)] b n := .single fun j hj => sink.apart _ (span.2 j hj).2
   have target := code (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut) (.tail _ (.head _))
   have deep' : e ≤ depth - 40 := by omega
-  refine (wire.output I start [] u ⟨upc, by rw [um]; exact target.now f1, by rw [u1]; decide,
+  refine (wire.output I start [] u (fun _ => id) (fun _ _ => rfl)
+    ⟨upc, by rw [um]; exact target.now f1, by rw [u1]; decide,
       by rw [u2, u27, um]; exact f1.enter deep' (by decide : 40 ≤ 64)⟩
     (by rw [um, u10]; exact e1.tables _ table)
     (by rw [u2, u11, um]; exact o1.enter f1 deep' (by decide : 40 ≤ 64))
@@ -233,7 +238,8 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
     (by rw [u11, u14]; exact apart record)
     (by rw [u2, u14, um, ptrAt, lenAt]; exact (source lock).enter f1 deep' (by decide : 40 ≤ 64))
     (by rw [u11, u14, um, ptrAt, lenAt]; exact apart lock)
-    (by have := e1.grown.room; rw [um]; omega)).run
+    (by rw [u14, um, capAt, lenAt]; exact full)
+    (by have := e1.grown.room; rw [um]; omega)).bind
     fun w ⟨⟨wpc, w2, w27⟩, _, stream, e2⟩ => ?_
   rw [u1] at wpc
   rw [u2] at w2
@@ -272,7 +278,7 @@ theorem serializes (code : ∀ t ∈ texts, Linked p I start t) (wire : WireCall
     have a := f2.load (off := 0) (by decide : 0 + 8 ≤ 64) (by decide)
     dsimp only at a
     rwa [zero] at a
-  refine .block (leave (r := w.regs) (first.now f2) first.1 w2 read (keep.trans link) even
+  refine Served.block (leave (r := w.regs) (first.now f2) first.1 w2 read (keep.trans link) even
     |> from_pc wpc) fun y ⟨ypc, y2, y27, ym⟩ => .done ⟨⟨ypc, y2.trans stack.symm, y27.trans w27⟩,
       by rw [ym]; exact stream, ?_⟩
   rw [ym]

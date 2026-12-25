@@ -104,7 +104,7 @@ theorem witness_tools : OpCheckSig.WitnessTools access (Responds respond) arena.
     ⟨h.1, h.2.1.mono fun _ input => ⟨trivial, input⟩, h.2.2⟩
   makes := responds ▸ Runtime.makes usable
   sha := responds ▸ (Runtime.sha usable le_rfl).toShaCalls
-  wire := responds ▸ Runtime.wire
+  wire := WireCalls.runs (responds ▸ Runtime.wire)
   given := {
     verifies := responds ▸ Runtime.verifies
     code := wide one two (by pick_image)

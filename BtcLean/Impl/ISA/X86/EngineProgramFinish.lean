@@ -17,7 +17,7 @@ namespace BtcLean.Impl.ISA.X86.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.RV64.NewEngine (Loaded withoutOutputs withoutOutputs_framed)
+open BtcLean.Impl.ISA.RV64.NewEngine (Loaded withoutOutputs withOutputs_framed)
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.X86.BuildWitness (frame)
@@ -62,7 +62,8 @@ theorem ReadyWith.finishProgram
   dsimp only at top base thread lo hi ptr data
   have image := (env.after data.kept).engine
   have saved := data.saved
-  obtain ⟨_, ⟨_, args, fl₁, mem, _⟩, go, rfl, top₁, base₁, tg₁, rfl, lo₁, hi₁, itab, _, rfl⟩ :=
+  obtain ⟨_, ⟨_, args, fl₁, mem, _⟩, go, rfl, top₁, base₁, tg₁, rfl, lo₁, hi₁, itab, _, _,
+      _, rfl⟩ :=
     callFetch (f := fl) image.1 image.2.1 data.engine.1.2.1 env.read env.write top ptr
       (by rw [data.bytes.read 392 8 (by decide)]; exact program)
       (fun zero => cache (saved.hashCache.symm.trans zero)) (saved.itab.trans fetcher) saved.fetcher
@@ -104,6 +105,6 @@ theorem ReadyWith.finishProgram
     g.trans (tg₂.trans (tg₁.trans thread)), segment, l.trans (lo₂.trans (lo₁.trans lo)),
     u.trans (hi₂.trans (hi₁.trans hi)), dst, now.engine.1.1, nil, nil', first, second, ?_⟩
   rw [mem]
-  exact now.written (withoutOutputs_framed _ _) now.bytes.withoutOutputs
+  exact now.written (withOutputs_framed _ _ _ _ _) (now.bytes.withOutputs _ _ _)
 
 end BtcLean.Impl.ISA.X86.NewEngine

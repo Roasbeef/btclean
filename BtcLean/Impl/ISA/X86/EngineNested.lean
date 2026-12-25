@@ -185,7 +185,7 @@ theorem returns_nested (env : Setup p live sp m)
     change (e.script.toNat + 3) % 2 ^ 64 = 0 at this
     omega
   obtain ⟨before, out, final, ret, last, ok⟩ :=
-    ReadyWith.finishBuilt (hash := true) ready env stack canonical free clearAt.clear
+    ReadyWith.finishBuilt (hash := true) ready.1 env stack canonical free clearAt.clear
       (array vm pair u objects).clear image second code (by
         rintro w ⟨⟩
         exact ⟨nonnull, arguments⟩)

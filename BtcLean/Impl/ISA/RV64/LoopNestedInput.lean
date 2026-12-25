@@ -26,21 +26,6 @@ variable {j : Job} {lib : Library} {S V E : Service} {spend : SpendContext} {ind
   {scripts : Scripts} {depth cost inner e sum deep big room : Nat} {w : Turn}
   {link prog wit : Word} {program redeem : List UInt8} {items : List Item} {s : State}
 
-/-- The rule for the redeem script and the witness, as a rule for the program. -/
-theorem runsProgram_iff {ctx : Context} {witness : List (List UInt8)}
-    (found : witnessProgram? redeem = some (0, program)) :
-    RunsProgram ctx program witness redeem [] ↔ ProgramRule ctx program witness [program, []] := by
-  have left := evalList_program (ctx := ctx) (stack := []) found (by decide)
-  rw [evalList] at left
-  unfold RunsProgram
-  cases result : Interpreter.run { ctx with script := redeem } redeem (.initial [] 0) with
-  | error e => rw [result] at left; cases left
-  | ok st =>
-    rw [result] at left
-    have eq : st.stack = [program, []] := Except.ok.inj left
-    change ProgramRule _ program _ st.stack ↔ _
-    rw [eq]
-
 /-- Execute returns nil exactly if `verifyScript` accepts the input. -/
 theorem LoopNeeds.nested
     (N : LoopNeeds j lib S V E spend index scripts 1 depth cost inner e sum)
