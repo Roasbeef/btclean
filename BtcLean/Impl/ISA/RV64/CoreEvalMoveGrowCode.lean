@@ -380,7 +380,8 @@ theorem moverHeaders (linked : MoveLinked p m) (room' : Room p 65776 1744 0 sp)
   subst pcE
   have whole : Changes [(array, 24 * grown n), (src, 24)] m two := by
     have size' : 24 * n ≤ 24 * grown n := by unfold grown; omega
-    refine (keep.parts (List.forall_mem_cons.mpr ⟨⟨_, List.mem_cons_self, place_inside n small⟩,
+    refine (keep.parts (List.forall_mem_cons.mpr
+      ⟨⟨_, List.mem_cons_self, place_inside n (small.trans (by decide))⟩,
       List.forall_mem_singleton.mpr ⟨_, by simp, .refl⟩⟩)).trans ?_
     exact (Changes.framed moved.1 (List.mem_singleton_self _)).parts
       (List.forall_mem_singleton.mpr ⟨_, List.mem_cons_self, Part.head size'⟩)

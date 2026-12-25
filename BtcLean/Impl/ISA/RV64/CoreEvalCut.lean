@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalPopped
   while they remove their operands.
 
   Checked claims:
-  * `Stage.cut`: after the removal the rest of the stack is in place, and
+  * `Stage.cutTop`: after the removal the rest of the stack is in place, and
     these registers and slots have their values.
 -/
 
@@ -35,7 +35,7 @@ def Cut (kept : List Nat) (r : Nat → Word) (m : Memory) (vec head a : Word) (c
     else t.pc = (HeapService.delete).base ∧ t.regs 1 = back ∧ t.regs 10 = a ∧ t.regs 11 = word c
 
 /-- The top header is gone. The block of the element is released. -/
-theorem Stage.cut (fixed : EvalFixed p H lib S base start cell E)
+theorem Stage.cutTop (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) [])
     (hold : EvalHold E u.regs) (regs : Regs vals u.regs) (even : back.toNat % 2 = 0)
     (held : ∀ v ∈ vals, v.1 ∈ saved)

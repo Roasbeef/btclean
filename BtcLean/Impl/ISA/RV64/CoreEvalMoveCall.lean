@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalAppend
-import BtcLean.Impl.ISA.RV64.CoreEvalBody
+import BtcLean.Impl.ISA.RV64.CoreEvalCallSlots
 import BtcLean.Impl.ISA.RV64.CoreEvalInner
 import BtcLean.Impl.ISA.RV64.CoreEvalMoveGrowCode
 import BtcLean.Impl.ISA.RV64.CoreEvalTop
@@ -320,7 +320,7 @@ private theorem Stage.moveGrow (numeric : Numeric p H S base)
   have listed : (w.regs 10, 24 * grown rows.length) ∈ stageBlocks old room out cap rows
       ((w.regs 10, 24 * grown rows.length) :: (scriptBlocks a c ++ temp)) ++ mine :=
     List.mem_append_left _ (by simp [stageBlocks])
-  have place' := place_inside (array := w.regs 10) _ few
+  have place' := place_inside (array := w.regs 10) _ (few.trans (by decide))
   have writes (r : Word × Nat) (part : Part r (w.regs 10, 24 * grown rows.length)) :
       Span p.writable r.1 r.2 :=
     fixed.ses.writable stage2.work ⟨_, List.mem_cons_of_mem _ listed, part⟩

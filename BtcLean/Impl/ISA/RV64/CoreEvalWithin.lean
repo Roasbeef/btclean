@@ -143,7 +143,7 @@ private theorem withinAnswered (answers : Answers p H S base)
   have source := h.answerItem fixed static (answer_even bit)
   have size := answer_length bit
   refine h.append (os := []) (spill := []) fixed source
-    (by rw [size]; cases bit <;> decide) few ⟨by simp, by simp⟩
+    (by rw [size]; cases bit <;> decide) (few.trans (by decide)) ⟨by simp, by simp⟩
     (withinAppend size site.hold few ?_ site.pc (fixed.frame.room fixed.ses)
       (span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩) fixed.vecEven)
     fun w array more a done _ stage => ?_
@@ -173,7 +173,7 @@ private theorem withinPushed (answers : Answers p H S base)
     dsimp only at *
     subst pcX
     obtain ⟨header, -, fewer, source, -, -⟩ := stage.top fixed
-    refine stage.cut (back := evalEntry + 8476) fixed hold regs (by decide) factor_held
+    refine stage.cutTop (back := evalEntry + 8476) fixed hold regs (by decide) factor_held
       (withinPopValue (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 writeVec
         fixed.vecEven r13 (r15.trans (place_after _ _)) rfl fewer source
         (place_even h.even front) (stage.topVec fixed) header.first header.stop)
@@ -198,7 +198,7 @@ private theorem withinPushed (answers : Answers p H S base)
     dsimp only at *
     subst pcX
     obtain ⟨header, -, fewer, source, -, -⟩ := stage.top fixed
-    refine stage.cut (back := evalEntry + 8438) fixed hold regs (by decide) factor_held
+    refine stage.cutTop (back := evalEntry + 8438) fixed hold regs (by decide) factor_held
       (withinPopLow (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 writeVec
         fixed.vecEven r13 (r14.trans (place_after _ _)) rfl fewer source
         (place_even h.even _) (stage.topVec fixed) header.first header.stop)
@@ -217,7 +217,7 @@ private theorem withinPushed (answers : Answers p H S base)
   dsimp only at *
   subst pcE
   obtain ⟨header, ended, fewer, source, -, -⟩ := h.top fixed
-  refine h.cut (back := evalEntry + 8400) fixed hold regs (by decide) factor_held
+  refine h.cutTop (back := evalEntry + 8400) fixed hold regs (by decide) factor_held
     (withinPopHigh (fixed.linked.work fixed.ses h.work) hold.all.2.2.2.1 readVec writeVec
       fixed.vecEven h.stack.first ended rfl fewer source (place_even h.even _)
       (h.topVec fixed) header.first header.stop)

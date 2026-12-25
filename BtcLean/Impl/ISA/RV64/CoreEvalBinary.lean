@@ -111,7 +111,7 @@ private theorem binaryFinish {front : List StackRow} {lower upper : StackRow} {v
     dsimp only at *
     subst pcX
     obtain ⟨header, ended, fewer, source, -, -⟩ := stage.top fixed
-    refine stage.cut (back := evalEntry + 6868) fixed hold regs (by decide) factor_held
+    refine stage.cutTop (back := evalEntry + 6868) fixed hold regs (by decide) factor_held
       (binaryPopLower (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 writeVec
         fixed.vecEven r13 (r15.trans (stage.stack.last.symm.trans ended)) rfl fewer source
         (place_even h.even front) (stage.topVec fixed) header.first header.stop)
@@ -125,7 +125,7 @@ private theorem binaryFinish {front : List StackRow} {lower upper : StackRow} {v
   dsimp only at *
   subst pcE
   obtain ⟨header, ended, fewer, source, -, -⟩ := h.top fixed
-  refine h.cut (back := evalEntry + 6830) fixed hold regs (by decide) factor_held
+  refine h.cutTop (back := evalEntry + 6830) fixed hold regs (by decide) factor_held
     (binaryPop (fixed.linked.work fixed.ses h.work) hold.all.2.2.2.1 readVec writeVec
       fixed.vecEven h.stack.first ended rfl fewer source (place_even h.even _)
       (h.topVec fixed) header.first header.stop)

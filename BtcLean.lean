@@ -9774,8 +9774,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalBinary
 import BtcLean.Impl.ISA.RV64.CoreEvalBinaryCode
 import BtcLean.Impl.ISA.RV64.CoreEvalBinaryEndCode
 import BtcLean.Impl.ISA.RV64.CoreEvalBinaryTable
-import BtcLean.Impl.ISA.RV64.CoreEvalBody
 import BtcLean.Impl.ISA.RV64.CoreEvalCallData
+import BtcLean.Impl.ISA.RV64.CoreEvalCallSlots
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCounted

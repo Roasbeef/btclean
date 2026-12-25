@@ -128,8 +128,8 @@ theorem unaryRuns {op : UInt8} (is : op ∈ unaryBytes) : StackRuns 5 op := by
       (by decide) (by decide) (by decide) call (by decide) to_ from_ (unaryValue_small _ small)
       (by omega) push
       fun w out' cap' row pc hold same _ stage => done.pushed fixed ⟨pc, hold⟩ same stage)
-  refine stage.cut (vals := []) (back := evalEntry + 5288) fixed hold (by simp [Regs]) (by decide)
-    (by simp) ?_
+  refine stage.cutTop (vals := []) (back := evalEntry + 5288) fixed hold (by simp [Regs])
+    (by decide) (by simp) ?_
     (fun t pc hold _ quiet stage => finish t pc hold ((quiet.1 _ _ (by decide)).trans value) stage)
     (fun t pc hold _ quiet stage => finish t pc hold ((quiet.1 _ _ (by decide)).trans value) stage)
   exact unaryPop (fixed.linked.work fixed.ses stage.work) hold.all.2.2.2.1 readVec writeVec

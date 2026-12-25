@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalBody
+import BtcLean.Impl.ISA.RV64.CoreEvalCallSlots
 import BtcLean.Impl.ISA.RV64.CoreEvalNumberEndCode
 
 /-!
