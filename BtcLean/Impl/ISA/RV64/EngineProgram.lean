@@ -210,7 +210,8 @@ theorem returns_program (env : Setup p live sp m)
   obtain ⟨read, write, low⟩ := lookup_spans second env
   obtain ⟨before, out, tail, ret, last, ok⟩ := ready.finishProgram
     (programModel_some second (by omega) _ _ _ _ _ _ _) cache fetcher env free
-    clear pairClear fetch read write guard image.guard image.apart (by have := image.room; omega) stack even
+    clear pairClear fetch read write guard image.guard image.apart
+    (by have := image.room; omega) stack even
   exact ⟨vm, pair, main, alt, before, out, path.append tail,
     ret, last, ok⟩
 

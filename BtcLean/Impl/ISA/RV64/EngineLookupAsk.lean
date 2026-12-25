@@ -57,7 +57,8 @@ theorem FrameData.inLookup (data : FrameData p live sp vm pair m r script len ca
 /-- The lookup asks the allocator for its table. -/
 theorem LookupInput.asks (h : LookupInput p live sp m r n rows row method)
     (data : FrameData p live sp vm pair m r script len cap model heap)
-    (env : Setup p live sp m) (support : StackSetup p live sp m) (src : Transaction p live sp (r 13))
+    (env : Setup p live sp m) (support : StackSetup p live sp m)
+    (src : Transaction p live sp (r 13))
     (free : StackClear live sp) (engine : Clear sp vm 440) (array : Clear sp pair 48)
     (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
       (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
@@ -81,7 +82,8 @@ theorem LookupInput.asks (h : LookupInput p live sp m r n rows row method)
     rw [BitVec.toNat_add, show (-128 : Word).toNat = 2 ^ 64 - 128 from by decide]
     omega
   have field : Span live (r 13 + 16) 8 ∧ DisjointRead sp 296 (r 13 + 16) 8 :=
-    ⟨by simpa using src.2.2.1.field 16 8 (by decide), by simpa using src.2.2.2.field 16 8 (by decide)⟩
+    ⟨by simpa using src.2.2.1.field 16 8 (by decide),
+      by simpa using src.2.2.2.field 16 8 (by decide)⟩
   have few := h.few
   have inside := h.inside
   have big : (n.toInt : Int) = n.toNat := BitVec.toInt_eq_toNat_of_lt (by omega)
@@ -100,7 +102,8 @@ theorem LookupInput.asks (h : LookupInput p live sp m r n rows row method)
   have now := data.inLookup free engine array spill.frame spill.outer
   have ready := support.after now.kept
   have type' := h.type.after now.kept
-  obtain ⟨⟨pc, r2, m2⟩, jump, pc2, regs, mem⟩ := makeSlice_jump (r := r1) ready.jump.1 ready.jump.2.1
+  obtain ⟨⟨pc, r2, m2⟩, jump, pc2, regs, mem⟩ :=
+    makeSlice_jump (r := r1) ready.jump.1 ready.jump.2.1
   dsimp only at pc2 regs mem
   subst pc2 mem
   exact ⟨_, path.trans jump, {

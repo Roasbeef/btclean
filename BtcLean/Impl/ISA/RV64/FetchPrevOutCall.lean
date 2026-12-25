@@ -182,7 +182,8 @@ theorem calls {q tx idx n rows row itab obj method : Word}
       ((show DisjointRead _ _ _ _ from slots (a := 120) (k := 8) (b := off) (l := 8) (by omega)
         ⟨by decide, by omega⟩).read_store _ _)
   have zero : sp + word 0 = sp := BitVec.add_zero sp
-  refine ⟨_, .refl, rfl, rfl, here', r27v.trans r27, rfl, done, ⟨?_, ?_⟩, ?_, ?_, ?_, fun j lt => ?_⟩
+  refine ⟨_, .refl, rfl, rfl, here', r27v.trans r27, rfl, done, ⟨?_, ?_⟩, ?_, ?_, ?_,
+    fun j lt => ?_⟩
   · have same := (keep (off := 0) (by decide)).trans (plain (by decide))
     rwa [zero] at same
   · exact (keep (off := 96) (by decide)).trans (plain (by decide))

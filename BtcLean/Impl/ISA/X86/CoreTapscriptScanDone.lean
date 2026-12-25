@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.ScriptPieces
-import BtcLean.Impl.ISA.X86.CoreTapscriptScanEnv
 import BtcLean.Impl.ISA.X86.CoreTapscriptPieces
+import BtcLean.Impl.ISA.X86.CoreTapscriptScanEnv
 import BtcLean.Script.OpSuccess
 
 /-!
