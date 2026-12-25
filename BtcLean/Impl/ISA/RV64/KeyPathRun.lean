@@ -68,8 +68,9 @@ structure KeyPassed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I
   outer : readLE t.mem a.sp 8 = readLE m a.sp 8
   /-- The heap that was spent. -/
   grown : H.Grown cost m t.mem
-  /-- The Taproot data can be read, and lies outside the engine. -/
-  object : Span p.readable o 72 ∧ o.toNat % 8 = 0 ∧ o ≠ 0 ∧ DisjointRead o 72 vm 440
+  /-- The Taproot data can be read, and lies outside the engine and the inputs. -/
+  object : Span p.readable o 72 ∧ o.toNat % 8 = 0 ∧ o ≠ 0 ∧ DisjointRead o 72 vm 440 ∧
+    ∀ x, I x → 72 ≤ (x - o).toNat
   /-- The engine holds it. -/
   held : readLE t.mem (vm + 424) 8 = o
   /-- After a nil error it has the mark that the spend succeeds. -/
@@ -200,7 +201,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
       ch.read (.single (h.place.2.2.field off k fits))
     refine ⟨xpc, x2.trans top, x27.trans w27, by rw [x10, ← verdict, nil], ?_,
       e.cached (effect.cached h.cached), ?_, by simpa using total.trans e.grown,
-      ⟨h.new.read, h.place⟩, (rest 424 8 (by decide)).trans held, fun _ => ?_,
+      ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩,
+      (rest 424 8 (by decide)).trans held, fun _ => ?_,
       fun off k fits part => (rest off k fits).trans (field off k fits part)⟩
     · exact f.grow (by simpa using total.trans e.grown) last
     · refine (ch.read (.single ?_)).trans outer
@@ -212,7 +214,7 @@ theorem checkRun (h : Filled p H S g D I vm o wit link m t)
     f4.aligned w2 nil base even)) fun x ⟨xpc, x2, x27, x10, x11, xm⟩ => .done ?_
   rw [← xm] at total same outer held field
   exact ⟨xpc, x2.trans top, x27.trans w27, by rw [x10]; exact verdict, f.grow total same,
-    by rw [xm]; exact effect.cached h.cached, outer, total, ⟨h.new.read, h.place⟩, held,
+    by rw [xm]; exact effect.cached h.cached, outer, total, ⟨h.new.read, h.place.1, h.place.2.1, h.place.2.2, marks⟩, held,
     fun zero => absurd (x10.symm.trans zero) nil, field⟩
 
 /-- The last of two items is the annex of the witness. -/
