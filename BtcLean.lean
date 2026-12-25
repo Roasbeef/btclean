@@ -11036,3 +11036,4 @@ import BtcLean.Impl.ISA.RV64.CoreWitnessVerdict
 import BtcLean.Impl.ISA.Spend.WitnessItems
 import BtcLean.Impl.ISA.X86.NestedRules
 import BtcLean.Impl.ISA.X86.WitnessNativeRules
+import BtcLean.Impl.ISA.WireImages
