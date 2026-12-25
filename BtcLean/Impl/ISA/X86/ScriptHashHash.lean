@@ -76,7 +76,7 @@ theorem VerifyStage.leaf
     (fixed : VerifyFixed p H lib S base start fs R) (above : Above vals) {o : Word} {n : Nat}
     (place : o.toNat + n = 2 ^ 64) (small : n ≤ 4096) (keep : Changes [(R.sp + o, n)] m heap) :
     VerifyStage H S base start R mine k heap vals out cap rows out' cap' rows' temp := by
-  have fit : (o + 67648#64).toNat + n ≤ 68416 := by
+  have fit : (o + 68560#64).toNat + n ≤ 69328 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have vectors : Above [(112#64, 24, 0), (144#64, 24, 0)] := by
@@ -155,7 +155,7 @@ theorem VerifyStage.leafReady
       readLE m (R.sp + o + BitVec.ofNat 64 (n - 8)) 8 = back ∧
       Apart (R.sp + o, n) (fs + 40#64, 8) ∧ readLE m (fs + 40#64) 8 = R.guard ∧
       R.sp + o + BitVec.ofNat 64 n = R.sp ∧ Part (R.sp + o, n) R.range := by
-  have fit : (o + 67648#64).toNat + n ≤ 68416 := by
+  have fit : (o + 68560#64).toNat + n ≤ 69328 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have full : R.sp + o + BitVec.ofNat 64 n = R.sp := by

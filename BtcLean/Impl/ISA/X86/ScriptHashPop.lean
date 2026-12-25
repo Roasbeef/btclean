@@ -49,7 +49,7 @@ theorem VerifyStage.drop
   have state := (h.state.changes (rs := []) (os := [(120#64, 8)]) fixed keep (by simp)
     (by decide) (h.cells.changes keep (spots_apart (List.forall_mem_singleton.mpr away)))).perm
       order
-  have slot (o : Word) (fit : (o + 67648#64).toNat + 24 ≤ 68416) : H.Owned m (R.sp + o) 24 :=
+  have slot (o : Word) (fit : (o + 68560#64).toNat + 24 ≤ 69328) : H.Owned m (R.sp + o) 24 :=
     h.work.owned (r := (R.sp + o, 24)) ⟨S, List.mem_cons_self, fixed.slot o 24 fit⟩
   have first (b : Word × Nat) (mem : b ∈ stackBlocks out cap (init ++ [row])) :
       b ∈ verifyBlocks out cap (init ++ [row]) out' cap' rows temp := List.mem_append_left _ mem

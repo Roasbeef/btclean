@@ -21,13 +21,13 @@ variable {flags : Script.Flags} {ctx : SpendContext} {sig lock hash code : List 
   {witness stack rest rows : List (List UInt8)} {e : Script.ScriptError}
 
 /-- What the proof needs to know about a redeem script that the locking
-script accepts. It is not empty, it has at most `n` simple tokens, and it is
-not a witness program while the witness rules are active. -/
+script accepts. It has at most `n` simple tokens, and it is not a witness
+program while the witness rules are active. -/
 def Redeemable (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) (n : Nat) :
     Prop :=
   ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
       .ok (code :: rest) →
-    code ≠ [] ∧ Spend.SimpleScript n code ∧
+    Spend.SimpleScript n code ∧
       (flags.witness = true → Script.witnessProgram? code = none)
 
 /-- The unlocking script fails. -/

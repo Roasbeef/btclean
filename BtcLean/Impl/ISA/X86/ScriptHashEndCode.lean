@@ -26,7 +26,7 @@ variable {p : Permissions} {m : Memory} {fs sp out stop cur a b guard back : Wor
   {r g : Nat → Word} {f : Flags}
 
 /-- One element of the stack is released if it has a block. -/
-theorem freeRow (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem freeRow (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (at_ : r 14 = cur) (read : UserSpan p.readable cur 24)
     (first : readLE m cur 8 = a) (last : readLE m (cur + 16#64) 8 = b) :
     CheckedArrives p ⟨verifyEntry + 768, r, f, m, fs⟩ (fun t =>
@@ -78,7 +78,7 @@ theorem freeNext (linked : Linked p m) (at_ : r 14 = cur) (r3 : r 3 = stop) :
       simp [put_apply, n0, n14], rfl⟩
 
 /-- The outer block of the stack is released if there is one. -/
-theorem freeOuter (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem freeOuter (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (r13 : r 13 = out) (size : readLE m (sp + 128#64) 8 = b) :
     CheckedArrives p ⟨verifyEntry + 813, r, f, m, fs⟩ (fun t =>
       if out = 0 then t.pc = verifyEntry + 836 ∧ t.fsBase = fs ∧
@@ -103,7 +103,7 @@ theorem freeOuter (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top
       rfl⟩
 
 /-- The epilogue checks the guard and restores the caller's registers. -/
-theorem verifyFrame (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem verifyFrame (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64)
     (tls : UserSpan p.readable (fs + 40#64) 8) (canary : readLE m (fs + 40#64) 8 = guard)
     (saved : readLE m (sp + 696#64) 8 = guard) (s3 : readLE m (sp + 712#64) 8 = g 3)

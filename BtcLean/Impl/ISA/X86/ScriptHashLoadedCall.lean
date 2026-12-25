@@ -60,8 +60,8 @@ def call (flags : Script.Flags) (sig pk : List UInt8) (items : List (List UInt8)
   err := 0x28100
 
 /-- The range of the function starts at the bottom of the stack. -/
-theorem range_stack : (call flags sig pk items).range = (stack.1 + 0#64, 68416) := by
-  change ((0x27d10 : Word) - BitVec.ofNat 64 67648, 67648 + 768) = _
+theorem range_stack : (call flags sig pk items).range = (stack.1 + 0#64, 69328) := by
+  change ((0x27d10 : Word) - BitVec.ofNat 64 68560, 68560 + 768) = _
   decide
 
 /-- The call changes only its stack and the status word. -/
@@ -70,13 +70,13 @@ theorem ranges_stack : ∀ r ∈ (call flags sig pk items).ranges, Part r stack 
   refine ⟨?_, ?_, by simp⟩
   · rw [range_stack]
     exact .at_ _ _ (by decide)
-  · rw [show ((call flags sig pk items).err, 4) = (stack.1 + 0x10c30#64, 4) by
+  · rw [show ((call flags sig pk items).err, 4) = (stack.1 + 0x10fc0#64, 4) by
       change ((0x28100 : Word), 4) = _
       decide]
     exact .at_ _ _ (by decide)
 
 /-- Objects below or above the stack are clear of them. -/
-theorem ranges_apart (side : a.toNat + n ≤ 0x174d0 ∨ 0x28104 ≤ a.toNat)
+theorem ranges_apart (side : a.toNat + n ≤ 0x17140 ∨ 0x28104 ≤ a.toNat)
     (fit : a.toNat + n ≤ 2 ^ 64) : ∀ r ∈ (call flags sig pk items).ranges, Apart r (a, n) :=
   fun r mem => (apart side fit).mono (ranges_stack r mem)
 
