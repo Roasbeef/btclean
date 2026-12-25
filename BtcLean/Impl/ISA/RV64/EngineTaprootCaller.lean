@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.LeafBase
 import BtcLean.Impl.ISA.RV64.EngineProgramCaller
-import BtcLean.Impl.ISA.RV64.EngineSource
+import BtcLean.Impl.ISA.RV64.EngineTabled
 import BtcLean.Impl.ISA.RV64.KeyPathCopied
 import BtcLean.Impl.ISA.RV64.KeyPathRun
 import BtcLean.Impl.ISA.RV64.LeafCode

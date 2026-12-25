@@ -1,8 +1,10 @@
 import BtcLean.Impl.ISA.RV64.EngineLater
 import BtcLean.Impl.ISA.RV64.EngineNestedCalled
 import BtcLean.Impl.ISA.RV64.EngineProgramCalled
+import BtcLean.Impl.ISA.RV64.EngineReaches
 import BtcLean.Impl.ISA.RV64.EngineRefusesPush
 import BtcLean.Impl.ISA.RV64.EngineRefusesSpends
+import BtcLean.Impl.ISA.RV64.EngineTaprootCalled
 
 /-!
   # The verdict of btcd on every spend with complete scripts on RV64
@@ -17,7 +19,8 @@ import BtcLean.Impl.ISA.RV64.EngineRefusesSpends
   * NewEngine returns an engine, and Execute accepts it exactly if the Script rule accepts
     the spend.
 
-  The statement leaves out spends of version-one programs of 32 bytes with active Taproot.
+  The caller can give a source of the spent outputs. For Taproot spends it must do so, because
+  their signature hash covers all spent outputs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -48,8 +51,6 @@ structure EngineTools (p : Permissions) (live protect : Word → Prop)
   /-- The function that looks for the spent output. -/
   fetch : Loaded live old m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
     (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size)
-  /-- The caller gives no source of spent outputs. -/
-  fetcher : r 9 = 0
   /-- The output script does not start at the address zero. -/
   present : r 10 ≠ 0
   /-- The runtime answers the requests for the push of a redeem script. -/
@@ -63,10 +64,23 @@ structure EngineTools (p : Permissions) (live protect : Word → Prop)
   /-- The runtime answers the calls for these errors. -/
   responses : PushResponses p live protect respond old m r script cap sig
 
+/-- The caller gives no source of spent outputs, or a source that answers with the output at
+`out`. Its answers satisfy the premises about the caller. -/
+def Supplied (p : Permissions) (live : Word → Prop) (respond : State → Option State)
+    (rest : State → State → Prop) (old : Word) (m : Memory) (r : Nat → Word)
+    (n rows row method out : Word) : Prop :=
+  r 9 = 0 ∨ Source p live respond old m r n rows row method out ∧
+    ∀ s t, Sourced p live respond old m r n row method out s t → rest s t
+
+/-- The spend has a native Taproot output, and the rule for it is active. -/
+def Taproots (flags : Script.Flags) (pk : List UInt8) : Prop :=
+  flags.witness = true ∧ flags.taproot = true ∧
+    ∃ key, witnessProgram? pk = some (1, key) ∧ key.length = 32
+
 variable {p : Permissions} {live protect I : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {space i need fee spare depth cost inner e sum deep big : Nat} {m : Memory} {r : Nat → Word}
-  {old wit : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
+  {space i need fee spare depth cost inner e sum deep big below call most more : Nat} {m : Memory} {r : Nat → Word}
+  {old wit n rows row method out : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
   {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i tx.body.inputs.val.length
     sig.length}
@@ -80,8 +94,23 @@ def Runs (p : Permissions) (lib : Library) (live : Word → Prop) (respond : Sta
     Built hash g rest p live respond old vm pair main alt r m script len cap s ∧
       ∀ ra, Served p lib (Judged r old ra verdict) (invoke s ra)
 
+/-- NewEngine returns the engine from the place where it looks for the spent output. With a
+source the engine has the table of spent outputs. -/
+theorem Reached.ends {hash : Bool} {g : Fin 4 → Word} {vm pair main alt script len cap : Word}
+    {s : State} (h : Reached hash g p live respond old vm pair main alt r m script len cap s)
+    (E : Ending p live respond old m r)
+    (F : Supplied p live respond rest old m r n rows row method out)
+    (weaker : ∀ s t, Rest p respond old r s t → rest s t) :
+    ∃ t, Built hash g rest p live respond old vm pair main alt r m script len cap t ∧
+      (r 9 ≠ 0 → ∃ q, Tabled p live old r n out vm q t.mem) := by
+  rcases F with none' | ⟨F, more⟩
+  · obtain ⟨t, ret⟩ := h.returns E none' weaker
+    exact ⟨t, ret, fun some' => absurd none' some'⟩
+  · obtain ⟨q, t, ret, tab⟩ := h.fetches E F more
+    exact ⟨t, ret, fun _ => ⟨q, tab⟩⟩
+
 /-- btcd agrees with the full Script check for all spends with complete scripts, apart from
-Taproot spends and from spends with two empty scripts. -/
+spends with two empty scripts. -/
 theorem EngineCaller.decides
     (h : EngineCaller p live I respond rest S V E H a (10000 * fee + spare) m r old (pk := pk) at_
       flags ⟨coins.map Coin.output, i, tx⟩)
@@ -94,8 +123,10 @@ theorem EngineCaller.decides
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : sig = input.scriptSig.code.val) (right : pk = coin.output.scriptPubKey.code.val)
     (some' : sig = [] → pk ≠ [])
-    (old' : flags.witness = true → ∀ program, witnessProgram? pk = some (1, program) →
-      program.length = 32 → flags.taproot = false) :
+    (F : Supplied p live respond rest old m r n rows row method out)
+    (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond rest H a
+      (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n out
+        ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most more) :
     (∃ k, Refuses k p live respond old r m (scriptCheck flags coins i tx)) ∨
       RejectedPush p live respond old m r at_.script at_.cap sig (scriptCheck flags coins i tx) ∨
         Runs p lib live respond rest m r old at_.script (word sig.length) at_.cap
@@ -108,6 +139,7 @@ theorem EngineCaller.decides
     by_cases nil : sig = []
     · exact .inr (some' nil)
     · exact .inl nil
+  have ends := h.ending T.fetch A.present
   -- A P2SH input that is not push-only.
   by_cases bad : (flags.p2sh && isPayToScriptHash pk) = true ∧ isPushOnly sig = false
   · obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp bad.1
@@ -146,19 +178,28 @@ theorem EngineCaller.decides
   split at reason
   · next found =>
     -- A native witness program.
-    obtain ⟨⟨n, program⟩, found⟩ := Option.isSome_iff_exists.mp found
+    obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
     split at reason
     · next none' =>
-      obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns_native calm none' on found T.native T.fetch
-        T.present A.present T.fetcher
+      obtain ⟨vm, pair, main, alt, u, there⟩ := h.reaches_native none' on found T.native T.present
+      obtain ⟨s, ret, table⟩ := there.ends ends F T.weaker
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
-      by_cases zero : n = 0
+      by_cases zero : ver = 0
       · subst zero
         exact fun _ => h.judges_native G A stack (by omega) ordered selected spent left right none'
           found on ret
+      by_cases taproot : ver = 1 ∧ program.length = 32 ∧ flags.taproot = true
+      · -- A Taproot output.
+        obtain ⟨rfl, size, active⟩ := taproot
+        obtain ⟨some', C⟩ := tap ⟨on, active, program, found, size⟩
+        obtain ⟨q, tab⟩ := table some'
+        have inside : (r 14).toNat < n.toNat := F.elim (fun no => absurd no some') fun F =>
+          F.1.look.inside
+        exact fun _ => h.judges_taproot G A C stack inside ordered selected spent left right none'
+          found size ⟨on, active⟩ ret tab
       · exact fun _ => h.judges_later G A.verify stack (by unfold laterBudget; omega) ordered
           selected spent left right none' found
-          ⟨zero, fun one size _ => old' on program (one ▸ found) size⟩ on ret
+          ⟨zero, fun one size _ => Bool.eq_false_iff.mpr fun yes => taproot ⟨one, size, yes⟩⟩ on ret
     · cases reason
   next plain =>
   rw [Option.not_isSome_iff_eq_none] at plain
@@ -166,15 +207,14 @@ theorem EngineCaller.decides
   · next both' =>
     -- A witness program inside P2SH.
     obtain ⟨lock, found⟩ := both'
-    obtain ⟨⟨n, program⟩, found⟩ := Option.isSome_iff_exists.mp found
+    obtain ⟨⟨ver, program⟩, found⟩ := Option.isSome_iff_exists.mp found
     split at reason
     · next only =>
-      obtain ⟨vm, pair, main, alt, s, c, -, ret⟩ := h.returns_nested only lock found on T.push
-        T.native T.fetch A.present T.fetcher (T.answers _ _ (FinalToken.nested_shape found).1.2)
-        fun s t answers => T.weaker s t
-          (.inr ⟨_, _, (FinalToken.nested_shape found).1.2, answers⟩)
+      obtain ⟨vm, pair, main, alt, u, c, there⟩ := h.reaches_nested only lock found on T.push
+        T.native (T.answers _ _ (FinalToken.nested_shape found).1.2)
+      obtain ⟨s, ret, -⟩ := there.ends ends F T.weaker
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
-      by_cases zero : n = 0
+      by_cases zero : ver = 0
       · subst zero
         exact fun _ => h.judges_nested G A stack (by omega) ordered selected spent left right only
           lock found both on ret

@@ -12141,3 +12141,7 @@ import BtcLean.Impl.ISA.X86.TapStarted
 import BtcLean.Impl.ISA.X86.TapStartRun
 import BtcLean.Impl.ISA.LoopTapOpcodeRule
 import BtcLean.Impl.ISA.RV64.ModelTapCode
+import BtcLean.Impl.ISA.RV64.EngineEnding
+import BtcLean.Impl.ISA.RV64.EngineReached
+import BtcLean.Impl.ISA.RV64.EngineTabled
+import BtcLean.Impl.ISA.RV64.EngineTaprootCalled

@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.EngineReturns
-import BtcLean.Impl.ISA.RV64.EngineSource
+import BtcLean.Impl.ISA.RV64.EngineReached
 
 /-!
   # btcd's NewEngine for a witness program on RV64
