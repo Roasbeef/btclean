@@ -32,13 +32,13 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk : List UInt8}
 
 /-- The example has everything that the different kinds of spends need. -/
 theorem spend_services (l : Fits body i input sig pk) (r : Room ledge items) :
-    SpendServices permissions Relied respond (stocked body i input sig pk items)
+    SpendServices permissions Relied respond (stocked body i input sig pk items none)
       (asking flags i pk amount) f old 0 pk := by
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
-      Loaded Relied old (stocked body i input sig pk items) base text
+      Loaded Relied old (stocked body i input sig pk items none) base text
         (UserSpan permissions.executable base text.size) :=
     stocked_symbol r (symbol_root (List.mem_append_left data mem)) (coded l mem)
-  have table : Loaded Relied old (stocked body i input sig pk items) btcdAMD64ErrorITabBase
+  have table : Loaded Relied old (stocked body i input sig pk items none) btcdAMD64ErrorITabBase
       btcdAMD64ErrorITab (UserSpan permissions.readable _ btcdAMD64ErrorITab.size) :=
     have mem : (btcdAMD64ErrorITabBase, btcdAMD64ErrorITab) ∈ data := by simp [data, constants]
     stocked_symbol r (symbol_root (List.mem_append_right code mem)) (described l mem)
@@ -67,16 +67,16 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
       isPayToScriptHash pk = true ∧
         witnessProgram? (FinalData.last sig).data = some (ver, program)) → ver = 0) :
     Agrees permissions (Services.loopLibrary arena) Relied Fixed respond
-      (stocked tx.body i input sig pk (tx.inputWitness i)) (asking flags i pk
+      (stocked tx.body i input sig pk (tx.inputWitness i) none) (asking flags i pk
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) f old 0 0x400000 0xc000
       (word sig.length) sig (scriptCheck flags coins i tx) := by
   have l := fits_of bounds selected left first.1 second.1
   have r := ledge_room many few
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + (10546 * levy + 100000)) l r rfl first.2 second.2 paired rfl (by decide)
-    (by unfold levy; decide)
-  obtain ⟨g, more⟩ := witness_supplies l r
+    (n := 10000 * levy + (10546 * levy + 100000)) (given := none) l r rfl first.2 second.2 paired
+    rfl (by decide) (by unfold levy; decide)
+  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
   exact h.agrees g more (script_errors l r) (spend_services l r)
     (fun _ => stocked_arguments l r few rfl rfl (UInt64.ofBitVec_toBitVec _))
     (fun n few => (charged _).trans (by omega)) nested_reserve ordered selected spent left right
