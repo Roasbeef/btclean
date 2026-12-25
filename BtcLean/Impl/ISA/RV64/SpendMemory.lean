@@ -9,6 +9,7 @@ import BtcLean.Impl.ISA.RV64.GoType
 import BtcLean.Impl.ISA.RV64.SpendWit
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.SegwitImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.TokenizerTables
 
 /-!
@@ -113,7 +114,27 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64WriteTxOutBase, btcdRV64WriteTxOut),
     (btcdRV64OpCheckMultiSigBase, btcdRV64OpCheckMultiSig),
     (btcdRV64StackPopIntBase, btcdRV64StackPopInt),
-    (btcdRV64MakeScriptNumBase, btcdRV64MakeScriptNum)]
+    (btcdRV64MakeScriptNumBase, btcdRV64MakeScriptNum),
+    (btcdRV64PushIntBase, btcdRV64PushInt),
+    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend),
+    (btcdRV64NewTaprootSigVerifierBase, btcdRV64NewTaprootSigVerifier),
+    (btcdRV64ParseTaprootSigAndPubKeyBase, btcdRV64ParseTaprootSigAndPubKey),
+    (btcdRV64TaprootSigVerifierVerifyBase, btcdRV64TaprootSigVerifierVerify),
+    (btcdRV64TaprootSignatureHashBase, btcdRV64TaprootSignatureHash),
+    (btcdRV64KeyPathWithAnnexBase, btcdRV64KeyPathWithAnnex),
+    (btcdRV64WriteDigestExtensionsBase, btcdRV64WriteDigestExtensions),
+    (btcdRV64BufferWriteByteTrampolineBase, btcdRV64BufferWriteByteTrampoline),
+    (btcdRV64BufferWriteByteBase, btcdRV64BufferWriteByte),
+    (btcdRV64BufferWriteTrampolineBase, btcdRV64BufferWriteTrampoline),
+    (btcdRV64BufferWriteBase, btcdRV64BufferWrite),
+    (btcdRV64BufferBytesTrampolineBase, btcdRV64BufferBytesTrampoline),
+    (btcdRV64BufferBytesBase, btcdRV64BufferBytes),
+    (btcdRV64WriteOutPointBase, btcdRV64WriteOutPoint),
+    (btcdRV64TaggedHashBase, btcdRV64TaggedHash),
+    (btcdRV64HashBBase, btcdRV64HashB),
+    (btcdRV64SchnorrParsePubKeyBase, btcdRV64SchnorrParsePubKey),
+    (btcdRV64SchnorrSignatureParseBase, btcdRV64SchnorrSignatureParse),
+    (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify)]
 
 /-- The pinned types and tables that a spend needs beside those of the double
 hash. The write barrier is off, and the processor has no vector unit. -/
@@ -145,6 +166,12 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64Bytes8TypeBase, btcdRV64Bytes8Type),
     (btcdRV64Bytes4TypeBase, btcdRV64Bytes4Type),
     (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
+    (btcdRV64WriterITabBase, btcdRV64WriterITab),
+    (btcdRV64Int32TypeBase, btcdRV64Int32Type),
+    (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag),
+    (btcdRV64TapSighashTextBase, btcdRV64TapSighashText),
+    (btcdRV64ErrSighashTypeBase, btcdRV64ErrSighashType),
+    (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 

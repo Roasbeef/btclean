@@ -42,7 +42,7 @@ def scriptItems (width : inner.length = 20) (short : sig.length ≤ 520 ∧ key.
   sigShort := short.1
   keyShort := short.2
   scriptShort := (Spend.keyHashLength width).trans_le (by decide)
-  full := List.length_replicate
+  full := by simp
 
 /-- The witness of the input. -/
 def scriptStack (width : inner.length = 20) (short : sig.length ≤ 520 ∧ key.length ≤ 520) :

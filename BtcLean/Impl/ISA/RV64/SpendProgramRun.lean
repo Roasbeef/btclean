@@ -36,7 +36,7 @@ def items (short : sig.length ≤ 520 ∧ key.length ≤ 520) : Wit where
   sigShort := short.1
   keyShort := short.2
   scriptShort := by simp
-  full := List.length_replicate
+  full := by simp
 
 /-- The witness of the input. -/
 def pairStack (short : sig.length ≤ 520 ∧ key.length ≤ 520) : WitnessStack :=

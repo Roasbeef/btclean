@@ -51,7 +51,7 @@ def stripped (op : UInt8) (digest : List UInt8) (wit : Wit) : TxBody :=
 
 /-- The witness data of the memory, with the hashes of the transaction. -/
 def supplied (op : UInt8) (digest : List UInt8) (wit : Wit) : Wit :=
-  wit.stamp (sums (stripped op digest wit)) (sums_length _)
+  wit.stamp (sums (stripped op digest wit)) ((sums_length _).trans_le (by decide))
 
 /-- The concrete memory of a spend of a witness program. -/
 abbrev segwitMem (op : UInt8) (digest : List UInt8) (wit : Wit) : Memory :=
@@ -80,7 +80,7 @@ private theorem program_parses (size : digest.length = op.toNat)
     (Spend.parses_cons _ _).mpr ⟨_, _, Execute.programToken size range, Spend.parses_nil⟩⟩
 
 /-- A part of a range of bytes. -/
-private theorem part {m : Memory} {a : Word} {l : List UInt8} (off n : Nat)
+theorem part {m : Memory} {a : Word} {l : List UInt8} (off n : Nat)
     (held : ∀ i (hi : i < l.length), m (a + word i) = l[i].toBitVec) (fits : off + n ≤ l.length)
     (small : l.length < 2 ^ 64) :
     ShaReply.argument m (a + word off) (word n) = (l.drop off).take n := by
@@ -100,7 +100,7 @@ variable (size : digest.length = op.toNat) (range : 2 ≤ op.toNat ∧ op.toNat 
 include size range
 
 private theorem body_eq : Spend.TxRead.body (segwitMem op digest wit) tx = stripped op digest wit :=
-  body_stamp none_short (program_short size range) (sums_length _)
+  body_stamp none_short (program_short size range) ((sums_length _).trans_le (by decide))
 
 private theorem held_piece {t : Word × Array (BitVec 8)}
     (at_ : t ∈ spend [] (program op digest) (supplied op digest wit)) :

@@ -19608,5 +19608,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.CheckSigLoop.checkSig_runs
 #assert_axioms BtcLean.Impl.ISA.X86.Multisig.checkMultiSig_follows
 #assert_axioms BtcLean.Impl.ISA.X86.Multisig.checkMultiSig_runs
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_taprootKey
 
 end Tests.AxiomAudit
