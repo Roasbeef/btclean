@@ -240,6 +240,26 @@ theorem FrameState.call (h : FrameState H S base start A sp rest mine k m vals b
   h.store (rs := []) (os := [(18446744073709551608#64, 8)]) fixed (callChanges call)
     (by simp) fixed.link (by simpa using fun z mem => (above z mem).2.1) above.fits
 
+/-- A routine that this one has called changes only slots and ranges that it
+was given. The variables stay as they are. -/
+theorem FrameState.callee {given : List (Word × Nat)}
+    (h : FrameState H S base start A sp rest mine k m vals blocks)
+    (fixed : FrameFixed p H lib S base fs A sp rest)
+    (trail : HeapTrail H (rs ++ spots sp os) m heap given)
+    (work : HeapWork H S base heap (blocks ++ mine) j)
+    (own : ∀ r ∈ rs, ∃ q ∈ rest ++ blocks, Part r q) (fit : A.Fits os)
+    (gap : ∀ o ∈ os, ∀ z ∈ cellSlots vals, SlotsApart o z) (fits : A.Fits (cellSlots vals)) :
+    FrameState H S base start A sp rest mine j heap vals blocks := by
+  obtain ⟨names, before, listed⟩ := h.trail
+  refine ⟨h.kept fixed trail.keeps own gap fits, work, _, before.trans trail fun r mem => ?_,
+    fun b mem => List.mem_append_right _ (listed b mem)⟩
+  rcases List.mem_append.mp mem with mem | mem
+  · obtain ⟨q, mem, part⟩ := own r mem
+    rcases List.mem_append.mp mem with mem | mem
+    · exact ⟨q, List.mem_append_left _ (List.mem_cons_of_mem _ mem), part⟩
+    · exact ⟨q, List.mem_append_right _ (listed q mem), part⟩
+  · exact ⟨A.range sp, List.mem_append_left _ List.mem_cons_self, A.slots fit r mem⟩
+
 /-- The slots of storage calls are in the frame. -/
 theorem FrameFixed.calls (fixed : FrameFixed p H lib S base fs A sp rest) : A.Fits callSlots := by
   have low := fixed.usable.low
@@ -286,6 +306,25 @@ theorem FrameState.destroy
     ⟨(data, n), List.mem_append_right _ (listed _ List.mem_cons_self), .refl⟩ block count
     fun v site keep work trail' => ?_
   exact next v site keep ⟨h.kept (rs := [(data, n)]) (os := callSlots) fixed keep
+    (List.forall_mem_singleton.mpr ⟨_, List.mem_append_right _ List.mem_cons_self, .refl⟩)
+    above.gap above.fits, work, _, trail', fun b mem => listed b (List.mem_cons_of_mem _ mem)⟩
+
+/-- A block goes back with free. -/
+theorem FrameState.release
+    (h : FrameState H S base start A sp rest mine k u.mem vals ((data, n) :: blocks))
+    (fixed : FrameFixed p H lib S base fs A sp rest) (above : Clearance A vals)
+    (call : Calling sp fs g m (HeapService.free).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (block : u.regs 7 = data)
+    (next : ∀ v, CallSite sp fs g back v →
+      H.Keeps ((data, n) :: spots sp callSlots) u.mem v.mem →
+      FrameState H S base start A sp rest mine k v.mem vals blocks → Served p lib post v) :
+    Served p lib post u := by
+  obtain ⟨names, trail, listed⟩ := h.trail
+  refine giveBack fixed.ses fixed.frame (fixed.usable.low _ (List.mem_singleton_self _))
+    fixed.usable.small call df user h.work trail fixed.scratch
+    ⟨(data, n), List.mem_append_right _ (listed _ List.mem_cons_self), .refl⟩ block
+    fun v site effect work trail' => ?_
+  exact next v site effect.keeps ⟨h.kept (rs := [(data, n)]) (os := callSlots) fixed effect.keeps
     (List.forall_mem_singleton.mpr ⟨_, List.mem_append_right _ List.mem_cons_self, .refl⟩)
     above.gap above.fits, work, _, trail', fun b mem => listed b (List.mem_cons_of_mem _ mem)⟩
 

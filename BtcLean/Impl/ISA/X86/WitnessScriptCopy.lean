@@ -168,7 +168,8 @@ theorem copyRow (fixed : ExecuteFixed p H lib S base fs C) (linked : Linked p ba
     refine rowClose (q := 0) fixed linked more few small (by
       rw [none]
       exact ⟨h1.state.fewer, h1.copied, h1.same⟩)
-      ⟨pcT, tlsT, dfT, (regs 4 (by decide) (by decide) (by decide) (by decide) (by decide)).trans top,
+      ⟨pcT, tlsT, dfT,
+        (regs 4 (by decide) (by decide) (by decide) (by decide) (by decide)).trans top,
         (regs 5 (by decide) (by decide) (by decide) (by decide) (by decide)).trans frame,
         (regs 3 (by decide) (by decide) (by decide) (by decide) (by decide)).trans r3,
         (regs 14 (by decide) (by decide) (by decide) (by decide) (by decide)).trans r14,

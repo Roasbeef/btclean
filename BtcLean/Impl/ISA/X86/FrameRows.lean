@@ -97,7 +97,8 @@ theorem RowCopy.count (h : RowCopy H S base start A sp rest mine k m vals new ro
 of the next vector and to the frame. -/
 theorem RowCopy.kept (h : RowCopy H S base start A sp rest mine k m vals new rows done extra)
     (fixed : FrameFixed p H lib S base fs A sp rest)
-    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 1365) (keep : H.Keeps (rs ++ spots sp os) m heap)
+    (more : rs ≠ [] → done.length < rows.length) (few : rows.length ≤ 1365)
+    (keep : H.Keeps (rs ++ spots sp os) m heap)
     (own : ∀ r ∈ rs, Part r (nextHeader new done) ∨ ∃ b ∈ extra, Part r b) (fit : A.Fits os) :
     RowsAt heap new done := by
   have count := h.count

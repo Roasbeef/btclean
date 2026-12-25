@@ -98,6 +98,12 @@ theorem copying_clear {n : Nat} : Clearance executeShape (C.copying a b n) := by
     List.map_nil]
   decide
 
+/-- So are the variables that never change. -/
+theorem cells_clear : Clearance executeShape C.cells := fun z mem =>
+  copying_clear (C := C) (a := 0) (b := 0) (n := 0) z (by
+    simp only [ExecuteCall.copying, cellSlots, List.map_cons, List.mem_cons]
+    exact .inr (.inr (.inr (.inr mem))))
+
 /-- The place of the next header may be stored. -/
 theorem copying_next {m : Memory} {dst dst' : Word} {n : Nat}
     (cells : Cells m C.sp (C.copying a dst n)) :
