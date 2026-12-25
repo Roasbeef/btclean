@@ -73,8 +73,8 @@ theorem slotLibrary_replies (own : ∀ i < 2 ^ w, Data p (arena + word i))
     obtain ⟨heap, a, grant⟩ := SlotHeap.grants even low fit pos small room
     exact ⟨a, heap, grant⟩
   | realloc =>
-    obtain ⟨pos, small, -, n, block⟩ := needs
-    obtain ⟨heap, a, grant⟩ := SlotHeap.regrants even low fit pos small block
+    obtain ⟨pos, small, ⟨k, room⟩, n, block⟩ := needs
+    obtain ⟨heap, a, grant⟩ := SlotHeap.regrants even low fit pos small block room
     exact ⟨a, heap, fun n' other => unique block other ▸ grant⟩
   | free =>
     obtain ⟨n, block⟩ := needs

@@ -64,11 +64,11 @@ theorem Inner.fit (h : Inner d) :
 theorem Inner.gap (h : Inner d) : ∀ o ∈ [lowSlot d], ∀ z ∈ stageSlots, SlotsApart o z :=
   List.forall_mem_singleton.mpr h.2
 
-/-- A request. -/
-theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start cell E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+/-- A request. A large request uses up several units of the room. -/
+theorem Stage.createInLarge (inner : Inner d) (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + units j) u.mem n old room last out cap rows temp)
     (call : Calling (E.sp + d) g m (HeapService.new).base back u) (even : back.toNat % 2 = 0)
-    (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
     (next : ∀ v, CallSite (E.sp + d) g back v →
       H.Grant (spots E.sp [lowSlot d]) u.mem v.mem j (v.regs 10) →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
@@ -76,7 +76,7 @@ theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start
   obtain ⟨news, trail, own⟩ := h.trail
   have low := E.slots inner.fit
   have range : [callRange (E.sp + d)] = spots E.sp [lowSlot d] := by rw [low_range]; rfl
-  refine createGranted fixed.ses (inner.frame fixed.frame) (by decide) call even h.work
+  refine createGrantedLarge fixed.ses (inner.frame fixed.frame) (by decide) call even h.work
     trail ⟨E.range, List.mem_cons_self, low _ (range ▸ List.mem_singleton_self _)⟩ count pos limit
     fun v site effect work trail => next v site (range ▸ effect) ?_
   have keep := effect.keeps
@@ -95,6 +95,18 @@ theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request. -/
+theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start cell E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (call : Calling (E.sp + d) g m (HeapService.new).base back u) (even : back.toNat % 2 = 0)
+    (count : u.regs 10 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite (E.sp + d) g back v →
+      H.Grant (spots E.sp [lowSlot d]) u.mem v.mem j (v.regs 10) →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 10, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  Stage.createInLarge inner fixed (by rw [units_one limit]; exact h) call even count pos
+    (limit.trans (by decide)) next
 
 /-- The sized delete of a temporary block. -/
 theorem Stage.destroyIn (inner : Inner d) (fixed : EvalFixed p H lib S base start cell E)

@@ -29,7 +29,8 @@ open CoreSha (Back)
 /-- A byte that ordinary user code can read and write. -/
 def Data (p : Permissions) (x : Word) : Prop := p.readable x ∧ p.writable x
 
-/-- The size of the largest request. -/
+/-- The size of the largest request that counts as one, and of the largest
+result of `realloc`. -/
 def heapLimit : Nat := 57344
 
 /-- The stack that a storage function may use. -/
@@ -53,8 +54,8 @@ def Copied (s t : State) : Prop :=
 /-- The further conditions of each function. A0 is the first argument, A1
 the second and A2 the third. -/
 def HeapService.needs (H : Heap (Data p)) (s : State) : HeapService → Prop
-  | .malloc | .new => 0 < (s.regs 10).toNat ∧ (s.regs 10).toNat ≤ heapLimit ∧
-      ∃ k, H.room s.mem (k + 1)
+  | .malloc | .new => 0 < (s.regs 10).toNat ∧ (s.regs 10).toNat ≤ largeLimit ∧
+      ∃ k, H.room s.mem (k + units (s.regs 10).toNat)
   | .realloc => 0 < (s.regs 11).toNat ∧ (s.regs 11).toNat ≤ heapLimit ∧
       (∃ k, H.room s.mem (k + 1)) ∧ ∃ n, H.block s.mem (s.regs 10) n
   | .free => ∃ n, H.block s.mem (s.regs 10) n

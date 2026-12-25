@@ -65,11 +65,11 @@ theorem Inner.fit (h : Inner d) :
 theorem Inner.gap (h : Inner d) : ∀ o ∈ [lowSlot d], ∀ z ∈ stageSlots, SlotsApart o z :=
   List.forall_mem_singleton.mpr h.2
 
-/-- A request. -/
-theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+/-- A request. A large request uses up several units of the room. -/
+theorem Stage.createInLarge (inner : Inner d) (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine (k + units j) u.mem n old room last out cap rows temp)
     (call : Calling (E.sp + d) fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
-    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ largeLimit)
     (next : ∀ v, CallSite (E.sp + d) fs g back v → v.regs 0 ≠ 0 →
       H.Keeps (spots E.sp [lowSlot d]) u.mem v.mem →
       Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 0, j) :: temp) →
@@ -77,9 +77,9 @@ theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start
   obtain ⟨news, trail, own⟩ := h.trail
   have low := E.slots inner.fit
   have range : [callRange (E.sp + d)] = spots E.sp [lowSlot d] := by rw [low_range]; rfl
-  refine createBlock fixed.ses (inner.frame fixed.frame) (by decide) (by decide) call df user h.work
-    trail ⟨E.range, List.mem_cons_self, low _ (range ▸ List.mem_singleton_self _)⟩ count pos limit
-    fun v site some keep work trail => next v site some (range ▸ keep) ?_
+  refine createBlockLarge fixed.ses (inner.frame fixed.frame) (by decide) (by decide) call df user
+    h.work trail ⟨E.range, List.mem_cons_self, low _ (range ▸ List.mem_singleton_self _)⟩ count
+    pos limit fun v site some keep work trail => next v site some (range ▸ keep) ?_
   rw [range] at keep
   have away (r : Word × Nat) (mem : r ∈ spots E.sp [lowSlot d]) :=
     h.away ((low r mem).trans fixed.frame.inside)
@@ -95,6 +95,18 @@ theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start
     · exact .inr (own b (.inr (.inl mem)))
     · exact .inl mem
     · exact .inr (own b (.inr (.inr mem)))
+
+/-- A request. -/
+theorem Stage.createIn (inner : Inner d) (fixed : EvalFixed p H lib S base start fs E)
+    (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows temp)
+    (call : Calling (E.sp + d) fs g m (HeapService.new).base back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (count : u.regs 7 = word j) (pos : 0 < j) (limit : j ≤ heapLimit)
+    (next : ∀ v, CallSite (E.sp + d) fs g back v → v.regs 0 ≠ 0 →
+      H.Keeps (spots E.sp [lowSlot d]) u.mem v.mem →
+      Stage H S base start E mine k v.mem n old room last out cap rows ((v.regs 0, j) :: temp) →
+      Served p lib post v) : Served p lib post u :=
+  Stage.createInLarge inner fixed (by rw [units_one limit]; exact h) call df user count pos
+    (limit.trans (by decide)) next
 
 /-- The sized delete of a temporary block. -/
 theorem Stage.destroyIn (inner : Inner d) (fixed : EvalFixed p H lib S base start fs E)

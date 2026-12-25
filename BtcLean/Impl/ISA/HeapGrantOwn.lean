@@ -20,7 +20,8 @@ variable {ok : Word → Prop} {H : Heap ok} {S : Word × Nat} {base m heap start
   {mine news rs qs : List (Word × Nat)} {k n : Nat} {a : Word}
 
 /-- A request adds its block. -/
-theorem HeapWork.grantOwn (h : HeapWork H S base m mine (k + 1)) (g : H.Grant rs m heap n a)
+theorem HeapWork.grantOwn (h : HeapWork H S base m mine (k + units n))
+    (g : H.Grant rs m heap n a)
     (inside : ∀ r ∈ rs, ∃ q ∈ S :: mine, Part r q) (pos : 0 < n) :
     HeapWork H S base heap ((a, n) :: mine) k := by
   have free x (hit : Hits (a, n) x) : ¬H.taken m x := by
