@@ -78,7 +78,7 @@ theorem spared_spent (held : StackArea.Held p H a) (top : a.top = 48)
 /-- A property of all parts of the engine is a property of the engine. -/
 theorem Holds.whole (h : Holds p H a I ctx pl conds room st m) {P : Word → Prop}
     (inputs : ∀ x, I x → P x)
-    (owned : ∀ r ∈ cells pl conds room ctx.sigVersion, Span P r.1 r.2)
+    (owned : ∀ r ∈ openWords pl.vm, Span P r.1 r.2)
     (still : ∀ r ∈ stillWords pl.vm, Span P r.1 r.2) : Span P pl.vm 440 := by
   refine ⟨h.engine.read.1, fun i lt => ?_⟩
   have part (o k : Nat) (span : Span P (pl.vm + word o) k) (low : o ≤ i) (high : i < o + k) :
@@ -87,44 +87,47 @@ theorem Holds.whole (h : Holds p H a I ctx pl conds room st m) {P : Word → Pro
     rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add, Nat.add_sub_cancel' low] at this
   have fixed (r : Word × Nat) (mem : r ∈ fixedWords pl.vm) : Span P r.1 r.2 :=
     (h.engine.fixed r mem).mono inputs
-  have opened (r : Word × Nat) (mem : r ∈ openWords pl.vm) : Span P r.1 r.2 :=
-    owned r (List.mem_append_left _ (List.mem_append_left _ mem))
   by_cases i < 128
   · exact part 0 128 (by simpa [word] using fixed (pl.vm, 128) (by simp [fixedWords]))
       (by omega) (by omega)
   by_cases i < 168
   · exact part 128 40 (still (pl.vm + 128, 40) (by simp [stillWords])) (by omega) (by omega)
   by_cases i < 176
-  · exact part 168 8 (opened (pl.vm + 168, 8) (by simp [openWords])) (by omega) (by omega)
+  · exact part 168 8 (owned (pl.vm + 168, 8) (by simp [openWords])) (by omega) (by omega)
   by_cases i < 288
   · exact part 176 112 (still (pl.vm + 176, 112) (by simp [stillWords])) (by omega) (by omega)
   by_cases i < 296
   · exact part 288 8 (fixed (pl.vm + 288, 8) (by simp [fixedWords])) (by omega) (by omega)
   by_cases i < 304
-  · exact part 296 8 (opened (pl.vm + 296, 8) (by simp [openWords])) (by omega) (by omega)
+  · exact part 296 8 (owned (pl.vm + 296, 8) (by simp [openWords])) (by omega) (by omega)
   by_cases i < 328
   · exact part 304 24 (fixed (pl.vm + 304, 24) (by simp [fixedWords])) (by omega) (by omega)
   by_cases i < 336
-  · exact part 328 8 (opened (pl.vm + 328, 8) (by simp [openWords])) (by omega) (by omega)
+  · exact part 328 8 (owned (pl.vm + 328, 8) (by simp [openWords])) (by omega) (by omega)
   by_cases i < 352
   · exact part 336 16 (fixed (pl.vm + 336, 16) (by simp [fixedWords])) (by omega) (by omega)
   by_cases i < 376
-  · exact part 352 24 (opened (pl.vm + 352, 24) (by simp [openWords])) (by omega) (by omega)
+  · exact part 352 24 (owned (pl.vm + 352, 24) (by simp [openWords])) (by omega) (by omega)
   by_cases i < 384
-  · exact part 376 8 (opened (pl.vm + 376, 8) (by simp [openWords])) (by omega) (by omega)
+  · exact part 376 8 (owned (pl.vm + 376, 8) (by simp [openWords])) (by omega) (by omega)
   by_cases i < 432
   · exact part 384 48 (still (pl.vm + 384, 48) (by simp [stillWords])) (by omega) (by omega)
   exact part 432 8 (fixed (pl.vm + 432, 8) (by simp [fixedWords])) (by omega) (by omega)
 
+/-- An open word of the engine is a cell. -/
+private theorem open_cell {version : BtcLean.Script.SigVersion} {r : Word × Nat}
+    (mem : r ∈ openWords pl.vm) : r ∈ cells pl conds room version :=
+  List.mem_append_left _ (List.mem_append_left _ mem)
+
 /-- The engine lies outside the stack area. -/
 theorem Holds.engine_off (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
     Span a.Off pl.vm 440 :=
-  h.whole f.off (fun r mem => (h.owned r mem).off) fun r mem => (h.still r mem).off
+  h.whole f.off (fun r mem => (h.owned r (open_cell mem)).off) fun r mem => (h.still r mem).off
 
 /-- A runtime call leaves the engine alone. -/
 theorem Holds.engine_safe (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p H a g I m m) :
     Span (H.Safe a.sp m) pl.vm 440 :=
-  h.whole f.safe (fun r mem => (h.owned r mem).safe) fun r mem => (h.still r mem).safe
+  h.whole f.safe (fun r mem => (h.owned r (open_cell mem)).safe) fun r mem => (h.still r mem).safe
 
 /-- The rest of the engine belongs to the larger set of inputs. -/
 theorem Holds.engine_spared (h : Holds p H a I ctx pl conds room st m)
@@ -142,6 +145,22 @@ theorem Holds.engine_spared (h : Holds p H a I ctx pl conds room st m)
   rcases mem with rfl | rfl
   · exact one i lt
   exact two i lt
+
+/-- The rows of the main stack lie outside the engine. -/
+theorem Holds.rows_engine (h : Holds p H a I ctx pl conds room st m) :
+    DisjointRead pl.main (24 * 1003) pl.vm 440 := by
+  have own := h.owned (pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
+  refine (h.whole (P := fun x => 24 * 1003 ≤ (x - pl.main).toNat) own.apart (fun r mem => ?_)
+    fun r mem => ⟨(h.still r mem).read.1, ?_⟩).2
+  · obtain ⟨i, lt, eq⟩ := List.getElem_of_mem mem
+    have lt5 : i < 5 := lt
+    have at_ : (cells pl conds room ctx.sigVersion)[i]? = some r := by
+      rw [cells, List.append_assoc, List.getElem?_append_left lt, List.getElem?_eq_getElem lt, eq]
+    obtain ⟨lt1, eq1⟩ := List.getElem?_eq_some_iff.mp at_
+    have := h.cell_apart (i := 5) (k := i) (by simp [cells, openWords]) lt1 (by omega)
+    rw [eq1] at this
+    exact ⟨(h.owned r (open_cell mem)).read.1, this.reads⟩
+  exact (h.clear r mem (pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)).symm.reads
 
 /-- The rows of the main stack belong to it too. -/
 theorem Holds.rows_spared (h : Holds p H a I ctx pl conds room st m) :

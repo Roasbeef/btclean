@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.MultisigFull
 import BtcLean.Impl.ISA.RV64.CheckNeeds
 import BtcLean.Impl.ISA.RV64.CheckVerify
 import BtcLean.Impl.ISA.RV64.MultisigRun
@@ -21,7 +22,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Call Item Operand Reads Seen Shape Signs Stock)
+open BtcLean.Impl.ISA.Multisig (Call Item Operand Reads Seen Shape Signs Stock operandCost)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.Spend (multisigAnswer)
@@ -37,14 +38,7 @@ variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {S V E : Service} {c
 /-- The call with all its operands. The lists have the top item first. -/
 abbrev fullCall (j : Job) (v : Visit) (m : Memory) (link : Word) (total need dummy : Item)
     (ks sg rest : List Item) : Call :=
-  { entryCall j v m link with
-    below := rest.length, dummy := dummy, sigs := sg.reverse, need := need, keys := ks.reverse,
-    total := total }
-
-/-- The operands are the first items of the stack. -/
-theorem fullCall_items : (fullCall j v m link total need dummy ks sg rest).items.reverse ++ rest =
-    total :: (ks ++ need :: (sg ++ dummy :: rest)) := by
-  simp [Call.items]
+  (entryCall j v m link).full total need dummy ks sg rest
 
 /-- The cells that the opcode changes. -/
 def written (pl : Place) : List (Word × Nat) :=
@@ -77,7 +71,7 @@ theorem Pushed.after (given : Given j v m)
   have stock1 : Stock j.p j.H (frameArea v) v.I (kept j v m)
       (fullCall j v m link total need dummy ks sg rest) m
       ((fullCall j v m link total need dummy ks sg rest).items.reverse ++ rest) := by
-    rw [fullCall_items]
+    rw [Call.full_items]
     exact ⟨stock.stage, stock.loaded, stock.few, stock.wide, stock.rows⟩
   have small : rest.length < 1003 := by
     have := stock1.few
@@ -145,22 +139,8 @@ theorem visit_env (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare 
       DisjointRead (StackPush.slot j.pl.main rest.length) 24 b n :=
     ((Apart.of_reads (r := (b, n)) (fun i lt => rows.apart _ (own.2 i lt) :
       DisjointRead j.pl.main (24 * 1003) b n)).mono (Handler.slot_part small)).reads
-  have split := fullCall_items (j := j) (v := v) (m := m) (link := link) (total := total)
-    (need := need) (dummy := dummy) (ks := ks) (sg := sg) (rest := rest)
   have operand : ∀ i x, (fullCall j v m link total need dummy ks sg rest).items[i]? = some x →
-      Operand j.p (kept j v m) j.pl.main m (rest.length + i) x := by
-    intro i x at_
-    generalize (fullCall j v m link total need dummy ks sg rest).items = l at at_ split
-    obtain ⟨lt, eq⟩ := List.getElem?_eq_some_iff.mp at_
-    rw [← split] at stock
-    have lt1 : l.length - 1 - i < l.reverse.length := by rw [List.length_reverse]; omega
-    have same : l.reverse[l.length - 1 - i] = x := by
-      rw [List.getElem_reverse, ← eq]
-      congr 1
-      omega
-    have := stock.nth (front := []) lt1
-    rwa [same, show l.reverse.length - (l.length - 1 - i + 1) = i by
-      rw [List.length_reverse]; omega] at this
+      Operand j.p (kept j v m) j.pl.main m (rest.length + i) x := fun _ _ at_ => stock.full at_
   exact {
     engine := base1.engine
     even := base1.even
@@ -275,10 +255,7 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
       ((fullCall j v m (r 1) total need dummy ks sg rest).below +
         (fullCall j v m (r 1) total need dummy ks sg rest).items.length) v.st.opCount 0
       [(600, readLE m v.a.sp 8)] m := by
-    have len := congrArg List.length (fullCall_items (j := j) (v := v) (m := m) (link := r 1)
-      (total := total) (need := need) (dummy := dummy) (ks := ks) (sg := sg) (rest := rest))
-    rw [List.length_append, List.length_reverse, Nat.add_comm] at len
-    rw [show (fullCall j v m (r 1) total need dummy ks sg rest).below = rest.length from rfl, len]
+    rw [Call.full_length]
     exact ⟨entry.frame, entry.words, entry.items, entry.count, entry.grown, entry.engine⟩
   have run := checkMultiSig_run (s := ⟨btcdRV64OpCheckMultiSigBase, r, m⟩) (ctx := ctx) entry1 env
     frame rfl rfl sp1 thread self (by rw [List.length_reverse]; exact one.decode)

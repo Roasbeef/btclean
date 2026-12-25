@@ -71,11 +71,19 @@ theorem Paused.run (h : Paused p H I sp depth c start first (c.below + c.items.l
         (c.keys.map Item.bytes))
       (multisigCost H fee hashFee checkFee c (script.drop cur.sep) start)) s := by
   have counts := env.counts.2
+  have size := c.items_length
   unfold multisigCost at room ⊢
-  refine (h.opened env needs total run at_ (by omega)).bind fun t ⟨keys, taking, apart⟩ => ?_
+  rw [show c.below + c.items.length = c.below + (c.sigs.length + 2) + c.keys.length + 1 by omega]
+    at h
+  have top := env.operand c.item_total
+  rw [show c.below + (c.sigs.length + c.keys.length + 2) =
+    c.below + (c.sigs.length + 2) + c.keys.length by omega] at top
+  refine (h.opened env.toBase needs env.counts.1 env.ops top total run at_ (by omega)).bind
+    fun t ⟨keys, taking, apart⟩ => ?_
   refine Served.block (taking.finish env needs) fun t taken => ?_
-  refine (taken.next (flags := flags) env needs need apart (by omega)).bind
-    fun t ⟨sigs, filing⟩ => ?_
+  refine (taken.next (flags := flags) (left := c.below + (c.sigs.length + 1)) env.toBase needs
+    env.counts (env.operand c.item_need) need apart (by omega)).bind fun t ⟨sigs, filing⟩ => ?_
+  rw [show c.below + (c.sigs.length + 1) = c.below + 1 + c.sigs.length by omega] at filing
   refine (filing.finish env needs (by omega)).bind fun t ⟨recs, all, filed⟩ => ?_
   refine (filed.next all env needs canonical (by omega)).bind fun t popped => ?_
   by_cases bad : (flags.nullDummy && !c.dummy.bytes.isEmpty) = true

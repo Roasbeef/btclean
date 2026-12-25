@@ -1,7 +1,8 @@
+import BtcLean.Impl.ISA.MultisigFilled
+import BtcLean.Impl.ISA.RV64.MultisigBetween
 import BtcLean.Impl.ISA.RV64.MultisigRefuse
 import BtcLean.Impl.ISA.RV64.MultisigTakeKeys
 import BtcLean.Impl.ISA.RV64.MultisigTakeSigs
-import BtcLean.Impl.ISA.RV64.MultisigBetween
 
 /-!
   # btcd's RV64 opcodeCheckMultiSig on a stack that the Script rule refuses
@@ -18,7 +19,8 @@ import BtcLean.Impl.ISA.RV64.MultisigBetween
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Bad Call Item Operand Reads Stock)
+open BtcLean.Impl.ISA.Multisig (Bad Call Item Reads Stock blank filled filled_get filled_length
+  operandCost)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -27,39 +29,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I J : W
   {sp : Word} {depth n m k : Nat} {c : Call} {cur : SigParse.Cursor} {e fee : Nat}
   {script : List UInt8} {start : Memory} {total need x : Item} {front ks tail items : List Item}
   {s : State}
-
-/-- The empty item. -/
-def blank : Item := ⟨0, 0, []⟩
-
-/-- The items of a list and then empty items, up to `n` items. The last one is
-nearest to the top. -/
-def filled (n : Nat) (items : List Item) : List Item :=
-  (items ++ List.replicate (n - items.length) blank).reverse
-
-theorem filled_length (le : items.length ≤ n) : (filled n items).length = n := by
-  rw [filled, List.length_reverse, List.length_append, List.length_replicate]
-  omega
-
-theorem filled_get {i : Nat} (lt : i < items.length) :
-    (filled n items).reverse[i]? = some items[i] := by
-  rw [filled, List.reverse_reverse, List.getElem?_append_left lt, List.getElem?_eq_getElem lt]
-
-/-- The operands that the opcode takes in a loop. -/
-theorem _root_.BtcLean.Impl.ISA.Multisig.Stock.nth {a : StackArea}
-    (h : Stock p H a I J c start (front ++ (ks ++ tail))) {i : Nat} (lt : i < ks.length) :
-    Operand p J c.main start (tail.length + (ks.length - (i + 1))) ks[i] := by
-  have split : front ++ (ks ++ tail) =
-      (front ++ ks.take i) ++ ks[i] :: (ks.drop (i + 1) ++ tail) := by
-    rw [List.append_assoc, ← List.cons_append, ← List.drop_eq_getElem_cons lt,
-      ← List.append_assoc (ks.take i), List.take_append_drop]
-  rw [split] at h
-  have := h.operand
-  rwa [List.length_append, List.length_drop, Nat.add_comm] at this
-
-/-- The same call with other operands. -/
-abbrev _root_.BtcLean.Impl.ISA.Multisig.Call.asks (c : Call) (total need : Item)
-    (keys sigs : List Item) : Call :=
-  { c with below := 0, dummy := blank, sigs := sigs, need := need, keys := keys, total := total }
 
 /-- The limits hold for the other operands. -/
 theorem Frame.asks {a : StackArea} (frame : Frame H S V e a c cur script) {keys sigs : List Item}
@@ -94,12 +63,6 @@ theorem Base.asks (env : Base p I c start) {keys sigs : List Item} :
   data := env.data
   text := env.text
 
-/-- The stack is the same. -/
-theorem _root_.BtcLean.Impl.ISA.Multisig.Stock.asks {a : StackArea}
-    (h : Stock p H a I J c start items) {keys sigs : List Item} :
-    Stock p H a I J (c.asks total need keys sigs) start items :=
-  ⟨h.stage, h.loaded, h.few, h.wide, h.rows⟩
-
 /-- The entry is the same. -/
 theorem Paused.asks_entry {d ops cost : Nat} {l : List (Nat × Word)} {heap : Memory}
     (h : Paused p H I sp depth c start d ops cost l heap) {keys sigs : List Item} :
@@ -112,11 +75,6 @@ theorem Failed.asks {cost : Nat} {keys sigs : List Item} {t : State}
     Failed p H I sp depth c start fee t :=
   have h := h.raise le
   ⟨h.pc, h.stack, h.thread, h.outer, h.some, h.frame, h.grown⟩
-
-/-- What the opcode takes from the heap before it calls the parser of a
-signature, for `n` keys and `m` signatures. -/
-def operandCost (H : GoHeap) (n m : Nat) : Nat :=
-  H.charge (24 * n) + H.charge (8 * m) + m * H.charge 32 + H.charge 24 + H.charge 24
 
 /-- From the entry to the end of the first loop, for a stack that starts with an
 allowed number of keys and has `ks` below it. -/

@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.GoSpent
+import BtcLean.Impl.ISA.MultisigStock
 import BtcLean.Impl.ISA.RV64.MultisigFrame
 import BtcLean.Impl.ISA.RV64.OpCheckSigPops
 import BtcLean.Impl.ISA.RV64.PopNumber
@@ -29,16 +30,6 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {H : GoHeap} {S V : Service} {I : Word → Prop} {a : StackArea}
   {c : Call} {cur : SigParse.Cursor} {index e i d : Nat} {flags : Script.Flags}
   {script : List UInt8} {start m heap : Memory} {x : Item} {s : State}
-
-/-- The slot of an operand still holds its slice. -/
-theorem _root_.BtcLean.Impl.ISA.Multisig.Operand.now {main g : Word}
-    (row : Operand p I main start d x) (f : GoFrame p H a g I start m) :
-    SliceAt m (StackPush.slot main d) x.ptr (word x.bytes.length) (word x.cap) := by
-  obtain ⟨one, two, three⟩ := row.slice
-  have own := row.slot.mono fun _ h => h.2
-  exact ⟨(f.read (own.field 0 8 (by decide))).trans one,
-    (f.read (own.field 8 8 (by decide))).trans two,
-    (f.read (own.field 16 8 (by decide))).trans three⟩
 
 /-- Every operand of a full stack is ready. -/
 theorem Env.operand (env : Env p S V I c cur index flags script start)

@@ -10153,3 +10153,14 @@ import BtcLean.Impl.ISA.X86.CheckNeeds
 import BtcLean.Impl.ISA.X86.CheckSigShort
 import BtcLean.Impl.ISA.X86.CheckSigVisit
 import BtcLean.Impl.ISA.X86.CheckSigFollows
+import BtcLean.Impl.ISA.MultisigFilled
+import BtcLean.Impl.ISA.MultisigFull
+import BtcLean.Impl.ISA.X86.CheckAfter
+import BtcLean.Impl.ISA.X86.MultisigBase
+import BtcLean.Impl.ISA.X86.MultisigBlame
+import BtcLean.Impl.ISA.X86.MultisigRange
+import BtcLean.Impl.ISA.X86.MultisigRefused
+import BtcLean.Impl.ISA.X86.MultisigRefuse
+import BtcLean.Impl.ISA.X86.MultisigShort
+import BtcLean.Impl.ISA.X86.MultisigVisit
+import BtcLean.Impl.ISA.X86.MultisigFollows
