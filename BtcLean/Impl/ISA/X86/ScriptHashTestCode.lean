@@ -36,7 +36,7 @@ private theorem hashOn : (BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) &&&
     BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) == 0#64) = false := by decide
 
 /-- The witness program is cleared and the witness flag is stored. -/
-theorem testStart (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem testStart (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 88#64) 4 = flags)
     (hash : readLE m (sp + 24#64) 4 = 1) :
     CheckedArrives p ⟨verifyEntry + 950, r, f, m, fs⟩ (fun t =>
@@ -77,7 +77,7 @@ theorem testStart (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
       by dsimp only; spot_changes, cells⟩
 
 /-- Without the witness flag there was no witness program. -/
-theorem testPlain (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem testPlain (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) :
     CheckedArrives p ⟨verifyEntry + 1458, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 1465 ∧ t.fsBase = fs ∧ Kept r t ∧ t.regs 12 = r 12 ∧
@@ -90,7 +90,7 @@ theorem testPlain (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- The call that tests for a witness program. -/
-theorem programCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem programCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 56#64) 8 = lock) :
     CheckedArrives p ⟨verifyEntry + 1791, r, f, m, fs⟩ (fun t =>
       Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) programEntry (verifyEntry + 1827)
@@ -104,7 +104,7 @@ theorem programCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (t
     by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl⟩
 
 /-- The locking script is not a witness program. -/
-theorem programReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem programReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (value : r 0 = 0) (hash : readLE m (sp + 24#64) 4 = 1) :
     CheckedArrives p ⟨verifyEntry + 1827, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 1465 ∧ t.fsBase = fs ∧ Kept r t ∧ t.regs 12 = r 12 ∧
@@ -121,7 +121,7 @@ theorem programReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl⟩
 
 /-- The call that tests for a script hash. -/
-theorem hashCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem hashCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 56#64) 8 = lock) :
     CheckedArrives p ⟨verifyEntry + 1465, r, f, m, fs⟩ (fun t =>
       Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) hashEntry (verifyEntry + 1491)

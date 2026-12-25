@@ -63,7 +63,7 @@ private theorem fillLoop (linked : Linked p m) (r3 : r 3 = a) (r2 : r 2 = new) (
     exact copied.step (by omega) (by omega) apart _ (byte_low _)
 
 /-- The size is stored and all bytes are copied. -/
-theorem fillScript (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem fillScript (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r3 : r 3 = a) (r13 : r 13 = a + word l) (small : l ≤ 520)
     (r2 : r 2 = new) (r0 : r 0 = v) (cell : readLE m (sp + 56#64) 8 = keep)
     (read : UserSpan p.readable a l) (write : UserSpan p.writable new l)

@@ -78,11 +78,12 @@ theorem BaseVerifier.invokeParser (run : BaseVerifier sig signature key a s)
     ∃ out, ParserPath s out := by
   have reg := run.stack
   obtain ⟨t, path, pc, link, top, ⟨g, vm, k, len, cap, sigs⟩, frame, saved, key, sig, outer⟩ :=
-    callParser (r := s.regs) (sp := verifierSP) code.1 code.2.1
+    callParser (w := false) (r := s.regs) (sp := verifierSP) code.1 code.2.1
       (separate (by decide) (by decide) (by decide))
       (writable (by decide) (by decide)) (by decide) reg.1
       (by rw [reg.2]; exact ⟨by decide, readable (by decide)⟩)
       (by rw [reg.2, initialGuard]; decide)
+  dsimp only [makerBase] at path link
   rw [← run.pc] at path
   have guard := (frame _ _ (separate (by decide) (by decide) (by decide))).trans initialGuard
   have thread := g.trans reg.2

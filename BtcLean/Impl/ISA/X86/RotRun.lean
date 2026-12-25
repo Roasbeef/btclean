@@ -88,7 +88,8 @@ theorem rot_run (enter : GoEnter p H depth 24 here btcdAMD64RotN I start s)
   have head : Head p H sp (s.regs 14) _ (depth - 128) I start s.mem stk main slots (3 * n - 1) n
       xs u := ⟨b, run, r0, ⟨r3, by omega⟩, r1⟩
   refine StackMoves.moves_loop (Q := fun r t => MethodEnd p H layout sp (s.regs 14) _ (depth - 128)
-    I start s.mem stk main slots t r) _ (fun xs s h => ?_) (fun k xs s => pass (depth := depth - 128)
+    I start s.mem stk main slots t r) _ (fun xs s h => ?_)
+    (fun k xs s => pass (depth := depth - 128)
       (i := 3 * n - 1) needs code (by omega) enter.canonical (by omega) room) head
   exact Served.block (stops h.stage code user enter.canonical h.run h.count.1)
     fun t ⟨run, same, r0, r3⟩ => .done ⟨run, r0, r3, by rw [same]; exact h.stage.forget nofun⟩

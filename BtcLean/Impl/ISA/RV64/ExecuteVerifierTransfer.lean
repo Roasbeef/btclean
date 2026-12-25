@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMaker
 import BtcLean.Impl.ISA.RV64.ExecuteVerifierCopy
 
 /-!
@@ -20,20 +21,21 @@ open BtcLean.Impl.ISA.Core.Heap (Preserved)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {m heap : Memory} {r q : Nat → Word}
+variable {w : Bool} {p : Permissions} {m heap : Memory} {r q : Nat → Word}
   {sp vm ra g : Word} {s t u v : State}
 
 /-- A decoded load and store advance the symbolic memory by one slot. -/
-theorem transferStep {pc x z : Word} {src dst j : Nat} {post : State → Prop}
-    (code : Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier
+theorem transferStep {base : Word} {code : Array (BitVec 8)}
+    {pc x z : Word} {src dst j : Nat} {post : State → Prop}
+    (loaded : Mapped base code
       (copyVerifier m (sp + word src) (sp + word dst) j))
-    (safe : DisjointRead sp 584 btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
+    (safe : DisjointRead sp 584 base code.size)
     (read : Span p.readable sp 584) (write : Span p.writable sp 584)
     (aligned : sp.toNat % 8 = 0)
     (load : x = word (src + 8 * j)) (save : z = word (dst + 8 * j))
     (fits : x.toNat + 8 ≤ 584) (div : x.toNat % 8 = 0)
     (room : z.toNat + 8 ≤ 584) (slot : z.toNat % 8 = 0)
-    (go : Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier
+    (go : Mapped base code
       (copyVerifier m (sp + word src) (sp + word dst) (j + 1)) →
       CheckedArrives p
         ⟨pc, r, copyVerifier m (sp + word src) (sp + word dst) (j + 1)⟩ post) :
@@ -41,7 +43,7 @@ theorem transferStep {pc x z : Word} {src dst j : Nat} {post : State → Prop}
       CheckedArrives p ⟨pc, r, storeLE 8 (copyVerifier m (sp + word src) (sp + word dst) j)
         (sp + z) (readLE (copyVerifier m (sp + word src) (sp + word dst) j) (sp + x) 8)⟩ post := by
   refine ⟨Spend.rvSlot read aligned fits (by decide) div, ?_⟩
-  apply frameStore code safe write aligned room slot
+  apply frameStore loaded safe write aligned room slot
   have step : copyVerifier m (sp + word src) (sp + word dst) (j + 1) =
       storeLE 8 (copyVerifier m (sp + word src) (sp + word dst) j) (sp + z)
         (readLE (copyVerifier m (sp + word src) (sp + word dst) j) (sp + x) 8) := by
@@ -54,25 +56,27 @@ set_option maxHeartbeats 1500000 in
 -- The linked copy has fourteen load and store pairs.
 /-- The local copy reads each prior store from the parser's spills. -/
 theorem verifierTransfer
-    (mapped : Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier m)
-    (ex : TextAccess p btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
-    (safe : DisjointRead sp 584 btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
+    (mapped : Mapped (makerBase w) (maker w) m)
+    (ex : TextAccess p (makerBase w) (maker w).size)
+    (safe : DisjointRead sp 584 (makerBase w) (maker w).size)
     (write : Span p.writable sp 584) (aligned : sp.toNat % 8 = 0)
     (top : r 2 = sp) (read : Span p.readable sp 584)
     (src : r 7 = sp + 176) (dst : r 6 = sp + 64) :
-    CheckedArrives p ⟨btcdRV64NewBaseSigVerifierBase + 170, r, m⟩ (fun t =>
-        t.pc = btcdRV64NewBaseSigVerifierBase + 282 ∧
+    CheckedArrives p ⟨makerBase w + 170, r, m⟩ (fun t =>
+        t.pc = makerBase w + 282 ∧
         t.mem = copyVerifier m (sp + 176) (sp + 64) 14 ∧
         t.regs 2 = sp ∧ t.regs 27 = r 27 ∧ t.regs 6 = sp + 64 ∧
         t.regs 22 = r 22 ∧ t.regs 23 = r 23) := by
-  have img : Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier
-      (copyVerifier m (sp + word 176) (sp + word 64) 0) := mapped
-  iterate 14
-    rv_block img
-    simp only [src, dst, BitVec.add_assoc, BitVec.reduceAdd, store64]
-    apply transferStep img safe read write aligned (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide)
-    intro img
-  exact ⟨_, .refl, rfl, rfl, top, rfl, dst, rfl, rfl⟩
+  cases w <;> dsimp only [makerBase, maker] at *
+  all_goals
+    have img : Mapped _ _
+        (copyVerifier m (sp + word 176) (sp + word 64) 0) := mapped
+    iterate 14
+      rv_block img
+      simp only [src, dst, BitVec.add_assoc, BitVec.reduceAdd, store64]
+      apply transferStep img safe read write aligned (by decide) (by decide)
+        (by decide) (by decide) (by decide) (by decide)
+      intro img
+    exact ⟨_, .refl, rfl, rfl, top, rfl, dst, rfl, rfl⟩
 
 end BtcLean.Impl.ISA.RV64.Execute

@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTable
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Item Call Seen Record sig_item)
+open BtcLean.Impl.ISA.Multisig (Item Call Operand Seen Record sig_item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Segwit (puts look)
@@ -25,23 +25,23 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
-  {sp keys sigs : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost i : Nat}
+  {sp keys sigs : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost d i n : Nat}
   {flags : Script.Flags} {script : List UInt8} {start : Memory} {s : State} {recs : List Word}
+  {x : Item}
 
 /-- One pass of the loop. -/
-theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost recs s)
-    (env : Env p S V I c cur index flags script start)
+theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost (d + 1) recs s)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (makes : GoType.Makes p lib H e)
-    (lt : recs.length < c.sigs.length)
+    (lt : recs.length < c.sigs.length) (order : c.sigs.reverse[recs.length]? = some x)
+    (place : Operand p I c.main start d x)
     (room : cost + (recs.length + 1) * H.charge 32 ≤ H.room start) :
-    Served p lib (fun t => ∃ rec, Filing p H I sp depth c flags start keys sigs cost
+    Served p lib (fun t => ∃ rec, Filing p H I sp depth c flags start keys sigs cost d
       (recs ++ [rec]) t) s := by
   obtain ⟨pc, ⟨stack, thread⟩, ⟨r6, r8, r9⟩, ⟨r10, r12⟩, paused, tables⟩ := at_
   obtain ⟨_, r, m⟩ := s
   dsimp only at pc stack thread r6 r8 r9 r10 r12 paused tables
   subst pc
-  obtain ⟨x, order, place⟩ := sig_item lt
-  have height := frame.high place
   have limit := frame.counts
   -- The opcode asks for the next signature.
   refine .block (askSig (r := r) (env.seat paused.frame frame) stack r8 r6
@@ -56,7 +56,7 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   have tables1 := tables.spent paused.lower spent1 (.frame (by decide))
   -- nipN returns it.
   refine .block (env.nip (s := ⟨_, r1, m1⟩) paused1.frame frame place
-    (by rw [paused1.items]; congr 1; omega) rfl link1 (by decide) sp1 (g1.trans thread) t10 t11)
+    paused1.items rfl link1 (by decide) sp1 (g1.trans thread) t10 t11)
     fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2, ptr2, len2, cap2, nil2, spent2, depth2⟩ => ?_
   dsimp only at pc2 sp2 g2 ptr2 len2 cap2 nil2 spent2 depth2
   subst pc2
@@ -197,23 +197,44 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   obtain rfl : x = y := by rw [order] at at_; exact Option.some.inj at_
   exact record.same last
 
-/-- The loop takes all signatures. -/
-theorem Filing.finish (at_ : Filing p H I sp depth c flags start keys sigs cost recs s)
+/-- The loop takes the next `n` signatures if they are on the stack. -/
+theorem Filing.more (at_ : Filing p H I sp depth c flags start keys sigs cost (d + n) recs s)
+    (env : Base p I c start) (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
+    (makes : GoType.Makes p lib H e) (enough : recs.length + n ≤ c.sigs.length)
+    (ready : ∀ j < n, ∃ x, c.sigs.reverse[recs.length + j]? = some x ∧
+      Operand p I c.main start (d + (n - (j + 1))) x)
+    (room : cost + c.sigs.length * H.charge 32 ≤ H.room start) :
+    Served p lib (fun t => ∃ all, all.length = recs.length + n ∧
+      Filing p H I sp depth c flags start keys sigs cost d all t) s := by
+  induction n generalizing recs s with
+  | zero => exact .done ⟨recs, rfl, at_⟩
+  | succ n ih =>
+    obtain ⟨x, order, place⟩ := ready 0 (Nat.succ_pos n)
+    have pays : (recs.length + 1) * H.charge 32 ≤ c.sigs.length * H.charge 32 :=
+      Nat.mul_le_mul_right _ (by omega)
+    refine (at_.pass env frame makes (by omega) order place (by omega)).bind
+      fun t ⟨rec, next⟩ => ?_
+    have size : (recs ++ [rec]).length = recs.length + 1 := by simp
+    refine (ih next (by omega) fun j lt => ?_).mono fun u ⟨all, many, done⟩ =>
+      ⟨all, by omega, done⟩
+    obtain ⟨y, order, place⟩ := ready (j + 1) (by omega)
+    rw [show recs.length + (j + 1) = (recs ++ [rec]).length + j by omega] at order
+    rw [show n + 1 - (j + 1 + 1) = n - (j + 1) by omega] at place
+    exact ⟨y, order, place⟩
+
+/-- The loop takes all signatures of a full stack. -/
+theorem Filing.finish
+    (at_ : Filing p H I sp depth c flags start keys sigs cost (c.below + 1 + c.sigs.length) [] s)
     (env : Env p S V I c cur index flags script start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (makes : GoType.Makes p lib H e)
     (room : cost + c.sigs.length * H.charge 32 ≤ H.room start) :
     Served p lib (fun t => ∃ all, all.length = c.sigs.length ∧
-      Filing p H I sp depth c flags start keys sigs cost all t) s := by
-  have le := at_.tables.few
-  obtain ⟨left, rest⟩ : ∃ left, left + recs.length = c.sigs.length :=
-    ⟨c.sigs.length - recs.length, by omega⟩
-  induction left generalizing recs s with
-  | zero => exact .done ⟨recs, by omega, at_⟩
-  | succ left ih =>
-    have enough : (recs.length + 1) * H.charge 32 ≤ c.sigs.length * H.charge 32 :=
-      Nat.mul_le_mul_right _ (by omega)
-    refine (at_.pass env frame makes (by omega) (by omega)).bind fun t ⟨rec, next⟩ => ?_
-    have size : (recs ++ [rec]).length = recs.length + 1 := by simp
-    exact ih next (by omega) (by omega)
+      Filing p H I sp depth c flags start keys sigs cost (c.below + 1) all t) s := by
+  refine (at_.more env.toBase frame makes (by simp) (fun j lt => ?_) room).mono
+    fun u ⟨all, many, done⟩ => ⟨all, by simpa using many, done⟩
+  obtain ⟨x, order, place⟩ := sig_item (c := c) lt
+  refine ⟨x, by simpa using order, ?_⟩
+  rw [Nat.add_assoc]
+  exact env.operand frame place
 
 end BtcLean.Impl.ISA.RV64.Multisig

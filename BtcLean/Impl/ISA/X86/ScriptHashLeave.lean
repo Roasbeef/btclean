@@ -33,7 +33,7 @@ private theorem exitsApart : ∀ o ∈ [((40#64 : Word), 8), (56#64, 8), (80#64,
     rcases mem' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- They lie in the frame. -/
-private theorem exitsFit : ∀ o ∈ cellSlots R.exits, (o.1 + 67648#64).toNat + o.2 ≤ 68416 := by
+private theorem exitsFit : ∀ o ∈ cellSlots R.exits, (o.1 + 68560#64).toNat + o.2 ≤ 69328 := by
   intro z mem
   simp only [VerifyCall.exits, cellSlots, List.map_cons, List.map_nil, List.mem_cons,
     List.not_mem_nil, or_false] at mem
@@ -45,7 +45,7 @@ private abbrev copyEnd (R : VerifyCall) (out' : Word) (n' : Nat) : List (Word ×
 
 /-- They lie in the frame. -/
 private theorem copyEndFit {n' : Nat} :
-    ∀ o ∈ cellSlots (copyEnd R out' n'), (o.1 + 67648#64).toNat + o.2 ≤ 68416 := by
+    ∀ o ∈ cellSlots (copyEnd R out' n'), (o.1 + 68560#64).toNat + o.2 ≤ 69328 := by
   intro z mem
   rcases List.mem_cons.mp mem with rfl | mem
   · dsimp only
@@ -187,7 +187,7 @@ theorem lateStage
 
 /-- They lie in the frame. -/
 private theorem lateFit :
-    ∀ o ∈ cellSlots (lateCells R), (o.1 + 67648#64).toNat + o.2 ≤ 68416 := by
+    ∀ o ∈ cellSlots (lateCells R), (o.1 + 68560#64).toNat + o.2 ≤ 69328 := by
   intro z mem
   rcases List.mem_cons.mp mem with rfl | mem
   · dsimp only

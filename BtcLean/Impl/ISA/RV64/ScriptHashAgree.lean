@@ -181,7 +181,7 @@ theorem HashEntry.opened {ctx : Script.SpendContext} {need : Nat} {alt : Word} {
         (h.spans.header.field (8 * j.val) 8 (by omega))).symm
       index := place.1.trans (at_.index.trans (by rw [index]))
       cache := args.2.1.trans h.nocache
-      legacy := ⟨zeros.2.2.2.2.1, zeros.2.2.2.2.2.1⟩
+      route := ⟨zeros.2.2.2.2.1, zeros.2.2.2.2.2.1⟩
       spans := (h.spans.kept fun x far => same x far.live).widen wide
       aligned := aligned_kept h.aligned (fun x (far : OpCheckSig.Far p I old x) => same x far.live)
         h.spans

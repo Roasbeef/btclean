@@ -29,7 +29,7 @@ variable {p : Permissions} {m : Memory} {fs sp err flags lock checker out stop :
   {r : Nat → Word} {f : Flags}
 
 /-- The second EvalScript call is prepared. -/
-theorem lockCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem lockCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 752#64) (r15 : r 15 = err)
     (vals : Cells m sp [(48#64, 8, sp + 112#64), (56#64, 8, lock), (64#64, 8, checker),
       (88#64, 4, flags)]) :
@@ -56,7 +56,7 @@ theorem lockCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨trivial, by decide⟩
 
 /-- The second call has returned. -/
-theorem lockReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem lockReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) {ok : Prop}
     [Decidable ok] (value : r 0 = if ok then 1 else 0) (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :

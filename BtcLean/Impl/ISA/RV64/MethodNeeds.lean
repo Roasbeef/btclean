@@ -118,6 +118,8 @@ theorem Stage.box (needs : ErrorNeeds p lib H I start)
       type := ⟨(regs 10 (by decide)).trans tag, by rw [at_.mem]; exact needs.type.now frame⟩
       read := needs.type.1
       value } (by
+    rw [at_.run.stack]
+    exact (Nat.le_add_right _ _).trans frame.held.deep) (by
     have := b.effect.grown.room
     rw [at_.mem]
     omega) fun t pc reply => ?_

@@ -63,7 +63,7 @@ private def escape (rex : Nat) : Parser Instruction := do
   let (group, operand) ← modRM false rex
   let r := extend group (rex.testBit 2)
   match code with
-  | 0x92 | 0x93 | 0x94 | 0x95 | 0x96 | 0x97 =>
+  | 0x92 | 0x93 | 0x94 | 0x95 | 0x96 | 0x97 | 0x9c | 0x9d | 0x9e | 0x9f =>
     match operand with
     | .reg d => guard (rex != 0 || d < 4)
     | .mem .. => pure ()
@@ -72,6 +72,10 @@ private def escape (rex : Nat) : Parser Instruction := do
   | 0x10 =>
     let .mem .. := operand | failure
     return .movdqu r operand
+  | 0x17 =>
+    guard (rex == 0)
+    let .mem .. := operand | failure
+    return .movhps operand r
   | 0x11 | 0x29 =>
     let .mem .. := operand | failure
     return if code == 0x29 then .movaps operand r else .movups operand r
@@ -86,7 +90,11 @@ private def escape (rex : Nat) : Parser Instruction := do
     guard (rex.testBit 3)
     let .reg src := operand | failure
     return .cmov 4 r (.reg src)
-  | 0x42 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4f =>
+  | 0x42 | 0x43 | 0x45 | 0x46 | 0x47 | 0x48 | 0x4c | 0x4d | 0x4f =>
+    -- EvalScript selects 32-bit registers by inequality and by signed order.
+    if rex == 0 && (code == 0x45 || code == 0x4d) then
+      let .reg src := operand | failure
+      return .cmov32 (code % 16) r src
     if rex == 0 && code == 0x47 then
       let .reg src := operand | failure
       return .cmova32 r src
@@ -146,13 +154,28 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     guard (rex == 0 && r < 4)
     let .mem .. := operand | failure
     return .cmpByteReg operand r
+  | 0x3a =>
+    guard (rex != 0 || r < 4)
+    let .mem .. := operand | failure
+    return .cmpRegByte r operand
+  | 0x69 =>
+    guard (rex == 0)
+    let .reg _ := operand | failure
+    return .imulImm false r operand (← signed 4)
+  | 0x6b =>
+    guard wide
+    return .imulImm true r operand (← signed 1)
   | 0x21 => return .band wide operand (.reg r)
   | 0x29 => return .sub wide operand (.reg r)
   | 0x19 =>
-    guard wide
     let .reg d := operand | failure
+    -- The witness program check only widens the carry to a doubleword.
+    if !wide then
+      guard (rex == 0 && d == r)
+      return .sbb32 d r
     return .sbb d r
   | 0x31 => return .xor wide operand (.reg r)
+  | 0x33 => return .xor wide (.reg r) operand
   | 0x01 => return .add wide operand (.reg r)
   | 0x03 => return .add wide (.reg r) operand
   | 0x2b => return .sub wide (.reg r) operand
@@ -180,8 +203,15 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
     let .reg d := operand | failure
     return .shrOne32 d
   | 0xc1 =>
-    guard wide
-    let n := (← byte) % 64
+    let n ← byte
+    if !wide then
+      -- EvalScript extracts bits 14 and 31. The number encoder shifts a byte to its sign.
+      guard (rex == 0)
+      let .reg d := operand | failure
+      if group == 5 && (n == 14 || n == 31) then return .shr32 d n
+      guard (group == 4 && n == 7)
+      return .shl32 d n
+    let n := n % 64
     match group with
     | 4 => return .shl operand n
     | 5 => return .shr operand n
@@ -202,9 +232,11 @@ private def regular (fs : Bool) (rex code : Nat) : Parser Instruction := do
   | 0xf7 =>
     if group == 0 then return .test wide operand (.imm (← signed 4))
     if group == 2 then
-      guard wide
       let .reg d := operand | failure
-      return .notReg d
+      if wide then return .notReg d
+      -- The 32-bit form complements the index of an element from the top.
+      guard (rex == 0 && d == 6)
+      return .not32 d
     guard (group == 3)
     return .neg wide operand
   | 0xff =>
@@ -251,10 +283,20 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
     if rex == 0x44 && opcode == 0xd6 && group == 7 &&
         a == .mem false (some 4) none 0 144 then
       return .movqStack 15 144
+    -- OP_2ROT stores the headers that it moves through RAX.
+    if rex == 0 && opcode == 0xd6 then
+      let .mem false (some 0) none 0 _ := a | failure
+      return .movqStore a group
+    if rex == 0 && opcode == 0xc6 then
+      let .reg src := a | failure
+      guard ((← byte) == 1)
+      return .shufpdOne group src
     if rex == 0 && opcode == 0x6f then
       match a with
+      | .reg src => return .movdqaReg group src
       | .rip disp => return .movdqaRip group disp
       | .mem false (some 4) none 0 disp => return .movdqaStack group disp
+      | .mem false (some 5) none 0 disp => return .movdqaFrame group disp
       | _ => failure
     let .reg src := a | failure
     let dst := extend group (rex.testBit 2)
@@ -267,6 +309,7 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
     let rex := if b / 16 == 4 then b else 0
     let lead ← if rex == 0 then pure b else byte
     if rex == 0x48 && lead == 0xab then return .repStosq
+    if rex == 0 && lead == 0xab then return .repStosd
     if rex == 0x48 && lead == 0xa5 then return .repMovsq
     guard (lead == 0x0f)
     let op ← byte
@@ -287,13 +330,16 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
   if code == 0xc3 && rex == 0 then return .ret
   if code / 8 == 10 then return .push (extend (code % 8) (rex.testBit 0))
   if code / 8 == 11 then return .pop (extend (code % 8) (rex.testBit 0))
+  if code == 0x6a && rex == 0 then return .pushImm (← signed 1)
   if code == 0xe9 then return .jmp (← signed 4).toInt
   if code == 0xeb then return .jmp (← signed 1).toInt
   if code == 0xe8 then return .call (← signed 4).toInt
   if code / 16 == 7 then return .jcc (code % 16) (← signed 1).toInt
   if code == 0x05 then return .add (rex.testBit 3) (.reg 0) (.imm (← signed 4))
   if code == 0x25 then return .band (rex.testBit 3) (.reg 0) (.imm (← signed 4))
+  if code == 0x2d then return .sub (rex.testBit 3) (.reg 0) (.imm (← signed 4))
   if code == 0x3d then return .cmp (rex.testBit 3) (.reg 0) (.imm (← signed 4))
+  if code == 0xa9 then return .test (rex.testBit 3) (.reg 0) (.imm (← signed 4))
   if code / 8 == 23 then
     let wide := rex.testBit 3
     let value ← little (if wide then 8 else 4)
@@ -387,10 +433,20 @@ private def parse : Parser Instruction := do
   if first == 0xff && (← get).head? == some 0x10 then
     let _ ← byte
     return .callTable
+  -- The timelock checks are the third and fourth entries of the same table.
+  if first == 0xff && (← get).head? == some 0x50 then
+    let _ ← byte
+    let d ← byte
+    guard (d == 16 || d == 24)
+    return .callSlot (BitVec.ofNat 64 d)
   -- The pinned caller uses PUSH r/m64 with RBP and a signed disp32.
   if first == 0xff && (← get).head? == some 0xb5 then
     let _ ← byte
     return .pushFrame (← signed 4)
+  -- The witness script executor passes one local with the short displacement -120.
+  if first == 0xff && (← get).take 2 == [0x75, 0x88] then
+    let _ ← byte
+    return .pushFrame (← signed 1)
   if first == 0x3e then
     -- The linked dispatch uses NOTRACK JMP to a register with CET off.
     guard ((← byte) == 0xff)
@@ -402,7 +458,8 @@ private def parse : Parser Instruction := do
 private def parseWriter : Parser Instruction := fun bytes =>
   if bytes.take 2 = [0xff, 0xd2] then some (.callReg 2, bytes.drop 2) else parse.run bytes
 
-private def exactUsing (parser : Parser Instruction) (bytes : List (BitVec 8)) : Option Instruction := do
+private def exactUsing (parser : Parser Instruction) (bytes : List (BitVec 8)) :
+    Option Instruction := do
   guard (bytes.length ≤ 15)
   let (op, []) ← parser.run bytes | none
   return op
@@ -430,7 +487,8 @@ theorem decodeExact_preserved {bytes : List (BitVec 8)} (other : bytes ≠ [0xff
       simp [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter]
       by_cases fits : as.length ≤ 12 <;> simp [guard, fits]
       all_goals rfl
-  · simp only [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter, ite_eq_right lead]
+  · simp only [decodeExact, decodeRestricted, exactUsing, StateT.run, parseWriter,
+      ite_eq_right lead]
 
 -- Unprefixed AH and REX-prefixed SPL use distinct register encodings.
 example : decodeExact [0xf6, 0xc4, 1] = some (.testRegMask 0 true 1) ∧

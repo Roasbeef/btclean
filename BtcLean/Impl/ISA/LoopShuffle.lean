@@ -84,7 +84,7 @@ theorem Given.moved {out : Except ScriptError (List (List UInt8))} (g : Given j 
       exact ⟨done.1, fun _ => False, ys, nofun, rfl, now.1, now.2.1, now.2.2.1, fun y mem =>
         item_kept (now.2.2.2 y mem) fun x mine => ⟨.inl mine, rfl⟩⟩
   refine spent.mono fun q mem => ?_
-  rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide] at mem
+  rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc ..] at mem
   simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl
   · exact ⟨_, .tail _ (.head _), .refl _⟩

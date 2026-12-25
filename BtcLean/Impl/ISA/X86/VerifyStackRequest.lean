@@ -192,7 +192,7 @@ theorem AtCheckSig.request (call : AtCheckSig flags pk signature key p q next s 
     keyArg := call.vectors.2
     first := call.script.1
     last := call.script.2
-    limit := by unfold CheckSig.slack heapLimit; omega
+    limit := by unfold slack heapLimit; omega
     codeRead := readable (by omega)
     codeOwn := held.owned (by omega)
     codeAway := stackApart (.inl stop) (by omega)

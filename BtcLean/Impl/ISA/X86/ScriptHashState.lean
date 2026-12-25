@@ -70,7 +70,7 @@ variables are given. -/
 theorem VerifyState.changes (h : VerifyState H S base start R mine k m vals blocks)
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : Changes (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ blocks, Part r b)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (cells : Cells heap R.sp news) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (cells : Cells heap R.sp news) :
     VerifyState H S base start R mine k heap news blocks := by
   have inside : ∀ r ∈ rs ++ spots R.sp os, ∃ q ∈ S :: (blocks ++ mine), Part r q := by
     intro r mem
@@ -91,7 +91,7 @@ theorem VerifyState.kept (h : VerifyState H S base start R mine k m vals blocks)
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, ∃ b ∈ blocks, Part r b)
     (gap : ∀ o ∈ os, ∀ z ∈ cellSlots vals, SlotsApart o z)
-    (fit : ∀ o ∈ cellSlots vals, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     Cells heap R.sp vals := by
   have part {q : Word × Nat} (mem : q ∈ spots R.sp (cellSlots vals)) : Part q S :=
     (R.slots fit q mem).trans fixed.frame.inside
@@ -113,7 +113,7 @@ theorem VerifyState.call (h : VerifyState H S base start R mine k m vals blocks)
     (fixed : VerifyFixed p H lib S base start fs R) {pc : Word}
     (call : Calling R.sp fs g m pc back u)
     (gap : ∀ z ∈ cellSlots vals, SlotsApart (18446744073709551608#64, 8) z)
-    (fit : ∀ o ∈ cellSlots vals, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     VerifyState H S base start R mine k u.mem vals blocks := by
   have link := linkChanges call
   have own := h.work.owned ⟨S, List.mem_cons_self,
@@ -129,7 +129,7 @@ def scratchSlots : List (Word × Nat) := [(18446744073709547512#64, 4096)]
 below the frame. -/
 def Above (vals : List (Word × Nat × Word)) : Prop :=
   ∀ z ∈ cellSlots vals, SlotsApart (18446744073709547512#64, 4096) z ∧
-    SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 67648#64).toNat + z.2 ≤ 68416
+    SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 68560#64).toNat + z.2 ≤ 69328
 
 /-- The scratch space is in the range of the function. -/
 private theorem scratch (R : VerifyCall) : ∃ r ∈ R.ranges, Part (callRange R.sp) r :=

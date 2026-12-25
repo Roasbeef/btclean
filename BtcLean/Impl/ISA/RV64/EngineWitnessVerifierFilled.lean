@@ -72,7 +72,9 @@ theorem Emptied.publish (blank : Emptied b c) (code : ConstructorCode b.mem)
   rw [← blank.mem] at image
   have write : Span permissions.writable verifierSP 584 := writable (by decide) (by decide)
   obtain ⟨v, start, atCopy, mem, stack, g, src, dst⟩ :=
-    verifierTag image code.2.1 code.safe write (by decide) blank.stack.1 (blank.src ok)
+    verifierTag (w := false) image code.2.1 code.safe write (by decide) blank.stack.1
+      (blank.src ok)
+  dsimp only [makerBase] at start atCopy
   have enter := blank.pc
   rw [ite_eq_left ok] at enter
   rw [← enter] at start
@@ -80,8 +82,9 @@ theorem Emptied.publish (blank : Emptied b c) (code : ConstructorCode b.mem)
   have mapped := (code.result (verifierTagged_framed b)).1
   change v.mem = verifierTagged b at mem
   rw [← mem] at mapped
-  obtain ⟨d, trace, here, copied, sp, tls, _⟩ := verifierPublish mapped code.2.1
+  obtain ⟨d, trace, here, copied, sp, tls, _⟩ := verifierPublish (w := false) mapped code.2.1
     code.safe write (by decide) stack (readable (by decide)) src dst
+  dsimp only [makerBase] at trace
   rw [← atCopy] at trace
   rw [mem] at copied
   refine ⟨d, start.trans trace, here, ?_, sp, tls.trans (g.trans blank.stack.2)⟩
