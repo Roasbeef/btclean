@@ -27,8 +27,9 @@ variable {j : Job} {lib : Library} {S : Scripts} {link q : Word} {w : Turn} {s :
 
 /-- From the output script to the exit of the loop. -/
 theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib)
-    (R : ∀ arr x, StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 48 ≤ w.a.top)
+    (R : ∀ arr x, arr.toNat % 8 = 0 → x.bytes.length ≤ 520 →
+      StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index ≤ 1) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S 1) w link s)
     (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
     (saved : Saved j.p w.I s.mem j.pl.vm q items) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
@@ -42,8 +43,9 @@ theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib)
     records (fun x mem => by have := small x mem; omega) (by omega)).bind fun t out => ?_
   rcases out with ⟨no, broke⟩ | ⟨x, rest, w2, m, rfl, good, _, ⟨_, went⟩, closed, plain2, more⟩
   · exact .done (broke.exits no)
-  refine (more.exits (R · x) (T.at_ first) P.check (by rw [went.same.1]; exact top) plain2
-    le_rfl).mono fun u E => ?_
+  refine (more.exits
+    (fun arr lined => R arr x lined (saved.stack.2.2.2 x (.head _)).2.2.1) (T.at_ first) P.check
+    (by rw [went.same.1]; exact top) plain2 le_rfl).mono fun u E => ?_
   have all := E.back went
   exact ⟨all.pc, all.stack, all.thread, all.verdict.trans ⟨fun yes => ⟨good, yes⟩, And.right⟩,
     all.spent⟩
@@ -55,8 +57,9 @@ def hashBudget (j : Job) (S : Scripts) (big : Nat) : Nat :=
 
 /-- From the input script to the exit of the loop. -/
 theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_ j S 1) lib)
-    (R : ∀ arr x, StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S) (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
+    (R : ∀ arr x, arr.toNat % 8 = 0 → x.bytes.length ≤ 520 →
+      StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S 0) w link s) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (some : (S 0).1 ≠ []) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)

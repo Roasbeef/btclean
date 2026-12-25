@@ -34,7 +34,7 @@ def Resumed (j : Job) (w : Turn) (link : Word) (x : Item) (rest : List Item) (sp
     (m : Memory) (t : State) : Prop :=
   Ready (j.under 256) w m ∧
     ((x.bytes = [] ∧ spare ≤ j.H.room t.mem ∧ Halted j w link rest m t) ∨
-      ∃ arr, x.bytes ≠ [] ∧
+      ∃ arr, arr.toNat % 8 = 0 ∧ x.bytes ≠ [] ∧
         Round (Job.redeem j arr x) (w.start (Hits (arr, 96)) (rest.map Item.bytes) 0 spare)
           link t ∧
         ∃ cost, GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem)
@@ -94,6 +94,6 @@ theorem Middle.redeems (M : Middle j w (btcdRV64ExecuteLoopBase + word 40) link 
     fun t2 R => ?_
   refine Served.block (R.goes N top closed plain parsed rich) fun t3 out => .done (.inr
     ⟨parsed, M.ready, ?_⟩)
-  exact out.imp_right fun more => ⟨arr, more⟩
+  exact out.imp_right fun more => ⟨arr, R.lined, more⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

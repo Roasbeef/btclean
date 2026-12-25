@@ -28,8 +28,9 @@ variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {w : Turn} {s : S
 
 /-- The loop from the first script that is not empty. -/
 theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
-    (R : ∀ arr x, StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S) (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
+    (R : ∀ arr x, arr.toNat % 8 = 0 → x.bytes.length ≤ 520 →
+      StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S (nextIndex S 0 2)) w link s)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
     (cap : readLE s.mem (j.pl.vm + 144) 8 = 2) (records : Span (Seen j.p w.I) j.pl.table 48)
@@ -64,8 +65,9 @@ theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
 
 /-- Execute returns the verdict of the three scripts. -/
 theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
-    (R : ∀ arr x, StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S)
+    (R : ∀ arr x, arr.toNat % 8 = 0 → x.bytes.length ≤ 520 →
+      StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j S (nextIndex S 0 2)) w link s)
@@ -100,8 +102,9 @@ theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
 no witness program. -/
 theorem execute_scriptHash {ctx : SpendContext} {witness : List (List UInt8)}
     (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
-    (R : ∀ arr x, StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib) (T : TurnNeeds j lib S)
-    (P : HashNeeds j lib S)
+    (R : ∀ arr x, arr.toNat % 8 = 0 → x.bytes.length ≤ 520 →
+      StepNeeds (Job.redeem (Job.at_ j S 1) arr x) lib)
+    (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j S (nextIndex S 0 2)) w link s)

@@ -27,12 +27,12 @@ variable {j : Job} {lib : Library} {w : Turn} {link : Word} {S : Scripts} {m : M
 
 /-- The loop runs the redeem script and returns the verdict of the rule. -/
 theorem Resumed.exits (h : Resumed j w link x rest spare m t)
-    (N : ∀ arr, StepNeeds (Job.redeem j arr x) lib) (T : TurnNeeds j lib S)
+    (N : ∀ arr, arr.toNat % 8 = 0 → StepNeeds (Job.redeem j arr x) lib) (T : TurnNeeds j lib S)
     (C : ∀ v m, j.extra v.I m → CheckCode (ground j v m) lib) (top : 48 ≤ w.a.top)
     (plain : readLE m (j.pl.vm + 392) 8 = 0) (keep : 3 * j.H.charge 24 ≤ spare) :
     Served j.p lib
       (Exited j w link (Accepted (evalList j.ctx [x.bytes] (rest.map Item.bytes))) m) t := by
-  obtain ⟨ready, ⟨none, room, halted⟩ | ⟨arr, some, round, cost, turn⟩⟩ := h
+  obtain ⟨ready, ⟨none, room, halted⟩ | ⟨arr, lined, some, round, cost, turn⟩⟩ := h
   · obtain ⟨_, turn⟩ := halted.spent
     have kept := (ready.stretch (turn_spent (w := w) turn)).1
     have others := (ready.turn_kept turn).2
@@ -64,7 +64,7 @@ theorem Resumed.exits (h : Resumed j w link x rest spare m t)
     (w := w.start (Hits (arr, 96)) (rest.map Item.bytes) 0 spare) (link := link) (s := t)
     (fun i lt ge => by
       obtain rfl := one i ge lt
-      exact N arr) T1 C (fun i _ none => absurd none some) keep (show 2 < 3 by decide) le_rfl
+      exact N arr lined) T1 C (fun i _ none => absurd none some) keep (show 2 < 3 by decide) le_rfl
     (.inr le_rfl) (List.length_pos_iff.mpr some) top (Nat.zero_add _).le round plain1
   refine run.mono fun u E => ?_
   exact Exited.after ⟨E.pc, E.stack, E.thread, E.verdict, E.spent⟩ (turn_spent turn)
