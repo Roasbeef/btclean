@@ -51,6 +51,8 @@ structure Resting (j : Job) (w : Turn) (link : Word) (items : List Item) (t : St
     w.a t.mem
   /-- The words of the engine that no opcode changes. -/
   still : ∀ r ∈ stillWords j.pl.vm, GoOwned j.p j.H w.a w.I r.1 r.2 t.mem
+  /-- The amount of the spent output is an input. -/
+  amount : j.pl.vm.toNat + 440 ≤ 2 ^ 64 ∧ Span w.I (j.pl.vm + 416) 8
   /-- The index is behind the last script. -/
   index : ∃ i k, readLE t.mem (j.pl.vm + 152) 8 = word i ∧
     readLE t.mem (j.pl.vm + 136) 8 = word k ∧ k ≤ i ∧ i < 2 ^ 62
@@ -73,7 +75,7 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
     Served j.p lib
       (Over j w link [(j.pl.vm + 296, 8)] (TopTrue clean (items.map Item.bytes)) t.mem) t := by
   obtain ⟨pc, r, m1⟩ := t
-  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, index, st, small⟩ := h
+  obtain ⟨pc, stack, thread, ⟨done, good⟩, hold, extra, stage, still, amount, index, st, small⟩ := h
   dsimp only at pc stack thread done good hold extra stage still index room rules st
   subst pc
   have frame : GoFrame j.p j.H w.a w.g w.I m1 m1 := stage.frame
@@ -93,7 +95,6 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
     rw [sp1]
     exact stage.enter le_rfl top
   have list := still (j.pl.vm + 128, 40) (.head _)
-  have fields := still (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
   refine checkErrorCondition (clean := clean) (C v m1 extra) calls deep st small self1
     (fun heap one => ?_) room fun ⟨_, r2, m2⟩ ⟨pc2, sp2, g2⟩ spent2 judged => ?_
   · dsimp only at one last1 ⊢
@@ -104,7 +105,9 @@ theorem Resting.leaves {items : List Item} (h : Resting j w link items t)
       intro x hit
       obtain ⟨i, lt, rfl⟩ := hit.offset
       exact one.kept _ (own.safe.2 i lt) nofun
-    refine ⟨rules heap (fun x mem => one.kept x (frame.safe x mem) nofun) (kept fields), ?_⟩
+    have same : ∀ x, w.I x → heap x = m1 x := fun x mem => one.kept x (frame.safe x mem) nofun
+    refine ⟨rules heap same (fields_same amount.1 amount.2 same fun r mem => kept (still r mem)),
+      ?_⟩
     obtain ⟨i, k, at_, count, le, lim⟩ := index
     refine ⟨i, k, ?_, ?_, by omega, le⟩
     · have := read_part (kept list) list.read.1 (off := 24) (k := 8)

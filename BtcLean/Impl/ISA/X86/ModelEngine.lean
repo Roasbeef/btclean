@@ -70,7 +70,7 @@ theorem kept_frame (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     change 0 + depth ≤ (old + 144).toNat
     rw [show (old + 144).toNat = 0x600000000090 from by decide]
     omega
-  off x mem := seat_off small (by have := (lasting_low mem).1; omega)
+  off x mem := seat_off small (.inl (by have := (lasting_low mem).1; omega))
   same _ _ := rfl
   safe x mem := seat_safe used (lasting_low mem).2 (.inl (by have := (lasting_low mem).1; omega))
 
@@ -84,7 +84,7 @@ theorem kept_owned (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
   safe := interval (by omega) fun x down up => seat_safe used (fun mine => by
     have := records mine
     omega) (.inl (by omega))
-  off := interval (by omega) fun x _ up => seat_off small (by omega)
+  off := interval (by omega) fun x _ up => seat_off small (.inl (by omega))
   apart x mine := by
     have := (lasting_low mine).1
     rw [BitVec.toNat_sub]

@@ -96,13 +96,12 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
   have small := E.read.1
   have head := h.ready.late_own _ (.head _)
   have first : (j.pl.vm + 128, 40) ∈ stillWords j.pl.vm := .head _
-  have last : (j.pl.vm + 384, 48) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
+  have last : (j.pl.vm + 384, 32) ∈ stillWords j.pl.vm := .tail _ (.tail _ (.head _))
   have depth_ : (j.pl.vm + 296, 8) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 1) rfl
   have main_ : (j.pl.main, 24 * 1003) ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
     List.mem_of_getElem? (i := 5) rfl
   have part : Part (j.pl.vm + 128, 24) (j.pl.vm + 128, 40) := Part.head (by decide)
-  have part' : Part (j.pl.vm + 384, 32) (j.pl.vm + 384, 48) := Part.head (by decide)
   have others {r : Word × Nat} (mem : r ∈ home (ground j ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I,
       w.conds, w.room⟩ heap)) : r = (j.pl.vm + 296, 8) ∨ r = (j.pl.main, 24 * 1003) := by
     simpa [home, ground] using mem
@@ -127,17 +126,15 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
     fields := by
       change GoOwned _ _ ⟨w.a.sp - word 640 + word 384, 384 + (w.a.depth - 640), 48⟩ _ _ _ _ ∧ _
       rw [area]
-      have own := owned_part (still _ last) (off := 0) (k := 32) (show 0 + 32 ≤ 48 by decide)
-      rw [show j.pl.vm + 384 + word 0 = j.pl.vm + 384 from BitVec.add_zero _] at own
-      refine ⟨down own, fun r mem => ?_⟩
+      refine ⟨down (still _ last), fun r mem => ?_⟩
       rcases List.mem_append.mp mem with mem | mem
       · rcases List.mem_append.mp mem with mem | mem
-        · exact ((S.extra r mem).2 _ (.inl last)).mono_right part'
+        · exact (S.extra r mem).2 _ (.inl last)
         · obtain rfl := List.mem_singleton.mp mem
           exact field_apart small 128 24 384 32 (by decide) (by decide)
       · rcases others mem with rfl | rfl
         · exact field_apart small 296 8 384 32 (by decide) (by decide)
-        · exact ((clear _ last _ main_).symm).mono_right part'
+        · exact (clear _ last _ main_).symm
     version := ⟨(E.fixed (j.pl.vm, 128) (.head _)).field 80 2 (show 80 + 2 ≤ 128 by decide),
       version⟩
     program := V.bytes

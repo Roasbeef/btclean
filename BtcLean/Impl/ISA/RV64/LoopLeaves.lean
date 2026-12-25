@@ -71,13 +71,17 @@ theorem Halted.resting {items : List Item} (h : Halted j w link items m t) :
     Resting j w link items t := by
   obtain ⟨cost, turn⟩ := h.spent
   have ready := h.ready
+  have e : Engine j.p w.I j.ctx j.pl m := ready.holds.engine
+  have amount : Span w.I (j.pl.vm + 416) 8 :=
+    e.fixed (j.pl.vm + 416, 8) (by simp [fixedWords])
   obtain ⟨same, frame⟩ := ready.stretch (turn_spent (w := w) turn)
   let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
   have old : Handler.Stage (ground j v m) v.a m := ready.holds.stage ready.frame
   exact ⟨h.pc, h.stack, h.thread, h.reply, h.hold,
     j.steady _ _ _ t.mem ready.extra fun x mem => ⟨mem, same x mem⟩,
     old.rebase frame same turn.grown,
-    fun r one => (ready.holds.still r one).after turn.grown, h.index, h.held, h.few⟩
+    fun r one => (ready.holds.still r one).after turn.grown,
+    ⟨e.read.1, amount⟩, h.index, h.held, h.few⟩
 
 /-- The loop checks the final stack and returns. -/
 theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)

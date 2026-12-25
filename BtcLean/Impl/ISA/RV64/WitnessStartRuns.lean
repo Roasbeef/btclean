@@ -126,7 +126,7 @@ theorem Asked.runs (H : Asked A lib e depth fee turn copy)
   have code := H.code (fun _ => False) A.G.start fun _ _ => rfl
   rw [show A.G.later (fun _ => False) A.G.start = A.G by
     simp only [Handler.Ground.later, or_false]] at code
-  refine .block (enters (own := A.own) (rs := A.own) H.stage le_rfl code ret stack thread args
+  refine .block (enters (own := A.own) (rs := A.own) H.stage le_rfl code.self ret stack thread args
     (fun q mem => ⟨mem, H.mine q mem⟩) H.apart) fun t ⟨S, a10, a11, a12⟩ => ?_
   replace S : A.At (fun _ => False) A.own 0 A.words 52 t := S
   by_cases one : A.program.length = 20

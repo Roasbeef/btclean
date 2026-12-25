@@ -82,7 +82,8 @@ theorem delivers (site : c = short ∨ c = long) (image : Image p I start)
   have low : Witnessed p I s.mem wit rest := (split ▸ witness).below
   have grown := b2.effect.grown
   have later : ∀ x, K x → H.live t.mem x := fun x mem => grown.live x (fresh x mem).1
-  refine .inr ⟨nil, all, new, e2.fields, fun x mem => ?_, ⟨even, ⟨⟨?_, ?_⟩, header⟩, size, ?_⟩, rows,
+  refine .inr ⟨nil, all, new, e2.fields, fun x mem => ?_,
+    ⟨even, ⟨⟨?_, ?_⟩, header⟩, size, ?_⟩, rows,
     fun x mem => ?_⟩
   · rcases mem with mem | hit
     · exact ⟨later x mem, (fresh x mem).2⟩

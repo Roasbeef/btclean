@@ -33,7 +33,7 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     have := read_part (area_still h.holds same _ mem) (h.holds.engine.read.field off n le).1 fits
     rwa [BitVec.add_assoc, word, word, ← BitVec.ofNat_add] at this
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   have token (add k : Nat) (fits : add + k ≤ 112) := keep 176 112 k tok add fits (by decide)
   exact {
     frame := area_frame h.frame same
@@ -54,8 +54,8 @@ theorem Ready.area_kept (h : Ready j w m) (same : ∀ x, w.a.Off x → heap x = 
     parses := h.parses
     reaches := h.reaches
     mode := fun t mem => by
-      have one := keep 384 48 8 wit 8 (by decide) (by decide)
-      have two := keep 384 48 8 wit 0 (by decide) (by decide)
+      have one := keep 384 32 8 wit 8 (by decide) (by decide)
+      have two := keep 384 32 8 wit 0 (by decide) (by decide)
       have mode := h.mode t mem
       revert mode
       cases j.ctx.sigVersion

@@ -100,11 +100,12 @@ theorem asks (h : Passing j w back link n rs cost m heap)
         have mem := (e.fixed (j.pl.vm, 128) (.head _)).2 o lt
         exact (kept _ mem).trans (h.same _ mem)) (by have := e.read.1; omega) (by decide)
     have fields : ∀ x, Hits (j.pl.vm + 384, 48) x → out x = m x := by
+      have span := h.ready.holds.fields h.ready.frame.safe fun r mem =>
+        (h.ready.holds.still r mem).safe
       intro x hit
       refine Eq.trans ?_ (h.fields x hit)
       obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact up.kept _ (((h.ready.holds.still (j.pl.vm + 384, 48)
-        (.tail _ (.tail _ (.head _)))).after h.spent.grown).safe.2 i lt) nofun
+      exact up.kept _ ((span.2 i lt).grown h.spent.grown) nofun
     have zero := read_part fields (e.read.field 384 48 (by decide)).1 (off := 40) (k := 8)
       (by decide)
     rw [BitVec.add_assoc] at zero

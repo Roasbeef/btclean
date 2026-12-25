@@ -145,11 +145,10 @@ theorem checkSigAdd_runs (known : ∀ I m, j.extra I m →
       · exact .head _
       simp only [home, ground, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl <;> simp [cells, openWords]) le_rfl
-  have quiet := given.holds.quiet given.frame top.ge wide (j.pl.vm + 384, 48)
+  have quiet := given.holds.quiet given.frame top.ge wide (j.pl.vm + 424, 8)
     (by simp [stillWords])
   have none : readLE (puts m (v.a.sp - word 1016) first) (r 14 + 424) 8 = 0 := by
-    have := read_part quiet (e.read.field 384 48 (by decide)).1 (off := 40) (k := 8) (by decide)
-    rw [BitVec.add_assoc] at this
+    have := read_first quiet (e.read.field 424 8 (by decide)).1 (k := 8) (by decide)
     rw [vm]
     exact this.trans (e.tap.trans tap)
   have bound := given.frame.bound

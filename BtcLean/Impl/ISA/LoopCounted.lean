@@ -84,7 +84,7 @@ theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = 
     ⟨fun x mem => ⟨mem, same x (h.frame.off x mem)⟩, fun r mem =>
       ⟨holds.still r mem, area_still h.holds same r mem⟩⟩
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   exact { h with
     frame := area_frame h.frame same
     holds := holds
@@ -138,7 +138,7 @@ theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCou
     Given j (v.counted j.ctx) (countStore j v m) := by
   obtain ⟨spent, calm, holds⟩ := h.stored few
   have tok : (j.pl.vm + word 176, 112) ∈ stillWords j.pl.vm := by simp [stillWords, word]
-  have wit : (j.pl.vm + word 384, 48) ∈ stillWords j.pl.vm := by simp [stillWords, word]
+  have wit : (j.pl.vm + word 384, 32) ∈ stillWords j.pl.vm := by simp [stillWords, word]
   exact {
     frame := (spent.frame h.frame (h.holds.spare h.frame h.area.2.ge)).rebase
     area := h.area

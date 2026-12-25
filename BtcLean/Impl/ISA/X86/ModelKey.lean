@@ -38,26 +38,42 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {bytes pk : List UInt8} {flags
 theorem fixed {a : Word} {n : Nat} (low : Low a n) :
     Span (Fixed permissions live old) a n := low.held
 
-/-- The linked program of the opcode. -/
-theorem image (l : Fits body i input bytes pk) :
-    Image permissions (Lasting live old) (start body i input bytes pk) where
+/-- A range between the scripts and the table of inputs. -/
+private theorem root {a : Word} {n : Nat} (low : Low a n)
+    (place : 0xf000 ≤ a.toNat ∧ a.toNat + n ≤ 0x1000000) :
+    Span (fun x => permissions.readable x ∧ Rooted x) a n := low.root place.1 place.2
+
+/-- The linked program of the opcode. The inputs are only the bytes of the linked program. -/
+theorem image_root (l : Fits body i input bytes pk) :
+    Image permissions Rooted (start body i input bytes pk) where
   user := Model.user
-  code t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or])
-  driver t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  writers t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  lenders t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  tags t mem := linked l (t := t) (by simp only [code, List.mem_append, mem, true_or, or_true])
-  data t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or])
-  types t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or, or_true])
-  orders t mem := constant l (t := t) (by simp only [data, List.mem_append, mem, true_or, or_true])
+  code t mem := linked_root l (t := t) (by simp only [code, List.mem_append, mem, true_or])
+  driver t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  writers t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  lenders t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  tags t mem := linked_root l (t := t) (by
+    simp only [code, List.mem_append, mem, true_or, or_true])
+  data t mem := constant_root l (t := t) (by simp only [data, List.mem_append, mem, true_or])
+  types t mem := constant_root l (t := t) (by
+    simp only [data, List.mem_append, mem, true_or, or_true])
+  orders t mem := constant_root l (t := t) (by
+    simp only [data, List.mem_append, mem, true_or, or_true])
   opcodes := {
-    slot := fixed (by unfold Low; decide)
-    records := fixed (by unfold Low; decide)
-    hits := fixed (by unfold Low; decide)
-    barrier := fixed (by unfold Low; decide)
+    slot := root (by unfold Low; decide) (by decide)
+    records := root (by unfold Low; decide) (by decide)
+    hits := root (by unfold Low; decide) (by decide)
+    barrier := root (by unfold Low; decide) (by decide)
     live := tables l
     off := read_zero (word_loaded l (field_mem (by simp [fields]))) }
-  cell := fixed (by unfold Low; decide)
+  cell := root (by unfold Low; decide) (by decide)
+
+/-- The linked program of the opcode. -/
+theorem image (l : Fits body i input bytes pk) :
+    Image permissions (Lasting live old) (start body i input bytes pk) :=
+  (image_root l).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 /-- The example meets all assumptions about btcd's engine for key scripts. -/
 theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)

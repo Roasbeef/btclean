@@ -249,8 +249,9 @@ theorem desk_image (l : Fits body i input sig pk) :
       have mem' : t ∈ constants := by
         simp only [Multisig.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl | rfl <;> simp [constants]
-      exact (constant l (t := t) (by simp only [data, List.mem_append, mem', or_true])).later frame
-        fun x h => given_lasting h }
+      exact (constant l (t := t) (by
+        simp only [data, List.mem_append, mem', or_true, true_or])).later frame
+          fun x h => given_lasting h }
 
 private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by
   change 8 * ((n + 7) / 8) ≤ _

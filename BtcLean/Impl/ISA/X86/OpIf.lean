@@ -120,8 +120,8 @@ theorem opens_runs (blocks : Blocks base code neg join next) (kind : Opcode.ofBy
       (input ?_) (if_marks g kind (if_quiet g (spent_so_far g (by omega) effect))) owned1 holds1
       seen
       (by have := effect.grown.room; omega)).bind fun t ⟨back1, out, change⟩ => ?_
-    · have own := source (g.holds.still (j.pl.vm + 384, 48) (by simp [stillWords]))
-      have part {P : Word → Prop} (span : Span P (j.pl.vm + 384) 48) :
+    · have own := source (g.holds.still (j.pl.vm + 384, 32) (by simp [stillWords]))
+      have part {P : Word → Prop} (span : Span P (j.pl.vm + 384) 32) :
           Span P (j.pl.vm + 384) 16 := by simpa using span.field 0 16 (by decide)
       exact ⟨part own.1, part own.2.1, part own.2.2⟩
     have run2 := at1.back back1

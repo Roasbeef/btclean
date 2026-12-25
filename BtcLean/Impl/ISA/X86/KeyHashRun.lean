@@ -105,7 +105,8 @@ theorem pay_run (tools : Tools p lib H d I start)
   have program : Stored (s.regs 0) digest m := fun i hi =>
     (k.same source i (by omega)).trans (bytes i hi)
   refine k.append tools.moves at_ tools.move some8 (by decide) own new.free stored u0 u3
-    (by rw [u1, length]) (by rw [length]; decide) (by decide) (by rw [length]; exact k.source source)
+    (by rw [u1, length]) (by rw [length]; decide) (by decide)
+    (by rw [length]; exact k.source source)
     program fun t run k own stored => ?_
   -- The buffer in the frame.
   refine .block (buffers k tools.code user some8 run) fun u ⟨at_, u0, size, type, place⟩ => ?_
