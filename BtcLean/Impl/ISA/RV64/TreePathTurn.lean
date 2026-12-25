@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.TreePathCarry
 import BtcLean.Impl.ISA.RV64.TreePathEarly
 import BtcLean.Impl.ISA.RV64.WitnessItems
+import BtcLean.Impl.ISA.Spend.ScriptPathItems
 
 /-!
   # The call of verifyWitnessProgram for a Taproot script path on RV64
@@ -20,7 +21,7 @@ open BtcLean.Impl.ISA.RV64.Execute (base)
 open BtcLean.Impl.ISA.RV64.ScriptHash (Inner)
 open BtcLean.Impl.ISA.RV64.WitnessKeyHash (InVerify upper verify)
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (Called KeyPassed contextRun keptOf lastRow)
-open BtcLean.Impl.ISA.Spend (earlyVerdict)
+open BtcLean.Impl.ISA.Spend (earlyVerdict split_items)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script.Taproot (stripAnnex)

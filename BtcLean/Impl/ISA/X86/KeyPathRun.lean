@@ -78,6 +78,11 @@ theorem keyRun
     rw [at_] at at'
     obtain ⟨data, len, size, h⟩ := annexOf at' table two annex
     exact ⟨data, len, size, .inr ⟨two, h⟩⟩
+  have kept : RV64.WitnessKeyPath.Kept p I s.mem vm wit witness.length 1 data len size := by
+    rcases last with one | ⟨two, annex⟩
+    · exact .inl ⟨one, rfl⟩
+    rw [two]
+    exact annex.kept
   have fits : 384 + (depth - 384) ≤ depth := by omega
   obtain ⟨sp, down, run, b, close⟩ := Stage.place (L := keyLayout) (d := depth - 384)
     (rs := [(vm + 424#64, 8)]) enter fits (by decide)
@@ -89,7 +94,7 @@ theorem keyRun
   have link : readLE s.mem (sp + 384) 8 = readLE s.mem (s.regs 4) 8 :=
     b.kept.holds _ (List.mem_singleton_self _)
   refine contextRun code tools run frame cached own1 (by omega) link entry program some_ version
-    plain active rows last (by omega) fun t o h => ?_
+    plain active rows some' kept (by omega) fun t o h => ?_
   refine (checkRun h code spendCode tools (by omega) own1 enter.canonical
     (by simpa using rows.field 0 24 (by omega)) args left).mono fun u ⟨back, effect, done⟩ => ?_
   have kept : Stage p H keyLayout [(vm + 424#64, 8)] sp (s.regs 14) (depth - 384) I start s.mem []

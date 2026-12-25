@@ -33,14 +33,14 @@ private theorem back (e : GoEnter p A.heap depth top base code I start s) :
     Back s (ret s a b c m) := ⟨rfl, rfl, rfl, e.run.low, e.run.high⟩
 
 /-- An entry point that has no earlier reply. -/
-private def Late (base : Word) : Prop :=
+def Late (base : Word) : Prop :=
   base ≠ btcdAMD64GrowSliceBase ∧ base ≠ btcdAMD64ConcatString4Base ∧
     base ≠ btcdAMD64GrowSliceBufBase ∧ base ≠ btcdAMD64MoveSliceNoScanBase ∧
       base ≠ btcdAMD64NewObjectBase
 
 /-- The replies to a Taproot spend are replies of the library. A wire writer must not
 have a digest as its first argument. -/
-private theorem reply (late : Late base) (pc : s.pc = base)
+theorem taproot_own (late : Late base) (pc : s.pc = base)
     (sink : ToDigest s → base ≠ btcdAMD64WriteVarBytesBase ∧ base ≠ btcdAMD64WriteTxOutBase)
     (eq : taprootReply A s = some t) (h : result t) : Answers (loopLibrary A) s result := by
   refine Library.over_own (eq ▸ ?_) h
@@ -77,7 +77,8 @@ private theorem append (u : Usable p A) (bound : most < 2 ^ 62) (price : A.heap.
     change 8 * ((_ + 7) / 8) ≤ 8 * ((most + 7) / 8)
     omega
   have done := enlarge_spec (rs := rs) u own (input := input) (by omega) (by omega)
-  exact reply late pc sink eq (next _ ⟨ends _ _ _, rfl, rfl⟩ done.1 (done.2.weaken (by omega)))
+  exact taproot_own late pc sink eq
+    (next _ ⟨ends _ _ _, rfl, rfl⟩ done.1 (done.2.weaken (by omega)))
 
 /-- The library appends to a buffer. -/
 theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
@@ -129,7 +130,8 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     obtain ⟨-, read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
       (rs := [(s.regs 4 + 8, 48)]) u (Secp256k1.taggedHash_length "TapSighash" input)
       (enough.trans room)
-    refine reply (by unfold Late; decide) e.run.pc (fun _ => by decide) (t := digestAt A s _) ?_
+    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+      (t := digestAt A s _) ?_
       ⟨back e, read, write, free, live, digest, effect.weaken enough⟩
     unfold taprootReply
     dsimp only
@@ -154,7 +156,8 @@ theorem annex_services (u : Usable p A) (bound : most < 2 ^ 62)
   hash I start input s e _ _ _ _ actual room := by
     obtain ⟨some', read, write, free, live, digest, effect⟩ := digest_spec (s := s) (sp := s.regs 4)
       (rs := [(s.regs 4 + 8, 24)]) u (Sha256.sha256_length input) (enough.trans room)
-    refine reply (by unfold Late; decide) e.run.pc (fun _ => by decide) (t := digestAt A s _) ?_
+    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
+      (t := digestAt A s _) ?_
       ⟨back e, some', rfl, rfl, read, write, free, live, digest, effect.weaken enough⟩
     unfold taprootReply
     dsimp only
@@ -169,7 +172,7 @@ private theorem bit_low {b : Bool} : bit b &&& 0xff = if b then 1 else 0 := by c
 /-- The library serves the calls of the BIP340 package. -/
 theorem schnorr_services : SchnorrCalls p (loopLibrary A) A.heap depth most fee where
   key I start key s e slice _ _ _ := by
-    refine reply (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
       (t := ret s 0 (bit (!Schnorr.keyParses key)) 0 s.mem) ?_
       ⟨back e, bit_zero, GoEffect.refl.weaken (Nat.zero_le _)⟩
     unfold taprootReply
@@ -178,7 +181,7 @@ theorem schnorr_services : SchnorrCalls p (loopLibrary A) A.heap depth most fee 
     iterate 8 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   sig I start sig s e slice _ _ := by
-    refine reply (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
       (t := ret s (bit (!Schnorr.sigParses sig)) 0 0 s.mem) ?_
       ⟨back e, bit_zero, GoEffect.refl.weaken (Nat.zero_le _)⟩
     unfold taprootReply
@@ -187,7 +190,7 @@ theorem schnorr_services : SchnorrCalls p (loopLibrary A) A.heap depth most fee 
     iterate 9 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   verify I start key sig hash s e one two three _ _ _ _ _ := by
-    refine reply (by unfold Late; decide) e.run.pc (fun _ => by decide)
+    refine taproot_own (by unfold Late; decide) e.run.pc (fun _ => by decide)
       (t := ret s (bit (Secp256k1.Schnorr.verify key hash sig)) 0 0 s.mem) ?_
       ⟨back e, bit_low, GoEffect.refl.weaken (Nat.zero_le _)⟩
     unfold taprootReply
