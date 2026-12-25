@@ -36,11 +36,12 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {post : State → Prop}
   {I : Word → Prop} {m : Memory} {old g vm arr main ra data cap txs : Word}
   {slices : SigParse.Args} {bytes sig key : List UInt8} {flags : Script.Flags}
-  {ctx : SpendContext} {step : State} {depth pos d e fee ordinal count budget : Nat}
+  {ctx : SpendContext} {step : State} {depth pos d e fee ordinal count budget spent : Nat}
+  {witness : Bool} {answer : Except Script.ScriptError Bool} {K : State → Prop}
 
 /-- The call of the opcode in the redeem script. -/
-def redeemCall (g vm arr data cap : Word) (slices : SigParse.Args) (index : Nat) :
-    OpCheckSig.Call where
+def redeemCall (g vm arr data cap : Word) (slices : SigParse.Args) (index : Nat)
+    (w : Bool := false) : OpCheckSig.Call where
   thread := g
   back := btcdRV64DispatchOpcodeBase + 2760
   outer := btcdRV64ExecuteOpcodeBase + 690
@@ -48,21 +49,26 @@ def redeemCall (g vm arr data cap : Word) (slices : SigParse.Args) (index : Nat)
   slices := slices
   cur := ⟨arr, 3, 2, data, cap.toNat, 0⟩
   index := index
+  witness := w
 
-/-- OP_CHECKSIG at a byte of the redeem script. -/
-theorem signatureStep (covers : Digest.Covers p H S e fee)
-    (calls : OpCheckSig.Calls p lib H S V E e fee)
+/-- OP_CHECKSIG at a byte of the third script, for any answer that the opcode
+reaches after the two pops. The proof of the answer may use a property `K` that
+every run keeps. -/
+theorem signatureStepBy (makes : GoType.Makes p lib H e)
+    (keeps : ∀ s (P : State → Prop), K s → Served p lib P s →
+      Served p lib (fun t => P t ∧ K t) s) (start : K step)
     (w : World p H I m old g vm arr main depth) (deep : 1232 + e ≤ depth)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 2 bytes pos
-      cap.toNat (d + 2) ordinal count step)
+    (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
+      cap.toNat (d + 2)
+      ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
     (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
-    (inputs : SignInputs p I old vm txs flags ctx m step.mem)
+    (inputs : SignInputs p I old vm txs flags ctx m step.mem witness)
     (scripts : readLE step.mem (vm + word 128) 8 = arr ∧ readLE step.mem (vm + word 136) 8 = 3 ∧
       readLE step.mem (vm + word 152) 8 = 2 ∧ readLE step.mem (vm + word 168) 8 = 0)
     (list : Span I arr 96 ∧ Span p.readable arr 96 ∧ arr.toNat % 8 = 0 ∧
@@ -78,39 +84,60 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     (sizes : sig.length ≤ 520 ∧ key.length ≤ 520)
     (caps : (sig.length ≤ slices.sigCap ∧ slices.sigCap < 2 ^ 63) ∧
       key.length ≤ slices.keyCap ∧ slices.keyCap < 2 ^ 63)
-    (cost : ∀ heap, Spend.TxRead.body heap (vm + 8) = ctx.tx.body →
-      OpCheckSig.checkCost H S V E (checkArea old depth)
-        (redeemCall g vm arr data cap slices ctx.index) bytes sig heap + H.charge 1 ≤ budget)
+    (bill : ∀ heap, Spend.TxRead.body heap (vm + 8) = ctx.tx.body →
+      spent + H.charge 1 ≤ budget)
+    (check : ∀ t, K t → GoFrame p H (checkArea old depth) g I m t.mem →
+      Spend.TxRead.body t.mem (vm + 8) = ctx.tx.body →
+      (∀ off k, off + k ≤ 104 ∨ 384 ≤ off ∧ off + k ≤ 440 →
+        readLE t.mem (vm + word off) k = readLE step.mem (vm + word off) k) →
+      OpCheckSig.Entry (checkArea old depth).sp
+        (redeemCall g vm arr data cap slices ctx.index witness) sig.length t →
+      OpCheckSig.Env p H S V E (checkArea old depth)
+        (redeemCall g vm arr data cap slices ctx.index witness) flags bytes sig key t.mem →
+      OpCheckSig.Slots (checkArea old depth).sp
+        (redeemCall g vm arr data cap slices ctx.index witness) key.length sig.length t.mem →
+      OpCheckSig.Frame p H S V E (checkArea old depth)
+        (redeemCall g vm arr data cap slices ctx.index witness) bytes sig key →
+      spent + H.charge 1 ≤ H.room t.mem →
+      Served p lib (OpCheckSig.Answered p H S V E (checkArea old depth)
+        (redeemCall g vm arr data cap slices ctx.index witness) flags bytes sig key answer spent
+        t.mem) t)
     (room : budget ≤ H.room m) (even : ra &&& ~~~1 = ra)
     (next : ∀ u ptr bit,
-      Spend.checkSigAnswer flags ctx .base bytes sig key = .ok bit →
+      answer = .ok bit →
       Advanced p H I m step.mem old g vm arr main ra data 2 bytes depth
         (pos + 1) cap.toNat (d + 1) ordinal (count + 1) budget d u →
       (bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 u.mem ∧ u.mem ptr = 1 ∧
         DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003)) →
       SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
       Served p lib post u)
-    (failed : ∀ u failure err, Spend.checkSigAnswer flags ctx .base bytes sig key = .error err →
+    (failed : ∀ u failure err, answer = .error err →
       Spend.derFault flags sig = some failure → u.pc = ra → u.regs 2 = old + 200 →
       u.regs 27 = g → u.regs 10 ≠ 0 → (∀ x, I x → u.mem x = m x) → Served p lib post u) :
     Served p lib post step := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   have valid : ScriptIndex 2 := by
     unfold ScriptIndex
     decide
-  refine Served.block (PushReady.checkSig (r := fun _ => g) ready valid env.held env.setup
-    env.images env.parser script1 env.code env.dispatch env.table env.clear env.free env.frame
-    env.array bound limit small inside byte) ?_
-  rintro h ⟨-, call, at_⟩
+  refine (keeps _ _ start (Served.block (PushReady.checkSig (r := fun _ => g) ready valid env.held
+    env.setup env.images env.parser script1 env.code env.dispatch env.table env.clear env.free
+    env.frame env.array bound limit small inside byte) fun h done => .done done)).bind ?_
+  rintro h ⟨⟨-, call, at_⟩, held⟩
   obtain ⟨frame1, grown1, w1⟩ := w.stepped at_.kept script
   have low := w1.frame.held.deep
   dsimp only at low
-  have kept1 : Core.Heap.Preserved I old 296 m h.mem := fun b n span away =>
+  have kept1 : Core.Heap.Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
-  have back : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
+  have back : HandlerFrame p (Around I old) m old vm main ra g data 2 bytes pos cap.toNat (d + 2)
+      ordinal
       count step h := { at_ with kept := kept1 }
+  have kept0 : Core.Heap.Preserved I old 296 m h.mem := fun b n span away =>
+    at_.kept b n (span.mono fun _ => Wide.input) away
+  have back0 : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2)
+      ordinal
+      count step h := { at_ with kept := kept0 }
   have writes : Framed h.mem (storeLE 8 h.mem (vm + 296) (word d)) vm 440 :=
     Framed.write (by decide) fun _ _ _ => rfl
   have frame2 := (frame1.wrote w1.engine writes).1
@@ -121,6 +148,8 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
   have roomy := depths.deep
   have fa : GoFrame p H (checkArea old depth) g I _ _ := w2.frame.callee (k := 1232)
     (d := depth - 1232) (top := 1104) (by dsimp only; omega) (by dsimp only; omega) (by decide)
+  have fb := frame2.callee (k := 1232) (d := depth - 1232) (top := 1104)
+    (by dsimp only; omega) (by dsimp only; omega) (by decide)
   have around := w2.shared (by omega) (front list.1 (by decide))
   have area : (checkArea old depth).depth = depth - 1232 := rfl
   have mine {b : Word} {n : Nat} (span : Span I b n) (read : Span p.readable b n) :
@@ -145,13 +174,14 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       vm 440 :=
     ⟨around.engine.1, fun i hi => (around.engine.2 i hi).input (w2.engine.read.2 i hi)⟩
   have record : arr + word 2 * 24 = arr + 48 := by rw [word]; simp
-  have tables := w.env.parser.afterTables script.outside kept2
+  have tables := w.env.parser.afterTables script.outside (Around.kept kept2)
   have third := list.2.2.2
   simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at third
   have third' (off : Nat) (fits : off + 8 ≤ 96) :
       readLE (storeLE 8 h.mem (vm + 296) (word d)) (arr + word off) 8 =
         readLE m (arr + word off) 8 := frame2.read (list.1.field off 8 fits)
-  have cursor : (redeemCall g vm arr data cap slices ctx.index).cur.At p H (checkArea old depth)
+  have cursor : (redeemCall g vm arr data cap slices ctx.index witness).cur.At p H
+      (checkArea old depth)
       vm bytes (storeLE 8 h.mem (vm + 296) (word d)) := by
     refine ⟨engineAt.field 128 48 (by decide),
       ⟨(field 128 8 (by decide) (by decide) (by decide) (by decide)).trans scripts.1,
@@ -168,7 +198,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       simp only [BitVec.add_assoc, BitVec.reduceAdd]
       exact ⟨(third' 48 (by decide)).trans third.1, (third' 56 (by decide)).trans third.2.1,
         (third' 64 (by decide)).trans (third.2.2.trans (by simp [word]))⟩
-  obtain ⟨given, same⟩ := images.env_at (c := redeemCall g vm arr data cap slices ctx.index)
+  obtain ⟨given, same⟩ := images.env_at (c := redeemCall g vm arr data cap slices ctx.index witness)
     (flags := flags) (txs := txs) around kept2
     ((field 0 4 (by decide) (by decide) (by decide) (by decide)).trans inputs.flags)
     (fun k => by
@@ -179,12 +209,12 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
         rfl] at h)
     ((field 72 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.index)
     ((field 88 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.cache)
-    ⟨(field 392 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.legacy.1,
-      (field 424 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.legacy.2⟩
+    ⟨inputs.route.1.kept fun off at_ => field off 8 (by omega) (by omega) (by omega) (by omega),
+      (field 424 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.route.2⟩
     tables w2.engine.read aligned.1 cursor inputs.spans inputs.aligned inputs.sized
     (text _ _ keyRead.1 keyRead.2.1 keyRead.2.2) (text _ _ sigRead.1 sigRead.2.1 sigRead.2.2)
   have good : OpCheckSig.Frame p H S V E (checkArea old depth)
-      (redeemCall g vm arr data cap slices ctx.index) bytes sig key := {
+      (redeemCall g vm arr data cap slices ctx.index witness) bytes sig key := {
     place := ⟨⟨fa.aligned, images.guard.2, aligned.1⟩, depths.held, fun t mem =>
       (images.code t (.tail _ (List.mem_append_right _ mem))).2.1⟩
     code := fun t mem => (images.code t (.tail _ (List.mem_append_left _ mem))).2.1
@@ -225,11 +255,13 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       (same 16 (by decide)).trans h'.2.2⟩
   have setup := w.env.setup
   have owned := w.env.held.engine
+  have owned0 : Allocated p I old vm 440 :=
+    ⟨⟨owned.1.1, owned.1.2.1, owned.1.2.2.mono fun _ no yes => no (.inl yes)⟩, owned.2⟩
   have inner : 24 * d + 24 ≤ 24 * 1003 := by omega
-  have ops := OpCheckSig.operands (c := redeemCall g vm arr data cap slices ctx.index)
-    (a := checkArea old depth) (sig := sig) (key := key) call back rfl rfl given good around
-    ⟨(nip.after kept1).1, nip.2.1⟩ stack bound (by omega)
-    (owned.apart (images.guard.1.mono fun _ h => h.live)) itemsIn
+  have ops := OpCheckSig.operands (c := redeemCall g vm arr data cap slices ctx.index witness)
+    (a := checkArea old depth) (sig := sig) (key := key) call back0 rfl rfl given good around
+    ⟨(nip.after kept0).1, nip.2.1⟩ stack bound (by omega)
+    (owned.apart (images.guard.1.mono fun _ h => .inl h.live)) itemsIn
     ⟨slotAt (by omega) keyItem, slotAt (by omega) sigItem⟩
   have topHeader : SliceAt (storeLE 8 h.mem (vm + 296) (word d)) (vm + 288) main (word d) 1003 := by
     have h0 := (field_apart (vm := vm) (off := 288) (k := 8) (at_ := 296) (size := 8) (by decide)
@@ -239,7 +271,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     have now := at_.header
     simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at now ⊢
     exact ⟨h0.trans now.1, Scan.read_eight _ _ _, h2.trans now.2.2⟩
-  have space : OpCheckSig.Room p main (redeemCall g vm arr data cap slices ctx.index) d
+  have space : OpCheckSig.Room p main (redeemCall g vm arr data cap slices ctx.index witness) d
       (storeLE 8 h.mem (vm + 296) (word d)) := {
     header := topHeader
     space := by omega
@@ -252,36 +284,39 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
         .inl (.inl h))).storeField (24 * d) 24 inner⟩
     barrier := setup.flag.1 }
   have txs' := same.trans inputs.body
-  have spent := cost _ txs'
+  have spent_ := bill _ txs'
   have left := grown1.room
   have left2 := grown2.room
-  have served := ops.served (ctx := ctx) given good space (itemsIn.field (24 * d) 24 inner)
+  have served := ops.answered (K := K) (answer := answer) (spent := spent) given good space
+    (itemsIn.field (24 * d) 24 inner)
     ⟨mine (type.1.mono fun _ h => h.live) (type.1.mono fun _ h => h.read), fun i hi =>
-      (frame2.same _ (type.1.2 i hi).live).trans (type.2 i hi)⟩ script.valid txs' rfl
-    (by
-      rw [← Spend.TxRead.body_inputs]
-      exact (congrArg (fun b => ctx.index < b.inputs.val.length) txs').mpr inputs.valid)
-    ⟨by omega, by omega⟩ (by
-      refine Nat.le_trans spent ?_
-      exact Nat.le_trans room (Nat.le_trans left left2)) covers calls
-  change Served p lib (OpCheckSig.Returned p H _ _ main d flags sig
-    (Spend.checkSigAnswer flags ctx .base bytes sig key) _ _) h at served
+      (frame2.same _ (type.1.2 i hi).live).trans (type.2 i hi)⟩
+    ⟨by omega, by omega⟩
+    (show _ ≤ H.room (storeLE 8 h.mem (vm + 296) (word d)) by omega) makes
+    (fun run => keeps _ _ held run)
+    fun t now entry env slots step => check t now (GoFrame.stepped fb step)
+      ((given.tx_after (size := 0) step).1.trans txs')
+      (fun off k fits => (step.read (given.engine.field off k (by omega))).trans
+        (field off k (by omega) (by omega) (by omega) (by omega))) entry env slots good (by
+        have : H.room (storeLE 8 h.mem (vm + 296) (word d)) ≤ H.room t.mem + 0 := step.grown.room
+        omega)
+  change Served p lib (OpCheckSig.Returned p H _ _ main d flags sig answer _ _) h at served
   refine served.bind fun t returned => ?_
-  generalize verdict : Spend.checkSigAnswer flags ctx .base bytes sig key = answer at returned
+  generalize verdict : answer = result at returned
   have step_ : (dispatchBase old).toNat = (base old).toNat - 176 := by
     rw [dispatch_below, StackArea.below_nat (by omega)]
   have place : (checkArea old depth).sp.toNat = (base old).toNat - 1232 :=
     StackArea.below_nat (by dsimp only; omega)
   have before (x : Word) (gap : 8 ≤ (x - (vm + 296)).toNat) :
       storeLE 8 h.mem (vm + 296) (word d) x = h.mem x := by rw [storeLE, ite_eq_right (by omega)]
-  cases answer with
+  cases result with
   | error err =>
     obtain ⟨failure, broken, rejected⟩ := returned
     have callers := rejected.callers around back.links.1.symm
-      (OpCheckSig.frames_apart w.env.frame w.env.clear) owned
+      (OpCheckSig.frames_apart w.env.frame w.env.clear) owned0
     have ⟨tag, _, _, _⟩ := rejected.outcome
     obtain ⟨v, leave, pc, sp, g', tag', -, mem⟩ := back.fail rejected.pc
-      (rejected.stack.trans around.place) rejected.thread tag callers w.env.images w.env.code
+      (rejected.stack.trans around.place) rejected.thread tag callers.around w.env.images w.env.code
       w.env.dispatch w.env.frame (front (w.frame.held.base w.frame.held.read)
         (by dsimp only; omega)) w.frame.aligned even
     refine .code leave (failed v failure err verdict broken pc sp g' (by rw [tag']; decide)
@@ -298,7 +333,7 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       (fun {r heap} eq mapped rsp saved access => ?_)
       (pushed.stack.trans around.place) pushed.thread pushed.nil (fun x mem => ?_)
       ⟨all.live, all.room.trans
-        (Nat.add_le_add_left ((Nat.zero_add _).trans_le spent) _)⟩ ?_ (fun x safe a b c => ?_)
+        (Nat.add_le_add_left ((Nat.zero_add _).trans_le spent_) _)⟩ ?_ (fun x safe a b c => ?_)
         header3) ?_
     · rw [show t.pc = btcdRV64DispatchOpcodeBase + 2760 from pushed.pc]
       exact leaveSigDispatch mapped w.env.dispatch.2.1 rsp saved (by decide) access
@@ -334,5 +369,68 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
       obtain rfl : i = 0 := by omega
       rwa [show ptr + word 0 = ptr from BitVec.add_zero _], one, w2.engine.miss free,
       w2.items.miss free⟩
+
+/-- OP_CHECKSIG at a byte of the redeem script. -/
+theorem signatureStep (covers : Digest.Covers p H S e fee)
+    (calls : OpCheckSig.Calls p lib H S V E e fee)
+    (w : World p H I m old g vm arr main depth) (deep : 1232 + e ≤ depth)
+    (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
+    (apart : DisjointRead main (24 * 1003) vm 440)
+    (script : ParseInput p I m old g data cap bytes)
+    (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
+      cap.toNat (d + 2)
+      ordinal count step)
+    (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
+    (inside : pos < bytes.length) (byte : bytes[pos] = 172)
+    (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
+    (depths : OpCheckSig.Depths p H S V E (checkArea old depth))
+    (inputs : SignInputs p I old vm txs flags ctx m step.mem)
+    (scripts : readLE step.mem (vm + word 128) 8 = arr ∧ readLE step.mem (vm + word 136) 8 = 3 ∧
+      readLE step.mem (vm + word 152) 8 = 2 ∧ readLE step.mem (vm + word 168) 8 = 0)
+    (list : Span I arr 96 ∧ Span p.readable arr 96 ∧ arr.toNat % 8 = 0 ∧
+      SliceAt m (arr + 48) data (word bytes.length) cap)
+    (keyItem : SliceAt step.mem (StackPush.slot main (d + 1)) slices.key (word key.length)
+      (word slices.keyCap))
+    (sigItem : SliceAt step.mem (StackPush.slot main d) slices.sig (word sig.length)
+      (word slices.sigCap))
+    (keyRead : Span I slices.key key.length ∧ Span p.readable slices.key key.length ∧
+      ∀ i (hi : i < key.length), m (slices.key + word i) = key[i].toBitVec)
+    (sigRead : Span I slices.sig sig.length ∧ Span p.readable slices.sig sig.length ∧
+      ∀ i (hi : i < sig.length), m (slices.sig + word i) = sig[i].toBitVec)
+    (sizes : sig.length ≤ 520 ∧ key.length ≤ 520)
+    (caps : (sig.length ≤ slices.sigCap ∧ slices.sigCap < 2 ^ 63) ∧
+      key.length ≤ slices.keyCap ∧ slices.keyCap < 2 ^ 63)
+    (cost : ∀ heap, Spend.TxRead.body heap (vm + 8) = ctx.tx.body →
+      OpCheckSig.checkCost H S V E (checkArea old depth)
+        (redeemCall g vm arr data cap slices ctx.index) bytes sig heap + H.charge 1 ≤ budget)
+    (room : budget ≤ H.room m) (even : ra &&& ~~~1 = ra)
+    (next : ∀ u ptr bit,
+      Spend.checkSigAnswer flags ctx .base bytes sig key = .ok bit →
+      Advanced p H I m step.mem old g vm arr main ra data 2 bytes depth
+        (pos + 1) cap.toNat (d + 1) ordinal (count + 1) budget d u →
+      (bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 u.mem ∧ u.mem ptr = 1 ∧
+        DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003)) →
+      SliceAt u.mem (StackPush.slot main d) ptr (word bit.toNat) (word bit.toNat) →
+      Served p lib post u)
+    (failed : ∀ u failure err, Spend.checkSigAnswer flags ctx .base bytes sig key = .error err →
+      Spend.derFault flags sig = some failure → u.pc = ra → u.regs 2 = old + 200 →
+      u.regs 27 = g → u.regs 10 ≠ 0 → (∀ x, I x → u.mem x = m x) → Served p lib post u) :
+    Served p lib post step := by
+  refine signatureStepBy (K := fun _ => True) (spent := budget - H.charge 1)
+    (answer := Spend.checkSigAnswer flags ctx .base bytes sig key) calls.digest
+    (fun _ _ _ run => run.mono fun _ done => ⟨done, trivial⟩) trivial w deep aligned apart script
+    ready bound limit small inside byte images depths inputs scripts list keyItem sigItem keyRead
+    sigRead sizes caps (fun heap body => by have := cost heap body; omega)
+    (fun t _ _ now _ entry env slots frame left => ?_) room even next failed
+  have bill := cost _ now
+  exact (OpCheckSig.checkSig_linked (ctx := ctx) rfl entry env slots frame script.valid now rfl
+    (by
+      rw [← Spend.TxRead.body_inputs]
+      exact (congrArg (fun b => ctx.index < b.inputs.val.length) now).mpr inputs.valid)
+    (by
+      change OpCheckSig.checkCost H S V E (checkArea old depth) _ bytes sig t.mem ≤ _
+      omega) covers calls).mono fun _ done => done.raise (by
+      change OpCheckSig.checkCost H S V E (checkArea old depth) _ bytes sig t.mem ≤ _
+      omega)
 
 end BtcLean.Impl.ISA.RV64.ScriptHash

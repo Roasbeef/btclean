@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteCheckSigBack
 import BtcLean.Impl.ISA.RV64.ExecuteRebase
 import BtcLean.Impl.ISA.RV64.ExecuteWorld
 import BtcLean.Impl.ISA.RV64.ScriptHashPop
@@ -39,6 +40,30 @@ theorem area_quiet (held : StackArea.Held p H ⟨base old, depth, 392⟩) (deep 
     exact this
   · simp only [base, dispatchBase, child, word]; bv_omega
 
+/-- A byte of the inputs is protected. -/
+theorem Wide.input (mem : I x) : Wide H I old x :=
+  .inl (.inl mem)
+
+/-- A protected byte outside the constructor's frame is an input. -/
+theorem Around.input (mem : Around I old x)
+    (away : 296 ≤ (x - old).toNat) : I x :=
+  mem.resolve_right fun slot => by bv_omega
+
+/-- A protected range outside the constructor's frame consists of inputs. -/
+theorem Around.span {a : Word} {n : Nat}
+    (span : Span (Around I old) a n) (away : DisjointRead old 296 a n) : Span I a n :=
+  ⟨span.1, fun i hi => (span.2 i hi).input (away i hi)⟩
+
+/-- What preserves the inputs preserves the larger set too. -/
+theorem Around.kept (kept : Preserved I old 296 m heap) :
+    Preserved (Around I old) old 296 m heap :=
+  fun a n span away => kept a n (Around.span span away) away
+
+/-- What a handler keeps for its callers, for the larger set. -/
+theorem CallersKept.around (kept : CallersKept I old vm m heap) :
+    CallersKept (Around I old) old vm m heap :=
+  ⟨kept.1, kept.2.1, kept.2.2.1, Around.kept kept.2.2.2⟩
+
 namespace World
 
 /-- An input is quiet. -/
@@ -52,9 +77,9 @@ theorem quiet (w : World p H I m old g vm pair main depth)
 as well. -/
 theorem wide (w : World p H I m old g vm pair main depth) {data cap : Word} {bytes : List UInt8}
     (script : ParseInput p I m old g data cap bytes) :
-    LoopEnv p (fun x => I x ∨ H.records x) m old g vm pair main :=
+    LoopEnv p (Wide H I old) m old g vm pair main :=
   w.env.rebase (fun _ _ _ _ => rfl) (fun x mine => w.quiet (w.frame.held.records x mine)
-    (w.engine.records mine) (w.items.records mine)) script
+    (w.engine.records mine) (w.items.records mine)) (script.rebase (fun _ _ => rfl) fun _ => .inl)
 
 /-- The inputs survive a runtime call. -/
 theorem kept (frame : GoFrame p H ⟨base old, depth, 392⟩ g I m heap) :
@@ -67,7 +92,8 @@ theorem after (w : World p H I m old g vm pair main depth)
     {data cap : Word} {bytes : List UInt8} (script : ParseInput p I m old g data cap bytes) :
     World p H I heap old g vm pair main depth where
   env := by
-    have := w.env.rebase (J := fun _ => False) (kept frame) (fun _ => False.elim) script
+    have := w.env.rebase (J := fun _ => False) (Around.kept (kept frame)) (fun _ => False.elim)
+      (script.rebase (fun _ _ => rfl) fun _ => .inl)
     simpa only [or_false] using this
   frame := frame.rebase
   deep := w.deep
@@ -76,7 +102,7 @@ theorem after (w : World p H I m old g vm pair main depth)
 
 /-- The premises after steps of the loop. -/
 theorem stepped (w : World p H I m old g vm pair main depth)
-    (same : Preserved (fun x => I x ∨ H.records x) old 296 m heap)
+    (same : Preserved (Wide H I old) old 296 m heap)
     {data cap : Word} {bytes : List UInt8} (script : ParseInput p I m old g data cap bytes) :
     GoFrame p H ⟨base old, depth, 392⟩ g I m heap ∧ H.Grown 0 m heap ∧
       World p H I heap old g vm pair main depth := by
@@ -86,7 +112,7 @@ theorem stepped (w : World p H I m old g vm pair main depth)
       (area_quiet w.frame.held w.deep off).1.1)
     · have := x.isLt; omega
     · obtain rfl : i = 0 := by omega
-      simpa using mem
+      simpa using mem.elim Wide.input .inr
   obtain ⟨frame, grown⟩ := w.frame.quiet
     (fun x mine => byte x (.inr mine) (w.frame.held.records x mine))
     fun x mem => byte x (.inl mem) (w.frame.off x mem)
@@ -100,8 +126,12 @@ theorem protect (w : World p H I m old g vm pair main depth)
     (items : ∀ x, J x → 24 * 1003 ≤ (x - main).toNat)
     {data cap : Word} {bytes : List UInt8} (script : ParseInput p I m old g data cap bytes) :
     World p H (fun x => I x ∨ J x) m old g vm pair main depth where
-  env := w.env.rebase (fun _ _ _ _ => rfl)
-    (fun x mem => w.quiet (off x mem) (engine x mem) (items x mem)) script
+  env := by
+    have := w.env.rebase (fun _ _ _ _ => rfl)
+      (fun x mem => w.quiet (off x mem) (engine x mem) (items x mem))
+      (script.rebase (fun _ _ => rfl) fun _ => .inl)
+    rwa [show (fun x => Around I old x ∨ J x) = Around (fun x => I x ∨ J x) old from
+      funext fun x => propext (by unfold Around; tauto)] at this
   frame := w.frame.protect off safe
   deep := w.deep
   engine := { w.engine with apart := fun x mem => mem.elim (w.engine.apart x) (engine x) }

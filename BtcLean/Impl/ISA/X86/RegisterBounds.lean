@@ -32,7 +32,8 @@ def Instruction.Bounded : Instruction → Prop
   | .sbb32 d _ => d < 16
   | _ => True
 
-open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing parseWriter from BtcLean.Impl.ISA.X86.Decode
+open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing
+  parseWriter from BtcLean.Impl.ISA.X86.Decode
 
 private def Ensures {α : Type} (p : Parser α) (Q : α → Prop) :=
   ∀ s t v, p.run s = some (v, t) → Q v
@@ -155,7 +156,8 @@ private theorem failBind {α β : Type} {f : α → Parser β} {Q : β → Prop}
   change none = some (v,t) at eq
   contradiction
 
-private theorem safeRemaining (first : Nat) : Ensures (parseRemaining first) Instruction.Bounded := by
+private theorem safeRemaining (first : Nat) :
+    Ensures (parseRemaining first) Instruction.Bounded := by
   unfold parseRemaining
   repeat' first
     | with_reducible apply safeEscape

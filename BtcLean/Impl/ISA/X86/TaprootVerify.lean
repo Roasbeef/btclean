@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.SchnorrCheck
-import BtcLean.Impl.ISA.X86.TaprootHash
+import BtcLean.Impl.ISA.X86.TaprootCall
 import BtcLean.Impl.ISA.X86.TaprootVerifyCheck
+import BtcLean.Impl.ISA.X86.TreeSteps
 
 /-!
   # The Verify method of the btcd Taproot verifier on x86-64
@@ -30,88 +30,23 @@ open BtcLean.Serialize
 
 set_option maxRecDepth 32768
 
-/-- The code, the constants and the services of the method. -/
-structure VerifierTools (p : Permissions) (lib : Library) (H : GoHeap) (depth : Nat)
-    (I : Word → Prop) (start : Memory) (e fee most : Nat) : Prop where
-  /-- The signature hash. -/
-  hash : Tools p lib H depth I start e fee most
-  /-- The method, the closure for the annex, and the functions that they
-  call. -/
-  texts : ∀ t ∈ [(method, btcdAMD64TaprootSigVerifierVerify), annexed false,
-    (btcdAMD64WriteVarBytesBase, btcdAMD64WriteVarBytes),
-    (btcdAMD64BufferBytesBase, btcdAMD64BufferBytes), (btcdAMD64HashBBase, btcdAMD64HashB),
-    (btcdAMD64CheckSignatureBase, btcdAMD64CheckSignature),
-    (btcdAMD64VerifySigCheckBase, btcdAMD64VerifySigCheck),
-    (btcdAMD64SchnorrVerifyBase, btcdAMD64SchnorrVerify)], Linked p I start t
-  /-- The method table of a buffer. -/
-  table : Constant p I start (btcdAMD64WriterITabBase, btcdAMD64WriterITab)
-  /-- The calls of the closure. -/
-  annex : AnnexCalls p lib H e most fee
-  /-- The calls of the BIP340 package. -/
-  schnorr : SchnorrCalls p lib H e most fee
-  /-- The write barrier is off. -/
-  quiet : Quiet p I start
-
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S sp g link c d list : Word}
   {D depth e fee cost i most low price : Nat} {I : Word → Prop} {start : Memory} {s t : State}
   {v : Args} {kind : UInt8} {outs : List TxOut} {cs : Choices} {tx : Tx} {l : Fields}
   {key sig hash : List UInt8} {annex : Option (List UInt8)} {os : List (Word × Nat)}
-
-/-- The record in the frame of the method describes the Schnorr check. -/
-theorem checking_record {m : Memory} (frame : GoFrame p H ⟨sp, depth, 264⟩ g I start m)
-    (holds : Holds m sp (checking start c d))
-    (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex)
-    (own : Span p.readable d 32) (bytes : ShaReply.argument m d 32 = hash)
-    (size : hash.length = 32) :
-    SchnorrRecord (fun x => p.readable x ∧ Among I [(sp + 136, 104), (d, 32)] x) m (sp + 136)
-      key sig hash := by
-  have same : ∀ x, (p.readable x ∧ I x) → m x = start x := fun x h => frame.same x h.2
-  have sub : ∀ x, (p.readable x ∧ I x) →
-      p.readable x ∧ Among I [(sp + 136, 104), (d, 32)] x := fun x h => ⟨h.1, .inl h.2⟩
-  have get (f : Nat × Nat × Word) (mem : f ∈ checking start c d) := holds f mem
-  have shift (a b : Nat) : sp + word a + word b = sp + word (a + b) := by
-    rw [BitVec.add_assoc, word, word, ← BitVec.ofNat_add]
-  have at_ (a b : Nat) (f : Nat × Nat × Word) (mem : f ∈ checking start c d) (eq : a + b = f.1) :
-      readLE m (sp + word a + word b) f.2.1 = f.2.2 := by
-    rw [shift, eq]
-    exact get f mem
-  have align := frame.aligned
-  have high := (frame.held.base frame.held.write).1
-  have room : Span p.readable (sp + 136) 104 := frame.held.high frame.held.read
-    (off := 136) (n := 104) (by change 136 + 104 ≤ 264; decide)
-  refine {
-    aligned := ?_
-    span := Among.span (r := (sp + 136, 104)) room (.head _)
-    kind := byte_of_read (b := 1) (get (136, 1, 1) (by field_mem))
-    key := ?_
-    sig := ?_
-    hash := ?_ }
-  · dsimp only at align
-    rw [BitVec.toNat_add]
-    change (sp.toNat + 136) % 2 ^ 64 % 8 = 0
-    omega
-  · rw [show sp + 136 + 8 = sp + word 144 from shift 136 8]
-    exact record.key.copy same sub (get (144, 8, _) (by field_mem))
-      (at_ 144 8 (152, 8, _) (by field_mem) rfl) (at_ 144 16 (160, 8, _) (by field_mem) rfl)
-  · rw [show sp + 136 + 32 = sp + word 168 from shift 136 32]
-    refine record.sig.copy same sub (get (168, 8, _) (by field_mem))
-      ((at_ 168 8 (176, 8, _) (by field_mem) rfl).trans ?_)
-      ((at_ 168 16 (184, 8, _) (by field_mem) rfl).trans ?_) <;> rw [BitVec.add_assoc] <;> rfl
-  rw [show sp + 136 + 80 = sp + word 216 from shift 136 80]
-  have ptr : readLE m (sp + word 216) 8 = d := get (216, 8, _) (by field_mem)
-  have len : readLE m (sp + word 216 + 8) 8 = 32 := at_ 216 8 (224, 8, _) (by field_mem) rfl
-  have cap : readLE m (sp + word 216 + 16) 8 = 32 := at_ 216 16 (232, 8, _) (by field_mem) rfl
-  refine ⟨by rw [len, size]; rfl, by rw [cap, size]; decide, ?_, ?_⟩
-  · rw [ptr, size]
-    exact Among.span (r := (d, 32)) own (.tail _ (.head _))
-  rw [ptr, size]
-  exact bytes
 
 /-- The conclusion for the frame of the method. -/
 def Finishes (p : Permissions) (H : GoHeap) (sp g link : Word) (depth : Nat) (I : Word → Prop)
     (start : Memory) (cost : Nat) (answer : Bool) (t : State) : Prop :=
   Runs link (sp + 256) g t ∧ t.regs 0 &&& 0xff = (if answer then 1 else 0) ∧
     GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea [] cost t.mem
+
+/-- The words of the check are known words of the method. -/
+private theorem described :
+    ∀ f ∈ checkFields 136 start c d, f ∈ checking start c d ++ kept link c := by
+  intro f mem
+  simp only [List.cons_append, List.mem_cons, List.not_mem_nil, or_false, Nat.reduceAdd] at mem ⊢
+  tauto
 
 /-- After the signature hash the method checks the signature. -/
 private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e fee most)
@@ -126,53 +61,16 @@ private theorem checkHash (tools : VerifierTools p lib H (depth - 192) I start e
       (Secp256k1.Schnorr.verify key hash sig)) s := by
   have user := tools.hash.user
   have code := tools.texts (method, btcdAMD64TaprootSigVerifierVerify) (by simp)
-  have now : InMethod p H sp g depth I start s.mem (Runs (method + 261) sp g) (kept link c) 0 s :=
-    ⟨h.run, h.locals.frame, .refl, h.locals.holds, h.locals.inside, h.locals.cached⟩
-  refine .block (methodRecord user now code (by omega) a record) fun t ⟨ht, t0, t3⟩ => ?_
-  have frame := ht.locals.frame
+  refine .block (methodRecord user h.restart code (by omega) a record) fun t ⟨ht, t0, t3⟩ => ?_
   have effect := ht.locals.effect
-  have own' := own.after effect.grown
-  have bytes' : ShaReply.argument t.mem d 32 = hash :=
-    (effect.argument (len := 32) own.safe (own.parts (rs := methodArea) h.locals.frame
-      (of_decide_eq_true rfl))).trans bytes
-  have fields := checking_record frame (fun f mem => ht.locals.holds f (List.mem_append_left _ mem))
-    record own'.read bytes' size
-  have inner : GoFrame p H ⟨sp, depth, 0⟩ g (Among I [(sp + 136, 104), (d, 32)]) t.mem t.mem := by
-    refine (frame.enter (d := depth) (top := 0) (Nat.le_refl _) (Nat.zero_le _)).sources
-      fun r mem => ?_
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
-    · exact Source.slot frame (Nat.le_refl _) (Nat.zero_le 136) (by decide : 136 + 104 ≤ 264)
-    exact (Source.owned own').enter frame (Nat.le_refl _) (Nat.zero_le _)
-  have wide {x : Word × Array (BitVec 8)} (h : Linked p I start x) :
-      Linked p (Among I [(sp + 136, 104), (d, 32)]) t.mem x := h.widen frame
-  have keyPtr : readLE t.mem (sp + 136 + 8) 8 = readLE start c 8 := by
-    rw [BitVec.add_assoc]
-    exact ht.locals.holds (144, 8, _) (by field_mem)
-  refine .bind (checkRun (D := depth) user (wide (tools.texts _ (by simp)))
-    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) tools.schnorr
-    inner ht.locals.cached deep ht.run t0 (by rw [t3]; exact fields) short size
-    (by rw [t3, keyPtr]; exact record.full)
-    (by have := h.locals.effect.grown.room; have := effect.grown.room; omega))
-    fun u ⟨ret, bit, more⟩ => ?_
-  have mid : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea [] (cost + 0)
-      t.mem := ⟨frame, h.locals.effect.trans effect, List.forall_mem_nil _,
-    List.forall_mem_nil _, ht.locals.cached⟩
-  have all := mid.step (os := []) (rs := []) more (fun _ no => by cases no)
-    (List.forall_mem_nil _) (List.forall_mem_nil _) (List.forall_mem_nil _)
-  have ends : InMethod p H sp g depth I start t.mem (Runs (method + 479) sp g) (kept link c)
-      (0 + fee) u :=
-    ⟨ret, by
-      have base : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start t.mem methodArea
-          (kept link c) 0 t.mem :=
-        ⟨frame, .refl, fun f mem => ht.locals.holds f (List.mem_append_right _ mem),
-          fun f mem => ht.locals.inside f (List.mem_append_right _ mem), ht.locals.cached⟩
-      exact base.step (os := []) (rs := []) more (fun _ no => by cases no)
-        (of_decide_eq_true rfl) (List.forall_mem_nil _) (List.forall_mem_nil _)⟩
-  refine Served.block (methodLeave user ends code (by field_mem) canonical)
+  refine ((h.resume ht).checked (off := 136) tools record t0 t3 described (own.after effect.grown)
+    ((effect.argument (len := 32) own.safe (own.parts (rs := methodArea) h.locals.frame
+      (of_decide_eq_true rfl))).trans bytes) size deep (by decide) (by decide) short room).bind
+    fun u ⟨hu, bit⟩ => ?_
+  refine Served.block (methodLeave user hu code (by field_mem) canonical)
     fun w ⟨wr, w0, wm⟩ => .done ⟨wr, by rw [w0, bit], ?_⟩
   rw [wm]
-  exact all.weaken (by omega)
+  exact hu.locals.forget (List.forall_mem_nil _)
 
 /-- The method computes the signature hash and returns the verdict. -/
 private theorem hashed (tools : VerifierTools p lib H (depth - 192) I start e fee most)
@@ -188,64 +86,23 @@ private theorem hashed (tools : VerifierTools p lib H (depth - 192) I start e fe
     (room : cost + totalCost H fee price cs + fee ≤ H.room start) :
     Served p lib (Finishes p H sp g link depth I start (cost + totalCost H fee price cs + fee)
       (verdict outs tx i kind annex key sig)) s := by
-  have user := tools.hash.user
-  have frame := h.locals.frame
-  have entry := (h.run.enter (d := depth - 8) (slots := 88) frame (tools.hash.texts _ (.head _))
-    (by omega) (by decide)).frame.sources own
-  have same : tx.body = TxRead.body s.mem v.tx :=
-    body_.trans (given.tx.body fun x mem => frame.same x mem.2).symm
   have code := tools.texts (method, btcdAMD64TaprootSigVerifierVerify) (by simp)
-  have at_ : s.regs 4 = sp - 8 := h.run.run.stack
-  have stack : Holds s.mem (sp - 8) (onStack (method + 261) list (word cs.length)) := by
-    intro f mem
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    have zero := h.know (0, 8, list) (by field_mem)
-    have eight := h.know (8, 8, word cs.length) (by field_mem)
-    dsimp only at zero eight
-    rcases mem with rfl | rfl | rfl <;> dsimp only
-    · rw [show sp - 8 + word 0 = sp - 8 from BitVec.add_zero _]
-      exact h.run.link
-    · rw [show sp - 8 + word 8 = sp + word 0 by simp only [word]; bv_decide]
-      exact zero
-    rw [show sp - 8 + word 16 = sp + word 8 by simp only [word]; bv_decide]
-    exact eight
-  rw [at_, h.run.run.thread] at entry
-  have less : depth - 192 = depth - 8 - 184 := by omega
-  refine .bind (run (S := sp - 8) (D := depth - 8) (less ▸ tools.hash.widen frame)
-    (given.kept frame.same fun _ => .inl) same offers
-    passes h.run.run stack entry h.locals.cached (by omega) (by decide)
-    (by have := h.locals.effect.grown.room; omega)) fun t ⟨back, answer, effect⟩ => ?_
-  have total : GoEffect p writerAssert H sp (GoLocals.parts ⟨sp, depth, 264⟩ [(24, 56)])
-      (totalCost H fee price cs) s.mem t.mem := by
-    refine frame.lift (k := 8) (by dsimp only; omega) effect fun r mem => .inr ?_
-    obtain rfl := List.mem_singleton.mp mem
-    refine ⟨_, .head _, ?_⟩
-    rw [show sp - 8 + 32 = sp + word 24 by simp only [word]; bv_decide]
-    exact .refl _
-  have base := h.locals.forget (l' := kept link c) fun _ mem => .tail _ (.tail _ mem)
-  have locals := base.step (os := []) (rs := [(24, 56)]) total (fun _ no => by cases no)
-    (of_decide_eq_true rfl) (of_decide_eq_true rfl) (of_decide_eq_true rfl)
-  rw [BitVec.sub_add_cancel] at back
-  have ht : InMethod p H sp g depth I start start (Runs (method + 261) sp g) (kept link c)
-      (cost + totalCost H fee price cs) t := ⟨back, locals⟩
+  refine (h.hashed (l' := kept link c) tools.hash given body_ own offers passes
+    ⟨by field_mem, by field_mem⟩ deep (by omega) (fun _ mem => .tail _ (.tail _ mem))
+    (of_decide_eq_true rfl) (of_decide_eq_true rfl) (by decide)).bind fun t ⟨ht, answer⟩ => ?_
   rw [choice.1, choice.2] at answer
   unfold verdict
   revert answer
   cases Script.Sighash.taproot outs tx i kind annex none with
   | none =>
     intro ⟨_, _, _, t7⟩
-    refine Served.block (methodFail user ht code t7 (by field_mem) canonical)
+    refine Served.block (methodFail tools.hash.user ht code t7 (by field_mem) canonical)
       fun w ⟨wr, w0, wm⟩ => .done ⟨wr, by rw [w0]; rfl, ?_⟩
     rw [wm]
     exact (ht.locals.forget fun _ no => by cases no).weaken (by omega)
   | some hash =>
-    intro ⟨d, t0, t3, t1, t7, _, mine, free, bytes⟩
-    have deeper := frame.deeper (k := 8) (by dsimp only; omega) rfl
-    have mine : GoOwned p H (StackArea.deeper ⟨sp, depth, 264⟩ 8) I d 32 t.mem :=
-      GoOwned.taller (a := StackArea.deeper ⟨sp, depth, 264⟩ 8) (top := 88) mine deeper free
-        fun _ => .inl
-    exact checkHash tools ht record ⟨t0, t3, t1, t7⟩
-      (mine.higher (k := 8) frame (by dsimp only; omega)) bytes hash.2 (by omega) canonical short
+    intro ⟨d, t0, t3, t1, t7, _, mine, _, bytes⟩
+    exact checkHash tools ht record ⟨t0, t3, t1, t7⟩ mine bytes hash.2 (by omega) canonical short
       room
 
 /-- The option that the method passes for an annex. -/
@@ -268,38 +125,21 @@ private theorem offer {annex : List UInt8} {ptr len cap o : Word} {m : Memory} {
     (slice : SliceAt (fun x => p.readable x ∧ I x) start ptr annex)
     (long : (Script.Sighash.serializeScriptCode annex).length ≤ most) :
     Offers p lib H (e + 96) (annexCost H fee) (Among I [(sp + 104, 8), (o, 32)]) m
-      (sp + 104) [(o, fun x => (some annex, x.2))] := by
-  have cell : Span p.readable (sp + 104) 8 := frame.held.high frame.held.read
-    (off := 104) (n := 8) (by change 104 + 8 ≤ 264; decide)
-  have wide {x : Word × Array (BitVec 8)} (h : Linked p I start x) :
-      Linked p (Among I [(sp + 104, 8), (o, 32)]) m x := h.widen frame
-  have first : readLE m o 8 = btcdAMD64KeyPathWithAnnexBase := by
-    have := holds (0, 8, _) (.tail _ (.tail _ (.tail _ (.head _))))
-    rwa [show o + word 0 = o from BitVec.add_zero _] at this
-  have small : (word annex.length).toNat = annex.length :=
-    Nat.mod_eq_of_lt (by have := slice.room; have := (readLE start (ptr + 16) 8).isLt; omega)
-  have second : readLE m (o + 8) 8 = readLE start ptr 8 := holds (8, 8, _) (.head _)
-  have third : readLE m (o + 24) 8 = cap := holds (24, 8, _) (.tail _ (.head _))
-  have fourth : readLE m (o + 16) 8 = len := holds (16, 8, _) (.tail _ (.tail _ (.head _)))
-  have option := annexOption (script := false) tools.hash.user (wide (tools.texts _ (by simp)))
-    (fun t mem => wide (tools.hash.texts t mem)) (wide (tools.texts _ (by simp)))
-    (wide (tools.texts _ (by simp))) (wide (tools.texts _ (by simp))) (tools.table.widenX86 frame)
-    ((tools.hash.types .buffer).widenX86 frame) tools.hash.makes tools.annex deep
-    (Among.span (r := (o, 32)) own.read (.tail _ (.head _))) first second
-    (fourth.trans (size.trans slice.size)) (by rw [third, room]; exact slice.room)
-    (slice.span.mono fun _ h => ⟨h.1, .inl h.2⟩)
-    ((frame.argument (by rw [small]; exact slice.span.mono fun _ h => h.2)).trans slice.bytes) long
-    ⟨tools.quiet.1.mono fun _ h => ⟨h.1, .inl h.2⟩,
-      (frame.read (tools.quiet.1.mono fun _ h => h.2)).trans tools.quiet.2⟩
-  exact {
-    table := Among.span (r := (sp + 104, 8)) cell (.head _)
-    entry := fun j hj => by
-      obtain rfl : j = 0 := by simpa using hj
-      rw [show sp + 104 + word (8 * 0) = sp + 104 from BitVec.add_zero _]
-      exact slot (104, 8, o) one
-    serves := fun x mem => by
-      obtain rfl := List.mem_singleton.mp mem
-      exact option }
+      (sp + 104) [(o, fun x => (some annex, x.2))] where
+  table := Among.span (r := (sp + 104, 8)) (frame.held.high frame.held.read
+    (off := 104) (n := 8) (by change 104 + 8 ≤ 264; decide)) (.head _)
+  entry j hj := by
+    obtain rfl : j = 0 := by simpa using hj
+    rw [show sp + 104 + word (8 * 0) = sp + 104 from BitVec.add_zero _]
+    exact slot (104, 8, o) one
+  serves x mem := by
+    obtain rfl := List.mem_singleton.mp mem
+    have first := holds (0, 8, _) (.tail _ (.tail _ (.tail _ (.head _))))
+    rw [show o + word 0 = o from BitVec.add_zero _] at first
+    exact annex_serves (script := false) tools (tools.texts _ (by simp)) frame deep own.read
+      (.tail _ (.head _)) first (holds (8, 8, _) (by field_mem))
+      ((holds (16, 8, _) (by field_mem)).trans size) ((holds (24, 8, _) (by field_mem)).trans room)
+      slice long
 
 /-- With an annex the method makes the option and computes the hash with it. -/
 private theorem withAnnex {annex : List UInt8}

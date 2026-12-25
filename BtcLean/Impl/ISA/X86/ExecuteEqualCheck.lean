@@ -37,13 +37,13 @@ variable {u w : State} {bytes sig rest : List UInt8} {pos start cap count : Nat}
 
 /-- Step consumes OP_EQUALVERIFY, takes its enabled switch entry,
 charges one operation and reaches its indexed dispatch branch. -/
-theorem PushReady.enterEqualVerify {sigLen : Word}
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+theorem PushReady.enterEqualVerify
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal (word count) t)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -52,9 +52,9 @@ theorem PushReady.enterEqualVerify {sigLen : Word}
     (table : Loaded live old m btcdAMD64ExecuteTargetsBase btcdAMD64ExecuteTargets
       (UserSpan p.readable btcdAMD64ExecuteTargetsBase btcdAMD64ExecuteTargets.size)) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat ⟨136, []⟩
+    ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat ⟨136, []⟩
         (bytes.drop (pos + 1)) ordinal (word count) u ∧
-      CheckedArrives p u (AtCounted live m old fs vm main (r 5) ra (r 14) (r 0) index bytes
+      CheckedArrives p u (AtCounted live m old fs vm main bp ra g data index bytes
         pos capacity.toNat d count ordinal 136 t u) := by
   apply ready.enterCountedUsing h env images image ctx code free clear outside bound charge
     depth op (by decide) (by decide) (by decide)

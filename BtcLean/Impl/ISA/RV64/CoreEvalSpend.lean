@@ -1,0 +1,42 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalCallData
+import BtcLean.Impl.ISA.RV64.CoreHelperLinked
+
+/-!
+  # The arguments of EvalScript for the signature check on RV64
+
+  The caller of EvalScript passes a checker object, the signature version
+  and the verification flags. CHECKSIG hands them on to EvalChecksig.
+
+  Checked claims:
+  * This module states a contract. It has no theorem.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.CoreEval
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.ISA.Core
+open CoreSpend
+open BtcLean.Script (SigVersion SpendContext)
+
+/-- The arguments describe one input of a transaction. -/
+structure EvalSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
+    (E : EvalCall) (table tx cache : Word) (ctx : SpendContext) (flags : Script.Flags)
+    (version : SigVersion) : Prop where
+  /-- The checker and all objects behind it. -/
+  spend : Spending p H S base E.checker table tx cache ctx version
+  /-- The first method of the checker is the ECDSA check. -/
+  entry : readLE base table 8 = checkRule
+  /-- Its table entry can be read. -/
+  entryRead : DataAccess p.readable table 8
+  /-- It is in use. -/
+  entryOwn : H.Owned base table 8
+  /-- It is not on the stack. -/
+  entryAway : Apart S (table, 8)
+  /-- The flags in Core's encoding. -/
+  flagsArg : E.flags = X86.Eval.Consensus.argument flags
+  /-- An ECDSA signature version. -/
+  ecdsa : version = .base ∨ version = .witnessV0
+  /-- Its encoding. -/
+  versionArg : E.version = versionWord version
+
+end BtcLean.Impl.ISA.RV64.CoreEval

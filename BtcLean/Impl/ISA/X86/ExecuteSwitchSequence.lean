@@ -94,7 +94,7 @@ theorem executeInitialSwitchHolding
   have obj := returnedFrame h
   have gap := (obj.array.apart obj.engine.protectedSpan).flip
   have access := StepAccess.ofParseInput env images image second obj.engine free clear
-  have space := PushSpace.ofReturned h env image first outside
+  have space := PushSpace.ofReturned (.of h) env image first outside
   have done := stage.resultInitialThrough seq space (separate clear) (depth.trans (by decide))
   have fields := SwitchFields.ofFrame (w := w) writes done.saved done.context done.header
     (stage.destination depth clear outside) h ne clean clear headers

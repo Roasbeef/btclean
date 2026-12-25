@@ -45,11 +45,11 @@ private theorem low_half (m : Memory) (x : Word) :
   simp (disch := omega)
 
 /-- A copy of 36 words copies the object. -/
-private theorem object_copied {vm src dst : Word} {q : SigParse.Args} {cur : SigParse.Cursor}
-    {keyLen sigLen size : Nat}
-    (object : Object vm q cur keyLen sigLen size method src m)
+private theorem object_copied {w : Bool} {vm src dst : Word} {q : SigParse.Args}
+    {cur : SigParse.Cursor} {keyLen sigLen size : Nat}
+    (object : Object w vm q cur keyLen sigLen size method src m)
     (gap : DisjointRead dst 288 src 288) :
-    Object vm q cur keyLen sigLen size method dst (copyVerifier m src dst 36) := by
+    Object w vm q cur keyLen sigLen size method dst (copyVerifier m src dst 36) := by
   obtain ⟨tag, r, fields, slots, last⟩ := object
   have at_ (i : Nat) (hi : i < 36) := copyVerifier_slot m 36 le_rfl gap i hi
   have first := at_ 0 (by decide)
@@ -118,13 +118,13 @@ theorem Entry.judge (entry : Entry a.sp c sig.length s)
     simpa [word] using held.high (off := 0) (n := 1104) held.read (by omega)
   have safe : DisjointRead a.sp 1104 btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size := by
     simpa [word] using held.apart (off := 0) (n := 1104) (frame.text opcode) (by omega)
-  refine Served.block (moveVerifier false (second.env.code _ opcode).2 ex safe read write lined.1
-    built.pc (built.stack.trans back)) fun v ⟨vpc, vmem, vregs⟩ => ?_
+  refine Served.block (moveMaker false (second.env.code _ opcode).2 ex safe read write lined.1
+    (built.pc.trans (makerBack_eq _)) (built.stack.trans back)) fun v ⟨vpc, vmem, vregs⟩ => ?_
   have vframed : Framed u.mem v.mem (a.sp + word 736) 288 := by
     rw [vmem]
     exact copyVerifier_span _ _ _ 36 36 le_rfl le_rfl
   have third := second.write frame vframed (by decide) (by decide)
-  refine Served.block (moveVerifier true (third.env.code _ opcode).2 ex safe read write lined.1
+  refine Served.block (moveMaker true (third.env.code _ opcode).2 ex safe read write lined.1
     vpc (vregs.1.trans (built.stack.trans back))) fun w ⟨wpc, wmem, wregs⟩ => ?_
   have wframed : Framed v.mem w.mem (a.sp + word 432) 288 := by
     rw [wmem]
@@ -136,9 +136,10 @@ theorem Entry.judge (entry : Entry a.sp c sig.length s)
     exact ((built.issue.since first.step.grown).after held paused.env.used
       (SigParse.framed_step held vframed (by omega))).after held paused.env.used
         (SigParse.framed_step held wframed (by omega))
-  have test := inspectInterface (r := w.regs) (m := w.mem) (fourth.env.code _ opcode).2 ex read
-    lined.1 (w2.trans (built.stack.trans back))
-  rw [show btcdRV64OpcodeCheckSigBase + 1964 = w.pc from wpc.symm] at test
+  have test := inspectMaker (w := c.witness) (vm := c.vm) (r := w.regs) (m := w.mem)
+    (fourth.env.code _ opcode).2 ex read lined.1 (w2.trans (built.stack.trans back))
+    fourth.slots.engine (fourth.env.engine.mono fun _ h => h.read) lined.2.2 fourth.env.route.1
+  rw [show moveAt c.witness 2 = w.pc from wpc.symm] at test
   refine Served.block test fun x ⟨xpc, xmem, x2, x27, _, _, x13, x14⟩ => .done {
     ready := fun ok => ?_
     failed := fun bad => ?_

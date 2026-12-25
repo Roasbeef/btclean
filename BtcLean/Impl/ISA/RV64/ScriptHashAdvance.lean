@@ -36,20 +36,10 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Execute.PushAfter.rebase {n : Nat}
     PushAfter J t.mem old vm main ra g data index bytes pos n d ordinal count t :=
   { after with kept := fun _ _ _ _ => rfl }
 
-/-- A frame survives growth of the heap if the inputs do. -/
-theorem _root_.BtcLean.Impl.ISA.GoFrame.lifted {a : StackArea} {start : Memory}
-    (f : GoFrame p H a g I start m) (grown : H.Grown cost m heap)
-    (same : ∀ x, I x → heap x = m x) : GoFrame p H a g I start heap :=
-  { f with
-    used := ⟨⟨f.used.area.1, fun i hi => (f.used.area.2 i hi).grown grown⟩,
-      fun x low high => grown.live x (f.used.whole x low high)⟩
-    same := fun x mem => (same x mem).trans (f.same x mem)
-    safe := fun x mem => (f.safe x mem).grown grown }
-
 /-- A data push. -/
 theorem pushAdvance (w : World p H I m old g vm pair main depth)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat d ordinal count t)
     (valid : ScriptIndex index) (space : d < 1003) (size : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (whole : Spend.Parses (bytes.drop pos))
@@ -59,9 +49,9 @@ theorem pushAdvance (w : World p H I m old g vm pair main depth)
     CheckedArrives p t (fun u =>
       Advanced p H I m t.mem old g vm pair main ra data index bytes depth (pos + token.byteSize)
         cap.toNat (d + 1) ordinal count 0 d u ∧
-      PushItem p (fun x => I x ∨ H.records x) m old main data d pos cap.toNat token u.mem) := by
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+      PushItem p (Wide H I old) m old main data d pos cap.toNat token u.mem) := by
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   obtain ⟨-, -, u, path, after, item, prior, -, kept, saved⟩ :=
     ready.pushKept valid (w.wide script) script1 space size inside whole parsed lo hi bounded
   obtain ⟨frame, grown, w1⟩ := w.stepped after.kept script
@@ -70,15 +60,16 @@ theorem pushAdvance (w : World p H I m old g vm pair main depth)
 /-- The loop calls Step for the next opcode. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Execute.World.next
     (w : World p H I t.mem old g vm pair main depth)
-    (after : PushAfter live m old vm main ra g data index bytes pos cap.toNat d ordinal count t)
+    (after : PushAfter live m old vm main ra g data index bytes pos cap.toNat
+      d ordinal count t)
     (script : ParseInput p I t.mem old g data cap bytes)
     (size : bytes.length ≤ 10000) (inside : pos < bytes.length) (bound : d ≤ 1000) :
     CheckedArrives p t (fun u => u.mem = storeLE 8 t.mem (vm + 160) (word (ordinal + 1)) ∧
-      PushReady (fun x => I x ∨ H.records x) t.mem old vm main ra g data index bytes pos cap.toNat d
+      PushReady (Wide H I old) t.mem old vm main ra g data index bytes pos cap.toNat d
         (ordinal + 1) count u) := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) t.mem old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) t.mem old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   obtain ⟨_, _, path, _, last, _, _, _, _, _, _, stored, u, go, mem, ready⟩ :=
     after.rebase.nextStep script1 env.setup env.images env.parser env.held.engine env.clear size
       inside bound
@@ -197,7 +188,7 @@ theorem callersKept (w : World p H I m old g vm pair main depth) (deep : 176 + r
 /-- After a nil return of a handler to the dispatcher, the opcode is done. -/
 theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 + reach ≤ depth)
     (script : ParseInput p I m old g data cap bytes)
-    (at_ : HandlerFrame p (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (at_ : HandlerFrame p (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat d ordinal count step h)
     (lt : e < 1003) (apart : DisjointRead main (24 * 1003) vm 440)
     (leave : ∀ {r : Nat → Word} {heap : Memory}, t = ⟨t.pc, r, heap⟩ →
@@ -221,12 +212,15 @@ theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 
         same ordinal (count + 1) cost e u) := by
   obtain ⟨frame1, grown1, w1⟩ := w.stepped at_.kept script
   obtain ⟨callers, fields, slots⟩ := callersKept w1 deep lt apart kept link rest
-  have kept1 : Preserved I old 296 m h.mem := fun b n span away =>
+  have kept1 : Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
-  have back : HandlerFrame p I m old vm main ra g data index bytes pos cap.toNat d ordinal count
+  have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat
+      d ordinal count
       step h := { at_ with kept := kept1 }
-  obtain ⟨u, path, same, after⟩ := back.returned leave top thread nil callers header w.env.setup
-    w.env.parser script w.env.code w.env.dispatch w.env.frame
+  obtain ⟨u, path, same, after⟩ := back.returned leave top thread nil callers.around header
+    w.env.setup
+    w.env.parser (script.rebase (fun _ _ => rfl) fun _ => .inl) w.env.code w.env.dispatch
+    w.env.frame
   have frame2 := w1.frame.lifted grown kept
   have script1 : ParseInput p I h.mem old g data cap bytes := script.rebase frame1.same fun _ => id
   refine ⟨u, path, same, after.rebase, ?_, ?_, ?_, ?_, ?_, ?_⟩

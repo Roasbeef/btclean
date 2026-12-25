@@ -122,7 +122,7 @@ variable {ctx : SpendContext} {capacity : Word} {e fee : Nat}
 
 /-- Every run from the call of the opcode performs one ECDSA signature check of
 the Script rule on the main stack. -/
-theorem step_served
+theorem step_served (plain : c.witness = false)
     (call : HandlerCall 172 btcdRV64OpcodeCheckSigBase (btcdRV64DispatchOpcodeBase + 2760)
       (dispatchBase old) c.vm c.thread w)
     (at_ : HandlerFrame p live first old c.vm main ra c.thread data index bytes pos
@@ -194,8 +194,8 @@ theorem step_served
     slot := ⟨stack.items.field (24 * d) 24 inner, slot,
       barrier.2.2.storeField (24 * d) 24 inner⟩
     barrier := barrier.1 }
-  refine (ops.served env frame depth (items.field (24 * d) 24 inner) type code tx input valid
-    ⟨by omega, deep.2⟩ left covers calls).bind fun t returned => ?_
+  refine (ops.served plain env frame depth (items.field (24 * d) 24 inner) type code tx input
+    valid ⟨by omega, deep.2⟩ left covers calls).bind fun t returned => ?_
   generalize Spend.checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key = answer
     at returned ⊢
   cases answer with
