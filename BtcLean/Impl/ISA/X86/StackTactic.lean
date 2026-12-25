@@ -20,7 +20,8 @@ macro (name := goAppend) "go_append " user:ident code:ident quiet:term:max text:
   `(tactic| (
     rw [ite_eq_left (fits_array $free (StackStage.owned $b).small)]
     go_step $text:ident $run:ident []
-    refine StackStage.pushCount $b $user $code $x (by first | rfl | bv_decide) rfl fun _ w $text => ?_
+    refine StackStage.pushCount $b $user $code $x (by first | rfl | bv_decide) rfl
+      fun _ w $text => ?_
     go_step $text:ident $run:ident [Nip.triple, Nip.octuple, Nip.below_slot]
     refine StackStage.pushSize $b w $free $user $code rfl $size fun _ w $text => ?_
     go_step $text:ident $run:ident [Nip.triple, Nip.octuple, Nip.below_slot]

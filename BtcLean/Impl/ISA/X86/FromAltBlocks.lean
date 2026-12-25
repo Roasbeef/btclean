@@ -33,8 +33,9 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g vm main link : Wor
 
 /-- The function opens its frame and calls nipN with the index zero. -/
 theorem asks (b : Stage p H layout rs sp g depth I start first [(96, 8, link)] cost s.mem)
-    (code : Linked p I start (here, btcdAMD64OpFromAltStack)) (user : Canonical p) (deep : 8 ≤ depth)
-    (run : Runs here (sp + word 96) g s) (at_ : s.regs 6 = vm) (read : Span p.readable vm 1) :
+    (code : Linked p I start (here, btcdAMD64OpFromAltStack)) (user : Canonical p)
+    (deep : 8 ≤ depth) (run : Runs here (sp + word 96) g s) (at_ : s.regs 6 = vm)
+    (read : Span p.readable vm 1) :
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start s.mem [(136, 8, vm), (96, 8, link)] 0 m ∧
       Enters btcdAMD64NipNBase (here + 42) sp g m u ∧ u.regs 0 = vm + 320 ∧ u.regs 3 = 0 := by

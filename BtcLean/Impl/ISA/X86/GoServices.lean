@@ -26,7 +26,6 @@ def width (type : Word) : Nat :=
   else if type = btcdAMD64TxInPointerTypeBase then 8
   else if type = btcdAMD64TxOutPointerTypeBase then 8
   else if type = btcdAMD64TxInTypeBase then 96
-  else if type = btcdAMD64ByteSliceTypeBase then 24
   else if type = btcdAMD64ParsedSigPointerTypeBase then 8
   else 32
 
@@ -36,6 +35,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64TaprootOptionsTypeBase then 64
   else if type = btcdAMD64BufferTypeBase then 40
   else if type = btcdAMD64AnnexClosureTypeBase then 32
+  else if type = btcdAMD64VersionClosureTypeBase then 40
   else if type = btcdAMD64TaprootVerifierTypeBase then 160
   else if type = btcdAMD64SingleTypeBase then 32
   else if type = btcdAMD64DigestTypeBase then 20

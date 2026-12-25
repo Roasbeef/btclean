@@ -39,7 +39,8 @@ theorem toAlt_runs (deep : 296 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
   have owned := g.altOwned (top := 48) (d := j.need) g.area.1 g.area.2.ge
   rw [← e.stack] at owned
   refine (ToAlt.to_alt_run o.enter (code v _ g.extra) (needs v _ g.extra) deep e.args.2.2.2.2
-    (by simpa using g.holds.engine.read.field 0 1 (by decide)) o.owned o.holds owned (g.altHolds alt) g.besideAlt g.besideMain
+    (by simpa using g.holds.engine.read.field 0 1 (by decide)) o.owned o.holds owned
+    (g.altHolds alt) g.besideAlt g.besideMain
     (fun some => ?_) (fee.trans o.room)).mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
   · have := List.length_pos_iff.mpr some
     omega
@@ -61,7 +62,8 @@ theorem fromAlt_runs (deep : 296 ≤ j.need) (fee : j.H.charge 24 ≤ j.fee)
   have owned := g.altOwned (top := 48) (d := j.need) g.area.1 g.area.2.ge
   rw [← e.stack] at owned
   refine (FromAlt.from_alt_run o.enter (code v _ g.extra) (needs v _ g.extra) deep e.args.2.2.2.2
-    (by simpa using g.holds.engine.read.field 0 1 (by decide)) owned (g.altHolds alt) o.owned o.holds g.besideMain g.besideAlt
+    (by simpa using g.holds.engine.read.field 0 1 (by decide)) owned (g.altHolds alt)
+    o.owned o.holds g.besideMain g.besideAlt
     (fun some => ?_) (fee.trans o.room)).mono fun t ⟨back, out⟩ => ⟨back, ?_⟩
   · have := List.length_pos_iff.mpr some
     omega

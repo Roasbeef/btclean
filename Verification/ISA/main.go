@@ -214,12 +214,15 @@ var savedSymbols = []image{
 }
 
 // opcodeCheckMultiSig reads both counts from the data stack and keeps
-// each signature in a record of its own.
+// each signature in a record of its own. The VERIFY forms of both
+// signature checks call the check and then abstractVerify.
 var multisigSymbols = []image{
 	{script + "opcodeCheckMultiSig", "OpCheckMultiSig"},
 	{script + "(*stack).PopInt", "StackPopInt"},
 	{script + "MakeScriptNum", "MakeScriptNum"},
 	{"runtime.gcWriteBarrier1", "GCWriteBarrier1"},
+	{script + "opcodeCheckSigVerify", "OpCheckSigVerify"},
+	{script + "opcodeCheckMultiSigVerify", "OpCheckMultiSigVerify"},
 }
 
 // The numeric, hash and timelock opcodes each have a handler of their own.

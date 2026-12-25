@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.GoSpentFrame
 import BtcLean.Impl.ISA.SegwitFields
 import BtcLean.Impl.ISA.RV64.MethodLayout
-import BtcLean.Impl.ISA.RV64.MethodRuns
+import BtcLean.Impl.ISA.RV64.MethodEnters
 
 /-!
   # The frame of a stack method between two calls on RV64

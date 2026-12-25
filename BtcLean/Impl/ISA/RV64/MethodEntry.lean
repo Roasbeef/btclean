@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HandlerNumbers
 import BtcLean.Impl.ISA.RV64.LoopOpcode
-import BtcLean.Impl.ISA.RV64.MethodRuns
+import BtcLean.Impl.ISA.RV64.MethodEnters
 import BtcLean.Impl.ISA.ScriptStackEngine
 
 /-!

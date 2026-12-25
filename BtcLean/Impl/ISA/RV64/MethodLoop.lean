@@ -64,8 +64,8 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
         s.mem →
       ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items →
       j.H.charge 24 ≤ j.H.room s.mem →
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n (j.H.charge 24)
-        s.mem (err t.regs) t.mem (r items)) s) :
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n
+        (j.H.charge 24) s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
   obtain ⟨items, o⟩ := e.opened (text v _ e.given.extra) fits
