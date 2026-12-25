@@ -6046,3 +6046,35 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
 * [witnessProgram_form](Spend/WitnessVersions.lean) shows that a witness
   program is one opcode for the version and one push. So VerifyScript can run
   it like any other script.
+
+## Numbers that are too long on both architectures
+
+A script number has at most four bytes, or five for the two timelock opcodes.
+The constructor of `CScriptNum` throws a C++ exception for a longer one, and
+EvalScript catches it and reports `SCRIPT_ERR_UNKNOWN_ERROR`. The theorems
+below follow this path, so EvalScript has the result of the reference
+interpreter for every script.
+
+* [X86.Interpreter.Throwing](X86/Throwing.lean) and
+  [RV64.CoreSpend.Throwing](RV64/CoreThrowing.lean) state the assumption about
+  the C++ exception runtime. It covers `__cxa_allocate_exception`,
+  `__cxa_throw`, `__cxa_begin_catch`, `__cxa_end_catch`, the constructor of
+  `std::runtime_error`, `strlen` and, on x86-64, `memcpy`. A throw continues at
+  the landing pad that the binary's own exception tables name, and it restores
+  the registers that the frame records name. [Unwind](UnwindTable.lean) reads
+  both from the program image.
+* [X86.Interpreter.evalEvery](X86/InterpreterEvalNumber.lean) and
+  [RV64.CoreEval.evalEvery](RV64/CoreEvalNumber.lean) prove EvalScript for
+  every script before Taproot. The stack may have up to 1100 items at the
+  start.
+* [X86.Interpreter.evalTapscriptEvery](X86/InterpreterTapNumber.lean) and
+  [RV64.CoreEval.evalTapscriptEvery](RV64/CoreEvalTapNumber.lean) do the same
+  for tapscripts. OP_CHECKSIGADD reads its number before the signature check.
+* `runs_tapscript_every` in [X86](X86/CoreTapscriptLoop.lean) and
+  [RV64](RV64/CoreTapscriptLoop.lean) gives the verdict of VerifyWitnessProgram
+  for every script-path witness. On x86-64 a tapscript may have up to 10,000
+  bytes there, on RV64 up to 32,768.
+* `throwing_exists` in [X86](X86/ThrowLoaded.lean) and
+  [RV64](RV64/CoreThrowLoaded.lean) shows that the assumption can hold together
+  with all others: the program image has the tables, and there is a library
+  with an allocator that meets every contract.
