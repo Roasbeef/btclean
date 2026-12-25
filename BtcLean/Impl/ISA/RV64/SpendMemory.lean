@@ -139,6 +139,7 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64Bytes8TypeBase, btcdRV64Bytes8Type),
     (btcdRV64Bytes4TypeBase, btcdRV64Bytes4Type),
     (btcdRV64ParsedSigTypeBase, btcdRV64ParsedSigType),
+    (btcdRV64TaprootContextTypeBase, btcdRV64TaprootContextType),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 
