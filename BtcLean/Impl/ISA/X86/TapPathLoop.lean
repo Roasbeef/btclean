@@ -92,9 +92,9 @@ theorem tap_exits (N : TurnNeeds j lib d S)
     ⟨deep.1, deep.2.1⟩ (by omega) run self keeps hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, -, Y⟩
-  · exact .done (broke.over fun good => no good.1)
+  · exact .done (broke.congr (iff_of_false id fun good => no good.1))
   have left := Y.between.spent.grown.room
-  refine (Y.taps N G code rfl (by omega) deep.2.2 top canonical hold).bind fun t out => ?_
+  refine (Y.taps N G code second.2 rfl (by omega) deep.2.2 top canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨no, broke⟩ | ⟨ok, obj, M⟩
   · exact .done (broke.over fun good => no good.2)
