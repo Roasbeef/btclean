@@ -20,6 +20,8 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.ScriptStack (Owned Holds ranges)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.StackPush (slot)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- A small number as a signed 32-bit number. -/
@@ -40,6 +42,20 @@ theorem read_low (v a : Word) (q : Memory) :
 theorem count_down (k : Nat) :
     ((BitVec.ofNat 32 (k + 1)).zeroExtend 64 - 1).truncate 32 = BitVec.ofNat 32 k := by
   simp only [BitVec.ofNat_add]
+  bv_decide
+
+/-- The last of `n` indexes. -/
+theorem last_low {v : Word} {n : Nat} (count : v.truncate 32 = BitVec.ofNat 32 n) (some' : 0 < n) :
+    (v + -1).truncate 32 = BitVec.ofNat 32 (n - 1) := by
+  have eq : BitVec.ofNat 32 (n - 1) = BitVec.ofNat 32 n - 1 := by bv_omega
+  rw [eq, ← count]
+  bv_decide
+
+/-- A counter in a register goes down by one. -/
+theorem less_low {v : Word} {k : Nat} (count : v.truncate 32 = BitVec.ofNat 32 (k + 1)) :
+    (v - 1).truncate 32 = BitVec.ofNat 32 k := by
+  have eq : BitVec.ofNat 32 k = BitVec.ofNat 32 (k + 1) - 1 := by bv_omega
+  rw [eq, ← count]
   bv_decide
 
 /-- The length after a push. -/
@@ -72,7 +88,7 @@ def MethodEnd (p : Permissions) (H : GoHeap) (L : Layout) (sp g link : Word) (de
         Stage p H L (ranges stk main slots) sp g depth I start first [] (H.charge 24) t.mem
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {L : Layout} {rs : List (Word × Nat)}
-  {sp g stk main base ret : Word} {depth d slots cost n : Nat} {I : Word → Prop}
+  {sp g stk main base ret link : Word} {depth d slots cost n : Nat} {I : Word → Prop}
   {start first m : Memory} {l : Fields} {xs : List Item} {code : Array (BitVec 8)}
   {r : Option (List Item)} {s u : State} {post : State → Prop}
 
@@ -82,6 +98,26 @@ theorem StackStage.loads
     (user : Canonical p) : UserSpan p.readable (stk + 16) 8 ∧ UserSpan p.readable (stk + 8) 8 ∧
       UserSpan p.readable stk 8 :=
   ⟨user.read b.owned.fixed.2.1, user.read b.owned.count.read, user.read b.owned.fixed.1.1⟩
+
+/-- The numbers that the code computes for the item with `hi` above it and `lo`
+below it, and its record. -/
+theorem StackStage.above {hi lo : List Item} {x : Item}
+    (b : StackStage p H L rs sp g depth I start first stk main slots l cost (hi ++ x :: lo) m) :
+    word (hi ++ x :: lo).length - word hi.length = word (lo.length + 1) ∧
+    word (lo.length + 1) + -1 = word lo.length ∧
+    (decide ((word (hi ++ x :: lo).length).toNat < (word lo.length).toNat) ||
+      word (hi ++ x :: lo).length == word lo.length) = false ∧
+    ScriptStack.Record m (slot main lo.length) x := by
+  have room := b.holds.room
+  have small := b.owned.small
+  have many : (hi ++ x :: lo).length = hi.length + (lo.length + 1) := by simp
+  rw [many] at room
+  refine ⟨by rw [many, Nip.count_sub], by rw [word, word]; bv_omega, ?_, by
+    simpa using (ScriptStack.rows_append.mp b.holds.rows).2.1⟩
+  rw [many, beq_eq_decide, ← Bool.decide_or]
+  refine decide_eq_false ?_
+  rw [← BitVec.toNat_inj, word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
 
 /-- A proof about the frame of a method gives the contract of the method. -/
 theorem method_run (e : GoEnter p H depth (8 + L.args) base code I start s)
