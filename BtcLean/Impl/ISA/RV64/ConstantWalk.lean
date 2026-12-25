@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.BlockTactic
 import BtcLean.Impl.ISA.RV64.Block
+import BtcLean.Impl.ISA.Region
 
 /-!
   # RV64 code that only compares constants
@@ -12,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.Block
   does not support, or that reads an unknown register.
 
   Checked claims:
+  * One pass over the bytes of an image checks a list of instructions.
   * Every walk of the evaluator is a checked run of the machine.
   * The run changes no memory and only the registers that the evaluator lists.
 -/
@@ -21,12 +23,43 @@ namespace BtcLean.Impl.ISA.RV64
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 
-/-- Instructions with their offsets and widths. -/
-abbrev Program := List (Nat × Instruction × Nat)
+/-- Instructions with their offsets and widths, as a search tree. The kernel
+finds the instruction at an offset in a few steps. -/
+inductive Program where
+  | none
+  | node (left : Program) (off : Nat) (step : Instruction × Nat) (right : Program)
+  deriving Lean.ToExpr
+
+/-- The instruction at an offset. -/
+def Program.find (off : Nat) : Program → Option (Instruction × Nat)
+  | .none => .none
+  | .node left here step right =>
+    bif Nat.beq off here then some step
+    else bif Nat.ble off here then left.find off else right.find off
+
+/-- The instructions in their order, before those of another list. -/
+def Program.entries : Program → List (Nat × Instruction × Nat) → List (Nat × Instruction × Nat)
+  | .none, more => more
+  | .node left off step right, more => left.entries ((off, step) :: right.entries more)
 
 /-- The listed instructions are those of the code. -/
 def Program.Valid (code : Array (BitVec 8)) (prog : Program) : Prop :=
-  ∀ off op n, prog.lookup off = some (op, n) → decodeAt code off = some (op, n)
+  ∀ off op n, prog.find off = some (op, n) →
+    off + 4 ≤ code.size ∧ decodeAt (region code off 4) 0 = some (op, n)
+
+/-- Compare a sorted list of instructions with the bytes from an offset on. The
+last three bytes hold no listed instruction. -/
+def matches? : List (BitVec 8) → Nat → List (Nat × Instruction × Nat) → Bool
+  | b :: c :: d :: e :: rest, off, (o, op, n) :: prog =>
+    if o = off then
+      decide (decodeAt #[b, c, d, e] 0 = some (op, n)) &&
+        matches? (c :: d :: e :: rest) (off + 1) prog
+    else matches? (c :: d :: e :: rest) (off + 1) ((o, op, n) :: prog)
+  | _, _, prog => prog.isEmpty
+
+/-- Compare the instructions with the bytes of an image. -/
+def Program.check (code : Array (BitVec 8)) (prog : Program) : Bool :=
+  matches? code.toList 0 (prog.entries [])
 
 /-- What the evaluator knows about the registers. The first entry for a
 register counts. -/
@@ -71,7 +104,7 @@ def follow (known : Known) (off : Nat) : Instruction × Nat → Option (Nat × K
 def walk (prog : Program) : Nat → Nat → Known → Nat × Known
   | 0, off, known => (off, known)
   | fuel + 1, off, known =>
-    match prog.lookup off with
+    match prog.find off with
     | none => (off, known)
     | some step =>
       match follow known off step with
@@ -85,6 +118,67 @@ def Agree (known : Known) (r t : Nat → Word) : Prop :=
 variable {code : Array (BitVec 8)} {prog : Program} {base : Word} {m : Memory} {p : Permissions}
   {known : Known} {r t : Nat → Word} {off n next d : Nat} {op : Instruction} {more : Known}
   {v : Word}
+
+private theorem matches_entry : ∀ (bytes : List (BitVec 8)) (off : Nat)
+    (list : List (Nat × Instruction × Nat)),
+    code.toList.drop off = bytes → matches? bytes off list = true → ∀ e ∈ list,
+      e.1 + 4 ≤ code.size ∧ decodeAt (region code e.1 4) 0 = some e.2 := by
+  intro bytes off list
+  fun_induction matches? bytes off list with
+  | case1 b c d e rest off op n prog ih =>
+    intro eq ok x mem
+    obtain ⟨here, more⟩ := (Bool.and_eq_true _ _).mp ok
+    have next : code.toList.drop (off + 1) = c :: d :: e :: rest := by
+      rw [← List.drop_drop, eq]
+      rfl
+    rcases List.mem_cons.mp mem with rfl | mem
+    · have size := congrArg List.length eq
+      simp only [List.length_drop, Array.length_toList, List.length_cons] at size
+      refine ⟨by dsimp only; omega, ?_⟩
+      rw [region, eq]
+      exact of_decide_eq_true here
+    · exact ih next more x mem
+  | case2 b c d e rest off o op n prog other ih =>
+    intro eq ok x mem
+    refine ih ?_ ok x mem
+    rw [← List.drop_drop, eq]
+    rfl
+  | case3 bytes off prog no =>
+    intro _ ok x mem
+    rw [List.isEmpty_iff.mp ok] at mem
+    cases mem
+
+private theorem entries_more {e : Nat × Instruction × Nat} :
+    ∀ (prog : Program) (more : List (Nat × Instruction × Nat)), e ∈ more → e ∈ prog.entries more
+  | .none, _, mem => mem
+  | .node left _ _ right, more, mem =>
+    entries_more left _ (.tail _ (entries_more right more mem))
+
+private theorem find_entries {step : Instruction × Nat} : ∀ (prog : Program)
+    (more : List (Nat × Instruction × Nat)), prog.find off = some step →
+      (off, step) ∈ prog.entries more
+  | .none, _, look => by cases look
+  | .node left here got right, more, look => by
+    rw [Program.find] at look
+    cases same : Nat.beq off here with
+    | true =>
+      rw [same] at look
+      obtain rfl := Nat.eq_of_beq_eq_true same
+      obtain rfl := Option.some.inj look
+      exact entries_more left _ (.head _)
+    | false =>
+      rw [same] at look
+      cases low : Nat.ble off here with
+      | true =>
+        rw [low] at look
+        exact find_entries left _ look
+      | false =>
+        rw [low] at look
+        exact entries_more left _ (.tail _ (find_entries right more look))
+
+/-- The check of the instructions against an image is sound. -/
+theorem Program.check_valid (ok : prog.check code = true) : prog.Valid code := fun off op n look =>
+  matches_entry _ 0 _ (by rw [List.drop_zero]) ok (off, op, n) (find_entries prog [] look)
 
 private theorem agree_get (h : Agree known r t) {k : Nat} (get : known.get k = some v) :
     reg t k = v := by
@@ -202,11 +296,22 @@ theorem walk_run (valid : prog.Valid code) (mapped : Mapped base code m)
         rw [BitVec.toNat_add, BitVec.toNat_ofNat]
         have := ex.1
         omega
-      have first := checked_of_decodeAt (r := t) mapped ex.2 align (valid _ _ _ look) allowed
-      rw [eq] at first
+      obtain ⟨fits, dec⟩ := valid _ _ _ look
+      have first := checked_of_decodeAt (r := t) (region_mapped mapped off 4)
+        (region_span ex.2 fits) (by rwa [BitVec.add_zero]) dec allowed
+      rw [BitVec.add_zero, eq] at first
       obtain ⟨s, path, done⟩ := ih even' h'
       exact ⟨s, path.head first, done⟩
     · exact ⟨_, .refl, rfl, rfl, h⟩
+
+/-- A balanced search tree for a sorted list of instructions. -/
+def Program.ofList : Nat → List (Nat × Instruction × Nat) → Program
+  | 0, _ => .none
+  | fuel + 1, list =>
+    match list.drop (list.length / 2) with
+    | [] => .none
+    | (off, step) :: right =>
+      .node (ofList fuel (list.take (list.length / 2))) off step (ofList fuel right)
 
 open Lean Elab Term Meta in
 /-- Decode the comparisons, constants and jumps in a range of an image. The
@@ -226,6 +331,6 @@ elab "isa_program " image:ident start:num stop:num : term => do
         prog := (off, op, n) :: prog
       | _ => pure ()
       off := off + n
-  return toExpr prog.reverse
+  return toExpr (Program.ofList prog.length prog.reverse)
 
 end BtcLean.Impl.ISA.RV64

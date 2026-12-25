@@ -25,17 +25,19 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The facts between two steps of an opcode function. Its frame has `size`
 bytes at `f`, and callees may use `d` bytes below. It may write `args` bytes of
-its argument slots. The frame holds the words of the list `l`. Since the entry
-with the memory `first`, at most `cost` was taken from the heap. -/
-structure Body (G : Ground) (f : Word) (d size args : Nat) (first : Memory) (cost : Nat)
-    (l : List (Nat × Word)) (m : Memory) : Prop where
+its argument slots and the ranges `rs` of the main stack. The frame holds the
+words of the list `l`. Since the entry with the memory `first`, at most `cost`
+was taken from the heap. -/
+structure Body (G : Ground) (f : Word) (d size args : Nat) (rs : List (Word × Nat))
+    (first : Memory) (cost : Nat) (l : List (Nat × Word)) (m : Memory) : Prop where
   /-- The stack area, the inputs and the main stack. -/
   stage : Stage G ⟨f, d, size + 48⟩ m
   /-- The known words of the frame. -/
   words : FrameWords m f l
   /-- The change since the entry. -/
-  spent : GoSpent G.H (f + word size) (spots G.vm G.main (f + word (size + 8)) args) cost
-    first m
+  spent : GoSpent G.H (f + word size) ((f + word (size + 8), args) :: rs) cost first m
+  /-- The other changes belong to the main stack. -/
+  only : ∀ r ∈ rs, r ∈ home G
 
 /-- The words of the list lie in the frame or in the argument slots above it,
 and outside the `n` bytes at offset `o`. -/
@@ -72,8 +74,14 @@ theorem rise (fr : GoFrame p H ⟨f, d, size + 48⟩ g I start m) (deep : k ≤ 
 
 namespace Body
 
+/-- The base of the frame as a part of the stack area. -/
+theorem low (b : Body G f d size args rs first cost l m) :
+    Span G.p.readable f (size + 48) ∧ Span G.p.writable f (size + 48) ∧ f.toNat % 8 = 0 :=
+  ⟨b.stage.frame.held.base b.stage.frame.held.read,
+    b.stage.frame.held.base b.stage.frame.held.write, b.stage.frame.aligned⟩
+
 /-- Stores to the frame and to the argument slots stay in the stack area. -/
-theorem puts_inside (b : Body G f d size args first cost l m) (few : args ≤ 40)
+theorem puts_inside (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
     (cover : covers [(0, size), (size + 8, args)] st = true) :
     GoSpent G.H f [(f + word 0, size), (f + word (size + 8), args)] 0 m (Segwit.puts m f st) ∧
       GoSpent G.H f [(f + word 0, size + 48)] 0 m (Segwit.puts m f st) := by
@@ -103,86 +111,92 @@ theorem puts_inside (b : Body G f d size args first cost l m) (few : args ≤ 40
 
 /-- Stores to the frame and to the argument slots change only the known
 words. -/
-theorem puts (b : Body G f d size args first cost l m) (few : args ≤ 40)
+theorem puts (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
     (cover : covers [(0, size), (size + 8, args)] st = true)
     (next : q.map (fun r => look r.1 st (l.lookup r.1)) = q.map (fun r => some r.2)) :
-    Body G f d size args first cost q (Segwit.puts m f st) := by
+    Body G f d size args rs first cost q (Segwit.puts m f st) := by
   have fr := b.stage.frame
   obtain ⟨s, wide⟩ := b.puts_inside few cover
-  have up := rise (qs := spots G.vm G.main (f + word (size + 8)) args) fr (k := 0) (Nat.zero_le _)
+  have up := rise (qs := (f + word (size + 8), args) :: rs) fr (k := 0) (Nat.zero_le _)
     (by simpa [word] using s) fun r one => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl
       · exact .inl ⟨0, size, by simp [word], by omega⟩
       exact .inr (.head _)
   exact ⟨b.stage.next (wide.wider (qs := spots G.vm G.main (f + word 0) (size + 48))
-    (by simp [spots]) le_rfl) (by dsimp only; omega), b.words.puts next, b.spent.trans up⟩
+    (by simp [spots]) le_rfl) (by dsimp only; omega), b.words.puts next, b.spent.trans up, b.only⟩
 
 /-- The same stores leave the main stack alone. -/
-theorem puts_items (b : Body G f d size args first cost l m) (few : args ≤ 40)
+theorem puts_items (b : Body G f d size args rs first cost l m) (few : args ≤ 40)
     (cover : covers [(0, size), (size + 8, args)] st = true) (items : Items G its m) :
     Items G its (Segwit.puts m f st) :=
   b.stage.same items (b.puts_inside few cover).2 (by dsimp only; omega)
 
 /-- A frame without known words, just before its prologue. -/
 theorem fresh (e : Stage G ⟨f + word size, D, 48⟩ first) (deep : size + d ≤ D)
-    (even : size % 8 = 0) : Body G f d size args first 0 [] first := by
+    (even : size % 8 = 0) (only : ∀ r ∈ rs, r ∈ home G) :
+    Body G f d size args rs first 0 [] first := by
   have c := e.callee (k := size) (d := d) (top := size + 48) deep (by dsimp only; omega) even
   rw [show StackArea.callee ⟨f + word size, D, 48⟩ size d (size + 48) = ⟨f, d, size + 48⟩ from
     congrArg (fun b => (⟨b, d, size + 48⟩ : StackArea)) (BitVec.add_sub_cancel _ _)] at c
-  exact ⟨c, List.forall_mem_nil _, .refl⟩
+  exact ⟨c, List.forall_mem_nil _, .refl, only⟩
 
 /-- The prologue opens the frame. -/
 theorem enter (e : Stage G ⟨f + word size, D, 48⟩ first) (few : args ≤ 40)
-    (deep : size + d ≤ D) (even : size % 8 = 0)
+    (deep : size + d ≤ D) (even : size % 8 = 0) (only : ∀ r ∈ rs, r ∈ home G)
     (cover : covers [(0, size), (size + 8, args)] st = true)
     (next : q.map (fun r => look r.1 st none) = q.map (fun r => some r.2)) :
-    Body G f d size args first 0 q (Segwit.puts first f st) :=
-  puts (l := []) (fresh e deep even) few cover next
+    Body G f d size args rs first 0 q (Segwit.puts first f st) :=
+  puts (l := []) (fresh e deep even only) few cover next
 
 /-- The prologue leaves the main stack alone. -/
 theorem enter_items (e : Stage G ⟨f + word size, D, 48⟩ first) (few : args ≤ 40)
     (deep : size ≤ D) (even : size % 8 = 0)
     (cover : covers [(0, size), (size + 8, args)] st = true) (items : Items G its first) :
     Items G its (Segwit.puts first f st) :=
-  puts_items (d := 0) (fresh e (by omega) even) few cover items
+  puts_items (d := 0) (rs := []) (fresh e (by omega) even (List.forall_mem_nil _)) few cover
+    items
 
 /-- A call of a routine on the main stack. Its argument slots are the `n` bytes
 at offset `o` of the frame. -/
-theorem call (b : Body G f d size args first cost l m) (deep : k ≤ d)
-    (s : GoSpent G.H (f - word k) (spots G.vm G.main (f + word o) n) more m heap)
+theorem call (b : Body G f d size args rs first cost l m) (deep : k ≤ d)
+    (s : GoSpent G.H (f - word k) ((f + word o, n) :: rs) more m heap)
     (avoid : Avoids l o n (size + 48) = true) (fits : o + n ≤ size) (small : size ≤ 4096) :
-    Body G f d size args first (cost + more) l heap := by
+    Body G f d size args rs first (cost + more) l heap := by
   have fr := b.stage.frame
-  have up := rise (qs := spots G.vm G.main (f + word (size + 8)) args) fr deep s fun r one => by
-    simp only [spots, List.mem_cons, List.not_mem_nil, or_false] at one ⊢
-    rcases one with rfl | other
+  have up := rise (qs := (f + word (size + 8), args) :: rs) fr deep s fun r one => by
+    rcases List.mem_cons.mp one with rfl | other
     · exact .inl ⟨o, n, rfl, fits⟩
-    exact .inr (.inr other)
-  have own : GoSpent G.H f (spots G.vm G.main (f + word o) n) more m heap := by
+    exact .inr (.tail _ other)
+  have own : GoSpent G.H f ((f + word o, n) :: rs) more m heap := by
     refine ⟨s.grown, fun x safe off => s.kept x ?_ off⟩
     exact fr.held.safe safe deep
   simp only [Avoids, List.all_eq_true, Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at avoid
-  refine ⟨b.stage.next own (by dsimp only; omega), b.words.spent own (fun r mem =>
-    fr.slot (avoid r mem).2) fun r mem s one => ?_, b.spent.trans up⟩
+  have wide : GoSpent G.H f (spots G.vm G.main (f + word o) n) more m heap :=
+    own.wider (fun r one => (List.mem_cons.mp one).elim (fun h => h ▸ .head _) fun h =>
+      .tail _ (b.only r h)) le_rfl
+  refine ⟨b.stage.next wide (by dsimp only; omega), b.words.spent own (fun r mem =>
+    fr.slot (avoid r mem).2) fun r mem s one => ?_, b.spent.trans up, b.only⟩
   obtain ⟨gap, inner⟩ := avoid r mem
-  simp only [spots, List.mem_cons, List.not_mem_nil, or_false] at one
-  rcases one with rfl | rfl | rfl
+  rcases List.mem_cons.mp one with rfl | one
   · exact gap_disjoint (by omega) (by omega) (by omega)
+  have mine := b.only s one
+  simp only [home, List.mem_cons, List.not_mem_nil, or_false] at mine
+  rcases mine with rfl | rfl
   · exact (b.stage.depth.frame fr (off := r.1) (l := 8) inner).flip
   exact (b.stage.rows.frame fr (off := r.1) (l := 8) inner).flip
 
 /-- A call at the stack pointer of the frame, or a stretch without a call. -/
-theorem step (b : Body G f d size args first cost l m)
-    (s : GoSpent G.H f (spots G.vm G.main (f + word o) n) more m heap)
+theorem step (b : Body G f d size args rs first cost l m)
+    (s : GoSpent G.H f ((f + word o, n) :: rs) more m heap)
     (avoid : Avoids l o n (size + 48) = true) (fits : o + n ≤ size) (small : size ≤ 4096) :
-    Body G f d size args first (cost + more) l heap :=
+    Body G f d size args rs first (cost + more) l heap :=
   b.call (k := 0) (Nat.zero_le _) (by rwa [show f - word 0 = f from BitVec.sub_zero _]) avoid
     fits small
 
 /-- A bound on the cost can grow. -/
-theorem raise (b : Body G f d size args first cost l m) (le : cost ≤ more) :
-    Body G f d size args first more l m :=
+theorem raise (b : Body G f d size args rs first cost l m) (le : cost ≤ more) :
+    Body G f d size args rs first more l m :=
   { b with spent := b.spent.wider (fun _ h => h) le }
 
 end Body
