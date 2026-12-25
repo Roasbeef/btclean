@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.FrameBeside
 import BtcLean.Impl.ISA.RV64.TaprootAnnexOption
 import BtcLean.Impl.ISA.RV64.TaprootEntry
 import BtcLean.Impl.ISA.TaprootVerifier
@@ -183,29 +184,6 @@ theorem methodAsk (h : InMethod p H sp g depth I start start (method + 54) (kept
   rv_window text ex
   exact ⟨_, .refl, ⟨by dsimp only; decide, h.stack, h.thread, seat⟩, by change _ + _ = _; decide,
     by change _ + _ = _; decide⟩
-
-/-- A store to the frame that also keeps the fields of an object. -/
-private theorem putBeside {pc w : Word} {r : Nat → Word} {m heap : Memory} {fs : Fields}
-    {n : Nat} {post : State → Prop}
-    (h : GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea l cost m)
-    (own : GoOwned p H ⟨sp, depth, 264⟩ I o n heap) (live : H.Grown 0 heap m)
-    (fields : Holds m o fs) (within : ∀ f ∈ fs, f.1 + f.2.1 ≤ n)
-    (code : Linked p I start (method, btcdRV64TaprootSigVerifierVerify)) (off : Nat)
-    (avoid : Avoid l [(off, 8)] 264) (fits : Within [(off, 8)] methodArea)
-    (slot : Slot 264 (word off) 8)
-    (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start start methodArea
-      ((off, 8, w) :: l) cost q → H.Grown 0 heap q → Holds q o fs →
-      Text.Mapped method btcdRV64TaprootSigVerifierVerify q → CheckedArrives p ⟨pc, r, q⟩ post)
-    (inner : off + 8 ≤ 264 := by decide) :
-    DataAccess p.writable (sp + word off) 8 ∧
-      CheckedArrives p ⟨pc, r, storeLE 8 m (sp + word off) w⟩ post := by
-  have next := h.save (w := w) off 8 avoid fits inner (Scan.read_eight _ _ _)
-  have step := h.stored (w := w) off 8 inner
-  refine ⟨h.frame.grant slot, run _ next (live.trans step.grown) (fun f mem => ?_)
-    (code.now next.frame)⟩
-  exact (step.read (((own.after live).safe).field f.1 f.2.1 (within f mem))
-    (((own.after live).parts (rs := [(off, 8)]) h.frame (by simpa using inner)).field f.1 f.2.1
-      (within f mem))).trans (fields f mem)
 
 /-- The fields of the closure that holds an annex. -/
 abbrev closure (ptr len cap : Word) : Fields :=

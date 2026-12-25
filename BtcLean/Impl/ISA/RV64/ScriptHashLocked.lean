@@ -25,7 +25,7 @@ structure Locked (p : Permissions) (H : GoHeap) (I : Word → Prop) (m heap : Me
   /-- The premises of the loop, with the saved headers as a fixed input. -/
   world : World p H (fun x => I x ∨ Inner q (24 * d) x) heap old g vm pair main depth
   /-- The loop calls Step. -/
-  ready : PushReady (fun x => (I x ∨ Inner q (24 * d) x) ∨ H.records x) heap old vm main ra g data 1
+  ready : PushReady (Wide H (fun x => I x ∨ Inner q (24 * d) x) old) heap old vm main ra g data 1
     bytes 0 cap.toNat d 0 0 u
   /-- The cost of the array. -/
   grown : H.Grown (H.charge (24 * d)) m heap

@@ -129,6 +129,14 @@ theorem script_rebase (h : ParseInput p live m old g data cap bytes)
     backing := h.backing.mono fun _ => .inl
     contents := fun i hi => (kept.byte h.backing h.outside.1 hi).trans (h.contents i hi) }
 
+/-- A script stays the same script while the inputs do. -/
+theorem _root_.BtcLean.Impl.ISA.RV64.NewEngine.ParseInput.rebase
+    (h : ParseInput p live m old g data cap bytes) (same : ∀ x, live x → heap x = m x)
+    (wide : ∀ x, live x → J x) : ParseInput p J heap old g data cap bytes :=
+  { h with
+    backing := h.backing.mono wide
+    contents := fun i hi => (same _ (h.backing.2 i hi)).trans (h.contents i hi) }
+
 /-- The loop state does not depend on the first memory. -/
 theorem PushReady.rebase {pos k d ordinal count : Nat} {t : State}
     (h : PushReady live m old vm main ra g data index bytes pos k d ordinal count t) :

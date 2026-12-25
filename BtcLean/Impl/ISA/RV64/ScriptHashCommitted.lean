@@ -26,7 +26,7 @@ structure Committed (p : Permissions) (H : GoHeap) (I : Word → Prop) (m before
   /-- The script. -/
   script : ParseInput p (fun x => I x ∨ Inner left 20 x) heap old g data cap bytes
   /-- The loop has called Step. -/
-  ready : PushReady (fun x => (I x ∨ Inner left 20 x) ∨ H.records x) heap old vm main ra g data
+  ready : PushReady (Wide H (fun x => I x ∨ Inner left 20 x) old) heap old vm main ra g data
     index bytes pos cap.toNat (d + 2) ordinal count t
   /-- The inputs are unchanged. -/
   frame : GoFrame p H ⟨base old, depth, 392⟩ g I m heap

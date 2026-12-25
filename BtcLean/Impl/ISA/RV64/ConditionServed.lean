@@ -34,7 +34,7 @@ private theorem popped_count {w link : Word} :
   exact Scan.read_eight ..
 
 /-- The return of CheckErrorCondition for a true item. -/
-structure Popped (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
+structure BoolPopped (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : Word → Prop)
     (vm link : Word) (d : Nat) (m : Memory) (t : State) : Prop where
   /-- The caller continues. -/
   pc : t.pc = link
@@ -75,7 +75,8 @@ theorem conditionRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m
     (result : Span I buf item.length ∧ Span p.readable buf item.length)
     (view : ∀ j (hj : j < item.length), m (buf + word j) = item[j].toBitVec)
     (yes : Script.castToBool item = true) (limit : item.length < 2 ^ 63) :
-    CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩ (Popped p H a g I vm link d m) := by
+    CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩
+      (BoolPopped p H a g I vm link d m) := by
   have low := f.held.deep
   have base (k : Nat) (le : k ≤ a.depth) : (a.sp - word k).toNat = a.sp.toNat - k :=
     StackArea.below_nat (by omega)

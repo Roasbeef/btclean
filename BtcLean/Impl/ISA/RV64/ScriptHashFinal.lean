@@ -98,14 +98,15 @@ theorem lastPop (w : World p H I m old g vm pair main depth) (tools : Tools p I 
     finishedThird_framed _ _ _ _ (by simpa using gap.flip.field off.toNat n fits)
   -- Step returns done to the loop.
   refine follow (thirdStep tools.step.2.2 tools.step.1 (outside tools.step.2.1) frameRead f.aligned
-    w.engine.read w.engine.write align gap top h.calls.2.2.1 h.index h.size h.legacy
-    (by simpa using h.calls.1)) ?_
+    w.engine.read w.engine.write align gap top h.calls.2.2.1 h.index h.size
+    h.closing (by simpa using h.calls.1)) ?_
   rintro ⟨pc, a, out⟩ ⟨at_, stack, g1, same, done, nil, -⟩
   dsimp only at at_ stack g1 same done nil
   subst pc out
   -- The loop calls the check.
   have loop := w.env.images.loop
-  refine follow (lastCheck ((finishedThird_framed m vm).mapped (outside loop.2.2.1) loop.1)
+  refine follow (lastCheck ((finishedThird_framed m vm).mapped
+    (outside (Around.span loop.2.2.1 loop.2.2.2)) loop.1)
     loop.2.1 frameRead f.aligned stack ((keep 288 8 (by decide)).trans h.calls.2.2.2.2) done nil) ?_
   rintro ⟨pc, b, out⟩ ⟨at_, link, stack, g2, receiver, last, same⟩
   dsimp only at at_ link stack g2 receiver last same
@@ -136,7 +137,9 @@ theorem lastPop (w : World p H I m old g vm pair main depth) (tools : Tools p I 
     (away tools.check.2.1) frameWrite f.aligned stack (by rw [thread2]; exact guard)
     (by rw [thread2]; exact room1) w.engine.read align gap receiver last link three
     ((field _ _ (by decide) (by decide) (by decide) (by decide)).trans h.size)
-    ((field _ _ (by decide) (by decide) (by decide) (by decide)).trans h.legacy)
+    (h.closing.kept (field _ _ (by decide) (by decide) (by decide) (by decide))
+      (field _ _ (by decide) (by decide) (by decide) (by decide))
+      (field _ _ (by decide) (by decide) (by decide) (by decide)))
     ((field _ _ (by decide) (by decide) (by decide) (by decide)).trans h.tap)
     (by rw [field _ _ (by decide) (by decide) (by decide) (by decide)]; exact h.clean)
     (by simpa [BitVec.add_assoc] using header.2.1)) ?_

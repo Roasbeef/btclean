@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Slices
+import BtcLean.Impl.ISA.DeleteProgress
 import BtcLean.Impl.ISA.X86.CheckSigDeleteMatch
 import BtcLean.Script.Interpreter.FindAndDelete
 
@@ -28,20 +28,6 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
 
 /-- The slots that change while copies are skipped. -/
 def skipSpots : List (Word × Nat) := [(0, 8), (72, 8)]
-
-/-- The compiled comparison decides the prefix test. -/
-private theorem prefix_test (pats : ShaReply.argument m pdata (word pat.length) = pat)
-    (codes : ShaReply.argument m ptr (word code.length) = code)
-    (fit : q + pat.length ≤ code.length) :
-    pat.isPrefixOf (code.drop q) = true ↔
-      ∀ i < pat.length, m (pdata + word i) = m (ptr + word q + word i) := by
-  rw [List.isPrefixOf_iff_prefix, List.prefix_iff_getElem?]
-  have each (i : Nat) (lt : i < pat.length) :
-      (code.drop q)[i]? = some pat[i] ↔ m (pdata + word i) = m (ptr + word q + word i) := by
-    rw [slice_byte pats lt, BitVec.add_assoc, Counts.add, slice_byte codes (by omega),
-      List.getElem?_drop, List.getElem?_eq_getElem (by omega), Option.some.injEq, eq_comm]
-    exact ⟨congrArg _, UInt8.toBitVec_inj.mp⟩
-  exact ⟨fun all i lt => (each i lt).mp (all i lt), fun all i lt => (each i lt).mpr (all i lt)⟩
 
 /-- All copies at the iterator are skipped. -/
 theorem deleteSkip (linked : Linked p m) (room : StackRoom p 4112 192 0 sp)

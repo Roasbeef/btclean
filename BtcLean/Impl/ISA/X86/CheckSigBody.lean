@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ScriptStays
 import BtcLean.Impl.ISA.Spend.CheckSigRule
 import BtcLean.Impl.ISA.X86.CheckSigBodyCalls
 import BtcLean.Impl.ISA.X86.CheckSigDelete
@@ -73,25 +74,6 @@ theorem HelperMemory.beside (h : HelperMemory H S base mine k g sp fs checker da
     rw [← at_] at this
     exact this.symm
   · exact ((h.work.away b (List.mem_append_left _ mem)).mono_right (frame.slot o n fit)).symm
-
-/-- A script object on the stack survives calls that miss it and its block. -/
-theorem script_keeps {obj : Word} {bytes : List UInt8} (work : HeapWork H S base m mine k)
-    (h : HeapScript m obj data cap bytes) (object : Part (obj, 32) S)
-    (own : ∀ b ∈ scriptBlocks data cap, b ∈ mine) (keep : H.Keeps rs m heap)
-    (gap : ∀ r ∈ rs, Apart r (obj, 32)) (gap2 : ∀ r ∈ rs, ∀ b ∈ scriptBlocks data cap, Apart r b) :
-    HeapScript heap obj data cap bytes := by
-  have data_ : H.Owned m data bytes.length ∧ Clear rs data bytes.length := by
-    rcases h.form with ⟨short, rfl, -, -⟩ | ⟨some, block⟩
-    · have part : Part (data, bytes.length) (data, 32) := .head (by omega)
-      exact ⟨work.owned (r := (data, bytes.length)) ⟨S, by simp, part.trans object⟩,
-        Clear.apart (r := (data, bytes.length)) fun r mem => (gap r mem).mono_right part⟩
-    · have part : Part (data, bytes.length) (data, cap) := .head block.fits
-      have mem2 : (data, cap) ∈ scriptBlocks data cap := by simp [scriptBlocks_some some]
-      exact ⟨work.owned (r := (data, bytes.length)) ⟨(data, cap), by simp [own _ mem2], part⟩,
-        Clear.apart (r := (data, bytes.length)) fun r mem =>
-          (gap2 r mem _ mem2).mono_right part⟩
-  exact h.keeps keep (work.owned (r := (obj, 32)) ⟨S, by simp, object⟩) data_.1
-    (Clear.apart (r := (obj, 32)) gap) data_.2
 
 /-- The record survives any step that keeps to such ranges. -/
 theorem HelperMemory.after {more : List (Word × Nat)} {j : Nat}
@@ -195,15 +177,6 @@ private theorem dropPush {d : Word} {c : Nat} {pat : List UInt8} (ses : Session 
   refine .code path2 (count ⟨pc, (same 4 (by simp)).trans top2, fun j mem =>
     ((same j (List.mem_cons_of_mem _ mem)).trans (kept2 j mem)).trans (kept j mem), tls,
       path2.direction.trans df2⟩ (mem ▸ h2))
-
-/-- A callee's frame lies below the slots of its caller. -/
-theorem apart_under {a b o : Word} {n k : Nat} (at_ : a + BitVec.ofNat 64 k = b)
-    (le : k < 2 ^ 63) (fit : o.toNat + n ≤ 2 ^ 63) : Apart (a, k) (b + o, n) := by
-  have := Apart.behind (a := a) (n := n) (k := k) (BitVec.ofNat 64 k + o)
-    (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-    (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-  rw [← BitVec.add_assoc, at_] at this
-  exact this.symm
 
 /-- The frame of a callee may change. -/
 theorem HelperMemory.below

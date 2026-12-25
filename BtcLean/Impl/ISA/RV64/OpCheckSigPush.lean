@@ -188,7 +188,7 @@ theorem Verdict.push (verdict : Verdict p H S V E a c flags script sig key bit s
   cases bit with
   | false =>
     refine .block (from_pc pc (testFalse (r := s.regs) image ex read lined.2.2 engine result
-      env.legacy.2)) fun t ⟨tpc, tsp, tg, tvm, tlen, tmem⟩ => ?_
+      env.route.2)) fun t ⟨tpc, tsp, tg, tvm, tlen, tmem⟩ => ?_
     refine .block (from_pc tpc (sigFalseWith (r := t.regs) (tmem ▸ image) ex read lined.2.2 tvm
       tlen (by
         have eq := env.flags.2

@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.X86.Access
 
   Checked claims:
   * The linked number parser contains both forms.
-  * Only 64-bit register forms decode among the nearby variants.
+  * Only register forms decode among the nearby variants.
   * The mask is all ones exactly if the comparison borrowed.
 -/
 
@@ -26,14 +26,16 @@ theorem sbb_decode :
     decodeAt btcdAMD64MakeScriptNum 355 = some (.sbb 6 6, 3) ∧
     decodeAt btcdAMD64MakeScriptNum 361 = some (.notReg 0, 3) := by decide +kernel
 
-/-- Memory operands, 32-bit forms and truncated bytes fail closed. -/
+/-- Memory operands and truncated bytes fail closed. The 32-bit forms decode to
+their own instructions. -/
 theorem sbb_forms :
     decodeExact [0x48, 0x19, 0xff] = some (.sbb 7 7) ∧
     decodeExact [0x4d, 0x19, 0xc1] = some (.sbb 9 8) ∧
-    decodeExact [0x19, 0xff] = none ∧
+    decodeExact [0x19, 0xff] = some (.sbb32 7 7) ∧
     decodeExact [0x48, 0x19, 0x3f] = none ∧
     decodeExact [0x48, 0x19] = none ∧
     decodeExact [0x48, 0xf7, 0xd0] = some (.notReg 0) ∧
+    decodeExact [0xf7, 0xd6] = some (.not32 6) ∧
     decodeExact [0xf7, 0xd0] = none ∧
     decodeExact [0x48, 0xf7, 0x10] = none := by decide +kernel
 

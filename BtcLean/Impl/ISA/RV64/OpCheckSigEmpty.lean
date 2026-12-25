@@ -42,9 +42,9 @@ theorem Entry.empty (entry : Entry a.sp c 0 s)
     simpa [word] using held.high (off := 0) (n := 1056) held.read (by omega)
   have choose := selectEmptySignature (r := s.regs) (vm := c.vm) (bits := flagWord flags)
     (paused.env.code _ opcode).2 ex entry.engine (paused.env.engine.mono fun _ h => h.read)
-    lined.2.2 paused.env.legacy.1
+    lined.2.2 paused.env.route.1
     (by rw [show c.vm + 0 = c.vm from BitVec.add_zero _]; exact paused.env.flags.2)
-    (flagWord_separator flags) paused.env.legacy.2 entry.slice.2.1
+    (flagWord_separator flags) paused.env.route.2 entry.slice.2.1
   rw [← entry.pc] at choose
   refine Served.block choose fun t ⟨tpc, tsp, tg, tvm, tmem⟩ => ?_
   have tpaused : Paused p H S V E a c flags script [] key spent m t.mem := tmem ▸ paused

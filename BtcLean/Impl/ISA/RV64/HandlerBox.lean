@@ -78,6 +78,7 @@ theorem _root_.BtcLean.Impl.ISA.Handler.Body.box (b : Body G f d size args rs fi
       dsimp only
       rw [value2]
       exact ⟨access.1, fr.held.high fr.held.read inside⟩ }
+    (by have := fr.held.deep; dsimp only at this ⊢; rw [sp2]; omega)
     (by have := b.spent.grown.room; dsimp only; omega) fun ⟨_, r3, m3⟩ pc3 reply => ?_
   have spent : GoSpent G.H f [(f + word 8, 16)] (G.H.charge 24) m2 m3 := by
     refine ⟨reply.grown, fun x safe off => reply.kept x (by dsimp only; rwa [sp2]) ?_⟩

@@ -1,12 +1,11 @@
-import BtcLean.Impl.ISA.X86.InterpreterEnter
-import BtcLean.Impl.ISA.X86.InterpreterExit
+import BtcLean.Impl.ISA.X86.InterpreterEmpty
 
 /-!
   # Core x86-64 EvalScript agrees with the reference
 
   The proof runs the function from its first instruction to its return. The
-  script may be any nonempty simple script: pushes, OP_DUP, OP_HASH160,
-  OP_EQUAL, OP_EQUALVERIFY and OP_CHECKSIG in any order.
+  script may be any simple script: pushes, OP_DUP, OP_HASH160, OP_EQUAL,
+  OP_EQUALVERIFY and OP_CHECKSIG in any order. It may be empty.
 
   Checked claims:
   * The return value, the status and the final stack are those of the
@@ -70,10 +69,21 @@ theorem evalScript (services : Services p H lib S base encode pair)
       List.not_mem_nil, false_imp_iff, implies_true, and_true]
     exact ⟨fixed.errInside, entry.execInside,
       (E.slot 0#64 1856 (by decide)).trans fixed.frame.inside⟩
-  obtain ⟨t, path, site, keep, cells⟩ := entry.reaches fixed fun g mem => by
+  have statics : ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
+      UserSpan p.readable (evalEntry + g) 1 ∧
+      ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1) := fun g mem => by
     obtain ⟨set_, read, own, away⟩ := services.statics g mem
     exact ⟨(entry.work.read own away.reads).trans set_, read, fun r mem =>
       away.mono (inside r mem)⟩
+  by_cases empty : E.code = []
+  · have accepts : Script.eval flags version (ctx.signatureChecker none none) weight E.code
+        (stackItems rows) = .ok (stackItems rows) := by
+      rw [empty, Script.Interpreter.eval_nil]
+    refine evalEmpty fixed entry empty statics fun v done => next v out cap rows ?_
+    rw [accepts]
+    exact ⟨done.site, done.value, done.status, done.items, done.stack, done.short,
+      done.work.fewer, done.trail⟩
+  obtain ⟨t, path, site, keep, cells⟩ := entry.reaches fixed empty statics
   have h := entry.stage fixed keep cells
   have pre : version.isPreTapscript = true := by
     rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
@@ -86,6 +96,6 @@ theorem evalScript (services : Services p H lib S base encode pair)
   rw [whole] at next
   refine .code path ((loopRuns services rfl simple E 0 0 0 (stackItems rows) fixed spend rfl rfl
     (Nat.zero_le _) (entry.cursor.trans (by simp [word])) (by rw [stackItems_length]; exact few)
-    (by decide) (returns fixed next)).1 entry.nonempty t 0 0 [] out cap rows site rfl h)
+    (by decide) (returns fixed next)).1 empty t 0 0 [] out cap rows site rfl h)
 
 end BtcLean.Impl.ISA.X86.Interpreter

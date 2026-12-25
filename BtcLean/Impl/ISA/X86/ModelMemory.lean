@@ -1,0 +1,230 @@
+import BtcLean.Impl.ISA.GoBumpAlloc
+import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.X86.ModelImages
+import BtcLean.Impl.ISA.X86.OpCheckSigPlace
+import BtcLean.Impl.ISA.Spend.TxBodyAt
+
+/-!
+  # One example memory on x86-64
+
+  The example has the linked images, a transaction, the two scripts, the
+  records and the arena of the bump allocator, and the stack of one goroutine.
+  They follow each other in this order.
+
+  Checked claims:
+  * All images and all filled words are loaded, readable and outside the
+    allocator's records.
+  * The memory above the transaction is zero.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Model
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.RV64.EngineWitness (Segment)
+open BtcLean.Impl.ISA.Spend.TxFixture (Loader)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word LiveTables)
+open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
+
+/-- The bump allocator. Its records lie behind the images, and its arena lies
+between the transaction and the stack. -/
+def arena : GoBump writerAssert where
+  first := btcdAMD64WriterAssertBase
+  last := btcdAMD64TaprootWriterAssertBase
+  slot := counter
+  cache := 0xfe0010
+  table := 0xfe0030
+  low := 0x4000000
+  size := 2 ^ 42
+  floor := 2 ^ 46
+  cells := rfl
+  aligned := by decide
+  order := by decide
+  stop := by decide
+
+/-- User addresses can be read. The arena and the stack can be written, and
+the images can run. -/
+def permissions : Permissions where
+  readable x := x.toNat < 2 ^ 47
+  writable x := 0x4000000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
+  executable x := x.toNat < 0x1000000
+  protectedCode _ run write := by have := write.1; omega
+
+/-- The frame of NewEngine. -/
+def old : Word := 0x600000000000
+
+/-- What the caller relies on: everything below the arena except for the
+allocator's records, and the upper part of the frame. -/
+def live (x : Word) : Prop :=
+  (x.toNat < 0x4000000 ∧ ¬arena.Record x) ∨
+    0x600000000048 ≤ x.toNat ∧ x.toNat < 0x600000000128
+
+/-- The first memory. -/
+def start (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Memory := fun x =>
+  if x.toNat < 0x4000000 then Spend.TxFixture.memory body i input sig pk segments x else 0
+
+/-- The transaction and the scripts fit in the memory. -/
+abbrev Fits (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List UInt8) : Prop :=
+  Loader (start body i input sig pk) body i input sig pk segments
+
+variable {P : Word → Prop} {body : TxBody} {i n k : Nat} {input : TxIn} {sig pk : List UInt8}
+  {a b x : Word} {seg : Segment} {t : Word × Array (BitVec 8)}
+
+/-- An interval of addresses. -/
+theorem interval (fits : a.toNat + n ≤ 2 ^ 64)
+    (all : ∀ x : Word, a.toNat ≤ x.toNat → x.toNat < a.toNat + n → P x) : Span P a n := by
+  refine ⟨fits, fun i hi => all _ ?_ ?_⟩ <;>
+    · rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega
+
+/-- Two intervals that follow each other do not overlap. -/
+theorem apart (one : a.toNat + n ≤ 2 ^ 64) (two : b.toNat + k ≤ 2 ^ 64)
+    (gap : a.toNat + n ≤ b.toNat ∨ b.toNat + k ≤ a.toNat) : DisjointRead a n b k := by
+  intro i hi
+  rw [BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_ofNat]
+  omega
+
+/-- Every address with a permission is a user address. -/
+theorem user : Canonical permissions := by
+  rintro x (h | h | h)
+  · exact h
+  · exact h.2
+  exact Nat.lt_trans h (by decide)
+
+/-- A byte below the arena and outside the records never changes. -/
+theorem lasting (low : x.toNat < 0x4000000) (free : ¬arena.Record x) : Lasting live old x := by
+  refine ⟨.inl ⟨low, free⟩, ?_⟩
+  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl]
+  omega
+
+/-- A lasting byte lies below the arena. -/
+theorem lasting_low (h : Lasting live old x) : x.toNat < 0x4000000 ∧ ¬arena.Record x := by
+  obtain ⟨low | high, away⟩ := h
+  · exact low
+  rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl] at away
+  omega
+
+/-- The records lie in a gap between the images and in a gap behind them. -/
+theorem records (h : arena.Record x) : 0xf9bc40 ≤ x.toNat ∧ x.toNat < 0xf9bc48 ∨
+    0xf9c020 ≤ x.toNat ∧ x.toNat < 0xf9c028 ∨ 0xfe0000 ≤ x.toNat ∧ x.toNat < 0xfe0050 := by
+  have one : arena.first.toNat = 0xf9bc40 := by decide
+  have two : arena.last.toNat = 0xf9c020 := by decide
+  have three : arena.slot.toNat = 0xfe0000 := by decide
+  have four : arena.cache.toNat = 0xfe0010 := by decide
+  have five : arena.table.toNat = 0xfe0030 := by decide
+  unfold GoBump.Record at h
+  omega
+
+/-- A range below the arena that misses the records. -/
+def Low (a : Word) (n : Nat) : Prop :=
+  a.toNat + n ≤ 0xf9bc40 ∨ (0xf9bc48 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9c020) ∨
+    (0xf9c028 ≤ a.toNat ∧ a.toNat + n ≤ 0xfe0000) ∨
+      (0xfe0050 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000)
+
+/-- The images lie outside the records. -/
+theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
+  have all : (code ++ data).all (fun t => decide (t.1.toNat + t.2.size ≤ 0xf9bc40 ∨
+      (0xf9bc48 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9c020) ∨ (0xf9c028 ≤ t.1.toNat ∧
+        t.1.toNat + t.2.size ≤ 0xfe0000) ∨ (0xfe0050 ≤ t.1.toNat ∧
+          t.1.toNat + t.2.size ≤ 0x4000000))) = true := by decide +kernel
+  have one := List.all_eq_true.mp all t mem
+  rw [decide_eq_true_eq] at one
+  exact one
+
+/-- A range outside the records is an input. -/
+theorem Low.held (low : Low a n) :
+    Span (fun x => permissions.readable x ∧ Lasting live old x) a n := by
+  unfold Low at low
+  refine interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega,
+    lasting (by omega) fun mine => ?_⟩
+  have := records mine
+  omega
+
+/-- It can be read. -/
+theorem Low.read (low : Low a n) : UserSpan permissions.readable a n :=
+  low.held.mono fun _ h => ⟨h.1, h.1⟩
+
+/-- It is live. -/
+theorem Low.live (low : Low a n) : Span live a n := low.held.mono fun _ h => h.2.1
+
+/-- It lies outside the arena and the stack. -/
+theorem Low.apart (low : Low a n) (high : 0x4000000 ≤ b.toNat) (fits : b.toNat + k ≤ 2 ^ 64) :
+    DisjointRead b k a n := by
+  unfold Low at low
+  exact Model.apart fits (by omega) (.inr (by omega))
+
+/-- The bytes of each segment. -/
+theorem loaded (l : Fits body i input sig pk) (mem : seg ∈ segments) (j : Nat)
+    (lt : j < seg.size) : start body i input sig pk (seg.start + word j) = seg.byte j := by
+  have bound := ((Spend.TxFixture.before fits).2.2 seg mem).2
+  change _ ≤ 0x1000000 at bound
+  have low : (seg.start + word j).toNat < 0x4000000 := by
+    rw [word, BitVec.toNat_add, BitVec.toNat_ofNat]
+    omega
+  rw [start, ite_eq_left low]
+  exact Segment.installedWith l.front (List.mem_append_right _ (List.mem_append_left _ mem)) j lt
+
+/-- The value of each filled word. -/
+theorem word_loaded (l : Fits body i input sig pk) {v : Word}
+    (mem : Segment.field a v ∈ segments) : readLE (start body i input sig pk) a 8 = v := by
+  have bytes : ∀ j : Nat, j < 8 → start body i input sig pk (a + word j) =
+      (v >>> (8 * j)).truncate 8 := loaded l mem
+  have same : Btcd.RiscV.store64 (start body i input sig pk) a v = start body i input sig pk := by
+    funext x
+    unfold Btcd.RiscV.store64 Btcd.RiscV.storeLE
+    dsimp only
+    split
+    · rename_i fit
+      have h := bytes _ fit
+      rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm,
+        BitVec.sub_add_cancel] at h
+      exact h.symm
+    rfl
+  exact same ▸ Btcd.RiscV.readLE_store64 (start body i input sig pk) a v
+
+/-- The opcode tables hold their linked values. -/
+theorem tables (l : Fits body i input sig pk) : LiveTables (start body i input sig pk)
+    btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase := by
+  refine Tokenizer.live_amd64 (word_loaded l (field_mem ?_)) (fun n hn j hj => ?_)
+    (loaded l (symbol_mem (t := (btcdAMD64SuccessBase, btcdAMD64Success)) ?_))
+  · exact .tail _ (.tail _ (.head _))
+  · rw [BitVec.add_assoc, ← BitVec.ofNat_add]
+    have h := loaded l (seg := .table btcdAMD64OpcodesBase btcdAMD64Opcodes)
+      (field_mem (.tail _ (.head _))) (n * 32 + j)
+      (show n * 32 + j < btcdAMD64Opcodes.size * 32 by omega)
+    dsimp only [Segment.table] at h
+    rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
+  exact List.mem_append_right _ (List.mem_append_right _
+    (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+
+/-- The memory above the transaction. -/
+theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
+    readLE (start body i input sig pk) a n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have pos : (a + BitVec.ofNat 64 n).toNat = a.toNat + n := by
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat]
+      omega
+    rw [readLE, ih (by omega), start, ite_eq_right (by omega)]
+    simp
+
+/-- Linked code. -/
+theorem linked (l : Fits body i input sig pk) (mem : t ∈ code) :
+    Linked permissions (Lasting live old) (start body i input sig pk) t := by
+  have low := code_low t mem
+  have all := symbol_mem (List.mem_append_left data mem)
+  have clean := (symbol_low (List.mem_append_left data mem)).held
+  exact ⟨interval (by omega) fun x lo hi => ⟨by omega, show x.toNat < 0x1000000 by omega⟩,
+    clean.mono fun _ h => h.2, loaded l all⟩
+
+/-- Linked constants. -/
+theorem constant (l : Fits body i input sig pk) (mem : t ∈ data) :
+    Constant permissions (Lasting live old) (start body i input sig pk) t := by
+  have clean := (symbol_low (List.mem_append_right code mem)).held
+  exact ⟨clean.mono fun _ h => h.1, clean.mono fun _ h => h.2,
+    loaded l (symbol_mem (List.mem_append_right _ mem))⟩
+
+end BtcLean.Impl.ISA.X86.Model

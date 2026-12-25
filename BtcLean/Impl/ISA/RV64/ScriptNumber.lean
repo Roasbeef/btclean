@@ -101,7 +101,7 @@ theorem round {i n : Nat} {b acc : Word}
   refine ⟨byte_access allow, _, .refl, ?_⟩
   subst eq
   refine ⟨rfl, rfl, rfl, rfl, len, by simp [word, put, BitVec.ofNat_add], ?_, ?_, rfl⟩
-  · show data + word i + 1 = _
+  · change data + word i + 1 = _
     rw [word, word, BitVec.ofNat_add, BitVec.add_assoc]
     rfl
   have small : i < 4 := by omega

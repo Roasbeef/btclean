@@ -22,7 +22,8 @@ open BtcLean.Impl.ISA.Spend.TxRead (Spans Aligned Sized count entry)
 header at `txs`. The transaction is an input of the loop, and `m` holds its
 bytes. -/
 structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
-    (flags : Script.Flags) (ctx : SpendContext) (m heap : Memory) : Prop where
+    (flags : Script.Flags) (ctx : SpendContext) (m heap : Memory) (w : Bool := false) :
+    Prop where
   /-- The flags. -/
   flags : readLE heap (vm + word 0) 4 = Spend.flagWord flags
   /-- The transaction header is a copy. -/
@@ -32,8 +33,8 @@ structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
   index : readLE heap (vm + word 72) 8 = word ctx.index
   /-- There is no signature cache. -/
   cache : readLE heap (vm + word 88) 8 = 0
-  /-- There is no witness program and no Taproot context. -/
-  legacy : readLE heap (vm + word 392) 8 = 0 ∧ readLE heap (vm + word 424) 8 = 0
+  /-- The kind of the script, and no Taproot context. -/
+  route : Execute.Route w vm heap ∧ readLE heap (vm + word 424) 8 = 0
   /-- The transaction can be read. -/
   spans : Spans (OpCheckSig.Far p I old) m txs
   /-- Its parts are aligned. -/
@@ -46,7 +47,7 @@ structure SignInputs (p : Permissions) (I : Word → Prop) (old vm txs : Word)
   valid : ctx.index < ctx.tx.body.inputs.val.length
 
 variable {p : Permissions} {I J : Word → Prop} {old vm txs : Word} {flags : Script.Flags}
-  {ctx : SpendContext} {m heap m' heap' : Memory}
+  {ctx : SpendContext} {m heap m' heap' : Memory} {w : Bool}
 
 /-- The alignment depends only on the bytes of the transaction. -/
 theorem aligned_kept {P : Word → Prop} {base : Word} (h : Aligned m base)
@@ -89,11 +90,11 @@ theorem _root_.BtcLean.Impl.ISA.Spend.TxRead.Spans.widen {base : Word}
     fun j hj => (h.lock j hj).mono far⟩
 
 /-- A later memory with the same inputs and the same fields. -/
-theorem SignInputs.later (h : SignInputs p I old vm txs flags ctx m heap)
+theorem SignInputs.later (h : SignInputs p I old vm txs flags ctx m heap w)
     (same : ∀ x, I x → m' x = m x) (wide : ∀ x, I x → J x)
-    (field : ∀ off k, off + k ≤ 104 ∨ 392 ≤ off ∧ off + k ≤ 440 →
+    (field : ∀ off k, off + k ≤ 104 ∨ 384 ≤ off ∧ off + k ≤ 440 →
       readLE heap' (vm + word off) k = readLE heap (vm + word off) k) :
-    SignInputs p J old vm txs flags ctx m' heap' := by
+    SignInputs p J old vm txs flags ctx m' heap' w := by
   have keep (x : Word) (far : OpCheckSig.Far p I old x) : m' x = m x := same x far.live
   have spans := h.spans.kept keep
   exact {
@@ -102,8 +103,8 @@ theorem SignInputs.later (h : SignInputs p I old vm txs flags ctx m heap)
       (Spend.TxRead.Spans.keep keep (h.spans.header.field (8 * k.val) 8 (by omega))).symm)
     index := (field 72 8 (by decide)).trans h.index
     cache := (field 88 8 (by decide)).trans h.cache
-    legacy := ⟨(field 392 8 (by decide)).trans h.legacy.1,
-      (field 424 8 (by decide)).trans h.legacy.2⟩
+    route := ⟨h.route.1.kept fun off at_ => field off 8 (by omega),
+      (field 424 8 (by decide)).trans h.route.2⟩
     spans := spans.widen wide
     aligned := aligned_kept h.aligned keep h.spans
     sized := h.sized.kept keep h.spans
