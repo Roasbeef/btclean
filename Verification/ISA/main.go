@@ -239,6 +239,14 @@ var stackOpcodeSymbols = []image{
 	{"runtime.typedslicecopy", "TypedSliceCopy"},
 }
 
+// OP_IF and OP_NOTIF pop their argument with popIfBool, which also checks the
+// MINIMALIF rule. dispatchOpcode contains the code of OP_ELSE and OP_ENDIF.
+var conditionalSymbols = []image{
+	{script + "opcodeIf", "OpIf"},
+	{script + "opcodeNotIf", "OpNotIf"},
+	{script + "popIfBool", "PopIfBool"},
+}
+
 // The numeric, hash and timelock opcodes each have a handler of their own.
 // dispatchOpcode contains the code of the opcodes that only push a constant,
 // do nothing or fail.
@@ -307,7 +315,7 @@ var rv64Trampolines = []string{
 	bufferWrite + "-tramp0", bufferWriteByte + "-tramp0", bufferBytes + "-tramp0",
 	"internal/bytealg.Compare-tramp1", "runtime.ifaceeq-tramp1",
 	"runtime.gcWriteBarrier1-tramp1", "runtime.typedslicecopy-tramp1", "runtime.growsliceBuf-tramp0",
-	"runtime.moveSliceNoScan-tramp0", "crypto/sha1.Sum-tramp0",
+	"runtime.moveSliceNoScan-tramp0", "crypto/sha1.Sum-tramp0", "runtime.concatstring4-tramp0",
 }
 
 const verifyStem = "12VerifyScriptRK7CScriptS1_PK14CScriptWitnessjRK20BaseSignatureCheckerP13ScriptError_t"
@@ -777,7 +785,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, program, handler *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, conditional, program, handler *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -816,6 +824,8 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = handler, symbol
 	case "crypto/sha1.Sum-tramp0":
 		dst, suffix = handler, "Sha1SumTrampoline"
+	case "runtime.concatstring4-tramp0":
+		dst, suffix = conditional, "ConcatString4Tramp0"
 	case "ParsedSigType", "ParsedSigPointerType":
 		dst, suffix = multisig, symbol
 	case script + "(*Engine).verifyWitnessProgram":
@@ -1189,6 +1199,10 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 			dst, suffix = opcodes, name
 			break
 		}
+		if name, ok := lookup(conditionalSymbols, symbol); ok {
+			dst, suffix = conditional, name
+			break
+		}
 		if name, ok := lookup(handlerSymbols, symbol); ok {
 			dst, suffix = handler, name
 			break
@@ -1307,7 +1321,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, program, handler *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, conditional, program, handler *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1326,7 +1340,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		names = append(names, rv64Trampolines...)
 	}
 	if t.debugDigest == "" {
-		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols, stackOpcodeSymbols, programSymbols, handlerSymbols} {
+		for _, table := range [][]image{segwitSymbols, taprootSymbols, savedSymbols, multisigSymbols, stackOpcodeSymbols, conditionalSymbols, programSymbols, handlerSymbols} {
 			for _, entry := range table {
 				names = append(names, entry.symbol)
 			}
@@ -1484,7 +1498,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, program, handler, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, conditional, program, handler, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1497,7 +1511,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, program, handler bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, segwit, taproot, saved, multisig, opcodes, conditional, program, handler bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1665,6 +1679,16 @@ namespace BtcLean.Impl.ISA.SpendImages
 
 namespace BtcLean.Impl.ISA.SpendImages
 `)
+	conditional.WriteString(`/-!
+  # Linked btcd conditional opcodes
+
+  Verification/ISA extracts the functions that open a conditional from the two
+  pinned btcd binaries. dispatchOpcode reaches the concatenation of four
+  strings through a second trampoline on RV64.
+-/
+
+namespace BtcLean.Impl.ISA.SpendImages
+`)
 	handler.WriteString(`/-!
   # Linked btcd handlers of the numeric, hash and timelock opcodes
 
@@ -1776,7 +1800,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &opcodes, &program, &handler)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &segwit, &taproot, &saved, &multisig, &opcodes, &conditional, &program, &handler)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1793,6 +1817,7 @@ set_option maxRecDepth 65536
 	saved.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	multisig.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	opcodes.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
+	conditional.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	program.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	handler.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
 	taproot.WriteString("\nend BtcLean.Impl.ISA.SpendImages\n")
@@ -1818,6 +1843,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/MultisigImages.lean":         multisig.Bytes(),
 		"../../BtcLean/Impl/ISA/StackOpcodeImages.lean":      opcodes.Bytes(),
 		"../../BtcLean/Impl/ISA/ProgramImages.lean":          program.Bytes(),
+		"../../BtcLean/Impl/ISA/ConditionalImages.lean":      conditional.Bytes(),
 		"../../BtcLean/Impl/ISA/HandlerImages.lean":          handler.Bytes(),
 		"../../BtcLean/Impl/ISA/LegacyCheckImages.lean":      check.Bytes(),
 		"../../BtcLean/Impl/ISA/BinaryWriterImages.lean":     binaryWriter.Bytes(),
