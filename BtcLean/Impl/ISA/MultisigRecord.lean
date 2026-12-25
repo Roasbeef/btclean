@@ -3,17 +3,16 @@ import BtcLean.Impl.ISA.RV64.EngineHeaders
 import BtcLean.Impl.ISA.Spend.SignatureParse
 
 /-!
-  # The signature record of btcd's RV64 opcodeCheckMultiSig
+  # The signature record of btcd's opcodeCheckMultiSig
 
   The opcode keeps each signature in a record of 32 bytes. The first 24 bytes
   hold the slice. Byte 25 says that the walk has parsed the signature, and
   byte 24 says that the parser accepted it.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Multisig
+namespace BtcLean.Impl.ISA.Multisig
 
-open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
@@ -39,4 +38,4 @@ theorem Record.same (h : Record flags rec x m)
   state := h.state.imp (same 25 1 (by decide)).trans fun ⟨one, fine, bit⟩ =>
     ⟨(same 25 1 (by decide)).trans one, fine, (same 24 1 (by decide)).trans bit⟩
 
-end BtcLean.Impl.ISA.RV64.Multisig
+end BtcLean.Impl.ISA.Multisig

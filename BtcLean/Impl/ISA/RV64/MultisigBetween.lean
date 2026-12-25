@@ -14,7 +14,7 @@ import BtcLean.Impl.ISA.RV64.MultisigSigs
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen Low count_word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -63,7 +63,7 @@ theorem Taking.next
   obtain ⟨paused1, spent1⟩ := paused.puts (n := 520)
     (q := (184, word c.keys.length) :: (328, keys) :: fixedWords c) frame mem1 rfl (by decide) rfl
   have block1 := block.spent spent1
-  have taken1 := taken.spent spent1 block.own.safe le_rfl (block.clear_frame paused)
+  have taken1 := taken.spent spent1 block.own.safe le_rfl (block.clear_frame paused.lower)
   refine .block (popNeed (r := r1) (env.seat paused1.frame frame) sp1 (paused1.words.get rfl))
     fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, a2, mem2⟩ => ?_
   dsimp only at pc2 link2 sp2 g2 a2 mem2
@@ -77,11 +77,11 @@ theorem Taking.next
   rw [count_word need.1] at t10
   have paused3 := paused1.pop (n := 8) env frame spent3 rfl (by decide) depth3
   have block3 := block1.spent spent3
-  have low : Low sp c.vm [(sp + word 8, 8), (c.vm + 296, 8)] := fun r one => by
+  have low : Low 520 sp c.vm [(sp + word 8, 8), (c.vm + 296, 8)] := fun r one => by
     rcases List.mem_cons.mp one with rfl | one
     · exact .inl ⟨8, rfl, show 8 + 8 ≤ 520 by decide⟩
     exact Low.engine (off := 296) (by decide) r one
-  have taken3 := taken1.spent spent3 block1.own.safe le_rfl (block1.clear_low paused1 low)
+  have taken3 := taken1.spent spent3 block1.own.safe le_rfl (block1.clear_low paused1.lower low)
   -- The opcode compares it with the number of keys.
   refine .block (countSigs (r := r3) (env.seat paused3.frame frame) sp3 t10 t11
     (by rw [small, large]; exact limit.2) (by rw [large]; exact limit.1) (paused3.words.get rfl))
@@ -101,14 +101,14 @@ theorem Taking.next
       ?_, taken3.spent spent5 block3.own.safe le_rfl ?_, by simp, by simp, by simp, .nil,
       by simp, by simp, by simp⟩
     · simpa using apart.field 0 (8 * c.sigs.length) (by omega)
-    exact .single (both (block3.low paused3) apart)
+    exact .single (both (block3.below paused3.lower) apart)
   refine .block (sigsAsk (r := r4) (env.seat paused3.frame frame) sp4 t12 (by omega))
     fun ⟨_, r5, m5⟩ ⟨pc5, back5, sp5, g5, t10, t11, t12, mem5⟩ => ?_
   dsimp only at pc5 back5 sp5 g5 t10 t11 t12 mem5
   obtain ⟨paused5, spent5⟩ := paused3.puts (n := 520) (q := filingWords c keys) frame mem5 rfl
     (by decide) rfl
   have block5 := block3.spent spent5
-  have taken5 := taken3.spent spent5 block3.own.safe le_rfl (block3.clear_frame paused3)
+  have taken5 := taken3.spent spent5 block3.own.safe le_rfl (block3.clear_frame paused3.lower)
   refine paused5.table (el := ⟨btcdRV64ParsedSigPointerTypeBase, btcdRV64ParsedSigPointerType, 8⟩)
     env frame tables rfl (by simp [elements]) (env.data _ (.tail _ (.head _))) pc5 back5
     (by decide) sp5 (g5.trans (g4.trans g3)) t10 (l := 0) ⟨t11, t12⟩ (Nat.zero_le _) (by omega)

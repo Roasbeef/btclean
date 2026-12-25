@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.MultisigFailed
 import BtcLean.Impl.ISA.RV64.MultisigHashSite
 import BtcLean.Impl.ISA.RV64.MultisigHead
 import BtcLean.Impl.ISA.RV64.MultisigKept
-import BtcLean.Impl.ISA.RV64.MultisigTurn
+import BtcLean.Impl.ISA.MultisigTurn
 import BtcLean.Impl.ISA.RV64.MultisigWalk
 
 /-!
@@ -19,7 +19,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen answerFrom)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)

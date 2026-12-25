@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.MultisigFinalCode
 import BtcLean.Impl.ISA.RV64.MultisigOpen
 import BtcLean.Impl.ISA.RV64.MultisigPops
 import BtcLean.Impl.ISA.RV64.MultisigTable
@@ -14,7 +15,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTaking
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen count_word)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -25,12 +26,6 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
   {sp : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e : Nat}
   {flags : Script.Flags} {script : List UInt8} {start : Memory} {s : State}
-
-/-- A count from the stack as a word. -/
-theorem count_word {bytes : List UInt8} {n : Nat} (value : decode bytes = n) :
-    BitVec.ofInt 64 (decode bytes) = word n := by
-  rw [value]
-  exact BitVec.ofInt_natCast _ _
 
 /-- A new table for the keys, which lies outside the buffer for the
 signatures. -/

@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.RV64.MultisigTable
 namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item Seen)
+open BtcLean.Impl.ISA.Multisig (Item Call Seen Record sig_item)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Segwit (puts look)
@@ -27,13 +27,6 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Word → Prop}
   {sp keys sigs : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e cost i : Nat}
   {flags : Script.Flags} {script : List UInt8} {start : Memory} {s : State} {recs : List Word}
-
-/-- The signature that the pass `i` takes. -/
-theorem sig_item (lt : i < c.sigs.length) :
-    ∃ x, c.sigs.reverse[i]? = some x ∧ c.items[1 + (c.sigs.length - (i + 1))]? = some x := by
-  refine ⟨c.sigs[c.sigs.length - (i + 1)], ?_, Call.item_sig (by omega)⟩
-  rw [List.getElem?_reverse (by omega), show c.sigs.length - 1 - i = c.sigs.length - (i + 1) by
-    omega, List.getElem?_eq_getElem (by omega)]
 
 /-- One pass of the loop. -/
 theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost recs s)
@@ -60,7 +53,7 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   obtain ⟨paused1, spent1⟩ := paused.puts (n := 520)
     (q := (288, sigs) :: (128, word recs.length) :: (136, word c.sigs.length) ::
       (240, word recs.length) :: filingWords c keys) frame mem1 rfl (by decide) rfl
-  have tables1 := tables.spent paused spent1 (.frame (by decide))
+  have tables1 := tables.spent paused.lower spent1 (.frame (by decide))
   -- nipN returns it.
   refine .block (env.nip (s := ⟨_, r1, m1⟩) paused1.frame frame place
     (by rw [paused1.items]; congr 1; omega) rfl link1 (by decide) sp1 (g1.trans thread) t10 t11)
@@ -69,7 +62,7 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   subst pc2
   have paused2 := paused1.pop (n := 0) env frame (spent2.wider (by simp) le_rfl) rfl (by decide)
     depth2
-  have tables2 := tables1.spent paused1 spent2 (.engine (off := 296) (by decide))
+  have tables2 := tables1.spent paused1.lower spent2 (.engine (off := 296) (by decide))
   -- The opcode asks for the record.
   refine .block (askRecord (r := r2) (env.seat paused2.frame frame) sp2 nil2)
     fun ⟨_, r3, m3⟩ ⟨pc3, link3, sp3, g3, type3, mem3⟩ => ?_
@@ -79,7 +72,7 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
     (q := (112, word x.cap) :: (88, word x.bytes.length) :: (272, x.ptr) :: (288, sigs) ::
       (128, word recs.length) :: (136, word c.sigs.length) ::
       (240, word recs.length) :: filingWords c keys) frame mem3 rfl (by decide) rfl
-  have tables3 := tables2.spent paused2 spent3 (.frame (by decide))
+  have tables3 := tables2.spent paused2.lower spent3 (.frame (by decide))
   have wide : cost + recs.length * H.charge 32 + H.charge 32 = cost + (recs.length + 1) *
       H.charge 32 := by rw [Nat.succ_mul]; omega
   refine paused3.object env frame makes rfl .parsed (env.data _ (.tail _ (.tail _ (.head _)))) pc3
@@ -92,7 +85,7 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   change ∀ i, i < 32 → _ at free live zero
   have block4 := paused3.fresh read write free live (align (by decide))
   have miss := tables3.miss free
-  have tables4 := tables3.spent paused3 spent4 (.frame (by decide))
+  have tables4 := tables3.spent paused3.lower spent4 (.frame (by decide))
   -- The opcode stores the length and the capacity of the slice.
   have barrier := env.barrier
   have far : DisjointRead (r4 10) 32 btcdRV64Barrier 4 := fun j hj =>
@@ -152,7 +145,9 @@ theorem Filing.pass (at_ : Filing p H I sp depth c flags start keys sigs cost re
   refine .block (nextSig (r := r7) (env.seat paused6.frame frame) sp7
     (paused6.words.get (off := 224) rfl) (paused6.words.get (off := 240) rfl)
     (by rw [cell]; exact ⟨lined, hold⟩)
-    (by rw [cell]; exact (tables4.sigBlock.low paused4).storeField (8 * recs.length) 8 span))
+    (by
+      rw [cell]
+      exact (tables4.sigBlock.below paused4.lower).storeField (8 * recs.length) 8 span))
     fun ⟨_, r8, m8⟩ ⟨pc8, sp8, g8, t86, t88, t89, t810, t812, mem8⟩ => .done ⟨r4 10, ?_⟩
   dsimp only at pc8 sp8 g8 t86 t88 t89 t810 t812 mem8
   subst pc8

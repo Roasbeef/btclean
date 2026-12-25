@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.MultisigFinalCode
 import BtcLean.Impl.ISA.RV64.MultisigBegin
 import BtcLean.Impl.ISA.RV64.MultisigBetween
 import BtcLean.Impl.ISA.RV64.MultisigExtra
@@ -35,7 +36,8 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 open BtcLean.Script.ScriptNum (decode)
 open BtcLean.Script (SpendContext ScriptError findAndDelete pushEncoding multisigScriptCode)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call answerFrom Signs finalCode answerFrom_start
+  parses_removed)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.Spend (multisigAnswer multisigWalk)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -45,10 +47,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {I : W
   {sp : Word} {depth : Nat} {c : Call} {cur : SigParse.Cursor} {index e fee : Nat}
   {flags : Script.Flags} {ctx : SpendContext} {script code : List UInt8} {start : Memory}
   {s : State}
-
-/-- The script code after the removal of all signatures. -/
-def finalCode (c : Call) (code : List UInt8) : List UInt8 :=
-  multisigScriptCode .base code (c.sigs.map Item.bytes)
 
 /-- What one call takes from the heap at most. -/
 def multisigCost (H : GoHeap) (S V : Service) (c : Call) (code : List UInt8) (start : Memory) :
@@ -64,25 +62,6 @@ def Answered (p : Permissions) (H : GoHeap) (I : Word → Prop) (sp : Word) (dep
   match answer with
   | .ok bit => Pushed p H I sp depth c start bit cost t
   | .error _ => Failed p H I sp depth c start cost t
-
-/-- The walk of the opcode is the walk of the Script rule. The walk does not
-read the script in its context. -/
-theorem answerFrom_start (counts : c.sigs.length ≤ c.keys.length) :
-    answerFrom c flags ctx script (finalCode c code) 0 0 =
-      multisigWalk flags ctx .base code (c.sigs.map Item.bytes) (c.keys.map Item.bytes) := by
-  unfold answerFrom multisigWalk finalCode
-  rw [List.drop_zero, List.drop_zero, Spend.resume_enough (by simpa using counts), List.map_reverse,
-    List.map_reverse]
-  exact Spend.matchSignatures_script _ code _ _ _
-
-/-- The script code parses after each removal. -/
-theorem parses_removed (parses : Spend.Parses code) {rest : List (List UInt8)}
-    (short : ∀ sig ∈ rest, sig.length ≤ 520) :
-    Spend.Parses (rest.foldl (fun code sig => findAndDelete code (pushEncoding sig)) code) := by
-  induction rest generalizing code with
-  | nil => exact parses
-  | cons sig rest ih =>
-    exact ih (parses.deleted (short sig (.head _))) fun x mem => short x (.tail _ mem)
 
 /-- A higher bound on the heap use. -/
 theorem Pushed.raise {bit : Bool} {cost more : Nat} (h : Pushed p H I sp depth c start bit cost s)

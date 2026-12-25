@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.MultisigSigns
 import BtcLean.Impl.ISA.RV64.MultisigJudge
 
 /-!
@@ -14,7 +15,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Sighash (legacyBody)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn Signs)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.Spend.TxRead (count)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -25,11 +26,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Wor
   {index e cost more i j : Nat} {flags : Script.Flags} {ctx : SpendContext}
   {script code : List UInt8} {start : Memory} {recs : List Word} {key sig : Item} {s : State}
   {method : UInt8}
-
-/-- The context of the Script rule describes the transaction in the engine. -/
-def Signs (ctx : SpendContext) (c : Call) (index : Nat) (start : Memory) : Prop :=
-  ctx.tx.body = Spend.TxRead.body start (c.vm + 8) ∧ ctx.index = index ∧
-    index < count start (c.vm + 8 + 8)
 
 /-- From the encoding check of the key to the head of the walk. -/
 theorem Asking.judge
@@ -57,7 +53,7 @@ theorem Asking.judge
     (h1.paused.words.get rfl) (h1.paused.words.get rfl) (h1.paused.words.get rfl))
     fun u ⟨pc2, link2, sp2, g2, a0, a1, a2, mem2⟩ => ?_
   rw [← mem2] at h1 kind1
-  refine (key_parsed env frame h1 rfl (turn.key_at env) pc2 link2 (by decide) sp2 (g2.trans g1)
+  refine (key_parsed env frame h1 rfl (env.key_at turn) pc2 link2 (by decide) sp2 (g2.trans g1)
     ⟨a0, a1, a2⟩ (by omega) parses).bind fun ⟨_, r3, m3⟩ ⟨⟨⟨pc3, sp3, g3⟩, h3, spent3⟩, bit⟩ => ?_
   change Served p lib _ _
   have kind3 := (h1.byte (off := 84) (n := 4) spent3 (by decide) (by decide)).trans

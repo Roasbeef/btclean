@@ -184,7 +184,7 @@ theorem Removing.pass (at_ : Removing p H I sp depth c flags start keys sigs rec
   have cell := tables.sigBlock.own.read.field (8 * i) 8 span
   have apart := (tables.away rec mem).flip
   have slot : DisjointRead sp 520 (sigs + word (8 * i)) 8 :=
-    (tables.sigBlock.low paused).flip.field (8 * i) 8 span
+    (tables.sigBlock.below paused.lower).flip.field (8 * i) 8 span
   have fits := at_.2.2
   -- The opcode calls removeSignature.
   refine .block (askRemoval (r := r) (sig := x.ptr) (env.seat paused.frame frame) stack r11
@@ -207,7 +207,7 @@ theorem Removing.pass (at_ : Removing p H I sp depth c flags start keys sigs rec
   obtain ⟨paused1, spent1⟩ := paused.puts (n := 520)
     (q := (256, word i) :: (344, sigs + word (8 * i)) :: poppedWords c keys sigs) frame mem1 rfl
     (by decide) rfl
-  have tables1 := tables.spent paused spent1 (.frame (by decide))
+  have tables1 := tables.spent paused.lower spent1 (.frame (by decide))
   have coded1 := coded.spent paused.frame.held spent1 (.one (by decide))
   obtain ⟨facts, place⟩ := removal_env env frame paused1.frame at_ coded1
   have used := paused1.grown.room
@@ -227,7 +227,7 @@ theorem Removing.pass (at_ : Removing p H I sp depth c flags start keys sigs rec
       rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
       change m2 (sp - word 56 + 56 + word i) = m1 (sp - word 56 + 56 + word i) at this
       rwa [low] at this)
-  have tables2 := tables1.spent paused1 spent2 (.frame (by decide))
+  have tables2 := tables1.spent paused1.lower spent2 (.frame (by decide))
   have less : (findAndDelete code (pushEncoding x.bytes)).length ≤ code.length := short
   have coded2 : Scripted p H sp depth recs (r2 10) cap2 (findAndDelete code (pushEncoding x.bytes))
       m2 := by

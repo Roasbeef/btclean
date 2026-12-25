@@ -14,7 +14,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.ISA.Multisig (Item Call Turn)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -25,14 +25,14 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Wor
   {start : Memory} {recs : List Word} {key sig : Item} {s : State}
 
 /-- A key of the call is an item of the stack. -/
-theorem Turn.key_at (turn : Turn c recs i j rec key sig)
-    (env : Env p S V I c cur index flags script start) : key.At p I start :=
+theorem Env.key_at (env : Env p S V I c cur index flags script start)
+    (turn : Turn c recs i j rec key sig) : key.At p I start :=
   env.items key (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
     (List.mem_append_left _ turn.key_mem))))
 
 /-- A signature of the call is an item of the stack. -/
-theorem Turn.sig_at (turn : Turn c recs i j rec key sig)
-    (env : Env p S V I c cur index flags script start) : sig.At p I start :=
+theorem Env.sig_at (env : Env p S V I c cur index flags script start)
+    (turn : Turn c recs i j rec key sig) : sig.At p I start :=
   env.items sig (List.mem_cons_of_mem _ (List.mem_append_left _ turn.sig_mem))
 
 /-- The pass over an empty signature. -/
