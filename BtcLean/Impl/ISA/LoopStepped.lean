@@ -132,6 +132,21 @@ theorem Landed.ready (h : Ready (j.under k) w m) (lt : w.pos < j.ctx.script.leng
           exact h.parses
         · rw [moved]
           exact suffix ▸ left
+      reaches := by
+        change ∃ before, Token.readAll
+          (j.ctx.script.drop (new.codeSeparator.elim 0 (·.byteAfter))) = before ++ _
+        rcases Script.Interpreter.dispatch_separator ok with old | moved
+        · obtain ⟨before, eq⟩ := h.reaches
+          refine ⟨before ++ [t], ?_⟩
+          rw [old]
+          refine eq.trans ?_
+          rw [List.append_assoc]
+          refine congrArg (before ++ ·) ?_
+          change Token.readAll (j.ctx.script.drop w.pos) = _
+          rw [List.drop_eq_getElem_cons lt, Token.readAll_of_read_some read, suffix]
+          rfl
+        · rw [moved]
+          exact ⟨[], rfl⟩
       parsed := suffix ▸ left
       mode := fun u mem => by
         have old := h.mode u (by

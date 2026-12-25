@@ -35,19 +35,23 @@ variable {p : Permissions} {r : Nat → Word} {m : Memory} {f link : Word}
 structure Ending (p : Permissions) : Prop where
   /-- The five errors of the program and the error of a long item. -/
   refuse : ∀ {off : Nat} {r : Nat → Word} {m : Memory} {f : Word},
-    off ∈ [310, 620, 862, 914, 968, 1622] → Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f →
+    off ∈ [310, 620, 862, 914, 968, 1622] →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f →
     Span p.writable f 432 → f.toNat % 8 = 0 → Refuses p verify exits 360 ⟨verify + word off, r, m⟩
   /-- The function returns them. -/
   refused : ∀ {e : Nat} {r : Nat → Word} {m : Memory} {f link : Word}, e ∈ exits →
-    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → readLE m f 8 = link → link &&& ~~~1 = link →
+    Mapped verify btcdRV64VerifyWitnessProgram m → r 2 = f → readLE m f 8 = link →
+    link &&& ~~~1 = link →
     Span p.readable f 432 → f.toNat % 8 = 0 →
     Leaves p f 384 link (· ≠ 0) ⟨verify + word e, r, m⟩
   /-- It returns the error of the parser. -/
-  bad : ∀ {r : Nat → Word} {m : Memory} {f link : Word}, Mapped verify btcdRV64VerifyWitnessProgram m →
+  bad : ∀ {r : Nat → Word} {m : Memory} {f link : Word},
+    Mapped verify btcdRV64VerifyWitnessProgram m →
     r 2 = f → r 10 ≠ 0 → readLE m f 8 = link → link &&& ~~~1 = link → Span p.readable f 432 →
     f.toNat % 8 = 0 → Leaves p f 384 link (· ≠ 0) ⟨verify + word 854, r, m⟩
   /-- It returns nil. -/
-  nil : ∀ {r : Nat → Word} {m : Memory} {f link : Word}, Mapped verify btcdRV64VerifyWitnessProgram m →
+  nil : ∀ {r : Nat → Word} {m : Memory} {f link : Word},
+    Mapped verify btcdRV64VerifyWitnessProgram m →
     r 2 = f → readLE m f 8 = link → link &&& ~~~1 = link → Span p.readable f 432 →
     f.toNat % 8 = 0 → Leaves p f 384 link (· = 0) ⟨verify + word 1674, r, m⟩
 
