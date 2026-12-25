@@ -45,6 +45,9 @@ structure ExecuteCall where
   checker : Word
   /-- The execution data. -/
   exec : Word
+  /-- The bytes of the execution data that the call may change. EvalScript
+  changes 40 of them, and 121 in a tapscript, where it charges the budget. -/
+  execSize : Nat
   /-- The status word. -/
   err : Word
 
@@ -63,7 +66,8 @@ def ExecuteCall.cells (C : ExecuteCall) : List (Word × Nat × Word) :=
 
 /-- What the function may change for its caller: the status and the
 execution data. -/
-def ExecuteCall.rest (C : ExecuteCall) : List (Word × Nat) := [(C.err, 4), (C.exec, 40)]
+def ExecuteCall.rest (C : ExecuteCall) : List (Word × Nat) :=
+  [(C.err, 4), (C.exec, C.execSize)]
 
 /-- The registers of the body. RBX has the present item, R14 the script and
 R15 the end of the items. -/

@@ -54,6 +54,7 @@ def ProgramCall.execute (C : ProgramCall) (g : Nat → Word) (back data : Word)
   version := version
   checker := C.checker
   exec := C.sp + 528#64
+  execSize := if version = 3#64 then 121 else 40
   err := C.err
 
 /-- The callee's frame lies below the present one. -/
@@ -64,18 +65,26 @@ private theorem range_eq {g : Nat → Word} :
     BitVec.add_assoc]
   rfl
 
-/-- The slots that the callee may change. -/
-def executeSlots : List (Word × Nat) := [(18446744073709483808#64, 67808), (528#64, 40)]
+/-- No version changes more than 121 bytes of the execution data. -/
+private theorem execute_le {g : Nat → Word} :
+    (C.execute g back data code version).execSize ≤ 121 := by
+  change (if version = 3#64 then 121 else 40) ≤ 121
+  split <;> decide
 
-/-- The callee's ranges are slots or the status word. -/
-private theorem ranges_eq {g : Nat → Word} : ∀ r ∈
+/-- The slots that the callee may change. A tapscript may change 121 bytes
+of the execution data, the other versions 40. -/
+def executeSlots : List (Word × Nat) := [(18446744073709483808#64, 67808), (528#64, 121)]
+
+/-- The callee's ranges are parts of slots or the status word. -/
+private theorem ranges_part {g : Nat → Word} : ∀ r ∈
     executeShape.range (C.execute g back data code version).sp ::
       (C.execute g back data code version).rest,
-    r ∈ [(C.err, 4)] ++ spots C.sp executeSlots := by
+    ∃ q ∈ [(C.err, 4)] ++ spots C.sp executeSlots, Part r q := by
   rw [range_eq]
-  simp only [ExecuteCall.rest, ProgramCall.execute, executeSlots, spots, List.map_cons,
-    List.map_nil, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-  simp
+  simp only [ExecuteCall.rest, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+    implies_true, and_true]
+  refine ⟨⟨_, by simp [executeSlots, spots], .refl⟩, ⟨_, by simp [ProgramCall.execute], .refl⟩,
+    ⟨(C.sp + 528#64, 121), by simp [executeSlots, spots], Part.head (execute_le)⟩⟩
 
 /-- The call with the state of VerifyWitnessProgram around it, for any proof
 of the callee. -/
@@ -114,8 +123,9 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
   have errGap {os : List (Word × Nat)} (fit : programShape.Fits os) :
       ∀ q ∈ spots C.sp os, Apart q (C.err, 4) := fun q mem =>
     (fixed.apart _ own).mono (programShape.slots fit q mem)
-  have execPart : Part (C.sp + 528#64, 40) S :=
-    fixed.stacked (os := [(528#64, 40)]) (by decide) _ (by simp [spots])
+  have execPart : Part (C.sp + 528#64, (C.execute u.regs back data code version).execSize) S :=
+    (Part.head (execute_le (g := u.regs))).trans
+      (fixed.stacked (os := [(528#64, 121)]) (by decide) _ (by simp [spots]))
   have fixed' : ExecuteFixed p H lib S base fs (C.execute u.regs back data code version) := by
     refine ⟨fixed.ses, inner, executeShape_usable, ?_, ?_⟩
     · simp only [ExecuteCall.rest, ProgramCall.execute, List.forall_mem_cons, List.not_mem_nil,
@@ -125,7 +135,9 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
       simp only [ExecuteCall.rest, ProgramCall.execute, List.forall_mem_cons, List.not_mem_nil,
         false_imp_iff, implies_true, and_true]
       exact ⟨errGap (os := [(18446744073709483808#64, 67808)]) (by decide) _ (by simp [spots]),
-        SlotsApart.spots (r := (18446744073709483808#64, 67808)) (s := (528#64, 40)) (by decide)⟩
+        (SlotsApart.spots (r := (18446744073709483808#64, 67808)) (s := (528#64, 121))
+          (by decide)).mono_right (Part.head (execute_le (C := C) (back := back) (data := data)
+            (code := code) (g := u.regs)))⟩
   have object : Part (C.sp + 112#64, 32) S :=
     fixed.stacked (os := [(112#64, 32)]) (by decide) _ (by simp [spots])
   have objectGap : ∀ r ∈ [(C.err, 4)] ++ spots C.sp executeSlots,
@@ -156,10 +168,14 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
   have world' :
       ExecuteSetting p H lib S base u.mem fs (C.execute u.regs back data code version) := by
     refine ⟨fixed', world.linked, world.interpreter, world.guard, user, world.errSome,
-      world.flagsWord, versionWord, world.plain, ?_⟩
+      world.flagsWord, versionWord, world.plain, ?_, fun other => ite_eq_right other⟩
     exact ⟨⟨script.storage, span_part fixed.ses.read object (by norm_num), dataRead,
       script.bytes, small⟩, h.work.owned ⟨S, List.mem_cons_self, object⟩, dataOwn,
-      fun r mem => objectGap r (ranges_eq r mem), fun r mem => dataGap r (ranges_eq r mem)⟩
+      fun r mem => by
+        obtain ⟨q, own, part⟩ := ranges_part r mem
+        exact (objectGap q own).mono part, fun r mem => by
+        obtain ⟨q, own, part⟩ := ranges_part r mem
+        exact (dataGap q own).mono part⟩
   simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at pushed
   have entry : ExecuteEntry p H S base fs (C.execute u.regs back data code version) src rows
@@ -180,7 +196,7 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
       exact pushed.2.2
   refine callee world' entry fun v done => ?_
   obtain ⟨site, value, status, work, news, trail⟩ := done
-  have trail := trail.parts fun r mem => ⟨r, ranges_eq r mem, .refl⟩
+  have trail := trail.parts ranges_part
   have gap : ∀ o ∈ executeSlots, ∀ z ∈ cellSlots C.cells, SlotsApart o z := by
     simp only [executeSlots, ProgramCall.cells, cellSlots, List.map_cons, List.map_nil]
     decide
