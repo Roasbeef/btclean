@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.CoreTaprootImages
 import BtcLean.Impl.ISA.X86.Calling
-import BtcLean.Impl.ISA.X86.CompareEntry
+import BtcLean.Impl.ISA.X86.CompareLibrary
 import BtcLean.Impl.ISA.X86.CoreTapSeed
 import BtcLean.Impl.ISA.X86.HeapCall
 import BtcLean.Impl.ISA.X86.SchnorrHashStage
@@ -25,6 +25,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.SpendImages
 open Hasher
 open scoped CoreTap SchnorrHash
 open Eval.WitnessHash (cleared)
@@ -71,7 +72,7 @@ theorem enter (text : Text p m) (room : StackRoom p 4104 168 8 sp) (top : r 4 = 
     (guarded : Foreign routine p sp (fs + 40#64) 8) (source : Foreign routine p sp tagged 104)
     (left : r 2 = 32#64) (right : r 8 = 32#64) :
     CheckedArrives p ⟨here, r, f, m, fs⟩ (fun t => ∃ heap,
-      Calling sp fs (early r) heap Compare.base (here + 164#64) t ∧ t.regs 7 = r 6 ∧
+      Calling sp fs (early r) heap coreAMD64MemcmpPLTBase (here + 164#64) t ∧ t.regs 7 = r 6 ∧
       t.regs 6 = r 1 ∧ t.regs 2 = 32#64 ∧ Changes (spots sp [(0, 168)]) m heap ∧
       Slots heap sp (saved r (readLE m (fs + 40#64) 8)) ∧
       ∀ k < 13, readLE heap (sp + BitVec.ofNat 64 (8 * k)) 8 =
