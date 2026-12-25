@@ -65,7 +65,7 @@ structure ProgramCaller (p : Permissions) (lib : Library) (H : GoHeap) (V E : Se
   /-- It is the witness of the Script rule. -/
   same : ctx.tx.inputWitness i = (items.map Item.bytes).reverse
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
+variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need fee e sum inner deep big : Nat} {m : Memory} {r : Nat → Word}
   {old vm pair main alt wit : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
@@ -79,23 +79,24 @@ theorem program_needs
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem) :
+      at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
+    (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     WitnessNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair I) s.mem fee need) lib V E ctx e sum inner
+      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib V E ctx e sum inner
         deep big := by
   have caches := ret.fields.caches
-  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair I x → J x ∧
+  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
-    ⟨fun x mem => (more x (.inl mem)).1, fun x mem =>
-      (more x (.inl mem)).2.trans (h.same ret x mem)⟩
-  have amount {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair I x → J x ∧
+    ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
+      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
+  have amount {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : readLE heap (vm + 416) 8 = r 8 :=
-    (read_kept (keep := taken vm pair I) (fun x mem => (more x mem).2)
+    (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 416 8 (by decide)).1, fun k lt =>
         .inr (.inr ⟨(vm + 416, 8), by simp [fixedWords], hits_offset lt⟩)⟩).trans caches.2.2
-  have cache {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair I x → J x ∧
+  have cache {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
       heap x = s.mem x) : readLE heap (vm + 96) 8 = r 17 :=
-    (read_kept (keep := taken vm pair I) (fun x mem => (more x mem).2)
+    (read_kept (keep := taken vm pair K) (fun x mem => (more x mem).2)
       ⟨(arrival.engine.read.field 96 8 (by decide)).1, fun k lt =>
         .inr (.inr ⟨(vm, 128), .head _, by
           have := hits_offset (a := vm) (n := 128) (i := 96 + k) (by omega)
@@ -126,10 +127,15 @@ theorem witness_slice
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem) :
-    InputSlice p vm i wit items.length space (taken vm pair I) s.mem := by
-  obtain ⟨_, _, _, held⟩ := h.input_slice ret arrival
-  refine ⟨held.tx, held.lined, held.index, ?_⟩
+      at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
+    (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
+    InputSlice p vm i wit items.length space (taken vm pair K) s.mem := by
+  have checks := (h.inside ret arrival wide).checks
+  have seen : Span (Seen p (taken vm pair K)) (vm + 72) 8 :=
+    ⟨checks.own.1.1, fun k lt => ⟨(arrival.engine.read.field 72 8 (by decide)).2 k lt,
+      checks.own.1.2 k lt⟩⟩
+  refine ⟨checks.tx, checks.lined, ⟨seen, checks.index.1,
+    (BitVec.add_assoc vm 8 8 : vm + 8 + 8 = vm + 16) ▸ checks.index.2.2⟩, ?_⟩
   have kept (x : Word) (seen : Seen p I x) : s.mem x = m x := h.same ret x seen.2
   have lt : i < Spend.TxRead.count m (r 13 + 8) := by
     have fits := at_.fits

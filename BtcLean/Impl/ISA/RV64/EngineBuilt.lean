@@ -241,10 +241,10 @@ theorem Fields.outputs {q size spare : Word}
 def words (ver ptr n c : Word) (k : Fin 4) : Word :=
   if k = 0 then ver else if k = 1 then ptr else if k = 2 then n else c
 
-/-- The engine for a native witness program. -/
-theorem program_holds :
+/-- The engine for a native witness program, with every list of spent outputs. -/
+theorem program_holdsWith {q size spare : Word} :
     Fields m r vm pair script 0 cap main alt false (words ver ptr n c)
-      (programEngine m vm pair r main alt ver ptr n c) := by
+      (programEngineWith m vm pair r main alt ver ptr n c q size spare) := by
   refine (finished_holds (len := 0) (model := programStacks vm pair 0 r main alt ver ptr n c)
     (fun off k fits _ apart => ?_) ?_ fun k => ?_).outputs
   · have away (o : Word) (lo : 384 ≤ o.toNat ∧ o.toNat + 8 ≤ 416) :
@@ -261,6 +261,12 @@ theorem program_holds :
       simp (disch := decide) only [programStacks, BuildWitness.stored, word, words,
         DisjointRead.read_field, Scan.read_eight, Nat.reduceMul, Nat.reduceAdd,
         BitVec.ofNat_eq_ofNat] <;> rfl
+
+/-- The engine without such a list. -/
+theorem program_holds :
+    Fields m r vm pair script 0 cap main alt false (words ver ptr n c)
+      (programEngine m vm pair r main alt ver ptr n c) :=
+  program_holdsWith
 
 /-- NewEngine has returned a new engine and a nil error. Between its four
 allocations and its last instruction the runtime may answer more requests, as

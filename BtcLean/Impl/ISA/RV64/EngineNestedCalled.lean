@@ -10,16 +10,14 @@ script is the shortest push of a witness program, as the witness rule demands.
 
 Checked claims:
 
-* `EngineCaller.returns_nested`: `NewEngine` returns an engine that holds the P2SH mark,
-  the version and the program.
-* `EngineCaller.judges_later_nested`: for a version other than zero, `Execute` then returns
+* `EngineCaller.judges_later_nested`: for a version other than zero, `Execute` returns
   nil if and only if the Script rule accepts the spend. The witness is arbitrary.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
 
 open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.FinalToken (last nested_shape)
+open BtcLean.Impl.ISA.FinalToken (nested_shape)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Execute (invoke)
@@ -38,38 +36,6 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
 
 namespace EngineCaller
-
-/-- `NewEngine` returns an engine that holds the witness program of the redeem script. The
-caller must give the cached hashes, and it gives no list of the spent outputs. -/
-theorem returns_nested
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
-    (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
-    (found : witnessProgram? redeem = some (n, program)) (on : flags.witness = true)
-    (more : PushCode p live m old) (helper : BuildWitness.NativeImage p live m old)
-    (fetch : Loaded live old m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
-      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
-    (cache : r 17 ≠ 0) (fetcher : r 9 = 0)
-    (answers : PushRuntime p live respond old r m (at_.script + 1) redeem.length)
-    (weaker : ∀ s t, PushAnswers p respond old r (at_.script + 1) redeem.length s t → rest s t) :
-    ∃ vm pair main alt s c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
-      Built true (words (word n) (at_.script + 3) (word program.length) c) rest p live respond old
-        vm pair main alt r m at_.script (word sig.length) at_.cap s := by
-  obtain ⟨clean, push, minimal, active, p2sh⟩ := h.bits
-  obtain ⟨both, observed, -⟩ := h.witness on
-  obtain ⟨deep, take⟩ := h.wrapped on lock
-  obtain ⟨-, shape, -, pushes, final⟩ := nested_shape found
-  rw [← only] at final pushes
-  obtain ⟨vm, pair, main, alt, s, c, fits, ret⟩ :=
-    NewEngine.returns_nested h.setup at_ observed clean push minimal
-      (fun none => absurd ((active.mp none).symm.trans on) (by decide))
-      (fun none => absurd ((p2sh.mp none).symm.trans both) (by decide)) h.top h.objects h.engine
-      h.array h.free deep h.parser h.scanner h.unlocking h.locking h.size lock h.short.1 pushes
-      (scriptHash_plain lock) (final.symm ▸ found) (by rw [final]; exact only.trans shape)
-      h.stack h.allocations helper take more fetch cache fetcher (final.symm ▸ answers) h.source
-      h.link
-  obtain ⟨mid, before, model, via, run, ret⟩ := ret
-  rw [final] at run
-  exact ⟨vm, pair, main, alt, s, c, fits, mid, before, model, via, weaker _ _ run, ret⟩
 
 /-- The engine and the memory hold the program and the witness of the input. -/
 theorem nested_input

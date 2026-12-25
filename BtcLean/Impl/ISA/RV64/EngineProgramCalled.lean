@@ -27,7 +27,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script
 open BtcLean.Serialize
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
+variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room space i count need fee spare depth cost inner e sum deep big : Nat} {m : Memory}
   {r : Nat → Word} {old ra vm pair main alt wit c : Word} {sig pk redeem program : List UInt8}
@@ -48,17 +48,18 @@ theorem program_input {hash : Bool} {g : Fin 4 → Word}
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem) {k d : Nat}
+      at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem) {k d : Nat}
     (lt : k < 2) (later : 0 < d) (some' : 0 < program.length)
-    (part : (given sig pk at_.script at_.cap r k).1.drop d = program) :
+    (part : (given sig pk at_.script at_.cap r k).1.drop d = program)
+    (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     WitnessInput p vm i ((given sig pk at_.script at_.cap r k).2.1 + word d) program wit items space
-      (taken vm pair I) s.mem := by
-  obtain ⟨tx, lined, index, slice⟩ := h.witness_slice A ret arrival
-  obtain ⟨span, text⟩ := (h.listed ret arrival k lt).code
+      (taken vm pair K) s.mem := by
+  obtain ⟨tx, lined, index, slice⟩ := h.witness_slice A ret arrival wide
+  obtain ⟨span, text⟩ := (h.listed ret arrival k lt wide).code
   have short := (h.given_good k).1
   have length := congrArg List.length part
   rw [List.length_drop] at length
-  refine ⟨tx, lined, index, slice, A.witness.kept fun x mem => ⟨.inl mem, h.same ret x mem⟩,
+  refine ⟨tx, lined, index, slice, A.witness.kept fun x mem => ⟨.inl (wide x mem), h.same ret x mem⟩,
     A.few, ⟨?_, fun j lt => ?_⟩, fun nil => ?_, by omega⟩
   · rw [← length]
     exact span.field d _ (by omega)

@@ -10,9 +10,9 @@ redeem script, and the redeem script is a witness program.
 
 Checked claim:
 
-* `returns_nested`: the constructor builds the push of the redeem script and finds it equal
-  to the input script. It returns the engine that holds the version and the program, and
-  a nil error.
+* `reaches_nested`: the constructor builds the push of the redeem script and finds it equal
+  to the input script. It reaches the lookup of the spent output with an engine that holds
+  the version and the program.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -109,9 +109,9 @@ def PushAnswers (p : Permissions) (respond : State → Option State) (sp : Word)
   CanonicalPush.Via p respond (pushFrame (frame sp)) (r 27) src n s t
 
 /-- For a P2SH input whose input script is the direct push of a witness program, the
-constructor returns the engine with the P2SH mark and with this program, and a nil
-error. -/
-theorem returns_nested (env : Setup p live sp m)
+constructor makes an engine with the P2SH mark and with this program. It is then ready to look
+for the spent output. -/
+theorem reaches_nested (env : Setup p live sp m)
     (e : Spend.Entry (DataAccess p.readable) m sp (r 13) (r 14) i count sig.length)
     (observed : e.WitnessFields live n)
     (clean : ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0)
@@ -139,15 +139,14 @@ theorem returns_nested (env : Setup p live sp m)
     (code : Loaded live sp m btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData
       (TextAccess p btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData.size))
     (more : PushCode p live m sp)
-    (fetch : Loaded live sp m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
-      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
-    (cache : r 17 ≠ 0) (fetcher : r 9 = 0)
     (answers : PushRuntime p live respond sp r m (e.script + 1) (last sig).data.length)
-    (src : Transaction p live sp (r 13)) (even : r 1 &&& ~~~1 = r 1) :
-    ∃ vm pair main alt t c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
-      Built true (words (word ver) (e.script + 3) (word program.length) c)
-        (PushAnswers p respond sp r (e.script + 1) (last sig).data.length)
-        p live respond sp vm pair main alt r m e.script (word sig.length) e.cap t := by
+    (src : Transaction p live sp (r 13)) :
+    ∃ vm pair main alt s t c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
+      ViaStacks p live respond sp vm pair main alt r m s ∧
+      PushAnswers p respond sp r (e.script + 1) (last sig).data.length s t ∧
+      ReadyWith (nestedModel m vm pair e.script (word sig.length) e.cap r main alt (word ver)
+        (e.script + 3) (word program.length) c) p live sp vm pair m r e.script (word sig.length)
+          e.cap main alt t ∧ (t.regs 10 = r 13 ∧ t.regs 11 = r 14) ∧ e.script + 3 ≠ 0 := by
   obtain ⟨vm, pair, u, pairPath, parsed, _⟩ := parseScriptsHash env e clean push active
     stack runtime engine array free image scanner first second size lock bound valid
   obtain ⟨u, main, alt, s, objects, path, one, two, call, data⟩ :=
@@ -207,12 +206,6 @@ theorem returns_nested (env : Setup p live sp m)
       (e.script + 3) (word program.length) c)
       p live sp vm pair m r e.script (word sig.length) e.cap main alt t :=
     ⟨dest, stack', tg.trans (g.trans tls), reg, one, two, by rw [same]; exact now⟩
-  have layout := second.access.layout
-  have low : sp.toNat = (child sp).toNat + 224 := by
-    have := layout.read.1
-    conv_lhs => rw [← child_top sp]
-    rw [BitVec.toNat_add, show (224 : Word).toNat = 224 from rfl]
-    omega
   have nonnull : e.script + 3 ≠ 0 := by
     intro bad
     have span := (first.access.lookup 0 (by omega)).2.2.1.1
@@ -220,11 +213,8 @@ theorem returns_nested (env : Setup p live sp m)
     rw [BitVec.toNat_add] at this
     change (e.script.toNat + 3) % 2 ^ 64 = 0 at this
     omega
-  obtain ⟨before, t', run', ret, last', ok, fields⟩ :=
-    start.finishNested nonnull cache fetcher env free clearAt pairClear fetch
-      (lookup_region layout.read env.read) (lookup_region layout.write env.write)
-      first.access.guard image.guard image.apart (by have := image.room; omega) src stack even
-  exact ⟨vm, pair, main, alt, t', c, fits, s, before, _, path, via.append (run.trans run'), ret,
-    last', ok, fields⟩
+  obtain ⟨t', run', ready, args⟩ := start.nestedReady env src
+  exact ⟨vm, pair, main, alt, _, t', c, fits, path, via.append (run.trans run'), ready, args,
+    nonnull⟩
 
 end BtcLean.Impl.ISA.RV64.NewEngine

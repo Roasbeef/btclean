@@ -31,7 +31,7 @@ zero word. -/
 def Judged (r : Nat → Word) (old ra : Word) (ok : Bool) (t : State) : Prop :=
   t.pc = ra &&& ~~~1 ∧ t.regs 2 = old + 200 ∧ t.regs 27 = r 27 ∧ (t.regs 10 = 0 ↔ ok = true)
 
-variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
+variable {p : Permissions} {live I K : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room i count need fee spare depth cost inner e sum big : Nat} {m : Memory} {r : Nat → Word}
   {old ra vm pair main alt : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
@@ -61,11 +61,12 @@ theorem needs
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (G : Supplies p lib H S V E ctx.tx.body depth cost inner e sum fee need)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
-      at_.cap s) (arrival : Arrival p H a (r 27) I vm pair main alt s.mem) :
+      at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
+    (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
     LoopNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
-      (given sig pk at_.script at_.cap r) (taken vm pair I) s.mem fee need) lib S V E ctx i
+      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib S V E ctx i
         (given sig pk at_.script at_.cap r) (bif hash then 1 else 0) depth cost inner e sum :=
-  G.needs (h.inside ret arrival) ⟨arrival.engine.read, arrival.engine.write⟩ rfl
+  G.needs (h.inside ret arrival wide) ⟨arrival.engine.read, arrival.engine.write⟩ rfl
     ⟨show 2 < 2 ^ 61 by decide, ret.lined.2.1⟩ fun k _ => h.given_good k
 
 /-- The return of Execute. -/

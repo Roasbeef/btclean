@@ -10,8 +10,6 @@ import BtcLean.Impl.ISA.RV64.EngineRedeem
   * NewEngine returns an engine and a nil error for every spend without a witness and
     without a witness program. For a P2SH output the input script must have only
     pushes, and under the witness rule the redeem script must be no witness program.
-  * It does so also for an output with a native witness program and an empty input
-    script. Then the engine holds the version and the program.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -130,35 +128,6 @@ theorem returns
         (fun none => absurd ((active.mp none).symm.trans wit) (by decide)) set observed code
         h.source h.link
       exact ⟨vm, pair, main, alt, s, ret.built calm⟩
-
-/-- For an output with a native witness program NewEngine returns an engine with this
-program. The caller must give the cached hashes, and it gives no list of the spent
-outputs. -/
-theorem returns_native
-    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
-    (calm : ∀ s, rest s s) (none' : sig = []) (on : flags.witness = true)
-    (found : witnessProgram? pk = some (ver, program))
-    (helper : BuildWitness.NativeImage p live m old)
-    (fetch : Loaded live old m btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut
-      (TextAccess p btcdRV64FetchInputPrevOutBase btcdRV64FetchInputPrevOut.size))
-    (present : r 10 ≠ 0) (cache : r 17 ≠ 0) (fetcher : r 9 = 0) :
-    ∃ vm pair main alt s, Built false (words (word ver) (r 10 + 2) (word program.length)
-      (r 12 + -2)) rest p live respond old vm pair main alt r m at_.script (word sig.length)
-        at_.cap s := by
-  subst none'
-  obtain ⟨clean, push, minimal, active, p2sh⟩ := h.bits
-  obtain ⟨on', observed, -⟩ := h.witness on
-  obtain ⟨vm, pair, main, alt, before, s, via, ret, last, ok⟩ := returns_program h.setup at_ clean
-    push (Bool.eq_false_iff.mpr fun lock => by
-      rw [scriptHash_plain lock] at found
-      cases found) found h.top h.guard h.room_ h.objects h.apart
-    h.free h.parser h.unlocking h.locking h.size h.stack h.allocations minimal
-    (fun none => absurd ((active.mp none).symm.trans on) (by decide))
-    (fun none => absurd ((p2sh.mp none).symm.trans on') (by decide)) observed helper fetch present
-    cache fetcher h.source h.link
-  have data := ok.2.2.2.2.2.2.2.2.2
-  exact ⟨vm, pair, main, alt, s, before, before, _, via, calm _, ret, last, ok,
-    program_holds.same data.bytes⟩
 
 end EngineCaller
 

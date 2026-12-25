@@ -11,6 +11,8 @@ import BtcLean.Impl.ISA.Spend.TaprootKeyRule
     output key is true as a stack item and the Taproot rule accepts.
   * `verifyTaproot_key`: for a key path spend the Taproot rule is the signature check.
   * `verifyTaproot_nil`: the Taproot rule needs a witness.
+  * `stripped_nil`: a witness that is only an annex has no annex.
+  * `early_parses`: if the rule runs a tapscript, then the tapscript parses.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
@@ -53,5 +55,29 @@ theorem verifyTaproot_key (shape : KeyWitness witness sig) :
 /-- Without a witness the rule rejects. -/
 theorem verifyTaproot_nil : ¬verifyTaproot flags spend [] key = .ok () := by
   simp [verifyTaproot, stripAnnex, annex?]
+
+/-- Without its annex the witness is empty only if it was empty before. -/
+theorem stripped_nil (none' : stripAnnex witness = []) : witness = [] := by
+  unfold stripAnnex at none'
+  split at none'
+  · next some' =>
+    obtain ⟨a, found⟩ := Option.isSome_iff_exists.mp some'
+    have two := ((Taproot.annex?_eq_some_iff witness a).mp found).1
+    have := congrArg List.length none'
+    rw [List.length_dropLast, List.length_nil] at this
+    omega
+  · exact none'
+
+/-- The rule runs only scripts that parse. -/
+theorem early_parses {control script : List UInt8}
+    (early : Spend.earlyVerdict key control script = none) : Spend.Parses script := by
+  unfold Spend.earlyVerdict at early
+  split at early <;> [skip; cases early]
+  split at early <;> [skip; cases early]
+  cases scan : OpSuccessScan.scan script <;> rw [scan] at early <;> cases early
+  by_contra bad
+  have := Spend.scan_malformed (by simp [Scan.found, scan]) bad
+  rw [scan] at this
+  cases this
 
 end BtcLean.Impl.ISA.Loop

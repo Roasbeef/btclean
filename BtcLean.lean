@@ -11944,3 +11944,7 @@ import BtcLean.Impl.ISA.RV64.LoopTapDecided
 import BtcLean.Impl.ISA.RV64.WitnessVacant
 import BtcLean.Impl.ISA.LoopDecidedRule
 import BtcLean.Impl.ISA.RV64.LoopTapWhole
+import BtcLean.Impl.ISA.RV64.EngineReaches
+import BtcLean.Impl.ISA.RV64.EngineSource
+import BtcLean.Impl.ISA.RV64.EngineTaprootCaller
+import BtcLean.Impl.ISA.RV64.EngineTaprootMemory
