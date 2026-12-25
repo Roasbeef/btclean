@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.GoFrameLift
 import BtcLean.Impl.ISA.HashSlice
 import BtcLean.Impl.ISA.GoFrameRaise
 import BtcLean.Impl.ISA.X86.ExecuteWorld
+import BtcLean.Impl.ISA.X86.GoEnter
 
 /-!
   # Move the opcode loop across runtime calls on x86-64
@@ -106,6 +107,17 @@ theorem after (w : World p H I m old g vm pair main depth)
   deep := w.deep
   engine := w.engine.after grown
   items := w.items.after grown
+
+/-- Steps of the loop leave the records of the runtime alone, so its assertion
+cache stays valid. -/
+theorem cached (w : World p H I m old g vm pair main depth)
+    (same : Preserved (fun x => Around I old x ∨ H.records x) old 296 m heap)
+    (valid : writerAssert.Cached p H m) : writerAssert.Cached p H heap := by
+  refine valid.same fun x mine => byte_of_read (same x 1 ⟨?_, fun i hi => ?_⟩
+    (area_quiet w.frame.held w.deep (w.frame.held.records x mine)).1.1)
+  · have := x.isLt; omega
+  · obtain rfl : i = 0 := by omega
+    simpa using Or.inr mine
 
 /-- The premises after steps of the loop. -/
 theorem stepped (w : World p H I m old g vm pair main depth)

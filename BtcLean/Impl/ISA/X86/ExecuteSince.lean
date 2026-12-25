@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.GoFrameRaise
 import BtcLean.Impl.ISA.RV64.ExecuteEngineFields
 import BtcLean.Impl.ISA.X86.ExecuteSite
+import BtcLean.Impl.ISA.X86.GoEnter
 
 /-!
   # What one opcode changes on x86-64
@@ -30,13 +31,15 @@ structure Since (p : Permissions) (H : GoHeap) (I : Word → Prop) (k : Site) (c
   /-- The lower stack slots are unchanged. -/
   slots : ∀ off n : Nat, off + n ≤ 24 * same →
     readLE heap (k.main + word off) n = readLE m (k.main + word off) n
+  /-- The assertion cache of the runtime stays valid. -/
+  cached : writerAssert.Cached p H m → writerAssert.Cached p H heap
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {k : Site} {cost more same least : Nat}
   {m heap out : Memory}
 
 /-- The start of a run. -/
 theorem Since.refl (f : GoFrame p H (loopArea k.old k.depth) k.g I m m) :
-    Since p H I k 0 same m m := ⟨f, .refl, .refl, fun _ _ _ => rfl⟩
+    Since p H I k 0 same m m := ⟨f, .refl, .refl, fun _ _ _ => rfl, id⟩
 
 /-- Two parts of a run. -/
 theorem Since.trans (h : Since p H I k cost same m heap) (l : Since p H I k more same heap out) :
@@ -45,6 +48,7 @@ theorem Since.trans (h : Since p H I k cost same m heap) (l : Since p H I k more
   grown := h.grown.trans l.grown
   engine := h.engine.trans l.engine
   slots off n fits := (l.slots off n fits).trans (h.slots off n fits)
+  cached := l.cached ∘ h.cached
 
 /-- A weaker statement about the slots and the heap. -/
 theorem Since.mono (h : Since p H I k cost same m heap) (less : least ≤ same) (le : cost ≤ more) :

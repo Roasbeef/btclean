@@ -59,7 +59,7 @@ theorem Ready.push (h : Ready p H I k c t) (room : c.items < 1003)
     push limit) fun u ⟨after, engine, item, slots⟩ => ?_
   obtain ⟨frame, grown, world⟩ := h.world.stepped after.kept h.script
   exact ⟨⟨world, script_after h.script (kept_wide after.kept), after.rebase⟩,
-    ⟨frame, grown, engine, slots⟩, item⟩
+    ⟨frame, grown, engine, slots, h.world.cached after.kept⟩, item⟩
 
 /-- The next call of Step changes only the index of the opcode in the engine. -/
 theorem repeat_engine {vm ordinal : Word} (apart : DisjointRead (child old) 440 vm 440) :
@@ -87,7 +87,7 @@ theorem Passed.next (h : Passed p H I k c t) (some' : 0 < c.items) (few : c.item
   have gap := (env.access ctx).apart
   have space := env.space ctx (d := 0) (by decide)
   refine ⟨⟨world, script_after h.script (kept_wide ready.kept), ready.rebase⟩, frame, grown, ?_,
-    fun off n fits => ?_⟩
+    fun off n fits => ?_, h.world.cached ready.kept⟩
   · rw [mem]
     exact repeat_engine gap
   rw [mem, repeatCall]
