@@ -83,9 +83,11 @@ theorem scriptCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     keepRegs (headRegs hold) (by vwp_kept), rfl⟩
 
 /-- The registers at the release of the script. -/
-theorem leavingOf (hold : Regs (C.ground src) r) (same : ∀ j ∈ [2, 3, 4, 21], u.regs j = r j)
+theorem leavingOf (hold : Regs C.live r) (same : ∀ j ∈ [2, 3, 4, 21], u.regs j = r j)
     (result : u.regs 23 = value) : Regs (C.leaving value) u.regs := by
-  obtain ⟨r2, r3, r4, r21, -⟩ := groundRegs hold
+  simp only [Regs, ProgramCall.live, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
+    implies_true, and_true] at hold
+  obtain ⟨r2, r3, r4, r21⟩ := hold
   simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
     and_true] at same
   obtain ⟨s2, s3, s4, s21⟩ := same
@@ -93,12 +95,12 @@ theorem leavingOf (hold : Regs (C.ground src) r) (same : ∀ j ∈ [2, 3, 4, 21]
 
 /-- After a call the result moves to S7 and the size field is read. -/
 theorem programResume (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
-    (hold : Regs (C.ground src) r) (field : readLE m (C.sp + 180#64) 4 = word l)
+    (hold : Regs C.live r) (field : readLE m (C.sp + 180#64) 4 = word l)
     (small : l < 2 ^ 31) :
     CheckedArrives p ⟨programEntry + 838, r, m⟩ fun t =>
       t.pc = programEntry + 262 ∧ Regs (C.leaving (r 10)) t.regs ∧ t.regs 14 = word l ∧
       t.mem = m := by
-  have r2 := (groundRegs hold).1
+  have r2 : r 2 = C.sp := hold (2, _) (by simp [ProgramCall.live])
   refine enterPiece .key 184 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_walk code ex room [r2, field, X86.Counts.signed small]

@@ -74,7 +74,7 @@ private theorem runScript (world : ProgramSetting p H lib S base start C)
   obtain ⟨⟨pcW, r', m'⟩, path, pcT, regsT, memT⟩ := programBack (r := r) linked
   dsimp only at *
   subst regsT memT
-  exact .code path (programReturn world pcT regs value script (by omega) h code next)
+  exact .code path (programReturn world pcT (headRegs regs) value script (by omega) h code next)
 
 /-- For a program of 32 bytes the function has the result of the reference
 rule. -/

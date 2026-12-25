@@ -125,7 +125,7 @@ theorem leafCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
   simp only [Piece.image] at code ex
   rv_walk code ex room [r2, r13, r15, r22, at0, at8, first, last, X86.Counts.distance,
     X86.StackReads.foreign g0, X86.StackReads.foreign g8]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl, rfl,
     committingOf hold (by simp [put_apply]) (by simp [put_apply, r25]) (by simp [put_apply]),
     by simp [put_apply, r23], by simp [put_apply, r26], by simp [put_apply], by rv_spots⟩
 
@@ -141,7 +141,7 @@ theorem leafCopy {script : Word} (linked : Linked p m)
   refine enterPiece .commit 40 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_walk code ex linked [r23, r27]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl,
     keepRegs hold (by commit_kept), by simp [put_apply, r23], by simp [put_apply], rfl⟩
 
 /-- The arguments of the constructor of the internal key. -/
@@ -181,7 +181,7 @@ theorem innerCall {script : Word} (linked : Linked p m) (room : Room p 67696 800
     Bool.false_eq_true, ↓reduceIte,
     X86.StackReads.foreign g0, X86.StackReads.foreign g8,
     X86.StackReads.foreign h0, X86.StackReads.foreign h8]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl,
     keepRegs hold (by commit_kept), by simp [put_apply, r23], by simp [put_apply, r26],
     by simp [put_apply], by rv_spots⟩
 
@@ -208,7 +208,7 @@ theorem outerCall {script : Word} (linked : Linked p m) (room : Room p 67696 800
   simp only [Piece.image] at code ex
   rv_walk code ex room [r2, r26, data, dataEnd, X86.Counts.distance,
     X86.StackReads.foreign h0, X86.StackReads.foreign h8]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl,
     keepRegs hold (by commit_kept), by simp [put_apply, r23], by simp [put_apply],
     by simp [put_apply, r20], by rv_spots⟩
 
@@ -235,7 +235,7 @@ theorem rootCall {script : Word} (linked : Linked p m) (room : Room p 67696 800 
   simp only [Piece.image] at code ex
   rv_walk code ex room [r2, r23, r25, first, last, X86.Counts.distance,
     X86.StackReads.foreign g0, X86.StackReads.foreign g8]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl, rfl,
     keepRegs hold (by commit_kept), by simp [put_apply, r26], by simp [put_apply, r20],
     by simp [put_apply], by rv_spots⟩
 
@@ -256,7 +256,7 @@ theorem tweakCall {script : Word} (linked : Linked p m)
   refine enterPiece .commit 160 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_walk code ex linked [r20, r25, r26, r27, first]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl, rfl,
+  exact ⟨_, .refl, by dsimp only; decide, by simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte]; decide, rfl, rfl, rfl, rfl,
     keepRegs hold (by commit_kept), rfl⟩
 
 /-- The commitment is wrong. -/

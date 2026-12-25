@@ -164,7 +164,8 @@ private theorem leafStep (sha : lib.Covers (CoreSha.library p))
       (C.sp + 18446744073709551424#64) C.cell t (C.sp + 16#64) := {
     pc := pcT
     top := calleeTop top (by decide)
-    env := ⟨texts.routines _ List.mem_cons_self, texts.services, room.aligned, room.read, room.write⟩
+    env := ⟨texts.routines _ List.mem_cons_self, texts.services, room.aligned, room.read,
+      room.write⟩
     link := by rw [r1]; decide
     destArg := r10
     tagArea := go.range _ _ tools.leafArea
@@ -456,8 +457,8 @@ private theorem rootStep (sha : lib.Covers (CoreSha.library p))
     round := fixed.ses.tls.1
     write := fixed.room.own _ _ (by decide)
     dest := slotForeign fixed (by decide) (by decide)
-    apart := ⟨((HeldRange.apart whole).mono slotPart).reads, DisjointRead.atOffsets C.sp (by decide),
-      (fixed.ses.away.mono slotPart).reads,
+    apart := ⟨((HeldRange.apart whole).mono slotPart).reads,
+      DisjointRead.atOffsets C.sp (by decide), (fixed.ses.away.mono slotPart).reads,
       ((HeldRange.apart tools.branchArea).mono slotPart).reads,
       (fixed.ses.slotAway.mono slotPart).reads⟩ }
   refine .code path ((CoreTapRoot.computeTaprootMerkleRoot sha order request).bind
