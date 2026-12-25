@@ -155,6 +155,11 @@ theorem get (h : Kept p H L sp g depth I start first l cost m) (off k : Nat)
     DataAccess p.readable (sp + word off) k :=
   ⟨h.lined off k fits even divides some', h.frame.held.high h.frame.held.read fits⟩
 
+/-- A word of the frame can be read. -/
+theorem load (h : Kept p H L sp g depth I start first l cost m) (off : Nat)
+    (fits : off + 8 ≤ L.top) (even : off % 8 = 0) : DataAccess p.readable (sp + word off) 8 :=
+  h.get off 8 fits even (by decide) (by decide)
+
 /-- The routine stores a word and continues with its code in place. -/
 theorem put (h : Kept p H L sp g depth I start first l cost m)
     (text : Linked p I start (base, code)) (off k : Nat) (avoid : Avoid l [(off, k)] L.top)

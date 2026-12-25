@@ -146,7 +146,7 @@ theorem leave (h : Kept p H layout sp g depth I start first [(0, 8, link)] 0 s.m
   have ⟨back, read⟩ := h.saved (link := link) (.head _)
   refine from_pc run.pc ?_
   rv_step text run [back, even]
-  exact ⟨h.get 48 8 (by decide) rfl (by decide) (by decide), read, ⟨rfl, rfl, run.thread⟩,
+  exact ⟨h.load 48 (by decide) rfl, read, ⟨rfl, rfl, run.thread⟩,
     trivial⟩
 
 /-- Every copy of at least one record writes the bytes of the source to the
