@@ -33,7 +33,7 @@ structure Body (m : Memory) (stk main : Word) (slots : Nat) (xs : List Item) : P
   /-- The items fit in the array. -/
   room : xs.length ≤ slots
 
-variable {p : Permissions} {C : GoAssert} {H : GoHeap} {a : StackArea} {I : Word → Prop}
+variable {p : Permissions} {H : GoHeap} {a : StackArea} {I : Word → Prop}
   {m heap : Memory} {stk main : Word} {slots cost : Nat} {x : Item} {xs hi lo : List Item}
   {rs : List (Word × Nat)}
 
@@ -53,7 +53,7 @@ theorem rest (h : Body m stk main slots (hi ++ lo)) : Body m stk main slots lo w
 /-- The records during steps that spare the address of the array, its size and
 the items. -/
 theorem after (h : Body m stk main slots xs) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp rs cost m heap)
+    (e : GoSpent H a.sp rs cost m heap)
     (header : Clear rs stk 8 ∧ Clear rs (stk + 16) 8)
     (items : Clear rs main (24 * xs.length)) : Body heap stk main slots xs where
   table := (e.read o.fixed.1.2.1 header.1).trans h.table
@@ -66,7 +66,7 @@ theorem after (h : Body m stk main slots xs) (o : Owned p H a I stk main slots m
 
 /-- The records after a store to the length. -/
 theorem count (h : Body m stk main slots xs) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp [(stk + 8, 8)] cost m heap) : Body heap stk main slots xs := by
+    (e : GoSpent H a.sp [(stk + 8, 8)] cost m heap) : Body heap stk main slots xs := by
   have room := h.room
   have low := parts_apart stk (i := 0) (n := 8) (j := 8) (k := 8) (.inl (by decide)) (by decide)
   have high := parts_apart stk (i := 16) (n := 8) (j := 8) (k := 8) (.inr (by decide)) (by decide)
@@ -81,7 +81,7 @@ theorem holds (h : Body m stk main slots xs) (count : readLE m (stk + 8) 8 = wor
 
 /-- The records above an item move down by one slot, and the item is gone. -/
 theorem close (h : Body m stk main slots (hi ++ x :: lo)) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp [(slot main lo.length, 24 * hi.length)] cost m heap)
+    (e : GoSpent H a.sp [(slot main lo.length, 24 * hi.length)] cost m heap)
     (moved : ∀ i, i < 24 * hi.length →
       heap (slot main lo.length + word i) = m (slot main (lo.length + 1) + word i)) :
     Body heap stk main slots (hi ++ lo) := by
