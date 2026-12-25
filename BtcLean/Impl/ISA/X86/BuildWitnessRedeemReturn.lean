@@ -313,6 +313,45 @@ theorem enter (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s.regs 4 =
   rw [low_framed small _ _ safe, opening _ _ safe]
   exact marked
 
+/-- For a P2SH input whose input script has only pushes, the search ends without a
+witness program if the redeem script is none. The helper still has the byte that tells
+whether there is a witness. -/
+theorem misses (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s.regs 4 = sp)
+    (dest : readLE s.mem sp 8 = ra)
+    (engine : s.regs 0 = vm) (start : s.regs 3 = ptr) (size : s.regs 1 = word sig.length)
+    (most : s.regs 7 = cap) (lock : s.regs 6 = data) (len : s.regs 8 = word bytes.length)
+    (lo : s.regs 46 = 0) (hi : s.regs 47 = 0)
+    (bound : bytes.length < 2 ^ 64) (hash : Script.witnessProgram? bytes = none)
+    (pushes : Script.isPushOnly sig = true)
+    (absent : Script.witnessProgram? (FinalData.last sig).data = none)
+    (code : Methods p s.mem) (access : RedeemAccess p s.mem sp (s.regs 14) ptr cap sig)
+    (read : UserSpan p.readable (frame sp) 161) (write : UserSpan p.writable (frame sp) 161)
+    (marker : UserSpan p.readable (vm + 82) 1) (safe : DisjointRead (lowest sp) 457 (vm + 82) 1)
+    (marked : readLE s.mem (vm + 82) 1 = 1)
+    (script : UserSpan p.readable data bytes.length)
+    (outside : DisjointRead (frame sp) 161 data bytes.length)
+    (contents : ∀ i (hi : i < bytes.length), s.mem (data + word i) = bytes[i].toBitVec) :
+    ∃ v heap, CheckedTrace p s v ∧ Framed s.mem heap (lowest sp) 457 ∧
+      At 501 heap sp vm ptr cap (s.regs 5) ra (s.regs 14) s.fsBase sig v
+        (((s.regs 10).truncate 8).zeroExtend 64) ∧ v.regs 0 = 0 := by
+  obtain ⟨_, u, first, heap, opening, here, no, mark⟩ := enter pc stack dest engine start size most
+    lock len lo hi bound hash code access read write safe marked script outside contents
+  have now := code.after access.write opening
+  have env := access.after opening
+  by_cases none : sig = []
+  · obtain ⟨here, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := here
+    have code := now.after access.write (low_framed framed)
+    obtain ⟨_, v, run, pc, rsp, g', fs', l, h, zero, mem⟩ :=
+      skipPushOnly (f := u.flags) (fs := u.fsBase) code.build code.method read top no kept.recv
+        marker mark (by rw [kept.size, none]; rfl)
+    rw [← here] at run
+    exact ⟨v, heap, first.trans run, opening, ⟨pc, ⟨rsp, g'.trans thread, fs'.trans seg,
+      l.trans lo, h.trans hi⟩, by rwa [mem], by rwa [mem]⟩, zero⟩
+  obtain ⟨_, v, one, at₁, yes⟩ := here.scan no now env read write marker mark none pushes
+  obtain ⟨_, w, two, at₂, slice⟩ := at₁.take yes now env read write none pushes
+  obtain ⟨_, x, three, at₃, zero⟩ := at₂.test slice now env read write absent
+  exact ⟨x, heap, first.trans (one.trans (two.trans three)), opening, at₃, zero⟩
+
 /-- For a P2SH input whose input script has only pushes, buildWitnessProgram returns
 a nil error if the redeem script is no witness program and the witness is empty. It
 does not change the engine. -/
@@ -335,30 +374,13 @@ theorem returns_redeem (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
       t.pc = ra ∧ t.regs 4 = sp + 8 ∧ t.regs 5 = s.regs 5 ∧ t.regs 14 = s.regs 14 ∧
       t.fsBase = s.fsBase ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧ t.regs 0 = 0 ∧ t.regs 3 = 0 ∧
       Framed s.mem t.mem (lowest sp) 457) := by
-  obtain ⟨_, u, first, heap, opening, here, no, mark⟩ := enter pc stack dest engine start size most
-    lock len lo hi bound hash code access read write safe marked script outside contents
-  rw [empty] at here
+  obtain ⟨v, heap, run, opening, last, zero⟩ := misses pc stack dest engine start size most lock len
+    lo hi bound hash pushes absent code access read write marker safe marked script outside contents
+  rw [empty] at last
   have now := code.after access.write opening
-  have env := access.after opening
-  have finish : ∃ v, CheckedTrace p u v ∧
-      At 501 heap sp vm ptr cap (s.regs 5) ra (s.regs 14) s.fsBase sig v ∧ v.regs 0 = 0 := by
-    by_cases none : sig = []
-    · obtain ⟨here, ⟨top, thread, seg, lo, hi⟩, framed, kept⟩ := here
-      have code := now.after access.write (low_framed framed)
-      obtain ⟨_, v, run, pc, rsp, g', fs', l, h, zero, mem⟩ :=
-        skipPushOnly (f := u.flags) (fs := u.fsBase) code.build code.method read top no kept.recv
-          marker mark (by rw [kept.size, none]; rfl)
-      rw [← here] at run
-      exact ⟨v, run, ⟨pc, ⟨rsp, g'.trans thread, fs'.trans seg, l.trans lo, h.trans hi⟩,
-        by rwa [mem], by rwa [mem]⟩, zero⟩
-    · obtain ⟨_, v, one, at₁, yes⟩ := here.scan no now env read write marker mark none pushes
-      obtain ⟨_, w, two, at₂, slice⟩ := at₁.take yes now env read write none pushes
-      obtain ⟨_, x, three, at₃, zero⟩ := at₂.test slice now env read write absent
-      exact ⟨x, one.trans (two.trans three), at₃, zero⟩
-  obtain ⟨v, run, last, zero⟩ := finish
   obtain ⟨before, t, tail, dec, final, pc₃, rsp₃, bp₃, g₃, fs₃, l₃, h₃, z, z', area⟩ :=
     last.leave zero (now.after access.write (low_framed last.framed)) read canonical
-  exact ⟨before, t, first.trans (run.trans tail), dec, final, pc₃, rsp₃,
+  exact ⟨before, t, run.trans tail, dec, final, pc₃, rsp₃,
     bp₃, g₃, fs₃, l₃, h₃, z, z', fun a n away => (low_framed area a n away).trans
       (opening a n away)⟩
 

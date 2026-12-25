@@ -1,5 +1,5 @@
+import BtcLean.Impl.ISA.X86.BuildWitnessNestedPush
 import BtcLean.Impl.ISA.X86.BuildWitnessNestedStore
-import BtcLean.Impl.ISA.X86.CanonicalPushReturn
 
 /-!
   # btcd's buildWitnessProgram finds a witness program inside P2SH on x86-64
@@ -68,53 +68,14 @@ theorem returns_nested (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
   have some' : sig ≠ [] := by
     rintro rfl
     simp at wide
-  -- the search for the last push
-  obtain ⟨_, u, first, heap, opening, here, no, mark⟩ := enter pc stack dest engine start size most
-    lock len lo hi bound hash code access read write safe marked script outside contents
-  have now := code.after access.write opening
-  have env := access.after opening
-  obtain ⟨_, v, one, at₁, yes⟩ := here.scan no now env read write marker mark some' pushes
-  obtain ⟨_, x, two, at₂, slice⟩ := at₁.take yes now env read write some' pushes
-  have bounds := slice.2.1
-  have limit := slice.2.2.1
-  obtain ⟨_, y, three, pc₃, top₃, g₃, fs₃, l₃, h₃, x0, x3, link₃, framed, kept, held⟩ :=
-    at₂.asks slice found single now env read write
-  generalize x.regs 1 = c at bounds limit held
-  have trace := first.trans (one.trans (two.trans three))
-  have deep := env.after framed
-  have code₃ := (nested.after (of_framed opening)).after (of_framed framed)
-  have top := pushFrame_top sp
-  have low {a : Word} {n : Nat} (gap : DisjointRead (lowest sp) 457 a n) :
-      DisjointRead (pushFrame sp) 104 a n := gap.storeField 216 104 (by decide)
-  have second : UserSpan p.readable (ptr + 1) (FinalData.last sig).data.length :=
-    deep.script.field 1 _ (by omega)
-  -- the push of the redeem script
-  obtain ⟨t, via, pc₄, top₄, bp₄, g₄, fs₄, l₄, h₄, count, nil, room, copy, same⟩ :=
-    CanonicalPush.returns_push (Q := helperLive R sp) (b := pushFrame sp) (g := s.regs 14)
-      (fs := s.fsBase) (src := ptr + 1) (ra := btcdAMD64BuildWitnessProgramBase + 372)
-      (bytes := (FinalData.last sig).data) (respond := respond) pc₃ (top₃.trans top.symm)
-      (by rw [top]; exact link₃) (by decide) x0 x3 g₃ fs₃ l₃ h₃ (by omega) code₃.push
-      (deep.read.field 216 104 (by decide)) (deep.write.field 216 104 (by decide)) deep.guard
-      (by
-        have := deep.deep (off := 296) (by decide)
-        rwa [(lowest_at sp).2.1, ← top] at this)
-      second ((given.field 1 _ (by omega)).mono fun _ => .inl)
-      ((low deep.tables.1).field 1 _ (by omega))
-      (by
-        intro i lt
-        have at_ := deep.contents (1 + i) (by omega)
-        have same : (FinalData.last sig).data[i] = sig[1 + i] := by
-          have := List.getElem_of_eq single (i := 1 + i) (by omega)
-          rw [this]
-          simp only [Nat.add_comm 1 i, List.getElem_cons_succ]
-        rw [same, ← at_]
-        refine congrArg _ ?_
-        rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
-        rfl) (runtime.after trace)
-  have fourth : Preserved R (lowest sp) 457 y.mem t.mem := fun a n alive gap =>
-    same a n (alive.mono fun _ => .inl) (low gap)
-  have kept' := (of_framed (live := R) opening).trans ((of_framed framed).trans fourth)
-  have high := High.pushed (by have := write.1; omega) same
+  obtain ⟨t, k, c, ⟨inside, place⟩, ⟨bounds, limit⟩, via, g₄, fs₄, pc₄, top₄, l₄, h₄, count, nil,
+      room, copy, kept', kept, held⟩ :=
+    pushes_nested pc stack dest engine start size most lock len lo hi bound hash some' pushes rfl
+      found code access nested read write safe marker marked script outside contents given
+      (fun k inside place => by
+        obtain rfl := place_one found single inside place
+        exact runtime)
+  obtain rfl := place_one found single inside place
   have frame_low {a : Word} {n : Nat} (gap : DisjointRead (lowest sp) 457 a n) :
       DisjointRead (frame sp) 161 a n := by
     have := gap.storeField 296 161 (by decide)
@@ -131,20 +92,20 @@ theorem returns_nested (pc : s.pc = btcdAMD64BuildWitnessProgramBase) (stack : s
       mem⟩ :=
     nested_store (R := R) (sig := sig) (redeem := (FinalData.last sig).data) (program := program)
       (ver := ver) (c := c) (vm := vm) (cap := cap) (bp := s.regs 5) (ra := ra) pc₄
-      (top₄.trans (by rw [← top, BitVec.add_assoc]; rfl)) nil count l₄ h₄ (kept.high high)
-      (held.high high) single wide found (nested.after kept') read write canonical access.script
+      top₄ nil count l₄ h₄ kept held single wide found (nested.after kept') read write canonical
+      access.script
       (frame_low access.tables.1)
       (fun i lt => (kept'.byte given access.tables.1 lt).trans (access.contents i lt)) room.1.2.1
       (by
         have := room.2.2.storeField 80 8 (by decide)
-        rwa [show pushFrame sp + BitVec.ofNat 64 80 = frame sp from top] at this)
+        rwa [show pushFrame sp + BitVec.ofNat 64 80 = frame sp from pushFrame_top sp] at this)
       differ (fun i lt => (copy i (by rw [← single]; exact lt)).trans (by
         congr 1
         exact (List.getElem_of_eq single lt).symm)) object apart away access.barrier
       ((kept' _ _ barrier access.flag).trans access.disabled) clear (frame_low access.flag)
   obtain ⟨op, item, eq, -⟩ := Program.parts found
   have shape : (FinalData.last sig).data.length = program.length + 2 := by rw [eq]; rfl
-  refine ⟨out, (via.append (rest.tail step)).prepend trace, pc₅, top₅, bp₅, g₅.trans g₄,
+  refine ⟨out, via.append (rest.tail step), pc₅, top₅, bp₅, g₅.trans g₄,
     fs₅.trans fs₄, l₅, h₅, zero, zero', c + -2, mid, ?_, kept'.trans (of_framed ?_), mem⟩
   · have less : (c + -2).toNat = (2 ^ 64 - 2 + c.toNat) % 2 ^ 64 := by
       rw [BitVec.add_neg_eq_sub, BitVec.toNat_sub]
