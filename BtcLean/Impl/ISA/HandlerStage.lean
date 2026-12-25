@@ -83,6 +83,31 @@ variable {G : Ground} {a : StackArea} {m heap out : Memory} {front rest items : 
   {bytes : List UInt8}
   {cost k d top o n : Nat}
 
+/-- A free byte does not belong to an object of the routine. -/
+theorem _root_.BtcLean.Impl.ISA.GoOwned.clear {p : Permissions} {H : GoHeap} {I : Word → Prop}
+    {o x : Word} (own : GoOwned p H a I o n m) (free : ¬H.live m x) : n ≤ (x - o).toNat := by
+  by_contra! inside
+  have live := (own.safe.2 _ inside).live
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at live
+  exact free live
+
+/-- Writes to a buffer that was free before a stretch belong to the stretch. -/
+theorem _root_.BtcLean.Impl.ISA.GoSpent.fill {H : GoHeap} {sp b : Word} {rs : List (Word × Nat)}
+    (s : GoSpent H sp rs cost m heap) (free : ∀ i < n, ¬H.live m (b + word i))
+    (writes : Changes [(b, n)] heap out) : GoSpent H sp rs cost m out := by
+  have apart : ∀ x, H.live m x → out x = heap x := by
+    intro x live
+    refine writes x fun r one => ?_
+    obtain rfl := List.mem_singleton.mp one
+    dsimp only
+    by_contra! inside
+    have bad := free _ inside
+    rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm,
+      BitVec.sub_add_cancel] at bad
+    exact bad live
+  exact ⟨s.grown.then fun x mine => apart x (H.self _ _ mine),
+    fun x safe off => (apart x safe.live).trans (s.kept x safe off)⟩
+
 namespace Stage
 
 /-- The same facts for a callee whose frame starts `k` bytes lower. -/
@@ -102,6 +127,24 @@ theorem enter (h : Stage G a m) (deep : d ≤ a.depth) (fits : top ≤ a.top) :
     depth := h.depth.enter h.frame deep fits
     rows := h.rows.enter h.frame deep fits }
 
+/-- The frame that a routine is about to open below its stack pointer. -/
+theorem under {f : Word} {size D : Nat} (h : Stage G ⟨f + word size, D, top⟩ m) (deep : size ≤ D)
+    (even : size % 8 = 0) : Span G.p.readable f (size + top) ∧
+      Span G.p.writable f (size + top) ∧ f.toNat % 8 = 0 := by
+  have c := (h.callee (k := size) (d := 0) (top := size + top) (by dsimp only; omega) le_rfl
+    even).frame
+  rw [show StackArea.callee ⟨f + word size, D, top⟩ size 0 (size + top) = ⟨f, 0, size + top⟩ from
+    congrArg (fun b => (⟨b, 0, size + top⟩ : StackArea)) (BitVec.add_sub_cancel _ _)] at c
+  exact ⟨c.held.base c.held.read, c.held.base c.held.write, c.aligned⟩
+
+/-- The goroutine has room for the frame of a callee. -/
+theorem guard (h : Stage G a m) (some : 0 < a.depth) :
+    RV64.DataAccess G.p.readable (G.g + 16) 8 ∧
+      (readLE m (G.g + 16) 8).toNat < a.sp.toNat := by
+  have bound := h.frame.bound
+  rw [h.frame.read h.frame.guard.2.2]
+  exact ⟨⟨h.frame.guard.1, h.frame.guard.2.1⟩, by omega⟩
+
 /-- No input lies in the changed ranges. -/
 theorem spare (h : Stage G a m) (fits : o + n ≤ a.top) :
     ∀ x, G.I x → Outside (spots G.vm G.main (a.sp + word o) n) x := by
@@ -114,7 +157,8 @@ theorem spare (h : Stage G a m) (fits : o + n ≤ a.top) :
 
 /-- The facts after a step. -/
 theorem next (h : Stage G a m)
-    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap) (fits : o + n ≤ a.top) :
+    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap)
+    (fits : o + n ≤ a.top) :
     Stage G a heap :=
   { h with
     frame := s.frame h.frame (h.spare fits)
@@ -123,7 +167,8 @@ theorem next (h : Stage G a m)
 
 /-- The inputs keep their values. -/
 theorem still (h : Stage G a m)
-    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap) (fits : o + n ≤ a.top) :
+    (s : GoSpent G.H a.sp (spots G.vm G.main (a.sp + word o) n) cost m heap)
+    (fits : o + n ≤ a.top) :
     ∀ x, G.I x → heap x = m x := fun x mem =>
   s.kept x (h.frame.safe x mem) (h.spare fits x mem)
 
