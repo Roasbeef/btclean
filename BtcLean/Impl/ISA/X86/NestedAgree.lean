@@ -26,7 +26,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript DataPushes KeyScript payToScriptHashScript
-  versionZeroScript inputSpend eval_simple_length)
+  versionZeroScript inputSpend eval_simple_length witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (Token SpendContext scriptCheck verifyScript verifyWitnessProgram
   payToPubKeyHashScript pushEncoding)
@@ -84,7 +84,7 @@ theorem agree_nested (services : Services p H lib S base encode pair)
     (entry : VerifyEntry p H S base fs R mine
       (k + scriptRequests (need + 50) 3 (tokens.length + 1)) u)
     (low : 2 ≤ program.length) (high : program.length ≤ 40)
-    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need
+    (runs : Witness.ProgramRuns p H lib S base fs 0 true program R.flags R.checker R.witness need
       (verifyWitnessProgram flags (inputSpend coins i tx) R.items 0 program true))
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
@@ -95,8 +95,8 @@ theorem agree_nested (services : Services p H lib S base encode pair)
   rw [List.length_append, List.length_singleton, ← at_.sig] at simple
   exact verifyNested services fixed code spend p2sh on entry (runnable_simple simple)
     (fun _ done => by simpa using eval_simple_length simple (by simpa using at_.few) done) at_.few
-    (at_.lock.trans at_.pk) at_.width (fun _ _ legacy => at_.top legacy) low high (fun _ => runs)
-    next
+    (at_.lock.trans at_.pk) at_.width (fun _ _ legacy => at_.top legacy)
+    (witnessProgram_versionZero low high) (fun _ => runs) next
 
 /-- P2WPKH inside P2SH. The witness is arbitrary. -/
 theorem agree_nestedKeyHash (services : Services p H lib S base encode pair)

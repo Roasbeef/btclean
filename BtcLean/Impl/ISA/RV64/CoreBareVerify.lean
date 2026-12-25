@@ -130,7 +130,7 @@ def legacyRequests (price : Nat) (sig lock : List UInt8) : Nat :=
     ((price + 1) * sig.length)
 
 /-- Fewer requests are needed than the entry allows. -/
-private theorem entryFewer {j : Nat} (entry : VerifyEntry p H S base R mine (k + n) u)
+theorem entryFewer {j : Nat} (entry : VerifyEntry p H S base R mine (k + n) u)
     (le : j ≤ n) : VerifyEntry p H S base R mine (k + j) u := by
   refine { entry with work := HeapWork.fewer (n := n - j) ?_ }
   rw [show k + j + (n - j) = k + n by omega]

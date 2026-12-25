@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.HeapScriptSnoc
+import BtcLean.Impl.ISA.X86.NestedAsked
+import BtcLean.Impl.ISA.X86.NestedCopying
 import BtcLean.Impl.ISA.X86.NestedFound
 
 /-!
@@ -28,40 +30,10 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine : List (Word × Nat)} {k pl version cap cap' : Nat} {rows rows' : List StackRow}
   {code program : List UInt8} {u : State} {post : State → Prop}
 
-/-- The variables before the block of the vector is there. -/
-private abbrev askedCells (R : VerifyCall) (dst keep : Word) (l : Nat) :
-    List (Word × Nat × Word) :=
-  [(8#64, 8, word l), (24#64, 8, dst + word l), (32#64, 8, dst), (0#64, 8, R.sp + 272#64),
-    (300#64, 4, 0), (56#64, 8, keep)]
-
 /-- They lie above the scratch space. -/
 private theorem askedAbove {l pl : Nat} {a : Word} : Above (askedCells R dst keep l ++
     nestCells R dst l version new pl a cap') :=
   nestAbove [(8#64, 8), (24#64, 8), (32#64, 8), (0#64, 8), (300#64, 4), (56#64, 8)] rfl (by decide)
-
-/-- The state at the call of operator new. -/
-private structure Asked (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (R : VerifyCall) (mine : List (Word × Nat)) (k : Nat)
-    (code program : List UInt8) (dst new : Word) (version : Nat) (keep out stop : Word)
-    (cap : Nat) (rows : List StackRow) (out' : Word) (cap' : Nat) (rows' : List StackRow)
-    (heap : Memory) (c : State) : Prop where
-  /-- The call. -/
-  call : Calling R.sp fs c.regs heap (HeapService.new).base (verifyEntry + 3107) c
-  /-- The direction flag is clear. -/
-  direction : c.directionFlag = false
-  /-- The size. -/
-  count : c.regs 7 = word code.length
-  /-- The registers after it. -/
-  after : ∀ v, CallSite R.sp fs c.regs (verifyEntry + 3107) v →
-    NestedSite fs R out stop out' (verifyEntry + 3107) v
-  /-- The redeem script. -/
-  redeem : ShaReply.argument c.mem dst (word code.length) = code
-  /-- The program. -/
-  bytes : ShaReply.argument c.mem new (word program.length) = program
-  /-- The storage and the variables. -/
-  stage : VerifyStage H S base start R mine k c.mem (askedCells R dst keep code.length ++
-    nestCells R dst code.length version new program.length out' cap') out cap rows out' cap' rows'
-    ((new, program.length) :: heldBlocks dst code.length)
 
 /-- The slots that these steps change do not hold a script. -/
 private theorem askGap : ∀ o ∈ [((0#64 : Word), 8), (272#64, 32), (24#64, 16), (8#64, 8),
@@ -178,21 +150,6 @@ structure Pushing (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
   stage : VerifyStage H S base start R mine k c.mem (pushedCells R keep cp code.length ++
     nestCells R dst code.length version new program.length out' cap') out cap rows out' cap' rows'
     ((cp, code.length) :: (new, program.length) :: heldBlocks dst code.length)
-
-/-- Between two steps of the copy. The redeem script is at `x`. -/
-private structure Copying (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (R : VerifyCall) (mine : List (Word × Nat)) (k : Nat)
-    (code program : List UInt8) (new out stop : Word) (cap : Nat) (rows : List StackRow)
-    (out' : Word) (cap' : Nat) (rows' : List StackRow) (temp : List (Word × Nat)) (x : Word)
-    (vals : List (Word × Nat × Word)) (pc : Word) (v : State) : Prop where
-  /-- The registers. -/
-  site : NestedSite fs R out stop out' pc v
-  /-- The redeem script. -/
-  redeem : ShaReply.argument v.mem x (word code.length) = code
-  /-- The program. -/
-  bytes : ShaReply.argument v.mem new (word program.length) = program
-  /-- The storage and the variables. -/
-  stage : VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp
 
 variable {cp : Word}
 

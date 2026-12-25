@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalRunnable
+import BtcLean.Impl.ISA.RV64.CoreLaterCode
 import BtcLean.Impl.ISA.RV64.CoreProgramKey
 import BtcLean.Impl.ISA.RV64.CoreProgramScript
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLibrary
@@ -26,23 +27,27 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (ItemsFit SimpleScript keyRule scriptRule keyRule_eq scriptRule_eq
   witnessResult)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue Reported)
 open BtcLean.Script (SpendContext SpendError payToWitnessKeyHashScript verifyWitnessProgram)
 open BtcLean.Secp256k1 (Point)
 open CoreEval (EvalCall EvalSpend Runnable Services evalRuns_simple runnable_simple)
 open CoreScriptHash (VerifyCall VerifySpend)
 open CoreSpend hiding Linked
 
-/-- For the program `program` of version 0 VerifyWitnessProgram has the
-result `verdict` and makes at most `need` requests. -/
+/-- For the program `program` of version `version` VerifyWitnessProgram has
+the result `verdict` and makes at most `need` requests. The program is inside
+P2SH if `wrapped` is true. -/
 def ProgramRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (cell : Word) (program : List UInt8) (flags checker vec : Word) (need : Nat)
-    (verdict : Except SpendError Unit) : Prop :=
+    (base : Memory) (cell : Word) (version : Nat) (wrapped : Bool) (program : List UInt8)
+    (flags checker vec : Word) (need : Nat) (verdict : Except SpendError Unit) : Prop :=
   ∀ {C : ProgramCall} {mine : List (Word × Nat)} {k : Nat} {u : State} {post : State → Prop},
     C.cell = cell → C.hash = program → C.flags = flags → C.checker = checker →
     ProgramSetting p H lib S base u.mem C →
-    ProgramEntry p H S base C vec mine (k + need) u →
-    (∀ v, ProgramDone p H S base u.mem C mine k (spendValue verdict) (spendStatus verdict) v →
+    ProgramEntry p H S base C vec mine (k + need) u (word version) →
+    u.regs 16 = nestedArg wrapped →
+    (∀ v status, Reported verdict status →
+      ProgramDone p H S base u.mem C mine k (spendValue verdict) status v →
       Served p lib post v) → Served p lib post u
 
 /-- The witness of the input and the data for its signature hash. -/
@@ -67,8 +72,8 @@ theorem WitnessSpend.eval (h : WitnessSpend p H S base R table tx cache src rows
     (checker : E.checker = R.checker) (same : E.flags = X86.Eval.Consensus.argument flags)
     (version : E.version = versionWord .witnessV0) :
     EvalSpend p H S base E table tx cache ctx flags .witnessV0 :=
-  ⟨checker ▸ h.spend, main.entry, main.entryRead, main.entryOwn, main.entryAway, same, .inr rfl,
-    version⟩
+  ⟨checker ▸ h.spend, main.entry, main.entryRead, main.entryOwn, main.entryAway, main.timelocks,
+    same, .inr rfl, version⟩
 
 /-- The stack of the script has the witness items in reverse order. -/
 theorem WitnessSpend.stack (h : WitnessSpend p H S base R table tx cache src rows ctx) :
@@ -84,11 +89,12 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 20) :
-    ProgramRuns p H lib S base cell program R.flags R.checker R.witness (24 * 5 + 3)
+    ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness (24 * 5 + 3)
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post cell' hash flags' checker world entry next
+  intro C mine k u post cell' hash flags' checker world entry _ next
   subst hash
   rw [keyRule_eq size] at next
+  replace next := fun v => next v _ fun _ _ => rfl
   refine programKeyHash (cost := 24 * 5) world services.sha size (fun two => ?_) spend.input
     spend.stack entry next
   rw [flags', checker, main.flagsArg]
@@ -118,11 +124,12 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 32) (few : R.items.length ≤ 1001)
     (known : ScriptRuns flags ctx R.items program need) :
-    ProgramRuns p H lib S base cell program R.flags R.checker R.witness
+    ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness
       (need + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post cell' hash flags' checker world entry next
+  intro C mine k u post cell' hash flags' checker world entry _ next
   subst hash
   rw [scriptRule_eq size] at next
+  replace next := fun v => next v _ fun _ _ => rfl
   rw [← spend.count, ← Nat.add_assoc, ← Nat.add_assoc] at entry
   refine programScriptHash (cost := need) world services.sha services.compare size
     (fun code rest eq same fit => ?_) spend.input spend.stack entry next
@@ -141,11 +148,12 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
 theorem runs_wrongSize (services : Services p H lib S base encode pair)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (other : program.length ≠ 20) (other' : program.length ≠ 32) :
-    ProgramRuns p H lib S base cell program R.flags R.checker R.witness 0
+    ProgramRuns p H lib S base cell 0 wrapped program R.flags R.checker R.witness 0
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post cell' hash flags' checker world entry next
+  intro C mine k u post cell' hash flags' checker world entry _ next
   subst hash
   refine programWrongSize world services.sha spend.input entry other other' ?_
-  rwa [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right other', ite_eq_right other] at next
+  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right other', ite_eq_right other] at next
+  exact fun v => next v _ fun _ _ => rfl
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

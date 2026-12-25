@@ -24,7 +24,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript KeyScript versionZeroScript inputSpend
-  eval_simple_length)
+  eval_simple_length witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
@@ -62,7 +62,7 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) (by omega) (by omega)
+    (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
     (fun _ => Witness.runs_keyHash services spend witness size) next
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every P2WSH output
@@ -88,7 +88,7 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
   rw [← at_.items] at entry count known
   exact verifyNative services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) (by omega) (by omega)
+    (at_.lock.trans pk ▸ witnessProgram_versionZero (by omega) (by omega))
     (fun _ => Witness.runs_scriptHash services spend witness size count known) next
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for a version 0
@@ -111,7 +111,8 @@ theorem agree_witnessWrongSize (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   exact verifyNative (need := 0) services fixed code spend p2sh on entry
     (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
-    (at_.lock.trans pk) low high (fun _ => Witness.runs_wrongSize witness other other') next
+    (at_.lock.trans pk ▸ witnessProgram_versionZero low high)
+    (fun _ => Witness.runs_wrongSize witness other other') next
 
 /-- P2WSH around P2PK. The witness is a signature and the script, a key push
 followed by OP_CHECKSIG. -/

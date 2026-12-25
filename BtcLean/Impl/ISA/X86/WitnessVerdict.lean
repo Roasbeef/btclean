@@ -94,11 +94,12 @@ theorem runs_keyHash (services : Services p H lib S base encode pair)
     (main : VerifySpend p H S base R table tx cache ctx flags)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 20) :
-    ProgramRuns p H lib S base fs program R.flags R.checker R.witness (23 * 5 + 3)
+    ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness (23 * 5 + 3)
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post hash flags' checker setting entry next
+  intro C mine k u post hash flags' checker setting entry _ next
   subst hash
   rw [keyRule_eq size] at next
+  replace next := fun v => next v _ fun _ _ => rfl
   refine programKeyHash (cost := 23 * 5) setting size (fun two => ?_) spend.input spend.stack entry
     next
   rw [flags', checker, main.flagsArg]
@@ -128,11 +129,12 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
     (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (size : program.length = 32) (few : R.items.length ≤ 1001)
     (known : ScriptRuns flags ctx R.items program need) :
-    ProgramRuns p H lib S base fs program R.flags R.checker R.witness
+    ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness
       (need + R.items.length + 1) (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post hash flags' checker setting entry next
+  intro C mine k u post hash flags' checker setting entry _ next
   subst hash
   rw [scriptRule_eq size] at next
+  replace next := fun v => next v _ fun _ _ => rfl
   rw [← spend.count, ← Nat.add_assoc, ← Nat.add_assoc] at entry
   refine programScriptHash (cost := need) setting services.sha size
     (fun code rest eq same fit => ?_) spend.input spend.stack entry next
@@ -150,11 +152,12 @@ theorem runs_scriptHash (services : Services p H lib S base encode pair)
 /-- A program of another size is an error. -/
 theorem runs_wrongSize (spend : WitnessSpend p H S base R table tx cache src rows ctx)
     (other : program.length ≠ 20) (other' : program.length ≠ 32) :
-    ProgramRuns p H lib S base fs program R.flags R.checker R.witness 0
+    ProgramRuns p H lib S base fs 0 wrapped program R.flags R.checker R.witness 0
       (verifyWitnessProgram flags ctx R.items 0 program wrapped) := by
-  intro C mine k u post hash flags' checker setting entry next
+  intro C mine k u post hash flags' checker setting entry _ next
   subst hash
   refine programWrongSize setting spend.input entry other other' ?_
-  rwa [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right other', ite_eq_right other] at next
+  rw [verifyWitnessProgram, ite_eq_left rfl, ite_eq_right other', ite_eq_right other] at next
+  exact fun v => next v _ fun _ _ => rfl
 
 end BtcLean.Impl.ISA.X86.Witness

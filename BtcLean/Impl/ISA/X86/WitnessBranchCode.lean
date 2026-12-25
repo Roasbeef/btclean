@@ -176,6 +176,14 @@ theorem failedProgram (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, ⟨rfl, rfl, rfl⟩, rfl, rfl,
     rfl, rfl⟩
 
+/-- The low byte of an argument that was pushed. -/
+theorem pushedByte {a v : Word} :
+    (readLE (storeLE 8 m a v) a 4).truncate 8 = v.truncate 8 := by
+  have addr (i : Nat) : a + BitVec.ofNat 64 i - a = BitVec.ofNat 64 i := by
+    rw [BitVec.add_comm, BitVec.add_sub_cancel]
+  simp (config := { decide := true }) only [readLE, storeLE, addr, ↓reduceIte]
+  bv_decide
+
 /-- The last argument of VerifyWitnessProgram is on the stack. -/
 def pushedFalse (m : Memory) (sp : Word) : Memory := storeLE 8 m (sp + 18446744073709551600#64) 0
 
