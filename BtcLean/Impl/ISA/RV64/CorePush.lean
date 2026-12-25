@@ -281,7 +281,7 @@ private theorem pushRest (ses : Session p H lib S base cell) (frame : StackFrame
   subst pc
   obtain ⟨w, path, ⟨fits, call, zero⟩ | ⟨big, call, dst, want⟩⟩ :=
     pushReserve (ses.code work) site either top live
-      (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.align
+      (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.even
       (operand.begin work) (operand.finish work) short small
   · rw [pushCopy_busy] at call
     refine .code path (pushSlide ses frame gap body0 script (by simp [scriptBlocks_none]) call
@@ -361,7 +361,7 @@ private theorem pushOne (ses : Session p H lib S base cell) (frame : StackFrame 
   subst pc
   obtain ⟨w, path, heap, call, dst, place, src, byte, keep⟩ := pushLength (ses.code work)
     (frame.room ses) top live (field_access read align 28#64 4 (by decide) (by decide)) field
-    operand.read operand.align (operand.begin work) (operand.finish work)
+    operand.read operand.even (operand.begin work) (operand.finish work)
   exact .code path (pushByte (b := UInt8.ofNat sig.length) (bytes := [b]) ses frame work trail
     align own gap script (by simp) call (by decide) (StackBlock.spots_cover keep (by decide))
     (slots.changes keep (lo := 40) (n := 88) (StackBlock.clearSpot sp 40 88 (by decide))
@@ -388,7 +388,7 @@ private theorem pushTwo (ses : Session p H lib S base cell) (frame : StackFrame 
   dsimp only at *
   subst pc
   obtain ⟨w, path, call, zero⟩ := pushWide (ses.code work) top live
-    (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.align
+    (field_access read align 28#64 4 (by decide) (by decide)) field operand.read operand.even
     small (operand.begin work) (operand.finish work)
   refine .code path (pushSlide ses frame gap body0 script (by simp [scriptBlocks_none]) call
     (by decide) zero fun v body script => ?_)
@@ -470,7 +470,7 @@ theorem pushSignature (ses : Session p H lib S base cell) (frame : StackFrame S 
   obtain ⟨t, path, heap, ⟨le, state⟩ | ⟨gt, le, state⟩ | ⟨gt, state⟩⟩ := pushEnter code
     (frame.room ses) top kept link seen dst from_
     (field_access read align 28#64 4 (by decide) (by decide)) (gap.reads.field 28 4 (by norm_num))
-    field operand.read operand.align gapv.reads (operand.begin work) (operand.finish work)
+    field operand.read operand.even gapv.reads (operand.begin work) (operand.finish work)
     (by omega)
   · refine .code path (pushByte (b := UInt8.ofNat sig.length) (bytes := []) ses frame work .start
       align own gap script (by decide) state.call (by decide) state.keep state.saved state.dst

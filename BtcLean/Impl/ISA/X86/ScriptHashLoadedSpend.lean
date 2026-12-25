@@ -53,13 +53,19 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 
     (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)
     (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (amount : coin.output.value.toBitVec.toNat < 2 ^ 63)
-    (held : Reserved H (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)) :
+    (held : Reserved H (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty
+      sig pk)) :
     VerifySpend permissions H stack
-      (flagMemory (Core.Legacy.image ctx.tx.body ctx.index coin) empty sig pk)
+      (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk)
       (call flags sig pk items) coreAMD64TransactionCheckerSlot Core.Legacy.transaction 0 ctx
       flags := by
-  have keep := (Verify.SequencePool.KeyHash.flagMemory.entry
-    (Core.Legacy.image ctx.tx.body ctx.index coin) empty flags short small).keep
+  have keep : Tokenizer.Keeps Core.Legacy.region (Core.Legacy.image ctx.tx.body ctx.index coin)
+      (flagMemory (pushed (Core.Legacy.image ctx.tx.body ctx.index coin)) empty sig pk) := by
+    intro x inside
+    refine ((Verify.SequencePool.KeyHash.flagMemory.entry _ empty flags short small).keep x
+      inside).trans (pushed_other ?_)
+    unfold Core.Legacy.region at inside
+    omega
   have fields := (Core.Legacy.fields (coin := coin) limits (List.getElem?_eq_getElem valid) keep).1
   exact {
     spend := {

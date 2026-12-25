@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.PushOnlyLibrary
+import BtcLean.Impl.ISA.X86.CorePushOnlyCode
 import BtcLean.Impl.ISA.X86.ScriptHashExitCode
 
 /-!

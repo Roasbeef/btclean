@@ -59,7 +59,7 @@ theorem VerifyInput.value (at_ : VerifyInput R coins i tx input coin) :
 whose unlocking script consists of data pushes and whose redeem script is
 simple. -/
 theorem agree_scriptHash (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base u.mem fs R)
+    (fixed : VerifyFixed p H lib S base u.mem fs R)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base fs R mine (k + verifyRequests (tokens.length + 1) n) u)
@@ -76,7 +76,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   have many := unlock.simple
   rw [List.length_append, List.length_singleton] at many
-  refine verifyScriptHash services cover fixed spend p2sh entry (at_.lock.trans pk) size ?_
+  refine verifyScriptHash services fixed spend p2sh entry (at_.lock.trans pk) size ?_
     (at_.sig ▸ many) few (by omega) ?_ next
   · rw [at_.sig]
     exact fun empty => by simpa using unlock.nil_iff.mp empty
@@ -98,7 +98,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
 /-- P2SH around P2PK. The unlocking script pushes a signature and the redeem
 script, a key push followed by OP_CHECKSIG. -/
 theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base u.mem fs R)
+    (fixed : VerifyFixed p H lib S base u.mem fs R)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base fs R mine (k + verifyRequests 2 2) u)
@@ -109,7 +109,7 @@ theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
-  refine agree_scriptHash (tokens := [signature]) services cover fixed spend p2sh at_ entry unlock
+  refine agree_scriptHash (tokens := [signature]) services fixed spend p2sh at_ entry unlock
     (unlock.fits (by simp)) pk size ?_ lock.simple (by simp) (by simp) lock.noTemplates.1 next
   obtain ⟨tail, eq, -⟩ := lock.read
   rw [eq]
@@ -118,7 +118,7 @@ theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
 /-- P2SH around P2PKH. The unlocking script pushes a signature, a key and
 the redeem script. -/
 theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
-    (cover : lib.Covers (pushLibrary p)) (fixed : VerifyFixed p H lib S base u.mem fs R)
+    (fixed : VerifyFixed p H lib S base u.mem fs R)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (p2sh : flags.p2sh = true) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base fs R mine (k + verifyRequests 3 5) u)
@@ -130,7 +130,7 @@ theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
-  agree_scriptHash (tokens := [signature, key]) services cover fixed spend p2sh at_ entry unlock
+  agree_scriptHash (tokens := [signature, key]) services fixed spend p2sh at_ entry unlock
     (unlock.fits (by simp)) pk size (by rw [lock]; simp [payToPubKeyHashScript])
     (lock ▸ Spend.keyHashScript_simple width) (by simp) (by simp)
     (by rw [lock]; exact (Spend.keyHash_noTemplates width).1) next

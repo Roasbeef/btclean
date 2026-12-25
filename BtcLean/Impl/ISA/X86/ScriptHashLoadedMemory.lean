@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.Ranges
 import BtcLean.Impl.ISA.X86.CheckSigLinked
 import BtcLean.Impl.ISA.X86.InterpreterLinked
 import BtcLean.Impl.ISA.X86.SecpMapped
+import BtcLean.Impl.ISA.X86.ScriptHashLoadedPush
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
 /-!
@@ -69,13 +70,19 @@ theorem firstByte (whole : readLE m a 8 = 1) : readLE m a 1 = 1 := by
   simp only [readLE] at byte ⊢
   bv_decide
 
-/-- The functions of the interpreter are mapped. -/
+/-- The functions of the interpreter are mapped. The caller's memory holds
+the two that the table does not list. -/
 theorem interpreter (small : pk.length ≤ 10000) :
-    Interpreter.Linked permissions (flagMemory m empty sig pk) := fun k => by
-  have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
-    cases k <;> rfl
-  refine ⟨image small listed ?_, ?_⟩
-  · cases k <;> decide +kernel
+    Interpreter.Linked permissions (flagMemory (pushed m) empty sig pk) := fun k => by
+  refine ⟨?_, ?_⟩
+  · by_cases other : k ≠ .pushOnly ∧ k ≠ .pushOnlyFrom
+    · have listed : (parts pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+        cases k <;> first | rfl | exact absurd rfl other.1 | exact absurd rfl other.2
+      refine image small listed ?_
+      cases k <;> decide +kernel
+    · obtain rfl | rfl : k = .pushOnly ∨ k = .pushOnlyFrom := by tauto
+      · exact (pushed_code small).1
+      · exact (pushed_code small).2
   · cases k <;> exact Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)
 
 /-- So are the functions of the signature check. -/
