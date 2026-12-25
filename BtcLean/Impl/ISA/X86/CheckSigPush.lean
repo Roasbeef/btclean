@@ -12,6 +12,7 @@ import BtcLean.Script.Interpreter.FindAndDelete
 
   Checked claims:
   * The object ends with exactly the reference push of the signature.
+  * The same push goes behind up to two bytes that are already there.
   * Nothing else in use changes, and the caller's registers are restored.
 -/
 
@@ -524,7 +525,7 @@ theorem pushSignature (ses : Session p H lib S base fs) (frame : StackFrame S 42
   obtain ⟨-, t, path, heap, ⟨le, state⟩ | ⟨gt, le, state⟩ | ⟨gt, state⟩⟩ := pushEnter (f := f)
     (ses.code work) room top kept ses.tls away canary link dst from_ (read.field 28 4 (by decide))
     (gap.reads.field 28 4 (by norm_num)) field operand.read gapv.reads (operand.begin work)
-    (operand.finish work) (by omega)
+    (operand.finish work) (by decide) (by omega)
   · refine .code path (pushByte (b := UInt8.ofNat sig.length) (bytes := []) ses frame work .start
       own gap script (by decide) state.call (path.direction.trans df) (by decide) state.keep
       state.saved state.target state.dst state.place state.src (by decide) state.byte
@@ -552,5 +553,66 @@ theorem pushSignature (ses : Session p H lib S base fs) (frame : StackFrame S 42
         next v d c site result ?_
     simpa [Script.pushEncoding, show ¬sig.length < 76 by omega, show ¬sig.length ≤ 255 by omega,
       show sig.length ≤ 65535 by omega] using ext
+
+/-- Short bytes are pushed behind the bytes that a script already has. The
+script stays inline. -/
+theorem pushInline (ses : Session p H lib S base fs) (frame : StackFrame S 4224 80 sp)
+    (call : Calling (sp + 80#64) fs g m push back u) (df : u.directionFlag = false)
+    (user : back.toNat < 2 ^ 47) (work : HeapWork H S base u.mem mine k)
+    (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4224, 4304) (obj, 32))
+    (script : HeapScript u.mem obj obj 0 bytes) (few : bytes.length ≤ 2)
+    (operand : Operand p H S base vec ptr sig) (short : bytes.length + 1 + sig.length ≤ 28)
+    (dst : u.regs 7 = obj) (from_ : u.regs 6 = vec)
+    (next : ∀ v, CallSite (sp + 80#64) fs g back v → v.regs 0 = obj →
+      HeapScript v.mem obj obj 0 (bytes ++ Script.pushEncoding sig) →
+      HeapWork H S base v.mem mine k → HeapTrail H (pushRanges sp obj) u.mem v.mem [] →
+      Served p lib post v) :
+    Served p lib post u := by
+  have room := frame.room ses (by decide)
+  have away := frame.guard ses
+  have read : UserSpan p.readable obj 32 := span_part ses.read own (by norm_num)
+  have link := call.link
+  have top := call.top
+  have canary := ses.canary work
+  have field : readLE u.mem (obj + 28#64) 4 = word bytes.length := script.field
+  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4304) (vec, 16) := operand.away.mono frame.inside
+  obtain ⟨pc, r, f, m1, tls⟩ := u
+  obtain ⟨rfl, rfl, -, -, kept⟩ := call
+  dsimp only at *
+  rw [show sp + 80#64 - 8 = sp + 72#64 by
+    rw [linkSlot_eq, BitVec.add_assoc]; exact congrArg (sp + ·) (by decide)] at top
+  rw [top] at link
+  obtain ⟨-, t, path, heap, ⟨-, state⟩ | ⟨gt, -⟩ | ⟨gt, -⟩⟩ := pushEnter (f := f)
+    (ses.code work) room top kept ses.tls away canary link dst from_ (read.field 28 4 (by decide))
+    (gap.reads.field 28 4 (by norm_num)) field operand.read gapv.reads (operand.begin work)
+    (operand.finish work) (by omega) (by omega)
+  rotate_left
+  · omega
+  · omega
+  refine .code path (pushByte (b := UInt8.ofNat sig.length) ses frame work .start own gap script
+    (by omega) state.call (path.direction.trans df) (by decide) state.keep state.saved state.target
+    state.dst state.place state.src (by decide) state.byte fun v body vector script => ?_)
+  have code : bytes ++ Script.pushEncoding sig = bytes ++ [UInt8.ofNat sig.length] ++ sig := by
+    simp [Script.pushEncoding, show sig.length < 76 by omega]
+  rw [code] at next
+  have long : (bytes ++ [UInt8.ofNat sig.length]).length = bytes.length + 1 := by simp
+  have field : readLE v.mem (obj + 28#64) 4 = word (bytes.length + 1) := long ▸ script.field
+  have body0 := body
+  obtain ⟨pc, top, tls, df2, target, work, trail, saved⟩ := body
+  obtain ⟨pc, r, f, m0, fs0⟩ := v
+  dsimp only at *
+  subst pc tls
+  obtain ⟨-, w, path, ⟨fits, call, live, zero⟩ | ⟨big, -⟩⟩ :=
+    pushReserve (f := f) (fs := fs0) (ses.code work) room top target (vector.trans state.sig)
+      (read.field 28 4 (by decide)) field operand.read (operand.begin work) (operand.finish work)
+      (by omega) operand.small
+  · refine .code path (pushSlide ses frame own gap body0 script (by simp [scriptBlocks_none]) call
+      (path.direction.trans df2) (by decide) zero live.obj fun v body kept script => ?_)
+    rw [calleeSaved_all] at kept
+    obtain ⟨k3, k5, k12, -, k14, k15⟩ := kept
+    exact pushFinish (data := obj) (cap := 0) ses frame own gap body (by simp [scriptBlocks_none])
+      ⟨k3.trans live.obj, k5.trans live.place, k12.trans live.first, k14.trans live.count,
+        k15.trans live.last⟩ (by rw [long]) script (.inl ⟨rfl, by omega⟩) operand user next
+  · omega
 
 end BtcLean.Impl.ISA.X86.CheckSig
