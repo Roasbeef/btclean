@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.SavedStackImages
 import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TaprootImages
 import BtcLean.Impl.ISA.X86.OpCheckSigCalls
 
 /-!
@@ -46,6 +47,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
   else if type = btcdAMD64ParsedSigTypeBase then 32
+  else if type = btcdAMD64TaprootContextTypeBase then 72
   else if type = btcdAMD64EngineTypeBase then 440
   else if type = btcdAMD64ScriptPairTypeBase then 48
   else 24
