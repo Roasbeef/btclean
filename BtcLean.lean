@@ -11929,3 +11929,7 @@ import BtcLean.Impl.ISA.RV64.TapWeight
 import BtcLean.Impl.ISA.LeafBase
 import BtcLean.Impl.ISA.RV64.LoopTapExit
 import BtcLean.Impl.ISA.RV64.LoopTapLeaf
+import BtcLean.Impl.ISA.LoopTapProgram
+import BtcLean.Impl.ISA.LoopTapRule
+import BtcLean.Impl.ISA.RV64.LoopTapRun
+import BtcLean.Impl.ISA.RV64.LoopTapSpend

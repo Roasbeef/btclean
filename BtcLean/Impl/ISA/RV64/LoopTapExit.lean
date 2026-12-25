@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopTapRule
 import BtcLean.Impl.ISA.RV64.LoopProgramExit
 import BtcLean.Impl.ISA.RV64.LoopTapLeaf
 
@@ -56,16 +57,6 @@ def _root_.BtcLean.Impl.ISA.Loop.Job.leaf (j : Job) (o : Word) (spend : SpendCon
   (j.tapped o).last .tapscript (spend.signatureChecker (annex? witness)
     (some (tapleafHash 0xc0 script))) (tapExtra j o spend witness script most)
     (tapExtra_steady j o spend witness script most) arr text size script
-
-/-- The verdict of the loop from the end of the locking script on. That script ends with
-`stack`. -/
-def TapRule (ctx : Script.Context) (spend : SpendContext) (witness inputs : List (List UInt8))
-    (script : List UInt8) (stack : List (List UInt8)) : Prop :=
-  TopTrue false stack ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧
-    Clean ((run { ctx with
-        script := script, sigVersion := .tapscript,
-        checker := spend.signatureChecker (annex? witness) (some (tapleafHash 0xc0 script)) }
-      script (.initial inputs (witnessSerializedSize witness + 50))).map (·.stack))
 
 /-- The changes after the store of the pointer, as changes of the memory before. The object
 was free before the call. -/
