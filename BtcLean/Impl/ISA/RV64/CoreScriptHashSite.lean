@@ -65,7 +65,8 @@ theorem mainRegs (h : Regs R.main r) : r 2 = R.sp ∧ r 3 = R.g 3 ∧ r 4 = R.g 
   simpa [Regs, VerifyCall.main, VerifyCall.early, VerifyCall.held, VerifyCall.live] using h
 
 /-- Show that a step keeps the listed registers. -/
-macro "rv_kept" : tactic => `(tactic| simp [VerifyCall.main, VerifyCall.early, VerifyCall.held,
-  VerifyCall.live, Btcd.RiscV.put_apply])
+macro (name := rvKept) "rv_kept" : tactic => `(tactic|
+  simp [VerifyCall.main, VerifyCall.early, VerifyCall.held, VerifyCall.live,
+    Btcd.RiscV.put_apply])
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

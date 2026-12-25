@@ -28,7 +28,7 @@ variable {p : Permissions} {m heap : Memory} {E : EvalCall} {out item ptr b : Wo
 
 /-- Show that a chain of stores to the first of several objects changes only
 these objects. -/
-macro "rv_objects" : tactic => `(tactic| (
+macro (name := rvObjects) "rv_objects" : tactic => `(tactic| (
   refine Changes.wider ?_
   rv_fields))
 

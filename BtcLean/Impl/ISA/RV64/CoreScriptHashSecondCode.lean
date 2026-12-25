@@ -23,18 +23,21 @@ open CoreSpend hiding Linked
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word} {out a data : Word}
+variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word} {out a data x y z : Word}
   {bytes : List UInt8} {i left n : Nat}
 
-/-- The registers around the redeem script. The register of the locking
-script is free now. -/
-def VerifyCall.tried (R : VerifyCall) : List (Nat × Word) :=
-  R.held ++ [(9, R.flags), (26, R.sp + 56#64), (21, 1), (25, witnessFlag R.flags)]
+/-- The registers around the redeem script. The three words of the header of
+the copy are in registers. -/
+def VerifyCall.tried (R : VerifyCall) (x y z : Word) : List (Nat × Word) :=
+  R.held ++ [(9, R.flags), (26, R.sp + 56#64), (21, 1), (25, witnessFlag R.flags), (23, x),
+    (22, y), (27, z)]
 
 /-- The registers one by one. -/
-theorem triedRegs (h : Regs R.tried r) : r 2 = R.sp ∧ r 3 = R.g 3 ∧ r 4 = R.g 4 ∧ r 24 = R.cell ∧
+theorem triedRegs (h : Regs (R.tried x y z) r) : r 2 = R.sp ∧ r 3 = R.g 3 ∧ r 4 = R.g 4 ∧
+  r 24 = R.cell ∧
     r 8 = R.err ∧ r 18 = R.witness ∧ r 19 = R.sig ∧ r 20 = R.checker ∧ r 9 = R.flags ∧
-    r 26 = R.sp + 56#64 ∧ r 21 = 1 ∧ r 25 = witnessFlag R.flags := by
+    r 26 = R.sp + 56#64 ∧ r 21 = 1 ∧ r 25 = witnessFlag R.flags ∧
+    r 23 = x ∧ r 22 = y ∧ r 27 = z := by
   simpa [Regs, VerifyCall.tried, VerifyCall.held, VerifyCall.live] using h
 
 /-- Show that a step keeps the registers around the redeem script. -/
@@ -42,14 +45,14 @@ local macro "second_kept" : tactic => `(tactic| simp [VerifyCall.tried, VerifyCa
   VerifyCall.live, put_apply])
 
 /-- The search for the first byte that is not zero. -/
-private theorem secondLoop (linked : Linked p m) (hold : Regs R.tried r) (at_ : r 11 = data)
+private theorem secondLoop (linked : Linked p m) (hold : Regs (R.tried x y z) r) (at_ : r 11 = data)
     (count : r 12 = word bytes.length) (index : r 14 = word i) (same : r 15 = word i)
     (small : bytes.length ≤ 520) (can : Span p.readable data bytes.length)
     (from_ : ShaReply.argument m data (word bytes.length) = bytes)
     (more : i + left = bytes.length) (pos : 0 < left) :
     CheckedArrives p ⟨verifyEntry + 1520, r, m⟩ fun t =>
       t.pc = verifyEntry + (if castToBool (bytes.drop i) then 1544 else 1602) ∧
-      Regs R.tried t.regs ∧ t.mem = m := by
+      Regs (R.tried x y z) t.regs ∧ t.mem = m := by
   induction left generalizing i r with
   | zero => omega
   | succ left hyp =>
@@ -94,13 +97,14 @@ private theorem secondLoop (linked : Linked p m) (hold : Regs R.tried r) (at_ : 
         exact ⟨_, .refl, by dsimp only; decide, keepRegs hold (by second_kept), rfl⟩
 
 /-- The top element is tested. -/
-theorem secondTest (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs R.tried r)
+theorem secondTest (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs (R.tried x y
+  z) r)
     (first : readLE m (R.sp + 56#64) 8 = out)
     (last : readLE m (R.sp + 64#64) 8 = out + word (24 * n)) (few : n ≤ 2048)
     (top : TopFacts p m out a bytes n) :
     CheckedArrives p ⟨verifyEntry + 1478, r, m⟩ fun t =>
       t.pc = verifyEntry + (if 0 < n ∧ castToBool bytes then 1544 else 1602) ∧
-      Regs R.tried t.regs ∧ t.mem = m := by
+      Regs (R.tried x y z) t.regs ∧ t.mem = m := by
   have whole := linked
   have r2 := (triedRegs hold).1
   refine enterPiece .redeem 430 linked (by decide) fun code ex => ?_

@@ -72,20 +72,6 @@ private theorem cutAfter (fixed : VerifyFixed p H lib S base start fs R)
     w5.trans (v5.trans frame), w15.trans (v15.trans r15)⟩, lowByte_eq (w12.trans v12) r12⟩
     (same.symm ▸ h2))
 
-/-- A witness program is not a script hash. -/
-theorem program_notHash {code : List UInt8}
-    (some : Script.witnessProgram? code = some (version, program)) :
-    Script.isPayToScriptHash code = false := by
-  obtain ⟨op, size, rfl, -, -, kind, -⟩ := program_parts some
-  by_contra yes
-  rw [Bool.not_eq_false] at yes
-  simp only [Script.isPayToScriptHash, List.getElem?_cons_zero, Bool.and_eq_true, beq_iff_eq,
-    Option.some.injEq] at yes
-  obtain rfl : op = 0xa9 := by tauto
-  revert kind
-  unfold IsVersion
-  decide
-
 /-- The function returns with success after the test for a script hash. -/
 private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (usedCells R 1 0 new l) out cap [row] out' cap'

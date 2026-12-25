@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Core.LegacyLoadedObject
+import BtcLean.Impl.ISA.Core.WitnessLoader
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
 import BtcLean.Impl.ISA.X86.WitnessCode
 
@@ -6,9 +6,9 @@ import BtcLean.Impl.ISA.X86.WitnessCode
   # One concrete memory with a witness on x86-64
 
   The loader of the P2SH proofs has a checker without prepared hashes and a
-  witness of which only the emptiness is known. This module puts a second
-  checker, the prepared hashes and all witness items at free addresses. It
-  also adds the functions for witness programs.
+  witness of which only the emptiness is known. This module puts the checker,
+  the prepared hashes and the items of the shared witness loader at free
+  addresses. It also adds the functions for witness programs.
 
   Checked claims:
   * The loader and its helper parts leave these addresses free.
@@ -22,13 +22,10 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash.Loaded
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages
-open BtcLean.Impl.ISA.Core.Legacy (Installed array buffers dataAt entry field32 reserve
-  reserve_spec transaction)
+open BtcLean.Impl.ISA.Core.Legacy (Installed)
+open BtcLean.Impl.ISA.Core.WitnessLoader (WitnessLimits dataOrdered dataParts dataPlace)
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
-open BtcLean.Impl.ISA.Spend.TxFixture (pool)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Script.Sighash (inputCommitments)
-open BtcLean.Serialize (encodeElems)
 open Verify.SequencePool (permissions parts)
 open Verify.SequencePool.KeyHash (flagMemory)
 
@@ -37,99 +34,24 @@ set_option maxRecDepth 65536
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {body : TxBody} {i j : Nat}
   {coin : Coin} {items : List (List UInt8)} {x : Word}
 
-/-- The checker with prepared hashes. -/
-def checkerAt : Word := 0x3600000
-
-/-- The vector of the witness items. -/
-def vectorAt : Word := 0x3600100
-
-/-- The object with the prepared hashes. -/
-def cacheAt : Word := 0x3600200
-
-/-- The headers of the witness items. -/
-def rowsAt : Word := 0x3610000
-
-/-- The bytes of the witness items. -/
-def itemsAt : Word := 0x3700000
-
-/-- The witness has at most 2048 items, one MiB and 32736 bytes in one
-item. -/
-structure WitnessLimits (items : List (List UInt8)) : Prop where
-  /-- The number of items. -/
-  count : items.length ≤ 2048
-  /-- The size of all items. -/
-  total : items.flatten.length ≤ 2 ^ 20
-  /-- The size of one item. -/
-  each : ∀ item ∈ items, item.length ≤ 32736
-
-/-- The header of item `i` at its three offsets. -/
-def rowByte (items : List (List UInt8)) (i : Nat) (item : List UInt8) (k : Nat) : BitVec 8 :=
-  if k < 8 then (dataAt itemsAt items i >>> (8 * k)).truncate 8
-  else if k < 16 then ((dataAt itemsAt items i + word item.length) >>> (8 * (k - 8))).truncate 8
-  else ((dataAt itemsAt items i + word (reserve item.length)) >>> (8 * (k - 16))).truncate 8
-
-/-- The four functions in the order of their addresses. -/
+/-- The five functions in the order of their addresses. -/
 def codeParts : List Segment :=
-  [.image Witness.Code.insert.base Witness.Code.insert.image,
+  [.image Witness.Code.release.base Witness.Code.release.image,
+    .image Witness.Code.insert.base Witness.Code.insert.image,
     .image Witness.Code.script.base Witness.Code.script.image,
     .image Witness.Code.program.base Witness.Code.program.image,
     .image Witness.Code.resize.base Witness.Code.resize.image]
 
-/-- The bytes of a list. -/
-def bytesAt (a : Word) (bytes : List UInt8) : Segment :=
-  .image a (bytes.map UInt8.toBitVec).toArray
-
-/-- The checker, the witness and the prepared hashes. -/
-def dataParts (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) :
-    List Segment :=
-  [.field checkerAt coreAMD64TransactionCheckerSlot, .field (checkerAt + 8) transaction,
-    field32 (checkerAt + 20) (word i), .field (checkerAt + 24) coin.output.value.toBitVec,
-    .field (checkerAt + 32) cacheAt, .field vectorAt rowsAt,
-    .field (vectorAt + 8) (rowsAt + word (24 * items.length)),
-    .field (vectorAt + 16) (rowsAt + word (24 * items.length)),
-    bytesAt (cacheAt + 161) (Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.fst))),
-    bytesAt (cacheAt + 193) (Sha256.sha256d (encodeElems ((inputCommitments body).map Prod.snd))),
-    bytesAt (cacheAt + 225) (Sha256.sha256d (encodeElems body.outputs.val)),
-    bytesAt (cacheAt + 257) [1], array rowsAt 24 items (rowByte items),
-    pool itemsAt (buffers items)]
-
-/-- The caller's memory with the transaction, the witness and the four
+/-- The caller's memory with the transaction, the witness and the five
 functions. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
   Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
-    (dataParts body i coin items)
+    (dataParts coreAMD64TransactionCheckerSlot body i coin items)
 
 /-- The functions do not overlap. -/
 private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +kernel
 
-/-- Nor do the data. -/
-private theorem dataOrdered (limits : WitnessLimits items) :
-    Segment.ordered 0 (dataParts body i coin items) = true := by
-  have count := limits.count
-  have total := limits.total
-  have size := Core.Legacy.buffers_length items
-  have literal (v : Nat) : (OfNat.ofNat v : Word).toNat = v % 2 ^ 64 := rfl
-  simp only [dataParts, bytesAt, checkerAt, vectorAt, cacheAt, rowsAt, itemsAt, Segment.ordered,
-    Bool.and_eq_true, decide_eq_true_eq, Segment.field, field32, array, pool, Segment.image,
-    List.size_toArray, List.length_map, Sha256.sha256d_length, List.length_singleton,
-    BitVec.toNat_add, literal, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd]
-  split_ands <;> first | trivial | omega
-
-/-- All data lie in this range. -/
-private theorem dataPlace (limits : WitnessLimits items) :
-    ∀ s ∈ dataParts body i coin items,
-      0x3600000 ≤ s.start.toNat ∧ s.start.toNat + s.size ≤ 0x4000000 := by
-  have count := limits.count
-  have total := limits.total
-  have size := Core.Legacy.buffers_length items
-  have literal (v : Nat) : (OfNat.ofNat v : Word).toNat = v % 2 ^ 64 := rfl
-  simp only [dataParts, bytesAt, checkerAt, vectorAt, cacheAt, rowsAt, itemsAt,
-    List.forall_mem_cons, Segment.field, field32, array, pool, Segment.image,
-    List.size_toArray, List.length_map, Sha256.sha256d_length, List.length_singleton,
-    BitVec.toNat_add, literal, Nat.reducePow, Nat.reduceMod, Nat.reduceAdd]
-  split_ands <;> first | (intro s mem; cases mem) | omega
-
-/-- The addresses of the four functions and of the data. -/
+/-- The addresses of the five functions and of the data. -/
 def freeRanges : List (Nat × Nat) :=
   (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 
@@ -201,7 +123,7 @@ private theorem byteAt {s : Segment} (fit : s.start.toNat + s.size ≤ 2 ^ 63) (
 /-- All data are there after the loader has run. -/
 theorem dataInstalled (small : pk.length ≤ 10000) (limits : WitnessLimits items) :
     Installed (flagMemory (carried (witnessed body i coin items)) empty sig pk)
-      (dataParts body i coin items) := by
+      (dataParts coreAMD64TransactionCheckerSlot body i coin items) := by
   intro s mem j lt
   have place := dataPlace limits s mem
   have at_ := byteAt (by omega) lt

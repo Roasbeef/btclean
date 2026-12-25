@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.SameStore
+import BtcLean.Impl.ISA.HeapStored
 import BtcLean.Impl.ISA.X86.ScriptHashPop
 import BtcLean.Impl.ISA.X86.StackResize
 
@@ -27,25 +27,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {mine temp rs os : List (Word × Nat)} {k cap cap' : Nat} {rows init : List StackRow}
   {row : StackRow} {vals : List (Word × Nat × Word)} {g : Nat → Word} {u : State}
   {post : State → Prop}
-
-/-- Suppose that a step may change an 8-byte word and the ranges `rs`. If
-the new word is stored first, the rest of the step changes only `rs`. -/
-theorem keepsAfter (keep : H.Keeps ((a, 8) :: rs) m heap) (new : readLE heap a 8 = w)
-    (own : H.Owned m a 8) (now : H.Owned heap a 8) : H.Keeps rs (storeLE 8 m a w) heap := by
-  have back : H.taken (storeLE 8 m a w) = H.taken m :=
-    (Heap.same (rs := [(a, 8)]) storeLE_changes (List.forall_mem_singleton.mpr own)).1
-  intro x taken gap
-  rw [back] at taken
-  by_cases hit : (x - a).toNat < 8
-  · constructor
-    · have same := congrFun (store_same new) x
-      simp only [storeLE, hit, ↓reduceIte] at same ⊢
-      exact same.symm
-    · have := now _ hit
-      rwa [Heap.offset] at this
-  · have := keep x taken (List.forall_mem_cons.mpr ⟨by simpa using hit, gap⟩)
-    refine ⟨this.1.trans ?_, this.2⟩
-    simp only [storeLE, hit, ↓reduceIte]
 
 /-- The slots that the resize changes. -/
 def cutSlots : List (Word × Nat) := [(18446744073709547416#64, 4200)]

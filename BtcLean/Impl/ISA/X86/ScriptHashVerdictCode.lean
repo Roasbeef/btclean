@@ -28,7 +28,7 @@ variable {p : Permissions} {m : Memory} {fs sp err obj dst flags out stop : Word
   {r : Nat → Word} {f : Flags}
 
 /-- The size word of a short script is at most 28. -/
-private theorem heldTest (small : l ≤ 520) :
+theorem heldTest (small : l ≤ 520) :
     (decide ((heldSize l).toNat < (28#64).toNat) || heldSize l == 28#64) = decide (l ≤ 28) := by
   unfold heldSize
   split

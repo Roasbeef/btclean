@@ -12,8 +12,9 @@ import BtcLean.Impl.ISA.X86.WitnessNative
   * RAX is one exactly if `scriptCheck` accepts, and the status word is the
     code of the reference error.
   * This holds for P2WPKH with every witness, for P2WSH with every witness
-    whose script is simple, and for every program of another size. The
-    unlocking script need not be empty, and the hash need not match.
+    whose script has only opcodes with a proof, and for every program of
+    another size. The unlocking script need not be empty, and the hash need
+    not match.
   * P2WSH around P2PK and around P2PKH are two cases of it.
 -/
 
@@ -29,7 +30,7 @@ open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {fs table cache image src : Word} {R : VerifyCall} {rows : List StackRow}
-  {mine : List (Word × Nat)} {k n m : Nat} {u : State} {post : State → Prop}
+  {mine : List (Word × Nat)} {k n need : Nat} {u : State} {post : State → Prop}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin} {key : Token}
   {program signature pubkey script inner : List UInt8}
@@ -56,8 +57,8 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
     (fun _ => Witness.runs_keyHash services spend witness size) next
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every P2WSH output
-and every witness of at most 1001 items, if the script with the committed
-hash is simple. -/
+and every witness of at most 1001 items, if all opcodes of the script with
+the committed hash have a proof. -/
 theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
@@ -65,12 +66,11 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
       (inputSpend coins i tx)) (p2sh : flags.p2sh = true) (on : flags.witness = true)
     (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base fs R mine
-      (k + scriptRequests (23 * m + (tx.inputWitness i).length + 2) 2 n) u)
+      (k + scriptRequests (need + (tx.inputWitness i).length + 2) 2 n) u)
     (simple : SimpleScript n input.scriptSig.code.val) (few : n ≤ 1000)
     (pk : coin.output.scriptPubKey.code.val = versionZeroScript program)
     (size : program.length = 32) (count : (tx.inputWitness i).length ≤ 1001)
-    (known : ∀ script, (tx.inputWitness i).getLast? = some script →
-      Sha256.sha256 script = program → script.length ≤ 10000 ∧ SimpleScript m script)
+    (known : Witness.ScriptRuns flags (inputSpend coins i tx) (tx.inputWitness i) program need)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
@@ -119,9 +119,9 @@ theorem agree_witnessPubKey (services : Services p H lib S base encode pair)
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
-  agree_witnessScriptHash (m := 2) services fixed code spend witness p2sh on at_
+  agree_witnessScriptHash (need := 23 * 2) services fixed code spend witness p2sh on at_
     (by rwa [supplied]) simple few pk size (by simp [supplied])
-    (fun code last _ => by
+    (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : script = code := Option.some.inj last
       exact ⟨lock.length_le.trans (by decide), lock.simple⟩) next
@@ -142,9 +142,9 @@ theorem agree_witnessScriptKeyHash (services : Services p H lib S base encode pa
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
-  agree_witnessScriptHash (m := 5) services fixed code spend witness p2sh on at_
+  agree_witnessScriptHash (need := 23 * 5) services fixed code spend witness p2sh on at_
     (by rwa [supplied]) simple few pk size (by simp [supplied])
-    (fun code last _ => by
+    (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : payToPubKeyHashScript inner = code := Option.some.inj last
       exact ⟨(Spend.keyHashLength width).le.trans (by decide), Spend.keyHashScript_simple width⟩)

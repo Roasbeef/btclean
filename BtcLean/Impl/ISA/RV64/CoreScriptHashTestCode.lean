@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLockCode
+import BtcLean.Impl.ISA.RV64.CoreScriptHashProgram
+import BtcLean.Impl.ISA.RV64.CoreScriptHashTest
 
 /-!
   # The code around the tests of the locking script on RV64
@@ -26,12 +28,6 @@ variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
 
 /-- The witness flag of the verification flags. -/
 abbrev witnessFlag (flags : Word) : Word := flags &&& 2048#64
-
-/-- The entry of the test for a witness program. -/
-abbrev programEntry : Word := coreRV64IsWitnessProgramBase
-
-/-- The entry of the test for a script hash. -/
-abbrev hashEntry : Word := coreRV64IsPayToScriptHashBase
 
 /-- The registers during these tests. -/
 def VerifyCall.ruled (R : VerifyCall) : List (Nat × Word) :=
@@ -93,12 +89,13 @@ theorem testPlain (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold :
 theorem programCall (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs R.ruled r) :
     CheckedArrives p ⟨verifyEntry + 1048, r, m⟩ fun t =>
       t.pc = programEntry ∧ t.regs 1 = verifyEntry + 1062 ∧ Regs R.ruled t.regs ∧
-      t.regs 10 = R.lock ∧ t.mem = storeLE 8 m R.sp (R.sp + 104#64) := by
+      t.regs 10 = R.lock ∧ t.regs 11 = R.sp + 52#64 ∧ t.regs 12 = R.sp + 104#64 ∧
+      t.mem = storeLE 8 m R.sp (R.sp + 104#64) := by
   obtain ⟨r2, -, -, -, -, -, -, -, -, r23, -⟩ := mainRegs (ruledRegs hold)
   refine enterPiece .redeem 0 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_steps 2 code ex room [r2, r23]
-  exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by rule_kept), rfl, rfl⟩
+  exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by rule_kept), rfl, rfl, rfl, rfl⟩
 
 /-- The locking script is not a witness program. -/
 theorem programReturn (linked : Linked p m) (room : Room p 68496 720 0 R.sp)

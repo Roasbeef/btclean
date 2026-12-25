@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreCheckerCalls
 import BtcLean.Impl.ISA.RV64.CoreCheckerCopy
+import BtcLean.Impl.ISA.RV64.CoreCheckerShort
 import BtcLean.Impl.ISA.RV64.CoreNested
 import BtcLean.Impl.ISA.RV64.CoreOperand
 import BtcLean.Impl.ISA.RV64.CoreTransfer
@@ -140,20 +141,6 @@ theorem checkerDone (ses : Session p H lib S base cell) (frame : StackFrame S 61
     (⟨ses.slotRead, ses.slot work, frame.guardSlot ses, ses.tls, ses.canary work,
       frame.guard ses⟩) hold saved even kept
   exact .code path (next v site (same.trans bit) (mem ▸ trail.keeps) (mem ▸ work))
-
-/-- The vector after the copy: the start, the end and the end of the
-block. The block has one more byte than the contents. -/
-structure Shortened (sp a : Word) (body : List UInt8) (m : Memory) : Prop where
-  /-- The block is not null. -/
-  some : a ≠ 0
-  /-- The start. -/
-  first : readLE m (sp + 8#64) 8 = a
-  /-- The end. -/
-  last : readLE m (sp + 16#64) 8 = a + word body.length
-  /-- The end of the block. -/
-  stop : readLE m (sp + 24#64) 8 = a + word (body.length + 1)
-  /-- The contents. -/
-  body : ShaReply.argument m a (word body.length) = body
 
 /-- The vector survives a step that misses its fields and its block. -/
 theorem Shortened.keeps (h : Shortened sp a body m) (frame : StackFrame S 61440 224 sp)

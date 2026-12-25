@@ -255,4 +255,41 @@ theorem leaveWitness (fixed : VerifyFixed p H lib S base start fs R)
       rw [same, fixed.statusPut _ _ (by decide), fixed.statusPut _ _ (by decide)]
       exact status_stored (by decide) _) next)
 
+/-- A witness that no program has used must be empty. -/
+theorem leaveTested (fixed : VerifyFixed p H lib S base start fs R)
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows' [])
+    (had : (8#64, 1, 0) ∈ vals) (cell : (80#64, 8, R.witness) ∈ vals)
+    (late : ∀ v ∈ lateCells R, v ∈ vals) (site : VerifySite fs R (verifyEntry + 1543) u)
+    (r0 : u.regs 0 = out) (r2 : u.regs 2 = out + word (24 * rows.length))
+    (r12 : (u.regs 12).truncate 8 = 1#8)
+    (accept : R.items = [] → ∀ v, VerifyDone p H S base start fs R mine k 1 0 v →
+      Served p lib post v)
+    (reject : R.items ≠ [] → ∀ v, VerifyDone p H S base start fs R mine k 0 42 v →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨pc, r, f, m, fsU⟩ := u
+  obtain ⟨pcE, tls, df, r4, r5, r15⟩ := site
+  dsimp only at *
+  subst pcE tls
+  obtain ⟨names, trail, -⟩ := h.trail
+  have gap : Clear R.ranges R.witness 16 :=
+    Clear.apart (r := (R.witness, 16)) fixed.witnessClear
+  have w0 := trail.keeps.read (fixed.witnessOwned.head 8 (by decide))
+    (by simpa using gap.field 0 8 (by decide))
+  have w1 := trail.keeps.read (fixed.witnessOwned.field 8 8 (by decide))
+    (gap.field 8 8 (by decide))
+  obtain ⟨-, w, path, pcW, tlsW, ⟨w4, w5, w15⟩, x0, x2, w12, same⟩ := witnessTest (f := f)
+    (fs := fsU) (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses (by decide)) r5
+    (h.cells _ had) (h.cells _ cell) fixed.witnessRead w0 w1
+  have stage := h.forget late
+  refine .code path ?_
+  have site (pc : Word) (at_ : w.pc = pc) : VerifySite fsU R pc w := ⟨at_, tlsW,
+    path.direction.trans df, w4.trans r4, w5.trans r5, w15.trans r15⟩
+  by_cases empty : R.items = []
+  · exact leaveAccept fixed (same.symm ▸ stage)
+      (site _ (pcW.trans (ite_eq_left (fixed.witnessEmpty.mpr empty)))) (x0.trans r0)
+      (x2.trans r2) (lowByte_eq w12 r12) (accept empty)
+  · exact leaveWitness fixed (same.symm ▸ stage)
+      (site _ (pcW.trans (ite_eq_right (mt fixed.witnessEmpty.mp empty)))) (x0.trans r0)
+      (x2.trans r2) (reject empty)
+
 end BtcLean.Impl.ISA.X86.ScriptHash
