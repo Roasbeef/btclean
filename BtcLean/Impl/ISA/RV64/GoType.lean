@@ -10,8 +10,9 @@ import BtcLean.Impl.ISA.RV64.Tactic
 
   The signature hashes ask runtime.newobject for a SHA-256 digest, for
   byte arrays of four sizes, for a buffer and for the options of the BIP341
-  hash. The contract covers all seven types. The new
-  object is zero, and no byte of it was in use before.
+  hash. The Taproot verifier asks for its own record and for the closure that
+  holds an annex. The contract covers all nine types. The new object is zero,
+  and no byte of it was in use before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -32,6 +33,10 @@ inductive GoType where
   | options
   /-- A buffer of the package bytes. -/
   | buffer
+  /-- The closure that holds an annex. -/
+  | annex
+  /-- The verifier of a Taproot signature. -/
+  | verifier
   /-- An array of 32 bytes. -/
   | hash
   /-- An array of eight bytes. -/
@@ -48,6 +53,8 @@ def base : GoType → Word
   | digest => btcdRV64ShaDigestTypeBase
   | options => btcdRV64TaprootOptionsTypeBase
   | buffer => btcdRV64BufferTypeBase
+  | annex => btcdRV64AnnexClosureTypeBase
+  | verifier => btcdRV64TaprootVerifierTypeBase
   | hash => btcdRV64SingleTypeBase
   | eight => btcdRV64Bytes8TypeBase
   | four => btcdRV64Bytes4TypeBase
@@ -58,6 +65,8 @@ def image : GoType → Array (BitVec 8)
   | digest => btcdRV64ShaDigestType
   | options => btcdRV64TaprootOptionsType
   | buffer => btcdRV64BufferType
+  | annex => btcdRV64AnnexClosureType
+  | verifier => btcdRV64TaprootVerifierType
   | hash => btcdRV64SingleType
   | eight => btcdRV64Bytes8Type
   | four => btcdRV64Bytes4Type
@@ -68,6 +77,8 @@ def size : GoType → Nat
   | digest => 120
   | options => 64
   | buffer => 40
+  | annex => 32
+  | verifier => 160
   | hash => 32
   | eight => 8
   | four => 4

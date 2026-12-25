@@ -93,7 +93,7 @@ theorem CheckReadyFrom.dispatch {init : Nat → Word} (thread : init 27 = 0x6000
   rw [← thread] at ready image ctx
   obtain ⟨a, trace, call⟩ := PushReady.checkSig (r := init) (capacity := word 25)
     ready (.inr rfl)
-    success env images image ctx code dispatch (readable (by decide)) clear stackClear
+    (.of success) env images image ctx code dispatch (readable (by decide)) clear stackClear
     frame array (by decide) (by decide) small inside byte
   rw [thread] at call
   have saved := call.2.2

@@ -90,8 +90,9 @@ theorem ReadyHash.pushHolding (before : ReadyHash m i sig h signature key t z)
   obtain ⟨inside, parses, token⟩ := expectedRead size
   have small := (keyHashLength size).le.trans (by decide : 25 ≤ 10000)
   obtain ⟨tail, _, w, trace, done, item, slots, preserved, _, effects, after⟩ :=
-    PushReady.pushEffects (capacity := word 25) (token := ⟨20, h⟩) ready (.inr rfl)
-      success env images image ctx code dispatch (readable (by decide)) clear stackClear
+    PushReady.pushEffects (capacity := word 25) (token := ⟨20, h⟩)
+      (r := Split.regs i (Script.payToPubKeyHashScript h)) ready (.inr rfl)
+      (.of success) env images image ctx code dispatch (readable (by decide)) clear stackClear
       frame array (by decide) small inside parses token
       (by dsimp only; decide) (by dsimp only; decide)
       (show h.length ≤ 520 by omega)

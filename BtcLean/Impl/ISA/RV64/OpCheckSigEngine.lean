@@ -149,7 +149,8 @@ theorem engine_served
   obtain ⟨-, call, at_⟩ := arrived
   have data := returnedFrame success
   have engine := data.engine
-  have stack := (pushStackOfReturn success setup parse free clear frame array).atDepth (i := d)
+  have stack := (pushStackOfReturn (.of success) setup parse free clear frame array).atDepth
+    (i := d)
     (by omega)
   obtain ⟨around, more⟩ := ready.around.stored 296 (word d) (by decide)
   have store {b : Word} {n : Nat} (gap : DisjointRead vm 440 b n) :

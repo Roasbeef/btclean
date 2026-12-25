@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.ExecuteHashFrame
+import BtcLean.Impl.ISA.RV64.ExecuteEngineFields
 
 /-!
   # The live RV64 handler frame for a counted width-one opcode
@@ -56,6 +56,10 @@ structure HandlerFrame (p : Permissions) (live : Word → Prop) (m : Memory)
   header : SliceAt w.mem (vm + 288) main (word d) 1003
   /-- All slots retain their pointer, size and capacity. -/
   previous : PriorSlots main 1003 step.mem w.mem
+  /-- The other fields of the engine are unchanged. -/
+  engine : EngineKept vm step.mem w.mem
+  /-- Step has saved its pointer to the tokenizer. -/
+  saved : readLE w.mem (base old + 248) 8 = vm + 176
   /-- Protected memory agrees with the constructor input. -/
   kept : Preserved live old 296 m w.mem
 
@@ -93,7 +97,7 @@ theorem ReadPath.handlerFrame
     exact hashMemory_live (effects.refreshLive ready.kept free engine) engine free frame _
   refine ⟨?_, ?_, ?_, (effects.keepControl clear).trans ?_,
     ⟨⟨?_, ?_, ?_, ?_⟩, image.afterTables ctx.outside kept, ?_, ?_, (env.after kept).disabled⟩,
-    ?_, ?_, ?_, ?_, ?_, kept⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, kept⟩
   · rw [mem]
     exact hashMemory_links h _ _
   · have saved := (separate clear).1
@@ -120,8 +124,23 @@ theorem ReadPath.handlerFrame
     exact hashMemory_count h _ _
   · simp (disch := decide) only [SliceAt, BitVec.add_assoc, field]
     simpa [SliceAt, BitVec.add_assoc] using effects.header layout (slots := 1003) ready.header
+  · rw [mem]
+    intro i hi off fits
+    exact (hashMemory_slots h _ count i hi off fits).trans (effects.keepSlots h array i hi off fits)
+  · intro off k fits scan _ count
+    obtain ⟨stack, link⟩ := separate (clear.field (off := word off) (j := k) (by
+      rw [word, BitVec.toNat_ofNat]
+      omega))
+    rw [mem]
+    exact (hashMemory_read (h.clear.field off k fits)
+      (field_apart (at_ := 376) (size := 8) fits (by omega) (by decide)) _ _).trans
+        (effects.keep stack link (field_apart (at_ := 176) (size := 88) fits (by omega)
+          (by decide)))
   rw [mem]
-  intro i hi off fits
-  exact (hashMemory_slots h _ count i hi off fits).trans (effects.keepSlots h array i hi off fits)
+  refine (hashMemory_read ?_ (((separate clear).1.flip.storeField 376 8 (by decide)).field 248 8
+    (by decide)) _ _).trans (effects.slots (separate clear).1).2.2
+  rw [← pushTop, BitVec.add_assoc]
+  simpa using DisjointRead.atOffsets (dispatchBase old) (dst := 0) (src := 424) (count := 8)
+    (by decide)
 
 end BtcLean.Impl.ISA.RV64.Execute

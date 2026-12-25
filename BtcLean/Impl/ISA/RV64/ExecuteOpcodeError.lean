@@ -3,7 +3,7 @@ import BtcLean.Impl.ISA.RV64.ExecuteOverReturn
 import BtcLean.Impl.ISA.RV64.ExecutePushVerdict
 
 /-!
-  # A script error of the RV64 CHECKSIG opcode reaches the caller of Execute
+  # A script error of an RV64 opcode reaches the caller of Execute
 
   Checked claims:
   * The dispatcher, executeOpcode, Step, the loop and the wrapper pass the
@@ -23,12 +23,20 @@ variable {p : Permissions} {live : Word → Prop} {m : Memory}
   {old vm main ra g data index capacity : Word} {bytes : List UInt8}
   {pos d ordinal count : Nat} {step w t : State}
 
-/-- After an error return of the opcode, Execute returns the same error value
-to its caller. -/
-theorem HandlerFrame.fail
+/-- After an error return of an opcode to any site of the dispatcher, Execute
+returns the same error value to its caller. -/
+theorem HandlerFrame.failed
     (at_ : HandlerFrame p live m old vm main ra g data index bytes pos capacity.toNat d
       ordinal count step w)
-    (pc : t.pc = btcdRV64DispatchOpcodeBase + 2760) (top : t.regs 2 = dispatchBase old)
+    (leave : ∀ {r : Nat → Word} {heap : Memory}, t = ⟨t.pc, r, heap⟩ →
+      Mapped btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode heap →
+      r 2 = dispatchBase old →
+      readLE heap (dispatchBase old) 8 = btcdRV64ExecuteOpcodeBase + 690 →
+      DataAccess p.readable (dispatchBase old) 8 →
+      RunToRet (some p) ⟨t.pc, r, heap⟩ (fun u =>
+        u.pc = btcdRV64ExecuteOpcodeBase + 690 ∧ u.regs 2 = dispatchBase old + 104 ∧
+        u.regs 27 = r 27 ∧ u.mem = heap ∧ u.regs 10 = r 10 ∧ u.regs 11 = r 11))
+    (top : t.regs 2 = dispatchBase old)
     (thread : t.regs 27 = g) (tag : t.regs 10 = btcdRV64ErrorITabBase)
     (callers : CallersKept live old vm w.mem t.mem)
     (images : Images p live old m)
@@ -42,8 +50,7 @@ theorem HandlerFrame.fail
     CheckedArrives p t (fun u => u.pc = ra ∧ u.regs 2 = old + 200 ∧ u.regs 27 = g ∧
       u.regs 10 = btcdRV64ErrorITabBase ∧ u.regs 11 = t.regs 11 ∧ u.mem = t.mem) := by
   obtain ⟨pc', r, heap⟩ := t
-  dsimp only at pc top thread tag callers ⊢
-  subst pc
+  dsimp only at top thread tag callers ⊢
   obtain ⟨link, upper, -, same⟩ := callers
   have kept : Preserved live old 296 m heap := at_.kept.trans same
   have second : readLE heap (dispatchBase old + 104) 8 = btcdRV64EngineStepBase + 214 :=
@@ -63,8 +70,8 @@ theorem HandlerFrame.fail
   have calls : SavedCalls heap (base old) vm ra := by
     simpa (disch := decide) only [SavedCalls, base_] using at_.calls
   obtain ⟨before1, ⟨_, r1, m1⟩, path1, -, last1, pc1, sp1, g1, mem1, tag1, val1⟩ :=
-    leaveSigDispatch (r := r) (dispatch.after kept).1 dispatch.2.1 top (link.trans at_.links.1)
-      (by decide) (by simpa using read 0 (by decide) (by decide))
+    leave (r := r) (heap := heap) rfl (dispatch.after kept).1 top (link.trans at_.links.1)
+      (by simpa using read 0 (by decide) (by decide))
   dsimp only at pc1 sp1 g1 mem1 tag1 val1
   subst pc1 mem1
   obtain ⟨before2, ⟨_, r2, m2⟩, path2, -, last2, pc2, sp2, g2, mem2, tag2, val2⟩ :=
@@ -99,5 +106,28 @@ theorem HandlerFrame.fail
     val5.trans (val4.trans (val3.trans (val2.trans val1))), mem5⟩
   rw [sp5, BitVec.add_assoc]
   exact caller old
+
+/-- After an error return of OP_CHECKSIG, Execute returns the same error value
+to its caller. -/
+theorem HandlerFrame.fail
+    (at_ : HandlerFrame p live m old vm main ra g data index bytes pos capacity.toNat d
+      ordinal count step w)
+    (pc : t.pc = btcdRV64DispatchOpcodeBase + 2760) (top : t.regs 2 = dispatchBase old)
+    (thread : t.regs 27 = g) (tag : t.regs 10 = btcdRV64ErrorITabBase)
+    (callers : CallersKept live old vm w.mem t.mem)
+    (images : Images p live old m)
+    (code : Loaded live old m btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode
+      (TextAccess p btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode.size))
+    (dispatch : Loaded live old m btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode
+      (TextAccess p btcdRV64DispatchOpcodeBase btcdRV64DispatchOpcode.size))
+    (frame : DispatchStack p live old vm main)
+    (stack : Span p.readable (base old) 296) (lined : (base old).toNat % 8 = 0)
+    (even : ra &&& ~~~1 = ra) :
+    CheckedArrives p t (fun u => u.pc = ra ∧ u.regs 2 = old + 200 ∧ u.regs 27 = g ∧
+      u.regs 10 = btcdRV64ErrorITabBase ∧ u.regs 11 = t.regs 11 ∧ u.mem = t.mem) :=
+  at_.failed (fun _ mapped rsp saved access => by
+    rw [pc]
+    exact leaveSigDispatch mapped dispatch.2.1 rsp saved (by decide) access) top thread tag callers
+    images code dispatch frame stack lined even
 
 end BtcLean.Impl.ISA.RV64.Execute

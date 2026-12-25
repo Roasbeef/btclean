@@ -83,7 +83,8 @@ theorem FirstPush.secondPush
   obtain ⟨inside, read⟩ := readSuffix suffix.symm second
   rw [suffix] at whole
   obtain ⟨remaining, valid, w, run, after, pushed, prev⟩ :=
-    ready.push (by split <;> simp) success env images image ctx code dispatch table clear free
+    ready.push (.first (by split <;> simp)) (.of success) env images image ctx code dispatch table
+    clear free
       frame array (by decide) size inside whole read lo hi bounded
   exact ⟨remaining, valid, w, first.trans run, after, item.keep prev (by decide) after.kept, pushed⟩
 

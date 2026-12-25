@@ -306,6 +306,8 @@ func TestAllocationTypes(t *testing.T) {
 					elem = txInType
 				case "TxOutPointerType":
 					elem = txOutType
+				case "ParsedSigPointerType":
+					elem = parsedSigType
 				default:
 					t.Fatalf("missing test for %s", typ.name)
 				}

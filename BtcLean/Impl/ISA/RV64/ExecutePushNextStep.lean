@@ -113,7 +113,7 @@ theorem FirstPush.nextStep
     have := List.length_pos_of_ne_nil more
     rw [suffix, List.length_drop] at this
     omega
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   obtain ⟨u, path, ready, prev⟩ :=
     done.resumeLoop ctx env images image (returnedFrame success).engine clear h.away size
       inside (by decide)

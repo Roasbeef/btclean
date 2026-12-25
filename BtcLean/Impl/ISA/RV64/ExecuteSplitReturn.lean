@@ -50,7 +50,7 @@ theorem SplitStack.returns
       (Script.castToBool next.data) := by
   obtain ⟨during, regions, occupied, runtime, reject⟩ := calls
   have engine := (returnedFrame h).engine
-  have apart := (pushStackOfReturn h env ctx free clear frame array).away
+  have apart := (pushStackOfReturn (.of h) env ctx free clear frame array).away
   have support := frameAccess image ctx
   obtain ⟨w, run, call⟩ := post.drop ctx env images engine size (by decide)
   obtain ⟨a, via, dropped⟩ := call.run (path.trans run)

@@ -61,7 +61,7 @@ theorem PushCondition.observe
   let d := tokens.length - 1
   have depth : d + 1 = tokens.length := Nat.sub_add_cancel nz
   have fits : d + 1 ≤ 1000 := by omega
-  have slot := ((pushStackOfReturn h env context free clear frame array).atDepth
+  have slot := ((pushStackOfReturn (.of h) env context free clear frame array).atDepth
     (show d < 1003 by omega)).slot
   have high : DisjointRead (base old) 296 (StackPush.slot main d) 24 := by
     rw [← pushTop]

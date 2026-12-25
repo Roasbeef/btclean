@@ -75,13 +75,17 @@ theorem request (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)
   change CheckedArrives p ⟨btcdRV64MakeSliceTrampolineBase, _, _⟩ _
   rw [show f + 0 = f from BitVec.add_zero f] at frame
   rv_block linked
-  refine ⟨_, .refl, rfl, rfl, by simp [put_apply], rfl, rfl, ⟨rfl, rfl⟩, frame, ?_, ?_, ?_⟩
+  refine ⟨_, .refl, rfl, rfl, by simp [put_apply], rfl, rfl, ⟨rfl, rfl⟩, frame, ?_, ?_, ?_, ?_⟩
   · have saved : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (f + 0) (r 1)) (f + 48) st) (f + 32)
         (word n)) (f + 0) 8 = r 1 := by
       simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight]
     simpa using saved
   · simp only [Scan.read_eight, BitVec.ofNat_eq_ofNat]
-  simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight, BitVec.ofNat_eq_ofNat]
+  · simp (disch := decide) only [DisjointRead.read_field, Scan.read_eight, BitVec.ofNat_eq_ofNat]
+  have outer : readLE (storeLE 8 (storeLE 8 (storeLE 8 m (f + 0) (r 1)) (f + 48) st) (f + 32)
+      (word n)) (f + 40) 8 = readLE m (f + 40) 8 := by
+    simp (disch := decide) only [DisjointRead.read_field]
+  simpa using outer
 
 /-- After the reply of makeslice getStack fills the array and returns. -/
 theorem resume (mapped : Mapped btcdRV64GetStackBase btcdRV64GetStack m)
