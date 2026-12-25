@@ -74,6 +74,41 @@ private theorem byte_same {x : Word} (h : readLE heap x 1 = readLE m x 1) : heap
   have h : (heap x).setWidth 64 = (m x).setWidth 64 := by simpa [readLE] using h
   simpa using congrArg (BitVec.setWidth 8) h
 
+/-- The inputs and the header of the transaction keep their bytes. -/
+theorem head_kept (same : ∀ x, I x → heap x = m x)
+    (get : ∀ off k, 8 ≤ off → off + k ≤ 72 →
+      readLE heap (vm + word off) k = readLE m (vm + word off) k) :
+    ∀ x, Head I vm x → heap x = m x := by
+  rintro x (mem | mem)
+  · exact same x mem
+  have at_ := ScriptHash.inner_at (o := vm + 8) x
+  have low : (x - (vm + 8)).toNat < 64 := mem
+  rw [show vm + 8 + word (x - (vm + 8)).toNat = vm + word (8 + (x - (vm + 8)).toNat) by
+    rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]; rfl] at at_
+  have one := get (8 + (x - (vm + 8)).toNat) 1 (by omega) (by omega)
+  rw [at_] at one
+  exact byte_same one
+
+/-- The table of inputs still names the same record. -/
+theorem entry_kept {start : Word} {i : Nat} {P : Word → Prop} (both : ∀ x, P x → heap x = m x)
+    (tx : TxRead.Spans P m start) (lt : i < TxRead.count m (start + 8)) :
+    TxRead.entry heap (start + 8) i = TxRead.entry m (start + 8) i := by
+  rw [TxRead.entry, TxRead.entry, show readLE heap (start + 8) 8 = readLE m (start + 8) 8 from
+    TxRead.Spans.keep both (tx.header.field 8 8 (by decide))]
+  exact TxRead.Spans.keep both (tx.ins.field (8 * i) 8 (by omega))
+
+/-- The arguments of the key spend are unchanged. -/
+theorem passed_kept (get : ∀ off k, 72 ≤ off ∧ off + k ≤ 120 ∨ 392 ≤ off ∧ off + k ≤ 416 →
+      readLE heap (vm + word off) k = readLE m (vm + word off) k)
+    (item : ∀ off, off + 8 ≤ 24 → readLE heap (wit + word off) 8 = readLE m (wit + word off) 8) :
+    ∀ k ∈ [10, 11, 12, 13, 14, 15, 16, 17, 8, 9, 19, 20],
+      passed heap vm wit k = passed m vm wit k := by
+  have item0 : readLE heap wit 8 = readLE m wit 8 := by simpa [word] using item 0 (by decide)
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+  exact ⟨get 392 8 (by decide), get 400 8 (by decide), get 408 8 (by decide), item0,
+    item 8 (by decide), item 16 (by decide), rfl, get 72 8 (by decide), get 104 8 (by decide),
+    get 112 8 (by decide), get 96 8 (by decide), get 88 8 (by decide)⟩
+
 /-- Every run from the end of the locking script gets the verdict. -/
 theorem keyTurn (f : GoFrame p H a g I m m) (cached : writerAssert.Cached p H m)
     (code : Linked p I m (verify, btcdRV64VerifyWitnessProgram))
@@ -117,16 +152,8 @@ theorem keyTurn (f : GoFrame p H a g I m m) (cached : writerAssert.Cached p H m)
       (fits : off + k ≤ 440 ∧ (off + k ≤ 152 ∨ 168 ≤ off) ∧ (off + k ≤ 296 ∨ 304 ≤ off) ∧
         (off + k ≤ 376 ∨ 384 ≤ off)) : readLE m1 (vm + word off) k = readLE m (vm + word off) k :=
     field off k fits.1 fits.2.1 fits.2.2.1 fits.2.2.2
-  have head : ∀ x, Head I vm x → m1 x = m x := by
-    rintro x (mem | mem)
-    · exact f1.same x mem
-    have at_ := ScriptHash.inner_at (o := vm + 8) x
-    have low : (x - (vm + 8)).toNat < 64 := mem
-    rw [show vm + 8 + word (x - (vm + 8)).toNat = vm + word (8 + (x - (vm + 8)).toNat) by
-      rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]; rfl] at at_
-    have one := get (8 + (x - (vm + 8)).toNat) 1 (by omega)
-    rw [at_] at one
-    exact byte_same one
+  have head : ∀ x, Head I vm x → m1 x = m x :=
+    head_kept f1.same fun off k low high => get off k (by omega)
   have both : ∀ x, p.readable x ∧ Head I vm x → m1 x = m x := fun x h => head x h.2
   have wide : ∀ x, Head I vm x → Wide (fun x => I x ∨ upper a x) vm x := by
     rintro x (mem | mem)
@@ -138,12 +165,8 @@ theorem keyTurn (f : GoFrame p H a g I m m) (cached : writerAssert.Cached p H m)
       rw [sub_add_eq_sub_sub, sub_add_cancel], BitVec.toNat_add,
       show BitVec.toNat (8 : Word) = 8 from rfl]
     omega
-  have row : TxRead.entry m1 (vm + 8 + 8) ctx.index = TxRead.entry m (vm + 8 + 8) ctx.index := by
-    have base : readLE m1 (vm + 8 + 8) 8 = readLE m (vm + 8 + 8) 8 :=
-      TxRead.Spans.keep both (args.tx.header.field 8 8 (by decide))
-    rw [TxRead.entry, TxRead.entry, base]
-    exact TxRead.Spans.keep both
-      (args.tx.ins.field (8 * ctx.index) 8 (by have := args.index.2; omega))
+  have row : TxRead.entry m1 (vm + 8 + 8) ctx.index = TxRead.entry m (vm + 8 + 8) ctx.index :=
+    entry_kept both args.tx args.index.2
   have count_ : readLE m (TxRead.entry m (vm + 8 + 8) ctx.index + 72) 8 = word witness.length :=
     args.witnessAt.count
   have record : Span (fun x => p.readable x ∧ Head I vm x)
@@ -197,16 +220,9 @@ theorem keyTurn (f : GoFrame p H a g I m m) (cached : writerAssert.Cached p H m)
   rintro ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, b10, b11, b12, b13, mem2⟩
   dsimp only at pc2 link2 sp2 g2 b10 b11 b12 b13 mem2
   subst pc2 mem2
-  have fit : ∀ k ∈ [10, 11, 12, 13, 14, 15, 16, 17, 8, 9, 19, 20],
-      passed m2 vm wit k = passed m vm wit k := by
-    have item (off : Nat) (fits : off + 8 ≤ 24) :
-        readLE m2 (wit + word off) 8 = readLE m (wit + word off) 8 :=
+  have fit := passed_kept (heap := m2) (m := m) (vm := vm) (wit := wit)
+    (fun off k part => get off k (by omega)) fun off fits =>
       f1.read ((rows.mono fun _ h => h.2).field off 8 (by omega))
-    have item0 : readLE m2 wit 8 = readLE m wit 8 := by simpa [word] using item 0 (by decide)
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    exact ⟨get 392 8 (by decide), get 400 8 (by decide), get 408 8 (by decide), item0,
-      item 8 (by decide), item 16 (by decide), rfl, get 72 8 (by decide), get 104 8 (by decide),
-      get 112 8 (by decide), get 96 8 (by decide), get 88 8 (by decide)⟩
   refine Served.mono (keyRun (e := e) (fee := fee) (most := most) (depth := a.depth) (ctx := ctx)
     (witness := witness) (key := key) (sig := sig) (wit := wit) (S := a.sp) (D := a.depth)
     (s := ⟨btcdRV64VerifyWitnessProgramBase, r2, m2⟩) (link := btcdRV64EngineStepBase + 768)
