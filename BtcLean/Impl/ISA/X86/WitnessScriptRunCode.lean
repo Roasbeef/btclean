@@ -66,7 +66,7 @@ theorem runCall (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top :
 /-- The return value is tested. -/
 theorem runBack {ok : Prop} [Decidable ok] (linked : Linked p m)
     (room : StackRoom p 67632 176 0 sp) (top : r 4 = sp + 18446744073709551600#64)
-    (frame : r 5 = sp + 144#64) 
+    (frame : r 5 = sp + 144#64)
     (value : (r 0).truncate 8 = if ok then 1#8 else 0#8)
     (first : readLE m (sp + 64#64) 8 = out) (last : readLE m (sp + 72#64) 8 = stop) :
     CheckedArrives p ⟨executeEntry + 803, r, f, m, fs⟩ (fun t =>
