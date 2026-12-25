@@ -15,6 +15,7 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.StackPush (slot)
+open BtcLean.Impl.ISA.StackWords
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
@@ -168,7 +169,7 @@ theorem reads
   have fit := b.owned.small
   have ⟨above, own, order, item⟩ := b.above
   have at_ : ((s.regs 2).truncate 32).signExtend 64 = word hi.length :=
-    Nip.index_word (by rw [index, count_int (by
+    index_word (by rw [index, count_int (by
       rw [List.length_append, List.length_cons] at few
       omega)])
   refine from_pc run.pc ?_

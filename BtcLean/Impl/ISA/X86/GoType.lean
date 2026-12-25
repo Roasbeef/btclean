@@ -11,9 +11,10 @@ import BtcLean.Impl.ISA.StackImages
   The signature hashes ask runtime.newobject for a SHA-256 digest, for
   byte arrays of four sizes, for a buffer and for the options of the BIP341
   hash. The Taproot verifiers ask for their own record and for the closures that
-  hold an annex or the BIP342 extension. opcodeCheckMultiSig asks for a record of
-  each signature. The contract covers all these types. The new object is zero, and
-  no byte of it was in use before.
+  hold an annex or the BIP342 extension. OP_HASH160 asks for an array of 20
+  bytes, and opcodeCheckMultiSig asks for a record of each signature. The
+  contract covers all these types. The new object is zero, and no byte of it was
+  in use before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -27,7 +28,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The types that the signature hashes and OP_CHECKMULTISIG allocate. -/
+/-- The types that the signature hashes and the opcodes allocate. -/
 inductive GoType where
   /-- The SHA-256 digest. -/
   | digest
@@ -43,6 +44,8 @@ inductive GoType where
   | verifier
   /-- An array of 32 bytes. -/
   | hash
+  /-- An array of 20 bytes. -/
+  | twenty
   /-- An array of eight bytes. -/
   | eight
   /-- An array of four bytes. -/
@@ -63,6 +66,7 @@ def base : GoType → Word
   | version => btcdAMD64VersionClosureTypeBase
   | verifier => btcdAMD64TaprootVerifierTypeBase
   | hash => btcdAMD64SingleTypeBase
+  | twenty => btcdAMD64DigestTypeBase
   | eight => btcdAMD64Bytes8TypeBase
   | four => btcdAMD64Bytes4TypeBase
   | one => btcdAMD64TrueTypeBase
@@ -77,6 +81,7 @@ def image : GoType → Array (BitVec 8)
   | version => btcdAMD64VersionClosureType
   | verifier => btcdAMD64TaprootVerifierType
   | hash => btcdAMD64SingleType
+  | twenty => btcdAMD64DigestType
   | eight => btcdAMD64Bytes8Type
   | four => btcdAMD64Bytes4Type
   | one => btcdAMD64TrueType
@@ -91,6 +96,7 @@ def size : GoType → Nat
   | version => 40
   | verifier => 160
   | hash => 32
+  | twenty => 20
   | eight => 8
   | four => 4
   | one => 1

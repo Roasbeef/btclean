@@ -36,16 +36,6 @@ theorem _root_.BtcLean.Impl.ISA.RV64.Execute.PushAfter.rebase {n : Nat}
     PushAfter J t.mem old vm main ra g data index bytes pos n d ordinal count t :=
   { after with kept := fun _ _ _ _ => rfl }
 
-/-- A frame survives growth of the heap if the inputs do. -/
-theorem _root_.BtcLean.Impl.ISA.GoFrame.lifted {a : StackArea} {start : Memory}
-    (f : GoFrame p H a g I start m) (grown : H.Grown cost m heap)
-    (same : ∀ x, I x → heap x = m x) : GoFrame p H a g I start heap :=
-  { f with
-    used := ⟨⟨f.used.area.1, fun i hi => (f.used.area.2 i hi).grown grown⟩,
-      fun x low high => grown.live x (f.used.whole x low high)⟩
-    same := fun x mem => (same x mem).trans (f.same x mem)
-    safe := fun x mem => (f.safe x mem).grown grown }
-
 /-- A data push. -/
 theorem pushAdvance (w : World p H I m old g vm pair main depth)
     (script : ParseInput p I m old g data cap bytes)

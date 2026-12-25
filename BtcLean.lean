@@ -9203,6 +9203,15 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.NumberLinks
+import BtcLean.Impl.ISA.RV64.TimelockRun
+import BtcLean.Impl.ISA.RV64.SequenceCode
+import BtcLean.Impl.ISA.RV64.LockTimeCode
+import BtcLean.Impl.ISA.RV64.TimeBlocks
+import BtcLean.Impl.ISA.RV64.TimeCode
+import BtcLean.Impl.ISA.RV64.HandlerExit
+import BtcLean.Impl.ISA.Timelock
+import BtcLean.Impl.ISA.TimeWords
 import BtcLean.Impl.ISA.RV64.Arithmetic
 import BtcLean.Impl.ISA.RV64.NumberOpcode
 import BtcLean.Impl.ISA.RV64.WithinCode
