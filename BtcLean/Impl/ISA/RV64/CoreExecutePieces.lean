@@ -26,7 +26,8 @@ namespace Execute
 
 private def startRaw := isa_region coreRV64ExecuteWitnessScript 0 222
 private def checkRaw := isa_region coreRV64ExecuteWitnessScript 222 136
-private def callRaw := isa_region coreRV64ExecuteWitnessScript 478 100
+private def scanRaw := isa_region coreRV64ExecuteWitnessScript 358 120
+private def callRaw := isa_region coreRV64ExecuteWitnessScript 478 150
 private def verdictRaw := isa_region coreRV64ExecuteWitnessScript 628 96
 
 /-- The prologue and the copy of the rows. -/
@@ -35,19 +36,26 @@ def startCode := startRaw.val
 /-- The length test, the release of the copy and the epilogue. -/
 def checkCode := checkRaw.val
 
-/-- The call of EvalScript, the copy of a single byte and the start with an empty stack. -/
+/-- The scan of a tapscript for OP_SUCCESS and the limit of the stack. -/
+def scanCode := scanRaw.val
+
+/-- The call of EvalScript, the copy of a single byte, the start with an empty stack and the
+two exits of the scan. -/
 def callCode := callRaw.val
 
 /-- The Boolean test of the last element. -/
 def verdictCode := verdictRaw.val
 
-/-- The parts of ExecuteWitnessScript that version 0 can reach. -/
+/-- The parts of ExecuteWitnessScript. Version 0 does not reach the scan. -/
 inductive Piece where
   /-- The prologue and the copy of the rows. -/
   | start
   /-- The length test, the release of the copy and the epilogue. -/
   | check
-  /-- The call of EvalScript, the copy of a single byte and the start with an empty stack. -/
+  /-- The scan of a tapscript for OP_SUCCESS and the limit of the stack. -/
+  | scan
+  /-- The call of EvalScript, the copy of a single byte, the start with an empty stack and the
+  two exits of the scan. -/
   | call
   /-- The Boolean test of the last element. -/
   | verdict
@@ -56,6 +64,7 @@ inductive Piece where
 def Piece.offset : Piece → Nat
   | .start => 0
   | .check => 222
+  | .scan => 358
   | .call => 478
   | .verdict => 628
 
@@ -66,6 +75,7 @@ def Piece.base (k : Piece) : Word := executeEntry + BitVec.ofNat 64 k.offset
 def Piece.image : Piece → Array (BitVec 8)
   | .start => startCode
   | .check => checkCode
+  | .scan => scanCode
   | .call => callCode
   | .verdict => verdictCode
 
@@ -76,6 +86,7 @@ private theorem Piece.slice (k : Piece) :
   cases k
   · exact ⟨_, by decide +kernel, startRaw.property⟩
   · exact ⟨_, by decide +kernel, checkRaw.property⟩
+  · exact ⟨_, by decide +kernel, scanRaw.property⟩
   · exact ⟨_, by decide +kernel, callRaw.property⟩
   · exact ⟨_, by decide +kernel, verdictRaw.property⟩
 

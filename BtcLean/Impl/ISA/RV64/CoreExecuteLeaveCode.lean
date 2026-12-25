@@ -46,12 +46,13 @@ one. -/
 theorem checkStart (linked : Linked p m) (room : Room p 67520 176 0 C.sp)
     {src dst : Word} (hold : Regs (C.copying src dst stop) r) (end_ : dst = out + word (24 * n))
     (some : n ≠ 0) (few : n ≤ 2304) (first : readLE m (C.sp + 32#64) 8 = out)
-    (old : (C.version == 3#64) = false) :
+    (old : C.version ≠ 3#64) :
     CheckedArrives p ⟨executeEntry + 222, r, m⟩ fun t =>
       t.pc = executeEntry + 250 ∧ Regs (C.measuring out out dst) t.regs ∧
       t.mem = storeLE 8 m (C.sp + 40#64) dst := by
   obtain ⟨r2, r9, r8, r20, r23⟩ := copyingRegs hold
   have r22 := (executeRegs (headRegs hold)).2.2.2.2.2.2.1
+  have old : (C.version == 3#64) = false := by simpa using old
   have test : (out == out + word (24 * n)) = false := by
     rw [Bool.beq_comm]
     exact X86.Counts.differ out (by omega) (by omega)

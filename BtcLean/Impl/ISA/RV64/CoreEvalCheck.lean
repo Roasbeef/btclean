@@ -77,7 +77,7 @@ private theorem checkFinish (fixed : EvalFixed p H lib S base start cell E)
         exact verifyPop fixed (same.symm ▸ h) ⟨pcW, holdW⟩ r20W next
 
 /-- Both operands are removed, and the answer is pushed. -/
-private theorem checkRemove (answers : Answers p H S base)
+theorem checkRemove (answers : Answers p H S base)
     (fixed : EvalFixed p H lib S base start cell E)
     (h : Stage H S base start E mine (k + 2) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) []) (few : rows.length ≤ 1100)
