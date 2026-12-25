@@ -48,6 +48,9 @@ structure Ready (j : Job) (w : Turn) (m : Memory) : Prop where
   parsed : Spend.Parses (j.ctx.script.drop w.pos)
   /-- The script after the last executed OP_CODESEPARATOR parses. -/
   parses : Spend.Parses (j.ctx.script.drop (w.st.codeSeparator.elim 0 (·.byteAfter)))
+  /-- The opcodes that are left are the last ones after that OP_CODESEPARATOR. -/
+  reaches : ∃ before, Token.readAll (j.ctx.script.drop (w.st.codeSeparator.elim 0 (·.byteAfter))) =
+    before ++ Token.readAll (j.ctx.script.drop w.pos)
   /-- The rules of the script fit all opcodes that are left. -/
   mode : ∀ t ∈ Token.readAll (j.ctx.script.drop w.pos), Mode m j.pl t.opcode j.ctx.sigVersion
   /-- The other premises of the opcode proofs. -/

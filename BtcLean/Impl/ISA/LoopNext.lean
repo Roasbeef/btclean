@@ -143,6 +143,7 @@ theorem Ready.next (h : Ready j w m)
     nested := le_rfl
     parsed := start.parsed
     parses := start.parsed
+    reaches := ⟨[], rfl⟩
     mode := start.mode
     extra := j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, kept x mem⟩
     enough := start.enough }

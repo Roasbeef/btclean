@@ -96,6 +96,7 @@ theorem StackAfter.chain (g : Given j v m)
     position := ⟨(still 32 4 tok (by decide) (by decide)).trans g.position.1, g.position.2⟩
     nested := g.nested
     parses := g.parses
+    running := g.running
     mode := by
       have one := still 8 8 wit (by decide) (by decide)
       have two := still 0 8 wit (by decide) (by decide)
