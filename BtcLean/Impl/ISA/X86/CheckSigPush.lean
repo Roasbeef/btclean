@@ -509,7 +509,8 @@ theorem pushVector (ses : Session p H lib S base fs) (frame : StackFrame S 4224 
     (call : Calling (sp + 80#64) fs g m push back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (work : HeapWork H S base u.mem mine (k + 1))
     (own : Part (obj, 32) S) (gap : Apart (sp - BitVec.ofNat 64 4224, 4304) (obj, 32))
-    (script : HeapScript u.mem obj obj 0 []) (operand : BytesInput p H u.mem (pushRanges sp obj) vec ptr sig)
+    (script : HeapScript u.mem obj obj 0 [])
+    (operand : BytesInput p H u.mem (pushRanges sp obj) vec ptr sig)
     (small : sig.length ≤ 20000) (dst : u.regs 7 = obj) (from_ : u.regs 6 = vec)
     (next : ∀ v d c, CallSite (sp + 80#64) fs g back v → v.regs 0 = obj →
       Extended H S base u.mem v.mem mine (pushRanges sp obj) k obj d c
@@ -522,7 +523,8 @@ theorem pushVector (ses : Session p H lib S base fs) (frame : StackFrame S 4224 
   have top := call.top
   have canary := ses.canary work
   have field : readLE u.mem (obj + 28#64) 4 = word 0 := script.field
-  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4304) (vec, 16) := operand.clear _ List.mem_cons_self
+  have gapv : Apart (sp - BitVec.ofNat 64 4224, 4304) (vec, 16) :=
+    operand.clear _ List.mem_cons_self
   obtain ⟨pc, r, f, m1, tls⟩ := u
   obtain ⟨rfl, rfl, -, -, kept⟩ := call
   dsimp only at *
