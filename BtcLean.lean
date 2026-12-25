@@ -9830,4 +9830,5 @@ import BtcLean.Impl.ISA.X86.SegwitObject
 import BtcLean.Impl.ISA.X86.SegwitObjectMove
 import BtcLean.Impl.ISA.X86.SegwitVerifyBlocks
 import BtcLean.Impl.ISA.X86.SegwitVerifyRun
+import BtcLean.Impl.ISA.WireImages
 import BtcLean.Impl.ISA.GoFewer
