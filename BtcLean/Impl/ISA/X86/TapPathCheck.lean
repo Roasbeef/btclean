@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopWitnessInput
+import BtcLean.Impl.ISA.LoopWitnessHeld
 import BtcLean.Impl.ISA.X86.KeyPathCheck
 
 /-!
@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.X86.KeyPathCheck
 namespace BtcLean.Impl.ISA.X86.WitnessTap
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Loop (WitnessInput)
+open BtcLean.Impl.ISA.Loop (WitnessHeld)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.SpendImages
@@ -59,7 +59,7 @@ structure TapGiven (p : Permissions) (lib : Library) (H : GoHeap) (vm : Word) (i
     (prog wit : Word) (key : List UInt8) (items : List Item) (need room low price : Nat)
     (V : Prop) (I : Word → Prop) (m : Memory) : Prop where
   /-- The witness and the bytes of the program. -/
-  input : WitnessInput p vm i prog key wit items room I m
+  input : WitnessHeld p vm i prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/
   names : readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word key.length ∧
     readLE m (vm + 384) 8 = 1

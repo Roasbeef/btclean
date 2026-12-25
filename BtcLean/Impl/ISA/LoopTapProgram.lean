@@ -22,7 +22,7 @@ space for one more. -/
 structure TapAt (j : Job) (w : Turn) (i : Nat) (prog : Word) (key : List UInt8)
     (wit : Word) (items : List Item) (room cap : Nat) (m : Memory) : Prop where
   /-- The witness and the bytes of the key. -/
-  input : WitnessInput j.p j.pl.vm i prog key wit items room w.I m
+  input : WitnessHeld j.p j.pl.vm i prog key wit items room w.I m
   /-- The fields of the engine. -/
   fields : readLE m (j.pl.vm + 392) 8 = prog ∧ readLE m (j.pl.vm + 384) 8 = 1
   /-- The list of scripts. -/

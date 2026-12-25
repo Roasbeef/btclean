@@ -1,8 +1,6 @@
 import BtcLean.Impl.ISA.SliceAtMoved
-import BtcLean.Impl.ISA.X86.TapStartFinishes
-import BtcLean.Impl.ISA.X86.TapStartLeaf
+import BtcLean.Impl.ISA.X86.TapStartHashed
 import BtcLean.Impl.ISA.X86.TapStarted
-import BtcLean.Impl.ISA.X86.TreePathGiven
 
 /-!
   # verifyWitnessProgram starts a tapscript on x86-64
@@ -45,10 +43,6 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {I J : Word → Prop} {m
 def tapCost (H : GoHeap) (fee more : Nat) (control : List UInt8) (count : Nat) : Nat :=
   H.charge 72 + (earlyCost H fee more control + leafCost H fee) + listCost H count
 
-/-- The budget for the signatures of a tapscript, as the function stores it. -/
-def tapBudget (items : List Item) : Word :=
-  word (witnessSerializedSize (items.map Item.bytes).reverse + 50) &&& 0xffffffff
-
 /-- The function returned an error, and an input of the script is too long. Or it returned nil,
 and the script is ready to run. -/
 def TapOutcome (p : Permissions) (H : GoHeap) (I : Word → Prop) (vm main : Word) (v : Setup)
@@ -79,17 +73,16 @@ theorem TreeGiven.starts
     (list : v.limit = 2 ∧ v.count = 2) (old : Span (Seen p J) v.list 48) (small : v.items ≤ 1000)
     (entry : s.regs 0 = vm ∧ s.regs 3 = wit ∧ s.regs 1 = word items.length ∧
       s.regs 7 = word room)
-    (zero : ¬p.readable 0) (left : tapCost H fee more control inputs.length ≤ H.room s.mem) :
+    (few : inputs.length ≤ 1000) (zero : ¬p.readable 0)
+    (left : tapCost H fee more control inputs.length ≤ H.room s.mem) :
     Served p lib (fun t => Back s t ∧
       GoEffect p writerAssert H (s.regs 4) (tapWrites vm main ++ [(s.regs 4 + 8, 32)])
         (tapCost H fee more control inputs.length) s.mem t.mem ∧
       TapOutcome p H J vm main v script inputs items s.mem t) s := by
   unfold tapCost at left ⊢
-  refine h.reaches code build tree leaf cached stack same words enter depth own entry
-    (by unfold treeCost; omega) (fun u ok bad _ => by rw [none_] at bad; cases bad)
-    fun u _ ⟨t, o, data, len, cap, kept, filled, reached⟩ => ?_
+  refine h.hashes (rs := tapWrites vm main) none_ code build tree leaf cached stack same words enter
+    depth own engine (.head _) entry (by omega) fun y data len cap o a a' a'' T => ?_
   -- The items of the witness.
-  have user := build.parse.user
   have input := h.input.steady same
   obtain ⟨two, le, -, at2⟩ := split_items h.split
   obtain ⟨front, rest, parts, below, less'⟩ := split_below h.split
@@ -103,51 +96,18 @@ theorem TreeGiven.starts
       some final := ⟨_, List.getElem?_eq_getElem (by omega)⟩
   have item1 := (input.witness.item lastSome).1
   generalize count : (stripAnnex (items.map Item.bytes).reverse).length = k
-    at two le item2 less' kept filled reached
-  have fits : 384 + (d - 384) ≤ d := by omega
-  obtain ⟨sp, down, run0, b, close⟩ := Stage.place (L := layout) (d := d - 384)
-    (rs := tapWrites vm main) enter fits (by decide)
-  subst down
-  have upper : layout.top ≤ 384 + 40 := by decide
-  have own1 : Seat p H ⟨s.regs 4 - word 384, d - 384, layout.top⟩ J vm s.mem :=
-    own.callee enter.frame (k := 384) fits upper
-  have engine1 : Engine p H ⟨s.regs 4 - word 384, d - 384, layout.top⟩ J s.mem vm main
-      (v.tapFields main 0) := engine.callee (k := 384) enter.frame fits upper
-  -- The leaf hash.
+    at two le item2 less' T
   have text := item2.1.span
-  have toJoined : ∀ x, J x → Joined J vm o x ∧ t.mem x = s.mem x := fun x mem =>
-    ⟨.inl (.inl mem), filled.same x (.inl mem)⟩
-  have moved : ∀ x, I x → Joined J vm o x ∧ t.mem x = m x := fun x mem =>
-    ⟨(toJoined x (same x mem).1).1, (toJoined x (same x mem).1).2.trans (same x mem).2⟩
-  refine leafKnown user (code.steady moved) (tree.steady moved) reached (by field_mem)
-    (by field_mem) (by field_mem) (by omega) (of_decide_eq_true rfl)
-    (text.mono fun x mem => ⟨mem.1, (toJoined x mem.2).1⟩)
-    (fun j lt => (toJoined _ (text.2 j lt).2).2.trans (item2.1.byte j lt)) item2.1.room h.short.2.2
-    ?_ fun y hy hash => ?_
-  · have := filled.effect.grown.room
-    omega
-  have ⟨b1, owned⟩ := WitnessStart.handed b own1 (.head _) filled hy
-  have e1 := WitnessStart.handed_engine own1 (engine1.forget (F := (v.tapFields main 0).dropLast)
-    fun q mem => List.dropLast_subset _ mem) (of_decide_eq_true rfl) filled hy
-  have fresh : New p H o 72 s.mem y.mem := .of_owned owned filled.free
-  obtain ⟨a, a', a'', which, made⟩ : ∃ a b c : Word,
-      (k = items.length ∧ (a = 0 ∧ b = 0 ∧ c = 0) ∨
-        k + 1 = items.length ∧ (a = data ∧ b = len ∧ c = cap)) ∧
-      TapData y.mem o (tapBudget items) a b c := by
-    have few := input.few
-    have sum : tapBudget items = witnessBudget s.mem wit items.length &&& 0xffffffff := by
-      rw [tapBudget, witnessBudget_rule input.witness.rows (fun x mem =>
-        ((input.witness.bytes x mem).2.2.1.trans_lt (input.witness.bytes x mem).2.2.2).trans
-          (by decide)) (by omega)]
-    rw [sum]
-    have still {a b c x : Word} (made : TapData t.mem o x a b c) : TapData y.mem o x a b c :=
-      made.kept fun i n fits => read_kept hy.locals.frame.same
-        (RV64.ScriptHash.inner owned.read.1 fits)
-    rcases filled.made with ⟨all, made⟩ | ⟨all, made⟩
-    · exact ⟨0, 0, 0, .inl ⟨all, rfl, rfl, rfl⟩, still made⟩
-    · exact ⟨_, _, _, .inr ⟨all, rfl, rfl, rfl⟩, still made⟩
+  have run1 := T.run
+  have made := T.made
+  have fits : 384 + (d - 384) ≤ d := by omega
+  obtain ⟨sp, down, -, -, close⟩ := Stage.place (L := layout) (d := d - 384)
+    (rs := tapWrites vm main) enter fits (by decide)
+  have b1 := T.stage
+  have e1 := T.engine
+  have owned := T.owned
+  subst down
   have back : ∀ x, J x → first x = s.mem x := fun x mem => (enter.frame.same x mem).symm
-  have few := input.few
   have sizes := congrArg List.length parts
   have sizes' := congrArg List.length below
   rw [List.length_append] at sizes
@@ -157,8 +117,8 @@ theorem TreeGiven.starts
   rw [← sizes'] at left ⊢
   refine (WitnessStart.tapFinishes image (code.steady fun x mem =>
     ⟨(same x mem).1, (back x (same x mem).1).trans (same x mem).2⟩) calls error needs b1
-    (fun r mem => .tail _ mem) e1 owned filled.free filled.place.2.2.flip
-    (WitnessStart.new_engine engine1 fresh) made (by omega) enter.canonical hy.run
+    (fun r mem => .tail _ mem) e1 owned T.free T.place.2.2.flip T.gap made (by omega)
+    enter.canonical run1
     (fun nil => input.some.1 ((low.symm.trans (engine.holds (392, 8, v.data) (by field_mem))).trans
       nil)) list old witness parts less' (by omega) small left).mono
     fun z ⟨run4, b4, out⟩ => ?_
@@ -175,12 +135,14 @@ theorem TreeGiven.starts
       (tapLeafHash 0xc0 script) := by
     refine .of (k := k) (bytes := final) (vm := vm) (wit := wit) (data := data) (len := len)
       (cap := cap) (by omega) ?_ ?_ ?_ count.symm ?_
-      made4 inputs' zero (hash4.trans hash)
+      made4 inputs' zero (hash4.trans T.hash)
     · rwa [List.getLast?_eq_getElem?, long]
     · rw [long]
       exact item1
-    · rwa [long]
-    · rwa [long]
+    · rw [long]
+      exact T.kept
+    · rw [long]
+      exact T.which
   refine .inr ⟨nil, fun x mem => ?_, new, readLE s.mem (lastRow wit (k - 1)) 8,
     (readLE s.mem (lastRow wit (k - 1) + 16) 8).toNat, rest, o, below, {
       fields := e4.fields
@@ -188,8 +150,8 @@ theorem TreeGiven.starts
       entry := ⟨even, ⟨⟨?_, ?_⟩, ?_⟩, ⟨item2.1.room, item2.2, h.short.1⟩, ?_, ?_⟩
       rows := rows
       items := fun x mem => ?_
-      object := ⟨owned4.read, owned4.write, filled.free, fun i lt => (owned4.safe.2 i lt).live⟩
-      place := ⟨filled.place.1, filled.place.2.1, filled.place.2.2, gap⟩
+      object := ⟨owned4.read, owned4.write, T.free, fun i lt => (owned4.safe.2 i lt).live⟩
+      place := ⟨T.place.1, T.place.2.1, T.place.2.2, gap⟩
       ready := ready }⟩
   · rw [← below] at mem
     obtain ⟨y, one, rfl⟩ := List.mem_map.mp mem

@@ -133,7 +133,8 @@ theorem engine_agrees_example (bounds : Spend.TxLimits tx.body)
         have := (split_items split).2.1
         simp only [List.length_reverse, List.length_cons] at parts
         omega
-      refine ⟨(stocked_leaf l r short).2, ?_, (leaf_budget short less).trans ?_⟩
+      refine ⟨(stocked_leaf l r short).2, ?_, (leaf_budget short less).trans ?_,
+        fun many => absurd less (Nat.not_le.mpr many)⟩
       · have := weight_small many
         change witnessSerializedSize (tx.inputWitness i) + 50 < _
         omega

@@ -45,10 +45,10 @@ theorem View.tap_sets (known : v.ordinal = 0 ∧ v.counted = 0 ∧ v.number = 1)
 theorem Asked.tapscript (Y : Asked j w v [] wit items.length room o cost m m0 u)
     (N : TurnCode j lib d) (L : LeafNeeds j lib f less low e fee pay most more)
     (G : TreeGiven j.p j.pl.vm i prog wit key control script inputs items room most w.I m)
-    (early : earlyVerdict key control script = none) (old : j.ctx.sigVersion ≠ .tapscript)
-    (done : w.pos = j.ctx.script.length) (space : Spare j w 2 m)
-    (two : j.pl.count = 2 ∧ v.limit = 2) (number : v.number = 1) (top : 64 ≤ w.a.top)
-    (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m)
+    (early : earlyVerdict key control script = none) (few : inputs.length ≤ 1000)
+    (old : j.ctx.sigVersion ≠ .tapscript) (done : w.pos = j.ctx.script.length)
+    (space : Spare j w 2 m) (two : j.pl.count = 2 ∧ v.limit = 2) (number : v.number = 1)
+    (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47) (hold : Holding link j.pl.vm w.a.sp m)
     (rich : tapCost j.H fee more control inputs.length ≤ j.H.room m0)
     (keep : j.fee ≤ j.H.room m0) :
     Served j.p lib (fun t =>
@@ -97,7 +97,7 @@ theorem Asked.tapscript (Y : Asked j w v [] wit items.length room o cost m m0 u)
     (by omega) seat E1 ⟨two.2, count.trans two.1⟩ (by
       change RV64.Span _ v.list 48
       rw [listed]
-      simpa [two.1] using space.records) small args L.zero (by omega)).bind
+      simpa [two.1] using space.records) small args few L.zero (by omega)).bind
     fun y ⟨back, effect, out⟩ => ?_
   change Served j.p lib _ y
   have ⟨_, b⟩ := Stage.settle (rs := tapWrites j.pl.vm j.pl.main) ⟨M.kept, .refl⟩ at1 (by omega)

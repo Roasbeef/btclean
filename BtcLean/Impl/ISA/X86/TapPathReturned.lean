@@ -22,7 +22,7 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Spend (versionOneScript witnessProgram_versionOne)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.Loop (SpendGiven taken)
+open BtcLean.Impl.ISA.X86.Loop (Covers SpendGiven)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Script (SpendContext)
 
@@ -31,7 +31,7 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {old fs ra n rows row itab obj method out wit vm pair main alt q : Word} {items : List Item}
   {wcap : Nat} {key : List UInt8} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
-  {flags : Script.Flags} {ctx : SpendContext} {s : State}
+  {flags : Script.Flags} {ctx : SpendContext} {s : State} {K : Word → Prop}
 
 /-- The state after a return with a lookup. The table is a new object, and the entry of the
 signed input holds the answer of the fetcher. -/
@@ -81,15 +81,13 @@ theorem TapCaller.opened
       items wcap key at_ flags ctx)
     (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
       (nativeWords r 1 key.length) n row obj method out q s)
-    (arrival : Loop.Arrival p H a (r 14) (withCell r q I) vm pair main alt s.mem) :
-    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap
-      (taken vm pair (withCell r q I)) s.mem := by
+    (arrival : Loop.Arrival p H a (r 14) (withCell r q I) vm pair main alt s.mem)
+    (cover : Covers vm pair I K) :
+    TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem := by
   have done := (fetched_done ret).1
-  have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
-  have same : ∀ x, I x → taken vm pair (withCell r q I) x ∧ s.mem x = m x := h.carry done wide
+  have same : ∀ x, I x → K x ∧ s.mem x = m x := fun x mem => ⟨cover.old x mem, h.same done x mem⟩
   have byte : ∀ x, Seen p I x → s.mem x = m x := fun x mem => (same x mem.2).2
-  have spend : SpendGiven p ctx vm (taken vm pair (withCell r q I)) s.mem :=
-    h.spending done arrival wide
+  have spend : SpendGiven p ctx vm K s.mem := h.spending_in done arrival cover
   have index := h.body.2
   have small : ctx.index < 2 ^ 60 := by
     have one := h.look.inside
@@ -130,8 +128,7 @@ theorem TapCaller.opened
         exact ⟨(field 0 (by decide)).trans h.slice.1, (field 8 (by decide)).trans h.slice.2.1,
           (field 16 (by decide)).trans h.slice.2.2⟩
       witness := h.held.kept same
-      few := h.few
-      small := h.few.trans_lt (by decide)
+      small := h.small
       bytes := by
         have part := both.field 2 key.length (by rw [h.program])
         refine ⟨⟨part.1, fun j lt => ⟨?_, (same _ (part.2 j lt)).1⟩⟩, fun j lt => ?_⟩
@@ -149,7 +146,7 @@ theorem TapCaller.opened
     omega
   · have field := arrival.engine.read.field 0 128 (by decide)
     rw [show vm + BitVec.ofNat 64 0 = vm from BitVec.add_zero vm] at field
-    exact ⟨field.1, fun j lt => .inr (.inr ⟨(vm, 128), .head _, hits_offset lt⟩)⟩
+    exact ⟨field.1, fun j lt => cover.first _ (hits_offset lt)⟩
   · rw [done.arguments.1, h.mask]
     rfl
 

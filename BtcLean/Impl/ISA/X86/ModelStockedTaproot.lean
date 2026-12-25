@@ -146,7 +146,6 @@ theorem stocked_given (l : Fits ctx.tx.body i input [] (versionOneScript key))
         (some (ctx.spentOutputs, o.value.toBitVec)))
       (asking flags i (versionOneScript key) o.value.toBitVec) ctx (record ledge)
       (things ledge items items.length) most where
-  few := stocked_few r
   present := fun x mem _ => WitnessFixture.things_present r le_rfl x mem
   lengths := ⟨by omega, fun x mem => small _ (by
     rw [← things_bytes (base := ledge) (items := items), List.mem_reverse]

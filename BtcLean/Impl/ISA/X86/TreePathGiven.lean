@@ -22,7 +22,7 @@ import BtcLean.Impl.ISA.X86.TreePathEarly
 namespace BtcLean.Impl.ISA.X86.WitnessTree
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Loop (WitnessInput)
+open BtcLean.Impl.ISA.Loop (WitnessHeld)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.RV64.WitnessKeyPath (Wide keptOf lastRow)
@@ -43,7 +43,7 @@ structure TreeGiven (p : Permissions) (vm : Word) (i : Nat) (prog wit : Word)
     (key control script : List UInt8) (inputs : List (List UInt8)) (items : List Item)
     (room most : Nat) (I : Word → Prop) (m : Memory) : Prop where
   /-- The witness and the bytes of the program. -/
-  input : WitnessInput p vm i prog key wit items room I m
+  input : WitnessHeld p vm i prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/
   names : readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word key.length ∧
     readLE m (vm + 384) 8 = 1
@@ -121,7 +121,7 @@ theorem TreeGiven.reaches {J : Word → Prop} {d : Nat} {first : Memory} {s : St
   have long : (items.map Item.bytes).reverse.length = items.length := by simp
   obtain ⟨two, le, at1, at2⟩ := split_items h.split
   rw [long] at le
-  have few := input.few
+  have few := input.small
   have rows := input.witness.table
   -- The last item of the witness, and the items that the rule reads.
   have item1 := input.witness.item at1

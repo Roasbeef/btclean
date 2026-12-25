@@ -23,7 +23,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Spend (versionOneScript witnessProgram_versionOne)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Execute (invoke)
-open BtcLean.Impl.ISA.X86.Loop (Fees taken)
+open BtcLean.Impl.ISA.X86.Loop (Fees taken taken_covers)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Script (SpendContext scriptCheck verifyTaproot)
 
@@ -68,7 +68,7 @@ theorem TapCaller.spends
   have done := (fetched_done ret).1
   have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
   have same := h.carry done wide
-  have opened := h.opened ret arrival
+  have opened := h.opened ret arrival (taken_covers wide)
   have verdict : TapGiven p lib H vm i (r 0 + 2) wit key items tall wcap base price V
       (taken vm pair (withCell r q I)) s.mem :=
     ⟨opened.input, ⟨opened.names.2.1, opened.names.2.2.1, opened.names.1⟩, opened.size,

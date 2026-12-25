@@ -20,9 +20,8 @@ import BtcLean.Impl.ISA.X86.EngineTaproot
     returns the verdict. In both cases btcd accepts the spend if and only if the full Script
     check does.
   * The two scripts can be any scripts, and a witness program can have any version. The witness can
-    have any number of items, and a spend can run a tapscript. The theorem has two conditions on
-    the spend: a P2WSH script starts with at most 1,000 items on its stack, and the witness of a
-    Taproot spend has at most 1,000 items.
+    have any number of items, and a spend can run a tapscript. The theorem has one condition on
+    the spend: a P2WSH script starts with at most 1,000 items on its stack.
 -/
 
 namespace BtcLean.Impl.ISA.X86.NewEngine

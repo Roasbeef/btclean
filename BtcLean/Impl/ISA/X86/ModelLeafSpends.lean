@@ -192,7 +192,8 @@ theorem engine_leaf_example (bounds : Spend.TxLimits tx.body)
         omega⟩ (by
         rw [things_bytes]
         have := weight_small few.1
-        omega) ((leaf_budget short less).trans (Nat.mul_le_mul_right _ (by decide))) selected spent
+        omega) ((leaf_budget short less).trans (Nat.mul_le_mul_right _ (by decide)))
+      (fun many => absurd less (Nat.not_le.mpr many)) selected spent
       ordered left right things_bytes.symm
   rw [size] at ret
   exact ⟨vm, pair, main, alt, q, s, ret, run⟩

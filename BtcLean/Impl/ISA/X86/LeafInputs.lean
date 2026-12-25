@@ -21,6 +21,7 @@ namespace BtcLean.Impl.ISA.X86.WitnessTree
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.X86.Loop (headless headless_twice)
 open BtcLean.Impl.ISA.X86.Taproot (CallTools TreeTools)
 open BtcLean.Impl.ISA.X86.WitnessTap (TapInputs tapJob)
 open BtcLean.Script (SpendContext)
@@ -58,13 +59,27 @@ theorem LeafInputs.steady (h : LeafInputs p lib H d call extra most ctx annex pl
   add := h.add.steady same
   base := h.base.steady same
 
+/-- The facts without the header of the main stack hold for all inputs. -/
+theorem LeafInputs.whole {vm : Word}
+    (h : LeafInputs p lib H d call extra most ctx annex pl S (headless vm I) m) :
+    LeafInputs p lib H d call extra most ctx annex pl S I m :=
+  h.steady fun _ mem => ⟨mem.1, rfl⟩
+
 /-- The run of such a spend `ctx` with the script flags `flags`. One opcode may take `fee` bytes
-from the heap, and it needs `need` bytes of the stack. -/
+from the heap, and it needs `need` bytes of the stack. The facts do not need the header of the
+main stack, because too many inputs of the script change it. -/
 def leafRun (p : Permissions) (lib : Library) (H : GoHeap) (d call extra most : Nat)
     (flags : Script.Flags) (ctx : SpendContext) (annex : Option (List UInt8)) (pl : Place)
     (S : Scripts) (fee need : Nat) : Job :=
   { tapJob p H flags ctx pl S fee need with
-    extra := LeafInputs p lib H d call extra most ctx annex pl S
-    steady := fun _ _ _ _ h same => h.steady same }
+    extra := fun I m => LeafInputs p lib H d call extra most ctx annex pl S (headless pl.vm I) m
+    steady := fun _ _ _ _ h same =>
+      h.steady fun x mem => ⟨⟨(same x mem.1).1, mem.2⟩, (same x mem.1).2⟩ }
+
+/-- Execute may leave the header of the main stack changed. -/
+theorem leaf_headless {flags : Script.Flags} {fee need : Nat} (I : Word → Prop) (m : Memory)
+    (h : (leafRun p lib H d call extra most flags ctx annex pl S fee need).extra I m) :
+    (leafRun p lib H d call extra most flags ctx annex pl S fee need).extra (headless pl.vm I) m :=
+  LeafInputs.steady h fun x mem => ⟨headless_twice x mem, rfl⟩
 
 end BtcLean.Impl.ISA.X86.WitnessTree

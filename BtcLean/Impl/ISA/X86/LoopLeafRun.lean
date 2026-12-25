@@ -42,13 +42,15 @@ theorem leaf_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
     (L : LeafNeeds j lib f less low e_ fee pay most more)
     (steps : ∀ obj new text size, new.toNat % 8 = 0 → StepNeeds (leafJob j obj spend
       (items.map Item.bytes).reverse most new text size script) lib k)
-    (T : LeafSpend j w spend i prog wit key control script inputs items room fee most more s.mem)
+    (T : LeafSpend j lib w spend i prog wit key control script inputs items room fee most more f
+      s.mem)
     (h : Round j w link s) (inside : w.pos < j.ctx.script.length) (top : 64 ≤ w.a.top)
     (second : j.pl.index = 1 ∧ j.pl.count = 2)
     (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
     (canonical : link.toNat < 2 ^ 47) (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need) :
-    Served j.p lib (Over j w link [] (LeafLeft j.ctx spend (items.map Item.bytes).reverse inputs
-      script ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
+    Served j.p lib (Over j w link [(j.pl.vm + 288, 24)] (LeafLeft j.ctx spend
+      (items.map Item.bytes).reverse inputs script
+      ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
   have ready : Ready (j.under 256) w s.mem := h.step.ready
   have rich := T.rich
   unfold leafBudget at rich
@@ -61,8 +63,8 @@ theorem leaf_runs (K : StepNeeds j lib k) (N : EndNeeds j lib d)
   obtain ⟨sameA, sameG, _⟩ := went.same
   rw [← sameA] at top run1 keeps hold
   rw [← sameG] at run1
-  refine (leaf_exits N C L steps T1.tree T1.base T1.early T1.parsed T1.weight T1.space ready1 top
-    pos1 closed second mark canonical deep T1.rich run1 self keeps hold).mono fun u L =>
+  refine (leaf_exits N C L steps T1.tree T1.base T1.early T1.crowd T1.parsed T1.weight T1.space
+    ready1 top pos1 closed second mark canonical deep T1.rich run1 self keeps hold).mono fun u L =>
       (L.congr ?_).back went
   rw [result]
   exact Iff.rfl
@@ -79,8 +81,9 @@ theorem execute_leaf (two : j.pl.count = 2) (K : StepNeeds (j.script S 1) lib k)
     (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
     (rules : j.ctx.sigVersion = .base ∧ j.ctx.flags.witness = true ∧ j.ctx.flags.taproot = true)
     (empty : (S 0).1 = []) (found : (S 1).1 = versionOneScript key)
-    (T : LeafSpend (j.script S 1) w spend i prog wit key control script inputs items room fee most
-      more s.mem)
+    (T : LeafSpend (j.script S 1) lib w spend i prog wit key control script inputs items room fee
+      most more f s.mem)
+    (thin : ∀ I m, j.extra I m → j.extra (headless j.pl.vm I) m)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (top : 64 ≤ w.a.top)
     (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need) (h : Called (j.script S 1) w link s) :
     Served j.p lib (Returned j w link
@@ -92,7 +95,8 @@ theorem execute_leaf (two : j.pl.count = 2) (K : StepNeeds (j.script S 1) lib k)
   have inside : w.pos < (S 1).1.length := by
     rw [fresh.2, output]
     exact Nat.succ_pos _
-  refine (execute_over (j := j.script S 1) (N.script 1).toTurnCode own N.version top h .none
+  refine (execute_over (j := j.script S 1) (N.script 1).toTurnCode own N.version top h
+    (spared_header (j := j.script S 1) thin)
     fun u round away => (leaf_runs (j := j.script S 1) K (N.script 1).toEndNeeds C L steps
       (LeafSpend.off (j := j.script S 1) T two h.ready away) round inside top ⟨rfl, two⟩ mark
       (by decide) deep).mono fun t L =>
@@ -110,6 +114,6 @@ theorem execute_leaf (two : j.pl.count = 2) (K : StepNeeds (j.script S 1) lib k)
   change TapRule _ spend _ inputs script st.stack ↔ _
   rw [eq]
   exact (tapscript_rule (ctx := ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩) T.tree.split T.early
-    T.tree.few T.tree.size segwit taproot).symm
+    T.tree.size segwit taproot).symm
 
 end BtcLean.Impl.ISA.X86.Loop

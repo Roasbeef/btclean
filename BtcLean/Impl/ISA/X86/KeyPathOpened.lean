@@ -33,7 +33,7 @@ variable {p : Permissions} {vm prog wit cap : Word} {ctx : SpendContext}
 
 /-- The engine and the objects that it refers to hold a key spend. -/
 theorem key_given (spend : SpendGiven p ctx vm I m)
-    (input : WitnessInput p vm ctx.index prog key wit items room I m)
+    (input : WitnessHeld p vm ctx.index prog key wit items room I m)
     (names : readLE m (vm + 384) 8 = 1 ∧ readLE m (vm + 392) 8 = prog ∧
       readLE m (vm + 400) 8 = word key.length ∧ readLE m (vm + 408) 8 = cap)
     (size : key.length = 32) (large : 32 ≤ cap.toNat)
@@ -68,7 +68,7 @@ theorem key_given (spend : SpendGiven p ctx vm I m)
     witnessAt := by
       change Taproot.WitnessLast _ m (TxRead.entry m (vm + 8 + 8) ctx.index) _
       rw [place]
-      exact input.witness.last input.slice input.few null
+      exact input.witness.last input.slice input.small null
     annex := annex
     given := fun kind _ _ => all kind }⟩
 

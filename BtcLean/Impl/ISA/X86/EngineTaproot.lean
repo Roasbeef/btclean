@@ -54,8 +54,6 @@ def taprootBudget (H : GoHeap) (low call extra : Nat) (witness : List (List UInt
 witness and the fetcher. The answer of the fetcher is at `out`. -/
 structure TaprootArguments (p : Permissions) (I : Word → Prop) (m : Memory) (r : Nat → Word)
     (ctx : SpendContext) (out : Word) (items : List Item) (most : Nat) : Prop where
-  /-- They fit the main stack. -/
-  few : items.length ≤ 1000
   /-- Every item of the witness with bytes has an address. -/
   present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0
   /-- The services accept a message with one item, and no item has 2^31 bytes. -/
@@ -102,8 +100,7 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
     (F : Fetcher p live I respond H a more m r f old fs false at_.script 0 at_.cap n rows row itab
       obj method out) (enough : room ≤ more)
     (w : WitnessArguments p I m r ctx wit items wcap)
-    (few : items.length ≤ 1000) (cache : r 10 ≠ 0)
-    (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
+    (cache : r 10 ≠ 0) (present : ∀ x ∈ items, x.bytes ≠ [] → x.ptr ≠ 0) :
     TapCaller p live I respond H a room m r f old fs ra n rows row itab obj method out wit items
       wcap key at_ flags ctx where
   toEngineBase := h
@@ -115,7 +112,7 @@ theorem EngineBase.taproot {room more : Nat} {ctx : SpendContext}
   outputs := F.outputs.gives
   slice := h.body.2 ▸ w.slice
   held := w.witness
-  few := few
+  small := w.small
   hashes := cache
   later := fun _ _ _ _ _ _ ret =>
     (F.later _ _ _ _ _ _ _ ret.lookedUp).imp_right enough.trans
@@ -153,8 +150,7 @@ theorem TaprootSupplies.spends
       ⟨control, script, inputs, split⟩
   · obtain rfl : items = [] := by simpa using none
     exact h.spends_empty g.1.toTapSupplies (by unfold WitnessTap.tapBudget; omega) selected coined
-      ordered left
-      right witness
+      ordered left right witness
   · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
     refine KeyCaller.spends (sig := sig) { signs with
       shape := one
@@ -170,9 +166,9 @@ theorem TaprootSupplies.spends
       simp)
     cases early : earlyVerdict key control script with
     | none =>
-      obtain ⟨supplies, weight, budget⟩ := leaf control script inputs split early
+      obtain ⟨supplies, weight, budget, crowd⟩ := leaf control script inputs split early
       exact supplies.spends signs split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ weight
-        budget selected coined ordered left right witness
+        budget crowd selected coined ordered left right witness
     | some ok =>
     refine g.2.spends h split early ⟨(item mem).1, t.lengths.1, (item mem).2⟩ ?_ selected coined
       ordered left right witness
@@ -216,7 +212,7 @@ theorem EngineBase.taproot_spends {room : Nat}
         (word ([] : List UInt8).length) at_.cap s g ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   obtain ⟨n, rows, row, itab, obj, method, out, call, extra, most, F', g, args, leaf, rich⟩ := t
-  have c := h.taproot active size some_ F' enough w args.few cache args.present
+  have c := h.taproot active size some_ F' enough w cache args.present
   obtain ⟨vm, pair, main, alt, q, s, ret, run⟩ := g.spends c args leaf rich selected coined ordered
     left right w.same
   exact ⟨vm, pair, main, alt, s, _, .inr ⟨_, _, _, _, _, _, _, rfl, ret.lookedUp⟩, run⟩

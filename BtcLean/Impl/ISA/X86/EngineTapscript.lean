@@ -23,7 +23,8 @@ open BtcLean.Script.Taproot (annex? stripAnnex)
 open BtcLean.Serialize
 
 /-- If the spend with the witness `witness` of the output with the key `key` runs a tapscript, then
-Execute has the supplies for this script, and `spare` bytes of the heap are enough. -/
+Execute has the supplies for this script, and `spare` bytes of the heap are enough. If the script
+starts with more than 1,000 items, then the runtime can also move the table of the main stack. -/
 def TapscriptSupplies (p : Permissions) (lib : Library) (H : GoHeap) (a : StackArea) (f : Fees)
     (I : Word → Prop) (m : Memory) (body : TxBody) (base F need call extra most spare : Nat)
     (key : List UInt8) (witness : List (List UInt8)) : Prop :=
@@ -31,7 +32,10 @@ def TapscriptSupplies (p : Permissions) (lib : Library) (H : GoHeap) (a : StackA
     earlyVerdict key control script = none →
       LeafSupplies p lib H a f I m body base F need call extra most (annex? witness) script ∧
         witnessSerializedSize witness + 50 < 2 ^ 31 ∧
-          engineBudget H F call extra control inputs.length script.length ≤ spare
+          engineBudget H F call extra control inputs.length script.length ≤ spare ∧
+            (1000 < inputs.length → ∃ copy,
+              LongSupplies p lib H f.stack (inputs.length + 1) copy ∧
+                engineBudget H F call extra control inputs.length script.length + copy ≤ spare)
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {a : StackArea} {f : Fees}
   {I J : Word → Prop} {m heap : Memory} {body : TxBody} {base F need call extra most spare : Nat}

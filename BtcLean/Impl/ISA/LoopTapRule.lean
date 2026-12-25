@@ -28,7 +28,7 @@ variable {flags : Flags} {ctx : Context} {spend : SpendContext}
 `stack`. -/
 def TapRule (ctx : Context) (spend : SpendContext) (witness inputs : List (List UInt8))
     (script : List UInt8) (stack : List (List UInt8)) : Prop :=
-  TopTrue false stack ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧
+  TopTrue false stack ∧ inputs.length ≤ 1000 ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧
     Clean ((run { ctx with
         script := script, sigVersion := .tapscript,
         checker := spend.signatureChecker (annex? witness) (some (tapleafHash 0xc0 script)) }
@@ -36,10 +36,9 @@ def TapRule (ctx : Context) (spend : SpendContext) (witness inputs : List (List 
 
 /-- The rule for the script path. -/
 theorem verifyTaproot_tapscript (split : (stripAnnex witness).reverse = control :: script :: inputs)
-    (early : earlyVerdict key control script = none) (few : inputs.length ≤ 1000)
-    (same : ctx.flags = flags) :
+    (early : earlyVerdict key control script = none) (same : ctx.flags = flags) :
     verifyTaproot flags spend witness key = .ok () ↔
-      (∀ x ∈ inputs, x.length ≤ 520) ∧ Clean ((run { ctx with
+      inputs.length ≤ 1000 ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧ Clean ((run { ctx with
         script := script, sigVersion := .tapscript,
         checker := spend.signatureChecker (annex? witness) (some (tapleafHash 0xc0 script)) }
       script (.initial inputs (witnessSerializedSize witness + 50))).map (·.stack)) := by
@@ -68,12 +67,16 @@ theorem verifyTaproot_tapscript (split : (stripAnnex witness).reverse = control 
     revert early
     cases OpSuccessScan.scan script <;> simp
   unfold executeWitnessScript
-  rw [ite_eq_right (by simp [scan]), ite_eq_right (by simp [scan]),
-    ite_eq_right (by simpa using few)]
+  rw [ite_eq_right (by simp [scan]), ite_eq_right (by simp [scan])]
+  by_cases few : inputs.length ≤ 1000
+  swap
+  · rw [ite_eq_left (by simpa using few)]
+    exact ⟨nofun, fun h => absurd h.1 few⟩
+  rw [ite_eq_right (by simpa using few)]
   by_cases small : ∀ x ∈ inputs, x.length ≤ 520
   swap
   · rw [ite_eq_left (by simpa using small)]
-    exact ⟨nofun, fun h => absurd h.1 small⟩
+    exact ⟨nofun, fun h => absurd h.2.1 small⟩
   rw [ite_eq_right (by simpa using small)]
   unfold eval evalState
   rw [ite_eq_right (by simp [SigVersion.isPreTapscript]), ← same]
@@ -81,8 +84,12 @@ theorem verifyTaproot_tapscript (split : (stripAnnex witness).reverse = control 
   | error e => simp [Clean, Except.map]
   | ok st =>
     simp only [Except.map, Clean, TopTrue]
-    rcases st.stack with _ | ⟨top, _ | ⟨next, rest⟩⟩ <;> simp
-    exact fun _ => small
+    rcases st.stack with _ | ⟨top, _ | ⟨next, rest⟩⟩
+    · simp
+    · by_cases yes : castToBool top = true
+      · simpa [yes, few] using small
+      · simp [yes]
+    · simp
 
 /-- The locking script leaves the output key on top. -/
 theorem run_outputKey (size : key.length = 32) (checker : SignatureChecker) :
@@ -102,14 +109,13 @@ theorem run_outputKey (size : key.length = 32) (checker : SignatureChecker) :
 
 /-- The rule for an output with a Taproot key and an empty input script. -/
 theorem tapscript_rule (split : (stripAnnex witness).reverse = control :: script :: inputs)
-    (early : earlyVerdict key control script = none) (few : inputs.length ≤ 1000)
-    (size : key.length = 32) (segwit : ctx.flags.witness = true)
-    (taproot : ctx.flags.taproot = true) :
+    (early : earlyVerdict key control script = none) (size : key.length = 32)
+    (segwit : ctx.flags.witness = true) (taproot : ctx.flags.taproot = true) :
     verifyScript ctx.flags spend [] (0x51 :: 0x20 :: key) witness = .ok () ↔
       TapRule ctx spend witness inputs script (key :: stack) := by
   by_cases yes : castToBool key = true
   · rw [verifyScript_eq_verifyTaproot segwit taproot _ size yes,
-      verifyTaproot_tapscript (ctx := ctx) split early few rfl]
+      verifyTaproot_tapscript (ctx := ctx) split early rfl]
     exact ⟨fun h => ⟨⟨yes, nofun⟩, h⟩, fun h => h.2⟩
   refine ⟨fun ok => absurd ?_ yes, fun rule => absurd rule.1.1 yes⟩
   have ran := eval_witnessProgramScript ctx.flags (spend.signatureChecker none none) (op := 0x51)

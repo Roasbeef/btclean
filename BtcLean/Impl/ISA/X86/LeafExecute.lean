@@ -50,15 +50,15 @@ theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p li
     (found : (S 1).1 = versionOneScript key) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (top : 64 ≤ w.a.top)
     (T : LeafSpend ((leafRun p lib H f.stack call extra most flags ctx
-      (annex? (items.map Item.bytes).reverse) pl S F (need + 248)).script S 1) w ctx i prog wit key
-      control script inputs items room call most extra s.mem)
+      (annex? (items.map Item.bytes).reverse) pl S F (need + 248)).script S 1) lib w ctx i prog wit
+      key control script inputs items room call most extra f.stack s.mem)
     (h : Called ((leafRun p lib H f.stack call extra most flags ctx
       (annex? (items.map Item.bytes).reverse) pl S F (need + 248)).script S 1) w link s) :
     Served p lib (Returned (leafRun p lib H f.stack call extra most flags ctx
       (annex? (items.map Item.bytes).reverse) pl S F (need + 248)) w link
       (verifyScript flags ctx (S 0).1 (S 1).1 (items.map Item.bytes).reverse = .ok ()) s) s := by
   have facts : LeafInputs p lib H f.stack call extra most ctx
-      (annex? (items.map Item.bytes).reverse) pl S w.I s.mem := h.ready.extra
+      (annex? (items.map Item.bytes).reverse) pl S w.I s.mem := LeafInputs.whole h.ready.extra
   have user := facts.toTapInputs.image.user
   have lined : pl.table.toNat % 8 = 0 := (facts.inputs.entry 0 (by omega)).lined
   have deep : 2200 + f.stack ≤ need := P1.deep
@@ -67,24 +67,24 @@ theorem execute_leaf_spend (r : Runtime p lib H f) (grows : PayToHash.Grows p li
       (annex? (items.map Item.bytes).reverse) pl S F (need + 248)) (d := f.stack) (k := f.stack) two
     (steps_need (j := (leafRun p lib H f.stack call extra most flags ctx
         (annex? (items.map Item.bytes).reverse) pl S base need).script S 1)
-      (fun _ _ h => h.inputs.image) (fun _ _ h => h.inputs.spend) r user P1 nofun nofun rfl
-      ⟨?_, ?_⟩ more) {
-      code := fun _ _ h => h.inputs.image.step
-      loop := fun _ _ h => h.inputs.image.text (by simp [loopTexts])
-      clear := fun _ _ h => h.inputs.image.clear r
-      error := fun _ _ h => h.inputs.image.error r
+      (fun _ _ h => h.whole.inputs.image) (fun _ _ h => h.whole.inputs.spend) r user P1
+      nofun nofun rfl ⟨?_, ?_⟩ more) {
+      code := fun _ _ h => h.whole.inputs.image.step
+      loop := fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts])
+      clear := fun _ _ h => h.whole.inputs.image.clear r
+      error := fun _ _ h => h.whole.inputs.image.error r
       deep := by change 208 + f.stack ≤ need + 248 ∧ 272 ≤ need + 248; omega
       few := by change pl.count < 2 ^ 61; omega
-      version := fun _ _ h => h.inputs.spend.version
-      entry := fun _ _ h => h.inputs.entry
+      version := fun _ _ h => h.whole.inputs.spend.version
+      entry := fun _ _ h => h.whole.inputs.entry
       parsed := ?_
       base := ⟨rfl, tap⟩ }
-    (fun _ _ h => h.inputs.image.final r)
+    (fun _ _ h => h.whole.inputs.image.final r)
     (leaf_needs r grows zero P1.cached le ⟨by omega, by omega⟩)
     (fun obj new text size _ => leaf_steps r user zero (P obj new text size) check more (by omega)
       ⟨least, by omega⟩)
-    (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) (fun _ _ h => h.inputs.spend.mark)
-    ⟨rfl, native⟩ empty found T fresh top
+    (fun _ _ h => h.whole.inputs.image.text (by simp [loopTexts]))
+    (fun _ _ h => h.whole.inputs.spend.mark) ⟨rfl, native⟩ empty found T leaf_headless fresh top
     (by
       change 232 + f.stack ≤ need + 248 ∧ 296 ≤ need + 248
       omega) h

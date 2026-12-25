@@ -2,8 +2,7 @@ import BtcLean.Impl.ISA.LoopTapRule
 import BtcLean.Impl.ISA.X86.LeafRecord
 import BtcLean.Impl.ISA.X86.LoopLeafJob
 import BtcLean.Impl.ISA.X86.LoopWitnessExit
-import BtcLean.Impl.ISA.X86.TapTurn
-import BtcLean.Impl.ISA.X86.TreeGivenKept
+import BtcLean.Impl.ISA.X86.TapTurnDeep
 import BtcLean.Impl.ISA.X86.WitnessTurnAsked
 
 /-!
@@ -13,9 +12,9 @@ import BtcLean.Impl.ISA.X86.WitnessTurnAsked
   to the return of the loop, for a spend by a script path.
 
   Checked claims:
-  * The loop returns nil if and only if the output script leaves a true item on top, no item
-    for the tapscript is longer than 520 bytes, and the tapscript runs with the BIP342 budget
-    and leaves exactly one item, which is true.
+  * The loop returns nil if and only if the output script leaves a true item on top, the
+    tapscript starts with at most 1,000 items, none of them is longer than 520 bytes, and the
+    tapscript runs with the BIP342 budget and leaves exactly one item, which is true.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Loop
@@ -28,7 +27,7 @@ open BtcLean.Impl.ISA.Spend (earlyVerdict)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.WitnessTree (TreeGiven tapCost)
-open BtcLean.Impl.ISA.X86.WitnessTurn (saved_tapped)
+open BtcLean.Impl.ISA.X86.WitnessTurn (Crowded saved_tapped)
 open BtcLean.Script (SpendContext tapleafHash witnessSerializedSize)
 open BtcLean.Script.Taproot (annex?)
 
@@ -76,7 +75,9 @@ theorem leaf_exits (N : EndNeeds j lib d)
     (G : TreeGiven j.p j.pl.vm i prog wit key control script inputs items room most w.I s.mem)
     (B : ∀ I m, j.extra I m →
       TapBase j.p I m j.pl.vm spend (annex? (items.map Item.bytes).reverse) most)
-    (early : earlyVerdict key control script = none) (parsed : Spend.Parses script)
+    (early : earlyVerdict key control script = none)
+    (crowd : 1000 < inputs.length → Crowded j lib w i prog wit key control script inputs items room
+      most f fee more s.mem) (parsed : Spend.Parses script)
     (weight : witnessSerializedSize (items.map Item.bytes).reverse + 50 < 2 ^ 31)
     (space : Spare j w 2 s.mem) (h : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top)
     (done : w.pos = j.ctx.script.length) (closed : w.st.conditions = [])
@@ -88,8 +89,8 @@ theorem leaf_exits (N : EndNeeds j lib d)
     (self : s.regs 0 = j.pl.vm)
     (keeps : Keeps (btcdAMD64ExecuteLoopBase + word 31) j.pl.vm w.a.sp s.mem)
     (hold : Holding link j.pl.vm w.a.sp s.mem) :
-    Served j.p lib (Over j w link [] (TapRule j.ctx spend (items.map Item.bytes).reverse inputs
-      script w.st.stack) s.mem) s := by
+    Served j.p lib (Over j w link [(j.pl.vm + 288, 24)] (TapRule j.ctx spend
+      (items.map Item.bytes).reverse inputs script w.st.stack) s.mem) s := by
   have old : j.ctx.sigVersion ≠ .tapscript := by
     rw [N.base.1]
     decide
@@ -103,19 +104,23 @@ theorem leaf_exits (N : EndNeeds j lib d)
     hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, ⟨limit, _, _, number⟩, Y⟩
-  · exact .done (broke.congr (iff_of_false id fun rule => no rule.1))
+  · exact .done ((broke.congr (iff_of_false id fun rule => no rule.1)).widen nofun)
   have left := Y.between.spent.grown.room
-  refine (Y.tapscript N.toTurnCode L G early old done space ⟨second.2, limit⟩ number top canonical
-    hold (by omega) (by omega)).bind fun t out => ?_
+  by_cases many : 1000 < inputs.length
+  · exact (Y.overflows N.toTurnCode L (crowd many) early many ⟨second.2, limit⟩ number top canonical
+      hold (by omega)).mono fun t broke => broke.congr (iff_of_false id fun rule =>
+        Nat.not_le.mpr many rule.2.1)
+  refine (Y.tapscript N.toTurnCode L G early (by omega) old done space ⟨second.2, limit⟩ number top
+    canonical hold (by omega) (by omega)).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨⟨x, mem, long⟩, broke⟩ | ⟨short, new, obj, text, size, rest, bytes, R, V⟩
-  · exact .done (broke.congr (iff_of_false id fun rule => by
-      have := rule.2.1 x mem
-      omega))
+  · exact .done ((broke.congr (iff_of_false id fun rule => by
+      have := rule.2.2.1 x mem
+      omega)).widen nofun)
   obtain ⟨_, count, index, _⟩ := Y.known
   have few : rest.length ≤ 1000 := by
     rw [← List.length_map (f := Item.bytes), bytes]
-    exact G.few
+    exact Nat.not_lt.mp many
   have ready := h.tapped (j := j.under 256) (o := obj) old space.table.1 done
   have room1 : j.H.room s.mem ≤ j.H.room (Loop.tapped j.pl.vm obj s.mem) + 0 :=
     (h.tap_grown (j := j.under 256) (o := obj)).room
@@ -170,7 +175,7 @@ theorem leaf_exits (N : EndNeeds j lib d)
       (fun x mem => (two_ x mem).trans (fields x mem)) ⟨R.place.2, two, one⟩ R.object.read ?_
     · exact (read_first (n := 1) (fun x hit => one_ x (.inr (.inr (.inr (.inr hit)))))
         (R.object.read.field 64 1 (by decide)).1 le_rfl).trans flag
-  · refine (L.untapped h old fun r mem x hit => ?_).congr ?_
+  · refine ((L.untapped h old fun r mem x hit => ?_).congr ?_).widen nofun
     · have inside : ∃ i < 72, x = obj + word i := by
         simp only [tapWords, List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl <;> obtain ⟨i, lt, rfl⟩ := Hits.offset hit
@@ -181,6 +186,6 @@ theorem leaf_exits (N : EndNeeds j lib d)
       obtain ⟨i, lt, rfl⟩ := inside
       exact R.object.free i lt
     · rw [bytes]
-      exact ⟨fun clean => ⟨yes, short, clean⟩, fun rule => rule.2.2⟩
+      exact ⟨fun clean => ⟨yes, Nat.not_lt.mp many, short, clean⟩, fun rule => rule.2.2.2⟩
 
 end BtcLean.Impl.ISA.X86.Loop

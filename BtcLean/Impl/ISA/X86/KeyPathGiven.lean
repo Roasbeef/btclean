@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.LoopKeyRule
-import BtcLean.Impl.ISA.LoopWitnessInput
+import BtcLean.Impl.ISA.LoopWitnessHeld
 import BtcLean.Impl.ISA.X86.KeyPathCall
 import BtcLean.Impl.ISA.X86.KeyPathCarry
 
@@ -18,7 +18,7 @@ import BtcLean.Impl.ISA.X86.KeyPathCarry
 namespace BtcLean.Impl.ISA.X86.WitnessKeyPath
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
-open BtcLean.Impl.ISA.Loop (WitnessInput)
+open BtcLean.Impl.ISA.Loop (WitnessHeld)
 open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Taproot (read_kept)
@@ -33,7 +33,7 @@ structure KeyGiven (p : Permissions) (vm : Word) (ctx : SpendContext) (prog wit 
     (key sig : List UInt8) (items : List Item) (room most : Nat) (I : Word → Prop) (m : Memory) :
     Prop where
   /-- The witness and the bytes of the program. -/
-  input : WitnessInput p vm ctx.index prog key wit items room I m
+  input : WitnessHeld p vm ctx.index prog key wit items room I m
   /-- The fields of the engine for the program, with the version one. -/
   names : readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word key.length ∧
     readLE m (vm + 384) 8 = 1

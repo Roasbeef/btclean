@@ -21,7 +21,6 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Taproot (engineArgs given_all)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.Loop (taken)
 open BtcLean.Impl.ISA.X86.NewEngine
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Taproot (annex?)
@@ -31,7 +30,7 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {old fs ra n rows row itab obj method out wit vm pair main alt q : Word} {items : List Item}
   {wcap most : Nat} {key : List UInt8} {i count : Nat}
   {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
-  {flags : Script.Flags} {ctx : SpendContext} {s : State}
+  {flags : Script.Flags} {ctx : SpendContext} {s : State} {K : Word → Prop}
 
 /-- The arguments of the signature hash for every hash type. -/
 theorem SignCaller.args
@@ -39,13 +38,12 @@ theorem SignCaller.args
       items wcap most key at_ flags ctx)
     (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
       (nativeWords r 1 key.length) n row obj method out q s)
-    (opened : TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap
-      (taken vm pair (withCell r q I)) s.mem)
-    (same : ∀ x, I x → taken vm pair (withCell r q I) x ∧ s.mem x = m x) (kind : UInt8) :
-    Taproot.Given p (taken vm pair (withCell r q I)) s.mem (engineArgs s.mem vm kind) kind ctx.index
-      ctx.spentOutputs most := by
+    (opened : TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem)
+    (same : ∀ x, I x → K x ∧ s.mem x = m x) (slot : ∀ x, Hits (cell r q, 8) x → K x)
+    (kind : UInt8) :
+    Taproot.Given p K s.mem (engineArgs s.mem vm kind) kind ctx.index ctx.spentOutputs most := by
   obtain ⟨done, entry, table, even⟩ := fetched_done ret
-  have seen : ∀ x, Seen p I x → Seen p (taken vm pair (withCell r q I)) x ∧ s.mem x = m x :=
+  have seen : ∀ x, Seen p I x → Seen p K x ∧ s.mem x = m x :=
     fun x mem => ⟨⟨mem.1, (same x mem.2).1⟩, (same x mem.2).2⟩
   have index := h.body.2
   have small : ctx.index < 2 ^ 60 := by
@@ -78,8 +76,7 @@ theorem SignCaller.args
     exact all
   · rw [← place]
     have part := table.field (8 * ctx.index) 8 (by omega)
-    exact ⟨place ▸ part.1, fun j lt => ⟨place ▸ part.2 j lt, .inl (.inr (hits_offset
-      (i := j) lt))⟩⟩
+    exact ⟨place ▸ part.1, fun j lt => ⟨place ▸ part.2 j lt, slot _ (hits_offset (i := j) lt)⟩⟩
 
 /-- What the opcodes of a tapscript read from the returned engine. -/
 theorem SignCaller.base
@@ -87,17 +84,16 @@ theorem SignCaller.base
       items wcap most key at_ flags ctx)
     (ret : ReturnedFetched p live respond old fs vm pair main alt r f m at_.script at_.cap
       (nativeWords r 1 key.length) n row obj method out q s)
-    (opened : TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap
-      (taken vm pair (withCell r q I)) s.mem)
-    (same : ∀ x, I x → taken vm pair (withCell r q I) x ∧ s.mem x = m x) (large : 520 ≤ most) :
-    TapBase p (taken vm pair (withCell r q I)) s.mem vm ctx
-      (annex? (items.map Item.bytes).reverse) most where
+    (opened : TapOpened p ctx flags vm (r 0 + 2) (r 1 + -2) wit key items wcap K s.mem)
+    (same : ∀ x, I x → K x ∧ s.mem x = m x) (slot : ∀ x, Hits (cell r q, 8) x → K x)
+    (large : 520 ≤ most) :
+    TapBase p K s.mem vm ctx (annex? (items.map Item.bytes).reverse) most where
   fixed := opened.fixed
   cache := opened.spend.cache
   tx := opened.spend.tx
   body := opened.spend.body
   long := h.annex
   items := large
-  given := fun _ _ kind _ _ => h.args ret opened same kind
+  given := fun _ _ kind _ _ => h.args ret opened same slot kind
 
 end BtcLean.Impl.ISA.X86.WitnessTap
