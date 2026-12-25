@@ -23,6 +23,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room old : Word}
+  {rs : List (Word × Nat)}
   {depth cost n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
 /-- The frame words while Step reads the redeem script. -/
@@ -40,7 +41,7 @@ theorem below_last (small : n + 1 < 2 ^ 31) :
   omega
 
 /-- Step takes the top item of the saved stack. -/
-theorem fetch (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem fetch (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
@@ -49,7 +50,7 @@ theorem fetch (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
     (slot : Source p H ⟨sp, depth, layout.top⟩ s.mem (old + word (24 * n)) 24)
     (header : SliceAt s.mem (old + word (24 * n)) data len room) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first
+      Stage p H layout rs sp g depth I start first
         (redeemed data len room (links sp vm bp ra)) cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main (v.fields main) ∧
       Enters btcdAMD64CheckScriptParsesBase (here + 745) sp g m u ∧ u.regs 0 = 0 ∧
@@ -95,14 +96,14 @@ theorem fetch (b : Stage p H layout (engineWrites vm main) sp g depth I start fi
     rfl, rfl⟩
 
 /-- The list of scripts is full, so Step asks for a longer one. -/
-theorem extend (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem extend (b : Stage p H layout rs sp g depth I start first
       (redeemed data len room (links sp vm bp ra)) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
     (run : Runs (here + 745) sp g s) (r0 : s.regs 0 = 0)
     (list : v.count = word 2 ∧ v.limit = word 2) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first
+      Stage p H layout rs sp g depth I start first
         (redeemed data len room (links sp vm bp ra)) cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main (v.fields main) ∧
       Enters btcdAMD64GrowSliceBase (here + 811) sp g m u ∧ u.regs 0 = v.list ∧

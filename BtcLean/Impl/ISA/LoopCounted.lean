@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.LoopLower
   not depend on the architecture.
 
   Checked claims:
+  * The count changes one cell of the engine.
   * After the count the memory holds the counted state of the rule.
   * If all checks pass, then the dispatcher finds its contract.
   * A result of the dispatcher after these stores is a result from the entry of
@@ -97,6 +98,18 @@ theorem Fetched.touch (h : Fetched j v m) (same : ∀ x, v.a.Off x → heap x = 
     enough := by
       have room : j.H.room m ≤ j.H.room heap + 0 := (area_grown h.frame.held same).room
       exact le_trans h.enough room }
+
+/-- The count changes one cell of the engine, also for one opcode too many. -/
+theorem Fetched.marked (h : Fetched j v m) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) 0 m
+        (countStore j v m) ∧
+      GoFrame j.p j.H v.a v.g v.I (countStore j v m) (countStore j v m) ∧
+      j.extra v.I (countStore j v m) := by
+  obtain ⟨spent, calm, _, _⟩ := h.holds.touched h.frame h.area.2.ge [4]
+    (fun r mem => ⟨4, by simp, by rw [List.mem_singleton.mp mem]; rfl⟩)
+    (countStore_changes (j := j) (v := v))
+  exact ⟨spent, (spent.frame h.frame (h.holds.spare h.frame h.area.2.ge)).rebase,
+    j.steady _ _ _ _ h.extra calm.1⟩
 
 /-- After the count the memory holds the counted state. -/
 theorem Fetched.stored (h : Fetched j v m)
