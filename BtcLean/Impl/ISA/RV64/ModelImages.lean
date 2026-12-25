@@ -175,7 +175,20 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64ScriptPathWithAnnexBase, btcdRV64ScriptPathWithAnnex),
     (btcdRV64ScriptPathWithVersionBase, btcdRV64ScriptPathWithVersion),
     (btcdRV64NewBaseTapscriptSigVerifierBase, btcdRV64NewBaseTapscriptSigVerifier),
-    (btcdRV64VerifyTapscriptBase, btcdRV64VerifyTapscript)]
+    (btcdRV64VerifyTapscriptBase, btcdRV64VerifyTapscript),
+    (btcdRV64ParseControlBlockFieldsBase, btcdRV64ParseControlBlockFields),
+    (btcdRV64VerifyTaprootLeafCommitmentBase, btcdRV64VerifyTaprootLeafCommitment),
+    (btcdRV64TapscriptRootHashBase, btcdRV64TapscriptRootHash),
+    (btcdRV64TapLeafHashBase, btcdRV64TapLeafHash),
+    (btcdRV64TapBranchHashBase, btcdRV64TapBranchHash),
+    (btcdRV64TapTweakHashBase, btcdRV64TapTweakHash),
+    (btcdRV64TaprootOutputKeyBase, btcdRV64TaprootOutputKey),
+    (btcdRV64TaprootOutputKeyFromTweakBase, btcdRV64TaprootOutputKeyFromTweak),
+    (btcdRV64BytesCompareTrampolineBase, btcdRV64BytesCompareTrampoline),
+    (btcdRV64BytesCompareBase, btcdRV64BytesCompare),
+    (btcdRV64InterfaceEqualTrampolineBase, btcdRV64InterfaceEqualTrampoline),
+    (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual), (btcdRV64ScanBase, btcdRV64Scan),
+    (btcdRV64VerifyTaprootKeySpendBase, btcdRV64VerifyTaprootKeySpend)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -208,7 +221,14 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TapSighashTagBase, btcdRV64TapSighashTag),
     (btcdRV64TapSighashTextBase, btcdRV64TapSighashText),
     (btcdRV64ErrSighashTypeBase, btcdRV64ErrSighashType),
-    (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle)]
+    (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle),
+    (btcdRV64ErrTweakRangeBase, btcdRV64ErrTweakRange),
+    (btcdRV64ErrTweakInfinityBase, btcdRV64ErrTweakInfinity),
+    (btcdRV64TapLeafTagBase, btcdRV64TapLeafTag), (btcdRV64TapLeafTextBase, btcdRV64TapLeafText),
+    (btcdRV64TapBranchTagBase, btcdRV64TapBranchTag),
+    (btcdRV64TapBranchTextBase, btcdRV64TapBranchText),
+    (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
+    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText)]
 
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
