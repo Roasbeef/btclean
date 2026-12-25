@@ -28,7 +28,7 @@ open CoreSha (Back)
 def Data (p : Permissions) (x : Word) : Prop := p.readable x ∧ p.writable x
 
 /-- The size of the largest request. -/
-def heapLimit : Nat := 32768
+def heapLimit : Nat := 49152
 
 /-- The stack that a storage function may use. -/
 def heapScratch (s : State) : List (Word × Nat) := [(s.regs 2 - 4096, 4096)]
