@@ -19679,5 +19679,10 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.asks
 #assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.calls
 #assert_axioms BtcLean.Impl.ISA.RV64.FetchPrevOut.stores
+#assert_axioms BtcLean.Impl.ISA.X86.OpCheckSig.checkSig_witness
+#assert_axioms BtcLean.Impl.ISA.X86.OpCheckSig.opcode_witness
+#assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.checkSig_segwit
+#assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.Operands.served_witness
+#assert_axioms BtcLean.Impl.ISA.Loop.not_keyHash
 
 end Tests.AxiomAudit
