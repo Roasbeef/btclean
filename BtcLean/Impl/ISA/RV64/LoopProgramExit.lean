@@ -128,7 +128,7 @@ theorem program_exits (N : EndNeeds j lib S)
     (fun _ _ => id) nofun trivial
     (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, D3.same x mem⟩) starts.2.2.1
     (spare := 3 * j.H.charge 24) (by omega) self4 sp4 (g4.trans g3))
-    fun t ⟨begun, spent⟩ => ?_
+    fun t ⟨begun, _, spent⟩ => ?_
   obtain ⟨same, _, _, fields⟩ := h.spread free.extra spent
   refine (begun.exits h.area.1 (fun _ _ => id) spent
     (fun _ => steps arr text size script D.entry.1 starts.2.1)

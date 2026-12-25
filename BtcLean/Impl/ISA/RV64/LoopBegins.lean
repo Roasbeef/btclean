@@ -77,6 +77,7 @@ theorem Verified.begins
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 814, r, heap⟩ fun t =>
       Begun j (j.last v c extra steady arr text size script)
         (w.start J (rest.map Item.bytes) weight spare) link script rest t ∧
+        (∀ x, w.I x ∨ J x → t.mem x = heap x) ∧
         GoSpent j.H w.a.sp (spareRows j.pl cap ++ turnWords j.pl) cost m t.mem := by
   obtain ⟨M, list, entry, held, few, off, clear⟩ := V
   have extra1 := j.steady _ _ _ heap M.ready.extra fun x mem => ⟨mem, M.same x mem⟩
@@ -146,7 +147,7 @@ theorem Verified.begins
       ⟨e.read.1, amount.mono fun _ => .inl⟩,
       ⟨_, _, T.index, count, le_rfl, size62⟩,
       ⟨kept.1, kept.2.1, kept.2.2.1, fun y mem => item_kept (kept.2.2.2 y mem)
-        fun _ one => ⟨.inl one, rfl⟩⟩, few⟩, total⟩
+        fun _ one => ⟨.inl one, rfl⟩⟩, few⟩, same2, total⟩
   have eq : nextIndex (programs text size script) j.pl.count (j.pl.count + 1) = j.pl.count :=
     ite_eq_right fun yes => none yes.2
   rw [eq] at T
@@ -183,6 +184,6 @@ theorem Verified.begins
     (T.reply.1.trans (ite_eq_left lt)) T.reply.2)
     fun t ⟨round, mem⟩ => ⟨t, .refl, .inr ⟨none, round⟩, ?_⟩
   rw [mem]
-  exact total
+  exact ⟨same2, total⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

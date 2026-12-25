@@ -121,7 +121,7 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
             (j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24))
           (Loop.tapped j.pl.vm o m) t.mem) ∨
       (t.regs 10 = 0 ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧ ∃ J arr text size rest,
-        rest.map Item.bytes = inputs ∧
+        rest.map Item.bytes = inputs ∧ (∀ x, J x → ¬Hits (o, 72) x) ∧
         Verified (j.tapped o) w back link n cap (cost + leafPrice j.H fee more control +
             (j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24)) J arr text size script rest
           (Loop.tapped j.pl.vm o m) t.mem)))
@@ -239,9 +239,16 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
     unfold Ask.tapPrice
     change j.H.charge 96 + j.H.charge 24 + copy + j.H.charge 24 ≤ _
     omega
-  · obtain ⟨pc, sp, g, nil, J, D⟩ := P2.started S2 (by omega) St
+  · obtain ⟨pc, sp, g, nil, J, new, D⟩ := P2.started S2 (by omega) St
     refine .done ⟨pc, sp, g, o, finish St.leaves.2.2.2, .inr ⟨nil, ?_, J,
-      arr, text, size, rest, bytes_, D⟩⟩
+      arr, text, size, rest, bytes_, fun x mem hit => ?_, D⟩⟩
+    swap
+    · obtain ⟨i, lt, rfl⟩ := hit.offset
+      rcases new _ mem with free | ⟨q, one, hit⟩
+      · exact free (A.used i lt)
+      · obtain ⟨l, lt', eq⟩ := hit.offset
+        exact A.free i lt (eq ▸ (live_ q (.tail _ (List.mem_append_left _
+          (List.mem_append_left _ one)))).2 l lt')
     rw [← bytes_]
     intro x mem
     obtain ⟨y, one, rfl⟩ := List.mem_map.mp mem

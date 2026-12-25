@@ -27,6 +27,18 @@ set_option maxRecDepth 100000
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link : Word} {S : Scripts}
   {s : State}
 
+/-- The policy flag for a clean stack is off. -/
+theorem flags_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x) :
+    readLE heap j.pl.vm 4 &&& 32 = 0 := by
+  have flags : readLE heap j.pl.vm 4 = readLE m j.pl.vm 4 :=
+    read_first (n := 128) (fun x hit => by
+      obtain ⟨o, lt, rfl⟩ := hit.offset
+      exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
+      (by have := e.read.1; omega) (by decide)
+  rw [flags, e.flags]
+  cases j.ctx.flags
+  decide +revert +kernel
+
 /-- The final check of a spend with a version-zero program. -/
 theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x)
     (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
@@ -36,16 +48,8 @@ theorem rules_clean (e : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → h
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
     rw [← BitVec.add_assoc]
     exact read_part fields (e.read.field 384 48 (by decide)).1 fits
-  have flags : readLE heap j.pl.vm 4 = readLE m j.pl.vm 4 :=
-    read_first (n := 128) (fun x hit => by
-      obtain ⟨o, lt, rfl⟩ := hit.offset
-      exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
-      (by have := e.read.1; omega) (by decide)
-  refine ⟨rfl, ?_, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
+  refine ⟨rfl, flags_clean e same, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
     .inl ⟨(part 40 (by decide)).trans (e.tap.trans mode.1), (part 0 (by decide)).trans mode.2.2⟩⟩
-  rw [flags, e.flags]
-  cases j.ctx.flags
-  decide +revert +kernel
 
 /-- The loop runs the witness script, which is the last one of the list, and returns. -/
 theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)

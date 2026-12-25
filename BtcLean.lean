@@ -11926,3 +11926,6 @@ import BtcLean.Impl.ISA.RV64.EngineRefusesLong
 import BtcLean.Impl.ISA.RV64.ModelVerdict
 import BtcLean.Impl.ISA.Spend.LongScript
 import BtcLean.Impl.ISA.RV64.TapWeight
+import BtcLean.Impl.ISA.LeafBase
+import BtcLean.Impl.ISA.RV64.LoopTapExit
+import BtcLean.Impl.ISA.RV64.LoopTapLeaf

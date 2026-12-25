@@ -255,11 +255,17 @@ theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : L
       capacity text size rest t) :
     t.pc = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
       t.regs 27 = w.g ∧ t.regs 10 = 0 ∧ ∃ J,
-        Verified j w back link n cap (cost + price) J arr text size script rest m t.mem := by
+        (∀ x, J x → ¬j.H.live heap x ∨ ∃ q ∈ spareRows j.pl cap, Hits q x) ∧
+          Verified j w back link n cap (cost + price) J arr text size script rest m t.mem := by
   obtain ⟨pc, sp, g, done⟩ := h.leaves (prog := prog) (program := program) (wit := wit) (items := items)
     (room := room) S deep S'.leaves
   obtain ⟨_, nil, _, fresh, live, L, main⟩ := S'
-  refine ⟨pc, sp, g, nil, fun x => K x ∧ ¬Hits (j.pl.vm + 128, 24) x, done, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨pc, sp, g, nil, fun x => K x ∧ ¬Hits (j.pl.vm + 128, 24) x,
+    fun x ⟨new, away⟩ => (fresh x new).imp_right fun ⟨q, one, hit⟩ => ?_,
+    done, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine (List.mem_append.mp one).elim (fun one => ⟨q, one, hit⟩) fun one => ?_
+    obtain rfl := List.mem_singleton.mp one
+    exact absurd hit away
   · obtain ⟨one, two, _⟩ := L.header
     exact ⟨(congrArg (readLE t.mem · 8) (BitVec.add_zero (j.pl.vm + 128))).symm.trans one,
       (congrArg (readLE t.mem · 8) (BitVec.add_assoc j.pl.vm 128 8)).symm.trans two⟩
@@ -326,7 +332,7 @@ theorem Passing.verifies {r : Nat → Word}
   rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, opens, S'⟩
   · obtain ⟨pc, sp, g, done⟩ := h.leaves S (by omega) L
     exact ⟨pc, sp, g, .inl ⟨some, none, done⟩⟩
-  obtain ⟨pc, sp, g, nil, J, V'⟩ := h.started S (by omega) S'
+  obtain ⟨pc, sp, g, nil, J, _, V'⟩ := h.started S (by omega) S'
   exact ⟨pc, sp, g, .inr ⟨nil, J, arr, text, size, script, rest, opens, V'⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Loop
