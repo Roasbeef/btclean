@@ -77,7 +77,7 @@ theorem Stage.retop (fixed : EvalFixed p H lib S base start fs E)
     (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
     (headers : ∀ i (lt : i < new.length), HeaderOf heap (head + word (24 * i)) new[i])
-    (holds : ∀ row ∈ new, Holds m row)
+    (holds : ∀ row ∈ new, RowHeld m row)
     (end_ : readLE heap (E.vec + 8#64) 8 = out + word (24 * (front.length + new.length)))
     (fits : new.length ≤ j) (short : ∀ row ∈ new, row.bytes.length ≤ 520)
     (same : (rowBlocks new ++ more).Perm (rowBlocks mid ++ temp)) :

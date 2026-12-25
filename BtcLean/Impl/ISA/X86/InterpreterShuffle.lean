@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.InterpreterExits
-import BtcLean.Impl.ISA.X86.InterpreterMoved
+import BtcLean.Impl.ISA.X86.InterpreterRestacked
 import BtcLean.Impl.ISA.X86.InterpreterRetop
 import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
 

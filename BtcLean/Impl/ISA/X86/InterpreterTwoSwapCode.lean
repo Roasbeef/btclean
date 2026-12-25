@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterBody
 import BtcLean.Impl.ISA.X86.InterpreterExits
-import BtcLean.Impl.ISA.X86.InterpreterMoved
+import BtcLean.Impl.ISA.X86.InterpreterRestacked
 
 /-!
   # The code of OP_2SWAP on x86-64
@@ -71,7 +71,7 @@ theorem twoSwapMove {a0 a1 a2 b0 b1 b2 c0 c1 c2 d0 d1 d2 : Word}
     (h10 : readLE m (head + 80#64) 8 = d1)
     (h11 : readLE m (head + 88#64) 8 = d2) :
     CheckedArrives p ⟨evalEntry + 5392, r, f, m, fs⟩ (fun t =>
-      Moved fs sp (r 12) altHi altLo (count + 4) t ∧
+      Restacked fs sp (r 12) altHi altLo (count + 4) t ∧
       Changes ((head, 96) :: spots sp [(56#64, 8)]) m t.mem ∧
       readLE t.mem head 8 = c0 ∧
       readLE t.mem (head + 8#64) 8 = c1 ∧

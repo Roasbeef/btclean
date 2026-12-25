@@ -27,7 +27,7 @@ def HeaderOf (m : Memory) (a : Word) (row : StackRow) : Prop :=
     readLE m (a + 16#64) 8 = row.ptr + word row.cap
 
 /-- The block of an element holds its contents, wherever its header is. -/
-structure Holds (m : Memory) (row : StackRow) : Prop where
+structure RowHeld (m : Memory) (row : StackRow) : Prop where
   /-- The contents fit in the block. -/
   fits : row.bytes.length ≤ row.cap
   /-- The block is not larger than one request. -/
@@ -46,17 +46,17 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {rows rest : List StackRow} {row : StackRow}
 
 /-- The header and the contents make up the element. -/
-theorem at_iff : row.At m a ↔ HeaderOf m a row ∧ Holds m row :=
+theorem at_iff : row.At m a ↔ HeaderOf m a row ∧ RowHeld m row :=
   ⟨fun h => ⟨⟨h.first, h.last, h.stop⟩, h.fits, h.small, h.null, h.data⟩,
     fun h => ⟨h.1.1, h.1.2.1, h.1.2.2, h.2.fits, h.2.small, h.2.null, h.2.data⟩⟩
 
 /-- An empty element without a block holds its contents. -/
-theorem holds_none : Holds m noRow :=
+theorem holds_none : RowHeld m noRow :=
   ⟨le_rfl, by decide, by simp, by simp [ShaReply.argument, word]⟩
 
 /-- The contents survive changes that miss the block. -/
-theorem Holds.changes (h : Holds m row) (keep : Changes rs m heap)
-    (gap : ∀ r ∈ rs, ∀ b ∈ row.blocks, Apart r b) : Holds heap row := by
+theorem RowHeld.changes (h : RowHeld m row) (keep : Changes rs m heap)
+    (gap : ∀ r ∈ rs, ∀ b ∈ row.blocks, Apart r b) : RowHeld heap row := by
   refine ⟨h.fits, h.small, h.null, Eq.trans ?_ h.data⟩
   have fits := h.fits
   have small := h.small
@@ -70,7 +70,7 @@ theorem Holds.changes (h : Holds m row) (keep : Changes rs m heap)
 
 /-- Every element of the stack holds its contents. -/
 theorem Stage.holds (h : Stage H S base start E mine k m n old room last out cap rows temp) :
-    ∀ row ∈ rows, Holds m row := by
+    ∀ row ∈ rows, RowHeld m row := by
   intro row mem
   obtain ⟨i, lt, rfl⟩ := List.getElem_of_mem mem
   exact (at_iff.mp (h.stack.rows i lt)).2
@@ -88,7 +88,7 @@ theorem Stage.restack (fixed : EvalFixed p H lib S base start fs E)
     (gap : ∀ o ∈ os, ∀ z ∈ stageSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
     (headers : ∀ i (lt : i < rest.length), HeaderOf heap (out + word (24 * i)) rest[i])
-    (holds : ∀ row ∈ rest, Holds m row)
+    (holds : ∀ row ∈ rest, RowHeld m row)
     (end_ : readLE heap (E.vec + 8#64) 8 = out + word (24 * rest.length))
     (fits : rest.length ≤ cap) (short : ∀ row ∈ rest, row.bytes.length ≤ 520)
     (same : (rowBlocks rest ++ more).Perm (rowBlocks rows ++ temp)) :

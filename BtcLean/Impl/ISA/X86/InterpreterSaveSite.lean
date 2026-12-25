@@ -30,8 +30,8 @@ elements or more. `good` names the registers that hold the address of the
 header and the size. -/
 def SaveStart (slot : Word) (j need start hold got : Nat) (pre : Word → (Nat → Word) → Prop)
     (good : Word → Nat → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out head a : Word} {r : Nat → Word} {f : Flags}
-    {n count cap : Nat}, Body p m sp vec out (count + j) cap → need ≤ count + j → r 4 = sp →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out head a : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄
+    ⦃n count cap : Nat⦄, Body p m sp vec out (count + j) cap → need ≤ count + j → r 4 = sp →
     r 5 = sp + 1840#64 → pre vec r → head = out + word (24 * count) → readLE m head 8 = a →
     readLE m (head + 8#64) 8 = a + word n → n ≤ 520 →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 start, r, f, m, fs⟩ (fun u => ∃ g heap,
@@ -41,51 +41,52 @@ def SaveStart (slot : Word) (j need start hold got : Nat) (pre : Word → (Nat �
 /-- The copy itself. -/
 def SaveHold (slot : Word) (j hold back done : Nat) (good : Word → Nat → (Nat → Word) → Prop)
     (g' : (Nat → Word) → Nat → Word → Nat → Word) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out head a w : Word} {g : Nat → Word}
-    {n count cap : Nat}, Body p m sp vec out (count + j) cap → head = out + word (24 * count) →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out head a w : Word⦄ ⦃g : Nat → Word⦄
+    ⦃n count cap : Nat⦄, Body p m sp vec out (count + j) cap → head = out + word (24 * count) →
     n ≤ 520 → g 5 = sp + 1840#64 → good head n g →
     HoldCode p fs sp head a (sp + slot) w n g hold back done (g' g n) id
 
-/-- The code after the copy writes the end of the contents. RAX then holds the
-address of the stack. -/
-def SaveFinish (slot : Word) (done next : Nat) (g' : (Nat → Word) → Nat → Word → Nat → Word) :
-    Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec b : Word} {g r : Nat → Word} {f : Flags} {n : Nat},
+/-- The code after the copy writes the end of the contents. The registers then
+have the values that the next part needs. -/
+def SaveFinish (slot : Word) (done next : Nat) (g' : (Nat → Word) → Nat → Word → Nat → Word)
+    (after : Word → (Nat → Word) → Prop) : Prop :=
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec b : Word⦄ ⦃g r : Nat → Word⦄ ⦃f : Flags⦄ ⦃n : Nat⦄,
     Linked p m → StackRoom p 65760 1856 0 sp → readLE m (sp + 160#64) 8 = vec → r 4 = sp →
     r 5 = sp + 1840#64 → (∀ j ∈ calleeSaved, r j = g' g n b j) → r 1 = b →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 done, r, f, m, fs⟩ (fun u =>
-      Reached fs sp r next (storeLE 8 m (sp + slot + 8#64) (b + word n)) u ∧ u.regs 0 = vec)
+      Reached fs sp r next (storeLE 8 m (sp + slot + 8#64) (b + word n)) u ∧ after vec u.regs)
 
 /-- The code from `start` to `next` copies the element that is `j` places below
 the end of the stack to the slot. -/
-def SaveSite (slot : Word) (j need start next : Nat) (pre : Word → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base init : Memory}
-    {fs : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n : Nat} {old : Word} {room : Nat}
-    {last : List UInt8} {out : Word} {cap : Nat} {front tail : List StackRow} {row : StackRow}
-    {vs : List Spare} {u : State} {post : State → Prop},
+def SaveSite (slot : Word) (j need start next : Nat) (pre after : Word → (Nat → Word) → Prop) :
+    Prop :=
+  ∀ ⦃p : Permissions⦄ ⦃H : Heap (Data p)⦄ ⦃lib : Library⦄ ⦃S : Word × Nat⦄ ⦃base init : Memory⦄
+    ⦃fs : Word⦄ ⦃E : EvalCall⦄ ⦃mine : List (Word × Nat)⦄ ⦃k n : Nat⦄ ⦃old : Word⦄ ⦃room : Nat⦄
+    ⦃last : List UInt8⦄ ⦃out : Word⦄ ⦃cap : Nat⦄ ⦃front tail : List StackRow⦄ ⦃row : StackRow⦄
+    ⦃vs : List Spare⦄ ⦃u : State⦄ ⦃post : State → Prop⦄,
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine (k + 1) u.mem n old room last out cap (front ++ row :: tail) vs
       [] → tail.length + 1 = j → need ≤ front.length + j → (slot, 24) ∉ vs.map Spare.header →
     EvalSite fs E (evalEntry + BitVec.ofNat 64 start) u → pre E.vec u.regs →
     (∀ v t, Loaded H S base init E mine k v.mem n old room last out cap (front ++ row :: tail)
       (⟨slot, t, row.bytes⟩ :: vs) [] → EvalSite fs E (evalEntry + BitVec.ofNat 64 next) v →
-      v.regs 0 = E.vec → Served p lib post v) → Served p lib post u
+      after E.vec v.regs → Served p lib post v) → Served p lib post u
 
 variable {slot : Word} {j need start hold got back done next : Nat}
-  {pre : Word → (Nat → Word) → Prop} {good : Word → Nat → (Nat → Word) → Prop}
+  {pre after : Word → (Nat → Word) → Prop} {good : Word → Nat → (Nat → Word) → Prop}
   {g' : (Nat → Word) → Nat → Word → Nat → Word}
 
 /-- The parts together copy the element. -/
 theorem SaveSite.of (startC : SaveStart slot j need start hold got pre good)
     (gotC : ∀ p, GotCode p got hold) (holdC : SaveHold slot j hold back done good g')
     (backC : ∀ p g n, BackCode p (g' g n) back done id)
-    (finish : SaveFinish slot done next g') (frame : ∀ g n b, g' g n b 5 = g 5)
+    (finish : SaveFinish slot done next g' after) (frame : ∀ g n b, g' g n b 5 = g 5)
     (script : ∀ g n b, g' g n b 12 = g 12) (mem : (slot, 24) ∈ spareSlots)
     (user : (evalEntry + BitVec.ofNat 64 got).toNat < 2 ^ 47 ∧
       (evalEntry + BitVec.ofNat 64 back).toNat < 2 ^ 47) :
-    SaveSite slot j need start next pre := by
+    SaveSite slot j need start next pre after := by
   intro p H lib S base init fs E mine k n old room last out cap front tail row vs u post fixed h
-    size enough free site at_ after
+    size enough free site at_ goal
   have short : row.bytes.length ≤ 520 := h.stage.short row (by simp)
   have lt : front.length < (front ++ row :: tail).length := by simp
   have header := h.stage.headers lt
@@ -135,7 +136,7 @@ theorem SaveSite.of (startC : SaveStart slot j need start hold got pre good)
   subst pcE tlsX
   obtain ⟨-, z, pathZ, siteZ, r0⟩ := finish (f := fX) (fs := fsX) (g := g) linked
     (fixed.frame.room fixed.ses (by decide)) vecAt topX x5 keptX r1
-  refine .code pathZ (after z t ?_ ⟨siteZ.pc, siteZ.top, (siteZ.kept 5 (by decide)).trans x5,
+  refine .code pathZ (goal z t ?_ ⟨siteZ.pc, siteZ.top, (siteZ.kept 5 (by decide)).trans x5,
     (siteZ.kept 12 (by decide)).trans x12, siteZ.tls, pathZ.direction.trans dfX⟩ r0)
   rw [siteZ.mem]
   obtain ⟨state, fit, apart⟩ := spare_end_state _ mem

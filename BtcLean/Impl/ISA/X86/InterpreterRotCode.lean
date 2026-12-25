@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterBody
 import BtcLean.Impl.ISA.X86.InterpreterExits
-import BtcLean.Impl.ISA.X86.InterpreterMoved
+import BtcLean.Impl.ISA.X86.InterpreterRestacked
 
 /-!
   # The code of OP_ROT on x86-64
@@ -61,7 +61,7 @@ theorem rotMove {a0 a1 a2 b0 b1 b2 c0 c1 c2 : Word} (b : Body p m sp vec out (co
     (h6 : readLE m (head + 48#64) 8 = c0) (h7 : readLE m (head + 56#64) 8 = c1)
     (h8 : readLE m (head + 64#64) 8 = c2) :
     CheckedArrives p ⟨evalEntry + 7203, r, f, m, fs⟩ (fun t =>
-      Moved fs sp (r 12) altHi altLo (count + 3) t ∧
+      Restacked fs sp (r 12) altHi altLo (count + 3) t ∧
       Changes ((head, 72) :: spots sp [(56#64, 8)]) m t.mem ∧
       readLE t.mem head 8 = b0 ∧ readLE t.mem (head + 8#64) 8 = b1 ∧
       readLE t.mem (head + 16#64) 8 = b2 ∧ readLE t.mem (head + 24#64) 8 = c0 ∧

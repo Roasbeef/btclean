@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.X86.InterpreterBody
 import BtcLean.Impl.ISA.X86.InterpreterDupCode
 import BtcLean.Impl.ISA.X86.InterpreterExits
-import BtcLean.Impl.ISA.X86.InterpreterMoved
+import BtcLean.Impl.ISA.X86.InterpreterRestacked
 
 /-!
   # The code of OP_NIP on x86-64
@@ -117,7 +117,7 @@ theorem nipEnd (b : Body p m sp vec out (count + 2) cap) (e : Exits p m sp err a
     (a0 : r 0 = head + 48#64) (a2 : r 2 = head + 24#64)
     (h3 : readLE m (head + 24#64) 8 = 0#64) :
     CheckedArrives p ⟨evalEntry + 7018, r, f, m, fs⟩ (fun t =>
-      Moved fs sp (r 12) altHi altLo (count + 1) t ∧
+      Restacked fs sp (r 12) altHi altLo (count + 1) t ∧
       Changes ((vec + 8#64, 8) :: spots sp []) m t.mem ∧
       readLE t.mem (vec + 8#64) 8 = head + 24#64) := by
   have away := b.frameVec
@@ -143,7 +143,7 @@ theorem nipBack (b : Body p m sp vec out (count + 2) cap) (e : Exits p m sp err 
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (at_ : head = out + word (24 * count))
     (h3 : readLE m (head + 24#64) 8 = 0#64) :
     CheckedArrives p ⟨evalEntry + 6999, r, f, m, fs⟩ (fun t =>
-      Moved fs sp (r 12) altHi altLo (count + 1) t ∧
+      Restacked fs sp (r 12) altHi altLo (count + 1) t ∧
       Changes ((vec + 8#64, 8) :: spots sp []) m t.mem ∧
       readLE t.mem (vec + 8#64) 8 = head + 24#64) := by
   have run (pc : Word) (at' : pc = evalEntry + 7018) (g : Nat → Word) (f : Flags)

@@ -25,9 +25,10 @@ set_option maxRecDepth 65536
 starts can depend on the size. -/
 def FreeStart (slot : Word) (start : Nat → Nat) (back next : Nat)
     (pre : Word → Nat → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp t : Word} {r : Nat → Word} {f : Flags} {n : Nat},
-    Linked p m → StackRoom p 65760 1856 0 sp → r 4 = sp → pre t n r →
-    readLE m (sp + slot) 8 = t → readLE m (sp + slot + 16#64) 8 = t + word n → (n = 0 ↔ t = 0) →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp t : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄ ⦃n : Nat⦄,
+    Linked p m → StackRoom p 65760 1856 0 sp → r 4 = sp → r 5 = sp + 1840#64 →
+    pre t n r → readLE m (sp + slot) 8 = t → readLE m (sp + slot + 16#64) 8 = t + word n →
+    (n = 0 ↔ t = 0) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 (start n), r, f, m, fs⟩ (fun u => ∃ g,
       g 5 = r 5 ∧ g 12 = r 12 ∧
       if n = 0 then Reached fs sp g next m u
@@ -36,17 +37,17 @@ def FreeStart (slot : Word) (start : Nat → Nat) (back next : Nat)
 
 /-- The code after the release. -/
 def FreeBack (back next : Nat) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp : Word} {r : Nat → Word} {f : Flags},
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄,
     Linked p m → r 4 = sp →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 back, r, f, m, fs⟩ (Reached fs sp r next m)
 
 /-- The code from `start` to `next` releases the vector in the slot. -/
 def FreeSite (slot : Word) (start : Nat → Nat) (next : Nat)
     (pre : Word → Nat → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base init : Memory}
-    {fs : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n : Nat} {old : Word} {room : Nat}
-    {last : List UInt8} {out : Word} {cap : Nat} {rows : List StackRow} {vs : List Spare}
-    {t : Word} {bytes : List UInt8} {u : State} {post : State → Prop},
+  ∀ ⦃p : Permissions⦄ ⦃H : Heap (Data p)⦄ ⦃lib : Library⦄ ⦃S : Word × Nat⦄ ⦃base init : Memory⦄
+    ⦃fs : Word⦄ ⦃E : EvalCall⦄ ⦃mine : List (Word × Nat)⦄ ⦃k n : Nat⦄ ⦃old : Word⦄ ⦃room : Nat⦄
+    ⦃last : List UInt8⦄ ⦃out : Word⦄ ⦃cap : Nat⦄ ⦃rows : List StackRow⦄ ⦃vs : List Spare⦄
+    ⦃t : Word⦄ ⦃bytes : List UInt8⦄ ⦃u : State⦄ ⦃post : State → Prop⦄,
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine k u.mem n old room last out cap rows (⟨slot, t, bytes⟩ :: vs) [] →
     bytes.length ≤ 520 → EvalSite fs E (evalEntry + BitVec.ofNat 64 (start bytes.length)) u →
@@ -75,7 +76,7 @@ theorem FreeSite.of (startC : FreeStart slot start backN next pre) (backC : Free
   dsimp only at *
   subst pcE tls
   obtain ⟨-, v, path, g, g5, g12, req⟩ := startC (f := f) (fs := fsU) linked
-    (fixed.frame.room fixed.ses (by decide)) top at_ vec.first vec.stop vec.null
+    (fixed.frame.room fixed.ses (by decide)) top frameU at_ vec.first vec.stop vec.null
   refine .code path ?_
   have dfV := path.direction.trans df
   by_cases none : bytes.length = 0

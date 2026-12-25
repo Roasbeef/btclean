@@ -30,8 +30,8 @@ header and asks for a block. `pre` and `good` say what is in the registers. -/
 def PushStart (slot : Word) (start hold got grown : Nat)
     (pre : Word → Word → (Nat → Word) → Prop) (goodGrow : Word → (Nat → Word) → Prop)
     (good : Word → Nat → Word → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out t : Word} {r : Nat → Word} {f : Flags}
-    {n count cap : Nat}, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out t : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄
+    ⦃n count cap : Nat⦄, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
     pre vec (out + word (24 * count)) r → readLE m (sp + slot) 8 = t →
     readLE m (sp + slot + 8#64) 8 = t + word n → n ≤ 520 →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 start, r, f, m, fs⟩ (fun u => ∃ g,
@@ -47,22 +47,22 @@ def PushStart (slot : Word) (start hold got grown : Nat)
 def PushHold (slot : Word) (hold back : Nat) (done : Nat → Nat)
     (good : Word → Nat → Word → (Nat → Word) → Prop)
     (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out t w : Word} {g : Nat → Word}
-    {n count cap : Nat}, Body p m sp vec out count cap → count < cap → n ≤ 520 →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out t w : Word⦄ ⦃g : Nat → Word⦄
+    ⦃n count cap : Nat⦄, Body p m sp vec out count cap → count < cap → n ≤ 520 →
     g 5 = sp + 1840#64 → good (out + word (24 * count)) n w g →
     HoldCode p fs sp (sp + slot) t (out + word (24 * count)) w n g hold back (done n) (g' g t n)
       (cx n)
 
 /-- The code after the copy writes the end of the contents and the new end of
-the stack. -/
-def PushFinish (done next : Nat → Nat) (good : Word → Nat → Word → (Nat → Word) → Prop)
+the stack. This is the part for one size. -/
+def PushFinishAt (n done next : Nat) (good : Word → Nat → Word → (Nat → Word) → Prop)
     (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word)
     (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out b t w : Word} {g r : Nat → Word} {f : Flags}
-    {n count cap : Nat}, Body p m sp vec out count cap → count < cap → r 4 = sp →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out b t w : Word⦄ ⦃g r : Nat → Word⦄ ⦃f : Flags⦄
+    ⦃count cap : Nat⦄, Body p m sp vec out count cap → count < cap → r 4 = sp →
     r 5 = sp + 1840#64 → (∀ j ∈ calleeSaved, r j = g' g t n b j) → r 1 = cx n b →
     (n = 0 ↔ t = 0) → good (out + word (24 * count)) n w g →
-    CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 (done n), r, f, m, fs⟩ (fun u => ∃ heap,
+    CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 done, r, f, m, fs⟩ (fun u => ∃ heap,
       u.regs 5 = r 5 ∧ u.regs 12 = r 12 ∧
       Changes ((out + word (24 * count), 24) :: (vec + 8#64, 8) :: spots sp [(56#64, 8)]) m heap ∧
       readLE heap (out + word (24 * count)) 8 = readLE m (out + word (24 * count)) 8 ∧
@@ -70,14 +70,20 @@ def PushFinish (done next : Nat → Nat) (good : Word → Nat → Word → (Nat 
         readLE m (out + word (24 * count) + 16#64) 8 ∧
       readLE heap (out + word (24 * count) + 8#64) 8 = b + word n ∧
       readLE heap (vec + 8#64) 8 = out + word (24 * count) + 24#64 ∧
-      after (out + word (24 * count) + 24#64) t n u.regs ∧ Reached fs sp u.regs (next n) heap u)
+      after (out + word (24 * count) + 24#64) t n u.regs ∧ Reached fs sp u.regs next heap u)
+
+/-- The end of the copy for all sizes. -/
+def PushFinish (done next : Nat → Nat) (good : Word → Nat → Word → (Nat → Word) → Prop)
+    (g' : (Nat → Word) → Word → Nat → Word → Nat → Word) (cx : Nat → Word → Word)
+    (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
+  ∀ n, PushFinishAt n (done n) (next n) good g' cx after
 
 /-- The code after the call that grows the stack. -/
 def PushGrown (slot : Word) (grown : Nat) (next : Nat → Nat)
     (goodGrow : Word → (Nat → Word) → Prop) (after : Word → Word → Nat → (Nat → Word) → Prop) :
     Prop :=
-  ∀ {p : Permissions} {m : Memory} {fs sp vec out t : Word} {g r : Nat → Word} {f : Flags}
-    {n count cap : Nat}, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
+  ∀ ⦃p : Permissions⦄ ⦃m : Memory⦄ ⦃fs sp vec out t : Word⦄ ⦃g r : Nat → Word⦄ ⦃f : Flags⦄
+    ⦃n count cap : Nat⦄, Body p m sp vec out count cap → r 4 = sp → r 5 = sp + 1840#64 →
     (∀ j ∈ calleeSaved, r j = g j) → goodGrow vec g → readLE m (sp + slot) 8 = t →
     (n = 0 ↔ t = 0) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 grown, r, f, m, fs⟩ (fun u =>
@@ -88,10 +94,10 @@ def PushGrown (slot : Word) (grown : Nat) (next : Nat → Nat)
 def PushSite (slot : Word) (start : Nat) (next : Nat → Nat)
     (pre : Word → Word → (Nat → Word) → Prop)
     (after : Word → Word → Nat → (Nat → Word) → Prop) : Prop :=
-  ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base init : Memory}
-    {fs : Word} {E : EvalCall} {mine : List (Word × Nat)} {k n : Nat} {old : Word} {room : Nat}
-    {last : List UInt8} {out : Word} {cap : Nat} {rows : List StackRow} {vs : List Spare}
-    {t : Word} {bytes : List UInt8} {u : State} {post : State → Prop},
+  ∀ ⦃p : Permissions⦄ ⦃H : Heap (Data p)⦄ ⦃lib : Library⦄ ⦃S : Word × Nat⦄ ⦃base init : Memory⦄
+    ⦃fs : Word⦄ ⦃E : EvalCall⦄ ⦃mine : List (Word × Nat)⦄ ⦃k n : Nat⦄ ⦃old : Word⦄ ⦃room : Nat⦄
+    ⦃last : List UInt8⦄ ⦃out : Word⦄ ⦃cap : Nat⦄ ⦃rows : List StackRow⦄ ⦃vs : List Spare⦄
+    ⦃t : Word⦄ ⦃bytes : List UInt8⦄ ⦃u : State⦄ ⦃post : State → Prop⦄,
     EvalFixed p H lib S base init fs E →
     Loaded H S base init E mine (k + 2) u.mem n old room last out cap rows vs [] →
     ⟨slot, t, bytes⟩ ∈ vs → bytes.length ≤ 520 → rows.length ≤ 1024 →
@@ -223,8 +229,8 @@ theorem PushSite.of (startC : PushStart slot start hold got grown pre goodGrow g
     obtain ⟨pcE, tlsX, topX, keptX, -⟩ := siteX
     dsimp only at *
     subst pcE tlsX
-    obtain ⟨-, z, pathZ, heap', z5, z12, keep', a0, a16, a8, end_, last, siteZ⟩ := finish (f := fX)
-      (fs := fsX) bodyX some topX x5 keptX r1 null ok
+    obtain ⟨-, z, pathZ, heap', z5, z12, keep', a0, a16, a8, end_, last, siteZ⟩ :=
+      finish _ (f := fX) (fs := fsX) bodyX some topX x5 keptX r1 null ok
     refine .code pathZ (goal z out cap b ?_ ⟨siteZ.pc, siteZ.top, z5.trans x5, z12.trans x12,
       siteZ.tls, pathZ.direction.trans dfX⟩ ?_)
     · rw [siteZ.mem]

@@ -73,7 +73,7 @@ theorem nipRuns : StackRuns 0 0x77 := by
   -- the end of the stack moves, and the loop goes on
   have finish (v : State) (stage : Stage H S base start E mine k v.mem n old room last out cap
       (front ++ [b, noRow]) []) (df : v.directionFlag = false) (run : ∃ t, CheckedTrace p v t ∧
-        Moved fs E.sp E.script E.altLast E.altFirst (front.length + 1) t ∧
+        Restacked fs E.sp E.script E.altLast E.altFirst (front.length + 1) t ∧
         Changes ((E.vec + 8#64, 8) :: spots E.sp []) v.mem t.mem ∧
         readLE t.mem (E.vec + 8#64) 8 = head + 24#64) :
       Served p lib post v := by

@@ -28,7 +28,7 @@ def Requested (fs sp : Word) (g : Nat → Word) (hold got n : Nat) (m : Memory) 
 
 /-- After the request the address of the block goes from RAX to RCX. -/
 def GotCode (p : Permissions) (got hold : Nat) : Prop :=
-  ∀ {m : Memory} {fs sp : Word} {r g : Nat → Word} {f : Flags}, Linked p m → r 4 = sp →
+  ∀ ⦃m : Memory⦄ ⦃fs sp : Word⦄ ⦃r g : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
     (∀ j ∈ calleeSaved, r j = g j) →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 got, r, f, m, fs⟩ (fun t =>
       Reached fs sp g hold m t ∧ t.regs 1 = r 0)
@@ -39,7 +39,7 @@ and starts to copy the `n` bytes at `a`, which it finds through the header at
 in the spill slot. -/
 def HoldCode (p : Permissions) (fs sp src a D w : Word) (n : Nat) (g : Nat → Word)
     (hold back done : Nat) (g' : Word → Nat → Word) (cx : Word → Word) : Prop :=
-  ∀ {m : Memory} {b : Word} {r : Nat → Word} {f : Flags}, Linked p m → r 4 = sp →
+  ∀ ⦃m : Memory⦄ ⦃b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
     (∀ j ∈ calleeSaved, r j = g j) → r 1 = b → readLE m (sp + 56#64) 8 = w →
     readLE m src 8 = a → readLE m (src + 8#64) 8 = a + word n →
     (n ≠ 0 → UserSpan p.readable a 1) → (n ≠ 0 → UserSpan p.writable b 1) →
@@ -53,7 +53,7 @@ def HoldCode (p : Permissions) (fs sp src a D w : Word) (n : Nat) (g : Nat → W
 /-- After the copy the address of the block goes from RAX to RCX again. -/
 def BackCode (p : Permissions) (g' : Word → Nat → Word) (back done : Nat) (cx : Word → Word) :
     Prop :=
-  ∀ {m : Memory} {fs sp b : Word} {r : Nat → Word} {f : Flags}, Linked p m → r 4 = sp →
+  ∀ ⦃m : Memory⦄ ⦃fs sp b : Word⦄ ⦃r : Nat → Word⦄ ⦃f : Flags⦄, Linked p m → r 4 = sp →
     (∀ j ∈ calleeSaved, r j = g' b j) → r 0 = b →
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 back, r, f, m, fs⟩ (fun t =>
       Reached fs sp (g' b) done m t ∧ t.regs 1 = cx b)

@@ -8,7 +8,7 @@ import BtcLean.Impl.ISA.X86.InterpreterPushFit
   two ends of the alternative stack in registers.
 
   Checked claims:
-  * `Moved.checking`: with the stack of the reference, these registers let
+  * `Restacked.checking`: with the stack of the reference, these registers let
     the interpreter loop go on.
 -/
 
@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig
 
 /-- The handler has moved the headers and reaches the size check. -/
-structure Moved (fs sp script altHi altLo : Word) (count : Nat) (t : State) : Prop where
+structure Restacked (fs sp script altHi altLo : Word) (count : Nat) (t : State) : Prop where
   /-- The registers of the body. -/
   site : Site fs sp script 684 t
   /-- The end of the alternative stack. -/
@@ -37,7 +37,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {t : State}
 
 /-- The loop goes on from here with the contents of the stack. -/
-theorem Moved.checking (h : Moved fs E.sp E.script E.altLast E.altFirst count t)
+theorem Restacked.checking (h : Restacked fs E.sp E.script E.altLast E.altFirst count t)
     (size : rows.length = count) (df : t.directionFlag = false)
     (stage : Stage H S base start E mine k t.mem n old room last out cap rows [])
     (next : Checking p H lib post S base start fs E mine k n (stackItems rows)) :

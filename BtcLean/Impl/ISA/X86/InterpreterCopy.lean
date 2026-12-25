@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.X86.InterpreterCopyCode
 import BtcLean.Impl.ISA.X86.InterpreterDupCopy
-import BtcLean.Impl.ISA.X86.InterpreterFilled
+import BtcLean.Impl.ISA.X86.InterpreterDrafted
 
 /-!
   # The copy of one element on x86-64
@@ -35,7 +35,7 @@ def CopyDone (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State
     (mine : List (Word × Nat)) (k n : Nat) (old : Word) (room : Nat) (last : List UInt8)
     (out : Word) (cap : Nat) (rows : List StackRow) (vs : List Spare) (D : Word)
     (bytes : List UInt8) (g' : Word → Nat → Word) (done : Nat) (cx : Word → Word) : Prop :=
-  ∀ v t, Filled H S base start E mine k v.mem n old room last out cap rows vs D t bytes →
+  ∀ v t, Drafted H S base start E mine k v.mem n old room last out cap rows vs D t bytes →
     Reached fs E.sp (g' t) done v.mem v → v.regs 1 = cx t → v.directionFlag = false →
     Served p lib post v
 
@@ -122,7 +122,7 @@ private theorem Loaded.held (fixed : EvalFixed p H lib S base start fs E)
     rw [blocks_some none] at h2 ⊢
     exact h2.fill fixed wide
   have linkedZ := fixed.linked.work fixed.ses h3.stage.work
-  have filled : Filled H S base start E mine k z.mem n old room last out cap rows vs D t bytes :=
+  have filled : Drafted H S base start E mine k z.mem n old room last out cap rows vs D t bytes :=
     ⟨h3, keep0.trans first, keep16.trans stop, null, dataZ.trans data2, short⟩
   obtain ⟨pcZ, rZ, fZ, mZ, fsZ⟩ := z
   obtain ⟨pcE, topZ, keptZ, tlsZ, dfZ⟩ := siteZ
