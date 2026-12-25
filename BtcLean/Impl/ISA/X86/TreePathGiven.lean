@@ -187,7 +187,7 @@ theorem TreeGiven.reaches {J : Word → Prop} {d : Nat} {first : Memory} {s : St
       · simpa [word] using frame.spare (l := 0) (n := 384) (by dsimp only; omega) x mem
       exact frame.spare (l := 392) (n := 32) le_rfl x mem
     have ⟨done1, done2⟩ := close kept back
-    exact ended u v verdict ⟨done1, done2, o, done⟩
+    exact ended u v verdict (.passed done1 done2 done)
   · subst down
     exact runs u none_ ⟨t, o, annex, len, cap, kept, filled, reached⟩
 

@@ -12145,3 +12145,12 @@ import BtcLean.Impl.ISA.RV64.EngineEnding
 import BtcLean.Impl.ISA.RV64.EngineReached
 import BtcLean.Impl.ISA.RV64.EngineTabled
 import BtcLean.Impl.ISA.RV64.EngineTaprootCalled
+import BtcLean.Impl.ISA.LoopTaprootCases
+import BtcLean.Impl.ISA.X86.EngineFetcher
+import BtcLean.Impl.ISA.X86.EngineLaterVerdict
+import BtcLean.Impl.ISA.X86.EngineLookedUp
+import BtcLean.Impl.ISA.X86.EngineTaproot
+import BtcLean.Impl.ISA.X86.ModelFetcher
+import BtcLean.Impl.ISA.X86.ModelStockedTaproot
+import BtcLean.Impl.ISA.X86.TapPathEmpty
+import BtcLean.Impl.ISA.X86.TapPathEmptySpends

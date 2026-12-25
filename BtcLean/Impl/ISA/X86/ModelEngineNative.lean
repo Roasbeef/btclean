@@ -29,7 +29,7 @@ open BtcLean.Script
 
 variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk program : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {f : Flags} {coins : List Coin} {tx : Tx}
-  {coin : Coin}
+  {coin : Coin} {given : Given}
 
 /-- The bound for the heap of one opcode with its error. -/
 def levy : Nat := 2 ^ 30 + 128
@@ -41,35 +41,47 @@ theorem charged (n : Nat) : heap.charge n ≤ n + 7 := by
 
 /-- A byte of the linked program is an input, and the witness does not change it. -/
 theorem stocked_root (r : Room ledge items) {x : Word} (h : Rooted x) :
-    Lasting Relied old x ∧ stocked body i input sig pk items x = start body i input sig pk x :=
+    Lasting Relied old x ∧
+      stocked body i input sig pk items given x = start body i input sig pk x :=
   ⟨lasting_relied (rooted_lasting h), stocked_same r (by have := h.2.1; omega)
     (.inr (by have := h.1; omega))⟩
 
-/-- The linked program and the library of the example meet the premises about Execute. -/
-theorem witness_supplies (l : Fits body i input sig pk) (r : Room ledge items) :
-    Supplies permissions (Services.loopLibrary arena) heap (seat 2704) fees (Lasting Relied old)
-        (stocked body i input sig pk items) body (2 ^ 30) levy 2200 ∧
-      WitnessSupplies permissions (Services.loopLibrary arena) heap fees (Lasting Relied old)
-        (stocked body i input sig pk items) := by
+/-- The linked program and the library of the example meet the premises about Execute. A call of
+the library may use `d` bytes of the stack. -/
+theorem witness_supplies_at (d : Nat) (l : Fits body i input sig pk) (r : Room ledge items) :
+    Supplies permissions (Services.loopLibrary arena) heap (seat (2704 + d))
+        ⟨d, 32, 0, 32, 0, 0, 32⟩ (Lasting Relied old) (stocked body i input sig pk items given) body
+        (2 ^ 30) levy (2200 + d) ∧
+      WitnessSupplies permissions (Services.loopLibrary arena) heap ⟨d, 32, 0, 32, 0, 0, 32⟩
+        (Lasting Relied old) (stocked body i input sig pk items given) := by
   have same : ∀ x, Rooted x → Lasting Relied old x ∧
-      stocked body i input sig pk items x = start body i input sig pk x := fun _ => stocked_root r
+      stocked body i input sig pk items given x = start body i input sig pk x :=
+    fun _ => stocked_root r
   exact ⟨{
     image := (loop_image_root l).steady same
-    runtime := (Services.loop_services usable 0).guarded
+    runtime := (Services.loop_services usable d).guarded
     price := fun j perms heapAt whole small deep rich =>
-      prices heapAt perms l.bounds whole small deep rich
+      prices_at d heapAt perms l.bounds whole small deep rich
     more := fun n few => by
       have := charged n
       have := charged 24
       unfold levy
       omega
-    deep := le_rfl }, {
+    deep := by change 2200 + d + 504 ≤ 2704 + d; omega }, {
     image := (first_image_root l).steady same
     digest := (witness_image_root l).steady same
     verify := (program_image_root l).steady same
-    calls := (Services.program_services usable 0).guarded
+    calls := (Services.program_services usable d).guarded
     wires := Services.wire_services.guarded
-    sums := (Services.loop_services usable 0).guarded.sums }⟩
+    sums := (Services.loop_services usable d).guarded.sums }⟩
+
+/-- The same for calls that use no more of the stack. -/
+theorem witness_supplies (l : Fits body i input sig pk) (r : Room ledge items) :
+    Supplies permissions (Services.loopLibrary arena) heap (seat 2704) fees (Lasting Relied old)
+        (stocked body i input sig pk items given) body (2 ^ 30) levy 2200 ∧
+      WitnessSupplies permissions (Services.loopLibrary arena) heap fees (Lasting Relied old)
+        (stocked body i input sig pk items given) :=
+  witness_supplies_at 0 l r
 
 /-- NewEngine returns an engine with a witness program at a known address, and then Execute
 returns with the verdict `ok`. All steps start from the first memory with the witness. -/
@@ -77,7 +89,7 @@ def WitnessChecks (hash : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk
     (items : List (List UInt8)) (amount : Word) (flags : Script.Flags) (f : Flags) (ok : Bool) :
     Prop :=
   ∃ s g, Built hash permissions Relied respond old 0 (spot 0) (spot 55) (spot 61) (spot 3070)
-      (asking flags i pk amount) f (stocked body i input sig pk items) 0xc000 (word sig.length)
+      (asking flags i pk amount) f (stocked body i input sig pk items none) 0xc000 (word sig.length)
       (word sig.length) s (some g) ∧
     Served permissions (Services.loopLibrary arena) (Judged old 0x400000 ok) (invoke s 0x400000)
 
@@ -108,9 +120,9 @@ theorem engine_native_example (bounds : Spend.TxLimits tx.body)
       exact Spend.parses_of_run run
   have h := witness_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec) (depth := 2704)
-    (n := 10000 * levy + (10003 * levy + 50000)) l r rfl Spend.parses_nil parses (fun _ => both)
-    rfl (by decide) (by unfold levy; decide)
-  obtain ⟨g, more⟩ := witness_supplies l r
+    (n := 10000 * levy + (10003 * levy + 50000)) (given := none) l r rfl Spend.parses_nil parses
+    (fun _ => both) rfl (by decide) (by unfold levy; decide)
+  obtain ⟨g, more⟩ := witness_supplies (given := none) l r
   have rich : 10000 * levy + 4 * heap.charge 24 + WitnessStart.startCost heap (2 * levy) 30000 ≤
       10003 * levy + 50000 := by
     have := charged 24

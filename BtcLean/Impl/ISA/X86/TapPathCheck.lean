@@ -24,11 +24,19 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.WitnessKeyPath (KeyPassed Seat verify)
 
 /-- The function has returned with the verdict `V`. It took at most `price` bytes from the heap,
-and it changed only the word of the engine for the Taproot data. -/
+and it changed only the word of the engine for the Taproot data. After a nil error the engine holds
+a new object with these data. -/
 def Decided (p : Permissions) (H : GoHeap) (vm : Word) (price : Nat) (V : Prop) (I : Word → Prop)
     (s t : State) : Prop :=
   Back s t ∧ GoEffect p writerAssert H (s.regs 4) ([(vm + 424#64, 8)] ++ [(s.regs 4 + 8, 32)])
-    price s.mem t.mem ∧ ∃ o, KeyPassed p H I s.mem vm o V t
+    price s.mem t.mem ∧ (t.regs 0 = 0 ↔ V) ∧ (t.regs 0 = 0 → ∃ o, KeyPassed p H I s.mem vm o V t)
+
+/-- A return after the check of a signature or of a commitment. -/
+theorem Decided.passed {p : Permissions} {H : GoHeap} {vm o : Word} {price : Nat} {V : Prop}
+    {I : Word → Prop} {s t : State} (back : Back s t)
+    (effect : GoEffect p writerAssert H (s.regs 4) ([(vm + 424#64, 8)] ++ [(s.regs 4 + 8, 32)])
+      price s.mem t.mem) (h : KeyPassed p H I s.mem vm o V t) : Decided p H vm price V I s t :=
+  ⟨back, effect, h.verdict, fun _ => ⟨o, h⟩⟩
 
 /-- Every later call of verifyWitnessProgram for the witness at `wit` returns with the verdict `V`
 if the stack has `need` bytes and the heap has `low` and `price` bytes. -/

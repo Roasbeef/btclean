@@ -39,24 +39,24 @@ def minted (body : TxBody) (i : Nat) (input : TxIn) (pk : List UInt8) (items : L
 def lasts (x : Word) : Prop :=
   live x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
 
-variable {body : TxBody} {i n k : Nat} {input : TxIn} {pk : List UInt8} {a b x : Word}
-  {items : List (List UInt8)} {outs : List TxOut} {amount : Word}
+variable {body : TxBody} {i n k : Nat} {input : TxIn} {pk : List UInt8} {a b x size : Word}
+  {items : List (List UInt8)} {outs : List TxOut} {amount : Word} {m : Memory}
 
 /-- The segments follow each other. -/
 private theorem coined_ordered (r : Room ledge items) :
-    Segment.ordered 0x6000000000d0 (coined body outs amount (word pk.length)) = true := by
+    Segment.ordered 0x6000000000d0 (coined body outs amount size) = true := by
   have one : (old + 208).toNat = 0x6000000000d0 := by decide
   have two : (old + 216).toNat = 0x6000000000d8 := by decide
   have rest := KeyFixture.ordered (lower := 0x6000000000e0) (body := body) (outs := outs)
-    (method := Services.fetchAt) (amount := amount) (script := 0x9000) (size := word pk.length) r
+    (method := Services.fetchAt) (amount := amount) (script := 0x9000) (size := size) r
     (by rw [show ledge.toNat = 0x700000000000 from rfl]; omega)
   simp only [coined, Segment.ordered, Segment.field, one, two, Bool.and_eq_true, decide_eq_true_eq]
   exact ⟨by omega, by omega, rest⟩
 
 /-- The new segments change neither the memory below the caller's frame nor the witness. -/
-theorem minted_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
+theorem coined_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
       0x6000000000e0 ≤ x.toNat ∧ x.toNat < 0x700000010060 ∨ 0x700000020000 ≤ x.toNat) :
-    minted body i input pk items outs amount x = (laden body i input pk items) x := by
+    Segment.loadWith m (coined body outs amount size) x = m x := by
   refine Segment.outsideWith fun part mem => ?_
   have base : ledge.toNat = 0x700000000000 := rfl
   have := x.isLt
@@ -69,6 +69,12 @@ theorem minted_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 �
     rw [BitVec.toNat_sub, show (old + 216).toNat = 0x6000000000d8 by decide]
     omega
   exact KeyFixture.outside r (by omega) part mem
+
+/-- The same for the first memory with the witness. -/
+theorem minted_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
+      0x6000000000e0 ≤ x.toNat ∧ x.toNat < 0x700000010060 ∨ 0x700000020000 ≤ x.toNat) :
+    minted body i input pk items outs amount x = (laden body i input pk items) x :=
+  coined_outside r away
 
 /-- Below the stack, only the slice of the witness differs from the first example. -/
 theorem minted_low (r : Room ledge items) (few : x.toNat < 0x6000000000d0)
@@ -84,23 +90,27 @@ theorem minted_rooted (r : Room ledge items) (h : Rooted x) :
   exact ⟨.inl ⟨by omega, h.2.2⟩, minted_low r (by omega) (by omega)⟩
 
 /-- The hashes, the fetcher and the spent output are there. -/
-theorem minted_installed (r : Room ledge items) :
-    KeyFixture.Installed ledge body outs Services.fetchAt amount 0x9000 (word pk.length)
-      (minted body i input pk items outs amount) :=
+theorem coined_installed (r : Room ledge items) :
+    KeyFixture.Installed ledge body outs Services.fetchAt amount 0x9000 size
+      (Segment.loadWith m (coined body outs amount size)) :=
   fun _ mem j lt => Segment.installedWith (coined_ordered r) (.tail _ (.tail _ mem)) j lt
 
 /-- The caller passes the fetcher on the stack. -/
-theorem minted_fetcher (r : Room ledge items) :
-    readLE (minted body i input pk items outs amount) (old + 208) 8 = KeyFixture.table ledge ∧
-      readLE (minted body i input pk items outs amount) (old + 216) 8 = KeyFixture.record ledge :=
+theorem coined_fetcher (r : Room ledge items) :
+    readLE (Segment.loadWith m (coined body outs amount size)) (old + 208) 8 =
+        KeyFixture.table ledge ∧
+      readLE (Segment.loadWith m (coined body outs amount size)) (old + 216) 8 =
+        KeyFixture.record ledge :=
   ⟨Segment.readFieldWith (i := 0) (coined_ordered r) rfl,
     Segment.readFieldWith (i := 1) (coined_ordered r) rfl⟩
 
 /-- The items of the witness are still there. -/
-theorem minted_witness (r : Room ledge items) :
-    WitnessFixture.Installed ledge body items (minted body i input pk items outs amount) := by
+theorem coined_witness (r : Room ledge items)
+    (there : WitnessFixture.Installed ledge body items m) :
+    WitnessFixture.Installed ledge body items
+      (Segment.loadWith m (coined body outs amount size)) := by
   intro seg mem j lt
-  refine (minted_outside r ?_).trans (WitnessFixture.installed r seg mem j lt)
+  refine (coined_outside r ?_).trans (there seg mem j lt)
   have many := r.2.2.1
   have cache : (WitnessFixture.cache ledge).toNat = 0x700000010000 := by decide
   have store : (WitnessFixture.store ledge).toNat = 0x700000020000 := by decide
@@ -130,6 +140,22 @@ theorem minted_witness (r : Room ledge items) :
   rw [List.size_toArray, List.length_map] at lt
   change _ ∨ _ ∨ _ ≤ ((WitnessFixture.store ledge).toNat + j) % _
   omega
+
+/-- The first memory with the witness has these parts as well. -/
+theorem minted_installed (r : Room ledge items) :
+    KeyFixture.Installed ledge body outs Services.fetchAt amount 0x9000 (word pk.length)
+      (minted body i input pk items outs amount) := coined_installed r
+
+/-- There the caller passes the fetcher, too. -/
+theorem minted_fetcher (r : Room ledge items) :
+    readLE (minted body i input pk items outs amount) (old + 208) 8 = KeyFixture.table ledge ∧
+      readLE (minted body i input pk items outs amount) (old + 216) 8 = KeyFixture.record ledge :=
+  coined_fetcher r
+
+/-- And the items of the witness are there. -/
+theorem minted_witness (r : Room ledge items) :
+    WitnessFixture.Installed ledge body items (minted body i input pk items outs amount) :=
+  coined_witness r (WitnessFixture.installed r)
 
 /-- The inputs of Execute last, and they lie outside the frame of NewEngine. -/
 theorem stored_lasts (h : Stored x) : lasts x ∧ 296 ≤ (x - old).toNat := by

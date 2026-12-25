@@ -25,12 +25,12 @@ open BtcLean.Script (SpendContext)
 
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk bytes : List UInt8}
   {items : List (List UInt8)} {flags : Script.Flags} {ctx : SpendContext} {amount a : Word}
-  {f : Flags}
+  {f : Flags} {given : Given}
 
 /-- No word of the arena is in use at the start. -/
 theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
-    arena.used (stocked body i input sig pk items) = 0 := by
-  have same : readLE (stocked body i input sig pk items) counter 8 =
+    arena.used (stocked body i input sig pk items given) = 0 := by
+  have same : readLE (stocked body i input sig pk items given) counter 8 =
       readLE (start body i input sig pk) counter 8 :=
     stocked_read r (by decide) (.inr (by decide))
   have zero := start_used l
@@ -40,15 +40,16 @@ theorem stocked_used (l : Fits body i input sig pk) (r : Room ledge items) :
 
 /-- The limit of the goroutine is zero. -/
 theorem stocked_guard (l : Fits body i input sig pk) (r : Room ledge items) :
-    readLE (stocked body i input sig pk items) (thread + 16) 8 = 0 :=
+    readLE (stocked body i input sig pk items given) (thread + 16) 8 = 0 :=
   (stocked_read r (by decide) (.inr (by decide))).trans
     (word_loaded l (field_mem (by simp [fields])))
 
 /-- A script is still an input of the parser. -/
 private theorem script_input (r : Room ledge items) {cap : Word}
     (h : ParseInput permissions live (start body i input sig pk) old thread a cap bytes)
-    (low : 0x4058 ≤ a.toNat) (high : a.toNat + bytes.length ≤ 0x700000000000) :
-    ParseInput permissions Relied (stocked body i input sig pk items) old thread a cap bytes :=
+    (low : 0x4058 ≤ a.toNat) (high : a.toNat + bytes.length ≤ 0x6000000000d0) :
+    ParseInput permissions Relied (stocked body i input sig pk items given) old thread a cap
+      bytes :=
   { h with
     backing := h.backing.mono fun _ => .inl
     contents := fun j lt => by
@@ -61,21 +62,21 @@ private theorem script_input (r : Room ledge items) {cap : Word}
 theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge items)
     (index : ctx.index = i) (left : Spend.Parses sig) (right : Spend.Parses pk)
     (paired : flags.witness = true → flags.p2sh = true)
-    (given : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
+    (own : ctx.tx.inputWitness i = items) (small : depth ≤ 2 ^ 40)
     (room : n ≤ 8 * (2 ^ 42 - 6081)) :
     EngineCaller permissions Relied (Lasting Relied old) respond heap (seat depth) n
-      (stocked ctx.tx.body i input sig pk items) (asking flags i pk amount) f old 0 0x400000
+      (stocked ctx.tx.body i input sig pk items given) (asking flags i pk amount) f old 0 0x400000
       (pk := pk) (stockedEntry l r) flags ctx := by
   have c := caller (f := f) l left right paired
-  obtain ⟨spans, sized, aligned, text, -⟩ := stocked_posted l r
-  have used := stocked_used l r
+  obtain ⟨spans, sized, aligned, text, -⟩ := stocked_posted (given := given) l r
+  have used := stocked_used (given := given) l r
   have wide {a : Word} {n : Nat} (h : Span live a n) : Span Relied a n := h.mono fun _ => .inl
   have image {base : Word} {text : Array (BitVec 8)} (mem : (base, text) ∈ code) :
-      Loaded Relied old (stocked ctx.tx.body i input sig pk items) base text
+      Loaded Relied old (stocked ctx.tx.body i input sig pk items given) base text
         (UserSpan permissions.executable base text.size) :=
     stocked_symbol r (symbol_root (List.mem_append_left data mem)) (coded l mem)
   have const {base : Word} {bytes : Array (BitVec 8)} (mem : (base, bytes) ∈ data) :
-      Loaded Relied old (stocked ctx.tx.body i input sig pk items) base bytes
+      Loaded Relied old (stocked ctx.tx.body i input sig pk items given) base bytes
         (UserSpan permissions.readable base bytes.size) :=
     stocked_symbol r (symbol_root (List.mem_append_right code mem)) (described l mem)
   have script {a : Word} {n : Nat} (fits : a.toNat + n ≤ 0xf9bc40) :
@@ -85,7 +86,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     top := rfl
     zero := ⟨rfl, rfl⟩
     link := ⟨by
-      change (readLE (stocked ctx.tx.body i input sig pk items) (old + 200) 8).toNat < _
+      change (readLE (stocked ctx.tx.body i input sig pk items given) (old + 200) 8).toNat < _
       rw [stocked_read r (by decide) (.inr (by decide)), high_zero (by decide) (by decide)]
       decide, by decide⟩
     mask := c.mask
@@ -102,7 +103,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
     short := ⟨l.sigSmall, l.pkSmall⟩
     source := ⟨c.source.1, wide c.source.2.1, c.source.2.2⟩
     witness := fun on => by
-      rw [given]
+      rw [own]
       exact ⟨paired on, stocked_length l r, image (by simp [code, engine]),
         image (by simp [code, engine]), image (by simp [code, engine]),
         image (by simp [code, engine]), image (by simp [code, engine])⟩
@@ -124,7 +125,7 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
       guard := wide c.parser.guard
       apart := c.parser.apart
       room := by
-        change (readLE (stocked ctx.tx.body i input sig pk items) (thread + 16) 8).toNat < _
+        change (readLE (stocked ctx.tx.body i input sig pk items given) (thread + 16) 8).toNat < _
         rw [stocked_guard l r]
         decide
       pointer := wide c.parser.pointer
@@ -168,8 +169,11 @@ theorem witness_caller (l : Fits ctx.tx.body i input sig pk) (r : Room ledge ite
 
 /-- There is no fetcher for spent outputs, and the caller has computed the hashes. -/
 theorem witness_fetch (r : Room ledge items) :
-    FetchArguments (stocked body i input sig pk items) (asking flags i pk amount) old := by
-  refine ⟨?_, (stocked_read r (by decide) (.inr (by decide))).trans
+    FetchArguments (stocked body i input sig pk items none) (asking flags i pk amount) old := by
+  refine ⟨?_, (Spend.TxRead.Spans.keep (P := fun x : Word =>
+    x.toNat < 0x700000000000 ∧ 0x4058 ≤ x.toNat) (fun _ h =>
+      WitnessFixture.outside r h.1 (.inr h.2)) (interval (by decide) fun x lo hi =>
+        ⟨hi.trans_le (by decide), Nat.le_trans (by decide) lo⟩)).trans
     (high_zero (by decide) (by decide))⟩
   change WitnessFixture.cache ledge ≠ 0
   decide

@@ -93,10 +93,15 @@ private theorem allocated {g link ptr a b : Word} {n : Nat} {live : Word → Pro
   obtain ⟨_, _, _, _, _, _, _, obj, _⟩ := h
   exact obj
 
+/-- What NewEngine does between its four allocations and its test of the program pointer, for
+a program inside P2SH. The runtime answers the three requests of canonicalDataPushScript. -/
+def Pushed (p : Permissions) (respond : State → Option State) (s t : State) : Prop :=
+  ∃ b g fs src n, n ≤ 75 ∧ CanonicalPush.Via p respond b g fs src n s t
+
 /-- For a P2SH input whose input script is the direct push of a witness program, the
-constructor returns the engine with the P2SH mark and with this program, and a nil
-error. -/
-theorem returns_nested (env : Setup p live sp m)
+constructor reaches its test of the program pointer. The engine is complete, with the P2SH
+mark and with this program. Two registers hold the arguments of the output lookup. -/
+theorem nested_ready (env : Setup p live sp m)
     (e : Spend.Entry (UserSpan p.readable) m sp (r 7) (r 6) i count sig.length)
     (observed : e.WitnessFields live n)
     (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false)
@@ -105,7 +110,6 @@ theorem returns_nested (env : Setup p live sp m)
     (on : (((r 8).truncate 32).zeroExtend 64).getLsbD 12 = true)
     (active : (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = true)
     (stack : r 4 = sp + 200) (lo : r 46 = 0) (hi : r 47 = 0)
-    (canonical : (readLE m (r 4) 8).toNat < 2 ^ 47)
     (runtime : Objects p live respond sp fs r f m)
     (engine : ∀ vm t, ViaObject p live respond sp (r 14) fs (btcdAMD64NewEngineBase + 261)
       btcdAMD64EngineTypeBase btcdAMD64EngineType 440 vm ⟨btcdAMD64NewEngineBase, r, f, m, fs⟩ t →
@@ -122,12 +126,15 @@ theorem returns_nested (env : Setup p live sp m)
     (single : sig = UInt8.ofNat (FinalData.last sig).data.length :: (FinalData.last sig).data)
     (wide : 8 ≤ sig.length ∨ Execute.Blocks p) (support : StackSetup p live sp m)
     (allocations : StackAllocations p live respond sp fs r f m) (code : WitnessCode p live m sp)
-    (more : PushCode p live m sp) (arguments : FetchArguments m r sp)
+    (more : PushCode p live m sp)
     (answers : PushRuntime p live respond sp fs r f m (e.script + 1)
       (FinalData.last sig).data.length) (src : Transaction p live sp (r 7)) :
-    ∃ vm pair main alt t c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
-      Built true p live respond sp fs vm pair main alt r f m e.script (word sig.length) e.cap t
-        (some (nestedWords e.script c ver program.length)) := by
+    ∃ vm pair main alt s t c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
+      (Clear sp vm 440 ∧ Clear sp pair 48 ∧ e.script + 3 ≠ 0) ∧
+      ViaStacks p live respond sp fs vm pair main alt r f m s ∧ Pushed p respond s t ∧
+      ReadyToLook (helped (some (nestedWords e.script c ver program.length))
+        (closed true m vm pair e.script (word sig.length) e.cap r main alt) vm)
+        p live sp fs vm pair m r e.script (word sig.length) e.cap main alt t := by
   obtain ⟨vm, pair, u, pairPath, parsed, _⟩ := parseScriptsHash env e clean push active
     stack lo hi runtime engine array free image scanner first second size lock bound valid
   obtain ⟨u, main, alt, s, objects, path, one, two, call, data⟩ :=
@@ -184,12 +191,55 @@ theorem returns_nested (env : Setup p live sp m)
     rw [BitVec.toNat_add] at this
     change (e.script.toNat + 3) % 2 ^ 64 = 0 at this
     omega
+  exact ⟨vm, pair, main, alt, s, _, c, fits, ⟨clearAt.clear, (array vm pair u objects).clear,
+    nonnull⟩, path, ⟨_, _, _, _, _, by omega, via.append tail⟩, ready⟩
+
+/-- For a P2SH input whose input script is the direct push of a witness program, the
+constructor returns the engine with the P2SH mark and with this program, and a nil
+error. -/
+theorem returns_nested (env : Setup p live sp m)
+    (e : Spend.Entry (UserSpan p.readable) m sp (r 7) (r 6) i count sig.length)
+    (observed : e.WitnessFields live n)
+    (clean : (((r 8).truncate 32).zeroExtend 64).getLsbD 5 = false)
+    (push : (((r 8).truncate 32).zeroExtend 64).getLsbD 10 = false)
+    (minimal : (((r 8).truncate 32).zeroExtend 64).getLsbD 8 = false)
+    (on : (((r 8).truncate 32).zeroExtend 64).getLsbD 12 = true)
+    (active : (((r 8).truncate 32).zeroExtend 64).getLsbD 0 = true)
+    (stack : r 4 = sp + 200) (lo : r 46 = 0) (hi : r 47 = 0)
+    (canonical : (readLE m (r 4) 8).toNat < 2 ^ 47)
+    (runtime : Objects p live respond sp fs r f m)
+    (engine : ∀ vm t, ViaObject p live respond sp (r 14) fs (btcdAMD64NewEngineBase + 261)
+      btcdAMD64EngineTypeBase btcdAMD64EngineType 440 vm ⟨btcdAMD64NewEngineBase, r, f, m, fs⟩ t →
+      ClearAt true sp vm 440)
+    (array : ∀ vm pair t, ViaPair p live respond sp fs vm pair r f m t → ClearAt true sp pair 48)
+    (free : StackClearAt true live sp) (deep : RedeemStack p live respond m r f sp fs)
+    (image : ParserImage p live m sp (r 14)) (scanner : PushImage p live m sp)
+    (first : ParseInput p live m sp (r 14) e.script e.cap sig)
+    (second : ParseInput p live m sp (r 14) (r 0) (r 1) pk)
+    (size : r 3 = word pk.length) (lock : Script.isPayToScriptHash pk = true)
+    (bound : sig.length ≤ 10000) (valid : Script.isPushOnly sig = true)
+    (plain : Script.witnessProgram? pk = none)
+    (found : Script.witnessProgram? (FinalData.last sig).data = some (ver, program))
+    (single : sig = UInt8.ofNat (FinalData.last sig).data.length :: (FinalData.last sig).data)
+    (wide : 8 ≤ sig.length ∨ Execute.Blocks p) (support : StackSetup p live sp m)
+    (allocations : StackAllocations p live respond sp fs r f m) (code : WitnessCode p live m sp)
+    (more : PushCode p live m sp) (arguments : FetchArguments m r sp)
+    (answers : PushRuntime p live respond sp fs r f m (e.script + 1)
+      (FinalData.last sig).data.length) (src : Transaction p live sp (r 7)) :
+    ∃ vm pair main alt t c, (program.length ≤ c.toNat ∧ c.toNat < 2 ^ 63) ∧
+      Built true p live respond sp fs vm pair main alt r f m e.script (word sig.length) e.cap t
+        (some (nestedWords e.script c ver program.length)) := by
+  obtain ⟨vm, pair, main, alt, s, t, c, fits, ⟨engine', array', nonnull⟩, path, pushed, ready⟩ :=
+    nested_ready env e observed clean push minimal on active stack lo hi runtime engine array free
+      deep image scanner first second size lock bound valid plain found single wide support
+      allocations code more answers src
   obtain ⟨before, out, final, ret, last, ok⟩ :=
-    ReadyWith.finishBuilt (hash := true) ready.1 env stack canonical free clearAt.clear
-      (array vm pair u objects).clear image second code (by
+    ReadyWith.finishBuilt (hash := true) ready.1 env stack canonical free engine' array' image
+      second code (by
         rintro w ⟨⟩
         exact ⟨nonnull, arguments⟩)
+  obtain ⟨_, _, _, _, _, few, via⟩ := pushed
   exact ⟨vm, pair, main, alt, out, c, fits, s, before, path,
-    .inr ⟨_, _, _, _, _, by omega, via.append (tail.trans final)⟩, ret, last, ok⟩
+    .inr ⟨_, _, _, _, _, few, via.append final⟩, ret, last, ok⟩
 
 end BtcLean.Impl.ISA.X86.NewEngine
