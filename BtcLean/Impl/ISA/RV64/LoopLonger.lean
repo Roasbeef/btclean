@@ -69,14 +69,18 @@ theorem appended_reads {vm arr more data len cap : Word} (m : Memory)
     (apart : DisjointRead arr 96 vm 440) :
     readLE (ScriptHash.appended m vm arr more data len cap) (vm + word 128) 8 = arr ∧
       readLE (ScriptHash.appended m vm arr more data len cap) (vm + word 136) 8 = 3 ∧
+      readLE (ScriptHash.appended m vm arr more data len cap) (vm + word 144) 8 = more ∧
       SliceAt (ScriptHash.appended m vm arr more data len cap) (arr + word 48) data len cap := by
   unfold ScriptHash.appended
-  refine ⟨?_, ?_, entry_reads _ _ _ _ _⟩
+  refine ⟨?_, ?_, ?_, entry_reads _ _ _ _ _⟩
   · rw [entry_apart apart _ _ _ _ 128 (by decide)]
     simp (disch := decide) only [word, DisjointRead.read_field, Scan.read_eight,
       BitVec.ofNat_eq_ofNat]
   · rw [entry_apart apart _ _ _ _ 136 (by decide)]
     exact Scan.read_eight _ _ _
+  · rw [entry_apart apart _ _ _ _ 144 (by decide)]
+    simp (disch := decide) only [word, DisjointRead.read_field, Scan.read_eight,
+      BitVec.ofNat_eq_ofNat]
 
 /-- Step calls setStack. The engine has a longer list of scripts. -/
 structure Longer (j : Job) (w : Turn) (back link q : Word) (x : Item) (rest : List Item)
@@ -95,8 +99,9 @@ structure Longer (j : Job) (w : Turn) (back link q : Word) (x : Item) (rest : Li
   middle : Middle j w back link q (x :: rest) (cost + j.H.charge 96) m t.mem
   /-- The changes. -/
   spent : GoSpent j.H w.a.sp [(j.pl.vm + 128, 24)] (j.H.charge 96) heap t.mem
-  /-- The new list. -/
-  list : readLE t.mem (j.pl.vm + 128) 8 = arr ∧ readLE t.mem (j.pl.vm + 136) 8 = 3
+  /-- The new list. It has space for one more script. -/
+  list : readLE t.mem (j.pl.vm + 128) 8 = arr ∧ readLE t.mem (j.pl.vm + 136) 8 = 3 ∧
+    readLE t.mem (j.pl.vm + 144) 8 = 4
   /-- The new array. -/
   array : GoOwned j.p j.H w.a w.I arr 96 t.mem
   /-- It was free at the end of the output script. -/
@@ -200,9 +205,9 @@ theorem Checked.lists {t0 : State} (h : Checked j w back link q x rest cost m he
   dsimp only at pc3 link3 sp3 g3 b10 b11 b12 mem3
   obtain ⟨mid, one, two⟩ := appended_changes u j.pl.vm arr 4 x.ptr (word x.bytes.length)
     (word x.cap)
-  obtain ⟨l1, l2, l3⟩ := appended_reads (more := 4) (data := x.ptr) (len := word x.bytes.length)
+  obtain ⟨l1, l2, l4, l3⟩ := appended_reads (more := 4) (data := x.ptr) (len := word x.bytes.length)
     (cap := word x.cap) u engine
-  rw [← mem3] at two l1 l2 l3
+  rw [← mem3] at two l1 l2 l3 l4
   have inner : GoOwned j.p j.H (w.a.callee 256 (w.a.depth - 256) 296) w.I (j.pl.vm + 128) 24 u :=
     listOwn.callee M2.frames.frame (by have := M.frames.area.1; omega)
       (by have := M.frames.area.2; omega)
@@ -217,7 +222,7 @@ theorem Checked.lists {t0 : State} (h : Checked j w back link q x rest cost m he
     M.called total (fun p mem => by
       obtain rfl := List.mem_singleton.mp mem
       exact .head _),
-    spent_up M.frames.frame (by decide) M.frames.area.1 total, ⟨l1, l2⟩,
+    spent_up M.frames.frame (by decide) M.frames.area.1 total, ⟨l1, l2, l4⟩,
     (mine.after grown1).after grown2, fun i lt live => free i lt (M.spent.grown.live _ live),
     aligned, l3⟩
 
