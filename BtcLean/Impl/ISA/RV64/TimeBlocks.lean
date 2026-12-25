@@ -55,7 +55,7 @@ theorem toInt_word {n : Nat} (small : n < 2 ^ 63) : (word n).toInt = n := by
 
 set_option hygiene false in
 /-- Write the three words of a script error and call for its conversion. -/
-macro "time_stores" : tactic => `(tactic| (
+macro (name := timeStores) "time_stores" : tactic => `(tactic| (
   simp only [stack]
   row_store write align
   simp only [stack, BitVec.add_assoc, BitVec.reduceAdd]
@@ -70,12 +70,12 @@ set_option hygiene false in
 /-- Write an error of the function itself. The block has the given offset and
 length. -/
 macro "time_error " code:ident base:ident off:num len:num : tactic => `(tactic| (
-  number_piece $code $base $off $len
+  numeric_piece $code $base $off $len
   time_stores))
 
 set_option hygiene false in
 /-- Close the frame and return the type word in register 10. -/
-macro "time_return" : tactic => `(tactic| (
+macro (name := timeReturn) "time_return" : tactic => `(tactic| (
   rw [stack]
   have load := Spend.rvSlot (off := 0) (n := 8) read align (by decide) (by decide) (by decide)
   rw [show f + 0 = f from BitVec.add_zero _] at load
@@ -92,7 +92,7 @@ macro "time_start " code:ident base:ident : tactic => `(tactic| (
   replace room : (readLE m (r 27 + 16) 8).toNat < (f + 72#64).toNat := room
   subst engine
   rw [show $base = $base + BitVec.ofNat 64 0 from rfl]
-  number_piece $code $base 0 58
+  numeric_piece $code $base 0 58
   refine ⟨guard, ?_⟩
   rw [stack, ite_eq_left (by exact decide_eq_true room)]
   rv_block mapped
@@ -108,7 +108,7 @@ set_option hygiene false in
 macro "time_skip " code:ident base:ident off:num : tactic => `(tactic| (
   intro r m f link image stack quiet home even read
   subst home
-  number_piece $code $base $off 78
+  numeric_piece $code $base $off 78
   rw [quiet, ite_eq_left (by decide)]
   rv_block mapped
   rw [stack]
@@ -118,7 +118,7 @@ set_option hygiene false in
 /-- Keep the engine in the frame. -/
 macro "time_keep " code:ident base:ident : tactic => `(tactic| (
   intro r m f image stack read write align
-  number_piece $code $base 58 2
+  numeric_piece $code $base 58 2
   subst eq
   rw [stack]
   exact ⟨Spend.rvSlot write align (by decide) (by decide) (by decide), _, .refl, rfl, stack, rfl,
@@ -130,7 +130,7 @@ macro "time_empty " code:ident base:ident : tactic => `(tactic| (
   intro r m f image stack load none read write align
   refine ⟨28, ?_, 31, 146, .head _, ?_⟩
   rotate_left
-  · number_piece $code $base 60 86
+  · numeric_piece $code $base 60 86
     refine ⟨load, ?_⟩
     rw [none, ite_eq_left (by decide)]
     rv_block mapped
@@ -144,7 +144,7 @@ macro "time_peek " code:ident base:ident : tactic => `(tactic| (
   subst engine
   have at_ (o k : Nat) (fits : o + k ≤ 440) : Span p.readable (r 14 + BitVec.ofNat 64 o) k :=
     header.field o k fits
-  number_piece $code $base 60 122
+  numeric_piece $code $base 60 122
   have line (o : Nat) (fits : o < 440) (eight : o % 8 = 0) :
       (r 14 + BitVec.ofNat 64 o).toNat % 8 = 0 := by
     have := header.1
@@ -191,7 +191,7 @@ set_option hygiene false in
 macro "time_missing " code:ident base:ident len:num : tactic => `(tactic| (
   intro r m f link image stack home even read align
   subst home
-  number_piece $code $base 146 $len
+  numeric_piece $code $base 146 $len
   rw [stack]
   refine ⟨Spend.rvSlot read align (by decide) (by decide) (by decide), ?_⟩
   subst eq
@@ -207,7 +207,7 @@ set_option hygiene false in
 macro "time_bad " code:ident base:ident len:num : tactic => `(tactic| (
   intro r m f link image stack bad home even read
   subst home
-  number_piece $code $base 182 $len
+  numeric_piece $code $base 182 $len
   rw [ite_eq_left (by simpa using bad)]
   rv_block mapped
   rw [stack]

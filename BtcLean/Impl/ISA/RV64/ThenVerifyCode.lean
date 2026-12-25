@@ -59,7 +59,7 @@ variable {p : Permissions}
 
 set_option hygiene false in
 /-- Close the frame of 48 bytes. -/
-macro "verify_return" : tactic => `(tactic| (
+macro (name := verifyReturn) "verify_return" : tactic => `(tactic| (
   rw [stack]
   have load := Spend.rvSlot (off := 0) (n := 8) read align (by decide) (by decide) (by decide)
   rw [show f + 0 = f from BitVec.add_zero _] at load
@@ -76,7 +76,7 @@ theorem numEqualVerify_code
     replace room : (readLE m (r 27 + 16) 8).toNat < (f + 48#64).toNat := room
     rw [show btcdRV64OpNumEqualVerifyBase =
       btcdRV64OpNumEqualVerifyBase + BitVec.ofNat 64 0 from rfl]
-    number_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 0 54
+    numeric_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 0 54
     refine ⟨guard, ?_⟩
     rw [stack, ite_eq_left (by exact decide_eq_true room)]
     rv_block mapped
@@ -85,13 +85,13 @@ theorem numEqualVerify_code
     exact ⟨_, .refl, rfl, rfl, BitVec.add_zero _, rfl, by simp [put], by simp [puts, word]⟩
   refuse := by
     intro r m f image stack bad even read align
-    number_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 54 22
+    numeric_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 54 22
     rw [ite_eq_left (by simpa using bad)]
     rv_block mapped
     verify_return
   verify := by
     intro r m f image stack nil read align
-    number_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 54 22
+    numeric_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 54 22
     rw [ite_eq_right (by simp [nil])]
     rv_block mapped
     frame_run mapped ex read write align [stack]
@@ -99,7 +99,7 @@ theorem numEqualVerify_code
     exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, rfl, rfl⟩
   leave := by
     intro r m f image stack even read align
-    number_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 68 8
+    numeric_piece btcdRV64OpNumEqualVerify btcdRV64OpNumEqualVerifyBase 68 8
     verify_return
   even := by constructor <;> decide
 
