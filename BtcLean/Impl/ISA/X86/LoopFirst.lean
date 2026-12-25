@@ -73,7 +73,8 @@ theorem moved_advance {pl : Place} (h : GoSpent H sp (movedWords pl.vm) cost m h
 theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
     (h : Ready (j.under 256) w s.mem) (top : 64 ≤ w.a.top) (closed : w.st.conditions = [])
     (first : j.pl.index = 0) (more : 1 < j.pl.count) (some : (S 1).1 ≠ [])
-    (marked : readLE s.mem (j.pl.vm + 82) 1 = 1) (plain : readLE s.mem (j.pl.vm + 392) 8 = 0)
+    (marked : readLE s.mem (j.pl.vm + 82) 1 = 1)
+    (mode : readLE s.mem (j.pl.vm + 392) 8 = 0 ∨ ∀ t ∈ Script.Token.readAll (S 1).1, Bare t.opcode)
     {spare : Nat} (rich : (S 1).1.length * j.fee + spare + j.H.charge 24 +
       j.H.charge (24 * w.st.stack.length) ≤ w.spare)
     (run : Runs (btcdAMD64EngineStepBase + word 412) (w.a.sp - word 248) w.g s)
@@ -99,8 +100,7 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
   refine (clears_alt clear h N.deep top closed (by omega) run self keeps).bind
     fun t ⟨run1, k1, spent1, none1⟩ => ?_
   change Served j.p lib _ t
-  obtain ⟨items, K⟩ := h.closed closed marked (N.version _ _ h.extra) plain N.base.2 top spent1
-    none1
+  obtain ⟨items, K⟩ := h.closed closed marked (N.version _ _ h.extra) N.base.2 top spent1 none1
   have size : w.st.stack.length = items.length := by rw [K.eq, List.length_map]
   rw [size] at enough ⊢
   have room1 := spent1.grown.room
@@ -151,7 +151,7 @@ theorem saves (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
     refine Ready.advance_new (j := j.under 256) h total
       (fun x hit => ⟨T.spent.grown.live x (live x hit).1, (live x hit).2⟩) closed N.base.1
       (list 1 more) ⟨T.index, more⟩ T.zeros (T.token more) (N.parsed 1 more)
-      ⟨N.base.2, .inl plain⟩ ?_
+      ⟨N.base.2, mode⟩ ?_
     have three : j.H.room s.mem ≤ j.H.room v.mem + _ := total.grown.room
     change (S 1).1.length * j.fee + spare ≤ j.H.room v.mem
     omega

@@ -29,7 +29,7 @@ variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {d : Nat}
 
 /-- The needs do not depend on the current script. -/
 theorem TurnNeeds.script (N : TurnNeeds j lib d S) (i : Nat) : TurnNeeds (j.script S i) lib d S :=
-  ⟨⟨N.code, N.loop, N.clear, N.error, N.deep⟩, N.few, N.version, N.entry, N.parsed, N.base⟩
+  ⟨⟨⟨N.code, N.loop, N.clear, N.error, N.deep⟩, N.version, N.base⟩, N.few, N.entry, N.parsed⟩
 
 /-- The Script rule from a place in the script with the number `i` to the end of
 the list. -/

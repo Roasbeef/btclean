@@ -83,7 +83,7 @@ structure Closed (j : Job) (w : Turn) (m heap : Memory) (items : List Item) : Pr
 theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
     (closed : w.st.conditions = [])
     (marked : readLE m (j.pl.vm + 82) 1 = 1) (version : readLE m (j.pl.vm + 80) 2 = 0)
-    (plain : readLE m (j.pl.vm + 392) 8 = 0) (tap : j.pl.tap = 0) (top : 64 ≤ w.a.top)
+    (tap : j.pl.tap = 0) (top : 64 ≤ w.a.top)
     (spent : GoSpent j.H w.a.sp (altWords j.pl) cost m heap)
     (none : readLE heap (j.pl.vm + 328) 8 = 0) : ∃ items, Closed j w m heap items := by
   have big : j.need + 256 ≤ w.a.depth := h.area.1
@@ -136,7 +136,6 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.closed (h : Ready (j.under 256) w m)
       have := h.holds.record.2.1
       rw [closed] at this
       exact (part (off := 352) 8 8 record (by decide) (by decide)).trans this
-    plain := (part (off := 384) 8 8 program (by decide) (by decide)).trans plain
     tap := (part (off := 384) 40 8 program (by decide) (by decide)).trans (e.tap.trans tap) }
   have source : Source j.p j.H w.a m j.pl.vm 440 :=
     ⟨e.read, h.holds.engine_safe h.frame, h.holds.engine_off h.frame⟩

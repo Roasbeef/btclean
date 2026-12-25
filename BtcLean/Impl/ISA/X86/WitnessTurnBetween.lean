@@ -1,5 +1,7 @@
 import BtcLean.Impl.ISA.LoopSaved
+import BtcLean.Impl.ISA.LoopSpread
 import BtcLean.Impl.ISA.X86.LoopForward
+import BtcLean.Impl.ISA.X86.LoopOver
 import BtcLean.Impl.ISA.X86.LoopStage
 import BtcLean.Impl.ISA.X86.WitnessTurnCode
 import BtcLean.Impl.ISA.X86.WitnessTurnEngine
@@ -18,7 +20,7 @@ import BtcLean.Impl.ISA.X86.WitnessTurnEngine
 
 namespace BtcLean.Impl.ISA.X86.WitnessTurn
 
-open BtcLean.Impl.Btcd.RiscV (Memory Word readLE)
+open BtcLean.Impl.Btcd.RiscV (DisjointRead Memory Word readLE)
 open BtcLean.Impl.ISA.Loop
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -26,50 +28,92 @@ open BtcLean.Impl.ISA.X86.Loop
 open BtcLean.Impl.ISA.X86.PayToHash (engineWrites)
 
 /-- Step works on the witness program after the script at the place `w`. The memory
-`m` is the one at the end of that script, and `heap` is the present one. -/
-structure Between (j : Job) (w : Turn) (back : Word) (o : Nat → Word) (cost : Nat)
-    (m heap : Memory) : Prop where
+`m` is the one at the end of that script, and `heap` is the present one. Step may also
+write the ranges `ex`. -/
+structure Between (j : Job) (w : Turn) (back : Word) (o : Nat → Word) (ex : List (Word × Nat))
+    (cost : Nat) (m heap : Memory) : Prop where
   /-- The state at the end of the script. -/
   ready : Ready (j.under 256) w m
+  /-- The other ranges. -/
+  free : Extra j w ex m
   /-- The frame of Step. -/
   kept : Kept j.p j.H turnLayout (w.a.sp - word 248) w.g (w.a.depth - 248) w.I m heap
     (stepSaved j.pl.vm back o) 0 heap
   /-- The changes. -/
-  spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap
+  spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m heap
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap out : Memory} {link back : Word}
-  {o : Nat → Word} {cost more d off : Nat} {s u : State}
+  {o : Nat → Word} {cost more d off : Nat} {s u : State} {ex : List (Word × Nat)}
 
 namespace Between
 
 /-- The inputs and the frame of the caller. -/
-theorem steady (h : Between j w back o cost m heap) :
+theorem steady (h : Between j w back o ex cost m heap) :
     (∀ x, w.I x → heap x = m x) ∧ GoFrame j.p j.H w.a w.g w.I heap heap :=
-  h.ready.stretch (turn_spent (w := w) h.spent)
+  have all := h.ready.spread h.free h.spent
+  ⟨all.1, all.2.1⟩
 
 /-- The constants of the loop are still there. -/
-theorem extra (h : Between j w back o cost m heap) : j.extra w.I heap :=
+theorem extra (h : Between j w back o ex cost m heap) : j.extra w.I heap :=
   j.steady _ _ _ heap h.ready.extra fun x mem => ⟨mem, h.steady.1 x mem⟩
 
+/-- The changes are part of what the loop may change. -/
+theorem wide (h : Between j w back o ex cost m heap) :
+    GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m heap :=
+  h.spent.wider (fun _ mem => (List.mem_append.mp mem).elim (List.mem_append_left _)
+    fun mem => List.mem_append_right _ (turn_words mem)) le_rfl
+
+/-- Words of the frames above Step. -/
+theorem slot (h : Between j w back o ex cost m heap) (low : 16 ≤ off)
+    (high : off + 8 ≤ w.a.top) :
+    readLE heap (w.a.sp + word off) 8 = readLE m (w.a.sp + word off) 8 :=
+  h.ready.spread_word h.free h.wide low high
+
+/-- Step may write the other ranges. They are apart from the engine and from the main
+stack. -/
+theorem frees (h : Between j w back o ex cost m heap) (top : 64 ≤ w.a.top) {r : Word × Nat}
+    (mem : r ∈ ex) :
+    GoOwned j.p j.H ⟨w.a.sp - word 248, w.a.depth - 248, turnLayout.top⟩ w.I r.1 r.2 heap ∧
+      DisjointRead j.pl.vm 440 r.1 r.2 ∧ DisjointRead j.pl.main (24 * 1003) r.1 r.2 := by
+  obtain ⟨own, apart⟩ := h.free r mem
+  have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
+  have cell {q : Word × Nat} (one : q ∈ openWords j.pl.vm) :
+      q ∈ cells j.pl w.conds w.room j.ctx.sigVersion :=
+    List.mem_append_left _ (List.mem_append_left _ one)
+  have away := h.ready.holds.whole (P := fun x => ¬Hits r x)
+    (fun x input hit => Nat.not_lt.mpr (own.apart x input) hit)
+    (fun q one => ⟨(h.ready.holds.owned q (cell one)).read.1, fun i lt hit =>
+      apart q (.inr (cell one)) _ hit (hits_offset lt)⟩)
+    fun q one => ⟨(h.ready.holds.still q one).read.1, fun i lt hit =>
+      apart q (.inl one) _ hit (hits_offset lt)⟩
+  refine ⟨(own.callee (k := 248) h.ready.frame (by omega) ?_).after h.spent.grown,
+    fun i lt => ?_, (apart (j.pl.main, 24 * 1003)
+      (.inr (List.mem_of_getElem? (i := 5) rfl))).symm.reads⟩
+  · change 312 ≤ _
+    omega
+  by_contra! inside
+  obtain ⟨k, less, eq⟩ := Hits.offset (r := (j.pl.vm, 440)) inside
+  exact away.2 k less (eq ▸ hits_offset lt)
+
 /-- The facts survive the steps of a callee. -/
-theorem went (h : Between j w back o cost m heap)
-    (b : Stage j.p j.H turnLayout (engineWrites j.pl.vm j.pl.main) (w.a.sp - word 248) w.g
+theorem went (h : Between j w back o ex cost m heap)
+    (b : Stage j.p j.H turnLayout (ex ++ engineWrites j.pl.vm j.pl.main) (w.a.sp - word 248) w.g
       (w.a.depth - 248) w.I m heap (stepSaved j.pl.vm back o) more out) :
-    Between j w back o (cost + more) m out := by
+    Between j w back o ex (cost + more) m out := by
   have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
   have second := narrow h.steady.2 (by omega) b.effect h.kept.holds b.kept.holds
-  exact ⟨h.ready, b.kept, h.spent.trans (second.wider (fun r mem => by
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
-      or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [turnWords]) le_rfl)⟩
+  refine ⟨h.ready, h.free, b.kept, h.spent.trans (second.wider (fun r mem => ?_) le_rfl)⟩
+  simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
+  rcases mem with mem | (rfl | rfl | rfl | rfl | rfl) | rfl
+  · exact .inl mem
+  all_goals simp [turnWords]
 
 /-- The loop returns the error that Step returned. -/
-theorem breaks (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m u.mem)
+theorem breaks (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o ex cost m u.mem)
     (N : TurnCode j lib d) (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47)
-    (hold : Holding link j.pl.vm w.a.sp m) (start : s.mem = m) (place : off = 1095 ∨ off = 1157)
+    (hold : Holding link j.pl.vm w.a.sp m) (place : off = 1095 ∨ off = 1157)
     (run : Runs (step + word off) (w.a.sp - word 248) w.g u)
-    (bad : u.regs 0 ≠ 0) : Served j.p lib (Broke j w link s) u := by
-  have wide : GoSpent j.H w.a.sp (stretchWords j w) cost m u.mem := turn_spent h.spent
+    (bad : u.regs 0 ≠ 0) : Served j.p lib (Over j w link ex False m) u := by
   obtain ⟨same, frame⟩ := h.steady
   have code := N.code _ _ h.ready.extra
   have loop := N.loop _ _ h.extra
@@ -81,17 +125,20 @@ theorem breaks (h : Between j w (btcdAMD64ExecuteLoopBase + word 31) o cost m u.
     rfl
   have link1 : readLE u.mem (w.a.sp + 8 + word 24) 8 = link := by
     rw [up]
-    exact (hold.stretch h.ready (by omega) wide).1
+    exact (h.slot (by decide) (by omega)).trans hold.1
   refine Served.block (declines h.kept code.step user (by decide) place run bad)
     fun t ⟨run1, r3, mem1⟩ => ?_
   rw [show w.a.sp - word 248 + word 256 = w.a.sp + 8 by
     rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl] at run1
   rw [← mem1] at loop link1
   refine Served.block (Rounds.stops loop.2.2 loop.1 run1 (by rwa [r3]) area
-    (by rwa [link1])) fun t ⟨run2, r0, mem2⟩ => .done ⟨?_, by rw [r0, r3]; exact bad, cost, ?_⟩
+    (by rwa [link1])) fun t ⟨run2, r0, mem2⟩ => .done ⟨?_, ?_, cost, ?_⟩
   · rwa [link1, up] at run2
-  · rw [mem2, mem1, start]
-    exact wide
+  · rw [r0, r3]
+    exact iff_of_false bad id
+  · rw [mem2, mem1]
+    exact h.wide.wider (fun _ mem => (List.mem_append.mp mem).elim (List.mem_append_left _)
+      fun mem => List.mem_append_right _ (.tail _ mem)) le_rfl
 
 end Between
 
