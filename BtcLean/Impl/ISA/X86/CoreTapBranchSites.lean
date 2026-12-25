@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.CoreTaprootImages
 import BtcLean.Impl.ISA.X86.Calling
-import BtcLean.Impl.ISA.X86.CompareEntry
+import BtcLean.Impl.ISA.X86.CompareLibrary
 import BtcLean.Impl.ISA.X86.CoreTapSeed
 import BtcLean.Impl.ISA.X86.HeapCall
 import BtcLean.Impl.ISA.X86.SchnorrHashStage
