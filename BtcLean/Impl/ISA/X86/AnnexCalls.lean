@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.GoBuffer
-import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.TaprootImages
+import BtcLean.Impl.ISA.X86.GoEnter
 import BtcLean.Script.Sighash.Common
 
 /-!

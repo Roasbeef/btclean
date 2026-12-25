@@ -88,7 +88,7 @@ macro "rv_steps " count:num code:ident ex:ident room:ident
     | with_reducible refine And.intro (by room_access $room) ?_)
 
 /-- Show that a chain of stack stores changes only the listed slots. -/
-macro "rv_spots" : tactic => `(tactic| (
+macro (name := rvSpots) "rv_spots" : tactic => `(tactic| (
   dsimp only
   repeat first
     | with_reducible exact Changes.refl

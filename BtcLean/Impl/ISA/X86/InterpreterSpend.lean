@@ -3,12 +3,14 @@ import BtcLean.Impl.ISA.X86.CheckSigRequest
 import BtcLean.Impl.ISA.X86.CheckSigSpendingLater
 import BtcLean.Impl.ISA.X86.EvalConsensusMask
 import BtcLean.Impl.ISA.X86.InterpreterCallData
+import BtcLean.Impl.ISA.X86.InterpreterTimelockMethods
 
 /-!
   # The arguments of EvalScript for the signature check on x86-64
 
   The caller of EvalScript passes a checker object, the signature version
-  and the verification flags. CHECKSIG hands them on to EvalChecksig.
+  and the verification flags. CHECKSIG hands them on to EvalChecksig. The
+  timelock opcodes call two further methods of the checker.
 
   Checked claims:
   * This module states a contract. It has no theorem.
@@ -36,6 +38,8 @@ structure EvalSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (bas
   entryOwn : H.Owned base table 8
   /-- It is not on the stack. -/
   entryAway : Apart S (table, 8)
+  /-- The two methods for timelocks are Core's. -/
+  timelocks : TimelockMethods p H S base table
   /-- The flags in Core's encoding. -/
   flagsArg : E.flags = Eval.Consensus.argument flags
   /-- An ECDSA signature version. -/

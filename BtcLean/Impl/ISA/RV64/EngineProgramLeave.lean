@@ -10,7 +10,7 @@ import BtcLean.Impl.ISA.RV64.FetchPrevOutNone
 
   Checked claims:
   * The test leads to the linked lookup with the caller's fetcher.
-  * A nil answer goes to three words of the engine, and the constructor returns
+  * The answer goes to three words of the engine, and the constructor returns
     the engine pointer with a nil error.
 -/
 
@@ -27,7 +27,7 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {m : Memory} {r : Nat → Word} {sp vm ra itab obj : Word}
 
 /-- The constructor calls the output lookup for a witness program when the
-caller supplied a hash cache. -/
+caller supplied a hash cache. The transaction and the index stay in place. -/
 theorem callFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (ex : TextAccess p btcdRV64NewEngineBase btcdRV64NewEngine.size)
     (engine : Span p.readable vm 440) (lined : vm.toNat % 8 = 0)
@@ -37,7 +37,8 @@ theorem callFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (data : readLE m (sp + 288) 8 = obj) :
     CheckedArrives p ⟨btcdRV64NewEngineBase + 1550, r, m⟩ (fun s =>
       s.pc = btcdRV64FetchInputPrevOutBase ∧ s.regs 1 = btcdRV64NewEngineBase + 1642 ∧
-      s.regs 2 = sp ∧ s.regs 27 = r 27 ∧ s.regs 12 = itab ∧ s.regs 13 = obj ∧ s.mem = m) := by
+      s.regs 2 = sp ∧ s.regs 27 = r 27 ∧ s.regs 12 = itab ∧ s.regs 13 = obj ∧ s.mem = m ∧
+      s.regs 10 = r 10 ∧ s.regs 11 = r 11) := by
   rv_block mapped
   simp only [ptr, ite_eq_right (beq_eq_false_iff_ne.mpr program ▸ Bool.false_ne_true)]
   refine ⟨Spend.rvSlot engine lined (by decide) (by decide) (by decide), ?_⟩
@@ -47,14 +48,17 @@ theorem callFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   rv_block mapped
   rw [stack, table, data]
   iterate 2 refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, rfl⟩
+  exact ⟨_, .refl, rfl, rfl, stack, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+/-- The engine after the answer. The table of spent outputs is at `q`. -/
+def withOutputs (m : Memory) (vm q len cap : Word) : Memory :=
+  storeLE 8 (storeLE 8 (storeLE 8 m (vm + 112) len) (vm + 120) cap) (vm + 104) q
 
 /-- The engine after the nil answer. -/
-def withoutOutputs (m : Memory) (vm : Word) : Memory :=
-  storeLE 8 (storeLE 8 (storeLE 8 m (vm + 112) 0) (vm + 120) 0) (vm + 104) 0
+abbrev withoutOutputs (m : Memory) (vm : Word) : Memory := withOutputs m vm 0 0 0
 
-/-- The nil answer goes to the engine and the constructor returns. -/
-theorem leaveFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
+/-- The answer goes to the engine and the constructor returns. -/
+theorem leaveFetch {q len cap : Word} (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (ex : TextAccess p btcdRV64NewEngineBase btcdRV64NewEngine.size)
     (safe : DisjointRead vm 440 btcdRV64NewEngineBase btcdRV64NewEngine.size)
     (engine : Span p.writable vm 440) (lined : vm.toNat % 8 = 0)
@@ -63,9 +67,9 @@ theorem leaveFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
     (link : readLE m sp 8 = ra) (even : ra &&& ~~~1 = ra) (apart : DisjointRead vm 440 sp 8)
     (flag : DataAccess p.readable btcdRV64Barrier 4) (off : readLE m btcdRV64Barrier 4 = 0)
     (away : DisjointRead vm 440 btcdRV64Barrier 4)
-    (nil : r 10 = 0 ∧ r 11 = 0 ∧ r 12 = 0) :
+    (answer : r 10 = q ∧ r 11 = len ∧ r 12 = cap) :
     RunToRet (some p) ⟨btcdRV64NewEngineBase + 1642, r, m⟩ (fun t =>
-      t.pc = ra ∧ t.regs 2 = sp + 200 ∧ t.regs 27 = r 27 ∧ t.mem = withoutOutputs m vm ∧
+      t.pc = ra ∧ t.regs 2 = sp + 200 ∧ t.regs 27 = r 27 ∧ t.mem = withOutputs m vm q len cap ∧
       t.regs 10 = vm ∧ t.regs 11 = 0 ∧ t.regs 12 = 0) := by
   have ex₁ : Need (some p) (fun p => TextAccess p btcdRV64NewEngineBase
       btcdRV64NewEngine.size) := Need.some.mpr ex
@@ -73,16 +77,16 @@ theorem leaveFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   have field {off : Word} (fits : off.toNat + 8 ≤ 440) (even : off.toNat % 8 = 0) :
       DataAccess p.writable (vm + off) 8 := Spend.rvSlot engine lined fits (by decide) even
   rv_block mapped
-  obtain ⟨first, second, third⟩ := nil
+  obtain ⟨first, second, third⟩ := answer
   simp only [stack, slot, second, store64]
   refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide),
     field (by decide) (by decide), ?_⟩
-  have one := start.write (off := 112) (v := 0) (width := 8) (by decide)
+  have one := start.write (off := 112) (v := len) (width := 8) (by decide)
   have code := one.mapped safe mapped
   rv_block code
   simp only [third, store64]
   refine ⟨field (by decide) (by decide), ?_⟩
-  have two := one.write (off := 120) (v := 0) (width := 8) (by decide)
+  have two := one.write (off := 120) (v := cap) (width := 8) (by decide)
   have code := two.mapped safe mapped
   rv_block code
   have place : btcdRV64NewEngineBase + (1652#64 + (8204288 + -164)) = btcdRV64Barrier := rfl
@@ -91,11 +95,11 @@ theorem leaveFetch (mapped : Mapped btcdRV64NewEngineBase btcdRV64NewEngine m)
   rv_block code
   simp only [first, store64]
   refine ⟨field (by decide) (by decide), ?_⟩
-  have three := two.write (off := 104) (v := 0) (width := 8) (by decide)
+  have three := two.write (off := 104) (v := q) (width := 8) (by decide)
   have code := three.mapped safe mapped
   rv_block code
   rv_block code
   rw [stack, (three _ _ apart : _ = readLE m sp 8), link]
-  exact ⟨⟨aligned, by simpa using read.field 0 8 (by decide)⟩, even, by simp [withoutOutputs]⟩
+  exact ⟨⟨aligned, by simpa using read.field 0 8 (by decide)⟩, even, by simp [withOutputs]⟩
 
 end BtcLean.Impl.ISA.RV64.NewEngine

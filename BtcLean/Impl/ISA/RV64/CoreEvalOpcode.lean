@@ -2,8 +2,6 @@ import BtcLean.Impl.ISA.RV64.CoreEvalAround
 import BtcLean.Impl.ISA.RV64.CoreEvalBetween
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
 import BtcLean.Impl.ISA.RV64.CoreEvalExecData
-import BtcLean.Impl.ISA.RV64.CoreEvalServices
-import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 import BtcLean.Impl.ISA.RV64.CoreEvalTarget
 import BtcLean.Impl.ISA.Spend.StatusCode
 
@@ -75,8 +73,23 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   code : u.regs 11 = word op.toNat
   /-- So does X12. -/
   copy : u.regs 12 = word op.toNat
+  /-- X8 holds the result of the token reader, which is one. -/
+  one : u.regs 8 = 1
   /-- The opcode is also in the frame. -/
   opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat
+
+/-- After an error the machine is at the common exit with the result false.
+The registers `r` were those of the handler. X25 and X26 hold both ends of the headers of
+the alternative stack. If it has no element, the code may skip their release. -/
+def ErrorExit (r : Nat → Word) (L : Layout) (t : State) : Prop :=
+  (t.pc = evalEntry + 538 ∨ t.pc = evalEntry + 570 ∧ L.altRows = []) ∧
+    (∀ j ∈ [2, 3, 4], t.regs j = r j) ∧
+    t.regs 25 = L.altOut + word (24 * L.altRows.length) ∧ t.regs 26 = L.altOut ∧ t.regs 8 = 0
+
+/-- Most errors go to the start of the exit. -/
+theorem FailedAt.exit {r : Nat → Word} {L : Layout} {m : Memory} {t : State}
+    (h : FailedAt r (L.altOut + word (24 * L.altRows.length)) L.altOut m t) : ErrorExit r L t :=
+  ⟨.inl h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
 
 /-- What follows a handler that has the result of the reference. After
 success the machine is at the size check. X25 and X26 then hold both ends of
@@ -91,12 +104,12 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       v.regs 20 = third → v.regs 12 = word L.rows.length →
       Between H S base start E mine k v.mem s L → Served p lib post v
   | .error e => ∀ v r s L, EvalHold (E.during s L) r →
-      FailedAt r (L.altOut + word (24 * L.altRows.length)) L.altOut v.mem v →
-      readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
+      ErrorExit r L v → readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- The handler of the opcode `op` has the result of the reference and makes
-at most `cost` requests for storage. -/
+at most `cost` requests for storage. A number operand of more than four bytes
+is excluded, because Core then throws an exception. -/
 def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
     {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
@@ -105,6 +118,7 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
     {L : Layout} {u : State} {post : State → Prop},
     EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
     AtHandler H S base start E mine (k + cost) op data next s L u →
+    handle c op data next s ≠ .error .invalidNumber →
     Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
 
 end BtcLean.Impl.ISA.RV64.CoreEval

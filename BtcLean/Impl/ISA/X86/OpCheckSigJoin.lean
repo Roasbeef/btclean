@@ -224,7 +224,7 @@ theorem checkSig_by (entry : Entry sp g q sig s)
   have h3 := k2.join (k2.rebase.replied at2 some' effect (of_decide_eq_true rfl) (by decide))
   have place : t2.regs 4 + 8 = sp := by
     rw [at2.1.stack]
-    bv_decide
+    exact BitVec.sub_add_cancel _ _
   rw [place] at holds
   have left := h3.effect.grown.room
   refine Served.block (copy h3.rebase code user (at2.back back)

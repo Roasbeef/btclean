@@ -114,7 +114,7 @@ private theorem sigsTest (around : EvalAround p H lib S base start fs E table tx
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   have vecAt := h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
-  have out_ := h.exits fixed
+  have out_ := h.multiExits fixed
   have first := h.stack.first
   have last_ := h.stack.last
   have kept := calleeSaved_all.mp site.kept

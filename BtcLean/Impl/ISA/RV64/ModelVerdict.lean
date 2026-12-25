@@ -1,0 +1,193 @@
+import BtcLean.Impl.ISA.RV64.EngineAgrees
+import BtcLean.Impl.ISA.RV64.EngineCandidateAccess
+import BtcLean.Impl.ISA.RV64.ModelEntry
+import BtcLean.Impl.ISA.RV64.ModelIssue
+import BtcLean.Impl.ISA.RV64.ModelSpend
+
+/-!
+  # NewEngine and Execute on RV64 against the full Script check
+
+  The caller of btcd's script engine calls NewEngine. If the error is nil, it calls Execute on
+  the new engine. This file states the result of both calls for the example memory, with the
+  linked code and a runtime that is given as a function.
+
+  Checked claims:
+  * For every input of every transaction in range, every spent output and every set of
+    consensus flags, the two calls accept exactly if the Script rule `scriptCheck` accepts.
+  * The scripts may end inside a push. Both have at most 10,000 bytes, the witness has at most
+    1000 items, and active Taproot spends of 32-byte programs are left out.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Model
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
+open BtcLean.Impl.ISA.RV64.NewEngine
+open BtcLean.Impl.ISA.RV64.Runtime (library)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Script
+open BtcLean.Serialize
+
+/-- Find an entry of the list of symbols. -/
+local macro "find_symbol" l:ident : tactic => `(tactic| (
+  delta $l
+  with_reducible repeat (first | exact List.mem_cons_self | apply List.mem_cons_of_mem)))
+
+variable {c : Scene} {flags : Script.Flags} {amount link : Word}
+
+/-- The flag word of the example. A clean stack and a push-only input script are policy rules,
+and they are off. -/
+theorem flag_bits :
+    ((asking c flags amount link 15).truncate 32).zeroExtend 64 &&& 32 = (0 : Word) ∧
+      ((asking c flags amount link 15).truncate 32).zeroExtend 64 &&& 1024 = (0 : Word) ∧
+      (((asking c flags amount link 15).truncate 32).zeroExtend 64 &&& 1 = (0 : Word) ↔
+        flags.p2sh = false) := by
+  change (((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32).zeroExtend 64 &&& 32 = _ ∧
+    (((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32).zeroExtend 64 &&& 1024 = _ ∧
+      ((((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32).zeroExtend 64 &&& 1 = _ ↔ _)
+  cases flags
+  decide +revert +kernel
+
+/-- The code and the runtime calls for the errors and for a program inside P2SH. -/
+theorem engine_tools (l : c.Fits) :
+    EngineTools permissions live calm respond (answered c flags amount link) c.start
+      (asking c flags amount link) root 0xc000 (word c.sig.length) c.sig where
+  native := native_image l
+  refusal := refusal_image l
+  push := push_code l
+  fetch := fetch_image l
+  fetcher := rfl
+  present := by
+    change (0x9000 : Word) ≠ 0
+    decide
+  answers _ _ few := push_runtime (start_used l) (by omega)
+  weaker _ _ := id
+  box := refusal_runtime
+  error := push_error l (script_low l).1
+  responses := push_responses
+
+/-- A P2SH output has 23 bytes. Another output script of that length does not have the form
+that NewEngine tests for. -/
+theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk) = false) :
+    OutsideHash permissions live c.start root (asking c flags amount link) := by
+  intro active len
+  have size : c.pk.length = 23 := by
+    have two := l.pk
+    have := congrArg BitVec.toNat (show word c.pk.length = 23 from len)
+    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)] at this
+    exact this
+  have low := (script_low l).2
+  rw [size] at low
+  have on : flags.p2sh = true := by
+    cases off : flags.p2sh
+    · exact absurd (flag_bits.2.2.mpr off) active
+    · rfl
+  rw [on, Bool.true_and] at plain
+  exact ⟨low.held.mono fun _ _ => trivial, low.live, low.apart (by decide) (by decide),
+    (Verify.P2SH.matches_of_bytes (script_text l).2 size).trans plain⟩
+
+variable {coins : List Coin} {tx : Tx} {coin : Coin}
+
+/-- NewEngine and Execute on the example, against the full Script check. -/
+theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh = true)
+    (even : link &&& ~~~1 = link) (body : tx.body = c.body)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (spent : coins[c.index]? = some coin) (pk : c.pk = coin.output.scriptPubKey.code.val)
+    (witness : tx.inputWitness c.index = c.items)
+    (old' : flags.witness = true → ∀ program, witnessProgram? c.pk = some (1, program) →
+      program.length = 32 → flags.taproot = false) :
+    let ctx : SpendContext := ⟨coins.map Coin.output, c.index, tx⟩
+    Agrees permissions (library arena) respond (asking c flags ctx.amount.toBitVec link) c.start
+      root (scriptCheck flags coins c.index tx) := by
+  intro ctx
+  obtain ⟨_, index, input, output, items⟩ := c
+  subst body
+  set c : Scene := ⟨tx.body, index, input, output, items⟩ with here
+  have selected := l.selected
+  have used := start_used l
+  have setup := engine_setup l
+  have guard : DataAccess permissions.readable (thread + 16) 8 :=
+    Low.read (by unfold Low; decide) (by decide)
+  have room : (readLE c.start (thread + 16) 8).toNat < (root + 128).toNat := by
+    rw [start_guard l]
+    decide
+  obtain ⟨clean, push, active⟩ :=
+    flag_bits (c := c) (flags := flags) (amount := ctx.amount.toBitVec) (link := link)
+  obtain ⟨one, two⟩ := script_low l
+  obtain ⟨sigText, pkText⟩ := script_text l
+  have few (n : Nat) (small : n ≤ 10000) : (word n).toNat = n := by
+    rw [word, BitVec.toNat_ofNat]
+    omega
+  have sigFew := l.sig
+  by_cases bad : (flags.p2sh && isPayToScriptHash c.pk) = true ∧ isPushOnly c.sig = false
+  · -- A P2SH input that is not push-only. The script can end inside a push.
+    obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp bad.1
+    have locking := parse_input two l.pk pkText (Spend.parses_of_scriptHash lock)
+    have access : PushOnly.Access permissions (pushStack root) thread 0xc000 c.sig := by
+      by_cases left : Spend.Parses c.sig
+      · exact (parse_input one l.sig sigText left).pushAccess (parser_image l) (push_image l)
+          stack_clear
+      · exact (invalid_input one l.sig sigText left).pushAccess (parser_image l) (push_image l)
+          stack_clear
+    exact (returns_notPushOnly ordered selected spent on setup (entry l flags _ link) clean push
+      (fun off => absurd ((active.mp off).symm.trans on) (by decide)) rfl even (objects used).1
+      stack_clear (parser_image l) (push_image l)
+      ⟨access, (readable_at one).2, one.live, sigText, l.sig.trans_lt (by decide),
+        (few _ l.sig).ge, (few _ l.sig).trans_lt (l.sig.trans_lt (by decide))⟩
+      (pk ▸ locking) (congrArg (fun k : List UInt8 => word k.length) pk) (pk ▸ lock) bad.2
+      (push_error l one)
+      push_responses).agrees
+  have outside (plain : (flags.p2sh && isPayToScriptHash c.pk) = false) :
+      OutsideHash permissions live c.start root (asking c flags ctx.amount.toBitVec link) :=
+    outside_hash l plain
+  by_cases left : Spend.Parses c.sig
+  swap
+  · -- The input script ends inside a push.
+    have plain : (flags.p2sh && isPayToScriptHash c.pk) = false := by
+      by_contra both
+      exact bad ⟨by simpa using both, Bool.eq_false_iff.mpr fun yes =>
+        left (Spend.parses_of_isPushOnly yes)⟩
+    exact (refuses_cut_input ordered selected spent rfl setup (entry l flags _ link) clean push
+      (outside plain) rfl guard room even (objects used) (parser_image l) (error_image l)
+      error_responses (invalid_input one l.sig sigText left) l.sig).agrees
+  by_cases right : Spend.Parses c.pk
+  swap
+  · -- The output script ends inside a push.
+    exact (refuses_cut_output ordered selected spent pk.symm setup (entry l flags _ link) rfl clean
+      push rfl guard room even (objects used) (parser_image l) (error_image l) error_responses
+      stack_clear (fun vm pair t via => by
+        obtain ⟨rfl, rfl, -⟩ := pair_place used via
+        exact object_clear (by decide) (by decide))
+      (parse_input one l.sig sigText left) (invalid_input two l.pk pkText right)
+      ⟨l.sig, l.pk⟩).agrees
+  by_cases empty : c.sig = [] ∧ c.pk = []
+  · -- Both scripts are empty.
+    have jump := coded l (t := (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline))
+      (by find_symbol code)
+    have box := coded l (t := (btcdRV64ConvTBase, btcdRV64ConvT)) (by find_symbol code)
+    have table := described l (t := (btcdRV64ErrorITabBase, btcdRV64ErrorITab))
+      (by find_symbol data)
+    have none : c.sig.length = 0 := by rw [empty.1]; rfl
+    obtain ⟨s, t, run, at_, -, reply, ret⟩ := returns_empty (r := asking c flags _ link)
+      (flags := flags) ordered selected spent empty.1 (pk.symm.trans empty.2) setup.engine.1
+      setup.engine.2.1 setup.engine.2.2.2 jump.1 jump.2.1 jump.2.2.2 setup.write (by decide)
+      (none ▸ entry l flags ctx.amount.toBitVec link) (by
+        change word c.pk.length = 0
+        rw [empty.2]
+        rfl) rfl guard room box.1 box.2.2.2 table.1 table.2.2.2
+      (stacked (fun _ _ => trivial) (by decide) (by decide)) even
+      ⟨by decide, stacked (fun _ _ => trivial) (by decide) (by decide)⟩ (protect := live)
+      setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr low)
+      (box_runtime fun _ => live_calm)
+    exact Mixed.rejected run at_ reply ret
+  -- Both scripts are complete, and one is not empty.
+  have h := caller (ctx := ctx) (amount := ctx.amount.toBitVec) (n := 10000 * fee + rest)
+    (depth := 0x3000) l left right paired even rfl rfl witness (by decide) (by decide)
+  rcases h.decides (engine_tools l) (supplies l rfl) (program_caller l rfl witness)
+    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩) old' with
+    ⟨k, out⟩ | out | out
+  · exact out.agrees
+  · exact out.agrees
+  · exact out.agrees
+
+end BtcLean.Impl.ISA.RV64.Model

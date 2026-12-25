@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.RV64.ProgramSpend
-import BtcLean.Impl.ISA.RV64.ScriptProgramAgree
+import BtcLean.Impl.ISA.RV64.ScriptProgramReturned
 
 /-!
   # The P2WSH theorem for btcd on RV64
@@ -56,32 +56,10 @@ theorem agree_witnessScriptHash {coins : List Coin} {tx : Tx} {input : TxIn} {co
       Served p (Responds respond) (fun t => t.pc = ra ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags coins i tx) (invoke s ra) := by
   obtain ⟨vm, pair, main, alt, s, ret⟩ := h.start
-  have opened := h.opened rfl (List.getElem?_eq_some_iff.mp selected).1 ret
-  have same := (h.frame ret).same
-  obtain ⟨-, room, -⟩ := h.later vm pair main alt s ret
-  have regs : s.regs 2 = old + 200 ∧ s.regs 27 = r 27 ∧ s.regs 10 = vm := by
-    obtain ⟨-, -, -, -, -, sp, g, ptr, -⟩ := ret
-    exact ⟨sp.trans h.top, g, ptr⟩
-  have wide : ∀ x, I x → I x ∨ Inner pair 48 x := fun _ => .inl
-  have text (b : Word) (l : List UInt8) (read : Span I b l.length ∧ Span p.readable b l.length ∧
-      ∀ i (hi : i < l.length), m (b + word i) = l[i].toBitVec) :
-      Span (fun x => I x ∨ Inner pair 48 x) b l.length ∧ Span p.readable b l.length ∧
-        ∀ i (hi : i < l.length), s.mem (b + word i) = l[i].toBitVec :=
-    ⟨read.1.mono wide, read.2.1, fun i hi => (same _ (read.1.2 i hi)).trans (read.2.2 i hi)⟩
-  have head (off : Nat) (fits : off + 24 ≤ 24 * 3) {x y z : Word}
-      (item : NewEngine.SliceAt m (wit + word off) x y z) :
-      NewEngine.SliceAt s.mem (wit + word off) x y z := by
-    have row := h.witness.1.field off 24 fits
-    exact ⟨(Taproot.read_kept same (row.field 0 8 (by decide))).trans item.1,
-      (Taproot.read_kept same (row.field 8 8 (by decide))).trans item.2.1,
-      (Taproot.read_kept same (row.field 16 8 (by decide))).trans item.2.2⟩
-  have first : NewEngine.SliceAt s.mem wit sigPtr (word sig.length) (word sigCap) := by
-    simpa [word] using head 0 (by decide) (by simpa [word] using sigItem)
-  exact ⟨vm, pair, main, alt, s, ret, (agree_executeScript (t := invoke s ra) h.services h.concats
-    (tools.carry wide same) opened ordered selected spent left right held h.rules.2 yes width hash
-    first (head 24 (by decide) keyItem) (head 48 (by decide) scriptItem) (text _ _ sigRead)
-    (text _ _ keyRead) (parsed.rebase same wide) view sizes caps h.even.2 room rfl rfl regs.1
-      regs.2.1 regs.2.2
-    rfl).bind fun t done => .done ⟨done.1, done.2.1, done.2.2.2.1⟩⟩
+  obtain ⟨w, room, cached⟩ := h.later vm pair main alt s ret
+  have ⟨_, _, _, _, ok⟩ := ret
+  exact ⟨vm, pair, main, alt, s, ret, agree_builtScript h.toProgramBase tools ok w (fun _ => .inl)
+    (fun _ => .inr) cached room ordered selected spent left right held yes width hash sigItem
+    keyItem scriptItem sigRead keyRead parsed view sizes caps⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessScriptHash

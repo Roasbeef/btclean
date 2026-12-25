@@ -8,6 +8,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalSite
   places by opcode.
 
   Checked claims:
+  * `handlerPlace_push`: all pushes have the same handler.
   * `target_table`: the list agrees with the pinned jump table.
 -/
 
@@ -61,6 +62,10 @@ def handlerPlace (op : Nat) : Nat :=
     | 0xb2 => 3338
     | 0xba => 2572
     | _ => 840
+
+/-- All pushes have the same handler. -/
+theorem handlerPlace_push {op : Nat} (push : op ≤ 0x4e) : handlerPlace op = 1164 :=
+  ite_eq_left push
 
 /-- The address of the handler of an opcode. -/
 def target (op : UInt8) : Word := evalEntry + BitVec.ofNat 64 (handlerPlace op.toNat)
