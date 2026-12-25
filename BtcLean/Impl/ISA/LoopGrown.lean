@@ -98,7 +98,7 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
   exact {
     owned, apart, clear, stack, record
     still := fun r mem => (calm.2 r mem).1
-    engine := h.engine.kept same fun r mem => (calm.2 r mem).2
+    engine := h.engine.kept same (script_still fun r mem => (calm.2 r mem).2)
     altStack := ⟨items, eq, stacked_kept old same (word8 (i := 2) rfl (by decide))
       (keep 6 _ rfl (by decide)) (fits (i := 6) rfl)⟩
     conditions := ⟨line, few, small, words⟩
