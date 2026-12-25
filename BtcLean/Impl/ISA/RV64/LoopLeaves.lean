@@ -115,7 +115,7 @@ theorem Halted.leaves {items : List Item} (h : Halted j w link items m t)
   dsimp only at pc1 link1 sp1 g1 self1 last1 mem1
   subst pc1 mem1
   let v : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
-  have old : Handler.Stage (ground j v m) v.a m := Holds.stage (v := v) ready.holds ready.frame
+  have old : Handler.Stage (ground j v m) v.a m := ready.holds.stage ready.frame
   have stage : Handler.Stage (ground j v m1) v.a m1 := old.rebase frame same turn.grown
   have calls : Calls (ground j v m1) w.a.depth btcdRV64CheckErrorConditionBase
       ⟨btcdRV64CheckErrorConditionBase, r1, m1⟩ := by
