@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
+import BtcLean.Impl.ISA.RV64.CoreEvalSimple
 
 /-!
   # What a caller needs to know about an EvalScript run on RV64
@@ -7,8 +7,7 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashContract
   use only the result for the script and the stack at hand.
 
   Checked claims:
-  * The simple scripts have the result of the reference interpreter if
-    EvalScript has it on every simple script.
+  * The simple scripts have the result of the reference interpreter.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -41,17 +40,16 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {tokens : Nat}
 
 /-- A simple script has the result of the reference interpreter. -/
-theorem evalRuns_simple (agrees : CoreScriptHash.EvalAgrees)
-    (services : Services p H lib S base encode pair)
+theorem evalRuns_simple (services : Services p H lib S base encode pair)
     (spend : ∀ E : EvalCall, E.checker = checker → E.flags = X86.Eval.Consensus.argument flags →
       E.version = versionWord version → EvalSpend p H S base E table tx cache ctx flags version)
     (simple : SimpleScript tokens code) (few : items.length ≤ 1000) (weight : Int) :
     EvalRuns p H lib S base cell (X86.Eval.Consensus.argument flags) checker (versionWord version)
-      code items (23 * tokens)
+      code items (24 * tokens)
       (Script.eval flags version (ctx.signatureChecker none none) weight code items) := by
   intro E exec out cap rows mine k u post fixed same flags' checker' version' items' entry next
   subst same items'
-  exact agrees services fixed (spend E checker' flags' version') entry simple
+  exact evalSimple services fixed (spend E checker' flags' version') entry simple
     (by rwa [stackItems_length] at few) next
 
 end BtcLean.Impl.ISA.RV64.CoreEval
