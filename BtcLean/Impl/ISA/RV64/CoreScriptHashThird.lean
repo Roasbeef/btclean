@@ -198,10 +198,10 @@ private theorem prepare (services : Services p H lib S base encode pair)
     { h5 with cells := List.forall_mem_cons.mpr ⟨object', h5.cells⟩ } held5)
 
 /-- From the third call to the return. -/
-theorem runRedeem (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
+theorem runRedeem (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 23 * tokens) u.mem (heldCells R dst code.length)
+    (h : VerifyStage H S base start R mine (k + 24 * tokens) u.mem (heldCells R dst code.length)
       out cap rows out' cap' rows' (heldBlocks dst code.length))
     (held : HeldScript u.mem R dst code)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
@@ -214,7 +214,7 @@ theorem runRedeem (agrees : EvalAgrees) (services : Services p H lib S base enco
   obtain ⟨-, -, -, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at plain
   refine prepare services fixed h held site fun c regsC pcC linkC args h1 held1 => ?_
-  refine runScript agrees services fixed spend h1 pcC (triedRegs regsC).1 linkC args (by decide)
+  refine runScript services fixed spend h1 pcC (triedRegs regsC).1 linkC args (by decide)
     (.inr (.inr rfl)) (heldInput h1 fixed held1) simple few plain
     (fun o mem => runFree
       ((show ∀ o ∈ evalSlots 472#64, SlotsApart o (8#64, 8) by decide) o mem)

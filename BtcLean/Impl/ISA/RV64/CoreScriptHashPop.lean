@@ -126,7 +126,7 @@ theorem popElement (fixed : VerifyFixed p H lib S base start R)
     · exact h.heldApart fixed held.short (List.mem_append_left _ (row_block (by simp) mem))
     · exact slotsAway r mem
   have last : Part (out' + word (24 * init.length) + 16#64, 8)
-      (out' + word (24 * init.length), 24) := 
+      (out' + word (24 * init.length), 24) :=
     Part.at_ (s := (out' + word (24 * init.length), 24)) 16#64 8 (by change 16 + 8 ≤ 24; decide)
   have away := (header.mono_right last).reads
   rw [← below] at read first even stop h1 keep1 away

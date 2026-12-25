@@ -20,7 +20,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (Budgeted)
+open BtcLean.Impl.ISA.Spend (Budgeted Counted)
 open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (SigVersion SpendContext ScriptError ExecState)
 open BtcLean.Secp256k1 (Point)

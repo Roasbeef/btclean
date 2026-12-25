@@ -44,11 +44,10 @@ private theorem pushFlag (flags : Script.Flags) :
 
 /-- The storage requests that suffice for an unlocking script of `n` tokens
 and a redeem script of `tokens` tokens. -/
-def verifyRequests (n tokens : Nat) : Nat := 23 * tokens + 1 + 23 * 3 + (n + 1) + 23 * n
+def verifyRequests (n tokens : Nat) : Nat := 24 * tokens + 1 + 24 * 3 + (n + 1) + 24 * n
 
 /-- VerifyScript has the result of the reference rule. -/
-theorem verifyScriptHash (agrees : EvalAgrees) (services : Services p H lib S base encode pair)
-    (guards : lib.Covers (guardLibrary p))
+theorem verifyScriptHash (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
     (entry : VerifyEntry p H S base R mine (k + verifyRequests n tokens) u)
@@ -63,9 +62,9 @@ theorem verifyScriptHash (agrees : EvalAgrees) (services : Services p H lib S ba
   have free := pushFlag flags
   rw [← spend.flagsArg] at on plain free
   rw [p2sh, ite_eq_left rfl] at on
-  refine enterEval services.sha guards fixed entry free fun c pcC linkC regsC args h => ?_
+  refine enterEval services.sha services.guards fixed entry free fun c pcC linkC regsC args h => ?_
   rw [verifyRequests, ← Nat.add_assoc] at h
-  refine runScript agrees services fixed spend h pcC (mainRegs regsC).1 linkC args (by decide)
+  refine runScript services fixed spend h pcC (mainRegs regsC).1 linkC args (by decide)
     (.inl rfl) (h.input fixed.sig (.inl rfl)) simple (by simp) plain
     (by rw [cells_slots]; decide) (by rw [cells_slots]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_
@@ -82,21 +81,21 @@ theorem verifyScriptHash (agrees : EvalAgrees) (services : Services p H lib S ba
     dsimp only at *
     obtain ⟨w, path, pcW, regsW, zero, same⟩ := firstFailed linked regsV value
     refine .code path (verifyExitFirst fixed (same.symm ▸ (h2.fewer (j :=
-      23 * tokens + 1 + 23 * 3 + (n + 1)))) ⟨pcW, ?_⟩ (same ▸ status) next)
+      24 * tokens + 1 + 24 * 3 + (n + 1)))) ⟨pcW, ?_⟩ (same ▸ status) next)
     exact joinRegs (headRegs (headRegs (headRegs regsW))) (List.forall_mem_singleton.mpr zero)
   | ok stack =>
     obtain rfl := items stack rfl
     have short := eval_simple_length simple (by simpa using by omega) first
     rw [stackItems_length, List.length_nil, Nat.zero_add] at short
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le short
-    have h3 : VerifyStage H S base u.mem R mine (k + 23 * tokens + 1 + 23 * 3 + rows1.length + 1)
+    have h3 : VerifyStage H S base u.mem R mine (k + 24 * tokens + 1 + 24 * 3 + rows1.length + 1)
         v.mem R.cells new cap1 rows1 0 0 [] [] := by
       refine VerifyStage.fewer (j := j) ?_
       convert h2 using 1
       omega
     refine copyStack fixed h3 startAbove (by rw [cells_slots]; decide) on ⟨back.pc, regsV⟩ value
       fun w new' cap' copies site copied h => ?_
-    exact runLock agrees services fixed spend p2sh lock size first redeem (h.forget fun v mem => by
+    exact runLock services fixed spend p2sh lock size first redeem (h.forget fun v mem => by
       simp only [mainCells, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at mem ⊢
       tauto) site copied (by omega) next
 
