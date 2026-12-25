@@ -52,12 +52,7 @@ theorem dropStart {keys sigs : Nat} (linked : Linked p m) (nine : r 9 = word sig
       -word (keys + 3) := by
     clear nine keysAt
     interval_cases keys <;> decide
-  have less : BitVec.zeroExtend 64 (BitVec.truncate 32 (word sigs + 18446744073709551615#64)) =
-      word (sigs - 1) := by
-    obtain ⟨j, rfl⟩ : ∃ j, sigs = j + 1 := ⟨sigs - 1, by omega⟩
-    rw [← Counts.add, BitVec.add_assoc, show word 1 + 18446744073709551615#64 = 0 by decide,
-      show word j + (0 : Word) = word j from BitVec.add_zero _]
-    exact Counts.low (n := j) (by omega)
+  have less := lessOne (n := sigs) (by omega) (by omega)
   have stop : -word (keys + 3) + (18446744073709551615#64 + -word (sigs - 1)) =
       -word (keys + 3 + sigs) := by
     rw [← BitVec.add_assoc, nextEnd, ← BitVec.sub_eq_add_neg, ← BitVec.neg_add, Counts.add,
@@ -72,8 +67,9 @@ theorem dropStart {keys sigs : Nat} (linked : Linked p m) (nine : r 9 = word sig
 /-- An iteration starts with the test of its index. The witness version zero
 skips the rest. -/
 theorem dropHead {legacy : Bool} (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (versionAt : readLE m (sp + 168#64) 4 = if legacy then 0#64 else 1#64)
-    (one : r 1 = out) (eight : r 8 = out + word (24 * count)) (inverse : r 15 = 12297829382473034411#64)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
+    (versionAt : readLE m (sp + 168#64) 4 = if legacy then 0#64 else 1#64) (one : r 1 = out)
+    (eight : r 8 = out + word (24 * count)) (inverse : r 15 = 12297829382473034411#64)
     (index : r 3 = -word d) (pos : 0 < d) (le : d ≤ count) (small : count < 2 ^ 20) :
     CheckedArrives p ⟨evalEntry + 16248, r, f, m, fs⟩ (fun t =>
       if legacy then ∃ heap,

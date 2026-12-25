@@ -56,13 +56,7 @@ theorem copyTail (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   have keep : Changes (spots sp [(1052, 4)]) m m1 := by
     rw [← hm]; spot_changes
   have full := full.changes keep (room.spots (by decide))
-  have inner : Changes [(sp - BitVec.ofNat 64 65760, 67616)] m m1 :=
-    keep.parts fun q mem => ⟨_, List.mem_singleton.mpr rfl, (by
-      obtain rfl := List.mem_singleton.mp mem
-      have := Part.at_ (s := (sp - BitVec.ofNat 64 65760, 67616)) (1052#64 + 65760#64) 4
-        (show (1052#64 + 65760#64).toNat + 4 ≤ 67616 by decide)
-      rwa [show sp - BitVec.ofNat 64 65760 + (1052#64 + 65760#64) = sp + 1052#64 by
-        rw [BitVec.add_comm 1052#64, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this)⟩
+  have inner := inFrame keep (by decide)
   have f1 : readLE m1 vec 8 = out := (inner.read (.single v0)).trans first
   have l1 : readLE m1 (vec + 8#64) 8 = last := (inner.read (.single v8)).trans end_
   have c1 : readLE m1 (sp + 88#64) 8 = data :=
@@ -142,28 +136,18 @@ theorem copyInline (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     rw [← hm]; spot_changes
   clear hm linked
   have full := full.changes keep (room.spots (by decide))
-  have inner : Changes [(sp - BitVec.ofNat 64 65760, 67616)] m m1 :=
-    keep.parts (List.forall_mem_singleton.mpr ⟨_, List.mem_singleton.mpr rfl, (by
-      have := Part.at_ (s := (sp - BitVec.ofNat 64 65760, 67616)) (1024#64 + 65760#64) 32
-        (show (1024#64 + 65760#64).toNat + 32 ≤ 67616 by decide)
-      rwa [show sp - BitVec.ofNat 64 65760 + (1024#64 + 65760#64) = sp + 1024#64 by
-        rw [BitVec.add_comm 1024#64, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this)⟩)
+  have inner := inFrame keep (by decide)
   have v8 := apartVec.field 8 8 (by decide)
   have v0 : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 vec 8 := by
     simpa using apartVec.field 0 8 (by decide)
   have cell (o : Word) (w : Word) (at_ : readLE m (sp + o) 8 = w)
-      (gap : ∀ q ∈ [((1024 : Word), 32)], ∀ i : Fin 8, q.2 ≤ (o + BitVec.ofNat 64 i.val - q.1).toNat) :
+      (gap : ∀ q ∈ [((1024 : Word), 32)], ∀ i : Fin 8,
+        q.2 ≤ (o + BitVec.ofNat 64 i.val - q.1).toNat) :
       readLE m1 (sp + o) 8 = w := (keep.read (StackBlock.clearSpot sp _ _ gap)).trans at_
-  have outer (o : Word) (i : Nat) (fit : (o + 65760#64).toNat + i ≤ 67616) {b : Word} {j : Nat}
-      (clear : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 b j) :
-      DisjointRead (sp + o) i b j := by
-    have := clear.storeField (o + 65760#64).toNat i fit
-    rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq,
-      show sp - BitVec.ofNat 64 65760 + (o + 65760#64) = sp + o by
-      rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this
-  have window (o : Word) (i : Nat) (fit : (o + 65760#64).toNat + i ≤ 67616) {b : Word} {j : Nat}
-      (clear : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 b j) (le : n ≤ i := by omega) :
-      DisjointRead (sp + o) n b j := outer o n (by omega) clear
+  have window {b : Word} {j : Nat} (clear : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 b j) :
+      DisjointRead (sp + 1024#64) n b j :=
+    slotApart clear _ _ (le_trans (Nat.add_le_add_left (small.trans (by decide : 28 ≤ 32)) _)
+      (by decide))
   have own : UserSpan p.writable (sp + 1024#64) n := by
     simpa using (room.store 1024#64 32 (by decide)).field 0 n (by omega)
   refine joinPath (copyTail full room (r := _) (dst := sp + 1024#64) (data := data) (n := n)
@@ -171,8 +155,8 @@ theorem copyInline (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (cell _ _ dataAt (by decide)) (cell _ _ stopAt (by decide)) (cell _ _ vecAt (by decide)) readVec
     ((inner.read (.single v0)).trans first) ((inner.read (.single v8)).trans end_) apartVec
     (by simp [put_apply]) (by simp [put_apply, r1]) (by simp [put_apply, r8])
-    (by omega) read own (window 1024#64 32 (by decide) apart)
-    (DisjointRead.atOffsets sp fun i => ?_) (window 1024#64 32 (by decide) apartVec))
+    (by omega) read own (window apart)
+    (DisjointRead.atOffsets sp fun i => ?_) (window apartVec))
     (by decide) ?_
   · have : (160#64 + BitVec.ofNat 64 i.val - 1024#64).toNat ≥ 32 := by
       revert i; decide
@@ -195,7 +179,7 @@ theorem copyInline (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   · rw [copied.argument (by omega)]
     refine store.argument ?_
     rw [value']
-    exact .single (outer 1024#64 32 (by decide) apart)
+    exact .single (slotApart apart _ _ (by decide))
 
 /-- A longer script code needs a block of its length. -/
 theorem copyRequest (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -217,9 +201,9 @@ theorem copyRequest (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   x86_steps 8 linked ex room [top, frame, dataAt, stopAt, Counts.distance, low, value, direct,
     Nat.not_le.mpr large, Counts.low28, decide_false, ↓reduceIte, Bool.false_eq_true]
   refine ⟨by dsimp only; decide, _, .refl, _,
-    ⟨?_, rfl, by rw [linkSlot_eq, show evalEntry + 16067#64 = Part.body.base + 223#64 by decide], ?_,
-    ?_⟩, ?_, ?_, ?_,
-    ?_, ?_⟩
+    ⟨?_, rfl, by
+      rw [linkSlot_eq, show evalEntry + 16067#64 = Part.body.base + 223#64 by decide], ?_, ?_⟩,
+    ?_, ?_, ?_, ?_, ?_⟩
   · dsimp only; decide
   · rw [linkSlot_eq]; rfl
   · simp [calleeSaved, put_apply]
@@ -239,7 +223,8 @@ theorem copyResume {a nine : Word} (linked : Linked p m) (room : StackRoom p 657
     (nonzero : a ≠ 0) (large : 28 < n) (small : n < 2 ^ 31)
     (read : UserSpan p.readable data n) (write : UserSpan p.writable a n)
     (apart : DisjointRead a n data n)
-    (away : DisjointRead a n (sp - BitVec.ofNat 64 65760) 67616) (awayVec : DisjointRead a n vec 24) :
+    (away : DisjointRead a n (sp - BitVec.ofNat 64 65760) 67616)
+    (awayVec : DisjointRead a n vec 24) :
     CheckedArrives p ⟨evalEntry + 16067, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 16206 ∧ t.fsBase = fs ∧ (∀ j ∈ [4, 5, 12, 13, 14, 15],
         t.regs j = r j) ∧ t.regs 9 = nine ∧ t.regs 1 = out ∧ t.regs 8 = last ∧ ∃ heap,
@@ -272,30 +257,20 @@ theorem copyResume {a nine : Word} (linked : Linked p m) (room : StackRoom p 657
   have l1 : readLE m1 (sp + 1032#64) 4 = word n := by rw [← hm]; x86_norm [low]
   clear hm linked
   have full := full.changes keep (room.spots (by decide))
-  have inner : Changes [(sp - BitVec.ofNat 64 65760, 67616)] m m1 :=
-    keep.parts (List.forall_mem_singleton.mpr ⟨_, List.mem_singleton.mpr rfl, (by
-      have := Part.at_ (s := (sp - BitVec.ofNat 64 65760, 67616)) (1024#64 + 65760#64) 32
-        (show (1024#64 + 65760#64).toNat + 32 ≤ 67616 by decide)
-      rwa [show sp - BitVec.ofNat 64 65760 + (1024#64 + 65760#64) = sp + 1024#64 by
-        rw [BitVec.add_comm 1024#64, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this)⟩)
+  have inner := inFrame keep (by decide)
   have v8 := apartVec.field 8 8 (by decide)
   have v0 : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 vec 8 := by
     simpa using apartVec.field 0 8 (by decide)
   have cell (o : Word) (w : Word) (at_ : readLE m (sp + o) 8 = w)
-      (gap : ∀ q ∈ [((1024 : Word), 32)], ∀ i : Fin 8, q.2 ≤ (o + BitVec.ofNat 64 i.val - q.1).toNat) :
+      (gap : ∀ q ∈ [((1024 : Word), 32)], ∀ i : Fin 8,
+        q.2 ≤ (o + BitVec.ofNat 64 i.val - q.1).toNat) :
       readLE m1 (sp + o) 8 = w := (keep.read (StackBlock.clearSpot sp _ _ gap)).trans at_
-  have slot (o : Word) (i : Nat) (fit : (o + 65760#64).toNat + i ≤ 67616) :
-      DisjointRead a n (sp + o) i := by
-    have := away.field (o + 65760#64).toNat i fit
-    rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq,
-      show sp - BitVec.ofNat 64 65760 + (o + 65760#64) = sp + o by
-      rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this
   refine joinPath (copyTail full room (r := _) (dst := a) (data := data) (n := n)
     (vec := vec) (out := out) (last := last) (by simp [put_apply, frame])
     (cell _ _ dataAt (by decide)) (cell _ _ stopAt (by decide)) (cell _ _ vecAt (by decide)) readVec
     ((inner.read (.single v0)).trans first) ((inner.read (.single v8)).trans end_) apartVec
     (by simp [put_apply]) (by simp [put_apply]) (by simp [put_apply])
-    (by omega) read write apart (slot _ _ (by decide)) awayVec) (by decide) ?_
+    (by omega) read write apart (apartSlot away _ _ (by decide)) awayVec) (by decide) ?_
   rintro t ⟨pc, tls, kept, one, eight, copied⟩
   have value0 : put (put (put (put (put r 9 nine) 8 last) 1 out) 6 a) 0 (word (n + 29)) 0 =
       word (n + 29) := by simp [put_apply]

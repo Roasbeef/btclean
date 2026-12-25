@@ -12,7 +12,7 @@ import BtcLean.Impl.ISA.X86.InterpreterPieces
 
 namespace BtcLean.Impl.ISA.X86.Interpreter.Multi
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory DisjointRead)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64 (Permissions)
@@ -138,5 +138,35 @@ theorem seqPath {pc pc' fs : Word} {r : Nat → Word} {f : Flags} {P Q : State �
   obtain ⟨user, t, path, done⟩ := h
   obtain ⟨-, u, path', done'⟩ := next t done
   exact ⟨user, u, path.trans path', done'⟩
+
+/-- A slot of the frame lies in the stack of the function. -/
+private theorem inStack (sp o : Word) :
+    sp - BitVec.ofNat 64 65760 + (o + 65760#64) = sp + o := by
+  rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]
+
+/-- Changes of slots are changes of the stack of the function. -/
+theorem inFrame {sp : Word} {os : List (Word × Nat)} {heap : Memory}
+    (keep : Changes (StackBlock.spots sp os) m heap)
+    (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616) :
+    Changes [(sp - BitVec.ofNat 64 65760, 67616)] m heap := by
+  refine keep.parts fun q mem => ?_
+  obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
+  refine ⟨_, List.mem_singleton.mpr rfl, ?_⟩
+  have := Part.at_ (s := (sp - BitVec.ofNat 64 65760, 67616)) (o.1 + 65760#64) o.2 (fit o own)
+  rwa [inStack] at this
+
+/-- What is apart from the stack is apart from each slot. -/
+theorem slotApart {sp b : Word} {j : Nat}
+    (clear : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 b j) (o : Word) (n : Nat)
+    (fit : (o + 65760#64).toNat + n ≤ 67616) : DisjointRead (sp + o) n b j := by
+  have := clear.storeField (o + 65760#64).toNat n fit
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, inStack] at this
+
+/-- The same with the slot second. -/
+theorem apartSlot {sp b : Word} {j : Nat}
+    (clear : DisjointRead b j (sp - BitVec.ofNat 64 65760) 67616) (o : Word) (n : Nat)
+    (fit : (o + 65760#64).toNat + n ≤ 67616) : DisjointRead b j (sp + o) n := by
+  have := clear.field (o + 65760#64).toNat n fit
+  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq, inStack] at this
 
 end BtcLean.Impl.ISA.X86.Interpreter.Multi
