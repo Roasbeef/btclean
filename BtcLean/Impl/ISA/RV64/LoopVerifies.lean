@@ -27,10 +27,6 @@ variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link back prog 
   {program : List UInt8} {items : List Item} {rs : List (Word × Nat)}
   {i n k room cap cost e depth fee turn copy : Nat}
 
-/-- The engine holds a version-zero program. -/
-def Programs (vm prog : Word) (size : Nat) (m : Memory) : Prop :=
-  readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word size ∧ readLE m (vm + 384) 8 = 0
-
 /-- The places and the values of the call. -/
 def verifyAsk (j : Job) (w : Turn) (heap : Memory) (prog : Word) (program : List UInt8)
     (wit : Word) (items : List Item) (room cap : Nat) : Ask where

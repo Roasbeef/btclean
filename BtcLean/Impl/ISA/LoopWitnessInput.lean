@@ -53,6 +53,10 @@ structure WitnessInput (p : Permissions) (vm : Word) (i : Nat) (prog : Word)
 variable {p : Permissions} {vm prog wit : Word} {i room : Nat} {program : List UInt8}
   {items : List Item} {I J : Word → Prop} {m heap : Memory}
 
+/-- The engine holds a version-zero program. -/
+def Programs (vm prog : Word) (size : Nat) (m : Memory) : Prop :=
+  readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word size ∧ readLE m (vm + 384) 8 = 0
+
 /-- These facts depend only on the inputs. -/
 theorem WitnessInput.steady (h : WitnessInput p vm i prog program wit items room I m)
     (same : ∀ x, I x → J x ∧ heap x = m x) :
