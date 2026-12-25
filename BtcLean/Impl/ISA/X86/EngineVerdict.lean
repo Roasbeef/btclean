@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RedeemPush
 import BtcLean.Impl.ISA.X86.EngineCalled
 import BtcLean.Impl.ISA.X86.LoopRedeemRun
 import BtcLean.Impl.ISA.X86.LoopSpendCheck
@@ -116,8 +117,9 @@ theorem judged {ok : Bool} {t : State} (run : Runs ra (a.sp + word 64) (r 14) t)
 
 end EngineCaller
 
-/-- For every P2SH spend with a push-only input script and without the witness
-rule, NewEngine returns an engine, and Execute agrees with the full Script check. -/
+/-- For every P2SH spend with a push-only input script, NewEngine returns an engine,
+and Execute agrees with the full Script check. Under the witness rule the witness
+must be empty, and the last push must not be a witness program. -/
 theorem EngineCaller.redeems
     (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
       ⟨coins.map Coin.output, i, tx⟩)
@@ -129,14 +131,24 @@ theorem EngineCaller.redeems
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (push : isPushOnly sig = true) (lock : isPayToScriptHash pk = true)
-    (active : flags.p2sh = true) (legacy : flags.witness = false) :
+    (active : flags.p2sh = true)
+    (plain : flags.witness = true → tx.inputWitness i = [] ∧
+      witnessProgram? (FinalData.last sig).data = none ∧ RedeemStack p live respond m r f old fs) :
     ∃ vm pair main alt s, Built true p live respond old fs vm pair main alt r f m at_.script
         (word sig.length) at_.cap s ∧
       Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
   have marked : (flags.p2sh && isPayToScriptHash pk) = true := by rw [active, lock]; rfl
   have some' : pk ≠ [] := fun nil => by rw [nil] at lock; exact absurd lock (by decide)
-  obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns (.inr some') (fun _ => ⟨push, legacy⟩)
-    (fun on => absurd (legacy.symm.trans on) (by decide))
+  have legacy : flags.witness = false ∨ tx.inputWitness i = [] ∧ ∀ redeem rest,
+      eval flags .base (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) 0
+        sig [] = .ok (redeem :: rest) → witnessProgram? redeem = none := by
+    cases on : flags.witness with
+    | false => exact .inl rfl
+    | true => exact .inr ⟨(plain on).1, fun _ _ ok =>
+        (redeem_program h.short.1 push ok).trans (plain on).2.1⟩
+  obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns (.inr some')
+    (fun _ => ⟨push, fun on => (plain on).2⟩)
+    (fun on => ⟨scriptHash_plain lock, (plain on).1⟩)
   obtain ⟨arrival, room⟩ := h.later vm pair main alt s none ret
   rw [marked] at ret
   have top : s.regs 4 = old + 208 := by
@@ -152,7 +164,7 @@ theorem EngineCaller.redeems
   · refine (execute_scriptHash_spend (base := base) (F := F) (need := need) (c := c)
       (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
       (w := opening a r vm pair I spare) g.runtime grows rfl rfl ?_ g.more copy ordered selected
-      spent left right h.short.1 push lock active (.inl legacy) ⟨rfl, rfl⟩ h.area.2 rich
+      spent left right h.short.1 push lock active legacy ⟨rfl, rfl⟩ h.area.2 rich
       ((given_first at_.script at_.cap r).symm ▸ ready) ?_ ?_).mono fun t done => ?_
     · refine fun pl' script at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl le_rfl
       have := h.inputs.spend.body

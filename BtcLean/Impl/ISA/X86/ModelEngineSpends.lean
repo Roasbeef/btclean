@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.LoopModelImage
 import BtcLean.Impl.ISA.X86.LoopModelPrices
 import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopRedeemLibrary
-import BtcLean.Impl.ISA.X86.ModelEngine
+import BtcLean.Impl.ISA.X86.ModelRedeemStack
 
 /-!
   # btcd's NewEngine and Execute on concrete spends on x86-64
@@ -10,8 +10,9 @@ import BtcLean.Impl.ISA.X86.ModelEngine
   Checked claims: from one memory, one heap and one library, NewEngine returns an
   engine, and Execute on this engine returns a nil error if and only if
   `scriptCheck` accepts the input. This holds for all P2SH spends with a push-only
-  input script, and for all spends in which neither the P2SH rule nor the witness
-  rule takes part. No assumption about the machine is left.
+  input script, without a witness and without a nested witness program. It also
+  holds for all spends in which neither the P2SH rule nor the witness rule takes
+  part. No assumption about the machine is left.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Model
@@ -68,14 +69,16 @@ def Checks (hash : Bool) (body : TxBody) (i : Nat) (input : TxIn) (sig pk : List
 
 /-- From NewEngine's entry to Execute's return, btcd agrees with the full Script
 check on every P2SH spend that fits in the example. The input script has only
-pushes, and the witness rule is off. -/
+pushes. Under the witness rule the witness is empty, and the last push is no
+witness program. -/
 theorem engine_redeem_example (bounds : Spend.TxLimits tx.body)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
     (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
     (size : sig.length ≤ 10000) (push : isPushOnly sig = true)
     (lock : isPayToScriptHash pk = true) (active : flags.p2sh = true)
-    (legacy : flags.witness = false) :
+    (plain : flags.witness = true → tx.inputWitness i = [] ∧
+      witnessProgram? (FinalData.last sig).data = none) :
     Checks true tx.body i input sig pk flags f (scriptCheck flags coins i tx) := by
   obtain ⟨tail, eq, length⟩ := Loop.scriptHash_head lock
   have short : pk.length ≤ 10000 := by
@@ -85,12 +88,11 @@ theorem engine_redeem_example (bounds : Spend.TxLimits tx.body)
   have h := engine_caller (ctx := ⟨coins.map Coin.output, i, tx⟩) (f := f) (flags := flags)
     (depth := 2704) (n := 10000 * dues + (543 * dues + 50000)) l rfl
     (Spend.parses_of_isPushOnly push) (Spend.parses_of_scriptHash lock)
-    (fun _ => active) (fun on => absurd (legacy.symm.trans on) (by decide)) (by decide)
-    (by unfold dues; decide)
+    (fun _ => active) (fun on => (plain on).1) (by decide) (by unfold dues; decide)
   obtain ⟨vm, pair, main, alt, s, ret, run⟩ := h.redeems (c := 30000) (supplies l)
     (Services.redeem_services usable 0).guarded (first_image l)
     (fun n few => (charge_le _).trans (by omega)) reserve_fits ordered selected spent left right
-    push lock active legacy
+    push lock active fun on => ⟨(plain on).1, (plain on).2, redeem_stack l⟩
   obtain ⟨⟨rfl, rfl, rfl, rfl⟩, -⟩ := built_place (start_used l) ret
   exact ⟨s, ret, run⟩
 
