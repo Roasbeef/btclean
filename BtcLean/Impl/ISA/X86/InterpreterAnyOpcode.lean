@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.InterpreterClosedWord
 import BtcLean.Impl.ISA.X86.InterpreterJump
 import BtcLean.Impl.ISA.X86.InterpreterSize
 import BtcLean.Impl.ISA.X86.InterpreterTokenRead
@@ -53,36 +54,7 @@ theorem Between.token (fixed : EvalFixed p H lib S base start fs E)
 
 /-- The slot for the first false conditional says if the branch runs. -/
 private theorem during_test (small : s.conditions.length ≤ 10000) :
-    noneClosed (E.during s L).closed = s.conditions.all id := by
-  cases run : s.conditions.all id with
-  | true => rw [EvalCall.during_closed run]; decide
-  | false =>
-    have some : (ConditionStack.ofList s.conditions).allTrue = false :=
-      (ConditionStack.allTrue_ofList _).trans run
-    rw [ConditionStack.allTrue] at some
-    obtain ⟨i, at_⟩ : ∃ i, (ConditionStack.ofList s.conditions).firstFalse = Option.some i := by
-      cases first : (ConditionStack.ofList s.conditions).firstFalse with
-      | none => rw [first] at some; cases some
-      | some i => exact ⟨i, rfl⟩
-    have lt : i < s.conditions.length := by
-      have found : s.conditions.reverse.findIdx? (· == false) = Option.some i := at_
-      have := (List.findIdx?_eq_some_iff_getElem.mp found).1
-      simpa using this
-    have value : (E.during s L).closed = word i := by
-      change ((ConditionStack.ofList s.conditions).firstFalse.map word).getD _ = _
-      rw [at_]
-      rfl
-    rw [value]
-    change (BitVec.zeroExtend 64 (BitVec.truncate 32 (word i)) == _) = false
-    rw [Counts.low (by omega)]
-    have : (word i).toNat = i := Counts.value (by omega)
-    apply beq_false_of_ne
-    intro same
-    have := congrArg BitVec.toNat same
-    rw [Counts.value (by omega)] at this
-    have right : (BitVec.zeroExtend 64 (BitVec.truncate 32 18446744073709551615#64)).toNat =
-        4294967295 := by decide
-    omega
+    noneClosed (E.during s L).closed = s.conditions.all id := noneClosed_closedWord small
 
 /-- After the reader the step has the result of the reference. -/
 theorem anyOpcode (around : EvalAround p H lib S base start fs E table tx cache ctx c encode pair)

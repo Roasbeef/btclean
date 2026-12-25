@@ -19338,6 +19338,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyScriptHash
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.slotSpendLibrary_covers
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.evalScript
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.arithmeticRuns
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.leafRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.branchRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.tweakRun

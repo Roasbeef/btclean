@@ -133,7 +133,7 @@ theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRun
     rw [result] at done
     intro v n' old' room' last' out' cap' rows' site r13 r15 r14 status stage
     exact done v _ (L.main old' room' last' out' cap' rows')
-      ⟨site.1, site.2, site.3, site.4, site.5, site.6⟩ r13 r15 r14 status
+      (.inl ⟨⟨site.1, site.2, site.3, site.4, site.5, site.6⟩, r13⟩) r15 r14 status
       (between.resume (z := E.cursor) fixed rfl stage)
 
 end BtcLean.Impl.ISA.X86.Interpreter

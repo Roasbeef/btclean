@@ -377,8 +377,7 @@ private theorem rowsFreed (fixed : EvalFixed p H lib S base start fs E) (small :
 theorem evalExit {s : ExecState} {L : Layout} {z : Word} {result : Except ScriptError ExecState}
     (fixed : EvalFixed p H lib S base start fs E)
     (h : Between H S base start (E.at_ z) mine k u.mem s L)
-    (site : EvalSite fs E (evalEntry + 1344) u)
-    (r13 : u.regs 13 = L.altOut + word (24 * L.altRows.length)) (r15 : u.regs 15 = L.altOut)
+    (exit : AtExit fs E L u) (r15 : u.regs 15 = L.altOut)
     (value : (u.regs 14).truncate 8 = (verdictWord result).truncate 8)
     (status : readLE u.mem E.err 4 = statusOf result) (same : ∀ s', result = .ok s' → s = s')
     (next : ∀ v out cap rows, EvalDone p H S base start fs E mine k (result.map (·.stack)) out cap
@@ -458,6 +457,11 @@ theorem evalExit {s : ExecState} {L : Layout} {z : Word} {result : Except Script
   have linked := fixed'.linked.work fixed'.ses start_.work
   have rowsFreed := rowsFreed (verdict := u.regs 14) (status := readLE u.mem E.err 4) fixed' small
     outer rfl
+  rcases exit with ⟨site, r13⟩ | ⟨site, none⟩
+  swap
+  · rw [none] at start_
+    exact outer u (by simpa [rowBlocks] using start_)
+      ⟨site.1, site.2, site.3, site.4, site.5, site.6⟩ r15 rfl rfl
   obtain ⟨pc, r, f, m, fsV⟩ := u
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
@@ -491,7 +495,6 @@ theorem ended {result : Except ScriptError ExecState}
     (fixed : EvalFixed p H lib S base start fs E)
     (next : ∀ v out cap rows, EvalDone p H S base start fs E mine k (result.map (·.stack)) out cap
       rows v → Served p lib post v) : Ended p H lib post S base start fs E mine k result :=
-  fun _ _ _ _ site r13 r15 value status same h =>
-    evalExit fixed h site r13 r15 value status same next
+  fun _ _ _ _ exit r15 value status same h => evalExit fixed h exit r15 value status same next
 
 end BtcLean.Impl.ISA.X86.Interpreter

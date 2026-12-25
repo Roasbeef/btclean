@@ -283,6 +283,12 @@ const isPayToScriptHash = "_ZNK7CScript17IsPayToScriptHashEv"
 const coreIsPushOnly = "_ZNK7CScript10IsPushOnlyEv"
 const coreIsPushOnlyFrom = "_ZNK7CScript10IsPushOnlyEN9prevectorILj28EhjiE14const_iteratorE"
 
+// The multisig handlers read two counts and push their answer by copying it.
+// The x86-64 compiler keeps the bounds check of the stack out of line.
+const readNumber = "_ZN10CScriptNumC1ERKSt6vectorIhSaIhEEbm"
+const stackPush = "_ZNSt6vectorIS_IhSaIhEESaIS1_EE9push_backERKS1_"
+const stackRange = "_ZNKSt6vectorIS_IhSaIhEESaIS1_EE14_M_range_checkEm.isra.0"
+
 // VerifyWitnessProgram and its callee are static functions beside
 // EvalScript. The resize leaves one row on the stack for the final test.
 const coreVerifyWitnessProgram = "_ZL20VerifyWitnessProgramRK14CScriptWitnessiRKSt6vectorIhSaIhEEjRK20BaseSignatureCheckerP13ScriptError_tb"
@@ -725,7 +731,7 @@ func emitRecords(dst *bytes.Buffer, name string, body []byte) {
 
 // symbolImage records the live pointer and barrier addresses separately
 // from the tables and functions whose contents come from the file.
-func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer, s elf.Symbol, body []byte) {
+func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreOpcode, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer, s elf.Symbol, body []byte) {
 	var suffix string
 	symbol, trampoline := strings.CutSuffix(s.Name, "-tramp1")
 	switch symbol {
@@ -1036,6 +1042,12 @@ func (t target) symbolImage(dst, spend, interpreter, pushOnly, witness, stack, s
 		dst, suffix = coreScript, "IsPushOnly"
 	case coreIsPushOnlyFrom:
 		dst, suffix = coreScript, "IsPushOnlyFrom"
+	case readNumber:
+		dst, suffix = coreOpcode, "ReadNumber"
+	case stackPush:
+		dst, suffix = coreOpcode, "StackPush"
+	case stackRange:
+		dst, suffix = coreOpcode, "StackRange"
 	case coreVerifyWitnessProgram:
 		dst, suffix = coreWitness, "VerifyWitnessProgram"
 	case coreExecuteWitnessScript:
@@ -1263,7 +1275,7 @@ func (t target) libraryStub(f *elf.File, dst *bytes.Buffer, name, suffix string)
 	}
 }
 
-func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer) {
+func (t target) bind(root string, inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreOpcode, coreWitness, segwit, taproot, saved, multisig *bytes.Buffer) {
 	path := filepath.Join(root, t.path)
 	f, raw := t.read(path, t.digest)
 	t.loads(f, raw, segments)
@@ -1348,6 +1360,10 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 		table = append(table, compare)
 		names = append(names, scriptNum, stackMove, stackCopy)
 		names = append(names, isWitnessProgram, isPayToScriptHash, coreIsPushOnly, coreIsPushOnlyFrom)
+		names = append(names, readNumber, stackPush)
+		if t.machine == elf.EM_X86_64 {
+			names = append(names, stackRange)
+		}
 		names = append(names, coreVerifyWitnessProgram, coreExecuteWitnessScript, coreStackResize)
 		insert := t.scriptInsert(table)
 		names = append(names, insert.Name)
@@ -1444,7 +1460,7 @@ func (t target) bind(root string, inventory, images, segments, tokenizer, spend,
 			fmt.Fprintf(images, "\n/-- The %s finality instruction bytes in increasing address order. -/\n", t.name)
 			emitBytes(images, t.name, body)
 		} else {
-			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig, s, body)
+			t.symbolImage(tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, coreHash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreOpcode, coreWitness, segwit, taproot, saved, multisig, s, body)
 		}
 	}
 	fmt.Printf("%s %s, %d symbols\n", t.name, t.digest, len(names))
@@ -1457,7 +1473,7 @@ func main() {
 	if flag.NArg() != 1 {
 		log.Fatal("usage: go -C Verification/ISA run . [-write] ABSOLUTE_ARTIFACT_DIRECTORY")
 	}
-	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreWitness, segwit, taproot, saved, multisig bytes.Buffer
+	var inventory, images, segments, tokenizer, spend, interpreter, pushOnly, witness, stack, signature, legacy, check, serializer, binaryWriter, move, hash, coreStack, coreSignature, coreCompact, coreWriter, coreScript, coreOpcode, coreWitness, segwit, taproot, saved, multisig bytes.Buffer
 	segments.WriteString("target\taddress\tfile_offset\tflags\tfile_bytes\tzero_bytes\tfile_sha256\n")
 	inventory.WriteString("target\taddress\tbytes\tsha256\tsymbol\n")
 	images.WriteString(`/-!
@@ -1657,6 +1673,16 @@ namespace BtcLean.Impl.ISA.EvalImages
 
 namespace BtcLean.Impl.ISA.EvalImages
 `)
+	coreOpcode.WriteString(`/-!
+  # Helpers of Core's opcode handlers
+
+  The first helper reads a Script number from a stack element. The second
+  one copies a byte vector to the top of the stack. On x86-64 the check of
+  a stack index is a function of its own.
+-/
+
+namespace BtcLean.Impl.ISA.EvalImages
+`)
 	coreWitness.WriteString(`/-!
   # Core's execution of witness programs
 
@@ -1726,7 +1752,7 @@ namespace BtcLean.Impl.ISA.EvalImages
 set_option maxRecDepth 65536
 `)
 	for _, t := range targets {
-		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &coreScript, &coreWitness, &segwit, &taproot, &saved, &multisig)
+		t.bind(flag.Arg(0), &inventory, &images, &segments, &tokenizer, &spend, &interpreter, &pushOnly, &witness, &stack, &signature, &legacy, &check, &serializer, &binaryWriter, &move, &hash, &coreStack, &coreSignature, &coreCompact, &coreWriter, &coreScript, &coreOpcode, &coreWitness, &segwit, &taproot, &saved, &multisig)
 	}
 	images.WriteString("\nend BtcLean.Impl.ISA.FinalityImages\n")
 	tokenizer.WriteString("\nend BtcLean.Impl.ISA.TokenizerImages\n")
@@ -1749,6 +1775,7 @@ set_option maxRecDepth 65536
 	coreCompact.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreWriter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreScript.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
+	coreOpcode.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreWitness.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	coreSignature.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
 	interpreter.WriteString("\nend BtcLean.Impl.ISA.EvalImages\n")
@@ -1756,6 +1783,7 @@ set_option maxRecDepth 65536
 		"../../BtcLean/Impl/ISA/CoreCompactImages.lean":      coreCompact.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreWriterImages.lean":       coreWriter.Bytes(),
 		"../../BtcLean/Impl/ISA/CorePushOnlyImages.lean":     coreScript.Bytes(),
+		"../../BtcLean/Impl/ISA/CoreOpcodeImages.lean":       coreOpcode.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreWitnessImages.lean":      coreWitness.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreSignatureImages.lean":    coreSignature.Bytes(),
 		"../../BtcLean/Impl/ISA/CoreStackImages.lean":        coreStack.Bytes(),

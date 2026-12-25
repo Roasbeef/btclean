@@ -2961,7 +2961,7 @@ at the pinned revision with
 compare the resulting archives with those checksums.
 
 [segments.tsv](segments.tsv) records every PT_LOAD file range, permission
-mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 559
+mask, digest and zero-filled tail. [symbols.tsv](symbols.tsv) binds 568
 code and data ranges, including the RV64 memcpy stub used for signature
 growth and the x86-64 cold sections of Core's two interpreters.
 To regenerate both files and the Lean byte arrays after checking
@@ -3267,6 +3267,15 @@ show that a push-only script parses completely and that the opcode
 test continues past the full operand. Replay the extraction with
 `go -C Verification/ISA run . "$cache"` and the lemmas with
 `lake build BtcLean.Impl.ISA.Spend.PushOnly`.
+
+[CoreOpcodeImages](../../BtcLean/Impl/ISA/CoreOpcodeImages.lean) binds
+the helpers that Core's multisig handler calls and the other opcodes on
+the proved paths do not. `ReadNumber` is the `CScriptNum` constructor,
+with 370 bytes at 0x5d5d3e on RV64 and 422 bytes at 0x6d5030 on x86-64.
+`StackPush` copies a byte vector to the top of the stack, with 662 bytes
+at 0x5e1818 and 781 bytes at 0x79ae60. The x86-64 compiler also keeps the
+index check `StackRange` out of line, with 92 bytes at 0x827660. Replay
+with `lake build BtcLean.Impl.ISA.CoreOpcodeImages`.
 
 The x86-64 btcd dispatcher reads 256 absolute pointers from the read-only
 range at `0xb155e0`. The binder names this range `OpcodeTargets` and
