@@ -1,7 +1,8 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.X86.CheckSigFollows
 import BtcLean.Impl.ISA.X86.LoopObligations
 import BtcLean.Impl.ISA.X86.LoopPrices
-import BtcLean.Impl.ISA.X86.LoopSpend
+import BtcLean.Impl.ISA.X86.LoopWitnessNeeds
 import BtcLean.Impl.ISA.X86.MultisigFollows
 import BtcLean.Impl.ISA.X86.SigAddLegacy
 import BtcLean.Impl.ISA.X86.TimelockRun
@@ -29,30 +30,36 @@ variable {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {mark : Word}
 /-- The premises of the signature opcodes. -/
 theorem checks_need (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
-    (r : Runtime j.p lib j.H f)
-    (P : Prices j f) (base : j.ctx.sigVersion = .base)
+    (r : Runtime j.p lib j.H f) (user : Canonical j.p)
+    (P : Prices j f) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0) :
-    CheckNeeds j lib f.stack f.parse f.sha f.check f.ask ctx ctx.index where
-  base := base
+    CheckNeeds j lib f.stack f.parse f.sha f.check f.ask f.wire ctx ctx.index where
+  ecdsa := ecdsa
   checker := checker
   known I m h := (spend I m h).checks (image I m h) r
+  segwit kind I m h := (witness kind).segwit (spend I m h) r user h
   list := list
   deep := P.deep
   cached := P.cached
 
 /-- opcodeCheckSig follows its rule for OP_CHECKSIG and OP_CHECKSIGVERIFY. -/
 theorem checkSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.parse f.sha f.check f.ask
-    ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
+    f.wire ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
     Follows j lib btcdAMD64OpcodeCheckSigBase op (checkSig j.ctx false) :=
-  CheckSigLoop.checkSig_follows needs bare (by have := P.small 0 (by decide); omega) P.checkSig
+  CheckSigLoop.checkSig_follows needs bare
+    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare)
+    (by have := P.small 0 (by decide); omega) P.checkSig P.witness
 
 /-- opcodeCheckMultiSig follows its rule for OP_CHECKMULTISIG and
 OP_CHECKMULTISIGVERIFY. -/
 theorem checkMultiSig_plug {op : UInt8} (needs : CheckNeeds j lib f.stack f.parse f.sha f.check
-    f.ask ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
+    f.ask f.wire ctx ctx.index) (P : Prices j f) (bare : ¬Bare op) :
     Follows j lib btcdAMD64OpCheckMultiSigBase op (checkMultiSig j.ctx false) :=
-  Multisig.checkMultiSig_follows needs bare P.operands P.checkMultiSig
+  Multisig.checkMultiSig_follows needs bare
+    (fun _ _ _ given name => not_keyHash (name ▸ given.running) bare) P.operands
+    P.checkMultiSig
 
 /-- The other opcodes that read the transaction, and OP_CHECKSIGADD. -/
 def checkSites : List (Nat × Word) :=
@@ -61,13 +68,14 @@ def checkSites : List (Nat × Word) :=
 /-- Every one of these opcodes does what the Script rule says. -/
 theorem checks_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
     (spend : ∀ I m, j.extra I m → SpendGiven j.p ctx j.pl.vm I m mark)
-    (r : Runtime j.p lib j.H f)
-    (P : Prices j f) (base : j.ctx.sigVersion = .base)
+    (r : Runtime j.p lib j.H f) (user : Canonical j.p)
+    (P : Prices j f) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (witness : j.ctx.sigVersion = .witnessV0 → WitnessNeeds j lib f ctx)
     (checker : j.ctx.checker = ctx.signatureChecker none none)
     (list : j.pl.count < 2 ^ 63 ∧ (j.pl.table + word (24 * j.pl.index)).toNat % 8 = 0)
     (op : UInt8) (fn : Word) (site : (op.toNat, fn) ∈ checkSites) :
     Handles j lib fn opcodeArgs op := by
-  have needs := checks_need image spend r P base checker list
+  have needs := checks_need image spend r user P ecdsa witness checker list
   have small := P.small 0 (by decide)
   have deep := P.deep
   have times : j.ctx.checker.checkLockTime = ctx.checkLockTime ∧
@@ -85,7 +93,7 @@ theorem checks_plug (image : ∀ I m, j.extra I m → LoopImage j.p I m)
   · exact Multisig.checkMultiSig_runs (checkMultiSig_plug needs P (by unfold Bare; decide))
   · exact Timelock.checkLockTimeVerify_runs (time (by simp [loopTexts])) (by omega) (by omega)
   · exact Timelock.checkSequenceVerify_runs (time (by simp [loopTexts])) (by omega) (by omega)
-  · exact sigAdd_refuses (by rw [base]; decide)
+  · exact sigAdd_refuses (by simpa using ecdsa)
       (fun I m h => (image I m h).text (by simp [loopTexts, SigAdd.here]))
       (fun I m h => (image I m h).table) (fun I m h => (image I m h).error r) (by omega)
       fun n le => by have := P.small n le; omega

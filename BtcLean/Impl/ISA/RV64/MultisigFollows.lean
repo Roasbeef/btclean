@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.MultisigFull
 import BtcLean.Impl.ISA.RV64.CheckNeeds
 import BtcLean.Impl.ISA.RV64.CheckVerify
@@ -8,9 +9,10 @@ import BtcLean.Impl.ISA.Spend.MultisigAnswer
 /-!
   # btcd's RV64 opcodeCheckMultiSig in the script loop
 
-  The loop calls the function with any stack and any state of a legacy script.
-  This joins the run with all operands and the refusals into one statement about
-  the Script rule. It covers bare multisig scripts and P2SH.
+  The loop calls the function with any stack and any state of a legacy script
+  or of a version-zero witness script. This joins the run with all operands and
+  the refusals into one statement about the Script rule. It covers bare multisig
+  scripts, P2SH and P2WSH.
 
   Checked claims:
   * The function does what the Script rule for OP_CHECKMULTISIG says, for every
@@ -22,7 +24,7 @@ namespace BtcLean.Impl.ISA.RV64.Multisig
 
 open BtcLean.Impl.Btcd.RiscV
 open BtcLean.Impl.ISA.Loop
-open BtcLean.Impl.ISA.Multisig (Call Item Operand Reads Seen Shape Signs Stock operandCost)
+open BtcLean.Impl.ISA.Multisig (Call Item Operand Seen Shape Signs Stock operandCost)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.RV64.Loop
 open BtcLean.Impl.ISA.Spend (multisigAnswer)
@@ -118,7 +120,8 @@ theorem Pushed.after (given : Given j v m)
 
 /-- The operands of a full stack and the facts of the loop are the inputs of the
 opcode. -/
-theorem visit_env (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
+theorem visit_env (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (bare : ¬Bare v.op)
     (known : CheckGiven j.p S V E ctx j.pl.vm index v.I m)
     (stock : Stock j.p j.H (frameArea v) v.I (kept j v m) (entryCall j v m link) m
       (total :: (ks ++ need :: (sg ++ dummy :: rest)))) :
@@ -127,9 +130,7 @@ theorem visit_env (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare 
   have engine := given.holds.engine
   have wide := input_kept given
   have each : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s => ⟨s.1, wide x s.2⟩
-  have mode := given.mode
-  rw [base] at mode
-  have base1 := visit_base (link := link) given base known
+  have base1 := visit_base (link := link) given ecdsa known
   have small : rest.length < 1003 := by
     have := stock.few
     simp only [List.length_cons, List.length_append] at this
@@ -153,7 +154,7 @@ theorem visit_env (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare 
     data := base1.data
     text := base1.text
     flags := engine.flags
-    legacy := mode.2.resolve_right bare
+    mode := visit_mode (link := link) given ecdsa bare
     cache := known.cache
     index := known.index.1
     scripts := engine.scripts
@@ -184,15 +185,20 @@ theorem visit_env (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare 
       exact (operand i x at_).item
     target := rows.write.field (24 * rest.length) 24 (by dsimp only; omega) }
 
-/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG. The
-fee of the loop covers a call with any operands. -/
+/-- btcd's opcodeCheckMultiSig follows the Script rule for OP_CHECKMULTISIG.
+The fee of the loop covers a call with any operands. A script code that
+contains the running opcode is no P2WPKH program, so `Loop.not_keyHash` gives
+the premise `other`. -/
 theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (bare : ¬Bare op)
+    (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
+      ¬WitnessScriptCode.KeyHash
+        (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
     (short : ∀ n m, m ≤ n → n ≤ 20 → operandCost j.H n m ≤ j.fee)
     (price : ∀ I m (c : Call) k, j.extra I m → c.vm = j.pl.vm → c.keys.length ≤ 20 →
       c.sigs.length ≤ c.keys.length → (∀ x ∈ c.sigs, x.bytes.length ≤ 520) →
-      multisigCost j.H S V c (j.ctx.script.drop k) m ≤ j.fee) :
+      multisigCost j.H S V fee c (j.ctx.script.drop k) m ≤ j.fee) :
     Follows j lib btcdRV64OpCheckMultiSigBase op (checkMultiSig j.ctx false) := by
-  obtain ⟨base, checker, known, list, deep, hash, calls, covers⟩ := needs
+  obtain ⟨ecdsa, checker, known, list, deep, hash, calls, covers, segwit, -⟩ := needs
   rintro v ⟨_, r, m⟩ name ⟨rfl, even, stack, thread, ⟨-, -, -, -, self⟩, given⟩
   dsimp only at even stack thread self given ⊢
   obtain ⟨items, eq, loaded, few⟩ := given.items
@@ -202,7 +208,7 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
   have sp1 : r 2 = v.a.sp - word 600 + 600 := stack.trans top.symm
   have stock := visit_stock (link := r 1) given area loaded few
   have entry := visit_entry (link := r 1) given area loaded
-  have base1 := visit_base (link := r 1) given base known1
+  have base1 := visit_base (link := r 1) given ecdsa known1
   have limits := visit_limits (S := S) (V := V) (e := e) given even (by omega) hash list
   have pops := visit_pops (link := r 1) given known1 calls.boxes
   have enough := given.enough
@@ -237,7 +243,7 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
   rename_i total need dummy ks sg rest
   have size := stock.few
   simp only [List.length_cons, List.length_append] at size
-  have env := visit_env (link := r 1) given base (name ▸ bare) known1 stock
+  have env := visit_env (link := r 1) given ecdsa (name ▸ bare) known1 stock
   have frame : Frame j.H S V e (frameArea v) (fullCall j v m (r 1) total need dummy ks sg rest)
       (cursor j v) j.ctx.script := { limits with
     counts := ⟨by rw [List.length_reverse]; exact small, by
@@ -257,10 +263,18 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
       [(600, readLE m v.a.sp 8)] m := by
     rw [Call.full_length]
     exact ⟨entry.frame, entry.words, entry.items, entry.count, entry.grown, entry.engine⟩
+  have witness : (fullCall j v m (r 1) total need dummy ks sg rest).witness = true →
+      (∃ d, 576 + d ≤ v.a.depth - 600 ∧
+        SegwitGiven j.p lib j.H d fee (kept j v m) ctx j.pl.vm m) ∧
+      ¬WitnessScriptCode.KeyHash (j.ctx.script.drop (cursor j v).sep) := fun kind => by
+    have version : j.ctx.sigVersion = .witnessV0 := by simpa using kind
+    have := given.area.1
+    exact ⟨⟨e, by omega, segwit version _ _ (j.steady _ (kept j v m) _ m given.extra fun x mem =>
+      ⟨input_kept given x mem, rfl⟩)⟩, other version v _ given name⟩
   have run := checkMultiSig_run (s := ⟨btcdRV64OpCheckMultiSigBase, r, m⟩) (ctx := ctx) entry1 env
     frame rfl rfl sp1 thread self (by rw [List.length_reverse]; exact one.decode)
     (by rw [List.length_reverse]; exact two.decode)
-    ⟨known1.body, known1.index.2⟩ given.parses (cost.trans enough) calls covers
+    ⟨known1.body, known1.index.2⟩ witness given.parses (cost.trans enough) calls covers
   have code : scriptCode j.ctx v.st =
       j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)) := by
     unfold scriptCode
@@ -268,13 +282,14 @@ theorem checkMultiSig_follows (needs : CheckNeeds j lib S V E ctx index e fee) (
   have rule := Spend.checkMultiSig_answer j.ctx v.st (ctx := ctx) (total := total.bytes)
     (required := need.bytes) (dummy := dummy.bytes) (rest := rest.map Item.bytes)
     (sigs := sg.reverse.map Item.bytes) (keys := ks.reverse.map Item.bytes) checker
-    (by rw [base]; decide)
-    (by rw [eq]; simp) (by simpa [Reads] using one) (by simpa [Reads] using two)
+    ecdsa (by rw [eq]; simp) (by simpa [ISA.Multisig.Reads] using one)
+    (by simpa [ISA.Multisig.Reads] using two)
     (by simpa using less) (by simpa using small) (by simpa using count)
-  rw [base, code] at rule
+  rw [code] at rule
   rw [rule]
+  rw [Call.full_version, entry_version ecdsa] at run
   refine run.mono fun t done => ?_
-  generalize multisigAnswer j.ctx.flags ctx .base
+  generalize multisigAnswer j.ctx.flags ctx j.ctx.sigVersion
     (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) dummy.bytes
     (sg.reverse.map Item.bytes) (ks.reverse.map Item.bytes) = answer at done ⊢
   cases answer with

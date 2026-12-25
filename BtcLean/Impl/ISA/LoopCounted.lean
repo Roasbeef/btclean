@@ -150,6 +150,7 @@ theorem Fetched.given (h : Fetched j v m) (few : countWith j.ctx v.op v.st.opCou
     position := ⟨(calm.field tok (add := 32) (by decide)).trans h.position.1, h.position.2⟩
     nested := h.nested
     parses := h.parses
+    running := h.running
     mode := h.mode.kept (calm.field wit (add := 0) (by decide))
       (calm.field wit (add := 8) (by decide))
     enabled := on

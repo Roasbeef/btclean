@@ -111,7 +111,8 @@ private theorem transaction (l : Fits body i input sig pk) (laid : Laid c cur) :
 /-- The engine of the example meets the assumptions of the opcode. -/
 theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.text = 0x9000)
     (cap : pk.length ≤ cur.cap ∧ cur.cap < 2 ^ 63) (cut : cur.sep ≤ pk.length)
-    (own : c.thread = thread) (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
+    (own : c.thread = thread) (kind : c.witness = false)
+    (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length)
     (ops : c.ops + c.keys.length ≤ 201) :
     Env permissions given c cur i flags pk (called body i input sig pk c cur flags) := by
   have word_at {k : Nat} (few : k < 61) := engine_at (body := body) (i := i) (input := input)
@@ -151,7 +152,11 @@ theorem desk_env (l : Fits body i input sig pk) (laid : Laid c cur) (text : cur.
     lax := (engine_low laid (k := 39) (n := 1) (by decide) (by decide)).trans (by
       change 0 &&& _ = _
       exact BitVec.zero_and)
-    legacy := ⟨word_at (k := 49) (by decide), word_at (k := 53) (by decide)⟩
+    mode := by
+      unfold ISA.Multisig.Mode
+      rw [kind]
+      exact word_at (k := 49) (by decide)
+    tap := word_at (k := 53) (by decide)
     cache := word_at (k := 11) (by decide)
     index := word_at (k := 9) (by decide)
     header := ⟨word_at (k := 36) (by decide), word_at (k := 38) (by decide)⟩
@@ -273,12 +278,14 @@ private theorem final_length (script : List UInt8) (sigs : List (List UInt8)) :
   | nil => exact le_rfl
   | cons sig rest ih => exact (ih _).trans (BaseVerify.deleted_length script sig)
 
-/-- One call of the opcode takes less than 1 GiB. -/
-theorem multisig_small (same : Spend.TxRead.body m (c.vm + 8) = body)
-    (limits : Spend.TxLimits body) (small : script.length ≤ 10000)
+/-- One call of the opcode takes less than 1 GiB, under the legacy rules and under
+the witness rules. -/
+theorem multisig_small {wire : Nat} (same : Spend.TxRead.body m (c.vm + 8) = body)
+    (limits : Spend.TxLimits body) (cheap : wire ≤ 1024) (small : script.length ≤ 10000)
     (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 c script m ≤ 2 ^ 30 := by
+    Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 wire c script m ≤
+      2 ^ 30 := by
   have ins := congrArg (fun b : TxBody => b.inputs.val.length) same
   have outs := congrArg (fun b : TxBody => b.outputs.val.length) same
   simp only [Spend.TxRead.body_inputs, Spend.TxRead.body_outputs] at ins outs
@@ -289,12 +296,25 @@ theorem multisig_small (same : Spend.TxRead.body m (c.vm + 8) = body)
     exact short x (List.mem_reverse.mp at_)
   rw [List.length_map, List.length_reverse] at removal
   have final : (Multisig.finalCode c script).length ≤ script.length := by
-    rw [Multisig.finalCode, Script.multisigScriptCode, ite_eq_left rfl]
-    exact final_length _ _
-  have pass : Multisig.passCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 c
+    rw [Multisig.finalCode, Script.multisigScriptCode]
+    split
+    · exact final_length _ _
+    · exact le_rfl
+  have pass : Multisig.passCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 wire c
       (Multisig.finalCode c script).length m ≤ 2 ^ 25 := by
-    simp only [Multisig.passCost, Legacy.charge, Clone.charge, DoubleHash.cost, ins, outs]
     have c1 := charge_le 24
+    cases kind : c.witness
+    swap
+    · simp only [Multisig.passCost, Multisig.digestCost, kind, ite_true, SegwitHash.cost,
+        SegwitHash.hashing, Segwit.total]
+      have c7 := charge_le 32
+      have c8 := charge_le 120
+      have c9 := charge_le 8
+      have c10 := charge_le 4
+      have c11 := charge_le 1
+      omega
+    simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
+      Legacy.charge, Clone.charge, DoubleHash.cost, ins, outs]
     have c2 := charge_le (Multisig.finalCode c script).length
     have c3 := charge_le (8 * body.inputs.val.length)
     have c4 := charge_le (8 * body.outputs.val.length)
@@ -362,7 +382,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       Multisig.Returned permissions arena.heap c
         (Spend.multisigAnswer flags ctx .base (script.drop sep) dummy sigs keys) s t ∧
       GoEffect permissions writerAssert arena.heap desk (Multisig.written c ++ [(desk + 8, 40)])
-        (Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 c (script.drop sep)
+        (Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 0 c (script.drop sep)
           s.mem) s.mem t.mem) s := by
   intro c s
   have l : Fits ctx.tx.body ctx.index input input.scriptSig.code.val script :=
@@ -373,14 +393,16 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   have publics : c.keys.map Item.bytes = keys := Multisig.Scene.call_keys
   have many : c.sigs.length = sigs.length := by rw [← signatures, List.length_map]
   have few : c.keys.length = keys.length := by rw [← publics, List.length_map]
-  have env := desk_env (flags := flags) l laid rfl wide cut rfl (by rw [few, many]; exact counts)
+  have env := desk_env (flags := flags) l laid rfl wide cut rfl rfl
+    (by rw [few, many]; exact counts)
     (by rw [few]; exact budget)
   have tx := transaction (flags := flags) l laid
   have used : arena.used s.mem = taken := called_used
-  have cost : Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 c
+  have cost : Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 0 c
       (script.drop sep) s.mem ≤ 2 ^ 30 :=
-    multisig_small tx.2.2 bounds ((List.length_drop ▸ Nat.sub_le _ _).trans locking) (fun x mem =>
-      short _ (.tail _ (List.mem_append_left _ (signatures ▸ List.mem_map_of_mem mem))))
+    multisig_small tx.2.2 bounds (Nat.zero_le _) ((List.length_drop ▸ Nat.sub_le _ _).trans locking)
+      (fun x mem => short _ (.tail _ (List.mem_append_left _
+        (signatures ▸ List.mem_map_of_mem mem))))
       (by rw [few, many]; exact counts)
   have image := desk_image (c := c) (cur := Multisig.Scene.cursor 0x9000 cap sep) (flags := flags) l
   have back_at : readLE s.mem desk 8 = back := called_back
@@ -408,7 +430,8 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
       have ins := congrArg (fun b : TxBody => b.inputs.val.length) tx.2.2
       simp only [Spend.TxRead.body_inputs] at ins
       exact this.trans_eq ins.symm⟩)
-    (parses := parses) (cached := called_cached) (room := cost.trans (by
+    (segwit := fun no => nomatch no) (parses := parses) (cached := called_cached)
+    (room := cost.trans (by
       change _ ≤ 8 * (2 ^ 42 - arena.used s.mem)
       rw [used]
       decide))

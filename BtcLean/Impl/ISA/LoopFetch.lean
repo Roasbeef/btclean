@@ -242,6 +242,9 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
         omega
     nested := h.nested
     parses := h.parses
+    running := by
+      obtain ⟨before, eq⟩ := h.reaches
+      exact ⟨t, eq ▸ List.mem_append_right _ first_, rfl⟩
     mode := (h.mode t first_).kept (by
         have := at_ 0 8 (by decide)
         rwa [show j.pl.vm + 384 + word 0 = j.pl.vm + 384 from place 384 0] at this) (by

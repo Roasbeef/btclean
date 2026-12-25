@@ -408,6 +408,7 @@ theorem dawned {extra : (Word → Prop) → Memory → Prop}
     nested := le_rfl
     parsed := parses
     parses := parses
+    reaches := ⟨[], rfl⟩
     mode := fun _ _ => ⟨rfl, .inl (board_word (k := 49) (by decide))⟩
     extra := facts
     enough := rich }

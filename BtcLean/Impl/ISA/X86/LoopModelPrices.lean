@@ -25,7 +25,7 @@ noncomputable def heap : GoHeap := arena.heap.guarded writerAssert permissions
 
 /-- What the library of the example takes at most: 32 bytes for a digest. The
 calls use no stack. -/
-def fees : Fees := ⟨0, 32, 0, 32, 0, 0⟩
+def fees : Fees := ⟨0, 32, 0, 32, 0, 0, 32⟩
 
 private theorem charge_le (n : Nat) : heap.charge n ≤ n + 7 := by
   change 8 * ((n + 7) / 8) ≤ _
@@ -41,8 +41,8 @@ private theorem removal_same {sigs : List (List UInt8)} : ∀ {script : List UIn
     rfl
 
 private theorem multisig_same {c : Call} {script : List UInt8} {m : Memory} :
-    Multisig.multisigCost heap 0 (DoubleHash.cost heap 32) 0 c script m =
-      Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 c script m := by
+    Multisig.multisigCost heap 0 (DoubleHash.cost heap 32) 0 32 c script m =
+      Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 32 c script m := by
   rw [Multisig.multisigCost, Multisig.multisigCost, removal_same]
   rfl
 
@@ -70,11 +70,23 @@ theorem prices {j : Job} {tx : TxBody} (heapAt : j.H = heap) (perms : j.p = perm
     have := charge_le 20
     change _ + 32 ≤ _
     omega
-  checkSig v m key sig extra short := by
+  checkSig _ v m key sig extra short := by
     rw [heapAt]
     have cost := cost_small (cur := ISA.Loop.cursor j v)
       (q := CheckSigLoop.entryArgs j key sig) (body _ _ extra) limits small short
     exact le_trans cost ((by norm_num : 2 ^ 25 ≤ 2 ^ 30).trans rich)
+  witness _ := by
+    rw [heapAt]
+    change OpCheckSig.segwitCost heap 0 32 0 0 ≤ _
+    simp only [OpCheckSig.segwitCost, OpCheckSig.witnessCost, SegwitVerify.charge,
+      SegwitHash.cost, SegwitHash.hashing, Segwit.total, SigParse.parseCost]
+    have := charge_le 24
+    have := charge_le 1
+    have := charge_le 32
+    have := charge_le 120
+    have := charge_le 8
+    have := charge_le 4
+    omega
   operands n m le few := by
     rw [heapAt]
     have := charge_le (24 * n)
@@ -85,7 +97,7 @@ theorem prices {j : Job} {tx : TxBody} (heapAt : j.H = heap) (perms : j.p = perm
     omega
   checkMultiSig I m c k extra vm keys sigs short := by
     rw [heapAt]
-    refine (multisig_same.le.trans (multisig_small (vm ▸ body _ _ extra) limits ?_ short
+    refine (multisig_same.le.trans (multisig_small (vm ▸ body _ _ extra) limits (by decide) ?_ short
       ⟨keys, sigs⟩)).trans rich
     exact (List.length_drop ▸ Nat.sub_le _ _).trans small
   cached m room := by

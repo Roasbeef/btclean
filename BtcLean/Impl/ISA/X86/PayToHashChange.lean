@@ -55,7 +55,7 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
     (deep : 128 + d ≤ k.depth) (index : c.index = 0) (done : c.pos = c.bytes.length)
     (bound : c.bytes.length < 2 ^ 31) (few : xs.length ≤ 1000)
     (list : Span p.readable v.list 48 ∧ Span I v.list 48)
-    (header : SliceAt first (v.list + word (24 * 1)) data (word bytes.length) room)
+    (header : RV64.NewEngine.SliceAt first (v.list + word (24 * 1)) data (word bytes.length) room)
     (script : ParseInput p (Around I k.old) first k.old k.g data room bytes)
     (text : Span I data bytes.length)
     (some' : 0 < bytes.length ∧ bytes.length < 2 ^ 31)
@@ -78,7 +78,7 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
       (n := c.bytes.length)
     ⟨rfl, by rw [← done]; rfl⟩ (by omega)).fsBase steady).bind fun u1 ⟨⟨run1, b1, e1⟩, seg1⟩ => ?_
   change Served p lib _ u1
-  have head : SliceAt t.mem (v.list + word (24 * 1)) data (word bytes.length) room :=
+  have head : RV64.NewEngine.SliceAt t.mem (v.list + word (24 * 1)) data (word bytes.length) room :=
     (s.moved.words list.2).header (by decide) header
   refine ((save_run now calls b1 e1 deep run1 items index (by simp [View.at, index, scriptCount])
     (.input w.frame list.1 input) head (moved_clear (owned_input w.engine input)) ?_

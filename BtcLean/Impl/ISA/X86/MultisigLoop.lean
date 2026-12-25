@@ -26,7 +26,7 @@ open BtcLean.Impl.ISA.Tokenizer (word word_signed)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop} {sp g rec : Word}
-  {depth i j n index cost more fee hashFee checkFee : Nat} {c : Call} {cur : Cursor}
+  {depth i j n index cost more fee hashFee checkFee wireFee : Nat} {c : Call} {cur : Cursor}
   {flags : Script.Flags} {ctx : SpendContext} {script : List UInt8} {start first : Memory}
   {t : Taken} {key sig : Item} {s : State}
 
@@ -35,10 +35,12 @@ theorem Head.pass (at_ : Head p H I sp depth c flags start first t cost i j s)
     (env : Env p I c cur index flags script start)
     (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
     (turn : Turn c t.recs i j rec key sig) (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)
     (parses : Spend.Parses t.code) (cached : writerAssert.Cached p H first)
-    (room : cost + passCost H fee hashFee checkFee c t.code.length start ≤ H.room first) :
+    (room : cost + passCost H fee hashFee checkFee wireFee c t.code.length start ≤ H.room first) :
     Served p lib (Passed p H I sp depth c flags ctx start first t script
-      (cost + passCost H fee hashFee checkFee c t.code.length start) i j) s := by
+      (cost + passCost H fee hashFee checkFee wireFee c t.code.length start) i j) s := by
   unfold passCost at room ⊢
   refine .block (at_.load env needs.code needs.user turn) fun u loaded => ?_
   by_cases none : sig.bytes = []
@@ -49,10 +51,10 @@ theorem Head.pass (at_ : Head p H I sp depth c flags start first t cost i j s)
   have finish : ∀ v, Parsed p H I sp depth c flags ctx start first t script
       (cost + (H.charge 24 + fee)) i j key sig method v →
       Served p lib (Passed p H I sp depth c flags ctx start first t script
-        (cost + (H.charge 24 + fee + (fee + (Legacy.charge H hashFee t.code.length start
-          (c.vm + 8) + checkFee)))) i j) v := fun v parsed => by
+        (cost + (H.charge 24 + fee + (fee + (digestCost H hashFee wireFee c t.code.length
+          start + checkFee)))) i j) v := fun v parsed => by
     rcases parsed with ⟨fine, asking⟩ | passed
-    · exact (asking.judge env needs turn last fine signs parses cached (by omega)).mono
+    · exact (asking.judge env needs turn last fine signs segwit parses cached (by omega)).mono
         fun w moved => .inl (moved.weaken (by omega))
     exact .done (passed.weaken (by omega))
   by_cases zero : readLE v.mem (rec + 25) 1 = 0
@@ -144,11 +146,14 @@ theorem Head.walk (at_ : Head p H I sp depth c flags start first t cost i j s)
     (env : Env p I c cur index flags script start)
     (needs : Needs p lib H depth fee hashFee checkFee I start) (canonical : c.back.toNat < 2 ^ 47)
     (all : t.recs.length = c.sigs.length) (signs : Signs ctx c index start)
+    (segwit : c.witness = true → (∃ d, 8 + (600 + d) ≤ depth ∧
+      SegwitGiven p lib H d wireFee I ctx c.vm start) ∧ ¬WitnessScriptCode.KeyHash t.code)
     (parses : Spend.Parses t.code) (cached : writerAssert.Cached p H first)
     (left : c.keys.length - j = n)
-    (room : cost + n * passCost H fee hashFee checkFee c t.code.length start ≤ H.room first) :
+    (room : cost + n * passCost H fee hashFee checkFee wireFee c t.code.length start ≤
+      H.room first) :
     Served p lib (Walkout p H I sp depth c flags ctx start first t script
-      (cost + n * passCost H fee hashFee checkFee c t.code.length start) i j) s := by
+      (cost + n * passCost H fee hashFee checkFee wireFee c t.code.length start) i j) s := by
   induction n generalizing i j cost s with
   | zero =>
     have := at_.limit
@@ -163,16 +168,16 @@ theorem Head.walk (at_ : Head p H I sp depth c flags start first t cost i j s)
       ⟨List.getElem?_eq_getElem _, List.getElem?_eq_getElem _, List.getElem?_eq_getElem _,
         by omega⟩
     rw [Nat.succ_mul] at room ⊢
-    refine (at_.pass env needs canonical turn signs parses cached (by omega)).bind
+    refine (at_.pass env needs canonical turn signs segwit parses cached (by omega)).bind
       fun u passed => ?_
     rcases passed with ⟨next, head, same⟩ | ⟨failed, err⟩
     · have rest := ih head (by omega) (by omega)
       unfold Walkout at rest ⊢
       rw [same]
-      rwa [show cost + (n * passCost H fee hashFee checkFee c t.code.length start +
-        passCost H fee hashFee checkFee c t.code.length start) = cost +
-          passCost H fee hashFee checkFee c t.code.length start +
-          n * passCost H fee hashFee checkFee c t.code.length start by omega]
+      rwa [show cost + (n * passCost H fee hashFee checkFee wireFee c t.code.length start +
+        passCost H fee hashFee checkFee wireFee c t.code.length start) = cost +
+          passCost H fee hashFee checkFee wireFee c t.code.length start +
+          n * passCost H fee hashFee checkFee wireFee c t.code.length start by omega]
     exact .done (.inr ⟨failed.weaken (by omega), err⟩)
 
 end BtcLean.Impl.ISA.X86.Multisig

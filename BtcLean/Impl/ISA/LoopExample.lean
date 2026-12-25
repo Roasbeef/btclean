@@ -295,6 +295,7 @@ theorem given : Given job visit memory where
   parses := by
     unfold Spend.Parses
     decide +kernel
+  running := by decide +kernel
   mode := ⟨rfl, .inl (by decide +kernel)⟩
   enabled := by decide
   reached := by decide

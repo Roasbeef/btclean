@@ -203,7 +203,7 @@ private theorem sha1 : HashRoutine p (loopLibrary A) A.heap I start
 /-- One library meets all contracts of the loop. The parsers, the check of a
 signature and errors.As take nothing from the heap. -/
 theorem loop_services (u : Usable p A) (d : Nat) :
-    Runtime p (loopLibrary A) A.heap ⟨d, 32, 0, 32, 0, 0⟩ := by
+    Runtime p (loopLibrary A) A.heap ⟨d, 32, 0, 32, 0, 0, 32⟩ := by
   have old (k : Nat) (I : Word → Prop) (start : Memory) := calls (I := I) (start := start)
     (depth := k) (fee := 0) (shaFee := 32) (checkFee := 0) (askFee := 0) u le_rfl
   have hash := hash_services (d := d) (depth := d) (fee := 32) u le_rfl

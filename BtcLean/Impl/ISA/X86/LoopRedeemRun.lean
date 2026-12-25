@@ -38,7 +38,8 @@ theorem steps_need {j : Job} {lib : Library} {f : Fees} {ctx : SpendContext} {F 
     StepNeeds ((j.pay F).under 248) lib f.stack where
   code _ _ h := (image _ _ h).step
   error _ _ h := (image _ _ h).error r
-  runs := execute_every (obligations image spend r user P base checker list more)
+  runs := execute_every (obligations image spend r user P (by rw [base]; decide)
+    (fun kind => by rw [base] at kind; cases kind) checker list more)
     fun _ _ h => (image _ _ h).executes
   deep := by
     have : 2200 + f.stack ≤ j.need := P.deep
