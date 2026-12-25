@@ -36,6 +36,9 @@ structure Listed (G : Ground) (J : Word → Prop) (table : Word) (count : Nat) (
   /-- The old entries. -/
   old : ∀ i < count, ∀ x ∈ [(0 : Word), 8, 16],
     readLE m (arr + word (24 * i) + x) 8 = readLE G.start (table + word (24 * i) + x) 8
+  /-- The rows and the script lie outside of the header. -/
+  away : (∀ i < 24 * (count + 1), Outside [(G.vm + 128, 24)] (arr + word i)) ∧
+    ∀ i < script.length, Outside [(G.vm + 128, 24)] (text + word i)
 
 variable {G : Ground} {J K : Word → Prop} {table arr text vm row ptr len cap : Word}
   {count capacity size k : Nat} {script : List UInt8} {m heap : Memory}
@@ -55,6 +58,7 @@ theorem Listed.kept (h : Listed G J table count script arr capacity text size m)
   fields := h.fields.mono fun x mem => (same x mem).1
   entry := h.entry.kept same
   records := h.records.mono fun x s => ⟨s.1, (same x s.2).1⟩
+  away := h.away
   old i lt x mem := by
     refine Eq.trans ?_ (h.old i lt x mem)
     have part (o : Nat) (fits : o + 8 ≤ 24) :

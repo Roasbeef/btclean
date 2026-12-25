@@ -73,6 +73,6 @@ theorem Relisted.stacks (R : Relisted A q J cost rest.length script arr capacity
   simp only [or_false, List.append_nil] at Q
   have keep' : ∀ x, A.G.I x ∨ J x → (A.G.I x ∨ J x) ∧ u.mem x = m x :=
     fun x mem => ⟨mem, (keep x mem).2⟩
-  exact ⟨⟨T.pc, T.stack, T.thread, Q⟩, L.kept keep', T.count, W.rows.copied T.placed⟩
+  exact ⟨⟨T.pc, T.stack, T.thread, Q⟩, P.fresh, L.kept keep', T.count, W.rows.copied T.placed⟩
 
 end BtcLean.Impl.ISA.RV64.WitnessStart

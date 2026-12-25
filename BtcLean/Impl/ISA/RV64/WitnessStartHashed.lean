@@ -43,7 +43,7 @@ theorem hashed (H : Asked A lib e depth fee turn copy)
     dsimp only at pc stack thread P code
     subst pc
     have low := (P.body (qs := []) nofun).low
-    have K := H.now P.same
+    have K := H.now P A.own_rs
     have item := loose_start H P.same items
     refine .block (parsesHash code.self.1 code.self.2.2 stack low.1 low.2.2
       (P.words (392, A.G.vm) (by simp [Ask.chosen, Ask.words, WitnessStart.kept])) K.1.1 K.1.2.1 K.2

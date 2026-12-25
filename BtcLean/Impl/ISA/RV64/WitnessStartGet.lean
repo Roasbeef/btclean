@@ -96,13 +96,13 @@ theorem Restacked.gets (R : Restacked A J cost script arr capacity text size res
     Served A.G.p lib post t := by
   have code := R.site.code H.code
   obtain ⟨_, r, m⟩ := t
-  obtain ⟨⟨pc, stack, thread, P⟩, L, count, rows⟩ := R
+  obtain ⟨⟨pc, stack, thread, P⟩, fresh, L, count, rows⟩ := R
   dsimp only at pc stack thread P L count rows code rich
   subst pc
   have S := P.stage
   have b := P.body (qs := []) nofun
   have pay := H.copies _ few
-  have K := (H.now P.same).1
+  have K := (H.now P fun _ h => h).1
   refine .block (asksItems which code.self.2.2 code.self.1 b.low.1 b.low.2.2 K.1 K.2.1
     stack (P.words (392, A.G.vm) (by simp [Ask.words, WitnessStart.kept])) K.2.2.1 K.2.2.2.1
     K.2.2.2.2.2) ?_
@@ -155,7 +155,7 @@ theorem Restacked.gets (R : Restacked A J cost script arr capacity text size res
         readLE m (b + word o) l := fun o l inner =>
     s.read (own.safe.field o l inner) (.single
       ((own.frame S.frame (off := 0) (l := 16) (by dsimp only; decide)).field o l inner))
-  refine next u ⟨⟨got.pc.trans link, got.stack, got.thread, Q.raise ?_⟩, L.kept keep, ?_, ?_⟩
+  refine next u ⟨⟨got.pc.trans link, got.stack, got.thread, Q.raise ?_⟩, fresh, L.kept keep, ?_, ?_⟩
     got.size.1 new.read.1 new.read.2 (rows.copied new.copied)
   · exact Nat.add_le_add_left pay _
   · have := fixed S.depth 0 8 (by decide)

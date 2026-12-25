@@ -63,7 +63,7 @@ theorem digests (H : Asked A lib e depth fee turn copy)
     rw [StackPush.slot, BitVec.toNat_add, word, BitVec.toNat_ofNat]
     omega
   refine .block (asksHash code.self.1 code.self.2.2 self list count (by omega)
-    (size ▸ (H.now P.same).1) row.2 lined W.rows.1 short stack b.low.2.1 b.low.2.2 away) ?_
+    (size ▸ (H.now P A.own_rs).1) row.2 lined W.rows.1 short stack b.low.2.1 b.low.2.2 away) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, link, sp, g, a10, a11, a12, mem⟩
   dsimp only at pc link sp g a10 a11 a12 mem
   subst pc

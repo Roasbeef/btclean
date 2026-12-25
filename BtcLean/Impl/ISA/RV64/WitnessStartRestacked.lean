@@ -19,6 +19,9 @@ structure Restacked (A : Ask) (J : Word → Prop) (cost : Nat) (script : List UI
     (t : State) : Prop where
   /-- The place and the memory. -/
   site : Site A.G J A.f A.d A.rs [] cost A.words off t
+  /-- A new input was free at the entry, or it lies in a range that the function
+  writes itself. -/
+  fresh : ∀ x, J x → ¬A.G.H.live A.G.start x ∨ ∃ r ∈ A.own, Hits r x
   /-- The list. -/
   listed : Listed A.G J A.table A.count script arr capacity text size t.mem
   /-- The number of items. -/

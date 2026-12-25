@@ -40,7 +40,7 @@ private theorem pays (H : Asked A lib e depth fee turn copy)
   dsimp only at pc stack thread P self count code
   subst pc
   have b := P.body (qs := []) nofun
-  have known : Known A.G.p m A.G.vm A.prog 20 := size ▸ (H.now P.same).1
+  have known : Known A.G.p m A.G.vm A.prog 20 := size ▸ (H.now P A.own_rs).1
   refine .block (asksKey code.self.1 code.self.2.2 self count known) ?_
   rintro ⟨_, r1, m1⟩ ⟨pc, link, sp, g, a10, a11, a12, mem⟩
   dsimp only at pc link sp g a10 a11 a12 mem
@@ -88,7 +88,7 @@ theorem keyed (H : Asked A lib e depth fee turn copy)
   refine pays H S self count size fun u K P pc sp g a11 a12 a13 bytes => ?_
   have long := Spend.keyHashLength size
   have code := H.code K u.mem P.same
-  have K1 := H.now P.same
+  have K1 := H.now P A.own_rs
   have b := P.body (qs := []) nofun
   have low := b.low
   obtain ⟨_, r, m⟩ := u
