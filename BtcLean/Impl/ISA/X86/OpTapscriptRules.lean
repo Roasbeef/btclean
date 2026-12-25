@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.SigOpsBudget
+import BtcLean.Impl.ISA.TapscriptCheck
 import BtcLean.Impl.ISA.X86.ErrorCalls
 import BtcLean.Impl.ISA.X86.FrameBeside
 import BtcLean.Impl.ISA.X86.OpTapscriptStart
@@ -34,9 +35,6 @@ set_option maxRecDepth 32768
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word} {depth cost n : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {q : SigParse.Args} {l : Fields}
   {sig key : List UInt8} {w : BitVec 32}
-
-/-- The policy flag that forbids keys of an unknown length. -/
-def discourages (m : Memory) (vm : Word) : Bool := (readLE m vm 4).getLsbD 19
 
 /-- A signature lowers the budget. -/
 theorem tally (user : Canonical p) (code : Linked p I start opText)
@@ -86,14 +84,6 @@ theorem tally (user : Canonical p) (code : Linked p I start opText)
 def ruled (discourage : Bool) (key : List UInt8) : Word :=
   if key = [] then checkSig + 847
   else if key.length ≠ 32 ∧ discourage then checkSig + 730 else checkSig + 938
-
-/-- The length of a list decides whether it is empty. -/
-theorem empty_word {bytes : List UInt8} (short : bytes.length < 2 ^ 64) :
-    (word bytes.length = 0) = (bytes = []) := by
-  rw [← List.length_eq_zero_iff]
-  refine propext ⟨fun nil => ?_, fun nil => by rw [nil]; rfl⟩
-  have := congrArg BitVec.toNat nil
-  rwa [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt short] at this
 
 /-- The opcode applies the rules for the key. -/
 theorem rules (user : Canonical p) (code : Linked p I start opText)

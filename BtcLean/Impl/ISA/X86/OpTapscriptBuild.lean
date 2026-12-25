@@ -129,7 +129,7 @@ def Moving (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word 
     (src dst : Nat) (m0 : Memory) (loop done : Nat) (n : Nat) (s : State) : Prop :=
   ReadyIn 1104 copies p H sp g depth I start first
     (Runs (checkSig + word (if n = 4 then done else loop)) sp g) (kept q link sig) 0 s ∧
-    Copied sp src dst m0 s.mem (4 * n) ∧ (s.regs 0 = e ∧ s.regs 3 = v) ∧
+    Copied sp src dst m0 s.mem (2 * (4 * n)) ∧ (s.regs 0 = e ∧ s.regs 3 = v) ∧
     s.regs 10 = sp + word (src + 64 * n) ∧ s.regs 2 = sp + word (dst + 64 * n) ∧
     s.regs 11 = word (4 - n)
 
@@ -139,7 +139,7 @@ local macro "copy_pair " user:ident seat:ident moved:ident text:ident code:ident
   `(tactic|
     (x86_block $text
      simp only [zeroAdd, addZero, $from_:ident, $at_:ident]
-     refine Copied.move (k := $k) $user $seat $moved $code (of_decide_eq_true rfl) (by decide)
+     refine copyPair (k := $k) $user $seat $moved $code (of_decide_eq_true rfl) (by decide)
        (by decide) (by simp only [word]; try bv_decide) (by simp only [word]; try bv_decide)
        (by simp only [word]; try bv_decide)
        (congrArg (readLE _ · 8) (by simp only [word]; try bv_decide))
@@ -196,7 +196,7 @@ theorem copySecond (user : Canonical p) (code : Linked p I start opText) (small 
 /-- The end of the first copy starts the second one. -/
 theorem copyNext (user : Canonical p) (code : Linked p I start opText) {e v : Word}
     (h : Moving p H sp g depth I start first q link sig e v 0 728 m0 1238 1289 4 s) :
-    CheckedArrives p s fun u => Copied sp 0 728 m0 u.mem 18 ∧
+    CheckedArrives p s fun u => Copied sp 0 728 m0 u.mem 36 ∧
       Moving p H sp g depth I start first q link sig e v 728 424 u.mem 1329 1381 0 u := by
   change ReadyIn 1104 copies p H sp g depth I start first (Runs (checkSig + 1289) sp g) _ 0 s ∧
     _ at h
@@ -218,7 +218,7 @@ theorem copyNext (user : Canonical p) (code : Linked p I start opText) {e v : Wo
 /-- After the second copy the opcode looks at the error. -/
 theorem copyEnd (user : Canonical p) (code : Linked p I start opText) {e v : Word}
     (h : Moving p H sp g depth I start first q link sig e v 728 424 m0 1329 1381 4 s) :
-    CheckedArrives p s fun u => Copied sp 728 424 m0 u.mem 18 ∧
+    CheckedArrives p s fun u => Copied sp 728 424 m0 u.mem 36 ∧
       ReadyIn 1104 copies p H sp g depth I start first
         (Runs (if e = 0 then checkSig + 1404 else checkSig + 1431) sp g) (kept q link sig) 0 u ∧
       u.regs 0 = e ∧ u.regs 3 = v := by

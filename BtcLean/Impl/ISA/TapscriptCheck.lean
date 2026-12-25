@@ -44,6 +44,17 @@ structure TapscriptCheck (p : Permissions) (I : Word → Prop) (m : Memory) (vm 
   given : ∀ kind body, parsed key sig = some (kind, body) →
     Given p I m (engineArgs m vm kind) kind ctx.index ctx.spentOutputs most
 
+/-- The policy flag that forbids keys of an unknown length. -/
+def discourages (m : Memory) (vm : Word) : Bool := (readLE m vm 4).getLsbD 19
+
+/-- The length of a list decides whether it is empty. -/
+theorem empty_word {bytes : List UInt8} (short : bytes.length < 2 ^ 64) :
+    (word bytes.length = 0) = (bytes = []) := by
+  rw [← List.length_eq_zero_iff]
+  refine propext ⟨fun nil => ?_, fun nil => by rw [nil]; rfl⟩
+  have := congrArg BitVec.toNat nil
+  rwa [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt short] at this
+
 variable {P : Word → Prop} {m heap : Memory} {vm : Word} {annex : Option (List UInt8)}
   {ext : ScriptPathExtension}
 

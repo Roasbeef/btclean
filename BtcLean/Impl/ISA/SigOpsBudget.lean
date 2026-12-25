@@ -60,6 +60,18 @@ theorem outside_of_avoids (span : Span (fun y => ¬J y) b n) (mem : J y) : Outsi
 def tallied (m : Memory) (x : Word) (v : BitVec 32) : Memory :=
   storeLE 4 m (x + 60) (v.zeroExtend 64)
 
+/-- A store of four bytes depends only on the low half of the word. -/
+theorem store_low {u v : Word} (same : u.truncate 32 = v.truncate 32) (m : Memory) (a : Word) :
+    storeLE 4 m a u = storeLE 4 m a v := by
+  funext y
+  unfold storeLE
+  dsimp only
+  split
+  · rename_i small
+    generalize (y - a).toNat = k at small ⊢
+    interval_cases k <;> (revert same; simp only [Nat.reduceMul]; bv_decide)
+  rfl
+
 /-- The store spares the runtime's records. -/
 theorem Budget.spare (h : Budget p H a I m x w) (other : Memory) (v : BitVec 32) (y : Word)
     (mem : H.records y) : tallied other x v y = other y := by

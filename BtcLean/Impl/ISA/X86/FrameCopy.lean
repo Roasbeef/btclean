@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RecordCopy
 import BtcLean.Impl.ISA.X86.FrameMove
 
 /-!
@@ -19,34 +20,24 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.Segwit (Fields Avoid)
+open BtcLean.Impl.ISA.Taproot (Copied)
 open BtcLean.Impl.ISA.Tokenizer (word)
-
-/-- The first `k` pairs of words at offset `dst` are those that `m0` has at
-offset `src`. The source has 288 bytes and is still the same. -/
-structure Copied (sp : Word) (src dst : Nat) (m0 m : Memory) (k : Nat) : Prop where
-  /-- The copied words. -/
-  done : ∀ i < 2 * k, readLE m (sp + word (dst + 8 * i)) 8 = readLE m0 (sp + word (src + 8 * i)) 8
-  /-- The source. -/
-  still : ∀ i < 36, readLE m (sp + word (src + 8 * i)) 8 = readLE m0 (sp + word (src + 8 * i)) 8
 
 variable {p : Permissions} {H : GoHeap} {sp g a a' b w w' base : Word}
   {depth cost top src dst k : Nat} {I : Word → Prop} {start first m m0 : Memory} {l : Fields}
   {area : List (Nat × Nat)} {code : Array (BitVec 8)} {post : State → Prop}
 
-/-- Nothing is copied at first. -/
-theorem Copied.zero : Copied sp src dst m0 m0 0 := ⟨fun _ no => by omega, fun _ _ => rfl⟩
-
 /-- One vector load and store copy the next two words. -/
-theorem Copied.move {pc fs : Word} {r : Nat → Word} {f : Flags} (user : Canonical p)
+theorem copyPair {pc fs : Word} {r : Nat → Word} {f : Flags} (user : Canonical p)
     (h : GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost m)
-    (c : Copied sp src dst m0 m k) (linked : Linked p I start (base, code))
+    (c : Copied sp src dst m0 m (2 * k)) (linked : Linked p I start (base, code))
     (avoid : Avoid l [(dst + 16 * k, 16)] top) (fits : Within [(dst + 16 * k, 16)] area)
     (bound : k < 18 ∧ src + 288 ≤ top ∧ dst + 288 ≤ top ∧ (src + 288 ≤ dst ∨ dst + 288 ≤ src))
     (from_ : b = sp + word (src + 16 * k)) (at_ : a = sp + word (dst + 16 * k))
     (next : a' = sp + word (dst + 16 * k + 8)) (low : w = readLE m (sp + word (src + 16 * k)) 8)
     (high : w' = readLE m (sp + word (src + 16 * k + 8)) 8)
     (run : ∀ q, GoLocals writerAssert p H ⟨sp, depth, top⟩ g I start first area l cost q →
-      Copied sp src dst m0 q (k + 1) → Mapped base code q →
+      Copied sp src dst m0 q (2 * (k + 1)) → Mapped base code q →
       CheckedArrives p ⟨pc, r, f, q, fs⟩ post) :
     UserSpan p.readable b 16 ∧ UserSpan p.writable a 16 ∧
       CheckedArrives p ⟨pc, r, f, storeLE 8 (storeLE 8 m a w) a' w', fs⟩ post := by
