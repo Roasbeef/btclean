@@ -25,7 +25,8 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (payToScriptHashScript versionZeroScript witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus flagMasks nestedRule nested_two
-  verify_nested legacyStacks_top scriptHash_empty versionZero_simple)
+  verify_nested legacyStacks_top scriptHash_empty versionZero_simple versionZero_short
+  nested_canonical)
 open CoreEval
 open CoreSpend hiding Linked
 open BtcLean.Script (SpendContext eval verifyScript verifyLegacyStacks verifyWitnessProgram
@@ -69,7 +70,8 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     · rw [ite_eq_right canonical] at done ⊢
       exact done
 
-/-- VerifyScript has the result of the reference rule. -/
+/-- VerifyScript has the result of the reference rule. Only a spend whose
+verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNested (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
@@ -82,7 +84,8 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (redeem : ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
       R.lockCode = .ok (code :: rest) → code = versionZeroScript program)
     (low : 2 ≤ program.length) (high : program.length ≤ 40)
-    (runs : R.sigCode = pushEncoding (versionZeroScript program) →
+    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgram flags ctx R.items 0 program true →
       CoreWitness.ProgramRuns p H lib S base R.cell program R.flags R.checker R.witness need
         (verifyWitnessProgram flags ctx R.items 0 program true))
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
@@ -118,8 +121,11 @@ theorem verifyNested (services : Services p H lib S base encode pair)
   refine runHashWith services fixed spend h site
     (runnable_simple (same ▸ versionZero_simple high)) (by
       rw [List.length_append, List.length_singleton] at count
-      omega) (fun stack third => ?_) next
-  rw [same] at first third ⊢
-  exact nestedEnds fixed code spend on low high runs first third
+      omega) (fun stack third top => ?_) next
+  have direct (canonical : R.sigCode = pushEncoding row.bytes) :=
+    result.trans (nested_canonical (same ▸ versionZero_short high) canonical third top)
+  rw [same] at first third direct ⊢
+  exact nestedEnds fixed code spend on low high (fun canonical => runs (direct canonical)) first
+    third
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

@@ -16,7 +16,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreWitness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (itemsRule scriptRule)
+open BtcLean.Impl.ISA.Spend (ItemsFit itemsRule scriptRule)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (ScriptError)
@@ -43,8 +43,9 @@ private theorem last_item (count : rows.length = n + 1) (last : n < rows.length)
 
 /-- The script runs on the other items. -/
 private theorem runScript (world : ProgramSetting p H lib S base start C)
-    (runs : EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
-    (small : code.length ≤ 10000) (input : RowsInput H p.readable S base src rows)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base C.cell C.flags C.checker 1 code items cost result)
+    (small : code.length ≤ 32768) (input : RowsInput H p.readable S base src rows)
     (same : stackItems rows = items)
     (site : VerifySite (C.main src (rows.length + 1)) (programEntry + 844) u)
     (script : HeapScript u.mem (C.sp + 152#64) q cap code)
@@ -81,8 +82,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     (cover : lib.Covers (CoreSha.library p)) (cover' : lib.Covers (compareLibrary p))
     (size : C.hash.length = 32)
     (runs : ∀ code rest, items = code :: rest → Sha256.sha256 code = C.hash →
-      code.length ≤ 10000 ∧ EvalRuns p H lib S base C.cell C.flags C.checker 1 code rest cost
-        result)
+      ItemsFit rest → EvalRuns p H lib S base C.cell C.flags C.checker 1 code rest cost result)
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
     (entry : ProgramEntry p H S base C vec mine (k + cost + rows.length + 1) u)
     (next : ∀ v, ProgramDone p H S base u.mem C mine k
@@ -138,8 +138,7 @@ theorem programScriptHash (world : ProgramSetting p H lib S base u.mem C)
     · rw [ite_eq_left (answer.mpr match_)] at rest
       obtain ⟨pcT, regsT, memT⟩ := rest
       rw [ite_eq_left match_] at next
-      obtain ⟨small, runs⟩ := runs _ _ items_ match_
-      exact runScript world runs small (input.items.take n) rfl
+      exact runScript world (runs _ _ items_ match_) small (input.items.take n) rfl
         ⟨pcT, by rw [length, ← count]; exact regsT⟩ (memT ▸ script)
         (by rw [length, memT]; exact h) next
     · rw [ite_eq_right (mt answer.mp match_)] at rest

@@ -59,7 +59,7 @@ theorem runnable_all (table : ∀ op, OpcodeRuns price op)
 
 /-- EvalScript has the result of the reference interpreter. -/
 theorem evalRunnable (services : Services p H lib S base encode pair)
-    (fixed : EvalFixed p H lib S base u.mem cell E)
+    (fixed : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine (k + need) u)
     (runs : Runnable version flags ctx need E.code (stackItems rows)) (few : rows.length ≤ 1000)

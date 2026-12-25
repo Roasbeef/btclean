@@ -167,7 +167,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small
+      fits := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := fixed.third
       span := fixed.span
       most := fixed.most }

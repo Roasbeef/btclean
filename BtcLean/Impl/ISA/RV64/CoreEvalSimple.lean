@@ -66,7 +66,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 /-- EvalScript has the result of the reference interpreter on every script of
 these opcodes. -/
 theorem evalSimple (services : Services p H lib S base encode pair)
-    (fixed : EvalFixed p H lib S base u.mem cell E)
+    (fixed : EvalCaller p H lib S base u.mem cell E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base E exec out cap rows mine (k + 24 * tokens) u)
     (simple : SimpleScript tokens E.code) (few : rows.length ≤ 1000)

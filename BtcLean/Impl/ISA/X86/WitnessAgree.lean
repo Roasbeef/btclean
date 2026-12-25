@@ -23,7 +23,8 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript KeyScript versionZeroScript inputSpend)
+open BtcLean.Impl.ISA.Spend (SimpleScript KeyScript versionZeroScript inputSpend
+  eval_simple_length)
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (Token scriptCheck verifyScript payToPubKeyHashScript)
 open BtcLean.Secp256k1 (Point)
@@ -34,6 +35,13 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin} {key : Token}
   {program signature pubkey script inner : List UInt8}
+
+/-- A simple script leaves at most one element for each token. -/
+private theorem simpleBound {code : List UInt8} (simple : SimpleScript n code) (few : n ≤ 1000)
+    {ctx : Script.SpendContext} (stack : List (List UInt8))
+    (done : Script.eval flags .base (ctx.signatureChecker none none) 0 code [] = .ok stack) :
+    stack.length ≤ n := by
+  simpa using eval_simple_length simple (by simpa using few) done
 
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every P2WPKH
 output, every witness and every simple unlocking script. -/
@@ -52,7 +60,8 @@ theorem agree_witnessKeyHash (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
-  exact verifyNative services fixed code spend p2sh on entry (at_.sig ▸ simple) few
+  exact verifyNative services fixed code spend p2sh on entry
+    (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
     (at_.lock.trans pk) (by omega) (by omega)
     (fun _ => Witness.runs_keyHash services spend witness size) next
 
@@ -77,7 +86,8 @@ theorem agree_witnessScriptHash (services : Services p H lib S base encode pair)
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
   rw [← at_.items] at entry count known
-  exact verifyNative services fixed code spend p2sh on entry (at_.sig ▸ simple) few
+  exact verifyNative services fixed code spend p2sh on entry
+    (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
     (at_.lock.trans pk) (by omega) (by omega)
     (fun _ => Witness.runs_scriptHash services spend witness size count known) next
 
@@ -99,7 +109,8 @@ theorem agree_witnessWrongSize (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
   rw [← at_.value] at next
-  exact verifyNative (need := 0) services fixed code spend p2sh on entry (at_.sig ▸ simple) few
+  exact verifyNative (need := 0) services fixed code spend p2sh on entry
+    (runnable_simple (at_.sig ▸ simple)) (simpleBound (at_.sig ▸ simple) few) few
     (at_.lock.trans pk) low high (fun _ => Witness.runs_wrongSize witness other other') next
 
 /-- P2WSH around P2PK. The witness is a signature and the script, a key push

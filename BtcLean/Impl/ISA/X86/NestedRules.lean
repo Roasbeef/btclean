@@ -70,6 +70,25 @@ theorem verify_nested (p2sh : flags.p2sh = true) (on : flags.witness = true)
           simp [bind, Except.bind, Except.map, topTrue, third, truth, on, some, canonical, result]
       · simp [bind, Except.bind, topTrue, third, truth, on, some, canonical]
 
+/-- The script with such a program can be pushed. -/
+theorem versionZero_short (short : program.length ≤ 40) :
+    (versionZeroScript program).length ≤ 520 := by
+  simp [versionZeroScript, pushEncoding, show program.length < 76 by omega]
+  omega
+
+/-- After the canonical push of a redeem script that leaves a true top, the
+verdict is the one for the program. -/
+theorem nested_canonical (small : code.length ≤ 520) (canonical : sig = pushEncoding code)
+    {stack : List (List UInt8)}
+    (third : eval flags .base (ctx.signatureChecker none none) 0 code rest = .ok stack)
+    (top : topTrue stack = true) :
+    hashWith (nestedRule flags ctx witness sig code program) flags ctx sig code rest =
+      verifyWitnessProgram flags ctx witness 0 program true := by
+  have push : Script.isPushOnly sig = true := by
+    simpa [canonical] using Script.isPushOnly_pushes [code] (by simpa using small)
+  rw [hashWith, push, ite_eq_left rfl, redeemWith, third]
+  simp only [top, ↓reduceIte, nestedRule, canonical]
+
 /-- After a canonical push of the redeem script two elements are left: the
 version and the program. -/
 theorem nested_two (short : program.length ≤ 40) {stack : List (List UInt8)}
@@ -79,8 +98,7 @@ theorem nested_two (short : program.length ≤ 40) {stack : List (List UInt8)}
       rest = .ok stack) : stack.length = 2 := by
   have one := Script.eval_pushes (flags := flags) (sigVersion := .base) (validationWeight := 0)
     (checker := ctx.signatureChecker none none) [versionZeroScript program] [] (by
-      simp [versionZeroScript, pushEncoding, show program.length < 76 by omega]
-      omega) (by simp) (by simp)
+      simpa using versionZero_short short) (by simp) (by simp)
   rw [List.flatMap_singleton, first] at one
   obtain rfl : rest = [] := by simpa using one
   rw [eval_versionZero _ _ (by omega)] at third

@@ -18,11 +18,13 @@ open CoreSpend
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- A script that is in use and apart from the ranges `rs`. -/
+/-- A script that is in use and apart from the ranges `rs`. The bound on the
+length is that of EvalScript, unless the caller names another one. -/
 structure ScriptInput (p : Permissions) (H : Heap (Data p)) (m : Memory)
-    (rs : List (Word × Nat)) (obj data : Word) (code : List UInt8) : Prop where
+    (rs : List (Word × Nat)) (obj data : Word) (code : List UInt8) (limit : Nat := 10000) :
+    Prop where
   /-- The script. -/
-  script : ScriptAt p m obj data code
+  script : ScriptAt p m obj data code limit
   /-- The object is in use. -/
   objectOwned : H.Owned m obj 32
   /-- So are the bytes. -/
@@ -34,6 +36,7 @@ structure ScriptInput (p : Permissions) (H : Heap (Data p)) (m : Memory)
 
 variable {p : Permissions} {H : Heap (Data p)} {m heap : Memory}
   {rs qs news : List (Word × Nat)} {obj data : Word} {code : List UInt8}
+  {limit : Nat}
 
 /-- A range in use stays apart from every block that is new since then. -/
 private theorem later {r : Word × Nat} (own : H.Owned m r.1 r.2) (clear : ∀ q ∈ rs, Apart q r)
@@ -47,9 +50,9 @@ private theorem later {r : Word × Nat} (own : H.Owned m r.1 r.2) (clear : ∀ q
     exact clear b' own' x hit' other
 
 /-- The same after further steps, for a callee's bound inside the present one. -/
-theorem ScriptInput.later (h : ScriptInput p H m rs obj data code)
-    (trail : HeapTrail H rs m heap news) (inside : ∀ q ∈ qs, ∃ r ∈ rs ++ news, Part q r) :
-    ScriptInput p H heap qs obj data code := by
+theorem ScriptInput.later (h : ScriptInput p H m rs obj data code limit)
+    (trail : HeapTrail H rs m heap news) (inside : ∀ q ∈ qs, ∃ r ∈ rs ++ news, Part q r)
+    (bound : limit < 2 ^ 64 := by decide) : ScriptInput p H heap qs obj data code limit := by
   have gap : Clear rs obj 32 := Clear.apart (r := (obj, 32)) h.objectClear
   have gap' : Clear rs data code.length := Clear.apart (r := (data, code.length)) h.clear
   have size := trail.keeps.read (h.objectOwned.field 28 4 (by decide)) (gap.field 28 4 (by decide))
@@ -71,8 +74,9 @@ theorem ScriptInput.later (h : ScriptInput p H m rs obj data code)
   · exact CoreScriptHash.later (r := (data, code.length)) h.owned h.clear trail inside
 
 /-- The script is still there. -/
-theorem ScriptInput.now (h : ScriptInput p H m rs obj data code)
-    (trail : HeapTrail H rs m heap news) : ScriptAt p heap obj data code :=
-  (h.later (qs := []) trail (by simp)).script
+theorem ScriptInput.now (h : ScriptInput p H m rs obj data code limit)
+    (trail : HeapTrail H rs m heap news) (bound : limit < 2 ^ 64 := by decide) :
+    ScriptAt p heap obj data code limit :=
+  (h.later (qs := []) trail (by simp) bound).script
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash
