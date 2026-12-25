@@ -94,7 +94,7 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start R)
   obtain rfl : pcU = verifyEntry + 1640 := site.pc
   have hold := site.regs
   dsimp only at *
-  obtain ⟨c, path, pcC, link, regsC, arg, same⟩ := heldCall
+  obtain ⟨c, path, pcC, link, regsC, arg, -, -, same⟩ := heldCall
     (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses) hold
     (h.cells _ List.mem_cons_self)
   have h2 := h.first fixed (w := R.sp + 104#64) (runFree (by decide) (by decide))

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.NestedRules
 import BtcLean.Impl.ISA.X86.NestedRun
 import BtcLean.Impl.ISA.X86.ScriptHashRedeem
 import BtcLean.Impl.ISA.X86.ScriptHashRules
@@ -26,68 +27,18 @@ open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.Spend (SimpleScript payToScriptHashScript versionZeroScript
-  witnessProgram_versionZero eval_versionZero)
+  witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
-open BtcLean.Script (SpendContext SpendError eval verifyScript verifyLegacyStacks
-  verifyWitnessProgram pushEncoding castToBool)
+open BtcLean.Script (SpendContext eval verifyScript verifyLegacyStacks verifyWitnessProgram
+  pushEncoding)
 open BtcLean.Secp256k1 (Point)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {start : Memory} {fs table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
   {k n need : Nat} {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {sig lock code hash program : List UInt8} {witness rest rows : List (List UInt8)}
-
-/-- The rule after a true top, for a redeem script `code` that is a witness
-program of version 0. -/
-def nestedRule (flags : Script.Flags) (ctx : SpendContext) (witness : List (List UInt8))
-    (sig code program : List UInt8) : Except SpendError Unit :=
-  if sig = pushEncoding code then verifyWitnessProgram flags ctx witness 0 program true
-  else .error .witnessMalleatedP2sh
-
-/-- The locking script accepts, and the redeem script is a witness program. -/
-theorem verify_nested (p2sh : flags.p2sh = true) (on : flags.witness = true)
-    (bare : Script.witnessProgram? lock = none) (yes : Script.isPayToScriptHash lock = true)
-    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok (code :: rest))
-    (second : eval flags .base (ctx.signatureChecker none none) 0 lock (code :: rest) = .ok rows)
-    (top : topTrue rows = true) (some : Script.witnessProgram? code = some (0, program)) :
-    verifyScript flags ctx sig lock witness =
-      hashWith (nestedRule flags ctx witness sig code program) flags ctx sig code rest := by
-  unfold verifyScript hashWith redeemWith nestedRule
-  rw [legacyStacks_top first second, top, bare, p2sh, yes, on]
-  unfold Script.verifyPayToScriptHash
-  cases push : Script.isPushOnly sig
-  · simp [bind, Except.bind]
-  cases third : eval flags .base (ctx.signatureChecker none none) 0 code rest with
-  | error e => simp [bind, Except.bind, third]
-  | ok stack =>
-    cases stack with
-    | nil => simp [bind, Except.bind, topTrue, third]
-    | cons a stack =>
-      cases truth : castToBool a
-      · simp [bind, Except.bind, topTrue, third, truth]
-      by_cases canonical : sig = pushEncoding code
-      · cases result : verifyWitnessProgram flags ctx witness 0 program true <;>
-          simp [bind, Except.bind, Except.map, topTrue, third, truth, on, some, canonical, result]
-      · simp [bind, Except.bind, topTrue, third, truth, on, some, canonical]
-
-/-- After a canonical push of the redeem script two elements are left: the
-version and the program. -/
-theorem nested_two (short : program.length ≤ 40) {stack : List (List UInt8)}
-    (first : eval flags .base (ctx.signatureChecker none none) 0
-      (pushEncoding (versionZeroScript program)) [] = .ok (versionZeroScript program :: rest))
-    (third : eval flags .base (ctx.signatureChecker none none) 0 (versionZeroScript program)
-      rest = .ok stack) : stack.length = 2 := by
-  have one := Script.eval_pushes (flags := flags) (sigVersion := .base) (validationWeight := 0)
-    (checker := ctx.signatureChecker none none) [versionZeroScript program] [] (by
-      simp [versionZeroScript, pushEncoding, show program.length < 76 by omega]
-      omega) (by simp) (by simp)
-  rw [List.flatMap_singleton, first] at one
-  obtain rfl : rest = [] := by simpa using one
-  rw [eval_versionZero _ _ (by omega)] at third
-  rw [← Except.ok.inj third]
-  rfl
+  {hash program : List UInt8} {rest : List (List UInt8)}
 
 /-- A redeem script that is a witness program of version 0 ends with the rule
 for it. -/

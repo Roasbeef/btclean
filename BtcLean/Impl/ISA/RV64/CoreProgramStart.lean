@@ -116,13 +116,12 @@ private theorem upper_zero {m : Memory} {a : Word} (zero : readLE m a 8 = 0) :
   simp only [word] at b4 b5 b6 b7
   simp [readLE, BitVec.add_assoc, b4, b5, b6, b7]
 
-/-- The empty script in the frame. -/
-private theorem emptyScript {m : Memory} (zero : readLE m (C.sp + 176#64) 8 = 0) :
-    HeapScript m (C.sp + 152#64) (C.sp + 152#64) 0 [] := by
+/-- An object whose last word is zero is an empty script. -/
+theorem emptyScript {m : Memory} {obj : Word} (zero : readLE m (obj + 24#64) 8 = 0) :
+    HeapScript m obj obj 0 [] := by
   refine ⟨.inl ⟨by decide, rfl, rfl, ?_⟩, rfl⟩
   have := upper_zero zero
-  rw [BitVec.add_assoc] at this ⊢
-  exact this
+  rwa [BitVec.add_assoc] at this
 
 /-- memset clears 32 bytes of the execution data. -/
 private theorem clears (world : ProgramSetting p H lib S base start C)
@@ -216,7 +215,9 @@ theorem programStart (world : ProgramSetting p H lib S base u.mem C)
     input.first input.last (input.clear _ List.mem_cons_self).reads (by omega)
   have h5 := h4.store (rs := []) (os := lastSlots) fixed keep (by simp) (by decide)
     (fun o mem => start_apart o (by simp [lastSlots] at mem ⊢; tauto)) entered_clear.fits
-  exact .code path (next t ⟨pcT, regs⟩ (emptyScript (h5.cells _ List.mem_cons_self))
+  exact .code path (next t ⟨pcT, regs⟩ (emptyScript (by
+    rw [BitVec.add_assoc]
+    exact h5.cells _ List.mem_cons_self))
     (h5.forget fun v mem => List.mem_cons_of_mem _ mem))
 
 /-- A program of another size is an error. -/
