@@ -64,14 +64,15 @@ structure HandlerFrame (p : Permissions) (live : Word → Prop) (m : Memory)
   kept : Preserved live old 296 m w.mem
 
 /-- The token read, opcode charge and dispatch stores establish
-the handler's live input on the original checked trace. -/
-theorem ReadPath.handlerFrame
+the handler's live input on the original checked trace. An opcode that
+is not charged stores the old count, so `paid` need not be `count`. -/
+theorem ReadPath.handlerFrame {paid : Nat}
     (path : ReadPath p (base old) vm g data bytes pos capacity.toNat ordinal count token
       (bytes.drop (pos + 1)) step t)
     (ready : PushReady live m old vm main ra g data index bytes pos capacity.toNat d
       ordinal count step)
     (one : token.byteSize = 1)
-    (mem : w.mem = hashMemory t.mem (dispatchBase old) vm count)
+    (mem : w.mem = hashMemory t.mem (dispatchBase old) vm paid)
     (env : Setup p live old m) (image : ParserImage p live m old g)
     (ctx : ParseInput p live m old g data capacity bytes)
     (layout : ReadLayout p (base old) vm g data bytes)
@@ -80,7 +81,7 @@ theorem ReadPath.handlerFrame
     (h : PushStack p (dispatchBase old) vm main d 1003)
     (array : DisjointRead (dispatchBase old) 472 main (24 * 1003)) :
     HandlerFrame p live m old vm main ra g data index bytes pos capacity.toNat d
-      ordinal count step w := by
+      ordinal paid step w := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, post⟩ := id path
   obtain ⟨size, published, _, current, opcode, _, _, _, _, _, effects⟩ := post
   have previous := published.2.2.1
@@ -126,7 +127,7 @@ theorem ReadPath.handlerFrame
     simpa [SliceAt, BitVec.add_assoc] using effects.header layout (slots := 1003) ready.header
   · rw [mem]
     intro i hi off fits
-    exact (hashMemory_slots h _ count i hi off fits).trans (effects.keepSlots h array i hi off fits)
+    exact (hashMemory_slots h _ paid i hi off fits).trans (effects.keepSlots h array i hi off fits)
   · intro off k fits scan _ count
     obtain ⟨stack, link⟩ := separate (clear.field (off := word off) (j := k) (by
       rw [word, BitVec.toNat_ofNat]

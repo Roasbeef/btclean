@@ -103,7 +103,7 @@ theorem Popped.load {spent : Nat} (at_ : Popped p H I sp depth c flags start key
   have version : readLE m (c.vm + 392) 8 = 0 := by
     have own := fixed3.field 8 8 (by decide)
     rw [BitVec.add_assoc] at own
-    exact (f.read own).trans env.legacy.1
+    exact (f.read own).trans env.legacy
   have small := frame.small
   have count := word_nat (n := cur.count) (by have := fits.inside; omega)
   have sepNat := word_nat (n := cur.sep) (by have := fits.cut; omega)

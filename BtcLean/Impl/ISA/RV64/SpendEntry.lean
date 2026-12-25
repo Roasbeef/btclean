@@ -73,12 +73,14 @@ variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
 
 include one two
 
-/-- A script among the inputs meets the assumptions of the parser. -/
-theorem parse_input {bytes : List UInt8} (span : Span Input a bytes.length)
+/-- A script among the inputs meets the assumptions of the parser. The runtime
+protects the inputs. -/
+theorem parse_own {bytes : List UInt8} (span : Span Input a bytes.length)
     (contents : ∀ i (hi : i < bytes.length),
       mem unlocking locking wit (a + word i) = bytes[i].toBitVec)
     (short : bytes.length ≤ 10000) (valid : Spend.Parses bytes) :
-    ParseInput access Live (mem unlocking locking wit) old thread a (word bytes.length) bytes where
+    ParseInput access Input (mem unlocking locking wit) old thread a (word bytes.length)
+      bytes where
   access := {
     layout := {
       parser := (code_linked (wit := wit) one two
@@ -112,11 +114,19 @@ theorem parse_input {bytes : List UInt8} (span : Span Input a bytes.length)
     off_frame (Low.input (by decide)) (by decide) (by decide),
     off_frame (Low.input (by decide)) (by decide) (by decide),
     off_frame (Low.input (by decide)) (by decide) (by decide)⟩
-  backing := span.mono fun _ => .inl
+  backing := span
   contents := contents
   fits := by rw [word, BitVec.toNat_ofNat]; exact (Nat.mod_eq_of_lt (by omega)).ge
   limit := by rw [word, BitVec.toNat_ofNat]; omega
   valid := valid
+
+/-- The same for the constructor, where the runtime protects more. -/
+theorem parse_input {bytes : List UInt8} (span : Span Input a bytes.length)
+    (contents : ∀ i (hi : i < bytes.length),
+      mem unlocking locking wit (a + word i) = bytes[i].toBitVec)
+    (short : bytes.length ≤ 10000) (valid : Spend.Parses bytes) :
+    ParseInput access Live (mem unlocking locking wit) old thread a (word bytes.length) bytes :=
+  (parse_own one two span contents short valid).rebase (fun _ _ => rfl) fun _ => .inl
 
 /-- The scripts are inputs. -/
 theorem script_spans :

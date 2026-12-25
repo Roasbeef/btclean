@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.X86.DupLoaded
 import BtcLean.Impl.ISA.X86.StackTactic
 
 /-!
@@ -15,6 +16,7 @@ open BtcLean.Impl.ISA.Multisig (Item)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.StackPush (slot)
+open BtcLean.Impl.ISA.StackWords
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
@@ -29,27 +31,6 @@ abbrev layout : Layout := ⟨128, 16⟩
 return address. -/
 def kept (link stk : Word) (n : Nat) : Segwit.Fields :=
   [(144, 4, (BitVec.ofNat 32 n).zeroExtend 64), (136, 8, stk), (128, 8, link)]
-
-/-- The registers at the test of the loop. -/
-structure Test (stk : Word) (n k : Nat) (r : Nat → Word) : Prop where
-  /-- The stack object. -/
-  stack : r 0 = stk
-  /-- The number of copies. -/
-  all : (r 1).truncate 32 = BitVec.ofNat 32 n
-  /-- The number of copies that are left. -/
-  left : (r 3).truncate 32 = BitVec.ofNat 32 k
-
-/-- The registers that hold the item, together with those of the loop. -/
-structure Loaded (stk : Word) (n k : Nat) (x : Item) (r : Nat → Word) : Prop
-    extends Test stk n k r where
-  /-- The address of the item. -/
-  ptr : r 9 = x.ptr
-  /-- Its length. -/
-  size : r 10 = word x.bytes.length
-  /-- Its capacity. -/
-  room : r 2 = word x.cap
-  /-- There is no error. -/
-  fine : r 6 = 0
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g stk main link : Word}
   {depth slots d cost k n : Nat} {I : Word → Prop} {start first : Memory} {xs hi lo : List Item}
@@ -168,7 +149,7 @@ theorem reads
   have fit := b.owned.small
   have ⟨above, own, order, item⟩ := b.above
   have at_ : ((s.regs 2).truncate 32).signExtend 64 = word hi.length :=
-    Nip.index_word (by rw [index, count_int (by
+    index_word (by rw [index, count_int (by
       rw [List.length_append, List.length_cons] at few
       omega)])
   refine from_pc run.pc ?_

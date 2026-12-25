@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.GoSource
+import BtcLean.Impl.ISA.GoSpent
 import BtcLean.Impl.ISA.MultisigItem
 import BtcLean.Impl.ISA.StackPush
 
@@ -75,9 +76,13 @@ structure Owned (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Pro
 def ranges (stk main : Word) (slots : Nat) : List (Word × Nat) :=
   [(stk + 8, 8), (main, 24 * slots)]
 
-variable {p : Permissions} {C : GoAssert} {H : GoHeap} {a : StackArea} {I J : Word → Prop}
+variable {p : Permissions} {H : GoHeap} {a : StackArea} {I J : Word → Prop}
   {start m heap : Memory} {stk main g sp : Word} {slots d e k n top cost : Nat} {x : Item}
   {xs ys : List Item} {rs : List (Word × Nat)}
+
+/-- The part of an effect that does not mention the runtime's assertion cache. -/
+theorem _root_.BtcLean.Impl.ISA.GoEffect.spent {C : GoAssert}
+    (e : GoEffect p C H sp rs cost m heap) : GoSpent H sp rs cost m heap := ⟨e.grown, e.kept⟩
 
 /-- A later slot. -/
 theorem slot_add (main : Word) (d i : Nat) : slot main d + word (24 * i) = slot main (d + i) := by
@@ -149,7 +154,7 @@ theorem Rows.close {hi lo : List Item} (h : Rows m main 0 (hi ++ x :: lo))
   exact high.moved moved
 
 /-- The items keep their contents during steps that spare their slots. -/
-theorem Rows.after (h : Rows m main d xs) (e : GoEffect p C H sp rs cost m heap)
+theorem Rows.after (h : Rows m main d xs) (e : GoSpent H sp rs cost m heap)
     (safe : Span (H.Safe sp m) (slot main d) (24 * xs.length))
     (clear : Clear rs (slot main d) (24 * xs.length)) : Rows heap main d xs :=
   h.moved fun i hi => e.kept _ (safe.2 i hi) fun r mem => clear r mem i hi
@@ -239,7 +244,7 @@ namespace Holds
 
 /-- The stack during steps that spare its header and its items. -/
 theorem after (h : Holds m stk main slots xs) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp rs cost m heap) (header : Clear rs stk 24)
+    (e : GoSpent H a.sp rs cost m heap) (header : Clear rs stk 24)
     (items : Clear rs main (24 * xs.length)) : Holds heap stk main slots xs where
   table := (e.read o.fixed.1.2.1 (by simpa [word] using header.field 0 8 (by decide))).trans h.table
   count := (e.read o.count.safe (header.field 8 8 (by decide))).trans h.count
@@ -253,7 +258,7 @@ theorem after (h : Holds m stk main slots xs) (o : Owned p H a I stk main slots 
 /-- Steps that change only the length and some slots keep the address and the
 size of the array. -/
 theorem _root_.BtcLean.Impl.ISA.ScriptStack.Owned.header (o : Owned p H a I stk main slots m)
-    (h : Holds m stk main slots xs) (e : GoEffect p C H a.sp rs cost m heap)
+    (h : Holds m stk main slots xs) (e : GoSpent H a.sp rs cost m heap)
     (sub : ∀ r ∈ rs, r = (stk + 8, 8) ∨ ∃ d k, r = (slot main d, 24 * k) ∧ d + k ≤ slots) :
     readLE heap stk 8 = main ∧ readLE heap (stk + 16) 8 = word slots := by
   have clear (off : Nat) (apart : off + 8 ≤ 8 ∨ 16 ≤ off) (fits : off + 8 ≤ 24) :
@@ -268,7 +273,7 @@ theorem _root_.BtcLean.Impl.ISA.ScriptStack.Owned.header (o : Owned p H a I stk 
 
 /-- A smaller length removes the top item. -/
 theorem pop (h : Holds m stk main slots (x :: xs)) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp [(stk + 8, 8)] cost m heap)
+    (e : GoSpent H a.sp [(stk + 8, 8)] cost m heap)
     (count : readLE heap (stk + 8) 8 = word xs.length) : Holds heap stk main slots xs := by
   have room := h.room
   rw [List.length_cons] at room
@@ -287,7 +292,7 @@ theorem head (h : Holds m stk main slots (x :: xs)) : Record m (slot main xs.len
 
 /-- A new record and a larger length add an item. -/
 theorem push (h : Holds m stk main slots xs) (o : Owned p H a I stk main slots m)
-    (e : GoEffect p C H a.sp [(stk + 8, 8), (slot main xs.length, 24)] cost m heap)
+    (e : GoSpent H a.sp [(stk + 8, 8), (slot main xs.length, 24)] cost m heap)
     (count : readLE heap (stk + 8) 8 = word (xs.length + 1))
     (item : Record heap (slot main xs.length) x) (room : xs.length < slots) :
     Holds heap stk main slots (x :: xs) := by

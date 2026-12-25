@@ -53,8 +53,7 @@ theorem Paused.push
   have limit := frame.height
   have size := c.items_length
   have seat := env.seat f frame
-  obtain ⟨row, lined, -⟩ := env.rows 0 c.dummy rfl
-  rw [Nat.add_zero] at row lined
+  have lined := env.slot_even c.below
   have seen {b : Word} {n : Nat} (own : Span I b n) : readLE m b n = readLE start b n := f.read own
   obtain ⟨t, path, pc1, sp1, g1, mem1⟩ := pushItem (r := r) (main := c.main) (d := c.below)
     (slots := 1003) seat stack self wide
@@ -78,7 +77,7 @@ theorem Paused.push
   have engineFar (off : Nat) (fits : off + 8 ≤ 648) :
       DisjointRead (c.vm + 296) 8 (sp + word off) 8 := (frame.off_frame f fits (by decide)).flip
   have rowOff : Span (StackArea.Off ⟨sp, depth, 648⟩) (StackPush.slot c.main c.below) 24 :=
-    row.mono fun x h => f.off x h.2
+    (env.rows 0 c.dummy rfl).1.mono fun x h => f.off x h.2
   have rowFar (off : Nat) (fits : off + 8 ≤ 648) :
       DisjointRead (StackPush.slot c.main c.below) 24 (sp + word off) 8 :=
     (f.held.apart (off := off) (n := 8) rowOff fits).flip
@@ -128,7 +127,8 @@ theorem Finished.push
     refine .block (askTrue (r := r) seat stack rest (by decide))
       fun u ⟨pc1, link1, sp1, g1, a1, mem1⟩ => ?_
     rw [← mem1] at h
-    refine h.object env frame makes rfl .one (env.data _ (.tail _ (.tail _ (.tail _ (.head _)))))
+    refine h.object env.toBase frame makes rfl .one
+      (env.data _ (.tail _ (.tail _ (.tail _ (.head _)))))
       pc1 link1 (by decide) sp1 (g1.trans thread) a1 room
       fun r2 m2 sp2 g2 h2 read write _ free live _ _ => ?_
     have own : GoOwned p H ⟨sp, depth, 648⟩ I (r2 10) 1 m2 :=

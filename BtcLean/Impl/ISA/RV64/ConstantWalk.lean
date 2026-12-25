@@ -73,14 +73,14 @@ def Known.get (known : Known) (k : Nat) : Option Word :=
 def follow (known : Known) (off : Nat) : Instruction × Nat → Option (Nat × Known)
   | (.addi d a v, n) => do
     let x ← known.get a
-    if d = 0 then none else some (off + n, (d, x + v) :: known)
+    some (off + n, if d = 0 then known else (d, x + v) :: known)
   | (.andi d a v, n) => do
     let x ← known.get a
-    if d = 0 then none else some (off + n, (d, x &&& v) :: known)
+    some (off + n, if d = 0 then known else (d, x &&& v) :: known)
   | (.add d a b, n) => do
     let x ← known.get a
     let y ← known.get b
-    if d = 0 then none else some (off + n, (d, x + y) :: known)
+    some (off + n, if d = 0 then known else (d, x + y) :: known)
   | (.beq a b v, n) => do
     let x ← known.get a
     let y ← known.get b
@@ -229,6 +229,14 @@ private theorem at_branch (take : Bool) :
   · exact at_next
   · exact at_jump
 
+private theorem agree_set (h : Agree known r t) :
+    Agree (if d = 0 then known else (d, v) :: known) r (put t d v) := by
+  by_cases nz : d = 0
+  · rw [ite_eq_left nz, nz]
+    exact h
+  · rw [ite_eq_right nz]
+    exact agree_put h nz
+
 /-- One step of the evaluator is one instruction of the machine. -/
 private theorem follow_step (h : Agree known r t)
     (go : follow known off (op, n) = some (next, more)) :
@@ -241,20 +249,16 @@ private theorem follow_step (h : Agree known r t)
     cases eq
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at go
     obtain ⟨x, get, go⟩ := go
-    split at go
-    · cases go
     cases Option.some.inj go
-    refine ⟨trivial, _, ?_, agree_put h ‹_›⟩
+    refine ⟨trivial, _, ?_, agree_set h⟩
     simp only [execute, agree_get h get, at_next]
   case h_3 =>
     rename_i d a b n eq
     cases eq
     simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at go
     obtain ⟨x, one, y, two, go⟩ := go
-    split at go
-    · cases go
     cases Option.some.inj go
-    refine ⟨trivial, _, ?_, agree_put h ‹_›⟩
+    refine ⟨trivial, _, ?_, agree_set h⟩
     simp only [execute, agree_get h one, agree_get h two, at_next]
   case h_4 | h_5 | h_6 | h_7 =>
     rename_i a b v n eq

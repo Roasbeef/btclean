@@ -69,7 +69,7 @@ theorem enterProgram (boxes : Boxes p lib H) (verify : VerifyTools p lib H I t.m
     (sizes : readLE t.mem (wit + word 8) 8 = word x ∧ readLE t.mem (wit + word 32) 8 = word y)
     (small : x ≤ 520 ∧ y ≤ 520) (left : H.charge 24 + verifyCost H ≤ H.room t.mem) :
     Served p lib (fun u => ∃ J heap arr o, ProgramEntered p H I J t.mem heap old g vm arr main ra
-      o wit digest depth (H.charge 24 + verifyCost H) u) t := by
+      o 32 wit (Script.payToPubKeyHashScript digest) 2 depth (H.charge 24 + verifyCost H) u) t := by
   refine (steady.served (endRun boxes w tools script short.2 (by decide) apart after (by omega)
     (post := Ended p H I t.mem t.mem old g vm pair main depth) fun _ ended => .done ended)
     cached).bind ?_

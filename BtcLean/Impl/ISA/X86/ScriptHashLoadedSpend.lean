@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.Core.LegacyLoadedObject
 import BtcLean.Impl.ISA.X86.InterpreterServices
+import BtcLean.Impl.ISA.X86.InterpreterTimelockMethods
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedCall
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
 import BtcLean.Impl.ISA.X86.ScriptHashOutside
@@ -35,6 +36,17 @@ set_option maxRecDepth 65536
 variable {H : Heap (Data permissions)} {lib : Library} {m : Memory} {flags : Script.Flags}
   {empty : Bool} {sig pk : List UInt8} {items : List (List UInt8)} {a : Word} {n : Nat}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+
+/-- The method table names Core's two timelock checks. -/
+theorem timelocks (small : pk.length ≤ 10000)
+    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
+    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
+      coreAMD64TransactionCheckerSlot where
+  lockTime := carriedField (j := 11) small rfl
+  sequence := carriedField (j := 12) small rfl
+  read := Verify.SequencePool.readable (by decide)
+  own := held.owned (by decide)
+  away := apart (.inr (by decide)) (by decide)
 
 /-- The caller holds each range between the stack and the heap. -/
 theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x4500000) :
@@ -101,6 +113,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 
     entryRead := readable (by decide)
     entryOwn := held.owned (by decide)
     entryAway := apart (.inr (by decide)) (by decide)
+    timelocks := timelocks small held
     flagsArg := rfl }
 
 /-- One guard of a static value. -/
@@ -160,9 +173,9 @@ theorem numeric (held : Reserved H (flagMemory (carried m) empty sig pk))
     moveRun := Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)
     table := numberTables small
     tableData := data _ _ (by decide +kernel)
-    zero := carriedField (j := 7) small rfl
+    zero := carriedField (j := 14) small rfl
     zeroData := data _ _ (by decide)
-    one := carriedField (j := 6) small rfl
+    one := carriedField (j := 13) small rfl
     oneData := data _ _ (by decide) }
 
 /-- The outside functions and the tables behind the opcodes. -/
