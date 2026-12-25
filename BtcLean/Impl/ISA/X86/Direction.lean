@@ -41,8 +41,8 @@ theorem execute_slot {op : Instruction} {n : Nat}
       simp only [execute, bit, Option.some.injEq, Operand.Bounded] at done bound
     all_goals first | contradiction | subst t
     all_goals first | rfl | simp (disch := omega) only [put_apply, dfSlot, ite_eq_right]
-  case movups a _ | movaps a _ | storeWord a _ | storeByte a _ | storeImmByte a _
-      | jmpMem a | cmpWord a _ | movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
+  case movups a _ | movaps a _ | movqStore a _ | movhps a _ | storeWord a _ | storeByte a _
+      | storeImmByte a _ | jmpMem a | cmpWord a _ | movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
     cases a <;> simp only [execute, write, Option.some.injEq] at done
     all_goals first | contradiction | subst t | (split at done <;> cases done)
     all_goals first | rfl | simp (disch := omega) only [put_apply, dfSlot, ite_eq_right]

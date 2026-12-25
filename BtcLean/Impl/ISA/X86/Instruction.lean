@@ -9,7 +9,8 @@ import BtcLean.Impl.ISA.X86.Operand
   and MOVDQU loads share the same unaligned 128-bit transfer. MOVDQA
   requires an aligned RIP-relative or stack memory source. MOVQ can
   load an integer register into XMM or store its low word to the stack.
-  PUNPCKLQDQ interleaves the low 64 bits of two XMM registers.
+  PUNPCKLQDQ interleaves the low 64 bits of two XMM registers. SBB and NOT
+  have 64-bit register operands.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -52,6 +53,8 @@ inductive Instruction where
   | xor (wide : Bool) (dst src : Operand)
   | band (wide : Bool) (dst src : Operand)
   | neg (wide : Bool) (dst : Operand)
+  | sbb (dst src : Nat)
+  | notReg (dst : Nat)
   | shl (dst : Operand) (count : Nat)
   | sar (dst : Operand) (count : Nat)
   | shr (dst : Operand) (count : Nat)
@@ -88,6 +91,27 @@ inductive Instruction where
   | shrDl7
   -- The separator serializer subtracts one from a negated length in EDX.
   | notEdx
+  -- The remaining forms occur in Core's EvalScript, VerifyScript and their helpers.
+  | imulImm (wide : Bool) (dst : Nat) (src : Operand) (imm : BitVec 64)
+  | shr32 (dst count : Nat)
+  | shl32 (dst count : Nat)
+  | not32 (dst : Nat)
+  | cmov32 (condition dst src : Nat)
+  | pushImm (value : BitVec 64)
+  -- A virtual call through a later entry of the table addressed by RAX.
+  | callSlot (disp : BitVec 64)
+  | cmpRegByte (left : Nat) (right : Operand)
+  | movdqaReg (dst src : Nat)
+  -- SHUFPD with selector one joins the high word of the destination and the
+  -- low word of the source.
+  | shufpdOne (dst src : Nat)
+  | movqStore (dst : Operand) (src : Nat)
+  | movhps (dst : Operand) (src : Nat)
+  | repStosd
+  -- The witness program check loads aligned locals through the frame pointer
+  -- and widens a carry to a register.
+  | movdqaFrame (dst : Nat) (disp : BitVec 64)
+  | sbb32 (dst src : Nat)
   deriving DecidableEq, Repr, Lean.ToExpr
 
 end BtcLean.Impl.ISA.X86

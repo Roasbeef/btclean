@@ -29,14 +29,15 @@ theorem movdqaStack_decode :
       some (.movdqu 2 (.mem false (some 4) none 0 92), 6) :=
   by decide +kernel
 
-/-- The stack form accepts RSP with a signed displacement. It rejects
-an index, nonzero scale, other base, REX, CS and missing bytes. -/
+/-- The stack form accepts RSP with a signed displacement. A base of RBP is
+an instruction of its own. An index, nonzero scale, REX, CS and missing bytes
+are rejected. -/
 theorem movdqaStack_forms :
     decodeExact [0x66, 0x0f, 0x6f, 0x04, 0x24] = some (.movdqaStack 0 0) ∧
     decodeExact [0x66, 0x0f, 0x6f, 0x7c, 0x24, 0xf0] = some (.movdqaStack 7 (-16)) ∧
     decodeExact [0x66, 0x0f, 0x6f, 0x4c, 0x04, 80] = none ∧
     decodeExact [0x66, 0x0f, 0x6f, 0x4c, 0x64, 80] = none ∧
-    decodeExact [0x66, 0x0f, 0x6f, 0x4c, 0x25, 80] = none ∧
+    decodeExact [0x66, 0x0f, 0x6f, 0x4c, 0x25, 80] = some (.movdqaFrame 1 80) ∧
     decodeExact [0x66, 0x44, 0x0f, 0x6f, 0x4c, 0x24, 80] = none ∧
     decodeExact [0x66, 0x2e, 0x0f, 0x6f, 0x4c, 0x24, 80] = none ∧
     decodeExact [0x66, 0x0f, 0x6f, 0x4c, 0x24] = none :=
