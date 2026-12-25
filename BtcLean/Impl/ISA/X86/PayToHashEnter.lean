@@ -89,7 +89,8 @@ theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
       readLE u.mem (k.vm + word off) n = readLE m (k.vm + word off) n := by
     exact writes _ _ (access.apart.field off n fits)
   have field (q : Nat × Nat × Word) (mem : q ∈ v.fields k.main) :
-      readLE u.mem (k.vm + word q.1) q.2.1 = q.2.2 := (same _ _ (e.inside q mem)).trans (e.fields q mem)
+      readLE u.mem (k.vm + word q.1) q.2.1 = q.2.2 :=
+    (same _ _ (e.inside q mem)).trans (e.fields q mem)
   have kept : Preserved (Wide H I k.old) k.old 296 m u.mem := fun a n alive gap =>
     writes _ _ (separate (env.free a n alive gap))
   have tok (x y : Word) (eq : 176 + x = y) : k.vm + 176 + x = k.vm + y := by

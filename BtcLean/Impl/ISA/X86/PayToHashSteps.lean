@@ -44,7 +44,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Entered.items
   exact
     { table := ⟨.owned (part_owned engine 288 8 (by decide)), by simpa using one⟩
       count := part_owned engine 296 8 (by decide)
-      limit := ⟨.owned (part_owned engine 304 8 (by decide)), by simpa [BitVec.add_assoc] using three⟩
+      limit := ⟨.owned (part_owned engine 304 8 (by decide)),
+        by simpa [BitVec.add_assoc] using three⟩
       room := room
       small := by decide
       slot := part_owned table (24 * n) 24 (by omega)
@@ -86,7 +87,8 @@ theorem Added.bool {bit : Bool} {slot : Word} {heap : Memory} (h : Pushed p H bi
   cases bit with
   | false =>
     exact ⟨0, h, ⟨⟨by decide, fun i hi => absurd hi (Nat.not_lt_zero i)⟩,
-      ⟨by decide, fun i hi => absurd hi (Nat.not_lt_zero i)⟩, fun i hi => absurd hi (Nat.not_lt_zero i),
+      ⟨by decide, fun i hi => absurd hi (Nat.not_lt_zero i)⟩,
+      fun i hi => absurd hi (Nat.not_lt_zero i),
       fun i hi => absurd hi (Nat.not_lt_zero i)⟩, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
   | true => exact h
 
@@ -132,7 +134,8 @@ theorem hash_step (h : Ready p H I k c t) (on : On p I k c (xs ++ [top]) t.mem)
   obtain ⟨-, sp, -, -, -, -, r6⟩ := at_.step.entry
   obtain ⟨ptr, room, item⟩ := at_.item stack.top (by omega)
   have grown := at_.since.grown
-  refine ((hash160_run enter calls now (by omega) r6 (by simpa using at_.world.engine.read.field 0 1 (by decide))
+  refine ((hash160_run enter calls now (by omega) r6
+    (by simpa using at_.world.engine.read.field 0 1 (by decide))
     (at_.items (by omega)) (at_.count size) item ?_).fsBase steady).bind
     fun u ⟨⟨ret, r0, r3, count, added, effect⟩, seg⟩ => ?_
   · have := grown.room

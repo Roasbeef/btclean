@@ -93,7 +93,8 @@ theorem PushReady.dupped (env : LoopEnv p live m old g vm pair main)
     bv_omega
   · intro off n fits token_ depth_ count_
     have frame := gap.field off n fits
-    refine (done.read (fun i hi => le_trans (by decide) (frame i hi)) (env.frame.engine.field off n fits)
+    refine (done.read (fun i hi => le_trans (by decide) (frame i hi))
+      (env.frame.engine.field off n fits)
       (field_apart fits (by omega) (by decide)) (field_apart fits (by omega) (by decide))
       ((space.away.storeField (24 * (d + 1)) 24 (by omega)).field off n fits)).trans
       (path.kept frame (field_apart (at_ := 176) (size := 88) fits (by omega) (by decide)))

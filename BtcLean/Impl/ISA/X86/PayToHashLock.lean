@@ -99,8 +99,9 @@ theorem Here.dup (h : Here p H I first k c (xs ++ [top]) old v cost t)
       (xs ++ [top, top]) old v cost) := by
   obtain ⟨J, ready, s⟩ := h
   have frame := back ready.world.frame r.guard s.moved.more s.moved.same
-  exact arrives_mono (dup_step ready s.on ⟨helper.1, helper.2.1.mono s.moved.more, helper.now frame⟩ few
-      bound charge (Option.some.inj ((List.getElem?_eq_getElem _).symm.trans op)))
+  exact arrives_mono (dup_step ready s.on
+      ⟨helper.1, helper.2.1.mono s.moved.more, helper.now frame⟩ few bound charge
+      (Option.some.inj ((List.getElem?_eq_getElem _).symm.trans op)))
     fun _ went => by simpa using s.went went ⟨rfl, rfl, rfl, rfl⟩
 
 /-- OP_EQUALVERIFY goes on if the two top items are equal. Otherwise Execute

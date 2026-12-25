@@ -67,7 +67,8 @@ theorem open_run (w : World p H I t.mem k.old k.g k.vm k.pair k.main k.depth)
     omega
   refine arrives_bind (Execute.enter env.images.wrapper.1 env.images.wrapper.2.1 safe access.write
     access.engine access.apart version callback sp ptr (thread ▸ access.guard)
-    (room.trans_le (high 432 (by decide)))) fun u ⟨pc1, sp1, bp1, ptr1, g1, fs1, lo1, hi1, mem1⟩ => ?_
+    (room.trans_le (high 432 (by decide))))
+    fun u ⟨pc1, sp1, bp1, ptr1, g1, fs1, lo1, hi1, mem1⟩ => ?_
   obtain ⟨_, rs1, flags1, _, _⟩ := u
   dsimp only at pc1 sp1 bp1 ptr1 g1 fs1 lo1 hi1 mem1
   subst pc1 fs1 mem1
@@ -79,7 +80,8 @@ theorem open_run (w : World p H I t.mem k.old k.g k.vm k.pair k.main k.depth)
     (by rw [g1, thread]; exact access.outside) (by
       rw [g1]
       exact room.trans_le (high 408 (by decide)))
-    sp1 bp1 ptr1 (lo1.trans lo) (hi1.trans hi)) fun u ⟨pc, top, frame, ptr, g, fs, lo, hi, mem⟩ => ?_
+    sp1 bp1 ptr1 (lo1.trans lo) (hi1.trans hi))
+    fun u ⟨pc, top, frame, ptr, g, fs, lo, hi, mem⟩ => ?_
   exact start_ready w script e new ⟨pc, top, frame, ptr, g.trans (g1.trans thread), fs, lo, hi⟩
     (by rw [mem, bp]; exact opened_saved link) (by rw [mem]; exact Execute.saved_framed _ _ _ _)
 

@@ -106,8 +106,9 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
     exact With.span new.read.1
   have slots : Same u2.mem t.mem k.main (24 * xs.length) := fun off n fits =>
     (b2.far (.owned w.items) (.single w.apart.flip)).2 off n (by omega)
-  refine Stands.along (m := u2.mem) (xs := xs) (c := ⟨data, room, 1, bytes, 0, xs.length, 0, 0⟩) ⟨?_, ?_, ?_,
-    ?_, s.moved.trans moved, text.mono fun x mem => moved.more x (s.moved.more x mem), ?_⟩
+  refine Stands.along (m := u2.mem) (xs := xs) (c := ⟨data, room, 1, bytes, 0, xs.length, 0, 0⟩)
+    ⟨?_, ?_, ?_, ?_, s.moved.trans moved,
+      text.mono fun x mem => moved.more x (s.moved.more x mem), ?_⟩
     ⟨rfl, ?_⟩ since.trail ⟨rfl, rfl, rfl, rfl⟩
   · exact ⟨rfl, s.on.2.after moved.more moved.same slots⟩
   · intro q mem

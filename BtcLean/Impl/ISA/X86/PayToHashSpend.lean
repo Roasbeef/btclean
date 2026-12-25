@@ -175,8 +175,8 @@ theorem keyHash_run (h : Here p H I first k
     rw [drop2]
     exact parse3)) fun u h => ?_
   refine .block (h.push (token := ⟨20, digest⟩) (rest := [136, 172]) (by simp; omega) bound
-    ⟨by dsimp only; omega, by simp only [code]; exact read⟩ (.inl (by change 1 ≤ 20 ∧ 20 ≤ 78; decide))
-    (by simp [size])) fun u g => ?_
+    ⟨by dsimp only; omega, by simp only [code]; exact read⟩
+    (.inl (by change 1 ≤ 20 ∧ 20 ≤ 78; decide)) (by simp [size])) fun u g => ?_
   have pos : 0 + 1 + 1 + (⟨20, digest⟩ : Token).byteSize = 23 := by
     simp [Token.byteSize, Token.lengthFieldSize, size]
   simp only [pos] at g

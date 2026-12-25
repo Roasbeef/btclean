@@ -63,7 +63,8 @@ theorem select_script (w : World p H J m old g vm pair main depth)
           lookup := fun i hi => (image.opcodes.lookup image.user read script[i]).1
           recordRW := access.recordRW
           recordGuard := access.recordGuard
-          recordTables := move access.recordTables 0 (by simp only [base, word]; bv_omega) (by decide)
+          recordTables :=
+            move access.recordTables 0 (by simp only [base, word]; bv_omega) (by decide)
           recordFlag := access.recordFlag }
       outside := move other.outside 272 (by simp only [base, child, word]; bv_omega) (by decide)
       backing := span.mono fun _ => .inl

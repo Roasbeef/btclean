@@ -82,7 +82,8 @@ theorem Went.new {before : Memory} (h : Passed p H I k c t)
   have own := new.owned w.frame
   have more : ∀ x, I x → With I o bytes.length x := fun _ => .inl
   refine ⟨_, h.adopt own (w.engine.miss new.free).flip (w.items.miss new.free).flip,
-    ⟨by simpa using size, Stack.push ?_ ?_⟩, ⟨more, trail.same, trail.grown, trail.engine, trail.cached⟩⟩
+    ⟨by simpa using size, Stack.push ?_ ?_⟩,
+    ⟨more, trail.same, trail.grown, trail.engine, trail.cached⟩⟩
   · exact stack.after more (fun _ _ => rfl) fun _ _ _ => rfl
   · exact ⟨o, room, header, cap, new.read, With.span new.read.1, stored⟩
 

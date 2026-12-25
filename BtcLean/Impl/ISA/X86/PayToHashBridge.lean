@@ -82,7 +82,10 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.runs (h : Passed p H I k c t)
 theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.frames (h : Passed p H I k c t) :
     Kept p H layout (base k.old) k.g k.depth I t.mem t.mem (links (base k.old) k.vm k.bp k.ra) 0
       t.mem := by
-  refine ⟨h.world.frame, .refl, ?_, by simp; decide⟩
+  refine ⟨h.world.frame, .refl, ?_, by
+    simp only [List.mem_cons, BitVec.ofNat_eq_ofNat, List.not_mem_nil, or_false,
+      forall_eq_or_imp, Nat.reduceAdd, forall_eq]
+    decide⟩
   obtain ⟨ra, bp, exe, sp, vm, loop, low, engine⟩ := h.step.saved
   have at_ (x y : Word) (eq : 128 + x = y) : base k.old + x = child k.old + y := by
     rw [base, BitVec.add_assoc, eq]
@@ -121,7 +124,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.Execute.Passed.known (h : Passed p H I k c t
     keep (80, 2, 0) (by simp), keep (82, 1, 1) (by simp),
     keep (128, 8, v.list) (by simp), cnt, keep (144, 8, v.limit) (by simp), idx, h.step.position,
     keep (168, 8, v.separator) (by simp), input.view.basePtr, ?_, ?_, ?_, rfl, ?_, h.step.err,
-    keep (264, 8, v.saved.1) (by simp), keep (272, 8, v.saved.2.1) (by simp), keep (280, 8, v.saved.2.2) (by simp), ?_, ?_, ?_,
+    keep (264, 8, v.saved.1) (by simp), keep (272, 8, v.saved.2.1) (by simp),
+    keep (280, 8, v.saved.2.2) (by simp), ?_, ?_, ?_,
     minimal, alt, cond, h.step.charged, keep (392, 8, 0) (by simp), tap⟩
   · exact (tok 8 184 (by decide)) ▸ input.view.size
   · exact ((tok 16 192 (by decide)) ▸ input.capacity).trans (by simp [View.at, word])
