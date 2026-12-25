@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopList
 import BtcLean.Impl.ISA.RV64.LoopInstall
 
 /-!
@@ -20,14 +21,6 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 100000
-
-/-- The scripts of the engine: the bytes, the address and the capacity of each
-one. -/
-abbrev Scripts := Nat → List UInt8 × Word × Nat
-
-/-- The script that comes next if the index is `n`. One empty script is
-skipped. -/
-def nextIndex (S : Scripts) (n k : Nat) : Nat := if n < k ∧ (S n).1 = [] then n + 1 else n
 
 /-- Step returned nil at the end of a script. The engine goes on with the script
 `i`, or it is done. -/

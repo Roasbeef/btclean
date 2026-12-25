@@ -60,7 +60,7 @@ theorem turn_spent (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
   refine spent.wider (fun r mem => ?_) le_rfl
   simp only [turnWords, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp [stretchWords, loopWords, stillWords, cells, openWords]
+    simp [stretchWords, stillWords, cells, openWords]
 
 /-- The changes of the default case are changes between two scripts. -/
 theorem advance_turn {pl : Place} {H : GoHeap} {sp : Word}
