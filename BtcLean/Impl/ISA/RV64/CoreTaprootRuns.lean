@@ -11,8 +11,10 @@ import BtcLean.Impl.ISA.Spend.TapNumbers
   * `runs_taproot`: for a version 1 program of 32 bytes the verdict is the one
     of the reference rule, for every witness and every set of flags. The runs
     of the tapscripts in EvalScript are a premise.
-  * `leafRuns_loop`: the general script loop gives these runs for tapscripts
-    that make no number too long.
+  * `leafRuns_every`: the general script loop gives these runs. A tapscript
+    that makes a number too long needs the C++ exception runtime.
+  * `leafRuns_loop`: the same without this assumption for tapscripts that make
+    no number too long.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreTaproot
@@ -53,6 +55,18 @@ def LeafRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × 
         (stackItems (rows.take n)) cost
         (tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)))
 
+/-- The general script loop runs every tapscript that the witness reveals. If
+the reference run of one of them stops at a number that is too long, the
+library needs the C++ exception runtime. -/
+theorem leafRuns_every (services : Services p H lib S base encode pair)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (timelock : TimelockArgs p H S base P.this table tx ctx)
+    (throws : ¬TapNumbers flags ctx (rows.map StackRow.bytes) program → Throws p H lib S base) :
+    LeafRuns p H lib S base cell P.this flags ctx rows program (tapscriptNeed 402 32768) :=
+  fun _ _ _ shape holds _ _ _ _ setting _ _ flags' checker ready =>
+    tapscriptFrom services cover spend timelock setting flags' checker ready
+      fun bad => throws fun numbers => numbers _ _ _ shape holds bad
+
 /-- The general script loop runs every tapscript that the witness reveals, if
 the reference run of none of them stops at a number that is too long. -/
 theorem leafRuns_loop (services : Services p H lib S base encode pair)
@@ -60,9 +74,7 @@ theorem leafRuns_loop (services : Services p H lib S base encode pair)
     (timelock : TimelockArgs p H S base P.this table tx ctx)
     (numbers : TapNumbers flags ctx (rows.map StackRow.bytes) program) :
     LeafRuns p H lib S base cell P.this flags ctx rows program (tapscriptNeed 402 32768) :=
-  fun _ _ _ shape holds _ _ _ _ setting _ _ flags' checker ready =>
-    tapscriptFrom services cover spend timelock setting flags' checker ready
-      (numbers _ _ _ shape holds)
+  leafRuns_every services cover spend timelock fun bad => absurd numbers bad
 
 /-- A result with fewer requests is one with more. -/
 theorem Runs.more (h : Runs p H lib S base cell program word checker vec least verdict)

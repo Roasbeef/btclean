@@ -28,16 +28,17 @@ def throwSpendLibrary (p : Permissions) (H : Heap (Data p)) (F : Flight H)
   (spendLibrary p H encode pair).join (throwLibrary H F)
 
 /-- The entries of the exception runtime. -/
-private def throwEntries : List Word := [coreRV64StrlenPLTBase, coreRV64AllocateExceptionBase,
+def throwEntries : List Word := [coreRV64StrlenPLTBase, coreRV64AllocateExceptionBase,
   coreRV64RuntimeErrorBase, coreRV64ThrowBase, coreRV64BeginCatchBase, coreRV64EndCatchBase]
 
-private theorem throwing (ready : (throwLibrary H F).ready s) : s.pc ∈ throwEntries := by
+/-- Each of its calls starts at one of them. -/
+theorem throw_entry (ready : (throwLibrary H F).ready s) : s.pc ∈ throwEntries := by
   obtain ⟨k, at_, -⟩ := ready
   rw [at_]
   cases k <;> decide
 
-/-- No other call starts at one of them. -/
-private theorem spending (ready : (spendLibrary p H encode pair).ready s) :
+/-- No other call of a spend before Taproot starts at one of them. -/
+theorem spend_entry (ready : (spendLibrary p H encode pair).ready s) :
     s.pc ∉ throwEntries := by
   rcases ready with ((((heap | sha) | secp) | short) | compare) | guard_
   · obtain ⟨j, at_, -⟩ := heap
@@ -58,9 +59,9 @@ private theorem spending (ready : (spendLibrary p H encode pair).ready s) :
     decide
 
 /-- With the slot allocator one library covers all contracts. -/
-theorem outside_throwing (blank : Memory) {arena : Word}
-    (own : ∀ i < 2 ^ 26, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
-    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+theorem outside_throwing (blank : Memory) {arena : Word} {w : Nat}
+    (own : ∀ i < 2 ^ w, Data p (arena + word i)) (even : arena.toNat % 16 = 0)
+    (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     ∃ F : Flight (slotHeap (Data p) blank arena own), ∃ lib : Library,
       lib.Covers (throwLibrary _ F) ∧
@@ -71,10 +72,10 @@ theorem outside_throwing (blank : Memory) {arena : Word}
   have old {part : Library} (cover : (spendLibrary p _ encode pair).Covers part) :
       (throwSpendLibrary p (slotHeap (Data p) blank arena own) (Flight.free _) encode pair).Covers
         part :=
-    Library.join_left cover fun s one two => spending (cover s one).1 (throwing two)
+    Library.join_left cover fun s one two => spend_entry (cover s one).1 (throw_entry two)
   exact ⟨Flight.free _, _, Library.join_right
     (.refl fun _ => throwLibrary_replies own even low fit)
-    fun _ one two => spending two (throwing one),
+    fun _ one two => spend_entry two (throw_entry one),
     ⟨old heap, old sha, old secp, old short, old compare, old guards⟩⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash
