@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LoopArrival
 import BtcLean.Impl.ISA.RV64.EngineBuilt
+import BtcLean.Impl.ISA.RV64.EngineRedeemStack
 import BtcLean.Impl.ISA.RV64.EngineWitnessAbsent
 import BtcLean.Impl.ISA.RV64.LoopSupplies
 import BtcLean.Impl.ISA.RV64.SignatureImage
@@ -26,7 +27,7 @@ open BtcLean.Impl.ISA.RV64.Loop (LoopImage)
 open BtcLean.Impl.ISA.Spend.TxRead (Aligned Sized Spans)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Script (SpendContext)
+open BtcLean.Script (SpendContext isPayToScriptHash)
 
 /-- What the caller, the linked program and the runtime provide until NewEngine
 returns. The runtime protects the set `live`, and `I` is the part of it that
@@ -63,6 +64,12 @@ structure EngineCaller (p : Permissions) (live I : Word → Prop) (respond : Sta
   input and the functions that look for a witness program. -/
   witness : flags.witness = true → flags.p2sh = true ∧
     at_.WitnessFields live (ctx.tx.inputWitness i).length ∧ BuildWitness.CheckImage p live m old
+  /-- For a P2SH output it then also needs the function that finds the redeem script,
+  and more stack. -/
+  wrapped : flags.witness = true → isPayToScriptHash pk = true →
+    RedeemStack p live respond m r old ∧
+      Loaded live old m btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData
+        (TextAccess p btcdRV64FinalOpcodeDataBase btcdRV64FinalOpcodeData.size)
   /-- The linked code of the constructor, and the frame. -/
   setup : Setup p live old m
   /-- The tokenizer and its tables. -/

@@ -69,7 +69,8 @@ theorem askByte
     (small : (r 11 + -2).toNat < (74 : Word).toNat) :
     CheckedArrives p ⟨btcdRV64CanonicalDataPushBase, r, m⟩ (fun t =>
       t.pc = btcdRV64NewObjectBase ∧ t.regs 1 = btcdRV64CanonicalDataPushBase + 112 ∧
-      t.regs 2 = b ∧ t.regs 27 = r 27 ∧ t.regs 10 = btcdRV64TrueTypeBase ∧ t.mem = asked m b r) := by
+      t.regs 2 = b ∧ t.regs 27 = r 27 ∧ t.regs 10 = btcdRV64TrueTypeBase ∧
+      t.mem = asked m b r) := by
   have initial : Framed m m b 104 := fun _ _ _ => rfl
   rv_block mapped
   refine ⟨guard, ?_⟩
@@ -170,6 +171,7 @@ theorem leave
   rv_block mapped
   rw [stack, at₁, at₂, at₃, link]
   iterate 3 refine ⟨Spend.rvSlot read aligned (by decide) (by decide) (by decide), ?_⟩
-  exact ⟨⟨aligned, by simpa using read.field 0 8 (by decide)⟩, even, rfl, trivial, rfl, rfl, rfl, trivial⟩
+  exact ⟨⟨aligned, by simpa using read.field 0 8 (by decide)⟩, even, rfl, trivial, rfl, rfl, rfl,
+    trivial⟩
 
 end BtcLean.Impl.ISA.RV64.CanonicalPush

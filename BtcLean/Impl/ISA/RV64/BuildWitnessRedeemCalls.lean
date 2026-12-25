@@ -103,7 +103,8 @@ theorem At.scan (h : At (btcdRV64BuildWitnessProgramBase + 90) m sp vm ptr cap r
   rw [(lowest_at sp).2.2] at area
   have after := framed_part (n := 416) area (by decide)
   rw [top'] at incoming
-  exact ⟨t, one.trans (two.tail step), ⟨pc'.trans link, ⟨rsp.trans top', g₂.trans (g'.trans thread)⟩,
+  exact ⟨t, one.trans (two.tail step), ⟨pc'.trans link,
+    ⟨rsp.trans top', g₂.trans (g'.trans thread)⟩,
     fun a n away => (after a n away).trans (framed a n away), kept.after after incoming⟩,
     yes.trans (by rw [pushes]; rfl)⟩
 
@@ -128,7 +129,8 @@ theorem At.take (h : At (btcdRV64BuildWitnessProgramBase + 204) m sp vm ptr cap 
   obtain ⟨t, two, pc', rsp, g₂, slice, area, incoming⟩ :=
     FinalData.returns (r := rs) (b := lowest sp) (bytes := sig)
       (by rw [g', thread, a1]; exact env.final) env.taken env.parsed
-      (top'.trans (lowest_at sp).1.symm) a0 a2 some' (by rw [g', thread]; exact env.deep (by decide))
+      (top'.trans (lowest_at sp).1.symm) a0 a2 some'
+      (by rw [g', thread]; exact env.deep (by decide))
       env.disabled (by rw [a1]; exact env.contents) env.live env.short
       (by rw [a3]; exact env.fits.1) (by rw [a3]; exact env.fits.2)
       (Spend.parses_of_isPushOnly pushes)
