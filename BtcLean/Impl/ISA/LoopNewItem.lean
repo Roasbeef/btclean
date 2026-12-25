@@ -35,13 +35,14 @@ theorem Given.renewed {out : List (List UInt8)} (g : Given j v m)
   have still : ∀ y, v.I y → heap y = m y := by
     refine g.stage.still (o := 8) (n := n) (cost := cost) (spent.wider (fun r mem => ?_) le_rfl)
       (by omega)
-    rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 by bv_decide] at mem
+    rw [ranges, show j.pl.vm + 288 + 8 = j.pl.vm + 296 from BitVec.add_assoc _ _ _] at mem
     simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
       or_false] at mem ⊢
     tauto
   refine g.answered ?_ fits fee spent
-  refine ⟨nil, J, x :: rest, fresh, same, holds.stacked (show j.pl.vm + 296 =
-    j.pl.vm + 288 + 8 by bv_decide) fun y mem => ?_⟩
+  refine ⟨nil, J, x :: rest, fresh, same, holds.stacked
+    (show j.pl.vm + 296 = j.pl.vm + 288 + 8 from (BitVec.add_assoc j.pl.vm 288 8).symm)
+    fun y mem => ?_⟩
   rcases List.mem_cons.mp mem with rfl | mem
   · exact item_kept at_ fun y mine => ⟨.inr mine, rfl⟩
   exact item_kept (st.2.2.2 y (sub y mem)) fun y mine => ⟨.inl mine, still y mine⟩

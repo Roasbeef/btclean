@@ -116,7 +116,8 @@ theorem verify_run (enter : GoEnter p H depth 32 here btcdAMD64AbstractVerify I 
       have ⟨back, e⟩ := close (b2.stage.weaken (more := fee) (Nat.zero_le _)) run2
       exact ⟨back, by rw [Outcome, ite_eq_left value]; exact ⟨u0, u3, b2.holds⟩, e⟩
     rw [ite_eq_right value] at r0
-    have now (off : Nat) (le : off + 8 ≤ 32) := b2.stage.kept.frame.read (named.fixed.field off 8 le)
+    have now (off : Nat) (le : off + 8 ≤ 32) :=
+      b2.stage.kept.frame.read (named.fixed.field off 8 le)
     have access (off : Nat) (le : off + 8 ≤ 32) := user.read (named.read.field off 8 le)
     have left := b2.stage.effect.grown.room
     refine Served.block (PayToHash.Abstract.message b2.stage.kept code user some' run1
