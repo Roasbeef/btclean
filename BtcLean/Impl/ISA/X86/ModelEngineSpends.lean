@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopModelImage
 import BtcLean.Impl.ISA.X86.LoopModelPrices
-import BtcLean.Impl.ISA.X86.LoopGuarded
 import BtcLean.Impl.ISA.X86.LoopRedeemLibrary
 import BtcLean.Impl.ISA.X86.ModelEngine
 

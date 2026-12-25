@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Spend.LegacyRules
 import BtcLean.Impl.ISA.RV64.CoreScriptHashVerify
+import BtcLean.Impl.ISA.Spend.LegacyRules
 
 /-!
   # P2SH on Bitcoin Core for RV64

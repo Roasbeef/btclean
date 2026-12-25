@@ -1,5 +1,5 @@
-import BtcLean.Script.Interpreter.SeparatorPosition
 import BtcLean.Impl.ISA.LoopLanded
+import BtcLean.Script.Interpreter.SeparatorPosition
 
 /-!
   # One opcode of btcd's loop

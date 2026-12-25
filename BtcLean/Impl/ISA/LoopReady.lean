@@ -1,7 +1,7 @@
+import BtcLean.Impl.ISA.GoFrame
 import BtcLean.Impl.ISA.LoopHolds
 import BtcLean.Impl.ISA.LoopTurn
 import BtcLean.Impl.ISA.Spend.Parse
-import BtcLean.Impl.ISA.GoFrame
 
 /-!
   # The state of btcd's loop between two opcodes

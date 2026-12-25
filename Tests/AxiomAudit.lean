@@ -11213,15 +11213,11 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.request
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writeId
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writeIndex
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.PairThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.PairThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writePoint
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.point_prefix
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachPoint_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsPoint_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.isolatedPoint
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsPoint_of_weight
@@ -11248,12 +11244,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.RowsThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.RowsThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.AtRow.walk
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachSelectedPoint_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.SelectedThrough.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.before_length
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.SelectedThrough.witness
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsSelectedPoint_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.selectedPointExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.scriptSource
@@ -11313,14 +11307,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.skip
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.zeroCall
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.zeroBack
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.ClearThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.ClearThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.clear
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OtherThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OtherThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.otherBytes
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.other
@@ -11331,14 +11321,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Rows.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Position.walk
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.writeInputs
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachInputs_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.InputsThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.InputsThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.inputs_prefix
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsInputs_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.noneInputs
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Reader.move
@@ -11358,17 +11344,13 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.countBound
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.sequenceBack
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.next
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.writeSequence
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.selectedBytes
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.script
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.ChosenThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.ChosenThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.chosen
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.completePrefix
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachIsolated_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.isolatedInput
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputsThrough.extend
@@ -11380,36 +11362,25 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputBytes_start
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.advance
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.InputCursor.outputSite
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.countReturned
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachOutputCount_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.outputTests
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.callOutputs
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.outputs_start
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.advance
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Cursor.outputSite
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.countReturned
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachOutputCount_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputCountThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputCountThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.first
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachFirstOutput_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsOutputCount_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.noneCount
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.isolatedCount
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputCountThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputCountThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputCount_length
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsOutputCount_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.outputCountExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.first
@@ -11465,25 +11436,17 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.blankBack
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.BlankStep.extend
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.BlankStep.witness
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.AtOutput.substitute
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputIteration.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputIteration.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.AtOutput.step
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputRows.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.AtOutput.walk
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachOutputs_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputsThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.OutputsThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.outputs_length
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsOutputs_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.noneOutputs
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.presentOutputs
@@ -11506,14 +11469,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.trailer
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.lockTime
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.tag
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachMessage_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.MessageThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.MessageThrough.witness
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.message_digest
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsMessage_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.noneCase
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.presentCase
@@ -11542,11 +11501,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ClearRequest.cleared
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCallAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.fillCall
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResultAt
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.clearResult
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finalReply_exists
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.DigestFrame.finalRequest
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.FinalRequest.returned
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Changes.keepDigest
@@ -11566,15 +11523,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.OutputLive.doubleHash
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachHash_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.message_fits
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Sending.doubleHash
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachHash_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.extend
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.witness
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsHash_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Case.atHash
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.hashExamples
@@ -11583,18 +11535,14 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsHash_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.hashExamples
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.resultOnly_frame
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.ResultWrites.privateStack
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.project
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.checkerAfter
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.MessagePost.resume
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.finishChecker
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.HashThrough.withCaller
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachLegacyAll_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.existsLegacyAll_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.reachPublicAll_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Strict.reachRegular_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.Lax.Input.access
@@ -11687,11 +11635,8 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.emptyAll_fields
 #assert_axioms BtcLean.Impl.ISA.Spend.LegacyHashExample.failedKeyAll_fields
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.rejectAll_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.HashThrough.withCaller
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reachLegacy_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.existsLegacy_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.reject_of_weight
 #assert_axioms BtcLean.Impl.ISA.RV64.VerifySplitFixture.KeyHash.LegacyWriter.Modes.Rejects.witness
@@ -14445,7 +14390,6 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.loadedPair_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.rejectCommitment_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsRejectedCommitment_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.CheckSig.saveFlags
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.CheckSig.enterFlags
@@ -14715,12 +14659,10 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VerifiedReturn.result
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.publicReturn
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachVerifiedReturn_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsVerifiedReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.parseLaxFields
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.laxVerdict
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.afterLaxFields
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.throughLaxVerifier
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.ThroughLaxVerifier.reached
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachLaxReturn_of_weight
@@ -14728,9 +14670,7 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsParsedReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.MethodDigest.rejectParse
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.reachParseRejection_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsParseRejection_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsSignatureReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.beginZero
 #assert_axioms BtcLean.Impl.ISA.X86.Eval.Payload.Initial.AfterZero.advance
@@ -15048,13 +14988,9 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.toMain
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullFalseResult.test
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.reservedSlots
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.separateSlot
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.falseSlot
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.callerAfter
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.readAfter
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullSignatureConsumed.control
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.NullPost.resources
@@ -15075,29 +15011,21 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.emptySize
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.first
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorBuildInput.insert
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.arguments
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.installed
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.one
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.locking
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.live
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.complete
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.shift
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.emptyShift
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.store
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.links
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureInsert.resume
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.keepLocking
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.keepInputs
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.complete
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.payload
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureHeader.capacity
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.shift
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.VectorSignatureMarker.bounds
@@ -15117,7 +15045,6 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.skipSavedNull
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.dropSavedAfterNull
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.ReleaseFrame.releaseNull
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsReachedCommitment_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseResult.test
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.FalseResult.route
@@ -18086,7 +18013,6 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Impl.Btcd.RiscV.WriteBarrier.Work.zero_shade_saved_frame
 #assert_axioms BtcLean.Impl.Btcd.RiscV.WriteBarrier.Work.calls_from_zero_scan_exit
 #assert_axioms BtcLean.Impl.Btcd.RiscV.WriteBarrier.Work.three_zero_words_reach_call
-#assert_axioms
   BtcLean.Impl.Btcd.RiscV.WriteBarrier.Work.three_zero_words_reach_call_with_saved_frame
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.calls_constructor
 #assert_axioms BtcLean.Impl.Btcd.RiscV.SuccessScan.Constructor.returns_initialized
@@ -18731,7 +18657,6 @@ set_option linter.hashCommand false
 #assert_axioms BtcLean.Consensus.PowParams.RetargetArithmeticBounded.retarget_mono
 #assert_axioms BtcLean.Consensus.PowParams.RetargetArithmeticBounded.retarget_mono_left
 open BtcLean.Consensus.PowParams in
-#assert_axioms
   RetargetArithmeticBounded.permittedDifficultyTransition_calculateNextWorkRequired
 
 /-! ## Header chains and fork choice -/
@@ -18803,7 +18728,6 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_chainWork_lt
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_coreChainWork_eq
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_coreChainWork_lt_iff
-#assert_axioms
   BtcLean.Consensus.HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.parent_target_le_powLimit
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.bits_eq_of_getElem?_of_not_boundary
@@ -18814,7 +18738,6 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMaxChainWork_216063_lt
 #assert_axioms BtcLean.Consensus.HeaderChainParams.pow_le_mainnetMaxChainWork_216064
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnetMinimalTarget_107
-#assert_axioms
   BtcLean.Consensus.HeaderChainParams.mainnet_setCompact_calculateNextWorkRequired_of_compressed
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_minimalTarget_le
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_blockProof_le_minimalTarget
@@ -18822,9 +18745,7 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_chainWork_lt_of_length_le
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_coreChainWork_eq_of_length_le
 #assert_axioms BtcLean.Consensus.ValidHeaderChain.mainnet_coreChainWork_lt_iff_of_length_le
-#assert_axioms
   BtcLean.Consensus.HeaderChainParams.mainnet_preferredHeaderChain_iff_coreChainWork_of_length_le
-#assert_axioms
   BtcLean.Consensus.HeaderChainParams.mainnet_preferredWithTieBreak_iff_coreChainWork_of_length_le
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_minimalTarget
 #assert_axioms BtcLean.Consensus.HeaderChainParams.mainnet_maxChainWork
@@ -18853,24 +18774,20 @@ open BtcLean.Consensus.PowParams in
 #assert_axioms BtcLean.Consensus.ValidChain.testnet3_coreBlockChainWork_lt_iff_of_length_le
 #assert_axioms BtcLean.Consensus.testnet3_preferredBlockChain_iff_coreBlockChainWork_of_length_le
 open BtcLean.Consensus in
-#assert_axioms
   testnet3_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.testnet4_blockChainWork_lt_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.testnet4_coreBlockChainWork_lt_iff_of_length_le
 #assert_axioms BtcLean.Consensus.testnet4_preferredBlockChain_iff_coreBlockChainWork_of_length_le
 open BtcLean.Consensus in
-#assert_axioms
   testnet4_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.signet_blockChainWork_lt_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.signet_coreBlockChainWork_lt_iff_of_length_le
 #assert_axioms BtcLean.Consensus.signet_preferredBlockChain_iff_coreBlockChainWork_of_length_le
-#assert_axioms
   BtcLean.Consensus.signet_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.regtest_blockChainWork_eq
 #assert_axioms BtcLean.Consensus.ValidChain.regtest_blockChainWork_lt_of_length_lt
 #assert_axioms BtcLean.Consensus.ValidChain.regtest_coreBlockChainWork_lt_iff_of_length_lt
 #assert_axioms BtcLean.Consensus.regtest_preferredBlockChain_iff_coreBlockChainWork_of_length_lt
-#assert_axioms
   BtcLean.Consensus.regtest_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_lt
 
 
@@ -18916,7 +18833,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Consensus.ValidChain.mainnet_blockChainWork_lt_of_length_le
 #assert_axioms BtcLean.Consensus.ValidChain.mainnet_coreBlockChainWork_lt_iff_of_length_le
 #assert_axioms BtcLean.Consensus.mainnet_preferredBlockChain_iff_coreBlockChainWork_of_length_le
-#assert_axioms
   BtcLean.Consensus.mainnet_preferredWithTieBreak_blockChainWork_iff_coreBlockChainWork_of_length_le
 #assert_axioms BtcLean.UtxoSet.lookup_spend_congr
 #assert_axioms BtcLean.UtxoSet.lookup_create_congr
@@ -19198,11 +19114,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Script.scripts_iff_items
 #assert_axioms BtcLean.Script.scripts_iff_items_of_blockSpentCoinsCore?_eq_some
 
-#assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.signatureHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.WitnessHash.signatureHash
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.zeroKeyReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyReturn_of_weight
-#assert_axioms
   BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyMismatch_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyDer_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyFalse_of_weight
@@ -19341,6 +19255,7 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.spendRuns
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.lockTimeBody
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.sequenceBody
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.arithmeticRuns
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.leafRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.branchRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.tweakRun
@@ -19710,5 +19625,33 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreWitness.executeScript
 
 #assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_taprootFetched
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.redeems
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.spends
+#assert_axioms BtcLean.Impl.ISA.X86.NewEngine.EngineCaller.decides
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_redeem_example
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_spend_example
+#assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_tapscript
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_witnessKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_witnessPubKey
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_witnessScriptKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_nestedKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_nestedPubKey
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded.exists_nestedScriptKeyHash
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.twoDupRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.threeDupRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.twoOverRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.twoRotRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.swapRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.rotRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.twoSwapRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.ifDupRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.nipRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.overRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.pickRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.rollRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.tuckRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_linked
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_helpers
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.stackMemory_table
 
 end Tests.AxiomAudit

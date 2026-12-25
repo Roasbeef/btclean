@@ -5877,6 +5877,12 @@ VerifyScript from entry to return, at any stack and heap address.
   SHA-1, RIPEMD-160 and the curve functions are contracts. Core's functions
   [CheckLockTime](X86/InterpreterLockTimeCode.lean) and
   [CheckSequence](X86/InterpreterSequenceCode.lean) are proved.
+* [X86.Interpreter.arithmeticRuns](X86/InterpreterArithmetic.lean) proves the
+  handlers of the opcodes that push or compute with numbers: OP_1NEGATE,
+  OP_1 to OP_16, OP_DEPTH, OP_SIZE, the six unary and the thirteen binary
+  arithmetic opcodes, and OP_WITHIN. The stack is arbitrary and the script
+  may continue with any opcode. A number operand of more than four bytes is
+  excluded, because Core reports it with a C++ exception.
 * [X86.Interpreter.loopRuns](X86/InterpreterLoop.lean) follows the loop and
   [X86.Interpreter.Stage](X86/InterpreterStage.lean) describes its memory.
 * [X86.ScriptHash.runScript](X86/ScriptHashRun.lean) covers all three

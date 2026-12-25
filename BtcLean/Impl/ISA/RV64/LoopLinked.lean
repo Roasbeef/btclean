@@ -1,10 +1,10 @@
 import BtcLean.Impl.ISA.RV64.FinalCheck
+import BtcLean.Impl.ISA.RV64.LoopClear
 import BtcLean.Impl.ISA.RV64.LoopImage
 import BtcLean.Impl.ISA.RV64.LoopLibrary
 import BtcLean.Impl.ISA.RV64.LoopRedeemCode
 import BtcLean.Impl.ISA.RV64.LoopSave
 import BtcLean.Impl.ISA.RV64.LoopStep
-import BtcLean.Impl.ISA.RV64.LoopClear
 import BtcLean.Impl.ISA.RV64.MethodCode
 import BtcLean.Impl.ISA.RV64.MethodEqualNeeds
 import BtcLean.Impl.ISA.RV64.NumberLinks
