@@ -75,7 +75,7 @@ theorem begin_step (image : Image p I start)
     CheckedArrives p s fun u => Runs (here + 1765) sp g u ∧
       Stage p H layout (movedWords vm) sp g depth I start first (links sp vm bp ra) cost u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main (({ v with
-        separator := 0, script := (data, len, room), offset := 0, seen := 0xffffffff } :
+        separator := 0, script := (data, len, room), offset := 0, seen := 0xffffffff, fault := 0 } :
         View).fields main) := by
   have user := image.user
   have code := image.code (here, btcdAMD64EngineStep) (by simp [texts])

@@ -31,6 +31,7 @@ open BtcLean.Impl.ISA.X86.OpCheckSig (Lasting)
 
 variable {body : TxBody} {i k n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {a x : Word} {protect : Word → Prop} {m : Memory}
+  {mark : Bool}
 
 /-- An object among the first words of the arena is new for the callers. -/
 private theorem placed (busy : ∀ x, protect x → Busy k x) (few : 8 * k + n ≤ 2 ^ 20) :
@@ -89,7 +90,7 @@ private theorem first_env (l : Fits body i input sig pk) (left : Spend.Parses si
 /-- The first memory is still there for the reads of the loop. -/
 private theorem board_kept :
     Core.Heap.Preserved live old 296 (start body i input sig pk)
-      (board body i input sig pk flags) := fun _ _ alive away =>
+      (board mark body i input sig pk flags) := fun _ _ alive away =>
   Spend.TxRead.Spans.keep (P := Lasting live old) (fun _ h => board_same h)
     ⟨alive.1, fun j lt => ⟨alive.2 j lt, away j lt⟩⟩
 
@@ -113,7 +114,7 @@ theorem board_input {bytes : List UInt8} (l : Fits body i input sig pk)
     (low : Low a bytes.length) (small : bytes.length ≤ 10000) (parses : Spend.Parses bytes)
     (contents : ∀ j (hj : j < bytes.length),
       start body i input sig pk (a + word j) = bytes[j].toBitVec) :
-    ParseInput permissions (Around issued old) (board body i input sig pk flags) old thread a
+    ParseInput permissions (Around issued old) (board mark body i input sig pk flags) old thread a
       (word bytes.length) bytes := by
   have h := parse_input l low small parses contents
   exact { h with
@@ -123,8 +124,8 @@ theorem board_input {bytes : List UInt8} (l : Fits body i input sig pk)
 /-- The loop at the entry of Execute. -/
 theorem board_env (l : Fits body i input sig pk) (left : Spend.Parses sig)
     (right : Spend.Parses pk) (active : flags.p2sh = true) :
-    LoopEnv permissions (Around issued old) (board body i input sig pk flags) old thread (spot 0)
-      (spot 55) (spot 61) := by
+    LoopEnv permissions (Around issued old) (board mark body i input sig pk flags) old thread
+      (spot 0) (spot 55) (spot 61) := by
   have c := caller (flags := flags) (f := .compare true 0 0) l left right fun _ => active
   rw [← around_eq]
   refine (first_env l left right active).rebase board_kept (fun x mine => ?_) c.locking
@@ -241,7 +242,7 @@ theorem guard_held : Span (Lasting live old) (thread + 16) 8 :=
 theorem board_world (l : Fits body i input sig pk) (left : Spend.Parses sig)
     (right : Spend.Parses pk) (active : flags.p2sh = true) (deep : 400 ≤ depth)
     (small : depth ≤ 2 ^ 40) :
-    World permissions arena.heap issued (board body i input sig pk flags) old thread (spot 0)
+    World permissions arena.heap issued (board mark body i input sig pk flags) old thread (spot 0)
       (spot 55) (spot 61) depth where
   env := board_env l left right active
   frame := board_frame board_used small (fun _ h => h) (fun _ _ => rfl)

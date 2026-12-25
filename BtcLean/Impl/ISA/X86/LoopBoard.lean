@@ -24,9 +24,10 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The ranges of the engine that Step writes after it cleared the altstack: the
 two indices, the position of the last OP_CODESEPARATOR, the tokenizer and the
-number of counted opcodes. -/
+number of counted opcodes. The saved stack of a P2SH input is behind the
+tokenizer, and Step does not write it here. -/
 abbrev switchWords (vm : Word) : List (Word × Nat) :=
-  [(vm + word 152, 16), (vm + word 168, 8), (vm + word 176, 112), (vm + word 376, 8)]
+  [(vm + word 152, 16), (vm + word 168, 8), (vm + word 176, 88), (vm + word 376, 8)]
 
 /-- The engine with the known fields `E`. -/
 structure Board (p : Permissions) (H : GoHeap) (a : StackArea) (I : Word → Prop) (m : Memory)

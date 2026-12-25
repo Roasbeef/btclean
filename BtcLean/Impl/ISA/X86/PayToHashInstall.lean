@@ -69,7 +69,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
     (writes : Changes [(vm + word 176, 88)] m heap)
     (fresh : Scan.Fresh heap (vm + 176) data len room) :
     Engine p H a I heap vm main (({ v with
-      script := (data, len, room), offset := 0, seen := 0xffffffff } : View).fields main) := by
+      script := (data, len, room), offset := 0, seen := 0xffffffff, fault := 0 } : View).fields
+      main) := by
   have effect : GoEffect p writerAssert H a.sp [(vm + word 176, 88)] 0 m heap :=
     (e.part 176 88 (by decide)).own (.head _) writes
   have old (off k : Nat) (x : Word) (mem : (off, k, x) ∈ v.fields main)
@@ -116,7 +117,8 @@ theorem install (b : Stage p H layout rs sp g depth I start first
       Stage p H layout rs sp g depth I start first (links sp vm bp ra)
         cost u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
-        (({ v with script := (data, len, room), offset := 0, seen := 0xffffffff } : View).fields
+        (({ v with script := (data, len, room), offset := 0, seen := 0xffffffff, fault := 0 } :
+        View).fields
           main) := by
   have ex := code.1
   have k := b.kept

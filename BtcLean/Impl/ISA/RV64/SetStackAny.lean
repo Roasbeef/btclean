@@ -183,8 +183,8 @@ theorem setStack_any (h : Stage G a G.start) (code : RefillCode G.p lib G.H G.I 
     (room : G.H.charge 24 ≤ G.H.room G.start) :
     Served G.p lib (Restocked G a q link n) ⟨btcdRV64SetStackBase, r, G.start⟩ := by
   by_cases some_ : 0 < k
-  · exact Served.block (setStack_some h code deep slots ret even stack thread arg src size count some_
-      old few source) fun t done => .done done
+  · exact Served.block (setStack_some h code deep slots ret even stack thread arg src size count
+      some_ old few source) fun t done => .done done
   obtain rfl : k = 0 := by omega
   exact setStack_empty h code deep slots ret even stack thread arg src size count few source room
 
