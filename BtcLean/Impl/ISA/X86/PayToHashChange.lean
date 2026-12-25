@@ -96,7 +96,7 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
   obtain ⟨moved, start⟩ := land (c' := ⟨data, room, 1, bytes, 0, xs.length, 0, 0⟩) w b2 e2 new run2
     (seg2.trans (seg1.trans passed.step.entry.2.2.2.1)) (s.moved.script script)
     ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, by simp [View.at, index, scriptCount], size⟩,
-      ⟨rfl, rfl, rfl⟩, .inr rfl, some'.1⟩
+      ⟨rfl, rfl, rfl⟩, .inr rfl, some'.1, rfl, rfl⟩
   refine .block start fun u ⟨ready, since⟩ => .done ⟨copy, _, ready, ?_⟩
   change New p H copy (24 * c.items) t.mem u2.mem at new
   change ∀ x, x < c.items → Copied u2.mem t.mem copy k.main x at copied
@@ -115,7 +115,7 @@ theorem first_change (g : Gone p H I first k c xs [] v cost t) (image : Image p 
   · exact ⟨rfl, s.on.2.after moved.more moved.same slots⟩
   · intro q mem
     rw [← size] at mem
-    exact e2.fields q (fixed_sub _ q mem)
+    exact e2.fields q (fixed_sub _ rfl q mem)
   · exact ⟨by rw [← size]; exact new.read, span⟩
   · exact s.on.2.copied moved.more moved.same fun i lt => copied i (by omega)
   · exact fun bad => absurd bad (show (1 : Word) ≠ 2 by decide)

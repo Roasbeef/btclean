@@ -123,7 +123,7 @@ theorem save_run (image : Image p I start) (calls : Calls p lib H d fee)
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main (({ v with
         ordinal := 0, counted := 0, index := 1, separator := 0,
         saved := (copy, word v.items, word v.items), script := (data, len, room), offset := 0,
-        seen := 0xffffffff } : View).fields main) ∧
+        seen := 0xffffffff, fault := 0 } : View).fields main) ∧
       New p H copy (24 * v.items) first u.mem ∧
       ∀ x, x < v.items → Copied u.mem first copy main x) s := by
   have user := image.user

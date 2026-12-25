@@ -140,7 +140,7 @@ theorem Opened.run {lib : Library} {d fee : Nat} {sdata scap data cap : Word}
     fun u ⟨ready, since⟩ => ⟨I, ready, ?_⟩
   have start : Stands p H I t.mem k (unlock sdata scap bytes) [] [] v 0 I t.mem :=
     { on := ⟨rfl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-      fixed := fun q mem => h.fields q (fixed_sub v q mem)
+      fixed := fun q mem => h.fields q (fixed_sub v h.fresh.2.2.2.2.2.1 q mem)
       copy := ⟨none _ _, none _ _⟩
       kept := fun i hi => absurd hi (Nat.not_lt_zero i)
       moved := .refl

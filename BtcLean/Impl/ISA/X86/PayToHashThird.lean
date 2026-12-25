@@ -66,7 +66,7 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
         Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main (({ v with
           ordinal := 0, counted := 0, index := 2, items := n, list := new, count := 3, limit := 4,
           separator := 0, script := (data, word bytes.length, room), offset := 0,
-          seen := 0xffffffff } : View).fields main) ∧
+          seen := 0xffffffff, fault := 0 } : View).fields main) ∧
         (New p H new 96 s.mem u.mem ∧ new.toNat % 8 = 0) ∧
         SliceAt u.mem (new + 48) data (word bytes.length) room ∧
         ∀ x, x < n → Copied u.mem s.mem main old x) s := by

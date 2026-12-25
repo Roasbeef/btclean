@@ -140,7 +140,7 @@ theorem second_change (g : Gone p H I first k c (ys ++ [Bool.item bit]) (ys ++ [
   obtain ⟨moved, start⟩ := land (c' := ⟨data, cap, 2, script, 0, ys.length, 0, 0⟩) w b e fresh run
     (seg.trans passed.step.entry.2.2.2.1) next
     ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, by simp [scriptCount], by rw [len]⟩, ⟨rfl, rfl, rfl⟩,
-      by simp [ScriptIndex], small.1⟩
+      by simp [ScriptIndex], small.1, rfl, rfl⟩
   refine .block start fun q ⟨ready, since⟩ => .done (.inr ⟨yes, data, cap, new, _, ready, ?_⟩)
   have slots : Stack p (With J new 96) k.main ys u.mem :=
     s.kept.left.copied moved.more moved.same fun i lt => copied i lt
@@ -150,7 +150,7 @@ theorem second_change (g : Gone p H I first k c (ys ++ [Bool.item bit]) (ys ++ [
       s.kept.after moved.more moved.same (moved.words s.copy.2), s.moved.trans moved,
       span.mono moved.more, fun _ => ⟨⟨fresh.read.field 48 24 (by decide),
         own.field 48 24 (by decide)⟩, ?_, header⟩⟩ ⟨rfl, ?_⟩ since.trail ⟨rfl, rfl, rfl, rfl⟩
-  · exact fun q mem => e.fields q (fixed_sub _ q mem)
+  · exact fun q mem => e.fields q (fixed_sub _ rfl q mem)
   · have := fresh.read.1
     dsimp only
     bv_omega

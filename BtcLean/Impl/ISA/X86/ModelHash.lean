@@ -258,7 +258,7 @@ theorem opened (l : Fits body i input bytes (payToScriptHashScript digest))
     fields := board_holds
     callback := board_word (k := 54) (by decide)
     fresh := ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, ⟨rfl, (by decide : 2 = RV64.Execute.scriptCount 0), rfl⟩,
-      ⟨rfl, rfl, rfl⟩, .inl rfl, some'⟩
+      ⟨rfl, rfl, rfl⟩, .inl rfl, some', rfl, rfl⟩
     limit := rfl
     clean := by
       change (flagWord flags).getLsbD 5 = false
@@ -314,7 +314,7 @@ theorem signer (l : Fits ctx.tx.body i input sig pk) (index : ctx.index = i)
         exact few
       cache := board_word (k := 11) (by decide)
       cached := board_cached }
-    before := fun q mem => holds q (PayToHash.fixed_sub _ q mem)
+    before := fun q mem => holds q (PayToHash.fixed_sub _ rfl q mem)
     cost := fun q cur heap vm _ tx =>
       cost_small (vm ▸ tx) l.bounds (small.trans (by decide)) short }
 
