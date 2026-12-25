@@ -75,7 +75,8 @@ theorem conditionRun (f : GoFrame p H a g I m m) (own : GoOwned p H a I vm 440 m
     (result : Span I buf item.length ∧ Span p.readable buf item.length)
     (view : ∀ j (hj : j < item.length), m (buf + word j) = item[j].toBitVec)
     (yes : Script.castToBool item = true) (limit : item.length < 2 ^ 63) :
-    CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩ (BoolPopped p H a g I vm link d m) := by
+    CheckedArrives p ⟨btcdRV64CheckErrorConditionBase, r, m⟩
+      (BoolPopped p H a g I vm link d m) := by
   have low := f.held.deep
   have base (k : Nat) (le : k ≤ a.depth) : (a.sp - word k).toNat = a.sp.toNat - k :=
     StackArea.below_nat (by omega)

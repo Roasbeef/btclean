@@ -133,7 +133,8 @@ theorem wrapperRun (env : Segwit.Env p lib H (D - 24 - 176 - 432) I s.mem e fee 
   have both : GoFrame p H ⟨t.regs 2, D - 24, 16⟩ (t.regs 27) (fun x => I x ∨ I x) t.mem t.mem := by
     rw [ht.thread]
     exact (whole.enter (d := D - 24) (top := 16) (Nat.le_refl _)
-      (by decide : 16 ≤ 24)).rebase.protect (fun x mem => (whole.enter (d := D - 24) (top := 16) (Nat.le_refl _)
+      (by decide : 16 ≤ 24)).rebase.protect
+        (fun x mem => (whole.enter (d := D - 24) (top := 16) (Nat.le_refl _)
         (by decide : 16 ≤ 24)).off x mem) fun x mem => whole.safe x mem
   have digest : SegwitHash.digest t.mem v raw i = SegwitHash.digest s.mem v raw i := by
     unfold SegwitHash.digest

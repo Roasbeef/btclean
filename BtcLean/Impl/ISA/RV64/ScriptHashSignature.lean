@@ -62,7 +62,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
     (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
-      cap.toNat (d + 2) ordinal count step)
+      cap.toNat (d + 2)
+      ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)
@@ -129,11 +130,13 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   dsimp only at low
   have kept1 : Core.Heap.Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
-  have back : HandlerFrame p (Around I old) m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
+  have back : HandlerFrame p (Around I old) m old vm main ra g data 2 bytes pos cap.toNat (d + 2)
+      ordinal
       count step h := { at_ with kept := kept1 }
   have kept0 : Core.Heap.Preserved I old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => Wide.input) away
-  have back0 : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2) ordinal
+  have back0 : HandlerFrame p I m old vm main ra g data 2 bytes pos cap.toNat (d + 2)
+      ordinal
       count step h := { at_ with kept := kept0 }
   have writes : Framed h.mem (storeLE 8 h.mem (vm + 296) (word d)) vm 440 :=
     Framed.write (by decide) fun _ _ _ => rfl
@@ -177,7 +180,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
   have third' (off : Nat) (fits : off + 8 ≤ 96) :
       readLE (storeLE 8 h.mem (vm + 296) (word d)) (arr + word off) 8 =
         readLE m (arr + word off) 8 := frame2.read (list.1.field off 8 fits)
-  have cursor : (redeemCall g vm arr data cap slices ctx.index witness).cur.At p H (checkArea old depth)
+  have cursor : (redeemCall g vm arr data cap slices ctx.index witness).cur.At p H
+      (checkArea old depth)
       vm bytes (storeLE 8 h.mem (vm + 296) (word d)) := by
     refine ⟨engineAt.field 128 48 (by decide),
       ⟨(field 128 8 (by decide) (by decide) (by decide) (by decide)).trans scripts.1,
@@ -288,7 +292,8 @@ theorem signatureStepBy (makes : GoType.Makes p lib H e)
     ⟨mine (type.1.mono fun _ h => h.live) (type.1.mono fun _ h => h.read), fun i hi =>
       (frame2.same _ (type.1.2 i hi).live).trans (type.2 i hi)⟩
     ⟨by omega, by omega⟩
-    (show _ ≤ H.room (storeLE 8 h.mem (vm + 296) (word d)) by omega) makes (fun run => keeps _ _ held run)
+    (show _ ≤ H.room (storeLE 8 h.mem (vm + 296) (word d)) by omega) makes
+    (fun run => keeps _ _ held run)
     fun t now entry env slots step => check t now (GoFrame.stepped fb step)
       ((given.tx_after (size := 0) step).1.trans txs')
       (fun off k fits => (step.read (given.engine.field off k (by omega))).trans
@@ -373,7 +378,8 @@ theorem signatureStep (covers : Digest.Covers p H S e fee)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
     (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
-      cap.toNat (d + 2) ordinal count step)
+      cap.toNat (d + 2)
+      ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (inside : pos < bytes.length) (byte : bytes[pos] = 172)
     (images : OpCheckSig.Images p I old S V E (checkArea old depth) g m)

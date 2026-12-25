@@ -39,7 +39,8 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
     (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
-      cap.toNat (d + 2) ordinal count step)
+      cap.toNat (d + 2)
+        ordinal count step)
     (valid : ScriptIndex index) (bound : d + 2 ≤ 1000) (limit : count < 201)
     (small : bytes.length ≤ 10000) (inside : pos < bytes.length) (byte : bytes[pos] = 136)
     (second : SliceAt step.mem (StackPush.slot main (d + 1)) right 20 rcap)
@@ -137,7 +138,8 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
       left_.frame.same (link_ left_) (rest_ left_)).1
     have kept1 : Preserved (Around I old) old 296 m m1 := fun b n span away =>
       at_.kept b n (span.mono fun _ => .inl) away
-    have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat (d + 2) ordinal
+    have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat (d + 2)
+        ordinal
         count step ⟨_, r, m1⟩ := { at_ with kept := kept1 }
     obtain ⟨u, leave, pc, usp, ug, utag, -, mem⟩ := back.failed (t := t)
       (fun {r heap} eq mapped rsp saved access => by

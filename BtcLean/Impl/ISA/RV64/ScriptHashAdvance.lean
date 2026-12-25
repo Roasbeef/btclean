@@ -70,7 +70,8 @@ theorem pushAdvance (w : World p H I m old g vm pair main depth)
 /-- The loop calls Step for the next opcode. -/
 theorem _root_.BtcLean.Impl.ISA.RV64.Execute.World.next
     (w : World p H I t.mem old g vm pair main depth)
-    (after : PushAfter live m old vm main ra g data index bytes pos cap.toNat d ordinal count t)
+    (after : PushAfter live m old vm main ra g data index bytes pos cap.toNat
+      d ordinal count t)
     (script : ParseInput p I t.mem old g data cap bytes)
     (size : bytes.length ≤ 10000) (inside : pos < bytes.length) (bound : d ≤ 1000) :
     CheckedArrives p t (fun u => u.mem = storeLE 8 t.mem (vm + 160) (word (ordinal + 1)) ∧
@@ -223,10 +224,13 @@ theorem handlerAdvance (w : World p H I m old g vm pair main depth) (deep : 176 
   obtain ⟨callers, fields, slots⟩ := callersKept w1 deep lt apart kept link rest
   have kept1 : Preserved (Around I old) old 296 m h.mem := fun b n span away =>
     at_.kept b n (span.mono fun _ => .inl) away
-  have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat d ordinal count
+  have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos cap.toNat
+      d ordinal count
       step h := { at_ with kept := kept1 }
-  obtain ⟨u, path, same, after⟩ := back.returned leave top thread nil callers.around header w.env.setup
-    w.env.parser (script.rebase (fun _ _ => rfl) fun _ => .inl) w.env.code w.env.dispatch w.env.frame
+  obtain ⟨u, path, same, after⟩ := back.returned leave top thread nil callers.around header
+    w.env.setup
+    w.env.parser (script.rebase (fun _ _ => rfl) fun _ => .inl) w.env.code w.env.dispatch
+    w.env.frame
   have frame2 := w1.frame.lifted grown kept
   have script1 : ParseInput p I h.mem old g data cap bytes := script.rebase frame1.same fun _ => id
   refine ⟨u, path, same, after.rebase, ?_, ?_, ?_, ?_, ?_, ?_⟩

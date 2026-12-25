@@ -123,7 +123,8 @@ theorem dupStep (w : World p H I m old g vm pair main depth)
     PushReady.dupSaved (r := fun _ => g) ready given valid env.held env.setup env.images env.parser
       script1 env.code env.dispatch
       ⟨helper.2.2, helper.1, helper.2.1.mono fun _ => Wide.input, outside helper.2.1⟩ env.table
-      env.clear env.free env.frame env.array dupFrame (fun _ _ span away => low (wide span away)) (by
+      env.clear env.free env.frame env.array dupFrame
+      (fun _ _ span away => low (wide span away)) (by
         rw [lowBase, BitVec.toNat_add, StackArea.below_nat (by omega)]
         change (readLE m (g + 16) 8).toNat < ((base old).toNat - 312 + 128) % 2 ^ 64
         have := (base old).isLt

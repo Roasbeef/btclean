@@ -82,7 +82,8 @@ theorem headerOffset (n : Nat) : (word n + word n <<< 1) <<< 3 = word (24 * n) :
   rw [BitVec.shiftLeft_eq_mul_twoPow, BitVec.shiftLeft_eq_mul_twoPow, mul_comm 24 n]
   have each : ∀ x : Word, (x + x * BitVec.twoPow 64 1) * BitVec.twoPow 64 3 = x * 24#64 := by
     intro x
-    rw [show BitVec.twoPow 64 1 = (2 : Word) by decide, show BitVec.twoPow 64 3 = (8 : Word) by decide,
+    rw [show BitVec.twoPow 64 1 = (2 : Word) by decide,
+      show BitVec.twoPow 64 3 = (8 : Word) by decide,
       show (24#64 : Word) = (1 + 2) * 8 by decide]
     ring
   rw [each]
@@ -91,10 +92,11 @@ theorem headerOffset (n : Nat) : (word n + word n <<< 1) <<< 3 = word (24 * n) :
 /-- The byte that says that the signature count is out of range. The code
 sets it in a register whose upper bytes keep their old value. -/
 def refusal (a k v : Word) : Word :=
-  (a &&& ~~~255#64 ||| if decide ((BitVec.truncate 32 k).toInt < (BitVec.truncate 32 v).toInt) = true
+  (a &&& ~~~255#64 |||
+    if decide ((BitVec.truncate 32 k).toInt < (BitVec.truncate 32 v).toInt) = true
     then 1#64 else 0#64) |||
-      BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64 (BitVec.truncate 32 v))) >>> 31 &&&
-        255#64
+      BitVec.zeroExtend 64 (BitVec.truncate 32
+        (BitVec.zeroExtend 64 (BitVec.truncate 32 v))) >>> 31 &&& 255#64
 
 /-- The expression in the machine state. -/
 theorem refusal_fold (a k v : Word) :

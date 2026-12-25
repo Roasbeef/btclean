@@ -27,6 +27,7 @@ def width (type : Word) : Nat :=
   if type = btcdRV64ByteTypeBase then 1
   else if type = btcdRV64TxInPointerTypeBase then 8
   else if type = btcdRV64TxOutPointerTypeBase then 8
+  else if type = btcdRV64ParsedSigPointerTypeBase then 8
   else if type = btcdRV64TxInTypeBase then 96
   else if type = btcdRV64TxOutTypeBase then 32
   else 24
@@ -37,12 +38,16 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64TaprootOptionsTypeBase then 64
   else if type = btcdRV64BufferTypeBase then 40
   else if type = btcdRV64AnnexClosureTypeBase then 32
+  else if type = btcdRV64VersionClosureTypeBase then 40
   else if type = btcdRV64TaprootVerifierTypeBase then 160
   else if type = btcdRV64SingleTypeBase then 32
   else if type = btcdRV64Bytes8TypeBase then 8
   else if type = btcdRV64Bytes4TypeBase then 4
   else if type = btcdRV64TrueTypeBase then 1
   else if type = btcdRV64DigestTypeBase then 20
+  else if type = btcdRV64ParsedSigTypeBase then 32
+  else if type = btcdRV64EngineTypeBase then 440
+  else if type = btcdRV64ScriptPairTypeBase then 48
   else 24
 
 /-- Return three words to the caller. -/
@@ -92,9 +97,10 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 m)
   else (0, ret s 0 0 0 m)
 
-/-- The library with these replies. It replies only if there is room. -/
+/-- The library with these replies. It is ready, and replies, only if there is
+room. -/
 def library (A : GoBump writerAssert) : Library where
-  ready _ := True
+  ready s := A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
   reply s t := t = (plan A s).2 ∧ A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
 
 end BtcLean.Impl.ISA.RV64.Runtime

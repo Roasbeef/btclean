@@ -110,7 +110,8 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
     even := even
     index := (field 152 8 (by decide) (by decide)).trans f152
     size := (field 136 8 (by decide) (by decide)).trans size
-    closing := closing.kept (field 82 1 (by decide) (by decide)) (field 384 8 (by decide) (by decide))
+    closing := closing.kept (field 82 1 (by decide) (by decide))
+      (field 384 8 (by decide) (by decide))
       (field 392 8 (by decide) (by decide))
     tap := (field 424 8 (by decide) (by decide)).trans f424
     clean := by

@@ -62,7 +62,8 @@ theorem checkSig_witness (witness : c.witness = true) (entry : Entry a.sp c sig.
     target classifies
   have route := env.route.1
   rw [witness] at object route
-  exact paused.verifyWitness env frame tools deep hashes cached pc stack thread nil object route.2.2 last
+  exact paused.verifyWitness env frame tools deep hashes cached pc stack thread nil object
+    route.2.2 last
     frame.limit.1 tx index amount valid other left
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig
