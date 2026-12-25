@@ -225,4 +225,108 @@ private theorem checkRequest (fixed : EvalFixed p H lib S base start cell E)
     outSlot := fixed.ses.slotAway.mono (fixed.frame.slot 202#64 1 (by decide))
     outErr := fixed.errApart.mono (E.slot 202#64 1 (by decide)) }
 
+/-- A call that keeps the blocks and changes only the stack keeps the
+storage intact. -/
+private theorem nested {rs : List (Word × Nat)} (h : HeapWork H S base m mine k)
+    (keep : H.Keeps rs m heap) (inside : ∀ r ∈ rs, Part r S) (room : H.room heap j)
+    (live : ∀ b n, 0 < n → H.block m b n → H.block heap b n)
+    (taken : ∀ x, H.taken m x → H.taken heap x) : HeapWork H S base heap mine j where
+  stack i lt := taken _ (h.stack i lt)
+  keeps := h.keeps.trans (keep.parts fun r mem => ⟨S, List.mem_cons_self, inside r mem⟩)
+  live b mem := live _ _ (h.usable b mem).2 (h.live b mem)
+  fresh := h.fresh
+  away := h.away
+  apart := h.apart
+  usable := h.usable
+  room := room
+  older b n pos old := live b n pos (h.older b n pos old)
+
+/-- A half word is its own low half. -/
+private theorem low_half (m : Memory) (a : Word) :
+    readLE m a 4 = ((readLE m a 8).truncate 32).zeroExtend 64 := by
+  simp only [readLE]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  by_cases small : i < 32 <;> simp (disch := omega)
+
+/-- The status 23 as a word. -/
+private theorem wide_status (x : Word)
+    (h : ((x.truncate 32).zeroExtend 64).truncate 32 = (23 : BitVec 32)) :
+    (x.truncate 32).zeroExtend 64 = 23#64 := by
+  bv_decide
+
+/-- The call returns the reference answer. -/
+theorem Stage.check (sha : lib.Covers (CoreSha.library p))
+    (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
+    (fixed : EvalFixed p H lib S base start cell E)
+    (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (within : E.separator ≤ E.code.length)
+    (h : Stage H S base start E mine (k + 21) u.mem n old room last out cap
+      (rows ++ [second] ++ [row]) []) (args : CheckArgs E (nextPlace out rows) u)
+    (next : ∀ v returned, CallSite E.sp u.regs (evalEntry + 7352) v →
+      v.regs 10 = (if returned then 1 else 0) →
+      readLE v.mem (E.sp + 204#64) 4 = readLE u.mem (E.sp + 204#64) 4 →
+      (∀ e, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .error e →
+        returned = false ∧ readLE v.mem E.err 4 = word 23) →
+      (∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .ok bit →
+        returned = true ∧ readLE v.mem (E.sp + 202#64) 1 = if bit then 1#64 else 0#64) →
+      Stage H S base start E mine k v.mem n old room last out cap (rows ++ [second] ++ [row]) [] →
+      Served p lib post v) : Served p lib post u := by
+  have request := checkRequest fixed spend within h args
+  have part : Part (helperRange (helperSp E)) S := helperPart.trans fixed.frame.inside
+  refine checkSig sha secp faithful (later fixed.ses h.work part) request
+    (spend.spend.later fixed.ses.write h.work part) fun v answered live taken => ?_
+  obtain ⟨site, keep, room', returned, result, full, byte, code⟩ := answered
+  have top : helperSp E + 240#64 = E.sp := BitVec.sub_add_cancel _ _
+  change CallSite (helperSp E + 240#64) _ _ _ at site
+  rw [top] at site
+  have outPart : Part (E.sp + 202#64, 1) S := fixed.frame.slot 202#64 1 (by decide)
+  have inS : ∀ r ∈ [helperRange (helperSp E), (E.err, 4), (E.sp + 202#64, 1)], Part r S := by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    exact ⟨part, fixed.errInside, outPart⟩
+  have stage : Stage H S base start E mine k v.mem n old room last out cap
+      (rows ++ [second] ++ [row]) [] := by
+    refine h.next fixed keep ?_ ?_ ?_ ?_ ?_ (nested h.work keep inS room' live taken)
+    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      refine ⟨?_, fun z mem => (fixed.errApart.mono (E.slots stageSlots_fit z mem)).symm, ?_⟩
+      · change ∀ z ∈ _, Apart (helperRange (helperSp E)) z
+        rw [helperRange_eq]
+        exact List.forall_mem_singleton.mp (spots_apart (os := [(18446744073709485840#64, 65776)])
+          (by decide))
+      · exact List.forall_mem_singleton.mp (spots_apart (os := [(202#64, 1)]) (by decide))
+    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      exact ⟨fixed.apart.mono helperPart, fixed.errVec.symm,
+        fixed.apart.mono (E.slot 202#64 1 (by decide))⟩
+    · exact fun r mem => (h.away (inS r mem)).1
+    · exact fun r mem b mem' => (h.away (inS r mem)).2 b (mem_stageBlocks mem')
+    · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+      exact ⟨⟨E.range, by simp [EvalCall.ranges], helperPart⟩,
+        ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩,
+        ⟨E.range, by simp [EvalCall.ranges], E.slot 202#64 1 (by decide)⟩⟩
+  refine next v returned site full ?_ ?_ ?_ stage
+  · refine keep.read (h.work.owned (r := (E.sp + 204#64, 4)) ⟨S, List.mem_cons_self,
+      fixed.frame.slot 204#64 4 (by decide)⟩) (Clear.apart (r := (E.sp + 204#64, 4)) ?_)
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    refine ⟨?_, (fixed.errApart.mono (E.slot 204#64 4 (by decide))).symm, ?_⟩
+    · change Apart (helperRange (helperSp E)) _
+      rw [helperRange_eq]
+      exact SlotsApart.spots (r := (18446744073709485840#64, 65776)) (s := (204#64, 4)) (by decide)
+    · exact SlotsApart.spots (r := (202#64, 1)) (s := (204#64, 4)) (by decide)
+  · intro e eq
+    have no : returned = false := by rw [code.returns]; exact congrArg _ eq
+    refine ⟨no, ?_⟩
+    rw [low_half]
+    have status := code.failure e eq
+    change (readLE v.mem E.err 4).truncate 32 = _ at status
+    rw [low_half] at status
+    exact wide_status _ status
+  · intro ok eq
+    have yes : returned = true := by rw [code.returns]; exact congrArg _ eq
+    refine ⟨yes, ?_⟩
+    have := byte yes
+    change v.mem (E.sp + 202#64) = _ at this
+    rw [(code.decision ok eq).1] at this
+    rw [Btcd.RiscV.readByte, this]
+    cases ok <;> rfl
+
 end BtcLean.Impl.ISA.RV64.CoreEval
