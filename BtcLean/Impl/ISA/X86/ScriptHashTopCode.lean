@@ -84,7 +84,7 @@ theorem signByte (c : UInt8) : (BitVec.zeroExtend 64 c.toBitVec <<< 56 ==
     rfl
 
 /-- The search for the first byte that is not zero. -/
-private theorem topLoop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+private theorem topLoop (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (at_ : r 7 = data) (count : r 6 = word bytes.length)
     (index : r 0 = word i) (same : r 2 = word i) (hold : r 11 = keep)
     (cell : readLE m (sp + 56#64) 8 = keep) (small : bytes.length ≤ 520)
@@ -149,7 +149,7 @@ private theorem topLoop (linked : Linked p m) (room : StackRoom p 67648 768 0 sp
 
 /-- The top element is tested. -/
 theorem topTest {out a : Word} {n : Nat} (linked : Linked p m)
-    (room : StackRoom p 67648 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
+    (room : StackRoom p 68560 768 0 sp) (frame : r 5 = sp + 752#64) (first : r 13 = out)
     (last : r 3 = out + word (24 * n)) (few : n ≤ 2048)
     (cell : readLE m (sp + 56#64) 8 = keep)
     (top : 0 < n → UserSpan p.readable (out + word (24 * (n - 1))) 24 ∧

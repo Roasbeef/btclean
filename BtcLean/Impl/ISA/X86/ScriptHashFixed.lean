@@ -34,7 +34,7 @@ structure VerifyFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S :
   /-- The interpreter is mapped. -/
   linked : Linked p base
   /-- The frame. -/
-  frame : StackFrame S 67648 768 R.sp
+  frame : StackFrame S 68560 768 R.sp
   /-- The stack guard. -/
   guard : readLE base (fs + 40#64) 8 = R.guard
   /-- The caller is a user program. -/
@@ -71,7 +71,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The frame is on the shared stack. -/
 theorem VerifyFixed.slot (fixed : VerifyFixed p H lib S base start fs R) (o : Word) (n : Nat)
-    (fit : (o + 67648#64).toNat + n ≤ 68416) : Part (R.sp + o, n) S :=
+    (fit : (o + 68560#64).toNat + n ≤ 69328) : Part (R.sp + o, n) S :=
   (R.slot o n fit).trans fixed.frame.inside
 
 end BtcLean.Impl.ISA.X86.ScriptHash

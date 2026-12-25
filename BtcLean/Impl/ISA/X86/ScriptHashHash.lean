@@ -76,7 +76,7 @@ theorem VerifyStage.leaf
     (fixed : VerifyFixed p H lib S base start fs R) (above : Above vals) {o : Word} {n : Nat}
     (place : o.toNat + n = 2 ^ 64) (small : n ≤ 4096) (keep : Changes [(R.sp + o, n)] m heap) :
     VerifyStage H S base start R mine k heap vals out cap rows out' cap' rows' temp := by
-  have fit : (o + 67648#64).toNat + n ≤ 68416 := by
+  have fit : (o + 68560#64).toNat + n ≤ 69328 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have vectors : Above [(112#64, 24, 0), (144#64, 24, 0)] := by
@@ -134,7 +134,7 @@ private theorem flagAbove : Above (flagCells R) := by
 
 /-- The registers and the result so far. -/
 def RunSite (fs : Word) (R : VerifyCall) (pc : Word) (v : State) : Prop :=
-  VerifySite fs R pc v ∧ v.regs 12 = 1
+  VerifySite fs R pc v ∧ (v.regs 12).truncate 8 = 1#8
 
 /-- The place for the program pointer is a variable of its own. -/
 theorem pointerAbove {w : Word} (above : Above vals) :
@@ -155,7 +155,7 @@ theorem VerifyStage.leafReady
       readLE m (R.sp + o + BitVec.ofNat 64 (n - 8)) 8 = back ∧
       Apart (R.sp + o, n) (fs + 40#64, 8) ∧ readLE m (fs + 40#64) 8 = R.guard ∧
       R.sp + o + BitVec.ofNat 64 n = R.sp ∧ Part (R.sp + o, n) R.range := by
-  have fit : (o + 67648#64).toNat + n ≤ 68416 := by
+  have fit : (o + 68560#64).toNat + n ≤ 69328 := by
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
   have full : R.sp + o + BitVec.ofNat 64 n = R.sp := by
@@ -233,7 +233,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
   refine .code path ?_
   have reached (v : State) (pc : v.pc = verifyEntry + 1465) (tls : v.fsBase = fsU)
       (df : v.directionFlag = false) (r4 : v.regs 4 = R.sp) (r5 : v.regs 5 = R.sp + 752#64)
-      (r15 : v.regs 15 = R.err) (r12 : v.regs 12 = 1) {m : Memory}
+      (r15 : v.regs 15 = R.err) (r12 : (v.regs 12).truncate 8 = 1#8) {m : Memory}
       (h : VerifyStage H S base start R mine k m (flagCells R) out cap rows out' cap' rows' temp)
       (same : v.mem = storeLE 1 m (R.sp + 8#64) 0) : Served p lib post v :=
     next v ⟨⟨pc, tls, df, r4, r5, r15⟩, r12⟩ (same.symm ▸ hadStage h fixed)
@@ -246,7 +246,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
     obtain ⟨-, w, path', pcW, tlsW, ⟨w4, w5, w15⟩, w12, same⟩ := testPlain (f := f') (fs := fsV)
       (fixed.linked.work fixed.ses h1.work) room (k5.trans frame)
     exact .code path' (reached w pcW tlsW (path'.direction.trans dfT) (w4.trans (k4.trans top))
-      (w5.trans (k5.trans frame)) (w15.trans (k15.trans r15)) (w12.trans (k12.trans r12)) h1 same)
+      (w5.trans (k5.trans frame)) (w15.trans (k15.trans r15)) (lowByte_eq (w12.trans k12) r12) h1 same)
   · simp only [off, ↓reduceIte] at pcT
     subst pcT
     obtain ⟨-, c, path', call, r7⟩ := programCall (f := f') (fs := fsV)
@@ -285,7 +285,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start fs R)
     exact .code (path'.trans (path2.trans path3)) (reached x pcX tlsX
       (path3.direction.trans dfW) (x4.trans (topW.trans full)) (x5.trans r5W)
       (x15.trans (w15.trans (c15.trans (k15.trans r15))))
-      (x12.trans (w12.trans (c12.trans (k12.trans r12)))) h4 same)
+      (lowByte_eq (x12.trans (w12.trans (c12.trans k12))) r12) h4 same)
 
 /-- The locking script is a script hash. -/
 theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)
@@ -336,7 +336,7 @@ theorem afterHash (fixed : VerifyFixed p H lib S base start fs R)
     (fixed.linked.work fixed.ses h4.work) valueW
   exact .code (path.trans (path2.trans path3)) (next x ⟨⟨pcX, tlsX, path3.direction.trans dfW,
     (regs 4).trans (topW.trans full), (regs 5).trans (w5.trans (c5.trans frame)),
-    (regs 15).trans (w15.trans (c15.trans r15))⟩, (regs 12).trans (w12.trans (c12.trans r12))⟩
+    (regs 15).trans (w15.trans (c15.trans r15))⟩, lowByte_eq ((regs 12).trans (w12.trans c12)) r12⟩
     (same.symm ▸ h4))
 
 end BtcLean.Impl.ISA.X86.ScriptHash

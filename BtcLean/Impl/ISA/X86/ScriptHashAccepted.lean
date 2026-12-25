@@ -56,7 +56,7 @@ private theorem release (fixed : VerifyFixed p H lib S base start fs R)
     (fixed.linked.work fixed.ses h3.work)
   exact .code path3 (next w ⟨⟨pcW, tlsW, path3.direction.trans dfV, (regs 4).trans r4V,
     (regs 5).trans (v5.trans r5), (regs 15).trans (v15.trans r15)⟩,
-    (regs 12).trans (v12.trans r12)⟩ (same.symm ▸ h3))
+    lowByte_eq ((regs 12).trans v12) r12⟩ (same.symm ▸ h3))
 
 /-- Without the witness flag the verdict is true. -/
 private theorem acceptPlain (fixed : VerifyFixed p H lib S base start fs R)
@@ -78,7 +78,7 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start fs R)
         simp [heldCells, placeCells, swapCells, ruleCells, VerifyCall.cells])) clean
     exact .code path (leaveLoad fixed (same.symm ▸ h.forget fun v mem => heldLeave v
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ mem))) ⟨pcT, tlsT,
-      path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩ (t12.trans r12) next)
+      path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩ (lowByte_eq t12 r12) next)
   obtain ⟨pc, r, f, m, fsU⟩ := u
   obtain ⟨⟨pcE, tls, df, r4, r5, r15⟩, r12⟩ := site
   dsimp only at *
@@ -86,7 +86,7 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨-, t, path, pcT, tlsT, ⟨t4, t5, t15⟩, t12, same⟩ := acceptedSize (f := f) (fs := fsU)
     (fixed.linked.work fixed.ses h.work) room r5 small (h.cells _ List.mem_cons_self)
   have site (pc : Word) (at_ : t.pc = pc) : RunSite fsU R pc t := ⟨⟨at_, tlsT,
-    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩
+    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩
   refine .code path ?_
   by_cases le : l ≤ 28
   · rw [show heldBlocks dst l = [] from ite_eq_left le] at h
@@ -101,7 +101,7 @@ theorem HeldScript.slots (held : HeldScript m R dst code)
       (heldBlocks dst code.length))
     (fixed : VerifyFixed p H lib S base start fs R) {os : List (Word × Nat)} {heap : Memory}
     (keep : Changes (spots R.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (gap : ∀ o ∈ os, ∀ z ∈ [((240#64 : Word), 28)], SlotsApart o z) :
     HeldScript heap R dst code := by
   have inside (r : Word × Nat) (mem : r ∈ spots R.sp os) : Part r S :=
@@ -163,7 +163,7 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start fs R)
     (fs := fsW) (fixed.linked.work fixed.ses h4.work) room (w5.trans (c5.trans r5)) valueW
   exact .code (path.trans (path2.trans path3)) (next x ⟨⟨pcX, tlsX, path3.direction.trans dfW,
     x4.trans (topW.trans full), x5.trans (w5.trans (c5.trans r5)),
-    x15.trans (w15.trans (c15.trans r15))⟩, x12.trans (w12.trans (c12.trans r12))⟩
+    x15.trans (w15.trans (c15.trans r15))⟩, lowByte_eq (x12.trans (w12.trans c12)) r12⟩
     (same.symm ▸ h4))
 
 /-- Then the witness must be empty. -/
@@ -212,7 +212,7 @@ private theorem acceptWitness (fixed : VerifyFixed p H lib S base start fs R)
     by_cases empty : R.items = []
     · exact leaveAccept fixed (same.symm ▸ late)
         (site _ (pcW.trans (ite_eq_left (fixed.witnessEmpty.mpr empty)))) (x0.trans t0)
-        (x2.trans t2) (w12.trans (t12.trans r12)) fun v done =>
+        (x2.trans t2) (lowByte_eq (w12.trans t12) r12) fun v done =>
           next v (fun _ => done) fun some => absurd empty some
     · exact leaveWitness fixed (same.symm ▸ late)
         (site _ (pcW.trans (ite_eq_right (mt fixed.witnessEmpty.mp empty)))) (x0.trans t0)
@@ -224,7 +224,7 @@ private theorem acceptWitness (fixed : VerifyFixed p H lib S base start fs R)
   obtain ⟨-, t, path, pcT, tlsT, ⟨t4, t5, t15⟩, t12, same⟩ := heldSizeTest (f := f) (fs := fsU)
     (fixed.linked.work fixed.ses h.work) room r5 small (h.cells _ List.mem_cons_self)
   have site (pc : Word) (at_ : t.pc = pc) : RunSite fsU R pc t := ⟨⟨at_, tlsT,
-    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩
+    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩
   refine .code path ?_
   by_cases le : l ≤ 28
   · rw [show heldBlocks dst l = [] from ite_eq_left le] at h
@@ -254,7 +254,7 @@ theorem afterSuccess (fixed : VerifyFixed p H lib S base start fs R)
     (h.cells (32#64, 4, witnessFlag R.flags) (by
       simp [heldCells, placeCells, swapCells, ruleCells]))
   have site (pc : Word) (at_ : t.pc = pc) : RunSite fsU R pc t := ⟨⟨at_, tlsT,
-    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩
+    path.direction.trans df, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩
   refine .code path ?_
   by_cases off : witnessFlag R.flags = 0
   · exact acceptPlain fixed (same.symm ▸ h) held.small clean

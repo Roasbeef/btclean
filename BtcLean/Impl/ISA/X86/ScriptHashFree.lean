@@ -44,9 +44,9 @@ structure ReleaseState {p : Permissions} (H : Heap (Data p)) (S : Word × Nat)
   /-- They fit in its block. -/
   fit : 24 * others.length ≤ two.2
   /-- The first block is not larger than one request. -/
-  small : one.2 ≤ 32768
+  small : one.2 ≤ 49152
   /-- Neither is the second. -/
-  small' : two.2 ≤ 32768
+  small' : two.2 ≤ 49152
   /-- Without a block the pointer is null. -/
   null : one.2 = 0 ↔ one.1 = 0
   /-- The same for the second array. -/
@@ -64,7 +64,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem VerifyState.elements (h : VerifyState H S base start R mine k m vals blocks)
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (here : RowsAt m cur rows)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (here : RowsAt m cur rows)
     (part : Part (cur, 24 * rows.length) outer) (small : 24 * rows.length < 2 ^ 64)
     (own : rows ≠ [] → outer ∈ blocks) (own' : ∀ b ∈ rowBlocks rows, b ∈ blocks)
     (gap : ∀ r ∈ rs, (rows ≠ [] → Apart r outer) ∧ ∀ b ∈ rowBlocks rows, Apart r b) :
@@ -89,7 +89,7 @@ theorem VerifyState.elements (h : VerifyState H S base start R mine k m vals blo
 theorem VerifyState.status (h : VerifyState H S base start R mine k m vals blocks)
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (own : ∀ r ∈ rs, r ∈ blocks) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (own : ∀ r ∈ rs, r ∈ blocks) :
     readLE heap R.err 4 = readLE m R.err 4 := by
   refine keep.read (h.work.owned (r := (R.err, 4)) ⟨S, List.mem_cons_self, fixed.errInside⟩)
     (Clear.apart (r := (R.err, 4)) fun r mem => ?_)
@@ -108,7 +108,7 @@ private theorem listed (some : rows ≠ []) (fit : 24 * rows.length ≤ outer.2)
 theorem ReleaseState.frame
     (h : ReleaseState H S base start R mine k m vals one cur rest two others code)
     (fixed : VerifyFixed p H lib S base start fs R) (keep : H.Keeps (spots R.sp os) m heap)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (state : VerifyState H S base start R mine k heap news (releaseBlocks one rest two others)) :
     ReleaseState H S base start R mine k heap news one cur rest two others code := by
   have := h.room
@@ -133,7 +133,7 @@ theorem ReleaseState.pop
     (h : ReleaseState H S base start R mine k m vals one cur (row :: rest) two others code)
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap) (own : ∀ r ∈ rs, r ∈ row.blocks)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (state : VerifyState H S base start R mine k heap news (releaseBlocks one rest two others)) :
     ReleaseState H S base start R mine k heap news one (cur + 24#64) rest two others code := by
   have room := h.room
@@ -190,7 +190,7 @@ theorem ReleaseState.turn
     (fixed : VerifyFixed p H lib S base start fs R)
     (keep : H.Keeps (rs ++ spots R.sp os) m heap)
     (own : ∀ r ∈ rs, r ∈ scriptBlocks one.1 one.2)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (state : VerifyState H S base start R mine k heap news
       (scriptBlocks two.1 two.2 ++ rowBlocks others)) :
     ReleaseState H S base start R mine k heap news two two.1 others (0, 0) [] code := by

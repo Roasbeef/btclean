@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.ScriptDeletion
+import BtcLean.Impl.ISA.DeleteProgress
 import BtcLean.Impl.ISA.X86.CheckSigDeleteAsk
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInput
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInsert
@@ -28,19 +29,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs sp back script pattern ptr pdata : Word}
   {mine news : List (Word × Nat)} {k cap pcap found q : Nat} {g q' : Nat → Word} {u : State}
   {post : State → Prop} {code pat out : List UInt8}
-
-/-- The bytes kept so far, when the scan has read `q` bytes. -/
-structure DeleteProgress (code pat out : List UInt8) (q found : Nat) : Prop where
-  /-- The iterator is in the script. -/
-  within : q ≤ code.length
-  /-- The deletion of the rest completes the result. -/
-  total : out ++ findAndDeleteFrom pat (code.drop q) = findAndDeleteFrom pat code
-  /-- Without a match everything was kept. -/
-  whole : found = 0 → out = code.take q
-  /-- Each match has at least one byte. -/
-  few : found ≤ q
-  /-- Nothing is kept twice. -/
-  short : out.length ≤ q
 
 /-- The state at the end of the scan. -/
 def Scanned (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)

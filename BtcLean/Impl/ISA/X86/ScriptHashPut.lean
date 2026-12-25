@@ -28,7 +28,7 @@ theorem VerifyStage.put
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
     (fixed : VerifyFixed p H lib S base start fs R) (o : Word) (n : Nat) {w w' : Word}
     (back : ∀ m a, readLE (storeLE n m a w) a n = w')
-    (gap : ∀ z ∈ vectorSlots, SlotsApart (o, n) z) (fit : (o + 67648#64).toNat + n ≤ 68416)
+    (gap : ∀ z ∈ vectorSlots, SlotsApart (o, n) z) (fit : (o + 68560#64).toNat + n ≤ 69328)
     (away : ∀ z ∈ cellSlots vals, SlotsApart (o, n) z) :
     VerifyStage H S base start R mine k (storeLE n m (R.sp + o) w) ((o, n, w') :: vals)
       out cap rows out' cap' rows' temp := by
@@ -41,7 +41,7 @@ theorem VerifyStage.put
 
 /-- It keeps the status word. -/
 theorem VerifyFixed.statusPut (fixed : VerifyFixed p H lib S base start fs R) (o : Word) (n : Nat)
-    (fit : (o + 67648#64).toNat + n ≤ 68416) (w : Word) :
+    (fit : (o + 68560#64).toNat + n ≤ 69328) (w : Word) :
     readLE (storeLE n m (R.sp + o) w) R.err 4 = readLE m R.err 4 :=
   (storeLE_changes (a := R.sp + o) (n := n)).read (Clear.apart (r := (R.err, 4))
     (List.forall_mem_singleton.mpr (fixed.errApart.mono (R.slot o n fit))))
@@ -50,7 +50,7 @@ theorem VerifyFixed.statusPut (fixed : VerifyFixed p H lib S base start fs R) (o
 theorem VerifyStage.mark
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
     (fixed : VerifyFixed p H lib S base start fs R) (w : Word)
-    (fit : ∀ o ∈ cellSlots vals, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     VerifyStage H S base start R mine k (storeLE 4 m R.err w) vals out cap rows out' cap'
       rows' temp := h.status fixed storeLE_changes fit
 

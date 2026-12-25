@@ -72,7 +72,7 @@ private theorem failedLast (fixed : VerifyFixed p H lib S base start fs R)
   exact .code path (leaveCommon fixed (same.symm ▸ h.forget heldLeave) ⟨pcT, tlsT,
     path.direction.trans df, (regs 4 (by decide)).trans r4, (regs 5 (by decide)).trans r5, t12,
     (regs 13 (by decide)).trans r13, (regs 3 (by decide)).trans r3⟩
-    ((regs 14 (by decide)).trans r14) (same ▸ status) (by decide) next)
+    ((regs 14 (by decide)).trans r14) (same ▸ status) next)
 
 /-- The verdict is false and the status is set. -/
 theorem afterFailure (fixed : VerifyFixed p H lib S base start fs R)

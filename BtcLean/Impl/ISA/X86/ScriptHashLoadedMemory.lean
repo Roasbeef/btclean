@@ -34,7 +34,7 @@ variable {H : Heap (Data permissions)} {m : Memory} {empty : Bool} {sig pk : Lis
   {a v : Word} {n j : Nat} {code : Array (BitVec 8)}
 
 /-- The stack of the call, the return address and the status word. -/
-def stack : Word × Nat := (0x174d0, 0x10c34)
+def stack : Word × Nat := (0x17140, 0x10fc4)
 
 /-- The caller's own memory is in use. -/
 def Reserved (H : Heap (Data permissions)) (m : Memory) : Prop :=
@@ -47,7 +47,7 @@ theorem Reserved.owned (held : Reserved H m) (fit : a.toNat + n ≤ 0x4500000) :
   omega)
 
 /-- A range below or above the stack is apart from it. -/
-theorem apart (side : a.toNat + n ≤ 0x174d0 ∨ 0x28104 ≤ a.toNat) (fit : a.toNat + n ≤ 2 ^ 64) :
+theorem apart (side : a.toNat + n ≤ 0x17140 ∨ 0x28104 ≤ a.toNat) (fit : a.toNat + n ≤ 2 ^ 64) :
     Apart stack (a, n) :=
   .of_reads (separate (by decide) fit side.symm)
 

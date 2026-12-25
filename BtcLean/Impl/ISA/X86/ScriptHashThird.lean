@@ -41,7 +41,7 @@ private theorem heldClear
     {g : Nat → Word} {ret : Word} {r : Word × Nat}
     (mem : r ∈ (R.eval g ret (stackBlocks out cap rows) (R.sp + 240#64) dst code 560#64).ranges) :
     Apart r (R.sp + 240#64, 32) ∧ Apart r (dst, code.length) := by
-  have slot (o : Word × Nat) (fit : (o.1 + 67648#64).toNat + o.2 ≤ 68416)
+  have slot (o : Word × Nat) (fit : (o.1 + 68560#64).toNat + o.2 ≤ 69328)
       (gap : SlotsApart o (240#64, 32)) :
       Apart (R.sp + o.1, o.2) (R.sp + 240#64, 32) ∧
         Apart (R.sp + o.1, o.2) (dst, code.length) :=
@@ -152,8 +152,7 @@ theorem runRedeem (services : Services p H lib S base encode pair)
     (h : HeldStage H S base start R mine (k + 23 * tokens) u.mem dst code.length out cap rows out'
       cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (nonempty : code ≠ []) (simple : SimpleScript tokens code)
-    (few : rows.length + tokens ≤ 682)
+    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemRule flags ctx R.items code (stackItems rows)))
@@ -179,7 +178,7 @@ theorem runRedeem (services : Services p H lib S base encode pair)
     (spots_apart fun o mem z mem' => gap o mem z (heldSlots_all z mem')))
   have held1 := held.slots h fixed keep (by decide) (by decide)
   refine .code path (runScript services fixed spend h1 pcC c4 tlsC (path.direction.trans df) args
-    pushed (by decide) (.inr (.inr rfl)) (heldInput h1 fixed held1) nonempty simple few plain
+    pushed (by decide) (.inr (.inr rfl)) (heldInput h1 fixed held1) simple few plain
     (fun o mem z mem' => (show ∀ o ∈ evalSlots 560#64, ∀ z ∈ heldSlots, SlotsApart o z by decide) o
       mem z (heldSlots_all z mem')) (fun o mem => (heldAbove o mem).2.2)
     fun v new cap1 rows1 back value status items keeps h2 => ?_)
