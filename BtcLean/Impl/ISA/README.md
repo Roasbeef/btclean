@@ -6111,8 +6111,8 @@ interpreter for every script.
   for tapscripts. OP_CHECKSIGADD reads its number before the signature check.
 * `runs_tapscript_every` in [X86](X86/CoreTapscriptLoop.lean) and
   [RV64](RV64/CoreTapscriptLoop.lean) gives the verdict of VerifyWitnessProgram
-  for every script-path witness. On x86-64 a tapscript may have up to 10,000
-  bytes there, on RV64 up to 32,768.
+  for every script-path witness of the model, which bounds an item by 32,768
+  bytes.
 * `throwing_exists` in [X86](X86/ThrowLoaded.lean) and
   [RV64](RV64/CoreThrowLoaded.lean) shows that the assumption can hold together
   with all others: the program image has the tables, and there is a library

@@ -12171,6 +12171,7 @@ import BtcLean.Impl.ISA.Core.TagContext
 import BtcLean.Impl.ISA.Core.TaprootExample
 import BtcLean.Impl.ISA.Core.TaprootInput
 import BtcLean.Impl.ISA.Core.TaprootLoader
+import BtcLean.Impl.ISA.RV64.CoreEverySpendLoaded
 import BtcLean.Impl.ISA.RV64.CoreEverySpendVerify
 import BtcLean.Impl.ISA.RV64.CoreTaprootAgree
 import BtcLean.Impl.ISA.RV64.CoreTaprootLoaded
@@ -12180,7 +12181,6 @@ import BtcLean.Impl.ISA.RV64.CoreTaprootOutside
 import BtcLean.Impl.ISA.RV64.CoreTaprootRuns
 import BtcLean.Impl.ISA.RV64.CoreTaprootSupplies
 import BtcLean.Impl.ISA.Spend.TapNumbers
-import BtcLean.Impl.ISA.Spend.TapscriptShort
 import BtcLean.Impl.ISA.X86.CoreTaprootEvery
 import BtcLean.Impl.ISA.X86.CoreTaprootSupplies
 import BtcLean.Impl.ISA.X86.EverySpendVerify
