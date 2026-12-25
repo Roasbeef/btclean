@@ -16,6 +16,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Spend (ItemsFit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -52,7 +53,7 @@ private theorem last_item (count : rows.length = n + 1) (last : n < rows.length)
 
 /-- The script runs on the other items. -/
 private theorem runScript (world : ProgramSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
+    (runs : ItemsFit items → EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (small : code.length ≤ 10000) (input : RowsInput H p.readable S base src rows)
     (same : stackItems rows = items)
     (at_ : DigestSite C fs src (rows.length + 1) (programEntry + 954) u)
@@ -97,7 +98,8 @@ rule. -/
 theorem programScriptHash (world : ProgramSetting p H lib S base u.mem fs C)
     (cover : lib.Covers (CoreSha.library p)) (size : C.hash.length = 32)
     (runs : ∀ code rest, items = code :: rest → Sha256.sha256 code = C.hash →
-      code.length ≤ 10000 ∧ EvalRuns p H lib S base fs C.flags C.checker 1 code rest cost result)
+      code.length ≤ 10000 ∧ (ItemsFit rest →
+        EvalRuns p H lib S base fs C.flags C.checker 1 code rest cost result))
     (input : WitnessInput p H S base vec src rows) (same : stackItems rows = items)
     (entry : ProgramEntry p H S base fs C vec mine (k + cost + rows.length + 1) u)
     (next : ∀ v, ProgramDone p H S base u.mem fs C mine k

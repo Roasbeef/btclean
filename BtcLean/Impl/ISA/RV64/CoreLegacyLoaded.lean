@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.Core.SecpParse (Faithful)
 open BtcLean.Impl.ISA.Core.WitnessLoader (LoadedInput)
 open BtcLean.Impl.ISA.Spend (LegacySpend)
 open BtcLean.Secp256k1 (Point)
-open CoreEval (OpcodeRuns)
+open CoreEval (EcdsaRuns)
 open CoreSpend (Data)
 
 variable {flags : Script.Flags} {coins : List Coin} {i price : Nat} {tx : Tx} {input : TxIn}
@@ -35,7 +35,7 @@ theorem served_legacy (functions : Outside permissions H lib encode pair)
     (held : Reserved H (witnessCaller flags i tx input coin).mem)
     (room : H.room (witnessCaller flags i tx input coin).mem
       (0 + legacyRequests price input.scriptSig.code.val coin.output.scriptPubKey.code.val))
-    (spent : LoadedInput coins i tx input coin) (proved : ∀ op, OpcodeRuns price op)
+    (spent : LoadedInput coins i tx input coin) (proved : ∀ op, EcdsaRuns price op)
     (legacy : LegacySpend flags coins i tx input coin) :
     Served permissions lib (Judged flags coins i tx input coin)
       (witnessCaller flags i tx input coin) :=

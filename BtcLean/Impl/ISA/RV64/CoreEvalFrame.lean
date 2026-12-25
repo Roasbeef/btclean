@@ -13,6 +13,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalExecData
   * `Between.frame`: after stores to these variables and to the execution
     data the state is in place for any reference state with the same stacks
     whose variables have the stored values.
+  * `Between.vars`: stores to the variables alone keep the execution data.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval
@@ -58,12 +59,13 @@ theorem Between.frame (fixed : EvalFixed p H lib S base start cell E) (exec : Ev
     (keep : Changes (spots E.sp os ++ qs) m heap)
     (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520)
     (gap : ∀ o ∈ os, ∀ z ∈ stillSlots, SlotsApart o z)
-    (other : ∀ q ∈ qs, Part q (E.exec, 40))
+    (other : ∀ q ∈ qs, Part q (E.exec, E.execSize))
     (separator : readLE heap (E.sp + 48#64) 8 = (E.during s' L).codeStart)
     (depth : readLE heap (E.sp + 96#64) 8 = (E.during s' L).depth)
     (count : readLE heap (E.sp + 72#64) 8 = word s'.opCount)
     (items : s'.stack = s.stack) (altItems : s'.altStack = s.altStack)
-    (within : separatorByte s' ≤ E.code.length) :
+    (within : separatorByte s' ≤ E.code.length)
+    (held : E.version = 3#64 → ExecHeld start heap E.exec E.single s') :
     Between H S base start E mine k heap s' L := by
   have stage := h.stage
   have inner := E.slots fit
@@ -72,7 +74,7 @@ theorem Between.frame (fixed : EvalFixed p H lib S base start cell E) (exec : Ev
       fun mem => (other r mem).trans exec.inside
   have bound : ∀ r ∈ spots E.sp os ++ qs, ∃ q ∈ E.ranges, Part r q := fun r mem =>
     (List.mem_append.mp mem).elim (fun mem => ⟨E.range, by simp [EvalCall.ranges], inner r mem⟩)
-      fun mem => ⟨(E.exec, 40), by simp [EvalCall.ranges, exec.listed], other r mem⟩
+      fun mem => ⟨(E.exec, E.execSize), by simp [EvalCall.ranges, exec.listed], other r mem⟩
   have vec : ∀ r ∈ spots E.sp os ++ qs, Apart r (E.vec, 24) := fun r mem =>
     (List.mem_append.mp mem).elim (fun mem => fixed.apart.mono (inner r mem))
       fun mem => exec.vec.mono (other r mem)
@@ -125,6 +127,30 @@ theorem Between.frame (fixed : EvalFixed p H lib S base start cell E) (exec : Ev
     h.alt.keeps keeps (inStack 336#64 24 (by decide)) (fun b mem => own b (side mem))
       (slot 336#64 24 (by decide)) (fun r mem b mem' => away r mem b (side mem')),
     h.altEven, h.altShort, ⟨news, trail', listed⟩, h.items.trans items.symm,
-    h.altItems.trans altItems.symm, within⟩
+    h.altItems.trans altItems.symm, within, held⟩
+
+/-- Stores to the variables of the loop alone. The new state has the same
+separator and the same signature budget. -/
+theorem Between.vars (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
+    (h : Between H S base start E mine k m s L)
+    (keep : Changes (spots E.sp os) m heap)
+    (fit : ∀ o ∈ os, (o.1 + 65776#64).toNat + o.2 ≤ 67520)
+    (gap : ∀ o ∈ os, ∀ z ∈ stillSlots, SlotsApart o z)
+    (separator : readLE heap (E.sp + 48#64) 8 = (E.during s' L).codeStart)
+    (depth : readLE heap (E.sp + 96#64) 8 = (E.during s' L).depth)
+    (count : readLE heap (E.sp + 72#64) 8 = word s'.opCount)
+    (items : s'.stack = s.stack) (altItems : s'.altStack = s.altStack)
+    (same : s'.codeSeparator = s.codeSeparator)
+    (weight : s'.validationWeight = s.validationWeight) :
+    Between H S base start E mine k heap s' L := by
+  refine h.frame (qs := []) fixed exec (by rwa [List.append_nil]) fit gap (by simp) separator depth
+    count items altItems ?_ fun tap => ?_
+  · rw [separatorByte, same]
+    exact h.within
+  · have size : E.execSize = 121 := ite_eq_left tap
+    refine (h.held tap).move (fun x hit => keep x (outside_iff.mpr fun r mem own => ?_)) ?_ weight
+    · exact exec.apart x (E.slots fit r mem x own) (size ▸ hit)
+    · rw [Script.Interpreter.codeSeparatorPosition, same]
+      rfl
 
 end BtcLean.Impl.ISA.RV64.CoreEval

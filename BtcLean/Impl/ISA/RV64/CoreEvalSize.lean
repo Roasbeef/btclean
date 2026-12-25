@@ -45,7 +45,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {r : Except ScriptError ExecState} {g : Nat → Word}
 
 /-- Stores to the status word keep the state. -/
-theorem Between.status (fixed : EvalFixed p H lib S base start cell E)
+theorem Between.status (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine k m s L) {heap : Memory}
     (keep : Changes [(E.err, 4)] m heap) : Between H S base start E mine k heap s L := by
   have owned : ∀ r ∈ [(E.err, 4)], H.Owned m r.1 r.2 := List.forall_mem_singleton.mpr
@@ -63,10 +63,12 @@ theorem Between.status (fixed : EvalFixed p H lib S base start cell E)
       (List.forall_mem_singleton.mpr fun b mem =>
         ((h.stage.work.away b (side mem)).mono_right fixed.errInside).symm)
     trail := ⟨news, trail.next keeps (List.forall_mem_singleton.mpr
-      ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩), listed⟩ }
+      ⟨(E.err, 4), by simp [EvalCall.ranges], .refl⟩), listed⟩
+    held := exec.held h.stage.work keeps (List.forall_mem_singleton.mpr (.inr (.inr (.inl rfl))))
+      h.held }
 
 /-- The register part of a failure leads to the exit. -/
-theorem Between.failed (fixed : EvalFixed p H lib S base start cell E)
+theorem Between.failed (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (h : Between H S base start E mine (k + j) m s L)
     (next : Handled p H lib post S base start E mine k (.error e))
     (hold : EvalHold (E.during s L) g)
@@ -74,12 +76,12 @@ theorem Between.failed (fixed : EvalFixed p H lib S base start cell E)
       (storeLE 4 m E.err (word (Spend.statusCode e).toNat)) t) : Served p lib post t := by
   obtain ⟨pc, regs, r25, r26, r8, same⟩ := failed
   refine next t g s L hold ⟨.inl pc, regs, r25, r26, r8⟩ ?_
-    (same.symm ▸ h.fewer.status fixed storeLE_changes)
+    (same.symm ▸ h.fewer.status fixed exec storeLE_changes)
   rw [same, X86.StackReads.four]
   exact X86.Counts.low (BitVec.isLt _)
 
 /-- The size check leads to the next step. -/
-theorem Stepped.handled (fixed : EvalFixed p H lib S base start cell E)
+theorem Stepped.handled (fixed : EvalFixed p H lib S base start cell E) (exec : EvalExec S E)
     (cursor : E.cursor = E.data + word next) (inside : next ≤ E.code.length)
     (early : ∀ s, r = .ok s → s.opcodePosition < next)
     (done : Stepped p H lib post S base start E mine k next (r.bind checkStackSize)) :
@@ -91,7 +93,7 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start cell E)
     have position := early s rfl
     have linked := fixed.linked.work fixed.ses h.stage.work
     have room := fixed.frame.room fixed.ses
-    have small := fixed.small
+    have small := fixed.fits
     have bound := fixed.ses.ends fixed.read
     have write : DataAccess p.writable E.err 4 := err_write fixed
     have mainFits := h.stage.stack.fits
@@ -113,7 +115,7 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start cell E)
     · rw [ite_eq_left many] at done
       obtain ⟨t, path, failed⟩ := sizeOver linked r25 rfl r26 r12 r20 (by omega)
         (by omega) (by omega) regs.2.2.2.2.2.1 fixed.errSome write
-      exact .code path (Between.failed (j := 0) fixed h done hold failed)
+      exact .code path (Between.failed (j := 0) fixed exec h done hold failed)
     · rw [ite_eq_right many] at done
       obtain ⟨t, path, pcT, kept, s23, s25, s26, same⟩ := sizeFits linked room regs.1 r25 r26 r12
         r20 (by omega) regs.2.2.2.2.2.2.2.2.1
@@ -140,7 +142,9 @@ theorem Stepped.handled (fixed : EvalFixed p H lib S base start cell E)
           (kept 27 (by decide) (by decide)).trans r27⟩
       · rw [same]
         have still := h.stage
-        exact { h with stage := { still with cells := still.cells } }
+        exact { h with
+          stage := { still with cells := still.cells }
+          held := fun tap => (h.held tap).move (fun _ _ => rfl) rfl rfl }
 
 /-- A handler may leave the count of the elements to the loop. -/
 theorem Handled.going (fixed : EvalFixed p H lib S base start cell E)

@@ -27,7 +27,7 @@ def EvalRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × 
     (result : Except ScriptError (List (List UInt8))) : Prop :=
   ∀ {E : EvalCall} {exec out : Word} {cap : Nat} {rows : List StackRow}
     {mine : List (Word × Nat)} {k : Nat} {u : State} {post : State → Prop},
-    EvalFixed p H lib S base u.mem cell E → E.code = code → E.flags = flags →
+    EvalCaller p H lib S base u.mem cell E → E.code = code → E.flags = flags →
     E.checker = checker → E.version = version → stackItems rows = items →
     EvalEntry p H S base E exec out cap rows mine (k + cost) u →
     (∀ v out cap rows, EvalDone p H S base u.mem E mine k result out cap rows v →

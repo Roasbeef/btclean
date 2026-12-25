@@ -63,17 +63,6 @@ theorem foreign (held : Reserved H m) (lo : 0x2a000 ≤ a.toNat) (hi : a.toNat +
   rw [BitVec.add_zero]
   exact separate (by decide) (by omega) (.inl (le_trans (by decide) lo))
 
-/-- The method table names Core's two timelock checks. -/
-theorem timelocks (small : pk.length ≤ 10000)
-    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
-    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
-      coreAMD64TransactionCheckerSlot where
-  lockTime := carriedField (j := 11) small rfl
-  sequence := carriedField (j := 12) small rfl
-  read := readable (by decide)
-  own := held.owned (by decide)
-  away := apart (.inr (by decide)) (by decide)
-
 /-- The checker and the transaction. -/
 theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 3840)
     (small : pk.length ≤ 10000) (limits : Spend.TxLimits ctx.tx.body)

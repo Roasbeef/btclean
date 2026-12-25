@@ -64,7 +64,9 @@ theorem sigAddRuns : EcdsaRuns 0 0xba := by
     rw [handle, ite_eq_left live]
     change Script.Interpreter.checkSigAdd c s = _
     rw [Script.Interpreter.checkSigAdd]
-    simp [old]
+    exact ite_eq_left fun is => by
+      rw [is] at old
+      cases old
   rw [bad] at done
   have versionAt : readLE u.mem (E.sp + 168#64) 4 = E.version :=
     at_.between.stage.cells (168#64, 4, E.version) (by simp [EvalCall.cells, EvalCall.during])

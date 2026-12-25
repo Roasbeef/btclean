@@ -32,7 +32,7 @@ private def storeSlice : Slice :=
   ⟨5188, storeCode, by decide +kernel, _, by decide +kernel, storeRaw.property⟩
 
 variable {p : Permissions} {m : Memory} {sp altHi altLo vec out c v flags cur exec : Word}
-  {r : Nat → Word} {count n i : Nat}
+  {r : Nat → Word} {count i : Nat}
 
 /-- The distance of OP_CODESEPARATOR to the first disabled opcode is large. -/
 private theorem distance : 27 <
@@ -41,40 +41,40 @@ private theorem distance : 27 <
 
 /-- The loop passes the policy test. The next address depends on the branch. -/
 theorem separatorTest (linked : Linked p m) (room : Room p 65776 1744 0 sp)
-    (top : r 2 = sp) (code : r 11 = word 171) (counted : r 14 = word n) (few : n ≤ 201)
+    (top : r 2 = sp) (code : r 11 = word 171)
     (closed : r 24 = c) (version : r 21 = v) (flagsAt : readLE m (sp + 56#64) 8 = flags)
     (policy : flags >>> 16 &&& 1#64 = 0#64)
     (first : readLE m (sp + 336#64) 8 = altLo) (last : readLE m (sp + 344#64) 8 = altHi) :
-    CheckedArrives p ⟨evalEntry + 734, r, m⟩ (fun t =>
+    CheckedArrives p ⟨evalEntry + 432, r, m⟩ (fun t =>
       t.pc = (if c == 18446744073709551615#64 then evalEntry + 5192 else evalEntry + 806) ∧
       (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 25 = altHi ∧ t.regs 26 = altLo ∧
       t.regs 13 = altHi ∧ t.regs 14 = altLo ∧ t.mem = m) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
-  rw [show evalEntry + 734 = Piece.loop.base + 498 by decide]
+  rw [show evalEntry + 432 = Piece.loop.base + 196 by decide]
   have same : (word 171 == 171#64) = true := by decide
   by_cases base : v = 0
   · cases live : c == 18446744073709551615#64
-    · rv_steps 6 linked ex room [top, code, counted, closed, version, base, flagsAt, policy, first,
-        last, live, signedUpTo (n := n) (k := 201) (by omega) (by decide), few, distance, same, bne,
+    · rv_steps 5 linked ex room [top, code, closed, version, base, flagsAt, policy, first,
+        last, live, distance, same, bne,
         beq_self_eq_true] 570
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl,
         rfl⟩
-    · rv_steps 7 linked ex room [top, code, counted, closed, version, base, flagsAt, policy, first,
-        last, live, signedUpTo (n := n) (k := 201) (by omega) (by decide), few, distance, same, bne,
+    · rv_steps 6 linked ex room [top, code, closed, version, base, flagsAt, policy, first,
+        last, live, distance, same, bne,
         beq_self_eq_true] 570
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl,
         rfl⟩
   · have other : (v == 0#64) = false := by simpa using base
     cases live : c == 18446744073709551615#64
-    · rv_steps 5 linked ex room [top, code, counted, closed, version, other, first,
-        last, live, signedUpTo (n := n) (k := 201) (by omega) (by decide), few, distance, same, bne,
+    · rv_steps 4 linked ex room [top, code, closed, version, other, first,
+        last, live, distance, same, bne,
         beq_self_eq_true] 570
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl,
         rfl⟩
-    · rv_steps 6 linked ex room [top, code, counted, closed, version, other, first,
-        last, live, signedUpTo (n := n) (k := 201) (by omega) (by decide), few, distance, same, bne,
+    · rv_steps 5 linked ex room [top, code, closed, version, other, first,
+        last, live, distance, same, bne,
         beq_self_eq_true] 570
       exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl,
         rfl⟩

@@ -42,7 +42,7 @@ namespace BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (Special)
+open BtcLean.Impl.ISA.Spend (Signing Special)
 open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (Context Opcode SpendContext)
 open BtcLean.Secp256k1 (Point)
@@ -121,9 +121,10 @@ private theorem ownRuns (listed : op ∈ ownBytes) : OpcodeRuns 402 op := by
   · exact StackRuns.opcode id (Multi.multisigRuns true)
 
 /-- The pushes keep the contract in the short form. -/
-private theorem push_plain : ∀ n ≤ 0x4e, ¬Special (Opcode.ofByte (.ofNat n)) := by
+private theorem push_plain : ∀ n ≤ 0x4e, ¬Special (Opcode.ofByte (.ofNat n)) ∧
+    ¬Signing (Opcode.ofByte (.ofNat n)) := by
   intro n le
-  interval_cases n <;> exact id
+  interval_cases n <;> exact ⟨id, id⟩
 
 /-- The handler of every other opcode has the result of the reference in all
 signature versions and makes at most 402 requests for storage. -/
@@ -132,15 +133,16 @@ theorem commonRuns (other : op ∉ signingOpcodes) : OpcodeRuns 402 op := by
   have plain := push_plain op.toNat
   rw [UInt8.ofNat_toNat] at group plain
   rcases group.resolve_left other with push | number | data | move | own | none | none | none | off
-  · exact @OpcodeRuns.more _ _ 402 (StackRuns.opcode (plain push) (pushRuns push)) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (arithmeticRuns number) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (dataRuns data) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (moveRuns move) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (StackRuns.opcode (plain push).1 (pushRuns push) (plain push).2)
+      (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (arithmeticRuns number) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (dataRuns data) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (moveRuns move) (by decide)
   · exact @ownRuns op own
-  · exact @OpcodeRuns.more _ _ 402 (invalidRuns none) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (verIfRuns none) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (upgradableNopRuns none) (by decide)
-  · exact @OpcodeRuns.more _ _ 402 (disabledRuns off) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (invalidRuns none) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (verIfRuns none) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (upgradableNopRuns none) (by decide)
+  · exact @OpcodeRuns.more _ 402 _ (disabledRuns off) (by decide)
 
 /-- Before tapscript the handler of every opcode has the result of the
 reference and makes at most 402 requests for storage. -/
@@ -164,7 +166,7 @@ theorem tapRuns (around : EvalAround p H lib S base start fs E table tx cache ct
     (signing : ∀ op ∈ signingOpcodes, OpcodeRun p H lib S base start fs E c mine cost op)
     (op : UInt8) : OpcodeRun p H lib S base start fs E c mine (max 402 cost) op := by
   by_cases mem : op ∈ signingOpcodes
-  · exact (signing op mem).more (Nat.le_max_right _ _)
-  · exact (OpcodeRuns.run (commonRuns mem) around).more (Nat.le_max_left _ _)
+  · exact OpcodeRun.more (signing op mem) (Nat.le_max_right _ _)
+  · exact OpcodeRun.more (OpcodeRuns.run (commonRuns mem) around) (Nat.le_max_left _ _)
 
 end BtcLean.Impl.ISA.X86.Interpreter

@@ -148,7 +148,7 @@ spend. -/
 theorem verifyLegacy (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (needs : flags.witness = true → flags.p2sh = true) (table : ∀ op, OpcodeRuns price op)
+    (needs : flags.witness = true → flags.p2sh = true) (table : ∀ op, EcdsaRuns price op)
     (entry : VerifyEntry p H S base R mine (k + legacyRequests price R.sigCode R.lockCode) u)
     (plain : flags.witness = true → Script.witnessProgram? R.lockCode = none)
     (inner : flags.witness = true → Script.isPayToScriptHash R.lockCode = true →

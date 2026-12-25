@@ -50,7 +50,7 @@ structure ExecuteSetting (p : Permissions) (H : Heap (Data p)) (lib : Library) (
   /-- The flag for minimal pushes is off. -/
   plain : C.flags &&& 64#64 = 0
   /-- The script. -/
-  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code
+  input : ScriptInput p H start (executeShape.range C.sp :: C.rest) C.script C.data C.code 32768
   /-- The constant for the length of a vector. -/
   third : StaticWord p H S base thirdAt 8 third
   /-- The constant for the distance between two headers. -/
@@ -154,6 +154,10 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       Apart (C.sp + 18446744073709484096#64, 67520) r ∧ Apart (C.sp + 32#64, 24) r :=
     ⟨(fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots])),
       (fixed.apart r mem).mono (slots (os := evalSlots) (by decide) _ (by simp [spots, evalSlots]))⟩
+  have size : (C.eval t.regs (stackBlocks out cap rows)).execSize = 40 :=
+    ite_eq_right (by
+      change C.version ≠ 3#64
+      rcases world.old with eq | eq <;> rw [eq] <;> decide)
   refine .code path (runs (E := C.eval t.regs (stackBlocks out cap rows)) (exec := C.exec)
     (mine := mine) (k := k)
     { ses := fixed.ses
@@ -182,7 +186,7 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide)
       third := world.third
       span := world.span
       most := world.most } rfl rfl rfl rfl same
@@ -199,15 +203,21 @@ theorem runItems (world : ExecuteSetting p H lib S base start C)
       execAt := rfl
       errArg := a16
       plain := world.plain
-      old := world.old
+      versions := world.old.imp_right .inl
       execEven := world.execEven
-      execInside := fixed.inside _ execIn
+      execInside := by
+        rw [size]
+        exact fixed.inside _ execIn
       execApart := by
-        rw [range_eq]
+        rw [range_eq, size]
         exact (apart _ execIn).1
-      execVec := (apart _ execIn).2.symm
+      execVec := by
+        rw [size]
+        exact (apart _ execIn).2.symm
       cursor := rfl
-      blocks := fun _ mem => mem
+      blocks := by
+        rw [size]
+        exact fun _ mem => mem
       stack := h.stack
       even := h.even
       short := short

@@ -22,6 +22,9 @@ def leftRule : Except ScriptError (List (List UInt8)) → Except SpendError Unit
   | .ok [top] => if castToBool top then .ok () else .error .evalFalse
   | .ok _ => .error .cleanStack
 
+/-- No item is too long for a push. Only then the script runs. -/
+def ItemsFit (items : List (List UInt8)) : Prop := ∀ item ∈ items, item.length ≤ 520
+
 /-- The verdict for the stack `items`, for which the script has `result`. -/
 def itemsRule (items : List (List UInt8)) (result : Except ScriptError (List (List UInt8))) :
     Except SpendError Unit :=
