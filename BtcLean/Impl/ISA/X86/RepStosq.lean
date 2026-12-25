@@ -30,8 +30,8 @@ theorem dfSlot_separate {i : Nat} (reg : i < 16) :
 
 set_option maxRecDepth 65536 in
 /-- The linked context fill has the F3 48 AB encoding and length
-three. Without REX.W the fill has doublewords. The decoder rejects bytes,
-a duplicate prefix, a truncated encoding and a different REX variant. -/
+three. Without REX it fills doublewords. The decoder rejects bytes, a
+duplicate prefix, a truncated encoding and a different REX variant. -/
 theorem repStosq_decode :
     decodeAt coreAMD64EvalScript 9537 = some (.repStosq, 3) ∧
     decodeExact [0xf3, 0x48, 0xab] = some .repStosq ∧

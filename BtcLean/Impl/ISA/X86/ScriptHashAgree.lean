@@ -67,7 +67,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
     (small : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
     (size : hash.length = 20) (simple : SimpleScript n redeem.data)
-    (few : tokens.length + 1 + n ≤ 682) (few3 : tokens.length + 4 ≤ 682)
+    (few : tokens.length + 1 ≤ 1000)
     (plain : Script.witnessProgram? redeem.data = none)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
@@ -77,7 +77,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
   have many := unlock.simple
   rw [List.length_append, List.length_singleton] at many
   refine verifyScriptHash services cover fixed spend p2sh entry (at_.lock.trans pk) size
-    (at_.sig ▸ many) few (by omega) ?_ next
+    (at_.sig ▸ many) few ?_ next
   · intro code rest legacy
     have first := unlock.eval_of_fits flags ((inputSpend coins i tx).signatureChecker none none)
       small (by simp; omega)
@@ -108,7 +108,7 @@ theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_scriptHash (tokens := [signature]) services cover fixed spend p2sh at_ entry unlock
-    (unlock.fits (by simp)) pk size lock.simple (by simp) (by simp) lock.noTemplates.1 next
+    (unlock.fits (by simp)) pk size lock.simple (by simp) lock.noTemplates.1 next
 
 /-- P2SH around P2PKH. The unlocking script pushes a signature, a key and
 the redeem script. -/
@@ -127,7 +127,7 @@ theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
       Served p lib post v) : Served p lib post u :=
   agree_scriptHash (tokens := [signature, key]) services cover fixed spend p2sh at_ entry unlock
     (unlock.fits (by simp)) pk size
-    (lock ▸ Spend.keyHashScript_simple width) (by simp) (by simp)
+    (lock ▸ Spend.keyHashScript_simple width) (by simp)
     (by rw [lock]; exact (Spend.keyHash_noTemplates width).1) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

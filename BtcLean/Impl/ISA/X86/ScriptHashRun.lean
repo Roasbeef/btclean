@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterEval
+import BtcLean.Impl.ISA.X86.InterpreterSimple
 import BtcLean.Impl.ISA.X86.ScriptHashEnterCode
 import BtcLean.Impl.ISA.X86.ScriptHashSpend
 
@@ -51,6 +51,7 @@ def VerifyCall.eval (R : VerifyCall) (g : Nat → Word) (ret : Word)
   checker := R.checker
   version := 0
   err := R.err
+  exec := R.sp + x
   cursor := data
 
 /-- The slots that the call may change. -/
@@ -115,12 +116,12 @@ theorem runScript (services : Services p H lib S base encode pair)
     (place : x = 304#64 ∨ x = 432#64 ∨ x = 560#64)
     (input : ScriptInput p H u.mem (R.eval u.regs ret (stackBlocks out cap rows) obj data code
       x).ranges obj data code) (simple : SimpleScript tokens code)
-    (few : rows.length + tokens ≤ 682) (plain : R.flags &&& 64#64 = 0)
+    (few : rows.length ≤ 1000) (plain : R.flags &&& 64#64 = 0)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
-      v.regs 0 = verdictWord (Script.eval flags .base (ctx.signatureChecker none none) 0 code
-        (stackItems rows)) →
+      (v.regs 0).truncate 8 = (verdictWord (Script.eval flags .base (ctx.signatureChecker none none) 0
+        code (stackItems rows))).truncate 8 →
       readLE v.mem R.err 4 = statusOf (Script.eval flags .base (ctx.signatureChecker none none) 0
         code (stackItems rows)) →
       (∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
@@ -150,7 +151,7 @@ theorem runScript (services : Services p H lib S base encode pair)
   have errRange (z : Word) (n : Nat) (fit : (z + 68560#64).toNat + n ≤ 69328) :
       Apart (R.sp + z, n) (R.err, 4) := fixed.errApart.mono (R.slot z n fit)
   have own := h.work.apart
-  refine evalScript (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
+  refine evalSimple (E := R.eval u.regs ret (stackBlocks out cap rows) obj data code x)
     (mine := stackBlocks out' cap' rows' ++ (temp ++ mine)) (k := k) (tokens := tokens)
     (exec := R.sp + x) (weight := 0) services
     { ses := fixed.ses
@@ -193,6 +194,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       versionArg := (congrArg (fun w : Word => (w.truncate 32).zeroExtend 64)
         args.2.2.2.2.1).trans zeroVersion
       execArg := args.2.2.2.2.2
+      execAt := rfl
       errArg := (congrArg (readLE u.mem · 8) at1856).trans pushedErr
       frame := by
         rw [show (R.eval u.regs ret (stackBlocks out cap rows) obj data code x).sp -

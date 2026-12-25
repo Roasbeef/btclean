@@ -65,7 +65,9 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .andByte4 ..
   | .imulR12d ..
   | .testWord .. | .bt .. | .jcc .. | .jmp .. | .jmpReg .. | .imul .. | .testRegMask .. => True
-  | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx | .sbbSelf .. => True
+  | .shrEcx3 | .shrEdx19 | .shrDl7 | .notEdx | .sbb .. | .notReg _ => True
+  | .sbb32 .. | .shr32 .. | .shl32 .. | .not32 _ | .cmov32 .. => True
+  | .movdqaReg .. | .shufpdOne .. => True
   | .repMovsq => UserSpan p.readable (s.regs 6) (8 * (s.regs 1).toNat) ∧
       UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
   | .repStosq => UserSpan p.writable (s.regs 7) (8 * (s.regs 1).toNat)
@@ -83,6 +85,10 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .movdqaRip _ disp =>
     (fall.pc + disp).toNat % 16 = 0 ∧ UserSpan p.readable (fall.pc + disp) 16
   | .movups d _ | .movaps d _ => d.permitted p.writable fall 16
+  | .movqStore d _ | .movhps d _ => d.permitted p.writable fall 8
+  | .imulImm w _ a _ => a.permitted p.readable fall (width w)
+  | .callSlot disp =>
+    UserSpan p.readable (s.regs 0 + disp) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .callTable =>
     UserSpan p.readable (s.regs 0) 8 ∧ UserSpan p.writable (s.regs 4 - 8) 8
   | .pushRbx disp =>
@@ -192,7 +198,7 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       simp only [execute, bit, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     all_goals first | rfl | exact UserSpan.store allowed out _ _
-  case storeWord d _ | storeByte d _ | storeImmByte d _ =>
+  case storeWord d _ | storeByte d _ | storeImmByte d _ | movqStore d _ | movhps d _ =>
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     exact UserSpan.store allowed out _ _
@@ -229,14 +235,14 @@ private theorem execute_frame {op : Instruction} {n : Nat}
     simp only [execute] at done
     split at done
     · cases done
-      change repeatHalf s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0) x = s.mem x
+      change repeatDword s.mem (s.regs 7) (s.regs 1).toNat (s.regs 0) x = s.mem x
       apply ite_eq_right
       intro inside
       have h := (allowed.2 _ inside).2
       rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at h
       exact out h
     contradiction
-  case pushFrame | pushRbx | callTable =>
+  case pushFrame | pushRbx | callTable | callSlot =>
     simp only [execute, Option.some.injEq] at done
     subst t
     exact allowed.2.store out _ _

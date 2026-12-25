@@ -86,4 +86,12 @@ theorem slots (R : VerifyCall) {os : List (Word × Nat)}
 
 end VerifyCall
 
+/-- A copy of the low half of a register keeps the low byte. -/
+theorem lowByte_move (w : Word) : ((w.truncate 32).zeroExtend 64).truncate 8 = w.truncate 8 := by
+  bv_decide
+
+/-- Equal registers have equal low bytes. -/
+theorem lowByte_eq {a b : Word} {x : BitVec 8} (same : a = b) (low : b.truncate 8 = x) :
+    a.truncate 8 = x := same ▸ low
+
 end BtcLean.Impl.ISA.X86.ScriptHash

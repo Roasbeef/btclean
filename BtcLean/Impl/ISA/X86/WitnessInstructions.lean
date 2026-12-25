@@ -43,7 +43,7 @@ theorem witnessRest_decode :
     decodeAt coreAMD64VerifyWitnessProgram 1541 = some (.callReg 10, 3) ∧
     decodeAt coreAMD64VerifyWitnessProgram 1948 = some (.repStosd, 2) ∧
     decodeAt coreAMD64VerifyWitnessProgram 2407 = some (.cmov 3 0 (.reg 15), 4) ∧
-    decodeAt coreAMD64VerifyWitnessProgram 2551 = some (.sbbSelf false 0, 2) ∧
+    decodeAt coreAMD64VerifyWitnessProgram 2551 = some (.sbb32 0 0, 2) ∧
     decodeAt coreAMD64VerifyScript 3308 =
       some (.cmpRegByte 8 (.mem false (some 6) (some 2) 0 (-1)), 5) := by decide +kernel
 
@@ -53,8 +53,8 @@ a low register byte, and the aligned load needs RBP without an index. -/
 theorem witness_forms :
     decodeExact [0x6a, 0xff] = some (.pushImm (-1)) ∧ decodeExact [0x6a] = none ∧
     decodeExact [0x66, 0x6a, 0] = none ∧ decodeExact [0x68, 0, 0, 0, 0] = none ∧
-    decodeExact [0x19, 0xc0] = some (.sbbSelf false 0) ∧
-    decodeExact [0x4d, 0x19, 0xc0] = some (.sbbSelf true 8) ∧
+    decodeExact [0x19, 0xc0] = some (.sbb32 0 0) ∧
+    decodeExact [0x4d, 0x19, 0xc0] = some (.sbb 8 8) ∧
     decodeExact [0x19, 0xc8] = none ∧ decodeExact [0x1b, 0xc0] = none ∧
     decodeExact [0x3a, 0x06] = some (.cmpRegByte 0 (.mem false (some 6) none 0 0)) ∧
     decodeExact [0x3a, 0x26] = none ∧ decodeExact [0x3a, 0xc1] = none ∧
@@ -73,18 +73,18 @@ theorem pushImm_execute : ∃ t, execute (.pushImm v) 2 s = some t ∧ t.pc = s.
 
 /-- The doubleword fill writes the low half of RAX at every multiple of
 four. -/
-theorem repeatHalf_byte {m : Btcd.RiscV.Memory} {a : Word} {count i j : Nat} (lt : i < count)
+theorem repeatDword_byte {m : Btcd.RiscV.Memory} {a : Word} {count i j : Nat} (lt : i < count)
     (part : j < 4) (small : 4 * count ≤ 2 ^ 64) :
-    repeatHalf m a count v (a + BitVec.ofNat 64 (4 * i + j)) = (v >>> (8 * j)).truncate 8 := by
+    repeatDword m a count v (a + BitVec.ofNat 64 (4 * i + j)) = (v >>> (8 * j)).truncate 8 := by
   have offset : (a + BitVec.ofNat 64 (4 * i + j) - a).toNat = 4 * i + j := by
     rw [BitVec.add_comm, BitVec.add_sub_cancel, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-  simp only [repeatHalf, offset, show 4 * i + j < 4 * count by omega, ↓reduceIte,
+  simp only [repeatDword, offset, show 4 * i + j < 4 * count by omega, ↓reduceIte,
     show (4 * i + j) % 4 = j by omega]
 
 /-- It leaves every other byte alone. -/
-theorem repeatHalf_out {m : Btcd.RiscV.Memory} {a x : Word} {count : Nat}
-    (out : 4 * count ≤ (x - a).toNat) : repeatHalf m a count v x = m x := by
-  simp only [repeatHalf, Nat.not_lt.mpr out, ↓reduceIte]
+theorem repeatDword_out {m : Btcd.RiscV.Memory} {a x : Word} {count : Nat}
+    (out : 4 * count ≤ (x - a).toNat) : repeatDword m a count v x = m x := by
+  simp only [repeatDword, Nat.not_lt.mpr out, ↓reduceIte]
 
 /-- After a comparison a register minus itself with borrow is a mask. -/
 theorem sbbSelf_execute {w w' : Bool} {d : Nat} {x y : Word} (flags : s.flags = .compare w x y) :

@@ -73,7 +73,7 @@ theorem runLock (services : Services p H lib S base encode pair)
       cap rows out' cap' rows' [])
     (site : VerifySite fs R (verifyEntry + 408) u)
     (copied : rows'.map StackRow.bytes = rows.map StackRow.bytes)
-    (few : rows.length + tokens ≤ 682) (few3 : rows.length + 3 ≤ 682)
+    (few : rows.length ≤ 1000)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (verifyScript flags ctx R.sigCode R.lockCode R.items))
         (spendStatus (verifyScript flags ctx R.sigCode R.lockCode R.items)) v →
@@ -98,7 +98,7 @@ theorem runLock (services : Services p H lib S base encode pair)
   have h1 := h.changes fixed keep (by decide) (by decide) (h.cells.changes keep
     (spots_apart (by rw [mainSlots_eq]; decide)))
   refine .code path (runScript services fixed spend h1 pcC c4 tlsC (path.direction.trans df) args
-    pushed (by decide) (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) simple few3
+    pushed (by decide) (.inr (.inl rfl)) (h1.input fixed.lock (.inr (.inl rfl))) simple few
     plain (by rw [mainSlots_eq]; decide) (by rw [mainSlots_eq]; decide)
     fun v new cap1 rows1 back value status items _ h2 => ?_)
   obtain ⟨pcV, v4, keptV, tlsV, dfV⟩ := back
@@ -158,7 +158,7 @@ theorem runLock (services : Services p H lib S base encode pair)
         plain'] at next
       refine afterProgram fixed (same.symm ▸ h2) ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans w4,
         (reg 5 (by decide)).trans w5, (reg 15 (by decide)).trans (w15.trans (v15.trans c15))⟩,
-        (reg 12 (by decide)).trans w12⟩ bare fun v site h => ?_
+        lowByte_eq (reg 12 (by decide)) w12⟩ bare fun v site h => ?_
       refine afterHash fixed h site yes fun v site h => ?_
       exact runHash services cover fixed spend h site simple' (by omega) plain' next
     · rw [ite_eq_right (mt truth.mpr top)] at pcT

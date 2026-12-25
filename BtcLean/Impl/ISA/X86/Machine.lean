@@ -87,7 +87,7 @@ def repeatWord (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory 
 
 /-- A completed forward REP STOSD writes the same little-endian
 doubleword across the entire destination. -/
-def repeatHalf (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory :=
+def repeatDword (m : Memory) (addr : Word) (count : Nat) (value : Word) : Memory :=
   fun x =>
     let i := (x - addr).toNat
     if i < 4 * count then (value >>> (8 * (i % 4))).truncate 8 else m x
@@ -104,8 +104,7 @@ def copyWords (m : Memory) (src dst : Word) (count : Nat) : Memory :=
 
 /-- Execute one decoded instruction. A branch using an untracked flag
 cannot produce a successor. SSE transfers use two consecutive words.
-REP STOSQ, REP STOSD and REP MOVSQ require DF clear and a nonwrapping
-destination.
+REP STOSQ and REP MOVSQ require DF clear and a nonwrapping destination.
 REP MOVSQ also requires a separate nonwrapping source. -/
 def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   let next := s.pc + BitVec.ofNat 64 n
@@ -151,7 +150,7 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     if s.directionFlag = false ∧ dst.toNat + 4 * count ≤ 2 ^ 64 then
       some { fall with
         regs := put (put s.regs 1 0) 7 (dst + BitVec.ofNat 64 (4 * count))
-        mem := repeatHalf s.mem dst count (s.regs 0) }
+        mem := repeatDword s.mem dst count (s.regs 0) }
     else none
   | .mov w d a => write fall w d (source fall w a)
   | .storeWord (.mem f b i k v) r =>
@@ -168,10 +167,10 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .pushFrame disp =>
     let value := readLE s.mem (s.regs 5 + disp) 8
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
-  | .pushImm value =>
-    some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) value }
   | .push r =>
     some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) (s.regs r) }
+  | .pushImm v =>
+    some { fall with regs := put s.regs 4 (sp - 8), mem := storeLE 8 s.mem (sp - 8) v }
   | .pop d =>
     some { fall with regs := put (put s.regs 4 (sp + 8)) d (readLE s.mem sp 8) }
   | .movdqu d (.mem f b i k v) =>
@@ -203,6 +202,17 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       some { fall with mem := storeLE 8 low (addr + 8) (s.regs (17 + 2*r)) }
     else none
   | .movups .. | .movaps .. => none
+  | .movqStore (.mem f b i k v) r =>
+    some { fall with mem := storeLE 8 s.mem (addressOf s f b i k v) (s.regs (16 + 2*r)) }
+  | .movhps (.mem f b i k v) r =>
+    some { fall with mem := storeLE 8 s.mem (addressOf s f b i k v) (s.regs (17 + 2*r)) }
+  | .movqStore .. | .movhps .. => none
+  | .movdqaReg d r =>
+    let low := put s.regs (16 + 2*d) (s.regs (16 + 2*r))
+    some { fall with regs := put low (17 + 2*d) (s.regs (17 + 2*r)) }
+  | .shufpdOne d r =>
+    let low := put s.regs (16 + 2*d) (s.regs (17 + 2*d))
+    some { fall with regs := put low (17 + 2*d) (s.regs (16 + 2*r)) }
   | .movq d r =>
     let low := put s.regs (16 + 2*d) (s.regs r)
     some { fall with regs := put low (17 + 2*d) 0 }
@@ -284,6 +294,9 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     -- A false 32-bit CMOV keeps the low 32 bits and clears the upper half.
     let val := if ← s.flags.test 7 then s.regs r else s.regs d
     write fall false (.reg d) val
+  | .cmov32 cc d r => do
+    let val := if ← s.flags.test cc then s.regs r else s.regs d
+    write fall false (.reg d) val
   | .cmov cc d a => do
     if ← s.flags.test cc then write fall true (.reg d) (source fall true a) else some fall
   | .add w d a =>
@@ -301,14 +314,17 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .band w d a =>
     let value := source fall w d &&& source fall w a
     write { fall with flags := .logic w value } w d value
-  | .sbbSelf w d =>
-    match s.flags.test 2 with
-    | none => none
-    | some borrow =>
-      some { discarded with regs := put s.regs d (resize w (if borrow then -1 else 0)) }
   | .neg w d =>
     let x := source fall w d
     write { fall with flags := .compare w 0 x } w d (-x)
+  | .sbb d r => do
+    let borrow : Word := if ← s.flags.test 2 then 1 else 0
+    return { discarded with regs := put s.regs d (s.regs d - (s.regs r + borrow)) }
+  | .sbb32 d r => do
+    let borrow : Word := if ← s.flags.test 2 then 1 else 0
+    write discarded false (.reg d) (s.regs d - (s.regs r + borrow))
+  | .notReg d => some { fall with regs := put s.regs d (~~~(s.regs d)) }
+  | .not32 d => write fall false (.reg d) (~~~(s.regs d))
   | .dec w d =>
     let result := resize w (source fall w d - 1)
     write { fall with flags := .shift result } w d result
@@ -322,6 +338,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .shrOne32 d =>
     let result := resize false (s.regs d) >>> 1
     some { fall with regs := put s.regs d result, flags := .shift result }
+  | .shl32 d k => write discarded false (.reg d) (s.regs d <<< k)
+  | .shr32 d k =>
+    let result := resize false (s.regs d) >>> k
+    let flags := if k = 0 then s.flags else Flags.shift result
+    some { fall with regs := put s.regs d result, flags := flags }
   | .shr d k =>
     let result := source fall true d >>> k
     let flags := if k = 0 then s.flags else Flags.shift result
@@ -332,6 +353,7 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
     return { s with pc := if take then next + BitVec.ofInt 64 disp else next }
   | .imul d a =>
     some { discarded with regs := put s.regs d (s.regs d * s.regs a) }
+  | .imulImm w d a imm => write discarded w (.reg d) (source fall w a * imm)
   | .imulR12d imm =>
     let product := (s.regs 12).truncate 32 * imm
     some { discarded with regs := put s.regs 12 (product.zeroExtend 64) }
@@ -358,6 +380,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
       pc := readLE s.mem (s.regs 0) 8
       regs := put s.regs 4 (sp - 8)
       mem := storeLE 8 s.mem (sp - 8) next }
+  | .callSlot disp =>
+    some { s with
+      pc := readLE s.mem (s.regs 0 + disp) 8
+      regs := put s.regs 4 (sp - 8)
+      mem := storeLE 8 s.mem (sp - 8) next }
   | .call disp =>
     some { s with
       pc := next + BitVec.ofInt 64 disp
@@ -381,6 +408,17 @@ example : let s : State := ⟨0, fun _ => 0x100000001, .bit true, fun _ => 0, 0�
     let t := execute (.dec false (.reg 2)) 2 s
     t.map (·.regs 2) = some 0 ∧ (t.bind fun u => u.flags.test 5) = some false ∧
       (t.bind fun u => u.flags.test 2) = none := by decide +kernel
+
+-- A 32-bit product, complement and shift clear the high half.
+example : let s : State := ⟨0, fun _ => 0x180000003, .unknown, fun _ => 0, 0⟩
+    (execute (.imulImm false 2 (.reg 2) 0xaaaaaaab) 6 s).map (·.regs 2) = some 0x80000001 ∧
+    (execute (.not32 6) 2 s).map (·.regs 6) = some 0x7ffffffc ∧
+    (execute (.shr32 3 14) 3 s).map (·.regs 3) = some 0x20000 ∧
+    (execute (.shl32 3 7) 3 s).map (·.regs 3) = some 0x180 := by decide +kernel
+
+-- SHUFPD reads both original words, also when the operands are the same register.
+example (s : State) : let t := execute (.shufpdOne 1 1) 5 s
+    t.map (·.regs 18) = some (s.regs 19) ∧ t.map (·.regs 19) = some (s.regs 18) := ⟨rfl, rfl⟩
 
 -- TESTW reads bit 15 as the sign. MOVW changes precisely the two requested bytes.
 example : let s : State := ⟨0, fun _ => 0x18001, .unknown, fun _ => 0xff, 0⟩

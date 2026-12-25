@@ -3,12 +3,13 @@ import BtcLean.Impl.ISA.X86.InterpreterAnswer
 import BtcLean.Impl.ISA.X86.InterpreterCheckCode
 import BtcLean.Impl.ISA.X86.InterpreterFailing
 import BtcLean.Impl.ISA.X86.InterpreterSpend
+import BtcLean.Impl.ISA.X86.InterpreterTokenRead
 
 /-!
   # The signature check inside EvalScript on x86-64
 
-  CHECKSIG calls EvalChecksig with both operands and the whole script. The
-  proof of EvalChecksig is reused for the lower part of the shared stack.
+  CHECKSIG calls EvalChecksig with both operands and the script after the
+  last OP_CODESEPARATOR. The proof of EvalChecksig is reused for the lower part of the shared stack.
 
   Checked claims:
   * `Stage.check`: the call returns the reference answer and keeps the
@@ -80,19 +81,20 @@ theorem Stage.operand (fixed : EvalFixed p H lib S base start fs E)
 /-- The arguments meet the conditions of EvalChecksig. -/
 private theorem checkRequest (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine k u.mem n old room last out cap
       (rows ++ [second] ++ [row]) [])
     (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase (evalEntry + 13704) u)
     (df : u.directionFlag = false) (r7 : u.regs 7 = nextPlace out rows)
-    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r2 : u.regs 2 = E.data)
+    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r2 : u.regs 2 = E.codeStart)
     (r1 : u.regs 1 = E.stop) (r9 : u.regs 9 = (E.flags.truncate 32).zeroExtend 64)
     (checker : readLE u.mem (E.sp - 32#64) 8 = E.checker)
     (versionAt : readLE u.mem (E.sp - 24#64) 4 = (E.version.truncate 32).zeroExtend 64)
     (errAt : readLE u.mem (E.sp - 16#64) 8 = E.err)
     (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + 178#64) :
     Request p H u k (helperSp E) (nextPlace out rows) second.ptr (nextPlace out rows + 24#64)
-      row.ptr E.data E.checker table coreAMD64CheckECDSASignatureBase E.err (E.sp + 178#64) flags
-      version second.bytes row.bytes E.code := by
+      row.ptr E.codeStart E.checker table coreAMD64CheckECDSASignatureBase E.err (E.sp + 178#64)
+      flags version second.bytes row.bytes E.scriptCode := by
   have part : Part (stackRange (helperSp E)) S := helperPart.trans fixed.frame.inside
   have room' := fixed.frame.room fixed.ses (by decide)
   have low : helperSp E - BitVec.ofNat 64 65536 = E.sp + 18446744073709485856#64 :=
@@ -109,11 +111,12 @@ private theorem checkRequest (fixed : EvalFixed p H lib S base start fs E)
     h.work.owned (r := (E.sp + o, i)) ⟨S, List.mem_cons_self, fixed.frame.slot o i fit⟩
   have link := call.link
   rw [call.top] at link
-  have size : (word E.code.length).toNat = E.code.length :=
-    Counts.value (by have := fixed.small; omega)
-  obtain ⟨news, trail, -⟩ := h.trail
-  have codeClear : Clear E.ranges E.data E.code.length :=
-    Clear.apart (r := (E.data, E.code.length)) fixed.clear
+  obtain ⟨ownCode, codeAt⟩ := h.scriptData fixed
+  have fits := fixed.small
+  have len : E.scriptCode.length = E.code.length - E.separator := List.length_drop
+  have codePart : Part (E.codeStart, E.scriptCode.length) (E.data, E.code.length) := by
+    refine Part.at_ (s := (E.data, E.code.length)) (word E.separator) _ ?_
+    rw [Counts.value (by omega), len, Nat.add_sub_cancel' within]
   have object := spend.spend.object
   have op1 := h.operand fixed (i := rows.length) (by simp) part
   have op2 := h.operand fixed (i := rows.length + 1) (by simp) part
@@ -157,16 +160,20 @@ private theorem checkRequest (fixed : EvalFixed p H lib S base start fs E)
     keyVec := op2
     keyArg := r6
     first := r2
-    last := r1
+    last := by
+      rw [r1, len, EvalCall.stop, EvalCall.codeStart, BitVec.add_assoc, Counts.add,
+        Nat.add_sub_cancel' within]
     limit := by
-      have := fixed.small
       unfold slack heapLimit
       omega
-    codeRead := fixed.read
-    codeOwn := trail.keeps.owned fixed.owned codeClear
-    codeAway := (fixed.clear _ (by simp [EvalCall.ranges])).mono helperPart
-    codeData := (trail.keeps.argument (size.symm ▸ fixed.owned) (size.symm ▸ codeClear)).trans
-      fixed.bytes
+    codeRead := span_part fixed.read codePart (by dsimp only; omega)
+    codeOwn := by
+      rw [len]
+      exact ownCode.field E.separator (E.code.length - E.separator) (by omega)
+    codeAway := ((fixed.clear _ (by simp [EvalCall.ranges])).mono helperPart).mono_right codePart
+    codeData := by
+      rw [len]
+      exact argument_drop within (by omega) codeAt
     flagsArg := by
       rw [r9, spend.flagsArg, Eval.Consensus.argument]
       bv_decide
@@ -235,11 +242,12 @@ theorem Stage.check (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (fixed : EvalFixed p H lib S base start fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
+    (within : E.separator ≤ E.code.length)
     (h : Stage H S base start E mine (k + 21) u.mem n old room last out cap
       (rows ++ [second] ++ [row]) [])
     (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase (evalEntry + 13704) u)
     (df : u.directionFlag = false) (r7 : u.regs 7 = nextPlace out rows)
-    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r2 : u.regs 2 = E.data)
+    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r2 : u.regs 2 = E.codeStart)
     (r1 : u.regs 1 = E.stop) (r9 : u.regs 9 = (E.flags.truncate 32).zeroExtend 64)
     (checker : readLE u.mem (E.sp - 32#64) 8 = E.checker)
     (versionAt : readLE u.mem (E.sp - 24#64) 4 = (E.version.truncate 32).zeroExtend 64)
@@ -249,13 +257,14 @@ theorem Stage.check (sha : lib.Covers (CoreSha.library p))
       (v.regs 0).truncate 8 = (if returned then 1#8 else 0#8) →
       (returned = false → (v.regs 0).truncate 32 = 0#32) →
       readLE v.mem (E.sp + 180#64) 4 = readLE u.mem (E.sp + 180#64) 4 →
-      (∀ e, Spend.checkSigAnswer flags ctx version E.code second.bytes row.bytes = .error e →
+      (∀ e, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .error e →
         returned = false ∧ readLE v.mem E.err 4 = word 23) →
-      (∀ bit, Spend.checkSigAnswer flags ctx version E.code second.bytes row.bytes = .ok bit →
+      (∀ bit, Spend.checkSigAnswer flags ctx version E.scriptCode second.bytes row.bytes = .ok bit →
         returned = true ∧ readLE v.mem (E.sp + 178#64) 1 = if bit then 1#64 else 0#64) →
       Stage H S base start E mine k v.mem n old room last out cap (rows ++ [second] ++ [row]) [] →
       Served p lib post v) : Served p lib post u := by
-  have request := checkRequest fixed spend h call df r7 r6 r2 r1 r9 checker versionAt errAt outAt
+  have request := checkRequest fixed spend within h call df r7 r6 r2 r1 r9 checker versionAt errAt
+    outAt
   have part : Part (stackRange (helperSp E)) S := helperPart.trans fixed.frame.inside
   refine checkSigLive fixed.ses.cover sha secp faithful request
     (spend.spend.later fixed.ses.write h.work part) fun v answered live taken => ?_

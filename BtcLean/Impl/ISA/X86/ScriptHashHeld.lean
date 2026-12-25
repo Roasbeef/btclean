@@ -245,7 +245,7 @@ theorem holdScript (fixed : VerifyFixed p H lib S base start fs R)
     (fun m a => (StackReads.four ..).trans (heldSize_low small)) (by decide) (by decide) sizeFree
   have h2 := VerifyStage.fill h1 fixed short copied.changes
   refine .code path (next t ⟨⟨pcT, tlsT, path.direction.trans df, t4.trans r4, t5.trans r5,
-    t15.trans r15⟩, t12.trans r12⟩ (t14.trans r14) (t6.trans r6) h2
+    t15.trans r15⟩, lowByte_eq t12 r12⟩ (t14.trans r14) (t6.trans r6) h2
     ⟨(copied.argument (by omega)).trans ?_, small, short⟩)
   refine Eq.trans (slice_congr (by omega) fun i lt => ?_) bytes
   have gap : Apart (R.sp + 268#64, 4) (a, code.length) := by
