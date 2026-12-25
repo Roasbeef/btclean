@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Core.LegacyLoader
+import BtcLean.Impl.ISA.CoreNumberTables
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.RV64.Access
 import BtcLean.Impl.ISA.RV64.CoreCode
@@ -43,8 +44,10 @@ def codes : List (Word × Array (BitVec 8)) :=
   let witness := fun k : CoreWitness.Code => (k.base, k.image)
   [spend .copy, spend .fill, witness .release, help .copy, spend .count, spend .capacity,
     spend .insert, spend .push, help .number, help .push, eval .copy, spend .laxDer,
-    spend .keyVerify, spend .strictDer, spend .keyEncoding, eval .pop, witness .insert,
-    spend .delete, spend .sigEncoding, spend .helper, eval .eval, witness .script, witness .program,
+    spend .keyVerify, spend .strictDer, spend .keyEncoding,
+    (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, witness .insert, spend .delete,
+    spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
+    witness .script, witness .program,
     eval .verify, spend .output, spend .verifier, witness .resize, spend .sigHash, spend .checker,
     eval .scriptHash, spend .read,
     eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
@@ -76,6 +79,7 @@ def objects : List Segment :=
     .image coreRV64VectorMaxBase coreRV64VectorMax,
     .image coreRV64InverseThirteenBase coreRV64InverseThirteen,
     .image coreRV64EvalDispatchBase coreRV64EvalDispatch,
+    .image coreRV64NumberDispatchBase coreRV64NumberDispatch,
     .image coreRV64LegacyOneBase coreRV64LegacyOne,
     .image coreRV64SecpContextBase coreRV64SecpContextLoaded,
     .field (coreRV64TransactionCheckerVTableBase + 16) coreRV64TransactionCheckerRelocations[1],
@@ -86,7 +90,8 @@ def objects : List Segment :=
     .field coreRV64TrueVector truthByte, .field (coreRV64TrueVector + 8) (truthByte + 1),
     .field (coreRV64TrueVector + 16) (truthByte + 1), .field coreRV64FalseVector 0,
     .field (coreRV64FalseVector + 8) 0, .field (coreRV64FalseVector + 16) 0,
-    .image coreRV64ZeroGuard #[1], .image coreRV64OneGuard #[1], .image coreRV64FalseGuard #[1],
+    .image coreRV64ZeroGuard #[1], .field coreRV64NumberZero 0, .image coreRV64OneGuard #[1],
+    .field coreRV64NumberOne 1, .image coreRV64FalseGuard #[1],
     .image coreRV64TrueGuard #[1], .image coreRV64WitnessGuard #[1]]
 
 /-- Everything above the locking script. -/
