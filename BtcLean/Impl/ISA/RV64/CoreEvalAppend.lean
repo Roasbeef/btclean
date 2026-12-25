@@ -278,7 +278,7 @@ private theorem appendFill {r : Nat → Word} (fixed : EvalFixed p H lib S base 
     List.forall_mem_cons.mpr ⟨.inr List.mem_cons_self, List.forall_mem_singleton.mpr (.inl low)⟩
   have read0 := h1.placeRead some keepW inside 0#64 8 (by decide)
   rw [BitVec.add_zero] at read0
-  obtain ⟨y, pathY, keepY, written, fin⟩ := code.finish w.regs w.mem b
+  obtain ⟨y, pathY, keepY, written, fin⟩ := code.finish w.regs w.mem b (by omega)
     (h2.appending fixed ⟨firstW, endW⟩) (h2.appendRoom fixed some source) (read0.trans first')
     ((h1.placeRead some keepW inside 16#64 8 (by decide)).trans stop') (holdZ.back site)
     (regsZ.back site fun v mem => code.kept v (by simp [mem])) x10W

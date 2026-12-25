@@ -9602,7 +9602,6 @@ import BtcLean.Impl.ISA.X86.OpTapscriptRules
 import BtcLean.Impl.ISA.X86.OpTapscriptRun
 import BtcLean.Impl.ISA.X86.OpTapscriptStart
 import BtcLean.Impl.ISA.X86.OpTapscriptVerdict
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedPush
 import BtcLean.Impl.ISA.X86.TaprootCall
 import BtcLean.Impl.ISA.X86.Tapscript
 import BtcLean.Impl.ISA.X86.TapscriptAnnex

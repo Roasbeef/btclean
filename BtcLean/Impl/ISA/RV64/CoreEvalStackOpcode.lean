@@ -56,6 +56,8 @@ structure AtStack {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (base 
   code : u.regs 11 = word op.toNat
   /-- So does X12. -/
   copy : u.regs 12 = word op.toNat
+  /-- X8 holds the result of the token reader, which is one. -/
+  one : u.regs 8 = 1
   /-- The opcode is also in the frame. -/
   opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat
 
@@ -68,7 +70,8 @@ def StackHandled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : S
   | .error e => Failing p H lib post S base start E mine k (Spend.statusCode e).toNat
 
 /-- The handler of an opcode on the main stack has the result of the
-reference and makes at most `cost` requests for storage. -/
+reference and makes at most `cost` requests for storage. As in `OpcodeRuns`,
+a number operand that is too long is excluded. -/
 def StackRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
     {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
@@ -78,6 +81,7 @@ def StackRuns (cost : Nat) (op : UInt8) : Prop :=
     {post : State → Prop},
     EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
     AtStack H S base start E mine (k + cost) op old room data out cap rows s u →
+    Script.Interpreter.execute c data next (Opcode.ofByte op) s ≠ .error .invalidNumber →
     StackHandled p H lib post S base start E mine k
       (Script.Interpreter.execute c data next (Opcode.ofByte op) s) → Served p lib post u
 
@@ -156,7 +160,7 @@ theorem Between.resume (fixed : EvalFixed p H lib S base start cell E)
 theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRuns cost op) :
     OpcodeRuns cost op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ done
+    around at_ numbers done
   have old : c.sigVersion.isPreTapscript = true := by
     rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
   have live : s.conditions.all id = true := by
@@ -179,7 +183,7 @@ theorem StackRuns.opcode (plain : ¬Special (Opcode.ofByte op)) (runs : StackRun
       around.checker⟩
     ⟨between.stage.restart, items, EvalCall.during_closed (E := E) (L := L) live, live, rfl,
       between.within, at_.short, by omega, at_.counted, ⟨at_.site.1, at_.site.2⟩, at_.code,
-      at_.copy, at_.opcode⟩ ?_
+      at_.copy, at_.one, at_.opcode⟩ (handled ▸ numbers) ?_
   rw [handled] at done
   cases result : Script.Interpreter.execute c L.last next (Opcode.ofByte op) s with
   | ok s' =>

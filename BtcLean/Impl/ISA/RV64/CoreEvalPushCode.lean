@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.ApartReads
 import BtcLean.Impl.ISA.RV64.CoreEvalAppendCode
+import BtcLean.Impl.ISA.RV64.CoreEvalAppendStore
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowItem
 import BtcLean.Impl.ISA.RV64.CoreEvalLoopCode
 
@@ -33,17 +34,6 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {E : EvalCall} {out p
 def AtCheck (E : EvalCall) (n : Nat) (t : State) : Prop :=
   EvalSite E (evalEntry + 484) t ∧ t.regs 25 = E.altLast ∧ t.regs 26 = E.altFirst ∧
     t.regs 20 = third ∧ t.regs 12 = word n
-
-/-- The end of the header in use as the place of the next one. -/
-theorem placeNext (out : Word) (n : Nat) : placeAt out (n + 1) = placeAt out n + 24#64 := by
-  rw [placeAt, placeAt, BitVec.add_assoc]
-  exact congrArg (out + ·) (X86.Counts.add (24 * n) 24).symm
-
-/-- Show that a chain of stores to the first of several objects changes only
-these objects. -/
-macro "rv_objects" : tactic => `(tactic| (
-  refine Changes.wider ?_
-  rv_fields))
 
 /-- The new header is cleared and the block is requested. -/
 theorem pushEnter (short : len ≤ 520) (hold : EvalHold E r)
@@ -138,23 +128,15 @@ private theorem pushLast (few : n ≤ 1000) (hold : EvalHold E r)
   dsimp only at alt altEnd
   rv_steps 1 linked ex room [r2, r9, at1, ratio1, count, alt, altEnd, StackReads.beyond away]
   rv_steps 1 linked ex room [r2] 248
-  refine ⟨_, .refl, ?_, ⟨?_, ?_, ?_, ?_⟩, ⟨by dsimp only; decide, ?_⟩, rfl, rfl, rfl, rfl⟩
-  · exact (Changes.store (off := 8) (List.mem_cons_self) (by decide) rfl _ _).trans
-      (.store (off := 0) (List.mem_cons_of_mem _ (List.mem_singleton_self _)) (by decide)
-        (BitVec.add_zero _).symm _ _)
-  · rw [vecPlace.fieldsRight 8#64 (by decide) (by decide), X86.StackReads.topSkips _ (by decide)]
-    exact first
-  · rw [vecPlace.fields 8#64 8#64 (by decide) (by decide), X86.StackReads.eight]
-  · rw [vecPlace.fields 8#64 16#64 (by decide) (by decide), X86.StackReads.skip _ _ (by decide)]
-    exact stop'
-  · exact X86.StackReads.eight _ _ _
-  · refine hold.keep fun j mem => ?_
-    by_cases closed : j = 24
-    · subst closed
-      exact run.symm.trans r24.symm
-    · revert closed
-      revert j
-      simp [evalKept, put_apply]
+  obtain ⟨keep, done⟩ := Appending.written ranges first stop' rfl
+  refine ⟨_, .refl, keep, done, ⟨by dsimp only; decide, hold.keep fun j mem => ?_⟩, rfl, rfl, rfl,
+    rfl⟩
+  by_cases closed : j = 24
+  · subst closed
+    exact run.symm.trans r24.symm
+  · revert closed
+    revert j
+    simp [evalKept, put_apply]
 
 /-- At most one byte is copied without a call. -/
 private theorem pushByte (linked : Linked p m) (few : len ≤ 1) (r14 : r 14 = 1) (r11 : r 11 = ptr)
@@ -351,7 +333,7 @@ theorem pushCode {u : State} (few : n ≤ 1000) (short : len ≤ 520)
   have at_ : u = ⟨evalEntry + 1164, u.regs, u.mem⟩ := by rw [← site.pc]
   refine ⟨by decide, by simp [saved], fun words ranges => ?_, fun r m linked => pushTaken linked,
     fun r m b words ranges _ hold regs block byte => pushStore few short run words ranges hold regs
-      block byte, fun r m b words ranges first stop hold regs block => ?_, fun full words => ?_,
+      block byte, fun r m b _ words ranges first stop hold regs block => ?_, fun full words => ?_,
     fun r m out cap words hold _ => pushGrown few hold room vecRead vecEven ratioRead run words⟩
   · rw [at_]
     exact pushEnter short site.hold words ranges

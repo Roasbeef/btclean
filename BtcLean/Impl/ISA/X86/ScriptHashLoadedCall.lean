@@ -38,7 +38,7 @@ def registers (flags : Script.Flags) (i : Nat) : Word :=
 /-- The state at the entry of VerifyScript. -/
 def start (flags : Script.Flags) (f : Flags) (m : Memory) (sig pk : List UInt8)
     (items : List (List UInt8)) : State :=
-  ⟨verifyEntry, registers flags, f, flagMemory (pushed m) items.isEmpty sig pk, 0x6000⟩
+  ⟨verifyEntry, registers flags, f, flagMemory m items.isEmpty sig pk, 0x6000⟩
 
 /-- The arguments of the call. -/
 def call (flags : Script.Flags) (sig pk : List UInt8) (items : List (List UInt8)) :
@@ -114,10 +114,10 @@ theorem locking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.len
 
 /-- What stays fixed during the call. -/
 theorem fixed (cover : lib.Covers (heapLibrary H))
-    (held : Reserved H (flagMemory (pushed m) items.isEmpty sig pk)) (short : sig.length ≤ 3840)
+    (held : Reserved H (flagMemory (carried m) items.isEmpty sig pk)) (short : sig.length ≤ 3840)
     (small : pk.length ≤ 10000) :
-    VerifyFixed permissions H lib stack (flagMemory (pushed m) items.isEmpty sig pk)
-      (flagMemory (pushed m) items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
+    VerifyFixed permissions H lib stack (flagMemory (carried m) items.isEmpty sig pk)
+      (flagMemory (carried m) items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
   ses := {
     cover := cover
     linked := helper small
@@ -145,7 +145,7 @@ theorem fixed (cover : lib.Covers (heapLibrary H))
   witnessOwned := held.owned (a := 0x4900) (by decide)
   witnessClear := ranges_apart (a := 0x4900) (.inl (by decide)) (by decide)
   witnessEmpty := by
-    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors (pushed m) items.isEmpty sig
+    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors (carried m) items.isEmpty sig
       small).2
     rw [Bool.eq_iff_iff, beq_iff_eq, List.isEmpty_iff] at same
     exact same
@@ -154,9 +154,9 @@ theorem fixed (cover : lib.Covers (heapLibrary H))
   staticClear := ranges_apart (.inr (by decide)) (by decide)
 
 /-- The state is one at the entry. -/
-theorem entry (held : Reserved H (flagMemory (pushed m) items.isEmpty sig pk))
-    (room : H.room (flagMemory (pushed m) items.isEmpty sig pk) k) (small : pk.length ≤ 10000) :
-    VerifyEntry permissions H stack (flagMemory (pushed m) items.isEmpty sig pk) 0x6000
+theorem entry (held : Reserved H (flagMemory m items.isEmpty sig pk))
+    (room : H.room (flagMemory m items.isEmpty sig pk) k) (small : pk.length ≤ 10000) :
+    VerifyEntry permissions H stack (flagMemory m items.isEmpty sig pk) 0x6000
       (call flags sig pk items) [] k (start flags f m sig pk items) where
   pc := rfl
   top := (by decide : (0x28008 : Word) = 0x27d10 + 760#64)
