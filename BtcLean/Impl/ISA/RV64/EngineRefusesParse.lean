@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.EngineParseInvalid
 import BtcLean.Impl.ISA.RV64.EngineParseComplete
+import BtcLean.Impl.ISA.RV64.EngineParseInvalid
 import BtcLean.Impl.ISA.Spend.CandidateParse
 import BtcLean.Impl.ISA.Spend.ParseFailure
 
