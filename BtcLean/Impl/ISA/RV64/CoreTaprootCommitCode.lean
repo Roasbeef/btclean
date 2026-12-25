@@ -115,7 +115,8 @@ theorem leafCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
       show (word 24 + 18446744073709551592#64 : Word) = 0#64 by decide, BitVec.add_zero]
   have at8 : src + (word (24 * (n + 1)) + 18446744073709551600#64) =
       src + (word (24 * n) + 8#64) := by
-    rw [show 24 * (n + 1) = 24 * n + 24 by ring, ← X86.Counts.add, BitVec.add_assoc, show (word 24 + 18446744073709551600#64 : Word) = 8#64 by decide]
+    rw [show 24 * (n + 1) = 24 * n + 24 by ring, ← X86.Counts.add, BitVec.add_assoc,
+      show (word 24 + 18446744073709551600#64 : Word) = 8#64 by decide]
   have access : DataAccess p.readable ctrl 1 := ⟨Nat.mod_one _, byte⟩
   rw [BitVec.add_assoc] at last v8
   rw [show src + word (24 * n) + BitVec.ofNat 64 8 = src + (word (24 * n) + 8#64)
