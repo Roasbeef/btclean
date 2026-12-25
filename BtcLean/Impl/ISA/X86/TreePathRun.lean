@@ -34,9 +34,10 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g vm wit cap link : 
   {depth e fee most k : Nat} {I : Word → Prop} {s : State} {post : State → Prop}
   {program control script : List UInt8}
 
-/-- The heap that the two calls take at most. -/
+/-- The heap that the two calls take at most. The parser rejects a control block with more than
+128 nodes. -/
 def checkCost (H : GoHeap) (fee : Nat) (control : List UInt8) : Nat :=
-  fee + H.charge 24 + commitCost H fee ((control.length - 33) / 32)
+  fee + H.charge 24 + commitCost H fee (min 128 ((control.length - 33) / 32))
 
 /-- An error of the parser is cheaper. -/
 theorem le_checkCost : fee + H.charge 24 ≤ checkCost H fee control := Nat.le_add_right _ _
@@ -128,7 +129,7 @@ theorem commitRuns (code : Linked p I s.mem (verify, btcdAMD64VerifyWitnessProgr
     have one := first_.span.field 0 1 (by omega)
     rw [show readLE s.mem (lastRow wit k) 8 + BitVec.ofNat 64 0 = _ from BitVec.add_zero _] at one
     exact one.mono fun _ h => h.2)] at regs
-  have nodes : (control.length - 33) / 32 = n := by omega
+  have nodes : min 128 ((control.length - 33) / 32) = n := by omega
   have cost_ : checkCost H fee control = fee + H.charge 24 + commitCost H fee n := by
     rw [checkCost, nodes]
   rw [cost_] at room refused agreed

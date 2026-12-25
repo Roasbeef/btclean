@@ -11743,3 +11743,7 @@ import BtcLean.Impl.ISA.X86.TreePathSupplies
 import BtcLean.Impl.ISA.X86.TreeScanFrame
 import BtcLean.Impl.ISA.X86.TreeScanWrong
 import BtcLean.Impl.ISA.X86.TreeToolsSteady
+import BtcLean.Impl.ISA.X86.ModelTaprootSupplies
+import BtcLean.Impl.ISA.X86.ModelTreeSpends
+import BtcLean.Impl.ISA.X86.TreeGuarded
+import BtcLean.Impl.ISA.X86.TreeLibrary
