@@ -30,14 +30,14 @@ def endWords (sp : Word) (pl : Place) : List (Word × Nat) := (sp, 24) :: turnWo
 
 /-- The loop returned to its caller. The result is nil if and only if the stack
 meets the rule. -/
-structure Left (j : Job) (w : Turn) (link : Word) (clean : Bool) (stack : List (List UInt8))
-    (m : Memory) (t : State) : Prop where
+structure Left (j : Job) (w : Turn) (link : Word) (ex : List (Word × Nat)) (clean : Bool)
+    (stack : List (List UInt8)) (m : Memory) (t : State) : Prop where
   /-- The control state. -/
   run : Runs link (w.a.sp + word 40) w.g t
   /-- The verdict. -/
   verdict : t.regs 0 = 0 ↔ TopTrue clean stack
   /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H w.a.sp (endWords w.a.sp j.pl) cost m t.mem
+  spent : ∃ cost, GoSpent j.H w.a.sp (ex ++ endWords w.a.sp j.pl) cost m t.mem
   /-- The stack area and the inputs. -/
   frame : GoFrame j.p j.H w.a w.g w.I t.mem t.mem
   /-- The inputs keep their bytes. -/
@@ -48,6 +48,7 @@ structure Left (j : Job) (w : Turn) (link : Word) (clean : Bool) (stack : List (
 
 variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {t : State} {link : Word}
   {S : Scripts} {clean : Bool} {d : Nat} {items : List Item}
+  {ex : List (Word × Nat)}
 
 private theorem up (sp : Word) (k : Nat) : sp + 8 + word k = sp + word (8 + k) := by
   rw [word, word, BitVec.ofNat_add, ← BitVec.add_assoc]
@@ -59,13 +60,14 @@ private theorem hole (sp : Word) : sp + 8 - 8 = sp := BitVec.add_sub_cancel _ _
 abbrev endVisit (w : Turn) : Visit := ⟨0, ⟨0, 0, []⟩, 0, w.st, w.a, w.g, w.I, w.conds, w.room⟩
 
 /-- The frame and the inputs after the last script. -/
-theorem Halted.kept (h : Halted j w link items m t) :
+theorem Halted.kept (h : Halted j w link ex items m t) :
     (∀ x, w.I x → t.mem x = m x) ∧ GoFrame j.p j.H w.a w.g w.I t.mem t.mem := by
   obtain ⟨_, spent⟩ := h.spent
-  exact h.ready.stretch (turn_spent (w := w) spent)
+  have all := h.ready.spread h.free spent
+  exact ⟨all.1, all.2.1⟩
 
 /-- The loop calls the check of the final stack. -/
-theorem Halted.asks (h : Halted j w link items m t) (user : Canonical j.p) (top : 64 ≤ w.a.top)
+theorem Halted.asks (h : Halted j w link ex items m t) (user : Canonical j.p) (top : 64 ≤ w.a.top)
     (loop : Linked j.p w.I t.mem (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop)) :
     CheckedArrives j.p t fun u =>
       Runs btcdAMD64CheckErrorConditionBase w.a.sp w.g u ∧ u.regs 0 = j.pl.vm ∧ u.regs 3 = 1 ∧
@@ -88,7 +90,7 @@ theorem Halted.asks (h : Halted j w link items m t) (user : Canonical j.p) (top 
     exact .store (off := 0) (.head _) (by decide) (BitVec.add_zero _).symm _ _
 
 /-- The stack for the check. -/
-theorem Halted.stage {heap : Memory} (h : Halted j w link items m t) (top : 64 ≤ w.a.top)
+theorem Halted.stage {heap : Memory} (h : Halted j w link ex items m t) (top : 64 ≤ w.a.top)
     (writes : Changes [(w.a.sp, 8)] t.mem heap) :
     GoFrame j.p j.H w.a w.g w.I heap heap ∧ (∀ x, w.I x → heap x = m x) ∧
       j.H.Grown 0 t.mem heap ∧ Handler.Stage (ground j (endVisit w) heap) w.a heap ∧
@@ -118,7 +120,7 @@ theorem Halted.stage {heap : Memory} (h : Halted j w link items m t) (top : 64 �
       (show j.pl.main.toNat + 24 * 1003 ≤ 2 ^ 64 by have := rows.read.1; omega)⟩
 
 /-- The check of the final stack, seen from the loop. -/
-theorem Halted.judges {u : State} (h : Halted j w link items m t)
+theorem Halted.judges {u : State} (h : Halted j w link ex items m t)
     (code : FinalCheck.CheckCode j.p lib j.H d w.I u.mem) (top : 64 ≤ w.a.top)
     (deep : 232 + d ≤ w.a.depth ∧ 296 ≤ w.a.depth) (room : j.H.charge 24 ≤ j.H.room t.mem)
     (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
@@ -196,14 +198,14 @@ theorem Halted.judges {u : State} (h : Halted j w link items m t)
     rwa [show j.pl.vm + 288 + 8 = j.pl.vm + 296 by rw [BitVec.add_assoc]; rfl] at this
 
 /-- The loop checks the final stack and returns. -/
-theorem Halted.leaves (h : Halted j w link items m t) (N : TurnCode j lib d)
+theorem Halted.leaves (h : Halted j w link ex items m t) (N : TurnCode j lib d)
     (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H d I m)
     (top : 64 ≤ w.a.top) (deep : 232 + d ≤ w.a.depth ∧ 296 ≤ w.a.depth)
     (canonical : link.toNat < 2 ^ 47) (room : j.H.charge 24 ≤ j.H.room t.mem)
     (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean) :
-    Served j.p lib (Left j w link clean (items.map Item.bytes) m) t := by
+    Served j.p lib (Left j w link ex clean (items.map Item.bytes) m) t := by
   have ready := h.ready
   obtain ⟨_, turn⟩ := h.spent
   obtain ⟨same, frame⟩ := h.kept
@@ -233,8 +235,14 @@ theorem Halted.leaves (h : Halted j w link items m t) (N : TurnCode j lib d)
     obtain rfl := List.mem_singleton.mp mem
     exact Inside.outside (r := (w.a.sp, 8)) (q := (w.a.sp, 24))
       ⟨0, zero.symm, show 0 + 8 ≤ 24 by decide⟩ (out _ (.head _))
-  have total := ((turn.wider (qs := endWords w.a.sp j.pl) (fun q mem => .tail _ mem) le_rfl).trans
-    store).trans more
+  have total := ((turn.wider (qs := ex ++ endWords w.a.sp j.pl) (fun q mem =>
+    (List.mem_append.mp mem).elim (List.mem_append_left _) fun mem =>
+      List.mem_append_right _ (.tail _ mem)) le_rfl).trans
+    (store.wider (fun _ => List.mem_append_right _) le_rfl)).trans
+    (more.wider (fun _ => List.mem_append_right _) le_rfl)
+  have wide := turn.wider (qs := ex ++ stretchWords j w) (fun q mem =>
+    (List.mem_append.mp mem).elim (List.mem_append_left _) fun mem =>
+      List.mem_append_right _ (turn_stretch mem)) le_rfl
   have frame2 : GoFrame j.p j.H w.a w.g w.I u.mem q.mem := by
     refine spent2.frame frame1 fun x mem r one => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at one
@@ -247,7 +255,7 @@ theorem Halted.leaves (h : Halted j w link items m t) (N : TurnCode j lib d)
       readLE q.mem (w.a.sp + word off) 8 = readLE m (w.a.sp + word off) 8 := by
     intro off low high
     refine (spent2.read (frame1.slot high) fun r one => ?_).trans (.trans ?_
-      (ready.stretch_word (off := off) (n := 8) (turn_spent turn) (.inr (by omega)) high))
+      (ready.spread_word h.free wide (by omega) high))
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at one
       rcases one with rfl | rfl | rfl
       · exact (depth.frame frame high).flip
@@ -260,8 +268,7 @@ theorem Halted.leaves (h : Halted j w link items m t) (N : TurnCode j lib d)
       exact this
   have link2 : readLE q.mem (w.a.sp + 8 + word 24) 8 = link := by
     rw [up, words 32 (by decide) (by omega), ← h.hold.1]
-    exact (ready.stretch_word (off := 32) (n := 8) (turn_spent turn) (.inr (by decide))
-      (by omega)).symm
+    exact (ready.spread_word h.free wide (by decide) (by omega)).symm
   have area : UserSpan j.p.readable (w.a.sp + 8) 40 :=
     user.read (frame2.held.high (off := 8) (n := 40) frame2.held.read (by omega))
   refine Served.block (Rounds.leaves loop2.2.2 loop2.1 run2 area
@@ -281,7 +288,7 @@ theorem Ended.leaves (h : Ended j w link m t) (N : TurnNeeds j lib d S)
     (rules : ∀ heap, (∀ x, w.I x → heap x = t.mem x) →
       (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = t.mem x) →
       FinalCheck.Rules j.p j.pl.vm heap true clean) :
-    Served j.p lib (Left j w link clean w.st.stack m) t := by
+    Served j.p lib (Left j w link [] clean w.st.stack m) t := by
   obtain ⟨items, eq, halted⟩ := h.halted
   rw [eq]
   exact halted.leaves N.toTurnCode C top deep canonical room rules

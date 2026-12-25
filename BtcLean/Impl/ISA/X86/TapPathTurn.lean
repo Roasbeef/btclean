@@ -38,17 +38,17 @@ variable {j : Job} {lib : Library} {w : Turn} {m m0 : Memory} {link wit prog : W
 
 /-- From the entry of verifyWitnessProgram to its verdict. -/
 theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
-    (Y : Asked j w v wit items.length room (outer m (w.a.sp - word 248)) cost m m0 u)
+    (Y : Asked j w v [] wit items.length room (outer m (w.a.sp - word 248)) cost m m0 u)
     (N : TurnNeeds j lib d S)
     (G : TapGiven j.p lib j.H j.pl.vm i prog wit key items need room low price V w.I m)
     (code : ∀ I m, j.extra I m →
       Linked j.p I m (btcdAMD64VerifyWitnessProgramBase, btcdAMD64VerifyWitnessProgram))
-    (start : s.mem = m) (rich : low ≤ j.H.room m0 ∧ price ≤ j.H.room m0)
+    (two : j.pl.count = 2) (start : s.mem = m) (rich : low ≤ j.H.room m0 ∧ price ≤ j.H.room m0)
     (deep : 40 ≤ need ∧ need ≤ j.need) (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47)
     (hold : Holding link j.pl.vm w.a.sp m) :
     Served j.p lib (fun t => (¬V ∧ Broke j w link s t) ∨
       (V ∧ ∃ obj, Marked j w obj (cost + price) m t)) u := by
-  obtain ⟨at1, args, M, E, listed, count, index, ordinal, counted, small⟩ := Y
+  obtain ⟨at1, args, M, E, ⟨listed, count, index, ordinal, counted, small⟩, _⟩ := Y
   have h := M.ready
   have big : j.need + 256 ≤ w.a.depth := h.area.1
   have e0 : Engine j.p w.I j.ctx j.pl m := h.holds.engine
@@ -98,7 +98,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Asked.taps
       (128, 8, j.pl.table), (80, 2, 0), (328, 8, 0)]) fun q mem => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [View.fields, listed, count, index, ordinal, counted]).after b.effect
+      simp [View.fields, listed, count, index, ordinal, counted, two]).after b.effect
       fun q mem r one => by
     rcases List.mem_append.mp one with one | one
     · obtain rfl := List.mem_singleton.mp one

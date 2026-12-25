@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.PayToHashView
 import BtcLean.Impl.ISA.X86.PayToHashEngine
+import BtcLean.Impl.ISA.X86.PayToHashView
 import BtcLean.Impl.ISA.X86.WitnessStartErrors
 import BtcLean.Impl.ISA.X86.WitnessStartSetup
 
@@ -32,6 +32,30 @@ abbrev spilled (vm wit cap link : Word) (count : Nat) : Fields :=
 variable {p : Permissions} {H : GoHeap} {sp g link vm main wit cap : Word} {depth count : Nat}
   {I : Word → Prop} {start : Memory} {s : State} {v : Setup} {l : Fields}
 
+/-- The function opens its frame and saves its arguments. -/
+theorem saves (h : Kept p H layout sp g depth I start s.mem [(384, 8, link)] 0 s.mem)
+    (code : Linked p I start (here, btcdAMD64VerifyWitnessProgram)) (user : Canonical p)
+    (run : Runs here (sp + word 384) g s) (r0 : s.regs 0 = vm) (r3 : s.regs 3 = wit)
+    (r1 : s.regs 1 = word count) (r7 : s.regs 7 = cap) :
+    CheckedArrives p s fun u => Runs (here + word 61) sp g u ∧
+      Kept p H layout sp g depth I start s.mem (spilled vm wit cap link count) 0 u.mem ∧
+      (u.regs 0 = vm ∧ u.regs 3 = wit ∧ u.regs 1 = word count) := by
+  have ex := code.1
+  have text := code.now h.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_deep user code h text run 384 376 256 [(384, 8, link)]
+  simp only [r0]
+  go_put user code h text 392 8 vm rfl
+  go_step text 61 run [r7]
+  go_put user code h text 416 8 cap rfl
+  go_step text 61 run [r1]
+  go_put user code h text 408 8 (word count) rfl
+  go_step text 61 run [r3]
+  go_put user code h text 400 8 wit rfl
+  exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, run.thread, run.low, run.high⟩, h,
+    r0, r3, r1⟩
+
 /-- The function opens its frame and loads the program. -/
 theorem opens (h : Kept p H layout sp g depth I start s.mem [(384, 8, link)] 0 s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
@@ -42,20 +66,12 @@ theorem opens (h : Kept p H layout sp g depth I start s.mem [(384, 8, link)] 0 s
       Kept p H layout sp g depth I start s.mem (spilled vm wit cap link count) 0 u.mem ∧
       (u.regs 0 = vm ∧ u.regs 2 = v.data ∧ u.regs 6 = word v.size ∧ u.regs 3 = wit ∧
         u.regs 1 = word count) := by
+  refine arrives_bind (saves h code user run r0 r3 r1 r7) fun u ⟨run, k, r0, r3, r1⟩ => ?_
+  have e := e.kept k
   have ex := code.1
-  have text := code.now h.frame
+  have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_deep user code h text run 384 376 256 [(384, 8, link)]
-  simp only [r0]
-  go_put user code h text 392 8 vm rfl
-  go_step text 102 run [r7]
-  go_put user code h text 416 8 cap rfl
-  go_step text 102 run [r1]
-  go_put user code h text 408 8 (word count) rfl
-  go_step text 102 run [r3]
-  go_put user code h text 400 8 wit rfl
-  have e := e.kept h
   go_step text 102 run [r0, field% e 392 8 (v.data), field% e 400 8 (word v.size),
     field% e 384 8 0]
   refine ⟨e.get user 392 8 (by decide), e.get user 400 8 (by decide), ?_⟩
@@ -63,7 +79,7 @@ theorem opens (h : Kept p H layout sp g depth I start s.mem [(384, 8, link)] 0 s
   go_step text 102 run [r0, field% e 384 8 0]
   refine ⟨e.get user 384 8 (by decide), ?_⟩
   rw [ite_eq_left (by decide)]
-  exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, rfl, run.thread, run.low, run.high⟩, h,
+  exact ⟨by dsimp only; decide, _, .refl, ⟨rfl, run.stack, run.thread, run.low, run.high⟩, k,
     r0, rfl, rfl, r3, r1⟩
 
 /-- The registers and the frame after the entry of the function. -/

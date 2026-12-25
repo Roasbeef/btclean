@@ -91,8 +91,8 @@ theorem buffer_services (u : Usable p A) (bound : most < 2 ^ 62)
     unfold taprootReply
     rw [e.run.pc, ite_eq_left rfl]
   write I start first ptr cap msg input s e own few room size _ _ _ actual := by
-    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own
-      few room _
+    refine append u bound price (by unfold Late; decide) e.run.pc (fun _ => by decide) own few
+      room _
       (a := s.regs 1) (fun _ _ _ => back e) ?_ fun t h grow effect => ⟨h.1, h.2.2, grow, effect⟩
     unfold taprootReply
     dsimp only

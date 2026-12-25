@@ -11772,3 +11772,11 @@ import BtcLean.Impl.ISA.X86.TapStartFinishes
 import BtcLean.Impl.ISA.X86.TapStartHanded
 import BtcLean.Impl.ISA.X86.TapStarted
 import BtcLean.Impl.ISA.X86.TapStartRun
+import BtcLean.Impl.ISA.RV64.CoreTaprootPlaces
+import BtcLean.Impl.ISA.RV64.KeyPathAnnex
+import BtcLean.Impl.ISA.X86.EngineBase
+import BtcLean.Impl.ISA.X86.EngineCopied
+import BtcLean.Impl.ISA.X86.InterpreterSigAddCode
+import BtcLean.Impl.ISA.X86.InterpreterTapSigAddRuns
+import BtcLean.Impl.ISA.X86.InterpreterTapSigningRuns
+import BtcLean.Impl.ISA.X86.TaprootReplies

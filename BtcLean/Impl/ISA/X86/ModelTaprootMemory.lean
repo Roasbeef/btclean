@@ -56,7 +56,7 @@ private theorem coined_ordered (r : Room ledge items) :
 /-- The new segments change neither the memory below the caller's frame nor the witness. -/
 theorem minted_outside (r : Room ledge items) (away : x.toNat < 0x6000000000d0 ∨
       0x6000000000e0 ≤ x.toNat ∧ x.toNat < 0x700000010060 ∨ 0x700000020000 ≤ x.toNat) :
-    minted body i input pk items outs amount x = laden body i input pk items x := by
+    minted body i input pk items outs amount x = (laden body i input pk items) x := by
   refine Segment.outsideWith fun part mem => ?_
   have base : ledge.toNat = 0x700000000000 := rfl
   have := x.isLt

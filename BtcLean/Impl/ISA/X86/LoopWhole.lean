@@ -82,10 +82,11 @@ theorem returns {t : State} {good : Prop} (user : Canonical j.p) (canonical : li
   · exact .inr ⟨8, rfl, show 8 + 8 ≤ 56 by decide⟩
   · exact .inl mem
 
-/-- The final check of a spend without a witness program. -/
-theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
-    (same : ∀ x, w.I x → heap x = m x) (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
-    (zero : j.pl.tap = 0) (plain : readLE m (j.pl.vm + 392) 8 = 0) :
+/-- The final check of a spend without a witness program, or with one of a later version. -/
+theorem rules_base {I : Word → Prop} {m heap : Memory} (e : Engine j.p I j.ctx j.pl m)
+    (same : ∀ x, I x → heap x = m x) (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
+    (zero : j.pl.tap = 0)
+    (plain : readLE m (j.pl.vm + 392) 8 = 0 ∨ readLE m (j.pl.vm + 384) 8 ≠ 0) :
     FinalCheck.Rules j.p j.pl.vm heap true false := by
   have part (off : Nat) (fits : off + 8 ≤ 48) :
       readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
@@ -97,7 +98,10 @@ theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
       exact same _ ((e.fixed (j.pl.vm, 128) (.head _)).2 o lt))
       (by have := e.read.1; omega) (by decide)
   refine ⟨?_, (part 40 (by decide)).trans (e.tap.trans zero),
-    .inr ((part 8 (by decide)).trans plain)⟩
+    .inr (plain.imp (part 8 (by decide)).trans fun some => by
+      have at_ : j.pl.vm + (384 + word 0) = j.pl.vm + 384 := rfl
+      rw [← at_, part 0 (by decide)]
+      exact some)⟩
   rw [flags, e.flags]
   cases j.ctx.flags
   decide +revert +kernel
@@ -161,7 +165,7 @@ theorem execute_scripts {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.scrip
     omega
   · exact rules_base (j := j.script S n) last.holds.engine
       (fun x mem => (one x mem).trans (kept x mem)) (fun x mem => (two x mem).trans (others x mem))
-      T.base.2 F.plain
+      T.base.2 (.inl F.plain)
   obtain ⟨cost, before⟩ := F.spent
   obtain ⟨more, then_⟩ := L.spent
   rw [sameA] at then_

@@ -2,9 +2,9 @@ import BtcLean.Impl.ISA.Spend.MultisigCounts
 import BtcLean.Impl.ISA.X86.InterpreterMultiBody
 import BtcLean.Impl.ISA.X86.InterpreterMultiKeys
 import BtcLean.Impl.ISA.X86.InterpreterMultiSigsCode
+import BtcLean.Impl.ISA.X86.InterpreterMultiTap
 import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
 import BtcLean.Impl.ISA.X86.InterpreterTop
-import BtcLean.Impl.ISA.X86.InterpreterMultiTap
 
 /-!
   # OP_CHECKMULTISIG and OP_CHECKMULTISIGVERIFY on x86-64

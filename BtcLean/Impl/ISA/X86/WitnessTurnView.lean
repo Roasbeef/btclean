@@ -50,6 +50,16 @@ structure View where
   /-- The capacity of its slice. -/
   room : Word
 
+/-- The place of the script that leaves a witness program, with the mark of a P2SH input.
+It is the output script, or it is the redeem script. -/
+def Precedes (index count : Nat) (mark : Word) : Prop :=
+  (index = 1 ∧ count = 2 ∧ mark = 0) ∨ (index = 2 ∧ count = 3 ∧ mark = 1)
+
+/-- This script is the last one of the list. -/
+theorem Precedes.last {index count : Nat} {mark : Word} (h : Precedes index count mark) :
+    count = index + 1 ∧ count ≤ 3 := by
+  rcases h with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl, -⟩ <;> decide
+
 /-- The entries of the list. The altstack is empty, and there is no Taproot
 context. The array of the main stack is `main`. -/
 abbrev View.fields (v : View) (main : Word) : Fields :=

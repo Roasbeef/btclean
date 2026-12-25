@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.StackRows
-import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowMove
+import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 
 /-!
   # The call that grows the script stack on RV64

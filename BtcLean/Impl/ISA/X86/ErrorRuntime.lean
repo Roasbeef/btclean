@@ -38,9 +38,15 @@ def Resumes (protect : Word → Prop) (s t : State) : Prop :=
   t.regs 5 = s.regs 5 ∧ t.regs 14 = s.regs 14 ∧ t.fsBase = s.fsBase ∧
   t.regs 46 = s.regs 46 ∧ t.regs 47 = s.regs 47 ∧ Keeps protect s.mem t.mem
 
+/-- The string is the reply of the runtime to an earlier request for a message. -/
+def Joined (respond : State → Option State) (readable : Word → Prop) (ptr len : Word) : Prop :=
+  ∃ s t, s.pc = btcdAMD64ConcatString4Base ∧ ConcatInput readable (strings s.regs) ∧
+    respond s = some t ∧ t.regs 0 = ptr ∧ t.regs 3 = len
+
 /-- At reachable calls from this frame, the two helpers return their
 specified data, with enough memory and no relocation of the stack.
-Neither contract refers to the tokenizer's Boolean result. -/
+The second helper only has to copy an error whose string comes from the
+first one. Neither contract refers to the tokenizer's Boolean result. -/
 def ErrorRuntime (respond : State → Option State) (protect readable : Word → Prop)
     (start : State) (sp bp g fs : Word) : Prop :=
   ∀ s, Through step (ErrorCall respond) start s → s.regs 4 = sp - 8 →
@@ -55,7 +61,7 @@ def ErrorRuntime (respond : State → Option State) (protect readable : Word →
       Mapped btcdAMD64ConvTBase btcdAMD64ConvT s.mem →
       s.regs 0 = errorType btcdAMD64ErrorITab → s.regs 3 = sp + 80 →
       Span readable (s.regs 3) 24 → ∀ ptr len : Word, Storage protect readable ptr len.toNat →
-      ErrorValueAt s.mem (s.regs 3) ptr len →
+      Joined respond readable ptr len → ErrorValueAt s.mem (s.regs 3) ptr len →
       ∃ t, respond s = some t ∧ Resumes protect s t ∧
         Boxed protect readable s.mem t.mem (t.regs 0) ptr len)
 
@@ -124,7 +130,7 @@ theorem box_of_concat {respond : State → Option State} {protect readable : Wor
   have hh := h.trans (high.trans hi)
   obtain ⟨t, second, ⟨ret, out, tb, tg, tf, tl, th, saved⟩, copied⟩ :=
     (runtime b toBox rsp bb gg bseg ll hh why).2 entry ra valid ty src (by rwa [src])
-      (r 0) (r 3) made.1 value
+      (r 0) (r 3) made.1 ⟨s, _, pc, inputs, first, rfl, rfl⟩ value
   have str : MadeString protect readable s.mem b.mem (strings s.regs) (r 0) (r 3) := by
     rw [memory]
     have store : Framed (errorValue m sp (r 0) (r 3))

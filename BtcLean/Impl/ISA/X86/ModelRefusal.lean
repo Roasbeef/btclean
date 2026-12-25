@@ -26,7 +26,7 @@ open BtcLean.Serialize
 
 variable {i k : Nat} {input : TxIn} {sig pk : List UInt8} {flags : Script.Flags} {f : Flags}
   {r : Nat → Word} {m : Memory} {coins : List Coin} {tx : Tx} {coin : Coin} {s t : State}
-  {P Q : Word → Prop} {why : Refusal}
+  {P Q alive : Word → Prop} {why : Refusal}
 
 /-- A runtime that keeps more bytes meets the contract as well. -/
 private theorem fewer (h : Runtime permissions respond Q s) (sub : ∀ x, P x → Q x) :
@@ -37,16 +37,17 @@ private theorem fewer (h : Runtime permissions respond Q s) (sub : ∀ x, P x �
     ⟨nonzero, read, free.mono fun _ no mine => no (sub _ mine)⟩, rest⟩
 
 /-- The runtime copies the error of the witness helper. -/
-theorem refusal_runtime (used : arena.used m = 0) :
-    RefusalRuntime permissions live respond old 0 r f m := fun vm pair main alt s u via rest => by
-  obtain ⟨-, count, -⟩ := stacks_place used via
+theorem refusal_runtime (used : arena.used m = 0)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
+    RefusalRuntime permissions alive respond old 0 r f m := fun vm pair main alt s u via rest => by
+  obtain ⟨-, count, -⟩ := stacks_place used via idle
   have after : 6070 ≤ arena.used u.mem ∧ arena.used u.mem ≤ 6081 := by
     rcases rest with rfl | ⟨b, g, fs, src, n, few, push⟩
     · omega
     · exact (push_place push count (by decide) few).1
   refine fewer (box_runtime (by omega)) fun x mine => ?_
   rcases mine with mine | ⟨j, lt, rfl⟩
-  · have := busy_objects (fun _ => busy_live) x (.inl (.inl mine))
+  · have := busy_objects idle x (.inl (.inl mine))
     exact ⟨by have := this.1; omega, this.2⟩
   · have place : 0x4000000 + 8 * 2 ^ 42 ≤
         (BuildWitness.frame old + 88 + BitVec.ofNat 64 j).toNat := by

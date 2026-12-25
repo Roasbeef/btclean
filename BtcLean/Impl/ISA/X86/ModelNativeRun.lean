@@ -59,34 +59,6 @@ private def toll : Nat := 2 ^ 30 + 100
 /-- What the run needs besides the opcodes of the output script. -/
 private def reserve : Nat := 10003 * toll + 50000
 
-/-- The limit of the goroutine is zero. -/
-private theorem native_guard (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items) :
-    readLE (laden ctx.tx.body i input pk items) (thread + 16) 8 = 0 := by
-  have low : Low (thread + 16) 8 := by unfold Low; decide
-  refine (read_steady (J := granted) (low.root (by decide) (by decide)) fun x h => ?_).trans
-    (word_loaded l (field_mem (by simp [fields])))
-  have := rooted_native (body := ctx.tx.body) (i := i) (input := input) (pk := pk)
-    (E := fun _ => 0) r h
-  exact ⟨this.1, (stored_same (.inl ⟨h.2.1.trans (by decide), h.2.2⟩)).symm.trans this.2⟩
-
-/-- The fixed facts of the spend hold in the example. -/
-private theorem native_facts (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items)
-    (few : items.flatten.length ≤ 2 ^ 40) (index : ctx.index = i)
-    (value : UInt64.ofBitVec amount = ctx.amount) :
-    ProgramInputs permissions ctx (sceneAt 1 0x9000 pk.length) (pair [] pk) granted
-      (nativeBoard ctx.tx.body i input pk items flags amount) := by
-  obtain ⟨loop, image, digest, verify⟩ := native_images (i := i) (input := input)
-    (E := nativeWord (laden ctx.tx.body i input pk items) flags i pk.length amount) l r
-  exact {
-    inputs := {
-      image := loop
-      spend := native_spending l r index
-      entry := native_listed l r }
-    image := image
-    digest := digest
-    verify := verify
-    given := native_given r few value }
-
 /-- btcd's Execute agrees with the Script rule on every spend of an output with a version-zero
 witness program that fits in the example. -/
 theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
@@ -117,8 +89,11 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
       WitnessStart.startCost heap (2 * toll) 30000 ≤ reserve := by
     unfold reserve WitnessStart.startCost
     omega
-  have facts := native_facts (ctx := ⟨coins.map Coin.output, i, tx⟩) (flags := flags) l r few rfl
-    (UInt64.ofBitVec_toBitVec _)
+  have e := native_wired (base := laden tx.body i input pk (tx.inputWitness i)) (flags := flags)
+    (i := i) (n := pk.length)
+    (amount := (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)
+  have facts := e.facts (ctx := ⟨coins.map Coin.output, i, tx⟩) (sig := [])
+    (pl := sceneAt 1 0x9000 pk.length) l r few rfl (UInt64.ofBitVec_toBitVec _) rfl rfl rfl
   obtain ⟨parses, bare⟩ := program_bare
     ⟨flags, .base, SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none, []⟩ found
   have called : Called ((programJob permissions heap flags ⟨coins.map Coin.output, i, tx⟩
@@ -126,8 +101,8 @@ theorem native_example {coins : List Coin} {tx : Tx} {coin : Coin}
       (dawn 2704 reserve) 0x400000 (executing f (nativeBoard tx.body i input pk
         (tx.inputWitness i) flags
         (⟨coins.map Coin.output, i, tx⟩ : SpendContext).amount.toBitVec)) := by
-    refine entered native_dawning (native_guard (ctx := ⟨coins.map Coin.output, i, tx⟩) l r)
-      (native_listed l r 1 (by decide)) _ parses (fun t mem => ⟨rfl, .inr (bare t mem)⟩)
+    refine entered native_dawning (laden_guard l r)
+      (e.listed (sig := []) l r 1 (by decide)) _ parses (fun t mem => ⟨rfl, .inr (bare t mem)⟩)
       (by decide : 2448 + 256 ≤ 2704) (by decide) carried ?_ facts
     refine le_trans ?_ ground_room.ge
     have : pk.length * toll ≤ 42 * toll := Nat.mul_le_mul_right _ (by omega)

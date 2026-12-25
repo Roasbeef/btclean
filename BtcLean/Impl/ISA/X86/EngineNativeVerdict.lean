@@ -1,0 +1,137 @@
+import BtcLean.Impl.ISA.X86.EngineArguments
+import BtcLean.Impl.ISA.X86.EngineProgramCalled
+import BtcLean.Impl.ISA.X86.EngineVerdict
+import BtcLean.Impl.ISA.X86.LoopNativeRun
+
+/-!
+  # The verdict of btcd for P2WPKH and P2WSH outputs on x86-64
+
+  The caller calls NewEngine and then Execute. The witness script of a P2WSH output can be any
+  script. The witness has at most 1,000 items.
+
+  Checked claims:
+  * For every spend of an output with a version-zero witness program and an empty input script,
+    NewEngine returns an engine.
+  * Execute on this engine returns a nil error if and only if the full Script check accepts
+    the spend.
+-/
+
+namespace BtcLean.Impl.ISA.X86.NewEngine
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item Seen)
+open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Execute (invoke)
+open BtcLean.Impl.ISA.X86.Loop (Fees ProgramCalls ProgramImage ProgramInputs
+  execute_native_accepts programJob taken)
+open BtcLean.Script
+open BtcLean.Serialize
+
+/-- What Execute needs for a witness program besides the supplies for every spend. -/
+structure WitnessSupplies (p : Permissions) (lib : Library) (H : GoHeap) (f : Fees)
+    (I : Word → Prop) (m : Memory) : Prop where
+  /-- The code between two scripts. -/
+  image : PayToHash.Image p I m
+  /-- The code of the witness signature hash. -/
+  digest : Loop.WitnessImage p I m
+  /-- The code of verifyWitnessProgram. -/
+  verify : ProgramImage p I m
+  /-- The runtime functions that verifyWitnessProgram calls. -/
+  calls : ProgramCalls p lib H f.stack
+  /-- The serializer of the signature hash. -/
+  wires : WireCalls p lib H f.stack f.wire
+  /-- The double hash of the serialized fields. -/
+  sums : ShaCalls p lib H f.stack f.wire
+
+variable {p : Permissions} {live I J : Word → Prop} {respond : State → Option State} {H : GoHeap}
+  {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra vm pair main alt : Word}
+  {i count room : Nat} {sig pk program : List UInt8} {flags : Script.Flags}
+  {ctx : SpendContext} {lib : Library} {fee : Fees} {base F need spare c : Nat} {wit : Word}
+  {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {hash : Bool}
+  {s : State} {g : Option ProgramWords} {o : Word × Word}
+
+/-- The engine and its inputs hold the spend, also for the witness rules. The mark of the engine
+is 1 for a P2SH output. -/
+theorem EngineBase.witness_facts
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+    (h : EngineBase p live I respond a m r f old fs ra (pk := pk) at_ flags ctx)
+    (image : Loop.LoopImage p I m) (more : WitnessSupplies p lib H fee I m)
+    (w : WitnessArguments p I m r ctx wit items room)
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Loop.Arrival p H a (r 14) J vm pair main alt s.mem)
+    (wide : ∀ x, I x → J x) (pl : Place) (at₁ : pl.vm = vm) (at₂ : pl.table = pair)
+    (two : pl.count = 2) :
+    ProgramInputs p ctx pl (given sig pk at_.script at_.cap r) (taken vm pair J) s.mem
+      (bif hash then 1 else 0) where
+  inputs := h.facts image ret arrival wide pl at₁ at₂ two
+  image := more.image.steady (h.carry ret wide)
+  digest := more.digest.steady (h.carry ret wide)
+  verify := more.verify.steady (h.carry ret wide)
+  given := by
+    rw [at₁]
+    exact h.witness_given w ret arrival wide
+
+/-- For every spend of an output with a version-zero witness program, an empty input script and
+at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full
+Script check. -/
+theorem EngineCaller.native_spends
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count ([] : List UInt8).length}
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (sig := [])
+      (pk := pk) at_ flags ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (arguments : FetchArguments m r old) (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c)
+    (rich : 10000 * F + 4 * H.charge 24 + WitnessStart.startCost H (2 * F) c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = []) (right : coin.output.scriptPubKey.code.val = pk)
+    (found : witnessProgram? pk = some (0, program)) (active : flags.witness = true)
+    (present : r 0 ≠ 0) :
+    ∃ vm pair main alt s, Built false p live respond old fs vm pair main alt r f m at_.script
+        (word ([] : List UInt8).length) at_.cap s (some (nativeWords r 0 program.length)) ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  obtain ⟨vm, pair, main, alt, s, ret⟩ := h.returns_program found active present arguments
+  obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ ((program_ordinary found).symm ▸
+    (Bool.and_false _).symm ▸ ret)
+  refine ⟨vm, pair, main, alt, s, ret, ?_⟩
+  obtain ⟨shape, low, high⟩ := program_shape found
+  have fits := h.scripts.2.1
+  obtain ⟨text, read⟩ : Span (Seen p I) (r 0 + 2) program.length ∧
+      ∀ j (lt : j < program.length), m (r 0 + 2 + word j) = program[j].toBitVec := by
+    have whole : Span (Seen p I) (r 0) pk.length := ⟨fits, fun j lt =>
+      ⟨((h.locking.access.lookup j lt).2.2.1.2 j lt).2, h.scripts.2.2 j lt⟩⟩
+    exact tail_text (front := [0, UInt8.ofNat program.length]) shape whole h.locking.contents
+  have away : r 0 + 2 ≠ 0 := fun zero => by
+    have := congrArg BitVec.toNat zero
+    rw [BitVec.toNat_add] at this
+    change ((r 0).toNat + 2) % 2 ^ 64 = 0 at this
+    have size : pk.length = program.length + 2 := congrArg List.length shape
+    omega
+  have A := h.program_at (spare := spare) (ra := ra) (cap := r 1 + -2)
+    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
+      (given [] pk at_.script at_.cap r) F (need + 248)).script
+        (given [] pk at_.script at_.cap r) 1) w ret.done arrival (fun _ h => h) text read
+    ⟨away, by omega⟩ rfl ⟨rfl, rfl, rfl⟩
+  have ready := h.program_called (fee := F) (need := need + 248) (spare := spare)
+    (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given [] pk at_.script at_.cap r) J heap) found ret.done
+    arrival (fun _ h => h) (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none)
+    g.deep
+    (by have := h.short.2; have := Nat.mul_le_mul_right F this; omega)
+    (h.witness_facts g.image more w ret.done arrival (fun _ h => h)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (steady := fun _ _ _ _ h same => h.steady same)
+  refine (execute_native_accepts (base := base) (F := F) (need := need) (c := c)
+    (S := given [] pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
+    (w := opening a r vm pair I spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    g.more copy ordered selected spent left.symm right.symm w.same rfl found active ⟨rfl, rfl⟩
+    h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
+  refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
+    le_rfl
+  have := h.inputs.spend.body
+  rw [← at₁] at this
+  exact this.symm
+
+end BtcLean.Impl.ISA.X86.NewEngine

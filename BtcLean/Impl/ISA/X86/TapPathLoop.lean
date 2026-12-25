@@ -78,7 +78,7 @@ theorem tap_exits (N : TurnNeeds j lib d S)
     (self : s.regs 0 = j.pl.vm)
     (keeps : Loop.Keeps (btcdAMD64ExecuteLoopBase + word 31) j.pl.vm w.a.sp s.mem)
     (hold : Holding link j.pl.vm w.a.sp s.mem) :
-    Served j.p lib (Over j w link (TopTrue false w.st.stack ∧ V) s.mem) s := by
+    Served j.p lib (Over j w link [] (TopTrue false w.st.stack ∧ V) s.mem) s := by
   have enough : w.spare ≤ j.H.room s.mem := by
     have : _ + w.spare ≤ j.H.room s.mem := h.enough
     omega
@@ -87,13 +87,14 @@ theorem tap_exits (N : TurnNeeds j lib d S)
     rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have named : Names j.pl.vm prog key.length 1 _ s.mem :=
     ⟨G.names.1, G.names.2.1, G.names.2.2, limit⟩
-  refine (WitnessTurn.asks N C h top closed second marked G.input named canonical
+  refine (WitnessTurn.asks N.toEndNeeds C h (fun _ mem => absurd mem List.not_mem_nil) top closed
+    (.inl ⟨second.1, second.2, rfl⟩) marked G.input.sliced G.input.some.1 named canonical
     ⟨deep.1, deep.2.1⟩ (by omega) run self keeps hold).bind fun u out => ?_
   change Served j.p lib _ u
   rcases out with ⟨no, broke⟩ | ⟨yes, v, heap, -, Y⟩
-  · exact .done (broke.over fun good => no good.1)
+  · exact .done (broke.congr (iff_of_false id fun good => no good.1))
   have left := Y.between.spent.grown.room
-  refine (Y.taps N G code rfl (by omega) deep.2.2 top canonical hold).bind fun t out => ?_
+  refine (Y.taps N G code second.2 rfl (by omega) deep.2.2 top canonical hold).bind fun t out => ?_
   change Served j.p lib _ t
   rcases out with ⟨no, broke⟩ | ⟨ok, obj, M⟩
   · exact .done (broke.over fun good => no good.2)
@@ -111,7 +112,7 @@ theorem tap_runs (E : StepNeeds j lib k) (N : TurnNeeds j lib d S)
     (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) (canonical : link.toNat < 2 ^ 47)
     (deep : 232 + d ≤ j.need ∧ 296 ≤ j.need ∧ 40 ≤ need ∧ need ≤ j.need)
     (rich : tapBudget j.H low price ≤ w.spare) :
-    Served j.p lib (Over j w link
+    Served j.p lib (Over j w link []
       (Accepted ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack)) ∧ V) s.mem) s := by
   have ready : Ready (j.under 256) w s.mem := h.step.ready
   have some' := rich

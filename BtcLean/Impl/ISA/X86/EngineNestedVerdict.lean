@@ -1,0 +1,92 @@
+import BtcLean.Impl.ISA.X86.EngineNativeVerdict
+import BtcLean.Impl.ISA.X86.EngineNestedCalled
+import BtcLean.Impl.ISA.X86.EngineNestedText
+import BtcLean.Impl.ISA.X86.LoopNestedRun
+
+/-!
+  # The verdict of btcd for P2WPKH and P2WSH inside P2SH on x86-64
+
+  The caller calls NewEngine and then Execute. The input script is the canonical push of the
+  redeem script, and NewEngine refuses every other input script for such a redeem script. The
+  witness script can be any script. The witness has at most 1,000 items.
+
+  Checked claims:
+  * For every spend of a P2SH output with a redeem script that is a version-zero witness
+    program, NewEngine returns an engine.
+  * Execute on this engine returns a nil error if and only if the full Script check accepts
+    the spend.
+-/
+
+namespace BtcLean.Impl.ISA.X86.NewEngine
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.ISA.Loop
+open BtcLean.Impl.ISA.Multisig (Item)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Execute (invoke)
+open BtcLean.Impl.ISA.X86.Loop (Fees ProgramInputs execute_nested_accepts nestedBudget
+  programJob)
+open BtcLean.Script
+open BtcLean.Serialize
+
+variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State} {H : GoHeap}
+  {a : StackArea} {m : Memory} {r : Nat → Word} {f : Flags} {old fs ra : Word}
+  {i count room : Nat} {sig pk redeem program : List UInt8} {flags : Script.Flags}
+  {lib : Library} {fee : Fees} {base F need spare c : Nat} {wit : Word} {items : List Item}
+  {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
+
+/-- For every spend of a P2SH output with a version-zero witness program as its redeem script and
+at most 1,000 witness items, NewEngine returns an engine, and Execute agrees with the full Script
+check. -/
+theorem EngineCaller.nested_spends
+    {at_ : Spend.Entry (UserSpan p.readable) m old (r 7) (r 6) i count sig.length}
+    (h : EngineCaller p live I respond H a (10000 * F + spare) m r f old fs ra (pk := pk) at_ flags
+      ⟨coins.map Coin.output, i, tx⟩)
+    (g : Supplies p lib H a fee I m tx.body base F need) (more : WitnessSupplies p lib H fee I m)
+    (w : WitnessArguments p I m r ⟨coins.map Coin.output, i, tx⟩ wit items room)
+    (code : PushCode p live m old) (deep : RedeemStack p live respond m r f old fs)
+    (arguments : FetchArguments m r old)
+    (answers : PushRuntime p live respond old fs r f m (at_.script + 1) redeem.length)
+    (copy : ∀ n ≤ 1000, H.charge (24 * n) ≤ c) (rich : nestedBudget H F c ≤ spare)
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
+    (left : input.scriptSig.code.val = sig) (right : coin.output.scriptPubKey.code.val = pk)
+    (only : sig = pushEncoding redeem) (lock : isPayToScriptHash pk = true)
+    (found : witnessProgram? redeem = some (0, program)) (active : flags.witness = true)
+    (wide : 7 ≤ redeem.length ∨ Execute.Blocks p) :
+    ∃ vm pair main alt s cap, Built true p live respond old fs vm pair main alt r f m at_.script
+        (word sig.length) at_.cap s (some (nestedWords at_.script cap 0 program.length)) ∧
+      Served p lib (Judged old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
+  have p2sh : flags.p2sh = true := (h.witness active).1
+  obtain ⟨vm, pair, main, alt, s, cap, -, ret⟩ := h.returns_nested only lock found wide active deep
+    code arguments answers
+  have marked : (flags.p2sh && isPayToScriptHash pk) = true := by rw [p2sh, lock]; rfl
+  obtain ⟨arrival, enough⟩ := h.later vm pair main alt s _ (marked.symm ▸ ret)
+  refine ⟨vm, pair, main, alt, s, cap, ret, ?_⟩
+  have A := h.nested_at (spare := spare) (ra := ra)
+    (j := (programJob p H flags ⟨coins.map Coin.output, i, tx⟩ ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩
+      (given sig pk at_.script at_.cap r) F (need + 248) 1).script
+        (given sig pk at_.script at_.cap r) 0) w ret.done arrival (fun _ h => h) only found rfl
+    ⟨rfl, rfl, rfl⟩
+  have ready := h.nested_called (fee := F) (need := need + 248) (spare := spare)
+    (extra := fun J heap => ProgramInputs p ⟨coins.map Coin.output, i, tx⟩
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ (given sig pk at_.script at_.cap r) J heap 1) only found
+    ret.done arrival (fun _ h => h)
+    (SpendContext.signatureChecker ⟨coins.map Coin.output, i, tx⟩ none none) g.deep
+    (by have := h.short.1; have := Nat.mul_le_mul_right F this; omega)
+    (h.witness_facts g.image more w ret.done arrival (fun _ h => h)
+      ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩ rfl rfl rfl)
+    (steady := fun _ _ _ _ h same => h.steady same)
+  refine (execute_nested_accepts (base := base) (F := F) (need := need) (c := c)
+    (S := given sig pk at_.script at_.cap r) (pl := ⟨vm, main, alt, pair, 2, 0, 0, 0, 0⟩)
+    (w := opening a r vm pair I spare) g.runtime more.calls more.wires more.sums rfl rfl ?_
+    g.more copy ordered selected spent left.symm right.symm w.same only lock found p2sh active
+    ⟨rfl, rfl⟩ h.area.2 rich A ready).mono fun t done => h.judged done.run done.verdict
+  refine fun version pl' script _ at₁ small => g.price _ rfl rfl (fun J heap h => ?_) small le_rfl
+    le_rfl
+  have := h.inputs.spend.body
+  rw [← at₁] at this
+  exact this.symm
+
+end BtcLean.Impl.ISA.X86.NewEngine

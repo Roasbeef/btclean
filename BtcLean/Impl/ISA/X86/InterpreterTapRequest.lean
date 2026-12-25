@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterCheckCall
 import BtcLean.Impl.ISA.Core.ExecHeld
+import BtcLean.Impl.ISA.X86.InterpreterCheckCall
 import BtcLean.Impl.ISA.X86.InterpreterExecData
 import BtcLean.Impl.ISA.X86.TapCheckSigRequest
 import BtcLean.Impl.ISA.X86.TapSigning
@@ -10,7 +10,9 @@ import BtcLean.Impl.ISA.X86.TapSigning
   CHECKSIG passes the same arguments in every version. In a tapscript the
   helper also reads and lowers the budget in the execution data, which R8
   names. This module shows that the state of EvalScript at the call meets the
-  conditions of the helper.
+  conditions of the helper. The operands may be any two elements of the
+  stack, and the answer byte may be either of the two slots that CHECKSIG and
+  CHECKSIGADD pass.
 
   Checked claims:
   * `tapRequest`: the operands, the budget and the checker of the call meet
@@ -32,10 +34,15 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
+/-- The two places of the answer byte in the frame: CHECKSIG and
+CHECKSIGVERIFY pass the first, CHECKSIGADD the second. -/
+def OutSlot (o : Word) : Prop := o = 178#64 ∨ o = 179#64
+
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
-  {rows : List StackRow} {row second : StackRow} {u : State} {g : Nat → Word}
+  {rows : List StackRow} {row second : StackRow} {u : State} {g : Nat → Word} {o back : Word}
+  {i j : Nat}
   {P : SchnorrPlaces} {ctx : SpendContext} {input : TxIn} {output : TxOut}
   {annex : Option (List UInt8)} {leaf : Hash256} {c : Context} {s : ExecState}
   {encode : Point → Vector UInt8 64}
@@ -53,9 +60,9 @@ theorem execPart (exec : EvalExec S E) (tap : E.version = 3#64) (o : Word) (i : 
 /-- A range apart from the shared stack is apart from the three places that
 the helper writes. -/
 theorem far_of {a : Word} {i : Nat} (away : Apart S (a, i))
-    (stack : Part (stackRange (helperSp E)) S) (outIn : Part (E.sp + 178#64, 1) S)
+    (stack : Part (stackRange (helperSp E)) S) (outIn : Part (E.sp + o, 1) S)
     (execIn : Part (E.exec + 80#64, 8) S) :
-    TapCheckSig.Far (helperSp E) (E.sp + 178#64) E.exec a i :=
+    TapCheckSig.Far (helperSp E) (E.sp + o) E.exec a i :=
   ⟨(away.mono stack).reads, (away.mono outIn).reads, (away.mono execIn).reads⟩
 
 /-- The return link of the helper. -/
@@ -92,18 +99,19 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
     (objects : TapSigning p H lib S base start E P ctx input output annex leaf c encode)
     (held : ExecHeld start u.mem E.exec E.single s)
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
-    (h : Stage H S base start E mine k u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) [])
-    (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase (evalEntry + 13704) u)
-    (df : u.directionFlag = false) (r7 : u.regs 7 = nextPlace out rows)
-    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r8 : u.regs 8 = E.exec)
+    (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
+    (hi : i < rows.length) (hj : j < rows.length) (si : rows[i] = second) (sj : rows[j] = row)
+    (place : OutSlot o) (user : back.toNat < 2 ^ 47)
+    (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase back u)
+    (df : u.directionFlag = false) (r7 : u.regs 7 = out + word (24 * i))
+    (r6 : u.regs 6 = out + word (24 * j)) (r8 : u.regs 8 = E.exec)
     (r9 : u.regs 9 = (E.flags.truncate 32).zeroExtend 64)
     (checker : readLE u.mem (E.sp - 32#64) 8 = E.checker)
     (versionAt : readLE u.mem (E.sp - 24#64) 4 = (E.version.truncate 32).zeroExtend 64)
     (errAt : readLE u.mem (E.sp - 16#64) 8 = E.err)
-    (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + 178#64) :
-    TapCheckSig.Request p u (helperSp E) (nextPlace out rows) second.ptr
-      (nextPlace out rows + 24#64) row.ptr E.exec E.err (E.sp + 178#64) E.checker P.table
+    (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + o) :
+    TapCheckSig.Request p u (helperSp E) (out + word (24 * i)) second.ptr
+      (out + word (24 * j)) row.ptr E.exec E.err (E.sp + o) E.checker P.table
       coreAMD64CheckSchnorrSignatureBase c.flags second.bytes row.bytes s.validationWeight := by
   have part : Part (stackRange (helperSp E)) S := helperPart.trans fixed.frame.inside
   have room' := fixed.frame.room fixed.ses (by decide)
@@ -119,34 +127,33 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
   have slot200 := slot200 (E := E)
   have link := call.link
   rw [call.top] at link
-  have outIn : Part (E.sp + 178#64, 1) S := fixed.frame.slot 178#64 1 (by decide)
+  have outIn : Part (E.sp + o, 1) S :=
+    fixed.frame.slot o 1 (by rcases place with rfl | rfl <;> decide)
   obtain ⟨budgetIn, budgetOut⟩ := execPart exec tap 80#64 8 (by decide)
   obtain ⟨initIn, initOut⟩ := execPart exec tap 74#64 1 (by decide)
   have far {a : Word} {i : Nat} (away : Apart S (a, i)) := far_of away part outIn budgetIn
   have stackFrame : Part (stackRange (helperSp E)) E.range := helperPart
   have linkFrame : Part (helperSp E + 184#64, 8) E.range := by
     rw [slot184]; exact E.slot _ 8 (by decide)
-  have outFrame : Part (E.sp + 178#64, 1) E.range := E.slot 178#64 1 (by decide)
-  have outLink : Apart (E.sp + 178#64, 1) (helperSp E + 184#64, 8) := by
+  have outFrame : Part (E.sp + o, 1) E.range :=
+    E.slot o 1 (by rcases place with rfl | rfl <;> decide)
+  have outLink : Apart (E.sp + o, 1) (helperSp E + 184#64, 8) := by
     rw [slot184]
-    exact SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709551576#64, 8)) (by decide)
-  have outStack : Apart (E.sp + 178#64, 1) (stackRange (helperSp E)) := by
+    exact SlotsApart.spots (r := (o, 1)) (s := (18446744073709551576#64, 8))
+      (by rcases place with rfl | rfl <;> decide)
+  have outStack : Apart (E.sp + o, 1) (stackRange (helperSp E)) := by
     rw [helperRange]
-    exact SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709485856#64, 65720)) (by decide)
+    exact SlotsApart.spots (r := (o, 1)) (s := (18446744073709485856#64, 65720))
+      (by rcases place with rfl | rfl <;> decide)
   have go := moves (p := p) (z := (0#64, S.2)) (sp := S.1) h.work (by simpa using Part.refl)
   have spend := objects.spend
   have this := objects.this
-  have op1 := h.operand fixed (i := rows.length) (by simp) part
-  simp only [List.append_assoc, List.singleton_append, List.getElem_append_right le_rfl,
-    Nat.sub_self, List.getElem_cons_zero] at op1
-  have up : out + word (24 * (rows.length + 1)) = nextPlace out rows + 24#64 := by
-    rw [nextPlace, BitVec.add_assoc]
-    exact congrArg (out + ·) (Counts.add (24 * rows.length) 24).symm
-  have pick : (rows ++ [second] ++ [row])[rows.length + 1]'(by simp) = row := by simp
+  have op1 := h.operand fixed hi part
+  rw [si] at op1
   have keyOp {T : Word × Nat} (inT : Part T S) :
-      CheckSig.Operand p H T u.mem (nextPlace out rows + 24#64) row.ptr row.bytes := by
-    have op := h.operand fixed (i := rows.length + 1) (by simp) inT
-    rwa [up, pick] at op
+      CheckSig.Operand p H T u.mem (out + word (24 * j)) row.ptr row.bytes := by
+    have op := h.operand fixed hj inT
+    rwa [sj] at op
   have op2 := keyOp part
   have opOut := keyOp outIn
   have opExec := keyOp budgetIn
@@ -158,8 +165,8 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
       UserSpan p.readable a 8 ∧ UserSpan p.readable (a + 8#64) 8 :=
     ⟨by simpa using r.field 0 8 (by decide), r.field 8 8 (by decide)⟩
   have keyFar (sel : Word → Word) (eq : ∀ a, sel a = a ∨ sel a = a + 8#64) :
-      TapCheckSig.Far (helperSp E) (E.sp + 178#64) E.exec (sel (nextPlace out rows + 24#64)) 8 := by
-    rcases eq (nextPlace out rows + 24#64) with e | e <;> rw [e]
+      TapCheckSig.Far (helperSp E) (E.sp + o) E.exec (sel (out + word (24 * j))) 8 := by
+    rcases eq (out + word (24 * j)) with e | e <;> rw [e]
     · exact ⟨(halves op2.away).1.reads, (halves opOut.away).1.reads,
         (halves opExec.away).1.reads⟩
     · exact ⟨(halves op2.away).2.reads, (halves opOut.away).2.reads,
@@ -175,7 +182,7 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
     pc := call.pc
     top := call.top.trans at184.symm
     direction := df
-    user := by rw [at184, link]; decide
+    user := by rw [at184, link]; exact user
     linked := fixed.ses.code h.work
     room := by
       refine ⟨?_, ?_, ?_⟩
@@ -199,13 +206,13 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
     sigAway := ⟨(halves op1.away).1.reads, (halves op1.away).2.reads⟩
     sigFirst := op1.first
     sigLast := op1.last
-    sigSmall := h.short _ (by simp)
+    sigSmall := h.short _ (si ▸ List.getElem_mem hi)
     keyArg := r6
     keyRead := reads op2.read
     keyFar := ⟨keyFar id (fun _ => .inl rfl), keyFar (· + 8#64) (fun _ => .inr rfl)⟩
     keyFirst := op2.first
     keyLast := op2.last
-    keySmall := h.short _ (by simp)
+    keySmall := h.short _ (sj ▸ List.getElem_mem hj)
     execArg := r8
     initRead := span_part fixed.ses.read initIn (by decide : 1 < 2 ^ 47)
     initFar := ⟨(initOut.mono stackFrame).reads, (initOut.mono outFrame).reads⟩
@@ -237,7 +244,7 @@ theorem tapRequest (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExe
       (fixed.errApart.mono linkFrame).symm.reads,
       by rw [call.tls]; exact (fixed.ses.away.mono fixed.errInside).reads⟩
     outArg := at216 ▸ outAt
-    outWrite := room'.store _ _ (by decide)
+    outWrite := room'.store _ _ (by rcases place with rfl | rfl <;> decide)
     outStack := outStack.reads }
 
 end BtcLean.Impl.ISA.X86.Interpreter

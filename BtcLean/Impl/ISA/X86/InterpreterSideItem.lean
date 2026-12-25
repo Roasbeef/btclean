@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterResume
 import BtcLean.Impl.ISA.X86.InterpreterRegrown
+import BtcLean.Impl.ISA.X86.InterpreterResume
 
 /-!
   # An element of the alternative stack as a source on x86-64

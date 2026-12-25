@@ -46,9 +46,10 @@ def viewOf (m : Memory) (vm : Word) (n : Nat) : View where
   input := readLE m (vm + word 72) 8
   cache := readLE m (vm + word 88) 8
   fault := readLE m (vm + word 256) 8
+  program := readLE m (vm + word 392) 8
 
-/-- The fields that Step expects at the end of a script of a P2SH input without
-witness data. No conditional is open, and the altstack is empty. -/
+/-- The fields that Step expects at the end of a script of a P2SH input. No conditional is
+open, and the altstack is empty. -/
 structure Quiet (vm main : Word) (n : Nat) (m : Memory) : Prop where
   /-- The version of the script. -/
   version : readLE m (vm + 80) 2 = 0
@@ -65,8 +66,6 @@ structure Quiet (vm main : Word) (n : Nat) (m : Memory) : Prop where
   altStack : readLE m (vm + 328) 8 = 0
   /-- The open conditionals. -/
   closed : readLE m (vm + 360) 8 = 0
-  /-- The input has no witness program. -/
-  plain : readLE m (vm + 392) 8 = 0
   /-- It has no script path. -/
   tap : readLE m (vm + 424) 8 = 0
 
@@ -77,6 +76,6 @@ theorem Quiet.fields (q : Quiet vm main n m) :
     and_true]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, q.version, q.marked, rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, q.clear, rfl, rfl, rfl, rfl, q.stack.1, q.stack.2.1,
-    q.stack.2.2, q.lax, q.altStack, q.closed, rfl, q.plain, q.tap⟩
+    q.stack.2.2, q.lax, q.altStack, q.closed, rfl, rfl, q.tap⟩
 
 end BtcLean.Impl.ISA.X86.Loop

@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.InterpreterOpcode
 import BtcLean.Impl.ISA.X86.InterpreterFailing
+import BtcLean.Impl.ISA.X86.InterpreterOpcode
 import BtcLean.Impl.ISA.X86.InterpreterResume
 
 /-!

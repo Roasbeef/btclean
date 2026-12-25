@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.Core.Bip341.Move
 import BtcLean.Impl.ISA.RV64.CheckSchnorrMain
 import BtcLean.Impl.ISA.RV64.CoreProgramExit
+import BtcLean.Impl.ISA.RV64.CoreTaprootPlaces
 import BtcLean.Impl.ISA.RV64.CoreTaprootSpending
 
 /-!
@@ -34,17 +35,6 @@ open ShaReply (argument)
 open StackBlock (Foreign spots)
 
 set_option maxRecDepth 65536
-
-/-- The objects of the call name the slots of the frame. -/
-structure Places (C : ProgramCall) (P : SchnorrPlaces) : Prop where
-  /-- The checker. -/
-  this : P.this = C.checker
-  /-- The key is the program. -/
-  key : P.key = C.data
-  /-- The execution data is a local variable. -/
-  exec : P.exec = C.sp + 552#64
-  /-- The status word. -/
-  err : P.err = C.err
 
 /-- The stack pointer of the check, 208 bytes below the frame. -/
 def checkSp (C : ProgramCall) : Word := C.sp + 18446744073709551408#64

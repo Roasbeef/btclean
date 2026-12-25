@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.X86.InterpreterGrowEnter
 import BtcLean.Impl.ISA.X86.InterpreterPieces
 import BtcLean.Impl.ISA.X86.InterpreterSite
-import BtcLean.Impl.ISA.X86.InterpreterGrowEnter
 
 /-!
   # The start of one step of EvalScript on x86-64

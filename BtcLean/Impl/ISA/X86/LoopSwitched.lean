@@ -49,37 +49,70 @@ theorem switch_apart (fits : vm.toNat + 440 ≤ 2 ^ 64) {off k : Nat} (small : o
   · exact field_apart fits off k 176 88 (by omega) (by omega)
   · exact field_apart fits off k 376 8 (by omega) (by omega)
 
+/-- An object stays writable when bytes outside of it become inputs. -/
+theorem owned_apart {o : Word} (h : GoOwned p H a I o n m) (grown : H.Grown cost m heap)
+    (clear : ∀ x, J x → ¬Hits (o, n) x) : GoOwned p H a (fun x => I x ∨ J x) o n heap :=
+  { h.after grown with
+    apart := fun x mem => mem.elim (h.apart x) fun new => Nat.le_of_not_lt (clear x new) }
+
+/-- Bytes that were free are in no word that the loop owns. -/
+theorem fresh_clear (h : Ready j w m) (free : ∀ x, J x → ¬j.H.live m x) :
+    ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨ r ∈ cells j.pl w.conds w.room j.ctx.sigVersion →
+      ¬Hits r x := fun x new r one hit => by
+  have own : GoOwned j.p j.H w.a w.I r.1 r.2 m := one.elim (h.holds.still r) (h.holds.owned r)
+  obtain ⟨i, lt, rfl⟩ := hit.offset
+  exact free _ new (own.safe.2 i lt).live
+
+/-- The ranges that the last part of Step writes are words that the loop owns. -/
+theorem switch_clear {vm : Word} {j : Job} {w : Turn} (same : j.pl.vm = vm)
+    (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨
+      r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x) :
+    ∀ x, J x → ∀ r ∈ switchWords vm, ¬Hits r x := by
+  subst same
+  intro x new r one hit
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at one
+  rcases one with rfl | rfl | rfl | rfl
+  · have part := Part.at_ (s := (j.pl.vm + 128, 40)) 24 16 (show 24 + 16 ≤ 40 by decide)
+    rw [BitVec.add_assoc] at part
+    exact clear x new (j.pl.vm + 128, 40) (.inl (.head _)) (part x hit)
+  · exact clear x new (j.pl.vm + 168, 8) (.inr (by simp [cells, openWords])) hit
+  · exact clear x new (j.pl.vm + 176, 112) (.inl (.tail _ (.head _)))
+      (Part.head (a := j.pl.vm + 176) (show 88 ≤ 112 by decide) x hit)
+  · exact clear x new (j.pl.vm + 376, 8) (.inr (by simp [cells, openWords])) hit
+
 /-- The engine for the last part of Step when some new bytes become inputs. -/
 theorem Board.joined {E : Segwit.Fields} {g : Word} {k : Nat}
     (B : Board p H ⟨a.sp - word 248, a.depth - 248, turnLayout.top⟩ I heap vm E)
     (f : GoFrame p H a g (fun x => I x ∨ J x) heap heap) (deep : 248 ≤ a.depth) (top : 64 ≤ a.top)
     (own : ∀ r ∈ switchWords vm, GoOwned p H a I r.1 r.2 m) (grown : H.Grown k m heap)
-    (fresh : ∀ x, J x → ¬H.live m x) :
+    (clear : ∀ x, J x → ∀ r ∈ switchWords vm, ¬Hits r x) :
     Board p H ⟨a.sp - word 248, a.depth - 248, turnLayout.top⟩ (fun x => I x ∨ J x) heap vm E :=
   { B with
-    own := fun r mem => (owned_joined (own r mem) grown fresh).callee (k := 248) f
+    own := fun r mem => (owned_apart (own r mem) grown fun x new =>
+      clear x new r mem).callee (k := 248) f
       (by omega) (by change 312 ≤ _; omega) }
 
 /-- What survives the last part of Step. The bytes `J` became inputs after the end of the
 script. -/
 theorem _root_.BtcLean.Impl.ISA.Loop.Ready.switched (h : Ready (j.under 256) w m)
-    (first : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap)
-    (fresh : ∀ y, J y → j.H.live heap y ∧ ¬j.H.live m y)
+    (grown : j.H.Grown cost m heap)
+    (frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap heap)
+    (clear : ∀ x, J x → ∀ r, r ∈ stillWords j.pl.vm ∨
+      r ∈ cells j.pl w.conds w.room j.ctx.sigVersion → ¬Hits r x)
     (last : GoSpent j.H w.a.sp (switchWords j.pl.vm) 0 heap out) :
     (∀ y, w.I y ∨ J y → out y = heap y) ∧
       (∀ items, Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items →
         Stacked j.p w.I out (j.pl.vm + 296) j.pl.main 1003 items) ∧
       readLE out (j.pl.vm + 128) 8 = readLE heap (j.pl.vm + 128) 8 ∧
-      readLE out (j.pl.vm + 136) 8 = readLE heap (j.pl.vm + 136) 8 := by
+      readLE out (j.pl.vm + 136) 8 = readLE heap (j.pl.vm + 136) 8 ∧
+      readLE out (j.pl.vm + 144) 8 = readLE heap (j.pl.vm + 144) 8 := by
   have e : Engine j.p w.I j.ctx j.pl m := h.holds.engine
-  have frame : GoFrame j.p j.H w.a w.g (fun x => w.I x ∨ J x) heap heap :=
-    h.stretch_joined (turn_spent (w := w) first) fresh
   have own {r : Word × Nat} (one : GoOwned j.p j.H w.a w.I r.1 r.2 m) :
-      GoOwned j.p j.H w.a (fun y => w.I y ∨ J y) r.1 r.2 heap :=
-    owned_joined one first.grown fun y new => (fresh y new).2
+      GoOwned j.p j.H w.a w.I r.1 r.2 heap := one.after grown
   have later : ∀ y, w.I y ∨ J y → out y = heap y :=
     (last.frame frame fun y mem r one =>
-      (own (switch_own (j := j.under 256) h r one)).apart y mem).same
+      (owned_apart (switch_own (j := j.under 256) h r one) grown fun x new =>
+        switch_clear rfl clear x new r one).apart y mem).same
   have fits := e.read.1
   have whole : GoOwned j.p j.H w.a w.I j.pl.main (24 * 1003) m :=
     h.holds.owned (j.pl.main, 24 * 1003) (List.mem_of_getElem? (i := 5) rfl)
@@ -111,8 +144,9 @@ theorem _root_.BtcLean.Impl.ISA.Loop.Ready.switched (h : Ready (j.under 256) w m
   have list := last.spares (own (r := (_, _)) piece)
     (switch_apart fits (off := 128) (k := 24) (by decide) (by decide))
   have small := (e.read.field 128 24 (by decide)).1
-  refine ⟨read_first list small (show 8 ≤ 24 by decide), ?_⟩
-  have := read_part list small (off := 8) (k := 8) (show 8 + 8 ≤ 24 by decide)
-  rwa [BitVec.add_assoc] at this
+  have two := read_part list small (off := 8) (k := 8) (show 8 + 8 ≤ 24 by decide)
+  have three := read_part list small (off := 16) (k := 8) (show 16 + 8 ≤ 24 by decide)
+  rw [BitVec.add_assoc] at two three
+  exact ⟨read_first list small (show 8 ≤ 24 by decide), two, three⟩
 
 end BtcLean.Impl.ISA.X86.Loop

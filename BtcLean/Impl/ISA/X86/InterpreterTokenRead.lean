@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Core.Bip143.Copy
-import BtcLean.Impl.ISA.X86.InterpreterToken
 import BtcLean.Impl.ISA.X86.InterpreterFetch
 import BtcLean.Impl.ISA.X86.InterpreterRows
+import BtcLean.Impl.ISA.X86.InterpreterToken
 
 /-!
   # The loop reads one token

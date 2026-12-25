@@ -1,6 +1,5 @@
 import BtcLean.Impl.ISA.LoopProgramRule
-import BtcLean.Impl.ISA.X86.LoopOver
-import BtcLean.Impl.ISA.X86.LoopSettled
+import BtcLean.Impl.ISA.X86.LoopLast
 import BtcLean.Impl.ISA.X86.WitnessTurnBegins
 
 /-!
@@ -27,10 +26,11 @@ set_option maxRecDepth 65536
 
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link new text : Word}
   {s t : State} {d e cost room spare : Nat} {script : List UInt8} {rest : List Item}
-  {J : Word → Prop}
+  {J : Word → Prop} {ex : List (Word × Nat)}
 
 /-- The final check of a spend with a version-zero program. -/
-theorem rules_clean (h : Engine j.p w.I j.ctx j.pl m) (same : ∀ x, w.I x → heap x = m x)
+theorem rules_clean {I : Word → Prop} (h : Engine j.p I j.ctx j.pl m)
+    (same : ∀ x, I x → heap x = m x)
     (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
     (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
     FinalCheck.Rules j.p j.pl.vm heap true true := by
@@ -60,66 +60,35 @@ theorem last_exits (N : StepNeeds j lib d) (T : TurnCode j lib e)
     (lt : w.pos < j.ctx.script.length)
     (mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
       readLE s.mem (j.pl.vm + 384) 8 = 0) (h : Round j w link s) :
-    Served j.p lib (Over j w link
+    Served j.p lib (Over j w link []
       (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
-  have ready : Ready (j.under 256) w s.mem := h.step.ready
-  refine (runs_out N T top (by omega) canonical lt h).bind fun t out => ?_
-  change Served j.p lib _ t
-  rcases out with ⟨e, bad, broke⟩ | ⟨w1, result, closed, there⟩
-  · exact .done (broke.over (by rw [bad]; exact id))
-  obtain ⟨run1, self, keeps, hold, ready1, pos1, cost, went⟩ := there
-  obtain ⟨sameA, sameG, sameS⟩ := went.same
-  have program : readLE t.mem (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
-  have number : readLE t.mem (j.pl.vm + 384) 8 = readLE s.mem (j.pl.vm + 384) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 384 8 (by simp [restWords, word]) (by decide)
-  rw [← sameA] at top run1 keeps hold
-  rw [← sameG] at run1
-  have enough : _ + w1.spare ≤ j.H.room t.mem := ready1.enough
-  rw [sameS] at enough
-  refine (advances (S := fun _ => ([], 0, 0)) (T.clear _ _ ready1.extra)
-    (T.code _ _ ready1.extra).tables ready1 T.deep top closed (by omega) few
-    (kind.elim (fun two => .inr (.inr (.inl ⟨two.1, .inr (two.2 _ _ ready1.extra)⟩)))
-      fun more => .inr (.inr (.inr more)))
-    (version _ _ ready1.extra) (fun i one two => absurd two (by omega)) (by decide) run1 self
-    keeps hold).bind fun u T' => ?_
-  change Served j.p lib _ u
-  rw [show nextIndex (fun _ => ([], 0, 0)) (j.pl.index + 1) j.pl.count = j.pl.count by
-    rw [← last]
-    exact ite_eq_right fun yes => absurd yes.1 (Nat.lt_irrefl _)] at T'
-  have ended : Ended j w1 link t.mem u :=
-    ⟨T'.run, ⟨T'.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T'.reply.2⟩, T'.hold, ready1,
-      T'.spent, _, T'.index, le_rfl, by omega⟩
-  obtain ⟨items, eq, halted⟩ := ended.halted
-  have grown := T'.spent.grown.room
-  have others := (ready1.turn_kept (advance_turn T'.spent)).2
-  refine (halted.leaves (clean := true) T C top ?_ canonical (by omega) fun heap one two =>
-    rules_clean ready1.holds.engine (fun x mem => (one x mem).trans (halted.kept.1 x mem))
-      (fun x mem => (two x mem).trans (others x mem))
-      ⟨mode.1, by rw [program]; exact mode.2.1, number.trans mode.2.2⟩).mono fun v L => ?_
-  · have := T.deep
-    have : j.need + 256 ≤ w1.a.depth := ready1.area.1
-    omega
-  refine (L.over.congr ?_).back went
-  rw [result, ← eq]
-  exact Iff.rfl
+  refine (last_runs (clean := true) N T C last few (kind.imp_left fun two => ⟨two.1, .inr two.2⟩)
+    version top canonical rich lt (fun _ _ _ e program number same fields => rules_clean e same
+      fields ⟨mode.1, by rw [program]; exact mode.2.1, number.trans mode.2.2⟩) h).mono
+    fun t L => L.congr ?_
+  cases run j.ctx (j.ctx.script.drop w.pos) w.st with
+  | error e => exact ⟨nofun, False.elim⟩
+  | ok st => exact ⟨fun ⟨_, eq, good⟩ => Except.ok.inj eq ▸ good, fun good => ⟨_, rfl, good⟩⟩
 
 /-- The loop runs the witness script and returns the verdict of the rule. The memory was
 `m` at the end of the script before. -/
 theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
-    (h : Goes j w link J new text room script rest spare m t) (ready : Ready (j.under 256) w m)
-    (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem)
+    (h : Goes j w link ex J new text room script rest spare m t) (ready : Ready (j.under 256) w m)
+    (free : Extra j w ex m) (spent : GoSpent j.H w.a.sp (ex ++ turnWords j.pl) cost m t.mem)
     (N : script ≠ [] → StepNeeds (j.witness new text room script) lib d) (T : TurnCode j lib e)
-    (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H e I m) (two : j.pl.count = 2)
-    (mark : ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0)
+    (C : ∀ I m, j.extra I m → FinalCheck.CheckCode j.p lib j.H e I m)
+    (kind : (j.pl.count = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
+      j.pl.count = 3)
     (version : ∀ I m, j.extra I m → readLE m (j.pl.vm + 80) 2 = 0) (top : 64 ≤ w.a.top)
     (canonical : link.toNat < 2 ^ 47) (keep : 2 * j.H.charge 24 ≤ spare)
     (left : j.H.charge 24 ≤ j.H.room t.mem)
     (mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0) :
-    Served j.p lib (Over j w link
+    Served j.p lib (Over j w link ex
       (Clean (evalList (segwit j.ctx) [script] (rest.map Item.bytes))) m) t := by
-  have before := turn_spent (w := w) spent
-  have others := (ready.turn_kept spent).2
+  have before : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m t.mem :=
+    spent.wider (fun _ mem => (List.mem_append.mp mem).elim (List.mem_append_left _)
+      fun mem => List.mem_append_right _ (turn_stretch mem)) le_rfl
+  have others := (ready.spread free spent).2.2.2
   rcases h with ⟨none, halted⟩ | ⟨some, round⟩
   · refine (halted.leaves (clean := true) T C top ?_ canonical left fun heap one two =>
       rules_clean ready.holds.engine (fun x mem => (one x mem).trans (halted.kept.1 x mem))
@@ -136,13 +105,14 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
   refine (last_exits (j := j.witness new text room script)
     (w := w.start J (rest.map Item.bytes) 0 spare) (N some)
     ⟨T.code, T.loop, T.clear, T.error, T.deep⟩ C rfl
-    (by change j.pl.count + 1 < 2 ^ 61; omega) (.inl ⟨two, mark⟩) version top canonical keep
+    (by change j.pl.count + 1 < 2 ^ 61; omega)
+    (kind.imp_right fun three => Nat.le_of_eq three.symm) version top canonical keep
     (List.length_pos_iff.mpr some)
     ⟨mode.1, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
       (part 0 (by decide)).trans mode.2.2⟩ round).mono fun u L => ?_
   obtain ⟨more, then_⟩ := L.spent
-  have wide : GoSpent j.H w.a.sp (wholeWords j w) more t.mem u.mem :=
-    GoSpent.wider then_ (fun q one => by
+  have wide : GoSpent j.H w.a.sp (ex ++ wholeWords j w) more t.mem u.mem :=
+    GoSpent.wider then_ (fun q one => List.mem_append_right _ <| by
       rcases List.mem_cons.mp one with rfl | one
       · exact .head _
       refine .tail _ ((List.mem_append.mp one).elim (List.mem_append_left _) fun one =>
