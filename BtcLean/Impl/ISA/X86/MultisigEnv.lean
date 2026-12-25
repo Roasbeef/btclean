@@ -1,9 +1,10 @@
-import BtcLean.Impl.ISA.MultisigCall
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.MultisigOperand
 import BtcLean.Impl.ISA.RV64.RecordCursorFits
 import BtcLean.Impl.ISA.Spend.SignatureParse
 import BtcLean.Impl.ISA.StackPush
 import BtcLean.Impl.ISA.X86.LegacyRun
+import BtcLean.Impl.ISA.X86.MultisigBase
 
 /-!
   # The inputs of btcd's opcodeCheckMultiSig on x86-64
@@ -29,23 +30,14 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 /-- The inputs of the opcode with their values in the memory `start`. The
 script is a legacy script, and the signature cache is off. -/
 structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (index : Nat)
-    (flags : Script.Flags) (script : List UInt8) (start : Memory) : Prop where
-  /-- The engine can be read. -/
-  engine : Span p.readable c.vm 440
-  /-- All words of the engine but two are inputs. -/
-  fixed : Span I c.vm 296 ∧ Span I (c.vm + 304) 72 ∧ Span I (c.vm + 384) 56
+    (flags : Script.Flags) (script : List UInt8) (start : Memory) : Prop
+    extends Base p I c start where
   /-- The script flags. -/
   flags : readLE start c.vm 4 = Spend.flagWord flags
-  /-- Numbers need not have their minimal encoding. -/
-  lax : readLE start (c.vm + 312) 1 = 0
-  /-- There is no witness program and no Taproot context. -/
-  legacy : readLE start (c.vm + 392) 8 = 0 ∧ readLE start (c.vm + 424) 8 = 0
   /-- The signature cache is nil. -/
   cache : readLE start (c.vm + 88) 8 = 0
   /-- The signed input. -/
   index : readLE start (c.vm + 72) 8 = word index
-  /-- The array and the capacity of the main stack. -/
-  header : readLE start (c.vm + 288) 8 = c.main ∧ readLE start (c.vm + 304) 8 = word 1003
   /-- The scripts of the engine. -/
   scripts : readLE start (c.vm + 128) 8 = cur.table ∧
     readLE start (c.vm + 136) 8 = word cur.count
@@ -85,6 +77,16 @@ structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (i
   ops : c.ops + c.keys.length ≤ 201
   /-- The limit of the main stack. -/
   height : c.below + c.items.length ≤ 1000
+
+/-- An operand of the full stack. -/
+theorem Env.operand {p : Permissions} {I : Word → Prop} {c : Call} {cur : Cursor} {index i : Nat}
+    {flags : Script.Flags} {script : List UInt8} {start : Memory} {x : Item}
+    (env : Env p I c cur index flags script start) (at_ : c.items[i]? = some x) :
+    ISA.Multisig.Operand p I c.main start (c.below + i) x := by
+  have := (List.getElem?_eq_some_iff.mp at_).1
+  have := env.height
+  exact ⟨by omega, (env.rows i x at_).1, (env.rows i x at_).2,
+    env.items x (List.mem_of_getElem? at_)⟩
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {g x : Word} {I : Word → Prop} {n : Nat}
   {start m : Memory}

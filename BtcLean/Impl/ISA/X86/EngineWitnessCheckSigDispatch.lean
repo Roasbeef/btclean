@@ -73,7 +73,7 @@ theorem CheckReady.dispatchWith {arg : Word} (check : CheckReady m sig h signatu
       ctx.contents 24 ready.remaining.1] at last
     exact UInt8.toBitVec_inj.mp last
   obtain ⟨_, a, path⟩ := PushReady.checkSig (capacity := word 25) (count := 3)
-    ready success env images image ctx code stackClear clear away bound (by decide)
+    ready (.of success) env images image ctx code stackClear clear away bound (by decide)
     (by decide) Dup.frame op
   obtain ⟨u, w, _, _, charged, _, call⟩ := id path
   have length : (word sig.length).toNat = sig.length := by
