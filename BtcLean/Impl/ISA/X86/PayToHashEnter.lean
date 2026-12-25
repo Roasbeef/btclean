@@ -68,40 +68,34 @@ def Fresh (v : View) (c : Cursor) : Prop :=
   (v.index = c.index ∧ v.count = scriptCount c.index ∧ v.items = c.items) ∧
   (c.pos = 0 ∧ c.ordinal = 0 ∧ c.count = 0) ∧ ScriptIndex c.index ∧ 0 < c.bytes.length
 
-/-- Step returns to the loop, which calls it at the first opcode. -/
-theorem start_script (w : World p H I u.mem k.old k.g k.vm k.pair k.main k.depth)
-    (script : ParseInput p (Around I k.old) u.mem k.old k.g c.data c.cap c.bytes)
-    (run : Runs (here + 1765) (base k.old) k.g u) (seg : u.fsBase = k.fs)
-    (saved : Holds u.mem (base k.old) (links (base k.old) k.vm k.bp k.ra))
-    (e : Engine p H ⟨base k.old, k.depth, layout.top⟩ J u.mem k.vm k.main (v.fields k.main))
-    (new : Fresh v c) :
-    CheckedArrives p u fun t => Ready p H I k c t ∧ Since p H I k 0 1003 u.mem t.mem := by
+/-- Step is at the start of a script with the frames of Execute and the loop in
+place. -/
+theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
+    (script : ParseInput p (Around I k.old) m k.old k.g c.data c.cap c.bytes)
+    (e : Engine p H ⟨base k.old, k.depth, layout.top⟩ J m k.vm k.main (v.fields k.main))
+    (new : Fresh v c)
+    (entry : u.pc = btcdAMD64EngineStepBase ∧ u.regs 4 = child k.old + 376 ∧
+      u.regs 5 = child k.old + 400 ∧ u.regs 0 = k.vm ∧ u.regs 14 = k.g ∧ u.fsBase = k.fs ∧
+      u.regs 46 = 0 ∧ u.regs 47 = 0)
+    (saved : SavedCalls (stepStores u.mem (child k.old) k.vm) (child k.old) k.vm k.bp k.ra)
+    (writes : Framed m u.mem (child k.old) 440) :
+    Ready p H I k c u ∧ Since p H I k 0 1003 m u.mem := by
   obtain ⟨⟨slice, offset, seen, ordinal, counted⟩, ⟨index, count, items⟩, ⟨pos, zero, none⟩, which,
     some'⟩ := new
   have env := w.wide script
   have ctx := script_wide (H := H) script
   have access := env.access ctx
-  obtain ⟨pc, rs, flags, m, fs⟩ := u
-  obtain ⟨addr, sp, thread, lo, hi⟩ := run
-  dsimp only at addr sp thread lo hi seg saved e w script env ctx access ⊢
-  subst addr
-  have links := saved_links saved
-  have run := callLock (r := rs) (f := flags) (fs := fs) access env.images.method.1
-    env.images.loop.1 env.images.loop.2.1 links sp lo hi
-  refine arrives_mono run fun t ⟨pc, top, frame, ptr, g, tls, lo, hi, mem⟩ => ?_
   have same (off n : Nat) (fits : off + n ≤ 440) :
-      readLE t.mem (k.vm + word off) n = readLE m (k.vm + word off) n := by
-    rw [mem]
-    exact linked_read m _ _ (access.apart.field off n fits)
+      readLE u.mem (k.vm + word off) n = readLE m (k.vm + word off) n := by
+    exact writes _ _ (access.apart.field off n fits)
   have field (q : Nat × Nat × Word) (mem : q ∈ v.fields k.main) :
-      readLE t.mem (k.vm + word q.1) q.2.1 = q.2.2 := (same _ _ (e.inside q mem)).trans (e.fields q mem)
-  have kept : Preserved (Wide H I k.old) k.old 296 m t.mem := fun a n alive gap => by
-    rw [mem]
-    exact linked_read m _ _ (separate (env.free a n alive gap))
+      readLE u.mem (k.vm + word q.1) q.2.1 = q.2.2 := (same _ _ (e.inside q mem)).trans (e.fields q mem)
+  have kept : Preserved (Wide H I k.old) k.old 296 m u.mem := fun a n alive gap =>
+    writes _ _ (separate (env.free a n alive gap))
   have tok (x y : Word) (eq : 176 + x = y) : k.vm + 176 + x = k.vm + y := by
     rw [BitVec.add_assoc, eq]
   have cap : word c.cap.toNat = c.cap := by simp [word]
-  have head : Scan.Fresh t.mem (k.vm + 176) c.data (word c.bytes.length) (word c.cap.toNat) := by
+  have head : Scan.Fresh u.mem (k.vm + 176) c.data (word c.bytes.length) (word c.cap.toNat) := by
     simp only [Prod.ext_iff] at slice
     rw [cap]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -118,18 +112,17 @@ theorem start_script (w : World p H I u.mem k.old k.g k.vm k.pair k.main k.depth
       exact field (248, 8, 0) (by simp)
     · rw [tok 80 256 (by decide)]
       exact field (256, 8, 0) (by simp)
-  have refl : Framed t.mem t.mem (child k.old) 440 := fun _ _ _ => rfl
+  have refl : Framed u.mem u.mem (child k.old) 440 := fun _ _ _ => rfl
   have input := head.input refl access.tables access.stackFlag (env.setup.after kept).disabled
     (fun i hi => (kept.byte ctx.backing ctx.outside.1 hi).trans (ctx.contents i hi))
     (env.parser.afterTables ctx.outside kept)
   have top' (x y : Word) (eq : 288 + x = y) : k.vm + 288 + x = k.vm + y := by
     rw [BitVec.add_assoc, eq]
   have ready : PushReady (Wide H I k.old) m k.old k.fs k.vm k.main k.bp k.ra k.g c.data c.index
-      c.bytes c.pos c.cap.toNat c.items c.ordinal (word c.count) t := by
+      c.bytes c.pos c.cap.toNat c.items c.ordinal (word c.count) u := by
     rw [pos, zero, none]
-    refine ⟨⟨pc, top, frame, ptr, g.trans thread, tls.trans seg, lo, hi⟩,
-      mem ▸ linked_saved links, kept, ⟨?_, ?_, which, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩,
-      ⟨some', ctx.valid⟩, input, ?_, ?_, ?_, ?_⟩
+    refine ⟨entry, saved, kept, ⟨?_, ?_, which, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨some', ctx.valid⟩,
+      input, ?_, ?_, ?_, ?_⟩
     · exact (field (152, 8, v.index) (by simp)).trans index
     · exact (field (136, 8, v.count) (by simp)).trans count
     · exact field (328, 8, 0) (by simp)
@@ -149,7 +142,28 @@ theorem start_script (w : World p H I u.mem k.old k.g k.vm k.pair k.main k.depth
   obtain ⟨frame, grown, world⟩ := w.stepped kept script
   refine ⟨⟨world, script_after script (kept_wide kept), ready.rebase⟩, frame, grown,
     fun off n fits _ _ _ => same off n fits, fun off n fits => ?_, w.cached kept⟩
-  rw [mem]
-  exact linked_read m _ _ (env.outside.flip.field off n fits)
+  exact writes _ _ (env.outside.flip.field off n fits)
+
+/-- Step returns to the loop, which calls it at the first opcode. -/
+theorem start_script (w : World p H I u.mem k.old k.g k.vm k.pair k.main k.depth)
+    (script : ParseInput p (Around I k.old) u.mem k.old k.g c.data c.cap c.bytes)
+    (run : Runs (here + 1765) (base k.old) k.g u) (seg : u.fsBase = k.fs)
+    (saved : Holds u.mem (base k.old) (links (base k.old) k.vm k.bp k.ra))
+    (e : Engine p H ⟨base k.old, k.depth, layout.top⟩ J u.mem k.vm k.main (v.fields k.main))
+    (new : Fresh v c) :
+    CheckedArrives p u fun t => Ready p H I k c t ∧ Since p H I k 0 1003 u.mem t.mem := by
+  have env := w.wide script
+  have access := env.access (script_wide (H := H) script)
+  obtain ⟨pc, rs, flags, m, fs⟩ := u
+  obtain ⟨addr, sp, thread, lo, hi⟩ := run
+  dsimp only at addr sp thread lo hi seg saved e w script env access ⊢
+  subst addr
+  have links := saved_links saved
+  have run := callLock (r := rs) (f := flags) (fs := fs) access env.images.method.1
+    env.images.loop.1 env.images.loop.2.1 links sp lo hi
+  refine arrives_mono run fun t ⟨pc, top, frame, ptr, g, tls, lo, hi, mem⟩ => ?_
+  exact start_ready w script e new
+    ⟨pc, top, frame, ptr, g.trans thread, tls.trans seg, lo, hi⟩ (mem ▸ linked_saved links)
+    fun a n gap => by rw [mem]; exact linked_read m _ _ gap
 
 end BtcLean.Impl.ISA.X86.PayToHash
