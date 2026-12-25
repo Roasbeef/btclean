@@ -136,7 +136,8 @@ theorem resizeTest (linked : Linked p m)
   · have test : (ptr == 0#64) = true := by simpa using null.mp none
     simp only [none, ↓reduceIte]
     rv_steps 1 linked ex linked [r9, first, test, ↓reduceIte]
-    exact ⟨_, .refl, keepRegs hold (by simp [resizeRegs, resizeLive, put_apply]), rfl, by dsimp only⟩
+    exact ⟨_, .refl, keepRegs hold (by simp [resizeRegs, resizeLive, put_apply]), rfl,
+      by dsimp only⟩
   · have test : (ptr == 0#64) = false := by simpa using fun eq => none (null.mpr eq)
     simp only [none, ↓reduceIte]
     rv_steps 1 linked ex linked [r9, first, test, Bool.false_eq_true, ↓reduceIte]
@@ -157,7 +158,8 @@ theorem resizeStore (linked : Linked p m) (hold : Regs (resizeRegs g sp vec last
   rv_steps 2 linked ex linked [r9, r8, r20, r18, bne, beq_self_eq_true, Bool.not_true,
     Bool.false_eq_true, ↓reduceIte]
   rv_steps 1 linked ex linked [] 76
-  exact ⟨_, .refl, by dsimp only; decide, keepRegs (headRegs hold) (by simp [resizeLive, put_apply]), rfl⟩
+  exact ⟨_, .refl, by dsimp only; decide,
+    keepRegs (headRegs hold) (by simp [resizeLive, put_apply]), rfl⟩
 
 /-- The epilogue. -/
 theorem resizeLeave (linked : Linked p m) (room : Room p 4096 96 0 sp)
