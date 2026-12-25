@@ -389,4 +389,142 @@ private theorem cleanLoop (fixed : EvalFixed p H lib S base start fs E) :
       · exact ((same 14 (by simp [calleeSaved])).trans kept2'.2.2.2.2.1).trans kept'.2.2.2.2.1
       · exact ((same 15 (by simp [calleeSaved])).trans kept2'.2.2.2.2.2).trans kept'.2.2.2.2.2
 
+/-- A store of the value that is there changes nothing. -/
+theorem store_same {a v : Word} (at_ : readLE m a 8 = v) : storeLE 8 m a v = m := by
+  subst at_
+  funext x
+  simp only [storeLE]
+  split
+  next lt =>
+    rw [readLE_byte m a le_rfl lt]
+    refine congrArg m ?_
+    rw [word, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel]
+  next => rfl
+
+/-- The setup changes only the slot of the script object once the other slot
+is mended. -/
+private theorem mended_changes (vecAt : readLE m (E.sp + 160#64) 8 = E.vec)
+    (keep : Changes (spots E.sp cleanSlots) m heap) :
+    Changes (spots E.sp [(56#64, 8)]) m (mended E heap) := by
+  intro x out
+  rw [mended]
+  by_cases inside : (x - (E.sp + 160#64)).toNat < 8
+  · have := congrFun (store_same vecAt) x
+    simp only [storeLE, inside, ↓reduceIte] at this ⊢
+    exact this
+  · simp only [storeLE, inside, ↓reduceIte]
+    refine keep x fun r mem => ?_
+    simp only [spots, cleanSlots, List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil,
+      or_false] at mem
+    rcases mem with rfl | rfl
+    · exact out _ (by simp [spots])
+    · dsimp only
+      omega
+
+/-- Slots that miss one slot. -/
+theorem spots_apartOne {sp : Word} {os : List (Word × Nat)} {o : Word} {i : Nat}
+    (far : ∀ z ∈ os, SlotsApart z (o, i)) : ∀ r ∈ spots sp os, Apart r (sp + o, i) := by
+  intro r mem
+  obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
+  exact (far z own).spots
+
+/-- The whole cleanup removes all operands but the last and keeps the answer. -/
+theorem cleanPhase (fixed : EvalFixed p H lib S base start fs E)
+    (stage : Stage H S base start E mine k u.mem n old room last out outCap rows
+      (scriptBlocks data cap))
+    (script : HeapScript u.mem (E.sp + 1024#64) data cap code)
+    (flagsArg : E.flags = Eval.Consensus.argument flags)
+    (countAt : readLE u.mem (E.sp + 28#64) 4 = word keys) (few : keys < 64)
+    (site : CallSite E.sp fs q (evalEntry + 16325) u) (frame : q 5 = E.sp + 1840#64)
+    (twelve : q 12 = E.script) (left : q 15 = word (total + 1)) (small : total + 1 < 64)
+    (some : total + 1 < rows.length) (first : u.regs 0 = out)
+    (end_ : u.regs 6 = out + word (24 * rows.length))
+    (next : ∀ v g, CallSite E.sp fs g (evalEntry + 16509) v → g 5 = q 5 → g 12 = q 12 →
+      (g 13).truncate 8 = (q 13).truncate 8 → g 14 = q 14 → v.regs 0 = out →
+      v.regs 6 = out + word (24 * (rows.length - (total + 1))) →
+      Stage H S base start E mine k v.mem n old room last out outCap
+        (rows.take (rows.length - (total + 1))) (scriptBlocks data cap) →
+      HeapScript v.mem (E.sp + 1024#64) data cap code →
+      readLE v.mem (E.sp + 180#64) 4 = readLE u.mem (E.sp + 180#64) 4 → Served p lib post v) :
+    Served p lib post u := by
+  have room' := fixed.frame.room fixed.ses (by decide)
+  have linked := fixed.linked.work fixed.ses stage.work
+  have vecAt := stage.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])
+  have flagsAt := stage.cells (104#64, 4, E.flags) (by simp [EvalCall.cells])
+  dsimp only at vecAt flagsAt
+  rw [flagsArg] at flagsAt
+  obtain ⟨pc, r, f, m0, fs0⟩ := u
+  obtain ⟨rfl, top, kept, rfl, df⟩ := site
+  dsimp only at *
+  have kept' := calleeSaved_all.mp kept
+  obtain ⟨-, t, path, pc, tls, keep, saved, policy, thirteen, twelve', three, same⟩ :=
+    cleanSetup (f := f) (fs := fs0) linked room' (kept'.2.1.trans frame) vecAt flagsAt countAt few
+  have work := fixed.frame.changes stage.work keep (by decide)
+  have keeps : H.Keeps (spots E.sp cleanSlots) m0 t.mem :=
+    .changes keep (fixed.frame.owned stage.work (by decide))
+  have inside := E.slots (os := cleanSlots) (by decide)
+  have loose : Loose H S base start E mine k t.mem n old room last out outCap rows [] data cap code
+      (readLE m0 (E.sp + 180#64) 4) := by
+    refine ⟨?_, ?_, saved.trans (kept'.2.2.1.trans twelve), policy, ?_⟩
+    · exact stage.changes fixed (mended_changes vecAt keep) (by decide) (by decide)
+    · refine script_keeps stage.work script (fixed.frame.slot 1024#64 32 (by decide))
+        (fun b mem => ?_) keeps (spots_apartOne (by decide)) fun r mem b own => ?_
+      · exact List.mem_append_left _ (List.mem_append_right _ (List.mem_append_right _ mem))
+      · exact ((stage.work.away b (List.mem_append_left _ (List.mem_append_right _
+          (List.mem_append_right _ own)))).mono_right
+            ((inside r mem).trans fixed.frame.inside)).symm
+    · exact stage.opcode fixed keeps (spots_apartOne (os := cleanSlots) (by decide))
+  refine .code path (cleanLoop fixed total loose (q := t.regs) ⟨pc, (same 4 (by simp)).trans top,
+    fun _ _ => rfl, tls, path.direction.trans df⟩ ((same 5 (by simp)).trans (kept'.2.1.trans frame))
+    thirteen ((same 15 (by simp)).trans (kept'.2.2.2.2.2.trans left)) three few small some
+    ((same 0 (by simp)).trans first) ((same 6 (by simp)).trans end_)
+    fun v g site five twelve2 thirteen2 fourteen2 first2 end2 loose => ?_)
+  have linked := fixed.linked.work fixed.ses (loose.work fixed)
+  have fits := le_trans stage.stack.fits stage.stack.small
+  obtain ⟨pc, r2, f2, m2, fs2⟩ := v
+  obtain ⟨rfl, top2, kept2, rfl, df2⟩ := site
+  dsimp only at *
+  have kept2' := calleeSaved_all.mp kept2
+  have differ : (r2 6 == r2 0) = false := by
+    rw [first2, end2, beq_eq_false_iff_ne]
+    intro eq
+    have : word (24 * (rows.length - (total + 1))) = 0 := by
+      have := congrArg (· - out) eq
+      simpa [BitVec.add_comm out] using this
+    have := congrArg BitVec.toNat this
+    rw [Counts.value (by omega)] at this
+    simp at this
+    omega
+  obtain ⟨-, w, path2, pc, tls, mem, twelve3, thirteen3, same3⟩ := cleanLeave (f := f2) (fs := fs2)
+    linked room' (((kept2'.2.1.trans five).trans (same 5 (by simp))).trans (kept'.2.1.trans frame))
+    ((kept2'.2.2.2.1.trans thirteen2).trans thirteen) differ
+  have mem' : w.mem = mended E m2 := mem
+  have work2 := loose.work fixed
+  have keep2 : Changes (spots E.sp [(160#64, 8)]) m2 (mended E m2) := by
+    simpa [spots, mended] using storeLE_changes
+  refine .code path2 (next w w.regs ⟨pc, (same3 4 (by simp)).trans top2, fun _ _ => rfl, tls,
+    path2.direction.trans df2⟩ ?_ ?_ ?_ ?_ ((same3 0 (by simp)).trans first2)
+    ((same3 6 (by simp)).trans end2) (mem' ▸ loose.stage) ?_ ?_)
+  · exact (((same3 5 (by simp)).trans kept2'.2.1).trans five).trans
+      ((same 5 (by simp)).trans kept'.2.1)
+  · exact twelve3.trans (loose.saved.trans twelve.symm)
+  · rw [thirteen3, kept2'.2.2.1, twelve2]
+    have := congrArg (BitVec.truncate 8) twelve'
+    rw [kept'.2.2.2.1] at this
+    simpa using this
+  · exact (((same3 14 (by simp)).trans kept2'.2.2.2.2.1).trans fourteen2).trans
+      ((same 14 (by simp)).trans kept'.2.2.2.2.1)
+  · rw [mem']
+    refine script_keeps work2 loose.script (fixed.frame.slot 1024#64 32 (by decide))
+      (fun b mem => ?_) (.changes keep2 (fixed.frame.owned work2 (by decide)))
+      (spots_apartOne (os := [(160#64, 8)]) (by decide)) fun r mem b own => ?_
+    · exact List.mem_append_left _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ mem)))
+    · exact ((work2.away b (List.mem_append_left _ (List.mem_append_right _ (List.mem_append_right _
+        (List.mem_append_right _ own))))).mono_right
+          (fixed.frame.slots (os := [(160#64, 8)]) (by decide) r mem)).symm
+  · rw [mem']
+    exact (mended_read (SlotsApart.spots (r := (160#64, 8)) (s := (180#64, 4)) (by decide))).trans
+      loose.opcode
+
 end BtcLean.Impl.ISA.X86.Interpreter.Multi
