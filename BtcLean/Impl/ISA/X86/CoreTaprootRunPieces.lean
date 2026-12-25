@@ -21,7 +21,7 @@ open Witness (Linked programEntry)
 set_option maxRecDepth 65536
 
 private def copyRaw := isa_region coreAMD64VerifyWitnessProgram 2282 164
-private def moveRaw := isa_region coreAMD64VerifyWitnessProgram 2446 80
+private def moveRaw := isa_region coreAMD64VerifyWitnessProgram 2446 92
 private def weightRaw := isa_region coreAMD64VerifyWitnessProgram 2559 92
 private def callRaw := isa_region coreAMD64VerifyWitnessProgram 2651 109
 
