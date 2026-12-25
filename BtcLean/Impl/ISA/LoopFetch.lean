@@ -118,7 +118,7 @@ theorem next_steps {sp vm : Word} {cost : Nat} {H : GoHeap}
     simp only [nextWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · exact away _ (.head _)
-    · exact Nat.le_trans (show 88 ≤ 112 by decide) (away (vm + 176, 112) (by simp [stepWords]))⟩
+    · exact away _ (by simp [stepWords])⟩
 
 /-- A stored position as an unsigned word. -/
 theorem cursor_word {a : Word} {n : Nat} (small : n < 2 ^ 31)
@@ -242,6 +242,9 @@ theorem Ready.fetch (h : Ready (j.under k) w m) (even : k % 8 = 0) (large : 48 �
         omega
     nested := h.nested
     parses := h.parses
+    running := by
+      obtain ⟨before, eq⟩ := h.reaches
+      exact ⟨t, eq ▸ List.mem_append_right _ first_, rfl⟩
     mode := (h.mode t first_).kept (by
         have := at_ 0 8 (by decide)
         rwa [show j.pl.vm + 384 + word 0 = j.pl.vm + 384 from place 384 0] at this) (by

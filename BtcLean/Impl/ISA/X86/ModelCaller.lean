@@ -31,13 +31,15 @@ def registers (flags : Script.Flags) (i : Nat) (pk : List UInt8) (j : Nat) : Wor
   else if j = 8 then (Spend.btcdFlagWord flags).zeroExtend 64
   else if j = 14 then thread else 0
 
-private theorem coded (l : Fits body i input sig pk) (mem : t ∈ code) :
+/-- Linked code, as the engine's theorems state it. -/
+theorem coded (l : Fits body i input sig pk) (mem : t ∈ code) :
     Loaded live old (start body i input sig pk) t.1 t.2
       (UserSpan permissions.executable t.1 t.2.size) :=
   have low := symbol_low (List.mem_append_left data mem)
   ⟨(linked l mem).2.2, (linked l mem).1, low.live, low.apart (by decide) (by decide)⟩
 
-private theorem described (l : Fits body i input sig pk) (mem : t ∈ data) :
+/-- Linked constants, as the engine's theorems state them. -/
+theorem described (l : Fits body i input sig pk) (mem : t ∈ data) :
     Loaded live old (start body i input sig pk) t.1 t.2
       (UserSpan permissions.readable t.1 t.2.size) :=
   have low := symbol_low (List.mem_append_right code mem)
@@ -208,7 +210,7 @@ theorem live_apart (alive : Span live a n) (away : DisjointRead old 296 a n)
   omega
 
 /-- An object of the arena misses all frames. -/
-private theorem clear {ptr : Word} (low : ptr.toNat + n ≤ 0x500000000000) :
+theorem object_clear {ptr : Word} (low : ptr.toNat + n ≤ 0x500000000000) :
     ClearAt true old ptr n := by
   have one : (child old).toNat = 0x5fffffffff18 := by decide
   have two : (child old - 8).toNat = 0x5fffffffff10 := by decide
@@ -322,7 +324,7 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
     objects := objects used
     apart := fun vm pair t via => by
       obtain ⟨rfl, rfl, -⟩ := pair_place used via
-      exact ⟨clear (by decide), clear (by decide)⟩
+      exact ⟨object_clear (by decide), object_clear (by decide)⟩
     allocations := allocations used }
 
 end BtcLean.Impl.ISA.X86.Model

@@ -2994,6 +2994,17 @@ trampoline on RV64. The module also binds `opcodeCheckSigVerify` and
 `abstractVerify`. Core runs these opcodes inside EvalScript and needs no
 new image. Replay with `lake build BtcLean.Impl.ISA.MultisigImages`.
 
+[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
+`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
+program the function calls `payToPubKeyHashScript`, which builds the
+script in a stack buffer with `runtime.growsliceBuf` and moves it to the
+heap with `runtime.moveSliceNoScan`. The module also binds
+`fetchInputPrevOut`, the lookup of the spent output in the constructor.
+Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
+
+[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
+`opcodeCheckSigAdd` on both btcd targets.
+
 [StackOpcodeImages](../../BtcLean/Impl/ISA/StackOpcodeImages.lean) binds
 the stack methods `OverN`, `RotN`, `SwapN`, `RollN` and `Tuck` and the
 opcode functions for TOALTSTACK, FROMALTSTACK, IFDUP, PICK, ROLL and SIZE
@@ -3007,17 +3018,6 @@ OP_ELSE and OP_ENDIF is in `dispatchOpcode`. On RV64 it reaches
 `runtime.concatstring4` through the first of two linker trampolines. The open
 conditionals are a slice of `int`, and the generator checks its descriptor.
 Replay with `lake build BtcLean.Impl.ISA.ConditionalImages`.
-
-[ProgramImages](../../BtcLean/Impl/ISA/ProgramImages.lean) binds
-`(*Engine).verifyWitnessProgram` on both btcd targets. For a 20-byte
-program the function calls `payToPubKeyHashScript`, which builds the
-script in a stack buffer with `runtime.growsliceBuf` and moves it to the
-heap with `runtime.moveSliceNoScan`. The module also binds
-`fetchInputPrevOut`, the lookup of the spent output in the constructor.
-Replay with `lake build BtcLean.Impl.ISA.ProgramImages`.
-
-[SigAddImages](../../BtcLean/Impl/ISA/SigAddImages.lean) records
-`opcodeCheckSigAdd` on both btcd targets.
 
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body

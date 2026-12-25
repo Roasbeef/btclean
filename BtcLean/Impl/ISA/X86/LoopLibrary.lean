@@ -1,0 +1,257 @@
+import BtcLean.Impl.ISA.X86.GoServicesHash
+import BtcLean.Impl.ISA.X86.HashLibrary
+import BtcLean.Impl.ISA.X86.LoopRuntime
+
+/-!
+  # One library meets the contracts of btcd's script loop on x86-64
+
+  The theorem about the loop assumes contracts for all library calls of all
+  opcodes. The model of the Go runtime for the hash opcodes gets replies for two
+  more calls: a longer array of words and the join of four strings.
+
+  Checked claims:
+  * For every usable arena, one library and one view of the heap meet all
+    contracts of the loop.
+-/
+
+namespace BtcLean.Impl.ISA.X86.Services
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Ecdsa (Slice)
+open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
+open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.X86.Loop (Fees Runtime fourSize)
+
+/-- The replies for a longer array of words and for the join of four strings.
+The joined string has unspecified bytes, so the model stores zeros. -/
+def loopReply (A : GoBump writerAssert) (s : State) : Option State :=
+  if s.pc = btcdAMD64GrowSliceBase ∧ s.regs 6 = btcdAMD64IntTypeBase then
+    let words := (s.regs 1).toNat + 1
+    some (ret s (A.top s.mem) (word words) (word words)
+      (A.take s.mem (8 * words) fun i => s.mem (s.regs 0 + word i)))
+  else if s.pc = btcdAMD64ConcatString4Base then
+    some (ret s (A.top s.mem) 0 0 (A.take s.mem (fourSize s.regs) fun _ => 0))
+  else none
+
+/-- The model of the runtime with these replies. -/
+def loopLibrary (A : GoBump writerAssert) : Library := .over (loopReply A) (hashLibrary A)
+
+variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start m : Memory}
+  {s t : State} {depth top fee : Nat} {base a b c : Word} {code : Array (BitVec 8)}
+  {result post : State → Prop}
+
+/-- The entry points with a new reply. -/
+private def Plain (base : Word) : Prop :=
+  (base ≠ btcdAMD64Ripemd160Base ∧ base ≠ btcdAMD64Sha1SumBase ∧ base ≠ btcdAMD64Hash160Base ∧
+    base ≠ btcdAMD64NewObjectBase) ∧ base ≠ btcdAMD64GrowSliceBase ∧
+      base ≠ btcdAMD64ConcatString4Base
+
+private theorem no_loop (pc : s.pc = base) (far : base ≠ btcdAMD64GrowSliceBase ∧
+    base ≠ btcdAMD64ConcatString4Base) : loopReply A s = none := by
+  subst pc
+  unfold loopReply
+  rw [ite_eq_right fun both => far.1 both.1, ite_eq_right far.2]
+
+/-- The other calls have the reply of the library for CHECKSIG. -/
+private theorem pass (pc : s.pc = base) (far : Plain base) (h : Answers (library A) s result) :
+    Answers (loopLibrary A) s result :=
+  Library.over_pass (no_loop pc far.2) (Library.over_pass (no_reply pc far.1) h)
+
+private theorem serve (pc : s.pc = base) (far : Plain base) (eq : next A s = t) (h : post t) :
+    Served p (loopLibrary A) post s :=
+  Answers.run (result := post)
+    (pass pc far ⟨trivial, ⟨_, rfl⟩, fun _ same => by rwa [same, eq]⟩) fun _ h => .done h
+
+private theorem back (e : GoEnter p A.heap depth top base code I start s) :
+    Back s (ret s a b c m) := ⟨rfl, rfl, rfl, e.run.low, e.run.high⟩
+
+private theorem slice_eq {P : Word → Prop} {ptr len cap : Word} {bytes : List UInt8}
+    (h : Slice P m ptr len cap bytes) : ShaReply.argument m ptr len = bytes :=
+  ShaReply.reads h.size (by have := h.room; omega) h.bytes
+
+private theorem low_bit (x : Bool) : (bit x).truncate 8 = (if x then 1 else 0 : BitVec 8) := by
+  cases x <;> rfl
+
+private theorem keys : SigParse.Parses p (loopLibrary A) A.heap depth fee I start
+    btcdAMD64ECDSAPubKeyParsesBase btcdAMD64ECDSAPubKeyParses keyParses := by
+  intro bytes s e slice _ _
+  refine serve e.run.pc (by unfold Plain; decide)
+    (t := ret s (bit (keyParses (ShaReply.argument s.mem (s.regs 0) (s.regs 3)))) 0 0 s.mem) ?_
+    ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
+  · unfold next
+    dsimp only
+    rw [e.run.pc]
+    iterate 9 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  rw [slice_eq slice]
+  exact low_bit _
+
+private theorem signatures : SigParse.Parses p (loopLibrary A) A.heap depth fee I start
+    btcdAMD64ECDSASignatureParsesBase btcdAMD64ECDSASignatureParses signatureParses := by
+  intro bytes s e slice _ _
+  refine serve e.run.pc (by unfold Plain; decide)
+    (t := ret s (bit (signatureParses (ShaReply.argument s.mem (s.regs 0) (s.regs 3)))) 0 0 s.mem)
+    ?_ ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
+  · unfold next
+    dsimp only
+    rw [e.run.pc]
+    iterate 10 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  rw [slice_eq slice]
+  exact low_bit _
+
+private theorem verifies : Ecdsa.Verifies p (loopLibrary A) A.heap depth fee I start := by
+  intro key der msg s e keyAt derAt msgAt _ _ _ _
+  refine serve e.run.pc (by unfold Plain; decide) (t := ret s (bit (Secp256k1.Ecdsa.verifyEncoded
+    false (ShaReply.argument s.mem (s.regs 0) (s.regs 3))
+    (ShaReply.argument s.mem (s.regs 7) (s.regs 6))
+    (ShaReply.argument s.mem (s.regs 9) (s.regs 10)))) 0 0 s.mem) ?_
+    ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
+  · unfold next
+    dsimp only
+    rw [e.run.pc]
+    iterate 11 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  rw [slice_eq keyAt, slice_eq derAt, slice_eq msgAt]
+  exact low_bit _
+
+private theorem classifies : Classifies p (loopLibrary A) A.heap depth fee I start := by
+  intro s e _ _ _ _ _ _
+  refine serve e.run.pc (by unfold Plain; decide)
+    (t := ret s (bit (s.regs 0 = btcdAMD64ErrorITabBase)) 0 0 s.mem) ?_
+    ⟨back e, ?_, GoEffect.refl.weaken (Nat.zero_le _)⟩
+  · unfold next
+    dsimp only
+    rw [e.run.pc]
+    iterate 12 rw [ite_eq_right (by decide)]
+    rw [ite_eq_left rfl]
+  refine (low_bit _).trans ?_
+  simp only [decide_eq_true_eq]
+
+private theorem objects (pc : s.pc = btcdAMD64NewObjectBase)
+    (h : Answers (hashLibrary A) s result) : Answers (loopLibrary A) s result :=
+  Library.over_pass (no_loop pc (by decide)) h
+
+private theorem sums (u : Usable p A) (enough : 32 ≤ fee) :
+    ShaCalls p (loopLibrary A) A.heap depth fee := by
+  have old := (hash_services (d := depth) (depth := depth) u enough).2.1
+  have go {base : Word} {top : Nat} {code : Array (BitVec 8)} {I : Word → Prop} {start : Memory}
+      {s : State} {result : State → Prop} (e : GoEnter p A.heap depth top base code I start s)
+      (far : base ≠ btcdAMD64GrowSliceBase ∧ base ≠ btcdAMD64ConcatString4Base)
+      (h : Answers (hashLibrary A) s result) : Answers (loopLibrary A) s result :=
+    Library.over_pass (no_loop e.run.pc far) h
+  exact {
+    write := fun I start msg input s e h1 h2 h3 h4 h5 h6 h7 =>
+      go e (by decide) (old.write I start msg input s e h1 h2 h3 h4 h5 h6 h7)
+    sum := fun I start msg s e h1 h2 h3 h4 => go e (by decide) (old.sum I start msg s e h1 h2 h3 h4)
+    single := fun I start input s e h1 h2 h3 h4 h5 =>
+      go e (by decide) (old.single I start input s e h1 h2 h3 h4 h5)
+    assertion := fun I start s e h1 h2 h3 h4 =>
+      go e (by decide) (old.assertion I start s e h1 h2 h3 h4) }
+
+private theorem grows (u : Usable p A) : GrowsWords p (loopLibrary A) A.heap depth := by
+  intro n I start s e _ size _ small type _ _ _ room
+  have count : (s.regs 1).toNat = n := by
+    rw [size, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  obtain ⟨lined, read, write, free, live, bytes, effect⟩ := A.take_spec (C := writerAssert)
+    (p := p) (m := s.mem) (n := 8 * (n + 1)) (sp := s.regs 4) (rs := [(s.regs 4 + 8, 40)]) u.1 u.2
+    (room (n + 1) (by omega)) fun i => s.mem (s.regs 0 + word i)
+  refine Library.over_own (t := ret s (A.top s.mem) (word (n + 1)) (word (n + 1))
+    (A.take s.mem (8 * (n + 1)) fun i => s.mem (s.regs 0 + word i))) ?_
+    ⟨back e, rfl, n + 1, rfl, ⟨⟨le_rfl, by omega⟩, lined, read, write, free, live,
+      fun i lt => bytes i (by omega), effect.grown⟩, effect⟩
+  unfold loopReply
+  dsimp only
+  rw [ite_eq_left ⟨e.run.pc, type⟩, count]
+
+private theorem joins (u : Usable p A) : Loop.JoinsFour p (loopLibrary A) A.heap depth := by
+  intro I start s e _ _ _ _ _ room
+  have spec := A.take_spec (C := writerAssert) (p := p) (m := s.mem) (n := fourSize s.regs)
+    (sp := s.regs 4) (rs := [(s.regs 4 + 8, 72)]) u.1 u.2 room fun _ => 0
+  refine Library.over_own (t := ret s (A.top s.mem) 0 0
+    (A.take s.mem (fourSize s.regs) fun _ => 0)) ?_ ⟨back e, spec.2.2.2.2.2.2⟩
+  unfold loopReply
+  rw [ite_eq_right fun both => absurd (e.run.pc.symm.trans both.1) (by decide),
+    ite_eq_left e.run.pc]
+
+private theorem ripemd : HashRoutine p (loopLibrary A) A.heap I start
+    (btcdAMD64Ripemd160Base, btcdAMD64Ripemd160) 20 depth fee Ripemd160.ripemd160 := by
+  intro s bytes e size _ _ source stored short _
+  have arg : ShaReply.argument s.mem (s.regs 0) (s.regs 3) = bytes :=
+    ShaReply.reads size (by omega) stored
+  refine Answers.run (Library.over_pass (no_loop e.run.pc (by decide))
+    (Library.over_own (t := digested s (Ripemd160.ripemd160 bytes)) ?_
+      (digested_spec e (Ripemd160.ripemd160_length _) (by decide) (by decide)))) fun _ h => .done h
+  unfold hashReply
+  dsimp only
+  rw [e.run.pc, arg, ite_eq_left rfl]
+
+private theorem sha1 : HashRoutine p (loopLibrary A) A.heap I start
+    (btcdAMD64Sha1SumBase, btcdAMD64Sha1Sum) 20 depth fee Sha1.sha1 := by
+  intro s bytes e size _ _ source stored short _
+  have arg : ShaReply.argument s.mem (s.regs 0) (s.regs 3) = bytes :=
+    ShaReply.reads size (by omega) stored
+  refine Answers.run (Library.over_pass (no_loop e.run.pc (by decide))
+    (Library.over_own (t := digested s (Sha1.sha1 bytes)) ?_
+      (digested_spec e (Sha1.sha1_length _) (by decide) (by decide)))) fun _ h => .done h
+  unfold hashReply
+  dsimp only
+  rw [e.run.pc, arg, ite_eq_right (by decide), ite_eq_left rfl]
+
+/-- One library meets all contracts of the loop. The parsers, the check of a
+signature and errors.As take nothing from the heap. -/
+theorem loop_services (u : Usable p A) (d : Nat) :
+    Runtime p (loopLibrary A) A.heap ⟨d, 32, 0, 32, 0, 0, 32⟩ := by
+  have old (k : Nat) (I : Word → Prop) (start : Memory) := calls (I := I) (start := start)
+    (depth := k) (fee := 0) (shaFee := 32) (checkFee := 0) (askFee := 0) u le_rfl
+  have hash := hash_services (d := d) (depth := d) (fee := 32) u le_rfl
+  have spend := spends (depth := d) (fee := 32) u
+  exact {
+    signing := fun I start => {
+      copies := fun J m s e h1 h2 h3 =>
+        pass e.run.pc (by unfold Plain; decide) ((old d I start).copies J m s e h1 h2 h3)
+      compares := fun J m s x y e h1 h2 h3 h4 h5 h6 h7 =>
+        pass e.run.pc (by unfold Plain; decide)
+          ((old d I start).compares J m s x y e h1 h2 h3 h4 h5 h6 h7)
+      slices := fun k len cap J m s e h1 h2 h3 h4 h5 h6 h7 h8 =>
+        pass e.run.pc (by unfold Plain; decide)
+          ((old d I start).slices k len cap J m s e h1 h2 h3 h4 h5 h6 h7 h8)
+      makes := fun k J m s e h1 h2 h3 h4 =>
+        objects e.run.pc (hash.2.2.2.1 k J m s e h1 h2 h3 h4)
+      targets := fun J m s e type h2 h3 h4 =>
+        objects e.run.pc (Library.over_pass (no_object e.run.pc (by rw [type]; decide))
+          ((old d I start).targets J m s e type h2 h3 h4))
+      boxes := fun J m x ptr len s e h1 h2 h3 h4 h5 h6 =>
+        pass e.run.pc (by unfold Plain; decide)
+          ((old d I start).boxes J m x ptr len s e h1 h2 h3 h4 h5 h6)
+      sha := { sums u le_rfl with
+        silent := fun s t pc reply => by
+          rw [loopLibrary, Library.over_reply (no_loop pc (by decide)), hashLibrary,
+            Library.over_reply (no_reply pc (by decide))] at reply
+          exact (old d I start).sha.silent s t pc reply }
+      pool := {
+        recv := fun J m s e h1 h2 h3 =>
+          pass e.run.pc (by unfold Plain; decide) ((old d I start).pool.recv J m s e h1 h2 h3)
+        send := fun J m x s e h1 h2 h3 h4 h5 h6 h7 =>
+          pass e.run.pc (by unfold Plain; decide)
+            ((old d I start).pool.send J m x s e h1 h2 h3 h4 h5 h6 h7) }
+      keys := keys
+      signatures := signatures
+      verifies := verifies
+      classifies := classifies }
+    joins := fun J m s e h1 h2 h3 h4 =>
+      pass e.run.pc (by unfold Plain; decide) (spend.concats J m s e h1 h2 h3 h4)
+    joinsFour := joins u
+    grows := grows u
+    hashes := {
+      create := fun J m s e h1 h2 h3 => objects e.run.pc (hash.1.create J m s e h1 h2 h3)
+      ripemd := fun _ _ => ripemd
+      sha1 := fun _ _ => sha1 }
+    sums := sums u le_rfl
+    hash160 := fun J m s bytes e h1 h2 h3 h4 h5 h6 =>
+      Library.over_pass (no_loop e.run.pc (by decide))
+        (hash.2.2.1 J m s bytes e h1 h2 h3 h4 h5 h6) }
+
+end BtcLean.Impl.ISA.X86.Services

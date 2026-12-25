@@ -66,6 +66,8 @@ structure EvalEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (bas
   execApart : Apart E.range (exec, 40)
   /-- It is not in the header of the script stack. -/
   execVec : Apart (exec, 40) (E.vec, 24)
+  /-- The local variables keep its address. -/
+  execAt : E.exec = exec
   /-- The reader starts at the first byte. -/
   cursor : E.cursor = E.data
   /-- The caller lets the function change these blocks. -/
@@ -89,7 +91,7 @@ def entryRanges (E : EvalCall) (exec : Word) : List (Word × Nat) :=
 /-- All local variables at the top of the loop. -/
 def entryCells (E : EvalCall) (g : Nat → Word) : List (Word × Nat × Word) :=
   (((openedCells g E.err E.guard E.back ++ [(168#64, 4, E.version), (66#64, 1, 1)]) ++
-    scriptCells E.data E.code.length) ++ [(68#64, 4, 0)]) ++ localCells E.sp
+    scriptCells E.data E.code.length) ++ plainCells) ++ localCells E.sp
 
 /-- Two lists of variables. -/
 theorem Cells.append (h : Cells m a xs) (k : Cells m a ys) : Cells m a (xs ++ ys) :=
@@ -147,7 +149,7 @@ theorem EvalEntry.opens (entry : EvalEntry p H S base fs E exec out cap rows min
     cells _ mem
   obtain ⟨pc, r, f, m, fsV⟩ := u
   obtain ⟨pcU, top, tls, df, saved, link, a7, a6, a2, a1, a8, a9, errArg, -, plain, old, execIn,
-    execApart, execVec, cursor, -, -, -, -⟩ := entry
+    execApart, execVec, -, cursor, -, -, -, -⟩ := entry
   dsimp only at *
   subst pcU tls
   -- the registers and arguments
@@ -275,7 +277,7 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
       ⟨span_part fixed.ses.write execIn (by decide : 40 < 2 ^ 47), wide⟩⟩)
   have total5 := total4.trans (keep5.parts statusParts)
   have cells5 := Cells.append (cells4.changes keep5 (entry.statusAway fixed))
-    (ys := [(68#64, 4, 0)]) (List.forall_mem_singleton.mpr minimal)
+    minimal
   replace top5 := top5.trans top4
   replace script5 := script5.trans script4
   obtain ⟨pcE, r5, f5, m5, fs5⟩ := t5
@@ -286,8 +288,8 @@ theorem EvalEntry.reaches (entry : EvalEntry p H S base fs E exec out cap rows m
     room frame5 (f := f5) (fs := fs5)
   have total6 := total5.trans (keep6.parts (entryParts (E := E) (exec := exec) (by decide)))
   replace cells6 := Cells.append (cells5.changes keep6 (spots_apart (by
-    simp only [openCells, openedCells, scriptCells, cellSlots, List.map_append, List.map_cons,
-      List.map_nil]
+    simp only [openCells, openedCells, scriptCells, plainCells, cellSlots, List.map_append,
+      List.map_cons, List.map_nil]
     decide))) cells6
   have path : CheckedTrace p _ _ := path5.trans path6
   exact ⟨t6, path4.trans path, ⟨pc6, top6.trans top5, frame6, script6.trans script5, tls6,

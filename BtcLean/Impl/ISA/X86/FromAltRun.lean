@@ -46,15 +46,18 @@ theorem from_alt_run (enter : GoEnter p H depth 48 here btcdAMD64OpFromAltStack 
   have mine {q o' : Word} {n : Nat} (o : Owned p H ⟨s.regs 4, depth, 48⟩ I q o' n s.mem) :=
     o.callee (k := 96) (d := depth - 96) (top := 144) enter.frame (by dsimp only; omega)
       (by simp)
-  refine .block (asks b code needs.slices.user (by omega) run at_ read) fun u ⟨m, k, at_, r0, r3⟩ => ?_
+  refine .block (asks b code needs.slices.user (by omega) run at_ read)
+    fun u ⟨m, k, at_, r0, r3⟩ => ?_
   have first : StackStage p H layout (ranges (vm + 320) main slots) _ _ _ I start s.mem
       (vm + 320) main slots _ 0 xs s.mem := ⟨⟨b.kept, .refl⟩, mine owned, holds, fun _ mem => mem⟩
   refine (first.turn k).nip at_ needs (by omega) (by decide) r0 (i := 0) (by rw [r3]; decide)
-    (by omega) (by simp [Segwit.Avoid, Layout.top]) (by decide) (fun t x rest eq run popped next => ?_)
+    (by omega) (by simp [Segwit.Avoid, Layout.top]) (by decide)
+    (fun t x rest eq run popped next => ?_)
     fun t eq run fault next => ?_
   · obtain rfl := StackMoves.nip_top eq
     refine .block (pushes (next.other (mine owned') holds' one) code needs.slices.user
-      needs.slices.quiet enter.canonical run popped (free nofun)) fun v ⟨run, r0, r3, last⟩ => .done ?_
+      needs.slices.quiet enter.canonical run popped (free nofun))
+      fun v ⟨run, r0, r3, last⟩ => .done ?_
     have ⟨stage, holds, holds'⟩ := next.both last two
     have ⟨back, spent⟩ := close stage run
     exact ⟨back, spent.spent.wider (fun _ mem => mem) (Nat.zero_le _), r0, holds, holds'⟩

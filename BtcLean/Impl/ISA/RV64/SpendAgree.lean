@@ -31,13 +31,13 @@ open BtcLean.Impl.ISA.RV64.ScriptHash (HashEntry checkArea redeemCall redeemCost
 
 set_option maxRecDepth 32768
 
-variable {unlocking locking digest inner : List UInt8} {flags : Script.Flags}
+variable {unlocking locking digest inner : List UInt8} {wit : Wit} {flags : Script.Flags}
   {t : Word × Array (BitVec 8)} {sig key redeem : Script.Token} {prior : List Script.Token}
 
 /-- The image of the double hash in this memory. -/
-noncomputable def hashes (unlocking locking : List UInt8) : Service :=
+noncomputable def hashes (unlocking locking : List UInt8) (wit : Wit) : Service :=
   Digest.linked arena.strict (Pinned.lookup
-    (code ++ data ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking)
+    (code ++ data ++ (btcdRV64OpcodesBase, opcodeBytes) :: spend unlocking locking wit)
     (arena.settle (fun _ => 0) 0)) 0x1000 32
 
 /-- A cryptographic package that needs no stack, no heap and no image. -/
@@ -74,14 +74,15 @@ variable (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
 include one two
 
 /-- The images of OP_CHECKSIG. -/
-theorem images : OpCheckSig.Images access Input old (hashes unlocking locking) silent silent
-    (checkArea old 0x10000) thread (mem unlocking locking) where
+theorem images : OpCheckSig.Images access Input old (hashes unlocking locking wit) silent silent
+    (checkArea old 0x10000) thread (mem unlocking locking wit) where
   services s at_ x here := by
     rcases List.mem_cons.mp at_ with rfl | rest
     · refine ⟨Input.far ?_, by rw [mem_pinned]; rfl⟩
       rcases here with pinned | cell
       · obtain ⟨t, at_, hit⟩ := List.any_eq_true.mp pinned
-        have span := piece_input one two (List.mem_append_left _ (List.mem_append_left _ at_))
+        have span := piece_input (wit := wit) one two
+          (List.mem_append_left _ (List.mem_append_left _ at_))
         have hit := of_decide_eq_true hit
         have := span.2 (x.toNat - t.1.toNat) (by omega)
         rwa [show t.1 + BitVec.ofNat 64 (x.toNat - t.1.toNat) = x from BitVec.eq_of_toNat_eq (by
@@ -100,24 +101,25 @@ theorem images : OpCheckSig.Images access Input old (hashes unlocking locking) s
   records := far_span (Low.input (by decide))
   hits := far_span (Low.input (by decide))
   scalar := by
-    have h := data_loaded one two (t := (Execute.vectorFlag, #[0])) (by pick_image)
+    have h := data_loaded (wit := wit) one two (t := (Execute.vectorFlag, #[0])) (by pick_image)
     exact ⟨by simpa using (h.2.2.1.2 0 Nat.one_pos).far, by simpa using h.1 0 Nat.one_pos⟩
   barrier := ⟨far_span (Low.input (by decide)), barrier_off one two⟩
   guard := ⟨far_span (high_input (by decide) (by decide)), by decide⟩
   bound := by rw [guard_zero one two]; decide
 
 /-- The sizes of the transaction. -/
-theorem sized : Spend.TxRead.Sized (mem unlocking locking) tx where
+theorem sized : Spend.TxRead.Sized (mem unlocking locking wit) tx where
   full := full one two
   short := by
-    have size := Spend.spend_length (inputs_list one two) (outputs_list one two)
+    have size := Spend.spend_length (inputs_list (wit := wit) one two)
+      (outputs_list one two)
     rw [input_script one two, output_script one two] at size
     omega
 
 end
 
 /-- The stack area of OP_CHECKSIG. -/
-theorem depths : OpCheckSig.Depths access arena.strict (hashes unlocking locking) silent silent
+theorem depths : OpCheckSig.Depths access arena.strict (hashes unlocking locking wit) silent silent
     (checkArea old 0x10000) where
   held := {
     deep := by decide
@@ -136,28 +138,28 @@ theorem depths : OpCheckSig.Depths access arena.strict (hashes unlocking locking
 
 /-- One library meets the contracts of the runtime. -/
 theorem services : ScriptHash.Services access (Responds respond) arena.strict
-    (hashes unlocking locking) silent silent 0x1000 64 0x1000 32 0x1000 ∧
+    (hashes unlocking locking wit) silent silent 0x1000 64 0x1000 32 0x1000 ∧
       Concats access (Responds respond) arena.strict := by
   rw [responds]
   exact Runtime.services usable (by decide) (Digest.linked_covers fun t mem =>
-    (code_linked (unlocking := []) (locking := []) (by decide) (by decide)
+    (code_linked (unlocking := []) (locking := []) (wit := .none) (by decide) (by decide)
       (List.mem_append_left _ mem)).1) le_rfl
 
 /-- One signature check takes at most 64 KiB from the heap. -/
 theorem check_budget {c : OpCheckSig.Call} {script item : List UInt8} {heap : Memory}
     (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
     (left : item.length ≤ 520) (right : script.length ≤ 526)
-    (same : Spend.TxRead.body heap (c.vm + 8) = Spend.TxRead.body (mem unlocking locking) tx) :
-    OpCheckSig.checkCost arena.strict (hashes unlocking locking) silent silent
+    (same : Spend.TxRead.body heap (c.vm + 8) = Spend.TxRead.body (mem unlocking locking wit) tx) :
+    OpCheckSig.checkCost arena.strict (hashes unlocking locking wit) silent silent
       (checkArea old 0x10000) c script item heap + arena.strict.charge 1 ≤ 0x10000 := by
   have ins : Spend.TxRead.count heap (c.vm + 8 + 8) = 1 := by
     have := congrArg (fun b => b.inputs.val.length) same
-    have eq := count_ins one two
+    have eq := count_ins (wit := wit) one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
   have outs : Spend.TxRead.count heap (c.vm + 8 + 32) = 1 := by
     have := congrArg (fun b => b.outputs.val.length) same
-    have eq := count_outs one two
+    have eq := count_outs (wit := wit) one two
     simp only [Spend.TxRead.body, Spend.TxRead.table_length] at this
     exact this.trans eq
   have push := Script.pushEncoding_length_le left
@@ -179,17 +181,17 @@ theorem entry {tokens : List Script.Token} {need : Nat} {other : Tx} {coins : Li
     (one : unlocking.length ≤ 10000)
     (seq : Spend.PushSequence unlocking (tokens ++ [redeem])) (member : sig ∈ tokens)
     (body : other.body =
-      Spend.TxRead.body (mem unlocking (Spend.payToScriptHashScript digest)) tx)
+      Spend.TxRead.body (mem unlocking (Spend.payToScriptHashScript digest) .none) tx)
     (room : need ≤ 0x7f0000) :
     HashEntry access Live Input respond arena.strict
-      (hashes unlocking (Spend.payToScriptHashScript digest)) silent silent
+      (hashes unlocking (Spend.payToScriptHashScript digest) .none) silent silent
       0x10000 0x1000 64 0x1000 32 0x1000 0x10000
-      (mem unlocking (Spend.payToScriptHashScript digest))
+      (mem unlocking (Spend.payToScriptHashScript digest) .none)
       (regs (Spend.payToScriptHashScript digest) flags) old 0x10000
       (arguments one (lock_short size))
       digest flags ⟨coins, 0, other⟩ need sig redeem := by
   have two := lock_short size
-  have start := started one two
+  have start := started (wit := .none) one two
   obtain ⟨ours, theirs⟩ := script_spans one two
   have span : Span Input tx 64 := high_input (by decide) (by decide)
   have source : Transaction access Live old tx :=
@@ -236,14 +238,16 @@ theorem entry {tokens : List Script.Token} {need : Nat} {other : Tx} {coins : Li
     table := fun op => width_access op (off := 24) (k := 8) (by decide) (by decide) (by decide)
     services := services.1
     later := fun vm pair main alt s ret => by
-      obtain ⟨ready, left⟩ := world one two seq.parses ret
+      obtain ⟨_, allocated, -, last, ok, -⟩ := ret
+      obtain ⟨ready, left⟩ := world one two seq.parses allocated last ok
       exact ⟨ready, room.trans left, fun arr data cap heap slices same =>
         check_budget one two (seq.bounds _ (by simp [member])).2
           ((seq.bounds _ (by simp)).2.trans (by decide)) (same.trans body)⟩ }
 
 /-- The transaction of the concrete memory. It has no witness. -/
 def spending (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000) : Tx :=
-  .legacy (Spend.TxRead.body (mem unlocking locking) tx) (by simp [inputs_list one two])
+  .legacy (Spend.TxRead.body (mem unlocking locking .none) tx)
+    (by simp [inputs_list (wit := .none) one two])
 
 /-- btcd's NewEngine and Execute, started in the concrete state, answer as the
 Script rule for every key-hash redeem script. No assumption about the memory,
@@ -256,8 +260,8 @@ theorem runs {coin : Coin} (size : digest.length = 20)
     ∃ vm pair main alt s,
       ReturnedHash access Live respond old vm pair main alt
         (regs (Spend.payToScriptHashScript digest) flags)
-        (mem unlocking (Spend.payToScriptHashScript digest)) 0x40010000 (word unlocking.length)
-        (word unlocking.length) s ∧
+        (mem unlocking (Spend.payToScriptHashScript digest) .none) 0x40010000
+        (word unlocking.length) (word unlocking.length) s ∧
       Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0
           (spending one (lock_short size))) (invoke s 0x10000) := by
@@ -268,7 +272,7 @@ theorem runs {coin : Coin} (size : digest.length = 20)
     simp only [redeemCost, keyHashCost, charge]
     omega
   have body : (spending one two).body =
-      Spend.TxRead.body (mem unlocking (Spend.payToScriptHashScript digest)) tx := rfl
+      Spend.TxRead.body (mem unlocking (Spend.payToScriptHashScript digest) .none) tx := rfl
   have h := entry (sig := sig) (coins := [coin].map Coin.output) (tokens := prior ++ [sig, key])
     size rules one (by simpa using seq) (by simp) body room
   rw [← responds]
@@ -276,13 +280,13 @@ theorem runs {coin : Coin} (size : digest.length = 20)
     rw [body, inputs_list one two]
     rfl
   have selected : (spending one two).body.inputs.val[0]? =
-      some (Spend.TxRead.input (mem unlocking (Spend.payToScriptHashScript digest))
+      some (Spend.TxRead.input (mem unlocking (Spend.payToScriptHashScript digest) .none)
         0x40000200) := by
     rw [body, inputs_list one two]
     rfl
   have joins : Concats access (Responds respond) arena.strict :=
-    (services (unlocking := []) (locking := [])).2
-  have twice : Linked access Input (mem unlocking (Spend.payToScriptHashScript digest))
+    (services (unlocking := []) (locking := []) (wit := .none)).2
+  have twice : Linked access Input (mem unlocking (Spend.payToScriptHashScript digest) .none)
       (btcdRV64DupNBase, btcdRV64DupN) := code_linked one two (by pick_image)
   have run := ScriptHash.agree_scriptHashKeyHash h joins (verify one two) twice (by decide)
     ordered selected rfl (input_script one two) pays seq few lock width

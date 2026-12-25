@@ -31,7 +31,8 @@ def Checking (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State
     (S : Word × Nat) (base start : Memory) (fs : Word) (E : EvalCall)
     (mine : List (Word × Nat)) (k n : Nat) (stack : List (List UInt8)) : Prop :=
   ∀ v old room last out cap rows, EvalSite fs E (evalEntry + 684) v →
-    v.regs 13 = 0 → v.regs 15 = 0 → v.regs 2 = word rows.length → stackItems rows = stack →
+    v.regs 13 = E.altLast → v.regs 15 = E.altFirst → v.regs 2 = word rows.length →
+    stackItems rows = stack →
     Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v
 
 /-- The ranges of the two objects outside the frame. -/
@@ -52,13 +53,14 @@ theorem push_places (fixed : EvalFixed p H lib S base start fs E)
 /-- The element has been copied. Its header still lacks the end pointer. -/
 theorem pushFinish (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k v.mem n old room last out cap rows (scriptBlocks b c))
-    (some : rows.length < cap) (few : rows.length ≤ 1364)
+    (some : rows.length < cap) (few : rows.length ≤ 2047)
     (site : EvalSite fs E (evalEntry + 1887) v)
     (at_ : v.regs 3 = nextPlace out rows) (size : v.regs 13 = word last.length)
     (block : v.regs 1 = b) (first : readLE v.mem (nextPlace out rows) 8 = b)
     (stop : readLE v.mem (nextPlace out rows + 16#64) 8 = b + word c)
     (exact_ : c = last.length) (null : c = 0 ↔ b = 0) (short : last.length ≤ 520)
     (data : ShaReply.argument v.mem b (word last.length) = last)
+    (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post v := by
   obtain ⟨write, away, apart, readVec, writeVec⟩ := push_places fixed h some
@@ -67,8 +69,8 @@ theorem pushFinish (fixed : EvalFixed p H lib S base start fs E)
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ E.cells) :
       readLE v.mem (E.sp + o) i = w := h.cells _ mem
   have vecAt := cell 160#64 8 E.vec (by simp [EvalCall.cells])
-  have alt := cell 320#64 8 0 (by simp [EvalCall.cells])
-  have altEnd := cell 328#64 8 0 (by simp [EvalCall.cells])
+  have alt := cell 320#64 8 E.altFirst (by simp [EvalCall.cells])
+  have altEnd := cell 328#64 8 E.altLast (by simp [EvalCall.cells])
   obtain ⟨pc, r, f, m, fsV⟩ := v
   obtain ⟨pcE, top, frame, script, tls, df⟩ := site
   dsimp only at *
@@ -97,7 +99,8 @@ theorem pushFinish (fixed : EvalFixed p H lib S base start fs E)
   have stage : Stage H S base start E mine k t.mem n old room last out cap
       (rows ++ [⟨b, c, last⟩]) [] := by
     refine Stage.push (row := ⟨b, c, last⟩) (os := [(112#64, 8)]) fixed
-      ((List.append_nil (scriptBlocks b c)).symm ▸ h) some keep (by decide) below cond
+      ((List.append_nil (scriptBlocks b c)).symm ▸ h) some keep (by decide) below
+      (cond.trans run.symm)
       ⟨start_.trans first, end_, stop_.trans stop, exact_.ge, by dsimp only; omega,
         null, whole⟩ ?_ short
     rw [top', nextPlace, BitVec.add_assoc]
@@ -118,11 +121,12 @@ theorem nextPlace_ne (h : Stage H S base start E mine k m n old room last out ca
 private theorem pushBytes (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k v.mem n old room last out cap rows
       [(v.regs 0, last.length)])
-    (some : rows.length < cap) (few : rows.length ≤ 1364)
+    (some : rows.length < cap) (few : rows.length ≤ 2047)
     (site : CallSite E.sp fs g (evalEntry + 1824) v)
     (at_ : g 3 = nextPlace out rows) (size : g 13 = word last.length)
     (frame : g 5 = E.sp + 1840#64) (script : g 12 = E.script)
     (nonnull : v.regs 0 ≠ 0) (pos : last.length ≠ 0) (short : last.length ≤ 520)
+    (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post v := by
   obtain ⟨write, away, apart, -, -⟩ := push_places fixed h some
@@ -178,7 +182,7 @@ private theorem pushBytes (fixed : EvalFixed p H lib S base start fs E)
       ⟨pcT, topT, keptT.2.1.trans (kept.2.1.trans frame),
         keptT.2.2.1.trans (kept.2.2.1.trans script), tlsT, dfT⟩ keptT.1
       (keptT.2.2.2.1.trans (by rw [one])) block (keep0.trans first) (keep16.trans (one ▸ stop)) rfl
-      null short ?_ next
+      null short ?_ run next
     refine Eq.trans (slice_congr (by omega) fun i lt => ?_) staged.payload.data
     obtain rfl : i = 0 := by omega
     rw [same]
@@ -223,13 +227,15 @@ private theorem pushBytes (fixed : EvalFixed p H lib S base start fs E)
         (keptW.2.2.1.trans (kept.2.2.1.trans script)), tlsZ, pathZ.direction.trans dfW⟩
       ((keptZ 3 (by decide)).trans keptW.1) ((keptZ 13 (by decide)).trans keptW.2.2.2.1)
       (blockZ.trans block) (by rw [same]; exact keep0.trans first)
-      (by rw [same]; exact keep16.trans stop) rfl null short (by rw [same]; exact value) next)
+      (by rw [same]; exact keep16.trans stop) rfl null short (by rw [same]; exact value)
+      run next)
 
 /-- A push with room for one more header. -/
 theorem pushFit (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine (k + 1) u.mem n old room last out cap rows [])
-    (some : rows.length < cap) (few : rows.length ≤ 1364)
+    (some : rows.length < cap) (few : rows.length ≤ 2047)
     (site : EvalSite fs E (evalEntry + 1754) u) (short : last.length ≤ 520)
+    (run : E.closed = 4294967295#64)
     (next : Checking p H lib post S base start fs E mine k n (last :: stackItems rows)) :
     Served p lib post u := by
   obtain ⟨write, away, apart, readVec, writeVec⟩ := push_places fixed h some
@@ -259,7 +265,8 @@ theorem pushFit (fixed : EvalFixed p H lib S base start fs E)
     refine pushFinish (b := 0) (c := 0) (last := []) fixed (Stage.placed (os := []) fixed h.fewer
       some (same.symm ▸ keep) (by simp) (by simp)) some few
       ⟨pcT, topT, keptT.2.1.trans frame, keptT.2.2.1.trans script, tlsT, dfT⟩ keptT.1 keptT.2.2.2.1
-      block first stop rfl (by simp) short (by simp [ShaReply.argument, word]) next
+      block first stop rfl (by simp) short (by simp [ShaReply.argument, word])
+      run next
   · simp only [none, ↓reduceIte] at rest
     obtain ⟨call, count⟩ := rest
     have stage : Stage H S base start E mine (k + 1) t.mem n old room last out cap rows [] := by
@@ -270,6 +277,6 @@ theorem pushFit (fixed : EvalFixed p H lib S base start fs E)
       fun v siteV nonnull _ stage => ?_
     exact pushBytes fixed stage some few siteV (by simp [pushing, put_apply, nextPlace])
       (by simp [pushing, put_apply]) (by simpa [pushing, put_apply] using frame)
-      (by simpa [pushing, put_apply] using script) nonnull none short next
+      (by simpa [pushing, put_apply] using script) nonnull none short run next
 
 end BtcLean.Impl.ISA.X86.Interpreter

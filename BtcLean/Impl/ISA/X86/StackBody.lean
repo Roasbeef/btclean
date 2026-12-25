@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.ScriptStackBody
 import BtcLean.Impl.ISA.X86.SliceCopy
-import BtcLean.Impl.ISA.X86.StackStage
+import BtcLean.Impl.ISA.X86.StackPushing
 
 /-!
   # A Go routine that removes a stack item on x86-64
@@ -131,7 +131,8 @@ theorem slide
   have total := at_.effect frame (by omega) e fun r mem => .inr ⟨r, mem, .refl r⟩
   have cover : Inside (slot main lo.length, 24 * hi.length) (main, 24 * slots) :=
     ⟨24 * lo.length, rfl, by dsimp only; omega⟩
-  refine ⟨at_.back back, ?_, b.owned.after total.grown, b.body.close b.owned total.spent fun i hi => ?_,
+  refine ⟨at_.back back, ?_, b.owned.after total.grown, b.body.close b.owned total.spent
+    fun i hi => ?_,
     b.mine⟩
   · have wide := b.stage.widen (qs := (slot main lo.length, 24 * hi.length) :: rs)
       fun _ mem => List.mem_cons_of_mem _ mem

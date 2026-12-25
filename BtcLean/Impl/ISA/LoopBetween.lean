@@ -19,9 +19,9 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (Context ExecState)
 
 /-- The words that Step stores itself: its argument slot, the opcode index and
-the tokenizer record with the saved stack. -/
+the tokenizer record. -/
 def stepWords (sp vm : Word) : List (Word × Nat) :=
-  [(sp + word 8, 8), (vm + 160, 8), (vm + 176, 112)]
+  [(sp + word 8, 8), (vm + 160, 8), (vm + 176, 88)]
 
 variable {p : Permissions} {H : GoHeap} {a : StackArea} {g conds : Word} {I : Word → Prop}
   {ctx : Context} {pl : Place} {room cost : Nat} {st : ExecState} {m heap : Memory}
@@ -58,7 +58,7 @@ theorem index_hits {vm x : Word} (hit : Hits (vm + 160, 8) x) : Hits (vm + 128, 
 
 /-- An address outside of these ranges, from the single facts. -/
 theorem outside_steps {x : Word} (arg : 8 ≤ (x - (a.sp + word 8)).toNat)
-    (index : ¬Hits (pl.vm + 160, 8) x) (token : ¬Hits (pl.vm + 176, 112) x) :
+    (index : ¬Hits (pl.vm + 160, 8) x) (token : ¬Hits (pl.vm + 176, 88) x) :
     Outside (stepWords a.sp pl.vm) x := by
   intro r mem
   simp only [stepWords, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -76,10 +76,11 @@ theorem Holds.between (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p 
   have steps := h.steps
   have spare : ∀ x, I x → Outside (stepWords a.sp pl.vm) x := fun x mem =>
     outside_steps (f.held.off_high (f.off x mem) (by omega))
-      (Nat.not_lt.mpr (steps.1.apart x mem)) (Nat.not_lt.mpr (steps.2.apart x mem))
+      (Nat.not_lt.mpr (steps.1.apart x mem))
+      (Nat.not_lt.mpr (Nat.le_trans (show 88 ≤ 112 by decide) (steps.2.apart x mem)))
   have same : ∀ x, I x → heap x = m x := fun x mem => spent.kept x (f.safe x mem) (spare x mem)
   have area {o : Word} {n : Nat} (own : GoOwned p H a I o n m)
-      (index : Apart (o, n) (pl.vm + 160, 8)) (token : Apart (o, n) (pl.vm + 176, 112)) :
+      (index : Apart (o, n) (pl.vm + 160, 8)) (token : Apart (o, n) (pl.vm + 176, 88)) :
       ∀ x, Hits (o, n) x → heap x = m x := by
     intro x hit
     obtain ⟨i, lt, rfl⟩ := hit.offset
@@ -101,13 +102,13 @@ theorem Holds.between (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p 
     simp only [scriptWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl
     · refine area ?_ (gap 128 32 160 8 (by decide) (by decide) (by decide))
-        (gap 128 32 176 112 (by decide) (by decide) (by decide))
+        (gap 128 32 176 88 (by decide) (by decide) (by decide))
       have := owned_part (h.still (pl.vm + 128, 40) (.head _)) (off := 0) (k := 32)
         (show 0 + 32 ≤ 40 by decide)
       rwa [word, BitVec.add_zero] at this
     · exact area (h.still (pl.vm + 384, 48) (by simp [stillWords]))
         (gap 384 48 160 8 (by decide) (by decide) (by decide))
-        (gap 384 48 176 112 (by decide) (by decide) (by decide))
+        (gap 384 48 176 88 (by decide) (by decide) (by decide))
   refine ⟨same, script, (spent.frame f spare).rebase, ?_⟩
   refine h.renew [] (fun x mem => ⟨mem, same x mem⟩)
     (fun r mem => (h.still r mem).after spent.grown) script ?_
@@ -118,6 +119,7 @@ theorem Holds.between (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p 
   have mem := List.mem_of_getElem? at_
   exact area (h.owned q mem)
     (fun x one two => h.clear (pl.vm + 128, 40) (.head _) q mem x (index_hits two) one)
-    fun x one two => h.clear (pl.vm + 176, 112) (by simp [stillWords]) q mem x two one
+    fun x one two => h.clear (pl.vm + 176, 112) (by simp [stillWords]) q mem x
+      (Nat.lt_of_lt_of_le two (show 88 ≤ 112 by decide)) one
 
 end BtcLean.Impl.ISA.Loop

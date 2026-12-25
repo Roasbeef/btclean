@@ -92,6 +92,7 @@ theorem Given.touch (h : Given j v m) (same : ∀ x, v.a.Off x → heap x = m x)
     position := ⟨(keep 176 112 4 tok 32 (by decide) (by decide)).trans h.position.1, h.position.2⟩
     nested := h.nested
     parses := h.parses
+    running := h.running
     mode := by
       have one := keep 384 48 8 wit 8 (by decide) (by decide)
       have two := keep 384 48 8 wit 0 (by decide) (by decide)
@@ -131,6 +132,7 @@ theorem Given.lower (h : Given (j.under k) v m) (same : ∀ x, v.a.Off x → hea
     position := now.position
     nested := now.nested
     parses := now.parses
+    running := now.running
     mode := now.mode
     enabled := now.enabled
     reached := now.reached
@@ -181,6 +183,40 @@ theorem cells_moved {old : Word} {size : Nat} {version : BtcLean.Script.SigVersi
   simp only [cells, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at mem ⊢
   tauto
 
+/-- The changes of the function are changes that its caller may make. -/
+theorem spent_raise {rs : List (Word × Nat)} {cost : Nat} (h : Given (j.under k) v m)
+    (size : 48 ≤ k) (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m out)
+    (spent : GoSpent j.H (v.lower k).a.sp (slots (v.lower k).a.sp :: rs) cost out heap) :
+    GoSpent j.H v.a.sp (slots v.a.sp :: rs) cost m heap := by
+  have deep : j.need + k ≤ v.a.depth := h.area.1
+  have top := h.area.2
+  have f := h.frame
+  have floor : j.H.floor + v.a.depth ≤ v.a.sp.toNat := f.held.deep
+  have grown := area_grown f.held (area_writes f.held (by omega) (by omega) writes)
+  have all : j.H.Grown cost m heap := by
+    have := GoHeap.Grown.trans grown spent.grown
+    rwa [Nat.zero_add] at this
+  have base : (v.a.sp - word k).toNat = v.a.sp.toNat - k := StackArea.below_nat (by omega)
+  refine ⟨all, fun x safe away => ?_⟩
+  have far : ∀ n, n ≤ k → n ≤ (x - (v.a.sp - word k)).toNat := fun n le => by
+    have := x.isLt
+    have := v.a.sp.isLt
+    rw [BitVec.toNat_sub, base]
+    rcases safe.high with low | high <;> omega
+  refine (spent.kept x ((safe.grown grown).deeper (by
+    change (v.a.sp - word k).toNat ≤ _; omega)) fun r mem => ?_).trans (writes x fun r mem => ?_)
+  · rcases List.mem_cons.mp mem with rfl | mem
+    · have := far k le_rfl
+      have less := (x - (v.a.sp - word k)).isLt
+      change 40 ≤ (x - (v.a.sp - word k + word 8)).toNat
+      rw [← BitVec.sub_sub, BitVec.toNat_sub, word, BitVec.toNat_ofNat]
+      omega
+    · exact away r (List.mem_cons_of_mem _ mem)
+  · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact far k le_rfl
+    · exact away _ (.head _)
+
 /-- What the function leaves is a result for its caller. -/
 theorem After.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
     (writes : Changes [(v.a.sp - word k, k), slots v.a.sp] m out)
@@ -188,44 +224,21 @@ theorem After.raise (h : Given (j.under k) v m) (size : 48 ≤ k)
   have deep : j.need + k ≤ v.a.depth := h.area.1
   have top := h.area.2
   have f := h.frame
-  have floor := f.held.deep
-  have grown := area_grown f.held (area_writes f.held (by omega) (by omega) writes)
   obtain ⟨spent, result⟩ := done
-  have all : j.H.Grown j.fee m heap := by
-    have := GoHeap.Grown.trans grown spent.grown
-    rwa [Nat.zero_add] at this
+  have all := spent_raise h size writes spent
   have live : j.H.live out = j.H.live m := (j.H.view m out fun x mine =>
     area_writes f.held (by omega) (by omega) writes x (f.held.records x mine)).1
-  have base : (v.a.sp - word k).toNat = v.a.sp.toNat - k := StackArea.below_nat (by omega)
-  refine ⟨⟨all, fun x safe away => ?_⟩, ?_⟩
-  · have far : ∀ n, n ≤ k → n ≤ (x - (v.a.sp - word k)).toNat := fun n le => by
-      have := x.isLt
-      have := v.a.sp.isLt
-      rw [BitVec.toNat_sub, base]
-      rcases safe.high with low | high <;> omega
-    refine (spent.kept x ((safe.grown grown).deeper (by
-      change (v.a.sp - word k).toNat ≤ _; omega)) fun r mem => ?_).trans (writes x fun r mem => ?_)
-    · rcases List.mem_cons.mp mem with rfl | mem
-      · have := far k le_rfl
-        have less := (x - (v.a.sp - word k)).isLt
-        change 40 ≤ (x - (v.a.sp - word k + word 8)).toNat
-        rw [← BitVec.sub_sub, BitVec.toNat_sub, word, BitVec.toNat_ofNat]
-        omega
-      · exact away r (List.mem_cons_of_mem _ mem)
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-      rcases mem with rfl | rfl
-      · exact far k le_rfl
-      · exact away _ (.head _)
+  refine ⟨all, ?_⟩
   cases res with
   | error e => exact result
   | ok new =>
     obtain ⟨nil, J, conds, room, fresh, place, holds⟩ := result
     rw [live] at fresh place
     refine ⟨nil, J, conds, room, fresh, place, holds.seen (fun r mem => ?_)
-      fun r mem => owned_joined (h.holds.still r mem) all fun x new => (fresh x new).2⟩
+      fun r mem => owned_joined (h.holds.still r mem) all.grown fun x new => (fresh x new).2⟩
     have old := h.holds.owned
     by_cases mine : r ∈ cells j.pl v.conds v.room j.ctx.sigVersion
-    · exact owned_joined (old r mine) all fun x new => (fresh x new).2
+    · exact owned_joined (old r mine) all.grown fun x new => (fresh x new).2
     obtain rfl := (cells_moved mem).resolve_right mine
     have free := place.resolve_left fun ⟨eq, eq'⟩ => mine (by
       rw [eq, eq']

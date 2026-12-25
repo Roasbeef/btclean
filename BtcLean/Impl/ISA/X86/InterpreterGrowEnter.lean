@@ -59,7 +59,7 @@ theorem growEnter (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
     (access : UserSpan p.readable vec 16)
     (gap : DisjointRead (sp - BitVec.ofNat 64 4104) 4216 vec 16)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = out + word (24 * n))
-    (small : n ≤ 682) :
+    (small : n ≤ 1024) :
     CheckedArrives p ⟨growEntry + 0, r, f, m, fs⟩ (fun t => ∃ heap,
       Calling sp fs (growing out vec (word (24 * n)) (g 15) n) heap (HeapService.new).base
         (growEntry + 540) t ∧ t.regs 7 = word (24 * grown n) ∧
@@ -99,7 +99,7 @@ theorem growEnter (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
   have low (x : Word) : BitVec.zeroExtend 64 (BitVec.truncate (8 * 1) (x &&& ~~~255#64 ||| 0#64)) =
       0#64 := by
     bv_decide
-  have fits : ∀ k ≤ 1364, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
+  have fits : ∀ k ≤ 2048, 0 < k → (decide ((word k).toNat < (384307168202282325#64).toNat) ||
       word k == 384307168202282325#64) = true ∧ (word k == 0#64) = false := by
     intro k le pos
     have v := Counts.value (n := k) (by omega)

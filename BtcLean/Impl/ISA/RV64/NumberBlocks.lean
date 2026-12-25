@@ -38,19 +38,19 @@ theorem zero_small {a : Int} (one : a.natAbs < 2 ^ 31) : BitVec.ofInt 64 a = 0 �
 /-- btcd pushes one for a true condition. -/
 theorem bool_true {q : Prop} [Decidable q] (yes : q) :
     (1 : Word) = BitVec.ofInt 64 (boolNumber q) := by
-  rw [boolNumber, if_pos yes]
+  rw [boolNumber, ite_eq_left yes]
   rfl
 
 /-- It pushes zero for a false one. -/
 theorem bool_false {q : Prop} [Decidable q] (no : ¬q) :
     (0 : Word) = BitVec.ofInt 64 (boolNumber q) := by
-  rw [boolNumber, if_neg no]
+  rw [boolNumber, ite_eq_right no]
   rfl
 
 set_option hygiene false in
 /-- Run the block at an offset. The arguments are the code, its address, the
 offset and the length of the decoded region. -/
-macro "number_piece " code:ident base:ident off:num len:num : tactic => `(tactic| (
+macro "numeric_piece " code:ident base:ident off:num len:num : tactic => `(tactic| (
   change CheckedArrives p ⟨$base + BitVec.ofNat 64 $off, r, m⟩ _
   refine region_enter (isa_region $code $off $len).property image run (by decide) rfl
     fun site eq mapped ex => ?_
@@ -65,7 +65,7 @@ macro "number_start " code:ident base:ident len:num size:num : tactic => `(tacti
   replace room : (readLE m (r 27 + 16) 8).toNat < (f + BitVec.ofNat 64 $size).toNat := room
   subst engine
   rw [show $base = $base + BitVec.ofNat 64 0 from rfl]
-  number_piece $code $base 0 $len
+  numeric_piece $code $base 0 $len
   refine ⟨guard, ?_⟩
   rw [stack, ite_eq_left (by exact decide_eq_true room)]
   rv_block mapped
@@ -81,7 +81,7 @@ the slot with the stack. -/
 macro "number_more " code:ident base:ident off:num len:num self:num : tactic => `(tactic| (
   replace own : readLE m (f + BitVec.ofNat 64 $self) 8 = self := own
   subst own
-  number_piece $code $base $off $len
+  numeric_piece $code $base $off $len
   rw [fine, ite_eq_right (by decide)]
   rv_block mapped
   frame_run mapped ex read write align [stack]
@@ -93,7 +93,7 @@ set_option hygiene false in
 /-- Return the error of a pop. -/
 macro "number_fail " code:ident base:ident off:num len:num : tactic => `(tactic| (
   subst home
-  number_piece $code $base $off $len
+  numeric_piece $code $base $off $len
   first
   | rw [ite_eq_left (by simpa using bad)]
   | rw [ite_eq_right (by simpa using bad)]
@@ -105,7 +105,7 @@ set_option hygiene false in
 /-- Return nil. -/
 macro "number_done " code:ident base:ident off:num len:num : tactic => `(tactic| (
   subst home
-  number_piece $code $base $off $len
+  numeric_piece $code $base $off $len
   first
   | rw [stack]
   | (rv_block mapped
@@ -118,7 +118,7 @@ of the slot with the stack. -/
 macro "number_push " code:ident base:ident off:num len:num self:num : tactic => `(tactic| (
   replace own : readLE m (f + BitVec.ofNat 64 $self) 8 = self := own
   subst own
-  number_piece $code $base $off $len
+  numeric_piece $code $base $off $len
   first
   | rw [fine, ite_eq_left (by decide)]
   | rw [fine, ite_eq_right (by decide)]
@@ -132,7 +132,7 @@ macro "number_answer " back:num result:term:max : tactic => `(tactic| (
   exact ⟨_, .refl, rfl, ⟨$back, by decide, rfl⟩, stack, rfl, rfl, $result, rfl⟩))
 
 /-- The values of the opcodes fit a word. -/
-macro "number_small" : tactic => `(tactic| (
+macro (name := numberSmall) "number_small" : tactic => `(tactic| (
   try dsimp only
   first
   | omega

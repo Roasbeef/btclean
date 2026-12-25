@@ -1,4 +1,13 @@
+import BtcLean.Impl.ISA.ConditionalImages
+import BtcLean.Impl.ISA.FinalDataImages
+import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.ProgramImages
+import BtcLean.Impl.ISA.PushOnlyImages
+import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.SigAddImages
+import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.StackOpcodeImages
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -27,6 +36,7 @@ set_option maxRecDepth 65536
 def engine : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64NewEngineBase, btcdAMD64NewEngine),
     (btcdAMD64CheckScriptParsesBase, btcdAMD64CheckScriptParses),
+    (btcdAMD64PushOnlyBase, btcdAMD64PushOnly),
     (btcdAMD64ExecuteBase, btcdAMD64Execute), (btcdAMD64ExecuteLoopBase, btcdAMD64ExecuteLoop),
     (btcdAMD64EngineStepBase, btcdAMD64EngineStep),
     (btcdAMD64ExecuteOpcodeBase, btcdAMD64ExecuteOpcode),
@@ -35,7 +45,10 @@ def engine : List (Word × Array (BitVec 8)) :=
     (btcdAMD64CheckErrorConditionBase, btcdAMD64CheckErrorCondition),
     (btcdAMD64PopBoolBase, btcdAMD64PopBool),
     (btcdAMD64BuildWitnessProgramBase, btcdAMD64BuildWitnessProgram),
-    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram)]
+    (btcdAMD64IsWitnessProgramBase, btcdAMD64IsWitnessProgram),
+    (btcdAMD64ExtractWitnessProgramInfoBase, btcdAMD64ExtractWitnessProgramInfo),
+    (btcdAMD64FinalOpcodeDataBase, btcdAMD64FinalOpcodeData),
+    (btcdAMD64FetchInputPrevOutBase, btcdAMD64FetchInputPrevOut)]
 
 /-- The code of opcodeCheckMultiSig that opcodeCheckSig does not use. -/
 def multisig : List (Word × Array (BitVec 8)) :=
@@ -43,12 +56,58 @@ def multisig : List (Word × Array (BitVec 8)) :=
     (btcdAMD64StackPopIntBase, btcdAMD64StackPopInt),
     (btcdAMD64MakeScriptNumBase, btcdAMD64MakeScriptNum)]
 
+/-- The code of a P2SH spend that the signature checks do not use. -/
+def hashing : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160),
+    (btcdAMD64OpcodeEqualBase, btcdAMD64OpcodeEqual),
+    (btcdAMD64OpcodeEqualVerifyBase, btcdAMD64OpcodeEqualVerify),
+    (btcdAMD64AbstractVerifyBase, btcdAMD64AbstractVerify),
+    (btcdAMD64GetStackBase, btcdAMD64GetStack), (btcdAMD64SetStackBase, btcdAMD64SetStack),
+    (btcdAMD64DupNBase, btcdAMD64DupN), (btcdAMD64Hash160Base, btcdAMD64Hash160),
+    (btcdAMD64GrowSliceBase, btcdAMD64GrowSlice),
+    (btcdAMD64ConcatString2Base, btcdAMD64ConcatString2)]
+
+/-- The code of all other opcodes. -/
+def others : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64PushIntBase, btcdAMD64PushInt), (btcdAMD64PopIfBoolBase, btcdAMD64PopIfBool),
+    (btcdAMD64TypedSliceCopyBase, btcdAMD64TypedSliceCopy),
+    (btcdAMD64ConcatString4Base, btcdAMD64ConcatString4), (btcdAMD64OverNBase, btcdAMD64OverN),
+    (btcdAMD64RotNBase, btcdAMD64RotN), (btcdAMD64SwapNBase, btcdAMD64SwapN),
+    (btcdAMD64TuckBase, btcdAMD64Tuck), (btcdAMD64RollNBase, btcdAMD64RollN),
+    (btcdAMD64OpIfBase, btcdAMD64OpIf), (btcdAMD64OpNotIfBase, btcdAMD64OpNotIf),
+    (btcdAMD64OpToAltStackBase, btcdAMD64OpToAltStack),
+    (btcdAMD64OpFromAltStackBase, btcdAMD64OpFromAltStack),
+    (btcdAMD64OpIfDupBase, btcdAMD64OpIfDup), (btcdAMD64OpPickBase, btcdAMD64OpPick),
+    (btcdAMD64OpRollBase, btcdAMD64OpRoll), (btcdAMD64OpSizeBase, btcdAMD64OpSize),
+    (btcdAMD64Op1AddBase, btcdAMD64Op1Add), (btcdAMD64Op1SubBase, btcdAMD64Op1Sub),
+    (btcdAMD64OpNegateBase, btcdAMD64OpNegate), (btcdAMD64OpAbsBase, btcdAMD64OpAbs),
+    (btcdAMD64OpNotBase, btcdAMD64OpNot), (btcdAMD64Op0NotEqualBase, btcdAMD64Op0NotEqual),
+    (btcdAMD64OpAddBase, btcdAMD64OpAdd), (btcdAMD64OpSubBase, btcdAMD64OpSub),
+    (btcdAMD64OpBoolAndBase, btcdAMD64OpBoolAnd), (btcdAMD64OpBoolOrBase, btcdAMD64OpBoolOr),
+    (btcdAMD64OpNumEqualBase, btcdAMD64OpNumEqual),
+    (btcdAMD64OpNumEqualVerifyBase, btcdAMD64OpNumEqualVerify),
+    (btcdAMD64OpNumNotEqualBase, btcdAMD64OpNumNotEqual),
+    (btcdAMD64OpLessThanBase, btcdAMD64OpLessThan),
+    (btcdAMD64OpGreaterThanBase, btcdAMD64OpGreaterThan),
+    (btcdAMD64OpLessThanOrEqualBase, btcdAMD64OpLessThanOrEqual),
+    (btcdAMD64OpGreaterThanOrEqualBase, btcdAMD64OpGreaterThanOrEqual),
+    (btcdAMD64OpMinBase, btcdAMD64OpMin), (btcdAMD64OpMaxBase, btcdAMD64OpMax),
+    (btcdAMD64OpWithinBase, btcdAMD64OpWithin), (btcdAMD64OpRipemd160Base, btcdAMD64OpRipemd160),
+    (btcdAMD64OpSha1Base, btcdAMD64OpSha1), (btcdAMD64OpSha256Base, btcdAMD64OpSha256),
+    (btcdAMD64OpHash256Base, btcdAMD64OpHash256), (btcdAMD64Ripemd160Base, btcdAMD64Ripemd160),
+    (btcdAMD64Sha1SumBase, btcdAMD64Sha1Sum), (btcdAMD64DoubleHashHBase, btcdAMD64DoubleHashH),
+    (btcdAMD64OpCheckSigVerifyBase, btcdAMD64OpCheckSigVerify),
+    (btcdAMD64OpCheckMultiSigVerifyBase, btcdAMD64OpCheckMultiSigVerify),
+    (btcdAMD64OpCheckLockTimeVerifyBase, btcdAMD64OpCheckLockTimeVerify),
+    (btcdAMD64OpCheckSequenceVerifyBase, btcdAMD64OpCheckSequenceVerify),
+    (btcdAMD64OpcodeCheckSigAddBase, btcdAMD64OpcodeCheckSigAdd)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig
+    engine ++ multisig ++ hashing ++ others
 
-/-- The constants of the engine and of opcodeCheckMultiSig. -/
+/-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64EngineTypeBase, btcdAMD64EngineType),
     (btcdAMD64ScriptPairTypeBase, btcdAMD64ScriptPairType),
@@ -57,7 +116,12 @@ def constants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64SuccessBase, btcdAMD64Success),
     (GoElement.slice.base, GoElement.slice.image),
     (GoElement.parsedPointer.base, GoElement.parsedPointer.image),
-    (GoType.parsed.base, GoType.parsed.image)]
+    (GoType.parsed.base, GoType.parsed.image),
+    (GoType.twenty.base, GoType.twenty.image),
+    (btcdAMD64ExecuteTargetsBase, btcdAMD64ExecuteTargets),
+    (btcdAMD64EqualVerifyNameBase, btcdAMD64EqualVerifyName),
+    (btcdAMD64VerifyFailedBase, btcdAMD64VerifyFailed),
+    (btcdAMD64IntTypeBase, btcdAMD64IntType), (btcdAMD64Bytes32TypeBase, btcdAMD64Bytes32Type)]
 
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=

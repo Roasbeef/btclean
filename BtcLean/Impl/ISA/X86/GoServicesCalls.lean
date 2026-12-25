@@ -228,13 +228,13 @@ private theorem pool : Wire.Pool p (library A) A.heap depth where
     unfold next
     dsimp only
     rw [e.run.pc]
-    iterate 13 rw [ite_eq_right (by decide)]
+    iterate 16 rw [ite_eq_right (by decide)]
   send I start b s e _ _ _ _ _ _ _ := by
     refine answer (t := ret s 0 0 0 s.mem) ?_ ⟨back e, ?_⟩
     · unfold next
       dsimp only
       rw [e.run.pc]
-      iterate 13 rw [ite_eq_right (by decide)]
+      iterate 16 rw [ite_eq_right (by decide)]
     exact ⟨fun _ h _ => h, le_rfl, fun _ _ _ _ => rfl, fun _ h => h, fun h => h⟩
 
 private theorem low_bit (x : Bool) : (bit x).truncate 8 = (if x then 1 else 0 : BitVec 8) := by

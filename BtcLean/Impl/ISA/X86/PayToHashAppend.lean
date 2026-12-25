@@ -20,7 +20,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room old : Word}
+variable {p : Permissions} {H : GoHeap} {L : Layout} {l : Fields}
+  {sp g vm main data len room old : Word}
   {rs : List (Word × Nat)}
   {depth cost n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
@@ -53,44 +54,46 @@ theorem fresh_store {L : Layout} {l E : Fields} {o x base pc fs : Word}
 /-- A store to the engine does not change another object. -/
 theorem engine_store {a : StackArea} {E : Fields} {m q : Memory} {o x : Word} {off k size : Nat}
     (e : Engine p H a I m vm main E) (own : GoOwned p H a I o size m)
-    (eq : q = storeLE k m (vm + word off) x) (fits : off + k ≤ 440) :
+    (eq : q = storeLE k m (vm + word off) x) (inner : covered off k = true) :
     GoOwned p H a I o size q :=
-  own.after (e.own.own (C := writerAssert) (List.mem_singleton_self _)
-    (eq ▸ .store (List.mem_singleton_self _) fits rfl _ _)).grown
+  own.after ((e.part off k inner).own (C := writerAssert) (List.mem_singleton_self _)
+    (eq ▸ .store (off := 0) (List.mem_singleton_self _) (by omega) (BitVec.add_zero _).symm _
+      _)).grown
 
 /-- Step appends the redeem script to the new list and asks for the saved
 stack without its top item. -/
-theorem append {new : Word}
-    (b : Stage p H layout rs sp g depth I start first
-      (redeemed data len room (links sp vm bp ra)) cost s.mem)
-    (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
-    (mine : (vm, 440) ∈ rs)
+theorem append {new : Word} (F : Held L vm l)
+    (b : Stage p H L rs sp g depth I start first
+      (redeemed data len room l) cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (tables : Opcodes p I start) (deep : 8 ≤ depth)
     (run : Runs (here + 811) sp g s)
     (r0 : s.regs 0 = new) (r3 : s.regs 3 = 3#64) (r1 : s.regs 1 = 4#64)
-    (own : GoOwned p H ⟨sp, depth, layout.top⟩ I new 96 s.mem)
+    (own : GoOwned p H ⟨sp, depth, L.top⟩ I new 96 s.mem)
     (free : ∀ i, i < 96 → ¬H.live first (new + word i)) (apart : DisjointRead vm 440 new 96)
     (saved : v.saved = (old, word (n + 1), word (n + 1))) (small : n + 1 < 2 ^ 31) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
+      Stage p H L rs sp g depth I start first l
         cost m ∧
-      Engine p H ⟨sp, depth, layout.top⟩ I m vm main
+      Engine p H ⟨sp, depth, L.top⟩ I m vm main
         (({ v with list := new, count := 3, limit := 4 } : View).fields main) ∧
       Enters btcdAMD64SetStackBase (here + 997) sp g m u ∧
       (u.regs 0 = vm + 288 ∧ u.regs 3 = old ∧ u.regs 1 = word n) ∧
       SliceAt m (new + 48) data len room ∧
-      GoOwned p H ⟨sp, depth, layout.top⟩ I new 96 m := by
+      GoOwned p H ⟨sp, depth, L.top⟩ I new 96 m := by
   have ex := code.1
   have k := b.kept
   have text := code.now k.frame
   dsimp only at text ex
   refine from_pc run.pc ?_
-  go_step text run [known% k 256 8 (vm)]
-  refine ⟨k.get user 256 8 (by decide), ?_⟩
+  go_step text run [F.engine (without k)]
+  refine ⟨(without k).get user 256 8 F.top, ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl (by decide)
+  refine e.write user mine b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl
+    (by decide)
     (fun q => (read_word _ _ q).trans r1) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have quiet : readLE m btcdAMD64Barrier 4 = 0 := (tables.now b.kept.frame).2
@@ -101,15 +104,17 @@ theorem append {new : Word}
   go_step text run []
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 128 8 (({ v with list := new, limit := 4 } : View).fields main) rfl rfl
+  refine e.write user mine b code 128 8 (({ v with list := new, limit := 4 } : View).fields main)
+    rfl rfl
     (by decide) (fun q => (read_word _ _ q).trans r0) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept
-  go_step text run [known% k 256 8 (vm)]
-  refine ⟨k.get user 256 8 (by decide), ?_⟩
+  go_step text run [F.engine (without k)]
+  refine ⟨(without k).get user 256 8 F.top, ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user mine b code 136 8 (({ v with list := new, limit := 4, count := 3 } : View).fields
+  refine e.write user mine b code 136 8 (({ v with list := new, limit := 4, count := 3 } :
+    View).fields
     main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r3) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept
@@ -117,11 +122,11 @@ theorem append {new : Word}
   have at1 : new + ((3#64 + 3#64 <<< 1) <<< 3 + -16) = new + word 56 := congrArg _ (by decide)
   have at2 : new + ((3#64 + 3#64 <<< 1) <<< 3 + -8) = new + word 64 := congrArg _ (by decide)
   go_step text run [known% k 80 8 (len), r0, r3, at1]
-  refine ⟨k.get user 80 8 (by decide), ?_⟩
+  refine ⟨k.get user 80 8 (F.reach (by decide)), ?_⟩
   refine fresh_store user b e code own free apart 56 8 (by decide) fun m1 one b e own text => ?_
   have k := b.kept
   go_step text run [known% k 96 8 (room), at2]
-  refine ⟨k.get user 96 8 (by decide), ?_⟩
+  refine ⟨k.get user 96 8 (F.reach (by decide)), ?_⟩
   refine fresh_store user b e code own free apart 64 8 (by decide) fun m2 two b e own text => ?_
   have k := b.kept
   have quiet : readLE m2 btcdAMD64Barrier 4 = 0 := (tables.now b.kept.frame).2
@@ -130,7 +135,7 @@ theorem append {new : Word}
   refine ⟨barrier ▸ user.read (tables.barrier.mono fun _ h => h.1), ?_⟩
   rw [ite_eq_right (by decide)]
   go_step text run [known% k 200 8 (data), at0]
-  refine ⟨k.get user 200 8 (by decide), ?_⟩
+  refine ⟨k.get user 200 8 (F.reach (by decide)), ?_⟩
   go_step text run [at0]
   refine fresh_store user b e code own free apart 48 8 (by decide) fun m3 three b e own text => ?_
   have table : v.saved.1 = old := by rw [saved]
