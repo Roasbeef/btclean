@@ -63,7 +63,7 @@ local notation "M" => laden body i input pk items sig
 theorem ledge_above (few : items.flatten.length ≤ 2 ^ 40) :
     Above ledge items (Seen permissions granted) := fun x lo hi => by
   rw [show ledge.toNat = 0x700000000000 from rfl] at lo hi
-  exact ⟨show x.toNat < 2 ^ 47 by omega, .inr (.inl ⟨lo, by omega⟩)⟩
+  exact ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, .inr (.inl ⟨lo, by omega⟩)⟩
 
 /-- The address of the witness leaves space for it. -/
 theorem ledge_room (many : items.length ≤ 1000) (few : items.flatten.length ≤ 2 ^ 40) :

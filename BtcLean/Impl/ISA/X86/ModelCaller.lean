@@ -94,12 +94,12 @@ theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
       layout := {
         parser := parser.2.1
         separate := parserLow.apart (by decide) (by decide)
-        read := stack (fun _ _ h => h) (by decide) (by decide)
+        read := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)
         write := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide)
         next := next.2.1
         away := nextLow.apart (by decide) (by decide)
         spill := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide)
-        reload := stack (fun _ _ h => h) (by decide) (by decide) }
+        reload := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide) }
       guard := Low.read (by unfold Low; decide)
       guardFrame := Low.apart (by unfold Low; decide) (by decide) (by decide)
       guardSpill := Low.apart (by unfold Low; decide) (by decide) (by decide)
@@ -112,7 +112,7 @@ theorem parse_input (l : Fits body i input sig pk) {bytes : List UInt8}
       lookup := fun j hj => ⟨Low.read (by unfold Low; decide), Low.read (by unfold Low; decide),
         low.read, (opcode_low _).read⟩
       recordRW := ⟨stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide),
-        stack (fun _ _ h => h) (by decide) (by decide)⟩
+        stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)⟩
       recordGuard := Low.apart (by unfold Low; decide) (by decide) (by decide)
       recordTables := tables (by decide) (by decide)
       recordFlag := Low.apart (by unfold Low; decide) (by decide) (by decide) }
@@ -238,8 +238,8 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
     have := l.pkSmall
     change 0x9000 + _ ≤ _
     omega
-  have sigLow : Low 0xc000 sig.length := .inl (by omega)
-  have pkLow : Low 0x9000 pk.length := .inl (by omega)
+  have sigLow : Low 0xc000 sig.length := .inl ⟨by decide, by omega⟩
+  have pkLow : Low 0x9000 pk.length := .inl ⟨by decide, by omega⟩
   have guard : readLE (start body i input sig pk) (thread + 16) 8 = 0 :=
     word_loaded l (field_mem (by simp [fields]))
   have threadLow : Low (thread + 16) 8 := by unfold Low; decide
@@ -294,7 +294,7 @@ theorem caller (l : Fits body i input sig pk) (left : Spend.Parses sig) (right :
       separate := Low.apart (by unfold Low; decide) (by decide) (by decide)
       disabled := off
       frame := interval (by decide) fun x lo hi => .inr ⟨lo, hi⟩
-      read := stack (fun _ _ h => h) (by decide) (by decide)
+      read := stack (fun _ l h => ⟨Nat.le_trans (by decide) l, h⟩) (by decide) (by decide)
       write := stack (fun _ l h => ⟨l, h⟩) (by decide) (by decide) }
     parser := {
       parser := image (by simp [code, engine])

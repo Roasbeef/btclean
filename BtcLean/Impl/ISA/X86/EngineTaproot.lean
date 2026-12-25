@@ -150,11 +150,12 @@ theorem TaprootSupplies.spends
       right witness
   · have some_ : sig ∈ (items.map Item.bytes).reverse := stripped_mem (by rw [one]; simp)
     refine KeyCaller.spends (sig := sig) { h with
-      shape := one
-      lengths := ⟨?_, fun x mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)⟩
+      annex := fun x mem => (item (annex_mem mem)).2.trans' (Nat.le_succ _)
       cached := t.cached
       spent := by simpa using ordered
-      output := t.output } g.1 ?_ selected coined left right witness
+      output := t.output
+      shape := one
+      length := ?_ } g.1 ?_ selected coined left right witness
     · have := (item some_).2
       unfold Script.Sighash.serializeScriptCode at this
       rw [List.length_append] at this

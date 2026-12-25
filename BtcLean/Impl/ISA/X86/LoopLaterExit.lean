@@ -85,7 +85,8 @@ theorem later_exits (N : EndNeeds j lib d)
     have := U.1
     omega
   refine (H.leaves (clean := false) N.toTurnCode C top (by omega) canonical (by omega)
-    fun heap one two => rules_base h.holds.engine (fun x mem => (one x mem).trans (H.kept.1 x mem))
+    fun heap one two => rules_base h.holds.engine
+      (fun x mem => (one x (H.kept.2.safe x mem) (H.kept.2.off x mem)).trans (H.kept.1 x mem))
       (fun x mem => (two x mem).trans ((h.turn_kept spent).2 x mem)) N.base.2
       (.inr version)).mono fun z L => L.over.congr (iff_of_true ?_ (verdict.mp yes))
   rw [← tail, left]

@@ -115,6 +115,26 @@ theorem tested {l E : Fields} {t : State} (image : Image p I start)
   obtain ⟨x, lt, over⟩ := big
   exact absurd ((lengths_all (P := (· ≤ 520))).mpr none x lt) (Nat.not_le.mpr over)
 
+/-- After its call of GetStack the function tests the size of each item. -/
+theorem sized (image : Image p I start)
+    (code : Linked p I start (here, btcdAMD64VerifyWitnessProgram)) (calls : Calls p lib H d fee)
+    (error : ErrorCode p lib H d I start)
+    (h : Kept p H layout sp g depth I start m [(384, 8, link)] 0 m)
+    (e : Engine p H ⟨sp, depth, layout.top⟩ I m vm main E)
+    (fields : (288, 8, main) ∈ E ∧ (296, 8, word rest.length) ∈ E)
+    (deep : 56 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
+    (at_ : Enters btcdAMD64GetStackBase (here + word 2106) sp g m t) (t0 : t.regs 0 = vm + 288)
+    (few : rest.length ≤ 1000) (rows : Rows m main rest)
+    (small : ∀ x ∈ rest, x.bytes.length < 2 ^ 63)
+    (rich : H.charge (24 * rest.length) + H.charge 24 ≤ H.room m) :
+    Served p lib (fun t => Runs link (sp + word 392) g t ∧
+      Kept p H layout sp g depth I start m [(384, 8, link)]
+        (H.charge (24 * rest.length) + H.charge 24) t.mem ∧
+      ((t.regs 0 = 0 ∧ ∀ x ∈ rest, x.bytes.length ≤ 520) ∨
+        (t.regs 0 ≠ 0 ∧ ∃ x ∈ rest, 520 < x.bytes.length))) t :=
+  tested image code calls error h e fields (.head _) (of_decide_eq_true rfl) deep canonical at_ t0
+    few rows small rich
+
 /-- The function reads the new stack back and tests the size of each item. -/
 theorem ended (site : c = short ∨ c = long) (image : Image p I start)
     (code : Linked p I start (here, btcdAMD64VerifyWitnessProgram)) (calls : Calls p lib H d fee)

@@ -112,9 +112,10 @@ private theorem layout (images : ∀ {base : Word} {text : Array (BitVec 8)}, (b
     names := names
     table := table_low.fixed
     records := table_low.apart (by omega) (by omega)
-    data := ⟨by decide, fun a _ hi => by
+    data := ⟨by decide, fun a lo hi => by
+      have : 0x977000 ≤ a.toNat := lo
       have : a.toNat < 0xf499d0 := hi
-      exact ⟨by omega, show a.toNat < 2 ^ 47 by omega⟩⟩
+      exact ⟨by omega, show 0x1000 ≤ a.toNat ∧ a.toNat < 2 ^ 47 by omega⟩⟩
     separate := apart (by omega) (by omega) (.inl (by omega))
     receiver := high_fixed (by omega) (by omega)
     caller := high_fixed (by omega) (by omega)
@@ -123,7 +124,8 @@ private theorem layout (images : ∀ {base : Word} {text : Array (BitVec 8)}, (b
     nested := high_fixed (by omega) (by omega)
     saved := high_fixed (by omega) (by omega)
     localArea := high_fixed (by omega) (by omega)
-    access := interval (by omega) fun x _ hi => ⟨by omega, show x.toNat < 2 ^ 47 by omega⟩
+    access := interval (by omega) fun x lo hi =>
+      ⟨by omega, show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
     barrier := barrier_low.fixed
     flag := low_away barrier_low at_ (by omega) (by omega) (by omega) }
 
@@ -138,7 +140,8 @@ private theorem accesses (op : UInt8) (at_ : 0x500000001000 ≤ sp.toNat)
     rw [show (80 : Word) = BitVec.ofNat 64 80 from rfl, add_nat (by omega)]
     omega
   have small := op.toBitVec.isLt
-  have base : btcdAMD64OpcodesBase.toNat < 2 ^ 32 := by decide
+  have base : 0x1000 ≤ btcdAMD64OpcodesBase.toNat ∧ btcdAMD64OpcodesBase.toNat < 2 ^ 32 := by
+    decide
   have row : (record btcdAMD64OpcodesBase op).toNat =
       btcdAMD64OpcodesBase.toNat + op.toBitVec.toNat * 32 := by
     simp only [record, BitVec.toNat_add, BitVec.toNat_mul, BitVec.truncate_eq_setWidth,
@@ -147,16 +150,19 @@ private theorem accesses (op : UInt8) (at_ : 0x500000001000 ≤ sp.toNat)
   have field {k : Nat} (few : k ≤ 16) :
       UserSpan permissions.readable (record btcdAMD64OpcodesBase op + BitVec.ofNat 64 k) 8 := by
     have eq := add_nat (a := record btcdAMD64OpcodesBase op) (k := k) (by omega)
-    exact interval (by omega) fun x _ hi => ⟨by omega, show x.toNat < 2 ^ 47 by omega⟩
+    exact interval (by omega) fun x lo hi =>
+      ⟨by omega, show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
   exact {
     name := field (k := 8) (by decide)
     len := field (k := 16) (by decide)
     save := interval (by omega) fun x lo hi =>
       ⟨by omega, show 0x4000000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
-    link := interval (by omega) fun x _ hi => ⟨by omega, show x.toNat < 2 ^ 47 by omega⟩
+    link := interval (by omega) fun x lo hi =>
+      ⟨by omega, show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
     write := interval (by omega) fun x lo hi =>
       ⟨by omega, show 0x4000000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩
-    spill := interval (by omega) fun x _ hi => ⟨by omega, show x.toNat < 2 ^ 47 by omega⟩ }
+    spill := interval (by omega) fun x lo hi =>
+      ⟨by omega, show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega⟩ }
 
 /-- The example has everything for the errors about the two scripts. -/
 theorem script_errors (l : Fits body i input sig pk) (r : Room ledge items) :

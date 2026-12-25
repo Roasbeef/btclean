@@ -56,7 +56,7 @@ theorem loop_image_root (l : Fits body i input sig pk) :
       simp [data, constants, OpCheckSig.tables, GoElement.base, GoElement.image, GoType.base,
         GoType.image])
   names := names_amd64 (rows l)
-  data := ⟨by decide, fun x _ high => high.trans (by decide)⟩
+  data := ⟨by decide, fun x low high => ⟨Nat.le_trans (by decide) low, high.trans (by decide)⟩⟩
 
 /-- The same with all bytes that never change as inputs. -/
 theorem loop_image (l : Fits body i input sig pk) :

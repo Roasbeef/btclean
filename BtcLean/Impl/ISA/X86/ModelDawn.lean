@@ -77,7 +77,7 @@ private theorem engine_span :
   have at_ : (spot 0).toNat = 0x4000000 := by decide
   refine ⟨interval (by decide) fun x _ up => ?_, interval (by decide) fun x down up => ?_⟩
   · rw [at_] at up
-    exact show x.toNat < 2 ^ 47 by omega
+    exact show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega
   rw [at_] at up down
   exact ⟨show 0x4000000 ≤ x.toNat by omega, show x.toNat < 2 ^ 47 by omega⟩
 

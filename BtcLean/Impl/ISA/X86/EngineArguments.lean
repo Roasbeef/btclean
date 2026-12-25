@@ -151,6 +151,31 @@ theorem witness_given (w : WitnessArguments p I m r ctx wit items room)
   · rw [cache]
     exact w.hashes.now (fun x s => ⟨s.1, .inl (wide x s.2)⟩) fun x seen => h.same ret x seen.2
 
+/-- When Execute starts, the list of scripts has two rows and no free row. -/
+theorem list_full {j : Job} {spare : Nat}
+    (ret : BuiltWith hash p live old fs vm pair main alt r m at_.script (word sig.length)
+      at_.cap s g o) (arrival : Arrival p H a (r 14) J vm pair main alt s.mem) (at₀ : j.p = p)
+    (at₁ : j.pl.vm = vm ∧ j.pl.table = pair ∧ j.pl.count = 2) :
+    Spare j (opening a r vm pair J spare) 2 (invoke s ra).mem := by
+  obtain ⟨v, table, two⟩ := at₁
+  have top : s.regs 4 = old + 208 := by
+    rw [ret.top, h.top]
+    bv_omega
+  have list : readLE s.mem (vm + 144) 8 = word 2 :=
+    (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans ret.headers.1.2.2
+  have high := arrival.list.read.1
+  refine ⟨?_, ?_, ?_, .inl ⟨two, rfl⟩, ?_⟩
+  · rw [v]
+    exact (Spend.TxRead.Spans.keep (P := a.Off) (h.call_off arrival top)
+      (arrival.engine.off.field 144 8 (by decide))).trans list
+  · rw [table]
+    exact ⟨ret.data.array.2.2.1, by omega⟩
+  · rw [at₀, table, two]
+    exact ⟨by omega, fun j lt =>
+      ⟨arrival.list.read.2 j lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩
+  · rw [spareRows, two]
+    exact Extra.none
+
 /-- When Execute starts, the engine holds the program and the witness, and the list of
 scripts can grow. -/
 theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit items room)
@@ -163,6 +188,7 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
     (at₁ : j.pl.vm = vm ∧ j.pl.table = pair ∧ j.pl.count = 2) :
     ProgramAt j (opening a r vm pair J spare) ctx.index prog program wit items room 2
       (invoke s ra).mem := by
+  have full := h.list_full (ra := ra) (spare := spare) ret arrival at₀ at₁
   obtain ⟨v, table, two⟩ := at₁
   have top : s.regs 4 = old + 208 := by
     rw [ret.top, h.top]
@@ -174,27 +200,13 @@ theorem program_at {j : Job} {spare : Nat} (w : WitnessArguments p I m r ctx wit
     Spend.TxRead.Spans.keep (P := a.Off) (h.call_off arrival top)
       (arrival.engine.off.field off 8 fits)
   obtain ⟨version, ptr, len, -⟩ := ret.words
-  have list : readLE s.mem (vm + 144) 8 = word 2 :=
-    (congrArg (readLE s.mem · 8) (BitVec.add_assoc vm 128 16)).symm.trans ret.headers.1.2.2
-  have lined : pair.toNat % 8 = 0 := ret.data.array.2.2.1
-  have high := arrival.list.read.1
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, full⟩
   · rw [at₀, v]
     exact (h.witness_input w ret arrival wide text read some').steady fun x mem =>
       ⟨mem, still x mem⟩
   · rw [v]
     exact ⟨(word' 392 (by decide)).trans ptr, (word' 400 (by decide)).trans len,
       (word' 384 (by decide)).trans version⟩
-  · refine ⟨?_, ?_, ?_, .inl ⟨two, rfl⟩, ?_⟩
-    · rw [v]
-      exact (word' 144 (by decide)).trans list
-    · rw [table]
-      exact ⟨lined, by omega⟩
-    · rw [at₀, table, two]
-      exact ⟨by omega, fun j lt =>
-        ⟨arrival.list.read.2 j lt, .inr (.inl (hits_offset (a := pair) (n := 48) lt))⟩⟩
-    · rw [spareRows, two]
-      exact Extra.none
 
 end EngineBase
 

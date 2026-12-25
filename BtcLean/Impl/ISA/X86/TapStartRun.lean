@@ -158,7 +158,7 @@ theorem TreeGiven.starts
   refine (WitnessStart.tapFinishes image (code.steady fun x mem =>
     ⟨(same x mem).1, (back x (same x mem).1).trans (same x mem).2⟩) calls error needs b1
     (fun r mem => .tail _ mem) e1 owned filled.free filled.place.2.2.flip
-    (WitnessStart.new_apart engine1 fresh) made (by omega) enter.canonical hy.run
+    (WitnessStart.new_engine engine1 fresh) made (by omega) enter.canonical hy.run
     (fun nil => input.some.1 ((low.symm.trans (engine.holds (392, 8, v.data) (by field_mem))).trans
       nil)) list old witness parts less' (by omega) small left).mono
     fun z ⟨run4, b4, out⟩ => ?_

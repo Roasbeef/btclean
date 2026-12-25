@@ -15,6 +15,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.Loop (Rows Witnessed)
 open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
+open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Taproot (TapData)
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -28,6 +29,12 @@ variable {p : Permissions} {lib : Library} {H : GoHeap}
   {sp g link vm main wit cap data room o budget a b c : Word} {depth d fee cost k len : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {v : Setup} {items front rest : List Item}
   {rs : List (Word × Nat)}
+
+/-- A new object lies apart from the engine and from the main stack. -/
+theorem new_engine {a : StackArea} {m heap : Memory} {x : Word} {n : Nat} {E : Fields}
+    (e : Engine p H a I m vm main E) (new : New p H x n m heap) :
+    Clear (engineWrites vm main) x n :=
+  new_apart (v := ⟨0, 0, 0, 0, 0, 0, 0, 0⟩) nofun e new
 
 /-- From the return of tapLeafHash to the return of the function. -/
 theorem tapFinishes (image : Image p I start)
@@ -124,7 +131,7 @@ theorem tapFinishes (image : Image p I start)
   have there : Source p H ⟨sp, depth, layout.top⟩ m1 (new + 48) 24 :=
     .owned (PayToHash.part_owned (fresh.owned b1.kept.frame) 48 24 (by decide))
   have far : Clear (engineWrites vm main) (new + 48) 24 := fun r mem =>
-    (new_apart e1 fresh r mem).field 48 24 (by decide)
+    (new_engine e1 fresh r mem).field 48 24 (by decide)
   have same := ((b3.turn k4).far there far).2
   have := Same.header (k := 0) same (by decide)
     (by rwa [show new + 48 + word (24 * 0) = new + 48 from BitVec.add_zero _])

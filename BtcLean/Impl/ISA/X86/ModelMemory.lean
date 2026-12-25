@@ -45,10 +45,10 @@ def arena : GoBump writerAssert where
   order := by decide
   stop := by decide
 
-/-- User addresses can be read. The arena and the stack can be written, and
-the images can run. -/
+/-- User addresses above the first page can be read. The arena and the stack can be
+written, and the images can run. -/
 def permissions : Permissions where
-  readable x := x.toNat < 2 ^ 47
+  readable x := 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
   writable x := 0x4000000 ≤ x.toNat ∧ x.toNat < 2 ^ 47
   executable x := x.toNat < 0x1000000
   protectedCode _ run write := by have := write.1; omega
@@ -90,7 +90,7 @@ theorem apart (one : a.toNat + n ≤ 2 ^ 64) (two : b.toNat + k ≤ 2 ^ 64)
 /-- Every address with a permission is a user address. -/
 theorem user : Canonical permissions := by
   rintro x (h | h | h)
-  · exact h
+  · exact h.2
   · exact h.2
   exact Nat.lt_trans h (by decide)
 
@@ -125,18 +125,20 @@ theorem records (h : arena.Record x) : 0xf9bc40 ≤ x.toNat ∧ x.toNat < 0xf9bc
   unfold GoBump.Record at h
   omega
 
-/-- A range below the arena that misses the records. -/
+/-- A range below the arena that misses the records and the first page. -/
 def Low (a : Word) (n : Nat) : Prop :=
-  a.toNat + n ≤ 0xf9bc40 ∨ (0xf9bc48 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9c020) ∨
+  (0x1000 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9bc40) ∨ (0xf9bc48 ≤ a.toNat ∧ a.toNat + n ≤ 0xf9c020) ∨
     (0xf9c028 ≤ a.toNat ∧ a.toNat + n ≤ 0xfe0000) ∨
       (0xfe0050 ≤ a.toNat ∧ a.toNat + n ≤ 0x4000000)
 
 /-- The images lie outside the records. -/
 theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
-  have all : (code ++ data).all (fun t => decide (t.1.toNat + t.2.size ≤ 0xf9bc40 ∨
-      (0xf9bc48 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9c020) ∨ (0xf9c028 ≤ t.1.toNat ∧
-        t.1.toNat + t.2.size ≤ 0xfe0000) ∨ (0xfe0050 ≤ t.1.toNat ∧
-          t.1.toNat + t.2.size ≤ 0x4000000))) = true := by decide +kernel
+  have all : (code ++ data).all (fun t => decide (
+      (0x1000 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9bc40) ∨
+        (0xf9bc48 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xf9c020) ∨
+          (0xf9c028 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0xfe0000) ∨
+            (0xfe0050 ≤ t.1.toNat ∧ t.1.toNat + t.2.size ≤ 0x4000000))) = true := by
+    decide +kernel
   have one := List.all_eq_true.mp all t mem
   rw [decide_eq_true_eq] at one
   exact one
@@ -145,14 +147,14 @@ theorem symbol_low (mem : t ∈ code ++ data) : Low t.1 t.2.size := by
 theorem Low.held (low : Low a n) :
     Span (fun x => permissions.readable x ∧ Lasting live old x) a n := by
   unfold Low at low
-  refine interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega,
+  refine interval (by omega) fun x lo hi => ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega,
     lasting (by omega) fun mine => ?_⟩
   have := records mine
   omega
 
 /-- It can be read. -/
 theorem Low.read (low : Low a n) : UserSpan permissions.readable a n :=
-  low.held.mono fun _ h => ⟨h.1, h.1⟩
+  low.held.mono fun _ h => ⟨h.1.2, h.1⟩
 
 /-- It is live. -/
 theorem Low.live (low : Low a n) : Span live a n := low.held.mono fun _ h => h.2.1
@@ -222,8 +224,8 @@ theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
 theorem Low.root (low : Low a n) (base : 0xf000 ≤ a.toNat) (top : a.toNat + n ≤ 0x1000000) :
     Span (fun x => permissions.readable x ∧ Rooted x) a n := by
   unfold Low at low
-  refine interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, by omega, by omega,
-    fun mine => ?_⟩
+  refine interval (by omega) fun x lo hi =>
+    ⟨show 0x1000 ≤ x.toNat ∧ x.toNat < 2 ^ 47 by omega, by omega, by omega, fun mine => ?_⟩
   have := records mine
   omega
 

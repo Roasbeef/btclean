@@ -1,144 +1,121 @@
-import BtcLean.Impl.ISA.SigOpsBudget
-import BtcLean.Impl.ISA.Spend.SignatureParse
-import BtcLean.Impl.ISA.Spend.TapscriptRule
-import BtcLean.Script.Interpreter.PolicyOff
+import BtcLean.Impl.ISA.LoopWitnessRule
+import BtcLean.Impl.ISA.Spend.ScriptPathVerdict
+import BtcLean.Script.Spend.Properties
 
 /-!
-  # The Script rule of the signature opcodes in a tapscript
+  # The rule for a spend by a tapscript in btcd's loop
 
-  The rule for one signature check has an answer or an error. The opcodes add
-  the operands and the result on the main stack. This module joins both for the
-  state of the script loop.
+  This module does not depend on the architecture.
 
   Checked claims:
-  * OP_CHECKSIG replaces the key and the signature by the answer of the check.
-  * OP_CHECKSIGADD replaces the key, the number and the signature by the number,
-    or by its successor for the answer true.
-  * Both opcodes lower the budget by 50 for a signature that is not empty, and
-    they fail exactly if the check has no answer or an operand is wrong.
-  * The budget stays in the range of the 32-bit field of btcd.
+  * If the control block commits to a tapscript that parses and has no OP_SUCCESS opcode,
+    `verifyScript` accepts exactly if the output key is true as a stack item, the witness has
+    at most 1000 items for the script, none is longer than 520 bytes, and the script runs with
+    the BIP342 budget and leaves exactly one item, which is true.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
 
-open BtcLean.Impl.ISA.Spend (tapscriptCheck tapscriptCheck_checkSignature)
-open BtcLean.Impl.ISA.Taproot (accepts remaining)
-open BtcLean.Script BtcLean.Script.Interpreter
+open BtcLean.Script
+open BtcLean.Script.Interpreter (run)
+open BtcLean.Script.Taproot (annex? stripAnnex)
+open BtcLean.Impl.ISA.Spend (earlyVerdict)
 
-variable {c : Context} {s : ExecState} {ctx : SpendContext} {annex : Option (List UInt8)}
-  {leaf : Hash256} {sig key number : List UInt8} {rest : List (List UInt8)}
+variable {flags : Flags} {ctx : Context} {spend : SpendContext}
+  {witness inputs stack : List (List UInt8)} {key control script : List UInt8}
 
-/-- A rule without a result has failed. -/
-theorem failed_of {α : Type} {out : Except ScriptError α} (none : out.toOption = none) :
-    ∃ err, out = .error err := by
-  cases out with
-  | error err => exact ⟨err, rfl⟩
-  | ok _ => cases none
+/-- The verdict of the loop from the end of the locking script on. That script ends with
+`stack`. -/
+def TapRule (ctx : Context) (spend : SpendContext) (witness inputs : List (List UInt8))
+    (script : List UInt8) (stack : List (List UInt8)) : Prop :=
+  TopTrue false stack ∧ (∀ x ∈ inputs, x.length ≤ 520) ∧
+    Clean ((run { ctx with
+        script := script, sigVersion := .tapscript,
+        checker := spend.signatureChecker (annex? witness) (some (tapleafHash 0xc0 script)) }
+      script (.initial inputs (witnessSerializedSize witness + 50))).map (·.stack))
 
-/-- A rule with a result has succeeded. -/
-theorem passed_of {α : Type} {out : Except ScriptError α} {x : α} (some : out.toOption = some x) :
-    out = .ok x := by
-  cases out with
-  | error _ => cases some
-  | ok _ => cases some; rfl
+/-- The rule for the script path. -/
+theorem verifyTaproot_tapscript (split : (stripAnnex witness).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = none) (few : inputs.length ≤ 1000)
+    (same : ctx.flags = flags) :
+    verifyTaproot flags spend witness key = .ok () ↔
+      (∀ x ∈ inputs, x.length ≤ 520) ∧ Clean ((run { ctx with
+        script := script, sigVersion := .tapscript,
+        checker := spend.signatureChecker (annex? witness) (some (tapleafHash 0xc0 script)) }
+      script (.initial inputs (witnessSerializedSize witness + 50))).map (·.stack)) := by
+  unfold earlyVerdict at early
+  unfold verifyTaproot
+  simp only [split]
+  by_cases commit : Taproot.verifyScriptPath key control script = true
+  swap
+  · rw [ite_eq_right commit] at early
+    cases early
+  rw [ite_eq_left commit] at early
+  obtain ⟨cb, parsed, -⟩ := Taproot.commits_parses commit
+  have version : cb.leafVersion = control.headD 0 &&& 0xfe := by
+    obtain ⟨n, small, size⟩ :=
+      (Taproot.ControlBlock.parse_isSome_iff control).mp (by rw [parsed]; rfl)
+    rw [ISA.Taproot.parse_block size small] at parsed
+    exact congrArg (·.leafVersion) (Option.some.inj parsed).symm
+  by_cases tap : control.headD 0 &&& 0xfe = 0xc0
+  swap
+  · rw [ite_eq_right tap] at early
+    cases early
+  rw [ite_eq_left tap] at early
+  simp only [parsed, commit, Bool.not_true, Bool.false_eq_true, ite_false, version,
+    tapscriptLeafVersion, tap, ite_true]
+  have scan : OpSuccessScan.scan script = .exhausted := by
+    revert early
+    cases OpSuccessScan.scan script <;> simp
+  unfold executeWitnessScript
+  rw [ite_eq_right (by simp [scan]), ite_eq_right (by simp [scan]),
+    ite_eq_right (by simpa using few)]
+  by_cases small : ∀ x ∈ inputs, x.length ≤ 520
+  swap
+  · rw [ite_eq_left (by simpa using small)]
+    exact ⟨nofun, fun h => absurd h.1 small⟩
+  rw [ite_eq_right (by simpa using small)]
+  unfold eval evalState
+  rw [ite_eq_right (by simp [SigVersion.isPreTapscript]), ← same]
+  cases run _ script (.initial inputs (witnessSerializedSize witness + 50)) with
+  | error e => simp [Clean, Except.map]
+  | ok st =>
+    simp only [Except.map, Clean, TopTrue]
+    rcases st.stack with _ | ⟨top, _ | ⟨next, rest⟩⟩ <;> simp
+    exact fun _ => small
 
-/-- The answer of the check of `sig` under `key` in the state `s`. -/
-def tapAnswer (ctx : SpendContext) (annex : Option (List UInt8)) (leaf : Hash256) (s : ExecState)
-    (sig key : List UInt8) : Option Bool :=
-  tapscriptCheck s.validationWeight false
-    (accepts ctx annex key sig (some ⟨leaf, 0, codeSeparatorPosition s⟩)) sig key
+/-- The locking script leaves the output key on top. -/
+theorem run_outputKey (size : key.length = 32) (checker : SignatureChecker) :
+    ∃ st, run ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩ (0x51 :: 0x20 :: key) (.initial [] 0) =
+      .ok st ∧ ∃ tail, st.stack = key :: tail := by
+  have ran := eval_witnessProgramScript flags checker (op := 0x51) (program := key) (by decide)
+    (by decide) (by omega)
+  rw [show UInt8.ofNat key.length = 0x20 by rw [size]; rfl] at ran
+  unfold eval evalState at ran
+  rw [ite_eq_right (by simp [size])] at ran
+  cases result : run ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩ (0x51 :: 0x20 :: key)
+      (.initial [] 0) with
+  | error e => rw [result] at ran; cases ran
+  | ok st =>
+    rw [result] at ran
+    exact ⟨st, rfl, _, Except.ok.inj ran⟩
 
-/-- The budget after a check of the signature `sig`. -/
-def tapWeight (s : ExecState) (sig : List UInt8) : Int :=
-  if sig = [] then s.validationWeight else s.validationWeight - 50
-
-/-- The word in the memory after the check. -/
-theorem remaining_weight : remaining (BitVec.ofInt 32 s.validationWeight) sig =
-    BitVec.ofInt 32 (tapWeight s sig) := by
-  unfold remaining tapWeight
-  split
-  · rfl
-  rw [Int.sub_eq_add_neg, BitVec.ofInt_add, BitVec.sub_eq_add_neg]
-  rfl
-
-/-- The signed value of the budget. -/
-theorem weight_int (range : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 31) :
-    (BitVec.ofInt 32 s.validationWeight).toInt = s.validationWeight := by
-  rw [BitVec.toInt_ofInt]
-  exact Int.bmod_eq_of_le (by omega) (by omega)
-
-/-- With an answer the new budget is in the range too. -/
-theorem weight_range (range : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 31) {ok : Bool}
-    (answer : tapAnswer ctx annex leaf s sig key = some ok) :
-    0 ≤ tapWeight s sig ∧ tapWeight s sig < 2 ^ 31 := by
-  unfold tapWeight
-  by_cases unsigned : sig = []
-  · rwa [ite_eq_left unsigned]
-  rw [ite_eq_right unsigned]
-  have enough : 50 ≤ s.validationWeight := by
-    by_contra! low
-    unfold tapAnswer tapscriptCheck at answer
-    rw [ite_eq_left ⟨unsigned, low⟩] at answer
-    cases answer
-  omega
-
-/-- The policy flag for keys of an unknown length is clear. -/
-theorem flagWord_known (flags : Script.Flags) : (Spend.flagWord flags).getLsbD 19 = false := by
-  cases flags
-  decide +revert +kernel
-
-/-- One signature check in a tapscript. -/
-theorem checkSignature_tapscript (version : c.sigVersion = .tapscript)
-    (checker : c.checker = ctx.signatureChecker annex (some leaf)) :
-    (checkSignature c s sig key).toOption = (tapAnswer ctx annex leaf s sig key).map fun ok =>
-      (ok, { s with validationWeight := tapWeight s sig }) := by
-  rw [← checkSignatureWith_none]
-  exact tapscriptCheck_checkSignature (p := .none) version checker
-
-/-- OP_CHECKSIG in a tapscript. -/
-theorem checkSig_tapscript (version : c.sigVersion = .tapscript)
-    (checker : c.checker = ctx.signatureChecker annex (some leaf))
-    (stack : s.stack = key :: sig :: rest) :
-    (checkSig c false s).toOption = (tapAnswer ctx annex leaf s sig key).map fun ok =>
-      { s with stack := encodeBool ok :: rest, validationWeight := tapWeight s sig } := by
-  have rule := checkSignature_tapscript (s := s) (sig := sig) (key := key) version checker
-  unfold checkSig
-  rw [stack]
-  dsimp only
-  generalize checkSignature c s sig key = one at rule ⊢
-  generalize tapAnswer ctx annex leaf s sig key = answer at rule ⊢
-  cases answer with
-  | none => cases one with
-    | error e => rfl
-    | ok r => cases rule
-  | some ok => cases one with
-    | error e => cases rule
-    | ok r => cases rule; rfl
-
-/-- OP_CHECKSIGADD in a tapscript. -/
-theorem checkSigAdd_tapscript (version : c.sigVersion = .tapscript)
-    (checker : c.checker = ctx.signatureChecker annex (some leaf))
-    (stack : s.stack = key :: number :: sig :: rest) :
-    (checkSigAdd c s).toOption = (readNumber number).toOption.bind fun n =>
-      (tapAnswer ctx annex leaf s sig key).map fun ok =>
-        { s with stack := ScriptNum.encode (n + if ok then 1 else 0) :: rest
-                 validationWeight := tapWeight s sig } := by
-  have rule := checkSignature_tapscript (s := s) (sig := sig) (key := key) version checker
-  unfold checkSigAdd
-  rw [ite_eq_right (fun no => no version), stack]
-  dsimp only
-  generalize readNumber number = num
-  cases num with
-  | error e => rfl
-  | ok n =>
-    generalize checkSignature c s sig key = one at rule ⊢
-    generalize tapAnswer ctx annex leaf s sig key = answer at rule ⊢
-    cases answer with
-    | none => cases one with
-      | error e => rfl
-      | ok r => cases rule
-    | some ok => cases one with
-      | error e => cases rule
-      | ok r => cases rule; rfl
+/-- The rule for an output with a Taproot key and an empty input script. -/
+theorem tapscript_rule (split : (stripAnnex witness).reverse = control :: script :: inputs)
+    (early : earlyVerdict key control script = none) (few : inputs.length ≤ 1000)
+    (size : key.length = 32) (segwit : ctx.flags.witness = true)
+    (taproot : ctx.flags.taproot = true) :
+    verifyScript ctx.flags spend [] (0x51 :: 0x20 :: key) witness = .ok () ↔
+      TapRule ctx spend witness inputs script (key :: stack) := by
+  by_cases yes : castToBool key = true
+  · rw [verifyScript_eq_verifyTaproot segwit taproot _ size yes,
+      verifyTaproot_tapscript (ctx := ctx) split early few rfl]
+    exact ⟨fun h => ⟨⟨yes, nofun⟩, h⟩, fun h => h.2⟩
+  refine ⟨fun ok => absurd ?_ yes, fun rule => absurd rule.1.1 yes⟩
+  have ran := eval_witnessProgramScript ctx.flags (spend.signatureChecker none none) (op := 0x51)
+    (program := key) (by decide) (by decide) (by omega)
+  rw [show UInt8.ofNat key.length = 0x20 by rw [size]; rfl] at ran
+  unfold verifyScript verifyLegacyStacks at ok
+  simp [Interpreter.eval_nil, ran, yes, bind, Except.bind] at ok
 
 end BtcLean.Impl.ISA.Loop

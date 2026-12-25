@@ -229,7 +229,8 @@ theorem minted_engine (l : Fits ctx.tx.body i input [] pk) (r : Room ledge items
     allocations := allocations used fun _ => lasts_busy
     inputs := fun _ => stored_lasts
     scripts := ⟨⟨(by decide : (0xc000 : Word).toNat + 0 ≤ 2 ^ 64), nofun⟩,
-      (Low.stored (a := 0x9000) (.inl (by change 0x9000 + _ ≤ _; omega))).mono fun _ h => h.2⟩
+      (Low.stored (a := 0x9000) (.inl ⟨by decide, by change 0x9000 + _ ≤ _; omega⟩)).mono
+        fun _ h => h.2⟩
     spans := spans
     lined := aligned
     sized := sized
