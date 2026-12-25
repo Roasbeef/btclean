@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.FinalDataImages
 import BtcLean.Impl.ISA.RV64.LoopImage
 import BtcLean.Impl.ISA.RV64.SpendMemory
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -151,7 +152,9 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64NextBase, btcdRV64Next),
     (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
     (btcdRV64ShaResetBase, btcdRV64ShaReset), (btcdRV64ShaWriteBase, btcdRV64ShaWrite),
-    (btcdRV64ShaSumBase, btcdRV64ShaSum)]
+    (btcdRV64ShaSumBase, btcdRV64ShaSum),
+    (btcdRV64CanonicalDataPushBase, btcdRV64CanonicalDataPush),
+    (btcdRV64FinalOpcodeDataBase, btcdRV64FinalOpcodeData)]
 
 /-- The type descriptors and the other constants. -/
 def data : List (Word × Array (BitVec 8)) :=
@@ -183,9 +186,13 @@ def data : List (Word × Array (BitVec 8)) :=
 /-- The address of the goroutine. -/
 def thread : Word := 0xf000
 
-/-- The words and tables that the linker or the program start fills in. -/
+/-- The address of the counter of the allocator. -/
+def counter : Word := 0xfe0000
+
+/-- The words and tables that the linker or the program start fills in. The allocator has
+given away nothing. -/
 def fields : List Segment :=
-  [.field (thread + 16) 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
+  [.field (thread + 16) 0, .field counter 0, .table btcdRV64OpcodesBase btcdRV64Opcodes,
     .field btcdRV64Slot btcdRV64OpcodesBase, .field btcdRV64BinarySerializer 0,
     .field btcdRV64Barrier 0, .image vectorFlag #[0]]
 

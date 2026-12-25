@@ -233,7 +233,7 @@ theorem rows (l : c.Fits) : RecordsMapped btcdRV64OpcodesBase btcdRV64Opcodes c.
   intro n hn j hj
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]
   have h := loaded l (seg := .table btcdRV64OpcodesBase btcdRV64Opcodes)
-    (field_mem (.tail _ (.head _))) (n * 32 + j)
+    (field_mem (.tail _ (.tail _ (.head _)))) (n * 32 + j)
     (show n * 32 + j < btcdRV64Opcodes.size * 32 by omega)
   dsimp only [Segment.table] at h
   rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
