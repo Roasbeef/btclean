@@ -1,8 +1,7 @@
+import BtcLean.Impl.ISA.RV64.CoreEvalAround
 import BtcLean.Impl.ISA.RV64.CoreEvalBetween
 import BtcLean.Impl.ISA.RV64.CoreEvalClassify
 import BtcLean.Impl.ISA.RV64.CoreEvalExecData
-import BtcLean.Impl.ISA.RV64.CoreEvalServices
-import BtcLean.Impl.ISA.RV64.CoreEvalSpend
 import BtcLean.Impl.ISA.RV64.CoreEvalTarget
 import BtcLean.Impl.ISA.Spend.StatusCode
 
@@ -37,23 +36,6 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.Spend (Reached handle)
 open BtcLean.Script (Context ExecState Opcode ScriptError SpendContext)
 open BtcLean.Secp256k1 (Point)
-
-/-- The facts that hold during the whole call and do not mention its local
-variables. The reference context `c` describes the same call. -/
-structure EvalAround (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base start : Memory) (cell : Word) (E : EvalCall) (table tx cache : Word) (ctx : SpendContext)
-    (c : Context) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
-    Prop where
-  /-- The library functions and the tables. -/
-  services : Services p H lib S base encode pair
-  /-- The frame, the arguments and the script. -/
-  fixed : EvalFixed p H lib S base start cell E
-  /-- The signature checker, the flags and the version. -/
-  spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion
-  /-- The script of the reference. -/
-  code : E.code = c.script
-  /-- The transaction checks of the reference. -/
-  checker : c.checker = ctx.signatureChecker none none
 
 /-- The state in which the loop jumps to the handler of the opcode `op`. The
 payload is `data`, and the token ends at the position `next` of the script.
@@ -96,6 +78,19 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   /-- The opcode is also in the frame. -/
   opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat
 
+/-- After an error the machine is at the common exit with the result false.
+The registers `r` were those of the handler. X25 and X26 hold both ends of the headers of
+the alternative stack. If it has no element, the code may skip their release. -/
+def ErrorExit (r : Nat → Word) (L : Layout) (t : State) : Prop :=
+  (t.pc = evalEntry + 538 ∨ t.pc = evalEntry + 570 ∧ L.altRows = []) ∧
+    (∀ j ∈ [2, 3, 4], t.regs j = r j) ∧
+    t.regs 25 = L.altOut + word (24 * L.altRows.length) ∧ t.regs 26 = L.altOut ∧ t.regs 8 = 0
+
+/-- Most errors go to the start of the exit. -/
+theorem FailedAt.exit {r : Nat → Word} {L : Layout} {m : Memory} {t : State}
+    (h : FailedAt r (L.altOut + word (24 * L.altRows.length)) L.altOut m t) : ErrorExit r L t :=
+  ⟨.inl h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1⟩
+
 /-- What follows a handler that has the result of the reference. After
 success the machine is at the size check. X25 and X26 then hold both ends of
 the headers of the alternative stack, X20 the constant for the length of a
@@ -109,8 +104,7 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       v.regs 20 = third → v.regs 12 = word L.rows.length →
       Between H S base start E mine k v.mem s L → Served p lib post v
   | .error e => ∀ v r s L, EvalHold (E.during s L) r →
-      FailedAt r (L.altOut + word (24 * L.altRows.length)) L.altOut v.mem v →
-      readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
+      ErrorExit r L v → readLE v.mem E.err 4 = word (Spend.statusCode e).toNat →
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- The handler of the opcode `op` has the result of the reference and makes

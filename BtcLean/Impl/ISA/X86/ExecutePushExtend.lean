@@ -63,11 +63,11 @@ theorem PushReady.extendData
   rw [List.drop_eq_getElem_cons ready.remaining.1] at suffix
   obtain ⟨rfl, rfl⟩ := List.cons.inj suffix
   obtain ⟨_, _, call, next, _, out, trace, _, last, after⟩ :=
-    ready.pushData h env images image ctx code free clear outside (by omega) bound read
+    ready.pushData (.of h) env images image ctx code free clear outside (by omega) bound read
       kind limit
   have retained := items.keep ctx ready.kept after.kept after.done.previous
   have space : PushSpace p (child old) vm main data bytes.length tokens.length 1003 :=
-    { PushSpace.ofReturned h env image ctx outside with room := by omega }
+    { PushSpace.ofReturned (.of h) env image ctx outside with room := by omega }
   have control := (after.done.fields next (space.away.storeField _ _ space.fits)
     (separate clear) ready.context).2
   obtain ⟨addr, _, _, _, goroutine, segment, _⟩ := ready.entry

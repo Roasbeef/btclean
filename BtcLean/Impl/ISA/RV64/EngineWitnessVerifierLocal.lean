@@ -60,14 +60,16 @@ theorem saveLocal (code : ConstructorCode b.mem)
       c.regs 22 = b.regs 22 ∧ c.regs 23 = b.regs 23) := by
   have write : Span permissions.writable verifierSP 584 := writable (by decide) (by decide)
   obtain ⟨z, path, here, mem, stack, g, dst, src, tag, obj⟩ :=
-    verifierSpill code.1 code.2.1 code.safe write (by decide) top
+    verifierSpill (w := false) code.1 code.2.1 code.safe write (by decide) top
+  dsimp only [makerBase] at path here
   rw [← pc] at path
   have frame : Framed b.mem z.mem (verifierSP + 176) 112 := by
     rw [mem]
     exact saveVerifier_framed _ _ _
   obtain ⟨c, trace, next, heap, sp, tls, ptr, a, d⟩ :=
-    verifierTransfer (frame.mapped (code.safe.storeField 176 112 (by decide)) code.1)
+    verifierTransfer (w := false) (frame.mapped (code.safe.storeField 176 112 (by decide)) code.1)
       code.2.1 code.safe write (by decide) stack (readable (by decide)) src dst
+  dsimp only [makerBase] at trace
   rw [← here] at trace
   rw [mem] at heap
   exact ⟨c, path.trans trace, next, heap, sp, tls.trans g, ptr, a.trans tag, d.trans obj⟩

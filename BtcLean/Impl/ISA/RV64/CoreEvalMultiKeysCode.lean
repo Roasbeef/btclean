@@ -50,12 +50,13 @@ theorem keysBad {v : Word} (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     have built : Changes (spots sp [(120#64, 8)]) m
         (storeLE 8 m (sp + 120#64) (BitVec.signExtend 64 (BitVec.truncate 32 v))) := by slot_changes
     have now := full.changes built (List.forall_mem_singleton.mpr (room.own 120#64 8 (by decide)))
-    exact joinPath (exitCount (o := 11102) (c := 9) now room (by simp [put_apply]) (by exact top) (by exact errAt)
-      (out_.changes built (by decide)) (by simp)) (by decide) fun t done => ⟨_, built, done⟩
+    exact joinPath (exitCount (o := 11102) (c := 9) now room (by simp [put_apply]) (by exact top)
+      (by exact errAt) (out_.changes built (by decide)) (by simp)) (by decide)
+      fun t done => ⟨_, built, done⟩
   · simp only [huge, decide_false, Bool.false_eq_true, ↓reduceIte]
     rv_steps 1 linked ex room [top]
-    exact joinPath (exitCount (o := 11102) (c := 9) full room (by simp [put_apply]) (by exact top) (by exact errAt) out_
-      (by simp)) (by decide) fun t done => ⟨_, .refl, done⟩
+    exact joinPath (exitCount (o := 11102) (c := 9) full room (by simp [put_apply]) (by exact top)
+      (by exact errAt) out_ (by simp)) (by decide) fun t done => ⟨_, .refl, done⟩
 
 /-- The slots that the tests of the key count change. -/
 def keySlots : List (Word × Nat) := [(72#64, 8), (120#64, 8), (168#64, 8)]

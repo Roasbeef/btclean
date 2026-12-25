@@ -51,7 +51,8 @@ theorem Exits.changes {heap : Memory} {os : List (Word × Nat)} (h : Exits p m s
 
 /-- The error exits before the script code is copied. -/
 theorem exitCount {g : Nat → Word} (linked : Linked p m) (room : Room p 65776 1744 0 sp)
-    (same : ∀ j ∈ [2, 3, 4], r j = g j) (top : r 2 = sp) (errAt : r 19 = err) (out_ : Exits p m sp err alt altEnd)
+    (same : ∀ j ∈ [2, 3, 4], r j = g j) (top : r 2 = sp) (errAt : r 19 = err)
+    (out_ : Exits p m sp err alt altEnd)
     (o c : Nat) (place : (o, c) ∈ [(14188, 17), (11102, 9), (15754, 6), (15774, 17), (14108, 8),
       (15264, 17)]) :
     CheckedArrives p ⟨evalEntry + BitVec.ofNat 64 o, r, m⟩

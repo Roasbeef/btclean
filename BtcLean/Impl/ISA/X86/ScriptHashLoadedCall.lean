@@ -114,10 +114,10 @@ theorem locking (held : Reserved H (flagMemory m empty sig pk)) (short : sig.len
 
 /-- What stays fixed during the call. -/
 theorem fixed (cover : lib.Covers (heapLibrary H))
-    (held : Reserved H (flagMemory m items.isEmpty sig pk)) (short : sig.length ≤ 3840)
+    (held : Reserved H (flagMemory (carried m) items.isEmpty sig pk)) (short : sig.length ≤ 3840)
     (small : pk.length ≤ 10000) :
-    VerifyFixed permissions H lib stack (flagMemory m items.isEmpty sig pk)
-      (flagMemory m items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
+    VerifyFixed permissions H lib stack (flagMemory (carried m) items.isEmpty sig pk)
+      (flagMemory (carried m) items.isEmpty sig pk) 0x6000 (call flags sig pk items) where
   ses := {
     cover := cover
     linked := helper small
@@ -145,7 +145,8 @@ theorem fixed (cover : lib.Covers (heapLibrary H))
   witnessOwned := held.owned (a := 0x4900) (by decide)
   witnessClear := ranges_apart (a := 0x4900) (.inl (by decide)) (by decide)
   witnessEmpty := by
-    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors m items.isEmpty sig small).2
+    have same := (Verify.SequencePool.KeyHash.flagMemory.cursors (carried m) items.isEmpty sig
+      small).2
     rw [Bool.eq_iff_iff, beq_iff_eq, List.isEmpty_iff] at same
     exact same
   static := firstByte (field (j := imageIndex witnessGuard) small rfl (by decide))

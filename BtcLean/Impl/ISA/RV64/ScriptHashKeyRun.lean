@@ -105,7 +105,7 @@ theorem keyRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
       (d : off + k ≤ 160 ∨ 168 ≤ off) :
       readLE t2.mem (vm + word off) k = readLE t.mem (vm + word off) k :=
     (store off k fits d).trans (adv.engine off k fits a b c)
-  have field (off k : Nat) (fits : off + k ≤ 104 ∨ 392 ≤ off ∧ off + k ≤ 440) :
+  have field (off k : Nat) (fits : off + k ≤ 104 ∨ 384 ≤ off ∧ off + k ≤ 440) :
       readLE t2.mem (vm + word off) k = readLE m (vm + word off) k :=
     (near off k (by omega) (by omega) (by omega) (by omega) (by omega)).trans
       (at_.fields off k (by omega) (by omega) (by omega) (by omega))

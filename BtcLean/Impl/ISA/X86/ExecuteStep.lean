@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteScriptIndex
 import BtcLean.Impl.ISA.X86.ExecuteFrame
 
 /-!
@@ -20,6 +21,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Scan (Framed)
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Execute (ScriptIndex scriptCount scriptCount_first)
 open BtcLean.Impl.ISA.RV64.NewEngine (Loaded)
 open BtcLean.Impl.ISA.X86.NewEngine (Clear child StackClear Parsing Success Setup)
 
@@ -42,15 +44,15 @@ def ToNext (m : Memory) (sp fs vm g : Word) (s : State) : Prop :=
   s.regs 0 = vm + 176 ∧ s.regs 14 = g ∧ s.fsBase = fs ∧ s.regs 46 = 0 ∧ s.regs 47 = 0 ∧
   s.mem = stepStores m sp vm
 
-/-- With enough stack and two scripts, either valid index reaches
-the tokenizer call with the correct receiver. -/
+/-- With enough stack, every valid script index reaches the
+tokenizer call with the correct receiver. -/
 theorem callNext (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep m)
     (ex : UserSpan p.executable btcdAMD64EngineStepBase btcdAMD64EngineStep.size)
     (safe : DisjointRead sp 440 btcdAMD64EngineStepBase btcdAMD64EngineStep.size)
     (write : UserSpan p.writable sp 440) (read : UserSpan p.readable vm 440)
     (apart : DisjointRead sp 440 vm 440)
-    (idx : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = 2)
-    (valid : index = 0 ∨ index = 1)
+    (idx : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = scriptCount index)
+    (valid : ScriptIndex index)
     (top : r 4 = sp + 376) (bp : r 5 = sp + 400) (ptr : r 0 = vm)
     (lo : r 46 = 0) (hi : r 47 = 0)
     (guard : UserSpan p.readable (r 14 + 16) 8)
@@ -73,7 +75,7 @@ theorem callNext (mapped : Mapped btcdAMD64EngineStepBase btcdAMD64EngineStep m)
   have i := stored (vm + 152) 8 (apart.field 152 8 (by decide))
   have n := stored (vm + 136) 8 (apart.field 136 8 (by decide))
   rw [i, n, idx, count]
-  rw [ite_eq_right (by rcases valid with rfl | rfl <;> decide)]
+  rw [ite_eq_right (by rcases valid with rfl | rfl | rfl <;> decide)]
   x86_block image
   x86_block image
   x86_block image
@@ -146,7 +148,8 @@ theorem AtStep.toNext {live : Word → Prop} {s t : State} {pk : List UInt8}
   have valid : (if len = 0 then (1 : Word) else 0) = 0 ∨
       (if len = 0 then (1 : Word) else 0) = 1 := by split <;> simp
   rw [← thread]
-  exact callNext mapped image.2.1 safe write data.engine.1.2.1 apart idx size valid top bp ptr lo hi
+  exact callNext mapped image.2.1 safe write data.engine.1.2.1 apart idx
+    (size.trans (scriptCount_first valid).symm) (.first valid) top bp ptr lo hi
     (by rw [thread]; exact ctx.access.guard)
     (by rw [thread, frame _ _ guard, data.kept _ _ ctx.guard ctx.apart]
         exact enough write ctx.room (by decide))

@@ -70,14 +70,14 @@ structure DupAfter (live : Word → Prop) (m : Memory)
 /-- The checked token read followed by a completed DupN dispatch
 preserves the active script and all caller and control fields needed
 by the continuation in Step. -/
-theorem DupBack.after {sigLen limit : Word}
+theorem DupBack.after {limit : Word}
     (done : DupBack u.mem (child old) fs vm g main (count + 1) d 1003 ptr len limit w)
     (charge : readLE w.mem (vm + 376) 8 = word (count + 1))
     (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       (d + 1) ordinal (word count) t)
     (path : ReadOpcode p t (child old) vm data bytes pos capacity.toNat dupToken rest
       ordinal (word count) u)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (image : ParserImage p live m old g)
     (ctx : ParseInput p live m old g data capacity bytes)
     (space : PushSpace p (child old) vm main data bytes.length (d + 1) 1003)

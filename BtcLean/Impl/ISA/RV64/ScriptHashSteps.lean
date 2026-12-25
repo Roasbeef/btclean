@@ -74,7 +74,7 @@ theorem hashStep (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
     (code : Handlers p I m) (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat (d + 1) ordinal count step)
     (valid : ScriptIndex index) (bound : d + 1 ≤ 1000) (limit : count < 201)
     (small : bytes.length ≤ 10000) (inside : pos < bytes.length) (byte : bytes[pos] = 169)
@@ -91,10 +91,10 @@ theorem hashStep (make : CreatesHash p lib H) (hash : Hashes160 p lib H e fee)
       SliceAt u.mem (StackPush.slot main d) ptr 20 20 → Served p lib post u) :
     Served p lib post step := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   obtain ⟨h, path, at_, call⟩ : CheckedArrives p step (fun h =>
-      HandlerFrame p (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+      HandlerFrame p (Wide H I old) m old vm main ra g data index bytes pos
         cap.toNat (d + 1) ordinal count step h ∧ HashCall (dispatchBase old) vm g h) := by
     have parsed : Script.Token.read bytes[pos] (bytes.drop (pos + 1)) =
         some (hashToken, bytes.drop (pos + 1)) := by
@@ -159,7 +159,7 @@ theorem equalStep (makes : GoType.Makes p lib H e)
     (code : Handlers p I m) (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
       cap.toNat (d + 2) ordinal count step)
     (valid : ScriptIndex index) (bound : d + 2 ≤ 1000) (limit : count < 201)
     (small : bytes.length ≤ 10000) (inside : pos < bytes.length) (byte : bytes[pos] = 135)
@@ -178,8 +178,8 @@ theorem equalStep (makes : GoType.Makes p lib H e)
       Served p lib post u) :
     Served p lib post step := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   refine Served.block (PushReady.equal (r := fun _ => g) ready valid env.held env.setup env.images
     env.parser script1 env.code env.dispatch env.table env.clear env.free env.frame env.array bound
     limit small inside byte) ?_

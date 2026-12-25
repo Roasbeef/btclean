@@ -40,17 +40,17 @@ variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra
 
 /-- All saved links and protected reads survive a data push.
 The tokenizer error's data word is still zero. -/
-theorem PushedSlice.savedAt {outState : State} {d : Nat}
+theorem PushedSlice.savedAt {bp : Word} {d : Nat}
     (done : PushedSlice p t (child old) vm main data bytes pos cap d 1003 token ordinal count u s)
-    (h : Success p live old fs vm pair m r script len sigCap main alt outState)
+    (h : LoopObjects p live old vm pair main)
     (clear : Clear old vm 440) (outside : DisjointRead main (24 * 1003) (child old) 440)
     (free : StackClear live old) (room : d < 1003)
-    (saved : SavedCalls u.mem (child old) vm (r 5) ra)
+    (saved : SavedCalls u.mem (child old) vm bp ra)
     (err : readLE u.mem (vm + 256) 8 = 0) (kept : Preserved live old 296 m u.mem) :
-    SavedCalls s.mem (child old) vm (r 5) ra ∧ readLE s.mem (vm + 256) 8 = 0 ∧
+    SavedCalls s.mem (child old) vm bp ra ∧ readLE s.mem (vm + 256) 8 = 0 ∧
       Preserved live old 296 m s.mem := by
-  have engine := (returnedFrame h).engine
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, items, _, _⟩ := h
+  have engine := h.engine
+  have items := h.items
   obtain ⟨_, _, _, _, _, _, _, _, _, mem, _⟩ := done.back
   have same {a : Word} {n : Nat} (fr : DisjointRead (child old) 152 a n)
       (dep : DisjointRead (vm + 296) 8 a n)
@@ -91,7 +91,7 @@ theorem PushedSlice.saved {outState : State}
     (err : readLE u.mem (vm + 256) 8 = 0) (kept : Preserved live old 296 m u.mem) :
     SavedCalls s.mem (child old) vm (r 5) ra ∧ readLE s.mem (vm + 256) 8 = 0 ∧
       Preserved live old 296 m s.mem := by
-  exact done.savedAt h clear outside free (by decide) saved err kept
+  exact done.savedAt (.of h) clear outside free (by decide) saved err kept
 
 /-- Execute on the returned engine reaches Step with the exact
 first item, checked return and saved caller state. -/
@@ -134,7 +134,7 @@ theorem firstPushInitial
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (actual.symm.trans read))
   have clear := (objectsClear ret apart).1
   obtain ⟨_, _, _, _, h⟩ := ret
-  have room := PushSpace.ofReturned h env image ctx outside
+  have room := PushSpace.ofReturned (.of h) env image ctx outside
   have access := StepAccess.ofParseInput env images image ctx (returnedFrame h).engine free clear
   obtain ⟨text, header, guard, fits, tap, depth, minimal⟩ :=
     entry.pushSetup h image code free clear

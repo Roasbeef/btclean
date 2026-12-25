@@ -18,15 +18,24 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 variable {p : Permissions} {A : GoBump writerAssert} {m : Memory} {s t u : State} {n depth : Nat}
   {sp a b c : Word} {rs : List (Word × Nat)} {f : Nat → BitVec 8} {result post : State → Prop}
 
-/-- The records can be read, and the arena can also be written. -/
+/-- The records can be read, and checked code cannot write them. The arena can be
+read and written. -/
 def Usable (p : Permissions) (A : GoBump writerAssert) : Prop :=
-  (∀ x, A.Record x → p.readable x) ∧ ∀ x : Word, A.low ≤ x.toNat → x.toNat < A.low + 8 * A.size →
-    p.readable x ∧ p.writable x
+  (∀ x, A.Record x → p.readable x) ∧ (∀ x : Word, A.low ≤ x.toNat → x.toNat < A.low + 8 * A.size →
+    p.readable x ∧ p.writable x) ∧ ∀ x, A.Record x → ¬p.writable x
 
-/-- A planned reply with room answers the call. -/
+/-- The library is ready for a planned reply that fits. -/
+theorem ready (eq : plan A s = (n, t)) (room : A.strict.charge n ≤ A.strict.room s.mem)
+    (kept : Kept A s.mem t.mem) : (library A).ready s := by
+  change _ ≤ _ ∧ Kept _ _ _
+  rw [eq]
+  exact ⟨room, kept⟩
+
+/-- A planned reply that fits answers the call. -/
 theorem answer (eq : plan A s = (n, t)) (room : A.strict.charge n ≤ A.strict.room s.mem)
-    (h : result t) : Answers (library A) s result :=
-  ⟨trivial, ⟨_, rfl, by rw [eq]; exact room⟩, fun _ reply => by rw [reply.1, eq]; exact h⟩
+    (kept : Kept A s.mem t.mem) (h : result t) : Answers (library A) s result :=
+  ⟨ready eq room kept, ⟨_, rfl, ready eq room kept⟩,
+    fun _ reply => by rw [reply.1, eq]; exact h⟩
 
 /-- A call that allocates nothing always has room. -/
 theorem free : A.strict.charge 0 ≤ A.strict.room m := Nat.zero_le _
@@ -34,9 +43,30 @@ theorem free : A.strict.charge 0 ≤ A.strict.room m := Nat.zero_le _
 /-- The reply is the planned one, and there was room for it. -/
 theorem replied (eq : plan A s = (n, t)) (reply : (library A).reply s u) :
     u = t ∧ A.strict.charge n ≤ A.strict.room s.mem := by
-  obtain ⟨same, room⟩ := reply
+  obtain ⟨same, room, -⟩ := reply
   rw [eq] at same room
   exact ⟨same, room⟩
+
+/-- An allocation leaves valid records. -/
+theorem kept_take (room : A.strict.charge n ≤ A.strict.room m) (f : Nat → BitVec 8) :
+    Kept A m (A.take m n f) := by
+  have wide : A.heap.charge n ≤ A.heap.room m := room.trans GoBump.strict_le
+  refine .inr (GoBump.valid_take ?_)
+  change 8 * ((n + 7) / 8) ≤ 8 * (A.size - A.used m) at wide
+  omega
+
+/-- The library is ready for an allocation. -/
+theorem readyTake {x y z : Word} {f : Nat → BitVec 8}
+    (eq : plan A s = (n, ret s x y z (A.take s.mem n f)))
+    (room : A.strict.charge n ≤ A.strict.room s.mem) : (library A).ready s :=
+  ready eq room (kept_take room f)
+
+/-- An allocation with room answers the call. -/
+theorem answerTake {x y z : Word} {f : Nat → BitVec 8}
+    (eq : plan A s = (n, ret s x y z (A.take s.mem n f)))
+    (room : A.strict.charge n ≤ A.strict.room s.mem)
+    (h : result (ret s x y z (A.take s.mem n f))) : Answers (library A) s result :=
+  answer eq room (kept_take room f) h
 
 /-- An allocation takes free words, and its bytes have the stated contents. -/
 theorem take_spec (u : Usable p A) (room : A.strict.charge n ≤ A.strict.room m)
@@ -48,7 +78,7 @@ theorem take_spec (u : Usable p A) (room : A.strict.charge n ≤ A.strict.room m
       GoEffect p writerAssert A.strict sp rs (A.strict.charge n) m (A.take m n f) := by
   have wide : A.heap.charge n ≤ A.heap.room m := room.trans GoBump.strict_le
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
-    A.take_spec (p := p) (sp := sp) (rs := rs) u.1 u.2 wide f
+    A.take_spec (p := p) (sp := sp) (rs := rs) u.1 u.2.1 wide f
   refine ⟨lined, read, write, fresh, live, bytes, GoBump.strict_effect effect fun _ => ?_⟩
   refine GoBump.valid_take ?_
   change 8 * ((n + 7) / 8) ≤ 8 * (A.size - A.used m) at wide
@@ -74,24 +104,42 @@ theorem plan_object (pc : s.pc = btcdRV64NewObjectBase) (h : object (s.regs 10) 
   rw [ite_eq_left rfl]
 
 /-- The plan of convT. -/
-theorem plan_box (pc : s.pc = btcdRV64ConvTBase) :
-    plan A s = (24, ret s (A.top s.mem) 0 0
-      (A.take s.mem 24 fun i => s.mem (s.regs 11 + word i))) := by
+theorem plan_boxed (pc : s.pc = btcdRV64ConvTBase) :
+    let free := skip (A.top s.mem) (s.regs 2)
+    plan A s = (free + 24, ret s (A.top s.mem + word free) 0 0
+      (A.take s.mem (free + 24) fun i => s.mem (s.regs 11 + word (i - free)))) := by
   unfold plan
   dsimp only
   rw [pc]
   iterate 3 rw [ite_eq_right (by decide)]
   rw [ite_eq_left rfl]
 
+/-- For a call from the stack, the box is the next object. -/
+theorem plan_box (pc : s.pc = btcdRV64ConvTBase) (high : A.floor ≤ (s.regs 2).toNat)
+    (room : 24 ≤ A.strict.room s.mem) :
+    plan A s = (24, ret s (A.top s.mem) 0 0
+      (A.take s.mem 24 fun i => s.mem (s.regs 11 + word i))) := by
+  have near : skip (A.top s.mem) (s.regs 2) = 0 := by
+    have wide := room.trans GoBump.strict_le
+    change 24 ≤ 8 * (A.size - A.used s.mem) at wide
+    have stop := A.stop.1
+    refine ite_eq_left (.inl ?_)
+    rw [GoBump.top, word, BitVec.toNat_ofNat]
+    have := Nat.mod_le (A.low + 8 * A.used s.mem) (2 ^ 64)
+    omega
+  rw [plan_boxed pc, near]
+  simp only [word, Nat.zero_add, Nat.sub_zero, BitVec.ofNat_eq_ofNat, BitVec.add_zero]
+
 /-- The plan of growslice. -/
-theorem plan_grow (pc : s.pc = btcdRV64GrowSliceBase) :
+theorem plan_grow (pc : s.pc = btcdRV64GrowSliceBase)
+    (type : s.regs 14 = btcdRV64ByteSliceTypeBase) :
     plan A s = (96, ret s (A.top s.mem) 3 4
       (A.take s.mem 96 fun i => s.mem (s.regs 10 + word i))) := by
   unfold plan
   dsimp only
   rw [pc]
   iterate 4 rw [ite_eq_right (by decide)]
-  rw [ite_eq_left rfl]
+  rw [ite_eq_left rfl, type, ite_eq_right (by decide)]
 
 /-- The bytes of two joined strings. -/
 def joined (s : State) (i : Nat) : BitVec 8 :=
@@ -121,7 +169,8 @@ private theorem spared {x : Word} {k : Nat} (h : k ≤ (x - a).toNat) : Outside 
 theorem allocates (u : Usable p A) : Allocates p (library A) A.strict := by
   have eq {s : State} {cap : Nat} (call : SliceCall p cap s) := plan_slice (A := A) (n := cap)
     call.pc (by rw [call.type.1, small call.size.1 call.size.2]; exact Nat.one_mul _)
-  refine ⟨fun _ _ _ _ => trivial, fun s cap call room => ⟨_, rfl, by rw [eq call]; exact room⟩,
+  refine ⟨fun s cap call room => readyTake (eq call) room,
+    fun s cap call room => ⟨_, rfl, readyTake (eq call) room⟩,
     fun s t cap call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨-, read, write, fresh, live, -, effect⟩ :=
@@ -138,7 +187,8 @@ theorem tables (u : Usable p A) : MakesTables p (library A) A.strict := by
   have eq {s : State} {e : Element} {n : Nat} (call : TableCall p e n s) :=
     plan_slice (A := A) (n := e.width * n) call.pc
       (by rw [call.type.1, width_eq call.known, small call.size.2.1 call.size.2.2])
-  refine ⟨fun _ _ _ _ _ => trivial, fun s e n call room => ⟨_, rfl, by rw [eq call]; exact room⟩,
+  refine ⟨fun s e n call room => readyTake (eq call) room,
+    fun s e n call room => ⟨_, rfl, readyTake (eq call) room⟩,
     fun s t e n call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨lined, read, write, fresh, live, -, effect⟩ :=
@@ -148,9 +198,14 @@ theorem tables (u : Usable p A) : MakesTables p (library A) A.strict := by
 
 /-- It copies a script error to the heap. -/
 theorem boxes (u : Usable p A) : Boxes p (library A) A.strict := by
-  refine ⟨fun _ _ _ => trivial, fun s call room => ⟨_, rfl, by rw [plan_box call.pc]; exact room⟩,
-    fun s t call reply => ?_⟩
-  obtain ⟨rfl, room⟩ := replied (plan_box call.pc) reply
+  refine ⟨fun s call high room => readyTake (plan_box call.pc high room) room,
+    fun s call high room => ⟨_, rfl, readyTake (plan_box call.pc high room) room⟩,
+    fun s t call high reply => ?_⟩
+  have least : 24 ≤ A.strict.room s.mem := by
+    have := (replied (plan_boxed call.pc) reply).2
+    change 8 * _ ≤ _ at this
+    omega
+  obtain ⟨rfl, room⟩ := replied (plan_box call.pc high least) reply
   obtain ⟨lined, read, -, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := []) u room fun i => s.mem (s.regs 11 + word i)
   exact ⟨rfl, rfl, rfl, ⟨lined, read⟩, fresh, live, bytes, effect.grown,
@@ -158,9 +213,10 @@ theorem boxes (u : Usable p A) : Boxes p (library A) A.strict := by
 
 /-- It extends the list of scripts. -/
 theorem grows (u : Usable p A) : GrowsList p (library A) A.strict := by
-  refine ⟨fun _ _ _ => trivial, fun s call room => ⟨_, rfl, by rw [plan_grow call.pc]; exact room⟩,
+  refine ⟨fun s call room => readyTake (plan_grow call.pc call.type.1) room,
+    fun s call room => ⟨_, rfl, readyTake (plan_grow call.pc call.type.1) room⟩,
     fun s t call reply => ?_⟩
-  obtain ⟨rfl, room⟩ := replied (plan_grow call.pc) reply
+  obtain ⟨rfl, room⟩ := replied (plan_grow call.pc call.type.1) reply
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := []) u room fun i => s.mem (s.regs 10 + word i)
   exact ⟨rfl, rfl, rfl, ⟨rfl, rfl⟩, lined, read, write, fresh, live,
@@ -170,7 +226,8 @@ theorem grows (u : Usable p A) : GrowsList p (library A) A.strict := by
 theorem creates (u : Usable p A) : CreatesHash p (library A) A.strict := by
   have eq {s : State} (call : HashObjectCall p s) := plan_object (A := A) (n := 20) call.pc
     (by rw [call.type.1]; decide)
-  refine ⟨fun _ _ _ => trivial, fun s call room => ⟨_, rfl, by rw [eq call]; exact room⟩,
+  refine ⟨fun s call room => readyTake (eq call) room,
+    fun s call room => ⟨_, rfl, readyTake (eq call) room⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨-, read, write, fresh, live, -, effect⟩ :=
@@ -182,7 +239,8 @@ theorem creates (u : Usable p A) : CreatesHash p (library A) A.strict := by
 theorem digests (u : Usable p A) : Creates p (library A) A.strict := by
   have eq {s : State} (call : ObjectCall p s) := plan_object (A := A) (n := 32) call.pc
     (by rw [call.type.1]; decide)
-  refine ⟨fun _ _ _ => trivial, fun s call room => ⟨_, rfl, by rw [eq call]; exact room⟩,
+  refine ⟨fun s call room => readyTake (eq call) room,
+    fun s call room => ⟨_, rfl, readyTake (eq call) room⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨-, read, write, fresh, live, bytes, effect⟩ :=
@@ -194,7 +252,8 @@ theorem digests (u : Usable p A) : Creates p (library A) A.strict := by
 theorem targets (u : Usable p A) : MakesTarget p (library A) A.strict := by
   have eq {s : State} (call : TargetCall p s) := plan_object (A := A) (n := 24) call.pc
     (by rw [call.type.1]; decide)
-  refine ⟨fun _ _ _ => trivial, fun s call room => ⟨_, rfl, by rw [eq call]; exact room⟩,
+  refine ⟨fun s call room => readyTake (eq call) room,
+    fun s call room => ⟨_, rfl, readyTake (eq call) room⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (eq call) reply
   obtain ⟨-, read, write, fresh, live, -, effect⟩ :=
@@ -204,8 +263,8 @@ theorem targets (u : Usable p A) : MakesTarget p (library A) A.strict := by
 
 /-- It joins two strings. -/
 theorem concats (u : Usable p A) : Concats p (library A) A.strict := by
-  refine ⟨fun _ _ _ => trivial,
-    fun s call room => ⟨_, rfl, by rw [plan_concat call.pc]; exact room⟩,
+  refine ⟨fun s call room => readyTake (plan_concat call.pc) room,
+    fun s call room => ⟨_, rfl, readyTake (plan_concat call.pc) room⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, room⟩ := replied (plan_concat call.pc) reply
   obtain ⟨-, -, -, -, -, -, effect⟩ := take_spec (sp := s.regs 2) (rs := []) u room (joined s)
@@ -217,6 +276,7 @@ theorem makes (u : Usable p A) : GoType.Makes p (library A) A.strict depth := by
   have eq := plan_object (A := A) (n := k.size) e.pc (by rw [type]; cases k <;> decide)
   obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
     take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 8)]) u room fun _ => 0
-  exact answer eq room ⟨⟨rfl, rfl, rfl⟩, fun _ => lined, read, write, fresh, live, bytes, effect⟩
+  exact answerTake eq room
+    ⟨⟨rfl, rfl, rfl⟩, fun _ => lined, read, write, fresh, live, bytes, effect⟩
 
 end BtcLean.Impl.ISA.RV64.Runtime

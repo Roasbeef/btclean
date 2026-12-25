@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.GoEffect
   Checked claims:
   * An allocation returns free words, takes the stated room and keeps all bytes
     in use.
+  * The counter grows by the number of words that an allocation takes.
   * There is one place for a method table, so each call keeps all tables.
   * The records after a call hold a valid cache and a method table.
 -/
@@ -208,6 +209,42 @@ private theorem counted {out : Memory} (read : ∀ x, A.Record x → p.readable 
   rw [A.table_eq t]
   exact settled.2.same same
 
+/-- Outside the free part of the arena, an allocation only writes the records. -/
+private theorem take_off (room : A.heap.charge n ≤ A.heap.room m) (f : Nat → BitVec 8)
+    (h : x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size ≤ x.toNat) :
+    A.take m n f x = A.settle m (A.used m + (n + 7) / 8) x := by
+  have stop := A.stop
+  have low : A.used m ≤ A.size := min_le_left _ _
+  change 8 * ((n + 7) / 8) ≤ 8 * (A.size - A.used m) at room
+  have at_ : (A.top m).toNat = A.low + 8 * A.used m := by
+    rw [top, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+  unfold take
+  rw [ite_eq_right]
+  have := x.isLt
+  rw [BitVec.toNat_sub, at_]
+  omega
+
+private theorem take_record (room : A.heap.charge n ≤ A.heap.room m) (f : Nat → BitVec 8)
+    (mine : A.Record x) : A.take m n f x = A.settle m (A.used m + (n + 7) / 8) x :=
+  take_off room f (.inl (by have := A.order; unfold Record at mine; omega))
+
+/-- An allocation adds its words to the words in use. -/
+theorem take_used (room : A.heap.charge n ≤ A.heap.room m) (f : Nat → BitVec 8) :
+    A.used (A.take m n f) = A.used m + (n + 7) / 8 := by
+  have low : A.used m ≤ A.size := min_le_left _ _
+  have words := room
+  change 8 * ((n + 7) / 8) ≤ 8 * (A.size - A.used m) at words
+  exact (counted (p := ⟨fun _ => False, fun _ => True, fun _ => False, fun _ no => no.elim⟩)
+    (sp := 0) (rs := []) (m := m) (k := (n + 7) / 8) (fun _ _ => trivial) (by omega)
+    (fun x mine => take_record room f mine)
+    (fun x live mine => (take_off room f live).trans (settle_off mine))).2
+
+/-- After an allocation, the caches of the type assertion are valid. -/
+theorem take_cached (read : ∀ x, A.Record x → p.readable x)
+    (room : A.heap.charge n ≤ A.heap.room m) (f : Nat → BitVec 8) :
+    C.Cached p A.heap (A.take m n f) :=
+  (A.settled read).1.same fun _ mine => take_record room f mine
+
 /-- Writing the records again costs nothing. -/
 theorem settle_effect (read : ∀ x, A.Record x → p.readable x) :
     GoEffect p C A.heap sp rs 0 m (A.settle m (A.used m)) :=
@@ -226,6 +263,7 @@ theorem take_spec (read : ∀ x, A.Record x → p.readable x)
   have order := A.order
   have aligned := A.aligned.2.2.2
   have low : A.used m ≤ A.size := min_le_left _ _
+  have words := room
   change 8 * ((n + 7) / 8) ≤ 8 * (A.size - A.used m) at room
   have at_ : (A.top m).toNat = A.low + 8 * A.used m := by
     rw [top, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
@@ -233,17 +271,9 @@ theorem take_spec (read : ∀ x, A.Record x → p.readable x)
       (A.top m + BitVec.ofNat 64 i).toNat = A.low + 8 * A.used m + i := by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, at_]
     omega
-  have off (x : Word) (h : x.toNat < A.low + 8 * A.used m ∨ A.low + 8 * A.size ≤ x.toNat) :
-      A.take m n f x = A.settle m (A.used m + (n + 7) / 8) x := by
-    unfold take
-    rw [ite_eq_right]
-    have := x.isLt
-    rw [BitVec.toNat_sub, at_]
-    omega
   have ⟨effect, now⟩ := counted (sp := sp) (rs := rs) (m := m) (k := (n + 7) / 8)
-    (out := A.take m n f) read (by omega)
-    (fun x mine => off x (.inl (by unfold Record at mine; omega)))
-    (fun x live mine => (off x live).trans (settle_off mine))
+    (out := A.take m n f) read (by omega) (fun x mine => take_record words f mine)
+    (fun x live mine => (take_off words f live).trans (settle_off mine))
   have inner (i : Nat) (hi : i < n) := arena (A.top m + BitVec.ofNat 64 i)
     (by rw [place i hi]; omega) (by rw [place i hi]; omega)
   refine ⟨by omega, ⟨by omega, fun i hi => (inner i hi).1⟩, ⟨by omega, fun i hi => (inner i hi).2⟩,

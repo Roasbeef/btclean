@@ -27,19 +27,19 @@ open BtcLean.Impl.ISA.RV64.Execute
 set_option maxRecDepth 32768
 
 /-- The frame while the constructor copies the fields. -/
-structure Making (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word)
+structure Making (w : Bool) (p : Permissions) (H : GoHeap) (a : StackArea) (thread vm : Word)
     (flags : Script.Flags) (spent : Nat) (m heap : Memory) : Prop where
   /-- The surroundings. -/
   world : World p H a thread vm flags heap
   /-- The saved link. -/
-  link : readLE heap a.sp 8 = btcdRV64OpcodeCheckSigBase + 1728
+  link : readLE heap a.sp 8 = makerBack w
   /-- The caller's own link. -/
   outer : readLE heap (a.sp + 288) 8 = readLE m (a.sp + 288) 8
   /-- Only the stack area changed, and at most the cost was taken from the
   heap. -/
   step : a.Step H spent m heap
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {a : StackArea}
+variable {w : Bool} {p : Permissions} {lib : Library} {H : GoHeap} {V : Service} {a : StackArea}
   {thread vm : Word} {flags : Script.Flags} {q : Args} {cur : Cursor}
   {sig key script : List UInt8} {method : UInt8} {m heap out : Memory}
   {spent more : Nat} {s t : State} {answer : Parsed} {tag value : Word}
@@ -63,9 +63,9 @@ theorem Inside.step (inside : Inside a heap out) (held : a.Held p H) (top : 616 
   simpa [BitVec.zeroExtend, BitVec.truncate] using congrArg (BitVec.truncate 8) eq
 
 /-- These writes keep the frame. -/
-theorem Making.local (making : Making p H a thread vm flags spent m heap)
+theorem Making.local (making : Making w p H a thread vm flags spent m heap)
     (place : Place p H a thread vm) (top : 616 ≤ a.top) (inside : Inside a heap out) :
-    Making p H a thread vm flags spent m out := by
+    Making w p H a thread vm flags spent m out := by
   have step := inside.step place.held top
   have base := inside (a.sp + 0) 8 (DisjointRead.atOffsets _ (by decide))
     (DisjointRead.atOffsets _ (by decide))
@@ -107,17 +107,16 @@ theorem slots_kept {base b : Word} {n : Nat} {r : Nat → Word} (slots : Verifie
 /-- From the return of the field collection to the return of the
 constructor. -/
 private theorem Making.publish
-    (making : Making p H a thread vm flags spent m t.mem)
+    (making : Making w p H a thread vm flags spent m t.mem)
     (place : Place p H a thread vm) (top : 616 ≤ a.top) (used : a.Used H m)
-    (pc : t.pc = btcdRV64NewBaseSigVerifierBase + 132) (stack : t.regs 2 = a.sp)
+    (pc : t.pc = makerBase w + 132) (stack : t.regs 2 = a.sp)
     (goroutine : t.regs 27 = thread) (test : t.regs 22 = 0 ↔ answer = .ready)
     (fields : answer = .ready →
       Fields vm q cur key.length sig.length script.length method t.regs)
     (issue : Issue p H answer (t.regs 22) (t.regs 23) m t.mem) :
-    Served p lib (Built p H a thread vm q cur key.length sig.length script.length method answer
+    Served p lib (Built w p H a thread vm q cur key.length sig.length script.length method answer
       spent m) t := by
-  have mem : (btcdRV64NewBaseSigVerifierBase, btcdRV64NewBaseSigVerifier) ∈ texts :=
-    .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+  have mem : (makerBase w, maker w) ∈ texts := maker_text w
   have held := place.held
   have write : Span p.writable a.sp 616 := by
     simpa [word] using held.high (off := 0) (n := 616) held.write (by omega)
@@ -154,14 +153,14 @@ private theorem Making.publish
   have three := verifierTest (r := v.regs) (second.world.loaded _ mem).2 (place.code _ mem) vsp v6
     ok (by rw [v22, u22]; exact okay)
   rw [← vpc] at three
-  refine Served.block three fun w ⟨wpc, wmem, wsp, wg, w5, wend, w6, w22, w23⟩ => ?_
+  refine Served.block three fun e ⟨wpc, wmem, wsp, wg, w5, wend, w6, w22, w23⟩ => ?_
   rw [← wmem] at second slots
   have wide := (shorten write).field 296 288 (by decide)
-  refine Served.block (zeroVerifierRegion (sp := a.sp + 296) (s := w)
+  refine Served.block (zeroVerifierRegion (sp := a.sp + 296) (s := e)
     (second.world.loaded _ mem).2 (place.code _ mem) (safe.storeField 296 288 (by decide)) wide
     lined' ok wpc w5 wend)
     fun x ⟨xpc, xmem, xsp, xg, x6, _, x22, x23⟩ => ?_
-  have framed : Framed w.mem x.mem (a.sp + 296) 288 :=
+  have framed : Framed e.mem x.mem (a.sp + 296) 288 :=
     xmem ▸ verifierBlank_framed _ _ 36 (Nat.le_refl _)
   have third := second.local place top (.high (off := 296) framed (by decide))
   have slots := slots_kept slots framed (DisjointRead.atOffsets _ (by decide))
@@ -173,7 +172,7 @@ private theorem Making.publish
     have two : a.Step H 0 u.mem v.mem :=
       (Inside.low (off := 64) (vmem ▸ copyVerifier_framed _ _ _ 14 (Nat.le_refl _))
         (by decide)).step held top
-    have three : a.Step H 0 w.mem x.mem :=
+    have three : a.Step H 0 e.mem x.mem :=
       (Inside.high (off := 296) framed (by decide)).step held top
     rw [wmem] at three
     exact (one.trans two).trans three
@@ -184,7 +183,7 @@ private theorem Making.publish
     rw [good, ite_eq_right (by decide)] at xpc
     have ret := verifierExit (r := x.regs) (third.world.loaded _ mem).2 (place.code _ mem) link
       third.link (xsp.trans wsp) false
-    rw [← show x.pc = btcdRV64NewBaseSigVerifierBase + (if false = true then 548 else 350) from
+    rw [← show x.pc = makerBase w + (if false = true then 548 else 350) from
       xpc] at ret
     obtain ⟨_, y, path, _, jump, ypc, ymem, ysp, yg, y10, y11⟩ := ret
     refine .code (path.tail jump) (.done ?_)
@@ -204,7 +203,7 @@ private theorem Making.publish
     rw [good, ite_eq_left rfl] at xpc
     have zero : readLE x.mem (a.sp + 296) 1 = 0 := by
       rw [lowByte, xmem]
-      have eq := verifierBlank_word w.mem (a.sp + 296) 0 (by decide)
+      have eq := verifierBlank_word e.mem (a.sp + 296) 0 (by decide)
       rw [show a.sp + 296 + word (8 * 0) = a.sp + 296 from BitVec.add_zero _] at eq
       rw [eq]
       rfl
@@ -219,9 +218,9 @@ private theorem Making.publish
       exact part.read_store _ _
     have fourth := third.local place top (.high (off := 296) framed (by decide))
     have slots := slots_kept slots framed (DisjointRead.atOffsets _ (by decide))
-    have mark : readLE y.mem (a.sp + 296) 1 = 1 := by
+    have mark : readLE y.mem (a.sp + 296) 1 = makerTag w := by
       rw [ymem, readByte, storeLE]
-      simp
+      cases w <;> simp [makerTag]
     have five := verifierPublish (r := y.regs) (fourth.world.loaded _ mem).2 (place.code _ mem)
       safe (shorten write) lined ysp (shorten read) y6 y7
     rw [← ypc] at five
@@ -233,7 +232,7 @@ private theorem Making.publish
       zmem ▸ slots.copied (DisjointRead.atOffsets _ (by decide))
     have ret := verifierExit (r := z.regs) (last.world.loaded _ mem).2 (place.code _ mem) link
       last.link zsp true
-    rw [← show z.pc = btcdRV64NewBaseSigVerifierBase + (if true = true then 548 else 350) from
+    rw [← show z.pc = makerBase w + (if true = true then 548 else 350) from
       zpc] at ret
     obtain ⟨_, o, path, _, jump, opc, omem, osp, og, o10, o11⟩ := ret
     refine .code (path.tail jump) (.done ?_)
@@ -257,17 +256,16 @@ private theorem Making.publish
 /-- Every run of the constructor writes the verifier or returns the error of
 the parser. -/
 theorem construct_run
-    (start : Starting btcdRV64NewBaseSigVerifierBase (btcdRV64OpcodeCheckSigBase + 1728) a 288
+    (start : Starting (makerBase w) (makerBack w) a 288
       thread vm q key.length sig.length s)
     (inputs : Inputs p H V a thread vm flags q sig key s.mem) (place : Place p H a thread vm)
     (cursor : cur.At p H a vm script s.mem) (fits : cur.Fits script)
     (deep : 304 ≤ a.depth ∧ 256 + V.depth ≤ a.depth) (top : 616 ≤ a.top)
     (sizes : Sizes q sig key method) (room : parseCost H V ≤ H.room s.mem)
     (boxes : Boxes p lib H) (parses : Ecdsa.Parses p lib H V) :
-    Served p lib (Built p H a thread vm q cur key.length sig.length script.length method
+    Served p lib (Built w p H a thread vm q cur key.length sig.length script.length method
       (parsed flags sig key) (parseCost H V) s.mem) s := by
-  have mem : (btcdRV64NewBaseSigVerifierBase, btcdRV64NewBaseSigVerifier) ∈ texts :=
-    .tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+  have mem : (makerBase w, maker w) ∈ texts := maker_text w
   have held := place.held
   have bound := inputs.bound
   have used := inputs.used
@@ -285,13 +283,13 @@ theorem construct_run
       rw [start.passed.goroutine, BitVec.toNat_add]
       simp only [BitVec.reduceToNat]
       omega)
-  rw [show (⟨btcdRV64NewBaseSigVerifierBase, s.regs, s.mem⟩ : State) = s by rw [← start.pc]] at run
+  rw [show (⟨makerBase w, s.regs, s.mem⟩ : State) = s by rw [← start.pc]] at run
   refine Served.block run fun t ⟨pc, link, sp, args, framed, back, _, _, outer⟩ => ?_
   have step : a.Step H 0 s.mem t.mem := framed_step (off := 0) (n := 616) held (by
     rw [show a.sp + word 0 = a.sp from BitVec.add_zero _]
     exact framed) (by omega)
   have first := inputs.after place step
-  have call : Starting btcdRV64ParseBaseSigVerifierBase (btcdRV64NewBaseSigVerifierBase + 132)
+  have call : Starting btcdRV64ParseBaseSigVerifierBase (makerBase w + 132)
       (a.callee 176 (a.depth - 176) 240) 176 thread vm q key.length sig.length t := {
     pc := pc
     link := link

@@ -1,18 +1,19 @@
 import BtcLean.Impl.ISA.CoreNumberImages
+import BtcLean.Impl.ISA.CorePushOnlyImages
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedMemory
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
 /-!
   # The helpers of the opcode handlers in the concrete memory
 
   The loader of the P2PKH proofs does not hold the functions that only the
-  numeric opcodes and CHECKMULTISIG call. It also lacks the two jump tables
-  and the two static numbers of the arithmetic opcodes. The caller supplies
-  them under the loader's own segments.
+  numeric opcodes and CHECKMULTISIG call. It also lacks IsPushOnly, the two
+  jump tables and the two static numbers of the arithmetic opcodes. The
+  caller supplies them under the loader's own segments.
 
   Checked claims:
-  * All three helpers, both tables and both numbers are at their linked
-    addresses.
+  * All three helpers, IsPushOnly, both tables and both numbers are at their
+    linked addresses.
   * The fields of the transaction and of the checker stay as they are.
 -/
 
@@ -30,11 +31,13 @@ set_option maxRecDepth 65536
 
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8}
 
-/-- The three helpers, the tables and the numbers in the order of their
-addresses. -/
+/-- The three helpers, IsPushOnly, the tables and the numbers in the order of
+their addresses. -/
 def helperParts : List Segment :=
   [.image Helper.number.base Helper.number.image, .image Helper.push.base Helper.push.image,
     .image Helper.range.base Helper.range.image,
+    .image coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom,
+    .image coreAMD64IsPushOnlyBase coreAMD64IsPushOnly,
     .image coreAMD64NumberDispatchBase coreAMD64NumberDispatch, .field coreAMD64NumberOne 1,
     .field coreAMD64NumberZero 0]
 
@@ -136,11 +139,20 @@ theorem helpers (small : pk.length ≤ 10000) :
   ⟨carriedImage small (by cases k <;> simp [helperParts]) (carriedMapped k),
     by cases k <;> exact Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)⟩
 
+/-- So are both functions of IsPushOnly. -/
+theorem pushCode (small : pk.length ≤ 10000) :
+    BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyBase coreAMD64IsPushOnly
+        (flagMemory (carried m) empty sig pk) ∧
+      BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom
+        (flagMemory (carried m) empty sig pk) :=
+  ⟨carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 4) helpersOrdered rfl),
+    carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 3) helpersOrdered rfl)⟩
+
 /-- So are the jump tables of the arithmetic opcodes. -/
 theorem numberTables (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64NumberDispatchBase coreAMD64NumberDispatch
       (flagMemory (carried m) empty sig pk) :=
-  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 3) helpersOrdered rfl)
+  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 5) helpersOrdered rfl)
 
 /-- The parts lie outside the checker and the transaction. -/
 theorem carriedKeeps : Keeps Core.Legacy.region m (carried m) := by

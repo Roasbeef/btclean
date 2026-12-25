@@ -103,15 +103,15 @@ theorem nopDispatch_kept (free : StackClear live old)
 
 /-- The checked opcode entry reaches the record tests with its
 receiver, opcode, empty data arguments and parent frame in place. -/
-theorem OpcodeCall.inspectCounted {op : UInt8}
-    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
+theorem OpcodeCall.inspectCounted {op : UInt8} {data : Word}
+    (call : OpcodeCall heap (child old) fs vm g op t)
     (env : Setup p live old m)
-    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (ctx : Parsing p live m old g data pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
     (keep : Preserved live old 296 m heap) :
     CheckedArrives p t (fun u =>
       u.pc = btcdAMD64ExecuteOpcodeBase + 23 ∧ u.regs 4 = child old + 48 ∧
-      u.regs 5 = child old + 112 ∧ u.regs 14 = r 14 ∧ u.fsBase = fs ∧
+      u.regs 5 = child old + 112 ∧ u.regs 14 = g ∧ u.fsBase = fs ∧
       u.regs 46 = 0 ∧ u.regs 47 = 0 ∧ u.regs 0 = vm ∧
       u.regs 3 = record btcdAMD64OpcodesBase op ∧
       u.regs 1 = 0 ∧ u.regs 7 = 0 ∧ u.regs 6 = 0 ∧
@@ -128,13 +128,13 @@ theorem OpcodeCall.inspectCounted {op : UInt8}
   have image := code.execute.after spill
   have safe := separate (free _ _ image.2.2.1 image.2.2.2)
   have write : UserSpan p.writable (child old) 440 := region ctx.access.layout.write env.write
-  obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, g, segment, l, u,
+  obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, gor, segment, l, u,
     receiver, recPtr, payload, length, cap', saved⟩ :=
     opcodeEntry (f := flags) (fs := fs) image.1 image.2.1 safe write top
       (by rw [thread]; exact ctx.access.guard) (by
         rw [thread, spill _ _ ctx.guard ctx.apart]
         exact enough write ctx.room (by decide))
-  dsimp only at load stack frame g segment l u receiver recPtr payload length cap' saved
+  dsimp only at load stack frame gor segment l u receiver recPtr payload length cap' saved
   rw [base, nil] at saved
   subst pc out tls
   have inspect : Preserved live old 296 m (nopInspect heap (child old)) := by
@@ -142,7 +142,7 @@ theorem OpcodeCall.inspectCounted {op : UInt8}
     have gap := separate (free a n alive outside)
     exact (nopInspect_framed _ _ _ _ (fun i hi => le_trans (by decide) (gap i hi))).trans
       (keep a n alive outside)
-  exact ⟨initial, _, run, rfl, stack, frame, g.trans thread, rfl, l.trans lo,
+  exact ⟨initial, _, run, rfl, stack, frame, gor.trans thread, rfl, l.trans lo,
     u.trans hi, receiver.trans ptr, recPtr.trans opcode, payload.trans nil,
     length.trans len, cap'.trans capacity, rfl, inspect⟩
 
@@ -165,21 +165,21 @@ theorem OpcodeCall.inspectNop
 
 /-- The opcode check can read protected tables from the reached
 memory. The dispatcher then uses the same record and data slice. -/
-theorem OpcodeCall.countedUsing {op : UInt8} {n : Nat}
+theorem OpcodeCall.countedUsing {op : UInt8} {n : Nat} {data : Word}
     (counter : ∀ {out}, Preserved live old 296 m out → CountedOn p op n out)
-    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
+    (call : OpcodeCall heap (child old) fs vm g op t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
-    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (ctx : Parsing p live m old g data pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
     (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
     (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
     CheckedArrives p t
       (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
-        (child old) fs vm (r 14) op) := by
-  obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, g, segment, l, u,
+        (child old) fs vm g op) := by
+  obtain ⟨initial, ⟨pc, a, fl, out, tls⟩, run, load, stack, frame, gor, segment, l, u,
     receiver, value, payload, length, cap', saved, inspect⟩ :=
     call.inspectCounted env ctx code free keep
-  dsimp only at load stack frame g segment l u receiver value payload length cap' saved inspect
+  dsimp only at load stack frame gor segment l u receiver value payload length cap' saved inspect
   subst pc out tls
   have image := code.execute.after inspect
   have write : UserSpan p.writable (child old) 440 := region ctx.access.layout.write env.write
@@ -206,7 +206,7 @@ theorem OpcodeCall.countedUsing {op : UInt8} {n : Nat}
   subst pc out tls
   have before := nopDispatchAt_kept (n + 1) free keep engine
   have dispatch := code.dispatch.after before
-  have goroutine := tg.trans g
+  have goroutine := tg.trans gor
   obtain ⟨_, v, enter, jump⟩ :=
     dispatchEntry (f := fl') (fs := fs) dispatch.1 dispatch.2.1
       (separate (free _ _ dispatch.2.2.1 dispatch.2.2.2)) write pos (bp'.trans frame)
@@ -226,16 +226,16 @@ theorem OpcodeCall.countedUsing {op : UInt8} {n : Nat}
 
 /-- For an eligible counted byte, the dispatch stages read the same
 record and jump through its linked target with the original nil slice. -/
-theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} (counter : Counted p op n)
-    (call : OpcodeCall heap (child old) fs vm (r 14) op t)
+theorem OpcodeCall.countedWith {op : UInt8} {n : Nat} {data : Word} (counter : Counted p op n)
+    (call : OpcodeCall heap (child old) fs vm g op t)
     (engine : Allocated p live old vm 440) (env : Setup p live old m)
-    (ctx : Parsing p live m old (r 14) (r 0) pk)
+    (ctx : Parsing p live m old g data pk)
     (code : DispatchImages p live old m) (free : StackClear live old)
     (clear : Clear old vm 440) (keep : Preserved live old 296 m heap)
     (tap : readLE heap (vm + 424) 8 = 0) (context : NopContextAt heap vm n) :
     CheckedArrives p t
       (Handler (nopStoresAt (nopInspect heap (child old)) (child old) vm (n + 1))
-        (child old) fs vm (r 14) op) := by
+        (child old) fs vm g op) := by
   apply call.countedUsing (n := n) _ engine env ctx code free clear keep tap context
   intro out _
   exact @counter out

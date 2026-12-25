@@ -90,10 +90,11 @@ theorem VerifierAt.kept (h : VerifierAt P m c v key sig annex) (same : ∀ x, P 
     count := (part 144 8 (by decide)).trans h.count }
 
 /-- The verdict of the verifier: a signature hash exists and the signature
-verifies over it. -/
+verifies over it. A signature in a script also commits to its leaf. -/
 def verdict (outs : List TxOut) (tx : Tx) (i : Nat) (kind : UInt8)
-    (annex : Option (List UInt8)) (key sig : List UInt8) : Bool :=
-  match Script.Sighash.taproot outs tx i kind annex none with
+    (annex : Option (List UInt8)) (key sig : List UInt8)
+    (ext : Option Script.Sighash.ScriptPathExtension := none) : Bool :=
+  match Script.Sighash.taproot outs tx i kind annex ext with
   | some hash => Secp256k1.Schnorr.verify key hash.bytes sig
   | none => false
 
