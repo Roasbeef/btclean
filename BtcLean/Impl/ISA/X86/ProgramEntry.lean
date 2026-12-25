@@ -21,11 +21,11 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-/-- A call of VerifyWitnessProgram for version 0 with the witness at
-`vec`. -/
+/-- A call of VerifyWitnessProgram for one version, by default version 0, with
+the witness at `vec`. -/
 structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base : Memory)
-    (fs : Word) (C : ProgramCall) (vec : Word) (mine : List (Word × Nat)) (k : Nat) (u : State) :
-    Prop where
+    (fs : Word) (C : ProgramCall) (vec : Word) (mine : List (Word × Nat)) (k : Nat) (u : State)
+    (version : Word := 0) : Prop where
   /-- The program counter. -/
   pc : u.pc = programEntry
   /-- The stack pointer. -/
@@ -41,7 +41,7 @@ structure ProgramEntry (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (
   /-- The first argument is the witness. -/
   witnessArg : u.regs 7 = vec
   /-- The second argument is the version. -/
-  versionArg : ((u.regs 6).truncate 32).zeroExtend 64 = 0
+  versionArg : ((u.regs 6).truncate 32).zeroExtend 64 = version
   /-- The third argument is the program. -/
   programArg : u.regs 2 = C.program
   /-- The fourth argument is the flag word. -/

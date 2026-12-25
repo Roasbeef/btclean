@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.PieceCopy
 import BtcLean.Impl.ISA.X86.InterpreterBranch
 import BtcLean.Impl.ISA.X86.InterpreterElseCode
@@ -42,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The machine code from the offset `place` stores the status `status` and
 goes to the common exit. -/
-private def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word) : Prop :=
+def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word) : Prop :=
   ∀ {fs err altHi altLo : Word} {r : Nat → Word} {f : Flags}, Linked p m →
     StackRoom p 65760 1856 0 sp → r 4 = sp → r 5 = sp + 1840#64 →
     readLE m (sp + 152#64) 8 = err → readLE m (sp + 320#64) 8 = altLo →
@@ -51,7 +52,7 @@ private def Fails (p : Permissions) (place status : Nat) (m : Memory) (sp : Word
       (FailedAt fs sp (r 12) altHi altLo (storeLE 4 m err (word status)))
 
 /-- A handler that only fails agrees with an error of the reference. -/
-private theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
+theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
     (at_ : AtHandler H S base start fs E mine (k + 0) op data next s L u)
     (here : handlerPlace op.toNat = place)
     (code : Fails p place (Spend.statusCode e).toNat u.mem E.sp)
@@ -72,7 +73,8 @@ private theorem AtHandler.fails (fixed : EvalFixed p H lib S base start fs E)
     (cell 320#64 8 L.altOut (by simp [EvalCall.cells, EvalCall.during]))
     (cell 328#64 8 (L.altOut + word (24 * L.altRows.length))
       (by simp [EvalCall.cells, EvalCall.during])) fixed.errSome (err_write fixed)
-  exact .code path (Between.failed fixed h done (script ▸ failed) (path.direction.trans df))
+  exact .code path (Between.failed fixed at_.exec h done (script ▸ failed)
+    (path.direction.trans df))
 
 end
 
@@ -167,7 +169,7 @@ theorem upgradableNopRuns (none : Opcode.ofByte op = .upgradableNop) : OpcodeRun
   have altEnd := cell 328#64 8 (L.altOut + word (24 * L.altRows.length))
     (by simp [EvalCall.cells, EvalCall.during])
   have off : BitVec.truncate 8 (readLE u.mem (E.sp + 104#64) 1) &&& 128#8 = 0#8 := by
-    rw [firstByte, flags, around.spend.flagsArg]
+    rw [firstByte, flags, around.flagsArg]
     exact consensus _
   have site := at_.site
   rw [target, (place op).2 none] at site
@@ -220,8 +222,8 @@ theorem elseRuns : OpcodeRuns 0 0x67 := by
         readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem
     have read : UserSpan p.readable E.vec 24 :=
       span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
-    have few : bs.length + 1 ≤ 10000 := by
-      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+    have few : bs.length + 1 ≤ 32768 := by
+      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
     have depth := cell 96#64 4 (E.during s L).depth (by simp [EvalCall.cells])
@@ -278,8 +280,8 @@ theorem endIfRuns : OpcodeRuns 0 0x68 := by
         readLE u.mem (E.sp + o) i = w := h.stage.cells _ mem
     have read : UserSpan p.readable E.vec 24 :=
       span_part fixed.ses.read fixed.inside (by decide : 24 < 2 ^ 47)
-    have few : bs.length + 1 ≤ 10000 := by
-      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.small
+    have few : bs.length + 1 ≤ 32768 := by
+      have := at_.open_; have := at_.position; have := at_.inside; have := fixed.fits
       rw [bits, List.length_cons] at *
       omega
     have depth := cell 96#64 4 (E.during s L).depth (by simp [EvalCall.cells])
@@ -345,12 +347,13 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
   have altEnd := cell 328#64 8 (L.altOut + word (24 * L.altRows.length))
     (by simp [EvalCall.cells, EvalCall.during])
   have small : s.opcodePosition < 2 ^ 32 := by
-    have := at_.position; have := at_.inside; have := fixed.small
+    have := at_.position; have := at_.inside; have := fixed.fits
     omega
   have write : UserSpan p.writable (E.exec + 36#64) 4 :=
-    (span_part fixed.ses.write exec.inside (by decide : 40 < 2 ^ 47)).field 36 4 (by simp)
+    (span_part fixed.ses.write ((Part.head E.execSize_ge).trans exec.inside)
+      (by decide : 40 < 2 ^ 47)).field 36 4 (by simp)
   have off : readLE u.mem (E.sp + 104#64) 4 &&& 65536#64 = 0#64 := by
-    rw [flags, around.spend.flagsArg]
+    rw [flags, around.flagsArg]
     exact separatorPolicy _
   have none : (E.during s L).closed = 4294967295#64 := EvalCall.during_closed live
   have site := at_.site
@@ -367,6 +370,8 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
   obtain ⟨-, t, path1, pcT, tlsT, topT, frameT, scriptT, r13, r15, same⟩ := separatorStore (f := g)
     (fs := fs1) linked room ((keptV 5 (by decide) (by decide) (by decide) (by decide)
       (by decide)).trans frame) r0 r2 (closed.trans none) cursor position small execAt write
+  have field : Part (E.exec + 36#64, 4) (E.exec, E.execSize) :=
+    (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp)).trans (Part.head E.execSize_ge)
   have keep : Changes (spots E.sp [(88#64, 8)] ++ [(E.exec + 36#64, 4)]) m1 t.mem := by
     rw [same]
     exact .trans (storeLE_changes.mono (by simp [spots])) (storeLE_changes.mono (by simp))
@@ -378,8 +383,7 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
     · exact spots_apart (zs := [(o, i)])
         (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q mem _ (by simp [spots])
     · rw [List.mem_singleton.mp mem]
-      exact (exec.apart.symm.mono (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))).mono_right
-        (E.slot o i fit)
+      exact (exec.apart.symm.mono field).mono_right (E.slot o i fit)
   have after : Between H S base start E mine k t.mem { s with
       codeSeparator := some (Script.CodeSeparator.executed next (UInt32.ofNat s.opcodePosition)
         (c.sigVersion = .tapscript)) } L := by
@@ -387,14 +391,40 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
       ((skip _ _ (by decide) (by decide)).trans depth)
       ((skip _ _ (by decide) (by decide)).trans h.stage.count)
       ((skip _ _ (by decide) (by decide)).trans position)
-      ((skip _ _ (by decide) (by decide)).trans closed) rfl rfl at_.inside
-    · exact List.forall_mem_singleton.mpr (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))
+      ((skip _ _ (by decide) (by decide)).trans closed) rfl rfl at_.inside fun tap => ?_
+    · exact List.forall_mem_singleton.mpr field
     · have gap : Apart (E.exec + 36#64, 4) (E.sp + 88#64, 8) :=
-        (exec.apart.symm.mono (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))).mono_right
-          (E.slot 88#64 8 (by decide))
+        (exec.apart.symm.mono field).mono_right (E.slot 88#64 8 (by decide))
       rw [same, storeLE_changes.read (Clear.apart (r := (E.sp + 88#64, 8))
         (List.forall_mem_singleton.mpr gap)), StackReads.eight, at_.cursor]
       rfl
+    · have size : E.execSize = 121 := ite_eq_left tap
+      have whole : ∀ r ∈ spots E.sp [(88#64, 8)], Apart r (E.exec, 121) := fun r mem =>
+        size ▸ exec.apart.mono (E.slots (by decide) r mem)
+      have still (o n : Nat) (fit : o + n ≤ 121)
+          (away : SlotsApart (36#64, 4) (BitVec.ofNat 64 o, n)) :
+          Clear (spots E.sp [(88#64, 8)] ++ [(E.exec + 36#64, 4)]) (E.exec + BitVec.ofNat 64 o)
+            n := by
+        refine Clear.apart (r := (E.exec + BitVec.ofNat 64 o, n)) fun r mem => ?_
+        rcases List.mem_append.mp mem with mem | mem
+        · exact (whole r mem).mono_right (Part.at_ (s := (E.exec, 121)) _ n (by
+            rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+            exact fit))
+        · exact List.mem_singleton.mp mem ▸ away.spots
+      have old := h.held tap
+      refine old.stores keep (fun r mem => ?_) ?_ ?_ fun hash is => ?_
+      · rcases List.mem_append.mp mem with mem | mem
+        · exact .inl (whole r mem)
+        · exact .inr (.inl (List.mem_singleton.mp mem ▸ .refl))
+      · rw [same, StackReads.four, Script.Interpreter.codeSeparatorPosition]
+        have is : c.sigVersion = .tapscript := around.tap.mp tap
+        simp only [is, decide_true, Script.CodeSeparator.executed, ↓reduceIte, Option.bind_some,
+          Option.getD_some]
+        rw [Counts.low small, UInt32.toNat_ofNat_of_lt' small]
+      · exact (keep.read (still 80 8 (by decide) (by decide))).trans old.budget
+      · rw [keep.read (still 120 1 (by decide) (by decide)),
+          keep.argument (still 88 32 (by decide) (by decide))]
+        exact old.filled hash is
   refine .code (path.trans path1) (Handled.loaded fixed after ⟨pcT, topT.trans ((keptV 4 (by decide)
     (by decide) (by decide) (by decide) (by decide)).trans top), frameT, scriptT.trans ((keptV 12
     (by decide) (by decide) (by decide) (by decide) (by decide)).trans script), tlsT,

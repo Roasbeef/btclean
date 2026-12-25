@@ -22,7 +22,6 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (SimpleScript)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext SpendError castToBool)
@@ -31,7 +30,7 @@ open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs out out' table tx cache dst x status : Word} {R : VerifyCall}
-  {mine : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine : List (Word × Nat)} {k cap cap' cost : Nat} {rows rows' : List StackRow}
   {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {code : List UInt8} {last : Except SpendError Unit} {need : Nat}
@@ -130,7 +129,8 @@ theorem witnessEnds (fixed : VerifyFixed p H lib S base start fs R)
 private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
     (h : HeldStage H S base start R mine (k + need) u.mem dst code.length out cap rows out' cap'
       rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
-    (ends : RedeemEnds p H lib S base start fs R code (stackItems rows) last need)
+    (ends : topTrue (stackItems rows) = true →
+      RedeemEnds p H lib S base start fs R code (stackItems rows) last need)
     (site : RunSite fs R (verifyEntry + 2672) u) (r13 : u.regs 13 = out)
     (r3 : u.regs 3 = out + word (24 * rows.length)) (r14 : u.regs 14 = out')
     (next : ∀ v res, res = (if topTrue (stackItems rows) then last else .error .evalFalse) →
@@ -154,7 +154,7 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
   by_cases yes : topTrue (stackItems rows) = true
   · rw [ite_eq_left (truth.mp yes)] at pcT
     simp only [yes, ↓reduceIte] at next
-    exact ends.run rfl (same.symm ▸ h) (same.symm ▸ held)
+    exact (ends yes).run rfl (same.symm ▸ h) (same.symm ▸ held)
       ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans r4, (reg 5 (by decide)).trans r5,
         (reg 15 (by decide)).trans r15⟩, lowByte_eq (reg 12 (by decide)) r12⟩
       ((reg 13 (by decide)).trans r13) ((reg 3 (by decide)).trans r3)
@@ -183,12 +183,13 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
 theorem runRedeemWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : HeldStage H S base start R mine (k + need + 23 * tokens) u.mem dst code.length out cap rows
+    (h : HeldStage H S base start R mine (k + need + cost) u.mem dst code.length out cap rows
       out' cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
+    (runs : Runnable .base flags ctx cost code (stackItems rows)) (few : rows.length ≤ 1000)
     (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
-      (stackItems rows) = .ok stack → RedeemEnds p H lib S base start fs R code stack last need)
+      (stackItems rows) = .ok stack → topTrue stack = true →
+      RedeemEnds p H lib S base start fs R code stack last need)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemWith last flags ctx code (stackItems rows)))
         (spendStatus (redeemWith last flags ctx code (stackItems rows))) v →
@@ -213,7 +214,7 @@ theorem runRedeemWith (services : Services p H lib S base encode pair)
     (spots_apart fun o mem z mem' => gap o mem z (heldSlots_all z mem')))
   have held1 := held.slots h fixed keep (by decide) (by decide)
   refine .code path (runScript services fixed spend h1 pcC c4 tlsC (path.direction.trans df) args
-    pushed (by decide) (.inr (.inr rfl)) (heldInput h1 fixed held1) simple few plain
+    pushed (by decide) (.inr (.inr rfl)) (heldInput h1 fixed held1) runs few plain
     (fun o mem z mem' => (show ∀ o ∈ evalSlots 560#64, ∀ z ∈ heldSlots, SlotsApart o z by decide) o
       mem z (heldSlots_all z mem')) (fun o mem => (heldAbove o mem).2.2)
     fun v new cap1 rows1 back value status items keeps h2 => ?_)
@@ -256,16 +257,16 @@ witness program. -/
 theorem runRedeem (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start fs R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : HeldStage H S base start R mine (k + 23 * tokens) u.mem dst code.length out cap rows out'
+    (h : HeldStage H S base start R mine (k + cost) u.mem dst code.length out cap rows out'
       cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
+    (runs : Runnable .base flags ctx cost code (stackItems rows)) (few : rows.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemRule flags ctx R.items code (stackItems rows)))
         (spendStatus (redeemRule flags ctx R.items code (stackItems rows))) v →
       Served p lib post v) : Served p lib post u :=
-  runRedeemWith (need := 0) services fixed spend h held site r14 simple few
-    (fun stack _ => witnessEnds fixed spend none stack) next
+  runRedeemWith (need := 0) services fixed spend h held site r14 runs few
+    (fun stack _ _ => witnessEnds fixed spend none stack) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

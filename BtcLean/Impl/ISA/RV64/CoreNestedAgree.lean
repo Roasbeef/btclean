@@ -177,7 +177,7 @@ theorem agree_nestedPubKey (services : Services p H lib S base encode pair)
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : script = code := Option.some.inj last
-      exact ⟨lock.length_le.trans (by decide), lock.simple⟩) next
+      exact lock.simple) next
 
 /-- P2WSH around P2PKH inside P2SH. The witness is a signature, a key and the
 script. -/
@@ -200,7 +200,6 @@ theorem agree_nestedScriptKeyHash (services : Services p H lib S base encode pai
     (.simple fun code last _ => by
       rw [supplied] at last
       obtain rfl : payToPubKeyHashScript inner = code := Option.some.inj last
-      exact ⟨(Spend.keyHashLength innerWidth).le.trans (by decide),
-        Spend.keyHashScript_simple innerWidth⟩) next
+      exact Spend.keyHashScript_simple innerWidth) next
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

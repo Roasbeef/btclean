@@ -201,7 +201,7 @@ theorem exists_witnessKeyHash (spent : WitnessOutput coins i tx input coin progr
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessKeyHash functions faithful_example held
-    (room _ (by unfold scriptRequests; omega)) spent few size p2sh on⟩
+    (room _ (by unfold scriptRequests runRequests; omega)) spent few size p2sh on⟩
 
 /-- The same for P2WSH around P2PK. -/
 theorem exists_witnessPubKey (spent : WitnessOutput coins i tx input coin program n) (few : n ≤ 35)
@@ -214,7 +214,7 @@ theorem exists_witnessPubKey (spent : WitnessOutput coins i tx input coin progra
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessPubKey functions faithful_example held
-    (room _ (by unfold scriptRequests; omega)) spent few size supplied lock
+    (room _ (by unfold scriptRequests runRequests; omega)) spent few size supplied lock
     p2sh on⟩
 
 /-- The same for P2WSH around P2PKH. -/
@@ -229,7 +229,7 @@ theorem exists_witnessScriptKeyHash (spent : WitnessOutput coins i tx input coin
   obtain ⟨H, lib, functions, held, room⟩ := outside (witnessCaller flags f i tx input coin).mem
     pointBytes pairBytes
   exact ⟨H, lib, functions, served_witnessScriptKeyHash functions faithful_example held
-    (room _ (by unfold scriptRequests; omega)) spent few size width supplied
+    (room _ (by unfold scriptRequests runRequests; omega)) spent few size width supplied
     p2sh on⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash.Loaded

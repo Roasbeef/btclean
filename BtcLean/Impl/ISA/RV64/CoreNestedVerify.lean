@@ -25,7 +25,8 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Spend (payToScriptHashScript versionZeroScript witnessProgram_versionZero)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus flagMasks nestedRule nested_two
-  verify_nested legacyStacks_top scriptHash_empty versionZero_simple)
+  verify_nested legacyStacks_top scriptHash_empty versionZero_simple versionZero_short
+  nested_canonical)
 open CoreEval
 open CoreSpend hiding Linked
 open BtcLean.Script (SpendContext eval verifyScript verifyLegacyStacks verifyWitnessProgram
@@ -51,7 +52,8 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     (third : eval flags .base (ctx.signatureChecker none none) 0 (versionZeroScript program)
       rest = .ok stack) :
     RedeemEnds p H lib S base start R (versionZeroScript program) stack
-      (nestedRule flags ctx R.items R.sigCode (versionZeroScript program) program) (need + 3) := by
+      (nestedRule flags ctx R.items 0 R.sigCode (versionZeroScript program) program)
+      (need + 3) := by
   obtain ⟨-, active, clean, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at active plain clean
   rw [on, ite_eq_left rfl] at active
@@ -60,7 +62,7 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     (witnessProgram_versionZero low high) runs h held (fun canonical => ?_) site
     fun v done => next v ?_
   · rw [canonical] at first
-    have two := nested_two high first third
+    have two := nested_two (witnessProgram_versionZero low high) first third
     rw [← same, stackItems_length] at two
     exact List.length_eq_two.mp two
   · unfold nestedRule
@@ -69,7 +71,8 @@ theorem nestedEnds (fixed : VerifyFixed p H lib S base start R)
     · rw [ite_eq_right canonical] at done ⊢
       exact done
 
-/-- VerifyScript has the result of the reference rule. -/
+/-- VerifyScript has the result of the reference rule. Only a spend whose
+verdict is the one for the program needs the run of VerifyWitnessProgram. -/
 theorem verifyNested (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
     (spend : VerifySpend p H S base R table tx cache ctx flags) (p2sh : flags.p2sh = true)
@@ -82,7 +85,8 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (redeem : ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) R.sigCode
       R.lockCode = .ok (code :: rest) → code = versionZeroScript program)
     (low : 2 ≤ program.length) (high : program.length ≤ 40)
-    (runs : R.sigCode = pushEncoding (versionZeroScript program) →
+    (runs : verifyScript flags ctx R.sigCode R.lockCode R.items =
+        verifyWitnessProgram flags ctx R.items 0 program true →
       CoreWitness.ProgramRuns p H lib S base R.cell program R.flags R.checker R.witness need
         (verifyWitnessProgram flags ctx R.items 0 program true))
     (next : ∀ v, VerifyDone p H S base u.mem R mine k
@@ -113,13 +117,16 @@ theorem verifyNested (services : Services p H lib S base encode pair)
     (same ▸ witnessProgram_versionZero low high)
   rw [result] at next
   rw [show k + (need + 52) = k + (need + 3) + 24 * 2 + 1 by omega] at stage
-  refine afterProgram fixed stage done.site bare fun v site h => ?_
+  refine afterProgram fixed stage done.site (fun _ => bare) fun v site h => ?_
   refine afterHash fixed h site yes fun v site h => ?_
   refine runHashWith services fixed spend h site
-    (runnable_simple (same ▸ versionZero_simple high)) (by
+    (fun _ => runnable_simple (same ▸ versionZero_simple high)) (by
       rw [List.length_append, List.length_singleton] at count
-      omega) (fun stack third => ?_) next
-  rw [same] at first third ⊢
-  exact nestedEnds fixed code spend on low high runs first third
+      omega) (fun stack third top => ?_) next
+  have direct (canonical : R.sigCode = pushEncoding row.bytes) :=
+    result.trans (nested_canonical (same ▸ versionZero_short high) canonical third top)
+  rw [same] at first third direct ⊢
+  exact nestedEnds fixed code spend on low high (fun canonical => runs (direct canonical)) first
+    third
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

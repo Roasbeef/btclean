@@ -14,6 +14,15 @@ import BtcLean.Script.Interpreter.ConditionStack
 
   The offsets are relative to the stack pointer of the body. Core
   addresses the same slots relative to RBP, which is 1840 bytes higher.
+
+  Two sizes depend on the signature version. A tapscript also changes the
+  signature budget and a stored hash in the execution data. Its length has
+  no limit of its own. This model bounds it by 32768 bytes, which is its
+  largest vector of bytes.
+
+  Checked claims:
+  * `EvalCall.closed_eq`: the variable for the first false conditional has
+    the value for none if all open conditionals are true.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -67,6 +76,9 @@ structure EvalCall where
   altLast : Word := 0
   /-- The end of the space for headers of the alternative stack. -/
   altStop : Word := 0
+  /-- The hash of the output that SINGLE signs, if there is such an output.
+  The signature check of a tapscript may store it in the execution data. -/
+  single : Option (List UInt8) := none
 
 namespace EvalCall
 
@@ -85,6 +97,14 @@ def depth (E : EvalCall) : Word := word E.conditions.size
 /-- The index of the first conditional with a false condition, or
 `0xffffffff` if the current branch is executed. -/
 def closed (E : EvalCall) : Word := (E.conditions.firstFalse.map word).getD 4294967295#64
+
+/-- The size of the execution data that the function may change. For a
+tapscript this includes the signature budget and the stored hash of the
+signed output. -/
+def execSize (E : EvalCall) : Nat := if E.version = 3#64 then 121 else 40
+
+/-- The longest script that is run. -/
+def limit (E : EvalCall) : Nat := if E.version = 3#64 then 32768 else 10000
 
 /-- The frame of the function with the stack below it. -/
 def range (E : EvalCall) : Word × Nat := (E.sp - BitVec.ofNat 64 65760, 65760 + 1856)
@@ -105,6 +125,30 @@ def cells (E : EvalCall) : List (Word × Nat × Word) :=
     (328#64, 8, E.altLast), (336#64, 8, E.altStop), (1784#64, 8, E.guard), (1800#64, 8, E.g 3),
     (1808#64, 8, E.g 12), (1816#64, 8, E.g 13), (1824#64, 8, E.g 14), (1832#64, 8, E.g 15),
     (1840#64, 8, E.g 5), (1848#64, 8, E.back), (184#64, 8, E.cursor)]
+
+/-- Every version may change the first 40 bytes. -/
+theorem execSize_ge (E : EvalCall) : 40 ≤ E.execSize := by
+  unfold execSize
+  split <;> decide
+
+/-- No version changes more than 121 bytes. -/
+theorem execSize_le (E : EvalCall) : E.execSize ≤ 121 := by
+  unfold execSize
+  split <;> decide
+
+/-- Every version runs scripts of 10000 bytes. -/
+theorem limit_ge (E : EvalCall) : 10000 ≤ E.limit := by
+  unfold limit
+  split <;> decide
+
+/-- Every script fits in the largest vector of bytes. -/
+theorem limit_le (E : EvalCall) : E.limit ≤ 32768 := by
+  unfold limit
+  split <;> decide
+
+/-- Before tapscript the limit is 10000 bytes. -/
+theorem limit_old {E : EvalCall} (old : E.version ≠ 3#64) : E.limit = 10000 :=
+  ite_eq_right_iff.mpr fun is => absurd is old
 
 /-- All open conditionals have a true condition. -/
 theorem closed_eq {E : EvalCall} (run : E.conditions.allTrue = true) :

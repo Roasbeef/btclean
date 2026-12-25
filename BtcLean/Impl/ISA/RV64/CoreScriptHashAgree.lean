@@ -121,7 +121,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
       · cases legacy
       · split_ifs at legacy
         exact (List.cons.inj (Except.ok.inj legacy)).1.symm
-    exact same ▸ ⟨runnable_simple simple, fun _ => plain⟩
+    exact same ▸ ⟨fun _ => runnable_simple simple, fun _ => plain⟩
 
 /-- P2SH around P2PK. The unlocking script pushes a signature and the redeem
 script, a key push followed by OP_CHECKSIG. -/

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.WitnessItems
 import BtcLean.Impl.ISA.X86.WitnessScriptVerdict
 
 /-!
@@ -18,6 +19,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Spend (ItemsFit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -70,7 +72,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The script runs on the new stack, and the function returns. -/
 private theorem runs_items (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1)
     (h : ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows)
     (same : stackItems rows = items) (short : ∀ row ∈ rows, row.bytes.length ≤ 520)
@@ -79,20 +82,24 @@ private theorem runs_items (world : ExecuteSetting p H lib S base start fs C)
     (next : ∀ v, ExecuteDone p H S base start fs C mine k (spendValue (itemsRule items result))
       (spendStatus (itemsRule items result)) v → Served p lib post v) :
     Served p lib post u := by
-  have rule : itemsRule items result = leftRule result := by
-    refine ite_eq_right fun long => ?_
-    obtain ⟨item, mem, gt⟩ := List.any_eq_true.mp long
-    rw [← same, stackItems, List.mem_reverse, List.mem_map] at mem
+  have fit : ItemsFit items := by
+    rw [← same]
+    intro item mem
+    rw [stackItems, List.mem_reverse, List.mem_map] at mem
     obtain ⟨row, mem, rfl⟩ := mem
-    exact absurd (short row mem) (by simpa using gt)
+    exact short row mem
+  have rule : itemsRule items result = leftRule result := ite_eq_right fun long => by
+    obtain ⟨item, mem, gt⟩ := List.any_eq_true.mp long
+    exact absurd (fit item mem) (by simpa using gt)
   rw [rule] at next
-  exact runItems world runs old h same short pc tls df top frame script
+  exact runItems world (runs fit) old h same short pc tls df top frame script
     fun v out cap rows pc tls df top frame value code left short h =>
       executeVerdict world h short pc tls df top frame value code left next
 
 /-- The lengths are tested. A long item ends the function. -/
 private theorem tests_items (world : ExecuteSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1)
     (some : rows ≠ []) (count : done.length = rows.length) (few : rows.length ≤ 2048)
     (block : out ≠ 0)
@@ -198,7 +205,8 @@ theorem executeStarts (world : ExecuteSetting p H lib S base u.mem fs C)
 
 /-- ExecuteWitnessScript has the result of the reference rule. -/
 theorem executeScript (world : ExecuteSetting p H lib S base u.mem fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
+    (runs : ItemsFit items →
+      EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (entry : ExecuteEntry p H S base fs C src rows mine (k + cost + rows.length + 1) u)

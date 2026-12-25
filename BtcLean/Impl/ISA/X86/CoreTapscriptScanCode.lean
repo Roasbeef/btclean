@@ -41,12 +41,12 @@ private theorem positions (fits : data.toNat + n < 2 ^ 64) (inside : k ≤ n) :
   omega
 
 /-- The size of a script in a block. -/
-private theorem unbiased (small : n ≤ 10000) : BitVec.signExtend 64 (BitVec.truncate 32
+private theorem unbiased (small : n ≤ 32768) : BitVec.signExtend 64 (BitVec.truncate 32
     (BitVec.zeroExtend 64 (BitVec.truncate 32 (word (n + 29) + 18446744073709551587#64)))) =
       word n := by
   rw [Counts.unbias, Counts.low (by omega)]
   have top : (word n).toNat = n := Counts.value (by omega)
-  have bound : (word n).ult 10001#64 = true := by simp [BitVec.ult, top]; omega
+  have bound : (word n).ult 32769#64 = true := by simp [BitVec.ult, top]; omega
   generalize word n = x at bound
   bv_decide
 
@@ -57,7 +57,7 @@ private theorem toReader : executeEntry + 634#64 + 18446744073709551616#64 - 0#6
 /-- The script ends or its next opcode is read. -/
 theorem scanHead (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top : r 4 = sp)
     (frame : r 5 = sp + 144#64) (script : r 14 = obj) (op : r 12 = sp + 52#64)
-    (own : Core.Storage m obj data n) (read : UserSpan p.readable obj 32) (small : n ≤ 10000)
+    (own : Core.Storage m obj data n) (read : UserSpan p.readable obj 32) (small : n ≤ 32768)
     (inside : k ≤ n) (fits : data.toNat + n < 2 ^ 64) (size : r 6 = readLE m (obj + 28#64) 4)
     (cursor : r 0 = data + word k) :
     CheckedArrives p ⟨executeEntry + 676, r, f, m, fs⟩ (fun t =>
@@ -114,7 +114,7 @@ theorem scanHead (linked : Linked p m) (room : StackRoom p 67632 176 0 sp) (top 
 /-- The scan starts at the first byte of the script. -/
 theorem scanOpen (linked : Linked p m) (room : StackRoom p 67632 176 0 sp)
     (frame : r 5 = sp + 144#64) (script : r 14 = obj) (own : Core.Storage m obj data n)
-    (read : UserSpan p.readable obj 32) (small : n ≤ 10000) :
+    (read : UserSpan p.readable obj 32) (small : n ≤ 32768) :
     CheckedArrives p ⟨executeEntry + 574, r, f, m, fs⟩ (fun t =>
       t.pc = executeEntry + 676 ∧ t.fsBase = fs ∧ t.regs 0 = data + word 0 ∧
       t.regs 6 = readLE m (obj + 28#64) 4 ∧ t.regs 12 = sp + 52#64 ∧
