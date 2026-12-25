@@ -91,6 +91,8 @@ structure AtHandler {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (bas
   code : u.regs 11 = word op.toNat
   /-- So does X12. -/
   copy : u.regs 12 = word op.toNat
+  /-- X8 holds the result of the token reader, which is one. -/
+  one : u.regs 8 = 1
   /-- The opcode is also in the frame. -/
   opcode : readLE u.mem (E.sp + 204#64) 4 = word op.toNat
 
@@ -112,7 +114,8 @@ def Handled (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State 
       Between H S base start E mine k v.mem s L → Served p lib post v
 
 /-- The handler of the opcode `op` has the result of the reference and makes
-at most `cost` requests for storage. -/
+at most `cost` requests for storage. A number operand of more than four bytes
+is excluded, because Core then throws an exception. -/
 def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
   ∀ {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
     {base start : Memory} {cell : Word} {E : EvalCall} {table tx cache : Word} {ctx : SpendContext}
@@ -121,6 +124,7 @@ def OpcodeRuns (cost : Nat) (op : UInt8) : Prop :=
     {L : Layout} {u : State} {post : State → Prop},
     EvalAround p H lib S base start cell E table tx cache ctx c encode pair →
     AtHandler H S base start E mine (k + cost) op data next s L u →
+    handle c op data next s ≠ .error .invalidNumber →
     Handled p H lib post S base start E mine k (handle c op data next s) → Served p lib post u
 
 end BtcLean.Impl.ISA.RV64.CoreEval

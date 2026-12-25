@@ -29,7 +29,7 @@ def sideSlots : List (Word × Nat) :=
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs out : Word} {E : EvalCall}
-  {mine rs os : List (Word × Nat)} {k j cap : Nat} {rows : List StackRow} {s : ExecState}
+  {mine mine' rs os : List (Word × Nat)} {k j cap : Nat} {rows : List StackRow} {s : ExecState}
   {L : Layout} {stack : List (List UInt8)}
 
 /-- Three variables belong to the alternative stack. The others are the same
@@ -51,22 +51,22 @@ private theorem alt_cells {P : Word × Nat × Word → Prop} {M : Layout}
     h28 (by decide), h29 (by decide), by simp⟩
 
 /-- Steps that only change the alternative stack lead to the state with the
-new one. -/
+new one. They may also use the blocks `mine`. -/
 theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E)
     (h : Between H S base start E mine k m s L) (keep : H.Keeps rs m heap)
-    (inside : ∀ r ∈ rs, r ∈ spots E.sp os ∨ ∃ b ∈ L.altBlocks, Part r b)
+    (inside : ∀ r ∈ rs, r ∈ spots E.sp os ∨ ∃ b ∈ L.altBlocks ++ mine, Part r b)
     (gap : ∀ o ∈ os, ∀ z ∈ sideSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
     (new : StackVector heap (E.sp + 320#64) out cap rows)
     (short : ∀ row ∈ rows, row.bytes.length ≤ 520) (items : stackItems rows = stack)
-    (work : HeapWork H S base heap (L.blocks ++ (stackBlocks out cap rows ++ mine)) j)
+    (work : HeapWork H S base heap (L.blocks ++ (stackBlocks out cap rows ++ mine')) j)
     (trail : ∃ news, HeapTrail H E.ranges start heap news ∧
       ∀ b ∈ L.blocks ++ stackBlocks out cap rows, b ∈ news) :
-    Between H S base start E mine j heap { s with altStack := stack }
+    Between H S base start E mine' j heap { s with altStack := stack }
       { L with altOut := out, altCap := cap, altRows := rows } := by
   have stage := h.stage
-  have side {b : Word × Nat} (mem : b ∈ L.altBlocks) : b ∈ L.blocks ++ (L.altBlocks ++ mine) :=
-    List.mem_append_right _ (List.mem_append_left _ mem)
+  have side {b : Word × Nat} (mem : b ∈ L.altBlocks ++ mine) :
+      b ∈ L.blocks ++ (L.altBlocks ++ mine) := List.mem_append_right _ mem
   have main {b : Word × Nat} (mem : b ∈ L.blocks) : b ∈ L.blocks ++ (L.altBlocks ++ mine) :=
     List.mem_append_left _ mem
   have inner := E.slots fit
@@ -87,8 +87,7 @@ theorem Between.withAlt (fixed : EvalFixed p H lib S base start fs E)
     rcases inside r mem with mem | ⟨q, own, sub⟩
     · exact ((stage.work.away b (main mem')).mono_right
         ((inner r mem).trans fixed.frame.inside)).symm
-    · exact ((List.pairwise_append.mp stage.work.apart).2.2 b mem' q
-        (List.mem_append_left _ own)).symm.mono sub
+    · exact ((List.pairwise_append.mp stage.work.apart).2.2 b mem' q own).symm.mono sub
   have owned (o : Word) (n : Nat) (fits : (o + 65760#64).toNat + n ≤ 67616) :
       H.Owned m (E.sp + o) n :=
     stage.work.owned (r := (E.sp + o, n)) ⟨S, List.mem_cons_self, fixed.frame.slot o n fits⟩

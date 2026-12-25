@@ -200,7 +200,8 @@ private theorem altFinish (fixed : EvalFixed p H lib S base start fs E)
   refine .code path (next t L.altOut L.altCap _ ⟨pcT, topT, frameT, scriptT.trans script, tlsT,
     path.direction.trans df⟩ (h.withAlt (os := altSlots) fixed total ?_ (by decide) (by decide) new
       ?_ ?_ (done.work.perm ?_) ⟨_, local_.trans done.trail ?_, ?_⟩))
-  · exact List.forall_mem_cons.mpr ⟨.inr ⟨q, listed, part⟩, fun r mem => .inl mem⟩
+  · exact List.forall_mem_cons.mpr ⟨.inr ⟨q, List.mem_append_left _ listed, part⟩,
+      fun r mem => .inl mem⟩
   · intro r mem
     rcases List.mem_append.mp mem with mem | mem
     · exact h.altShort r mem

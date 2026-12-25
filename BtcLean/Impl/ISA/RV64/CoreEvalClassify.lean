@@ -99,7 +99,8 @@ theorem tokenCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (counted : readLE m (sp + 72#64) 8 = word count) (few : count < 1000) :
     CheckedArrives p ⟨evalEntry + 400, r, m⟩ (fun t =>
       t.pc = evalEntry + 734 ∧ (∀ j ∈ evalKept, t.regs j = r j) ∧ t.regs 11 = word op ∧
-      t.regs 14 = word (count + 1) ∧ t.mem = storeLE 8 m (sp + 72#64) (word (count + 1))) := by
+      t.regs 14 = word (count + 1) ∧ t.regs 8 = 1 ∧
+      t.mem = storeLE 8 m (sp + 72#64) (word (count + 1))) := by
   have ex := (linked.piece .loop).2
   replace linked := (linked.piece .loop).1
   simp only [Piece.image] at linked ex
@@ -109,7 +110,7 @@ theorem tokenCounted (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     X86.Counts.value (n := n) (by omega), short, code, version, ecdsa, counted,
     X86.Counts.signed (n := op) (by omega), signedUpTo (n := op) (k := 96) (by omega) (by decide),
     show ¬op ≤ 96 by omega, addSigned (n := count) (k := 1) (by omega)] 498
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl⟩
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], rfl, rfl, rfl, rfl⟩
 
 /-- More than 201 opcodes are too many. -/
 private theorem many : ((202#64 : Word).toInt ≤ (201#64 : Word).toInt) = False := by decide

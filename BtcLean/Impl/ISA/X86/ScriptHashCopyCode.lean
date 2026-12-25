@@ -50,7 +50,7 @@ theorem firstFailed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
 
 /-- The first call has succeeded. The size of the headers is found. -/
 theorem firstPassed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
-    (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) 
+    (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64)
     (value : (r 0).truncate 8 = 1#8)
     (word_ : readLE m (sp + 88#64) 4 = flags) (on : flags &&& 1#64 = 1)
     (first : readLE m (sp + 112#64) 8 = out)
