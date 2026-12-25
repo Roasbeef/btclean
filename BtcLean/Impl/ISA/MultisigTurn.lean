@@ -11,11 +11,10 @@ import BtcLean.Impl.ISA.Spend.MultisigPass
   * The rest of the Script rule's walk starts with this pair.
 -/
 
-namespace BtcLean.Impl.ISA.RV64.Multisig
+namespace BtcLean.Impl.ISA.Multisig
 
 open BtcLean.Script (SpendContext ScriptError)
-open BtcLean.Impl.Btcd.RiscV
-open BtcLean.Impl.ISA.Multisig (Call Item)
+open BtcLean.Impl.Btcd.RiscV (Word)
 
 /-- The pair of one pass and the record of the signature. -/
 structure Turn (c : Call) (recs : List Word) (i j : Nat) (rec : Word) (key sig : Item) :
@@ -98,4 +97,4 @@ theorem Turn.refused {fault : Spend.DerFailure} (t : Turn c recs i j rec key sig
   rw [next t.sig, next t.key]
   exact Spend.resume_refused (lengths t) ne bad
 
-end BtcLean.Impl.ISA.RV64.Multisig
+end BtcLean.Impl.ISA.Multisig

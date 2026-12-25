@@ -48,7 +48,7 @@ theorem Removing.next
     b5.trans (a5.trans r5), b6.trans (a6.trans r6), b8.trans (a8.trans r8),
     b7.trans (a7.trans wide), b9.trans (word_succ _), b10.trans (a10.trans self), b11,
     b12.trans a12, b15, b16.trans (a16.trans table), b17, b18⟩, ?_,
-    ⟨paused2, tables.spent paused spent2 (.frame (by decide)),
+    ⟨paused2, tables.spent paused.lower spent2 (.frame (by decide)),
       coded.spent paused.frame.held spent2 (.one (by decide))⟩, Nat.zero_le _, Nat.zero_le _⟩
   rw [b13]
   rfl

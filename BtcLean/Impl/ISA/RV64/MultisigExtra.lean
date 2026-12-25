@@ -69,7 +69,7 @@ theorem Filing.next (at_ : Filing p H I sp depth c flags start keys sigs cost re
   obtain ⟨paused1, spent1⟩ := paused.puts (n := 520)
     (q := (288, sigs) :: (128, word c.sigs.length) :: filingWords c keys) frame mem1 rfl
     (by decide) rfl
-  have tables1 := tables.spent paused spent1 (.frame (by decide))
+  have tables1 := tables.spent paused.lower spent1 (.frame (by decide))
   refine .block (nipDummy (r := r1) (env.seat paused1.frame frame) sp1 (paused1.words.get rfl))
     fun ⟨_, r2, m2⟩ ⟨pc2, link2, sp2, g2, a2, b2, mem2⟩ => ?_
   dsimp only at pc2 link2 sp2 g2 a2 b2 mem2
@@ -83,7 +83,7 @@ theorem Filing.next (at_ : Filing p H I sp depth c flags start keys sigs cost re
   subst pc3
   have paused3 := paused1.pop (n := 0) env frame (spent3.wider (by simp) le_rfl) rfl (by decide)
     depth3
-  have tables3 := tables1.spent paused1 spent3 (.engine (off := 296) (by decide))
+  have tables3 := tables1.spent paused1.lower spent3 (.engine (off := 296) (by decide))
   have bits := flagWord_dummy flags
   have small := (env.items c.dummy (.head _)).2.2.1
   by_cases bad : (flags.nullDummy && !c.dummy.bytes.isEmpty) = true
