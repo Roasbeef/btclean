@@ -120,8 +120,8 @@ theorem pickPop (linked : Linked p m) (room : Room p 65776 1744 0 E.sp) (hold : 
       omega)
   have flip : 18446744071562067968#64 ^^^ 18446744073709551615#64 = 2147483647#64 := by decide
   refine enterSlice enterSlice_ enterCode 30 linked rfl (by decide) fun code ex => ?_
-  rv_steps 4 code ex room [r2, r9, value, flip, high, low, pickIndex_low small, first, last, some, bne,
-    begin_]
+  rv_steps 4 code ex room [r2, r9, value, flip, high, low, pickIndex_low small, first, last, some,
+    bne, begin_]
   by_cases none : a = 0#64
   · subst none
     rv_steps 1 code ex linked [beq_self_eq_true]
