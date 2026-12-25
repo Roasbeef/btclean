@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.Spend.ScriptDeletion
 import BtcLean.Impl.ISA.DeleteProgress
+import BtcLean.Impl.ISA.Spend.ScriptDeletion
 import BtcLean.Impl.ISA.X86.CheckSigDeleteAsk
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInput
 import BtcLean.Impl.ISA.X86.CheckSigDeleteInsert

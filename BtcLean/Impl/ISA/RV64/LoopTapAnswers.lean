@@ -26,7 +26,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 variable {j : Job} {lib : Library} {w : Turn} {m heap : Memory} {link back prog wit : Word}
   {S : Scripts}
   {I : Word → Prop} {r : Nat → Word} {witness inputs : List (List UInt8)}
-  {key control script sig : List UInt8} {spend : Script.SpendContext} {n room cost below e fee most more : Nat} {ok : Bool}
+  {key control script sig : List UInt8} {spend : Script.SpendContext}
+  {n room cost below e fee most more : Nat} {ok : Bool}
 
 /-- All bytes in use beside the engine and the stack can be the inputs of the function. -/
 theorem Passing.beside (h : Passing j w back link n (turnWords j.pl) cost m heap)

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.ItemSlice
-import BtcLean.Impl.ISA.LoopTapPushed
 import BtcLean.Impl.ISA.LoopTapOpcodeRule
+import BtcLean.Impl.ISA.LoopTapPushed
 import BtcLean.Impl.ISA.X86.KeyPathCarry
 import BtcLean.Impl.ISA.X86.LoopOpcode
 import BtcLean.Impl.ISA.X86.OpTapscriptOpcode

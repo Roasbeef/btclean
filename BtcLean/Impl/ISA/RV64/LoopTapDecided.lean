@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.KeyPathOwned
 import BtcLean.Impl.ISA.RV64.LoopLaterExit
-import BtcLean.Impl.ISA.RV64.LoopTapMarked
 import BtcLean.Impl.ISA.RV64.LoopTapExit
+import BtcLean.Impl.ISA.RV64.LoopTapMarked
 
 /-!
   # A Taproot spend that verifyWitnessProgram decides, in btcd's loop on RV64
@@ -200,7 +200,8 @@ theorem decided_exits (N : EndNeeds j lib S)
     exact (M3.breaks N' (r := r3) (Stepping.program_fails M3.frames.step.2.2 M3.frames.step.1 bad
       sp3 M3.keeps.1 (slot_first 8 M3.frames.spans.1 down (by decide) (by decide)))
       g3 bad).mono fun t broke => back (broke.wider (fun q one =>
-        List.mem_append_left _ (turn_stretch one)) (iff_of_false id fun yes => bad (K.verdict.mpr yes.2)))
+        List.mem_append_left _ (turn_stretch one))
+        (iff_of_false id fun yes => bad (K.verdict.mpr yes.2)))
   obtain ⟨read3, _, align3⟩ := M3.frames.spans
   refine Served.block (Stepping.program_passes M3.frames.step.2.2 M3.frames.step.1 bad read3
     align3 sp3 M3.keeps.2.2) fun ⟨_, r4, m4⟩ ⟨pc4, sp4, g4, self4, mem4⟩ => ?_

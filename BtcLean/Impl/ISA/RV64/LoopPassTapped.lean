@@ -21,7 +21,8 @@ variable {j : Job} {w : Turn} {m heap : Memory} {link back o : Word} {n cost : N
 
 /-- The words of the engine that Step still needs are not the pointer. -/
 theorem Passing.tapped (h : Passing j w back link n rs cost m heap)
-    (old : j.ctx.sigVersion ≠ .tapscript) (table : j.pl.table.toNat % 8 = 0) (done : w.pos = j.ctx.script.length) :
+    (old : j.ctx.sigVersion ≠ .tapscript) (table : j.pl.table.toNat % 8 = 0)
+    (done : w.pos = j.ctx.script.length) :
     Passing (j.tapped o) w back link n rs cost (tapped j.pl.vm o m) (tapped j.pl.vm o heap) := by
   have R := h.ready
   have own := (R.tap_own (j := j.under 256)).after h.spent.grown

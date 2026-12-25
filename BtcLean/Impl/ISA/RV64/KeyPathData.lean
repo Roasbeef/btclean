@@ -83,7 +83,8 @@ theorem opened_data (apart : DisjointRead o 72 vm 440) (zero : ∀ i < 72, m (o 
     rfl
   · have last := far 0 8 (by decide)
     rw [show o + word 0 = o from BitVec.add_zero o] at last
-    refine (last _).trans ((behind 60#64 (by decide) _).trans ((behind 24#64 (by decide) _).trans ?_))
+    refine (last _).trans
+      ((behind 60#64 (by decide) _).trans ((behind 24#64 (by decide) _).trans ?_))
     exact read_zero none
 
 /-- The object with an annex. -/

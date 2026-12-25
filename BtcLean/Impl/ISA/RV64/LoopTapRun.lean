@@ -73,7 +73,8 @@ theorem tap_runs (K : StepNeeds j lib) (N : EndNeeds j lib S)
   unfold tapBudget at rich1
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
-  refine (tap_exits N C Q steps T1.at_.input rfl T1.at_.fields T1.at_.free ready1 old done top closed
+  refine (tap_exits N C Q steps T1.at_.input rfl T1.at_.fields T1.at_.free ready1 old done top
+    closed
     last tap kind T1.asked T1.sub T1.guard T1.early T1.parsed T1.base T1.null T1.short T1.weight
     rich1 sp1 g1 five keeps hold).mono fun u L => ?_
   rw [result]
@@ -108,7 +109,8 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
   have e : Engine j.p w.I (Job.at_ j S 1).ctx (Job.at_ j S 1).pl s.mem := ready.holds.engine
   have fields : ∀ x, Hits ((Job.at_ j S 1).pl.vm + 384, 48) x → u.mem x = s.mem x :=
     fields_same e.read.1 (e.fixed ((Job.at_ j S 1).pl.vm + 416, 8) (by simp [fixedWords]))
-      (fun x mem => away x (ready.frame.off x mem)) (area_still (pl := (Job.at_ j S 1).pl) ready.holds away)
+      (fun x mem => away x (ready.frame.off x mem))
+      (area_still (pl := (Job.at_ j S 1).pl) ready.holds away)
   have T' : TapSpend (Job.at_ j S 1) lib w spend I i prog key wit items inputs control script room 2
       below e_ fee most more copy u.mem := { T with
     at_ := T.at_.off two ready away
@@ -143,7 +145,8 @@ theorem execute_tap (two : j.pl.count = 2) (first : j.pl.index ≤ 1)
   rw [ran]
   change TapRule _ spend _ inputs script st.stack ↔ _
   rw [eq]
-  exact (tapscript_rule (ctx := ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩) asked.split T.early few
+  exact (tapscript_rule (ctx := ⟨flags, .base, checker, 0x51 :: 0x20 :: key⟩) asked.split T.early
+    few
     asked.size segwit taproot).symm
 
 end BtcLean.Impl.ISA.RV64.Loop

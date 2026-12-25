@@ -79,8 +79,10 @@ def Taproots (flags : Script.Flags) (pk : List UInt8) : Prop :=
 
 variable {p : Permissions} {live protect I : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
-  {space i need fee spare depth cost inner e sum deep big below call most more : Nat} {m : Memory} {r : Nat → Word}
-  {old wit n rows row method out : Word} {sig pk : List UInt8} {lib : Library} {flags : Script.Flags}
+  {space i need fee spare depth cost inner e sum deep big below call most more : Nat} {m : Memory}
+  {r : Nat → Word}
+  {old wit n rows row method out : Word} {sig pk : List UInt8} {lib : Library}
+  {flags : Script.Flags}
   {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i tx.body.inputs.val.length
     sig.length}

@@ -169,7 +169,8 @@ theorem VacantAsked.runs (H : VacantAsked G lib f d link prog)
   · rw [Nat.zero_add]
     exact P.room (by rw [Nat.zero_add]; exact H.rich)
   · obtain rfl := List.mem_singleton.mp mem
-    refine back_vacant self.1 (c.stage.frame.mapped self.2.1 self.2.2) sp ?_ H.even c.low.1 c.low.2.2
+    refine back_vacant self.1 (c.stage.frame.mapped self.2.1 self.2.2) sp ?_ H.even c.low.1
+      c.low.2.2
     have := c.words (0, link) (.head _)
     rwa [show f + word 0 = f from BitVec.add_zero _] at this
   · refine (P.spent.trans (c.spent.wider (fun q mem => by

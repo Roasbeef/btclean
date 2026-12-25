@@ -52,7 +52,8 @@ theorem tapExtra_steady (j : Job) (o : Word) (spend : SpendContext) (witness : L
 
 /-- The loop for a tapscript with the record of the script path at `o`. The script is at
 `text`, and it is the last one of the list at `arr`. -/
-def _root_.BtcLean.Impl.ISA.Loop.Job.leaf (j : Job) (o : Word) (spend : SpendContext) (witness : List (List UInt8))
+def _root_.BtcLean.Impl.ISA.Loop.Job.leaf (j : Job) (o : Word) (spend : SpendContext)
+  (witness : List (List UInt8))
     (most : Nat) (arr text : Word) (size : Nat) (script : List UInt8) : Job :=
   (j.tapped o).last .tapscript (spend.signatureChecker (annex? witness)
     (some (tapleafHash 0xc0 script))) (tapExtra j o spend witness script most)
@@ -211,7 +212,8 @@ theorem tap_exits (N : EndNeeds j lib S)
     j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, (old_ x mem).trans (M.same x mem)⟩
   have leaf : tapExtra j o spend witness script most (fun x => w.I x ∨ J x ∨ tapInputs o x) m4 :=
     ⟨all, R.given (base _ _ all) null T.items
-      (fun x mem => ⟨.inl (sub x mem).1, old_ x (sub x mem).1⟩) (fun x mem => .inr (.inr mem)) short⟩
+      (fun x mem => ⟨.inl (sub x mem).1, old_ x (sub x mem).1⟩) (fun x mem => .inr (.inr mem))
+      short⟩
   have record := R.record T.items (J := fun x => w.I x ∨ J x ∨ tapInputs o x) (by
       have := T.rows.1
       omega) (fun x mem => .inr (.inr mem)) weight (rest.map Item.bytes)

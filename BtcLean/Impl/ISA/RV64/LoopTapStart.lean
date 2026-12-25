@@ -135,7 +135,8 @@ theorem Passing.taps (h : Passing j w back link n (turnWords j.pl) cost m heap)
     congrArg StackArea.sp (verify_area (w := w) (by omega))
   have R := h.ready
   -- What the call has kept so far.
-  have wide : GoSpent j.H w.a.sp [(j.pl.vm + 424, 8)] (leafPrice j.H fee more control) heap v.mem := by
+  have wide : GoSpent j.H w.a.sp [(j.pl.vm + 424, 8)] (leafPrice j.H fee more control) heap v.mem :=
+    by
     have spent := A.spent
     rw [up] at spent
     refine spent_up h.frames.frame (by decide) h.frames.area.1 (spent.mono fun q mem => ?_)

@@ -83,7 +83,8 @@ theorem contextRun
     (program : readLE s.mem (vm + 392) 8 = prog ∧ readLE s.mem (vm + 400) 8 = 32)
     (some_ : prog ≠ 0) (version : readLE s.mem (vm + 384) 8 = 1)
     (plain : readLE s.mem (vm + 82) 1 = 0) (active : readLE s.mem vm 4 &&& 65536 ≠ 0)
-    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n)) (rowsAligned : wit.toNat % 8 = 0)
+    (rows : Span (fun x => p.readable x ∧ Wide I vm x) wit (24 * n))
+    (rowsAligned : wit.toNat % 8 = 0)
     (some' : 0 < n) (last : Kept p I s.mem vm wit n k data len room)
     (left : H.charge 72 ≤ H.room s.mem)
     (next : ∀ t o, Filled p H S g D I vm o wit cap link k n s.mem t → Served p lib post t) :
@@ -184,7 +185,8 @@ theorem contextRun
     (f2.rebase.fix own2).fix (new2.beside apart), e1.cached hw.locals.cached,
     by simpa using grown.trans e1.grown, fun y mem => ?_, fun off k low high => ?_, new2,
     ⟨lined, placed, apart⟩, held, data.rows fun off fits two => (keep ((lastRow_span (rows1.mono
-      fun _ h => h.2) (by omega)).field off 8 fits)).symm, ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_,
+      fun _ h => h.2) (by omega)).field off 8 fits)).symm,
+      ⟨(tail 392 (by decide)).trans (slot (392, 8, vm) (by simp)), ?_,
       ?_⟩, (tail 400 (by decide)).trans (slot (400, 8, wit) (by simp)),
         (tail 416 (by decide)).trans (slot (416, 8, cap) (by simp))⟩
   · have h := clearWide own1 new1 apart (b := y) (k := 1)

@@ -66,7 +66,8 @@ and it accepts lengths up to `most`. -/
 structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (rest : State → State → Prop) (H : GoHeap) (a : StackArea)
     (room : Nat) (m : Memory) (r : Nat → Word) (old script len cap n out : Word)
-    (ctx : SpendContext) (items : List Item) (cost inner fee need big spare e call most more : Nat) :
+    (ctx : SpendContext) (items : List Item)
+    (cost inner fee need big spare e call most more : Nat) :
     Prop where
   /-- verifyTaprootKeySpend. -/
   spends : Linked p I m (Taproot.spend, btcdRV64VerifyTaprootKeySpend)
@@ -110,7 +111,8 @@ structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Pro
   /-- The heap. -/
   rich : taprootBudget H fee call more big (items.map Item.bytes).reverse ≤ spare
   /-- For every returned engine, the heap and the stack are ready for Execute. -/
-  later : ∀ g vm pair main alt s q, Built false g rest p live respond old vm pair main alt r m script
+  later : ∀ g vm pair main alt s q, Built false g rest p live respond old vm pair main alt r m
+  script
       len cap s → Tabled p live old r n out vm q s.mem →
     Arrival p H a (r 27) (withCell r q I) vm pair main alt s.mem ∧ room ≤ H.room s.mem
 

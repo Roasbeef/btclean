@@ -1,9 +1,9 @@
+import BtcLean.Impl.ISA.Core.ExecHeld
 import BtcLean.Impl.ISA.RV64.CoreEvalCheckCall
 import BtcLean.Impl.ISA.RV64.CoreEvalCheckCode
 import BtcLean.Impl.ISA.RV64.CoreEvalExecData
 import BtcLean.Impl.ISA.RV64.TapCheckSigRequest
 import BtcLean.Impl.ISA.RV64.TapSigning
-import BtcLean.Impl.ISA.Core.ExecHeld
 
 /-!
   # The call of EvalChecksig in a tapscript on RV64

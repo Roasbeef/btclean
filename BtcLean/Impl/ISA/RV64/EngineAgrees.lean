@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.RV64.EngineRefusesParse
   # Runs of NewEngine with the answers of the Go runtime on RV64
 
   The theorems on NewEngine name each request to the runtime and each answer. This file
-  forgets the names. The runtime becomes a library with six functions and the method that the caller gives, so that the statements
+  forgets the names. The runtime becomes a library with six functions and the method that the caller
+  gives, so that the statements
   on NewEngine and on Execute use one notion of a run: checked instructions of the binary, and
   every answer that the library allows.
 
@@ -36,8 +37,10 @@ def answers (respond : State → Option State) (more : List Word) : Library wher
   reply s t := respond s = some t
 
 /-- A run from `s` goes on from `t`. -/
-def Leads (p : Permissions) (respond : State → Option State) (more : List Word) (s t : State) : Prop :=
-  ∀ post : State → Prop, Served p (answers respond more) post t → Served p (answers respond more) post s
+def Leads (p : Permissions) (respond : State → Option State) (more : List Word) (s t : State) : Prop
+  :=
+  ∀ post : State → Prop, Served p (answers respond more) post t → Served p (answers respond more)
+  post s
 
 /-- NewEngine has returned a nil engine and an error. -/
 def Failed (r : Nat → Word) (t : State) : Prop :=
@@ -67,7 +70,8 @@ theorem Leads.trans (one : Leads p respond more s t) (two : Leads p respond more
     Leads p respond more s u := fun post h => one post (two post h)
 
 /-- Checked instructions. -/
-theorem Leads.of_trace (run : CheckedTrace p s t) : Leads p respond more s t := fun _ h => .code run h
+theorem Leads.of_trace (run : CheckedTrace p s t) : Leads p respond more s t := fun _ h => .code run
+    h
 
 /-- One answer. -/
 theorem Leads.answer (entry : s.pc ∈ runtimeEntries ++ more) (reply : respond s = some t) :

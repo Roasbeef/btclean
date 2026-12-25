@@ -166,11 +166,13 @@ theorem Verified.widen (h : Passing j w back link n (turnWords j.pl) cost m heap
     entry := V.entry.kept fun x mem => ⟨mem.imp_right .inl, rfl⟩
     off := fun x mem => mem.elim (V.off x) fun one => off x (tapInputs_part one)
     clear := fun x mem => mem.elim (V.clear x) fun one => clear x (tapInputs_part one) }, ?_⟩
-  have own (k : Nat) (fits : k + 4 ≤ 72) (apart : ∀ x, tapInputs o x → 4 ≤ (x - (o + word k)).toNat) :
+  have own (k : Nat) (fits : k + 4 ≤ 72)
+    (apart : ∀ x, tapInputs o x → 4 ≤ (x - (o + word k)).toNat) :
       GoOwned j.p j.H w.a (fun x => w.I x ∨ J x ∨ tapInputs o x) (o + word k) 4 out ∧
         ∀ p, p ∈ stillWords j.pl.vm ∨
           p ∈ cells (j.tapped o).pl w.conds w.room j.ctx.sigVersion → Apart p (o + word k, 4) := by
-    have part : ∀ x, Hits (o + word k, 4) x → Hits (o, 72) x := Part.at_ (s := (o, 72)) (word k) 4 (by
+    have part : ∀ x, Hits (o + word k, 4) x → Hits (o, 72) x := Part.at_ (s := (o, 72)) (word k) 4
+      (by
       rw [word, BitVec.toNat_ofNat]
       change k % 2 ^ 64 + 4 ≤ 72
       omega)

@@ -82,7 +82,8 @@ theorem _root_.BtcLean.Impl.ISA.RV64.WitnessKeyPath.TapData.moved {m t u : Memor
       rw [readLE, readLE, ih (by omega)]
       have := same (off + l) (by omega)
       rw [word, BitVec.ofNat_add, ← BitVec.add_assoc] at this
-      rw [show u (o + word off + BitVec.ofNat 64 l) = t (o + word off + BitVec.ofNat 64 l) from this]
+      rw [show u (o + word off + BitVec.ofNat 64 l) = t (o + word off + BitVec.ofNat 64 l) from
+        this]
   have zero := at_ 0 8 (by decide)
   rw [show o + word 0 = o from BitVec.add_zero _] at zero
   refine ⟨(at_ 24 4 (by decide)).trans h.position, (at_ 60 4 (by decide)).trans h.budget,
@@ -220,7 +221,8 @@ theorem treeAdded
   refine leafAdded (G := (⟨p, H, g, IG, m, vm, main⟩ : Ground).later (TapInput vm o) u.mem)
     (d := d) (e := e) (fee := fee) (most := most) S rfl words
     (tapOwned (n := 32) (k := 28) stage ⟨fill.new.read, fill.new.write⟩
-      (field.safe.mono fun _ h => h.live) free used (by decide)) (fun x hit r one => ?_) ready.pc (ready.stack.trans base) ready.thread
+      (field.safe.mono fun _ h => h.live) free used (by decide)) (fun x hit r one => ?_) ready.pc
+      (ready.stack.trans base) ready.thread
     (h.program.move more_ same0) (treeCarry h.tree more_ same0) rest.cached
     ⟨h.deep.1, by have := h.deep; omega⟩ ⟨List.mem_of_getElem? (i := 5) rfl,
       List.mem_of_getElem? (i := 6) rfl, List.mem_of_getElem? (i := 7) rfl,

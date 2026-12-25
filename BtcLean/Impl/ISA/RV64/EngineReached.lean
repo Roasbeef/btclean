@@ -47,7 +47,8 @@ theorem Reached.returns
   obtain ⟨engine, array⟩ := E.apart vm pair _ objects
   obtain ⟨pk, second⟩ := E.locking
   obtain ⟨read, write, low⟩ := lookup_spans second E.setup
-  obtain ⟨before, t, tail, ret, last, ok⟩ := ready.finishProgram program E.cache none' E.setup E.free
+  obtain ⟨before, t, tail, ret, last, ok⟩ := ready.finishProgram program E.cache none' E.setup
+    E.free
     engine array E.fetch read write second.access.guard E.parser.guard E.parser.apart
     (by have := E.parser.room; omega) E.top E.link
   refine ⟨t, ?_⟩

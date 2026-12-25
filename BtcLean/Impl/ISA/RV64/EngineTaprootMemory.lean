@@ -276,7 +276,8 @@ theorem treed (M : TaprootMemory p I J m heap vm wit space items key flags ctx m
     (size : key.length = 32) (active : flags.taproot = true)
     (split : (stripAnnex (items.map Item.bytes).reverse).reverse = control :: tapscript :: inputs)
     (enough : e + 904 ≤ depth) :
-    TreeAsked p lib H J heap (r 27) vm wit depth (e + 88) e call most more (items.map Item.bytes).reverse
+    TreeAsked p lib H J heap (r 27) vm wit depth (e + 88) e call most more
+    (items.map Item.bytes).reverse
       inputs key control tapscript := by
   have sub : ∀ x, I x → J x := fun x mem => (M.older x mem).1
   have same : ∀ x, I x → heap x = m x := fun x mem => (M.older x mem).2

@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.Ranges
 import BtcLean.Impl.ISA.X86.CheckSigLinked
 import BtcLean.Impl.ISA.X86.InterpreterLinked
-import BtcLean.Impl.ISA.X86.SecpMapped
 import BtcLean.Impl.ISA.X86.ScriptHashLoadedHelpers
+import BtcLean.Impl.ISA.X86.SecpMapped
 import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
 /-!

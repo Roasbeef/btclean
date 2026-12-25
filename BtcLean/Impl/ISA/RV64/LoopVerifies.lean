@@ -257,7 +257,8 @@ theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : L
       t.regs 27 = w.g ∧ t.regs 10 = 0 ∧ ∃ J,
         (∀ x, J x → ¬j.H.live heap x ∨ ∃ q ∈ spareRows j.pl cap, Hits q x) ∧
           Verified j w back link n cap (cost + price) J arr text size script rest m t.mem := by
-  obtain ⟨pc, sp, g, done⟩ := h.leaves (prog := prog) (program := program) (wit := wit) (items := items)
+  obtain ⟨pc, sp, g, done⟩ := h.leaves (prog := prog) (program := program) (wit := wit)
+    (items := items)
     (room := room) S deep S'.leaves
   obtain ⟨_, nil, _, fresh, live, L, main⟩ := S'
   refine ⟨pc, sp, g, nil, fun x => K x ∧ ¬Hits (j.pl.vm + 128, 24) x,

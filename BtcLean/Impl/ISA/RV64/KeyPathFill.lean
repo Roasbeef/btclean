@@ -173,7 +173,8 @@ theorem fillRun (code : Linked p (Wide I vm) m (verify, btcdRV64VerifyWitnessPro
     exact ⟨t, .refl, pc, t2, t27.trans thread1, t5, t12, t22, t7, by rw [mem]; exact ch,
       by rw [mem]; exact held, by rw [mem]; exact filled⟩
   refine CheckedArrives.next (annexRun mapped code.1 safe frame f.aligned own.read align new.write
-    newAligned flag ((ch.read (clearWide own new apart flagIn)).trans quiet.2) away top1 engine1 held
+    newAligned flag ((ch.read (clearWide own new apart flagIn)).trans quiet.2) away top1 engine1
+    held
     list count ⟨two, few⟩ row even annex.header annex.some_
     ⟨Nat.mod_one _, annex.first.mono fun _ h => h.1⟩ annex.tag) ?_
   rintro t ⟨pc, t2, t27, t5, t12, t22, t7, mem⟩

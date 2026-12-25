@@ -190,7 +190,8 @@ theorem checkRun (h : Filled p H S g D I vm o wit cap link 1 n m t)
   have heldNat : readLE w.mem (vm + 424) 8 = o := held
   by_cases nil : w.regs 10 = 0
   · refine RV64.Served.block (from_pc w1 (acceptRun (codeW.now f4) code.1
-      (fun i hi => (code.2.1.2 i hi).elim (h.new.apart _) fun near => far _ near) (f4.held.base f4.held.read) f4.aligned
+      (fun i hi => (code.2.1.2 i hi).elim (h.new.apart _) fun near => far _ near)
+      (f4.held.base f4.held.read) f4.aligned
       own.read align h.new.write h.place.1 gap w2 nil saved heldNat base even))
       fun x ⟨xpc, x2, x27, x10, xm⟩ => .done ?_
     have ch : Changes [(o, 72)] w.mem x.mem := by
@@ -231,7 +232,8 @@ def keyCost (H : GoHeap) (fee : Nat) (annex : Option (List UInt8)) : Nat :=
 
 /-- Every run of verifyWitnessProgram for a key spend returns nil exactly if
 Script accepts the signature under the program. -/
-theorem keyRun {row : Word} (code : Linked p (Wide I vm) s.mem (verify, btcdRV64VerifyWitnessProgram))
+theorem keyRun {row : Word}
+    (code : Linked p (Wide I vm) s.mem (verify, btcdRV64VerifyWitnessProgram))
     (spendCode : Linked p (Wide I vm) s.mem (spend, btcdRV64VerifyTaprootKeySpend))
     (tools : BuildTools p lib H depth (Wide I vm) s.mem e fee most) (pc : s.pc = verify)
     (f : GoFrame p H ⟨S, D, 40⟩ g I s.mem s.mem) (cached : writerAssert.Cached p H s.mem)

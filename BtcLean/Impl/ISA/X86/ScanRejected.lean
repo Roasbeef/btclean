@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.ScanChecked
 import BtcLean.Impl.ISA.X86.NextFailureAccess
+import BtcLean.Impl.ISA.X86.ScanChecked
 
 /-!
   # The checked malformed x86-64 OP_SUCCESS scan

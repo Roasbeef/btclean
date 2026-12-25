@@ -1,6 +1,6 @@
-import BtcLean.Impl.ISA.X86.Publish
 import BtcLean.Impl.ISA.PackedError
 import BtcLean.Impl.ISA.WithCalls
+import BtcLean.Impl.ISA.X86.Publish
 
 /-!
   # The two x86-64 runtime calls on a failed push

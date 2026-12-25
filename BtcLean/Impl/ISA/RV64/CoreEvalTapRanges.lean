@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.CoreEvalTapRequest
 import BtcLean.Impl.ISA.Core.ExecUpdate
+import BtcLean.Impl.ISA.RV64.CoreEvalTapRequest
 
 /-!
   # The stores of a tapscript signature check on RV64

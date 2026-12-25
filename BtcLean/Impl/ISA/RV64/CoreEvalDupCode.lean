@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HeapPoke
-import BtcLean.Impl.ISA.RV64.CoreEvalAppending
 import BtcLean.Impl.ISA.RV64.CoreEvalAppendCode
+import BtcLean.Impl.ISA.RV64.CoreEvalAppending
 import BtcLean.Impl.ISA.RV64.CoreEvalLoopCode
 import BtcLean.Impl.ISA.RV64.CoreEvalSite
 

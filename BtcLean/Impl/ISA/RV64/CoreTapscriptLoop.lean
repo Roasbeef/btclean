@@ -115,7 +115,8 @@ reference rule for every witness with at least two items besides the annex,
 when the reference run of each tapscript it may run does not stop at a
 number that is too long. -/
 theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
-    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (order : lib.Covers (Compare.library p)) (cover : lib.Covers (XOnly.library p encode))
+    (spend : Spending p H S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p H S base) (input' : WitnessInput p H S base vec src rows)
     (size : program.length = 32) (on : flags.taproot = true)
