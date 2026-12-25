@@ -97,7 +97,7 @@ theorem Refilled.goes {t0 : State}
     (plain : readLE m (j.pl.vm + 392) 8 = 0) (parsed : Spend.Parses x.bytes) {spare : Nat}
     (rich : x.bytes.length * j.fee + spare + cost ≤ w.spare) :
     CheckedArrives j.p t0 fun t =>
-      (x.bytes = [] ∧ Halted j w link rest m t) ∨
+      (x.bytes = [] ∧ spare ≤ j.H.room t.mem ∧ Halted j w link rest m t) ∨
       (x.bytes ≠ [] ∧
         Round (Job.redeem j arr x) (w.start (Hits (arr, 96)) (rest.map Item.bytes) 0 spare) link t ∧
         ∃ cost, GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem) := by
@@ -121,11 +121,15 @@ theorem Refilled.goes {t0 : State}
     (T.low M.frames 136 (by decide)).trans list.2
   have extra := j.steady _ _ _ m2 M.ready.extra fun y mem =>
     ⟨mem, (M.ready.stretch (turn_spent (w := w) total)).1 y mem⟩
+  have left : x.bytes.length * j.fee + spare ≤ j.H.room m2 := by
+    have one : _ + w.spare ≤ j.H.room m := M.ready.enough
+    have two : j.H.room m ≤ j.H.room m2 + cost := total.grown.room
+    omega
   by_cases none : x.bytes = []
   · have eq : nextIndex (redeems x) 2 3 = 3 := ite_eq_left ⟨by decide, none⟩
     rw [eq] at T
-    exact ⟨_, .refl, .inl ⟨none, rfl, T.stack, T.thread, T.reply, hold, M.ready, ⟨_, total⟩,
-      ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept, few⟩⟩
+    exact ⟨_, .refl, .inl ⟨none, by dsimp only; omega, rfl, T.stack, T.thread, T.reply, hold, M.ready,
+      ⟨_, total⟩, ⟨3, 3, T.index, count, le_rfl, by decide⟩, kept, few⟩⟩
   have eq : nextIndex (redeems x) 2 3 = 2 := ite_eq_right fun yes => none yes.2
   rw [eq] at T
   have grown := spent.grown
@@ -135,13 +139,9 @@ theorem Refilled.goes {t0 : State}
       (stacked_wider kept) few ⟨(T.low M.frames 128 (by decide)).trans list.1, count⟩ script
       ⟨T.index, by decide⟩ ⟨(T.high M.frames 328 (by decide) (by decide)).trans M.zeros.1,
         (T.high M.frames 376 (by decide) (by decide)).trans M.zeros.2, T.separator⟩
-      (T.token (by decide)) parsed ⟨N.base.2, .inl plain⟩ ?_
-    · obtain ⟨i, lt, rfl⟩ := hit.offset
-      exact ⟨grown.live _ (array.safe.2 i lt).live, fresh i lt⟩
-    have one : _ + w.spare ≤ j.H.room m := M.ready.enough
-    have two : j.H.room m ≤ j.H.room m2 + cost := total.grown.room
-    change x.bytes.length * j.fee + spare ≤ j.H.room m2
-    omega
+      (T.token (by decide)) parsed ⟨N.base.2, .inl plain⟩ left
+    obtain ⟨i, lt, rfl⟩ := hit.offset
+    exact ⟨grown.live _ (array.safe.2 i lt).live, fresh i lt⟩
   refine Stepping.arrives (enters (j := Job.redeem j arr x) (N.loop _ _ ready.extra) ready top hold
     T.stack T.thread (T.reply.1.trans (ite_eq_left (by decide))) T.reply.2)
     fun t ⟨round, mem⟩ => ⟨t, .refl, .inr ⟨none, round, cost, ?_⟩⟩
