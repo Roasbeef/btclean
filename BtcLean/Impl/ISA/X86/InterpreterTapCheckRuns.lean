@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.X86.InterpreterTop
   restart shows that the rest of the handler keeps the new budget.
 
   Checked claims:
+  * `EvalSite.move`, `held_after`: the registers of the loop and the
+    execution data carry over to a restarted state.
   * `tapCheckRun`: OP_CHECKSIG and OP_CHECKSIGVERIFY have the contract that
     the loop asks for in a tapscript call whose checker objects are
     `TapSigning`.
@@ -63,7 +65,7 @@ private theorem checkSig_two {verify : Bool} {s : ExecState} {front : List Stack
   | error e => simp [bind, Except.bind]
 
 /-- The registers of the loop name only the frame and the script object. -/
-private theorem EvalSite.move {E' : EvalCall} {pc : Word} {v : State} (site : EvalSite fs E pc v)
+theorem EvalSite.move {E' : EvalCall} {pc : Word} {v : State} (site : EvalSite fs E pc v)
     (sp : E'.sp = E.sp) (script : E'.script = E.script) : EvalSite fs E' pc v :=
   ⟨site.pc, sp ▸ site.top, sp ▸ site.frame, script ▸ site.script, site.tls, site.direction⟩
 
@@ -79,7 +81,7 @@ private theorem checkSig_short {verify : Bool} {s : ExecState} {rows : List Stac
 
 /-- The execution data survives the steps of a restarted state that change
 only the frame, the script stack, the status and the blocks of the stage. -/
-private theorem held_after {k : Nat} {rs mine' : List (Word × Nat)} {single : Option (List UInt8)}
+theorem held_after {k : Nat} {rs mine' : List (Word × Nat)} {single : Option (List UInt8)}
     {s : ExecState} (exec : EvalExec S E) (tap : E.version = 3#64)
     (work : HeapWork H S base m (rs ++ mine') k)
     (keep : H.Keeps (E.range :: (E.vec, 24) :: (E.err, 4) :: rs) m heap)
