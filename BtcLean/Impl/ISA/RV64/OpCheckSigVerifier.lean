@@ -60,7 +60,7 @@ def Call.verify (c : Call) (sp : Word) : BaseVerify.Call where
   index := c.index
 
 /-- A read of four bytes has no higher bits. -/
-private theorem four_small (m : Memory) (x : Word) : (readLE m x 4).toNat < 2 ^ 32 := by
+theorem four_small (m : Memory) (x : Word) : (readLE m x 4).toNat < 2 ^ 32 := by
   have byte (b : BitVec 8) (k : Nat) (hk : k ≤ 24) :
       (b.zeroExtend 64 <<< k).toNat < 2 ^ 32 := by
     have small := b.isLt
@@ -74,7 +74,7 @@ private theorem four_small (m : Memory) (x : Word) : (readLE m x 4).toNat < 2 ^ 
     (byte _ _ (by decide))) (byte _ _ (by decide))) (byte _ _ (by decide))) (byte _ _ (by decide))
 
 /-- A four-byte read that agrees with a byte in its low half is that byte. -/
-private theorem method_word {x : Word} (small : x.toNat < 2 ^ 32)
+theorem method_word {x : Word} (small : x.toNat < 2 ^ 32)
     (same : x.truncate 32 = (method.toBitVec.zeroExtend 64).truncate 32) :
     x = method.toBitVec.zeroExtend 64 := by
   have eq := congrArg BitVec.toNat same
@@ -85,8 +85,8 @@ private theorem method_word {x : Word} (small : x.toNat < 2 ^ 32)
   omega
 
 /-- The object of the constructor holds the fields of the receiver. -/
-theorem receiver (object : Object c.vm c.slices c.cur key.length sig.length script.length method
-      (a.sp + word 432) m) :
+theorem receiver (object : Object false c.vm c.slices c.cur key.length sig.length script.length
+      method (a.sp + word 432) m) :
     BaseVerify.Receiver (c.verify a.sp) (script.drop c.cur.sep) sig key method m := by
   obtain ⟨_, r, fields, words, last⟩ := object
   have base : a.sp + word 432 + 8 = a.sp + word 440 := BitVec.add_assoc _ _ _
@@ -143,8 +143,8 @@ theorem Frame.verify (frame : Frame p H S V E a c script sig key) :
 the Verify method. -/
 theorem Env.verify (env : Env p H S V E a c flags script sig key m)
     (frame : Frame p H S V E a c script sig key)
-    (object : Object c.vm c.slices c.cur key.length sig.length script.length method
-      (a.sp + word 432) m) :
+    (object : Object false c.vm c.slices c.cur key.length sig.length script.length
+      method (a.sp + word 432) m) :
     BaseVerify.Env p H S V (c.verify a.sp) (script.drop c.cur.sep) sig key method m := by
   have held := frame.place.held
   have deep := frame.deep

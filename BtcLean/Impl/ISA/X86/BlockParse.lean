@@ -199,7 +199,8 @@ theorem blockKey (user : Canonical p)
     (deep : 8 ≤ depth) (args : s.regs 0 = ptr ∧ s.regs 3 = word (33 + 32 * n) ∧ s.regs 1 = cap)
     (small : n ≤ 128) (read : Span (fun x => p.readable x ∧ I x) ptr 1) :
     CheckedArrives p s fun u =>
-      InBlock p H sp g depth I start first (Calls btcdAMD64SchnorrParsePubKeyBase (block + 168) sp g)
+      InBlock p H sp g depth I start first
+        (Calls btcdAMD64SchnorrParsePubKeyBase (block + 168) sp g)
         (blockFields link ptr cap (readLE start ptr 1) (32 * n)) cost u ∧
         u.regs 0 = ptr + 1 ∧ u.regs 3 = 32 ∧ u.regs 1 = cap + -1 := by
   obtain ⟨a0, size, a1⟩ := args

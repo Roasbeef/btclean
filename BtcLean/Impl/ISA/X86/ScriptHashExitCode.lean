@@ -41,7 +41,7 @@ theorem present (some : err ≠ 0) : (err == 0#64) = false := by simpa using som
 theorem zeroLow : BitVec.zeroExtend 64 (BitVec.truncate 32 0#64) = 0#64 := by decide
 
 /-- A false top element after the second call. -/
-theorem falseExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem falseExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r15 : r 15 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4) (copy : Bounds m sp 144#64 out' stop' end') :
     CheckedArrives p ⟨verifyEntry + 592, r, f, m, fs⟩ (fun t =>
@@ -65,7 +65,7 @@ theorem falseExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     rfl, rfl, rfl, rfl⟩
 
 /-- The second call has failed. -/
-theorem lockFailed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem lockFailed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (copy : Bounds m sp 144#64 out' stop' end') :
     CheckedArrives p ⟨verifyEntry + 1216, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 645 ∧ t.fsBase = fs ∧ Kept r t ∧ t.regs 14 = out' ∧
@@ -82,7 +82,7 @@ theorem lockFailed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     rfl, rfl, rfl⟩
 
 /-- The common exit. There is no witness program to release. -/
-theorem commonExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem commonExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (none : readLE m (sp + 176#64) 8 = 0)
     (last : readLE m (sp + 40#64) 8 = end') (r14 : r 14 = out') :
     CheckedArrives p ⟨verifyEntry + 1088, r, f, m, fs⟩ (fun t =>
@@ -99,7 +99,7 @@ theorem commonExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     rfl, rfl, rfl⟩
 
 /-- The bounds of the stack are loaded for the success exit. -/
-theorem acceptLoad (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem acceptLoad (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :
     CheckedArrives p ⟨verifyEntry + 1021, r, f, m, fs⟩ (fun t =>
@@ -114,7 +114,7 @@ theorem acceptLoad (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     rfl, rfl⟩
 
 /-- The success exit clears the status. -/
-theorem acceptExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem acceptExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r15 : r 15 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4)
     (copy : Bounds (storeLE 4 m err 0#64) sp 144#64 out' stop' end') :
@@ -139,7 +139,7 @@ theorem acceptExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
 
 /-- The witness must be empty for a script hash without a witness program. -/
 theorem witnessTest {wit w0 w1 : Word} (linked : Linked p m)
-    (room : StackRoom p 67648 768 0 sp) (frame : r 5 = sp + 752#64)
+    (room : StackRoom p 68560 768 0 sp) (frame : r 5 = sp + 752#64)
     (had : readLE m (sp + 8#64) 1 = 0) (cell : readLE m (sp + 80#64) 8 = wit)
     (read : UserSpan p.readable wit 16) (first : readLE m wit 8 = w0)
     (last : readLE m (wit + 8#64) 8 = w1) :
@@ -167,7 +167,7 @@ theorem witnessTest {wit w0 w1 : Word} (linked : Linked p m)
       rfl, rfl⟩
 
 /-- A witness that is not expected. -/
-theorem witnessExit (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem witnessExit (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r15 : r 15 = err) (some : err ≠ 0)
     (own : UserSpan p.writable err 4)
     (copy : Bounds (storeLE 4 m err 42#64) sp 144#64 out' stop' end') :

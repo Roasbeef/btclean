@@ -1,5 +1,6 @@
 import BtcLean.Impl.Btcd.RiscV.Machine
 import BtcLean.Impl.ISA.CoreHashImages
+import BtcLean.Impl.ISA.CorePushOnlyImages
 import BtcLean.Impl.ISA.CoreStackImages
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.SpendImages
@@ -33,6 +34,10 @@ inductive Code where
   | scriptHash
   /-- CScript::IsWitnessProgram. -/
   | witness
+  /-- CScript::IsPushOnly. -/
+  | pushOnly
+  /-- CScript::IsPushOnly from a position in the script. -/
+  | pushOnlyFrom
   /-- CRIPEMD160::CRIPEMD160. -/
   | ripemdConstruct
   /-- CRIPEMD160::Write. -/
@@ -48,6 +53,8 @@ def Code.base : Code → Word
   | .verify => coreAMD64VerifyScriptBase
   | .scriptHash => coreAMD64IsPayToScriptHashBase
   | .witness => coreAMD64IsWitnessProgramBase
+  | .pushOnly => coreAMD64IsPushOnlyBase
+  | .pushOnlyFrom => coreAMD64IsPushOnlyFromBase
   | .ripemdConstruct => coreAMD64Ripemd160CtorBase
   | .ripemdWrite => coreAMD64Ripemd160WriteBase
   | .ripemdFinalize => coreAMD64Ripemd160FinalizeBase
@@ -60,6 +67,8 @@ def Code.image : Code → Array (BitVec 8)
   | .verify => coreAMD64VerifyScript
   | .scriptHash => coreAMD64IsPayToScriptHash
   | .witness => coreAMD64IsWitnessProgram
+  | .pushOnly => coreAMD64IsPushOnly
+  | .pushOnlyFrom => coreAMD64IsPushOnlyFrom
   | .ripemdConstruct => coreAMD64Ripemd160Ctor
   | .ripemdWrite => coreAMD64Ripemd160Write
   | .ripemdFinalize => coreAMD64Ripemd160Finalize

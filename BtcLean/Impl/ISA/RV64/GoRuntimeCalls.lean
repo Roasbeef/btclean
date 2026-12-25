@@ -42,7 +42,8 @@ private theorem moves : Moves p (library A) := by
     unfold plan
     dsimp only
     rw [call.pc, ite_eq_left rfl]
-  refine ⟨fun _ _ => trivial, fun s call => ⟨_, rfl, by rw [eq call]; exact free⟩,
+  refine ⟨fun s call => ready (eq call) free,
+    fun s call => ⟨_, rfl, ready (eq call) free⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, -⟩ := replied (eq call) reply
   exact ⟨rfl, rfl, rfl, rfl⟩
@@ -209,7 +210,8 @@ private theorem hashes (high : 64 ≤ A.first.toNat) : Hashes160 p (library A) A
     rw [pc]
     iterate 6 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  refine ⟨fun _ _ _ _ => trivial, fun _ s call _ => ⟨_, rfl, by rw [eq call.pc]; exact free⟩,
+  refine ⟨fun _ s call _ => ready (eq call.pc) free,
+    fun _ s call _ => ⟨_, rfl, ready (eq call.pc) free⟩,
     fun bytes s t call reply => ?_⟩
   obtain ⟨rfl, -⟩ := replied (eq call.pc) reply
   have input : ShaReply.argument s.mem (s.regs 10) (s.regs 11) = bytes :=

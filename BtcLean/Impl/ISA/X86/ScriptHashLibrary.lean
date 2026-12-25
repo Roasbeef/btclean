@@ -1,14 +1,13 @@
 import BtcLean.Impl.ISA.X86.CheckSigLibrary
 import BtcLean.Impl.ISA.X86.CompareLibrary
 import BtcLean.Impl.ISA.X86.CoreRipemdLibrary
-import BtcLean.Impl.ISA.X86.PushOnlyLibrary
 
 /-!
   # The outside functions of x86-64 VerifyScript as one library
 
-  A P2SH spend calls the functions that CHECKSIG needs, and also RIPEMD-160,
-  memcmp and IsPushOnly. Their entry addresses differ, so one library meets
-  all contracts.
+  A P2SH spend calls the functions that CHECKSIG needs, and also RIPEMD-160
+  and memcmp. Their entry addresses differ, so one library meets all
+  contracts.
 
   Checked claims:
   * With the slot allocator the library covers every contract. The
@@ -28,16 +27,15 @@ open BtcLean.Secp256k1 (Point)
 variable {p : Permissions} {H : Heap (Data p)} {encode : Point → Vector UInt8 64}
   {pair : Nat → Nat → Vector UInt8 64} {s : State}
 
-/-- The six contracts as one library. -/
+/-- The five contracts as one library. -/
 def spendLibrary (p : Permissions) (H : Heap (Data p)) (encode : Point → Vector UInt8 64)
     (pair : Nat → Nat → Vector UInt8 64) : Library :=
-  (((checkSigLibrary p H encode pair).join (CoreRipemd.library p)).join (compareLibrary p)).join
-    (pushLibrary p)
+  ((checkSigLibrary p H encode pair).join (CoreRipemd.library p)).join (compareLibrary p)
 
 /-- The entries that the CHECKSIG library does not have. -/
 private def otherEntries : List Word := [CoreRipemd.Service.construct.base,
   CoreRipemd.Service.write.base, CoreRipemd.Service.finalize.base,
-  coreAMD64MemcmpPLTBase, pushEntry]
+  coreAMD64MemcmpPLTBase]
 
 /-- No call of the CHECKSIG library starts at one of them. -/
 private theorem other (ready : (checkSigLibrary p H encode pair).ready s) :
@@ -55,13 +53,10 @@ private theorem other (ready : (checkSigLibrary p H encode pair).ready s) :
 
 /-- A call of the RIPEMD-160 library starts at one of its three entries. -/
 private theorem ripemd (ready : (CoreRipemd.library p).ready s) :
-    s.pc ∈ otherEntries ∧ s.pc ≠ coreAMD64MemcmpPLTBase ∧ s.pc ≠ pushEntry := by
+    s.pc ∈ otherEntries ∧ s.pc ≠ coreAMD64MemcmpPLTBase := by
   obtain ⟨j, at_, -⟩ := ready
   rw [at_]
   cases j <;> decide
-
-/-- The two single entries differ. -/
-private theorem single : coreAMD64MemcmpPLTBase ≠ pushEntry := by decide
 
 /-- The joined library covers all contracts if the storage functions always
 answer. -/
@@ -71,28 +66,23 @@ theorem spendLibrary_covers
       (spendLibrary p H encode pair).Covers (CoreSha.library p) ∧
       (spendLibrary p H encode pair).Covers (secpLibrary p encode pair) ∧
       (spendLibrary p H encode pair).Covers (CoreRipemd.library p) ∧
-      (spendLibrary p H encode pair).Covers (compareLibrary p) ∧
-      (spendLibrary p H encode pair).Covers (pushLibrary p) := by
+      (spendLibrary p H encode pair).Covers (compareLibrary p) := by
   obtain ⟨heap, sha, secp⟩ := checkSigLibrary_covers (p := p) (encode := encode) (pair := pair) live
   have first {part : Library} (cover : (checkSigLibrary p H encode pair).Covers part)
       (inside : ∀ s, part.ready s → (checkSigLibrary p H encode pair).ready s) :
       (spendLibrary p H encode pair).Covers part := by
-    refine Library.join_left (Library.join_left (Library.join_left cover fun s one two => ?_)
-      fun s one two => ?_) fun s one two => ?_
+    refine Library.join_left (Library.join_left cover fun s one two => ?_)
+      fun s one two => ?_
     · exact other (inside s one) (ripemd two).1
     · exact other (inside s one) (two.1 ▸ by decide)
-    · exact other (inside s one) (two.1 ▸ by decide)
   refine ⟨first heap fun _ one => .inl (.inl one), first sha fun _ one => .inl (.inr one),
-    first secp fun _ one => .inr one, ?_, ?_, ?_⟩
-  · exact Library.join_left (Library.join_left (Library.join_right
+    first secp fun _ one => .inr one, ?_, ?_⟩
+  · exact Library.join_left (Library.join_right
       (.refl fun _ => CoreRipemd.library_replies) fun _ one two => other two (ripemd one).1)
-      fun _ one two => (ripemd one).2.1 two.1) fun _ one two => (ripemd one).2.2 two.1
-  · exact Library.join_left (Library.join_right (.refl fun _ _ => compareLibrary_replies)
+      fun _ one two => (ripemd one).2 two.1
+  · exact Library.join_right (.refl fun _ _ => compareLibrary_replies)
       fun s one two => two.elim (fun two => other two (one.1 ▸ by decide))
-        fun two => (ripemd two).2.1 one.1) fun _ one two => single (one.1.symm.trans two.1)
-  · exact Library.join_right (.refl fun _ => pushLibrary_replies) fun s one two =>
-      two.elim (fun two => two.elim (fun two => other two (one.1 ▸ by decide))
-        fun two => (ripemd two).2.2 one.1) fun two => single (two.1.symm.trans one.1)
+        fun two => (ripemd two).2 one.1
 
 /-- With the slot allocator one library covers all contracts. -/
 theorem slotSpendLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word}
@@ -100,8 +90,7 @@ theorem slotSpendLibrary_covers {blank : Btcd.RiscV.Memory} {arena : Word}
     (low : 0 < arena.toNat) (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) :
     ∃ lib : Library, lib.Covers (heapLibrary (slotHeap (Data p) blank arena own)) ∧
       lib.Covers (CoreSha.library p) ∧ lib.Covers (secpLibrary p encode pair) ∧
-      lib.Covers (CoreRipemd.library p) ∧ lib.Covers (compareLibrary p) ∧
-      lib.Covers (pushLibrary p) :=
+      lib.Covers (CoreRipemd.library p) ∧ lib.Covers (compareLibrary p) :=
   ⟨_, spendLibrary_covers fun _ => slotLibrary_replies own even low fit⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash

@@ -59,7 +59,7 @@ theorem word_succ (n : Nat) : word n + 1 = word (n + 1) := by
   rfl
 
 /-- The opcode may use its frame, and its code is loaded. -/
-theorem Env.seat (env : Env p S V I c cur index flags script start)
+theorem Base.seat (env : Base p I c start)
     (f : GoFrame p H ⟨sp, depth, 648⟩ c.thread I start m)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) : Seat p sp c.vm m where
   image := (env.text _ (.head _)).now f
@@ -143,15 +143,15 @@ theorem Paused.call (h : Paused p H I sp depth c start d ops cost l m)
   · exact h.inputs_off fits mem
   exact free x mem r one
 
-/-- One more or one fewer item on the main stack. -/
-theorem Paused.pop (h : Paused p H I sp depth c start d ops cost l m)
-    (env : Env p S V I c cur index flags script start)
+/-- A call that may change the depth of the main stack. -/
+theorem Paused.popCall (h : Paused p H I sp depth c start d ops cost l m)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
-    (s : GoSpent H sp ((sp + word 8, n) :: [(c.vm + 296, 8)]) 0 m heap)
+    (s : GoSpent H sp ((sp + word 8, n) :: [(c.vm + 296, 8)]) more m heap)
     (inner : FrameWords.Inner l (8 + n) 648 = true) (fits : 8 + n ≤ 648)
     {d' : Nat}
     (items : readLE heap (c.vm + 296) 8 = word d') :
-    Paused p H I sp depth c start d' ops cost l heap := by
+    Paused p H I sp depth c start d' ops (cost + more) l heap := by
   have spare : ∀ x, I x → Outside [(sp + word 8, n), (c.vm + 296, 8)] x := fun x mem r one => by
     rcases List.mem_cons.mp one with rfl | one
     · exact h.inputs_off fits mem
@@ -168,7 +168,18 @@ theorem Paused.pop (h : Paused p H I sp depth c start d ops cost l m)
     obtain rfl := List.mem_singleton.mp one
     exact Segwit.gap_disjoint (b := 296) (k := 8) (by decide) (by decide) (by decide)
   have count := (s.read (h.engine.field 376 8 (by decide)) clear).trans h.count
-  have done := h.spent s spare words items count
+  exact h.spent s spare words items count
+
+/-- One more or one fewer item on the main stack. -/
+theorem Paused.pop (h : Paused p H I sp depth c start d ops cost l m)
+    (env : Base p I c start)
+    (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
+    (s : GoSpent H sp ((sp + word 8, n) :: [(c.vm + 296, 8)]) 0 m heap)
+    (inner : FrameWords.Inner l (8 + n) 648 = true) (fits : 8 + n ≤ 648)
+    {d' : Nat}
+    (items : readLE heap (c.vm + 296) 8 = word d') :
+    Paused p H I sp depth c start d' ops cost l heap := by
+  have done := h.popCall env frame s inner fits items
   rwa [Nat.add_zero] at done
 
 /-- A higher bound on the heap use also holds. -/
@@ -178,7 +189,7 @@ theorem Paused.raise (h : Paused p H I sp depth c start d ops cost l m) (le : co
 
 /-- The opcode counts the keys as operations. -/
 theorem Paused.counted (h : Paused p H I sp depth c start d ops cost l m)
-    (env : Env p S V I c cur index flags script start)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script)
     (inner : FrameWords.Inner l 8 648 = true) {ops' : Nat} :
     Paused p H I sp depth c start d ops' cost l (storeLE 8 m (c.vm + 376) (word ops')) := by

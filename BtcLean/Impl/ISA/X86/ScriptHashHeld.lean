@@ -162,7 +162,7 @@ theorem heldSlots_all : ∀ z ∈ cellSlots (heldCells R dst l out n cap), z ∈
 /-- The variables lie above the scratch space. -/
 theorem heldAbove : Above (heldCells R dst l out n cap) := by
   have all : ∀ z ∈ heldSlots, SlotsApart (18446744073709547512#64, 4096) z ∧
-      SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 67648#64).toNat + z.2 ≤ 68416 := by
+      SlotsApart (18446744073709551608#64, 8) z ∧ (z.1 + 68560#64).toNat + z.2 ≤ 69328 := by
     decide
   exact fun z mem => all z (heldSlots_all z mem)
 

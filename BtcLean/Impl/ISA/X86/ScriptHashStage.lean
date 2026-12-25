@@ -81,7 +81,7 @@ theorem VerifyStage.after
     VerifyStage H S base start R rest j heap news out cap rows out' cap' rows' more := by
   have owned (b : Word × Nat) (mem : b ∈ verifyBlocks out cap rows out' cap' rows' temp) :
       H.Owned m b.1 b.2 := Heap.block_owned (h.work.live b (List.mem_append_left _ mem))
-  have slot (o : Word) (fit : (o + 67648#64).toNat + 24 ≤ 68416) : H.Owned m (R.sp + o) 24 :=
+  have slot (o : Word) (fit : (o + 68560#64).toNat + 24 ≤ 69328) : H.Owned m (R.sp + o) 24 :=
     h.work.owned (r := (R.sp + o, 24)) ⟨S, List.mem_cons_self, fixed.slot o 24 fit⟩
   exact ⟨cells,
     h.stack.keeps keep (slot 112#64 (by decide)) (fun b mem => owned b (List.mem_append_left _ mem))
@@ -121,7 +121,7 @@ theorem VerifyStage.changes
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
     (fixed : VerifyFixed p H lib S base start fs R) (keep : Changes (spots R.sp os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ vectorSlots, SlotsApart o z)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) (cells : Cells heap R.sp news) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) (cells : Cells heap R.sp news) :
     VerifyStage H S base start R mine k heap news out cap rows out' cap' rows' temp :=
   h.step fixed (.changes keep (fixed.frame.owned h.work fit)) (spots_apart gap)
     (fun r mem => ⟨R.range, by simp [VerifyCall.ranges], R.slots fit r mem⟩) cells
@@ -129,7 +129,7 @@ theorem VerifyStage.changes
 
 /-- The status word is not a slot. -/
 theorem VerifyFixed.errSlots (fixed : VerifyFixed p H lib S base start fs R)
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     ∀ r ∈ [(R.err, 4)], ∀ z ∈ spots R.sp os, Apart r z :=
   List.forall_mem_singleton.mpr fun z mem => (fixed.errApart.mono (R.slots fit z mem)).symm
 
@@ -137,7 +137,7 @@ theorem VerifyFixed.errSlots (fixed : VerifyFixed p H lib S base start fs R)
 theorem VerifyStage.status
     (h : VerifyStage H S base start R mine k m vals out cap rows out' cap' rows' temp)
     (fixed : VerifyFixed p H lib S base start fs R) (keep : Changes [(R.err, 4)] m heap)
-    (fit : ∀ o ∈ cellSlots vals, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     VerifyStage H S base start R mine k heap vals out cap rows out' cap' rows' temp := by
   have own : ∀ r ∈ [(R.err, 4)],
       ∃ q ∈ S :: (verifyBlocks out cap rows out' cap' rows' temp ++ mine), Part r q :=
