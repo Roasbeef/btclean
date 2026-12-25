@@ -109,6 +109,16 @@ theorem helpers (small : pk.length ≤ 10000) :
   · cases k <;> simp [codes]
   · cases k <;> decide +kernel
 
+/-- The two timelock functions. -/
+theorem timelockCode (small : pk.length ≤ 10000) :
+    CoreEval.TimelockCode permissions (memory m empty sig pk) := fun k => by
+  have listed : (parts empty pk)[imageIndex k.base]? = some (.image k.base k.image) := by
+    cases k <;> rfl
+  refine ⟨image small listed ?_, executable ?_ ?_⟩
+  · cases k <;> decide +kernel
+  · cases k <;> simp [codes]
+  · cases k <;> decide +kernel
+
 /-- The functions of the signature check. -/
 theorem helper (small : pk.length ≤ 10000) :
     CoreSpend.Linked permissions (memory m empty sig pk) := fun k => by

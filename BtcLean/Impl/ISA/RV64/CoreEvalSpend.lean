@@ -1,11 +1,13 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalCallData
+import BtcLean.Impl.ISA.RV64.CoreEvalTimelockMethods
 import BtcLean.Impl.ISA.RV64.CoreHelperLinked
 
 /-!
   # The arguments of EvalScript for the signature check on RV64
 
   The caller of EvalScript passes a checker object, the signature version
-  and the verification flags. CHECKSIG hands them on to EvalChecksig.
+  and the verification flags. CHECKSIG hands them on to EvalChecksig. The
+  timelock opcodes call two other methods of the checker.
 
   Checked claims:
   * This module states a contract. It has no theorem.
@@ -32,6 +34,8 @@ structure EvalSpend (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (bas
   entryOwn : H.Owned base table 8
   /-- It is not on the stack. -/
   entryAway : Apart S (table, 8)
+  /-- The entries of the two timelock checks. -/
+  timelocks : TimelockMethods p H S base table
   /-- The flags in Core's encoding. -/
   flagsArg : E.flags = X86.Eval.Consensus.argument flags
   /-- An ECDSA signature version. -/
