@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.LoopWitnessRule
 import BtcLean.Impl.ISA.Spend.TaprootRules
+import BtcLean.Script.Spend.ScriptCheck
 
 /-!
   # The rule for a spend by the key path of Taproot, as the loop sees it
@@ -13,6 +14,7 @@ import BtcLean.Impl.ISA.Spend.TaprootRules
   * With both rules active the spend passes exactly if the program is a true
     item and Script accepts the signature under it.
   * Such a witness has one item, or it has two and the last one is an annex.
+  * The consensus rule for one input is this rule for the coin that it spends.
 -/
 
 namespace BtcLean.Impl.ISA.Loop
@@ -61,5 +63,19 @@ theorem key_items (shape : Taproot.stripAnnex witness = [sig]) :
     have size := congrArg List.length shape
     rw [List.length_dropLast, List.length_singleton] at size
     exact .inr ⟨by omega, a, rfl⟩
+
+/-- The consensus rule accepts the input `i` exactly if `verifyScript` accepts its script and
+its witness for the coin that it spends. -/
+theorem check_iff_verify {coins : List Coin} {tx : Tx} {i : Nat} {input : TxIn} {coin : Coin}
+    (ordered : coins.length = tx.body.inputs.val.length)
+    (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin) :
+    scriptCheck flags coins i tx = true ↔
+      verifyScript flags ⟨coins.map Coin.output, i, tx⟩ input.scriptSig.code.val
+        coin.output.scriptPubKey.code.val (tx.inputWitness i) = .ok () := by
+  rw [scriptCheck_eq _ ordered selected spent]
+  cases verifyScript flags ⟨coins.map Coin.output, i, tx⟩ input.scriptSig.code.val
+    coin.output.scriptPubKey.code.val (tx.inputWitness i) with
+  | error e => simp [spendVerdict]
+  | ok u => simp [spendVerdict]
 
 end BtcLean.Impl.ISA.Loop
