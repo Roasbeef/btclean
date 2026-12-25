@@ -236,8 +236,9 @@ theorem desk_image (l : Fits body i input sig pk) :
   exact { base with
     opcode := fun t mem => by
       have mem' : t ∈ multisig := mem
-      exact (linked l (t := t) (by simp only [code, List.mem_append, mem', or_true])).later frame
-        fun x h => given_lasting h
+      exact (linked l (t := t) (by
+        simp only [code, List.mem_append, mem', or_true, true_or])).later frame
+          fun x h => given_lasting h
     descriptors := fun t mem => by
       have mem' : t ∈ constants := by
         simp only [Multisig.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
