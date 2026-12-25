@@ -65,6 +65,7 @@ def job : Job where
   ctx := ⟨Flags.all, .base, checker, script⟩
   pl := place
   extra _ _ := True
+  steady _ _ _ _ _ _ := trivial
   fee := 256
   need := 1024
 

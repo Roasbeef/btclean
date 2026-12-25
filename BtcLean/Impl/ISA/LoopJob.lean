@@ -26,6 +26,9 @@ structure Job where
   pl : Place
   /-- The premises of the opcode proofs on a set of inputs and their values. -/
   extra : (Word → Prop) → Memory → Prop
+  /-- They depend only on the inputs, and more inputs do no harm. -/
+  steady : ∀ (I J : Word → Prop) (m heap : Memory), extra I m →
+    (∀ x, I x → J x ∧ heap x = m x) → extra J heap
   /-- What one opcode takes from the heap at most. -/
   fee : Nat
   /-- The stack that an opcode needs below its frame base. -/
