@@ -13,8 +13,9 @@ import BtcLean.Impl.ISA.X86.StackNeeds
     stack holds the other items in the same order.
   * For every other index, also a negative one, the run returns a new script
     error for an invalid stack operation, and the stack stays as it was.
-  * Outside its stack area the run changes only the length and the array of the
-    stack, and only the error allocates memory.
+  * Outside its stack area a successful run changes only the length and the
+    array of the stack. A failed run changes nothing there, but it allocates the
+    error.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Nip
@@ -132,7 +133,7 @@ def Outcome (p : Permissions) (H : GoHeap) (sp stk main : Word) (slots : Nat) (m
   | some (x, ys) => Popped x t.regs ∧ Holds t.mem stk main slots ys ∧
       GoEffect p writerAssert H sp (ranges stk main slots ++ [(sp + 8, 16)]) 0 m t.mem
   | none => StackFault p H (t.regs 7) (t.regs 6) m t.mem ∧
-      GoEffect p writerAssert H sp (ranges stk main slots ++ [(sp + 8, 16)]) (H.charge 24) m t.mem
+      GoEffect p writerAssert H sp [(sp + 8, 16)] (H.charge 24) m t.mem
 
 /-- nipN removes the item at the index, or it returns an error and removes
 nothing. -/
@@ -145,13 +146,15 @@ theorem nip_run (enter : GoEnter p H depth 24 here btcdAMD64NipN I start s)
       Outcome p H (s.regs 4) stk main slots s.mem t (StackMoves.nip i xs)) s := by
   obtain ⟨sp, rfl, run, b, close⟩ := StackStage.place (L := layout) (d := depth - 136) enter
     (show 136 + (depth - 136) ≤ depth by omega) (by decide) owned holds
+  obtain ⟨_, rfl, -, still, leave⟩ := Stage.place (L := layout) (d := depth - 136) (rs := [])
+    enter (show 136 + (depth - 136) ≤ depth by omega) (by decide)
   refine .block (check b needs.nip needs.slices.user run at_ index) fun u ⟨k, r0, r3, way⟩ => ?_
   have b1 := b.turn k
   rcases way with ⟨out, run⟩ | ⟨⟨low, high⟩, run, r6⟩
   · rw [StackMoves.nip_none out]
-    refine (refused b1.stage needs (by omega) enter.canonical run (by omega)).mono
+    refine (refused (still.turn k) needs (by omega) enter.canonical run (by omega)).mono
       fun t ⟨run, fault, b2⟩ => ?_
-    have ⟨back, e⟩ := close b2 run
+    have ⟨back, e⟩ := leave b2 run
     exact ⟨back, fault, by simpa using e⟩
   obtain ⟨hi, x, lo, rfl, size, eq⟩ := StackMoves.nip_split low high
   rw [eq]
