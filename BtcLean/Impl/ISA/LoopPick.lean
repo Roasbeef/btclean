@@ -132,4 +132,9 @@ theorem low_index {n : Int} (small : n.natAbs < 2 ^ 31) :
     omega)]
   exact BitVec.toInt_ofInt_eq_self (by decide) (by omega) (by omega)
 
+/-- The low half gives the word back. -/
+theorem wide_index {n : Int} (small : n.natAbs < 2 ^ 31) :
+    ((BitVec.ofInt 64 n).truncate 32).signExtend 64 = BitVec.ofInt 64 n := by
+  rw [BitVec.signExtend, low_index small]
+
 end BtcLean.Impl.ISA.Loop
