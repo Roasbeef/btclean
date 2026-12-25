@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.LoopCalls
 import BtcLean.Impl.ISA.RV64.MethodCode
 import BtcLean.Impl.ISA.RV64.MethodDropRun
 import BtcLean.Impl.ISA.RV64.MethodDupRun
+import BtcLean.Impl.ISA.RV64.MethodEntry
 import BtcLean.Impl.ISA.RV64.MethodOverRun
 import BtcLean.Impl.ISA.RV64.MethodRotRun
 import BtcLean.Impl.ISA.RV64.MethodSwapRun
@@ -67,16 +68,12 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
         s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
-  have g := e.given
-  obtain ⟨items, eq, st, few⟩ := g.items
-  have fits' : 8 + n ≤ v.a.top := by have := g.area.2; omega
-  refine (run v s items g.extra e.args
-    ⟨e.pc, (text v _ g.extra).2.2, e.even, by
-      rw [e.stack, e.thread]; exact g.frame.enter g.area.1 fits'⟩ few
-    (by rw [e.stack]; exact g.stage.owned g.holds.engine.write g.area.1 fits') (g.stage.holds st)
-    (fee.trans g.enough)).mono fun t ⟨back, out⟩ => ⟨back, (shuffle_rule _ mem).after g ?_⟩
+  obtain ⟨items, o⟩ := e.opened (text v _ e.given.extra) fits
+  refine (run v s items e.given.extra e.args o.enter o.few o.owned o.holds
+    (fee.trans o.room)).mono fun t ⟨back, out⟩ =>
+      ⟨back, (shuffle_rule _ mem).after e.given ?_⟩
   rw [e.stack] at out
-  exact g.shuffled eq st (same items) (sub items) (by omega) fee out
+  exact e.given.shuffled o.bytes o.stack (same items) (sub items) (by omega) fee out
 
 section
 
