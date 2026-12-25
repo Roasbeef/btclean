@@ -53,7 +53,7 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
     (after : PushAfter (fun x => I x ∨ H.records x) t.mem old vm main ra g data 2 bytes
       bytes.length cap.toNat (d + 1) ordinal count t)
     (size : readLE t.mem (vm + word 136) 8 = 3) (even : ra &&& ~~~1 = ra)
-    (legacy : readLE t.mem (vm + word 392) 8 = 0)
+    (closing : Closing t.mem vm d)
     (clean : readLE t.mem (vm + word 0) 4 &&& 32 = 0)
     (own : bit = true → GoKept p H ⟨base old, depth, 392⟩ I ptr 1 t.mem ∧ t.mem ptr = 1 ∧
       DisjointRead ptr 1 vm 440 ∧ DisjointRead ptr 1 main (24 * 1003))
@@ -110,7 +110,8 @@ theorem closeRun {ptr : Word} {bit : Bool} {ordinal count : Nat}
     even := even
     index := (field 152 8 (by decide) (by decide)).trans f152
     size := (field 136 8 (by decide) (by decide)).trans size
-    legacy := (field 392 8 (by decide) (by decide)).trans legacy
+    closing := closing.kept (field 82 1 (by decide) (by decide)) (field 384 8 (by decide) (by decide))
+      (field 392 8 (by decide) (by decide))
     tap := (field 424 8 (by decide) (by decide)).trans f424
     clean := by
       rw [show readLE u.mem (vm + 0) 4 = _ from field 0 4 (by decide) (by decide)]

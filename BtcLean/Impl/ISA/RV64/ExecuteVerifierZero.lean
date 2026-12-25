@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMaker
 import BtcLean.Impl.ISA.RV64.ExecuteVerifierTail
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigLoop
 
@@ -21,24 +22,24 @@ open BtcLean.Impl.ISA.Core.Heap (Preserved)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {m heap : Memory} {r q : Nat → Word}
+variable {w : Bool} {p : Permissions} {m heap : Memory} {r q : Nat → Word}
   {sp vm ra g : Word} {s t u v : State}
 
 /-- The constructor issues four groups and the final four stores.
 The traversed pointer meets the end pointer at exactly 256 bytes. -/
 theorem zeroVerifierRegion
-    (mapped : Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier s.mem)
-    (ex : TextAccess p btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
-    (safe : DisjointRead sp 288 btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
+    (mapped : Mapped (makerBase w) (maker w) s.mem)
+    (ex : TextAccess p (makerBase w) (maker w).size)
+    (safe : DisjointRead sp 288 (makerBase w) (maker w).size)
     (write : Span p.writable sp 288) (aligned : sp.toNat % 8 = 0)
-    (ok : Bool) (pc : s.pc = btcdRV64NewBaseSigVerifierBase + (if ok then 370 else 294))
+    (ok : Bool) (pc : s.pc = makerBase w + (if ok then 370 else 294))
     (ptr : s.regs 5 = sp) (stop : (if ok then s.regs 7 else s.regs 6) = sp + word 256) :
     CheckedArrives p s (fun t =>
-      t.pc = btcdRV64NewBaseSigVerifierBase + (if ok then 426 else 350) ∧
+      t.pc = makerBase w + (if ok then 426 else 350) ∧
       t.mem = verifierBlank s.mem sp 36 ∧ ZeroRegs s.regs t.regs) := by
   let P (i : Nat) (u : State) :=
     u.pc = (if i < 4 then s.pc else
-      btcdRV64NewBaseSigVerifierBase + (if ok then 410 else 334)) ∧
+      makerBase w + (if ok then 410 else 334)) ∧
     u.mem = verifierBlank s.mem sp (8 * i) ∧
     u.regs 5 = sp + word (64 * i) ∧ ZeroRegs s.regs u.regs
   have init : P 0 s := by

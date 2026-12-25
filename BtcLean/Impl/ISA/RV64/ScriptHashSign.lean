@@ -78,7 +78,8 @@ theorem signRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     refine closeRun boxes done.world (tools.after done.frame fun _ => id) script1 small (by omega)
       apart after ((done.engine 136 8 (by decide) (by decide) (by decide) (by decide)).trans
         scripts.2.1) even
-      ((done.engine 392 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.legacy.1)
+      (.inl ((done.engine 392 8 (by decide) (by decide) (by decide) (by decide)).trans
+        inputs.route.1))
       (by
         rw [done.engine 0 4 (by decide) (by decide) (by decide) (by decide)]
         exact clean) own top (by omega)

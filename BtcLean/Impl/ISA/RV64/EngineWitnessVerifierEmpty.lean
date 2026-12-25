@@ -63,12 +63,14 @@ theorem emptyOutput (code : ConstructorCode b.mem)
   let ok := decide (b.regs 22 = 0)
   have test : v.regs 22 = 0 ↔ ok = true := by rw [tag, decide_eq_true_eq]
   obtain ⟨z, trace, atClear, same, sp, tls, ptr, stop, keep, a, d⟩ :=
-    verifierTest mapped code.2.1 stack src ok test
+    verifierTest (w := false) mapped code.2.1 stack src ok test
+  dsimp only [makerBase] at trace atClear
   rw [← here] at trace
   rw [← same] at mapped
   obtain ⟨c, stores, done, writes, regs⟩ :=
-    zeroVerifierRegion mapped code.2.1 (code.safe.storeField 296 288 (by decide))
+    zeroVerifierRegion (w := false) mapped code.2.1 (code.safe.storeField 296 288 (by decide))
       (writable (by decide) (by decide)) (by decide) ok atClear ptr stop
+  dsimp only [makerBase] at done
   obtain ⟨stack', thread, addr, _, itab, data⟩ := regs
   rw [same, mem] at writes
   refine ⟨c, (path.trans trace).trans stores, ?_, writes,

@@ -29,7 +29,7 @@ variable {y b c d : State}
 link. A non-nil interface preserves the exact two parser words. -/
 def Constructed (b d : State) : Prop :=
   Returns permissions b (· = d) ∧
-  ConstructorBack (verifierResult b) verifierSP (b.regs 27) (b.regs 22) (b.regs 23) d
+  ConstructorBack false (verifierResult b) verifierSP (b.regs 27) (b.regs 22) (b.regs 23) d
 
 /-- The two local records and caller output both avoid the constructor's
 return link. -/
@@ -50,8 +50,8 @@ theorem Emptied.returns (blank : Emptied b c) (code : ConstructorCode b.mem)
   by_cases ok : b.regs 22 = 0
   · obtain ⟨v, path, pc, mem, top, thread⟩ := blank.publish code ok
     rw [← mem] at image link
-    have ret := verifierExit image code.2.1 read link top true
-    simp only [↓reduceIte, ← pc, thread] at ret
+    have ret := verifierExit (w := false) image code.2.1 read link top true
+    simp only [makerBase, ↓reduceIte, ← pc, thread] at ret
     obtain ⟨before, d, trace, op, step, result⟩ := ret
     refine ⟨d, ⟨before, d, (blank.trace.trans path).trans trace, op, step, rfl⟩, ?_⟩
     rw [mem] at result
@@ -61,8 +61,8 @@ theorem Emptied.returns (blank : Emptied b c) (code : ConstructorCode b.mem)
   have pc := blank.pc
   rw [ite_eq_right ok] at pc
   rw [← mem] at image link
-  have ret := verifierExit image code.2.1 read link blank.stack.1 false
-  simp only [Bool.false_eq_true, ↓reduceIte, ← pc, blank.stack.2, blank.error.1,
+  have ret := verifierExit (w := false) image code.2.1 read link blank.stack.1 false
+  simp only [makerBase, Bool.false_eq_true, ↓reduceIte, ← pc, blank.stack.2, blank.error.1,
     blank.error.2] at ret
   obtain ⟨before, d, trace, op, step, result⟩ := ret
   refine ⟨d, ⟨before, d, blank.trace.trans trace, op, step, rfl⟩, ?_⟩

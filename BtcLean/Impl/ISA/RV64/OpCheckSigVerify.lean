@@ -37,10 +37,10 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V E : Service} {a : S
   {m : Memory} {spent : Nat} {s : State}
 
 /-- A write elsewhere keeps the object. -/
-private theorem object_after {vm at_ b : Word} {q : SigParse.Args} {cur : SigParse.Cursor}
-    {keyLen sigLen size n : Nat} {heap : Memory}
-    (object : Object vm q cur keyLen sigLen size method at_ m) (framed : Framed m heap b n)
-    (away : DisjointRead b n at_ 288) : Object vm q cur keyLen sigLen size method at_ heap := by
+private theorem object_after {w : Bool} {vm at_ b : Word} {q : SigParse.Args}
+    {cur : SigParse.Cursor} {keyLen sigLen size n : Nat} {heap : Memory}
+    (object : Object w vm q cur keyLen sigLen size method at_ m) (framed : Framed m heap b n)
+    (away : DisjointRead b n at_ 288) : Object w vm q cur keyLen sigLen size method at_ heap := by
   obtain ⟨tag, r, fields, slots⟩ := object
   have first := away.field 0 1 (by decide)
   rw [show at_ + BitVec.ofNat 64 0 = at_ from BitVec.add_zero _] at first
@@ -51,7 +51,7 @@ private theorem object_after {vm at_ b : Word} {q : SigParse.Args} {cur : SigPar
 theorem Paused.verify (paused : Paused p H S V E a c flags script sig key spent m s.mem)
     (frame : Frame p H S V E a c script sig key) (pc : s.pc = btcdRV64OpcodeCheckSigBase + 2032)
     (stack : s.regs 2 = a.sp) (thread : s.regs 27 = c.thread) (nil : s.regs 13 = 0)
-    (object : Object c.vm c.slices c.cur key.length sig.length script.length method
+    (object : Object false c.vm c.slices c.cur key.length sig.length script.length method
       (a.sp + word 432) s.mem)
     (parses : Spend.Parses (script.drop c.cur.sep))
     (valid : c.index < count s.mem (c.vm + 8 + 8))

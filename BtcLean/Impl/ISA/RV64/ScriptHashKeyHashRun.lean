@@ -164,7 +164,7 @@ theorem keyHashRun (services : Services p lib H S V E e fee e' fee' k) (concats 
       exact index_kept _ _
     · rw [mem3]
       exact index_kept _ _
-  have field (off n : Nat) (fits : off + n ≤ 104 ∨ 392 ≤ off ∧ off + n ≤ 440) :
+  have field (off n : Nat) (fits : off + n ≤ 104 ∨ 384 ≤ off ∧ off + n ≤ 440) :
       readLE t3.mem (vm + word off) n = readLE m (vm + word off) n :=
     (kept3 off n (by omega) (by omega) (by omega) (by omega)).trans
       (at_.fields off n (by omega) (by omega) (by omega) (by omega))
