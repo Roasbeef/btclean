@@ -6022,18 +6022,22 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
   2304 witness items.
   [witness_count](Spend/WitnessCount.lean) shows that a valid P2WSH spend has
   at most 1044 witness items, so no such spend is left out.
-* `agree_beforeTaproot` in the same two modules gives the return value and the
-  status word for valid and invalid spends.
-  [EarlySpend](Spend/EarlySpend.lean) lists what it excludes: spends that stop
-  at a number that is too long, because Core reports that with a C++
-  exception, P2WSH spends with more than 1101 witness items, and the witness
-  flag without the P2SH flag.
+* `agree_beforeTaproot_every` in the same two modules gives the return value
+  and the status word for valid and invalid spends. It leaves out witnesses
+  with more than 1101 items and the witness flag without the P2SH flag. Core
+  reports a number that is too long with a C++ exception, so the theorem uses
+  the named assumption `Throws` about the exception runtime.
+* `agree_beforeTaproot` does without this assumption and leaves out spends that
+  stop at a number that is too long. [EarlySpend](Spend/EarlySpend.lean) lists
+  its conditions.
 * [X86 served_beforeTaproot](X86/EarlySpendLoaded.lean) and
   [RV64 served_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) start the call
   in one concrete memory with the program image, the transaction, both scripts
   and the witness. Each script may have up to 10,000 bytes, which is the limit
   of the rules. [witness_fits](Core/WitnessValid.lean) shows that the witness of
   every valid P2WPKH and P2WSH spend has room as well.
+  `served_beforeTaproot_every` adds the code, the text and the tables of the
+  exception.
 * [X86.Witness.runs_early](X86/WitnessEarly.lean) and
   [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
   for VerifyWitnessProgram alone. A program without a rule is accepted with

@@ -105,7 +105,8 @@ theorem witnessCode (small : pk.length ≤ 10000) (limits : WitnessLimits items)
     · have place := codesApart s mem _ listed
       change _ ≤ (k.base + word j - s.start).toNat
       change (k.base + word j).toNat = k.base.toNat + j at at_
-      change _ ∨ (k.base.toNat + k.image.size ≤ _ ∧ _) at place
+      change s.start.toNat + s.size ≤ k.base.toNat ∨ (k.base.toNat + k.image.size ≤
+        s.start.toNat ∧ s.start.toNat + s.size ≤ 2 ^ 63) at place
       change j < k.image.size at lt
       rw [BitVec.toNat_sub, at_]
       omega

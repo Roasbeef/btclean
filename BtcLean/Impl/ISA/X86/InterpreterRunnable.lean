@@ -26,11 +26,6 @@ open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (SigVersion SpendContext)
 open BtcLean.Secp256k1 (Point)
 
-/-- The library has a C++ exception runtime, and the exception tables are in
-memory. -/
-def Throws (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) : Prop := ∃ F : Flight H, Throwing p H F lib S base
-
 /-- Every opcode of the script has a proof, and `need` storage requests are
 enough. If the reference stops at a number that is too long, `long` holds and
 the requests are enough for every opcode. -/

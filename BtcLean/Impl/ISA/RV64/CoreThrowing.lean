@@ -34,6 +34,11 @@ structure Throwing (p : Permissions) (H : Heap (Data p)) (F : Flight H) (lib : L
   /-- The exception tables. -/
   tables : ∀ e ∈ throwTables, ∀ i ∈ e.images, Constant p H S base (BitVec.ofNat 64 i.1) i.2
 
+/-- The library has a C++ exception runtime, and the exception tables are in
+memory. -/
+def Throws (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base : Memory) : Prop := ∃ F : Flight H, Throwing p H F lib S base
+
 variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base m : Memory} {mine : List (Word × Nat)} {k : Nat}
 

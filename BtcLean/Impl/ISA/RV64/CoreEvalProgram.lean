@@ -37,10 +37,11 @@ private theorem programOpcodeRuns (listed : ProgramOpcode op) : EcdsaRuns 23 op 
     exact @OpcodeRuns.ecdsa 23 op (@OpcodeRuns.more 5 23 op (arithmeticRuns listed) (by decide))
 
 /-- EvalScript runs a witness program like the reference. -/
-theorem runnable_program (shape : Script.witnessProgram? code = some (version, program)) :
-    Runnable .base flags ctx (24 * 2) code stack :=
+theorem runnable_program {long : Prop}
+    (shape : Script.witnessProgram? code = some (version, program)) :
+    Runnable long .base flags ctx (24 * 2) code stack :=
   ⟨ProgramOpcode, fun _ => 23, fun _ => programOpcodeRuns, witnessProgram_budgeted shape 23,
-    Spend.eval_ne_invalidNumber rfl (fun _ => ProgramOpcode.not_readsNumber)
-      (witnessProgram_budgeted shape 23)⟩
+    fun bad => absurd bad (Spend.eval_ne_invalidNumber rfl
+      (fun _ => ProgramOpcode.not_readsNumber) (witnessProgram_budgeted shape 23))⟩
 
 end BtcLean.Impl.ISA.RV64.CoreEval
