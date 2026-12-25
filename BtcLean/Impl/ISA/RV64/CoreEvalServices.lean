@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.CoreCompareLibrary
+import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreEvalStatic
 import BtcLean.Impl.ISA.RV64.CoreGuardLibrary
 import BtcLean.Impl.ISA.RV64.CoreHelperLinked
@@ -52,6 +53,8 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   tableOwned : H.Owned base coreRV64EvalDispatchBase coreRV64EvalDispatch.size
   /-- It is not on the stack. -/
   tableAway : Apart S (coreRV64EvalDispatchBase, coreRV64EvalDispatch.size)
+  /-- The helpers of the numeric opcodes. -/
+  helpers : StackHelpers p base
   /-- The test of a guard. -/
   guards : lib.Covers (guardLibrary p)
   /-- The guard bytes of the static vectors are set. -/
