@@ -111,8 +111,8 @@ theorem execute_runs {left : Nat}
     have := read_part kept (e.read.field 384 48 (by decide)).1 (off := 8) (k := 8) (by decide)
     rwa [BitVec.add_assoc] at this
   have plain1 := (program first.holds.engine fields).trans plain
-  refine (scripts_run N T solid (by omega) lt from_ (.inl mark) inside (by omega) rich round plain1).bind
-    fun t out => ?_
+  refine (scripts_run N T solid (by omega) lt from_ (.inl mark) inside (by omega) rich round
+    plain1).bind fun t out => ?_
   rcases out with ⟨e, bad, pc, sp, g, err, spent⟩ | ⟨stack, good, n, w', m, F⟩
   · refine Served.block (returns (j := Job.at_ j S i) own first top writes ready saved pc sp g ?_
       spent) fun _ done => .done ⟨done.pc, done.stack, done.thread, done.verdict, done.spent⟩
