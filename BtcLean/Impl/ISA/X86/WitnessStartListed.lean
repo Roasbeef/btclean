@@ -54,7 +54,8 @@ theorem listed (site : c = short ∨ c = long) (image : Image p I start)
     rcases site with rfl | rfl
     · exact ⟨short_asks, short_lists, short_appends, short_fits⟩
     · exact ⟨long_asks, long_lists, long_appends, long_fits⟩
-  have place {new : Word} {m : Memory} (R : Row p H ⟨sp, depth, layout.top⟩ I vm main v new s.mem m) :
+  have place {new : Word} {m : Memory}
+    (R : Row p H ⟨sp, depth, layout.top⟩ I vm main v new s.mem m) :
       (∀ i, i < 24 → ¬H.live s.mem (new + word (24 * v.count) + word i)) ∨
         (new + word (24 * v.count), 24) ∈ v.writes vm main :=
     R.fresh.imp_right (List.mem_append_left _)

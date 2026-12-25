@@ -55,7 +55,8 @@ theorem owned (e : PayToHash.Engine p H a I m vm main E) (write : Span p.writabl
 
 /-- What CheckErrorCondition may change does not matter for what it reads. -/
 theorem known_check (e : PayToHash.Engine p H a I m vm main (v.fields main))
-    (f : GoFrame p H a g I start m) (top : 24 ≤ a.top) (index : v.index = v.count) (clean : v.flags.getLsbD 5 = false)
+    (f : GoFrame p H a g I start m) (top : 24 ≤ a.top) (index : v.index = v.count)
+    (clean : v.flags.getLsbD 5 = false)
     (one : GoSpent H a.sp [(a.sp + word 8, 16)] 0 m heap) :
     FinalCheck.Behind vm heap ∧ FinalCheck.Rules p vm heap false false := by
   have read (off k : Nat) (x : Word) (mem : (off, k, x) ∈ v.fields main) (fits : off + k ≤ 440) :

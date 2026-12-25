@@ -102,7 +102,8 @@ theorem leafStored
   subst pc
   rw [sp] at sp2 digest effect
   rw [g, thread] at g2
-  have c := b.step (o := 8) (n := 64) (rs := []) ⟨effect.grown, effect.kept⟩ avoid.1 (by decide) (by decide)
+  have c := b.step (o := 8) (n := 64) (rs := []) ⟨effect.grown, effect.kept⟩ avoid.1 (by decide)
+    (by decide)
   rw [Nat.zero_add] at c
   have Q := P.close (K := fun _ => False) (mine := []) c (by decide) nofun nofun nofun nofun .nil
     (fun _ _ _ _ => nofun)

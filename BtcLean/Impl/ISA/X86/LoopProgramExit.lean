@@ -28,7 +28,8 @@ variable {j : Job} {lib : Library} {w : Turn} {link prog wit : Word} {s : State}
   {program : List UInt8}
 
 /-- The free row for verifyWitnessProgram is the free row of the loop. -/
-theorem rows_spare {v : WitnessTurn.View} (list : v.list = j.pl.table) (count : v.count = j.pl.count)
+theorem rows_spare {v : WitnessTurn.View} (list : v.list = j.pl.table)
+    (count : v.count = j.pl.count)
     (limit : v.limit = cap) : v.setup.rows = spareRows j.pl cap := by
   unfold WitnessStart.Setup.rows spareRows StackPush.slot
   change (if v.count < v.limit then [(v.list + word (24 * v.count), 24)] else []) = _

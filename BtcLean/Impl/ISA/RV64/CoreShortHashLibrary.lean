@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.Core.ShortHashState
 import BtcLean.Impl.ISA.CoreHashImages
 import BtcLean.Impl.ISA.CoreSha1Images
-import BtcLean.Impl.ISA.Core.ShortHashState
 import BtcLean.Impl.ISA.RV64.CoreShaBack
 import BtcLean.Impl.ISA.RV64.CoreShaEntry
 import BtcLean.Impl.ISA.RV64.Served

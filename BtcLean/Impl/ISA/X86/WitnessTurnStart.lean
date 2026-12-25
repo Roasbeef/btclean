@@ -134,7 +134,8 @@ theorem Asked.starts {m0 : Memory}
       j.pl.main v.setup m0 := fun _ => M.frees top
   have room1 := hidden.grown.room
   refine (start_run (at1.enter M.kept.frame tools.code inner tall (by decide)) tools Q G E1
-    (F.enter M.kept at1 inner tall) (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind fun y ⟨back, effect, out⟩ => ?_
+    (F.enter M.kept at1 inner tall) (by omega) ⟨t0, t3, t1, t7⟩ (by omega)).bind fun y
+    ⟨back, effect, out⟩ => ?_
   change Served j.p lib _ y
   have ⟨_, b⟩ := Stage.settle (rs := v.setup.writes j.pl.vm j.pl.main) ⟨M.kept, .refl⟩ at1
     (by omega) effect (fun q mem => ⟨q, mem, .refl q⟩) (fun q mem => by

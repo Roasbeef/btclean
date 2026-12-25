@@ -45,8 +45,10 @@ theorem execute_native (two : j.pl.count = 2) (K : StepNeeds (j.script S 1) lib 
     rw [fresh.2, (program_shape found).1]
     exact Nat.succ_pos _
   refine (execute_over (j := j.script S 1) (N.script 1).toTurnCode own N.version top h
-    fun u round away => (program_runs K (N.script 1).toEndNeeds Q (A.off two first away) round inside top
-      (by decide) rich).mono fun t L => (spareRows_full (pl := (j.script S 1).pl) two ▸ L).congr ?_).mono
+    fun u round away => (program_runs K (N.script 1).toEndNeeds Q (A.off two first away) round
+      inside top
+      (by decide) rich).mono fun t L => (spareRows_full (pl := (j.script S 1).pl) two ▸ L).congr
+      ?_).mono
       fun t done => ⟨done.run, done.verdict, done.spent⟩
   have left := evalList_program (ctx := j.ctx) (stack := []) found (by decide)
   rw [fresh.1, fresh.2]

@@ -65,7 +65,8 @@ theorem execute_scriptHash_spend (r : Runtime p lib H f)
     rcases this with rfl | rfl
     · exact Spend.parses_of_isPushOnly push
     · exact Spend.parses_of_scriptHash lock
-  exact execute_scriptHash (redeem_needs (fun _ _ h => h) r grows facts.image.user two tap lined P more copy parsed
+  exact execute_scriptHash
+    (redeem_needs (fun _ _ h => h) r grows facts.image.user two tap lined P more copy parsed
     size lock) (fun _ _ h => h.inputs.image.text (by simp [loopTexts])) fresh top rich h plain limit
     rfl ordered selected spent left right size push active legacy
 

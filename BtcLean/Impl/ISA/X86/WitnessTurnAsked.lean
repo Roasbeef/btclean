@@ -50,7 +50,8 @@ theorem Passed.asks (h : Passed j w ex number prog i cap program.length s u)
     (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I s.mem) :
     CheckedArrives j.p u fun t => ∃ v heap, (v.limit = cap ∧ v.data = prog ∧
         v.length = program.length ∧ v.number = number) ∧
-      Asked j w v ex wit items.length room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24) s.mem
+      Asked j w v ex wit items.length room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24)
+      s.mem
         heap t := by
   obtain ⟨run, r0, v, list, zeros, small, ⟨data, length, rfl, wide, version⟩, E, M⟩ := h
   have h := M.ready
@@ -100,7 +101,8 @@ theorem asks (N : EndNeeds j lib d)
           v.length = program.length ∧ v.number = number) ∧
         Asked j w v ex wit items.length room (outer s.mem (w.a.sp - word 248)) (2 * j.H.charge 24)
           s.mem heap t)) s := by
-  refine (judges N C h free top closed before marked V P canonical deep rich run self keeps hold).bind
+  refine (judges N C h free top closed before marked V P canonical deep rich run self keeps
+    hold).bind
     fun u out => ?_
   change Served j.p lib _ u
   rcases out with no | ⟨yes, passed⟩

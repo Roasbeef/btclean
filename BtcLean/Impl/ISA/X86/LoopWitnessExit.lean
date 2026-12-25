@@ -105,7 +105,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.WitnessTurn.Goes.exits
   refine (last_exits (j := j.witness new text room script)
     (w := w.start J (rest.map Item.bytes) 0 spare) (N some)
     ⟨T.code, T.loop, T.clear, T.error, T.deep⟩ C rfl
-    (by change j.pl.count + 1 < 2 ^ 61; omega) (kind.imp_right fun three => Nat.le_of_eq three.symm) version top canonical keep
+    (by change j.pl.count + 1 < 2 ^ 61; omega) (kind.imp_right fun three => Nat.le_of_eq three.symm)
+    version top canonical keep
     (List.length_pos_iff.mpr some)
     ⟨mode.1, fun none => mode.2.1 ((part 8 (by decide)).symm.trans none),
       (part 0 (by decide)).trans mode.2.2⟩ round).mono fun u L => ?_
