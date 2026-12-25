@@ -22,6 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 /-- The size of an element for its type descriptor. -/
 def width (type : Word) : Nat :=
   if type = btcdAMD64ByteTypeBase then 1
+  else if type = btcdAMD64ByteSliceTypeBase then 24
   else if type = btcdAMD64TxInPointerTypeBase then 8
   else if type = btcdAMD64TxOutPointerTypeBase then 8
   else if type = btcdAMD64TxInTypeBase then 96
@@ -35,6 +36,7 @@ def object (type : Word) : Nat :=
   else if type = btcdAMD64AnnexClosureTypeBase then 32
   else if type = btcdAMD64TaprootVerifierTypeBase then 160
   else if type = btcdAMD64SingleTypeBase then 32
+  else if type = btcdAMD64DigestTypeBase then 20
   else if type = btcdAMD64Bytes8TypeBase then 8
   else if type = btcdAMD64Bytes4TypeBase then 4
   else if type = btcdAMD64TrueTypeBase then 1
