@@ -12193,3 +12193,8 @@ import BtcLean.Impl.ISA.Spend.LeafScriptRule
 import BtcLean.Impl.ISA.RV64.ModelSourced
 import BtcLean.Impl.ISA.RV64.ModelTable
 import BtcLean.Impl.ISA.RV64.ModelTaproot
+import BtcLean.Impl.ISA.RV64.CoreEvalTapNumber
+import BtcLean.Impl.ISA.RV64.CoreEvalTapSigAddThrow
+import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedFree
+import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
+import BtcLean.Impl.ISA.Spend.TapReadsNumber
