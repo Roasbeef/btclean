@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.LoopBody
+import BtcLean.Impl.ISA.LoopLink
 import BtcLean.Impl.ISA.LoopOnStack
 import BtcLean.Impl.ISA.RV64.LoopInline
 
@@ -56,6 +57,21 @@ theorem AtLeave.of (resumes : Resumes back)
   refine ⟨back, resumes, pc, stack, thread, ?_, done⟩
   have kept := b.words.get link
   rwa [show v.a.sp - word 104 + word 0 = v.a.sp - word 104 from BitVec.add_zero _] at kept
+
+/-- The end of a block that has the effect of a function called at the frame of
+the dispatcher. -/
+theorem AtLeave.lower (resumes : Resumes back)
+    (pc : t.pc = btcdRV64DispatchOpcodeBase + word back)
+    (stack : t.regs 2 = v.a.sp - word 104) (thread : t.regs 27 = v.g) (mem : t.mem = heap)
+    (given : Given (j.under 104) v s.mem)
+    (done : After j (v.lower 104) s.mem (opcodeRule j.ctx v.op v.data.bytes v.next v.st)
+      (t.regs 10) heap) : AtLeave j v s t := by
+  subst mem
+  have low : Given j (v.lower 104) s.mem := given.lower (fun _ _ => rfl) rfl
+  have link : readLE t.mem (v.a.sp - word 104) 8 = readLE s.mem (v.a.sp - word 104) 8 :=
+    (After.link low done :)
+  have all := After.raise given (by decide) .refl done
+  exact ⟨back, resumes, pc, stack, thread, link, all⟩
 
 /-- The end of a block that works on the main stack and returns nil. -/
 theorem AtLeave.stack (resumes : Resumes back)
