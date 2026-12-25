@@ -11933,3 +11933,5 @@ import BtcLean.Impl.ISA.LoopTapProgram
 import BtcLean.Impl.ISA.LoopTapRule
 import BtcLean.Impl.ISA.RV64.LoopTapRun
 import BtcLean.Impl.ISA.RV64.LoopTapSpend
+import BtcLean.Impl.ISA.RV64.LoopTapInput
+import BtcLean.Impl.ISA.RV64.TapNeeds
