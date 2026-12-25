@@ -193,7 +193,8 @@ theorem checkerCall (ses : Session p H lib (stackRange (sp + 224#64)) base fs)
     simp only [BitVec.sub_eq_add_neg, BitVec.add_assoc]
     exact congrArg (sp + ·) (by decide)
   refine checkerAt ses (outer.callee rfl (by decide) (by decide) (by decide)) sigVec sigSmall keyVec
-    object ecdsa (outer.slot 48 32 (by decide)) ?_ (by decide) hash verify call df a7 a6 a2 a1 a8 work
+    object ecdsa (outer.slot 48 32 (by decide)) ?_ (by decide) hash verify call df a7 a6 a2 a1 a8
+      work
     script fun v site bit keep work => next v site bit (keep.parts fun r mem =>
       ⟨_, List.mem_cons_self, ?_⟩) work
   · refine apart_under (a := sp - BitVec.ofNat 64 61440) (k := 61664) ?_ (by decide) (by decide)

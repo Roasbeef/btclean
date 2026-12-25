@@ -169,7 +169,8 @@ theorem enterProgram (boxes : Boxes p lib H) (verify : VerifyTools p lib H I t.m
     frame.trans turned.frame, grown.trans turned.grown, ?_, fresh, fun j hj x mem => ?_,
     fun off k fits => fields2 off k (by omega) (by omega) (by omega) (by omega)⟩
   · refine ⟨w4, ready, w3.frame, ⟨fun _ => id, by omega⟩,
-      ⟨(kept 128 8 (by decide) (by decide)).trans turned.header.1, (kept 136 8 (by decide) (by decide)).trans turned.header.2.1,
+      ⟨(kept 128 8 (by decide) (by decide)).trans turned.header.1,
+        (kept 136 8 (by decide) (by decide)).trans turned.header.2.1,
       sep.trans turned.header.2.2.2⟩, ⟨turned.list.1.read, turned.list.2.1, ?_⟩,
       fun j hj x mem => ?_, fun off k fits a b c => kept off k fits (by omega)⟩
     · simp only [NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd]

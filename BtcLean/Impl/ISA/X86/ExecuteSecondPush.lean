@@ -72,7 +72,8 @@ theorem FirstPush.secondPush
   rw [List.drop_eq_getElem_cons ready.remaining.1] at suffix
   obtain ⟨rfl, rfl⟩ := List.cons.inj suffix
   obtain ⟨endPos, valid, call, path, _, w, run, _, last, after⟩ :=
-    ready.push (.of h) env images image ctx code free clear outside (by decide) bound read push limit
+    ready.push (.of h) env images image ctx code free clear outside (by decide) bound read push
+      limit
   exact ⟨endPos, valid, pc, w, (trace.trans path.trace).trans (run.tail last),
     start, call, trace, ready, path, run.tail last, after,
     item.keep ctx ready.kept after.kept after.done.previous⟩

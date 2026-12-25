@@ -120,7 +120,8 @@ theorem runScript (services : Services p H lib S base encode pair)
     (away : ∀ o ∈ evalSlots x, ∀ z ∈ cellSlots vals, SlotsApart o z)
     (fit : ∀ o ∈ cellSlots vals, (o.1 + 68560#64).toNat + o.2 ≤ 69328)
     (next : ∀ v new cap1 rows1, CallSite (R.sp + 18446744073709551600#64) fs u.regs ret v →
-      (v.regs 0).truncate 8 = (verdictWord (Script.eval flags .base (ctx.signatureChecker none none) 0
+      (v.regs 0).truncate 8 = (verdictWord (Script.eval flags .base
+        (ctx.signatureChecker none none) 0
         code (stackItems rows))).truncate 8 →
       readLE v.mem R.err 4 = statusOf (Script.eval flags .base (ctx.signatureChecker none none) 0
         code (stackItems rows)) →

@@ -86,7 +86,8 @@ theorem restore_step (image : Image p I start) {m : Memory}
     (args : s.regs 0 = vm + 288 ∧ s.regs 3 = old ∧ s.regs 1 = word n)
     (few : n ≤ 1000) (items : v.items = k + 1) (some' : k < 1000)
     (copy : Source p H ⟨sp, depth, layout.top⟩ m old (24 * n))
-    (engine : DisjointRead vm 440 old (24 * n)) (table : DisjointRead main (24 * 1003) old (24 * n)) :
+    (engine : DisjointRead vm 440 old (24 * n)) (table : DisjointRead main (24 * 1003) old
+      (24 * n)) :
     CheckedArrives p s fun u => Runs (here + 1220) sp g u ∧ u.regs 2 = vm ∧
       Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra) cost
         u.mem ∧
