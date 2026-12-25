@@ -159,18 +159,18 @@ theorem change {C : GoAssert} (h : Engine p H A I m vm main E)
 
 /-- A block stores to a field of the engine. -/
 theorem write (user : Canonical p)
-    (h : Engine p H ⟨sp, depth, L.top⟩ I m vm main E)
-    (b : Stage p H L (engineWrites vm main) sp g depth I start first l cost m)
+    (h : Engine p H ⟨sp, depth, L.top⟩ I m vm main E) (mine : (vm, 440) ∈ rs)
+    (b : Stage p H L rs sp g depth I start first l cost m)
     (text : Linked p I start (base, code)) (off k : Nat) (F : Fields)
     (same : F = E.map (replaced off k x)) (free : spares off k E = true) (fits : off + k ≤ 440)
     (value : ∀ q, readLE (storeLE k q (vm + word off) v) (vm + word off) k = x)
     (run : ∀ q, q = storeLE k m (vm + word off) v →
-      Stage p H L (engineWrites vm main) sp g depth I start first l cost q →
+      Stage p H L rs sp g depth I start first l cost q →
       Engine p H ⟨sp, depth, L.top⟩ I q vm main F →
       Mapped base code q → CheckedArrives p ⟨pc, r, f, q, fs⟩ post) :
     UserSpan p.writable (vm + word off) k ∧
       CheckedArrives p ⟨pc, r, f, storeLE k m (vm + word off) v, fs⟩ post := by
-  refine b.store user text h.own (.head _) off k rfl fits fun q eq b _ text => ?_
+  refine b.store user text h.own mine off k rfl fits fun q eq b _ text => ?_
   have e : GoEffect p writerAssert H sp [(vm + word off, k)] 0 m q :=
     (part_owned h.own off k fits).own (List.mem_singleton_self _) (by
       rw [eq]

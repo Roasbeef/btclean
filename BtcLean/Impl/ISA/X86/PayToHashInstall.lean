@@ -22,6 +22,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room : Word}
+  {rs : List (Word × Nat)}
   {depth cost i n k : Nat} {I : Word → Prop} {start first m heap : Memory} {s : State} {v : View}
   {a : StackArea}
 
@@ -100,15 +101,16 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
   exact (show r.1 + r.2.1 = q.1 + q.2.1 from eq) ▸ e.inside r old
 
 /-- Step sets the tokenizer to the start of the selected script. -/
-theorem install (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem install (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (tables : Opcodes p I start) (deep : 128 ≤ depth) (run : Runs (here + 1478) sp g s)
     (r2 : s.regs 2 = 0 ∧ s.regs 0 = 0 ∧ s.regs 1 = 0)
     (slice : s.regs 8 = data ∧ s.regs 9 = len ∧ s.regs 6 = room) :
     CheckedArrives p s fun u => Runs (here + 1765) sp g u ∧
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra)
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
         cost u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
         (({ v with script := (data, len, room), offset := 0, seen := 0xffffffff } : View).fields
@@ -178,7 +180,7 @@ theorem install (b : Stage p H layout (engineWrites vm main) sp g depth I start 
   have effect : GoEffect p writerAssert H sp [(vm + word 176, 88)] 0 m2 u.mem :=
     (part_owned e2.own 176 88 (by decide)).own (.head _) writes3
   have b3 := b2.change (qs := [(vm, 440)]) (n := 0) (effect.mono fun q mem => ?_)
-    (fun q mem => by rw [List.mem_singleton.mp mem]; exact .head _)
+    (fun q mem => by rwa [List.mem_singleton.mp mem])
     (fun q mem => by obtain rfl := List.mem_singleton.mp mem; exact e2.own)
     (of_decide_eq_true rfl) (Nat.zero_le _)
   · exact ⟨by rw [pc3]; decide, u, .refl, ⟨pc3, stack3.trans base, thread3.trans thread,
