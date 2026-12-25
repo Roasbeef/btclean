@@ -29,7 +29,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {rows : List StackRow} {vals : List (Nat × Word)} {u : State} {post : State → Prop} {v : Int}
 
 /-- A good number has at most `limit` bytes. -/
-private theorem read_some (h : Script.ScriptNum.read false limit bytes = some v) :
+theorem read_some (h : Script.ScriptNum.read false limit bytes = some v) :
     bytes.length ≤ limit ∧ decode bytes = v := by
   unfold Script.ScriptNum.read at h
   split at h

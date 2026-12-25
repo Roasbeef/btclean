@@ -16,7 +16,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalMultiKeysCode
 
 namespace BtcLean.Impl.ISA.RV64.CoreEval.Multi
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put_apply)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (ScriptNum.read)
@@ -93,7 +93,7 @@ theorem keysRead (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S ba
         (by simpa using own))]
       have : j ≠ 20 := (by decide : ∀ j ∈ [3, 4, 9, 18, 19, 21, 22, 23, 24, 27], j ≠ 20) j
         (by simpa using own)
-      simp only [put_apply, this, ↓reduceIte]
+      simp only [put_apply, this, ↓reduceIte, ite_self]
   · refine List.forall_mem_cons.mpr ⟨(kept 8 (by decide)).trans ?_,
       List.forall_mem_singleton.mpr ((kept 20 (by decide)).trans rfl)⟩
     simpa [put_apply] using one
