@@ -34,10 +34,11 @@ open BtcLean.Impl.ISA.WitnessFixture (Room)
 /-- The address of the witness. It lies above the stack. -/
 def ledge : Word := 0x700000000000
 
-/-- The first memory with the witness of the input `i`. The input script is empty. -/
+/-- The first memory with the witness of the input `i`. The input script is empty, unless the
+program is inside P2SH. -/
 def laden (body : TxBody) (i : Nat) (input : TxIn) (pk : List UInt8)
-    (items : List (List UInt8)) : Memory :=
-  Segment.loadWith (start body i input [] pk) (WitnessFixture.parts ledge body items)
+    (items : List (List UInt8)) (sig : List UInt8 := []) : Memory :=
+  Segment.loadWith (start body i input sig pk) (WitnessFixture.parts ledge body items)
 
 /-- The word `k` of the engine and of the list of scripts behind it. The output script has
 `size` bytes, and its witness program starts with the third one. -/
@@ -74,7 +75,7 @@ the allocator, and the witness. -/
 def Stored (x : Word) : Prop :=
   x.toNat < 0x4000000 ∧ ¬arena.Record x ∨ 0x700000000000 ≤ x.toNat ∧ x.toNat < 0x800000000000
 
-variable {body : TxBody} {i n : Nat} {input : TxIn} {pk : List UInt8} {a x : Word}
+variable {body : TxBody} {i n : Nat} {input : TxIn} {sig pk : List UInt8} {a x : Word}
   {items : List (List UInt8)} {E : Nat → Word} {low m : Memory}
 
 /-- These bytes are inputs of the loop. -/
@@ -94,12 +95,12 @@ theorem Low.stored (h : Low a n) : Span (Seen permissions Stored) a n :=
 /-- Below the stack, the witness changes only one slice. -/
 theorem laden_same (r : Room ledge items) (few : x.toNat < 0x700000000000)
     (away : x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) :
-    laden body i input pk items x = start body i input [] pk x :=
+    laden body i input pk items sig x = start body i input sig pk x :=
   WitnessFixture.outside r few away
 
 /-- The linked program is still there. -/
 theorem rooted_native (r : Room ledge items) (h : Rooted x) :
-    granted x ∧ ground E (laden body i input pk items) x = start body i input [] pk x := by
+    granted x ∧ ground E (laden body i input pk items sig) x = start body i input sig pk x := by
   have here : Stored x := .inl ⟨h.2.1.trans (by decide), h.2.2⟩
   refine ⟨stored_granted here, (stored_same here).trans (laden_same r ?_ (.inr ?_))⟩
   · have := h.2.1
@@ -110,8 +111,8 @@ theorem rooted_native (r : Room ledge items) (h : Rooted x) :
 theorem script_native (r : Room ledge items) (base : 0x4058 ≤ a.toNat)
     (top : a.toNat + n ≤ 0xf000) :
     Span (Seen permissions granted) a n ∧ ∀ j < n,
-      ground E (laden body i input pk items) (a + word j) =
-        Spend.TxFixture.memory body i input [] pk segments (a + word j) := by
+      ground E (laden body i input pk items sig) (a + word j) =
+        Spend.TxFixture.memory body i input sig pk segments (a + word j) := by
   have here := Low.stored (a := a) (n := n) (.inl (by omega))
   refine ⟨here.mono fun _ h => ⟨h.1, stored_granted h.2⟩, fun j lt => ?_⟩
   have at_ : (a + BitVec.ofNat 64 j).toNat = a.toNat + j := by
@@ -122,16 +123,16 @@ theorem script_native (r : Room ledge items) (base : 0x4058 ≤ a.toNat)
 
 /-- A memory that differs from the first one only in the slice of the witness, or above the
 transaction, still holds the transaction. -/
-theorem posted_below (l : Fits body i input [] pk) (same : ∀ x : Word, x.toNat < 0x4000000 →
-      (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) → m x = start body i input [] pk x) :
+theorem posted_below (l : Fits body i input sig pk) (same : ∀ x : Word, x.toNat < 0x4000000 →
+      (x.toNat < 0x4040 ∨ 0x4058 ≤ x.toNat) → m x = start body i input sig pk x) :
     Spans (Seen permissions Stored) m 0x2000 ∧ Sized m 0x2000 ∧ Aligned m 0x2000 ∧
       Spend.TxRead.body m 0x2000 = body ∧
       count m (0x2000 + 8) = body.inputs.val.length ∧
         Spend.TxRead.entry m (0x2000 + 8) i = 0x4000 := by
   classical
   let first : Memory := fun x =>
-    if Slice x.toNat then start body i input [] pk x else m x
-  have load : Loader first body i input [] pk segments := { l with
+    if Slice x.toNat then start body i input sig pk x else m x
+  have load : Loader first body i input sig pk segments := { l with
     kept := fun x h => by
       refine Eq.trans ?_ (l.kept x h)
       change (if _ then _ else _) = _
@@ -144,7 +145,7 @@ theorem posted_below (l : Fits body i input [] pk) (same : ∀ x : Word, x.toNat
   have seen : BodyAt first 0x2000 i body := load.complete
   have small : (body.inputs.val[i]'seen.valid).scriptSig.code.val.length ≤ 10000 := by
     rw [(List.getElem?_eq_some_iff.mp l.selected).choose_spec, l.script]
-    exact Nat.zero_le _
+    exact l.sigSmall
   obtain ⟨spans, lined, full, eq, rest⟩ := seen.sliced (P := Seen permissions Stored)
     (heap := m) small (fun x away => (ite_eq_right away).symm)
     (by unfold Misses; decide) (by decide) (Low.stored (.inl (by decide))) fun x h => by
@@ -154,13 +155,13 @@ theorem posted_below (l : Fits body i input [] pk) (same : ∀ x : Word, x.toNat
   exact ⟨spans, ⟨full, by rw [eq]; exact l.bounds.short⟩, lined, eq, rest⟩
 
 /-- With the witness, the memory still holds the transaction. -/
-theorem posted_native (l : Fits body i input [] pk) (r : Room ledge items) :
-    Spans (Seen permissions Stored) (laden body i input pk items) 0x2000 ∧
-      Sized (laden body i input pk items) 0x2000 ∧
-      Aligned (laden body i input pk items) 0x2000 ∧
-      Spend.TxRead.body (laden body i input pk items) 0x2000 = body ∧
-      count (laden body i input pk items) (0x2000 + 8) = body.inputs.val.length ∧
-        Spend.TxRead.entry (laden body i input pk items) (0x2000 + 8) i = 0x4000 :=
+theorem posted_native (l : Fits body i input sig pk) (r : Room ledge items) :
+    Spans (Seen permissions Stored) (laden body i input pk items sig) 0x2000 ∧
+      Sized (laden body i input pk items sig) 0x2000 ∧
+      Aligned (laden body i input pk items sig) 0x2000 ∧
+      Spend.TxRead.body (laden body i input pk items sig) 0x2000 = body ∧
+      count (laden body i input pk items sig) (0x2000 + 8) = body.inputs.val.length ∧
+        Spend.TxRead.entry (laden body i input pk items sig) (0x2000 + 8) i = 0x4000 :=
   posted_below l fun _ low away => laden_same r (by omega) away
 
 /-- An engine that holds the eight header words of a stored transaction holds the
