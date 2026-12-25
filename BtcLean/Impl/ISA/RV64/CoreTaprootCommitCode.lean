@@ -102,7 +102,7 @@ theorem leafCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
       t.regs 10 = C.sp + 16#64 ∧ t.regs 11 = readLE m ctrl 1 &&& 254#64 ∧ t.regs 12 = sptr ∧
       t.regs 13 = word len ∧
       Regs (C.committing vec src (n + 2) (src + word (24 * n)) control) t.regs ∧
-      t.regs 23 = C.sp + 553#64 ∧ t.regs 26 = C.program ∧
+      t.regs 23 = C.sp + 553#64 ∧ t.regs 26 = C.program ∧ t.regs 27 = C.sp + 16#64 ∧
       Changes (spots C.sp [(88#64, 16)]) m t.mem := by
   obtain ⟨r2, -, -, -, -, r18, r22, r26⟩ := groundRegs (headRegs hold)
   have r23 : r 23 = C.sp + 553#64 := hold (23, _) (by simp [ProgramCall.marking])
@@ -127,7 +127,7 @@ theorem leafCall (linked : Linked p m) (room : Room p 67696 800 0 C.sp)
     X86.StackReads.foreign g0, X86.StackReads.foreign g8]
   exact ⟨_, .refl, by dsimp only; decide, by simp [put_apply]; decide, rfl, rfl, rfl, rfl,
     committingOf hold (by simp [put_apply]) (by simp [put_apply, r25]) (by simp [put_apply]),
-    by simp [put_apply, r23], by simp [put_apply, r26], by rv_spots⟩
+    by simp [put_apply, r23], by simp [put_apply, r26], by simp [put_apply], by rv_spots⟩
 
 /-- The leaf hash goes into the execution data. -/
 theorem leafCopy {script : Word} (linked : Linked p m)
