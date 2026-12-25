@@ -1,10 +1,7 @@
-import BtcLean.Impl.ISA.LoopScratch
 import BtcLean.Impl.ISA.LoopStepped
-import BtcLean.Impl.ISA.X86.AtStep
 import BtcLean.Impl.ISA.X86.LoopEvery
 import BtcLean.Impl.ISA.X86.LoopExecute
-import BtcLean.Impl.ISA.X86.LoopStepCode
-import BtcLean.Impl.ISA.X86.LoopToken
+import BtcLean.Impl.ISA.X86.LoopFetch
 
 /-!
   # One opcode in btcd's Step on x86-64
@@ -32,8 +29,51 @@ open BtcLean.Script (ScriptError Token)
 
 set_option maxRecDepth 65536
 
+/-- executeOpcode does what the Script rule says at every visit. -/
+def Executing (j : Job) (lib : Library) : Prop :=
+  ∀ (v : Visit) (s : State), AtExecute j v s → Served j.p lib (fun t => Back s t ∧
+    After j v s.mem (fetchRule j.ctx v) (t.regs 0) t.mem) s
+
+/-- With the function proofs executeOpcode does so. -/
+theorem execute_every {j : Job} {lib : Library} {d : Nat} (h : Obligations j lib d)
+    (code : ∀ I m, j.extra I m → Executes j.p I m) : Executing (j.under 192) lib :=
+  fun _ _ e => execute_runs (j := j.under 112) (d := d) ⟨fun I m x => ⟨code I m x, h.error I m x⟩,
+    by have := h.deep; change d ≤ j.need + 112; omega, h.message⟩ (dispatch_every h) e
+
 variable {j : Job} {lib : Library} {w : Turn} {m : Memory} {s : State} {t : Token}
   {rest : List UInt8} {link vm sp : Word}
+
+namespace Stepping
+
+/-- The state after an error of Step. The word `link` is the return address. -/
+def Refused (sp g link : Word) (t : State) : Prop :=
+  Runs link (sp + 8) g t ∧ t.regs 3 ≠ 0
+
+/-- A block of Step with an error value returns an error. -/
+theorem fails {a : StackArea} {g : Word} {I : Word → Prop} {off next d : Nat} {p : Permissions}
+    {H : GoHeap} (step : Linked p I s.mem (btcdAMD64EngineStepBase, btcdAMD64EngineStep))
+    (error : ErrorCode p lib H d I s.mem) (user : Canonical p) (f : GoFrame p H a g I s.mem s.mem)
+    (deep : 256 + d ≤ a.depth) (top : 16 ≤ a.top)
+    (fills : Fills btcdAMD64EngineStepBase btcdAMD64EngineStep stepLayout off next 208)
+    (ends : Ends next) (low : (btcdAMD64EngineStepBase + word next).toNat < 2 ^ 47)
+    (run : Runs (btcdAMD64EngineStepBase + word off) (a.sp - word 248) g s)
+    (canonical : (readLE s.mem a.sp 8).toNat < 2 ^ 47) (room : H.charge 24 ≤ H.room s.mem) :
+    Served p lib (fun t => Refused a.sp g (readLE s.mem a.sp 8) t ∧
+      GoSpent H a.sp [(a.sp + word 8, 8)] (H.charge 24) s.mem t.mem) s := by
+  have b := Kept.under (L := stepLayout) (d := 8 + d) f (by change 248 + (8 + d) ≤ _; omega)
+    (by change 8 + 8 ≤ _; omega) rfl
+  refine fail_fill error step user fills low (by omega) (by decide) b run (by omega)
+    fun t run1 b1 => ?_
+  refine .block (ends step user canonical b1 run1) fun u ⟨run2, bad, mem⟩ => .done ⟨⟨?_, ?_⟩, ?_⟩
+  · rwa [show a.sp - word 248 + word 256 = a.sp + 8 by
+      rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl] at run2
+  · rw [bad]
+    decide
+  · rw [mem]
+    have := Kept.over f b1 (by change 248 ≤ _; omega)
+    rwa [Nat.zero_add] at this
+
+end Stepping
 
 /-- What the proof of Step needs besides the state of the loop. The runtime
 calls get `d` bytes of the stack. -/

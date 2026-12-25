@@ -10641,7 +10641,6 @@ import BtcLean.Impl.ISA.RV64.ParseServedTables
 import BtcLean.Impl.ISA.RV64.SpendHeapStage
 import BtcLean.Impl.ISA.RV64.TurnNeeds
 import BtcLean.Impl.ISA.RV64.WitnessSigCheckReplied
-import BtcLean.Impl.ISA.X86.AtStep
 import BtcLean.Impl.ISA.X86.CopySite
 import BtcLean.Impl.ISA.X86.ExecuteCall
 import BtcLean.Impl.ISA.X86.FrameFixed
@@ -10936,3 +10935,7 @@ import BtcLean.Impl.ISA.RV64.EngineLookupAsk
 import BtcLean.Impl.ISA.RV64.EngineLookupInput
 import BtcLean.Impl.ISA.RV64.FetchPrevOutFetch
 import BtcLean.Impl.ISA.RV64.FetchPrevOutTable
+import BtcLean.Impl.ISA.X86.LoopFetch
+import BtcLean.Impl.ISA.X86.LoopSpendCheck
+import BtcLean.Impl.ISA.X86.ModelGuarded
+import BtcLean.Impl.ISA.X86.ModelLegacy

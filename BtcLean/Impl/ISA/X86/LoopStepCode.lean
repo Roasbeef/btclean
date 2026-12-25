@@ -266,7 +266,7 @@ def Ends (off : Nat) : Prop :=
       u.regs 3 = btcdAMD64ErrorITabBase ∧ u.mem = s.mem
 
 /-- Decode the stores of an error block. -/
-macro "step_fill" : tactic => `(tactic| (
+macro (name := stepFill) "step_fill" : tactic => `(tactic| (
   intro p H sp g link depth cost I start first s linked user deep h run
   have ex := linked.1
   have text := linked.now h.frame
@@ -291,7 +291,7 @@ macro "step_fill" : tactic => `(tactic| (
     rfl, rfl⟩))
 
 /-- Decode the return of an error. -/
-macro "step_end" : tactic => `(tactic| (
+macro (name := stepEnd) "step_end" : tactic => `(tactic| (
   intro p H sp g link depth cost I start first s linked user canonical h run
   have ex := linked.1
   have text := linked.now h.frame

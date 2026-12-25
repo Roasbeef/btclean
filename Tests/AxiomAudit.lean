@@ -19684,5 +19684,14 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.checkSig_segwit
 #assert_axioms BtcLean.Impl.ISA.RV64.OpCheckSig.Operands.served_witness
 #assert_axioms BtcLean.Impl.ISA.Loop.not_keyHash
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_scripts
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.obligations
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_spend
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_bare_spend
+#assert_axioms BtcLean.Impl.ISA.X86.Services.loop_services
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.Runtime.guarded
+#assert_axioms BtcLean.Impl.ISA.X86.Model.loop_image
+#assert_axioms BtcLean.Impl.ISA.X86.Model.legacy_example
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.LookupInput.asks
 
 end Tests.AxiomAudit

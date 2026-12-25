@@ -124,7 +124,7 @@ def Refuses (base : Word) (code : Array (BitVec 8)) : Prop :=
       u.regs 0 = s.regs 3
 
 /-- Decode the return of an error. -/
-macro "if_refuse" : tactic => `(tactic| (
+macro (name := ifRefuse) "if_refuse" : tactic => `(tactic| (
     intro p H sp g link vm depth cost I start first s code user canonical k run bad
     have ex := code.1
     have text := code.now k.frame
@@ -200,7 +200,7 @@ def Stores (base : Word) (code : Array (BitVec 8)) (join : Nat) : Prop :=
       u.mem = storeLE 8 (storeLE 8 s.mem (vm + 360) (word (n + 1))) (array + word (8 * n)) value
 
 /-- Decode the stores to the old array. -/
-macro "if_store" : tactic => `(tactic| (
+macro (name := ifStore) "if_store" : tactic => `(tactic| (
     intro p H sp g link vm array value depth cost n room I start first s code user canonical k run
       at_ new read write base_ len size few small slot back
     have ex := code.1
