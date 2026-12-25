@@ -68,7 +68,7 @@ theorem responses : ErrorResponses permissions live protect reply old fs r f m :
     obtain ⟨keep, made⟩ := concatenate readable s.mem input
     rw [reply, ite_eq_right (by rw [pc]; decide), ite_eq_left pc]
     exact ⟨_, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, keep⟩, made⟩
-  · intro pc _ _ _ _ _ ptr len storage value
+  · intro pc _ _ _ _ _ ptr len storage _ value
     obtain ⟨keep, boxed⟩ := convert readable storage value
     rw [reply, ite_eq_right (by rw [pc]; decide),
       ite_eq_right (by rw [pc]; decide), ite_eq_left pc, value.2.1]

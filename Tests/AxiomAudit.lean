@@ -19951,6 +19951,11 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTaproot.runs_active
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.verifyTaproot
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.agree_every
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.leaf_exits
+#assert_axioms BtcLean.Impl.ISA.X86.Loop.execute_leaf
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.execute_leaf_spend
+#assert_axioms BtcLean.Impl.ISA.X86.WitnessTree.LeafSupplies.spends
+#assert_axioms BtcLean.Impl.ISA.X86.Model.engine_leaf_example
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.verifyTaproot
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_every
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreTaproot.runs_tapscript
