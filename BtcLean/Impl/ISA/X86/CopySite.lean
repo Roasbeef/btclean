@@ -31,13 +31,13 @@ def ProgramCall.empty (C : ProgramCall) : List (Word × Nat × Word) :=
   (140#64, 4, 0) :: C.building
 
 /-- They lie above the stack of the storage calls. -/
-private theorem empty_clear : Clearance programShape C.empty := by
+theorem empty_clear : Clearance programShape C.empty := by
   simp only [Clearance, ProgramCall.empty, ProgramCall.building, ProgramCall.cells, cellSlots,
     List.map_cons, List.map_nil]
   decide
 
 /-- The object for the copy has slots of its own. -/
-private theorem temp_apart : ∀ o ∈ [((32#64 : Word), 8), (144#64, 32), (172#64, 4), (144#64, 28)],
+theorem temp_apart : ∀ o ∈ [((32#64 : Word), 8), (144#64, 32), (172#64, 4), (144#64, 28)],
     ∀ z ∈ cellSlots C.empty, SlotsApart o z := by
   simp only [ProgramCall.empty, ProgramCall.building, ProgramCall.cells, cellSlots,
     List.map_cons, List.map_nil]

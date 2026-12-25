@@ -115,13 +115,13 @@ theorem version_small (some : Script.witnessProgram? code = some (version, progr
   · simp at some
 
 /-- The bounds of the script are known and the version is stored. -/
-private def Headed (fs : Word) (r : Nat → Word) (m : Memory) (data dst : Word) (n version : Nat)
+def Headed (fs : Word) (r : Nat → Word) (m : Memory) (data dst : Word) (n version : Nat)
     (t : State) : Prop :=
   t.pc = programEntry + 229 ∧ t.fsBase = fs ∧ t.regs 3 = data ∧ t.regs 12 = data + word n ∧
     (∀ j ∈ [4, 5, 15], t.regs j = r j) ∧ t.mem = storeLE 4 m dst (word version)
 
 /-- An inline script passes all tests. -/
-private theorem headInline (linked : Linked p m) (len : r 2 = word code.length)
+theorem headInline (linked : Linked p m) (len : r 2 = word code.length)
     (obj : r 7 = data) (same : r 0 = data) (into : r 6 = dst) (own : UserSpan p.writable dst 4)
     (at_ : ScriptAt p m data data code) (inline : code.length ≤ 28)
     (field : readLE m (data + 28#64) 4 = word code.length)
@@ -156,7 +156,7 @@ private theorem headInline (linked : Linked p m) (len : r 2 = word code.length)
   rcases mem with rfl | rfl | rfl <;> exact (regsW _ (by simp)).trans (regs _ (by simp))
 
 /-- So does a script behind a pointer. -/
-private theorem headFar (linked : Linked p m) (len : r 2 = word (code.length + 29))
+theorem headFar (linked : Linked p m) (len : r 2 = word (code.length + 29))
     (obj : r 7 = script) (same : r 0 = script) (into : r 6 = dst)
     (own : UserSpan p.writable dst 4) (at_ : ScriptAt p m script data code)
     (field : readLE m (script + 28#64) 4 = word (code.length + 29))
@@ -197,7 +197,7 @@ private theorem headFar (linked : Linked p m) (len : r 2 = word (code.length + 2
 theorem matchShape_usable : matchShape.Usable := ⟨by decide, by decide⟩
 
 /-- The saved registers lie above the stack of the storage calls. -/
-private theorem savedAbove : Clearance matchShape (programSaved guard back g) := by
+theorem savedAbove : Clearance matchShape (programSaved guard back g) := by
   simp only [Clearance, programSaved, cellSlots, List.map_cons, List.map_nil]
   decide
 

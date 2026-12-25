@@ -91,7 +91,7 @@ private theorem shift (sp z o : Word) : sp - z + o = sp + (o - z) := by
 def SameFrame (q g : Nat → Word) : Prop := q 5 = g 5 ∧ q 12 = g 12 ∧ q 14 = g 14
 
 /-- The encodings of the signature and of the key are checked. -/
-private theorem walkRules
+theorem walkRules
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
     (mid : Middle H S first E true k data cap code [] u.mem)
@@ -215,7 +215,7 @@ private theorem walkRules
       (mem2 ▸ mid3))))
 
 /-- The checker gets the signature, the key and the copied script code. -/
-private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
+theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
