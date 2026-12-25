@@ -38,9 +38,9 @@ theorem seat (main : Word) (n : Nat) (o : Word) :
   have step : (24 : Word) * word (n + 1) = word (24 * n) + 24 := by
     rw [word, word, BitVec.ofNat_add, BitVec.ofNat_mul, BitVec.mul_add]
     rfl
-  rw [step, StackPush.slot]
-  generalize word (24 * n) = w
-  bv_decide
+  rw [step, StackPush.slot, BitVec.add_assoc, ← BitVec.add_assoc 24,
+    show (24 : Word) + -24 = 0#64 by decide, BitVec.zero_add, ← BitVec.add_assoc,
+    BitVec.add_comm (word (24 * n)) main]
 
 /-- The offset of an entry in a table of pointers. -/
 theorem shift_eight (i : Nat) : word i <<< 3 = word (8 * i) := by
