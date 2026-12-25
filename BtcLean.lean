@@ -11904,3 +11904,8 @@ import BtcLean.Impl.ISA.RV64.TreePathAsked
 import BtcLean.Impl.ISA.RV64.LoopTapStart
 import BtcLean.Impl.ISA.RV64.LoopTaps
 import BtcLean.Impl.ISA.RV64.TreePathChosen
+import BtcLean.Impl.ISA.RV64.EngineLongBox
+import BtcLean.Impl.ISA.RV64.EnginePushInvalid
+import BtcLean.Impl.ISA.RV64.EngineRefusesLong
+import BtcLean.Impl.ISA.RV64.ModelVerdict
+import BtcLean.Impl.ISA.Spend.LongScript
