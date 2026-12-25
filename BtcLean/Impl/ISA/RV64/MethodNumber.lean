@@ -12,6 +12,7 @@ import BtcLean.Impl.ISA.ScriptStackEngine
   Checked claims:
   * After PopInt the function goes on with the number and the other items, or
     with an error.
+  * After PushInt the encoding of the number is on top of the stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Method
@@ -99,5 +100,38 @@ theorem StackStage.popInt (b : OnMain G L rs sp depth first l cost xs m)
     rw [count_at] at this
     exact { e with frame := next.kept.frame, depth := this, rows := owned.array }
   exact good t x ys n rfl eq run value nil ⟨next, owned, stage.holds items, b.mine⟩
+
+/-- The function calls PushInt and continues. The function keeps no words in the
+argument slots of its callee. -/
+theorem StackStage.pushInt {n : Int} (b : OnMain G L rs sp depth first l cost xs m)
+    (e : Handler.Stage G a m') (seen : ∀ x ∈ xs, x.At G.p G.I m)
+    (at_ : Enters btcdRV64PushIntBase ret sp G.g m u) (code : PushCode G lib)
+    (even : ret &&& ~~~1 = ret) (deep : 120 ≤ depth) (object : u.regs 10 = G.vm + 288)
+    (number : u.regs 11 = BitVec.ofInt 64 n) (small : n.natAbs < 2 ^ 63)
+    (few : xs.length < 1003) (room : cost + G.H.charge 9 ≤ G.H.room first)
+    (avoid : Avoid l [(8, 16)] L.top) (fits : 24 ≤ L.frame) (high : 48 ≤ L.top)
+    (next : ∀ t, Runs ret sp G.g t →
+      Handler.Pushed G xs (BtcLean.Script.ScriptNum.encode n) first t.mem →
+      Stage G.p G.H L rs sp G.g depth G.I G.start first l (cost + G.H.charge 9) t.mem →
+      Served G.p lib post t) :
+    Served G.p lib post u := by
+  have ground := b.ground e (d := depth) (top := 48) le_rfl high
+  refine RV64.pushInt code (d := depth) ⟨at_.run.pc, by rw [at_.link]; exact even,
+    at_.run.thread, by rw [at_.run.stack, at_.mem]; exact ground⟩ deep
+    (by rw [at_.mem]; exact b.items seen) few object number small
+    (by have := b.stage.effect.grown.room; rw [at_.mem]; omega) fun t back spent pushed => ?_
+  rw [at_.mem] at pushed
+  refine next t (at_.back back) (pushed.before b.stage.effect.grown) ?_
+  refine b.stage.visit (qs := ranges (G.vm + 288) G.main 1003) (n := 16) at_
+    (spent.mono fun q mem => ⟨q, ?_, .refl q⟩) (fun q mem => ⟨q, b.mine q mem, .refl q⟩)
+    (fun q mem => ?_) avoid fits
+  · rw [ranges, count_at]
+    simp only [Handler.spots, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false] at mem ⊢
+    tauto
+  simp only [ranges, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl
+  · exact b.owned.count
+  exact b.owned.array
 
 end BtcLean.Impl.ISA.RV64.Method
