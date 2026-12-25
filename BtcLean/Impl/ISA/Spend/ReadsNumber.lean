@@ -97,7 +97,7 @@ theorem step_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)
 theorem run_ne_invalidNumber (old : c.sigVersion.isPreTapscript = true)
     (plain : ∀ op, P op → ¬ReadsNumber (Opcode.ofByte op)) (covered : Budgeted P cost k rest)
     (s : ExecState) : run c rest s ≠ .error .invalidNumber := by
-  induction covered generalizing s with
+  induction covered using Budgeted.rule generalizing s with
   | done =>
     rw [run_nil]
     aesop
