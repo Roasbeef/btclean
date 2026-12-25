@@ -58,7 +58,7 @@ private theorem shelf_room (sp text : Word) :
     Storage calm permissions.readable (shelf sp text) 24 ∧ (shelf sp text).toNat % 8 = 0 ∧
       DisjointRead sp 296 (shelf sp text) 24 := by
   have place := shelf_place sp text
-  refine ⟨⟨fun zero => ?_, interval (by omega) fun _ _ _ => trivial, interval (by omega)
+  refine ⟨⟨fun zero => ?_, readable_from (by omega) (by omega), interval (by omega)
     fun x lo hi mine => ?_⟩, by omega, fun j lt => ?_⟩
   · rw [zero] at place
     exact absurd place (by decide)
@@ -139,7 +139,7 @@ theorem error_runtime (far : sp.toNat + 296 ≤ 0x4050000 ∨ 0x4070000 ≤ sp.t
     have first : (EngineWitness.window 5).toNat = 0x4050000 := by decide
     have room : Storage calm permissions.readable (EngineWitness.window 5)
         (messageSize (Next.strings s.regs)) := by
-      refine ⟨by decide, interval (by omega) fun _ _ _ => trivial, interval (by omega)
+      refine ⟨by decide, readable_from (by omega) (by omega), interval (by omega)
         fun x lo hi mine => ?_⟩
       unfold calm at mine
       omega

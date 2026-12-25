@@ -53,7 +53,7 @@ theorem transaction (l : c.Fits) : Spans given c.start 0x2000 ∧ Aligned c.star
   obtain ⟨spans, lined, full, body, rest⟩ := seen.sliced (P := given) (heap := c.start) small
     (fun x away => (ite_eq_right away).symm) (by unfold Misses; decide) (by decide)
     (interval (by decide) fun x lo hi => .inl ⟨by
-      rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at hi; omega, fun mine => by
+      rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at lo hi; omega, fun mine => by
         have := records mine
         rw [show (0x2000 : Word).toNat = 0x2000 from rfl] at hi
         omega⟩) fun x h => held_given h
@@ -90,7 +90,7 @@ theorem things_bytes : ((c.things c.items.length).map Item.bytes).reverse = c.it
 /-- The addresses above the stack are inputs. -/
 theorem high_given (high : 0x800000000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
     Span (Seen permissions given) a n :=
-  interval fits fun _ lo _ => ⟨trivial, .inr (high.trans lo)⟩
+  interval fits fun _ lo _ => ⟨given_readable (.inr (high.trans lo)), .inr (high.trans lo)⟩
 
 /-- The bytes of an item. -/
 private theorem item_at (l : c.Fits) (lt : k < c.items.length) :

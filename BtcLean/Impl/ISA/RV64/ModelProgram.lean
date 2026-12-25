@@ -74,7 +74,7 @@ theorem witness_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
           exact this.trans_le room) }
     serves := fun I m h => by
       obtain ⟨sub, same⟩ := scene_same h
-      exact (witness_services l).now (fun x s => ⟨trivial, sub x s⟩) same
+      exact (witness_services l).now (fun x s => ⟨given_readable s, sub x s⟩) same
     price := by
       change OpCheckSig.witnessCost arena.strict silent silent 32 + arena.strict.charge 1 ≤ inner
       decide }

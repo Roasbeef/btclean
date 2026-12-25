@@ -48,7 +48,7 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
     change 2 ^ 46 ≤ x.toNat at lo
     change 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
-  guard := ⟨by decide, interval (by decide) fun _ _ _ => trivial,
+  guard := ⟨by decide, readable_from (by decide) (by decide),
     Low.held (a := thread + 16) (n := 8) (by unfold Low; decide)⟩
   bound := by
     rw [(Spend.TxRead.Spans.keep same (Low.held (by unfold Low; decide))).trans
@@ -64,7 +64,7 @@ private theorem frame_at (l : c.Fits) (small : depth ≤ 2 ^ 40) (used : 6070 �
 private theorem owned_at (small : depth ≤ 2 ^ 40) (used : 6070 ≤ arena.used m)
     (low : 0x4000000 ≤ a.toNat) (high : a.toNat + n ≤ 0x4000000 + 8 * 6070) :
     GoOwned permissions arena.strict (seat depth) given a n m where
-  read := interval (by omega) fun _ _ _ => trivial
+  read := readable_from (by omega) (by omega)
   write := interval (by omega) fun x down up => show 0x4000000 ≤ x.toNat by omega
   safe := interval (by omega) fun x down up => safe_at used (fun mine => by
     have := records mine
@@ -102,7 +102,7 @@ theorem supplies (l : c.Fits) (same : body = c.body) :
   signatures := Runtime.calls usable le_rfl
   covers := hash_covers
   hash := by change 296 ≤ 0x1000 + 624; decide
-  data := ⟨by decide, fun _ _ _ => trivial⟩
+  data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   fees := fees
   deep := by
     have one : c.hashes.depth = 0x1000 + 624 := rfl

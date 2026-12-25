@@ -108,7 +108,7 @@ theorem spot_off : spot k = spot 0 + word (8 * k) := by
 theorem memory_same (h : given x) : b.memory x = b.scene.start x := by
   have place : (x.toNat < 0x4000000 ∨ 0x40001e8 ≤ x.toNat) ∧ ¬arena.Record x := by
     rcases h with low | high
-    · exact ⟨.inl low.1, low.2⟩
+    · exact ⟨.inl low.1.2, low.2⟩
     refine ⟨.inr (by omega), fun mine => ?_⟩
     have := records mine
     omega

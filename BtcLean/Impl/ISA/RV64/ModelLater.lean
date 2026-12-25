@@ -71,7 +71,8 @@ theorem later_input (l : b.scene.Fits) (size : b.size = program.length)
   input := input_slice l
   fields := ⟨memory_word (k := 49) (by decide),
     size ▸ memory_word (k := 50) (by decide), memory_word (k := 48) (by decide)⟩
-  program := ⟨place.1, interval place.2 fun _ _ _ => trivial⟩
+  program := ⟨place.1, readable_from (Nat.pos_of_ne_zero fun none =>
+    place.1 (BitVec.eq_of_toNat_eq none)) place.2⟩
 
 /-- On the example Execute agrees with the full Script check for every output with a
 witness program of a later version. -/

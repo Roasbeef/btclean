@@ -85,7 +85,7 @@ theorem outside_hash (l : c.Fits) (plain : (flags.p2sh && isPayToScriptHash c.pk
     · exact absurd (flag_bits.2.2.mpr off) active
     · rfl
   rw [on, Bool.true_and] at plain
-  exact ⟨low.held.mono fun _ _ => trivial, low.live, low.apart (by decide) (by decide),
+  exact ⟨low.held.mono fun _ => given_readable, low.live, low.apart (by decide) (by decide),
     (Verify.P2SH.matches_of_bytes (script_text l).2 size).trans plain⟩
 
 variable {coins : List Coin} {tx : Tx} {coin : Coin}
@@ -177,8 +177,8 @@ theorem engine_example (l : c.Fits) (paired : flags.witness = true → flags.p2s
         change word c.pk.length = 0
         rw [empty.2]
         rfl) rfl guard room box.1 box.2.2.2 table.1 table.2.2.2
-      (stacked (fun _ _ => trivial) (by decide) (by decide)) even
-      ⟨by decide, stacked (fun _ _ => trivial) (by decide) (by decide)⟩ (protect := live)
+      (stacked (fun _ => readable_high) (by decide) (by decide)) even
+      ⟨by decide, stacked (fun _ => readable_high) (by decide) (by decide)⟩ (protect := live)
       setup.engine.2.2.1 table.2.2.1 (interval (by decide) fun _ low _ => .inr low)
       (box_runtime fun _ => live_calm)
     exact Leads.rejected run at_ reply ret

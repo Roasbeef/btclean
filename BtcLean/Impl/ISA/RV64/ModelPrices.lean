@@ -178,7 +178,7 @@ theorem loop_needs (l : b.scene.Fits) (body : ctx.tx.body = b.scene.body)
   calls := loop_library
   signatures := signature_needs l body index
   engine := engine_span
-  data := ⟨by decide, fun _ _ _ => trivial⟩
+  data := ⟨by decide, fun _ low _ => readable_pos (Nat.lt_of_lt_of_le (by decide) low)⟩
   rules := ⟨rfl, rfl⟩
   fees := fees
   deep := by change 1240 ≤ 0x2000 ∧ 480 + 0x1000 ≤ 0x2000; decide

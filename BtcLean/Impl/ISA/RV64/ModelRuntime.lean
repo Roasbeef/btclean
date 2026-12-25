@@ -58,7 +58,7 @@ variable {s t : State} {m : Memory} {n k : Nat} {x : Word} {protect : Word → P
 /-- The inputs of Execute are among the bytes that the caller relies on. -/
 theorem given_live (h : given x) : live x := by
   rcases h with low | high
-  · exact .inl low
+  · exact .inl ⟨low.1.2, low.2⟩
   refine .inr (le_trans ?_ high)
   decide
 

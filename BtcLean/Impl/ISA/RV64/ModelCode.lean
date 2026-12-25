@@ -137,19 +137,20 @@ theorem hash_sub : ∀ t ∈ Digest.codeParts, t ∈ code := by
 theorem loop_image (l : c.Fits) : LoopImage permissions given c.start where
   texts t mem := linked l (texts_sub t mem)
   types t mem := constant l (types_sub t mem)
-  barrier := ⟨⟨by decide, interval (by decide) fun _ _ _ => trivial⟩,
+  barrier := ⟨⟨by decide, readable_from (by decide) (by decide)⟩,
     Low.held (by unfold Low; decide), barrier_off l⟩
-  scalar := ⟨trivial, by simpa using (Low.held (a := Execute.vectorFlag) (n := 1)
-    (by unfold Low; decide)).2 0 Nat.one_pos, scalar l⟩
+  scalar := ⟨readable_pos (by decide), by
+    simpa using (Low.held (a := Execute.vectorFlag) (n := 1) (by unfold Low; decide)).2 0
+      Nat.one_pos, scalar l⟩
   table := {
     lined := by decide
-    read := fun op => (record_given op).mono fun _ _ => trivial
+    read := fun op => (record_given op).mono fun _ => given_readable
     fixed := record_given
     value := fun op => ((tables l).2 op).1
     width := fun op => ((tables l).2 op).2.1 }
   records := Low.held (by unfold Low; decide)
   names := names_rv64 (rows l)
-  slot := ⟨⟨by decide, interval (by decide) fun _ _ _ => trivial⟩,
+  slot := ⟨⟨by decide, readable_from (by decide) (by decide)⟩,
     Low.held (by unfold Low; decide), (tables l).1⟩
   hits := Low.held (by unfold Low; decide)
   live := tables l
@@ -221,7 +222,7 @@ theorem witness_services (l : c.Fits) : OpCheckSig.WitnessServices permissions (
     verifies := Runtime.verifies
     code := linked l (by find_symbol code)
     image := fun _ here => here.elim
-    barrier := ⟨interval (by decide) fun _ _ _ => trivial, Low.held (by unfold Low; decide),
+    barrier := ⟨readable_from (by decide) (by decide), Low.held (by unfold Low; decide),
       barrier_off l⟩ }
 
 /-- The tools of the BIP143 hash. -/
