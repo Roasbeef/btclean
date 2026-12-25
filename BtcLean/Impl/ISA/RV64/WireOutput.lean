@@ -70,7 +70,7 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     (script : Span (fun x => p.readable x ∧ S.I x) (readLE S.start (row + 8) 8)
       (TxRead.count S.start (row + 8)))
     (full : TxRead.count S.start (row + 8) ≤ (readLE S.start (row + 24) 8).toNat)
-    (small : TxRead.count S.start (row + 8) < 2 ^ 32) (short : msg.length < 2 ^ 60) :
+    (short : msg.length + TxRead.count S.start (row + 8) + 17 < 2 ^ 61) :
     Served p lib (Wrote p H S 56 0 (msg ++ Codec.encode (TxRead.output S.start row)) s) s := by
   have own := code (btcdRV64WriteTxOutBufBase, btcdRV64WriteTxOutBuf) (by simp [texts])
   have sha := code (btcdRV64ShaWriteBase, btcdRV64ShaWrite) (by simp [texts])
@@ -160,7 +160,7 @@ theorem output_run (pen : Pen p H S 64 msg s.mem) (asks : Asks S btcdRV64WriteTx
     (by rw [y15, size]; exact full) (y16.trans k120) (y17.trans k128) (y8.trans k136)
     (by rw [size]; exact script.mono fun _ h => h.1)
     (by rw [size]; exact script.mono fun _ h => h.2)
-    (by rw [size, amount, ← shift]; rfl) (by rw [size]; exact small)
+    (by rw [size, amount, ← shift]; rfl)
     (by rw [size, List.length_append, eight]; omega)).bind fun z wrote => ?_
   have desk := desk.nest wrote ym (by decide)
   have ret := outputReturn (r := z.regs) (s.regs 1) (loaded desk) own.1
