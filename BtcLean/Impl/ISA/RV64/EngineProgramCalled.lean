@@ -81,6 +81,7 @@ theorem judges_native
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
+    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -95,7 +96,7 @@ theorem judges_native
   have input := h.program_input A ret arrival (k := 1) (d := 2) (program := program) (by decide)
     (by decide) (by omega) (by change pk.drop 2 = program; rw [shape]; rfl)
   have list := arrival.list.read
-  exact ((h.needs G ret arrival).native_accepts (h.program_needs A ret arrival)
+  exact ((h.needs G ret arrival).native_accepts (h.program_needs A present hashes ret arrival)
     ⟨h.called ret arrival (by rw [none']; rfl) stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (program_bare found)), ⟨rfl, rfl, none'⟩, ⟨rfl, rfl⟩,
@@ -120,6 +121,7 @@ theorem judges_nested
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
       inner need deep big)
+    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -139,7 +141,7 @@ theorem judges_nested
     rw [only, whole]
     exact List.cons_ne_nil _ _
   have list := arrival.list.read
-  exact ((h.needs G ret arrival).nested_accepts (h.program_needs A ret arrival)
+  exact ((h.needs G ret arrival).nested_accepts (h.program_needs A present hashes ret arrival)
     ⟨h.called (k := 0) ret arrival (ite_eq_right filled).symm stack
         (le_trans (Nat.add_le_add_right (Nat.mul_le_mul_right fee (h.given_good _).1) spare) enough)
         (.inr (nested_bare only found)), ⟨rfl, rfl⟩, ⟨rfl, rfl⟩,

@@ -3,10 +3,12 @@ package main
 import (
 	"bytes"
 	"debug/elf"
+	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -20,8 +22,7 @@ var writtenImages = []string{
 	"CoreVectorCopyImage.lean",
 }
 
-// writtenSymbols names the ELF symbol behind each address that has one. The
-// tables, the text and the exception records have no symbol of their own.
+// writtenSymbols names the ELF symbol behind each address that has one.
 var writtenSymbols = map[string]string{
 	"NumberZero":            "_ZZ" + evalStem + "E6bnZero",
 	"NumberOne":             "_ZZ" + evalStem + "E5bnOne",
@@ -40,8 +41,20 @@ var writtenSymbols = map[string]string{
 // writtenSizes lists the names whose byte array must span the whole symbol.
 var writtenSizes = []string{"EvalCold", "StringDispose", "VectorCopy"}
 
+// writtenUnnamed names the tables, the text and the exception records. They
+// have no symbol of their own, so only their bytes are compared.
+var writtenUnnamed = []string{"NumberDispatch", "NumberText", "NumberHandlers", "EvalHandlers"}
+
+// writtenFrames names the records of .eh_frame. Each starts with its length.
+var writtenFrames = []string{"FrameCommon", "NumberFrame", "EvalFrame"}
+
+// stringNew is the constructor of std::string from a C string. The compiler
+// kept several specialised copies of it in the x86-64 binary.
+const stringNew = "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEC1IS3_EEPKcRKS3_"
+
 var (
 	writtenAddress = regexp.MustCompile(`(?m)^def (\w+) : BitVec 64 := 0x([0-9a-f]+)$`)
+	writtenAny     = regexp.MustCompile(`(?m)^\s*(\w+ )*(def|abbrev) `)
 	writtenArray   = regexp.MustCompile(`(?s)\ndef (\w+) : Array \(BitVec 8\) := #\[(.*?)\]`)
 )
 
@@ -75,7 +88,7 @@ func parseWritten(source string) (written, error) {
 		w.body[m[1]] = body
 	}
 	// A definition in another layout must not escape the comparison.
-	if n := strings.Count(source, "\ndef "); n != len(w.address)+len(w.body) {
+	if n := len(writtenAny.FindAllString(source, -1)); n != len(w.address)+len(w.body) {
 		return w, fmt.Errorf("read %d of %d definitions", len(w.address)+len(w.body), n)
 	}
 	return w, nil
@@ -137,9 +150,23 @@ func (t target) checkWritten(f *elf.File, table []elf.Symbol, w written) (int, e
 		case "NumberErrorTable":
 			// An object points behind the offset and the type information.
 			want = t.symbol(table, "_ZTV15scriptnum_error").Value + 16
+		case "StringNewBase":
+			same := slices.ContainsFunc(table, func(s elf.Symbol) bool {
+				return strings.TrimSuffix(s.Name, ".constprop.0") == stringNew &&
+					s.Value == addr && s.Size == uint64(len(body))
+			})
+			if !same {
+				return count, fmt.Errorf("%s: no std::string constructor of this size", name)
+			}
+			continue
 		default:
-			if !found {
+			if !found || !slices.Contains(writtenUnnamed, base) && !slices.Contains(writtenFrames, base) {
 				return count, fmt.Errorf("%s: nothing to compare this address with", name)
+			}
+			if slices.Contains(writtenFrames, base) &&
+				(len(body) < 4 || int(binary.LittleEndian.Uint32(body))+4 != len(body)) {
+
+				return count, fmt.Errorf("%s: not one complete frame record", name)
 			}
 			continue
 		}

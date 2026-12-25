@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.EngineHashCaller
 import BtcLean.Impl.ISA.RV64.EngineLater
 import BtcLean.Impl.ISA.RV64.EngineNestedCalled
 import BtcLean.Impl.ISA.RV64.EngineProgramCalled
@@ -121,7 +122,7 @@ theorem EngineCaller.decides
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big)
+      inner need deep big) (C : HashCaller p I m r flags sig pk tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -144,7 +145,6 @@ theorem EngineCaller.decides
     by_cases nil : sig = []
     · exact .inr (some' nil)
     · exact .inl nil
-  have ends := h.ending T.fetch A.present
   -- A P2SH input that is not push-only.
   by_cases bad : (flags.p2sh && isPayToScriptHash pk) = true ∧ isPushOnly sig = false
   · obtain ⟨on, lock⟩ := Bool.and_eq_true_iff.mp bad.1
@@ -187,20 +187,22 @@ theorem EngineCaller.decides
     split at reason
     · next none' =>
       obtain ⟨vm, pair, main, alt, u, there⟩ := h.reaches_native none' on found T.native T.present
-      obtain ⟨s, ret, table⟩ := there.ends ends F T.weaker
+      have present := C.present on ver ⟨_, .inl found⟩
+      obtain ⟨s, ret, table⟩ := there.ends (h.ending T.fetch present) F T.weaker
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_native G A stack (by omega) ordered selected spent left right none'
+        exact fun _ => h.judges_native G A present (C.hashes on ⟨_, .inl found⟩) stack (by omega)
+          ordered selected spent left right none'
           found on ret
       by_cases taproot : ver = 1 ∧ program.length = 32 ∧ flags.taproot = true
       · -- A Taproot output.
         obtain ⟨rfl, size, active⟩ := taproot
-        obtain ⟨some', C⟩ := tap ⟨on, active, program, found, size⟩
+        obtain ⟨some', K⟩ := tap ⟨on, active, program, found, size⟩
         obtain ⟨q, own, tab⟩ := table some'
         have inside : (r 14).toNat < n.toNat := F.elim (fun no => absurd no some') fun F =>
           F.1.look.inside
-        exact fun _ => h.judges_taproot G A C stack inside ordered selected spent left right none'
+        exact fun _ => h.judges_taproot G A K stack inside ordered selected spent left right none'
           found size ⟨on, active⟩ ret own tab
       · exact fun _ => h.judges_later G A.verify stack (by unfold laterBudget; omega) ordered
           selected spent left right none' found
@@ -217,11 +219,14 @@ theorem EngineCaller.decides
     · next only =>
       obtain ⟨vm, pair, main, alt, u, c, there⟩ := h.reaches_nested only lock found on T.push
         T.native (T.answers _ _ (FinalToken.nested_shape found).1.2)
-      obtain ⟨s, ret, -⟩ := there.ends ends F T.weaker
+      have present := C.present on ver ⟨_, .inr ⟨lock, found⟩⟩
+      obtain ⟨s, ret, -⟩ := there.ends (h.ending T.fetch present) F T.weaker
       refine ⟨_, _, vm, pair, main, alt, s, ret, ?_⟩
       by_cases zero : ver = 0
       · subst zero
-        exact fun _ => h.judges_nested G A stack (by omega) ordered selected spent left right only
+        exact fun _ => h.judges_nested G A present
+          (C.hashes on ⟨_, .inr ⟨lock, found⟩⟩) stack (by omega) ordered selected spent left right
+          only
           lock found both on ret
       · exact fun _ => h.judges_later_nested G A.verify stack A.copy (by omega) ordered selected
           spent left right only lock found ⟨zero, fun _ _ => nofun⟩ both on ret

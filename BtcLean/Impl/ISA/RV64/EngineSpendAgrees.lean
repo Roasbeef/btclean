@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.RV64.EngineAgrees
 
   The spends with two empty scripts, with a script that does not parse and with a script of
   more than 10,000 bytes have their own theorems, because the caller gives other facts there.
+  The caller passes the cached hashes of the transaction if a witness program runs.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.NewEngine
@@ -45,7 +46,7 @@ theorem EngineCaller.agrees
     (T : EngineTools p live protect respond rest m r old at_.script at_.cap sig)
     (G : Supplies p lib H S V E tx.body depth cost inner e sum fee need)
     (A : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e sum
-      inner need deep big)
+      inner need deep big) (C : HashCaller p I m r flags sig pk tx.body)
     (stack : need + 256 ≤ a.depth) (rich : witnessBudget H fee big + 3 * H.charge 24 ≤ spare)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
@@ -57,7 +58,7 @@ theorem EngineCaller.agrees
         out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most room)
     (leads : ∀ s t, rest s t → Leads p respond code s t) :
     Agrees p lib respond code r m old (scriptCheck flags coins i tx) := by
-  rcases h.decides T G A stack rich ordered selected spent left right some' F tap with
+  rcases h.decides T G A C stack rich ordered selected spent left right some' F tap with
     ⟨_, out⟩ | out | out
   · exact out.agrees
   · exact out.agrees

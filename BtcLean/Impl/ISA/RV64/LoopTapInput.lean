@@ -88,7 +88,7 @@ theorem LoopNeeds.leafed
 /-- Execute returns nil exactly if `verifyScript` accepts the input. -/
 theorem LoopNeeds.tapped
     (N : LoopNeeds j lib S V E spend index scripts 0 depth cost inner e sum)
-    (W : WitnessNeeds j lib V E spend e sum inner deep big)
+    (W : ProgramCallNeeds j lib deep big)
     (T : TapNeeds j lib spend (annex? (items.map Item.bytes).reverse) script.length cost inner deep'
       e' fee most)
     (P : TapSpend (Job.at_ j scripts 1) lib w spend I index prog key wit items inputs control script
@@ -113,7 +113,7 @@ transaction, which spends the coin `coin`. -/
 theorem LoopNeeds.tapped_accepts {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
     (N : LoopNeeds j lib S V E ⟨coins.map Coin.output, index, tx⟩ index scripts 0 depth cost inner
       e sum)
-    (W : WitnessNeeds j lib V E ⟨coins.map Coin.output, index, tx⟩ e sum inner deep big)
+    (W : ProgramCallNeeds j lib deep big)
     (T : TapNeeds j lib ⟨coins.map Coin.output, index, tx⟩
       (annex? (items.map Item.bytes).reverse) script.length cost inner deep' e' fee most)
     (P : TapSpend (Job.at_ j scripts 1) lib w ⟨coins.map Coin.output, index, tx⟩ I index prog key
