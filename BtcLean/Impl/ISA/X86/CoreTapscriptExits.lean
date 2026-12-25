@@ -138,7 +138,8 @@ theorem fromLengths (world : ExecuteSetting p H lib S base start fs C)
       obtain ⟨row, mem, rfl⟩ := mem
       exact absurd (short row mem) (by simpa using gt)
     rw [rule] at next
-    exact runs (same'.symm ▸ h) same short (pcW.trans (by rw [List.drop_zero, ite_eq_left short]))
+    exact runs world (same'.symm ▸ h) same short
+      (pcW.trans (by rw [List.drop_zero, ite_eq_left short]))
       (tlsW.trans tls) dfW topW frameW ((regs 14 (by decide) (by decide)).trans script) next
   · rw [List.drop_zero, ite_eq_right short] at pcW
     have long : itemsRule items result = .error (.script .pushSize) := by
@@ -245,7 +246,7 @@ theorem scanExits (world : ExecuteSetting p H lib S base start fs C) (tap : TapL
           rw [← same]
           rfl
         rw [rule] at next
-        exact runs h2 same (by simp) pcW (tlsW.trans tlsV) dfW topW frameW scriptW next
+        exact runs world h2 same (by simp) pcW (tlsW.trans tlsV) dfW topW frameW scriptW next
       · have pos : rows.length ≠ 0 := by simpa using none
         rw [ite_eq_right pos] at pcW
         exact fromLengths world runs h2 same none (memW ▸ last') pcW (tlsW.trans tlsV) dfW topW

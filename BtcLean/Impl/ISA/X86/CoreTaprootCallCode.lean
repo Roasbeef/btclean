@@ -40,7 +40,7 @@ theorem tapCall (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top :
       Changes (spots sp [(18446744073709551592#64, 24), (602#64, 1), (608#64, 8)]) m t.mem ∧
       Cells t.mem sp [(18446744073709551592#64, 8, programEntry + 2718),
         (18446744073709551600#64, 8, sp + 528#64), (18446744073709551608#64, 8, r 13),
-        (608#64, 8, r 0 + 50#64)]) := by
+        (602#64, 1, 1), (608#64, 8, r 0 + 50#64)]) := by
   have ex := (runPiece linked .call).2
   replace linked := (runPiece linked .call).1
   simp only [RunPiece.image] at linked ex
@@ -55,7 +55,7 @@ theorem tapCall (linked : Linked p m) (room : StackRoom p 67808 744 0 sp) (top :
   · simp only [Cells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true,
       and_true]
     stack_reads
-    exact ⟨by decide, trivial, trivial, trivial⟩
+    exact ⟨by decide, trivial, trivial, by decide, trivial⟩
 
 /-- The return goes on at the common exit. -/
 theorem tapBack (linked : Linked p m) :

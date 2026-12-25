@@ -25,12 +25,13 @@ open BtcLean.Script (ScriptError)
 
 /-- From the call of EvalScript at offset 760, ExecuteWitnessScript returns
 the verdict of version 0 for `result` with the stack `items`, at the cost
-`cost`. -/
+`cost`, in every setting of the call. -/
 def EvalFrom (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
     (base start : Memory) (fs : Word) (C : ExecuteCall) (items : List (List UInt8))
     (cost : Nat) (result : Except ScriptError (List (List UInt8))) : Prop :=
   ∀ {mine : List (Word × Nat)} {k : Nat} {out : Word} {cap : Nat} {rows : List StackRow}
     {u : State} {post : State → Prop},
+    ExecuteSetting p H lib S base start fs C →
     ExecuteStage H S base start C mine (k + cost) u.mem C.cells out cap rows →
     stackItems rows = items → (∀ row ∈ rows, row.bytes.length ≤ 520) →
     u.pc = executeEntry + 760 → u.fsBase = fs → u.directionFlag = false → u.regs 4 = C.sp →
@@ -44,10 +45,10 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {result : Except ScriptError (List (List UInt8))}
 
 /-- A run of EvalScript for version 0 gives the run from its call. -/
-theorem EvalFrom.of_runs (world : ExecuteSetting p H lib S base start fs C)
+theorem EvalFrom.of_runs
     (runs : EvalRuns p H lib S base fs C.flags C.checker C.version C.code items cost result)
     (old : C.version = 1) : EvalFrom p H lib S base start fs C items cost result :=
-  fun h same short pc tls df top frame script next =>
+  fun world h same short pc tls df top frame script next =>
     runItems world runs old h same short pc tls df top frame script
       fun _ _ _ _ pc tls df top frame value code left short h =>
         executeVerdict world h short pc tls df top frame value code left next
