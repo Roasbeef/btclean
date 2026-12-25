@@ -54,8 +54,9 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
     (kind : (j.pl.index = 2 ∧ ∀ I m, j.extra I m → readLE m (j.pl.vm + 82) 1 = 0) ∨
       3 ≤ j.pl.index)
     (inside : w.pos < j.ctx.script.length) (keep : 3 * j.H.charge 24 ≤ w.spare)
-    (mode : j.pl.tap = 0 ∧ readLE s.mem (j.pl.vm + 392) 8 ≠ 0 ∧
-      readLE s.mem (j.pl.vm + 384) 8 = 0) (h : Round j w link s) :
+    (rules : ∀ heap, (∀ x, w.I x → heap x = s.mem x) →
+      (∀ x, Hits (j.pl.vm + 384, 48) x → heap x = s.mem x) →
+        FinalCheck.Rules j.p j.pl.vm 1 heap true) (h : Round j w link s) :
     Served j.p lib (Exited j w link
       (Clean ((run j.ctx (j.ctx.script.drop w.pos) w.st).map (·.stack))) s.mem) s := by
   have ready : Ready (j.under 256) w s.mem := h.ready
@@ -69,10 +70,6 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
   dsimp only at pc1 sp1 g1 five keeps hold ready1 went
   subst pc1
   obtain ⟨sameA, sameG, sameS⟩ := went.same
-  have program : readLE m (j.pl.vm + 392) 8 = readLE s.mem (j.pl.vm + 392) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 392 8 (by simp [restWords, word]) (by decide)
-  have version : readLE m (j.pl.vm + 384) 8 = readLE s.mem (j.pl.vm + 384) 8 :=
-    went.rest_read ready (o := 384) (k := 48) 384 8 (by simp [restWords, word]) (by decide)
   rw [← sameA] at top sp1 keeps hold
   rw [← sameG] at g1
   have none (i : Nat) (lt : i < j.pl.count) (more : j.pl.index < i) : False := by omega
@@ -97,9 +94,12 @@ theorem last_exits (N : StepNeeds j lib) (T : EndNeeds j lib S)
   · have one : _ + w1.spare ≤ j.H.room m := ready1.enough
     have two : j.H.room m ≤ j.H.room t.mem + j.H.charge 24 := after.grown.room
     omega
-  · exact rules_clean ready1.holds.engine (fun x mem => (one x mem).trans (kept x mem))
-      (fun x mem => (two x mem).trans (others x mem))
-      ⟨mode.1, by rw [program]; exact mode.2.1, by rw [version]; exact mode.2.2⟩
+  · have inputs := (ready.stretch (loop_stretch went.spent)).1
+    have fields := went.rest ready (j.pl.vm + 384, 48) (.tail _ (.tail _ (.head _)))
+    exact rules heap (fun x mem => by
+        have mem' := (went.inputs x).mpr (.inl mem)
+        exact (one x mem').trans ((kept x mem').trans (inputs x mem)))
+      fun x mem => (two x mem).trans ((others x mem).trans (fields x mem))
   obtain ⟨more, then_⟩ := L.spent
   refine ⟨L.pc, L.stack.trans (by rw [sameA]), L.thread.trans sameG, ?_, _,
     went.spent_trans (w' := w1) (turn_spent then_)⟩

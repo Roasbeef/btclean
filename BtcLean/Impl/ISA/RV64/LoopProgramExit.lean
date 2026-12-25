@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopProgramRule
 import BtcLean.Impl.ISA.RV64.LoopTested
 import BtcLean.Impl.ISA.RV64.LoopVerifies
 import BtcLean.Impl.ISA.RV64.LoopWitnessExit
@@ -121,13 +122,22 @@ theorem program_exits (N : EndNeeds j lib S)
   have mode : j.pl.tap = 0 ∧ readLE m (j.pl.vm + 392) 8 ≠ 0 ∧ readLE m (j.pl.vm + 384) 8 = 0 :=
     ⟨tap, some, P.2.2⟩
   have price : script.length * j.fee ≤ 10000 * j.fee := Nat.mul_le_mul_right _ starts.2.1
-  refine Served.block (D.begins free.extra N (by omega) closed mode starts.2.2.1
+  have D3 := D.passing
+  refine Served.block (D.begins free.extra N (by omega) closed (v := .witnessV0)
+    (c := j.ctx.checker) (weight := 0) (extra := j.extra) (steady := j.steady) (fun _ => mode)
+    (fun _ _ => id) nofun trivial
+    (j.steady _ _ _ _ h.extra fun x mem => ⟨.inl mem, D3.same x mem⟩) starts.2.2.1
     (spare := 3 * j.H.charge 24) (by omega) self4 sp4 (g4.trans g3))
     fun t ⟨begun, spent⟩ => ?_
-  refine (begun.exits h free.extra spent (fun _ => steps arr text size script D.entry.1 starts.2.1)
-    N C top (kind.imp (fun one => ⟨by omega, one.2⟩) fun one => by omega) le_rfl mode).mono
-    fun u L => L.wider (fun _ => id)
-      ⟨fun clean => ⟨yes, script, _, starts, clean⟩, fun ⟨_, script', stack', starts', clean⟩ => ?_⟩
+  obtain ⟨same, _, _, fields⟩ := h.spread free.extra spent
+  refine (begun.exits h.area.1 (fun _ _ => id) spent
+    (fun _ => steps arr text size script D.entry.1 starts.2.1)
+    N C top (kind.imp (fun one => ⟨by omega, one.2⟩) fun one => by omega) le_rfl
+    fun heap one two => rules_clean h.holds.engine (fun x mem => (one x (.inl mem)).trans
+      (same x mem)) (fun x mem => (two x mem).trans (fields x mem)) mode).mono
+    fun u L => L.wider (fun q mem => (List.mem_append.mp mem).elim id nofun)
+      ((clean_last (segwit j.ctx) script _).trans ⟨fun clean => ⟨yes, script, _, starts, clean⟩,
+        fun ⟨_, script', stack', starts', clean⟩ => ?_⟩)
   obtain ⟨rfl, rfl⟩ := starts.unique starts'
   exact clean
 
