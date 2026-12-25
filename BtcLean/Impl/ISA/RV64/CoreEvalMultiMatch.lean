@@ -119,7 +119,7 @@ theorem matchPhase (sha : lib.Covers (CoreSha.library p))
     rw [spend.flagsArg, BitVec.and_comm]
     exact (X86.Eval.Consensus.masks c.flags).1
   have codeSmall : slack E.scriptCode.length ≤ heapLimit := by
-    have := fixed.small
+    have := fixed.short ph.notTap
     have : E.scriptCode.length = E.code.length - E.separator := List.length_drop
     unfold slack heapLimit
     omega
