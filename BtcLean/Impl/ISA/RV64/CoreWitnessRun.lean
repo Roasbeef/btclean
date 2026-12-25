@@ -18,7 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue Reported)
 open BtcLean.Script (SpendError)
 open CoreEval (Regs)
 open CoreSpend hiding Linked
@@ -30,7 +30,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' new back : Word} {R : VerifyCall}
   {mine temp : List (Word × Nat)} {k l need cap cap' version : Nat}
   {rows rows' : List StackRow} {vals : List (Word × Nat × Word)} {program : List UInt8}
-  {verdict : Except SpendError Unit} {g : Nat → Word} {u : State} {post : State → Prop}
+  {verdict : Except SpendError Unit} {wrapped : Bool} {g : Nat → Word} {u : State} {post : State → Prop}
 
 /-- The variables once the program is known to be there. -/
 def usedCells (R : VerifyCall) (version : Nat) (new : Word) (l : Nat) :
@@ -199,18 +199,19 @@ private theorem runSetting (fixed : VerifyFixed p H lib S base start R)
 result of the reference rule. The call can come from either witness branch. -/
 theorem callProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWitness.Linked p base)
     (plain : R.flags &&& 64#64 = 0)
-    (runs : CoreWitness.ProgramRuns p H lib S base R.cell program R.flags R.checker R.witness need
-      verdict)
+    (runs : CoreWitness.ProgramRuns p H lib S base R.cell version wrapped program R.flags
+      R.checker R.witness need verdict)
     (h : VerifyStage H S base start R mine (k + need) u.mem vals out cap rows out' cap' rows' temp)
     (over : Over vals) (own : (new, program.length) ∈ temp) (first : (104#64, 8, new) ∈ vals)
     (last : (112#64, 8, new + word program.length) ∈ vals) (small : program.length ≤ 40)
     (bytes : ShaReply.argument u.mem new (word program.length) = program)
     (pc : u.pc = CoreWitness.programEntry) (link : u.regs 1 = back) (even : back.toNat % 2 = 0)
-    (top : u.regs 2 = R.sp) (a0 : u.regs 10 = R.witness) (a1 : u.regs 11 = 0)
+    (top : u.regs 2 = R.sp) (a0 : u.regs 10 = R.witness)
+    (a1 : u.regs 11 = word version)
     (a2 : u.regs 12 = R.sp + 104#64) (a3 : u.regs 13 = R.flags) (a4 : u.regs 14 = R.checker)
-    (a5 : u.regs 15 = R.err)
-    (next : ∀ v, CallSite R.sp u.regs back v → v.regs 10 = spendValue verdict →
-      readLE v.mem R.err 4 = spendStatus verdict →
+    (a5 : u.regs 15 = R.err) (a6 : u.regs 16 = CoreWitness.nestedArg wrapped)
+    (next : ∀ v status, Reported verdict status → CallSite R.sp u.regs back v →
+      v.regs 10 = spendValue verdict → readLE v.mem R.err 4 = status →
       VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have full : R.sp = R.sp + 18446744073709550816#64 + 800#64 := by
@@ -230,7 +231,7 @@ theorem callProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWit
       flagsArg := a3
       checkerArg := a4
       errArg := a5
-      work := h.work } fun v done => ?_
+      work := h.work } a6 fun v status told done => ?_
   obtain ⟨names, trail⟩ := done.trail
   rw [run_ranges] at trail
   have cells : Cells v.mem R.sp vals :=
@@ -239,7 +240,7 @@ theorem callProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWit
         (List.forall_mem_singleton.mpr fun z mem => (over z mem).1) fit)
   have site : CallSite (R.sp + 18446744073709550816#64 + 800#64) u.regs back v := done.site
   rw [← full] at site
-  refine next v site done.value done.status (h.called fixed trail
+  refine next v status told site done.value done.status (h.called fixed trail
     (run_apart fixed (by decide) (by decide)) (fun r own => ?_) cells done.work
       fun b own => .inr own)
   rcases List.mem_append.mp own with own | own
@@ -249,17 +250,18 @@ theorem callProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWit
 /-- VerifyWitnessProgram runs for the locking script. -/
 theorem runProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWitness.Linked p base)
     (plain : R.flags &&& 64#64 = 0)
-    (runs : CoreWitness.ProgramRuns p H lib S base R.cell program R.flags R.checker R.witness need
-      verdict)
-    (h : VerifyStage H S base start R mine (k + need) u.mem (usedCells R 0 new program.length) out
-      cap rows out' cap' rows' ((new, program.length) :: temp))
+    (runs : CoreWitness.ProgramRuns p H lib S base R.cell version false program R.flags R.checker
+      R.witness need verdict) (few : version < 2 ^ 31)
+    (h : VerifyStage H S base start R mine (k + need) u.mem
+      (usedCells R version new program.length) out cap rows out' cap' rows'
+      ((new, program.length) :: temp))
     (small : program.length ≤ 40)
     (bytes : ShaReply.argument u.mem new (word program.length) = program)
     (site : VerifySite R.ruled (verifyEntry + 1196) u)
-    (next : ∀ v, VerifySite R.ruled (verifyEntry + 1214) v → v.regs 10 = spendValue verdict →
-      readLE v.mem R.err 4 = spendStatus verdict →
-      VerifyStage H S base start R mine k v.mem (usedCells R 0 new program.length) out cap rows
-        out' cap' rows' ((new, program.length) :: temp) → Served p lib post v) :
+    (next : ∀ v status, Reported verdict status → VerifySite R.ruled (verifyEntry + 1214) v →
+      v.regs 10 = spendValue verdict → readLE v.mem R.err 4 = status →
+      VerifyStage H S base start R mine k v.mem (usedCells R version new program.length) out cap
+        rows out' cap' rows' ((new, program.length) :: temp) → Served p lib post v) :
     Served p lib post u := by
   have place := h.cells (0#64, 8, R.sp + 104#64) (by simp [usedCells, foundCells])
   dsimp only at place
@@ -267,13 +269,13 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start R) (code : CoreWitn
   obtain ⟨pcU, r, m⟩ := u
   obtain rfl : pcU = verifyEntry + 1196 := site.pc
   dsimp only at *
-  obtain ⟨c, path, pc, link, regs, a0, a1, a2, a3, a4, a5, same⟩ := witnessCall
+  obtain ⟨c, path, pc, link, regs, a0, a1, a2, a3, a4, a5, a6, same⟩ := witnessCall
     (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses) site.regs
-    (h.cells (52#64, 4, word 0) (by simp [usedCells, foundCells])) place
+    (h.cells (52#64, 4, word version) (by simp [usedCells, foundCells])) few place
   rw [← same] at h bytes
   refine .code path (callProgram fixed code plain runs h usedOver List.mem_cons_self
     (by simp [usedCells, foundCells]) (by simp [usedCells, foundCells]) small bytes pc link
-    (by decide) (ruledAll regs).1 a0 a1 a2 a3 a4 a5 fun v siteV value status h1 => ?_)
-  exact next v ⟨siteV.pc, backRegs regs siteV ruledOwn⟩ value status h1
+    (by decide) (ruledAll regs).1 a0 a1 a2 a3 a4 a5 a6 fun v status told siteV value code h1 => ?_)
+  exact next v status told ⟨siteV.pc, backRegs regs siteV ruledOwn⟩ value code h1
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Spend.EarlySpend
 import BtcLean.Impl.ISA.X86.BareVerify
 import BtcLean.Impl.ISA.X86.NestedVerify
 import BtcLean.Impl.ISA.X86.WitnessEarly
@@ -26,18 +27,11 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (Free witnessVersion_le)
+open BtcLean.Impl.ISA.Spend (Free TaprootLock WitnessReach witnessVersion_le)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (SpendContext verifyScript verifyLegacyStacks verifyWitnessProgram)
 open BtcLean.Secp256k1 (Point)
-
-/-- If the verdict is the one of a version 0 program of 32 bytes, the proof
-covers the witness: it has at most 1001 items. -/
-def WitnessReach (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8)
-    (witness : List (List UInt8)) : Prop :=
-  ∀ program wrapped, program.length = 32 → verifyScript flags ctx sig lock witness =
-    verifyWitnessProgram flags ctx witness 0 program wrapped → witness.length ≤ 1001
 
 /-- The storage requests that suffice for a spend with a witness program. -/
 def programRequests (sig : List UInt8) (witness : List (List UInt8)) : Nat :=
@@ -114,12 +108,6 @@ theorem verifyNestedProgram (services : Services p H lib S base encode pair)
 /-- The storage requests that suffice for every spend before Taproot. -/
 def earlyRequests (sig lock : List UInt8) (witness : List (List UInt8)) : Nat :=
   max (legacyRequests sig lock) (programRequests sig witness)
-
-/-- A spend of this locking script follows the Taproot rules: the script is a
-version 1 program of 32 bytes. -/
-def TaprootLock (flags : Script.Flags) (lock : List UInt8) : Prop :=
-  flags.taproot = true ∧ ∃ program : List UInt8, program.length = 32 ∧
-    Script.witnessProgram? lock = some (1, program)
 
 /-- VerifyScript has the result of the reference rule for every spend before
 Taproot. -/

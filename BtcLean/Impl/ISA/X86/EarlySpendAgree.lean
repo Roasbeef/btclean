@@ -25,7 +25,7 @@ namespace BtcLean.Impl.ISA.X86.ScriptHash
 open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Core
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (inputSpend)
+open BtcLean.Impl.ISA.Spend (EarlySpend TaprootLock inputSpend verifyScript_valid)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.Interpreter
 open BtcLean.Script (scriptCheck verifyScript)
@@ -37,37 +37,21 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin}
 
-/-- The reference has no error for a valid spend. -/
-theorem VerifyInput.accepted (at_ : VerifyInput R coins i tx input coin)
-    (valid : scriptCheck flags coins i tx = true) :
-    verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items = .ok () := by
-  have value := at_.value (flags := flags)
-  rw [valid, ite_eq_left rfl] at value
-  cases run : verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items with
-  | ok => rfl
-  | error e =>
-    rw [run] at value
-    cases value
-
 /-- Bitcoin Core on x86-64 agrees with the Script rule for every spend that
 does not follow the Taproot rules. -/
 theorem agree_beforeTaproot (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base u.mem fs R) (code : Witness.Linked p base)
     (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
     (witness : Witness.WitnessSpend p H S base R table image cache src rows
-      (inputSpend coins i tx)) (needs : flags.witness = true → flags.p2sh = true)
-    (at_ : VerifyInput R coins i tx input coin)
+      (inputSpend coins i tx)) (at_ : VerifyInput R coins i tx input coin)
     (entry : VerifyEntry p H S base fs R mine
       (k + earlyRequests R.sigCode R.lockCode R.items) u)
-    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
-    (reach : WitnessReach flags (inputSpend coins i tx) input.scriptSig.code.val
-      coin.output.scriptPubKey.code.val (tx.inputWitness i))
-    (numbers : verifyScript flags (inputSpend coins i tx) input.scriptSig.code.val
-      coin.output.scriptPubKey.code.val (tx.inputWitness i) ≠ .error (.script .invalidNumber))
+    (covered : EarlySpend flags coins i tx input coin)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u := by
+  obtain ⟨needs, early, reach, numbers⟩ := covered
   rw [← at_.value] at next
   rw [← at_.lock] at early
   rw [← at_.sig, ← at_.lock, ← at_.items] at reach numbers
@@ -87,11 +71,9 @@ theorem accept_beforeTaproot (services : Services p H lib S base encode pair)
     (few : (tx.inputWitness i).length ≤ 1001) (valid : scriptCheck flags coins i tx = true)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k 1 0 v → Served p lib post v) :
     Served p lib post u := by
-  have fine := at_.accepted valid
-  have fine' := fine
-  rw [at_.sig, at_.lock, at_.items] at fine'
-  refine agree_beforeTaproot services fixed code spend witness needs at_ entry early
-    (fun _ _ _ _ => few) (by rw [fine']; exact fun bad => by cases bad) fun v done => next v ?_
-  rwa [fine, valid, ite_eq_left rfl] at done
+  have fine := verifyScript_valid at_.ordered at_.selected at_.spent valid
+  refine agree_beforeTaproot services fixed code spend witness at_ entry
+    (.valid needs early few fine) fun v done => next v ?_
+  rwa [at_.sig, at_.lock, at_.items, fine, valid, ite_eq_left rfl] at done
 
 end BtcLean.Impl.ISA.X86.ScriptHash
