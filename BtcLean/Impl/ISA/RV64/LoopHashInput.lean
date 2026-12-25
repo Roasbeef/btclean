@@ -24,7 +24,7 @@ set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {link q : Word} {w : Turn} {s : State}
   {items : List Item} {spare big : Nat} {F : (Word → Prop) → Memory → Prop}
-  {Good : List UInt8 → Prop} {Rule : List UInt8 → List (List UInt8) → Prop}
+  {Good : List (List UInt8) → Prop} {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- From the output script to the exit of the loop. -/
 theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spare F Good Rule)
@@ -32,7 +32,7 @@ theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spa
     (h : Round (Job.at_ j S 1) w link s)
     (fresh : w.st = .initial (items.map Item.bytes) 0 ∧ w.pos = 0)
     (saved : Saved j.p w.I s.mem j.pl.vm q items) (facts : F w.I s.mem)
-    (good : ∀ x ∈ items, Good x.bytes) (cap : readLE s.mem (j.pl.vm + 144) 8 = 2)
+    (good : Good (items.map Item.bytes)) (cap : readLE s.mem (j.pl.vm + 144) 8 = 2)
     (records : Span (Seen j.p w.I) j.pl.table 48)
     (rich : 520 * j.fee + spare + hashCost j ≤ w.spare) :
     Served j.p lib (Exited (Job.at_ j S 1) w link
@@ -40,12 +40,13 @@ theorem output_exits (N : StepNeeds (Job.at_ j S 1) lib) (E : Ending j lib S spa
   have small : ∀ x ∈ items, x.bytes.length * j.fee ≤ 520 * j.fee := fun x mem =>
     Nat.mul_le_mul_right _ (saved.stack.2.2.2 x mem).2.2.1
   refine (output_runs (spare := spare) E.parses N T P first (by omega) h fresh saved
-    ((E.quiet _ _ facts).imp_right fun bare x mem => bare.2 _ (good x mem)) cap records
+    ((E.quiet _ _ facts).imp_right fun bare x mem =>
+      bare.2 _ good _ (List.mem_map_of_mem mem)) cap records
     (fun x mem => by have := small x mem; omega)
     (by unfold hashCost at rich; omega)).bind fun t out => ?_
   rcases out with ⟨no, broke⟩ | ⟨x, rest, w2, m, rfl, yes, _, ⟨_, went⟩, closed, more⟩
   · exact .done (broke.exits no)
-  refine (E.exits (good x (.head _)) (saved.stack.2.2.2 x (.head _)).2.2.1
+  refine (E.exits good (saved.stack.2.2.2 x (.head _)).2.2.1
     (by rw [went.same.1]; exact top) (E.went facts h.ready went) more).mono fun u L => ?_
   have all := L.back went
   exact ⟨all.pc, all.stack, all.thread, all.verdict.trans ⟨fun last => ⟨yes, last⟩, And.right⟩,
@@ -63,7 +64,7 @@ def hashBudget (j : Job) (S : Scripts) (big : Nat) : Nat :=
 /-- From the input script to the exit of the loop. -/
 theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_ j S 1) lib)
     (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
-    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → ∀ x ∈ stack, Good x)
+    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S 0) w link s) (fresh : w.st = .initial [] 0 ∧ w.pos = 0)
     (some : (S 0).1 ≠ []) (facts : F w.I s.mem)
@@ -130,7 +131,7 @@ theorem input_exits (N0 : StepNeeds (Job.at_ j S 0) lib) (N : StepNeeds (Job.at_
   refine (output_exits (j := j) (w := w1.start (Hits (q, 24 * items.length))
     (items.map Item.bytes) 0 (520 * j.fee + spare + hashCost j)) N E T P (by omega)
     top round ⟨rfl, rfl⟩ saved facts2
-    (fun x mem => left _ passes _ (by rw [eq]; exact List.mem_map_of_mem mem)) cap2
+    (eq ▸ left _ passes) cap2
     (records.mono fun y s => ⟨s.1, .inl ((went.inputs y).mpr (.inl s.2))⟩) le_rfl).mono
     fun u L => ?_
   rw [passes, eq]

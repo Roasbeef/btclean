@@ -1,7 +1,5 @@
-import BtcLean.Impl.ISA.GoReads
+import BtcLean.Impl.ISA.LoopInputSlice
 import BtcLean.Impl.ISA.LoopWitnessItems
-import BtcLean.Impl.ISA.Spend.BodyAlignedKept
-import BtcLean.Impl.ISA.Timelock
 
 /-!
   # The witness of an input in btcd's memory
@@ -22,7 +20,6 @@ open BtcLean.Impl.ISA.Multisig (Item Seen)
 open BtcLean.Impl.ISA.RV64 (Span Permissions)
 open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Spend (TxRead.Aligned TxRead.Spans TxRead.count TxRead.entry)
-open BtcLean.Impl.ISA.Taproot (read_kept)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The engine at `vm` refers to the witness of the input `i` and to the bytes of
@@ -57,34 +54,18 @@ variable {p : Permissions} {vm prog wit : Word} {i room : Nat} {program : List U
 def Programs (vm prog : Word) (size : Nat) (m : Memory) : Prop :=
   readLE m (vm + 392) 8 = prog ∧ readLE m (vm + 400) 8 = word size ∧ readLE m (vm + 384) 8 = 0
 
+/-- The part without the items and the program. -/
+theorem WitnessInput.sliced (h : WitnessInput p vm i prog program wit items room I m) :
+    InputSlice p vm i wit items.length room I m := ⟨h.tx, h.lined, h.index, h.slice⟩
+
 /-- These facts depend only on the inputs. -/
 theorem WitnessInput.steady (h : WitnessInput p vm i prog program wit items room I m)
     (same : ∀ x, I x → J x ∧ heap x = m x) :
     WitnessInput p vm i prog program wit items room J heap := by
   have kept : ∀ x, Seen p I x → heap x = m x := fun x s => (same x s.2).2
   have more : ∀ x, Seen p I x → Seen p J x := fun x s => ⟨s.1, (same x s.2).1⟩
-  have eight : vm + 8 + 8 = vm + 16 := by rw [BitVec.add_assoc]; rfl
-  have lt : i < TxRead.count m (vm + 8 + 8) := by rw [eight]; exact h.index.2.2
-  have many := (h.tx.header.field 8 16 (by decide))
-  have ins : TxRead.count heap (vm + 16) = TxRead.count m (vm + 16) := by
-    rw [← eight]
-    exact congrArg BitVec.toNat (read_kept kept (many.field 8 8 (by decide)))
-  have row : TxRead.entry heap (vm + 16) i = TxRead.entry m (vm + 16) i := by
-    have table := h.tx.ins.field (8 * i) 8 (by omega)
-    rw [← eight, TxRead.entry, TxRead.entry,
-      show readLE heap (vm + 8 + 8) 8 = readLE m (vm + 8 + 8) 8 from
-        read_kept kept (h.tx.header.field 8 8 (by decide))]
-    exact read_kept kept table
-  have record := h.tx.input i lt
-  rw [eight] at record
-  refine ⟨(TxRead.Spans.kept kept h.tx).mono more, h.lined.kept kept h.tx,
-    ⟨h.index.1.mono more, (read_kept kept h.index.1).trans h.index.2.1, by
-      rw [ins]; exact h.index.2.2⟩, ?_, h.witness.kept same, h.few,
-    ⟨h.bytes.1.mono more, fun i lt => (kept _ (h.bytes.1.2 i lt)).trans (h.bytes.2 i lt)⟩, h.some⟩
-  rw [row]
-  have slice := record.field 64 24 (by decide)
-  exact ⟨(read_kept kept (slice.field 0 8 (by decide))).trans h.slice.1,
-    (read_kept kept (slice.field 8 8 (by decide))).trans h.slice.2.1,
-    (read_kept kept (slice.field 16 8 (by decide))).trans h.slice.2.2⟩
+  obtain ⟨tx, lined, index, slice⟩ := h.sliced.steady same
+  exact ⟨tx, lined, index, slice, h.witness.kept same, h.few, ⟨h.bytes.1.mono more, fun i lt =>
+    (kept _ (h.bytes.1.2 i lt)).trans (h.bytes.2 i lt)⟩, h.some⟩
 
 end BtcLean.Impl.ISA.Loop

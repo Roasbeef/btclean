@@ -89,9 +89,12 @@ theorem program_ends (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.
     (lock : isPayToScriptHash (S 1).1 = true)
     (found : witnessProgram? redeem = some (0, program)) :
     Ending j lib S (programBudget j turn copy) (Asks j i prog program wit items room)
-      (fun x => x = redeem) (RunsProgram j.ctx program (items.map Item.bytes).reverse) where
+      (fun stack => stack = [redeem])
+      (RunsProgram j.ctx program (items.map Item.bytes).reverse) where
   steady fits _ _ _ _ facts same last := facts.steady fits same last
-  quiet _ _ _ := .inr ⟨scriptHash_bare lock, fun x eq => eq ▸ program_bare found⟩
+  quiet _ _ _ := .inr ⟨scriptHash_bare lock, fun stack eq x mem => by
+    rw [eq] at mem
+    exact List.mem_singleton.mp mem ▸ program_bare found⟩
   parses x rest h := by
     unfold RunsProgram at h
     cases result : run { j.ctx with script := x } x (.initial rest 0) with
@@ -100,6 +103,7 @@ theorem program_ends (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.
       exact h.elim
     | ok st => exact Spend.parses_of_run result
   exits {w link x rest m t} same small top facts more := by
+    replace same : x.bytes = redeem := (List.cons.inj same).1
     have filled : x.bytes ≠ [] := by
       rw [same, (program_shape found).1]
       exact List.cons_ne_nil _ _

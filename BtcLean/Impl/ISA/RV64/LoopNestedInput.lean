@@ -71,10 +71,8 @@ theorem LoopNeeds.nested
     (program_ends N.turns P first (fun _ _ lined small => N.redeemed lined small) (W.verify N)
       (fun _ _ _ _ _ _ lined small => N.follows (version := .witnessV0) (by decide)
         (fun _ => W.program) small (show 3 + 1 < 2 ^ 63 by decide) lined) lock found)
-    N.turns P (fun stack eq x mem => ?_) N.entered first h.top called h.fresh h.asks h.cap
-    h.records W.copy h.rich).mono fun t done => ?_
-  · obtain rfl := Except.ok.inj (leaves.symm.trans eq)
-    exact List.mem_singleton.mp mem
+    N.turns P (fun stack eq => (Except.ok.inj (leaves.symm.trans eq)).symm) N.entered first h.top
+    called h.fresh h.asks h.cap h.records W.copy h.rich).mono fun t done => ?_
   refine ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩
   rw [leaves, push, nested_rule found lock p2sh active j.ctx.script, ← checker]
   change Accepted _ ∧ RunsProgram _ _ _ redeem [] ↔ _

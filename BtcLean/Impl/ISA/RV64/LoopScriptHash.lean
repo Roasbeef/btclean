@@ -26,13 +26,13 @@ open BtcLean.Script (isPayToScriptHash isPushOnly verifyScript witnessProgram? e
 set_option maxRecDepth 100000
 
 variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {w : Turn} {s : State}
-  {spare big : Nat} {F : (Word → Prop) → Memory → Prop} {Good : List UInt8 → Prop}
+  {spare big : Nat} {F : (Word → Prop) → Memory → Prop} {Good : List (List UInt8) → Prop}
   {Rule : List UInt8 → List (List UInt8) → Prop}
 
 /-- The loop from the first script that is not empty. -/
 theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
-    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → ∀ x ∈ stack, Good x)
+    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Round (Job.at_ j S (nextIndex S 0 2)) w link s)
     (fresh : w.st = .initial [] 0 ∧ w.pos = 0) (facts : F w.I s.mem)
@@ -69,7 +69,7 @@ theorem hash_exits (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
 /-- Execute returns the verdict of the three scripts. -/
 theorem execute_redeemed (N : ∀ i < 2, StepNeeds (Job.at_ j S i) lib)
     (E : Ending j lib S spare F Good Rule) (T : TurnNeeds j lib S) (P : HashNeeds j lib S)
-    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → ∀ x ∈ stack, Good x)
+    (left : ∀ stack, evalList j.ctx [(S 0).1] [] = .ok stack → Good stack)
     (own : ∀ I m, j.extra I m → Linked j.p I m (btcdRV64ExecuteBase, btcdRV64Execute))
     (first : j.pl.index = 0) (top : 48 ≤ w.a.top)
     (h : Called (Job.at_ j S (nextIndex S 0 2)) w link s)
@@ -122,7 +122,7 @@ theorem execute_scriptHash {ctx : SpendContext} {witness : List (List UInt8)}
         witnessProgram? redeem = none) :
     Served j.p lib (Returned j w link
       (verifyScript j.ctx.flags ctx (S 0).1 (S 1).1 witness = .ok ()) s) s := by
-  have done := execute_redeemed N (alone_ends T P first R) T P (fun _ _ _ _ => trivial) own first
+  have done := execute_redeemed N (alone_ends T P first R) T P (fun _ _ => trivial) own first
     top h fresh plain cap records copy rich
   rw [redeemedBy_alone] at done
   have base := T.base.1

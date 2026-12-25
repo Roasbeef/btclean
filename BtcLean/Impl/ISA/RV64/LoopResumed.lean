@@ -51,7 +51,7 @@ theorem Resumed.exits (h : Resumed j w link x rest spare m t)
     · exact rules_base ready.holds.engine
         (fun x mem => (one x mem).trans (kept x mem))
         (fun x mem => (two x mem).trans (others x mem))
-        T.base.2 plain
+        T.base.2 (.inl plain)
     obtain ⟨more, then_⟩ := L.spent
     refine .done ⟨L.pc, L.stack, L.thread, L.verdict.trans ?_, more, turn_spent then_⟩
     rw [none, evalList, Script.Interpreter.run_nil]

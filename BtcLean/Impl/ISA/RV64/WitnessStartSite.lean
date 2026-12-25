@@ -64,7 +64,8 @@ theorem Site.code (h : Site G J f d rs own cost l off t)
 
 /-- The function opens its frame. -/
 theorem enters (S : Stage G ⟨f + word 384, D, 48⟩ G.start) (deep : 384 + d ≤ D)
-    (code : StartCode G lib e depth fee) (ret : r 1 = link) (stack : r 2 = f + word 384)
+    (self : Linked G.p G.I G.start (verify, btcdRV64VerifyWitnessProgram)) (ret : r 1 = link)
+    (stack : r 2 = f + word 384)
     (thread : r 27 = G.g) (args : r 10 = G.vm ∧ r 11 = wit ∧ r 12 = word n ∧ r 13 = word room)
     (mine : ∀ q ∈ own, q ∈ rs ∧ GoOwned G.p G.H ⟨f + word 384, D, 48⟩ G.I q.1 q.2 G.start)
     (apart : own.Pairwise Apart ∧ ∀ q ∈ own, ∀ x, Hits q x → Outside (home G) x) :
@@ -75,7 +76,7 @@ theorem enters (S : Stage G ⟨f + word 384, D, 48⟩ G.start) (deep : 384 + d �
   have low := S.under (size := 384) (by omega) rfl
   have bound := S.frame.bound
   dsimp only at bound
-  refine (opened code.self.1 code.self.2.2 stack (by
+  refine (opened self.1 self.2.2 stack (by
     rw [thread]
     exact ⟨S.frame.guard.1, S.frame.guard.2.1⟩) (by
     rw [thread]
