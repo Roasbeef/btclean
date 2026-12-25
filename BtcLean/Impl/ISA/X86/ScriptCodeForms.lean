@@ -32,13 +32,14 @@ theorem serializeForms_decode :
     decodeAt coreAMD64SignatureHash 1267 = some (.movsxd 0 (.reg 0), 2) := by
   decide +kernel
 
-/-- Other registers, prefixes and incomplete forms are rejected. -/
+/-- The 64-bit complement is an instruction of its own. Other registers,
+prefixes and incomplete forms are rejected. -/
 theorem scriptCodeForms_limits :
     decodeExact [0xf7, 0xd2] = some .notEdx ∧
     decodeExact [0x48, 0x98] = some (.movsxd 0 (.reg 0)) ∧
     decodeExact [0xf7, 0xd1] = none ∧
     decodeExact [0x41, 0xf7, 0xd2] = none ∧
-    decodeExact [0x48, 0xf7, 0xd2] = none ∧
+    decodeExact [0x48, 0xf7, 0xd2] = some (.notReg 2) ∧
     decodeExact [0xf7, 0x12] = none ∧
     decodeExact [0x98] = none ∧
     decodeExact [0x49, 0x98] = none ∧
