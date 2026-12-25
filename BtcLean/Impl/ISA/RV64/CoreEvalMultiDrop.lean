@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreDelete
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiDropCode
-import BtcLean.Impl.ISA.RV64.CoreEvalMultiMiddle
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiPhase
 import BtcLean.Impl.ISA.RV64.CorePush
 import BtcLean.Impl.ISA.Spend.MultisigParts
 

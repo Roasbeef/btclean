@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiCopyCode
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiDropCode
-import BtcLean.Impl.ISA.RV64.CoreEvalMultiMiddle
+import BtcLean.Impl.ISA.RV64.CoreEvalMultiPhase
 
 /-!
   # The copy of the script code for CHECKMULTISIG on RV64
