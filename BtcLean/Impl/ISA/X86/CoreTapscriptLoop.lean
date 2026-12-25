@@ -17,6 +17,8 @@ import BtcLean.Impl.ISA.X86.CoreTapscriptSpend
   * `runs_tapscript_loop`: with the TAPROOT flag VerifyWitnessProgram has the
     verdict of the reference rule for every script-path witness whose
     tapscripts have at most 10000 bytes and make no number too long.
+  * `runs_tapscript_every`: with the C++ exception runtime it has this verdict
+    for every script-path witness whose tapscripts have at most 10000 bytes.
 -/
 
 namespace BtcLean.Impl.ISA.X86.CoreTapscript
@@ -50,8 +52,8 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked Spending
 open BtcLean.Impl.ISA.X86.CoreTapscript (EvalFrom TapLinked tapRule)
-open BtcLean.Impl.ISA.X86.Interpreter (EvalCall TapEntry TapSigning Services TimelockArgs
-  tapscriptNeed)
+open BtcLean.Impl.ISA.X86.Interpreter (EvalCall TapEntry TapSigning Services Throwing Throws
+  TimelockArgs tapscriptNeed)
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Script (Context SpendContext verifyWitnessProgram tapleafHash
   tapscriptLeafVersion witnessSerializedSize)
@@ -65,7 +67,7 @@ open Spend (taproot_eq taprootBit)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
+variable {p : Permissions} {H : Heap (Data p)} {F : Flight H} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs vec src back data table tx : Word} {C : ProgramCall}
   {P : SchnorrPlaces} {rows : List StackRow} {ctx : SpendContext} {input : TxIn}
   {out : TxOut} {flags : Script.Flags} {program code : List UInt8}
@@ -93,7 +95,7 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
     (ready : TapReady v.mem C.sp annex code weight) (small : code.length ≤ 10000)
     (numbers : Script.eval flags .tapscript
         (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
-        (weight + 50) code items ≠ .error .invalidNumber) :
+        (weight + 50) code items = .error .invalidNumber → Throws p H lib S base) :
     EvalFrom p H lib S base v.mem fs (C.execute v.regs back data code 3) items
       (tapscriptNeed 5 10000) (Script.eval flags .tapscript
         (ctx.signatureChecker annex (some (tapleafHash tapscriptLeafVersion code)))
@@ -137,12 +139,9 @@ theorem tapscriptFrom (services : Services p H lib S base encode pair)
       tapped rfl rfl rfl (by omega) (by omega) numbers
   exact fun {_ _ _ _ _ _ _} => runs.raise (need_le small)
 
-/-- P2TR, script path with a tapscript, with no premise on the run of the
-tapscript. With the TAPROOT flag VerifyWitnessProgram has the verdict of the
-reference rule for every witness with at least two items besides the annex,
-when each tapscript it may run has at most 10000 bytes and its reference run
-does not stop at a number that is too long. -/
-theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
+/-- The spend with a condition for each tapscript that stops at a number that
+is too long. -/
+private theorem tapscriptPath (services : Services p H lib S base encode pair)
     (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
     (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
     (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
@@ -151,8 +150,8 @@ theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
     (leaf : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
       Tapscript program last.bytes row.bytes → row.bytes.length ≤ 10000 ∧
-      tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) ≠
-        .error .invalidNumber) :
+      (tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) =
+        .error .invalidNumber → Throws p H lib S base)) :
     Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
       (tapscriptNeed 5 10000 + rows.length)
       (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) := by
@@ -175,5 +174,48 @@ theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
     fun w done => next w ?_
   rw [tapscript_eq shape holds]
   exact { done with work := done.work.fewer }
+
+/-- P2TR, script path with a tapscript, with no premise on the run of the
+tapscript. With the TAPROOT flag VerifyWitnessProgram has the verdict of the
+reference rule for every witness with at least two items besides the annex,
+when each tapscript it may run has at most 10000 bytes and its reference run
+does not stop at a number that is too long. -/
+theorem runs_tapscript_loop (services : Services p H lib S base encode pair)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
+    (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
+    (size : program.length = 32) (on : flags.taproot = true)
+    (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
+    (leaf : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
+        (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
+      Tapscript program last.bytes row.bytes → row.bytes.length ≤ 10000 ∧
+      tapEval flags ctx (rows.map StackRow.bytes) row.bytes (stackItems (rows.take n)) ≠
+        .error .invalidNumber) :
+    Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
+      (tapscriptNeed 5 10000 + rows.length)
+      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+  tapscriptPath services cover spend timelock tools tap input' size on two
+    fun n row last shape holds =>
+      have fits := leaf n row last shape holds
+      ⟨fits.1, fun bad => absurd bad fits.2⟩
+
+/-- P2TR, script path. With the C++ exception runtime VerifyWitnessProgram has
+the verdict of the reference rule for every witness with at least two items
+besides the annex, when each tapscript it may run has at most 10000 bytes. -/
+theorem runs_tapscript_every (throwing : Throwing p H F lib S base)
+    (services : Services p H lib S base encode pair)
+    (cover : lib.Covers (XOnly.library p encode)) (spend : Spending p H S base P ctx input out)
+    (timelock : TimelockArgs p H S base P.this table tx ctx) (tools : Committing p H S base)
+    (tap : TapLinked p base) (input' : WitnessInput p H S base vec src rows)
+    (size : program.length = 32) (on : flags.taproot = true)
+    (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
+    (small : ∀ (n : Nat) (row last : StackRow), stripAnnex (rows.map StackRow.bytes) =
+        (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
+      Tapscript program last.bytes row.bytes → row.bytes.length ≤ 10000) :
+    Runs p H lib S base fs program (Eval.Consensus.argument flags) P.this vec
+      (tapscriptNeed 5 10000 + rows.length)
+      (verifyWitnessProgram flags ctx (rows.map StackRow.bytes) 1 program false) :=
+  tapscriptPath services cover spend timelock tools tap input' size on two
+    fun n row last shape holds => ⟨small n row last shape holds, fun _ => ⟨F, throwing⟩⟩
 
 end BtcLean.Impl.ISA.X86.CoreTaproot
