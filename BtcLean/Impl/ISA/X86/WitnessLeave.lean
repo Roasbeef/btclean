@@ -164,7 +164,7 @@ theorem leaveProgramAccept (fixed : VerifyFixed p H lib S base start fs R)
         next v { done with value := done.value.trans r12 })
 
 /-- The way from a failure to the common exit. -/
-private theorem programFailure (fixed : VerifyFixed p H lib S base start fs R)
+theorem programFailure (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem (finalCells R new l out' rows'.length cap') out
       cap rows out' cap' rows' [(new, l)]) (some : new ≠ 0) (small : l < 2 ^ 64)
     (site : VerifySite fs R (verifyEntry + 1629) u) (r13 : u.regs 13 = out)

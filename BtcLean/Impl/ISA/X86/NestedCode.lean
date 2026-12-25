@@ -56,6 +56,22 @@ theorem nestedFlag (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl,
     by simp [NestedKept, put_apply], rfl⟩
 
+/-- The redeem script is tested for a witness program. The version and the
+program go into the frame. -/
+theorem nestedTest (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
+    (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 24#64) 8 = obj) :
+    CheckedArrives p ⟨verifyEntry + 2917, r, f, m, fs⟩ (fun t =>
+      Calling sp fs r (storeLE 8 m (sp + 16#64) (sp + 176#64)) programEntry (verifyEntry + 2953)
+        t ∧ t.regs 7 = obj ∧ t.regs 6 = sp + 108#64 ∧ t.regs 2 = sp + 176#64) := by
+  have ex := (linkedPiece linked .verdict).2
+  replace linked := (linkedPiece linked .verdict).1
+  simp only [Piece.image] at linked ex
+  rw [show verifyEntry + 2917 = Piece.verdict.base + 245 by decide]
+  x86_steps 2 linked ex room [top, frame, cell]
+  exact ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, rfl,
+    by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl,
+    rfl, rfl⟩
+
 /-- The fill changes only its range. -/
 private theorem fill_changes (m : Memory) (sp v : Word) :
     Changes (spots sp [(272#64, 32)]) m (repeatDword m (sp + 272#64) 8 v) := by

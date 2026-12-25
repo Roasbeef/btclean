@@ -28,15 +28,21 @@ open StackBlock (spots)
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {fs sp err d wit checker flags version vec out size : Word}
-  {l n : Nat} {r : Nat → Word} {f : Flags}
+  {l n cap : Nat} {r : Nat → Word} {f : Flags}
 
-/-- The size field of the expected script is at most 28 for a short one. -/
-private theorem fieldTest (kind : (size = word n ∧ n ≤ 28) ∨ (size = word (n + 29) ∧ ¬n ≤ 28))
-    (small : n ≤ 100000) :
+/-- The size field of a script object with `n` bytes. The capacity `cap` is zero
+for an inline script. -/
+def FieldSize (size : Word) (n cap : Nat) : Prop :=
+  (size = word n ∧ n ≤ 28 ∧ cap = 0) ∨ (size = word (n + 29) ∧ cap ≠ 0)
+
+/-- The size field of the expected script is at most 28 for an inline one. -/
+private theorem fieldTest (kind : FieldSize size n cap) (small : n ≤ 100000) :
     BitVec.zeroExtend 64 (BitVec.truncate 32 size) = size ∧
-      (decide (size.toNat < (28#64).toNat) || size == 28#64) = decide (n ≤ 28) := by
-  rcases kind with ⟨rfl, short⟩ | ⟨rfl, long⟩
-  · exact ⟨Counts.low (by omega), by rw [Counts.value (by omega), Counts.inline (by omega)]⟩
+      (decide (size.toNat < (28#64).toNat) || size == 28#64) = decide (cap = 0) := by
+  rcases kind with ⟨rfl, short, rfl⟩ | ⟨rfl, long⟩
+  · exact ⟨Counts.low (by omega), by
+      rw [Counts.value (by omega), Counts.inline (by omega), decide_eq_true short]
+      rfl⟩
   · refine ⟨Counts.low (by omega), ?_⟩
     rw [Counts.value (by omega), Counts.inline (by omega), decide_eq_false long]
     exact decide_eq_false (by omega)
@@ -44,9 +50,9 @@ private theorem fieldTest (kind : (size = word n ∧ n ≤ 28) ∨ (size = word 
 /-- The size of the expected script is tested after a match. -/
 theorem matchedSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 300#64) 4 = size)
-    (kind : (size = word n ∧ n ≤ 28) ∨ (size = word (n + 29) ∧ ¬n ≤ 28)) (small : n ≤ 100000) :
+    (kind : FieldSize size n cap) (small : n ≤ 100000) :
     CheckedArrives p ⟨verifyEntry + 3339, r, f, m, fs⟩ (fun t =>
-      t.pc = (if n ≤ 28 then verifyEntry + 3352 else verifyEntry + 3768) ∧ t.fsBase = fs ∧
+      t.pc = (if cap = 0 then verifyEntry + 3352 else verifyEntry + 3768) ∧ t.fsBase = fs ∧
       NestedKept r t ∧ t.mem = m) := by
   have ex := (linkedNested linked .nested).2
   replace linked := (linkedNested linked .nested).1
@@ -54,7 +60,7 @@ theorem matchedSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   rw [show verifyEntry + 3339 = NestedPiece.nested.base + 386 by decide]
   obtain ⟨low, test⟩ := fieldTest kind small
   x86_steps 1 linked ex room [frame, cell, low, Counts.low28, test]
-  by_cases le : n ≤ 28
+  by_cases le : cap = 0
   · simp only [le, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ _ => rfl, rfl⟩
   · simp only [le, decide_false, Bool.not_false, ↓reduceIte]
@@ -87,9 +93,9 @@ theorem matchedJoin (linked : Linked p m) :
 /-- The size of the expected script is tested after a mismatch. -/
 theorem otherSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (cell : readLE m (sp + 300#64) 4 = size)
-    (kind : (size = word n ∧ n ≤ 28) ∨ (size = word (n + 29) ∧ ¬n ≤ 28)) (small : n ≤ 100000) :
+    (kind : FieldSize size n cap) (small : n ≤ 100000) :
     CheckedArrives p ⟨verifyEntry + 3655, r, f, m, fs⟩ (fun t =>
-      t.pc = (if n ≤ 28 then verifyEntry + 3676 else verifyEntry + 3664) ∧ t.fsBase = fs ∧
+      t.pc = (if cap = 0 then verifyEntry + 3676 else verifyEntry + 3664) ∧ t.fsBase = fs ∧
       NestedKept r t ∧ t.mem = m) := by
   have ex := (linkedNested linked .outside).2
   replace linked := (linkedNested linked .outside).1
@@ -97,7 +103,7 @@ theorem otherSize (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
   rw [show verifyEntry + 3655 = NestedPiece.outside.base + 105 by decide]
   obtain ⟨low, test⟩ := fieldTest kind small
   x86_steps 1 linked ex room [frame, cell, low, Counts.low28, test]
-  by_cases le : n ≤ 28
+  by_cases le : cap = 0
   · simp only [le, decide_true, ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ _ => rfl, rfl⟩
   · simp only [le, decide_false, Bool.false_eq_true, ↓reduceIte]
