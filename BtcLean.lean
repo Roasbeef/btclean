@@ -11901,3 +11901,6 @@ import BtcLean.Impl.ISA.RV64.LoopPassTapped
 import BtcLean.Impl.ISA.RV64.LoopTapped
 import BtcLean.Impl.ISA.RV64.TreePathAdded
 import BtcLean.Impl.ISA.RV64.TreePathAsked
+import BtcLean.Impl.ISA.RV64.LoopTapStart
+import BtcLean.Impl.ISA.RV64.LoopTaps
+import BtcLean.Impl.ISA.RV64.TreePathChosen

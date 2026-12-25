@@ -213,69 +213,53 @@ theorem Passing.asked (h : Passing j w back link n rs cost m heap) (S : Spare j 
     rich := rich
     total := rfl }
 
-/-- The call of verifyWitnessProgram. -/
-theorem Passing.verifies {r : Nat → Word}
+/-- The changes of the call are changes of Step. -/
+theorem Passing.leaves {price : Nat} {t : State}
     (h : Passing j w back link n (turnWords j.pl) cost m heap) (S : Spare j w cap m)
-    (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
-    (N : VerifyNeeds j lib e depth fee turn copy)
-    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
-    (P : Programs j.pl.vm prog program.length m) (version : readLE heap (j.pl.vm + 80) 2 = 0)
-    (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
-    (rich : verifyPrice j.H turn copy ≤ j.H.room heap)
-    (ret : r 1 = btcdRV64EngineStepBase + word 768) (stack : r 2 = w.a.sp - word 256)
-    (thread : r 27 = w.g) (args : r 10 = j.pl.vm ∧ r 11 = wit ∧ r 12 = word items.length ∧
-      r 13 = word room) :
-    Served j.p lib (fun t => t.pc = btcdRV64EngineStepBase + word 768 ∧
-      t.regs 2 = w.a.sp - word 256 ∧ t.regs 27 = w.g ∧
-      ((t.regs 10 ≠ 0 ∧
-        (∀ script stack, ¬Starts program (items.map Item.bytes).reverse script stack) ∧
-        Passing j w back link n (spareRows j.pl cap ++ turnWords j.pl)
-          (cost + verifyPrice j.H turn copy) m t.mem) ∨
-      (t.regs 10 = 0 ∧ ∃ J arr text size script rest,
-        Starts program (items.map Item.bytes).reverse script (rest.map Item.bytes) ∧
-        Verified j w back link n cap (cost + verifyPrice j.H turn copy) J arr text size script
-          rest m t.mem)))
-      ⟨btcdRV64VerifyWitnessProgramBase, r, heap⟩ := by
-  have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
-  have need := N.deep
+    (deep : 640 ≤ w.a.depth)
+    (L : WitnessStart.Leaving (verifyAsk j w heap prog program wit items room cap).G
+      (w.a.sp - word 640) (verifyAsk j w heap prog program wit items room cap).rs price
+      (btcdRV64EngineStepBase + word 768) t) :
+    t.pc = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
+      t.regs 27 = w.g ∧ Passing j w back link n (spareRows j.pl cap ++ turnWords j.pl)
+        (cost + price) m t.mem := by
   have at_ : w.a.sp - word 640 + word 384 = w.a.sp - word 256 :=
-    congrArg StackArea.sp (verify_area (w := w) (by omega))
+    congrArg StackArea.sp (verify_area (w := w) deep)
   have up : w.a.sp - word 640 + word 392 = w.a.sp - word 256 + word 8 := by
     rw [← at_, BitVec.add_assoc]
     rfl
-  have A := h.asked S listed N V P version count few top rich
-  -- The changes of the call as changes of Step.
-  have leaves {t : State} (L : WitnessStart.Leaving
-      (verifyAsk j w heap prog program wit items room cap).G (w.a.sp - word 640)
-      (verifyAsk j w heap prog program wit items room cap).rs (verifyPrice j.H turn copy)
-      (btcdRV64EngineStepBase + word 768) t) :
-      t.pc = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
-        t.regs 27 = w.g ∧ Passing j w back link n (spareRows j.pl cap ++ turnWords j.pl)
-          (cost + verifyPrice j.H turn copy) m t.mem := by
-    obtain ⟨pc, sp, g, spent⟩ := L
-    rw [at_, up] at spent
-    have wide : GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) ::
-        (spareRows j.pl cap ++ lateWords j.pl)) (verifyPrice j.H turn copy) heap t.mem :=
-      GoSpent.mono spent fun q mem => by
-        have zero (x : Word) : x = x + word 0 := (BitVec.add_zero x).symm
-        rcases List.mem_cons.mp mem with rfl | mem
-        · exact ⟨_, .head _, 0, zero _, show 0 + 32 ≤ 40 by decide⟩
-        refine ⟨q, .tail _ ?_, 0, zero _, by omega⟩
-        rcases List.mem_append.mp mem with mem | mem
-        · rcases List.mem_append.mp mem with mem | mem
-          · exact List.mem_append_left _ mem
-          · exact List.mem_append_right _ (List.mem_singleton.mp mem ▸ .head _)
-        · exact List.mem_append_right _ (.tail _ mem)
-    have done := h.called S.extra wide fun _ => id
-    exact ⟨pc, sp.trans at_, g, { done with spent := late_spread done.spent }⟩
-  refine (A.runs ret (stack.trans at_.symm) thread args).mono fun t out => ?_
-  rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, opens, S'⟩
-  · obtain ⟨pc, sp, g, done⟩ := leaves L
-    exact ⟨pc, sp, g, .inl ⟨some, none, done⟩⟩
-  obtain ⟨pc, sp, g, done⟩ := leaves S'.leaves
+  obtain ⟨pc, sp, g, spent⟩ := L
+  rw [at_, up] at spent
+  have wide : GoSpent j.H (w.a.sp - word 256) (slots (w.a.sp - word 256) ::
+      (spareRows j.pl cap ++ lateWords j.pl)) price heap t.mem :=
+    GoSpent.mono spent fun q mem => by
+      have zero (x : Word) : x = x + word 0 := (BitVec.add_zero x).symm
+      rcases List.mem_cons.mp mem with rfl | mem
+      · exact ⟨_, .head _, 0, zero _, show 0 + 32 ≤ 40 by decide⟩
+      refine ⟨q, .tail _ ?_, 0, zero _, by omega⟩
+      rcases List.mem_append.mp mem with mem | mem
+      · rcases List.mem_append.mp mem with mem | mem
+        · exact List.mem_append_left _ mem
+        · exact List.mem_append_right _ (List.mem_singleton.mp mem ▸ .head _)
+      · exact List.mem_append_right _ (.tail _ mem)
+  have done := h.called S.extra wide fun _ => id
+  exact ⟨pc, sp.trans at_, g, { done with spent := late_spread done.spent }⟩
+
+/-- After an answer without an error the engine is ready for the script. -/
+theorem Passing.started {total price size : Nat} {K : Word → Prop} {script : List UInt8}
+    {arr text : Word} {capacity : Nat} {rest : List Item} {t : State}
+    (h : Passing j w back link n (turnWords j.pl) cost m heap) (S : Spare j w cap m)
+    (deep : 640 ≤ w.a.depth)
+    (S' : WitnessStart.Started
+      { verifyAsk j w heap prog program wit items room cap with total := total } K price script arr
+      capacity text size rest t) :
+    t.pc = btcdRV64EngineStepBase + word 768 ∧ t.regs 2 = w.a.sp - word 256 ∧
+      t.regs 27 = w.g ∧ t.regs 10 = 0 ∧ ∃ J,
+        Verified j w back link n cap (cost + price) J arr text size script rest m t.mem := by
+  obtain ⟨pc, sp, g, done⟩ := h.leaves (prog := prog) (program := program) (wit := wit) (items := items)
+    (room := room) S deep S'.leaves
   obtain ⟨_, nil, _, fresh, live, L, main⟩ := S'
-  refine ⟨pc, sp, g, .inr ⟨nil, fun x => K x ∧ ¬Hits (j.pl.vm + 128, 24) x, arr, text, size,
-    script, rest, opens, done, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨pc, sp, g, nil, fun x => K x ∧ ¬Hits (j.pl.vm + 128, 24) x, done, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨one, two, _⟩ := L.header
     exact ⟨(congrArg (readLE t.mem · 8) (BitVec.add_zero (j.pl.vm + 128))).symm.trans one,
       (congrArg (readLE t.mem · 8) (BitVec.add_assoc j.pl.vm 128 8)).symm.trans two⟩
@@ -309,5 +293,40 @@ theorem Passing.verifies {r : Nat → Word}
       · exact (S.extra p one).2 q mem x hit inside
       · obtain rfl := List.mem_singleton.mp one
         exact absurd hit away
+
+/-- The call of verifyWitnessProgram. -/
+theorem Passing.verifies {r : Nat → Word}
+    (h : Passing j w back link n (turnWords j.pl) cost m heap) (S : Spare j w cap m)
+    (listed : ∀ x, Hits (j.pl.vm + 128, 24) x → heap x = m x)
+    (N : VerifyNeeds j lib e depth fee turn copy)
+    (V : WitnessInput j.p j.pl.vm i prog program wit items room w.I heap)
+    (P : Programs j.pl.vm prog program.length m) (version : readLE heap (j.pl.vm + 80) 2 = 0)
+    (count : readLE heap (j.pl.vm + 296) 8 = word k) (few : k ≤ 1000) (top : 48 ≤ w.a.top)
+    (rich : verifyPrice j.H turn copy ≤ j.H.room heap)
+    (ret : r 1 = btcdRV64EngineStepBase + word 768) (stack : r 2 = w.a.sp - word 256)
+    (thread : r 27 = w.g) (args : r 10 = j.pl.vm ∧ r 11 = wit ∧ r 12 = word items.length ∧
+      r 13 = word room) :
+    Served j.p lib (fun t => t.pc = btcdRV64EngineStepBase + word 768 ∧
+      t.regs 2 = w.a.sp - word 256 ∧ t.regs 27 = w.g ∧
+      ((t.regs 10 ≠ 0 ∧
+        (∀ script stack, ¬Starts program (items.map Item.bytes).reverse script stack) ∧
+        Passing j w back link n (spareRows j.pl cap ++ turnWords j.pl)
+          (cost + verifyPrice j.H turn copy) m t.mem) ∨
+      (t.regs 10 = 0 ∧ ∃ J arr text size script rest,
+        Starts program (items.map Item.bytes).reverse script (rest.map Item.bytes) ∧
+        Verified j w back link n cap (cost + verifyPrice j.H turn copy) J arr text size script
+          rest m t.mem)))
+      ⟨btcdRV64VerifyWitnessProgramBase, r, heap⟩ := by
+  have deep : j.need + 256 ≤ w.a.depth := h.ready.area.1
+  have need := N.deep
+  have at_ : w.a.sp - word 640 + word 384 = w.a.sp - word 256 :=
+    congrArg StackArea.sp (verify_area (w := w) (by omega))
+  have A := h.asked S listed N V P version count few top rich
+  refine (A.runs ret (stack.trans at_.symm) thread args).mono fun t out => ?_
+  rcases out with ⟨some, L, none⟩ | ⟨K, script, arr, capacity, text, size, rest, opens, S'⟩
+  · obtain ⟨pc, sp, g, done⟩ := h.leaves S (by omega) L
+    exact ⟨pc, sp, g, .inl ⟨some, none, done⟩⟩
+  obtain ⟨pc, sp, g, nil, J, V'⟩ := h.started S (by omega) S'
+  exact ⟨pc, sp, g, .inr ⟨nil, J, arr, text, size, script, rest, opens, V'⟩⟩
 
 end BtcLean.Impl.ISA.RV64.Loop

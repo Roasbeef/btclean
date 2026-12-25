@@ -98,7 +98,8 @@ theorem AtTokenizerWith.finishNested
       (len := len) (cap := cap) (main := main) (alt := alt) (ver := ver) (ptr := ptr) (n := n)
       (c := c)).program 1
     change readLE _ (vm + 392) 8 = ptr at held
-    simp (disch := decide) only [nestedEngine, withoutOutputs, DisjointRead.read_field] at held
+    simp (disch := decide) only [nestedEngine, withoutOutputs, withOutputs,
+      DisjointRead.read_field] at held
     simp (disch := decide) only [DisjointRead.read_field]
     rw [held]
     exact some'
