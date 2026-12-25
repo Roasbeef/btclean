@@ -20,7 +20,7 @@ open BtcLean.Impl.ISA.RV64 (Permissions)
 set_option maxRecDepth 65536
 
 private def countRaw := isa_region coreAMD64EvalScript 3502 238
-private def bodyRaw := isa_region coreAMD64EvalScript 15844 444
+private def bodyRaw := isa_region coreAMD64EvalScript 15844 456
 private def cleanRaw := isa_region coreAMD64EvalScript 16300 508
 private def walkRaw := isa_region coreAMD64EvalScript 16808 698
 private def deepRaw := isa_region coreAMD64EvalScript 10286 88
@@ -129,5 +129,14 @@ theorem joinPath {pc pc' fs : Word} {r : Nat → Word} {f : Flags} {P Q : State 
   subst at_
   obtain ⟨user, t, path, done⟩ := h
   exact ⟨user, t, path, imp t done⟩
+
+/-- A path goes on from the state that another path reaches. -/
+theorem seqPath {pc pc' fs : Word} {r : Nat → Word} {f : Flags} {P Q : State → Prop}
+    (h : CheckedArrives p ⟨pc, r, f, m, fs⟩ P) (at_ : pc' = pc)
+    (next : ∀ t, P t → CheckedArrives p t Q) : CheckedArrives p ⟨pc', r, f, m, fs⟩ Q := by
+  subst at_
+  obtain ⟨user, t, path, done⟩ := h
+  obtain ⟨-, u, path', done'⟩ := next t done
+  exact ⟨user, u, path.trans path', done'⟩
 
 end BtcLean.Impl.ISA.X86.Interpreter.Multi
