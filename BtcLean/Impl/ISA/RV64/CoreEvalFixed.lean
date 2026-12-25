@@ -69,5 +69,9 @@ structure EvalFixed (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : W
   small : E.code.length ≤ 10000
   /-- The constant for the length of a vector. -/
   third : StaticWord p H S base thirdAt 8 third
+  /-- The constant for the distance between two headers. -/
+  span : StaticWord p H S base spanAt 8 spanThird
+  /-- The largest number of elements of the script stack. -/
+  most : StaticWord p H S base mostAt 8 most
 
 end BtcLean.Impl.ISA.RV64.CoreEval

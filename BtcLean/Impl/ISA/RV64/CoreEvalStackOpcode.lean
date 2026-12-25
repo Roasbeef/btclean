@@ -92,7 +92,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 theorem EvalFixed.during (h : EvalFixed p H lib S base start cell E) :
     EvalFixed p H lib S base start cell (E.during s L) :=
   ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10, h.11, h.12, h.13, h.14, h.15, h.16, h.17,
-    h.18, h.19, h.20, h.21, h.22, h.23, h.24⟩
+    h.18, h.19, h.20, h.21, h.22, h.23, h.24, h.25, h.26⟩
 
 /-- The facts about the checker do not depend on them either. -/
 theorem EvalSpend.owning {flags : Script.Flags} {version : SigVersion}

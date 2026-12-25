@@ -47,6 +47,11 @@ theorem signedNonneg (small : n < 2 ^ 63) : ((0#64 : Word).toInt ≤ (word n).to
   rw [signedAtLeast (k := 0) small (by decide)]
   exact eq_true (Nat.zero_le n)
 
+/-- A small count is not below zero. -/
+theorem signedMinus (small : n < 2 ^ 63) : ((word n).toInt < (0#64 : Word).toInt) = False := by
+  rw [signedUnder (k := 0) small (by decide)]
+  exact eq_false (Nat.not_lt_zero n)
+
 /-- Adding a constant to a small count with a 32-bit instruction. -/
 theorem addSigned (small : n + k < 2 ^ 31) :
     ((word n + BitVec.ofNat 64 k).truncate 32).signExtend 64 = word (n + k) := by

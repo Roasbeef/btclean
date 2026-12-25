@@ -43,4 +43,16 @@ abbrev thirdAt : Word := 9389256#64
 /-- The inverse of three modulo 2^64. -/
 abbrev third : Word := 12297829382473034411#64
 
+/-- The address of the largest number of elements of the script stack. -/
+abbrev mostAt : Word := 9401176#64
+
+/-- The largest number of elements of the script stack. -/
+abbrev most : Word := 384307168202282325#64
+
+/-- The address of the constant for the distance between two headers. -/
+abbrev spanAt : Word := 9389264#64
+
+/-- The inverse of three modulo 2^61. -/
+abbrev spanThird : Word := 768614336404564651#64
+
 end BtcLean.Impl.ISA.RV64.CoreEval
