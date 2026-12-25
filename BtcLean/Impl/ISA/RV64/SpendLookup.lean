@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.KeyPathFetched
+import BtcLean.Impl.ISA.RV64.EngineFetched
 import BtcLean.Impl.ISA.RV64.SpendWorld
 
 /-!
@@ -24,10 +24,30 @@ open BtcLean.Impl.ISA.RV64.FetchPrevOut
 open BtcLean.Impl.ISA.RV64.NewEngine
 open BtcLean.Impl.ISA.RV64.Runtime
 open BtcLean.Impl.ISA.RV64.ScriptHash (Inner)
-open BtcLean.Impl.ISA.RV64.WitnessKeyPath (ReturnedWith)
+
+/-- The method table of a fetcher with four words, and after it the spent output
+with its amount and its locking script of `size` bytes. The method is the fourth
+word. -/
+def fetcherWords (amount : UInt64) (size : Word) : List Word :=
+  [0, 0, 0, fetchBase, amount.toBitVec, 0x40020000, size, size]
+
+/-- The bytes of the fetcher. -/
+def fetcherBytes (amount : UInt64) (size : Word) : List UInt8 :=
+  (Pinned.words (fetcherWords amount size)).toList.map UInt8.ofBitVec
+
+/-- The fetcher has 64 bytes. -/
+theorem fetcherBytes_length (amount : UInt64) (size : Word) :
+    (fetcherBytes amount size).length = 64 := by
+  rw [fetcherBytes, List.length_map, Array.length_toList]
+  exact Pinned.words_size
+
+/-- These bytes hold the words. -/
+theorem fetcher_octets (amount : UInt64) (size : Word) :
+    octets (fetcherBytes amount size) = Pinned.words (fetcherWords amount size) := by
+  simp [octets, fetcherBytes, Function.comp_def]
 
 variable {unlocking locking : List UInt8} {wit : Wit} {K : Word → Prop} {room : Nat}
-  {vm pair main alt script cap sp g n q obj row : Word} {r : Nat → Word} {m : Memory}
+  {vm pair main alt script cap sp g n q obj row ver size : Word} {r : Nat → Word} {m : Memory}
   {s t u start stop : State}
 
 /-- The frame of the lookup is high enough for the runtime. -/
@@ -113,14 +133,14 @@ theorem lookup_stage (start : Stage Live 0x800000 m)
 fetcher, for a transaction with one input. -/
 theorem world_fetched (one : unlocking.length ≤ 10000) (two : locking.length ≤ 10000)
     (valid : Spend.Parses unlocking) (first : r 14 = 0)
-    (ret : ReturnedWith access Live respond old vm pair main alt r (mem unlocking locking wit)
-      script cap 1 row fetchBase obj q s) :
+    (ret : ReturnedFetched access Live respond old vm pair main alt r (mem unlocking locking wit)
+      script cap ver size 1 row fetchBase obj q s) :
     World access arena.strict (fun x => Input x ∨ Inner pair 48 x ∨
-        Inner (WitnessKeyPath.cell r q) 8 x) s.mem old thread vm pair main 0x10000 ∧
+        Inner (NewEngine.cell r q) 8 x) s.mem old thread vm pair main 0x10000 ∧
       0x7f0000 ≤ arena.strict.room s.mem := by
   obtain ⟨before, u, last, called, table, fetched, -, step, ok, -⟩ := ret
-  have cell : WitnessKeyPath.cell r q = q := by
-    rw [WitnessKeyPath.cell, first]
+  have cell : NewEngine.cell r q = q := by
+    rw [NewEngine.cell, first]
     simp
   rw [cell]
   obtain ⟨vmIn, pairIn, mainIn, -⟩ := placed_all (started one two) called .refl

@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ProgramSpend
 import BtcLean.Impl.ISA.RV64.SpendSegwitState
 
 /-!

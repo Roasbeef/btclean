@@ -76,7 +76,7 @@ Script rule for every signature and key of at most 520 bytes. No assumption
 about the memory, the stack or the runtime is left. -/
 theorem runs_scriptHash {coin : Coin} (width : inner.length = 20)
     (short : sig.length ≤ 520 ∧ key.length ≤ 520)
-    (rules : flags.p2sh = true ∧ flags.witness = true) 
+    (rules : flags.p2sh = true ∧ flags.witness = true)
     (yes : Script.castToBool (scriptDigest inner) = true)
     (pays : coin.output.scriptPubKey.code.val = program 0x20 (scriptDigest inner))
     (amount : coin.output.value = 5000) :

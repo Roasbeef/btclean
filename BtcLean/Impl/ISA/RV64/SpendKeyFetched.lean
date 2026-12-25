@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.KeyPathFetched
 import BtcLean.Impl.ISA.RV64.SpendKeyBase
 import BtcLean.Impl.ISA.RV64.SpendLookup
 
@@ -35,23 +36,11 @@ def fetcherTable : Word := 0x40003000
 /-- The fetcher, which is also the spent output. -/
 def fetcher : Word := 0x40003020
 
-/-- The method table with four words, and the output with its amount and its
-locking script of 34 bytes. -/
-def fetcherWords (amount : UInt64) : List Word :=
-  [0, 0, 0, fetchBase, amount.toBitVec, 0x40020000, 34, 34]
-
-private theorem words_eight (amount : UInt64) : (Pinned.words (fetcherWords amount)).size = 64 :=
-  Pinned.words_size
-
 /-- The bytes of the fetcher. -/
 def fetching (amount : UInt64) : Spare :=
-  ⟨(Pinned.words (fetcherWords amount)).toList.map UInt8.ofBitVec, by
-    rw [List.length_map, Array.length_toList, words_eight]
+  ⟨fetcherBytes amount 34, by
+    rw [fetcherBytes_length]
     decide⟩
-
-private theorem fetching_octets (amount : UInt64) :
-    octets (fetching amount).val = Pinned.words (fetcherWords amount) := by
-  simp [octets, fetching, Function.comp_def]
 
 section
 
@@ -68,12 +57,12 @@ include size
 /-- The words of the fetcher in the memory. -/
 theorem fetcher_word {i : Nat} (hi : i < 8) :
     readLE (fetchMem key short small coin) (fetcherTable + BitVec.ofNat 64 (8 * i)) 8 =
-      (fetcherWords coin.value)[i] := by
+      (fetcherWords coin.value 34)[i] := by
   have at_ : (fetcherTable, octets (fetching coin.value).val) ∈ spend [] (keyLock key)
       (keySupplied key [coin] (keyWit short small (fetching coin.value))) := by
     simp [spend, keySupplied, Wit.stamp, keyWit, fetcherTable]
   have held := (spend_mapped none_short (keyLock_short size) at_).1
-  rw [fetching_octets] at held
+  rw [fetching, fetcher_octets] at held
   exact Pinned.read_words held hi
 
 /-- With the output in the entry at `q`, the table describes the coin. -/

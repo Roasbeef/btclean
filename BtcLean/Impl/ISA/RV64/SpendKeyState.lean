@@ -94,8 +94,8 @@ def keyWit (short : sig.length ≤ 520) (small : ∀ a ∈ annex, a.length ≤ 5
 
 /-- The registers at the entry of NewEngine, with the fetcher `obj` of the type
 `itab`. Without a fetcher both are zero. -/
-def keyRegs (flags : Script.Flags) (itab obj : Word) (j : Nat) : Word :=
-  if j = 9 then itab else if j = 18 then obj else segwitRegs 0x20 flags j
+abbrev keyRegs (flags : Script.Flags) (itab obj : Word) : Nat → Word :=
+  fetchRegs 0x20 flags 5000 itab obj
 
 /-- The transaction of the concrete memory without its witness. -/
 def keyBody (key : List UInt8) (wit : Wit) : TxBody :=

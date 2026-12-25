@@ -11228,3 +11228,13 @@ import BtcLean.Impl.ISA.X86.LoopWitnessImage
 import BtcLean.Impl.ISA.X86.LoopWitnessNeeds
 import BtcLean.Impl.ISA.X86.ModelEngine
 import BtcLean.Impl.ISA.X86.ModelEngineSpends
+import BtcLean.Impl.ISA.RV64.EngineFetched
+import BtcLean.Impl.ISA.RV64.ProgramBase
+import BtcLean.Impl.ISA.RV64.ProgramFetched
+import BtcLean.Impl.ISA.RV64.ProgramFetchedSpend
+import BtcLean.Impl.ISA.RV64.ProgramReturned
+import BtcLean.Impl.ISA.RV64.ScriptProgramFetched
+import BtcLean.Impl.ISA.RV64.ScriptProgramReturned
+import BtcLean.Impl.ISA.RV64.SpendProgramFetched
+import BtcLean.Impl.ISA.RV64.SpendProgramFetchedRun
+import BtcLean.Impl.ISA.RV64.SpendScriptFetchedRun

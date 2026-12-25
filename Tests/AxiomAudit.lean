@@ -19659,5 +19659,13 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_scriptHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.accepts
 #assert_axioms BtcLean.Impl.ISA.RV64.Loop.LoopNeeds.verifies
+#assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.returns_fetched
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyHash.agree_programFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_scriptFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyHash.agree_builtProgram
+#assert_axioms BtcLean.Impl.ISA.RV64.WitnessScriptHash.agree_builtScript
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.programFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_programFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_scriptFetched
 
 end Tests.AxiomAudit

@@ -39,6 +39,12 @@ once:
   the agreement for P2WPKH, and
   [`Example.runs_scriptHash`](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) the
   one for P2WSH around P2PKH, for a program that is a true stack item.
+* [`Example.programFetched`](../BtcLean/Impl/ISA/RV64/SpendProgramFetched.lean)
+  for the same programs when the caller passes a fetcher, for every amount.
+  [`Example.runs_programFetched`](../BtcLean/Impl/ISA/RV64/SpendProgramFetchedRun.lean)
+  and
+  [`Example.runs_scriptFetched`](../BtcLean/Impl/ISA/RV64/SpendScriptFetchedRun.lean)
+  are the agreements for P2WPKH and P2WSH.
 * [`Example.taprootFetched`](../BtcLean/Impl/ISA/RV64/SpendKeyFetched.lean)
   for a Taproot key spend with a fetcher, for every hash type and amount.
   [`Example.runs_taprootFetched`](../BtcLean/Impl/ISA/RV64/SpendKeyFetchedRun.lean)
@@ -75,8 +81,8 @@ of spends. General Script agreement is open.
 | The same spends on btcd x86-64 | NewEngine and Execute agree with Script. The conditions are the fields of `KeyEntry` for x86-64. | [`agree_keyScript`](../BtcLean/Impl/ISA/X86/OpCheckSigAgree.lean) |
 | P2SH on btcd RV64, redeem script of one key push and OP_CHECKSIG | NewEngine and Execute agree with Script. The conditions are the fields of `HashEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendAgree.lean) meets all of them. | [`agree_scriptHash`](../BtcLean/Impl/ISA/RV64/ScriptHashAgree.lean) |
 | P2SH on btcd RV64 around P2PKH | The same, with the same `HashEntry`. | [`agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/RV64/ScriptHashKeyHashAgree.lean) |
-| P2WPKH on btcd RV64, two witness items of at most 520 bytes | NewEngine and Execute agree with Script. The conditions are the fields of `ProgramEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendProgramRun.lean) meets all of them. | [`agree_witnessKeyHash`](../BtcLean/Impl/ISA/RV64/ProgramSpend.lean) |
-| P2WSH on btcd RV64 around P2PKH, signature and key of at most 520 bytes | The same, with the same `ProgramEntry` and the code in `ScriptTools`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) meets all conditions. | [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean) |
+| P2WPKH on btcd RV64, two witness items of at most 520 bytes | NewEngine and Execute agree with Script. The conditions are the fields of `ProgramEntry`, and one [concrete state](../BtcLean/Impl/ISA/RV64/SpendProgramRun.lean) meets all of them. With a fetcher the conditions are those of `ProgramFetched`, and [this state](../BtcLean/Impl/ISA/RV64/SpendProgramFetchedRun.lean) meets them. | [`agree_witnessKeyHash`](../BtcLean/Impl/ISA/RV64/ProgramSpend.lean), [`agree_programFetched`](../BtcLean/Impl/ISA/RV64/ProgramFetchedSpend.lean) |
+| P2WSH on btcd RV64 around P2PKH, signature and key of at most 520 bytes | The same, with the same `ProgramEntry` and the code in `ScriptTools`. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendScriptRun.lean) meets all conditions. With a fetcher, [this state](../BtcLean/Impl/ISA/RV64/SpendScriptFetchedRun.lean) does. | [`agree_witnessScriptHash`](../BtcLean/Impl/ISA/RV64/ScriptProgramSpend.lean), [`agree_scriptFetched`](../BtcLean/Impl/ISA/RV64/ScriptProgramFetched.lean) |
 | P2SH on Core x86-64, around P2PK and P2PKH | VerifyScript agrees with Script. The P2SH flag is on and no script is empty. | [`agree_scriptHashPubKey`, `agree_scriptHashKeyHash`](../BtcLean/Impl/ISA/X86/ScriptHashAgree.lean), [loaded caller](../BtcLean/Impl/ISA/X86/ScriptHashLoaded.lean) |
 | Taproot key spend on btcd RV64, a signature and at most one annex, every hash type | NewEngine and Execute agree with Script. With a fetcher for the spent output the conditions are the fields of `KeyFetched`. Without one they are those of `KeyEntry`, and ANYONECANPAY is excluded. One [concrete state](../BtcLean/Impl/ISA/RV64/SpendKeyFetchedRun.lean) meets all conditions for every amount and every signature and annex of at most 520 bytes. The key is a true stack item. | [`agree_taprootFetched`](../BtcLean/Impl/ISA/RV64/KeyPathFetchedSpend.lean), [`agree_taprootKey`](../BtcLean/Impl/ISA/RV64/KeyPathSpend.lean) |
 | Taproot key spend on btcd x86-64, only the function `verifyTaprootKeySpend` | It returns nil exactly if Script accepts the signature. It is not joined to Execute. | [x86-64](../BtcLean/Impl/ISA/X86/TaprootSpendRun.lean) |
@@ -226,8 +232,10 @@ Script supplies its own verdict and the last step compares the two.
      number of items and longer items are open.
    * The 20-byte program is a true stack item. The all-zero program is open.
    * The P2SH and WITNESS flags are on and CLEANSTACK is off.
-   * The caller passes a hash cache with the right hashes, no signature cache
-     and a nil fetcher.
+   * The caller passes a hash cache with the right hashes and no signature
+     cache. The fetcher is nil here.
+     [`agree_programFetched`](../BtcLean/Impl/ISA/RV64/ProgramFetchedSpend.lean)
+     is the same result with a fetcher.
    * The contracts of `Services` and `Concats` apply, together with those of
      `VerifyTools` and `OpCheckSig.WitnessTools`.
 7. **P2WSH on btcd RV64 is done around P2PKH.** Limits of

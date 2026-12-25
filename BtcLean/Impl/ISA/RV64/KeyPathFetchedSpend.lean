@@ -29,14 +29,6 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {sig key : List UInt8} {flags : Script.Flags} {ctx : SpendContext} {s : State}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count 0}
 
-/-- The table is a fresh object for the caller of NewEngine too. -/
-private theorem fresh
-    (ret : ReturnedWith p live respond old vm pair main alt r m at_.script at_.cap n row method out
-      q s) : Allocated p live (lookup old) q (8 * n.toNat) := by
-  obtain ⟨-, -, -, -, ⟨-, -, -, -, -, -, -, store, -⟩, -⟩ := ret
-  exact ⟨⟨store.1.1, store.1.2.1, store.1.2.2.mono fun _ no mem =>
-    no (.inl (.inl (.inl (.inl (.inl mem)))))⟩, store.2⟩
-
 private theorem word_bytes {heap : Memory} {a : Word} (same : readLE heap a 8 = readLE m a 8) :
     ∀ i < 8, heap (a + word i) = m (a + word i) := by
   intro i lt
@@ -56,7 +48,7 @@ theorem KeyFetched.opened
       (fun x => I x ∨ Inner pair 48 x ∨ Inner (cell r q) 8 x) s.mem old (r 27) vm pair main
       (r 10) (r 12) wit depth depth e fee most ctx witness key sig := by
   obtain ⟨w, -, cached⟩ := h.later vm pair main alt q s ret
-  have table := fresh ret
+  have table := ret.fresh
   obtain ⟨args, spent⟩ := h.args q table
   obtain ⟨-, -, -, -, -, -, -, -, ok, held⟩ := ret
   have wide : ∀ x, I x → I x ∨ Inner pair 48 x ∨ Inner (cell r q) 8 x := fun _ => .inl
@@ -98,19 +90,11 @@ theorem KeyFetched.start
     simp [Script.isPayToScriptHash]
   have found : Script.witnessProgram? (0x51 :: 0x20 :: key) = some (1, key) := by
     simp [Script.witnessProgram?, h.size]
-  obtain ⟨vm, pair, main, alt, s, path, ready, first⟩ := reaches_program h.setup at_ clean
-    push plain found h.top h.guard.1 h.guard.2 h.objects h.apart h.free h.parser h.unlockAt h.lockAt
-    h.length.2 h.stack h.allocations minimal segwit active h.observed h.builder h.length.1 h.source
-  obtain ⟨_, _, objects, -, -⟩ := id path
-  obtain ⟨clear, pairClear⟩ := h.apart vm pair _ objects
-  obtain ⟨read, write, low⟩ := lookup_spans h.lockAt h.setup
-  obtain ⟨q, u, table, before, t, call, ret, last, ok, held⟩ := ready.finishLookup first h.look
-    (programModel_some h.lockAt (by simp [h.size]) _ _ _ _ _ _ _) h.cache h.setup h.stack h.source
-    h.free clear pairClear h.lookup read write h.guard.1 h.parser.guard h.parser.apart
-    (by have := h.parser.room; omega) h.top h.even.1 (h.tables _ _ _ _ _ path)
-    fun q u via => h.outputs _ _ _ _ _ q u path via
-  rw [h.size] at ok
-  exact ⟨vm, pair, main, alt, q, t, s, u, before, path, table, call, ret, last, ok, held⟩
+  have ret := returns_fetched h.setup at_ clean push plain found h.top h.guard.1 h.guard.2 h.objects
+    h.apart h.free h.parser h.unlockAt h.lockAt h.length.2 h.stack h.allocations minimal segwit
+    active h.observed h.builder h.lookup h.length.1 h.cache h.look h.tables h.outputs h.source
+    h.even.1
+  rwa [h.size] at ret
 
 /-- btcd's NewEngine and Execute on RV64 agree with the Script rule on a
 Taproot key spend with a signature and at most one annex, for every hash type.
