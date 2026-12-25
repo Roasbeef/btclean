@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.LoopNestedRule
+import BtcLean.Impl.ISA.LoopNestedProgram
 import BtcLean.Impl.ISA.RV64.LoopEnding
 import BtcLean.Impl.ISA.RV64.LoopNative
 import BtcLean.Impl.ISA.RV64.LoopResumed
@@ -26,36 +26,9 @@ open BtcLean.Script.Interpreter (run)
 
 set_option maxRecDepth 100000
 
-/-- The engine holds a version-zero program and the witness of the input `i`. -/
-def Asks (j : Job) (i : Nat) (prog : Word) (program : List UInt8) (wit : Word)
-    (items : List Item) (room : Nat) (I : Word → Prop) (m : Memory) : Prop :=
-  WitnessInput j.p j.pl.vm i prog program wit items room I m ∧
-    Programs j.pl.vm prog program.length m
-
-/-- The rule for a redeem script that leaves the program. -/
-def RunsProgram (ctx : Script.Context) (program : List UInt8) (witness : List (List UInt8))
-    (redeem : List UInt8) (rest : List (List UInt8)) : Prop :=
-  ProgramLeft ctx program witness
-    ((run { ctx with script := redeem } redeem (.initial rest 0)).map (·.stack))
-
 variable {j : Job} {lib : Library} {S : Scripts} {w : Turn} {m heap : Memory} {t : State}
   {link prog wit arr : Word} {program redeem : List UInt8} {items : List Item} {x : Item}
   {good : Prop} {i room e depth fee turn copy cost spare : Nat}
-
-/-- These facts need only the inputs and the last fields of the engine. -/
-theorem Asks.steady {I J : Word → Prop} (h : Asks j i prog program wit items room I m)
-    (fits : j.pl.vm.toNat + 440 ≤ 2 ^ 64) (same : ∀ x, I x → J x ∧ heap x = m x)
-    (last : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x) :
-    Asks j i prog program wit items room J heap := by
-  have base : (j.pl.vm + 384).toNat + 48 ≤ 2 ^ 64 := by
-    rw [BitVec.toNat_add, show (384 : Word).toNat = 384 by decide]
-    omega
-  have at_ (off : Nat) (inner : off + 8 ≤ 48) :
-      readLE heap (j.pl.vm + (384 + word off)) 8 = readLE m (j.pl.vm + (384 + word off)) 8 := by
-    rw [← BitVec.add_assoc]
-    exact read_part last base inner
-  exact ⟨h.1.steady same, (at_ 8 (by decide)).trans h.2.1, (at_ 16 (by decide)).trans h.2.2.1,
-    (at_ 0 (by decide)).trans h.2.2.2⟩
 
 /-- The new list of scripts was free at the end of the output script, so its last row
 is no change since then. -/
@@ -95,13 +68,7 @@ theorem program_ends (T : TurnNeeds j lib S) (P : HashNeeds j lib S) (first : j.
   quiet _ _ _ := .inr ⟨scriptHash_bare lock, fun stack eq x mem => by
     rw [eq] at mem
     exact List.mem_singleton.mp mem ▸ program_bare found⟩
-  parses x rest h := by
-    unfold RunsProgram at h
-    cases result : run { j.ctx with script := x } x (.initial rest 0) with
-    | error e =>
-      rw [result] at h
-      exact h.elim
-    | ok st => exact Spend.parses_of_run result
+  parses _ _ := runsProgram_parses
   exits {w link x rest m t} same small top facts more := by
     replace same : x.bytes = redeem := (List.cons.inj same).1
     have filled : x.bytes ≠ [] := by

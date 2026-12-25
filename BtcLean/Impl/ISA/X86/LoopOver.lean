@@ -23,55 +23,68 @@ and the words of a stretch. -/
 def wholeWords (j : Job) (w : Turn) : List (Word × Nat) := (w.a.sp, 24) :: stretchWords j w
 
 /-- The loop returned to its caller. The result is nil if and only if `good` holds. The
-memory was `m` at the start. -/
-structure Over (j : Job) (w : Turn) (link : Word) (good : Prop) (m : Memory) (t : State) :
-    Prop where
+memory was `m` at the start. The loop may also change the ranges `ex`. -/
+structure Over (j : Job) (w : Turn) (link : Word) (ex : List (Word × Nat)) (good : Prop)
+    (m : Memory) (t : State) : Prop where
   /-- The control state. -/
   run : Runs link (w.a.sp + word 40) w.g t
   /-- The verdict. -/
   verdict : t.regs 0 = 0 ↔ good
   /-- The changes. -/
-  spent : ∃ cost, GoSpent j.H w.a.sp (wholeWords j w) cost m t.mem
+  spent : ∃ cost, GoSpent j.H w.a.sp (ex ++ wholeWords j w) cost m t.mem
 
 variable {j : Job} {lib : Library} {w w' : Turn} {link : Word} {good same clean : Prop}
   {m heap : Memory} {s t : State} {cost d : Nat} {b : Bool} {stack : List (List UInt8)}
+  {ex : List (Word × Nat)}
 
 /-- An error is a return, and the rule does not hold. -/
-theorem Broke.over (h : Broke j w link s t) (bad : ¬good) : Over j w link good s.mem t := by
+theorem Broke.over (h : Broke j w link s t) (bad : ¬good) :
+    Over j w link ex good s.mem t := by
   obtain ⟨run, err, cost, spent⟩ := h
-  exact ⟨run, iff_of_false err bad, cost, spent.wider (fun _ mem => .tail _ mem) le_rfl⟩
+  exact ⟨run, iff_of_false err bad, cost,
+    spent.wider (fun _ mem => List.mem_append_right _ (.tail _ mem)) le_rfl⟩
 
 /-- So is the check of the last stack. -/
-theorem Left.over (h : Left j w link b stack m t) : Over j w link (TopTrue b stack) m t := by
+theorem Left.over (h : Left j w link ex b stack m t) :
+    Over j w link ex (TopTrue b stack) m t := by
   obtain ⟨cost, spent⟩ := h.spent
-  exact ⟨h.run, h.verdict, cost, spent.wider (fun q mem => by
-    rcases List.mem_cons.mp mem with rfl | mem
-    · exact .head _
-    · exact .tail _ (turn_words mem)) le_rfl⟩
+  refine ⟨h.run, h.verdict, cost, spent.wider (fun q mem => ?_) le_rfl⟩
+  refine (List.mem_append.mp mem).elim (List.mem_append_left _) fun mem =>
+    List.mem_append_right _ ?_
+  rcases List.mem_cons.mp mem with rfl | mem
+  · exact .head _
+  · exact .tail _ (turn_words mem)
 
 /-- The same with an equivalent verdict. -/
-theorem Over.congr (h : Over j w link good m t) (eq : good ↔ same) : Over j w link same m t :=
+theorem Over.congr (h : Over j w link ex good m t) (eq : good ↔ same) :
+    Over j w link ex same m t :=
   ⟨h.run, h.verdict.trans eq, h.spent⟩
 
 /-- The same with the changes before. -/
-theorem Over.after (h : Over j w link good heap t)
-    (first : GoSpent j.H w.a.sp (stretchWords j w) cost m heap) : Over j w link good m t := by
+theorem Over.after (h : Over j w link ex good heap t)
+    (first : GoSpent j.H w.a.sp (ex ++ stretchWords j w) cost m heap) :
+    Over j w link ex good m t := by
   obtain ⟨more, spent⟩ := h.spent
-  exact ⟨h.run, h.verdict, _, (first.wider (fun _ mem => .tail _ mem) le_rfl).trans spent⟩
+  exact ⟨h.run, h.verdict, _, (first.wider (fun _ mem => (List.mem_append.mp mem).elim
+    (List.mem_append_left _) fun mem => List.mem_append_right _ (.tail _ mem)) le_rfl).trans spent⟩
 
 /-- The return after a stretch, as the return of the whole. -/
-theorem Over.back (h : Over j w' link good m t) (went : Went (j.under 256) w w' cost s.mem m) :
-    Over j w link good s.mem t := by
+theorem Over.back (h : Over j w' link ex good m t)
+    (went : Went (j.under 256) w w' cost s.mem m) : Over j w link ex good s.mem t := by
   obtain ⟨more, spent⟩ := h.spent
   obtain ⟨sameA, sameG, -⟩ := went.same
   have run := h.run
   rw [sameA, sameG] at run
-  have split (v : Turn) : wholeWords j v = ((v.a.sp, 24) :: (v.a.sp + word 8, 8) ::
-      stillWords j.pl.vm) ++ cells j.pl v.conds v.room j.ctx.sigVersion := rfl
+  have split (v : Turn) : ex ++ wholeWords j v = (ex ++ (v.a.sp, 24) :: (v.a.sp + word 8, 8) ::
+      stillWords j.pl.vm) ++ cells j.pl v.conds v.room j.ctx.sigVersion :=
+    (List.append_assoc ex ((v.a.sp, 24) :: (v.a.sp + word 8, 8) :: stillWords j.pl.vm) _).symm
   rw [split] at spent
   refine ⟨run, h.verdict, cost + more, ?_⟩
   rw [split]
-  exact went.joined ((loop_stretch went.spent).wider (fun _ mem => .tail _ mem) le_rfl)
+  exact went.joined ((loop_stretch went.spent).wider (fun q mem =>
+    (split w ▸ List.mem_append_right ex (.tail _ mem) : q ∈ (ex ++ (w.a.sp, 24) ::
+      (w.a.sp + word 8, 8) :: stillWords j.pl.vm) ++ cells j.pl w.conds w.room j.ctx.sigVersion))
+    le_rfl)
     (by rw [sameA]; exact fun _ => id) spent
 
 /-- Execute calls the loop and returns its verdict. -/
@@ -81,7 +94,7 @@ theorem execute_over (T : TurnCode j lib d)
     (h : Called j w link s)
     (go : ∀ u, Round j w (btcdAMD64ExecuteBase + word 48) u →
       (∀ x, w.a.Off x → u.mem x = s.mem x) →
-      Served j.p lib (Over j w (btcdAMD64ExecuteBase + word 48) good u.mem) u) :
+      Served j.p lib (Over j w (btcdAMD64ExecuteBase + word 48) [] good u.mem) u) :
     Served j.p lib (Returned j w link good s) s := by
   have first := h.ready
   have user := (T.clear _ _ first.extra).needs.slices.user

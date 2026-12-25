@@ -36,10 +36,11 @@ abbrev View.fixed (v : View) : Fields :=
     (392, 8, 0)]
 
 /-- They are among the known fields. -/
-theorem fixed_sub (v : View) (none : v.cache = 0) : ∀ q ∈ v.fixed, q ∈ v.fields main := by
+theorem fixed_sub (v : View) (none : v.cache = 0) (plain : v.program = 0) :
+    ∀ q ∈ v.fixed, q ∈ v.fields main := by
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [none]
+    simp [none, plain]
 
 /-- They keep their values during a script. -/
 theorem View.along (h : Holds m vm v.fixed) (t : Trail p H vm I J cost m heap) :
@@ -57,7 +58,7 @@ def View.at (v : View) (c : Cursor) (seen : Word) : View :=
   { v with
     count := scriptCount c.index, index := c.index, ordinal := c.ordinal, items := c.items
     counted := word c.count, script := (c.data, word c.bytes.length, c.cap), offset := word c.pos
-    seen := seen, cache := 0, fault := 0 }
+    seen := seen, cache := 0, fault := 0, program := 0 }
 
 /-- The place of the tokenizer as a word. -/
 theorem place_word {x : Word} {n : Nat} (at_ : Btcd.RiscV.Tokenizer.signed32 x = n)

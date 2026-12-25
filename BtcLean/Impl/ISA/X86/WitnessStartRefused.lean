@@ -19,7 +19,6 @@ open BtcLean.Impl.ISA.Segwit (Fields)
 open BtcLean.Impl.ISA.SpendImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Loop (Fills)
-open BtcLean.Impl.ISA.X86.PayToHash (engineWrites)
 
 set_option maxRecDepth 32768
 
@@ -32,7 +31,7 @@ theorem refused (T : Tools p lib H d fee e turn I start)
     (fills : Fills here btcdAMD64VerifyWitnessProgram layout off next 352) (ends : Ends next)
     (even : (here + word next).toNat < 2 ^ 47) (canonical : link.toNat < 2 ^ 47)
     (deep : 8 + d ≤ depth)
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first l cost s.mem)
+    (b : Stage p H layout (v.writes vm main) sp g depth I start first l cost s.mem)
     (known : (384, 8, link) ∈ l) (run : Runs (here + word off) sp g s)
     (rich : H.charge 24 ≤ H.room s.mem) (most : cost + H.charge 24 ≤ total)
     (no : ∀ script stack, ¬Starts program (sent items) script stack) :

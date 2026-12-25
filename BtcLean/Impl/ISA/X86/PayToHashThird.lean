@@ -46,6 +46,7 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
     (deep : 320 + d ≤ depth) (run : Runs (here + 331) sp g s) (r0 : s.regs 0 = 0)
     (last : v.script.2.1 = word i ∧ v.offset = word i) (index : v.index = 1)
     (list : v.count = word 2 ∧ v.limit = word 2) (clean : v.flags.getLsbD 5 = false)
+    (plain : v.program = 0)
     (place : Source p H ⟨sp, depth, layout.top⟩ s.mem v.list 48)
     (apart : Clear (movedWords vm) v.list 48)
     (items : v.items = k + 2) (low : k < 998)
@@ -79,7 +80,7 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
   change Served p lib _ t
   have slot : Clear (movedWords vm) (main + word (24 * (k + 1))) 24 :=
     moved_clear (e.apart.flip.field (24 * (k + 1)) 24 (by omega))
-  refine (judge_run held_links image calls b e (fun _ mem => mem) (by omega) run index list.1 clean
+  refine (judge_run held_links image calls b e (fun _ mem => mem) (by omega) run index list.1 clean plain
       items (by omega)
     (top.past b slot far) far (by omega)).bind fun t ⟨run, t0, b, e⟩ => ?_
   change Served p lib _ t

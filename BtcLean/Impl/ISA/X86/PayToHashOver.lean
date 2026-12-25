@@ -61,6 +61,7 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
     (deep : 128 + d ≤ depth) (run : Runs (here + 331) sp g s) (r0 : s.regs 0 = 0)
     (last : v.script.2.1 = word i ∧ v.offset = word i) (index : v.index = 2)
     (list : v.count = word 3) (clean : v.flags.getLsbD 5 = false)
+    (plain : v.program = 0)
     (items : v.items = n + 1) (few : n < 1000)
     (top : ItemAt p H ⟨sp, depth, layout.top⟩ vm s.mem (main + word (24 * n)) ptr cap
       (Bool.item bit)) (far : Clear (movedWords vm) ptr (Bool.item bit).length)
@@ -77,7 +78,7 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
       (by omega)).bind
     fun t ⟨run, b, e⟩ => ?_
   change Served p lib _ t
-  refine .block (finish held_links b.rebase e (fun _ mem => mem) code user run index) fun u
+  refine .block (finish held_links b.rebase e (fun _ mem => mem) code user run index plain) fun u
       ⟨run, u2, c, e⟩ => ?_
   refine .block (Tail.last c e (fun _ mem => mem) code user run u2 (n := 3) rfl list (by decide))
     fun w ⟨run, c, e⟩ => ?_
@@ -104,7 +105,7 @@ theorem third_run (image : Image p I start) (calls : Calls p lib H d fee)
     check inner tall (by decide)) calls image le_rfl y0 y3 {
       engine := inside.whole
       taproot := field% inside 424 8 (0)
-      witness := field% inside 392 8 (0)
+      witness := (field% inside 392 8 (v.program)).trans plain
       over := by
         rw [(field% inside 136 8 (v.count)).trans list, field% inside 152 8 (3)]
         decide

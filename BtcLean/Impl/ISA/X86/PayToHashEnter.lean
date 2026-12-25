@@ -67,7 +67,7 @@ def Fresh (v : View) (c : Cursor) : Prop :=
     v.ordinal = 0 ∧ v.counted = 0) ∧
   (v.index = c.index ∧ v.count = scriptCount c.index ∧ v.items = c.items) ∧
   (c.pos = 0 ∧ c.ordinal = 0 ∧ c.count = 0) ∧ ScriptIndex c.index ∧ 0 < c.bytes.length ∧
-  v.cache = 0 ∧ v.fault = 0
+  v.cache = 0 ∧ v.fault = 0 ∧ v.program = 0
 
 /-- Step is at the start of a script with the frames of Execute and the loop in
 place. -/
@@ -82,7 +82,7 @@ theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
     (writes : Framed m u.mem (child k.old) 440) :
     Ready p H I k c u ∧ Since p H I k 0 1003 m u.mem := by
   obtain ⟨⟨slice, offset, seen, ordinal, counted⟩, ⟨index, count, items⟩, ⟨pos, zero, none⟩, which,
-    some', -, fault⟩ := new
+    some', -, fault, -⟩ := new
   have env := w.wide script
   have ctx := script_wide (H := H) script
   have access := env.access ctx
