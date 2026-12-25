@@ -114,6 +114,7 @@ theorem Verified.begins
       ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, hold, extra2,
       old.rebase frame same total.grown,
       fun r one => (M.ready.holds.still r one).after total.grown,
+      ⟨M.ready.holds.engine.read.1, M.ready.holds.engine.fixed _ (by simp [fixedWords])⟩,
       ⟨_, _, T.index, count, le_rfl, size62⟩, kept, few⟩, total⟩
   have eq : nextIndex (programs text size script) j.pl.count (j.pl.count + 1) = j.pl.count :=
     ite_eq_right fun yes => none yes.2

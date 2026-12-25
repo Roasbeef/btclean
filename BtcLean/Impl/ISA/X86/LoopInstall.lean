@@ -68,9 +68,7 @@ theorem Stepping.installs (b : Turning p H sp g depth I start first vm back o s.
   have off : DisjointRead (sp - word 128) 440 vm 440 :=
     area_apart (a := ⟨sp, depth, turnLayout.top⟩) e.source.2.2 deep
       (by dsimp only [Layout.top]; omega)
-  have own := owned_part (e.own (vm + word 176, 112) (by simp)) (off := 0) (k := 88)
-    (show 0 + 88 ≤ 112 by decide)
-  rw [show vm + word 176 + word 0 = vm + word 176 from BitVec.add_zero _] at own
+  have own := e.own (vm + word 176, 88) (by simp)
   have outside : DisjointRead vm 440 btcdAMD64EngineStepBase btcdAMD64EngineStep.size := by
     intro i lt
     by_contra! inside
@@ -122,7 +120,7 @@ theorem Stepping.installs (b : Turning p H sp g depth I start first vm back o s.
     exact Execute.fresh_lockCopy ..
   have effect : GoEffect p writerAssert H sp [(vm + word 176, 88)] 0 m2 u.mem :=
     (own.after k2.effect.grown).own (.head _) writes3
-  have b3 := b2.change (qs := [(vm + word 176, 112)]) (n := 0) (effect.mono fun q mem => ?_)
+  have b3 := b2.change (qs := [(vm + word 176, 88)]) (n := 0) (effect.mono fun q mem => ?_)
     (fun q mem => by rw [List.mem_singleton.mp mem]; simp)
     (fun q mem => by obtain rfl := List.mem_singleton.mp mem; exact e2.own _ (by simp))
     (of_decide_eq_true rfl) (Nat.zero_le _)

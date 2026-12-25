@@ -73,8 +73,8 @@ def job : Job where
 goroutine, the words of the engine that never change, the record and the bytes of the
 script, and the item on the stack. -/
 def inputs : List (Nat × Nat) :=
-  [(0xB0010, 8), (0xC0000, 128), (0xC0120, 8), (0xC0130, 24), (0xC0150, 16), (0xC01B0, 8),
-    (0xF0018, 24), (0xF0100, 5), (0xF0200, 1)]
+  [(0xB0010, 8), (0xC0000, 128), (0xC0120, 8), (0xC0130, 24), (0xC0150, 16), (0xC01A0, 8),
+    (0xC01B0, 8), (0xF0018, 24), (0xF0100, 5), (0xF0200, 1)]
 
 /-- An address of an input. -/
 def Fixed (x : Word) : Prop := ∃ r ∈ inputs, r.1 ≤ x.toNat ∧ x.toNat < r.1 + r.2
@@ -153,7 +153,8 @@ private theorem off {x : Word} (h : 0xA0030 ≤ x.toNat) (high : x.toNat < 2 ^ 3
 private theorem places {x : Word} (h : Fixed x) : 0xB0000 ≤ x.toNat ∧ x.toNat < 0x100000 := by
   obtain ⟨r, mem, low, high⟩ := h
   simp only [inputs, List.mem_cons, List.not_mem_nil, or_false] at mem
-  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> dsimp only at * <;> omega
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    dsimp only at * <;> omega
 
 /-- The stack area with its inputs. -/
 private theorem frame : GoFrame access arena.heap visit.a visit.g Fixed memory memory where
@@ -219,12 +220,13 @@ private theorem engine : Engine access Fixed job.ctx place memory where
   fixed := by
     intro r mem
     simp only [fixedWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl | rfl
+    rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
     · exact input (0xC0000, 128) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC0120, 8) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC0130, 24) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC0150, 16) (by decide) (by decide) (by decide) (by decide)
     · exact input (0xC01B0, 8) (by decide) (by decide) (by decide) (by decide)
+    · exact input (0xC01A0, 8) (by decide) (by decide) (by decide) (by decide)
   flags := by decide +kernel
   main := by decide +kernel
   alt := by decide +kernel
@@ -257,13 +259,13 @@ private theorem holds : Holds access arena.heap visit.a Fixed job.ctx place visi
   still := by
     intro r mem
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl <;> exact owned (by decide) (by decide) (by decide)
+    rcases mem with rfl | rfl | rfl | rfl <;> exact owned (by decide) (by decide) (by decide)
   clear := by
     intro r mem q other
     simp only [stillWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     simp only [cells, openWords, tapWords, job, List.cons_append, List.nil_append,
       List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at other
-    rcases mem with rfl | rfl | rfl <;>
+    rcases mem with rfl | rfl | rfl | rfl <;>
       rcases other with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       exact split (by decide) (by decide) (by decide)
   engine := engine

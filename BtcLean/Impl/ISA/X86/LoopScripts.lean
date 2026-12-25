@@ -29,7 +29,7 @@ variable {j : Job} {lib : Library} {S : Scripts} {link : Word} {d : Nat}
 
 /-- The needs do not depend on the current script. -/
 theorem TurnNeeds.script (N : TurnNeeds j lib d S) (i : Nat) : TurnNeeds (j.script S i) lib d S :=
-  ⟨N.code, N.loop, N.clear, N.error, N.deep, N.few, N.version, N.entry, N.parsed, N.base⟩
+  ⟨⟨N.code, N.loop, N.clear, N.error, N.deep⟩, N.few, N.version, N.entry, N.parsed, N.base⟩
 
 /-- The Script rule from a place in the script with the number `i` to the end of
 the list. -/
@@ -102,7 +102,7 @@ theorem scripts_run {left : Nat} (N : ∀ i < j.pl.count, StepNeeds (j.script S 
   rw [← sameG] at run1
   by_cases closed : w1.st.conditions = []
   swap
-  · refine (open_breaks (T.script i) ready1 top canonical closed
+  · refine (open_breaks (T.script i).toTurnCode ready1 top canonical closed
       (by rw [sameS]; change j.H.charge 24 ≤ _; omega) run1 self keeps
       hold).mono fun t broke => .inl ⟨.unbalancedConditional, ?_, ?_⟩
     · rw [restResult]

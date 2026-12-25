@@ -66,7 +66,8 @@ def Fresh (v : View) (c : Cursor) : Prop :=
   (v.script = (c.data, word c.bytes.length, c.cap) ∧ v.offset = 0 ∧ v.seen = 0xffffffff ∧
     v.ordinal = 0 ∧ v.counted = 0) ∧
   (v.index = c.index ∧ v.count = scriptCount c.index ∧ v.items = c.items) ∧
-  (c.pos = 0 ∧ c.ordinal = 0 ∧ c.count = 0) ∧ ScriptIndex c.index ∧ 0 < c.bytes.length
+  (c.pos = 0 ∧ c.ordinal = 0 ∧ c.count = 0) ∧ ScriptIndex c.index ∧ 0 < c.bytes.length ∧
+  v.cache = 0 ∧ v.fault = 0
 
 /-- Step is at the start of a script with the frames of Execute and the loop in
 place. -/
@@ -81,7 +82,7 @@ theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
     (writes : Framed m u.mem (child k.old) 440) :
     Ready p H I k c u ∧ Since p H I k 0 1003 m u.mem := by
   obtain ⟨⟨slice, offset, seen, ordinal, counted⟩, ⟨index, count, items⟩, ⟨pos, zero, none⟩, which,
-    some'⟩ := new
+    some', -, fault⟩ := new
   have env := w.wide script
   have ctx := script_wide (H := H) script
   have access := env.access ctx
@@ -112,7 +113,7 @@ theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
     · rw [tok 72 248 (by decide)]
       exact field (248, 8, 0) (by simp)
     · rw [tok 80 256 (by decide)]
-      exact field (256, 8, 0) (by simp)
+      exact (field (256, 8, v.fault) (by simp)).trans fault
   have refl : Framed u.mem u.mem (child k.old) 440 := fun _ _ _ => rfl
   have input := head.input refl access.tables access.stackFlag (env.setup.after kept).disabled
     (fun i hi => (kept.byte ctx.backing ctx.outside.1 hi).trans (ctx.contents i hi))
@@ -136,7 +137,7 @@ theorem start_ready (w : World p H I m k.old k.g k.vm k.pair k.main k.depth)
       exact (field (296, 8, word v.items) (by simp)).trans (by rw [items])
     · rw [top' 16 304 (by decide)]
       exact field (304, 8, word 1003) (by simp)
-    · exact field (256, 8, 0) (by simp)
+    · exact (field (256, 8, v.fault) (by simp)).trans fault
     · exact (field (160, 8, v.ordinal) (by simp)).trans ordinal
     · exact (congrArg _ ((field (208, 4, v.seen) (by simp)).trans seen)).trans (by decide)
     · exact (field (376, 8, v.counted) (by simp)).trans counted

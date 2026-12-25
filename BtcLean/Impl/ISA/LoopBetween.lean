@@ -100,15 +100,18 @@ theorem Holds.between (h : Holds p H a I ctx pl conds room st m) (f : GoFrame p 
       omega
     intro r mem
     simp only [scriptWords, List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl
+    rcases mem with rfl | rfl | rfl
     · refine area ?_ (gap 128 32 160 8 (by decide) (by decide) (by decide))
         (gap 128 32 176 88 (by decide) (by decide) (by decide))
       have := owned_part (h.still (pl.vm + 128, 40) (.head _)) (off := 0) (k := 32)
         (show 0 + 32 ≤ 40 by decide)
       rwa [word, BitVec.add_zero] at this
-    · exact area (h.still (pl.vm + 384, 48) (by simp [stillWords]))
-        (gap 384 48 160 8 (by decide) (by decide) (by decide))
-        (gap 384 48 176 88 (by decide) (by decide) (by decide))
+    · exact area (h.still (pl.vm + 384, 32) (by simp [stillWords]))
+        (gap 384 32 160 8 (by decide) (by decide) (by decide))
+        (gap 384 32 176 88 (by decide) (by decide) (by decide))
+    · exact area (h.still (pl.vm + 424, 8) (by simp [stillWords]))
+        (gap 424 8 160 8 (by decide) (by decide) (by decide))
+        (gap 424 8 176 88 (by decide) (by decide) (by decide))
   refine ⟨same, script, (spent.frame f spare).rebase, ?_⟩
   refine h.renew [] (fun x mem => ⟨mem, same x mem⟩)
     (fun r mem => (h.still r mem).after spent.grown) script ?_

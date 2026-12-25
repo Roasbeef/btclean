@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopEngineArea
 import BtcLean.Impl.ISA.LoopNext
 import BtcLean.Impl.ISA.LoopScript
 
@@ -54,6 +55,28 @@ theorem Ready.kept_apart (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m
   by_contra! inside
   exact away r one _ hit inside
 
+/-- The fields for the witness program are apart from an object of the loop that is
+apart from the words that only the loop changes. -/
+theorem Ready.fields_apart (h : Ready j w m) (own : GoOwned j.p j.H w.a w.I q.1 q.2 m)
+    (away : ∀ r ∈ stillWords j.pl.vm, Apart r q) : Apart (j.pl.vm + 384, 48) q := by
+  have span := h.holds.fields (P := fun x => ¬Hits q x)
+    (fun x mem => Nat.not_lt.mpr (own.apart x mem))
+    fun r mem => ⟨(h.holds.still r mem).read.1, fun i lt => away r mem _ (hits_offset lt)⟩
+  intro x hit
+  obtain ⟨i, lt, rfl⟩ := hit.offset
+  exact span.2 i lt
+
+/-- They keep their bytes if they are apart from all changes. -/
+theorem Ready.fields_kept (h : Ready j w m) (spent : GoSpent j.H w.a.sp rs cost m heap)
+    (away : ∀ r ∈ rs, Apart (j.pl.vm + 384, 48) r) :
+    ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x := by
+  have span := h.holds.fields h.frame.safe fun r mem => (h.holds.still r mem).safe
+  intro x hit
+  obtain ⟨o, lt, rfl⟩ := hit.offset
+  refine spent.kept _ (span.2 o lt) fun r one => ?_
+  by_contra! inside
+  exact away r one _ hit inside
+
 /-- The changes between two scripts are changes of the loop. -/
 theorem turn_spent (spent : GoSpent j.H w.a.sp (turnWords j.pl) cost m heap) :
     GoSpent j.H w.a.sp (stretchWords j w) cost m heap := by
@@ -95,10 +118,11 @@ theorem Ready.turn_apart (h : Ready j w m) :
     (∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 352, 24) r) ∧
       ∀ r ∈ turnWords j.pl, Apart (j.pl.vm + 384, 48) r := by
   have fits := h.holds.engine.read.1
-  have stack (q : Word × Nat) (mem : q ∈ stillWords j.pl.vm ∨ q = (j.pl.vm + 352, 24)) :
-      Apart q (j.pl.main, 24 * 1003) ∧ Apart q (j.pl.alt, 24 * 1000) := by
-    rcases mem with mem | rfl
-    · exact ⟨h.holds.clear q mem _ (by simp [cells]), h.holds.clear q mem _ (by simp [cells])⟩
+  have fields {q : Word × Nat} (mem : q ∈ cells j.pl w.conds w.room j.ctx.sigVersion) :
+      Apart (j.pl.vm + 384, 48) q :=
+    h.fields_apart (h.holds.owned q mem) fun r one => h.holds.clear r one q mem
+  have stack : Apart (j.pl.vm + 352, 24) (j.pl.main, 24 * 1003) ∧
+      Apart (j.pl.vm + 352, 24) (j.pl.alt, 24 * 1000) := by
     · have at_ (i : Nat) (lt : i < 8) :
           i < (cells j.pl w.conds w.room j.ctx.sigVersion).length := by
         simp [cells, openWords]
@@ -116,8 +140,8 @@ theorem Ready.turn_apart (h : Ready j w m) :
     · exact field_apart fits 352 24 296 8 (by decide) (by decide)
     · exact field_apart fits 352 24 328 8 (by decide) (by decide)
     · exact field_apart fits 352 24 376 8 (by decide) (by decide)
-    · exact (stack _ (.inr rfl)).1
-    · exact (stack _ (.inr rfl)).2
+    · exact stack.1
+    · exact stack.2
   · intro r mem
     simp only [turnWords, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -127,8 +151,8 @@ theorem Ready.turn_apart (h : Ready j w m) :
     · exact field_apart fits 384 48 296 8 (by decide) (by decide)
     · exact field_apart fits 384 48 328 8 (by decide) (by decide)
     · exact field_apart fits 384 48 376 8 (by decide) (by decide)
-    · exact (stack _ (.inl (by simp [stillWords]))).1
-    · exact (stack _ (.inl (by simp [stillWords]))).2
+    · exact fields (by simp [cells])
+    · exact fields (by simp [cells])
 
 /-- The changes between two scripts keep the slice of the conditionals and the
 fields for the witness program. -/
@@ -137,7 +161,7 @@ theorem Ready.turn_kept (h : Ready j w m)
     (∀ x, Hits (j.pl.vm + 352, 24) x → heap x = m x) ∧
       ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x :=
   ⟨h.kept_apart spent (.inr (by simp [cells, openWords])) h.turn_apart.1,
-    h.kept_apart spent (.inl (by simp [stillWords])) h.turn_apart.2⟩
+    h.fields_kept spent h.turn_apart.2⟩
 
 /-- The changes of the default case also keep the main stack and the list of
 scripts. -/

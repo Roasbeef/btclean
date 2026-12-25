@@ -39,7 +39,7 @@ def Ends (off back : Nat) : Prop :=
       u.regs 0 = btcdAMD64ErrorITabBase ∧ u.mem = s.mem
 
 /-- Decode the stores of an error block. -/
-macro "dispatch_fill" : tactic => `(tactic| (
+macro (name := dispatchFill) "dispatch_fill" : tactic => `(tactic| (
   intro p H sp g link depth cost I start first s linked user deep h run
   have ex := linked.1
   have text := linked.now h.frame
@@ -63,7 +63,7 @@ macro "dispatch_fill" : tactic => `(tactic| (
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩))
 
 /-- Decode a block that joins the name of the opcode to a message. -/
-macro "dispatch_ask" : tactic => `(tactic| (
+macro (name := dispatchAsk) "dispatch_ask" : tactic => `(tactic| (
   intro p H sp g link op depth cost I start first s linked user deep h run at_ name size
   have ex := linked.1
   have text := linked.now h.frame

@@ -42,7 +42,8 @@ structure Stands (p : Permissions) (H : GoHeap) (I : Word → Prop) (first : Mem
   text : Span J c.data c.bytes.length
   /-- The entry of the third script. -/
   place : c.index = 2 → (Span p.readable (v.list + 48) 24 ∧ Span J (v.list + 48) 24) ∧
-    (v.list + 48).toNat % 8 = 0 ∧ SliceAt m (v.list + 48) c.data (word c.bytes.length) c.cap
+    (v.list + 48).toNat % 8 = 0 ∧
+      RV64.NewEngine.SliceAt m (v.list + 48) c.data (word c.bytes.length) c.cap
 
 /-- The premises of a signature check in the redeem script. -/
 theorem Stands.third (h : Stands p H I first k c xs old v cost J m) (index : c.index = 2)

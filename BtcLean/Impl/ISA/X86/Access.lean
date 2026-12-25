@@ -74,7 +74,7 @@ def Allowed (p : Permissions) (s : State) (n : Nat) (op : Instruction) : Prop :=
   | .repStosd => UserSpan p.writable (s.regs 7) (4 * (s.regs 1).toNat)
   | .mov w d a => a.permitted p.readable fall (width w) ∧ d.permitted p.writable fall (width w)
   | .jmpMem a => a.permitted p.readable fall 8
-  | .storeWord d _ => d.permitted p.writable fall 2
+  | .storeWord d _ | .storeImmWord d _ => d.permitted p.writable fall 2
   | .cmpWord a _ => a.permitted p.readable fall 2
   | .setcc _ d | .storeByte d _ | .storeImmByte d _ => d.permitted p.writable fall 1
   | .movdqu _ a => a.permitted p.readable fall 16
@@ -198,7 +198,8 @@ private theorem execute_frame {op : Instruction} {n : Nat}
       simp only [execute, bit, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     all_goals first | rfl | exact UserSpan.store allowed out _ _
-  case storeWord d _ | storeByte d _ | storeImmByte d _ | movqStore d _ | movhps d _ =>
+  case storeWord d _ | storeByte d _ | storeImmByte d _ | storeImmWord d _ | movqStore d _
+      | movhps d _ =>
     cases d <;> simp only [execute, Option.some.injEq] at done
     all_goals first | contradiction | subst t
     exact UserSpan.store allowed out _ _

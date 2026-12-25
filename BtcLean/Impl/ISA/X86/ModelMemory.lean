@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.GoBumpAlloc
 import BtcLean.Impl.ISA.X86.GoEnter
+import BtcLean.Impl.ISA.X86.LoopImageSteady
 import BtcLean.Impl.ISA.X86.ModelImages
 import BtcLean.Impl.ISA.X86.OpCheckSigPlace
 import BtcLean.Impl.ISA.Spend.TxBodyAt
@@ -106,6 +107,13 @@ theorem lasting_low (h : Lasting live old x) : x.toNat < 0x4000000 ∧ ¬arena.R
   rw [BitVec.toNat_sub, show old.toNat = 0x600000000000 from rfl] at away
   omega
 
+/-- A byte of the linked program. It lies between the scripts and the table of inputs. -/
+def Rooted (x : Word) : Prop := 0xf000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧ ¬arena.Record x
+
+/-- The linked program never changes. -/
+theorem rooted_lasting (h : Rooted x) : Lasting live old x :=
+  lasting (h.2.1.trans (by decide)) h.2.2
+
 /-- The records lie in a gap between the images and in a gap behind them. -/
 theorem records (h : arena.Record x) : 0xf9bc40 ≤ x.toNat ∧ x.toNat < 0xf9bc48 ∨
     0xf9c020 ≤ x.toNat ∧ x.toNat < 0xf9c028 ∨ 0xfe0000 ≤ x.toNat ∧ x.toNat < 0xfe0050 := by
@@ -196,8 +204,7 @@ theorem tables (l : Fits body i input sig pk) : LiveTables (start body i input s
       (show n * 32 + j < btcdAMD64Opcodes.size * 32 by omega)
     dsimp only [Segment.table] at h
     rwa [show (n * 32 + j) / 32 = n by omega, show (n * 32 + j) % 32 = j by omega] at h
-  exact List.mem_append_right _ (List.mem_append_right _
-    (.tail _ (.tail _ (.tail _ (.tail _ (.head _))))))
+  exact List.mem_append_right _ (by simp [data, constants])
 
 /-- The memory above the transaction. -/
 theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64) :
@@ -211,20 +218,44 @@ theorem high_zero (high : 0x4000000 ≤ a.toNat) (fits : a.toNat + n ≤ 2 ^ 64)
     rw [readLE, ih (by omega), start, ite_eq_right (by omega)]
     simp
 
+/-- A range between the scripts and the table of inputs that misses the records. -/
+theorem Low.root (low : Low a n) (base : 0xf000 ≤ a.toNat) (top : a.toNat + n ≤ 0x1000000) :
+    Span (fun x => permissions.readable x ∧ Rooted x) a n := by
+  unfold Low at low
+  refine interval (by omega) fun x lo hi => ⟨show x.toNat < 2 ^ 47 by omega, by omega, by omega,
+    fun mine => ?_⟩
+  have := records mine
+  omega
+
+/-- The images lie in this range. -/
+theorem symbol_root (mem : t ∈ code ++ data) :
+    Span (fun x => permissions.readable x ∧ Rooted x) t.1 t.2.size :=
+  (symbol_low mem).root ((Spend.TxFixture.before fits).2.2 _ (symbol_mem mem)).1
+    ((Spend.TxFixture.before fits).2.2 _ (symbol_mem mem)).2
+
+/-- Linked code. The inputs are only the bytes of the linked program. -/
+theorem linked_root (l : Fits body i input sig pk) (mem : t ∈ code) :
+    Linked permissions Rooted (start body i input sig pk) t := by
+  have all := symbol_mem (List.mem_append_left data mem)
+  refine ⟨?_, (symbol_root (List.mem_append_left data mem)).mono fun _ h => h.2, loaded l all⟩
+  have low := code_low t mem
+  exact interval (by omega) fun x lo hi => ⟨by omega, show x.toNat < 0x1000000 by omega⟩
+
+/-- Linked constants. The inputs are only the bytes of the linked program. -/
+theorem constant_root (l : Fits body i input sig pk) (mem : t ∈ data) :
+    Constant permissions Rooted (start body i input sig pk) t := by
+  have clean := symbol_root (List.mem_append_right code mem)
+  exact ⟨clean.mono fun _ h => h.1, clean.mono fun _ h => h.2,
+    loaded l (symbol_mem (List.mem_append_right _ mem))⟩
+
 /-- Linked code. -/
 theorem linked (l : Fits body i input sig pk) (mem : t ∈ code) :
-    Linked permissions (Lasting live old) (start body i input sig pk) t := by
-  have low := code_low t mem
-  have all := symbol_mem (List.mem_append_left data mem)
-  have clean := (symbol_low (List.mem_append_left data mem)).held
-  exact ⟨interval (by omega) fun x lo hi => ⟨by omega, show x.toNat < 0x1000000 by omega⟩,
-    clean.mono fun _ h => h.2, loaded l all⟩
+    Linked permissions (Lasting live old) (start body i input sig pk) t :=
+  (linked_root l mem).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 /-- Linked constants. -/
 theorem constant (l : Fits body i input sig pk) (mem : t ∈ data) :
-    Constant permissions (Lasting live old) (start body i input sig pk) t := by
-  have clean := (symbol_low (List.mem_append_right code mem)).held
-  exact ⟨clean.mono fun _ h => h.1, clean.mono fun _ h => h.2,
-    loaded l (symbol_mem (List.mem_append_right _ mem))⟩
+    Constant permissions (Lasting live old) (start body i input sig pk) t :=
+  (constant_root l mem).steady fun _ h => ⟨rooted_lasting h, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Model

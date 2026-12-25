@@ -249,8 +249,9 @@ theorem desk_image (l : Fits body i input sig pk) :
       have mem' : t ∈ constants := by
         simp only [Multisig.tables, List.mem_cons, List.not_mem_nil, or_false] at mem
         rcases mem with rfl | rfl | rfl <;> simp [constants]
-      exact (constant l (t := t) (by simp only [data, List.mem_append, mem', or_true])).later frame
-        fun x h => given_lasting h }
+      exact (constant l (t := t) (by
+        simp only [data, List.mem_append, mem', or_true, true_or])).later frame
+          fun x h => given_lasting h }
 
 private theorem charge_le (n : Nat) : arena.heap.charge n ≤ n + 7 := by
   change 8 * ((n + 7) / 8) ≤ _
@@ -278,12 +279,14 @@ private theorem final_length (script : List UInt8) (sigs : List (List UInt8)) :
   | nil => exact le_rfl
   | cons sig rest ih => exact (ih _).trans (BaseVerify.deleted_length script sig)
 
-/-- One call of the opcode takes less than 1 GiB. -/
-theorem multisig_small (same : Spend.TxRead.body m (c.vm + 8) = body)
-    (limits : Spend.TxLimits body) (kind : c.witness = false) (small : script.length ≤ 10000)
+/-- One call of the opcode takes less than 1 GiB, under the legacy rules and under
+the witness rules. -/
+theorem multisig_small {wire : Nat} (same : Spend.TxRead.body m (c.vm + 8) = body)
+    (limits : Spend.TxLimits body) (cheap : wire ≤ 1024) (small : script.length ≤ 10000)
     (short : ∀ x ∈ c.sigs, x.bytes.length ≤ 520)
     (counts : c.keys.length ≤ 20 ∧ c.sigs.length ≤ c.keys.length) :
-    Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 0 c script m ≤ 2 ^ 30 := by
+    Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 wire c script m ≤
+      2 ^ 30 := by
   have ins := congrArg (fun b : TxBody => b.inputs.val.length) same
   have outs := congrArg (fun b : TxBody => b.outputs.val.length) same
   simp only [Spend.TxRead.body_inputs, Spend.TxRead.body_outputs] at ins outs
@@ -294,16 +297,25 @@ theorem multisig_small (same : Spend.TxRead.body m (c.vm + 8) = body)
     exact short x (List.mem_reverse.mp at_)
   rw [List.length_map, List.length_reverse] at removal
   have final : (Multisig.finalCode c script).length ≤ script.length := by
-    have base : c.version = .base := by
-      rw [Call.version, kind]
-      rfl
-    rw [Multisig.finalCode, base, Script.multisigScriptCode, ite_eq_left rfl]
-    exact final_length _ _
-  have pass : Multisig.passCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 0 c
+    rw [Multisig.finalCode, Script.multisigScriptCode]
+    split
+    · exact final_length _ _
+    · exact le_rfl
+  have pass : Multisig.passCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 wire c
       (Multisig.finalCode c script).length m ≤ 2 ^ 25 := by
+    have c1 := charge_le 24
+    cases kind : c.witness
+    swap
+    · simp only [Multisig.passCost, Multisig.digestCost, kind, ite_true, SegwitHash.cost,
+        SegwitHash.hashing, Segwit.total]
+      have c7 := charge_le 32
+      have c8 := charge_le 120
+      have c9 := charge_le 8
+      have c10 := charge_le 4
+      have c11 := charge_le 1
+      omega
     simp only [Multisig.passCost, Multisig.digestCost, kind, Bool.false_eq_true, ite_false,
       Legacy.charge, Clone.charge, DoubleHash.cost, ins, outs]
-    have c1 := charge_le 24
     have c2 := charge_le (Multisig.finalCode c script).length
     have c3 := charge_le (8 * body.inputs.val.length)
     have c4 := charge_le (8 * body.outputs.val.length)
@@ -389,7 +401,7 @@ theorem multisig_example {below ops cap sep : Nat} {dummy need total : List UInt
   have used : arena.used s.mem = taken := called_used
   have cost : Multisig.multisigCost arena.heap 0 (DoubleHash.cost arena.heap 32) 0 0 c
       (script.drop sep) s.mem ≤ 2 ^ 30 :=
-    multisig_small tx.2.2 bounds rfl ((List.length_drop ▸ Nat.sub_le _ _).trans locking)
+    multisig_small tx.2.2 bounds (Nat.zero_le _) ((List.length_drop ▸ Nat.sub_le _ _).trans locking)
       (fun x mem => short _ (.tail _ (List.mem_append_left _
         (signatures ▸ List.mem_map_of_mem mem))))
       (by rw [few, many]; exact counts)

@@ -78,7 +78,7 @@ theorem enters (loop : Linked j.p w.I s.mem (btcdAMD64ExecuteLoopBase, btcdAMD64
     by rw [same]; exact stays, by rw [same]; exact hold⟩, same⟩
 
 /-- A script with an open conditional makes the loop fail. -/
-theorem open_breaks (N : TurnNeeds j lib d S) (h : Ready (j.under 256) w s.mem)
+theorem open_breaks (N : TurnCode j lib d) (h : Ready (j.under 256) w s.mem)
     (top : 64 ≤ w.a.top) (canonical : link.toNat < 2 ^ 47) (opened : w.st.conditions ≠ [])
     (room : j.H.charge 24 ≤ w.spare)
     (run : Runs (btcdAMD64EngineStepBase + word 412) (w.a.sp - word 248) w.g s)

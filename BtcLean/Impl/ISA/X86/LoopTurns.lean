@@ -51,6 +51,32 @@ structure Switched (j : Job) (w : Turn) (back link : Word) (S : Scripts) (i : Na
 variable {j : Job} {lib : Library} {w : Turn} {d : Nat} {link back : Word} {S : Scripts}
   {s : State}
 
+/-- The loop owns the ranges that Step writes. -/
+theorem switch_own {m : Memory} (h : Ready j w m) :
+    ∀ r ∈ switchWords j.pl.vm, GoOwned j.p j.H w.a w.I r.1 r.2 m := by
+  intro r mem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl
+  · exact h.advance_own _ (.head _)
+  · exact h.advance_own _ (.tail _ (.tail _ (.head _)))
+  · have := owned_part (h.advance_own _ (.tail _ (.head _))) (off := 0) (k := 88)
+      (show 0 + 88 ≤ 112 by decide)
+    rwa [show (j.pl.vm + 176, 112).1 + word 0 = j.pl.vm + word 176 from BitVec.add_zero _] at this
+  · exact h.advance_own _ (.tail _ (.tail _ (.tail _ (.tail _ (.head _)))))
+
+/-- Its changes are changes between two scripts. -/
+theorem switch_advance {pl : Place} {H : GoHeap} {sp : Word} {cost : Nat} {m heap : Memory}
+    (s : GoSpent H sp (switchWords pl.vm) cost m heap) :
+    GoSpent H sp (advanceWords pl) cost m heap :=
+  s.mono fun r mem => by
+    have zero (x : Word) : x = x + word 0 := (BitVec.add_zero x).symm
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl | rfl | rfl
+    · exact ⟨(pl.vm + 152, 16), .head _, 0, zero _, show 0 + 16 ≤ 16 by decide⟩
+    · exact ⟨(pl.vm + 168, 8), by simp [advanceWords], 0, zero _, show 0 + 8 ≤ 8 by decide⟩
+    · exact ⟨(pl.vm + 176, 112), by simp [advanceWords], 0, zero _, show 0 + 88 ≤ 112 by decide⟩
+    · exact ⟨(pl.vm + 376, 8), by simp [advanceWords], 0, zero _, show 0 + 8 ≤ 8 by decide⟩
+
 /-- The engine after the altstack is empty. -/
 theorem board_start {m heap : Memory} {cost : Nat} (h : Ready (j.under 256) w m)
     (top : 64 ≤ w.a.top) (version : readLE m (j.pl.vm + 80) 2 = 0)
@@ -77,14 +103,8 @@ theorem board_start {m heap : Memory} {cost : Nat} (h : Ready (j.under 256) w m)
     ⟨e.read, h.holds.engine_safe h.frame, h.holds.engine_off h.frame⟩
   refine ⟨(source.callee (k := 248) h.frame.held (by omega) (by change 312 ≤ _; omega)).grown
     spent.grown, e.write, fun r mem => ?_, fun q mem => ?_, fun q mem => ?_⟩
-  · refine ((h.advance_own r ?_).callee (k := 248) h.frame (by omega)
+  · exact ((switch_own h r mem).callee (k := 248) h.frame (by omega)
       (by change 312 ≤ _; omega)).after spent.grown
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl
-    · exact .head _
-    · exact .tail _ (.tail _ (.head _))
-    · exact .tail _ (.head _)
-    · exact .tail _ (.tail _ (.tail _ (.tail _ (.head _))))
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact (part (off := 128) 24 8 list (by decide) (by decide)).trans e.index.1
@@ -129,16 +149,13 @@ theorem advances (code : ClearCode j.p lib j.H d w.I s.mem) (tables : Opcodes j.
     spent1.wider (fun q mem => by
       simp only [altWords, List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl <;> simp [advanceWords]) le_rfl
-  have moved (q) (mem : q ∈ switchWords j.pl.vm) : q ∈ advanceWords j.pl := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl | rfl <;> simp [advanceWords, word]
   have frame := (h.stretch (turn_spent (advance_turn wide))).2
   have second := narrow frame (by omega) b2.effect k1.holds b2.kept.holds
-  have frame2 := (h.stretch (turn_spent (advance_turn (wide.trans (second.wider moved le_rfl))))).2
+  have frame2 := (h.stretch (turn_spent (advance_turn (wide.trans (switch_advance second))))).2
   refine Served.block (tail (S := S) (n := j.pl.index + 1) code.step tables user frame2 (by omega)
     b2.kept (e2.forget (by simp)) run2 self2 (by omega) canonical fun i le lt =>
     entry i (by omega) lt) fun t3 T => .done ?_
-  exact ⟨T.run, T.reply, T.stays, T.holding hold, wide.trans ((second.trans T.spent).wider moved
-    le_rfl), T.index, T.zeros, T.token⟩
+  exact ⟨T.run, T.reply, T.stays, T.holding hold,
+    wide.trans (switch_advance (second.trans T.spent)), T.index, T.zeros, T.token⟩
 
 end BtcLean.Impl.ISA.X86.Loop

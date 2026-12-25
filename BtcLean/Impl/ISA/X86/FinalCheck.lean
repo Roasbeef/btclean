@@ -112,7 +112,8 @@ theorem check_run (enter : GoEnter p H depth 24 here btcdAMD64CheckErrorConditio
     · exact errors crowded_tap crowded_tap_ends (by decide) b1 run1 bad
   cases xs with
   | nil =>
-    refine .block (empty b1.stage.kept code user run1 t0 read b1.holds.count) fun u ⟨run2, same⟩ => ?_
+    refine .block (empty b1.stage.kept code user run1 t0 read b1.holds.count)
+      fun u ⟨run2, same⟩ => ?_
     rw [← same] at b1
     exact errors empty_fills empty_ends (by decide) b1 run2 id
   | cons x rest =>
