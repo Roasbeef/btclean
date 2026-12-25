@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.InterpreterEmpty
+import BtcLean.Impl.ISA.X86.InterpreterTooLong
 
 /-!
   # Core x86-64 EvalScript agrees with the reference
@@ -34,6 +35,25 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags} {version : SigVersion}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {weight : Int}
 
+/-- The static vectors were made at the start of the program, and the
+prologue does not change them. -/
+private theorem prepared (services : Services p H lib S base encode pair)
+    (caller : EvalCaller p H lib S base u.mem fs E)
+    (entry : EvalEntry p H S base fs E exec out cap rows mine k u) :
+    ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
+      UserSpan p.readable (evalEntry + g) 1 ∧
+      ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1) := by
+  have inside : ∀ r ∈ entryRanges E exec, Part r S := by
+    simp only [entryRanges, spots, List.map_cons, List.map_nil, List.forall_mem_cons,
+      List.not_mem_nil, false_imp_iff, implies_true, and_true]
+    exact ⟨caller.errInside, (execParts E.execSize_ge).1.trans entry.execInside,
+      (execParts E.execSize_ge).2.trans entry.execInside,
+      (E.slot 0#64 1856 (by decide)).trans caller.frame.inside⟩
+  intro g mem
+  obtain ⟨set_, read, own, away⟩ := services.statics g mem
+  exact ⟨(entry.work.read own away.reads).trans set_, read, fun r mem =>
+    away.mono (inside r mem)⟩
+
 /-- EvalScript has the result of the reference interpreter if the handler of
 each opcode in the script has it in this call, unless the reference stops at
 a number that is too long. -/
@@ -49,18 +69,7 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
       (Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows))
       out cap rows' v → Served p lib post v) : Served p lib post u := by
   have fixed := around.fixed
-  have inside : ∀ r ∈ entryRanges E exec, Part r S := by
-    simp only [entryRanges, spots, List.map_cons, List.map_nil, List.forall_mem_cons,
-      List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨fixed.errInside, (execParts E.execSize_ge).1.trans entry.execInside,
-      (execParts E.execSize_ge).2.trans entry.execInside,
-      (E.slot 0#64 1856 (by decide)).trans fixed.frame.inside⟩
-  have statics : ∀ g ∈ staticGuards, readLE u.mem (evalEntry + g) 1 = 1 ∧
-      UserSpan p.readable (evalEntry + g) 1 ∧
-      ∀ r ∈ entryRanges E exec, Apart r (evalEntry + g, 1) := fun g mem => by
-    obtain ⟨set_, read, own, away⟩ := around.services.statics g mem
-    exact ⟨(entry.work.read own away.reads).trans set_, read, fun r mem =>
-      away.mono (inside r mem)⟩
+  have statics := prepared around.services fixed.toEvalCaller entry
   by_cases empty : E.code = []
   · have accepts : Script.eval c.flags c.sigVersion c.checker weight E.code (stackItems rows) =
         .ok (stackItems rows) := by
@@ -105,7 +114,7 @@ theorem evalCall {P : UInt8 → Prop} {cost : UInt8 → Nat} {c : Context}
 theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
     (runs : ∀ op, P op → EcdsaRuns (cost op) op)
     (services : Services p H lib S base encode pair)
-    (fixed : EvalFixed p H lib S base u.mem fs E)
+    (caller : EvalCaller p H lib S base u.mem fs E)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
     (entry : EvalEntry p H S base fs E exec out cap rows mine (j + k) u)
     (covered : Budgeted P cost k E.code) (few : rows.length ≤ 1000)
@@ -116,6 +125,13 @@ theorem evalScript {P : UInt8 → Prop} {cost : UInt8 → Nat}
       out cap rows' v → Served p lib post v) : Served p lib post u := by
   have old : version.isPreTapscript = true := by
     rcases spend.ecdsa with eq | eq <;> rw [eq] <;> rfl
+  by_cases long : 10000 < E.code.length
+  · rw [Script.Interpreter.eval_of_length_gt _ old long] at next
+    exact evalTooLong caller entry spend.notTap long (prepared services caller entry)
+      fun v done => next v out cap rows ⟨done.site, done.value, done.status, done.items,
+        done.stack, done.short, done.work.fewer, done.trail⟩
+  have fixed : EvalFixed p H lib S base u.mem fs E :=
+    ⟨caller, EvalCall.limit_old spend.notTap ▸ Nat.le_of_not_lt long⟩
   have around : EvalAround p H lib S base u.mem fs E table tx cache ctx
       ⟨flags, version, ctx.signatureChecker none none, E.code⟩ encode pair :=
     .of_spend services fixed spend rfl rfl

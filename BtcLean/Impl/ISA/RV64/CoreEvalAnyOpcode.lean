@@ -122,8 +122,8 @@ private theorem afterCount
       (fun s' eq => by cases eq; exact position) rest
   by_cases separator : op = 0xab
   · subst separator
-    refine Between.separator (data := data) around exec h cursor inside (by omega) (by omega) hold code
-      (fun live => ?_) fun live => ?_
+    refine Between.separator (data := data) around exec h cursor inside (by omega) (by omega) hold
+      code (fun live => ?_) fun live => ?_
     · rw [ite_eq_left (show Reached 0xab s from .inl live)] at done
       exact Stepped.handled fixed exec cursor inside (fun s' done =>
         lt_of_eq_of_lt (Spend.handle_position done) position) done

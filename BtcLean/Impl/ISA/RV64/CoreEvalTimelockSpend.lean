@@ -102,7 +102,8 @@ theorem timelockReads (fixed : EvalFixed p H lib S base start cell E)
   obtain ⟨rowRead, rowOwn, rowAway⟩ := held_range args.row
   have head (o l : Nat) (fit : o + l ≤ 56) := held_read args.header work o l fit
   refine ⟨⟨objectRead, args.objectEven,
-    (held_read args.object work 8 8 (by decide)).trans args.txAt, (held_read args.object work 20 4 (by decide)).trans args.index, args.small, headRead,
+    (held_read args.object work 8 8 (by decide)).trans args.txAt,
+    (held_read args.object work 20 4 (by decide)).trans args.index, args.small, headRead,
     args.headerEven, by simpa using head 0 8 (by decide), head 48 4 (by decide) ▸ args.version,
     head 52 4 (by decide) ▸ args.lockTime, ⟨sequence_even args.rowsEven args.small, rowRead⟩,
     ?_, numRead, number, pos, less⟩,

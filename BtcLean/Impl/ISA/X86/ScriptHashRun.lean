@@ -177,7 +177,7 @@ theorem runScript (services : Services p H lib S base encode pair)
       owned := input.owned
       clear := input.clear
       bytes := input.script.bytes
-      small := input.script.small.trans (EvalCall.limit_ge _) }
+      sized := (Nat.add_le_add_right input.script.small 29).trans_lt (by decide) }
     (spend.eval rfl rfl rfl)
     { pc := pc
       top := top.trans at1848.symm

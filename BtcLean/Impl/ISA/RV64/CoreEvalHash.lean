@@ -67,7 +67,8 @@ private theorem hashPlace (wide : w = 20 ∨ w = 32)
   have blocks : [(b, w)] = scriptBlocks b w := (blocks_some (by omega)).symm
   have source := h.slotItem fixed vector (by decide) (by decide) (by decide)
     fun q mem => List.mem_append_right _ (blocks ▸ mem)
-  refine h.append (os := []) (spill := []) fixed source (by omega) few ⟨by simp, by simp⟩
+  refine h.append (os := []) (spill := []) fixed source (by omega)
+    (few.trans (by decide)) ⟨by simp, by simp⟩
     (len.symm ▸ hashAppend wide some site.hold site.pc at_ (fixed.frame.room fixed.ses) readVec
       fixed.vecEven) fun w array more a done keep stageW => ?_
   exact Stage.release (free := evalEntry + 1974) (slot := 816) (back := evalEntry + 1992) fixed
