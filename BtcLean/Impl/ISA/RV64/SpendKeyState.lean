@@ -2,19 +2,16 @@ import BtcLean.Impl.ISA.RV64.SpendSegwitState
 import BtcLean.Impl.ISA.RV64.SpendTaproot
 
 /-!
-  # A concrete state for a Taproot key spend on RV64
+  # A concrete memory for a Taproot key spend on RV64
 
   The theorem about the Taproot key spend in btcd assumes much about the code,
   the memory, the stack, the Go runtime and the BIP340 package. If two
   assumptions contradicted each other, the theorem would say nothing. Here is
-  one concrete state for each output key, each signature of at most 520 bytes
-  and each annex of at most 520 bytes.
-
-  The caller passes no fetcher. The hash type of the signature must therefore
-  not be ANYONECANPAY.
+  one concrete memory for each output key, each signature of at most 520 bytes
+  and each annex of at most 520 bytes. It has room for a fetcher.
 
   Checked claims:
-  * The concrete state meets all assumptions about NewEngine and Execute.
+  * The arguments of the Taproot verifier describe the spend.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Example
@@ -75,17 +72,30 @@ private theorem summed {m : Memory} {body : TxBody} {outs : List TxOut}
 def keyItems (sig : List UInt8) (annex : Option (List UInt8)) : List (List UInt8) :=
   sig :: annex.toList
 
+/-- The bytes at the place of the third witness item. The witness of a key spend
+has at most two items, so this place is free for the fetcher of the caller. -/
+abbrev Spare := {l : List UInt8 // l.length ≤ 520}
+
+/-- Nothing is there without a fetcher. -/
+def Spare.none : Spare := ⟨[], by decide⟩
+
 /-- The witness data in the memory, with empty hashes. -/
-def keyWit (short : sig.length ≤ 520) (small : ∀ a ∈ annex, a.length ≤ 520) : Wit where
+def keyWit (short : sig.length ≤ 520) (small : ∀ a ∈ annex, a.length ≤ 520) (extra : Spare) :
+    Wit where
   count := annex.elim 1 fun _ => 2
   sig := sig
   key := annex.getD []
-  script := []
+  script := extra.val
   sums := []
   sigShort := short
   keyShort := by cases annex <;> simp_all
-  scriptShort := by simp
+  scriptShort := extra.property
   full := by simp
+
+/-- The registers at the entry of NewEngine, with the fetcher `obj` of the type
+`itab`. Without a fetcher both are zero. -/
+def keyRegs (flags : Script.Flags) (itab obj : Word) (j : Nat) : Word :=
+  if j = 9 then itab else if j = 18 then obj else segwitRegs 0x20 flags j
 
 /-- The transaction of the concrete memory without its witness. -/
 def keyBody (key : List UInt8) (wit : Wit) : TxBody :=
@@ -142,11 +152,6 @@ include size
 theorem keyLock_short : (keyLock key).length ≤ 10000 := by
   simp [keyLock, size]
 
-private theorem lock_parses : Spend.Parses (keyLock key) :=
-  (Spend.parses_cons _ _).mpr ⟨⟨0x51, []⟩, _, rfl,
-    (Spend.parses_cons _ _).mpr ⟨_, _, Execute.programToken (op := 0x20) size (by decide),
-      Spend.parses_nil⟩⟩
-
 private theorem key_body : Spend.TxRead.body (keyMem key outs wit) tx = keyBody key wit :=
   body_stamp none_short (keyLock_short size) (keySums_length _ _).le
 
@@ -180,33 +185,50 @@ private theorem key_word {i : Nat} (hi : i < 9) : readLE (keyMem key outs wit)
 
 end
 
-private theorem seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat)
+/-- The inputs above the stack can be read. -/
+theorem seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat)
     (hi : a.toNat + n ≤ 0x50000000) : Span (fun x => access.readable x ∧ Input x) a n :=
   (high_input lo hi).mono fun _ input => ⟨trivial, input⟩
 
+/-- The entry of the signed input in the table at `q` describes the output
+`coin`. The table has `n` entries. -/
+def Paid (J : Word → Prop) (m : Memory) (q n : Word) (coin : TxOut) : Prop :=
+  0 < n.toNat ∧ n.toNat < 2 ^ 63 ∧ q.toNat % 8 = 0 ∧ Span (fun x => access.readable x ∧ J x) q 8 ∧
+    readLE m q 8 ≠ 0 ∧ (readLE m q 8).toNat % 8 = 0 ∧
+    Span (fun x => access.readable x ∧ J x) (readLE m q 8) 32 ∧
+    Span (fun x => access.readable x ∧ J x) (readLE m (readLE m q 8 + 8) 8)
+      (Spend.TxRead.count m (readLE m q 8 + 8)) ∧
+    400 + Spend.TxRead.count m (readLE m q 8 + 8) ≤ 600 ∧
+    coin = Spend.TxRead.output m (readLE m q 8)
+
 /-- The arguments of verifyTaprootKeySpend describe the spend, for every memory
 that holds these parts. -/
-private theorem args_of {m : Memory} {other : Tx} {coin : TxOut} (size : key.length = 32)
+private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {other : Tx}
+    {coin : TxOut} (wide : ∀ x, Input x → J x) (size : key.length = 32)
     (short : sig.length ≤ 520) (small : ∀ a ∈ annex, a.length ≤ 520)
-    (whole : ∀ t, sig[64]? = some t → anyoneCanPay t = false)
+    (known : ∀ kind rest, parsed key sig = some (kind, rest) → anyoneCanPay kind = true →
+      Paid J m q n coin)
     (lock : ∀ i (hi : i < (keyLock key).length),
       m (0x40020000 + word i) = (keyLock key)[i].toBitVec)
     (signature : ∀ i (hi : i < sig.length), m (0x40001000 + word i) = sig[i].toBitVec)
     (ptr : readLE m 0x40000400 8 = 0x40001000)
     (len : readLE m (0x40000400 + 8) 8 = word sig.length)
     (cap : readLE m (0x40000400 + 16) 8 = word sig.length)
-    (spans : Spend.TxRead.Spans (fun x => access.readable x ∧ Input x) m tx)
+    (spans : Spend.TxRead.Spans (fun x => access.readable x ∧ J x) m tx)
     (lined : Spend.TxRead.Aligned m tx) (one : Spend.TxRead.count m (tx + 8) = 1)
     (first : Spend.TxRead.entry m (tx + 8) 0 = 0x40000200)
     (paid : Spend.TxRead.entry m (tx + 32) 0 = 0x40000300)
     (pays : Spend.TxRead.count m (0x40000300 + 8) = 34)
-    (last : WitnessLast (fun x => access.readable x ∧ Input x) m 0x40000200 (keyItems sig annex))
+    (last : WitnessLast (fun x => access.readable x ∧ J x) m 0x40000200 (keyItems sig annex))
     (body : other.body = Spend.TxRead.body m tx)
     (sums : Summed m other.body [coin]) :
-    Taproot.KeySpend access Input m (asked m (segwitRegs 0x20 flags) 0x40000400)
+    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
       ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 := by
-  have wide : (keyLock key).length = 34 := by simp [keyLock, size]
+  have total : (keyLock key).length = 34 := by simp [keyLock, size]
   rw [body] at sums
+  have seen {a : Word} {n : Nat} (lo : 0x30000000 ≤ a.toNat) (hi : a.toNat + n ≤ 0x50000000) :
+      Span (fun x => access.readable x ∧ J x) a n :=
+    (seen lo hi).mono fun x at_ => ⟨at_.1, wide x at_.2⟩
   obtain ⟨prevouts, sequences, outputs, scripts, amounts⟩ := sums
   exact {
     keyAt := {
@@ -252,7 +274,6 @@ private theorem args_of {m : Memory} {other : Tx} {coin : TxOut} (size : key.len
       rw [Script.Sighash.serializeScriptCode, List.length_append]
       omega
     given := fun kind rest found => by
-      have all := parsed_all found whole
       exact {
         tx := spans
         lined := lined
@@ -265,7 +286,13 @@ private theorem args_of {m : Memory} {other : Tx} {coin : TxOut} (size : key.len
           sequences⟩
         outputs := fun _ _ => ⟨by change (0x40000500 : Word) ≠ 0; decide,
           seen (a := 0x40000500 + 160) (by decide) (by decide), outputs⟩
-        prev := fun yes => absurd yes (by rw [all]; decide)
+        prev := fun yes => by
+          obtain ⟨some_, few, even, cell, full, lined, record, lock, short, eq⟩ :=
+            known kind rest found yes
+          have at_ : Taproot.slot (Taproot.spendArgs kind (askedWith m (keyRegs flags itab obj)
+              0x40000400 q n)) 0 = q := BitVec.add_zero q
+          rw [at_]
+          exact ⟨some_, few, even, cell, full, lined, record, lock, short, congrArg some eq⟩
         single := fun _ _ => by
           change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _
           rw [paid, pays]
@@ -275,17 +302,18 @@ private theorem args_of {m : Memory} {other : Tx} {coin : TxOut} (size : key.len
 section
 
 variable (size : key.length = 32) (short : sig.length ≤ 520)
-  (small : ∀ a ∈ annex, a.length ≤ 520) (outs : List TxOut)
+  (small : ∀ a ∈ annex, a.length ≤ 520) (extra : Spare)
+  (outs : List TxOut)
 
 include size
 
 private theorem last_item : WitnessLast (fun x => access.readable x ∧ Input x)
-    (keyMem key outs (keyWit short small)) 0x40000200 (keyItems sig annex) := by
+    (keyMem key outs (keyWit short small extra)) 0x40000200 (keyItems sig annex) := by
   have one := none_short
   have two := keyLock_short size
   have record := fun i (hi : i < 12) =>
-    input_word one two (wit := keySupplied key outs (keyWit short small)) hi
-  have words := fun i (hi : i < 9) => key_word size (keyWit short small) outs hi
+    input_word one two (wit := keySupplied key outs (keyWit short small extra)) hi
+  have words := fun i (hi : i < 9) => key_word size (keyWit short small extra) outs hi
   cases annex with
   | none => exact {
       count := record 9 (by decide)
@@ -296,18 +324,20 @@ private theorem last_item : WitnessLast (fun x => access.readable x ∧ Input x)
       place := fun _ two => absurd two (by change ¬2 ≤ 1; decide) }
   | some a =>
     have bound : a.length ≤ 520 := small a rfl
-    have last : Taproot.lastItem (keyMem key outs (keyWit short small)) 0x40000200
+    have last : Taproot.lastItem (keyMem key outs (keyWit short small extra)) 0x40000200
         (keyItems sig (some a)) = 0x40000418 := by
       rw [Taproot.lastItem, show readLE _ (0x40000200 + 64) 8 = 0x40000400 from
         record 8 (by decide)]
       rfl
-    have ptr : readLE (keyMem key outs (keyWit short small)) 0x40000418 8 = 0x40002000 :=
+    have ptr : readLE (keyMem key outs (keyWit short small extra)) 0x40000418 8 = 0x40002000 :=
       words 3 (by decide)
-    have len : readLE (keyMem key outs (keyWit short small)) (0x40000418 + 8) 8 = word a.length :=
+    have len : readLE (keyMem key outs (keyWit short small extra)) (0x40000418 + 8) 8 =
+        word a.length :=
       words 4 (by decide)
-    have cap : readLE (keyMem key outs (keyWit short small)) (0x40000418 + 16) 8 = word a.length :=
+    have cap : readLE (keyMem key outs (keyWit short small extra)) (0x40000418 + 16) 8 =
+        word a.length :=
       words 5 (by decide)
-    have bytes := key_bytes size (keyWit short small) outs (a := 0x40002000) (l := a)
+    have bytes := key_bytes size (keyWit short small extra) outs (a := 0x40002000) (l := a)
       (by simp [spend, keySupplied, Wit.stamp, keyWit])
     exact {
       count := record 9 (by decide)
@@ -326,120 +356,90 @@ private theorem last_item : WitnessLast (fun x => access.readable x ∧ Input x)
           exact ShaReply.reads rfl (by omega) bytes
       place := fun _ _ _ _ => by rw [last, ptr]; decide }
 
-/-- The arguments of verifyTaprootKeySpend describe the spend. -/
-private theorem key_args {other : Tx} {coin : TxOut}
-    (whole : ∀ t, sig[64]? = some t → anyoneCanPay t = false)
-    (body : other.body = keyBody key (keyWit short small)) :
-    Taproot.KeySpend access Input (keyMem key [coin] (keyWit short small))
-      (asked (keyMem key [coin] (keyWit short small)) (segwitRegs 0x20 flags) 0x40000400)
-      ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 := by
+/-- The arguments of verifyTaprootKeySpend describe the spend, in every memory
+`m` that holds the inputs of the concrete memory. The last hypothesis is about
+the table of spent outputs. Only ANYONECANPAY needs it. -/
+theorem key_args {other : Tx} {coin : TxOut} {m : Memory} {J : Word → Prop} {itab obj q n : Word}
+    (body : other.body = keyBody key (keyWit short small extra))
+    (same : ∀ x, Input x → m x = keyMem key [coin] (keyWit short small extra) x)
+    (wide : ∀ x, Input x → J x)
+    (known : ∀ kind rest, parsed key sig = some (kind, rest) → anyoneCanPay kind = true →
+      Paid J m q n coin) :
+    Taproot.KeySpend access J m (askedWith m (keyRegs flags itab obj) 0x40000400 q n)
+        ⟨[coin], 0, other⟩ (keyItems sig annex) key sig 600 ∧
+      readLE m (Spend.TxRead.entry m (tx + 8) 0 + 64) 8 = 0x40000400 := by
   have one := none_short
   have two := keyLock_short size
-  have words := fun i (hi : i < 9) => key_word size (keyWit short small) [coin] hi
-  exact args_of size short small whole
-    (key_bytes size (keyWit short small) [coin] (a := 0x40020000) (l := keyLock key)
-      (by simp [spend]))
-    (key_bytes size (keyWit short small) [coin] (a := 0x40001000) (l := sig)
-      (by simp [spend, keySupplied, Wit.stamp, keyWit]))
-    (by simpa using words 0 (by decide)) (words 1 (by decide)) (words 2 (by decide))
-    (spans_of one two (fun lo hi => seen (by omega) (by omega)) fun lo hi =>
-      seen (by omega) (by omega))
-    (aligned one two) (count_ins one two) (entry_in one two) (entry_out one two)
-    ((size_out one two).trans (by simp [keyLock, size])) (last_item size short small [coin])
-    (body.trans (key_body size (keyWit short small) [coin]).symm)
-    (by rw [body]; exact key_hashes size (keyWit short small) [coin])
-
-/-- The concrete state meets all assumptions about NewEngine and Execute. -/
-theorem taprootEntry {other : Tx} {coin : TxOut}
-    (whole : ∀ t, sig[64]? = some t → anyoneCanPay t = false)
-    (tag : ∀ a ∈ annex, a.head? = some Script.Taproot.annexTag)
-    (rules : flags.p2sh = true ∧ flags.witness = true ∧ flags.taproot = true)
-    (yes : Script.castToBool key = true)
-    (body : other.body = keyBody key (keyWit short small)) :
-    KeyEntry access Live Input respond arena.strict 0x10000 0x10000 0x1000 600 600
-      (keyMem key [coin] (keyWit short small)) (segwitRegs 0x20 flags) old 0x10000 0x40000400
-      (arguments none_short (keyLock_short size)) flags ⟨[coin], 0, other⟩ (keyItems sig annex)
-      key sig := by
-  have one := none_short
-  have two := keyLock_short size
-  have wide : (keyLock key).length = 34 := by simp [keyLock, size]
-  have start := started one two (wit := keySupplied key [coin] (keyWit short small))
-  have ours := (script_spans one two).1
-  have theirs := (script_spans one two).2
-  have span : Span Input tx 64 := high_input (by decide) (by decide)
-  have number : (keySupplied key [coin] (keyWit short small)).count.val =
-      (keyItems sig annex).length := by
-    cases annex <;> rfl
-  have few : (keyItems sig annex).length ≤ 2 := by cases annex <;> simp [keyItems]
-  exact {
-    top := rfl
-    even := (by decide : (0x10000 : Word) &&& ~~~1 = 0x10000 ∧ (0x10000 : Word) &&& ~~~1 = 0x10000)
-    mask := by
-      change ((Spend.btcdFlagWord flags).zeroExtend 64).truncate 32 = _
-      simp
-    rules := rules
-    cache := by change (0x40000500 : Word) ≠ 0; decide
-    fetcher := rfl
-    length := ⟨by change (0x40020000 : Word) ≠ 0; decide, by
-      rw [show (0x51 :: 0x20 :: key).length = 34 from wide]; rfl⟩
-    size := size
-    yes := yes
-    unlockAt := parse_input one two ours (fun _ => unlocking_byte one two) one Spend.parses_nil
-    lockAt := by
-      have parsed := parse_input one two (wit := keySupplied key [coin] (keyWit short small)) theirs
-        (fun _ => locking_byte one two) two (lock_parses size)
-      rw [wide] at parsed
-      exact parsed
-    setup := setup one two
-    parser := parser one two
-    builder := builder one two
-    lookup := code_live one two (by pick_image)
-    guard := ⟨⟨(by decide : (thread + 16).toNat % 8 = 0),
-      readable (a := thread + 16) (by decide)⟩, by
-      change (readLE _ (thread + 16) 8).toNat < _
-      rw [guard_zero one two]
-      decide⟩
-    bound := high_input (a := thread + 16) (by decide) (by decide)
-    stack := stack one two
-    free := free
-    source := ⟨readable (a := tx) (by decide), (by decide : tx.toNat % 8 = 0),
-      span.mono fun _ => .inl,
-      off_frame span (by decide) (by decide)⟩
-    observed := by
-      rw [← number]
-      exact witness_fields one two
-    objects := objects start
-    apart := fun vm pair t via =>
-      have h := pair_within start via
-      ⟨arena_clear h.1, arena_clear h.2.1⟩
-    allocations := allocations start
-    inputs := fun x input => ⟨.inl input, input.off (by decide) (by decide)⟩
-    script := theirs
-    args := key_args size short small whole body
-    table := by
-      change readLE _ (Spend.TxRead.entry _ (tx + 8) 0 + 64) 8 = _
-      rw [entry_in one two]
-      exact input_word one two (i := 8) (by decide)
-    rows := seen (by decide) (by change 0x40000400 + _ ≤ _; omega)
-    rowsAligned := by decide
-    shape := by
-      cases annex with
-      | none => exact .inl rfl
-      | some a =>
-        refine .inr ⟨a, rfl, (Script.Taproot.annex?_eq_some_iff _ _).mpr ⟨le_rfl, rfl, tag a rfl⟩⟩
-    tools := tools one two
-    push := push_code one two
-    program := code_linked one two (by pick_image)
-    spends := code_linked one two (by pick_image)
-    build := taproot_tools one two
-    deep := by decide
-    steady := responds ▸ Runtime.steady usable
-    boxes := responds ▸ Runtime.boxes usable
-    later := fun vm pair main alt s ret => by
-      obtain ⟨_, allocated, -, last, ok⟩ := ret
-      obtain ⟨ready, left⟩ := world one two Spend.parses_nil allocated last ok
-      exact ⟨ready, (key_room _).trans left,
-        GoBump.strict_cached usable.1 (lt_of_lt_of_le (by decide) left)⟩ }
+  have words := fun i (hi : i < 9) => key_word size (keyWit short small extra) [coin] hi
+  have both : ∀ x, access.readable x ∧ Input x →
+      m x = keyMem key [coin] (keyWit short small extra) x := fun x at_ => same x at_.2
+  have more : ∀ x, access.readable x ∧ Input x → access.readable x ∧ J x :=
+    fun x at_ => ⟨at_.1, wide x at_.2⟩
+  have reads (a : Word) (k : Nat) (lo : 0x30000000 ≤ a.toNat) (hi : a.toNat + k ≤ 0x50000000) :
+      readLE m a k = readLE (keyMem key [coin] (keyWit short small extra)) a k :=
+    Taproot.read_kept same (high_input lo hi)
+  have bytes {a : Word} {l : List UInt8} (lo : 0x30000000 ≤ a.toNat)
+      (hi : a.toNat + l.length ≤ 0x50000000)
+      (held : ∀ i (hi : i < l.length),
+        keyMem key [coin] (keyWit short small extra) (a + word i) = l[i].toBitVec) :
+      ∀ i (hi : i < l.length), m (a + word i) = l[i].toBitVec :=
+    fun i lt => (same _ ((high_input lo hi).2 i lt)).trans (held i lt)
+  have hash {a : Word} {l : List UInt8} (lo : 0x30000000 ≤ a.toNat)
+      (hi : a.toNat + 32 ≤ 0x50000000)
+      (held : ShaReply.argument (keyMem key [coin] (keyWit short small extra)) a 32 = l) :
+      ShaReply.argument m a 32 = l := by
+    rw [← held]
+    unfold ShaReply.argument
+    congr 1
+    funext j
+    exact congrArg UInt8.ofBitVec (same _ ((high_input lo hi).2 j j.isLt))
+  have cell {b v : Word} (lo : 0x30000000 ≤ b.toNat) (hi : b.toNat + 8 ≤ 0x50000000)
+      (ptr : readLE (keyMem key [coin] (keyWit short small extra)) b 8 = v)
+      (lo' : 0x30000000 ≤ v.toNat) (hi' : v.toNat + 8 ≤ 0x50000000) :
+      Spend.TxRead.entry m b 0 =
+        Spend.TxRead.entry (keyMem key [coin] (keyWit short small extra)) b 0 := by
+    rw [Spend.TxRead.entry, Spend.TxRead.entry, reads b 8 lo hi, ptr]
+    rw [show v + word (8 * 0) = v from BitVec.add_zero v]
+    exact reads v 8 lo' hi'
+  have number (b : Word) (lo : 0x30000000 ≤ (b + 8).toNat)
+      (hi : (b + 8).toNat + 8 ≤ 0x50000000) : Spend.TxRead.count m b =
+        Spend.TxRead.count (keyMem key [coin] (keyWit short small extra)) b :=
+    congrArg BitVec.toNat (reads (b + 8) 8 lo hi)
+  have spans : Spend.TxRead.Spans (fun x => access.readable x ∧ Input x)
+      (keyMem key [coin] (keyWit short small extra)) tx :=
+    spans_of one two (fun lo hi => seen (by omega) (by omega)) fun lo hi =>
+      seen (by omega) (by omega)
+  have record := fun i (hi : i < 12) =>
+    input_word one two (wit := keySupplied key [coin] (keyWit short small extra)) hi
+  have first : Spend.TxRead.entry m (tx + 8) 0 = 0x40000200 :=
+    (cell (v := 0x40000100) (by decide) (by decide) (header one two (i := 1) (by decide))
+      (by decide) (by decide)).trans (entry_in one two)
+  refine ⟨args_of wide size short small known
+    (bytes (by decide) (by change 0x40020000 + _ ≤ _; omega)
+      (key_bytes size (keyWit short small extra) [coin] (a := 0x40020000) (l := keyLock key)
+        (by simp [spend])))
+    (bytes (by decide) (by change 0x40001000 + _ ≤ _; omega)
+      (key_bytes size (keyWit short small extra) [coin] (a := 0x40001000) (l := sig)
+        (by simp [spend, keySupplied, Wit.stamp, keyWit])))
+    ((reads _ 8 (by decide) (by decide)).trans (by simpa using words 0 (by decide)))
+    ((reads _ 8 (by decide) (by decide)).trans (words 1 (by decide)))
+    ((reads _ 8 (by decide) (by decide)).trans (words 2 (by decide)))
+    ((spans.kept both).mono more) (Taproot.lined_kept (aligned one two) spans both)
+    ((number _ (by decide) (by decide)).trans (count_ins one two)) first
+    ((cell (v := 0x40000140) (by decide) (by decide) (header one two (i := 4) (by decide))
+      (by decide) (by decide)).trans (entry_out one two))
+    ((number _ (by decide) (by decide)).trans
+      ((size_out one two).trans (by simp [keyLock, size])))
+    ((last_item size short small extra [coin]).kept (seen (by decide) (by decide)) both more)
+    ((body.trans (key_body size (keyWit short small extra) [coin]).symm).trans
+      (spans.body both).symm) ?_, ?_⟩
+  · rw [body]
+    obtain ⟨a, b, c, d, e⟩ := key_hashes size (keyWit short small extra) [coin]
+    exact ⟨hash (by decide) (by decide) a, hash (by decide) (by decide) b,
+      hash (by decide) (by decide) c, hash (by decide) (by decide) d,
+      hash (by decide) (by decide) e⟩
+  · rw [first]
+    exact (reads _ 8 (by decide) (by decide)).trans (record 8 (by decide))
 
 end
 

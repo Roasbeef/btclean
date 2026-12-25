@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.RV64.Acquire
 import BtcLean.Impl.ISA.RV64.SpendKey
+import BtcLean.Impl.ISA.RV64.SpendKeyFetchedRun
 import BtcLean.Impl.ISA.RV64.SpendKeyRun
 import BtcLean.Impl.ISA.RV64.KeyPathFetchedSpend
 import BtcLean.Impl.ISA.RV64.SpendProgramRun
@@ -99749,6 +99750,8 @@ run_cmd do
           ``ISA.RV64.FetchPrevOut.calls, ``ISA.RV64.FetchPrevOut.stores]),
       (``ISA.RV64.Example.runs_taprootKey,
         [``ISA.RV64.Example.taprootEntry, ``ISA.RV64.WitnessKeyPath.agree_taprootKey]),
+      (``ISA.RV64.Example.runs_taprootFetched,
+        [``ISA.RV64.Example.taprootFetched, ``ISA.RV64.WitnessKeyPath.agree_taprootFetched]),
       (``ISA.X86.Loop.execute_scriptHash_spend,
         [``Script.scriptCheck, ``ISA.SpendImages.btcdAMD64Execute,
           ``ISA.SpendImages.btcdAMD64EngineStep, ``ISA.SpendImages.btcdAMD64OpCheckMultiSig,

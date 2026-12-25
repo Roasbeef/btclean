@@ -72,6 +72,15 @@ theorem Stage.run (h : Stage K room s.mem) (path : CheckedTrace access s t) :
   obtain ⟨live, left⟩ := arena.strict.view s.mem t.mem fun x mine => path.frame (fixed mine)
   exact ⟨fun x k => live ▸ h.live x k, h.user, left ▸ h.room⟩
 
+/-- Less room can be claimed. -/
+theorem Stage.less {more : Nat} (h : Stage K room m) (le : more ≤ room) : Stage K more m :=
+  ⟨h.live, h.user, le.trans h.room⟩
+
+/-- Fewer bytes can be held. -/
+theorem Stage.sub {J : Word → Prop} (h : Stage K room m) (le : ∀ x, J x → K x) :
+    Stage J room m :=
+  ⟨fun x j => h.live x (le x j), fun x j => h.user x (le x j), h.room⟩
+
 /-- A range that lies in the arena. -/
 def Within (ptr : Word) (n : Nat) : Prop :=
   0x10000100 ≤ ptr.toNat ∧ ptr.toNat + n ≤ 0x10800100

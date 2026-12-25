@@ -11037,3 +11037,8 @@ import BtcLean.Impl.ISA.Spend.WitnessItems
 import BtcLean.Impl.ISA.X86.NestedRules
 import BtcLean.Impl.ISA.X86.WitnessNativeRules
 import BtcLean.Impl.ISA.WireImages
+import BtcLean.Impl.ISA.RV64.SpendKeyBase
+import BtcLean.Impl.ISA.RV64.SpendKeyEntry
+import BtcLean.Impl.ISA.RV64.SpendKeyFetched
+import BtcLean.Impl.ISA.RV64.SpendKeyFetchedRun
+import BtcLean.Impl.ISA.RV64.SpendLookup

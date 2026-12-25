@@ -19697,5 +19697,18 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.CoreTapscript.runTapscript
 #assert_axioms BtcLean.Impl.ISA.RV64.NewEngine.ReadyWith.finishLookup
 #assert_axioms BtcLean.Impl.ISA.RV64.WitnessKeyPath.agree_taprootFetched
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_witnessKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_witnessScriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_witnessWrongSize
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_witnessPubKey
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_witnessScriptKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_nestedKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_nestedScriptHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_nestedWrongSize
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_nestedPubKey
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreScriptHash.agree_nestedScriptKeyHash
+#assert_axioms BtcLean.Impl.ISA.RV64.CoreWitness.executeScript
+
+#assert_axioms BtcLean.Impl.ISA.RV64.Example.runs_taprootFetched
 
 end Tests.AxiomAudit

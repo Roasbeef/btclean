@@ -1,15 +1,15 @@
 import BtcLean.Crypto.Secp256k1.TaggedHash
 import BtcLean.Impl.ISA.GoBumpStrict
 import BtcLean.Impl.ISA.LegacySerializerImages
-import BtcLean.Impl.ISA.StackImages
-import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
-import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.GoConcat
+import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ProgramCalls
+import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.WireCalls
 import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
+import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.TaprootImages
 
 /-!
@@ -19,7 +19,8 @@ import BtcLean.Impl.ISA.TaprootImages
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
   small buffers is always empty, and the cryptographic calls and the wire writers
-  evaluate the specification. No reply damages the records of the allocator.
+  evaluate the specification. The library also has the method of a fetcher for
+spent outputs. No reply damages the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
@@ -89,6 +90,10 @@ def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8)
   let moved := A.take s.mem msg.length fun i => (msg.getD i 0).toBitVec
   (msg.length, ret s 0 0 0 (storeLE 8 (storeLE 8 (storeLE 8 moved o (A.top s.mem)) (o + word 8)
     (word msg.length)) (o + word 16) (word msg.length)))
+
+/-- The method of a fetcher that is itself the output it returns. This is no
+function of the binary: the caller of NewEngine chooses its fetcher. -/
+abbrev fetchBase : Word := 0x20000
 
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
@@ -160,6 +165,7 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
   else if s.pc = btcdRV64SchnorrVerifyBase then
     (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
+  else if s.pc = fetchBase then (0, ret s (s.regs 10) 0 0 m)
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/

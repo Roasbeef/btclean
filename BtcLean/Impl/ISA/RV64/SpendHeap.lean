@@ -42,7 +42,8 @@ structure Granted (K : Word → Prop) (room : Nat) (sp : Word) (n : Nat) (s t : 
   /-- The new object is in use. -/
   stage : Stage (withObject K (t.regs 10) n) (room - arena.strict.charge n) t.mem
 
-private theorem granted {f : Nat → BitVec 8} {two three : Word} (h : Stage K room s.mem)
+/-- What the bump allocator gives for a request that fits. -/
+theorem granted {f : Nat → BitVec 8} {two three : Word} (h : Stage K room s.mem)
     (pos : 0 < n) (left : arena.strict.charge n ≤ room)
     (high : arena.floor ≤ sp.toNat ∧ sp.toNat + 296 ≤ 2 ^ 64) :
     Granted K room sp n s (ret s (arena.top s.mem) two three (arena.take s.mem n f)) := by

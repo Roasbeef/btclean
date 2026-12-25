@@ -10,14 +10,14 @@ import BtcLean.Impl.ISA.X86.ScriptHashInput
   The state after a match.
 
   Checked claims:
-  * The parts of a witness program.
-  * The version is at most 16.
+  * A script that is a witness program passes all tests of the function.
   * The stack is large enough for storage calls.
 -/
 
 namespace BtcLean.Impl.ISA.X86.ScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
+open BtcLean.Impl.ISA.Core (IsVersion opcodeVersion program_parts version_small)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -61,58 +61,6 @@ structure ProgramMatched (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
   /-- What has changed. -/
   trail : ∃ news, HeapTrail H (matchShape.range sp :: matchRest vec dst) start v.mem news ∧
     (new, program.length) ∈ news
-
-/-- The parts of a witness program. -/
-theorem program_parts (some : Script.witnessProgram? code = some (version, program)) :
-    ∃ op size, code = op :: size :: program ∧ 4 ≤ code.length ∧ code.length ≤ 42 ∧
-      IsVersion op.toBitVec ∧ opcodeVersion op.toBitVec = word version ∧
-      size.toBitVec.toNat + 2 = code.length := by
-  unfold Script.witnessProgram? at some
-  split at some
-  · rename_i op size rest
-    split at some
-    · rename_i good
-      obtain ⟨large, small, kind, count⟩ := good
-      simp only [Option.some.injEq, Prod.mk.injEq] at some
-      obtain ⟨rfl, rfl⟩ := some
-      refine ⟨op, size, rfl, large, small, ?_, ?_, count⟩
-      · rcases kind with rfl | range
-        · exact .inl rfl
-        · refine .inr ?_
-          have value : op.toBitVec.toNat = op.toNat := rfl
-          rw [BitVec.toNat_sub, value]
-          change (2 ^ 8 - 81 + op.toNat) % 2 ^ 8 ≤ 15
-          omega
-      · by_cases zero : op = 0
-        · subst zero
-          rfl
-        · have range := kind.resolve_left zero
-          have other : op.toBitVec ≠ 0 := fun eq => zero (UInt8.toBitVec_inj.mp eq)
-          rw [opcodeVersion, ite_eq_right other, ite_eq_right zero]
-          apply BitVec.eq_of_toNat_eq
-          have value : op.toBitVec.toNat = op.toNat := rfl
-          have small := op.toNat_lt
-          rw [BitVec.toNat_sub, Counts.value (by omega)]
-          simp only [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
-          omega
-    · simp at some
-  · simp at some
-
-/-- The version is at most 16. -/
-theorem version_small (some : Script.witnessProgram? code = some (version, program)) :
-    version ≤ 16 := by
-  unfold Script.witnessProgram? at some
-  split at some
-  · split at some
-    · rename_i good
-      simp only [Option.some.injEq, Prod.mk.injEq] at some
-      obtain ⟨rfl, -⟩ := some
-      split
-      · omega
-      · have := good.2.2.1.resolve_left ‹_›
-        omega
-    · simp at some
-  · simp at some
 
 /-- The bounds of the script are known and the version is stored. -/
 def Headed (fs : Word) (r : Nat → Word) (m : Memory) (data dst : Word) (n version : Nat)
