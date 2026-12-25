@@ -41,6 +41,7 @@ inductive Instruction where
   | slliw (rd rs count : Nat)
   | srliw (rd rs count : Nat)
   | sraiw (rd rs count : Nat)
+  | sll (rd rs rt : Nat)
   | srl (rd rs rt : Nat)
   | sra (rd rs rt : Nat)
   | load (rd rs width : Nat) (imm : Word)
@@ -114,6 +115,7 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 3, 1 => return some (.mulhu rd a b)
     | 3, 0 => return some (.sltu rd a b)
     | 4, 0 => return some (.bxor rd a b)
+    | 1, 0 => return some (.sll rd a b)
     | 5, 0 => return some (.srl rd a b)
     | 5, 32 => return some (.sra rd a b)
     | 6, 0 => return some (.bor rd a b)
@@ -290,6 +292,7 @@ AND with one. A negative compressed immediate sign-extends to 64 bits. -/
 theorem decode_mask_tests :
     decode32 0x40f757b3 = some (.sra 15 14 15) ∧
     decode32 0x00f757b3 = some (.srl 15 14 15) ∧
+    decode32 0x00d494b3 = some (.sll 9 9 13) ∧
     decode16 0x8b85 = some (.andi 15 15 1) ∧
     decode16 0x9b81 = some (.andi 15 15 (-32)) := by decide
 
