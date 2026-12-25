@@ -211,8 +211,9 @@ theorem asked_example (l : c.Fits) (paired : flags.witness = true → flags.p2sh
     (object := object) (n := 10000 * fee + rest) (depth := 0x3000) (k := k) l left right paired
     even rfl rfl witness (by decide) (by omega)
     ((show _ ≤ 8 * (2 ^ 42 - (6081 + 2 ^ 15)) by decide).trans (by omega)) place
-  exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l rfl witness)
-    (by decide) (by decide) ordered selected spent rfl pk (fun a b => empty ⟨a, b⟩) given_ tap
+  exact h.agrees (engine_tools l weaker) (supplies l rfl) (program_caller l witness)
+    (hash_caller (ctx := ctx) l rfl) (by decide) (by decide) ordered selected spent rfl pk
+    (fun a b => empty ⟨a, b⟩) given_ tap
     leads
 
 /-- NewEngine and Execute on the example, against the full Script check. The caller gives no

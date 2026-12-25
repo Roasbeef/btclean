@@ -6077,6 +6077,9 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
   every valid P2WPKH and P2WSH spend has room as well.
   `served_beforeTaproot_every` adds the code, the text and the tables of the
   exception.
+* [exists_beforeTaproot](RV64/CoreEarlySpendLoaded.lean) shows on RV64 that the
+  assumptions about the allocator, the exception runtime and the other outside
+  functions can hold together for each of these spends.
 * [X86.Witness.runs_early](X86/WitnessEarly.lean) and
   [RV64.CoreWitness.runs_early](RV64/CoreWitnessEarly.lean) are the results
   for VerifyWitnessProgram alone. A program without a rule is accepted with
@@ -6085,3 +6088,28 @@ P2SH, and witness programs without a rule. Only a native version 1 program of
 * [witnessProgram_form](Spend/WitnessVersions.lean) shows that a witness
   program is one opcode for the version and one push. So VerifyScript can run
   it like any other script.
+
+## Every spend, Taproot included
+
+These theorems have no condition on the kind of spend. Both scripts may use
+every opcode. The [handoff](../../../docs/next.md) lists all limits, among them
+the transaction hashes that the caller must have prepared.
+
+* [RV64.NewEngine.EngineCaller.agrees](RV64/EngineSpendAgrees.lean) follows a
+  caller of btcd through NewEngine and Execute on RV64. It ends with two nil
+  errors exactly if `scriptCheck` accepts. The scripts parse, have at most
+  10,000 bytes and are not both empty.
+  [EngineRefusesLong](RV64/EngineRefusesLong.lean) and
+  [EngineRefusesParse](RV64/EngineRefusesParse.lean) reject the longer scripts
+  and the ones that do not parse. A Taproot spend needs a source of the spent
+  outputs. [every_example](RV64/ModelVerdict.lean) is one concrete state that
+  meets all premises.
+* [X86.NewEngine.ScriptCaller.agrees](X86/EngineAgrees.lean) is the same
+  statement on x86-64 for every pair of scripts. It leaves out the Taproot
+  spends that run a tapscript.
+* [RV64.CoreScriptHash.agree_every](RV64/CoreEverySpendVerify.lean) gives the
+  return value and the status word of Core's VerifyScript on RV64. The witness
+  has at most 1101 items and the WITNESS flag comes with the P2SH flag.
+* [X86.ScriptHash.agree_every](X86/EverySpendVerify.lean) is the same statement
+  on x86-64. A tapscript has at most 10,000 bytes there and does not stop at a
+  number that is too long.

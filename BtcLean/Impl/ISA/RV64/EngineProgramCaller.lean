@@ -34,10 +34,6 @@ structure ProgramCaller (p : Permissions) (lib : Library) (H : GoHeap) (V E : Se
     (items : List Item) (space e sum inner need deep big : Nat) : Prop where
   /-- The amount of the spent output. -/
   amount : UInt64.ofBitVec (r 8) = ctx.amount
-  /-- The caller gives cached hashes. -/
-  present : r 17 ≠ 0
-  /-- They belong to the transaction. -/
-  hashes : CachedHashes (Seen p I) m (r 17) ctx.tx.body
   /-- The code and the services for the BIP143 hash. -/
   hasher : SegwitHash.Tools p lib H e sum I m
   /-- The verifier of a signature. -/
@@ -74,10 +70,31 @@ variable {p : Permissions} {live I K : Word → Prop} {respond : State → Optio
 
 namespace EngineCaller
 
-/-- The new engine has all that `Execute` needs for a version-zero program. -/
+/-- The new engine has all that `Execute` needs for the call of verifyWitnessProgram. -/
+theorem call_needs
+    (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
+    (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
+    (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
+      at_.cap s) (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
+    ProgramCallNeeds (startJob p H flags ctx (spot vm pair main alt at_.script at_.cap)
+      (given sig pk at_.script at_.cap r) (taken vm pair K) s.mem fee need) lib deep big := by
+  have after {J : Word → Prop} {heap : Memory} (more : ∀ x, taken vm pair K x → J x ∧
+      heap x = s.mem x) : (∀ x, I x → J x) ∧ ∀ x, I x → heap x = m x :=
+    ⟨fun x mem => (more x (.inl (wide x mem))).1, fun x mem =>
+      (more x (.inl (wide x mem))).2.trans (h.same ret x mem)⟩
+  exact {
+    code := fun J heap more => A.verify.move (after more).1 (after more).2
+    pay := fun J heap more => A.pay.carry (after more).1 (after more).2
+    cached := A.ready
+    stack := A.stack
+    copy := A.copy }
+
+/-- The new engine has all that `Execute` needs for a version-zero program. The caller gives
+the cached hashes of the transaction. -/
 theorem program_needs
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : ProgramCaller p lib H V E I m r ctx i wit items space e sum inner need deep big)
+    (present : r 17 ≠ 0) (hashes : CachedHashes (Seen p I) m (r 17) ctx.tx.body)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
       at_.cap s) (arrival : Arrival p H a (r 27) K vm pair main alt s.mem)
     (wide : ∀ x, I x → K x := by exact fun _ mem => mem) :
@@ -106,21 +123,17 @@ theorem program_needs
       segwit := fun J heap more => {
         tools := A.hasher.now (after more).1 (after more).2
         amount := (congrArg UInt64.ofBitVec (amount more)).trans A.amount
-        present := (cache more).trans_ne A.present
+        present := (cache more).trans_ne present
         hashes := by
           change CachedHashes _ _ (readLE heap (vm + 96) 8) _
           rw [cache more]
-          exact A.hashes.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩) fun x mem =>
+          exact hashes.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩) fun x mem =>
             (after more).2 x mem.2
         cached := A.cached }
       serves := fun J heap more => A.serves.now (fun x mem => ⟨mem.1, (after more).1 x mem.2⟩)
         fun x mem => (after more).2 x mem.2
       price := A.price }
-    code := fun J heap more => A.verify.move (after more).1 (after more).2
-    pay := fun J heap more => A.pay.carry (after more).1 (after more).2
-    cached := A.ready
-    stack := A.stack
-    copy := A.copy }
+    toProgramCallNeeds := h.call_needs A ret wide }
 
 /-- The new engine leads to the witness of the input. -/
 theorem witness_slice

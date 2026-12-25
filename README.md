@@ -72,7 +72,15 @@ input, and Lean rechecks it on each build.
    covers both acceptance and rejection on all four binaries for
    an empty unlocking script and one push of one to 520 bytes.
    It includes negative zero and unexpected witnesses.
-   The full Script verdict remains open.
+   The general theorems cover every script and every kind of spend from
+   P2PK to Taproot, for [btcd on RV64](BtcLean/Impl/ISA/RV64/EngineSpendAgrees.lean)
+   and for [Core on RV64](BtcLean/Impl/ISA/RV64/CoreEverySpendVerify.lean).
+   On x86-64, [btcd](BtcLean/Impl/ISA/X86/EngineAgrees.lean) leaves out
+   the Taproot spends that run a tapscript, and
+   [Core](BtcLean/Impl/ISA/X86/EverySpendVerify.lean) puts two limits
+   on tapscripts. They ask for prepared transaction hashes in more cases
+   than the callers in btcd and Core provide them. The
+   [handoff](docs/next.md) lists all conditions.
    Separately, transcription proofs check Core algorithms such as the
    merkle root against the specification. Differential testing compares
    a pinned Core build and Lean through the same kernel C interface.

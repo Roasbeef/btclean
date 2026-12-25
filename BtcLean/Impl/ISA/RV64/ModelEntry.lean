@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.RV64.EngineProgramCaller
+import BtcLean.Impl.ISA.RV64.EngineHashCaller
 import BtcLean.Impl.ISA.RV64.ModelProgram
 import BtcLean.Impl.ISA.RV64.ModelSetup
 
@@ -134,18 +134,24 @@ theorem caller (l : c.Fits) (left : Spend.Parses c.sig) (right : Spend.Parses c.
       obtain ⟨arrival, enough⟩ := built_arrival l small few place ret
       exact ⟨arrival, room.trans enough⟩ }
 
+/-- The caller passes the hashes of the transaction. -/
+theorem hash_caller (l : c.Fits) (body : ctx.tx.body = c.body) {sig pk : List UInt8}
+    {amount : Word} :
+    HashCaller permissions given c.start (passing c flags amount link purse object) flags sig pk
+      ctx.tx.body where
+  present _ _ _ := by
+    change Scene.cache ≠ 0
+    decide
+  hashes _ _ := body ▸ cached_hashes l
+
 /-- The witness, the amount and the hash calls also meet the premises for a version-zero
 witness program. -/
-theorem program_caller (l : c.Fits) (body : ctx.tx.body = c.body)
+theorem program_caller (l : c.Fits)
     (witness : ctx.tx.inputWitness c.index = c.items) :
     ProgramCaller permissions (library arena) arena.strict silent silent given c.start
       (passing c flags ctx.amount.toBitVec link purse object) ctx c.index Scene.table
       (c.things c.items.length) c.items.length 0x1000 32 inner 0x2000 0x1000 24000 where
   amount := rfl
-  present := by
-    change Scene.cache ≠ 0
-    decide
-  hashes := body ▸ cached_hashes l
   hasher := hash_tools l
   serves := (witness_services l).now (fun _ mem => ⟨given_readable mem, mem⟩) fun _ _ => rfl
   cached m room := GoBump.strict_cached usable.1 (by

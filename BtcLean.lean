@@ -12198,3 +12198,5 @@ import BtcLean.Impl.ISA.RV64.CoreEvalTapSigAddThrow
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLoadedFree
 import BtcLean.Impl.ISA.RV64.CoreThrowLoaded
 import BtcLean.Impl.ISA.Spend.TapReadsNumber
+import BtcLean.Impl.ISA.RV64.EngineHashCaller
+import BtcLean.Impl.ISA.RV64.LoopProgramCallNeeds

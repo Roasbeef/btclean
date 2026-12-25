@@ -30,9 +30,9 @@ variable {j : Job} {lib : Library} {S V E : Service} {spend : SpendContext} {ind
   {link prog wit : Word} {program : List UInt8} {items : List Item} {s : State}
 
 /-- The premises of the call of verifyWitnessProgram. -/
-theorem WitnessNeeds.verify
+theorem ProgramCallNeeds.verify
     (N : LoopNeeds j lib S V E spend index scripts mark depth cost inner e sum)
-    (W : WitnessNeeds j lib V E spend e sum inner deep big) :
+    (W : ProgramCallNeeds j lib deep big) :
     VerifyNeeds j lib deep depth cost j.fee big where
   code v m extra := by
     have G := N.given _ _ extra
@@ -86,7 +86,8 @@ theorem LoopNeeds.native
   obtain ⟨two, first, none⟩ := h.list
   have checker : j.ctx.checker = spend.signatureChecker .none .none := N.signatures.checker
   refine (execute_native two (by omega) (N.listed (by rw [two]; decide)) N.turns.toEndNeeds
-    N.checked (W.verify N) (fun arr text size script lined small => N.witnessed W two lined small)
+    N.checked (W.toProgramCallNeeds.verify N)
+    (fun arr text size script lined small => N.witnessed W two lined small)
     N.entered (fun I m extra => (N.given I m extra).marked.2) N.rules.2 found h.program h.fresh
     h.top h.rich h.called).mono fun t done => ?_
   refine ⟨done.pc, done.stack, done.thread, done.verdict.trans ?_, done.spent⟩

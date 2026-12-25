@@ -106,7 +106,7 @@ theorem judges_taproot
   obtain ⟨arrival, enough⟩ := A.later _ _ _ _ _ _ _ own tab
   have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
   have N := h.needs G ret arrival wide
-  have W := h.program_needs (fee := fee) P ret arrival wide
+  have W := h.call_needs (fee := fee) (need := need) P ret wide
   have room := G.deep.2.2.2.2
   have tight := A.stack
   have base := G.deep.1
