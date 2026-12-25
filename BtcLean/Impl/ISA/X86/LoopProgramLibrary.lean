@@ -112,7 +112,8 @@ private theorem sink {msg input : List UInt8}
   ⟨own.stream.extend fits, (own.toGoOwned.own (.head _)
     (.framed (ShaStream.extend_frame _ _ _) (.head _))).weaken (Nat.zero_le _)⟩
 
-private theorem code_length (input : List UInt8) :
+/-- The length prefix of a script takes at most nine bytes. -/
+theorem code_length (input : List UInt8) :
     (Script.Sighash.serializeScriptCode input).length ≤ input.length + 9 := by
   unfold Script.Sighash.serializeScriptCode
   rw [List.length_append, Nat.add_comm]

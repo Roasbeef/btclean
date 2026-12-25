@@ -46,25 +46,32 @@ private theorem seat_nat (small : depth ≤ 2 ^ 40) :
     BitVec.toNat_ofNat]
   omega
 
-/-- An address in the used part of the arena, below it, or above the frame of the caller is
-not in the stack area. -/
+/-- An address in the arena, below it, or above the frame of the caller is not in the stack
+area. -/
 theorem seat_off (small : depth ≤ 2 ^ 40)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000128 ≤ x.toNat) :
+    (place : x.toNat < 2 ^ 46 ∨ 0x600000000128 ≤ x.toNat) :
     (seat depth).Off x := by
   change depth + 152 ≤ (x - (old + 144 - word depth)).toNat
   rw [BitVec.toNat_sub, seat_nat small]
   omega
 
-/-- What the runtime leaves alone while four objects are in use. -/
-theorem seat_safe (used : 6070 ≤ arena.used m) (free : ¬arena.Record x)
-    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000090 ≤ x.toNat) :
+/-- What the runtime leaves alone: the part of the arena that is in use, what lies below it,
+and what lies above the stack area. -/
+theorem seat_kept (free : ¬arena.Record x)
+    (place : x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x600000000090 ≤ x.toNat) :
     arena.heap.Safe (old + 144) m x := by
+  have few : arena.used m ≤ 2 ^ 42 := Nat.min_le_left _ _
   refine ⟨?_, free, ?_⟩
   · change x.toNat < 0x4000000 + 8 * arena.used m ∨ 0x4000000 + 8 * 2 ^ 42 ≤ x.toNat
     omega
   change x.toNat < 2 ^ 46 ∨ (old + 144).toNat ≤ x.toNat
   rw [show (old + 144).toNat = 0x600000000090 from by decide]
   omega
+
+/-- What the runtime leaves alone while four objects are in use. -/
+theorem seat_safe (used : 6070 ≤ arena.used m) (free : ¬arena.Record x)
+    (place : x.toNat < 0x4000000 + 8 * 6070 ∨ 0x600000000090 ≤ x.toNat) :
+    arena.heap.Safe (old + 144) m x := seat_kept free (place.imp_left (by omega))
 
 /-- The stack area is free. -/
 theorem seat_held (small : depth ≤ 2 ^ 40) :
@@ -113,7 +120,7 @@ theorem seat_frame (guard : readLE low (thread + 16) 8 = 0) (small : depth ≤ 2
     change 0 + depth ≤ (old + 144).toNat
     rw [show (old + 144).toNat = 0x600000000090 from by decide]
     omega
-  off x mem := seat_off small ((granted_place mem).1.imp_right (by omega))
+  off x mem := seat_off small ((granted_place mem).1.imp (by omega) (by omega))
   same _ _ := rfl
   safe x mem :=
     seat_safe ground_used.ge (granted_place mem).2 ((granted_place mem).1.imp_right (by omega))
