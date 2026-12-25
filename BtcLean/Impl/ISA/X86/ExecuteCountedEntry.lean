@@ -37,13 +37,13 @@ variable {byte : UInt8}
 
 /-- A checked opcode test on any preserved input lets Step read
 and charge the active instruction before dispatch. -/
-theorem PushReady.enterCountedUsing {sigLen : Word}
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+theorem PushReady.enterCountedUsing
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal (word count) t)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -52,9 +52,9 @@ theorem PushReady.enterCountedUsing {sigLen : Word}
     (legal : byte.toNat ≠ 101 ∧ byte.toNat ≠ 102) (ordinary : byte.toNat ≠ 171)
     (gate : ∀ {out}, Preserved live old 296 m out → EnabledAt p byte out) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat ⟨byte, []⟩
+    ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat ⟨byte, []⟩
         (bytes.drop (pos + 1)) ordinal (word count) u ∧
-      CheckedArrives p u (AtCounted live m old fs vm main (r 5) ra (r 14) (r 0) index bytes
+      CheckedArrives p u (AtCounted live m old fs vm main bp ra g data index bytes
         pos capacity.toNat d count ordinal byte t u) := by
   have bare : Script.Token.lengthFieldSize byte = 0 := by
     unfold Script.Token.lengthFieldSize
@@ -64,7 +64,7 @@ theorem PushReady.enterCountedUsing {sigLen : Word}
     simp [BtcLean.Impl.Btcd.RiscV.OpcodeTable.width, Script.Token.directPushLength,
       bare, show ¬byte.toNat ≤ 75 by omega]
   have one : (⟨byte, []⟩ : Script.Token).byteSize = 1 := by simp [Script.Token.byteSize, bare]
-  have engine := (returnedFrame h).engine
+  have engine := h.engine
   have access := StepAccess.ofParseInput env images image ctx engine free clear
   have space := PushSpace.ofReturned h env image ctx outside
   obtain ⟨parsed, u, path⟩ := ready.readOne images image ctx access bound op single
@@ -84,13 +84,13 @@ theorem PushReady.enterCountedUsing {sigLen : Word}
 
 /-- An enabled counted opcode in the indicated ranges, excluding
 OP_CODESEPARATOR, reaches its indexed handler with the stack intact. -/
-theorem PushReady.enterCounted {sigLen : Word}
-    (ready : PushReady live m old fs vm main (r 5) ra (r 14) (r 0) index bytes pos capacity.toNat
+theorem PushReady.enterCounted
+    (ready : PushReady live m old fs vm main bp ra g data index bytes pos capacity.toNat
       d ordinal (word count) t)
-    (h : Success p live old fs vm pair m r script sigLen sigCap main alt s)
+    (h : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
-    (image : ParserImage p live m old (r 14))
-    (ctx : ParseInput p live m old (r 14) (r 0) capacity bytes)
+    (image : ParserImage p live m old g)
+    (ctx : ParseInput p live m old g data capacity bytes)
     (code : DispatchImages p live old m)
     (free : StackClear live old) (clear : Clear old vm 440)
     (outside : DisjointRead main (24 * 1003) (child old) 440)
@@ -99,9 +99,9 @@ theorem PushReady.enterCounted {sigLen : Word}
     (range : byte.toNat ≤ 125 ∨ 154 ≤ byte.toNat)
     (legal : byte.toNat ≠ 101 ∧ byte.toNat ≠ 102) (ordinary : byte.toNat ≠ 171) :
     Spend.Parses (bytes.drop (pos + 1)) ∧
-    ∃ u, ReadOpcode p t (child old) vm (r 0) bytes pos capacity.toNat ⟨byte, []⟩
+    ∃ u, ReadOpcode p t (child old) vm data bytes pos capacity.toNat ⟨byte, []⟩
         (bytes.drop (pos + 1)) ordinal (word count) u ∧
-      CheckedArrives p u (AtCounted live m old fs vm main (r 5) ra (r 14) (r 0) index bytes
+      CheckedArrives p u (AtCounted live m old fs vm main bp ra g data index bytes
         pos capacity.toNat d count ordinal byte t u) := by
   apply ready.enterCountedUsing h env images image ctx code free clear outside bound charge
     depth op lo legal ordinary

@@ -3,6 +3,7 @@ import BtcLean.Impl.ISA.RV64.LoopCalls
 import BtcLean.Impl.ISA.RV64.MethodCode
 import BtcLean.Impl.ISA.RV64.MethodDropRun
 import BtcLean.Impl.ISA.RV64.MethodDupRun
+import BtcLean.Impl.ISA.RV64.MethodEntry
 import BtcLean.Impl.ISA.RV64.MethodOverRun
 import BtcLean.Impl.ISA.RV64.MethodRotRun
 import BtcLean.Impl.ISA.RV64.MethodSwapRun
@@ -42,7 +43,7 @@ theorem low_count (n : Nat) : (word n).truncate 32 = BitVec.ofNat 32 n :=
 theorem _root_.BtcLean.Impl.ISA.RV64.Method.MethodOutcome.shuffled {p : Permissions} {H : GoHeap}
     {sp vm main : Word} {m : Memory} {t : State} {r : Option (List Item)}
     (h : MethodOutcome p H sp (vm + 288) main 1003 n m t r) :
-    Shuffled H sp vm main n m (t.regs 10) t.mem r := by
+    Shuffled H sp vm main n (H.charge 24) m (t.regs 10) t.mem r := by
   cases r with
   | none => exact ⟨h.2, h.1.ne_nil⟩
   | some ys => exact ⟨h.2.2.2.wider (fun _ mem => mem) (Nat.zero_le _), h.1, h.2.2.1⟩
@@ -63,20 +64,16 @@ theorem shuffle_leaves (err : (Nat → Word) → Word) (r : List Item → Option
         s.mem →
       ScriptStack.Holds s.mem (j.pl.vm + 288) j.pl.main 1003 items →
       j.H.charge 24 ≤ j.H.room s.mem →
-      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n s.mem
-        (err t.regs) t.mem (r items)) s) :
+      Served j.p lib (fun t => Back s t ∧ Shuffled j.H (s.regs 2) j.pl.vm j.pl.main n (j.H.charge 24)
+        s.mem (err t.regs) t.mem (r items)) s) :
     Leaves j lib base args op err := by
   rintro v s rfl e
-  have g := e.given
-  obtain ⟨items, eq, st, few⟩ := g.items
-  have fits' : 8 + n ≤ v.a.top := by have := g.area.2; omega
-  refine (run v s items g.extra e.args
-    ⟨e.pc, (text v _ g.extra).2.2, e.even, by
-      rw [e.stack, e.thread]; exact g.frame.enter g.area.1 fits'⟩ few
-    (by rw [e.stack]; exact g.stage.owned g.holds.engine.write g.area.1 fits') (g.stage.holds st)
-    (fee.trans g.enough)).mono fun t ⟨back, out⟩ => ⟨back, (shuffle_rule _ mem).after g ?_⟩
+  obtain ⟨items, o⟩ := e.opened (text v _ e.given.extra) fits
+  refine (run v s items e.given.extra e.args o.enter o.few o.owned o.holds
+    (fee.trans o.room)).mono fun t ⟨back, out⟩ =>
+      ⟨back, (shuffle_rule _ mem).after e.given ?_⟩
   rw [e.stack] at out
-  exact g.shuffled eq st (same items) (sub items) (by omega) fee out
+  exact e.given.shuffled o.bytes o.stack (same items) (sub items) (by omega) fee out
 
 section
 

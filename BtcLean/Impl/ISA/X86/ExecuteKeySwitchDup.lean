@@ -95,7 +95,7 @@ theorem executeKeyPushSwitchDupHolding
   have clear := (objectsClear ret apart).1
   obtain ⟨_, _, _, _, h⟩ := ret
   obtain ⟨suffix, u, read, pc, w, run, op, last, after, _, copy⟩ :=
-    ready.dup (count := 0) items.lastSlot first h env images image second code helper deep room
+    ready.dup (count := 0) items.lastSlot first (.of h) env images image second code helper deep room
       free clear outside small (by decide) depth rfl
   exact ⟨v, via, ready, items, kept, reset, suffix, u, read, pc, w, run, op, last, after,
     items.keep first ready.kept after.kept (by rw [len]; exact after.previous), copy⟩

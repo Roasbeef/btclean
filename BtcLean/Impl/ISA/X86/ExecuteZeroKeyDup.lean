@@ -91,13 +91,13 @@ theorem executeZeroKeyPairDupHolding {signature : Script.Token} {op : UInt8}
   obtain ⟨_, _, _, _, h⟩ := ret
   have top := PushItems.lastSlot (prior := [signature]) (token := ⟨op, []⟩) before
   obtain ⟨suffix, u, read, _, t, path, _, last, after, _, copy⟩ :=
-    ready.dup (count := 0) top first h env images image second code helper deep room
+    ready.dup (count := 0) top first (.of h) env images image second code helper deep room
       free clear outside small (by decide) (by decide) rfl
   have items := before.keep first ready.kept after.kept after.previous
   have engine := (returnedFrame h).engine
   have access := StepAccess.ofParseInput env images image second engine free clear
   have space : PushSpace p (child old) vm main (r 0) (118 :: pk).length 2 1003 :=
-    { PushSpace.ofReturned h env image second outside with room := by decide }
+    { PushSpace.ofReturned (.of h) env image second outside with room := by decide }
   obtain ⟨_, w, run, step, control, writes, slots⟩ :=
     after.againWithMemory access space engine free images (by simp) small
       (by simp [nextByte]) suffix
