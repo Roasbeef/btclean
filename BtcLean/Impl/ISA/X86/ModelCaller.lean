@@ -37,7 +37,8 @@ private theorem coded (l : Fits body i input sig pk) (mem : t ∈ code) :
   have low := symbol_low (List.mem_append_left data mem)
   ⟨(linked l mem).2.2, (linked l mem).1, low.live, low.apart (by decide) (by decide)⟩
 
-private theorem described (l : Fits body i input sig pk) (mem : t ∈ data) :
+/-- Linked constants, as the engine's theorems state them. -/
+theorem described (l : Fits body i input sig pk) (mem : t ∈ data) :
     Loaded live old (start body i input sig pk) t.1 t.2
       (UserSpan permissions.readable t.1 t.2.size) :=
   have low := symbol_low (List.mem_append_right code mem)

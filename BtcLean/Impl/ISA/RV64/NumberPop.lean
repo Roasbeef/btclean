@@ -151,7 +151,8 @@ def Popped (G : Ground) (items : List Item) (value err : Word) (heap : Memory) :
     | .error _ => err ≠ 0
 
 /-- The result of the parser is the result of the Script rule. -/
-theorem _root_.BtcLean.Impl.ISA.Parsed.popped {value err : Word} {heap : Memory} (h : Parsed 4 x.bytes value err)
+theorem _root_.BtcLean.Impl.ISA.Parsed.popped {value err : Word} {heap : Memory}
+    (h : Parsed 4 x.bytes value err)
     (st : Items G rest heap) : Popped G (x :: rest) value err heap := by
   unfold Parsed at h
   unfold Popped readNumber

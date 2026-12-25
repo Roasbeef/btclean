@@ -64,7 +64,8 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
           ordinal := 0, counted := 0, index := 2, items := n, list := new, count := 3, limit := 4,
           separator := 0, script := (data, word bytes.length, room), offset := 0,
           seen := 0xffffffff } : View).fields main) ∧
-        New p H new 96 s.mem u.mem ∧ SliceAt u.mem (new + 48) data (word bytes.length) room ∧
+        (New p H new 96 s.mem u.mem ∧ new.toNat % 8 = 0) ∧
+        SliceAt u.mem (new + 48) data (word bytes.length) room ∧
         ∀ x, x < n → Copied u.mem s.mem main old x) s := by
   have b : Stage p H layout [(vm, 440)] sp g depth I start s.mem (links sp vm bp ra) 0 s.mem :=
     ⟨f, .refl⟩
@@ -83,7 +84,7 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
   have e0 := e
   refine (grow_step image calls ⟨b.kept, .refl⟩ e (by omega) run t0 list (b.far place
     (.single apart)).1 apart saved few (r.past b) (by omega)).bind
-    fun u ⟨m, new, c, e, at_, args, header, fresh⟩ => ?_
+    fun u ⟨m, new, c, e, at_, args, header, fresh, even⟩ => ?_
   change Served p lib _ u
   have r2 := (r.past b).past c
   have own := fresh.owned b.kept.frame
@@ -118,7 +119,7 @@ theorem second_run (image : Image p I start) (calls : Calls p lib H d fee)
   have news := (z.far (.owned (own.after q.effect.grown)) (.single gap)).2
   have all := ((wide b).join (wide c)).join (q.join (wide z))
   exact .done (.inr ⟨rfl, run, new, all.weaken (by unfold switchCost; omega), e,
-    (fresh.before b.effect.grown).after (q.join (wide z)).effect.grown, news.header (k := 2)
+    ⟨(fresh.before b.effect.grown).after (q.join (wide z)).effect.grown, even⟩, news.header (k := 2)
     (by decide) head, fun x lt => Copied.from olds (by omega) (Copied.stays main_ (by omega)
     (copies x lt))⟩)
 

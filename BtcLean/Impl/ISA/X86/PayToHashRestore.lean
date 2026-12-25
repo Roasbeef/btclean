@@ -39,7 +39,8 @@ theorem grow_step (image : Image p I start) (calls : Calls p lib H d fee)
         (({ v with list := new, count := 3, limit := 4 } : View).fields main) ∧
       Enters btcdAMD64SetStackBase (here + 997) sp g m u ∧
       (u.regs 0 = vm + 288 ∧ u.regs 3 = old ∧ u.regs 1 = word n) ∧
-      SliceAt m (new + 48) data (word bytes.length) room ∧ New p H new 96 first m) s := by
+      SliceAt m (new + 48) data (word bytes.length) room ∧ New p H new 96 first m ∧
+      new.toNat % 8 = 0) s := by
   have user := image.user
   have code := image.code (here, btcdAMD64EngineStep) (by simp [texts])
   have grow := image.code (btcdAMD64GrowSliceBase, btcdAMD64GrowSlice) (by simp [texts])
@@ -49,13 +50,13 @@ theorem grow_step (image : Image p I start) (calls : Calls p lib H d fee)
   have left := b.effect.grown.room
   refine grow_call calls.grows b.kept at_ grow (by omega) (by decide) type t0 size t6
     (b.far place (.single apart)).1 (by omega) (of_decide_eq_true rfl) (by decide)
-    fun u run k u3 u1 own new _ => ?_
+    fun u run k u3 u1 own new even _ => ?_
   have gap := new.clear (.owned e.own)
   have fresh := new.before b.effect.grown
   have b := b.turn k
   refine .block (append b (e.kept k) (.head _) code user image.opcodes (by omega) run rfl u3 u1 own
     fresh.free gap saved (by omega)) fun w ⟨m, b', e, at_, args, header, own⟩ =>
-    .done ⟨m, u.regs 0, by simpa using b', e, at_, args, header, .of_owned own fresh.free⟩
+    .done ⟨m, u.regs 0, by simpa using b', e, at_, args, header, .of_owned own fresh.free, even⟩
 
 /-- The selected script starts. -/
 theorem begin_step (image : Image p I start)

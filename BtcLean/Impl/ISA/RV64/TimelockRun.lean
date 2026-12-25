@@ -250,7 +250,7 @@ theorem time_run {j : Job} {op : UInt8} {on : Bool} {check : Int → Bool}
   obtain ⟨read, write, align⟩ := e.under (by omega) (by omega)
   obtain ⟨guard, limit⟩ := e.guard (by dsimp only; omega)
   have fixed : Span v.I j.pl.vm 4 := by
-    have := (given.holds.engine.fixed (j.pl.vm, 168) (by simp [Loop.fixedWords])).field 0 4
+    have := (given.holds.engine.fixed (j.pl.vm, 128) (by simp [Loop.fixedWords])).field 0 4
       (by simp)
     rwa [BitVec.add_zero] at this
   have flags : DataAccess j.p.readable j.pl.vm 4 := by

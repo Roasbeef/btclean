@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.MultisigImages
+import BtcLean.Impl.ISA.SavedStackImages
+import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.X86.EngineResult
 import BtcLean.Impl.ISA.X86.OpCheckSigImage
 import BtcLean.Impl.ISA.Spend.TxInstalled
@@ -43,12 +45,23 @@ def multisig : List (Word × Array (BitVec 8)) :=
     (btcdAMD64StackPopIntBase, btcdAMD64StackPopInt),
     (btcdAMD64MakeScriptNumBase, btcdAMD64MakeScriptNum)]
 
+/-- The code of a P2SH spend that the signature checks do not use. -/
+def hashing : List (Word × Array (BitVec 8)) :=
+  [(btcdAMD64OpcodeHash160Base, btcdAMD64OpcodeHash160),
+    (btcdAMD64OpcodeEqualBase, btcdAMD64OpcodeEqual),
+    (btcdAMD64OpcodeEqualVerifyBase, btcdAMD64OpcodeEqualVerify),
+    (btcdAMD64AbstractVerifyBase, btcdAMD64AbstractVerify),
+    (btcdAMD64GetStackBase, btcdAMD64GetStack), (btcdAMD64SetStackBase, btcdAMD64SetStack),
+    (btcdAMD64DupNBase, btcdAMD64DupN), (btcdAMD64Hash160Base, btcdAMD64Hash160),
+    (btcdAMD64GrowSliceBase, btcdAMD64GrowSlice),
+    (btcdAMD64ConcatString2Base, btcdAMD64ConcatString2)]
+
 /-- All code. -/
 def code : List (Word × Array (BitVec 8)) :=
   OpCheckSig.texts ++ HashDriver.texts ++ Wire.texts ++ Wire.lendTexts ++ Wire.tagTexts ++
-    engine ++ multisig
+    engine ++ multisig ++ hashing
 
-/-- The constants of the engine and of opcodeCheckMultiSig. -/
+/-- The constants of the engine and of its opcodes. -/
 def constants : List (Word × Array (BitVec 8)) :=
   [(btcdAMD64EngineTypeBase, btcdAMD64EngineType),
     (btcdAMD64ScriptPairTypeBase, btcdAMD64ScriptPairType),
@@ -57,7 +70,11 @@ def constants : List (Word × Array (BitVec 8)) :=
     (btcdAMD64SuccessBase, btcdAMD64Success),
     (GoElement.slice.base, GoElement.slice.image),
     (GoElement.parsedPointer.base, GoElement.parsedPointer.image),
-    (GoType.parsed.base, GoType.parsed.image)]
+    (GoType.parsed.base, GoType.parsed.image),
+    (GoType.twenty.base, GoType.twenty.image),
+    (btcdAMD64ExecuteTargetsBase, btcdAMD64ExecuteTargets),
+    (btcdAMD64EqualVerifyNameBase, btcdAMD64EqualVerifyName),
+    (btcdAMD64VerifyFailedBase, btcdAMD64VerifyFailed)]
 
 /-- All constants. -/
 def data : List (Word × Array (BitVec 8)) :=

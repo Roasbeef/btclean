@@ -86,7 +86,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
     fun q mem => ?_⟩
   · simp only [View.fields, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
-      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     all_goals first | exact old _ _ _ (by field_mem) (by dsimp only; decide) | skip
     · exact f1
     · exact f2
