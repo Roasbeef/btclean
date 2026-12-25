@@ -11938,3 +11938,7 @@ import BtcLean.Impl.ISA.RV64.TapNeeds
 import BtcLean.Impl.ISA.RV64.FinalCheckMarked
 import BtcLean.Impl.ISA.RV64.LoopTapMarked
 import BtcLean.Impl.ISA.RV64.KeyPathOwned
+import BtcLean.Impl.ISA.RV64.KeyPathAsked
+import BtcLean.Impl.ISA.RV64.LoopTapAnswers
+import BtcLean.Impl.ISA.RV64.LoopTapDecided
+import BtcLean.Impl.ISA.RV64.WitnessVacant

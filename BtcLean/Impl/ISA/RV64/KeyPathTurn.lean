@@ -82,12 +82,14 @@ theorem keyCalled (h : KeyOpened p lib H I m old g vm pair main data cap wit dep
   refine keyRun (e := e) (fee := fee) (most := most) (depth := depth) (ctx := ctx)
     (witness := witness) (key := key) (sig := sig) (wit := wit) (S := base old) (D := depth)
     (link := btcdRV64EngineStepBase + 768) (cap := s.regs 13)
-    (now h.program) (now h.spends) (h.build.carry more same (by omega)) call.pc call.frame
+    ((now h.program).move (fun _ => .inl) fun _ _ => rfl)
+    ((now h.spends).move (fun _ => .inl) fun _ _ => rfl)
+    (h.build.carry (fun x mem => .inl (more x mem)) same (by omega)) call.pc call.frame
     call.cached call.owned h.aligned.1 h.deep call.stack call.thread call.link (by decide)
     ⟨call.args.1, call.args.2.1, call.args.2.2, rfl⟩ ⟨rfl, (get 400 8 (by decide)).trans h.found.2⟩
     (by rw [show readLE s.mem (vm + 392) 8 = _ from get 392 8 (by decide)]; exact h.found.1)
     ((get 384 8 (by decide)).trans h.version) ((get 82 1 (by decide)).trans h.unmarked) ?_
-    (h.rows.mono fun x h => ⟨h.1, .inl h.2⟩) h.rowsAligned h.shape
+    (h.rows.mono fun x h => ⟨h.1, .inl (.inl h.2)⟩) h.rowsAligned h.shape
     (h.args.kept call.head wide fit) row spent
     call.room
   have := get 0 4 (by decide)
