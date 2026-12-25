@@ -45,7 +45,7 @@ theorem checkPush (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
         Calling sp fs (put (put (put r 14 1) 13 (answerAt true)) 15 1) heap (HeapService.new).base
           (evalEntry + 13923) t ∧ t.regs 7 = word 1
       else t.pc = evalEntry + 13999 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
-        t.regs 12 = r 12 ∧ Changes [(place, 24), (vec + 8#64, 8)] m t.mem ∧
+        t.regs 12 = r 12 ∧ t.regs 14 = 0 ∧ Changes [(place, 24), (vec + 8#64, 8)] m t.mem ∧
         readLE t.mem place 8 = 0 ∧ readLE t.mem (place + 8#64) 8 = 0 ∧
         readLE t.mem (place + 16#64) 8 = 0 ∧ readLE t.mem (vec + 8#64) 8 = place + 24#64) := by
   have full := linked
@@ -102,7 +102,7 @@ theorem checkPush (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     have v8 : UserSpan p.writable (vec + 8#64) 8 := writeVec.field 8 8 (by decide)
     x86_steps 1 code exT room [top, kept] 372
     exact ⟨⟨r8, v8⟩, by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl,
-      blank_pushed apart⟩
+      rfl, blank_pushed apart⟩
   · simp only [↓reduceIte] at answer
     have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
       (BitVec.truncate 8 1#64))) == 0#64) = false := by decide
@@ -142,7 +142,7 @@ theorem checkStore (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
       readLE heap (place + 16#64) 8 = b + 1#64 ∧
       Changes [(place + 8#64, 8), (vec + 8#64, 8)] (storeLE 1 heap b (readLE heap a 1)) t.mem ∧
       t.pc = evalEntry + 13999 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
-      t.regs 12 = r 12 ∧
+      t.regs 12 = r 12 ∧ t.regs 14 = r 14 ∧
       readLE t.mem (place + 8#64) 8 = b + 1#64 ∧ readLE t.mem (vec + 8#64) 8 = place + 24#64) := by
   have full := linked
   have ex := (linked.piece .check).2
@@ -213,7 +213,7 @@ theorem checkStore (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   simp only [Piece.image] at code exT
   x86_steps 2 code exT room [top, frame, at_, vec', kept, gap.read_store] 372
   refine ⟨⟨r8, v8⟩, by dsimp only; decide, _, .refl, h1, built, head0, head16, ?_,
-    by dsimp only; decide, rfl, top, frame, rfl, ?_, StackReads.eight _ _ _⟩
+    by dsimp only; decide, rfl, top, frame, rfl, rfl, ?_, StackReads.eight _ _ _⟩
   · rw [same]
     exact (Changes.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _).trans
       (.store (List.mem_cons_of_mem _ List.mem_cons_self) (off := 0) (by decide) (by simp) _ _)

@@ -101,6 +101,7 @@ theorem spend {ctx : Script.SpendContext} {coin : Coin} (short : sig.length ≤ 
     entryRead := readable (by decide)
     entryOwn := held.owned (by decide)
     entryAway := apart (.inr (by decide)) (by decide)
+    timelocks := timelocks small held
     flagsArg := rfl }
 
 /-- One guard of a static value. -/
@@ -160,9 +161,9 @@ theorem numeric (held : Reserved H (flagMemory (carried m) empty sig pk))
     moveRun := Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)
     table := numberTables small
     tableData := data _ _ (by decide +kernel)
-    zero := carriedField (j := 5) small rfl
+    zero := carriedField (j := 12) small rfl
     zeroData := data _ _ (by decide)
-    one := carriedField (j := 4) small rfl
+    one := carriedField (j := 11) small rfl
     oneData := data _ _ (by decide) }
 
 /-- The outside functions and the tables behind the opcodes. -/
