@@ -46,7 +46,7 @@ def openedSlots : List (Word × Nat) :=
 theorem enterSave (linked : Linked p m) (room : Room p 65776 1744 0 sp)
     (top : r 2 = sp + 1744#64)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 65776) 67520 cell guard)
-    (version : r 14 = 0 ∨ r 14 = 1) :
+    (version : r 14 = 0 ∨ r 14 = 1 ∨ r 14 = 3) :
     CheckedArrives p ⟨evalEntry, r, m⟩ (fun t =>
       t.pc = coreRV64GuardAcquireBase ∧ t.regs 1 = evalEntry + 102 ∧
       t.regs 10 = coreRV64ZeroGuard ∧ t.regs 2 = sp ∧ t.regs 3 = r 3 ∧ t.regs 4 = r 4 ∧
@@ -67,7 +67,7 @@ theorem enterSave (linked : Linked p m) (room : Room p 65776 1744 0 sp)
   simp only [Cells, openedCells, List.forall_mem_cons, List.not_mem_nil, false_imp_iff,
     implies_true, and_true]
   rv_norm [and_self]
-  rcases version with eq | eq <;> rw [eq] <;> decide
+  rcases version with eq | eq | eq <;> rw [eq] <;> decide
 
 /-- The function asks for the next static vector. -/
 theorem enterNext {from_ : Word} (linked : Linked p m) (zero : r 10 = 0)

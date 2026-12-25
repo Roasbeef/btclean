@@ -37,7 +37,7 @@ theorem closed_ne_none (small : n < 2 ^ 63) : (word n == 18446744073709551615#64
   omega
 
 /-- The variable for the first false conditional says if the branch runs. -/
-theorem closedWord_test {bits : List Bool} (few : bits.length ≤ 10000) :
+theorem closedWord_test {bits : List Bool} (few : bits.length ≤ 32768) :
     (closedWord (.ofList bits) == 18446744073709551615#64) = bits.all id := by
   have test := ConditionStack.allTrue_ofList bits
   rw [ConditionStack.allTrue] at test
@@ -50,7 +50,7 @@ theorem closedWord_test {bits : List Bool} (few : bits.length ≤ 10000) :
     exact closed_ne_none (by omega)
 
 /-- The same for the variable of the call. -/
-theorem EvalCall.closed_test (few : s.conditions.length ≤ 10000) :
+theorem EvalCall.closed_test (few : s.conditions.length ≤ 32768) :
     ((E.during s L).closed == 18446744073709551615#64) = s.conditions.all id :=
   closedWord_test few
 

@@ -17,6 +17,7 @@ namespace BtcLean.Impl.ISA.X86.Witness
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Spend (ItemsFit)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
@@ -200,7 +201,7 @@ theorem callAround (world : ProgramSetting p H lib S base start fs C)
 
 /-- The call with the state of VerifyWitnessProgram around it. -/
 theorem runWitness (world : ProgramSetting p H lib S base start fs C)
-    (runs : EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
+    (runs : ItemsFit items → EvalRuns p H lib S base fs C.flags C.checker 1 code items cost result)
     (input : RowsInput H p.readable S base src rows) (same : stackItems rows = items)
     (small : code.length ≤ 10000) (user : back.toNat < 2 ^ 47)
     (script : HeapScript u.mem (C.sp + 112#64) data cap code)

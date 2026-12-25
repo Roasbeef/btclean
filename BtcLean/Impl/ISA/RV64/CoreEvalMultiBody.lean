@@ -70,7 +70,7 @@ theorem bodyPhase (sha : lib.Covers (CoreSha.library p))
       ((stackItems rows).drop (keys + sigs + 3)) (matched E.scriptCode c rows keys sigs)) :
     Served p lib post u := by
   have short : (signedCode E.scriptCode c.sigVersion rows keys sigs).length < 2 ^ 30 := by
-    have := ph.fixed.small
+    have := ph.fixed.short ph.notTap
     have : E.scriptCode.length = E.code.length - E.separator := List.length_drop
     have := signedCode_length (code := E.scriptCode) (version := c.sigVersion) (rows := rows)
       (keys := keys) (sigs := sigs)
