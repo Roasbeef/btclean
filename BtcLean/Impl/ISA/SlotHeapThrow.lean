@@ -32,10 +32,10 @@ def Flight.free {ok : Word → Prop} (H : Heap ok) : Flight H :=
 namespace SlotHeap
 
 variable {ok : Word → Prop} {arena : Word} {blank m : Memory} {rs : List (Word × Nat)}
-  {own : ∀ i < 2 ^ 26, ok (arena + word i)} {obj rep b : Word} {k n n' : Nat}
+  {w : Nat} {own : ∀ i < 2 ^ w, ok (arena + word i)} {obj rep b : Word} {k n n' : Nat}
 
 /-- A block has one size. -/
-theorem unique (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47)
+theorem unique (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47)
     (one : (slotHeap ok blank arena own).block m b n)
     (two : (slotHeap ok blank arena own).block m b n') : n = n' := by
   obtain ⟨i, lt, eq, -, size⟩ := one
@@ -76,7 +76,7 @@ private theorem linked_text {H : Heap ok} (live : H.block (linked m obj rep n) r
 /-- The constructor can get a block for the text and connect it with the
 object. -/
 theorem describes (even : arena.toNat % 16 = 0) (low : 0 < arena.toNat)
-    (fit : arena.toNat + 2 ^ 26 ≤ 2 ^ 47) (small : n ≤ 1024)
+    (fit : arena.toNat + 2 ^ w ≤ 2 ^ 47) (small : n ≤ 1024)
     (mine : (slotHeap ok blank arena own).Owned m obj 16)
     (room : (slotHeap ok blank arena own).room m (k + 1)) :
     ∃ heap rep, (slotHeap ok blank arena own).Grant ((obj, 16) :: rs) m heap (n + 25) rep ∧
