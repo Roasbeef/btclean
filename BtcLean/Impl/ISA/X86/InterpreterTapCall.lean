@@ -35,17 +35,19 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs old out : Word} {E : EvalCall}
   {mine : List (Word × Nat)} {k n room cap : Nat} {last : List UInt8}
-  {rows : List StackRow} {row second : StackRow} {temp : List (Word × Nat)}
+  {rows : List StackRow} {row second : StackRow} {temp : List (Word × Nat)} {o back : Word}
+  {i j : Nat}
 
 /-- The places that the check may write: the stack of the helper and of the
 Schnorr check, the result byte, the execution data, two stack arguments and
 the status. -/
-def callRanges (E : EvalCall) : List (Word × Nat) :=
-  [stackRange (helperSp E), (E.sp + 178#64, 1), (E.exec, 121),
+def callRanges (E : EvalCall) (o : Word) : List (Word × Nat) :=
+  [stackRange (helperSp E), (E.sp + o, 1), (E.exec, 121),
     (E.sp + 18446744073709551592#64, 8), (E.sp + 18446744073709551584#64, 8), (E.err, 4)]
 
 /-- The places before the tail call are among them. -/
-theorem tail_call {r : Word × Nat} (mem : r ∈ tailRanges E) : ∃ q ∈ callRanges E, Part r q := by
+theorem tail_call {r : Word × Nat} (mem : r ∈ tailRanges E o) :
+    ∃ q ∈ callRanges E o, Part r q := by
   simp only [tailRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
   rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨_, by simp [callRanges], .refl⟩
@@ -59,7 +61,7 @@ theorem tail_call {r : Word × Nat} (mem : r ∈ tailRanges E) : ∃ q ∈ callR
 /-- Each of these places lies on the shared stack and is apart from the
 script stack, the frame variables of the state and the opcode. -/
 private theorem call_facts (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (tap : E.version = 3#64) {r : Word × Nat} (mem : r ∈ callRanges E) :
+    (tap : E.version = 3#64) (place : OutSlot o) {r : Word × Nat} (mem : r ∈ callRanges E o) :
     Part r S ∧ Apart r (E.vec, 24) ∧ (∀ z ∈ spots E.sp stageSlots, Apart r z) ∧
       Apart r (E.sp + 180#64, 4) ∧ ∃ q ∈ E.ranges, Part r q := by
   have size : E.execSize = 121 := ite_eq_left tap
@@ -79,10 +81,12 @@ private theorem call_facts (fixed : EvalFixed p H lib S base start fs E) (exec :
         (by decide))
     · rw [helperRange]
       exact SlotsApart.spots (r := (18446744073709485856#64, 65720)) (s := (180#64, 4)) (by decide)
-  · refine ⟨fixed.frame.slot _ _ (by decide), fixed.apart.mono (E.slot _ _ (by decide)),
-      List.forall_mem_singleton.mp (spots_apart (os := [(178#64, 1)]) (by decide)),
-      SlotsApart.spots (r := (178#64, 1)) (s := (180#64, 4)) (by decide),
-      ⟨_, inRange, E.slot _ _ (by decide)⟩⟩
+  · refine ⟨fixed.frame.slot _ _ (by rcases place with rfl | rfl <;> decide),
+      fixed.apart.mono (E.slot _ _ (by rcases place with rfl | rfl <;> decide)),
+      List.forall_mem_singleton.mp (spots_apart (os := [(o, 1)])
+        (by rcases place with rfl | rfl <;> decide)),
+      SlotsApart.spots (r := (o, 1)) (s := (180#64, 4)) (by rcases place with rfl | rfl <;> decide),
+      ⟨_, inRange, E.slot _ _ (by rcases place with rfl | rfl <;> decide)⟩⟩
   · refine ⟨inside, vec, fun z mem => (apart.mono (E.slots stageSlots_fit z mem)).symm,
       (apart.mono slot180).symm, ⟨(E.exec, E.execSize), ?_, by rw [size]; exact .refl⟩⟩
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ exec.listed))
@@ -103,10 +107,10 @@ private theorem call_facts (fixed : EvalFixed p H lib S base start fs E) (exec :
 /-- The stores of the check keep the state. -/
 theorem Stage.tapChanges (h : Stage H S base start E mine k m n old room last out cap rows temp)
     (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E) (tap : E.version = 3#64)
-    (keep : Changes (callRanges E) m heap) :
+    (place : OutSlot o) (keep : Changes (callRanges E o) m heap) :
     Stage H S base start E mine k heap n old room last out cap rows temp := by
-  have facts {r : Word × Nat} (mem : r ∈ callRanges E) := call_facts fixed exec tap mem
-  have inside : ∀ r ∈ callRanges E, ∃ q ∈ S :: (stageBlocks old room out cap rows temp ++ mine),
+  have facts {r : Word × Nat} (mem : r ∈ callRanges E o) := call_facts fixed exec tap place mem
+  have inside : ∀ r ∈ callRanges E o, ∃ q ∈ S :: (stageBlocks old room out cap rows temp ++ mine),
       Part r q := fun r mem => ⟨S, List.mem_cons_self, (facts mem).1⟩
   refine h.next fixed (.changes keep fun r mem => h.work.owned (inside r mem))
     (fun _ mem => (facts mem).2.2.1) (fun _ mem => (facts mem).2.1)
@@ -118,26 +122,49 @@ theorem Stage.tapChanges (h : Stage H S base start E mine k m n old room last ou
 
 /-- They keep the opcode in the frame. -/
 theorem tap_opcode (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
-    (tap : E.version = 3#64) (keep : Changes (callRanges E) m heap) :
+    (tap : E.version = 3#64) (place : OutSlot o) (keep : Changes (callRanges E o) m heap) :
     readLE heap (E.sp + 180#64) 4 = readLE m (E.sp + 180#64) 4 :=
   keep.read (Clear.apart (r := (E.sp + 180#64, 4)) fun _ mem =>
-    (call_facts fixed exec tap mem).2.2.2.1)
+    (call_facts fixed exec tap place mem).2.2.2.1)
+
+/-- They keep each slot of the frame apart from the stack of the helper, the
+answer byte and the two stack arguments. -/
+theorem tap_slot (fixed : EvalFixed p H lib S base start fs E) (exec : EvalExec S E)
+    (tap : E.version = 3#64) (keep : Changes (callRanges E o) m heap) {q : Word} {n : Nat}
+    (fit : (q + 65760#64).toNat + n ≤ 67616)
+    (gaps : ∀ z ∈ [(18446744073709485856#64, 65720), (o, 1), (18446744073709551592#64, 8),
+      (18446744073709551584#64, 8)], SlotsApart z (q, n)) :
+    readLE heap (E.sp + q) n = readLE m (E.sp + q) n := by
+  have size : E.execSize = 121 := ite_eq_left tap
+  have apart := exec.apart
+  rw [size] at apart
+  refine keep.read (Clear.apart (r := (E.sp + q, n)) fun r mem => ?_)
+  simp only [callRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl | rfl | rfl
+  · rw [helperRange]
+    exact (gaps _ List.mem_cons_self).spots
+  · exact (gaps _ (List.mem_cons_of_mem _ List.mem_cons_self)).spots
+  · exact (apart.mono (E.slot q n fit)).symm
+  · exact (gaps _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))).spots
+  · exact (gaps _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
+      (List.mem_cons_of_mem _ List.mem_cons_self)))).spots
+  · exact (fixed.errApart.mono (E.slot q n fit)).symm
 
 /-- A change inside one of the places before the tail call. -/
-private theorem into {rs : List (Word × Nat)} (E : EvalCall) (h : Changes rs m heap)
-    (sub : ∀ r ∈ rs, r ∈ tailRanges E) : Changes (tailRanges E) m heap :=
+private theorem into {rs : List (Word × Nat)} (E : EvalCall) (o : Word) (h : Changes rs m heap)
+    (sub : ∀ r ∈ rs, r ∈ tailRanges E o) : Changes (tailRanges E o) m heap :=
   h.parts fun r mem => ⟨r, sub r mem, .refl⟩
 
 /-- The stores of the helper before its answer. -/
 theorem charged_tail (r : Nat → Word) (fs : Word) (sig : List UInt8) (weight : Int) :
-    Changes (tailRanges E) m
-      (TapCheckSig.charged m (helperSp E) fs (E.sp + 178#64) E.exec r sig weight) := by
-  have entered := into E (CheckSig.entered_changes m (helperSp E) fs r) (by simp [tailRanges])
+    Changes (tailRanges E o) m
+      (TapCheckSig.charged m (helperSp E) fs (E.sp + o) E.exec r sig weight) := by
+  have entered := into E o (CheckSig.entered_changes m (helperSp E) fs r) (by simp [tailRanges])
   unfold TapCheckSig.charged
   split
-  · exact entered.trans (into E storeLE_changes (by simp [tailRanges]))
-  · exact (entered.trans (into E storeLE_changes (by simp [tailRanges]))).trans
-      (into E storeLE_changes (by simp [tailRanges]))
+  · exact entered.trans (into E o storeLE_changes (by simp [tailRanges]))
+  · exact (entered.trans (into E o storeLE_changes (by simp [tailRanges]))).trans
+      (into E o storeLE_changes (by simp [tailRanges]))
 
 /-- The budget less 50 as a word. -/
 private theorem ofInt_less (w : Int) : BitVec.ofInt 64 (w - 50) = BitVec.ofInt 64 w - 50#64 := by
@@ -145,19 +172,19 @@ private theorem ofInt_less (w : Int) : BitVec.ofInt 64 (w - 50) = BitVec.ofInt 6
   simp [BitVec.toInt_sub, BitVec.toInt_ofInt]
 
 /-- The stack of the helper and the result byte are apart from the budget. -/
-private theorem budget_apart (exec : EvalExec S E) (tap : E.version = 3#64) :
+private theorem budget_apart (exec : EvalExec S E) (tap : E.version = 3#64) (place : OutSlot o) :
     Apart (stackRange (helperSp E)) (E.exec + 80#64, 8) ∧
-      Apart (E.sp + 178#64, 1) (E.exec + 80#64, 8) := by
+      Apart (E.sp + o, 1) (E.exec + 80#64, 8) := by
   have out := (execPart exec tap 80#64 8 (by decide)).2
-  exact ⟨out.mono helperPart, out.mono (E.slot 178#64 1 (by decide))⟩
+  exact ⟨out.mono helperPart, out.mono (E.slot o 1 (by rcases place with rfl | rfl <;> decide))⟩
 
 /-- The helper leaves the budget of the reference. -/
-theorem charged_budget (exec : EvalExec S E) (tap : E.version = 3#64) {weight : Int}
-    (r : Nat → Word) (fs : Word) (sig : List UInt8)
+theorem charged_budget (exec : EvalExec S E) (tap : E.version = 3#64) (place : OutSlot o)
+    {weight : Int} (r : Nat → Word) (fs : Word) (sig : List UInt8)
     (budget : readLE m (E.exec + 80#64) 8 = BitVec.ofInt 64 weight) :
-    readLE (TapCheckSig.charged m (helperSp E) fs (E.sp + 178#64) E.exec r sig weight)
+    readLE (TapCheckSig.charged m (helperSp E) fs (E.sp + o) E.exec r sig weight)
       (E.exec + 80#64) 8 = BitVec.ofInt 64 (TapCheckSig.budgetAfter sig weight) := by
-  obtain ⟨stack, out⟩ := budget_apart exec tap
+  obtain ⟨stack, out⟩ := budget_apart exec tap place
   unfold TapCheckSig.charged TapCheckSig.budgetAfter
   split
   · rw [storeLE_changes.read (Clear.single out.reads),
@@ -165,11 +192,11 @@ theorem charged_budget (exec : EvalExec S E) (tap : E.version = 3#64) {weight : 
   · rw [Scan.read_eight, ofInt_less]
 
 /-- It leaves the result byte. -/
-theorem charged_byte (exec : EvalExec S E) (tap : E.version = 3#64) {weight : Int}
-    (r : Nat → Word) (fs : Word) (sig : List UInt8) :
-    readLE (TapCheckSig.charged m (helperSp E) fs (E.sp + 178#64) E.exec r sig weight)
-      (E.sp + 178#64) 1 = if sig = [] then 0#64 else 1#64 := by
-  have out := (budget_apart exec tap).2
+theorem charged_byte (exec : EvalExec S E) (tap : E.version = 3#64) (place : OutSlot o)
+    {weight : Int} (r : Nat → Word) (fs : Word) (sig : List UInt8) :
+    readLE (TapCheckSig.charged m (helperSp E) fs (E.sp + o) E.exec r sig weight)
+      (E.sp + o) 1 = if sig = [] then 0#64 else 1#64 := by
+  have out := (budget_apart exec tap place).2
   unfold TapCheckSig.charged
   split
   · simp [readLE, storeLE]
@@ -236,56 +263,55 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
     (objects : TapSigning p H lib S base start E P ctx input output annex leaf c encode)
     (held : ExecHeld start u.mem E.exec E.single s)
     (weight : 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63)
-    (h : Stage H S base start E mine k u.mem n old room last out cap
-      (rows ++ [second] ++ [row]) [])
-    (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase (evalEntry + 13704) u)
-    (df : u.directionFlag = false) (r7 : u.regs 7 = nextPlace out rows)
-    (r6 : u.regs 6 = nextPlace out rows + 24#64) (r8 : u.regs 8 = E.exec)
+    (h : Stage H S base start E mine k u.mem n old room last out cap rows [])
+    (hi : i < rows.length) (hj : j < rows.length) (si : rows[i] = second) (sj : rows[j] = row)
+    (place : OutSlot o) (user : back.toNat < 2 ^ 47)
+    (call : Calling (E.sp - 32#64) fs g heap coreAMD64EvalCheckSigBase back u)
+    (df : u.directionFlag = false) (r7 : u.regs 7 = out + word (24 * i))
+    (r6 : u.regs 6 = out + word (24 * j)) (r8 : u.regs 8 = E.exec)
     (r9 : u.regs 9 = (E.flags.truncate 32).zeroExtend 64)
     (checker : readLE u.mem (E.sp - 32#64) 8 = E.checker)
     (versionAt : readLE u.mem (E.sp - 24#64) 4 = (E.version.truncate 32).zeroExtend 64)
     (errAt : readLE u.mem (E.sp - 16#64) 8 = E.err)
-    (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + 178#64)
-    (next : ∀ v returned, CallSite (E.sp - 32#64) fs g (evalEntry + 13704) v →
+    (outAt : readLE u.mem (E.sp - 8#64) 8 = E.sp + o)
+    (next : ∀ v returned, CallSite (E.sp - 32#64) fs g back v →
       (v.regs 0).truncate 8 = (if returned then 1#8 else 0#8) →
-      readLE v.mem (E.sp + 180#64) 4 = readLE u.mem (E.sp + 180#64) 4 →
+      Changes (callRanges E o) u.mem v.mem →
       (∀ e, checkSignature c s second.bytes row.bytes = .error e →
         returned = false ∧ readLE v.mem E.err 4 = word (Spend.statusCode e).toNat) →
       (∀ bit s', checkSignature c s second.bytes row.bytes = .ok (bit, s') →
-        returned = true ∧ readLE v.mem (E.sp + 178#64) 1 = (if bit then 1#64 else 0#64) ∧
+        returned = true ∧ readLE v.mem (E.sp + o) 1 = (if bit then 1#64 else 0#64) ∧
         s' = { s with
           validationWeight := TapCheckSig.budgetAfter second.bytes s.validationWeight }) →
       ExecHeld start v.mem E.exec E.single
         { s with validationWeight := TapCheckSig.budgetAfter second.bytes s.validationWeight } →
-      Stage H S base start E mine k v.mem n old room last out cap (rows ++ [second] ++ [row]) [] →
+      Stage H S base start E mine k v.mem n old room last out cap rows [] →
       Served p lib post v) :
     Served p lib post u := by
   have fixed := around.fixed
   have tap3 : E.version = 3#64 := by rw [around.versionArg, tap]; rfl
-  have req := tapRequest fixed exec tap3 around.flagsArg objects held weight h call df r7 r6 r8
-    r9 checker versionAt errAt outAt
+  have req := tapRequest fixed exec tap3 around.flagsArg objects held weight h hi hj si sj place
+    user call df r7 r6 r8 r9 checker versionAt errAt outAt
   obtain ⟨-, t, path, outcome⟩ := TapCheckSig.run req
   refine .code path ?_
   have dfT := path.direction.trans df
   have at184 : helperSp E + 184#64 = E.sp - 32#64 - 8 := by unfold helperSp; bv_omega
   have at192 : helperSp E + 192#64 = E.sp - 32#64 := by unfold helperSp; bv_omega
-  have link : readLE u.mem (helperSp E + 184#64) 8 = evalEntry + 13704 := by
+  have link : readLE u.mem (helperSp E + 184#64) 8 = back := by
     have := call.link
     rwa [call.top, ← at184] at this
   have tls := call.tls
   have kept := call.kept
-  have widen {rs : List (Word × Nat)} (sub : ∀ r ∈ rs, ∃ q ∈ callRanges E, Part r q)
-      {a b : Memory} (keep : Changes rs a b) : Changes (callRanges E) a b := keep.parts sub
-  have fromTail : ∀ r ∈ tailRanges E, ∃ q ∈ callRanges E, Part r q := fun r mem => tail_call mem
-  have byte (v : State) (keep : Changes (callRanges E) u.mem v.mem) :=
-    tap_opcode fixed exec tap3 keep
+  have widen {rs : List (Word × Nat)} (sub : ∀ r ∈ rs, ∃ q ∈ callRanges E o, Part r q)
+      {a b : Memory} (keep : Changes rs a b) : Changes (callRanges E o) a b := keep.parts sub
+  have fromTail : ∀ r ∈ tailRanges E o, ∃ q ∈ callRanges E o, Part r q := fun r mem => tail_call mem
   unfold TapCheckSig.Outcome at outcome
   by_cases tails : TapCheckSig.Tails second.bytes row.bytes s.validationWeight
   · rw [ite_eq_left tails] at outcome
     obtain ⟨full, big, size⟩ := tails
-    have charged := charged_tail (E := E) (m := u.mem) u.regs u.fsBase second.bytes
+    have charged := charged_tail (E := E) (o := o) (m := u.mem) u.regs u.fsBase second.bytes
       s.validationWeight
-    have budget := charged_budget (m := u.mem) exec tap3 u.regs u.fsBase second.bytes
+    have budget := charged_budget (m := u.mem) exec tap3 place u.regs u.fsBase second.bytes
       held.budget
     have after : TapCheckSig.budgetAfter second.bytes s.validationWeight =
         s.validationWeight - 50 := ite_eq_right full
@@ -301,39 +327,38 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
         Apart (E.sp + o, 8) (E.exec + 80#64, 8) := budgetOut.mono (E.slot o 8 fit)
     obtain ⟨pcT, tlsT, memT, topT, thisT, sigT, lenT, keyT, keyLenT, versionT, keptT⟩ := outcome
     rw [slot200, slot192] at memT
-    have keepT : Changes (tailRanges E) u.mem t.mem := by
+    have keepT : Changes (tailRanges E o) u.mem t.mem := by
       rw [memT]
-      exact (charged.trans (into E storeLE_changes (by simp [tailRanges]))).trans
-        (into E storeLE_changes (by simp [tailRanges]))
+      exact (charged.trans (into E o storeLE_changes (by simp [tailRanges]))).trans
+        (into E o storeLE_changes (by simp [tailRanges]))
     have budgetT : readLE t.mem (E.exec + 80#64) 8 =
         BitVec.ofInt 64 (s.validationWeight - 50) := by
       rw [memT, storeLE_changes.read (Clear.single (execSlot _ (by decide)).reads),
         storeLE_changes.read (Clear.single (execSlot _ (by decide)).reads), ← after]
       exact budget
-    have heldT := tailHeld exec tap3 held keepT budgetT
+    have heldT := tailHeld exec tap3 place held keepT budgetT
     have execT : readLE t.mem (E.sp + 18446744073709551584#64) 8 = E.exec := by
       rw [memT, Scan.read_eight]
     have errT : readLE t.mem (E.sp + 18446744073709551592#64) 8 = E.err := by
       rw [memT, storeLE_changes.read (Clear.single slots.reads), Scan.read_eight]
-    have r := schnorrRequest (P := P) (leaf := leaf) fixed exec tap3 objects h link keepT heldT
+    have r := schnorrRequest (P := P) (leaf := leaf) fixed exec tap3 objects h hi hj si sj place
+      user link keepT heldT
       execT errT pcT (topT.trans rfl) (path.direction.trans df) (tlsT.trans tls) thisT sigT lenT
       keyT keyLenT (by rw [versionT]) size
     refine (CheckSchnorr.checkSchnorrSignature around.services.sha objects.curve
       around.services.faithful r).bind fun v reply => ?_
     obtain ⟨site, result, stored, given, memV⟩ := reply
-    have op1 := h.operand fixed (i := rows.length) (by simp) (Part.refl (r := S))
-    simp only [List.append_assoc, List.singleton_append, List.getElem_append_right le_rfl,
-      Nat.sub_self, List.getElem_cons_zero] at op1
-    have op2 := h.operand fixed (i := rows.length + 1) (by simp) (Part.refl (r := S))
-    have pick : (rows ++ [second] ++ [row])[rows.length + 1]'(by simp) = row := by simp
-    rw [pick] at op2
+    have op1 := h.operand fixed hi (Part.refl (r := S))
+    rw [si] at op1
+    have op2 := h.operand fixed hj (Part.refl (r := S))
+    rw [sj] at op2
     have lenNat : (word second.bytes.length).toNat = second.bytes.length := by
-      have := h.short second (by simp)
+      have := h.short second (si ▸ List.getElem_mem hi)
       simp only [word, BitVec.toNat_ofNat]
       omega
-    have clear {a : Word} {i : Nat} (away : Apart S (a, i)) : Clear (tailRanges E) a i :=
+    have clear {a : Word} {i : Nat} (away : Apart S (a, i)) : Clear (tailRanges E o) a i :=
       Clear.apart (r := (a, i)) fun q mem =>
-        away.mono (tailRanges_part fixed exec tap3 mem)
+        away.mono (tailRanges_part fixed exec tap3 place mem)
     have sigData : argument t.mem second.ptr (word second.bytes.length) = second.bytes := by
       rw [keepT.argument (by rw [lenNat]; exact clear op1.awayData)]
       exact op1.data
@@ -367,14 +392,14 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
         Part (E.exec + o, i) (E.exec, 121) := Part.at_ (s := (E.exec, 121)) o i fit
     have schnorrSub : ∀ r ∈ SchnorrVerdict.report E.err verdict ++ outputCache E.exec ++
         [(schnorrSp E + CheckSchnorr.owned.1, CheckSchnorr.owned.2)],
-        ∃ q ∈ callRanges E, Part r q := by
+        ∃ q ∈ callRanges E o, Part r q := by
       intro r mem
       rcases schnorr_cases mem with rfl | rfl | rfl | rfl
       · exact ⟨_, by simp [callRanges], .refl⟩
       · exact ⟨(E.exec, 121), by simp [callRanges], cacheIn 88#64 32 (by decide)⟩
       · exact ⟨(E.exec, 121), by simp [callRanges], cacheIn 120#64 1 (by decide)⟩
       · exact ⟨_, by simp [callRanges], owned_part⟩
-    have keepV : Changes (callRanges E) u.mem v.mem :=
+    have keepV : Changes (callRanges E o) u.mem v.mem :=
       (widen fromTail keepT).trans (widen schnorrSub memV)
     have readV (o : Word) (i : Nat) (fit : o.toNat + i ≤ 121)
         (one : SlotsApart (88#64, 32) (o, i)) (two : SlotsApart (120#64, 1) (o, i)) :
@@ -385,16 +410,16 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
       · exact one.spots
       · exact two.spots
       · exact ownedOut.mono_right (cacheIn o i fit)
-    have siteV : CallSite (E.sp - 32#64) fs g (evalEntry + 13704) v := by
+    have siteV : CallSite (E.sp - 32#64) fs g back v := by
       refine ⟨site.pc.trans ?_, site.top.trans ?_, fun j mem =>
         (site.kept j mem).trans ((keptT j mem).trans (kept j mem)), site.tls.trans
         (tlsT.trans tls), site.direction⟩
       · rw [topT]
-        exact (tail_link fixed exec tap3 keepT).trans link
+        exact (tail_link fixed exec tap3 place keepT).trans link
       · rw [topT, BitVec.add_assoc]
         exact at192
-    refine next v verdict.isOk siteV result (byte v keepV) (fun e eq => ?_) (fun bit s' eq => ?_)
-      ?_ (h.tapChanges fixed exec tap3 keepV)
+    refine next v verdict.isOk siteV result keepV (fun e eq => ?_) (fun bit s' eq => ?_)
+      ?_ (h.tapChanges fixed exec tap3 place keepV)
     · rw [ref] at eq
       cases verdict with
       | ok _ => cases eq
@@ -407,25 +432,28 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
       | ok _ =>
         cases eq
         refine ⟨rfl, ?_, by rw [after]⟩
-        have outSlot : Apart (E.sp + 178#64, 1) (E.sp + 18446744073709551584#64, 8) ∧
-            Apart (E.sp + 178#64, 1) (E.sp + 18446744073709551592#64, 8) :=
-          ⟨SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709551584#64, 8)) (by decide),
-            SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709551592#64, 8)) (by decide)⟩
+        have outSlot : Apart (E.sp + o, 1) (E.sp + 18446744073709551584#64, 8) ∧
+            Apart (E.sp + o, 1) (E.sp + 18446744073709551592#64, 8) :=
+          ⟨SlotsApart.spots (r := (o, 1)) (s := (18446744073709551584#64, 8))
+              (by rcases place with rfl | rfl <;> decide),
+            SlotsApart.spots (r := (o, 1)) (s := (18446744073709551592#64, 8))
+              (by rcases place with rfl | rfl <;> decide)⟩
         have outClear : Clear (SchnorrVerdict.report E.err (.ok ()) ++ outputCache E.exec ++
-            [(schnorrSp E + CheckSchnorr.owned.1, CheckSchnorr.owned.2)]) (E.sp + 178#64) 1 := by
-          refine Clear.apart (r := (E.sp + 178#64, 1)) fun q mem => ?_
-          have outRange : Part (E.sp + 178#64, 1) E.range := E.slot 178#64 1 (by decide)
+            [(schnorrSp E + CheckSchnorr.owned.1, CheckSchnorr.owned.2)]) (E.sp + o) 1 := by
+          refine Clear.apart (r := (E.sp + o, 1)) fun q mem => ?_
+          have outRange : Part (E.sp + o, 1) E.range :=
+            E.slot o 1 (by rcases place with rfl | rfl <;> decide)
           rcases schnorr_cases mem with rfl | rfl | rfl | rfl
           · exact (fixed.errApart.mono outRange).symm
           · exact (execOut.mono outRange).symm.mono (cacheIn 88#64 32 (by decide))
           · exact (execOut.mono outRange).symm.mono (cacheIn 120#64 1 (by decide))
-          · have gap : Apart (E.sp + 178#64, 1) (stackRange (helperSp E)) := by
+          · have gap : Apart (E.sp + o, 1) (stackRange (helperSp E)) := by
               rw [helperRange]
-              exact SlotsApart.spots (r := (178#64, 1)) (s := (18446744073709485856#64, 65720))
-                (by decide)
+              exact SlotsApart.spots (r := (o, 1)) (s := (18446744073709485856#64, 65720))
+                (by rcases place with rfl | rfl <;> decide)
             exact (gap.mono_right owned_part).symm
         rw [memV.read outClear, memT, storeLE_changes.read (Clear.single outSlot.1.symm.reads),
-          storeLE_changes.read (Clear.single outSlot.2.symm.reads), charged_byte exec tap3,
+          storeLE_changes.read (Clear.single outSlot.2.symm.reads), charged_byte exec tap3 place,
           ite_eq_right full]
         rfl
     · rw [after]
@@ -455,13 +483,13 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
       (key := row.bytes) (n := nn) tap tails
     have refOk {b : Bool} := TapCheckSig.answer_ok (c := c) (s := s) (sig := second.bytes)
       (key := row.bytes) (bit := b) tap tails
-    have charged := charged_tail (E := E) (m := u.mem) u.regs u.fsBase second.bytes
+    have charged := charged_tail (E := E) (o := o) (m := u.mem) u.regs u.fsBase second.bytes
       s.validationWeight
-    have budget := charged_budget (m := u.mem) exec tap3 u.regs u.fsBase second.bytes
+    have budget := charged_budget (m := u.mem) exec tap3 place u.regs u.fsBase second.bytes
       held.budget
-    have siteOf (v : Word) (M : Memory) (back : TapCheckSig.Back u.mem (helperSp E) u.fsBase
-        u.regs v M t) : CallSite (E.sp - 32#64) fs g (evalEntry + 13704) t := by
-      obtain ⟨pcT, tlsT, -, topT, -, keptT⟩ := back
+    have siteOf (v : Word) (M : Memory) (backT : TapCheckSig.Back u.mem (helperSp E) u.fsBase
+        u.regs v M t) : CallSite (E.sp - 32#64) fs g back t := by
+      obtain ⟨pcT, tlsT, -, topT, -, keptT⟩ := backT
       exact ⟨pcT.trans link, topT.trans at192, fun j mem => (keptT j mem).trans (kept j mem),
         tlsT.trans tls, dfT⟩
     cases ans : TapCheckSig.answer second.bytes row.bytes s.validationWeight with
@@ -470,9 +498,9 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
       have site := siteOf _ _ outcome
       obtain ⟨-, -, memT, -, r0T, -⟩ := outcome
       obtain ⟨e', eq', code⟩ := refAns ans
-      have keepT : Changes (tailRanges E) u.mem t.mem := by
+      have keepT : Changes (tailRanges E o) u.mem t.mem := by
         rw [memT]
-        exact charged.trans (into E storeLE_changes (by simp [tailRanges]))
+        exact charged.trans (into E o storeLE_changes (by simp [tailRanges]))
       have budgetT : readLE t.mem (E.exec + 80#64) 8 =
           BitVec.ofInt 64 (TapCheckSig.budgetAfter second.bytes s.validationWeight) := by
         have err := exec.err tap3
@@ -482,9 +510,9 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
           (Part.at_ (s := (E.exec, 121)) 80#64 8 (by decide : (80#64).toNat + 8 ≤ 121))).reads)]
         exact budget
       have all := widen fromTail keepT
-      refine next t false site (by rw [r0T]; rfl) (byte t all) (fun e0 eq => ⟨rfl, ?_⟩)
+      refine next t false site (by rw [r0T]; rfl) all (fun e0 eq => ⟨rfl, ?_⟩)
         (fun bit s' eq => by rw [eq'] at eq; cases eq)
-        (tailHeld exec tap3 held keepT budgetT) (h.tapChanges fixed exec tap3 all)
+        (tailHeld exec tap3 place held keepT budgetT) (h.tapChanges fixed exec tap3 place all)
       rw [eq'] at eq
       cases eq
       rw [memT, read_four, code]
@@ -494,7 +522,7 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
       have site := siteOf _ _ outcome
       obtain ⟨-, -, memT, -, r0T, -⟩ := outcome
       have ref := refOk ans
-      have keepT : Changes (tailRanges E) u.mem t.mem := by rw [memT]; exact charged
+      have keepT : Changes (tailRanges E o) u.mem t.mem := by rw [memT]; exact charged
       have all := widen fromTail keepT
       have bit : b = decide (second.bytes ≠ []) := by
         unfold TapCheckSig.answer at ans
@@ -503,14 +531,14 @@ theorem Stage.tapCheck {g : Nat → Word} {table tx cache : Word} {ctx : SpendCo
         · split at ans
           · cases ans
           · cases ans; rfl
-      refine next t true site (by rw [r0T]; rfl) (byte t all)
+      refine next t true site (by rw [r0T]; rfl) all
         (fun e0 eq => by rw [ref] at eq; cases eq)
-        (fun bit' s' eq => ?_) (tailHeld exec tap3 held keepT (memT ▸ budget))
-        (h.tapChanges fixed exec tap3 all)
+        (fun bit' s' eq => ?_) (tailHeld exec tap3 place held keepT (memT ▸ budget))
+        (h.tapChanges fixed exec tap3 place all)
       rw [ref] at eq
       cases eq
       refine ⟨rfl, ?_, rfl⟩
-      rw [memT, charged_byte exec tap3, bit]
+      rw [memT, charged_byte exec tap3 place, bit]
       by_cases none : second.bytes = [] <;> simp [none]
 
 end BtcLean.Impl.ISA.X86.Interpreter

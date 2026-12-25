@@ -1,6 +1,6 @@
+import BtcLean.Impl.ISA.WitnessScriptCode
 import BtcLean.Impl.ISA.X86.SegwitOutpoint
 import BtcLean.Impl.ISA.X86.SegwitScript
-import BtcLean.Impl.ISA.WitnessScriptCode
 
 /-!
   # The script code in the btcd BIP143 serializer on x86-64

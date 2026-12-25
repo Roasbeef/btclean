@@ -76,6 +76,7 @@ inductive Instruction where
   | movdqaStack (dst : Nat) (disp : BitVec 64)
   | cmpByteReg (left : Operand) (right : Nat)
   | shlCl (dst : Nat)
+  | shrCl (dst : Nat)
   | callTable
   | shrEcx3
   | repMovsq

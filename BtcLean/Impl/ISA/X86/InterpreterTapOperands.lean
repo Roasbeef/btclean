@@ -48,7 +48,8 @@ theorem ExecHeld.self (h : ExecHeld start m exec single s) : ExecHeld m m exec s
 
 /-- Facts from a later start hold from the old start if the fields that
 EvalScript does not change kept their bytes. -/
-theorem ExecHeld.rebase (h : ExecHeld m heap exec single s) (old : ExecHeld start m exec single s') :
+theorem ExecHeld.rebase (h : ExecHeld m heap exec single s)
+    (old : ExecHeld start m exec single s') :
     ExecHeld start heap exec single s :=
   { h with still := fun z mem x hit => (h.still z mem x hit).trans (old.still z mem x hit) }
 
@@ -155,9 +156,12 @@ theorem tapOperands {table tx cache : Word} {pair : Nat → Nat → Vector UInt8
     · simp only [spots, List.map_cons, List.map_nil, List.mem_singleton] at mem
       rw [mem]
       exact execOut.mono (E.slot 18446744073709551576#64 8 (by decide))
-  refine .code path (Stage.tapCheck around exec tap objects heldW weight stage call
-    (path.direction.trans df) r7 r6 r8 r9 a1 a2 a3 a4
+  refine .code path (Stage.tapCheck around exec tap objects heldW weight stage
+    (i := rows.length) (j := (rows ++ [second]).length) (second := second) (row := row) (by simp)
+    (by simp) (by simp) (by simp)
+    (.inl rfl) (by decide) call (path.direction.trans df) r7 (r6.trans up.symm) r8 r9 a1 a2 a3 a4
     fun v returned siteV al codeV errs oks heldV stageV => ?_)
-  exact next v returned siteV al (codeV.trans code) errs oks heldV stageV
+  exact next v returned siteV al ((tap_opcode fixed exec tap3 (.inl rfl) codeV).trans code) errs
+    oks heldV stageV
 
 end BtcLean.Impl.ISA.X86.Interpreter

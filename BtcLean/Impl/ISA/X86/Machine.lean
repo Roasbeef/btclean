@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.Flags
 import BtcLean.Impl.ISA.X86.Fetch
+import BtcLean.Impl.ISA.X86.Flags
 
 /-!
   # Executing linked x86-64 blocks
@@ -336,6 +336,11 @@ def execute (op : Instruction) (n : Nat) (s : State) : Option State :=
   | .shlCl d =>
     let k := (s.regs 1).toNat % 64
     let result := s.regs d <<< k
+    let flags := if k = 0 then s.flags else Flags.shift result
+    some { fall with regs := put s.regs d result, flags := flags }
+  | .shrCl d =>
+    let k := (s.regs 1).toNat % 64
+    let result := s.regs d >>> k
     let flags := if k = 0 then s.flags else Flags.shift result
     some { fall with regs := put s.regs d result, flags := flags }
   | .shrOne32 d =>

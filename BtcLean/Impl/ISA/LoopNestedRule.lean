@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.LoopProgramPush
 import BtcLean.Impl.ISA.LoopEngine
+import BtcLean.Impl.ISA.LoopProgramPush
 import BtcLean.Impl.ISA.Spend.FailedSuffix
 
 /-!

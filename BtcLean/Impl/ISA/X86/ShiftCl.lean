@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.X86.Access
 import BtcLean.Impl.ISA.StackImages
 
 /-!
-  # Variable left shift in the linked short byte comparison
+  # Variable shifts in the linked short byte comparison
 
   After subtracting the two loaded words, the equality helper
   shifts away bytes above the requested width. The next SETE
@@ -11,8 +11,9 @@ import BtcLean.Impl.ISA.StackImages
 
   Checked claims:
   * The linked register shift precedes SETE AL.
-  * Only 48 D3 /4 register forms decode among the nearby variants.
-  * The shift uses the low six bits and preserves flags for count zero.
+  * Two right shifts remove the bytes below the operands.
+  * Only 48 D3 /4 and /5 register forms decode among the nearby variants.
+  * The shifts use the low six bits and preserve flags for count zero.
 -/
 
 namespace BtcLean.Impl.ISA.X86
@@ -26,6 +27,12 @@ theorem shlCl_decode :
     decodeAt btcdAMD64MemEqualBody 335 = some (.setcc 4 (.reg 0), 3) :=
   by decide +kernel
 
+/-- The helper shifts RSI and RDI right by CL if the operands end a block. -/
+theorem shrCl_decode :
+    decodeAt btcdAMD64MemEqualBody 307 = some (.shrCl 6, 3) ∧
+    decodeAt btcdAMD64MemEqualBody 326 = some (.shrCl 7, 3) :=
+  by decide +kernel
+
 /-- Both ends of the register range decode. Memory operands,
 other shifts, unsupported prefixes and truncation fail closed.
 The earlier immediate left shift still decodes. -/
@@ -33,7 +40,8 @@ theorem shlCl_forms :
     decodeExact [0x48, 0xd3, 0xe0] = some (.shlCl 0) ∧
     decodeExact [0x48, 0xd3, 0xe7] = some (.shlCl 7) ∧
     decodeExact [0x48, 0xd3, 0x27] = none ∧
-    decodeExact [0x48, 0xd3, 0xef] = none ∧
+    decodeExact [0x48, 0xd3, 0xef] = some (.shrCl 7) ∧
+    decodeExact [0x48, 0xd3, 0x2f] = none ∧
     decodeExact [0x48, 0xd3, 0xff] = none ∧
     decodeExact [0x48, 0xd3] = none ∧
     decodeExact [0xd3, 0xe7] = none ∧
@@ -59,6 +67,26 @@ theorem shlCl_step (p : Permissions) (s : State) (d : Nat) :
 /-- A zero effective count preserves every register and flag. -/
 theorem shlCl_zero (s : State) (d : Nat) (zero : (s.regs 1).toNat % 64 = 0) :
     execute (.shlCl d) 3 s = some { s with pc := s.pc + 3 } := by
+  have same : put s.regs d (s.regs d) = s.regs := by
+    funext i
+    simp [put]
+    grind
+  simp [execute, zero, same]
+
+/-- The right shift reads CL in the same way. -/
+theorem shrCl_step (p : Permissions) (s : State) (d : Nat) :
+    let k := (s.regs 1).toNat % 64
+    let result := s.regs d >>> k
+    Allowed p s 3 (.shrCl d) ∧
+    execute (.shrCl d) 3 s = some { s with
+      pc := s.pc + 3
+      regs := put s.regs d result
+      flags := if k = 0 then s.flags else Flags.shift result } :=
+  ⟨trivial, rfl⟩
+
+/-- A zero effective count preserves every register and flag here too. -/
+theorem shrCl_zero (s : State) (d : Nat) (zero : (s.regs 1).toNat % 64 = 0) :
+    execute (.shrCl d) 3 s = some { s with pc := s.pc + 3 } := by
   have same : put s.regs d (s.regs d) = s.regs := by
     funext i
     simp [put]

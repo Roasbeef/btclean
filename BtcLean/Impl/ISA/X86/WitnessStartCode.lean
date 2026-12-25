@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.PayToHashView
 import BtcLean.Impl.ISA.X86.PayToHashEngine
+import BtcLean.Impl.ISA.X86.PayToHashView
 import BtcLean.Impl.ISA.X86.WitnessStartErrors
 import BtcLean.Impl.ISA.X86.WitnessStartSetup
 

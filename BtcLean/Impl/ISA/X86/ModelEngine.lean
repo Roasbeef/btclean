@@ -28,17 +28,18 @@ open BtcLean.Script (SpendContext isPayToScriptHash)
 variable {body : TxBody} {i n depth : Nat} {input : TxIn} {sig pk : List UInt8}
   {flags : Script.Flags} {a x vm pair main alt script len size fs : Word} {m : Memory}
   {hash : Bool} {f : Flags} {r : Nat → Word} {s t : State} {ctx : SpendContext} {I : Word → Prop}
-  {g : Option ProgramWords}
+  {g : Option ProgramWords} {alive : Word → Prop}
 
 /-- The addresses of the four objects when NewEngine returns. A witness program inside
 P2SH takes at most 11 more words of the arena. The caches are valid. -/
 theorem built_place (used : arena.used m = 0)
-    (back : Built hash permissions live respond old fs vm pair main alt r f m script len size t g) :
+    (back : Built hash permissions alive respond old fs vm pair main alt r f m script len size t g)
+    (idle : ∀ x, alive x → Busy 0 x := by exact fun _ => busy_live) :
     (vm = spot 0 ∧ pair = spot 55 ∧ main = spot 61 ∧ alt = spot 3070) ∧
       (6070 ≤ arena.used t.mem ∧ arena.used t.mem ≤ 6081) ∧
         writerAssert.Cached permissions arena.heap t.mem := by
   obtain ⟨mid, before, via, rest, -, last, -⟩ := back
-  obtain ⟨place, final, cached⟩ := stacks_place used via
+  obtain ⟨place, final, cached⟩ := stacks_place used via idle
   have same := frozen_used (.single last)
   refine ⟨place, ?_⟩
   rw [same]

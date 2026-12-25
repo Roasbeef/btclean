@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.RV64.LoopCopied
-import BtcLean.Impl.ISA.RV64.LoopTurned
 import BtcLean.Impl.ISA.RV64.LoopTurnNeeds
+import BtcLean.Impl.ISA.RV64.LoopTurned
 import BtcLean.Impl.ISA.RV64.LoopTurns
 
 /-!

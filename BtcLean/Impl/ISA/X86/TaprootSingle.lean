@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.TaprootLookup
 import BtcLean.Impl.ISA.SegwitModes
+import BtcLean.Impl.ISA.X86.TaprootLookup
 
 /-!
   # The hash of one output in the btcd BIP341 message on x86-64

@@ -26,7 +26,8 @@ open BtcLean.Impl.ISA.X86.Services (next ret skip)
 variable {s t start stop : State} {link code ptr len a : Word} {protect : Word → Prop} {n : Nat}
   {rs : List (Word × Nat)} {m heap : Memory}
 
-private theorem box_reply (at_ : s.pc = btcdAMD64ConvTBase) :
+/-- The reply to a request for a box. -/
+theorem box_reply (at_ : s.pc = btcdAMD64ConvTBase) :
     let free := skip (arena.top s.mem) (s.regs 4)
     next arena s = ret s (arena.top s.mem + word free) 0 0
       (arena.take s.mem (free + 24) fun i => s.mem (s.regs 3 + word (i - free))) := by
@@ -37,12 +38,12 @@ private theorem box_reply (at_ : s.pc = btcdAMD64ConvTBase) :
   rw [ite_eq_left rfl]
 
 /-- A box takes at most 43 words. -/
-private theorem skip_small (top sp : Word) : skip top sp + 24 ≤ 344 := by
+theorem skip_small (top sp : Word) : skip top sp + 24 ≤ 344 := by
   unfold skip
   split <;> omega
 
 /-- The box misses the frame of the caller. -/
-private theorem skip_apart {top sp : Word} (low : top.toNat < 2 ^ 60) (user : sp.toNat < 2 ^ 47) :
+theorem skip_apart {top sp : Word} (low : top.toNat < 2 ^ 60) (user : sp.toNat < 2 ^ 47) :
     DisjointRead sp 296 (top + word (skip top sp)) 24 := by
   have := skip_small top sp
   have at_ : (top + word (skip top sp)).toNat = top.toNat + skip top sp := by

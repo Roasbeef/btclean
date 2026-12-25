@@ -11744,3 +11744,11 @@ import BtcLean.Impl.ISA.X86.ModelTaprootSupplies
 import BtcLean.Impl.ISA.X86.ModelTreeSpends
 import BtcLean.Impl.ISA.X86.TreeGuarded
 import BtcLean.Impl.ISA.X86.TreeLibrary
+import BtcLean.Impl.ISA.RV64.CoreTaprootPlaces
+import BtcLean.Impl.ISA.RV64.KeyPathAnnex
+import BtcLean.Impl.ISA.X86.EngineBase
+import BtcLean.Impl.ISA.X86.EngineCopied
+import BtcLean.Impl.ISA.X86.InterpreterSigAddCode
+import BtcLean.Impl.ISA.X86.InterpreterTapSigAddRuns
+import BtcLean.Impl.ISA.X86.InterpreterTapSigningRuns
+import BtcLean.Impl.ISA.X86.TaprootReplies
