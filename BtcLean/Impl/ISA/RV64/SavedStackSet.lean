@@ -38,7 +38,7 @@ private theorem single {m0 m1 : Memory} {a : Word} (eq : readLE m1 a 1 = readLE 
 
 /-- setStack saves its link and its arguments and calls DropN with the old
 length. -/
-private theorem setEnter (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
+theorem setEnter (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
     (ex : TextAccess p btcdRV64SetStackBase btcdRV64SetStack.size)
     (safe : DisjointRead w 336 btcdRV64SetStackBase btcdRV64SetStack.size)
     (stack : r 2 = w + 304) (arg : r 10 = st) (src : r 11 = data) (size : r 12 = word n)
@@ -93,7 +93,7 @@ private theorem setEnter (mapped : Mapped btcdRV64SetStackBase btcdRV64SetStack 
 
 /-- After DropN, setStack reads its arguments back, pushes the headers and
 returns. -/
-private theorem setFill (method : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
+theorem setFill (method : Mapped btcdRV64SetStackBase btcdRV64SetStack m)
     (ex : TextAccess p btcdRV64SetStackBase btcdRV64SetStack.size)
     (stack : r 2 = w + 192) (read : Span p.readable w 336) (aligned : w.toNat % 8 = 0)
     (link : readLE m (w + 192) 8 = ra) (even : ra &&& ~~~1 = ra)
