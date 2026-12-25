@@ -43,8 +43,9 @@ theorem missingOne (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨-, t, path, failed⟩ := shortOne linked room' o place top frame
     (h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])) read h.stack.first
     (h.stack.last.trans (by simp)) (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
-    (h.cells (320#64, 8, 0) (by simp [EvalCall.cells]))
-    (h.cells (328#64, 8, 0) (by simp [EvalCall.cells])) fixed.errSome write (f := f) (fs := fsV)
+    (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
+    (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome write (f := f)
+    (fs := fsV)
   exact .code path (next.next fixed h (script ▸ failed) (path.direction.trans df) (by decide))
 
 /-- At least one of two operands is missing. -/
@@ -64,8 +65,9 @@ theorem missingTwo (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨-, t, path, heap, keep, failed⟩ := shortTwo linked room' o place top frame
     (h.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])) read h.stack.first
     h.stack.last few (h.cells (152#64, 8, E.err) (by simp [EvalCall.cells]))
-    (h.cells (320#64, 8, 0) (by simp [EvalCall.cells]))
-    (h.cells (328#64, 8, 0) (by simp [EvalCall.cells])) fixed.errSome write (f := f) (fs := fsV)
+    (h.cells (320#64, 8, E.altFirst) (by simp [EvalCall.cells]))
+    (h.cells (328#64, 8, E.altLast) (by simp [EvalCall.cells])) fixed.errSome write (f := f)
+    (fs := fsV)
   exact .code path (next.next fixed (h.changes fixed keep (by decide) (by decide))
     (script ▸ failed) (path.direction.trans df) (by decide))
 
