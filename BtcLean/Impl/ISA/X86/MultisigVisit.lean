@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 
 variable {j : Job} {v : Visit} {m : Memory} {lib : Library} {ctx : SpendContext}
-  {d fee shaFee checkFee askFee index : Nat} {items : List Item} {s : State}
+  {d fee shaFee checkFee askFee wireFee index : Nat} {items : List Item} {s : State}
 
 /-- The stack area of the call. -/
 abbrev callArea (j : Job) (v : Visit) : StackArea := ⟨v.a.sp, j.need, 48⟩
@@ -39,7 +39,8 @@ abbrev frameArea (j : Job) (v : Visit) : StackArea :=
 
 /-- The call without its operands. -/
 abbrev entryCall (j : Job) (v : Visit) (m : Memory) : Call :=
-  ⟨v.g, readLE m v.a.sp 8, 0, j.pl.vm, j.pl.main, 0, v.st.opCount, blank, [], blank, [], blank⟩
+  ⟨v.g, readLE m v.a.sp 8, 0, j.pl.vm, j.pl.main, 0, v.st.opCount,
+    decide (j.ctx.sigVersion = .witnessV0), blank, [], blank, [], blank⟩
 
 /-- The opcode may write the two counters. No kept byte lies there. -/
 theorem visit_lent (given : Given j v m) : ∀ q ∈ gaps j.pl.vm,
@@ -77,7 +78,8 @@ theorem visit_stock (given : Given j v m) (deep : 592 ≤ j.need)
   rows := by simpa [word] using (given.holds.rows_spared).field 0 (24 * 1000) (by decide)
 
 /-- The engine. -/
-theorem visit_base (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op) :
+theorem visit_base (given : Given j v m) (ecdsa : j.ctx.sigVersion ≠ .tapscript)
+    (bare : ¬Bare v.op) :
     Base j.p (kept j v m) (entryCall j v m) m where
   engine := given.holds.engine.read
   fixed := by
@@ -87,11 +89,38 @@ theorem visit_base (given : Given j v m) (base : j.ctx.sigVersion = .base) (bare
     simpa [word] using given.holds.engine_spared (off := 0) (n := 296) given.frame (by decide)
       (by decide)
   lax := given.holds.engine.lax.1
-  legacy := by
+  mode := by
     have mode := given.mode
-    rw [base] at mode
-    exact ⟨mode.2.resolve_right bare, given.holds.engine.tap.trans mode.1⟩
+    unfold ISA.Multisig.Mode
+    cases kind : j.ctx.sigVersion with
+    | base =>
+      rw [kind] at mode
+      rw [show (entryCall j v m).witness = false by simp [kind]]
+      exact mode.2.resolve_right bare
+    | witnessV0 =>
+      rw [kind] at mode
+      rw [show (entryCall j v m).witness = true by simp [kind]]
+      exact mode.2
+    | tapscript => exact absurd kind ecdsa
+  tap := by
+    have mode := given.mode
+    cases kind : j.ctx.sigVersion with
+    | tapscript => exact absurd kind ecdsa
+    | _ => rw [kind] at mode; exact given.holds.engine.tap.trans mode.1
   header := given.holds.engine.main
+
+/-- The call uses the rules of the loop. -/
+theorem entry_version (ecdsa : j.ctx.sigVersion ≠ .tapscript) :
+    (entryCall j v m).version = j.ctx.sigVersion := by
+  unfold Call.version
+  by_cases segwit : j.ctx.sigVersion = .witnessV0
+  · simp [segwit]
+  have base : j.ctx.sigVersion = .base := by
+    cases kind : j.ctx.sigVersion with
+    | base => rfl
+    | witnessV0 => exact absurd kind segwit
+    | tapscript => exact absurd kind ecdsa
+  simp [base]
 
 /-- The opcode has not done anything yet. -/
 theorem visit_entry (given : Given j v s.mem) (deep : 592 ≤ j.need)

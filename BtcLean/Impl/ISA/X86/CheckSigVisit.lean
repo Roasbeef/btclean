@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.X86.Multisig (seen_source seen_reads)
 open BtcLean.Script (SpendContext)
 
 variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {ctx : SpendContext}
-  {d fee shaFee checkFee askFee index cost : Nat} {key sig : Item} {rest : List Item}
+  {d fee shaFee checkFee askFee wireFee index cost : Nat} {key sig : Item} {rest : List Item}
 
 /-- The part of the stack that the loop gives to an opcode. -/
 abbrev area (j : Job) (v : Visit) : StackArea := ⟨v.a.sp, j.need, 48⟩
@@ -56,7 +56,8 @@ theorem visit_frame (given : Given j v m)
 
 /-- The memory facts of the call. -/
 theorem visit_given (given : Given j v m)
-    (needs : CheckNeeds j lib d fee shaFee checkFee askFee ctx index) (bare : ¬Bare v.op)
+    (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
     (first : key.At j.p v.I m) (second : sig.At j.p v.I m)
     (eff : GoEffect j.p writerAssert j.H v.a.sp (early j v) 0 m heap) :
     OpCheckSig.Given j.p j.H (area j v) heap (entryArgs j key sig) (cursor j v) j.ctx.flags
@@ -66,7 +67,7 @@ theorem visit_given (given : Given j v m)
   have fr := visit_frame given eff
   have engine := given.holds.engine
   have mode := given.mode
-  rw [needs.base] at mode
+  rw [base] at mode
   have wide : ∀ x, Seen j.p v.I x → Seen j.p (kept j v m) x := fun x s =>
     ⟨s.1, input_kept given x s.2⟩
   have input {b : Word} {n : Nat} (s : Span (Seen j.p v.I) b n) :

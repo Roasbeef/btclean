@@ -28,7 +28,7 @@ open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The inputs of the opcode with their values in the memory `start`. The
-script is a legacy script, and the signature cache is off. -/
+signature cache is off. -/
 structure Env (p : Permissions) (I : Word → Prop) (c : Call) (cur : Cursor) (index : Nat)
     (flags : Script.Flags) (script : List UInt8) (start : Memory) : Prop
     extends Base p I c start where

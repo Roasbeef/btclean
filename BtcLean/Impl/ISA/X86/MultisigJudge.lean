@@ -25,7 +25,8 @@ set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp g rec : Word}
   {depth index : Nat} {c : Call} {i j cost : Nat} {start first : Memory} {t : Taken}
-  {key sig : Item} {s : State} {kind : BitVec 32} {w : Nat → Word} {l : Segwit.Fields}
+  {key sig : Item} {s : State} {hashes amount : Word}
+  {kind : BitVec 32} {w : Nat → Word} {l : Segwit.Fields}
 
 /-- The walk asks for the encoding of the key. -/
 theorem askKeyEncoding (h : Kept p H layout sp g depth I start first
@@ -134,6 +135,63 @@ theorem askDigest (h : Kept p H layout sp g depth I start first
     by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl,
     by simp [put_apply], rfl, rfl⟩
+
+/-- In a witness program the walk asks for the BIP143 signature hash. -/
+theorem askWitness (h : Kept p H layout sp g depth I start first
+      (holdWords c t i j key sig kind ++ buffers w) cost s.mem)
+    (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (user : Canonical p)
+    (deep : 8 ≤ depth) (run : Runs (here + 2963) sp g s)
+    (good : (s.regs 0).truncate 8 = (1 : BitVec 8))
+    (program : UserSpan p.readable (c.vm + 392) 8 ∧ readLE s.mem (c.vm + 392) 8 ≠ 0)
+    (version : UserSpan p.readable (c.vm + 384) 8 ∧ readLE s.mem (c.vm + 384) 8 = 0)
+    (place : UserSpan p.readable (c.vm + 72) 8 ∧ readLE s.mem (c.vm + 72) 8 = word index)
+    (cache : UserSpan p.readable (c.vm + 96) 8 ∧ readLE s.mem (c.vm + 96) 8 = hashes)
+    (present : hashes ≠ 0)
+    (value : UserSpan p.readable (c.vm + 416) 8 ∧ readLE s.mem (c.vm + 416) 8 = amount) :
+    CheckedArrives p s fun u =>
+      Enters btcdAMD64WitnessSignatureHashBase (here + 3162) sp g s.mem u ∧
+        u.regs 0 = t.src ∧ u.regs 3 = word t.code.length ∧ u.regs 1 = word t.cap ∧
+        u.regs 7 = hashes ∧ u.regs 6 = kind.zeroExtend 64 ∧ u.regs 8 = c.vm + 8 ∧
+        u.regs 9 = word index ∧ u.regs 10 = amount := by
+  have ex := code.1
+  have text := code.now h.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_step text run [good]
+  rw [ite_eq_left (by decide)]
+  go_step text run [known% h 632 8 c.vm]
+  refine ⟨h.get user 632 8 (by decide), program.1, ?_⟩
+  rw [ite_eq_right (by simpa using program.2)]
+  go_step text run [version.2]
+  refine ⟨version.1, ?_⟩
+  rw [ite_eq_right (by decide)]
+  go_step text run [cache.2]
+  refine ⟨cache.1, ?_⟩
+  rw [ite_eq_left (by simpa using present)]
+  go_step text run [place.2, value.2, known% h 304 8 t.src, known% h 144 8 (word t.code.length),
+    known% h 152 8 (word t.cap), known% h 68 4 (kind.zeroExtend 64)]
+  exact ⟨place.1, value.1, h.get user 304 8 (by decide), h.get user 144 8 (by decide),
+    h.get user 152 8 (by decide), h.get user 68 4 (by decide), h.below user deep,
+    by dsimp only; decide, _, .refl,
+    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl, rfl,
+    rfl, by simp [put_apply], rfl, rfl, rfl⟩
+
+/-- The BIP143 signature hash has no error. -/
+theorem passWitness (h : Kept p H layout sp g depth I start first l cost s.mem)
+    (code : Linked p I start (here, btcdAMD64OpCheckMultiSig)) (run : Runs (here + 3162) sp g s)
+    (good : s.regs 7 = 0) :
+    CheckedArrives p s fun u => Runs (here + 3217) sp g u ∧
+      (∀ k ∈ [0, 1, 3], u.regs k = s.regs k) ∧ u.mem = s.mem := by
+  have ex := code.1
+  have text := code.now h.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_step text 3217 run [good]
+  rw [ite_eq_left (by decide)]
+  refine ⟨by dsimp only; decide, _, .refl, ⟨rfl, run.stack, run.thread, run.low, run.high⟩,
+    fun k mem => ?_, rfl⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl <;> rfl
 
 /-- The walk notes the verdict in its counters. -/
 theorem judged {ok : Bool} (h : Kept p H layout sp g depth I start first (passWords c t i j) cost

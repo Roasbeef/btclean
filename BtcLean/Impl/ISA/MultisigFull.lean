@@ -30,6 +30,9 @@ theorem Call.full_items : (c.full total need dummy ks sg rest).items.reverse ++ 
     total :: (ks ++ need :: (sg ++ dummy :: rest)) := by
   simp [Call.items]
 
+/-- The operands do not change the script version. -/
+theorem Call.full_version : (c.full total need dummy ks sg rest).version = c.version := rfl
+
 /-- The size of the stack. -/
 theorem Call.full_length : (c.full total need dummy ks sg rest).below +
     (c.full total need dummy ks sg rest).items.length =

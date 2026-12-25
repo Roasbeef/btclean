@@ -115,7 +115,8 @@ theorem visit_limits (given : Given j v m) (needs : CheckNeeds j lib S V E ctx i
 
 /-- The memory facts of the call. -/
 theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx index e fee)
-    (bare : ¬Bare v.op) (first : key.At j.p v.I m) (second : sig.At j.p v.I m) :
+    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op) (first : key.At j.p v.I m)
+    (second : sig.At j.p v.I m) :
     OpCheckSig.Env j.p j.H S V E (frameArea v) (entryCall j v m link index key sig) j.ctx.flags
       j.ctx.script sig.bytes key.bytes (lowered j m d) := by
   have deep := needs.deep
@@ -125,7 +126,7 @@ theorem visit_env (given : Given j v m) (needs : CheckNeeds j lib S V E ctx inde
   have engine := given.holds.engine
   have input {b : Word} {n : Nat} (s : Span (Seen j.p (kept j v m)) b n) := seen_input fr s
   have mode := given.mode
-  rw [needs.base] at mode
+  rw [base] at mode
   have vm {off n : Nat} (fits : off + n ≤ 440)
       (apart : off + n ≤ 296 ∨ 304 ≤ off ∧ off + n ≤ 376 ∨ 384 ≤ off) :=
     given.holds.engine_spared (off := off) (n := n) given.frame fits apart
