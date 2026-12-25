@@ -20,16 +20,6 @@ open BtcLean.Script (SpendContext SpendError eval verifyScript verifyLegacyStack
 variable {flags : Script.Flags} {ctx : SpendContext} {sig lock hash code : List UInt8}
   {witness stack rest rows : List (List UInt8)} {e : Script.ScriptError}
 
-/-- What the proof needs to know about a redeem script that the locking
-script accepts. It has at most `n` simple tokens, and it is not a witness
-program while the witness rules are active. -/
-def Redeemable (flags : Script.Flags) (ctx : SpendContext) (sig lock : List UInt8) (n : Nat) :
-    Prop :=
-  ∀ code rest, verifyLegacyStacks flags (ctx.signatureChecker none none) sig lock =
-      .ok (code :: rest) →
-    Spend.SimpleScript n code ∧
-      (flags.witness = true → Script.witnessProgram? code = none)
-
 /-- The unlocking script fails. -/
 theorem verify_firstError
     (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .error e) :
@@ -87,6 +77,39 @@ theorem verify_hash (p2sh : flags.p2sh = true) (bare : Script.witnessProgram? lo
     | cons a stack =>
       cases truth : castToBool a <;> cases on : flags.witness <;>
         simp_all [bind, Except.bind, topTrue]
+
+/-- The locking script accepts, and it is neither a witness program nor a
+script hash. The same holds if the flags do not allow these forms. -/
+theorem verify_bare (plain : flags.witness = true → Script.witnessProgram? lock = none)
+    (no : flags.p2sh = false ∨ Script.isPayToScriptHash lock = false)
+    (first : eval flags .base (ctx.signatureChecker none none) 0 sig [] = .ok stack)
+    (second : eval flags .base (ctx.signatureChecker none none) 0 lock stack = .ok rows)
+    (top : topTrue rows = true) :
+    verifyScript flags ctx sig lock witness = witnessRule flags witness := by
+  have skip : (flags.p2sh && Script.isPayToScriptHash lock) = false := by
+    rcases no with no | no <;> simp [no]
+  unfold verifyScript witnessRule
+  rw [legacyStacks_top first second, top, skip]
+  cases on : flags.witness
+  · simp [bind, Except.bind]
+  · simp [plain on, bind, Except.bind]
+
+/-- A script hash output has one form. -/
+theorem scriptHash_form (yes : Script.isPayToScriptHash lock = true) :
+    ∃ hash : List UInt8, hash.length = 20 ∧ lock = payToScriptHashScript hash := by
+  simp only [Script.isPayToScriptHash, Bool.and_eq_true, beq_iff_eq] at yes
+  obtain ⟨⟨⟨size, one⟩, two⟩, last⟩ := yes
+  obtain ⟨a, b, tail, rfl⟩ : ∃ a b tail, lock = a :: b :: tail := by
+    match lock, size with
+    | a :: b :: tail, _ => exact ⟨a, b, tail, rfl⟩
+  simp only [List.length_cons, List.getElem?_cons_zero, List.getElem?_cons_succ,
+    Option.some.injEq] at size one two last
+  subst one two
+  obtain ⟨lt, last⟩ := List.getElem?_eq_some_iff.mp last
+  refine ⟨tail.take 20, by simp; omega, ?_⟩
+  have rest : tail.drop 20 = [0x87] := by
+    rw [List.drop_eq_getElem_cons lt, last, List.drop_of_length_le (by omega)]
+  exact congrArg (0xa9 :: 0x14 :: ·) (rest ▸ (List.take_append_drop 20 tail).symm)
 
 /-- A script hash output fails on an empty stack. -/
 theorem scriptHash_empty (size : hash.length = 20) (rows : List (List UInt8)) :

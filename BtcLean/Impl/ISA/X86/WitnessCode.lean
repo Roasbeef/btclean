@@ -33,6 +33,8 @@ inductive Code where
   | resize
   /-- The insertion into a script. -/
   | insert
+  /-- The release of a byte vector. -/
+  | release
 
 /-- The linked entry. -/
 def Code.base : Code → Word
@@ -40,6 +42,7 @@ def Code.base : Code → Word
   | .script => coreAMD64ExecuteWitnessScriptBase
   | .resize => coreAMD64StackResizeBase
   | .insert => coreAMD64ScriptInsertBase
+  | .release => coreAMD64VectorReleaseBase
 
 /-- The linked bytes. -/
 def Code.image : Code → Array (BitVec 8)
@@ -47,6 +50,7 @@ def Code.image : Code → Array (BitVec 8)
   | .script => coreAMD64ExecuteWitnessScript
   | .resize => coreAMD64StackResize
   | .insert => coreAMD64ScriptInsert
+  | .release => coreAMD64VectorRelease
 
 /-- All functions for witness programs are mapped and executable. -/
 def Linked (p : Permissions) (m : Memory) : Prop :=

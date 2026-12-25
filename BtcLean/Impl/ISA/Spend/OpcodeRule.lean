@@ -12,10 +12,10 @@ import BtcLean.Script.Interpreter.Properties
   about its handler. Nothing here depends on the processor.
 
   Checked claims:
-  * `step_eq`: the reference step is the common checks, then `handle`, then
-    the check of the stack size.
-  * `handle_plain`: most handlers change only the main stack and the opcode
-    count.
+  * `step_any`: the reference step is the common checks, then `handle`, then
+    the check of the stack size. `step_eq` is the case before Tapscript.
+  * `handle_only`: most handlers change only the main stack and the opcode
+    count. `handle_plain` is the case before Tapscript.
   * `handle_position`: no handler changes the opcode position.
 -/
 
@@ -25,6 +25,11 @@ open BtcLean.Script BtcLean.Script.Interpreter
 
 /-- The opcode count after an opcode. -/
 def countAfter (op : UInt8) (count : Nat) : Nat := if 0x60 < op.toNat then count + 1 else count
+
+/-- The opcode count after an opcode under the rules of the context `c`.
+Tapscript counts no opcode. -/
+def countIn (c : Context) (op : UInt8) (count : Nat) : Nat :=
+  if c.sigVersion.isPreTapscript then countAfter op count else count
 
 /-- The loop jumps to the handler of an opcode if the current branch is
 executed, or if the opcode is conditional. -/
@@ -43,33 +48,45 @@ def separatorByte (s : ExecState) : Nat := (s.codeSeparator.map (·.byteAfter)).
 
 variable {c : Context} {t : Token} {n : Nat} {s : ExecState} {op : UInt8} {data : List UInt8}
 
+/-- Before Tapscript the count goes up. -/
+theorem countIn_old (old : c.sigVersion.isPreTapscript = true) (count : Nat) :
+    countIn c op count = countAfter op count := ite_eq_left old
+
+/-- Tapscript keeps the count. -/
+theorem countIn_tap (tap : c.sigVersion = .tapscript) (count : Nat) :
+    countIn c op count = count := by
+  rw [countIn, tap]
+  rfl
+
 /-- The count is checked and then stored. -/
-private theorem count_eq (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount ≤ 201) :
-    countOpcode c op s = if 201 < countAfter op s.opCount then .error .opCount
-      else .ok { s with opCount := countAfter op s.opCount } := by
-  unfold countOpcode countAfter
-  rw [old, Bool.true_and]
+private theorem count_eq (counted : s.opCount ≤ 201) :
+    countOpcode c op s = if 201 < countIn c op s.opCount then .error .opCount
+      else .ok { s with opCount := countIn c op s.opCount } := by
+  unfold countOpcode countIn countAfter
+  cases c.sigVersion.isPreTapscript
+  · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, not_lt.mpr counted]
+  rw [Bool.true_and]
   by_cases big : 0x60 < op.toNat
   · simp only [big, decide_true, ↓reduceIte]
   · simp only [big, decide_false, Bool.false_eq_true, ↓reduceIte, not_lt.mpr counted]
 
 open Classical in
-/-- One step of the reference before Tapscript. -/
-theorem step_eq (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount ≤ 201) :
+/-- One step of the reference. -/
+theorem step_any (counted : s.opCount ≤ 201) :
     step c t n s =
       if 520 < t.data.length then .error .pushSize
-      else if 201 < countAfter t.opcode s.opCount then .error .opCount
+      else if 201 < countIn c t.opcode s.opCount then .error .opCount
       else if (Opcode.ofByte t.opcode).isDisabled = true then .error .disabledOpcode
       else if Reached t.opcode s then
-        (handle c t.opcode t.data n { s with opCount := countAfter t.opcode s.opCount }).bind
+        (handle c t.opcode t.data n { s with opCount := countIn c t.opcode s.opCount }).bind
           checkStackSize
-      else checkStackSize { s with opCount := countAfter t.opcode s.opCount } := by
+      else checkStackSize { s with opCount := countIn c t.opcode s.opCount } := by
   unfold step dispatch
-  rw [count_eq old counted]
+  rw [count_eq counted]
   by_cases long : 520 < t.data.length
   · simp only [long, ↓reduceIte]
     rfl
-  by_cases many : 201 < countAfter t.opcode s.opCount
+  by_cases many : 201 < countIn c t.opcode s.opCount
   · simp only [long, many, ↓reduceIte]
     rfl
   simp only [long, many, ↓reduceIte]
@@ -88,6 +105,19 @@ theorem step_eq (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount 
   · simp only [off, live, cond, ↓reduceIte, or_self, Bool.false_eq_true]
     rfl
 
+open Classical in
+/-- One step of the reference before Tapscript. -/
+theorem step_eq (old : c.sigVersion.isPreTapscript = true) (counted : s.opCount ≤ 201) :
+    step c t n s =
+      if 520 < t.data.length then .error .pushSize
+      else if 201 < countAfter t.opcode s.opCount then .error .opCount
+      else if (Opcode.ofByte t.opcode).isDisabled = true then .error .disabledOpcode
+      else if Reached t.opcode s then
+        (handle c t.opcode t.data n { s with opCount := countAfter t.opcode s.opCount }).bind
+          checkStackSize
+      else checkStackSize { s with opCount := countAfter t.opcode s.opCount } := by
+  rw [step_any counted, countIn_old old]
+
 /-- A state that differs from `s` in the main stack and the opcode count
 only. -/
 def OnlyStack (s s' : ExecState) : Prop :=
@@ -97,6 +127,12 @@ def OnlyStack (s s' : ExecState) : Prop :=
 opcode count. -/
 def Special : Opcode → Prop
   | .opIf _ | .verIf | .opElse | .endIf | .toAltStack | .fromAltStack | .codeSeparator => True
+  | _ => False
+
+/-- The opcodes that check one signature. In Tapscript they also change the
+budget. -/
+def Signing : Opcode → Prop
+  | .checkSig _ | .checkSigAdd => True
   | _ => False
 
 private theorem unary_only {f : Int → Int} {s' : ExecState} (h : unary f s = .ok s') :
@@ -186,9 +222,10 @@ private theorem checkSig_only {verify : Bool} {s' : ExecState}
       rfl
   · cases h
 
-/-- The other opcodes, before Tapscript. -/
-theorem execute_plain {s' : ExecState} {o : Opcode} (old : c.sigVersion.isPreTapscript = true)
-    (plain : ¬Special o) (h : execute c data n o s = .ok s') : OnlyStack s s' := by
+/-- The other opcodes. -/
+theorem execute_only {s' : ExecState} {o : Opcode} (plain : ¬Special o)
+    (unsigned : Signing o → c.sigVersion.isPreTapscript = true)
+    (h : execute c data n o s = .ok s') : OnlyStack s s' := by
   cases o
   case numEqual verify =>
     simp only [execute] at h
@@ -201,6 +238,7 @@ theorem execute_plain {s' : ExecState} {o : Opcode} (old : c.sigVersion.isPreTap
     · cases h
       exact one
   case checkSigAdd =>
+    have old := unsigned trivial
     simp only [execute, checkSigAdd] at h
     split at h
     · cases h
@@ -216,7 +254,7 @@ theorem execute_plain {s' : ExecState} {o : Opcode} (old : c.sigVersion.isPreTap
     | exact unary_only h
     | exact binary_only h
     | exact verify_only h
-    | exact checkSig_only old h
+    | exact checkSig_only (unsigned trivial) h
     | exact multisig_only h
     | (repeat' first
         | (cases h; done)
@@ -224,13 +262,25 @@ theorem execute_plain {s' : ExecState} {o : Opcode} (old : c.sigVersion.isPreTap
         | split at h
         | (obtain ⟨_, -, h⟩ := bind_eq_ok.mp h; try dsimp only at h))
 
+/-- The other opcodes, before Tapscript. -/
+theorem execute_plain {s' : ExecState} {o : Opcode} (old : c.sigVersion.isPreTapscript = true)
+    (plain : ¬Special o) (h : execute c data n o s = .ok s') : OnlyStack s s' :=
+  execute_only plain (fun _ => old) h
+
 /-- A handler for another opcode changes only the main stack and the opcode
 count. -/
+theorem handle_only {s' : ExecState} (plain : ¬Special (Opcode.ofByte op))
+    (unsigned : Signing (Opcode.ofByte op) → c.sigVersion.isPreTapscript = true)
+    (live : s.conditions.all id = true) (done : handle c op data n s = .ok s') :
+    OnlyStack s s' := by
+  rw [handle, ite_eq_left live] at done
+  exact execute_only plain unsigned done
+
+/-- The same before Tapscript. -/
 theorem handle_plain {s' : ExecState} (old : c.sigVersion.isPreTapscript = true)
     (plain : ¬Special (Opcode.ofByte op)) (live : s.conditions.all id = true)
-    (done : handle c op data n s = .ok s') : OnlyStack s s' := by
-  rw [handle, ite_eq_left live] at done
-  exact execute_plain old plain done
+    (done : handle c op data n s = .ok s') : OnlyStack s s' :=
+  handle_only plain (fun _ => old) live done
 
 /-- No handler changes the position. The loop does. -/
 theorem handle_position {s' : ExecState} (done : handle c op data n s = .ok s') :

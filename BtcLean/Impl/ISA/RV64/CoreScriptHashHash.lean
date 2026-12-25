@@ -98,7 +98,7 @@ theorem VerifyStage.first
 theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     (h : VerifyStage H S base start R mine k u.mem (mainCells R) out cap rows out' cap' rows' temp)
     (site : VerifySite R.tested (verifyEntry + 646) u)
-    (none : Script.witnessProgram? R.lockCode = none)
+    (none : witnessFlag R.flags ≠ 0 → Script.witnessProgram? R.lockCode = none)
     (next : ∀ v, VerifySite R.ruled (verifyEntry + 878) v →
       VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
@@ -127,7 +127,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     exact .code path' (next w ⟨pcW, regsW⟩ (same.symm ▸ hadStage h1 fixed))
   · rw [ite_eq_right off] at pcT
     subst pcT
-    obtain ⟨c, path', pcC, link, regsC, arg, same⟩ := programCall
+    obtain ⟨c, path', pcC, link, regsC, arg, -, -, same⟩ := programCall
       (fixed.linked.work fixed.ses h1.work) room regsT
     have h2 := h1.first fixed (w := R.sp + 104#64) firstFree
     rw [← same] at h2
@@ -142,7 +142,7 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     obtain ⟨news, trail, -⟩ := h2.trail
     obtain ⟨w, path2, siteW, valueW, keepW⟩ := programFalse (fixed.linked.work fixed.ses h2.work)
       room' ((mainRegs (ruledRegs regsC)).1.trans at_) link (by decide) arg seen
-      (fixed.lock.now trail) obj bytes none
+      (fixed.lock.now trail) obj bytes (none off)
     change CallSite (R.sp - word 96 + word 96) _ _ _ at siteW
     rw [← at_] at siteW
     have h3 := h2.leaf fixed flagAbove keepW (List.forall_mem_singleton.mpr low)
@@ -155,13 +155,14 @@ theorem afterProgram (fixed : VerifyFixed p H lib S base start R)
     exact .code (path'.trans (path2.trans path3)) (next x ⟨pcX, regsX⟩
       (same.symm ▸ hadStage h3 fixed))
 
-/-- The locking script is a script hash. -/
-theorem afterHash (fixed : VerifyFixed p H lib S base start R)
-    (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' temp)
+/-- VerifyScript asks whether the locking script is a script hash. -/
+theorem askHash (fixed : VerifyFixed p H lib S base start R)
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows' temp)
+    (above : Above vals) (free : ∀ z ∈ cellSlots vals, SlotsApart (0#64, 8) z)
     (site : VerifySite R.ruled (verifyEntry + 878) u)
-    (hash : Script.isPayToScriptHash R.lockCode = true)
-    (next : ∀ v, VerifySite R.ruled (verifyEntry + 1162) v →
-      VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
+    (next : ∀ v, VerifySite R.ruled (verifyEntry + 888) v →
+      v.regs 10 = (if Script.isPayToScriptHash R.lockCode then 1 else 0) →
+      VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
   obtain ⟨pcU, r, m⟩ := u
@@ -170,7 +171,7 @@ theorem afterHash (fixed : VerifyFixed p H lib S base start R)
   dsimp only at *
   obtain ⟨c, path', pcC, link, regsC, arg, same⟩ := hashCall
     (fixed.linked.work fixed.ses h.work) room hold
-  have h2 := h.first fixed (w := R.sp + 104#64) testFree
+  have h2 := h.first fixed (w := R.sp + 104#64) free
   rw [← same] at h2
   obtain ⟨pcU, rC, mC⟩ := c
   dsimp only at *
@@ -186,14 +187,24 @@ theorem afterHash (fixed : VerifyFixed p H lib S base start R)
     (fixed.lock.now trail) obj bytes
   change CallSite (R.sp - word 32 + word 32) _ _ _ at siteW
   rw [← at_] at siteW
+  exact .code (path'.trans path2) (next w ⟨siteW.pc, backRegs regsC siteW ruledOwn⟩ valueW
+    (h2.leaf fixed above keepW (List.forall_mem_singleton.mpr low)))
+
+/-- The locking script is a script hash. -/
+theorem afterHash (fixed : VerifyFixed p H lib S base start R)
+    (h : VerifyStage H S base start R mine k u.mem (testCells R) out cap rows out' cap' rows' temp)
+    (site : VerifySite R.ruled (verifyEntry + 878) u)
+    (hash : Script.isPayToScriptHash R.lockCode = true)
+    (next : ∀ v, VerifySite R.ruled (verifyEntry + 1162) v →
+      VerifyStage H S base start R mine k v.mem (testCells R) out cap rows out' cap' rows' temp →
+      Served p lib post v) : Served p lib post u := by
+  refine askHash fixed h testAbove testFree site fun w siteW valueW h3 => ?_
   rw [hash, ite_eq_left rfl] at valueW
-  have h3 := h2.leaf fixed testAbove keepW (List.forall_mem_singleton.mpr low)
-  have regsW := backRegs regsC siteW ruledOwn
   obtain ⟨pcU, rW, mW⟩ := w
   obtain rfl : pcU = verifyEntry + 888 := siteW.pc
   dsimp only at *
   obtain ⟨x, path3, pcX, regsX, same⟩ := hashReturn (fixed.linked.work fixed.ses h3.work)
-    regsW valueW
-  exact .code (path'.trans (path2.trans path3)) (next x ⟨pcX, regsX⟩ (same.symm ▸ h3))
+    siteW.regs valueW
+  exact .code path3 (next x ⟨pcX, regsX⟩ (same.symm ▸ h3))
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

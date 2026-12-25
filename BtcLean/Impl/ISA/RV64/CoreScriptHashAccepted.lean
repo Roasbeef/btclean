@@ -29,23 +29,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 private theorem endedOwn : ∀ v ∈ R.ended, v.1 ∈ CoreSha.saved ∨ v = (2, R.sp) := by
   simp [VerifyCall.ended, VerifyCall.held, VerifyCall.live, CoreSha.saved]
 
-/-- The verdict is true. -/
-private theorem acceptLast (fixed : VerifyFixed p H lib S base start R)
-    (h : HeldStage H S base start R mine k u.mem dst l out cap rows out' cap' rows' [])
-    (site : VerifySite R.ended (verifyEntry + 988) u)
-    (next : ∀ v, VerifyDone p H S base start R mine k 1 0 v → Served p lib post v) :
-    Served p lib post u := by
-  obtain ⟨pcU, r, m⟩ := u
-  obtain rfl : pcU = verifyEntry + 988 := site.pc
-  have hold := site.regs
-  dsimp only at *
-  obtain ⟨t, path, pc, regs, same⟩ := acceptedVerdict (fixed.linked.work fixed.ses h.work)
-    (fixed.frame.room fixed.ses) hold fixed.errSome fixed.errWrite h.copyBounds
-  refine .code path (leaveCommon fixed (same.symm ▸ h.mark fixed 0#64 runAbove) heldLeave
-    heldPlain ⟨pc, regs⟩ ?_ next)
-  rw [same]
-  exact (X86.StackReads.four ..).trans (by decide)
-
 /-- Without the witness flag the verdict is true. -/
 private theorem acceptPlain (fixed : VerifyFixed p H lib S base start R)
     (h : HeldStage H S base start R mine k u.mem dst l out cap rows out' cap' rows'
@@ -65,7 +48,7 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start R)
   by_cases le : l ≤ 28
   · rw [ite_eq_left le] at rest
     rw [show heldBlocks dst l = [] from ite_eq_left le] at h
-    exact acceptLast fixed h ⟨rest, regs⟩ next
+    exact leaveTrue fixed h heldLeave heldPlain runAbove ⟨rest, regs⟩ next
   · rw [ite_eq_right le] at rest
     rw [show heldBlocks dst l = [(dst, l)] from ite_eq_right le] at h
     obtain ⟨pc, link, arg⟩ := rest
@@ -77,7 +60,8 @@ private theorem acceptPlain (fixed : VerifyFixed p H lib S base start R)
     dsimp only at *
     obtain ⟨w, path3, pcW, regsW, same3⟩ := acceptedJoin (fixed.linked.work fixed.ses h3.work)
       regsV
-    exact .code path3 (acceptLast fixed (same3.symm ▸ h3) ⟨pcW, regsW⟩ next)
+    exact .code path3 (leaveTrue fixed (same3.symm ▸ h3) heldLeave heldPlain runAbove
+      ⟨pcW, regsW⟩ next)
 
 /-- With the witness flag the redeem script is tested for a witness program.
 It is not one. -/
@@ -94,7 +78,7 @@ private theorem acceptProgram (fixed : VerifyFixed p H lib S base start R)
   obtain rfl : pcU = verifyEntry + 1640 := site.pc
   have hold := site.regs
   dsimp only at *
-  obtain ⟨c, path, pcC, link, regsC, arg, same⟩ := heldCall
+  obtain ⟨c, path, pcC, link, regsC, arg, -, -, same⟩ := heldCall
     (fixed.linked.work fixed.ses h.work) (fixed.frame.room fixed.ses) hold
     (h.cells _ List.mem_cons_self)
   have h2 := h.first fixed (w := R.sp + 104#64) (runFree (by decide) (by decide))
@@ -145,26 +129,8 @@ private theorem acceptWitness (fixed : VerifyFixed p H lib S base start R)
     obtain ⟨pcU, g, m1⟩ := t
     dsimp only at *
     subst pc
-    obtain ⟨names, trail, -⟩ := h.trail
-    have gap : Clear R.ranges R.witness 16 :=
-      Clear.apart (r := (R.witness, 16)) fixed.witnessClear
-    have w0 := trail.keeps.read (fixed.witnessOwned.head 8 (by decide))
-      (by simpa using gap.field 0 8 (by decide))
-    have w1 := trail.keeps.read (fixed.witnessOwned.field 8 8 (by decide))
-      (gap.field 8 8 (by decide))
-    obtain ⟨w, path2, rest⟩ := witnessTest (fixed.linked.work fixed.ses h.work) room regs
-      fixed.errSome fixed.errWrite (h.cells _ (heldTests _ List.mem_cons_self))
-      fixed.witnessRead fixed.witnessEven w0 w1 h.copyBounds
-    refine .code (path.trans path2) ?_
-    by_cases empty : R.items = []
-    · obtain ⟨pcW, regsW, same2⟩ := (ite_eq_left (fixed.witnessEmpty.mpr empty)).mp rest
-      exact acceptLast fixed (same2.symm ▸ h) ⟨pcW, regsW⟩ (accept empty)
-    · obtain ⟨pcW, regsW, same2⟩ :=
-        (ite_eq_right (mt fixed.witnessEmpty.mp empty)).mp rest
-      refine leaveCommon fixed (same2.symm ▸ h.mark fixed 42#64 runAbove) heldLeave
-        heldPlain ⟨pcW, regsW⟩ ?_ (reject empty)
-      rw [same2]
-      exact (X86.StackReads.four ..).trans (by decide)
+    exact .code path (leaveTested fixed h heldLeave heldPlain (heldTests _ List.mem_cons_self)
+      runAbove ⟨rfl, regs⟩ accept reject)
   obtain ⟨pcU, r, m⟩ := u
   obtain rfl : pcU = verifyEntry + 1654 := site.pc
   have hold := site.regs

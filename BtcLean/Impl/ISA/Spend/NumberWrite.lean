@@ -78,6 +78,21 @@ theorem rest_more (small : x < 2 ^ 63) :
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   omega
 
+/-- The magnitude of a number in a register. -/
+theorem magnitude_word (small : n.natAbs < 2 ^ 63) :
+    (if (BitVec.ofInt 64 n).toInt < 0 then -BitVec.ofInt 64 n else BitVec.ofInt 64 n) =
+      BitVec.ofNat 64 n.natAbs := by
+  have eq : (BitVec.ofInt 64 n).toInt = n := by
+    rw [BitVec.toInt_ofInt, Int.bmod_eq_of_le] <;> omega
+  rw [eq]
+  split
+  · rw [← BitVec.ofInt_neg, ← BitVec.ofInt_natCast]
+    congr 1
+    omega
+  rw [← BitVec.ofInt_natCast]
+  congr 1
+  omega
+
 /-- After the loop nothing is left. -/
 theorem rest_done (done : (magnitudeBytes x).length ≤ i) :
     BitVec.ofNat 64 (x / 256 ^ i) = 0 := by

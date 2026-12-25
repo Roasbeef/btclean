@@ -5,11 +5,14 @@ import BtcLean.Impl.ISA.X86.InterpreterFetch
 
   A failed read, a payload of more than 520 bytes and the 202nd counted
   opcode each store an error code and leave the loop. An opcode that is not
-  counted goes on if the current branch runs.
+  counted goes on if the current branch runs. In a tapscript no opcode is
+  counted.
 
   Checked claims:
-  * Each of these paths ends at the common exit with the result zero and
+  * Each failing path ends at the common exit with the result zero and
     both pointers of the alternative stack in their registers.
+  * `tokenUncounted`, `tokenCounted`, `tokenTap`: a payload of at most 520
+    bytes leads to the next test.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -168,6 +171,32 @@ theorem tokenCounted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   refine ⟨⟨room.load _ _ (by decide), slot⟩, ?_⟩
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl, rfl,
     congrArg (storeLE 4 m _) (Counts.add count 1)⟩
+
+/-- A tapscript counts no opcode. -/
+theorem tokenTap (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
+    (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (value : r 0 = 1)
+    (begin_ : readLE m (sp + 288#64) 8 = a) (stop : readLE m (sp + 296#64) 8 = a + word n)
+    (short : n ≤ 520) (code : readLE m (sp + 180#64) 4 = word op) (byte : op < 256)
+    (version : readLE m (sp + 168#64) 4 = 3#64) :
+    CheckedArrives p ⟨evalEntry + 533, r, f, m, fs⟩ (fun t =>
+      t.pc = evalEntry + 589 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
+      t.regs 12 = r 12 ∧ t.regs 13 = 1 ∧ t.regs 6 = word op ∧ t.mem = m) := by
+  have ex := (linked.piece .loop).2
+  replace linked := (linked.piece .loop).1
+  simp only [Piece.image] at linked ex
+  rw [show evalEntry + 533 = Piece.loop.base + 43 by decide]
+  have under : (decide (n < (520#64).toNat) || word n == 520#64) = true := by
+    rw [Counts.upTo (k := 520) (by omega) (by decide)]
+    simpa using short
+  have tap : (decide ((BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word))).toNat <
+      (BitVec.zeroExtend 64 (BitVec.truncate 32 (1#64 : Word))).toNat) ||
+      BitVec.zeroExtend 64 (BitVec.truncate 32 (3#64 : Word)) ==
+        BitVec.zeroExtend 64 (BitVec.truncate 32 1#64)) = false := by decide
+  x86_steps 3 linked ex room [top, frame, value, begin_, stop, code, version, tap, accepted,
+    Counts.low (n := op) (by omega), Bool.false_eq_true, ↓reduceIte, Counts.span, Counts.distance,
+    Counts.value (n := n) (by omega), under, Bool.not_true]
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl, rfl,
+    rfl⟩
 
 /-- The 202nd counted opcode leaves the loop. -/
 theorem tokenMany (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)

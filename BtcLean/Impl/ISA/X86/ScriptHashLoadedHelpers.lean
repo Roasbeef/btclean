@@ -7,13 +7,14 @@ import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
   # The helpers of the opcode handlers in the concrete memory
 
   The loader of the P2PKH proofs does not hold the functions that only the
-  numeric opcodes and CHECKMULTISIG call. It also lacks IsPushOnly, the two
-  jump tables and the two static numbers of the arithmetic opcodes. The
-  caller supplies them under the loader's own segments.
+  numeric opcodes, CHECKMULTISIG, SHA1 and the timelock opcodes call. It also
+  lacks IsPushOnly, the two jump tables, the two static numbers of the
+  arithmetic opcodes and two entries of the checker's method table. The caller
+  supplies them under the loader's own segments.
 
   Checked claims:
-  * All three helpers, IsPushOnly, both tables and both numbers are at their
-    linked addresses.
+  * All helpers, IsPushOnly, both tables, both numbers and the two entries of
+    the method table are at their linked addresses.
   * The fields of the transaction and of the checker stay as they are.
 -/
 
@@ -31,14 +32,22 @@ set_option maxRecDepth 65536
 
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8}
 
-/-- The three helpers, IsPushOnly, the tables and the numbers in the order of
-their addresses. -/
+/-- The helpers, IsPushOnly, the tables, the two entries of the method table
+and the numbers in the order of their addresses. -/
 def helperParts : List Segment :=
   [.image Helper.number.base Helper.number.image, .image Helper.push.base Helper.push.image,
     .image Helper.range.base Helper.range.image,
+    .image Helper.lockTime.base Helper.lockTime.image,
+    .image Helper.sequence.base Helper.sequence.image,
     .image coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom,
     .image coreAMD64IsPushOnlyBase coreAMD64IsPushOnly,
-    .image coreAMD64NumberDispatchBase coreAMD64NumberDispatch, .field coreAMD64NumberOne 1,
+    .image Helper.sha1Construct.base Helper.sha1Construct.image,
+    .image Helper.sha1Write.base Helper.sha1Write.image,
+    .image Helper.sha1Finalize.base Helper.sha1Finalize.image,
+    .image coreAMD64NumberDispatchBase coreAMD64NumberDispatch,
+    .field (coreAMD64TransactionCheckerSlot + 16#64) coreAMD64TransactionCheckerRelocations[3],
+    .field (coreAMD64TransactionCheckerSlot + 24#64) coreAMD64TransactionCheckerRelocations[4],
+    .field coreAMD64NumberOne 1,
     .field coreAMD64NumberZero 0]
 
 /-- The caller's memory with these parts. -/
@@ -54,6 +63,11 @@ private theorem carriedMapped (k : Helper) :
   · exact Segment.mappedWith (i := 0) helpersOrdered rfl
   · exact Segment.mappedWith (i := 1) helpersOrdered rfl
   · exact Segment.mappedWith (i := 2) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 3) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 4) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 7) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 8) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 9) helpersOrdered rfl
 
 /-- The segment does not touch a helper. -/
 private def misses (s : Segment) : Bool :=
@@ -145,14 +159,14 @@ theorem pushCode (small : pk.length ≤ 10000) :
         (flagMemory (carried m) empty sig pk) ∧
       BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom
         (flagMemory (carried m) empty sig pk) :=
-  ⟨carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 4) helpersOrdered rfl),
-    carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 3) helpersOrdered rfl)⟩
+  ⟨carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 6) helpersOrdered rfl),
+    carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 5) helpersOrdered rfl)⟩
 
 /-- So are the jump tables of the arithmetic opcodes. -/
 theorem numberTables (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64NumberDispatchBase coreAMD64NumberDispatch
       (flagMemory (carried m) empty sig pk) :=
-  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 5) helpersOrdered rfl)
+  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 10) helpersOrdered rfl)
 
 /-- The parts lie outside the checker and the transaction. -/
 theorem carriedKeeps : Keeps Core.Legacy.region m (carried m) := by

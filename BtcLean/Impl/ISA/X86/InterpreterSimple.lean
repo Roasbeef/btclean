@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.Spend.ReadsNumber
 import BtcLean.Impl.ISA.X86.InterpreterDup
 import BtcLean.Impl.ISA.X86.InterpreterEqual
 import BtcLean.Impl.ISA.X86.InterpreterEval
+import BtcLean.Impl.ISA.X86.InterpreterHashRuns
 import BtcLean.Impl.ISA.X86.InterpreterPushGrow
 import BtcLean.Impl.ISA.X86.InterpreterShort
 import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
@@ -13,9 +14,9 @@ import BtcLean.Impl.ISA.X86.InterpreterStackOpcode
   one has the contract that the loop asks for.
 
   Checked claims:
-  * `pushRuns`, `dupRuns`, `hashRuns`, `equalRuns`, `equalVerifyRuns`,
-    `checkSigRuns`: the handler has the result of the reference on every
-    stack that passed the size check.
+  * `pushRuns`, `dupRuns`, `equalRuns`, `equalVerifyRuns`, `checkSigRuns`:
+    the handler has the result of the reference on every stack that passed
+    the size check.
   * `evalSimple`: EvalScript agrees with the reference on every script of
     these opcodes, with at most 23 storage requests for each token.
 -/
@@ -34,14 +35,6 @@ open BtcLean.Secp256k1 (Point)
 set_option maxRecDepth 65536
 
 variable {op : UInt8} {cost cost' : Nat}
-
-/-- A larger bound on the storage requests is also a bound. -/
-theorem OpcodeRuns.more (runs : OpcodeRuns cost op) (le : cost ≤ cost') : OpcodeRuns cost' op := by
-  intro p H lib S base start fs E table tx cache ctx c encode pair mine k data next s L u post
-    around at_ numbers done
-  refine runs around { at_ with between := Between.fewer (j := cost' - cost) ?_ } numbers done
-  rw [show k + cost + (cost' - cost) = k + cost' by omega]
-  exact at_.between
 
 /-- A push of data. -/
 theorem pushRuns (push : op.toNat ≤ 0x4e) : StackRuns 2 op := by
@@ -73,22 +66,6 @@ theorem dupRuns : StackRuns 3 0x76 := by
     refine dupOpcode around.fixed h (by omega) site ?_
     rw [stackItems_snoc]
     exact Checking.going around.fixed done
-
-/-- OP_HASH160. -/
-theorem hashRuns : StackRuns 2 0xa9 := by
-  intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ _ done
-  have h := at_.stage
-  have site : EvalSite fs E (evalEntry + 2564) u := at_.site
-  change StackHandled p H lib post S base start fs E mine k
-    (Script.Interpreter.hashTop Hash160.hash160 s) at done
-  unfold Script.Interpreter.hashTop at done
-  rw [← at_.items] at done
-  rcases List.eq_nil_or_concat' rows with rfl | ⟨front, row, rfl⟩
-  · exact missingOne (o := 2564) around.fixed h (by decide) site done
-  · rw [stackItems_snoc] at done
-    exact hashOpcode around.services.sha around.services.ripemd around.fixed h site at_.code
-      at_.opcode (Checking.going around.fixed done)
 
 /-- OP_EQUAL. -/
 theorem equalRuns : StackRuns 1 0x87 := by
@@ -148,9 +125,9 @@ theorem check_error {flags : Script.Flags} {ctx : SpendContext} {version : SigVe
   · cases failed
 
 /-- OP_CHECKSIG. -/
-theorem checkSigRuns : StackRuns 22 0xac := by
+theorem checkSigRuns : EcdsaStackRuns 22 0xac := by
   intro p H lib S base start fs E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ _ done
+    rows next s u post before around at_ _ done
   have h := at_.stage
   have site : EvalSite fs E (evalEntry + 3420) u := at_.site
   change StackHandled p H lib post S base start fs E mine k
@@ -165,13 +142,15 @@ theorem checkSigRuns : StackRuns 22 0xac := by
   · have stack := at_.items
     rw [stackItems_snoc, stackItems_snoc] at stack
     have ecdsa : c.sigVersion ≠ .tapscript := by
-      rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
+      intro eq
+      rw [eq] at before
+      cases before
     have code : Script.Interpreter.scriptCode c s = E.scriptCode := by
       rw [EvalCall.scriptCode, around.code, at_.separator]
       rfl
-    rw [Spend.checkSig_answer c s around.checker ecdsa stack.symm, code] at done
+    rw [Spend.checkSig_answer c s (around.checker before) ecdsa stack.symm, code] at done
     refine checkOpcode around.services.sha around.services.secp around.services.faithful
-      around.services.answers around.fixed around.spend at_.within h site at_.opcode ?_
+      around.services.answers around.fixed (around.spend before) at_.within h site at_.opcode ?_
     cases answer : Spend.checkSigAnswer c.flags ctx c.sigVersion E.scriptCode second.bytes
         row.bytes with
     | ok bit =>
@@ -183,18 +162,18 @@ theorem checkSigRuns : StackRuns 22 0xac := by
       exact done
 
 /-- All opcodes of the single-key templates. -/
-theorem simpleRuns (simple : SimpleOpcode op) : OpcodeRuns 22 op := by
+theorem simpleRuns (simple : SimpleOpcode op) : EcdsaRuns 22 op := by
   rcases simple with push | named
-  · refine OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push)) (by decide)
-    rw [Script.Interpreter.Opcode.ofByte_of_le push]
-    exact id
+  · refine OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode ?_ (pushRuns push) ?_)
+      (by decide)) <;>
+      (rw [Script.Interpreter.Opcode.ofByte_of_le push]; exact id)
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at named
     rcases named with rfl | rfl | rfl | rfl | rfl
-    · exact OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide)
-    · exact OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide)
-    · exact StackRuns.opcode id checkSigRuns
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id dupRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id hashRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalRuns) (by decide))
+    · exact OpcodeRuns.ecdsa (OpcodeRuns.more (StackRuns.opcode id equalVerifyRuns) (by decide))
+    · exact EcdsaStackRuns.opcode id checkSigRuns
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base : Memory} {fs exec out table tx cache : Word} {E : EvalCall}

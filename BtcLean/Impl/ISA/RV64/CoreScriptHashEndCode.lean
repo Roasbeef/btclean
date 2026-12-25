@@ -45,7 +45,7 @@ theorem heldSigned (small : l ≤ 520) :
   split <;> exact X86.Counts.signed (by omega)
 
 /-- The two tests of the size word. -/
-private theorem sizeTests (small : l ≤ 520) : decide ((heldSize l).toNat ≤ 28) = decide (l ≤ 28) ∧
+theorem sizeTests (small : l ≤ 520) : decide ((heldSize l).toNat ≤ 28) = decide (l ≤ 28) ∧
     decide (28 < (heldSize l).toNat) = decide (¬l ≤ 28) := by
   rw [heldTest small]
   constructor <;> refine decide_eq_decide.mpr ?_ <;> split <;> omega
@@ -232,12 +232,13 @@ theorem heldCall (linked : Linked p m) (room : Room p 68496 720 0 R.sp)
     (hold : Regs (R.tried x y z) r) (object : readLE m (R.sp + 8#64) 8 = R.sp + 152#64) :
     CheckedArrives p ⟨verifyEntry + 1640, r, m⟩ fun t =>
       t.pc = programEntry ∧ t.regs 1 = verifyEntry + 1654 ∧ Regs (R.tried x y z) t.regs ∧
-      t.regs 10 = R.sp + 152#64 ∧ t.mem = storeLE 8 m R.sp (R.sp + 104#64) := by
+      t.regs 10 = R.sp + 152#64 ∧ t.regs 11 = R.sp + 52#64 ∧ t.regs 12 = R.sp + 104#64 ∧
+      t.mem = storeLE 8 m R.sp (R.sp + 104#64) := by
   have r2 := (triedRegs hold).1
   refine enterPiece .redeem 592 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_steps 2 code ex room [r2, object]
-  exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by end_kept), rfl, rfl⟩
+  exact ⟨_, .refl, by dsimp only; decide, rfl, keepRegs hold (by end_kept), rfl, rfl, rfl, rfl⟩
 
 /-- It is not one, and the block of a long redeem script goes back. -/
 theorem heldReturn (linked : Linked p m) (room : Room p 68496 720 0 R.sp)

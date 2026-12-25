@@ -6,6 +6,7 @@ import BtcLean.Impl.ISA.RV64.CoreCode
 import BtcLean.Impl.ISA.RV64.CoreEvalCode
 import BtcLean.Impl.ISA.RV64.CoreEvalHelpers
 import BtcLean.Impl.ISA.RV64.CoreSecpService
+import BtcLean.Impl.ISA.RV64.CoreWitnessCode
 
 /-!
   # The memory of a loaded RV64 VerifyScript call
@@ -40,23 +41,25 @@ def codes : List (Word × Array (BitVec 8)) :=
   let eval := fun k : CoreEval.Code => (k.base, k.image)
   let help := fun k : CoreEval.Helper => (k.base, k.image)
   let secp := fun k : SecpService => (k.base, k.image)
-  [spend .copy, spend .fill, spend .count, spend .capacity, spend .insert, spend .push,
-    help .number, help .push, eval .copy, spend .laxDer, spend .keyVerify, spend .strictDer,
-    spend .keyEncoding, (coreRV64StackMoveBase, coreRV64StackMove), eval .pop, spend .delete,
-    spend .sigEncoding, spend .helper, (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval,
-    eval .verify, spend .output, spend .verifier, spend .sigHash, spend .checker,
+  let witness := fun k : CoreWitness.Code => (k.base, k.image)
+  [spend .copy, spend .fill, witness .release, spend .count, spend .capacity, spend .insert,
+    spend .push, help .number, help .push, eval .copy, spend .laxDer, spend .keyVerify,
+    spend .strictDer, spend .keyEncoding, (coreRV64StackMoveBase, coreRV64StackMove), eval .pop,
+    witness .insert, spend .delete, spend .sigEncoding, spend .helper,
+    (coreRV64ScriptNumBase, coreRV64ScriptNum), eval .eval, witness .script, witness .program,
+    eval .verify, spend .output, spend .verifier, witness .resize, spend .sigHash, spend .checker,
     eval .scriptHash, spend .read,
     eval .pushOnlyFrom, eval .pushOnly, eval .witness, eval .ripemdConstruct, eval .ripemdWrite,
     eval .ripemdFinalize, spend .shaConstruct, spend .shaWrite, spend .shaFinalize,
     spend .shaReset, secp .key, secp .compact, secp .normalize, secp .verify, eval .guardAcquire]
 
-/-- The code can be executed. The images, the scripts and the transaction
-can be read. The stack with the status word and 64 MiB for the storage
+/-- The code can be executed. The images, the scripts, the transaction and
+the witness can be read. The stack with the status word and 64 MiB for the storage
 functions can be read and written. -/
 def permissions : Permissions where
   executable x := 0x60000 ≤ x.toNat ∧ x.toNat < 0x1000000 ∧
     ∃ c ∈ codes, c.1.toNat ≤ x.toNat ∧ x.toNat < c.1.toNat + c.2.size
-  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x3500000) ∨
+  readable x := x.toNat < 0x1000000 ∨ (0x2400000 ≤ x.toNat ∧ x.toNat < 0x4000000) ∨
     0x80000000 ≤ x.toNat ∧ x.toNat < 0x84000000
   writable x := (0x17470 ≤ x.toNat ∧ x.toNat < 0x282d4) ∨
     0x80000000 ≤ x.toNat ∧ x.toNat < 0x84000000

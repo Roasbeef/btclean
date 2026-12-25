@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreScriptHashAccepted
 import BtcLean.Impl.ISA.RV64.CoreScriptHashRun
 import BtcLean.Impl.ISA.RV64.CoreScriptHashTopState
+import BtcLean.Impl.ISA.X86.NestedRules
 
 /-!
   # The run of the redeem script on RV64
@@ -8,19 +9,20 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashTopState
   Checked claims:
   * From the third EvalScript call to the return the verdict and the status
     are the reference ones for the redeem script and the rest of the stack.
+  * After a true top the proof goes on with any end of the call. The end for a
+    redeem script that is not a witness program is proved here.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core
-open BtcLean.Impl.ISA.Spend (SimpleScript)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue witnessRule redeemRule
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus topTrue witnessRule redeemWith
   flagMasks)
 open CoreSpend hiding Linked
 open CoreEval
-open BtcLean.Script (SpendContext castToBool)
+open BtcLean.Script (SpendContext SpendError)
 open BtcLean.Secp256k1 (Point)
 open StackBlock (spots)
 
@@ -28,10 +30,10 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' table tx cache dst : Word} {R : VerifyCall}
-  {mine : List (Word × Nat)} {k cap cap' tokens : Nat} {rows rows' : List StackRow}
+  {mine : List (Word × Nat)} {k cap cap' need rest : Nat} {rows rows' : List StackRow}
   {u : State} {post : State → Prop} {ctx : SpendContext}
   {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
-  {code : List UInt8} {vals : List (Word × Nat × Word)}
+  {code : List UInt8} {last : Except SpendError Unit}
 
 /-- The ranges of the call miss the object and the bytes of the script. -/
 private theorem heldClear
@@ -74,20 +76,64 @@ private theorem heldInput
     (heldInside fixed held.short), fun _ mem => (heldClear h fixed held mem).1,
     fun _ mem => (heldClear h fixed held mem).2⟩
 
+/-- After a redeem script that leaves `stack` with a true top, the call ends
+with the result `last` within `rest` storage requests. -/
+structure RedeemEnds (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
+    (base start : Memory) (R : VerifyCall) (code : List UInt8) (stack : List (List UInt8))
+    (last : Except SpendError Unit) (rest : Nat) : Prop where
+  /-- The rest of the call. -/
+  run : ∀ {dst out out' : Word} {mine : List (Word × Nat)} {k cap cap' : Nat}
+    {rows rows' : List StackRow} {u : State} {post : State → Prop}, stackItems rows = stack →
+    HeldStage H S base start R mine (k + rest) u.mem dst code.length out cap rows out' cap' rows'
+      (heldBlocks dst code.length) →
+    HeldScript u.mem R dst code →
+    VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1544) u →
+    (∀ v, VerifyDone p H S base start R mine k (spendValue last) (spendStatus last) v →
+      Served p lib post v) → Served p lib post u
+
+/-- If the redeem script is not a witness program, only the rule for an
+unexpected witness is left. -/
+theorem witnessEnds (fixed : VerifyFixed p H lib S base start R)
+    (spend : VerifySpend p H S base R table tx cache ctx flags)
+    (none : flags.witness = true → Script.witnessProgram? code = none)
+    (stack : List (List UInt8)) :
+    RedeemEnds p H lib S base start R code stack (witnessRule flags R.items) 0 := by
+  refine ⟨fun {dst out out' mine k cap cap' rows rows' u post} _ h held site next => ?_⟩
+  obtain ⟨-, witFlag, clean, -⟩ := flagMasks flags
+  rw [← spend.flagsArg] at witFlag clean
+  refine afterSuccess fixed h held (fun on => none ?_) clean site (fun ok v done => ?_)
+    fun on some v done => ?_
+  · by_contra off
+    exact on (by rw [witnessFlag, witFlag, ite_eq_right off])
+  · have result : witnessRule flags R.items = .ok () := by
+      rw [witnessFlag, witFlag] at ok
+      rcases ok with off | empty
+      · cases wit : flags.witness
+        · simp [witnessRule, wit]
+        · rw [wit] at off
+          exact absurd off (by decide)
+      · simp [witnessRule, empty]
+    rw [result] at next
+    exact next v done
+  · have result : witnessRule flags R.items = .error .witnessUnexpected := by
+      rw [witnessFlag, witFlag] at on
+      cases wit : flags.witness
+      · rw [wit] at on
+        exact absurd rfl on
+      · simp [witnessRule, wit, some]
+    rw [result] at next
+    exact next v done
+
 /-- The end after the redeem script has run without an error. -/
 private theorem afterRun (fixed : VerifyFixed p H lib S base start R)
-    (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : HeldStage H S base start R mine k u.mem dst code.length out cap rows out' cap' rows'
-      (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
-    (none : flags.witness = true → Script.witnessProgram? code = none)
+    (h : HeldStage H S base start R mine (k + rest) u.mem dst code.length out cap rows out' cap'
+      rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
+    (ends : RedeemEnds p H lib S base start R code (stackItems rows) last rest)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1478) u)
-    (next : ∀ v res, res = (if topTrue (stackItems rows) then witnessRule flags R.items else
-        .error .evalFalse) →
+    (next : ∀ v res, res = (if topTrue (stackItems rows) then last else .error .evalFalse) →
       VerifyDone p H S base start R mine k (spendValue res) (spendStatus res) v →
       Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
-  obtain ⟨-, witFlag, clean, -⟩ := flagMasks flags
-  rw [← spend.flagsArg] at witFlag clean
   obtain ⟨a, bytes, truth, facts⟩ := h.top fixed
   have few := h.stack.fits
   have small := h.stack.small
@@ -102,24 +148,7 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start R)
   by_cases yes : topTrue (stackItems rows) = true
   · rw [ite_eq_left (truth.mp yes)] at pc
     simp only [yes, ↓reduceIte] at next
-    refine afterSuccess fixed h held (fun on => none ?_) clean ⟨pc, regs⟩ (fun ok v done => ?_)
-      fun on some v done => ?_
-    · by_contra off
-      exact on (by rw [witnessFlag, witFlag, ite_eq_right off])
-    · refine next v (.ok ()) ?_ done
-      rw [witnessFlag, witFlag] at ok
-      rcases ok with off | empty
-      · cases wit : flags.witness
-        · simp [witnessRule, wit]
-        · rw [wit] at off
-          exact absurd off (by decide)
-      · simp [witnessRule, empty]
-    · refine next v (.error .witnessUnexpected) ?_ done
-      rw [witnessFlag, witFlag] at on
-      cases wit : flags.witness
-      · rw [wit] at on
-        exact absurd rfl on
-      · simp [witnessRule, wit, some]
+    exact ends.run rfl h held ⟨pc, regs⟩ fun v done => next v last rfl done
   · rw [ite_eq_right (mt truth.mpr yes)] at pc
     simp only [yes, Bool.false_eq_true, ↓reduceIte] at next
     obtain ⟨pcU, g, m1⟩ := t
@@ -127,7 +156,8 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start R)
     subst pc
     obtain ⟨w, path2, pcW, regsW, same2⟩ := secondFalse (fixed.linked.work fixed.ses h.work) regs
       fixed.errSome fixed.errWrite
-    refine .code path2 (afterFailure (code := 2) fixed (same2.symm ▸ h.mark fixed 2#64 runAbove)
+    refine .code path2 (afterFailure (code := 2) fixed
+      (same2.symm ▸ (h.fewer (j := rest)).mark fixed 2#64 runAbove)
       held.small ⟨pcW, regsW⟩ ?_ fun v done => next v (.error .evalFalse) rfl done)
     rw [same2]
     exact (X86.StackReads.four ..).trans (by decide)
@@ -197,25 +227,26 @@ private theorem prepare (services : Services p H lib S base encode pair)
   exact .code path (next c regsC pcC linkC args
     { h5 with cells := List.forall_mem_cons.mpr ⟨object', h5.cells⟩ } held5)
 
-/-- From the third call to the return. -/
-theorem runRedeem (services : Services p H lib S base encode pair)
+/-- From the third call to the return, for any end after a true top. -/
+theorem runRedeemWith (services : Services p H lib S base encode pair)
     (fixed : VerifyFixed p H lib S base start R)
     (spend : VerifySpend p H S base R table tx cache ctx flags)
-    (h : VerifyStage H S base start R mine (k + 24 * tokens) u.mem (heldCells R dst code.length)
+    (h : VerifyStage H S base start R mine (k + rest + need) u.mem (heldCells R dst code.length)
       out cap rows out' cap' rows' (heldBlocks dst code.length))
     (held : HeldScript u.mem R dst code)
     (site : VerifySite (R.ran out' rows'.length cap') (verifyEntry + 1392) u)
-    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
-    (none : flags.witness = true → Script.witnessProgram? code = none)
+    (runs : Runnable .base flags ctx need code (stackItems rows)) (few : rows.length ≤ 1000)
+    (ends : ∀ stack, Script.eval flags .base (ctx.signatureChecker none none) 0 code
+      (stackItems rows) = .ok stack → RedeemEnds p H lib S base start R code stack last rest)
     (next : ∀ v, VerifyDone p H S base start R mine k
-        (spendValue (redeemRule flags ctx R.items code (stackItems rows)))
-        (spendStatus (redeemRule flags ctx R.items code (stackItems rows))) v →
+        (spendValue (redeemWith last flags ctx code (stackItems rows)))
+        (spendStatus (redeemWith last flags ctx code (stackItems rows))) v →
       Served p lib post v) : Served p lib post u := by
   obtain ⟨-, -, -, plain⟩ := flagMasks flags
   rw [← spend.flagsArg] at plain
   refine prepare services fixed h held site fun c regsC pcC linkC args h1 held1 => ?_
   refine runScript services fixed spend h1 pcC (triedRegs regsC).1 linkC args (by decide)
-    (.inr (.inr rfl)) (heldInput h1 fixed held1) simple few plain
+    (.inr (.inr rfl)) (heldInput h1 fixed held1) runs few plain
     (fun o mem => runFree
       ((show ∀ o ∈ evalSlots 472#64, SlotsApart o (8#64, 8) by decide) o mem)
       ((show ∀ o ∈ evalSlots 472#64, ∀ z ∈ heldSlots, SlotsApart o z by decide) o mem))
@@ -226,19 +257,20 @@ theorem runRedeem (services : Services p H lib S base encode pair)
   obtain rfl : pcU = verifyEntry + 1476 := back.pc
   dsimp only at *
   have linked := fixed.linked.work fixed.ses h2.work
-  unfold redeemRule at next
+  unfold redeemWith at next
   generalize Script.eval flags .base (ctx.signatureChecker Option.none Option.none) 0 code
     (stackItems rows) = result at *
   cases result with
   | error e =>
     obtain ⟨w, path, pcW, regsW, same⟩ := thirdFailed linked regsV value
-    exact .code path (afterFailure fixed (same.symm ▸ h2) held.small ⟨pcW, regsW⟩ (same ▸ status)
-      next)
+    exact .code path (afterFailure fixed (same.symm ▸ h2.fewer (j := rest)) held.small
+      ⟨pcW, regsW⟩ (same ▸ status) next)
   | ok stack =>
     obtain ⟨w, path, pcW, regsW, same⟩ := thirdPassed linked regsV value
-    refine .code path (afterRun fixed spend (same.symm ▸ h2) (same.symm ▸ held2) none
-      ⟨pcW, regsW⟩ fun v res eq done => next v ?_)
-    rw [items stack rfl] at eq
+    have shown := items stack rfl
+    refine .code path (afterRun fixed (same.symm ▸ h2) (same.symm ▸ held2)
+      (shown ▸ ends stack rfl) ⟨pcW, regsW⟩ fun v res eq done => next v ?_)
+    rw [shown] at eq
     subst eq
     exact done
 

@@ -4,9 +4,9 @@ import BtcLean.Impl.ISA.RV64.ExecuteContext
 /-!
   # RV64 executeOpcode forwards the tokenizer's data slice
 
-  A direct or prefixed push has an opcode between 1 and 78. It
-  skips the operation count increment and instead checks the signed
-  length against 520. A zero-length PUSHDATA need not have a nil
+  A direct or prefixed push has an opcode between 1 and 78, and the
+  opcodes up to 96 take the same path. It skips the operation count
+  increment and instead checks the signed length against 520. A zero-length PUSHDATA need not have a nil
   pointer, so all three words of the data slice matter.
 
   Checked claims:
@@ -43,7 +43,7 @@ def PushDispatch (m : Memory) (bp vm g data : Word) (pos cap : Nat)
   readLE t.mem (t.regs 11) 1 = token.opcode.toBitVec.zeroExtend 64 ∧
   ∀ i (hi : i < token.data.length), t.mem (t.regs 12 + word i) = token.data[i].toBitVec
 
-/-- A bounded data push in the active legacy context reaches the
+/-- An uncounted opcode in the active legacy context reaches the
 dispatcher with the exact three words passed by Step. -/
 theorem ReadCall.dispatch (req : ReadCall heap sp vm g data pos cap token s)
     (mapped : Mapped btcdRV64ExecuteOpcodeBase btcdRV64ExecuteOpcode heap)
@@ -61,7 +61,7 @@ theorem ReadCall.dispatch (req : ReadCall heap sp vm g data pos cap token s)
     (outside : DisjointRead bp 104 (sliceBase data pos cap token.opcode) token.data.length)
     (context : readLE heap (vm + 424) 8 = 0) (depth : readLE heap (vm + 360) 8 = 0)
     (minimal : readLE heap (vm + 312) 1 = 0)
-    (small : token.opcode.toNat ≤ 78) (limit : token.data.length ≤ 520) :
+    (small : token.opcode.toNat ≤ 96) (limit : token.data.length ≤ 520) :
     CheckedArrives p s (PushDispatch heap bp vm g data pos cap token) := by
   obtain ⟨pc, rs, out⟩ := s
   obtain ⟨addr, link, stack, thread, ptr, opcode, payload, len, capacity, mem, contents⟩ := req
@@ -78,7 +78,7 @@ theorem ReadCall.dispatch (req : ReadCall heap sp vm g data pos cap token s)
   have image := framed.mapped safe mapped
   have value := (framed _ _ table).trans byte
   have small' : (token.opcode.toBitVec.zeroExtend 64).toNat ≤ 96 := by
-    simpa using le_trans small (by decide : 78 ≤ 96)
+    simpa using small
   have recArg := recPtr.trans opcode
   obtain ⟨⟨pc, b, out⟩, trace, check, pos', g', v, engine, rec', pay, n, room', same⟩ :=
     smallOpcode (r := a) image ex (by rw [recArg]; exact lookup)

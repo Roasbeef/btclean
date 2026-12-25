@@ -31,6 +31,13 @@ def number : SpendError → Word
 def kind (m : Memory) (sig len : Word) : UInt8 :=
   if len = 65 then UInt8.ofBitVec (m (sig + 64#64)) else 0
 
+/-- The place for the error is written only after a failure. -/
+def report (err : Word) (verdict : Except SpendError Unit) : List (Word × Nat) :=
+  if err = 0 then [] else
+    match verdict with
+    | .ok _ => []
+    | .error _ => [(err, 4)]
+
 variable {ctx : SpendContext} {annex : Option (List UInt8)} {ext : Option ScriptPathExtension}
   {m : Memory} {sig len : Word} {key : List UInt8}
 

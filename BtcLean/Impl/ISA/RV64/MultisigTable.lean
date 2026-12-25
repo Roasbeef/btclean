@@ -31,7 +31,7 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {S V : Service} {I : Wor
   {w : List (Nat × Word)} {post : State → Prop}
 
 /-- The two parts of the allocator that the opcode enters. -/
-theorem Env.maker (env : Env p S V I c cur index flags script start) :
+theorem Base.maker (env : Base p I c start) :
     Linked p I start (btcdRV64MakeSliceTrampolineBase, btcdRV64MakeSliceTrampoline) ∧
       Linked p I start (btcdRV64MakeSliceBase, btcdRV64MakeSlice) := by
   constructor <;> refine env.text _ ?_ <;>
@@ -39,7 +39,7 @@ theorem Env.maker (env : Env p S V I c cur index flags script start) :
 
 /-- The opcode receives a table with `n` rows. -/
 theorem Paused.table (h : Paused p H I sp depth c start d ops cost w s.mem)
-    (env : Env p S V I c cur index flags script start)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (tables : MakesTables p lib H)
     (inner : FrameWords.Inner w 8 648 = true)
     (known : el ∈ elements) (desc : Constant p I start (el.base, el.image))
@@ -65,14 +65,14 @@ theorem Paused.table (h : Paused p H I sp depth c start d ops cost w s.mem)
     (h.fresh read write fresh live lined) fresh spent
 
 /-- The two parts of the allocator for one object. -/
-theorem Env.object (env : Env p S V I c cur index flags script start) :
+theorem Base.object (env : Base p I c start) :
     Linked p I start (btcdRV64NewObjectTrampolineBase, btcdRV64NewObjectTrampoline) ∧
       Linked p I start (btcdRV64NewObjectBase, btcdRV64NewObject) := by
   constructor <;> refine env.text _ ?_ <;> simp [texts, BaseVerify.texts, Legacy.texts]
 
 /-- The opcode receives a zero object. -/
 theorem Paused.object (h : Paused p H I sp depth c start d ops cost w s.mem)
-    (env : Env p S V I c cur index flags script start)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (makes : GoType.Makes p lib H e)
     (inner : FrameWords.Inner w 16 648 = true) (k : GoType)
     (desc : Constant p I start (k.base, k.image))
@@ -120,7 +120,7 @@ theorem Paused.object (h : Paused p H I sp depth c start d ops cost w s.mem)
     align free live zero spent
 
 /-- The two parts of the conversion of a script error, and its type. -/
-theorem Env.converter (env : Env p S V I c cur index flags script start) :
+theorem Base.converter (env : Base p I c start) :
     Linked p I start (btcdRV64ConvTTrampolineBase, btcdRV64ConvTTrampoline) ∧
       Linked p I start (btcdRV64ConvTBase, btcdRV64ConvT) ∧
       Constant p I start (btcdRV64ScriptErrorTypeBase, btcdRV64ScriptErrorType) := by
@@ -130,7 +130,7 @@ theorem Env.converter (env : Env p S V I c cur index flags script start) :
 /-- The opcode receives the object of the script error that its frame holds at
 offset 576. -/
 theorem Paused.box (h : Paused p H I sp depth c start d ops cost w s.mem)
-    (env : Env p S V I c cur index flags script start)
+    (env : Base p I c start)
     (frame : Frame H S V e ⟨sp, depth, 648⟩ c cur script) (boxes : Boxes p lib H)
     (inner : FrameWords.Inner w 24 648 = true)
     (pc : s.pc = btcdRV64ConvTTrampolineBase) (back : s.regs 1 = link)

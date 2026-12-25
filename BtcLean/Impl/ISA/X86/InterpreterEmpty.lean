@@ -27,20 +27,7 @@ set_option maxRecDepth 65536
 section Code
 
 variable {p : Permissions} {m : Memory} {fs sp err exec flags data : Word} {r : Nat → Word}
-  {f : Flags} {heap : Memory} {a : Word × Nat} {os : List (Word × Nat)} {k n : Nat} {v : Word}
-
-/-- One more store to a listed slot. -/
-private theorem slotStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) (o : Word)
-    (fit : ∃ r ∈ os, (o - r.1).toNat + k ≤ r.2) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (sp + o) v) := by
-  obtain ⟨r, mem, fits⟩ := fit
-  exact h.trans (.behind (.behind (StackBlock.spotStore mem fits heap v)))
-
-/-- One more store to the execution data. -/
-private theorem execStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) {o : Word}
-    (fit : o.toNat + k ≤ n) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (exec + o) v) :=
-  h.trans (.store (List.mem_cons_of_mem _ List.mem_cons_self) fit (by simp) heap v)
+  {f : Flags}
 
 /-- A block outside the stack is apart from each slot. -/
 private theorem slotAway {b : Word} {w n : Nat}
@@ -66,7 +53,7 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     CheckedArrives p ⟨evalEntry + 335, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 1344 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
       t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧
-      Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m t.mem ∧
+      Changes (statusRanges err exec sp) m t.mem ∧
       readLE t.mem err 4 = 0) := by
   have whole := linked
   have ex := (linked.piece .start).2
@@ -80,18 +67,20 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     StackReads.beyond execAway, lt_irrefl, decide_false, Bool.not_false, ↓reduceIte]
   rw [show Piece.start.base + 8094#64 = evalEntry + 8094 by decide]
   generalize next : storeLE 1 _ _ _ = heap
-  have keep : Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m heap := by
+  have keep : Changes (statusRanges err exec sp) m heap := by
     rw [← next]
-    refine execStore (execStore ?_ (by decide)) (by decide)
-    refine slotStore (slotStore ?_ _ (by decide)) _ (by decide)
-    exact Changes.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)
+    refine statusFlag (statusPlace ?_)
+    refine statusSlot (statusSlot ?_ _ (by decide)) _ (by decide)
+    exact .store List.mem_cons_self (off := 0) (by decide) (by simp) _ _
   have same (o : Word) (i : Nat) (fit : (o + 65760#64).toNat + i ≤ 67616)
       (far : SlotsApart (67#64, 5) (o, i)) : readLE heap (sp + o) i = readLE m (sp + o) i :=
     keep.read (List.forall_mem_cons.mpr ⟨slotAway errAway o fit,
-      List.forall_mem_cons.mpr ⟨slotAway execAway o fit,
-        List.forall_mem_singleton.mpr far.spots.reads⟩⟩)
+      List.forall_mem_cons.mpr ⟨(slotAway execAway o fit).storeField 33 1 (by decide),
+        List.forall_mem_cons.mpr ⟨(slotAway execAway o fit).storeField 36 4 (by decide),
+          List.forall_mem_singleton.mpr far.spots.reads⟩⟩⟩)
   have now := whole.changes keep (List.forall_mem_cons.mpr ⟨errWrite, List.forall_mem_cons.mpr
-    ⟨execWrite, List.forall_mem_singleton.mpr (room.store 67#64 5 (by decide))⟩⟩)
+    ⟨w33, List.forall_mem_cons.mpr
+      ⟨w36, List.forall_mem_singleton.mpr (room.store 67#64 5 (by decide))⟩⟩⟩)
   have errNow := (same 152#64 8 (by decide) (by decide)).trans errAt
   have firstNow := (same 320#64 8 (by decide) (by decide)).trans alt
   have lastNow := (same 328#64 8 (by decide) (by decide)).trans altEnd
@@ -101,7 +90,7 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   x86_steps 2 code exT room [frame, errNow, firstNow, lastNow, oneNow,
     Bool.false_eq_true, ↓reduceIte]
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
-    rfl, keep.trans (.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)),
+    rfl, keep.trans (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _),
     StackReads.four ..⟩
 
 end Code
@@ -140,8 +129,8 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem fs E)
     (hit 320#64 8 0 cells (by simp [openCells, scriptCells]))
     (hit 328#64 8 0 cells (by simp [openCells, scriptCells]))
     (span_part fixed.ses.write fixed.errInside (by decide : 4 < 2 ^ 47))
-    (span_part fixed.ses.write entry.execInside (by decide : 40 < 2 ^ 47))
-    fixed.errApart.symm.reads entry.execApart.symm.reads (f := f) (fs := fsT)
+    (span_part fixed.ses.write entry.headInside (by decide : 40 < 2 ^ 47))
+    fixed.errApart.symm.reads entry.headApart.symm.reads (f := f) (fs := fsT)
   replace cells := cells.changes keep (entry.statusAway fixed)
   replace total := total.trans (keep.parts statusParts)
   replace top1 := top1.trans top

@@ -30,11 +30,13 @@ variable {p : Permissions} {live I : Word → Prop} {respond : State → Option 
   {S V E : Service} {m : Memory} {r : Nat → Word} {depth e fee e' fee' k v i n : Nat}
   {old ra wit wcap vm pair main alt sigPtr keyPtr : Word} {digest sig key : List UInt8}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {sigCap keyCap : Nat}
-  {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i n 0}
+  {op : UInt8} {items cost : Nat} {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i
+    n 0}
 
 /-- NewEngine leaves the inputs of Execute alone. -/
 theorem ProgramEntry.frame
-    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v m r old ra wit wcap at_
+    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v op items cost m r old ra wit
+      wcap at_
       digest flags ctx)
     (ret : ReturnedProgram p live respond old vm pair main alt r m at_.script at_.cap digest.length
       s) : GoFrame p H ⟨base old, depth, 392⟩ (r 27) I m s.mem := by
@@ -60,7 +62,8 @@ theorem ProgramEntry.frame
 
 /-- The engine holds what OP_CHECKSIG reads. -/
 theorem ProgramEntry.signInputs
-    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v m r old ra wit wcap at_
+    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v op items cost m r old ra wit
+      wcap at_
       digest flags ctx) (index : i = ctx.index) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (ret : ReturnedProgram p live respond old vm pair main alt r m at_.script at_.cap digest.length
       s) :
@@ -72,7 +75,11 @@ theorem ProgramEntry.signInputs
   have zeros := ok.zeros
   have found := ok.found
   have wide : ∀ x, I x → I x ∨ Inner pair 48 x := fun _ => .inl
-  have total : (0 :: 0x14 :: digest).length = 22 := by simp [h.hash]
+  have size := h.hash
+  have range := h.range
+  have total : (0 :: op :: digest).length = 2 + op.toNat := by
+    simp only [List.length_cons, h.hash]
+    omega
   have word_ : readLE s.mem (vm + word 0) 4 = Spend.flagWord flags :=
     args.1.trans (by rw [h.mask]; rfl)
   have keep (x : Word) (far : OpCheckSig.Far p I old x) : s.mem x = m x := same x far.live
@@ -97,13 +104,14 @@ theorem ProgramEntry.signInputs
 
 /-- The engine of the constructor fits the premises of Execute. -/
 theorem ProgramEntry.opened
-    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v m r old ra wit wcap at_
+    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v op items cost m r old ra wit
+      wcap at_
       digest flags ctx) (index : i = ctx.index) (valid : ctx.index < ctx.tx.body.inputs.val.length)
     (ret : ReturnedProgram p live respond old vm pair main alt r m at_.script at_.cap digest.length
       s) :
     ProgramOpened p (Responds respond) H (fun x => I x ∨ Inner pair 48 x) S V E s.mem old (r 27) vm
-      pair main (r 10) (r 12) (r 10 + 2) (r 12 + -2) wit wcap (r 13) depth e e' fee' k v digest
-      flags ctx := by
+      pair main (r 10) (r 12) (r 10 + 2) (r 12 + -2) wit wcap (r 13) depth e e' fee' k v op
+      items digest flags ctx := by
   obtain ⟨w, -, cached⟩ := h.later vm pair main alt s ret
   have frame := h.frame ret
   have same := frame.same
@@ -118,9 +126,13 @@ theorem ProgramEntry.opened
   have push := ok.pushFields
   obtain ⟨-, -, -, -, -, -, -, items, -, data⟩ := ok
   have wide : ∀ x, I x → I x ∨ Inner pair 48 x := fun _ => .inl
-  have width : readLE s.mem (vm + word 400) 8 = 20 :=
-    found.2.2.1.trans (by rw [h.hash]; rfl)
-  have total : (0 :: 0x14 :: digest).length = 22 := by simp [h.hash]
+  have width : readLE s.mem (vm + word 400) 8 = word op.toNat :=
+    found.2.2.1.trans (by rw [h.hash])
+  have size := h.hash
+  have range := h.range
+  have total : (0 :: op :: digest).length = 2 + op.toNat := by
+    simp only [List.length_cons, h.hash]
+    omega
   have word_ : readLE s.mem (vm + word 0) 4 = Spend.flagWord flags :=
     args.1.trans (by rw [h.mask]; rfl)
   have listed := headers.1
@@ -177,13 +189,14 @@ theorem ProgramEntry.opened
       omega)⟩, data.array.1.2.1⟩
     found := ⟨found.2.1, width, found.2.2.2⟩
     source := by
-      refine ⟨(h.script.1.field 2 20 (by omega)).mono wide, h.script.2.field 2 20 (by omega),
+      refine ⟨(h.script.1.field 2 op.toNat (by omega)).mono wide, h.script.2.field 2 op.toNat
+        (by omega),
         fun j hj => ?_⟩
       have at_ : r 10 + 2 + word j = r 10 + word (2 + j) := by
         rw [BitVec.add_assoc, word, word, BitVec.ofNat_add]
         rfl
-      rw [at_, same _ (h.script.1.2 (2 + j) (by simp; omega)),
-        h.lockAt.contents (2 + j) (by simp; omega)]
+      rw [at_, same _ (h.script.1.2 (2 + j) (by omega)),
+        h.lockAt.contents (2 + j) (by omega)]
       congr 1
       simp [Nat.add_comm 2 j]
     held := by
@@ -199,7 +212,8 @@ theorem ProgramEntry.opened
 
 /-- NewEngine returns an engine for the witness program. -/
 theorem ProgramEntry.start
-    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v m r old ra wit wcap at_
+    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v op items cost m r old ra wit
+      wcap at_
       digest flags ctx) :
     ∃ vm pair main alt s, ReturnedProgram p live respond old vm pair main alt r m at_.script at_.cap
       digest.length s := by
@@ -214,10 +228,12 @@ theorem ProgramEntry.start
     generalize flags = f at rules
     cases f
     decide +revert +kernel
-  have plain : Script.isPayToScriptHash (0 :: 0x14 :: digest) = false := by
-    simp [Script.isPayToScriptHash, h.hash]
-  have found : Script.witnessProgram? (0 :: 0x14 :: digest) = some (0, digest) := by
-    simp [Script.witnessProgram?, h.hash]
+  have plain : Script.isPayToScriptHash (0 :: op :: digest) = false := by
+    simp [Script.isPayToScriptHash]
+  have found : Script.witnessProgram? (0 :: op :: digest) = some (0, digest) := by
+    have range := h.range
+    simp [Script.witnessProgram?, h.hash, range]
+    omega
   obtain ⟨vm, pair, main, alt, before, t, path, last, step, ok⟩ := returns_program h.setup at_ clean
     push plain found h.top h.guard.1 h.guard.2 h.objects h.apart h.free h.parser h.unlockAt h.lockAt
     h.size.2 h.stack h.allocations minimal witness active h.observed h.builder h.lookup h.size.1
@@ -227,7 +243,8 @@ theorem ProgramEntry.start
 /-- btcd's NewEngine and Execute on RV64 agree with the Script rule on a P2WPKH
 spend with a signature and a key of at most 520 bytes. -/
 theorem agree_witnessKeyHash {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin}
-    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v m r old ra wit wcap at_
+    (h : ProgramEntry p live I respond H S V E depth e fee e' fee' k v 0x14 2
+      (programCost H V E fee fee') m r old ra wit wcap at_
       digest flags ⟨coins.map Coin.output, i, tx⟩)
     (ordered : coins.length = tx.body.inputs.val.length)
     (selected : tx.body.inputs.val[i]? = some input) (spent : coins[i]? = some coin)
