@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.TapscriptEngine
 import BtcLean.Impl.ISA.TapscriptGiven
 import BtcLean.Impl.ISA.X86.OpCheckSigStart
-import BtcLean.Impl.ISA.X86.TapscriptClear
+import BtcLean.Impl.ISA.X86.RecordLoops
 
 /-!
   # btcd's CHECKSIG opcode selects tapscript on x86-64
@@ -54,15 +54,9 @@ structure Loaded (q : SigParse.Args) (sig : List UInt8) (r : Nat → Word) : Pro
   /-- The engine. -/
   engine : r 9 = q.vm
 
-variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word} {depth cost n : Nat}
+variable {p : Permissions} {H : GoHeap} {sp g link x : Word} {depth cost n : Nat}
   {I : Word → Prop} {start first : Memory} {s : State} {q : SigParse.Args} {l : Fields}
-  {sig key : List UInt8} {R : Nat → State → Prop}
-
-/-- A loop of four rounds. -/
-theorem fourRounds (step : ∀ t n, n < 4 → R n t → CheckedArrives p t (R (n + 1))) (h : R 0 s) :
-    Served p lib (R 4) s :=
-  .block (step s 0 (by decide) h) fun t h => .block (step t 1 (by decide) h) fun t h =>
-    .block (step t 2 (by decide) h) fun t h => .block (step t 3 (by decide) h) fun _ h => .done h
+  {sig key : List UInt8} {r : Nat → Word}
 
 /-- The opcode saves the signature slice. -/
 theorem save (user : Canonical p) (code : Linked p I start opText) (entry : Entry sp g q sig s)
@@ -94,15 +88,21 @@ theorem save (user : Canonical p) (code : Linked p I start opText) (entry : Entr
   exact ⟨by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, seat⟩, a0, a3, a1⟩
 
+/-- The state of the loop that clears the record, after `n` rounds. -/
+abbrev Clearing (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word → Prop)
+    (start first : Memory) (q : SigParse.Args) (link : Word) (sig key : List UInt8) (cost : Nat)
+    (r : Nat → Word) : Nat → State → Prop :=
+  Filling 1104 opArea p H sp g depth I start first (held q link sig key) cost 2 10 r 424
+    (checkSig + 475) (checkSig + 503)
+
 /-- In tapscript the opcode starts the loop that clears the record. -/
 theorem select (user : Canonical p) (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (Runs (checkSig + 146) sp g) (held q link sig key)
       cost s)
     (slice : s.regs 0 = q.sig ∧ s.regs 3 = word sig.length ∧ s.regs 1 = q.sigCap)
     (engine : Tapscript (fun x => p.readable x ∧ I x) start q.vm x) :
-    CheckedArrives p s fun u =>
-      InOp p H sp g depth I start first (Runs (checkSig + 475) sp g) (held q link sig key) cost u ∧
-        Loaded q sig u.regs ∧ u.regs 2 = sp + word 424 ∧ u.regs 10 = word 4 := by
+    CheckedArrives p s fun u => Loaded q sig u.regs ∧
+      Clearing p H sp g depth I start first q link sig key cost u.regs 0 u := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -125,60 +125,35 @@ theorem select (user : Canonical p) (code : Linked p I start opText)
   rw [ite_eq_left (by simpa using engine.some)]
   x86_block text 475
   simp only [zeroAdd, run.stack]
-  exact ⟨by dsimp only; decide, _, .refl,
+  exact ⟨by dsimp only; decide, _, .refl, ⟨slice, rfl⟩,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, seat⟩,
-    ⟨slice, rfl⟩, rfl, rfl⟩
-
-/-- The state of the loop after `n` rounds. -/
-def Clearing (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : Word → Prop)
-    (start first : Memory) (q : SigParse.Args) (link : Word) (sig key : List UInt8) (cost n : Nat)
-    (s : State) : Prop :=
-  InOp p H sp g depth I start first (Runs (if n = 4 then checkSig + 503 else checkSig + 475) sp g)
-    (held q link sig key) cost s ∧
-    Loaded q sig s.regs ∧ s.regs 2 = sp + word (424 + 64 * n) ∧ s.regs 10 = word (4 - n)
-
-/-- One round of the loop clears 64 bytes, moves the address and counts down. -/
-local macro "clear_round " user:ident h:ident code:ident a:num b:num c:num d:num : tactic =>
-  `(tactic|
-    (obtain ⟨ready, loaded, at_, count⟩ := $h
-     have run := ready.run
-     refine from_pc (run.pc.trans (ite_eq_right (by decide))) ?_
-     have text := ($code).now ready.locals.frame
-     have ex := ($code).1
-     have seat := ready.locals
-     dsimp only at text ex
-     clear_step $user seat text $code at_ $a
-     clear_step $user seat text $code at_ $b
-     clear_step $user seat text $code at_ $c
-     clear_step $user seat text $code at_ $d
-     x86_block text
-     simp only [at_, count]
-     exact ⟨by dsimp only; decide, _, .refl,
-       ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩, seat⟩,
-       ⟨loaded.slice, loaded.engine⟩, by simp [X86.put, word, BitVec.add_assoc],
-       by simp [X86.put, word]⟩))
+    fun _ _ _ => rfl, rfl, rfl⟩
 
 /-- One round of the loop. -/
 theorem clear (user : Canonical p) (code : Linked p I start opText) (small : n < 4)
-    (h : Clearing p H sp g depth I start first q link sig key cost n s) :
+    (h : Clearing p H sp g depth I start first q link sig key cost r n s) :
     CheckedArrives p s
-      (Clearing p H sp g depth I start first q link sig key cost (n + 1)) := by
+      (Clearing p H sp g depth I start first q link sig key cost r (n + 1)) := by
   interval_cases n
-  · clear_round user h code 424 440 456 472
-  · clear_round user h code 488 504 520 536
-  · clear_round user h code 552 568 584 600
-  clear_round user h code 616 632 648 664
+  · fill_round user h code 424 440 456 472
+  · fill_round user h code 488 504 520 536
+  · fill_round user h code 552 568 584 600
+  fill_round user h code 616 632 648 664
 
 /-- The opcode reaches the tapscript case. -/
 theorem route (user : Canonical p) (code : Linked p I start opText)
-    (h : Clearing p H sp g depth I start first q link sig key cost 4 s)
+    (h : Clearing p H sp g depth I start first q link sig key cost r 4 s) (before : Loaded q sig r)
     (engine : Tapscript (fun x => p.readable x ∧ I x) start q.vm x) (short : sig.length < 2 ^ 64) :
     CheckedArrives p s fun u =>
       InOp p H sp g depth I start first
         (Runs (if sig = [] then checkSig + 692 else checkSig + 565) sp g) (held q link sig key)
         cost u ∧
         Loaded q sig u.regs ∧ u.regs 2 = x := by
-  obtain ⟨ready, loaded, at_, -⟩ := h
+  obtain ⟨ready, keep, at_, -⟩ := h
+  have loaded : Loaded q sig s.regs := ⟨⟨(keep 0 (by decide) (by decide)).trans before.slice.1,
+    (keep 3 (by decide) (by decide)).trans before.slice.2.1,
+    (keep 1 (by decide) (by decide)).trans before.slice.2.2⟩,
+    (keep 9 (by decide) (by decide)).trans before.engine⟩
   have run := ready.run
   refine from_pc (run.pc.trans (ite_eq_left rfl)) ?_
   have text := code.now ready.locals.frame

@@ -36,9 +36,8 @@ variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link x : Word} {de
 theorem copyStart (code : Linked p I start opText)
     (h : ReadyIn 1104 area p H sp g depth I start first (Runs (checkSig + 1221) sp g)
       (kept q link sig) cost s) :
-    CheckedArrives p s fun u => u.mem = s.mem ∧
-      Moving p H sp g depth I start s.mem q link sig (s.regs 0) (s.regs 3) 0 728 s.mem 1238 1289 0
-        u := by
+    CheckedArrives p s
+      (First p H sp g depth I start s.mem q link sig (s.regs 0) (s.regs 3) s.mem 0) := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -47,7 +46,7 @@ theorem copyStart (code : Linked p I start opText)
   dsimp only at text ex
   x86_block text 1238
   simp only [zeroAdd, run.stack]
-  exact ⟨by dsimp only; decide, _, .refl, rfl,
+  exact ⟨by dsimp only; decide, _, .refl,
     ⟨⟨by dsimp only; decide, run.stack, run.thread, run.low, run.high⟩,
       seat.frame, .refl, seat.holds, seat.inside, seat.cached⟩, .zero, ⟨rfl, rfl⟩,
     (BitVec.add_zero sp).symm, rfl, rfl⟩
@@ -78,10 +77,8 @@ theorem refuse (user : Canonical p) (code : Linked p I start opText)
     (h : ReadyIn 1104 opArea p H sp g depth I start first (Tested sp g q sig 0) (kept q link sig)
       cost s) (engine : Tapscript (fun x => p.readable x ∧ I x) start q.vm x)
     (short : sig.length < 2 ^ 64) (signed : sig ≠ []) (deep : 8 ≤ depth) :
-    CheckedArrives p s fun u =>
-      InOp p H sp g depth I start first (Calls btcdAMD64ConvTBase (checkSig + 2447) sp g)
-        (kept q link sig) cost u ∧ u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧
-        u.regs 3 = sp + word 1016 := by
+    CheckedArrives p s (Raises 1104 opArea p H sp g depth I start first (kept q link sig) cost
+      1016 (checkSig + 2447)) := by
   obtain ⟨run, bit, size, vm⟩ := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -101,21 +98,9 @@ theorem refuse (user : Canonical p) (code : Linked p I start opText)
   x86_block text
   simp only [size]
   rw [ite_eq_left (by simpa using filled)]
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1016 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := kept q link sig) fun _ => .tail _
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1024 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := kept q link sig) fun _ => .tail _
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1032 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := kept q link sig) fun _ => .tail _
+  error_step user run seat text code 1016
+  error_step user run seat text code 1024
+  error_step user run seat text code 1032
   x86_block text
   simp only [zeroAdd, run.stack]
   exact ⟨below user seat.frame deep, by dsimp only; decide, _, .refl,
@@ -125,8 +110,7 @@ theorem refuse (user : Canonical p) (code : Linked p I start opText)
 theorem leaveRefusal (user : Canonical p) (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (Runs (checkSig + 2447) sp g) (kept q link sig) cost
       s) (canonical : link.toNat < 2 ^ 47) :
-    CheckedArrives p s fun t => Runs link (sp + word 1064) g t ∧ t.regs 0 ≠ 0 ∧
-      t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1064 sp g link t ∧ t.mem = s.mem := by
   have run := h.run
   refine from_pc run.pc ?_
   have text := code.now h.locals.frame
@@ -136,6 +120,7 @@ theorem leaveRefusal (user : Canonical p) (code : Linked p I start opText)
   x86_block text
   simp only [run.stack]
   exact ⟨h.get user (q := 1048) (by decide), h.get user (q := 1056) (by decide),
-    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩⟩
+    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩,
+    by change (_ + _ : Word) ≠ 0; decide⟩
 
 end BtcLean.Impl.ISA.X86.OpTapscript

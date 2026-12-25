@@ -188,10 +188,8 @@ theorem raisePlain (user : Canonical p) (code : Linked p I start opText) {k : Na
     (place : k ∈ [(588, 629), (847, 888)]) (deep : 8 ≤ depth)
     (h : InOp p H sp g depth I start first (Runs (checkSig + word k.1) sp g) (held q link sig key)
       cost s) :
-    CheckedArrives p s fun u =>
-      InOp p H sp g depth I start first (Calls btcdAMD64ConvTBase (checkSig + word k.2) sp g)
-        (held q link sig key) cost u ∧ u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧
-        u.regs 3 = sp + word 1016 := by
+    CheckedArrives p s (Raises 1104 opArea p H sp g depth I start first (held q link sig key) cost
+      1016 (checkSig + word k.2)) := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -201,11 +199,7 @@ theorem raisePlain (user : Canonical p) (code : Linked p I start opText) {k : Na
   simp only [List.mem_cons, List.not_mem_nil, or_false] at place
   rcases place with rfl | rfl <;>
   · dsimp only [word]
-    x86_block text
-    simp only [zeroAdd, run.stack]
-    refine Taproot.put user seat code 1016 8 (of_decide_eq_true rfl) (by decide)
-      (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-    have seat := seat.forget (l' := held q link sig key) fun _ => .tail _
+    error_step user run seat text code 1016
     x86_block text
     simp only [zeroAdd, run.stack]
     refine putPair user seat code 1024 (of_decide_eq_true rfl) (by decide) fun m1 seat text => ?_
@@ -218,31 +212,17 @@ theorem raisePlain (user : Canonical p) (code : Linked p I start opText) {k : Na
 theorem raiseUnknown (user : Canonical p) (code : Linked p I start opText) (deep : 8 ≤ depth)
     (h : InOp p H sp g depth I start first (Runs (checkSig + 730) sp g) (held q link sig key)
       cost s) :
-    CheckedArrives p s fun u =>
-      InOp p H sp g depth I start first (Calls btcdAMD64ConvTBase (checkSig + 789) sp g)
-        (held q link sig key) cost u ∧ u.regs 0 = btcdAMD64ScriptErrorTypeBase ∧
-        u.regs 3 = sp + word 1016 := by
+    CheckedArrives p s (Raises 1104 opArea p H sp g depth I start first (held q link sig key) cost
+      1016 (checkSig + 789)) := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
   have text := code.now seat.frame
   have ex := code.1
   dsimp only at text ex
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1016 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := held q link sig key) fun _ => .tail _
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1024 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := held q link sig key) fun _ => .tail _
-  x86_block text
-  simp only [zeroAdd, run.stack]
-  refine Taproot.put user seat code 1032 8 (of_decide_eq_true rfl) (by decide)
-    (fun _ => Scan.read_eight _ _ _) fun m0 seat text => ?_
-  have seat := seat.forget (l' := held q link sig key) fun _ => .tail _
+  error_step user run seat text code 1016
+  error_step user run seat text code 1024
+  error_step user run seat text code 1032
   x86_block text
   simp only [zeroAdd, run.stack]
   exact ⟨below user seat.frame deep, by dsimp only; decide, _, .refl,
@@ -252,8 +232,7 @@ theorem raiseUnknown (user : Canonical p) (code : Linked p I start opText) (deep
 theorem leaveBudget (user : Canonical p) (code : Linked p I start opText)
     (h : InOp p H sp g depth I start first (Runs (checkSig + 629) sp g) (held q link sig key) cost
       s) (canonical : link.toNat < 2 ^ 47) :
-    CheckedArrives p s fun t => Runs link (sp + word 1064) g t ∧ t.regs 0 ≠ 0 ∧
-      t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1064 sp g link t ∧ t.mem = s.mem := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -268,15 +247,15 @@ theorem leaveBudget (user : Canonical p) (code : Linked p I start opText)
   x86_block text
   simp only [run.stack]
   exact ⟨h.get user (q := 1048) (by decide), h.get user (q := 1056) (by decide),
-    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩⟩
+    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩,
+    by change (_ + _ : Word) ≠ 0; decide⟩
 
 /-- The errors of the key leave the opcode. -/
 theorem leaveKey (user : Canonical p) (code : Linked p I start opText) {k : Nat}
     (place : k ∈ [789, 888])
     (h : InOp p H sp g depth I start first (Runs (checkSig + word k) sp g) (held q link sig key)
       cost s) (canonical : link.toNat < 2 ^ 47) :
-    CheckedArrives p s fun t => Runs link (sp + word 1064) g t ∧ t.regs 0 ≠ 0 ∧
-      t.mem = s.mem := by
+    CheckedArrives p s fun t => Fails 1064 sp g link t ∧ t.mem = s.mem := by
   have run := h.run
   have seat := h.locals
   refine from_pc run.pc ?_
@@ -296,7 +275,8 @@ theorem leaveKey (user : Canonical p) (code : Linked p I start opText) {k : Nat}
     x86_block text
     simp only [run.stack]
     exact ⟨h.get user (q := 1048) (by decide), h.get user (q := 1056) (by decide),
-      by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩⟩
+      by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩,
+      by change (_ + _ : Word) ≠ 0; decide⟩
   dsimp only [word]
   x86_block text
   simp only [zeroAdd, run.stack]
@@ -306,6 +286,7 @@ theorem leaveKey (user : Canonical p) (code : Linked p I start opText) {k : Nat}
   x86_block text
   simp only [run.stack]
   exact ⟨h.get user (q := 1048) (by decide), h.get user (q := 1056) (by decide),
-    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩⟩
+    by erw [back]; exact canonical, ⟨back, rfl, run.thread, run.low, run.high⟩,
+    by change (_ + _ : Word) ≠ 0; decide⟩
 
 end BtcLean.Impl.ISA.X86.OpTapscript
