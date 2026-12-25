@@ -56,7 +56,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
   {c : Context} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {mine : List (Word × Nat)} {j k pos : Nat} {s : ExecState} {post : State → Prop}
-  {result : Except ScriptError ExecState} {e : ScriptError}
+  {result : Except ScriptError ExecState} {e : ScriptError} {long : Prop}
 
 /-- The common exit does not depend on the position of the reader. -/
 theorem AtExit.at_ {L : Layout} {v : State} (h : AtExit fs E L v) (z : Word) :
@@ -132,16 +132,16 @@ private theorem finished (fixed : EvalFixed p H lib S base start fs E) (exec : E
       (path.direction.trans df))
 
 /-- The loop agrees with the reference on every script whose opcodes have a
-proof for this call, unless the reference stops at a number that is too
-long. -/
+proof for this call. The reference may stop at a number that is too long
+only if `long` holds. -/
 theorem loopRuns {P : UInt8 → Prop} {cost : UInt8 → Nat} {rest : List UInt8}
     (covered : Budgeted P cost k rest) :
     ∀ (E : EvalCall) (pos : Nat) (s : ExecState),
-      (∀ z op, P op → OpcodeRun p H lib S base start fs (E.at_ z) c mine (cost op) op) →
+      (∀ z op, P op → OpcodeRunIf long p H lib S base start fs (E.at_ z) c mine (cost op) op) →
       EvalAround p H lib S base start fs E table tx cache ctx c encode pair → EvalExec S E →
       E.code.drop pos = rest → pos ≤ E.code.length → E.cursor = E.data + word pos →
       Counted pos s → (E.version = 3#64 → 0 ≤ s.validationWeight ∧ s.validationWeight < 2 ^ 63) →
-      run c rest s ≠ .error .invalidNumber →
+      (run c rest s = .error .invalidNumber → long) →
       Ended p H lib post S base start fs E mine j (run c rest s) →
       (rest ≠ [] → ∀ v L, EvalSite fs E (evalEntry + 490) v →
         Between H S base start E mine (j + k) v.mem s L → Served p lib post v) ∧
