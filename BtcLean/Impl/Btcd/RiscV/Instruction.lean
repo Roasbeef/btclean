@@ -118,7 +118,6 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 2, 0 => return some (.slt rd a b)
     | 3, 0 => return some (.sltu rd a b)
     | 4, 0 => return some (.bxor rd a b)
-    | 1, 0 => return some (.sll rd a b)
     | 5, 0 => return some (.srl rd a b)
     | 5, 32 => return some (.sra rd a b)
     | 6, 0 => return some (.bor rd a b)

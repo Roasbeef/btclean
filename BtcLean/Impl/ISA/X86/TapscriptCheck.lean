@@ -52,7 +52,7 @@ private theorem half_type (v : Args) :
   bv_decide
 
 /-- The frame while the table of options is in use. -/
-abbrev tabled (link r o w : Word) : Fields := (128, 8, w) :: (120, 8, o) :: scriptHolding link r
+abbrev tabled (link r o w : Word) : Fields := (128, 8, w) :: (120, 8, o) :: entered link r
 
 /-- The method calls the signature hash with `n` options. -/
 theorem scriptCall (user : Canonical p) (code : Linked p I start scriptText)
@@ -113,13 +113,13 @@ abbrev keyed (start : Memory) (c : Word) : Fields :=
 
 /-- The method starts the record of the check with the public key. -/
 theorem scriptKey (user : Canonical p) (code : Linked p I start scriptText)
-    (h : InScript p H sp g depth I start first (Runs (script + 391) sp g) (scriptHolding link r) cost s)
+    (h : InScript p H sp g depth I start first (Runs (script + 391) sp g) (entered link r) cost s)
     (error : s.regs 7 = 0)
     (base : r + 120 = c)
     (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Runs (script + 508) sp g)
-        (keyed start c ++ scriptHolding link r) cost u ∧
+        (keyed start c ++ entered link r) cost u ∧
         u.regs 0 = s.regs 0 ∧ u.regs 3 = s.regs 3 ∧ u.regs 1 = s.regs 1 ∧
         u.regs 2 = sp + word 152 ∧ u.regs 6 = r := by
   have run := h.run
@@ -185,14 +185,14 @@ theorem scriptKey (user : Canonical p) (code : Linked p I start scriptText)
 /-- The method describes the check in its frame. -/
 theorem scriptRecord (user : Canonical p) (code : Linked p I start scriptText)
     (h : InScript p H sp g depth I start first (Runs (script + 508) sp g)
-      (keyed start c ++ scriptHolding link r) cost s)
+      (keyed start c ++ entered link r) cost s)
     (deep : 8 ≤ depth) (a : s.regs 0 = d ∧ s.regs 3 = 32 ∧ s.regs 1 = 32 ∧
       s.regs 2 = sp + word 152 ∧ s.regs 6 = r)
     (base : r + 120 = c)
     (record : VerifierAt (fun x => p.readable x ∧ I x) start c v key sig annex) :
     CheckedArrives p s fun u =>
       InScript p H sp g depth I start first (Calls btcdAMD64CheckSignatureBase (script + 637) sp g)
-        (describing start c d ++ scriptHolding link r) cost u ∧ u.regs 0 = 0 ∧
+        (describing start c d ++ entered link r) cost u ∧ u.regs 0 = 0 ∧
         u.regs 3 = sp + word 152 := by
   have run := h.run
   refine from_pc run.pc ?_
