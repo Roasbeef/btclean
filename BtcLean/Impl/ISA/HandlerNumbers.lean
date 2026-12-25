@@ -180,16 +180,12 @@ def ground (j : Job) (v : Visit) (m : Memory) : Ground :=
 theorem _root_.BtcLean.Impl.ISA.Loop.Given.stage (h : Given j v m) :
     Stage (ground j v m) v.a m := by
   have e := h.holds.engine
-  have at_ {o k : Nat} (o' k' : Nat) (mem : (j.pl.vm + word o, k) ∈ fixedWords j.pl.vm)
-      (le : o' + k' ≤ k) : Span v.I (j.pl.vm + word (o + o')) k' := by
-    have := (e.fixed _ mem).field o' k' le
-    rwa [BitVec.add_assoc, word, ← BitVec.ofNat_add] at this
   have own (i : Nat) {r : Word × Nat}
       (eq : (cells j.pl v.conds v.room j.ctx.sigVersion)[i]? = some r) :
       GoOwned j.p j.H v.a v.I r.1 r.2 m := h.holds.owned r (List.mem_of_getElem? eq)
   refine ⟨h.frame, ⟨e.lined.1, e.lined.2.1⟩, e.read, ⟨?_, ?_⟩, ⟨e.main.1, e.main.2, e.lax.1⟩,
     own 1 (r := (j.pl.vm + 296, 8)) rfl, own 5 (r := (j.pl.main, 24 * 1003)) rfl, ?_⟩
-  · exact at_ (o := 176) (k := 120) 112 8 (by simp [fixedWords, word]) (by decide)
+  · exact e.fixed (j.pl.vm + 288, 8) (by simp [fixedWords])
   · exact e.fixed (j.pl.vm + 304, 24) (by simp [fixedWords])
   exact Apart.reads (n := 8) (List.pairwise_iff_getElem.mp h.holds.apart 1 5
     (by simp [cells, openWords]) (by simp [cells, openWords]) (by decide))

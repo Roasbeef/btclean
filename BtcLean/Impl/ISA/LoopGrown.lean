@@ -10,7 +10,8 @@ import BtcLean.Impl.ISA.LoopKept
   one. This module does not depend on the architecture.
 
   Checked claims:
-  * A new array is apart from all other cells of the loop.
+  * A new array is apart from all other cells of the loop and from the words
+    that only the loop changes.
   * If the array has the new word at its end, the memory holds the new state of
     the Script rule. This is true for the old array and for a new one.
 -/
@@ -54,13 +55,29 @@ theorem Holds.cells_moved (h : Holds p H a I ctx pl conds room st m)
   · exact (new (List.getElem_mem hi)).symm
   · exact h.cell_apart hi hk (by omega)
 
+/-- A new array is apart from the words that only the loop changes. -/
+theorem Holds.still_moved (h : Holds p H a I ctx pl conds room st m)
+    (free : ∀ i < 8 * size, ¬H.live m (array + word i)) :
+    ∀ r ∈ stillWords pl.vm, ∀ q ∈ cells pl array size ctx.sigVersion, Apart r q := by
+  intro r mem q one
+  rw [cells_set pl conds array room size] at one
+  rcases List.mem_or_eq_of_mem_set one with one | rfl
+  · exact h.clear r mem q one
+  · intro x hit two
+    obtain ⟨o, lt, rfl⟩ := two.offset
+    obtain ⟨k, lt', eq⟩ := hit.offset
+    have live := ((h.still r mem).safe.2 k lt').live
+    rw [show BitVec.ofNat 64 k = word k from rfl, eq] at live
+    exact free o lt live
+
 /-- The state after one more conditional, in the old array or in a new one. -/
 theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
-    (same : ∀ x, I x → K x ∧ heap x = m x)
+    (calm : Calm p H b I K pl.vm m heap)
     (keep : ∀ i q, (cells pl conds room ctx.sigVersion)[i]? = some q → i ∉ [1, 3, 7] →
       ∀ x, Hits q x → heap x = m x)
     (owned : ∀ r ∈ cells pl array size ctx.sigVersion, GoOwned p H b K r.1 r.2 heap)
     (apart : (cells pl array size ctx.sigVersion).Pairwise Apart)
+    (clear : ∀ r ∈ stillWords pl.vm, ∀ q ∈ cells pl array size ctx.sigVersion, Apart r q)
     (stack : ∃ items, rest = items.map Item.bytes ∧
       Stacked p K heap (pl.vm + 296) pl.main 1003 items)
     (record : readLE heap (pl.vm + 352) 8 = array ∧
@@ -76,10 +93,12 @@ theorem Holds.opened (h : Holds p H a I ctx pl conds room st m)
   have word8 {i : Nat} {b : Word} (at_ : (cells pl conds room ctx.sigVersion)[i]? = some (b, 8))
       (ne : i ∉ [1, 3, 7]) : readLE heap b 8 = readLE m b 8 :=
     read_first (keep i _ at_ ne) (fits at_) le_rfl
+  have same := calm.1
   obtain ⟨items, eq, old⟩ := h.altStack
   exact {
-    owned, apart, stack, record
-    engine := h.engine.kept same
+    owned, apart, clear, stack, record
+    still := fun r mem => (calm.2 r mem).1
+    engine := h.engine.kept same fun r mem => (calm.2 r mem).2
     altStack := ⟨items, eq, stacked_kept old same (word8 (i := 2) rfl (by decide))
       (keep 6 _ rfl (by decide)) (fits (i := 6) rfl)⟩
     conditions := ⟨line, few, small, words⟩
@@ -132,8 +151,9 @@ theorem Given.opened (h : Given j v m)
   have none : (fun x => v.I x ∨ False) = v.I := funext fun _ => or_false _
   refine ⟨wide, rfl, fun _ => False, array, size, fun _ h => h.elim, place.imp id And.left, ?_⟩
   rw [none]
-  refine h.holds.opened (fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩)
-    (fun i q at_ ne => (h.holds.others h.frame top spent [1, 3, 7] listed at_ ne).1) ?_ ?_ stack
+  refine h.holds.opened ⟨fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩,
+    fun r mem => ⟨(h.holds.still r mem).after spent.grown, h.holds.quiet h.frame top wide r mem⟩⟩
+    (fun i q at_ ne => (h.holds.others h.frame top spent [1, 3, 7] listed at_ ne).1) ?_ ?_ ?_ stack
     record line few small words
   · rcases place with ⟨rfl, rfl⟩ | ⟨_, own⟩
     · exact old
@@ -145,5 +165,8 @@ theorem Given.opened (h : Given j v m)
   · rcases place with ⟨rfl, rfl⟩ | ⟨free, _⟩
     · exact h.holds.apart
     · exact h.holds.cells_moved free
+  · rcases place with ⟨rfl, rfl⟩ | ⟨free, _⟩
+    · exact h.holds.clear
+    · exact h.holds.still_moved free
 
 end BtcLean.Impl.ISA.Loop

@@ -103,7 +103,8 @@ theorem Given.popped (h : Given j v m)
       exact .tail _ (List.mem_of_getElem? eq)) cheap
   have top : 48 ≤ v.a.top := h.area.2.ge
   exact h.holds.rebuild [1, 5]
-    (fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩)
+    ⟨fun x mem => ⟨mem, (h.holds.inputs (J := v.I) h.frame top wide x mem).2⟩, fun r mem =>
+      ⟨(h.holds.still r mem).after spent.grown, h.holds.quiet h.frame top wide r mem⟩⟩
     (fun i q at_ ne => (h.holds.others h.frame top spent [1, 5] listed at_ ne).1)
     (fun r mem => (h.holds.owned r mem).after spent.grown)
     (.inr stack) (.inl ⟨by decide, by decide, rfl⟩) (.inl ⟨by decide, by decide, rfl⟩)
