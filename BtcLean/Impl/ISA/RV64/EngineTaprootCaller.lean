@@ -65,7 +65,7 @@ runtime or of a package may use `e` bytes of the stack and takes at most `call` 
 and it accepts lengths up to `most`. -/
 structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Prop)
     (respond : State → Option State) (rest : State → State → Prop) (H : GoHeap) (a : StackArea)
-    (room : Nat) (m : Memory) (r : Nat → Word) (old script len cap n out : Word)
+    (room : Nat) (m : Memory) (r : Nat → Word) (old script len cap n row method out : Word)
     (ctx : SpendContext) (items : List Item)
     (cost inner fee need big spare e call most more : Nat) :
     Prop where
@@ -110,16 +110,17 @@ structure TaprootCaller (p : Permissions) (lib : Library) (live I : Word → Pro
   fees : ∀ x ∈ items, LoopFees H x.bytes.length cost inner fee
   /-- The heap. -/
   rich : taprootBudget H fee call more big (items.map Item.bytes).reverse ≤ spare
-  /-- For every returned engine, the heap and the stack are ready for Execute. -/
-  later : ∀ g vm pair main alt s q, Built false g rest p live respond old vm pair main alt r m
-  script
-      len cap s → Tabled p live old r n out vm q s.mem →
+  /-- For every returned engine with a table at `q`, the heap and the stack are ready for
+  Execute. -/
+  later : ∀ g vm pair main alt s q,
+    Built false g (SourcedAt p live respond old m r n row method out q) p live respond old vm pair
+      main alt r m script len cap s → Tabled p live old r n out vm q s.mem →
     Arrival p H a (r 27) (withCell r q I) vm pair main alt s.mem ∧ room ≤ H.room s.mem
 
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {room room' i count need cost inner fee big spare e call most more : Nat} {m : Memory}
-  {r : Nat → Word} {old vm pair main alt n out q : Word} {sig pk : List UInt8} {lib : Library}
+  {r : Nat → Word} {old vm pair main alt n row method out q : Word} {sig pk : List UInt8} {lib : Library}
   {flags : Script.Flags} {ctx : SpendContext} {s : State} {items : List Item} {hash : Bool}
   {g : Fin 4 → Word}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i count sig.length}
@@ -139,7 +140,7 @@ the entry of the table and the first 128 bytes of the engine. -/
 theorem TaprootCaller.base
     (h : EngineCaller p live I respond rest S V E H a room m r old (pk := pk) at_ flags ctx)
     (A : TaprootCaller p lib live I respond rest H a room' m r old at_.script (word sig.length)
-      at_.cap n out ctx items cost inner fee need big spare e call most more)
+      at_.cap n row method out ctx items cost inner fee need big spare e call most more)
     (inside : (r 14).toNat < n.toNat)
     (ret : Built hash g rest p live respond old vm pair main alt r m at_.script (word sig.length)
       at_.cap s)

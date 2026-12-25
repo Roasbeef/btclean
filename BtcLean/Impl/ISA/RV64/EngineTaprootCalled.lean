@@ -33,7 +33,7 @@ open BtcLean.Serialize
 variable {p : Permissions} {live I : Word → Prop} {respond : State → Option State}
   {rest : State → State → Prop} {S V E : Service} {H : GoHeap} {a : StackArea}
   {space i need fee spare depth cost inner big e e' sum deep call most more price : Nat}
-  {m : Memory} {r : Nat → Word} {old ra vm pair main alt n out q wit : Word}
+  {m : Memory} {r : Nat → Word} {old ra vm pair main alt n row method out q wit : Word}
   {sig pk key : List UInt8} {lib : Library} {flags : Script.Flags} {s : State}
   {items : List Item} {coins : List Coin} {tx : Tx} {input : TxIn} {coin : Coin} {ok : Prop}
   {at_ : Spend.Entry (DataAccess p.readable) m old (r 13) (r 14) i tx.body.inputs.val.length
@@ -88,7 +88,7 @@ theorem judges_taproot
     (P : ProgramCaller p lib H V E I m r ⟨coins.map Coin.output, i, tx⟩ i wit items space e' sum
       inner need deep big)
     (A : TaprootCaller p lib live I respond rest H a (10000 * fee + spare) m r old at_.script
-      (word sig.length) at_.cap n out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big
+      (word sig.length) at_.cap n row method out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big
         spare e call most more)
     (stack : need + 256 ≤ a.depth) (inside : (r 14).toNat < n.toNat)
     (ordered : coins.length = tx.body.inputs.val.length)
@@ -98,9 +98,12 @@ theorem judges_taproot
     (active : flags.witness = true ∧ flags.taproot = true)
     (ret : Built false (words (word 1) (r 10 + 2) (word key.length) (r 12 + -2)) rest p live
       respond old vm pair main alt r m at_.script (word sig.length) at_.cap s)
+    (own : Built false (words (word 1) (r 10 + 2) (word key.length) (r 12 + -2))
+      (SourcedAt p live respond old m r n row method out q) p live respond old vm pair main alt r m
+      at_.script (word sig.length) at_.cap s)
     (tab : Tabled p live old r n out vm q s.mem) :
     Served p lib (Judged r old ra (scriptCheck flags coins i tx)) (invoke s ra) := by
-  obtain ⟨arrival, enough⟩ := A.later _ _ _ _ _ _ _ ret tab
+  obtain ⟨arrival, enough⟩ := A.later _ _ _ _ _ _ _ own tab
   have wide : ∀ x, I x → withCell r q I x := fun _ => .inl
   have N := h.needs G ret arrival wide
   have W := h.program_needs (fee := fee) P ret arrival wide

@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreExecuteLengths
 import BtcLean.Impl.ISA.RV64.CoreTapscriptFrom
 import BtcLean.Impl.ISA.RV64.CoreTapscriptScan
-import BtcLean.Impl.ISA.Spend.TapscriptRule
+import BtcLean.Impl.ISA.Spend.LeafScriptRule
 
 /-!
   # From the OP_SUCCESS scan to the return of RV64 ExecuteWitnessScript

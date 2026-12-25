@@ -180,7 +180,7 @@ theorem RejectedLong.agrees (h : RejectedLong p live respond old r m verdict) :
 /-- The answers for the spent outputs are a run. -/
 theorem Leads.of_sourced (mem : method ∈ more)
     (h : Sourced p live respond old m r count row method out s t) : Leads p respond more s t := by
-  obtain ⟨vm, pair, main, alt, q, u, v, first, ⟨a₁, b₁, run₁, one, eq₁, -, -, -, run₂⟩,
+  obtain ⟨q, vm, pair, main, alt, u, v, first, ⟨a₁, b₁, run₁, one, eq₁, -, -, -, run₂⟩,
     ⟨a₂, b₂, run₃, two, eq₂, -, -, run₄⟩⟩ := h
   exact (Leads.of_rest first).trans ((Leads.of_trace run₁).trans
     ((Leads.answer (entry_mem one.1 (by decide)) eq₁).trans ((Leads.of_trace run₂).trans

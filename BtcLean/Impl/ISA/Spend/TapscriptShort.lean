@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.TapscriptRule
+import BtcLean.Impl.ISA.Spend.LeafScriptRule
 
 /-!
   # Tapscripts of at most 10,000 bytes

@@ -104,12 +104,13 @@ theorem Reached.ends {hash : Bool} {g : Fin 4 → Word} {vm pair main alt script
     (F : Supplied p live respond rest old m r n rows row method out)
     (weaker : ∀ s t, Rest p respond old r s t → rest s t) :
     ∃ t, Built hash g rest p live respond old vm pair main alt r m script len cap t ∧
-      (r 9 ≠ 0 → ∃ q, Tabled p live old r n out vm q t.mem) := by
+      (r 9 ≠ 0 → ∃ q, Built hash g (SourcedAt p live respond old m r n row method out q) p live
+        respond old vm pair main alt r m script len cap t ∧ Tabled p live old r n out vm q t.mem) := by
   rcases F with none' | ⟨F, more⟩
   · obtain ⟨t, ret⟩ := h.returns E none' weaker
     exact ⟨t, ret, fun some' => absurd none' some'⟩
-  · obtain ⟨q, t, ret, tab⟩ := h.fetches E F more
-    exact ⟨t, ret, fun _ => ⟨q, tab⟩⟩
+  · obtain ⟨q, t, own, ret, tab⟩ := h.fetches E F more
+    exact ⟨t, ret, fun _ => ⟨q, own, tab⟩⟩
 
 /-- btcd agrees with the full Script check for all spends with complete scripts, apart from
 spends with two empty scripts. -/
@@ -127,8 +128,8 @@ theorem EngineCaller.decides
     (some' : sig = [] → pk ≠ [])
     (F : Supplied p live respond rest old m r n rows row method out)
     (tap : Taproots flags pk → r 9 ≠ 0 ∧ TaprootCaller p lib live I respond rest H a
-      (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n out
-        ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most more) :
+      (10000 * fee + spare) m r old at_.script (word sig.length) at_.cap n row method
+        out ⟨coins.map Coin.output, i, tx⟩ items cost inner fee need big spare below call most more) :
     (∃ k, Refuses k p live respond old r m (scriptCheck flags coins i tx)) ∨
       RejectedPush p live respond old m r at_.script at_.cap sig (scriptCheck flags coins i tx) ∨
         Runs p lib live respond rest m r old at_.script (word sig.length) at_.cap
@@ -194,11 +195,11 @@ theorem EngineCaller.decides
       · -- A Taproot output.
         obtain ⟨rfl, size, active⟩ := taproot
         obtain ⟨some', C⟩ := tap ⟨on, active, program, found, size⟩
-        obtain ⟨q, tab⟩ := table some'
+        obtain ⟨q, own, tab⟩ := table some'
         have inside : (r 14).toNat < n.toNat := F.elim (fun no => absurd no some') fun F =>
           F.1.look.inside
         exact fun _ => h.judges_taproot G A C stack inside ordered selected spent left right none'
-          found size ⟨on, active⟩ ret tab
+          found size ⟨on, active⟩ ret own tab
       · exact fun _ => h.judges_later G A.verify stack (by unfold laterBudget; omega) ordered
           selected spent left right none' found
           ⟨zero, fun one size _ => Bool.eq_false_iff.mpr fun yes => taproot ⟨one, size, yes⟩⟩ on ret

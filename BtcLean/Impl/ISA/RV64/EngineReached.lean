@@ -58,13 +58,16 @@ theorem Reached.returns
   · exact ⟨mid, before, _, via, weaker _ _ (.inr ⟨src, k, few, answers.append tail⟩), ret, last,
       ok, data⟩
 
-/-- With a source the constructor returns the engine with the table. -/
+/-- With a source the constructor returns the engine with the table. The first fact names the
+answers that lead to it. -/
 theorem Reached.fetches
     (h : Reached hash g p live respond old vm pair main alt r m script len cap s)
     (E : Ending p live respond old m r)
     (F : Source p live respond old m r n rows row method out)
     (weaker : ∀ s t, Sourced p live respond old m r n row method out s t → rest s t) :
-    ∃ q t, Built hash g rest p live respond old vm pair main alt r m script len cap t ∧
+    ∃ q t, Built hash g (SourcedAt p live respond old m r n row method out q) p live respond old
+        vm pair main alt r m script len cap t ∧
+      Built hash g rest p live respond old vm pair main alt r m script len cap t ∧
       Tabled p live old r n out vm q t.mem := by
   obtain ⟨mid, model, via, run, ready, args, program, fields⟩ := h
   obtain ⟨_, _, objects, -, -⟩ := id via
@@ -80,8 +83,11 @@ theorem Reached.fetches
       (8 * n.toNat) := by
     obtain ⟨-, -, -, -, -, -, -, store, -⟩ := id table
     exact store
-  refine ⟨q, t, ⟨mid, before, _, via, weaker _ _ ⟨vm, pair, main, alt, q, s, u, run, table, call⟩,
-    ret, last, ok, (fields q n n).same bytes⟩, ?_, ⟨?_, ?_, ?_⟩, held⟩
+  have answers : SourcedAt p live respond old m r n row method out q mid before :=
+    ⟨vm, pair, main, alt, s, u, run, table, call⟩
+  refine ⟨q, t, ⟨mid, before, _, via, answers, ret, last, ok, (fields q n n).same bytes⟩,
+    ⟨mid, before, _, via, weaker _ _ ⟨q, answers⟩, ret, last, ok, (fields q n n).same bytes⟩,
+    ?_, ⟨?_, ?_, ?_⟩, held⟩
   · exact ⟨⟨store.1.1, store.1.2.1, store.1.2.2.mono fun _ no mem =>
       no (.inl (.inl (.inl (.inl (.inl mem)))))⟩, store.2⟩
   all_goals

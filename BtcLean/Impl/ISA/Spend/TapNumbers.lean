@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.Spend.TapscriptRule
+import BtcLean.Impl.ISA.Spend.LeafScriptRule
 
 /-!
   # Tapscripts that make no number too long

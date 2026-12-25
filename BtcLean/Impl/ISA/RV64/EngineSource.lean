@@ -38,12 +38,17 @@ structure Source (p : Permissions) (live : Word → Prop) (respond : State → O
       (lookup old) (r 27) method (r 18) row out
 
 /-- After the four allocations the runtime has answered the requests of `Rest`, then the
-request for a table and the call of the method. -/
-def Sourced (p : Permissions) (live : Word → Prop) (respond : State → Option State) (old : Word)
-    (m : Memory) (r : Nat → Word) (n row method out : Word) (s t : State) : Prop :=
-  ∃ vm pair main alt q u v, Rest p respond old r s u ∧
+request for a table at `q` and the call of the method. -/
+def SourcedAt (p : Permissions) (live : Word → Prop) (respond : State → Option State) (old : Word)
+    (m : Memory) (r : Nat → Word) (n row method out q : Word) (s t : State) : Prop :=
+  ∃ vm pair main alt u v, Rest p respond old r s u ∧
     ViaTable p (duringLookup live old vm pair main alt) respond (lookup old) (r 27) n q u v ∧
     ViaFetch p (withObject (duringLookup live old vm pair main alt) q (8 * n.toNat)) respond m
       (lookup old) (r 27) method (r 18) row out v t
+
+/-- The same for a table at any place. -/
+def Sourced (p : Permissions) (live : Word → Prop) (respond : State → Option State) (old : Word)
+    (m : Memory) (r : Nat → Word) (n row method out : Word) (s t : State) : Prop :=
+  ∃ q, SourcedAt p live respond old m r n row method out q s t
 
 end BtcLean.Impl.ISA.RV64.NewEngine

@@ -2,7 +2,7 @@ import BtcLean.Impl.ISA.RV64.CoreProgramStart
 import BtcLean.Impl.ISA.RV64.CoreTaprootCommit
 import BtcLean.Impl.ISA.RV64.CoreTaprootItemsCode
 import BtcLean.Impl.ISA.RV64.CoreTaprootLeaf
-import BtcLean.Impl.ISA.Spend.TapscriptRule
+import BtcLean.Impl.ISA.Spend.LeafScriptRule
 
 /-!
   # The script path of RV64 VerifyWitnessProgram up to the run
