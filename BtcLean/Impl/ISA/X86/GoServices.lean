@@ -21,7 +21,7 @@ namespace BtcLean.Impl.ISA.X86.Services
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
-open BtcLean.Impl.ISA.Tokenizer (word)
+open BtcLean.Impl.ISA.Tokenizer (message word)
 
 /-- The size of an element for its type descriptor. -/
 def width (type : Word) : Nat :=
@@ -80,10 +80,14 @@ def lay (m : Memory) (a : Word) (bytes : List UInt8) : Memory := fun x =>
 /-- The entry of the method FetchPrevOutput of the model. No linked code is there. -/
 def fetchAt : Word := 0x300000
 
+/-- The buffer for the message of an error. It lies above the arena of the model. -/
+def joinAt : Word := 0x300000000000
+
 /-- The reply to a call. For a longer array of bytes the runtime copies the old
 bytes, and the new array has no more room than requested. It appends one entry of 24
 bytes to a list of two entries, and it doubles its capacity. The object of the fetcher is the
-output record that its method returns. -/
+output record that its method returns. All messages use the same buffer, because the program
+needs only one of them. -/
 def next (A : GoBump writerAssert) (s : State) : State :=
   let m := s.mem
   let arg (a n : Nat) := ShaReply.argument m (s.regs a) (s.regs n)
@@ -124,6 +128,11 @@ def next (A : GoBump writerAssert) (s : State) : State :=
   else if s.pc = btcdAMD64Hash160Base then
     ret s 0 0 0 (lay m (s.regs 4 + 8) (Hash160.hash160 (arg 0 3)))
   else if s.pc = fetchAt then ret s (s.regs 0) 0 0 m
+  else if s.pc = btcdAMD64ConcatString4Base then
+    let bytes := message m [(s.regs 3, s.regs 1), (s.regs 7, s.regs 6), (s.regs 8, s.regs 9),
+      (s.regs 10, s.regs 11)]
+    ret s joinAt (word bytes.length) 0 fun x =>
+      if (x - joinAt).toNat < bytes.length then bytes.getD (x - joinAt).toNat 0 else m x
   else ret s 0 0 0 m
 
 /-- The library with this reply. It serves each call. -/

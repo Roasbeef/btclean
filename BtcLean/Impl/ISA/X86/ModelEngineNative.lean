@@ -34,7 +34,8 @@ variable {body : TxBody} {i : Nat} {input : TxIn} {sig pk program : List UInt8}
 /-- The bound for the heap of one opcode with its error. -/
 def levy : Nat := 2 ^ 30 + 128
 
-private theorem charged (n : Nat) : heap.charge n ≤ n + 7 := by
+/-- A request takes at most seven bytes more than it asks for. -/
+theorem charged (n : Nat) : heap.charge n ≤ n + 7 := by
   change 8 * ((n + 7) / 8) ≤ _
   omega
 
