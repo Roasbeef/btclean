@@ -6,7 +6,8 @@ import BtcLean.Impl.ISA.X86.WitnessStartStacked
   # From a script that parses to the return of verifyWitnessProgram on x86-64
 
   Checked claims:
-  * `input_apart`: inputs lie apart from everything that the function writes.
+  * `input_apart`, `new_apart`: inputs and new objects lie apart from the records of
+    the engine.
   * `finishes`: the function puts the script at the end of the list of scripts and
     the witness items on the main stack. It returns nil exactly if no item is too
     long.
@@ -42,6 +43,22 @@ theorem input_apart (k : Kept p H L sp g depth I start first l cost m)
   · exact (e.own r mem).apart _ (span.2 i lt).2
   · obtain rfl := List.mem_singleton.mp mem
     exact e.table.apart _ (span.2 i lt).2
+
+/-- A new object lies apart from the records of the engine. -/
+theorem new_apart {a : StackArea} {heap : Memory} (e : Engine p H a I m vm main E)
+    (new : New p H b n m heap) : Clear (engineWrites vm main) b n := by
+  intro r mem i lt
+  by_contra! inside
+  have own : GoOwned p H a I r.1 r.2 m := by
+    rcases List.mem_append.mp mem with mem | mem
+    · exact e.own r mem
+    · obtain rfl := List.mem_singleton.mp mem
+      exact e.table
+  obtain ⟨k, small, eq⟩ := Hits.offset (r := r) inside
+  refine new.free i lt ?_
+  change H.live m (b + BitVec.ofNat 64 i)
+  rw [← eq]
+  exact (own.safe.2 k small).live
 
 /-- What the function takes from the heap after the script parses. -/
 abbrev listCost (H : GoHeap) (n : Nat) : Nat :=
@@ -113,20 +130,8 @@ theorem finishes (site : c = short ∨ c = long) (image : Image p I start)
       · exact k3.load own 16 8 (by decide)
   have place : Source p H ⟨sp, depth, layout.top⟩ m1 (new + 48) 24 :=
     .owned (PayToHash.part_owned (fresh.owned b.kept.frame) 48 24 (by decide))
-  have gap : Clear (engineWrites vm main) (new + 48) 24 := by
-    intro r mem i lt
-    by_contra! inside
-    have own : GoOwned p H ⟨sp, depth, layout.top⟩ I r.1 r.2 s.mem := by
-      rcases List.mem_append.mp mem with mem | mem
-      · exact e.own r mem
-      · obtain rfl := List.mem_singleton.mp mem
-        exact e.table
-    obtain ⟨k, small, eq⟩ := Hits.offset (r := r) inside
-    refine fresh.free (48 + i) (by omega) ?_
-    rw [word, BitVec.ofNat_add, ← BitVec.add_assoc]
-    change H.live s.mem (new + 48 + BitVec.ofNat 64 i)
-    rw [← eq]
-    exact (own.safe.2 k small).live
+  have gap : Clear (engineWrites vm main) (new + 48) 24 := fun r mem =>
+    (new_apart e fresh r mem).field 48 24 (by decide)
   have same := ((b2.turn k3).far place gap).2
   have := Same.header (k := 0) same (by decide)
     (by rwa [show new + 48 + word (24 * 0) = new + 48 from BitVec.add_zero _])
