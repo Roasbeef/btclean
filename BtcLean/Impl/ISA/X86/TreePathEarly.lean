@@ -35,7 +35,8 @@ open BtcLean.Script.Taproot (verifyScriptPath)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {sp g link vm wit cap o : Word} {d less k e fee most more : Nat} {m : Memory} {t : State}
+  {sp g link vm wit cap o data len room : Word} {d less n k e fee most more : Nat}
+  {m : Memory} {t : State}
   {post : State → Prop} {program control script : List UInt8}
 
 /-- The heap that the function takes at most before the script runs. -/
@@ -59,7 +60,7 @@ theorem programSpan (read : Span p.readable vm 440) :
 
 /-- Every run returns the verdict of the rule, or reaches the preparation of the
 script. -/
-theorem earlyRuns (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link k m t)
+theorem earlyRuns (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link data len room n k m t)
     (own : Seat p H ⟨sp, d, 424⟩ I vm m)
     (code : Linked p I m (verify, btcdAMD64VerifyWitnessProgram))
     (tools : TreeTools p lib H I m e fee most) (leaf : LeafTools p lib H less more I m)

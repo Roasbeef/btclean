@@ -23,14 +23,15 @@ open BtcLean.Impl.ISA.X86.WitnessKeyPath (KeyPassed Seat touched verifyArea)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {H : GoHeap} {I : Word → Prop} {sp g link vm wit cap o : Word}
-  {d k cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
+variable {p : Permissions} {H : GoHeap} {I : Word → Prop}
+  {sp g link vm wit cap o data len room : Word}
+  {d n k cost : Nat} {m heap : Memory} {t u : State} {ok : Prop}
 
 /-- The inputs of the function after it has made the Taproot data. -/
 abbrev Joined (I : Word → Prop) (vm o x : Word) : Prop := (I x ∨ Inner vm 440 x) ∨ Inner o 72 x
 
 /-- The caller gets the verdict. -/
-theorem passedOf (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link k m t)
+theorem passedOf (h : WitnessKeyPath.Filled p H sp g d I vm o wit cap link data len room n k m t)
     (own : Seat p H ⟨sp, d, 424⟩ I vm m)
     (rest : GoLocals writerAssert p H ⟨sp, d, 424⟩ g (Joined I vm o) t.mem t.mem verifyArea [] cost
       heap) (ch : Changes [(o, 72)] heap u.mem) (verdict : u.regs 0 = 0 ↔ ok)

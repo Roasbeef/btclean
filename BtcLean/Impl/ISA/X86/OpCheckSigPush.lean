@@ -86,8 +86,8 @@ theorem falsity (h : Kept p H layout sp g depth I start first (saved q link sig)
 /-- The place of the write barrier flag. -/
 theorem barrier : here + 8666000#64 = btcdAMD64Barrier := by decide
 
-/-- The three words of a slice header. -/
-private theorem header {m1 m2 m3 m4 : Memory} {a : Word} (one : m2 = storeLE 8 m1 (a + 8) size)
+/-- Three stores write the words of a slice header with equal length and capacity. -/
+theorem header_stored {m1 m2 m3 m4 : Memory} {a : Word} (one : m2 = storeLE 8 m1 (a + 8) size)
     (two : m3 = storeLE 8 m2 (a + 16) size) (three : m4 = storeLE 8 m3 a ptr) :
     SliceAt m4 a ptr size size := by
   rw [show a = a + 0 from (BitVec.add_zero a).symm] at three
@@ -146,7 +146,7 @@ theorem append (b : Stage p H layout rs sp g depth I start first l cost s.mem)
     b.forget (fun _ mem => absurd mem List.not_mem_nil), ?_⟩
   have still := ((e2.trans e3).trans e4).read (items.count.after e1.grown).safe
     (.single items.apart.flip)
-  exact ⟨still.trans (by rw [eq1]; exact Scan.read_eight _ _ _), header eq2 eq3 eq4⟩
+  exact ⟨still.trans (by rw [eq1]; exact Scan.read_eight _ _ _), header_stored eq2 eq3 eq4⟩
 
 /-- For an empty signature the opcode appends at another place. It first loads
 the header of the stack. -/
@@ -216,6 +216,6 @@ theorem drop (b : Stage p H layout rs sp g depth I start first l cost s.mem)
     b.forget (fun _ mem => absurd mem List.not_mem_nil), ?_⟩
   have still := ((e2.trans e3).trans e4).read (items.count.after e1.grown).safe
     (.single items.apart.flip)
-  exact ⟨still.trans (by rw [eq1]; exact Scan.read_eight _ _ _), header eq2 eq3 eq4⟩
+  exact ⟨still.trans (by rw [eq1]; exact Scan.read_eight _ _ _), header_stored eq2 eq3 eq4⟩
 
 end BtcLean.Impl.ISA.X86.OpCheckSig
