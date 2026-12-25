@@ -5918,6 +5918,12 @@ statements have the form of the x86-64 ones above.
   for every script whose opcodes have a proof.
   [evalSimple](RV64/CoreEvalSimple.lean) applies it to the opcodes of P2PK,
   P2PKH and P2SH.
+* [RV64.CoreEval.arithmeticRuns](RV64/CoreEvalArithmetic.lean) proves the
+  handlers of the opcodes that push or compute with numbers: OP_1NEGATE,
+  OP_1 to OP_16, OP_DEPTH, OP_SIZE, the six unary and the thirteen binary
+  arithmetic opcodes, and OP_WITHIN. The stack is arbitrary and the script
+  may continue with any opcode. A number operand of more than four bytes is
+  excluded, because Core reports it with a C++ exception.
 * [RV64.CoreScriptHash.copyStack](RV64/CoreScriptHashSnapshot.lean),
   [placeScript](RV64/CoreScriptHashPlace.lean) and
   [holdScript](RV64/CoreScriptHashHeld.lean) copy the script stack and

@@ -12,7 +12,8 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashSpend
 
   Checked claims:
   * The checker names the transaction and the input that it checks.
-  * The jump table, the two answers and their guards are initialised.
+  * The jump tables, the static numbers, the two answers and their guards
+    are initialised.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash.Loaded
@@ -151,6 +152,26 @@ theorem answers (held : Reserved H (memory m empty sig pk)) (small : pk.length �
         obtain rfl : j = 0 := Nat.lt_one_iff.mp lt
         exact byte }
 
+/-- A static number. -/
+theorem number {v : Word} {j : Nat} (held : Reserved H (memory m empty sig pk))
+    (small : pk.length ≤ 10000) (listed : (parts empty pk)[j]? = some (.field a v))
+    (place : 0x282d4 ≤ a.toNat ∧ a.toNat + 8 ≤ 0x1000000) (even : a.toNat % 8 = 0) :
+    StaticWord permissions H stack (memory m empty sig pk) a 8 v :=
+  ⟨field small listed (by omega), access even place.2, held.owned (by omega),
+    apart (.inr place.1) (by omega)⟩
+
+/-- The functions, the tables and the numbers behind the arithmetic opcodes. -/
+theorem numeric (held : Reserved H (memory m empty sig pk)) (small : pk.length ≤ 10000) :
+    Numeric permissions H stack (memory m empty sig pk) where
+  serialize := writer small
+  move := mover small
+  table := image (j := imageIndex coreRV64NumberDispatchBase) small rfl (by decide +kernel)
+  tableRead := readable (by decide)
+  tableOwned := held.owned (by decide +kernel)
+  tableAway := apart (.inr (by decide)) (by decide +kernel)
+  zero := number (j := imageIndex coreRV64NumberZero) held small rfl (by decide) (by decide)
+  one := number (j := imageIndex coreRV64NumberOne) held small rfl (by decide) (by decide)
+
 /-- The outside functions and the tables behind the opcodes. -/
 theorem services (functions : Outside permissions H lib encode pair)
     (faithful : Faithful encode pair) (held : Reserved H (memory m empty sig pk))
@@ -167,6 +188,7 @@ theorem services (functions : Outside permissions H lib encode pair)
   tableOwned := held.owned (by decide +kernel)
   tableAway := apart (.inr (by decide)) (by decide +kernel)
   helpers := helpers small
+  numeric := numeric held small
   guards := functions.guards
   statics := by
     simp only [staticGuards, List.forall_mem_cons]

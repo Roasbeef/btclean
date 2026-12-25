@@ -96,7 +96,7 @@ private theorem runAdd : Runs 7060 (· + ·) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     (BitVec.ofInt_add ..).symm, rfl⟩
 
 private theorem runSub : Runs 7216 (· - ·) := by
@@ -112,35 +112,35 @@ private theorem runEqual : Runs 6780 (fun a b => boolNumber (a = b)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice sameSlice sameCode 0 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper] 12
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     chosen (Nat.lt_one_iff.trans (operand_eq smallA smallB)), rfl⟩
 
 private theorem runDiffer : Runs 7182 (fun a b => boolNumber (a ≠ b)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 122 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     chosen (Nat.pos_iff_ne_zero.trans (operand_eq smallA smallB).not), rfl⟩
 
 private theorem runLess : Runs 7172 (fun a b => boolNumber (a < b)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 112 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     chosen (by rw [operand_toInt (by omega), operand_toInt (by omega)]), rfl⟩
 
 private theorem runGreater : Runs 7162 (fun a b => boolNumber (b < a)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 102 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     chosen (by rw [operand_toInt (by omega), operand_toInt (by omega)]), rfl⟩
 
 private theorem runUpTo : Runs 7142 (fun a b => boolNumber (a ≤ b)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 82 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     flipped.trans (chosen (by
       rw [operand_toInt (by omega), operand_toInt (by omega), not_lt])), rfl⟩
 
@@ -148,7 +148,7 @@ private theorem runDownTo : Runs 7122 (fun a b => boolNumber (b ≤ a)) := by
   intro p m sp r a b ⟨linked, room, zero, zeroRead, top, lower, upper, smallA, smallB⟩
   refine enterSlice mainSlice mainCode 62 linked rfl (by decide) fun code ex => ?_
   rv_steps 1 code ex room [top, lower, upper]
-  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+  exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
     flipped.trans (chosen (by
       rw [operand_toInt (by omega), operand_toInt (by omega), not_lt])), rfl⟩
 
@@ -170,11 +170,11 @@ private theorem runEither : Runs 7080 (fun a b => boolNumber (a ≠ 0 ∨ b ≠ 
   by_cases none : a = 0
   · rw [none] at lower
     rv_steps 2 code ex room [top, lower, upper, zeroPlace, zero, bne, beq_self_eq_true]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       chosen ((positive smallB).trans (by simp [none])), rfl⟩
   · rw [decide_eq_false none] at test
     rv_steps 1 code ex room [top, lower, upper, zeroPlace, zero, bne, test]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by simp [none, boolNumber, put_apply], rfl⟩
 
 private theorem runBoth : Runs 7196 (fun a b => boolNumber (a ≠ 0 ∧ b ≠ 0)) := by
@@ -184,11 +184,11 @@ private theorem runBoth : Runs 7196 (fun a b => boolNumber (a ≠ 0 ∧ b ≠ 0)
   by_cases none : a = 0
   · rw [none] at lower
     rv_steps 2 code ex room [top, lower, upper, zeroPlace, zero, bne, beq_self_eq_true]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by simp [none, boolNumber, put_apply], rfl⟩
   · rw [decide_eq_false none] at test
     rv_steps 2 code ex room [top, lower, upper, zeroPlace, zero, bne, test]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       chosen ((positive smallB).trans (by simp [none])), rfl⟩
 
 private theorem runMin : Runs 7110 min := by
@@ -198,10 +198,10 @@ private theorem runMin : Runs 7110 min := by
   refine enterSlice mainSlice mainCode 50 linked rfl (by decide) fun code ex => ?_
   by_cases less : a ≤ b
   · rv_steps 1 code ex room [top, lower, upper, valueA, valueB, decide_eq_true less]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by rw [min_eq_left less]; rfl, rfl⟩
   · rv_steps 2 code ex room [top, lower, upper, valueA, valueB, decide_eq_false less]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by rw [min_eq_right (not_le.mp less).le]; rfl, rfl⟩
 
 private theorem runMax : Runs 7068 max := by
@@ -211,10 +211,10 @@ private theorem runMax : Runs 7068 max := by
   refine enterSlice mainSlice mainCode 8 linked rfl (by decide) fun code ex => ?_
   by_cases less : b ≤ a
   · rv_steps 1 code ex room [top, lower, upper, valueA, valueB, decide_eq_true less]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by rw [max_eq_left less]; rfl, rfl⟩
   · rv_steps 2 code ex room [top, lower, upper, valueA, valueB, decide_eq_false less]
-    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply], 
+    exact ⟨_, .refl, by dsimp only; decide, by simp [evalKept, put_apply],
       by rw [max_eq_right (not_le.mp less).le]; rfl, rfl⟩
 
 /-- The handler selects the operation and leaves its result in x25. -/
