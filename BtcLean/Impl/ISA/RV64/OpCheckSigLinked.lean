@@ -42,7 +42,7 @@ theorem signatureHash_linked (entry : Legacy.Entry o code method s)
 
 /-- opcodeCheckSig reaches the answer of the Script rule for one ECDSA
 signature check. -/
-theorem checkSig_linked (entry : Entry a.sp c sig.length s)
+theorem checkSig_linked (plain : c.witness = false) (entry : Entry a.sp c sig.length s)
     (env : Env p H S V E a c flags script sig key s.mem)
     (slots : Slots a.sp c key.length sig.length s.mem)
     (frame : Frame p H S V E a c script sig key) (code : Spend.Parses (script.drop c.cur.sep))
@@ -53,8 +53,8 @@ theorem checkSig_linked (entry : Entry a.sp c sig.length s)
     Served p lib (Answered p H S V E a c flags script sig key
       (checkSigAnswer flags ctx .base (script.drop c.cur.sep) sig key)
       (checkCost H S V E a c (script.drop c.cur.sep) sig s.mem) s.mem) s :=
-  checkSig_run entry env slots frame code tx index valid room calls.moves calls.slices calls.hash
-    (Clone.copies calls.tables) (calls.hashes covers) calls.verifies calls.parses calls.boxes
-    calls.target calls.classifies
+  checkSig_run plain entry env slots frame code tx index valid room calls.moves calls.slices
+    calls.hash (Clone.copies calls.tables) (calls.hashes covers) calls.verifies calls.parses
+    calls.boxes calls.target calls.classifies
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

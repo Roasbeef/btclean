@@ -103,11 +103,12 @@ theorem executeKeyPushSwitchDupHolding
     omega
   rw [← depth] at ready
   obtain ⟨w, path, post, original, copy, prev, kept, preserved⟩ :=
-    ready.dupHolding top (.inr rfl) h env images image second code dispatch helper table clear free
+    ready.dupHolding top (.inr rfl) (.of h) env images image second code dispatch helper table clear
+    free
       frame array deep extra space (by omega) (by decide) small (by simp) read rfl
   rw [show tokens.length - 1 + 2 = tokens.length + 1 by omega] at post
   rw [depth] at prev copy preserved
-  have stack := (pushStackOfReturn h env first free clear frame array).atDepth
+  have stack := (pushStackOfReturn (.of h) env first free clear frame array).atDepth
     (i := tokens.length) (by omega)
   have fixed : Locked vm pair s.mem u.mem := ⟨locked, separator⟩
   exact ⟨w, path, post, items.keep prev post.kept, control.trans kept, prev,

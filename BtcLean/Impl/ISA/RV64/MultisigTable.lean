@@ -171,7 +171,11 @@ theorem Paused.box (h : Paused p H I sp depth c start d ops cost w s.mem)
       rw [BitVec.toNat_add]
       simp only [BitVec.reduceToNat]
       omega }
-  refine boxes.enter call (by dsimp only; omega)
+  refine boxes.enter call (by
+    have := h.frame.held.deep
+    dsimp only at this ⊢
+    rw [sp1, stack]
+    omega) (by dsimp only; omega)
     fun ⟨_, r2, m2⟩ pc2 ⟨sp2, g2, _, _, _, _, grown, kept⟩ => ?_
   dsimp only at pc2 sp2 g2 grown kept
   rw [sp1, stack] at kept

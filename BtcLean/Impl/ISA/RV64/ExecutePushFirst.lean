@@ -80,7 +80,7 @@ theorem firstPushInitial
   obtain ⟨_, _, _, _, success⟩ := ret
   have initial := returnedFrame success
   have layout := ReadLayout.ofParser env images image ctx initial.engine clear free
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   have body := entryRun.mapped (code.after initial.kept).1 code.2.1.2
   have handler := entryRun.mapped (dispatch.after initial.kept).1 dispatch.2.1.2
   have engine := initial.engine

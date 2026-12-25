@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteScriptIndex
 import BtcLean.Impl.ISA.RV64.ExecuteEntry
 
 /-!
@@ -43,8 +44,8 @@ theorem callNext (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
     (write : Span p.writable sp 296) (aligned : sp.toNat % 8 = 0)
     (read : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
     (apart : DisjointRead sp 296 vm 440)
-    (idx : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = 2)
-    (valid : index = 0 ∨ index = 1)
+    (idx : readLE m (vm + 152) 8 = index) (count : readLE m (vm + 136) 8 = scriptCount index)
+    (valid : ScriptIndex index)
     (link : r 1 = btcdRV64ExecuteLoopBase + 40) (top : r 2 = sp + 256) (ptr : r 10 = vm)
     (guard : DataAccess p.readable (r 27 + 16) 8)
     (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat) :
@@ -65,7 +66,7 @@ theorem callNext (mapped : Mapped btcdRV64EngineStepBase btcdRV64EngineStep m)
   have i := stored (vm + 152) 8 (apart.field 152 8 (by decide))
   have n := stored (vm + 136) 8 (apart.field 136 8 (by decide))
   rw [i, n, idx, count]
-  rw [ite_eq_right (by rcases valid with rfl | rfl <;> decide)]
+  rw [ite_eq_right (by rcases valid with rfl | rfl | rfl <;> decide)]
   rv_block image
   rv_block image
   rv_block image
@@ -124,7 +125,8 @@ theorem AtStep.toNext {live : Word → Prop} {s t : State} {old pair script len 
       (if len = 0 then (1 : Word) else 0) = 1 := by split <;> simp
   rw [← thread]
   exact callNext mapped image.2.1 safe write aligned data.engine.1.2.1 data.engine.2.2.1
-    apart idx size valid link top ptr (by rw [thread]; exact guard)
+    apart idx (size.trans (scriptCount_first valid).symm) (ScriptIndex.first valid) link top ptr
+    (by rw [thread]; exact guard)
     (by rw [thread, frame _ _ clear]; exact room)
 
 end BtcLean.Impl.ISA.RV64.Execute

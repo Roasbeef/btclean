@@ -110,7 +110,8 @@ theorem FirstPush.sequenceControl
     req.afterControl success env image ctx clear free frame array nonempty parsed
   rw [suffix] at more
   obtain ⟨w, run, result, allItems, next⟩ :=
-    done.loopControl slot.singleton (by split <;> simp) success env images image ctx code dispatch
+    done.loopControl slot.singleton (.first (by split <;> simp)) (.of success) env images image ctx
+    code dispatch
       table clear free frame array size (by simp) (by simpa using pushFits nonempty parsed)
       (by simp) more (by simp; omega)
   exact ⟨w, start.trans run, by simpa using result, allItems, first.trans next⟩

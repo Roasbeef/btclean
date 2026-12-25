@@ -33,7 +33,8 @@ theorem execute_fsBase {op : Instruction} {n : Nat} (done : execute op n s = som
       simp only [execute, bit, Option.some.injEq] at done
     all_goals first | contradiction | subst t; rfl
   case movups a _ | movaps a _ | storeWord a _ | storeByte a _ | storeImmByte a _
-      | jmpMem a | cmpWord a _ | movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _ =>
+      | jmpMem a | cmpWord a _ | movdqu _ a | movzx _ _ a | lea _ _ a | testMask a _
+      | movqStore a _ | movhps a _ =>
     cases a <;> simp only [execute, write, Option.some.injEq] at done
     all_goals first | contradiction | subst t | (split at done <;> cases done)
     all_goals rfl

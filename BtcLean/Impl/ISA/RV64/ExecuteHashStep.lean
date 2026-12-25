@@ -35,8 +35,8 @@ the dispatch frame and the exact record access required to continue. -/
 theorem PushReady.readHandler
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -65,11 +65,11 @@ theorem PushReady.readHandler
   have addr : pc = btcdRV64EngineStepBase := ready.pc
   subst pc
   have tg : rs 27 = r 27 := ready.thread
-  have engine := (returnedFrame success).engine
+  have engine := held.engine
   have layout := ReadLayout.ofParser env images image ctx engine clear free
   have access : ReadLayout p (base old) vm (rs 27) data bytes := by rw [tg]; exact layout
   have space : d < 1003 := by omega
-  have h := (pushStackOfReturn success env ctx free clear frame array).atDepth space
+  have h := (pushStackOfReturn held env ctx free clear frame array).atDepth space
   have guard : readLE out (r 27 + 16) 8 = readLE m (r 27 + 16) 8 :=
     ready.kept _ _ image.guard image.apart
   have room : (readLE out (rs 27 + 16) 8).toNat < (base old).toNat := by
@@ -103,8 +103,8 @@ handler. No property of the stack contents is required. -/
 theorem PushReady.hash
     (ready : PushReady live m old vm main ra (r 27) data index bytes pos capacity.toNat
       d ordinal count step)
-    (valid : index = 0 ∨ index = 1)
-    (success : Success p live old vm pair m r script len sigCap main alt s)
+    (valid : ScriptIndex index)
+    (held : LoopObjects p live old vm pair main)
     (env : Setup p live old m) (images : Images p live old m)
     (image : ParserImage p live m old (r 27))
     (ctx : ParseInput p live m old (r 27) data capacity bytes)
@@ -125,9 +125,9 @@ theorem PushReady.hash
     rw [byte]
     rfl
   obtain ⟨t, path, layout, h, method, active, outside, room, records, fields⟩ :=
-    ready.readHandler valid success env images image ctx code dispatch clear free frame array
+    ready.readHandler valid held env images image ctx code dispatch clear free frame array
       bound small inside parsed
-  have engine := (returnedFrame success).engine
+  have engine := held.engine
   have next := path
   rw [← pushTop old] at next
   obtain ⟨w, run, call, mem⟩ := next.hash limit

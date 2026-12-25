@@ -167,7 +167,7 @@ theorem FirstPush.afterControl
       PushItem p live m old main data 0 0 capacity.toNat token w.mem ∧
       PushControl vm s.mem w.mem) := by
   obtain ⟨step, initial, entry, path, calls, _, kept, push⟩ := req
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   obtain ⟨suffix, whole, w, run, done, slot, _, control⟩ :=
     push.afterControl path (entry.pushFields success clear) calls kept env image ctx
       (returnedFrame success).engine (pair := pair) success.2.2.2.2.2.2.2.1 clear free
@@ -194,7 +194,7 @@ theorem FirstPush.after
         capacity.toNat 1 0 0 w ∧
       PushItem p live m old main data 0 0 capacity.toNat token w.mem) := by
   obtain ⟨step, initial, entry, path, calls, _, kept, push⟩ := req
-  have h := pushStackOfReturn success env ctx free clear frame array
+  have h := pushStackOfReturn (.of success) env ctx free clear frame array
   obtain ⟨suffix, whole, w, run, done, slot, _⟩ :=
     push.after path (entry.pushFields success clear) calls kept env image ctx
       (returnedFrame success).engine (pair := pair) success.2.2.2.2.2.2.2.1 clear free

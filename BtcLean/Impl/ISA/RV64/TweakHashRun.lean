@@ -1,0 +1,185 @@
+import BtcLean.Impl.ISA.RV64.BranchHashRun
+import BtcLean.Impl.ISA.RV64.TweakHash
+
+/-!
+  # The tweak hash of btcd on RV64
+
+  This module joins the blocks of TapTweakHash with the calls between them.
+
+  Checked claims:
+  * For a key and a root of 32 bytes the function writes the BIP341 tweak hash
+    to the result area of its caller.
+  * It changes only its result area, its spill slots, the unused stack and
+    free heap memory.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.Taproot
+
+open BtcLean.Impl.Btcd.RiscV
+open BtcLean.Impl.ISA.SpendImages
+open BtcLean.Impl.ISA.Segwit (Fields Avoid)
+open BtcLean.Impl.ISA.Taproot
+open BtcLean.Impl.ISA.Tokenizer (word)
+
+set_option maxRecDepth 32768
+
+variable {p : Permissions} {lib : Library} {H : GoHeap} {sp g link a b : Word}
+  {D depth e fee cost most : Nat} {I : Word → Prop} {start first : Memory} {s : State} {l : Fields}
+  {left right : List UInt8}
+
+/-- After the tagged hash the function copies the hash twice and returns. -/
+theorem tweakFinish (code : Linked p I start (tweak, btcdRV64TapTweakHash))
+    (h : InTweak p H sp g depth I start first (tweak + 326) l cost s) (at_ : (0, 8, link) ∈ l)
+    (even : link &&& ~~~1 = link) (own : GoOwned p H ⟨sp, depth, 264⟩ I (s.regs 10) 32 s.mem) :
+    CheckedArrives p s fun t => t.pc = link ∧ t.regs 2 = sp + 176 ∧ t.regs 27 = g ∧
+      ShaReply.argument t.mem (sp + 184) 32 = ShaReply.argument s.mem (s.regs 10) 32 ∧
+      GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start first tweakArea [] cost t.mem := by
+  have h := h.forget (l' := [(0, 8, link)]) (by simpa using at_)
+  refine (tweakReply code h rfl).next fun t ⟨ht, t10, t7, t6, tm⟩ => ?_
+  refine (ht.copied (code.part 334 (by decide) (by decide) (by decide +kernel)) ByteLoop.roundReply
+    t10
+    t7 t6 own.read (own.frame (off := 56) (l := 32) h.locals.frame
+      (by change 56 + 32 ≤ 264; decide)) (of_decide_eq_true rfl) (by decide)
+    (by decide)).next fun u ⟨hu, _⟩ => ?_
+  refine (tweakResult code hu).next fun v ⟨hv, v8, v7, v6, vm⟩ => ?_
+  refine (hv.moved (code.part 416 (by decide) (by decide) (by decide +kernel)) ByteLoop.roundLocal
+    v8 v7
+    v6 (.inr (by decide)) (by decide) (of_decide_eq_true rfl) (by decide) (by decide)).next
+    fun w ⟨hw, same, _⟩ => ?_
+  refine (tweakLeave code hw (by simp) even).next fun x ⟨pc, x2, x27, xm⟩ =>
+    ⟨x, .refl, pc, x2, x27, ?_, ?_⟩
+  · rw [xm]
+    refine same.trans (argument_words fun i hi => ?_)
+    refine (quad_words (fun f mem => hv.locals.holds f (List.mem_append_left _ mem)) i hi).trans ?_
+    rw [tm]
+  rw [xm]
+  exact hw.locals.forget (List.forall_mem_nil _)
+
+/-- The function hashes the key and the root. -/
+theorem tweakBody (tools : TreeTools p lib H I start e fee most) (deep : e ≤ depth)
+    (h : InTweak p H sp g depth I start first (tweak + 68 + 38) (tweakFields link a b)
+      cost s)
+    (sizes : s.regs 11 = 32 ∧ s.regs 14 = 32)
+    (spanA : Span (fun x => p.readable x ∧ I x) a 32)
+    (spanB : Span (fun x => p.readable x ∧ I x) b 32)
+    (bytesA : ShaReply.argument start a 32 = left) (bytesB : ShaReply.argument start b 32 = right)
+    (even : link &&& ~~~1 = link) (short : 64 ≤ most)
+    (room : cost + pairCost H fee ≤ H.room first) :
+    Served p lib (fun t => t.pc = link ∧ t.regs 2 = sp + 176 ∧ t.regs 27 = g ∧
+      ShaReply.argument t.mem (sp + 184) 32 = Secp256k1.taggedHash "TapTweak" (left ++ right) ∧
+      GoLocals writerAssert p H ⟨sp, depth, 264⟩ g I start first tweakArea []
+      (cost + pairCost H fee)
+        t.mem) s := by
+  unfold pairCost at room ⊢
+  have code := tools.texts (tweak, btcdRV64TapTweakHash) (by simp [treeTexts])
+  refine .block (tweakSlice code h sizes) fun t ⟨ht, t1, t10, t11, t12⟩ => ?_
+  refine ht.slice tools deep t1 (by decide) t10 t11 t12 short (by omega) (of_decide_eq_true rfl)
+    (by decide) (by decide) fun t o t10 own ht => ?_
+  refine .block (tweakFirst code ht.restart t10) fun u ⟨hu, u1, u10, u11, u12⟩ => ?_
+  have own := (ht.keeps hu own (by decide)).1
+  have hu := ht.resume hu
+  refine hu.move tools u1 (by decide) own (off := 0) (n := 32) (u10.trans (BitVec.add_zero _).symm)
+    u11 u12 (by decide) (by decide) (spanA.mono fun _ h => h.1) fun t ht own copied _ => ?_
+  have gotA : ShaReply.argument t.mem o 32 = left := by
+    rw [show o + word 0 = o from BitVec.add_zero _] at copied
+    exact copied.trans ((hu.locals.frame.argument (len := 32) (spanA.mono fun _ h => h.2)).trans
+      bytesA)
+  refine .block (tweakSecond code ht.restart) fun u ⟨hu, u1, u10, u11, u12⟩ => ?_
+  have ⟨own, same⟩ := ht.keeps hu own (by decide)
+  have gotA := (same 32 (by decide) (by decide)).trans gotA
+  have hu := ht.resume hu
+  refine hu.move tools u1 (by decide) own (off := 32) (n := 32) u10 u11 u12 (by decide) (by decide)
+    (spanB.mono fun _ h => h.1) fun t ht own copied kept => ?_
+  have gotB : ShaReply.argument t.mem (o + word 32) 32 = right :=
+    copied.trans ((hu.locals.frame.argument (len := 32) (spanB.mono fun _ h => h.2)).trans bytesB)
+  have gotA : ShaReply.argument t.mem o 32 = left := by
+    refine Eq.trans ?_ gotA
+    unfold ShaReply.argument
+    congr 1
+    funext i
+    exact congrArg UInt8.ofBitVec (kept i.val i.isLt)
+  have both : ShaReply.argument t.mem o 64 = left ++ right := by
+    rw [← gotA, ← gotB]
+    exact Core.Bip143.argument_add t.mem o 32 32 (by decide)
+  have size : (left ++ right).length = 64 := by
+    rw [← both, ShaReply.argument, List.length_ofFn]
+    rfl
+  refine .block (tweakMessage code (tools.tags .tweak).1 ht.restart)
+    fun u ⟨hu, u1, u10, u11, u13, u14, u15⟩ => ?_
+  have ⟨own, same⟩ := ht.keeps hu own (by decide)
+  have both := (same 64 (by decide) (by decide)).trans both
+  have hu := ht.resume hu
+  refine hu.tagged tools .tweak deep (msg := left ++ right) u1 (by decide) u10 u11 u13 ⟨u14, u15⟩
+    (off := 152) (by decide) (by decide) (by decide) (.head _)
+    (by rw [size]; exact .tail _ (.tail _ (.head _)))
+    (.tail _ (.head _)) (by rw [size]; decide) (own _ (.head _)).1 (by rw [size])
+    (by rw [size]; exact both)
+    (by rw [size]; exact short) (of_decide_eq_true rfl) (by decide) (by omega) fun v hv fresh _ hash
+    => ?_
+  refine .block (tweakFinish code hv (by simp) even fresh)
+    fun w ⟨wpc, w2, w27, bytes, locals⟩ => .done ⟨wpc, w2, w27, bytes.trans hash, ?_⟩
+  exact locals.weaken (by omega)
+
+/-- The function writes the tweak hash to the result area. -/
+theorem tweakRun (tools : TreeTools p lib H I s.mem e fee most) (pc : s.pc = tweak)
+    (frame : GoFrame p H ⟨s.regs 2, D, 88⟩ (s.regs 27) I s.mem s.mem)
+    (cached : writerAssert.Cached p H s.mem) (deep : 8 ≤ e ∧ e + 176 ≤ D)
+    (even : s.regs 1 &&& ~~~1 = s.regs 1)
+    (key : SliceArg p H ⟨s.regs 2, D, 88⟩ s.mem (s.regs 10) (s.regs 11) (s.regs 12) left)
+    (root : SliceArg p H ⟨s.regs 2, D, 88⟩ s.mem (s.regs 13) (s.regs 14) (s.regs 15) right)
+    (sizes : left.length = 32 ∧ right.length = 32) (short : 64 ≤ most)
+    (room : pairCost H fee ≤ H.room s.mem) :
+    Served p lib (Hashed p H 80 (Script.Taproot.tapTweak left right) (pairCost H fee) s) s :=
+    by
+  -- The key and the root become inputs of the function.
+  have sourceA := key.source
+  have sourceB := root.source
+  have lenA := key.size
+  have lenB := root.size
+  rw [sizes.1] at sourceA lenA
+  rw [sizes.2] at sourceB lenB
+  have wide : GoFrame p H ⟨s.regs 2, D, 88⟩ (s.regs 27)
+      (Among I [(s.regs 10, 32), (s.regs 13, 32)]) s.mem s.mem := frame.sources fun r mem => by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl
+    · exact sourceA
+    exact sourceB
+  have tools : TreeTools p lib H (Among I [(s.regs 10, 32), (s.regs 13, 32)]) s.mem e fee most :=
+    tools.widen frame
+  have dataA := Among.span (I := I) (os := [(s.regs 10, 32), (s.regs 13, 32)])
+    (r := (s.regs 10, 32)) sourceA.1 (.head _)
+  have dataB := Among.span (I := I) (os := [(s.regs 10, 32), (s.regs 13, 32)])
+    (r := (s.regs 13, 32)) sourceB.1 (.tail _ (.head _))
+  generalize Among I [(s.regs 10, 32), (s.regs 13, 32)] = J at *
+  have code := tools.texts (tweak, btcdRV64TapTweakHash) (by simp [treeTexts])
+  have base : GoLocals writerAssert p H ⟨s.regs 2, D, 88⟩ (s.regs 27) J s.mem s.mem [(8, 80)] [] 0
+      s.mem := ⟨wide, .refl, List.forall_mem_nil _, List.forall_mem_nil _, cached⟩
+  refine .block (tweakEnter code base (by omega) pc rfl rfl rfl rfl lenA rfl lenB)
+    fun t ⟨ht, t5, t6, keep⟩ => ?_
+  refine .block (ht.wiped (code.part 68 (by decide) (by decide) (by decide +kernel)) t5 t6
+    (of_decide_eq_true rfl) (by decide) (by decide)) fun u ⟨hu, same⟩ => ?_
+  have args (k : Nat) (low : 10 ≤ k := by decide) (high : k ≤ 15 := by decide) :
+      u.regs k = s.regs k := (same k (by omega)).trans (keep k low high)
+  have bytesA : ShaReply.argument s.mem (s.regs 10) 32 = left := by
+    rw [← key.bytes, lenA]
+    rfl
+  have bytesB : ShaReply.argument s.mem (s.regs 13) 32 = right := by
+    rw [← root.bytes, lenB]
+    rfl
+  have finish {hash : List UInt8} {t : State} (done : t.pc = s.regs 1 ∧
+      t.regs 2 = s.regs 2 - word 176 + 176 ∧ t.regs 27 = s.regs 27 ∧
+      ShaReply.argument t.mem (s.regs 2 - word 176 + 184) 32 = hash ∧
+      GoLocals writerAssert p H ⟨s.regs 2 - word 176, D - 176, 264⟩ (s.regs 27) J s.mem s.mem
+        tweakArea [] (0 + pairCost H fee) t.mem) : Hashed p H 80 hash (pairCost H fee) s t :=
+        by
+    obtain ⟨tpc, t2, t27, bytes, locals⟩ := done
+    refine ⟨⟨tpc, t2.trans (BitVec.sub_add_cancel _ _), t27⟩, ?_, ?_⟩
+    · rw [show s.regs 2 + 8 = s.regs 2 - word 176 + 184 by
+        rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]
+      exact bytes
+    exact ((locals.weaken (more := pairCost H fee) (by omega)).higher (k := 176)
+      (a := ⟨s.regs 2, D, 88⟩) (area := [(8, 80)]) (l := []) wide (by dsimp only; omega)).effect
+  exact (tweakBody tools (by omega) hu ⟨(args 11).trans lenA, (args 14).trans lenB⟩ dataA dataB
+    bytesA bytesB even short (by omega)).bind fun t done => .done (finish done)
+
+end BtcLean.Impl.ISA.RV64.Taproot

@@ -101,7 +101,7 @@ theorem executePushLimit
   have index : (if len = 0 then (1 : Word) else 0) = 0 ∨
       (if len = 0 then (1 : Word) else 0) = 1 := by split <;> simp
   obtain ⟨u, run, cursor, offset, within, rest, ready, items, _⟩ :=
-    done.loopUntil (tokens := middle) (more := [token]) slot.singleton index success env
+    done.loopUntil (tokens := middle) (more := [token]) slot.singleton index (.of success) env
       images image ctx code dispatch table clear free frame array bound (by simp)
       (by simpa using pushFits nonempty parsed) (by simp) later
       (by rw [← List.length_append, count]; decide)
@@ -109,7 +109,7 @@ theorem executePushLimit
     by_contra! ge
     cases rest.nil_iff.mp (List.drop_eq_nil_of_le ge)
   obtain ⟨t, finish, last, _, fits, exhausted, finalState, allItems, _⟩ :=
-    ready.loopUntil (tokens := [token]) (more := []) items index success env images image ctx
+    ready.loopUntil (tokens := [token]) (more := []) items index (.of success) env images image ctx
       code dispatch table clear free frame array bound offset within (by omega) rest
       (by rw [count]; exact Nat.le_refl _)
   have endPos := congrArg List.length (exhausted.nil_iff.mpr rfl)

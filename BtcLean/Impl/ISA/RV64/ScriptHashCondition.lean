@@ -80,6 +80,17 @@ theorem popped_read {a : Word} {n : Nat} (frame : DisjointRead w 208 a n)
     ((frame.storeField 160 8 (by decide)).read_store _ _)
   rwa [BitVec.add_assoc]
 
+/-- The saved link of PopBool survives its call. -/
+theorem popped_link {w link : Word} (apart : DisjointRead w 208 vm 440) :
+    readLE (popped m w vm link d) (w + 160) 8 = link := by
+  have frame : DisjointRead w 160 (w + 160) 8 := by
+    simpa using DisjointRead.atOffsets w (dst := 0) (src := 160) (width := 160) (count := 8)
+      (by decide)
+  have length : DisjointRead (vm + 288 + 8) 8 (w + 160) 8 := by
+    rw [BitVec.add_assoc]
+    exact (apart.flip.storeField 296 8 (by decide)).field 160 8 (by decide)
+  exact (Execute.poppedAt_read d frame length _ _).trans (Scan.read_eight ..)
+
 /-- Every run of the check reaches its test of the popped Boolean. -/
 theorem conditionPop
     (check : Mapped btcdRV64CheckErrorConditionBase btcdRV64CheckErrorCondition m)

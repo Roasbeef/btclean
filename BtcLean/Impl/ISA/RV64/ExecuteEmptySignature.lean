@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMaker
 import BtcLean.Impl.ISA.SignatureImages
 import BtcLean.Impl.ISA.RV64.ExecuteCheckSigSave
 
@@ -29,34 +30,46 @@ variable {p : Permissions} {m heap : Memory} {r : Nat → Word}
 
 /-- With no witness context, an empty signature reaches the direct
 false-result branch with the original receiver and frame. -/
-theorem selectEmptySignature {bits : Word}
+theorem selectEmptySignature {w : Bool} {bits : Word}
     (mapped : Mapped btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig m)
     (ex : TextAccess p btcdRV64OpcodeCheckSigBase btcdRV64OpcodeCheckSig.size)
     (engine : r 16 = vm) (access : Span p.readable vm 440) (align : vm.toNat % 8 = 0)
-    (program : readLE m (vm + 392) 8 = 0) (flags : readLE m (vm + 0) 4 = bits)
+    (program : Route w vm m) (flags : readLE m (vm + 0) 4 = bits)
     (clear : bits &&& 1048576 = 0)
     (taproot : readLE m (vm + 424) 8 = 0) (empty : r 11 = 0) :
     CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 108, r, m⟩ (fun t =>
       t.pc = btcdRV64OpcodeCheckSigBase + 2368 ∧ t.regs 2 = r 2 ∧
       t.regs 27 = r 27 ∧ t.regs 16 = vm ∧ t.mem = m) := by
+  have last (q : Nat → Word) (keep : SignatureRegs r q) :
+      CheckedArrives p ⟨btcdRV64OpcodeCheckSigBase + 310, q, m⟩ (fun t =>
+      t.pc = btcdRV64OpcodeCheckSigBase + 2368 ∧ t.regs 2 = r 2 ∧
+      t.regs 27 = r 27 ∧ t.regs 16 = vm ∧ t.mem = m) := by
+    obtain ⟨k2, k27, k16, k10, k11, k12⟩ := keep
+    have engine_ := k16.trans engine
+    rv_block mapped
+    rw [engine_]
+    refine ⟨Spend.rvSlot access align (by decide) (by decide) (by decide), ?_⟩
+    rw [taproot, ite_eq_right (by decide)]
+    rv_block mapped
+    rw [ite_eq_left (by rw [beq_iff_eq]; exact k11 ▸ empty)]
+    exact ⟨_, .refl, rfl, k2, k27, engine_, rfl⟩
   rv_block mapped
   rw [engine]
   refine ⟨Spend.rvSlot access align (by decide) (by decide) (by decide), ?_⟩
-  rw [program, ite_eq_right (by decide)]
-  rv_block mapped
-  rw [engine]
-  refine ⟨?_, ?_⟩
-  · simpa using Spend.rvSlot (off := 0) (n := 4) access align (by decide) (by decide)
-      (by decide)
-  have flags : readLE m vm 4 = bits := by simpa using flags
-  rw [flags, ite_eq_left (by rw [beq_iff_eq]; exact clear)]
-  rv_block mapped
-  rw [engine]
-  refine ⟨Spend.rvSlot access align (by decide) (by decide) (by decide), ?_⟩
-  rw [taproot, ite_eq_right (by decide)]
-  rv_block mapped
-  rw [ite_eq_left (by rw [beq_iff_eq]; exact empty)]
-  exact ⟨_, .refl, rfl, rfl, rfl, engine, rfl⟩
+  cases w with
+  | true =>
+    rw [ite_eq_left (by rw [bne_iff_ne]; exact program.1)]
+    exact last _ ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  | false =>
+    rw [show readLE m (vm + 392) 8 = 0 from program, ite_eq_right (by decide)]
+    rv_block mapped
+    rw [engine]
+    refine ⟨?_, ?_⟩
+    · simpa using Spend.rvSlot (off := 0) (n := 4) access align (by decide) (by decide)
+        (by decide)
+    have flags : readLE m vm 4 = bits := by simpa using flags
+    rw [flags, ite_eq_left (by rw [beq_iff_eq]; exact clear)]
+    exact last _ ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The direct call reloads the public key from its three spill
 slots and installs the return link to the nil test. -/

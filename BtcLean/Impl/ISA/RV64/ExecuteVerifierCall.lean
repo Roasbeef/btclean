@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.ExecuteVerifierMaker
 import BtcLean.Impl.ISA.RV64.ExecuteVerifierEnter
 
 /-!
@@ -21,7 +22,7 @@ open BtcLean.Impl.ISA.Core.Heap (Preserved)
 
 set_option maxRecDepth 32768
 
-variable {p : Permissions} {m heap : Memory} {r q : Nat → Word}
+variable {w : Bool} {p : Permissions} {m heap : Memory} {r q : Nat → Word}
   {sp vm ra g : Word} {s t u v : State}
 
 /-- The engine, both slice headers and the thread pointer are unchanged. -/
@@ -31,25 +32,27 @@ def VerifierArgs (r q : Nat → Word) : Prop :=
 /-- The constructor jumps directly to parseBaseSigVerifier, setting
 its continuation to the instruction following the JAL. -/
 theorem verifierJump (mapped :
-    Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier m)
-    (ex : TextAccess p btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size) :
-    CheckedArrives p ⟨btcdRV64NewBaseSigVerifierBase + 128, r, m⟩ (fun t =>
-      t.pc = btcdRV64ParseBaseSigVerifierBase ∧ t.regs 1 = btcdRV64NewBaseSigVerifierBase + 132 ∧
+    Mapped (makerBase w) (maker w) m)
+    (ex : TextAccess p (makerBase w) (maker w).size) :
+    CheckedArrives p ⟨makerBase w + 128, r, m⟩ (fun t =>
+      t.pc = btcdRV64ParseBaseSigVerifierBase ∧ t.regs 1 = makerBase w + 132 ∧
       t.regs 2 = r 2 ∧ VerifierArgs r t.regs ∧ t.mem = m) := by
-  rv_block mapped
-  exact ⟨_, .refl, rfl, rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+  cases w <;> dsimp only [makerBase, maker] at *
+  all_goals
+    rv_block mapped
+    exact ⟨_, .refl, rfl, rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
 
 /-- The constructor retains its link, both saved pointers and the
 enclosing link, forwarding all seven argument words to the real parser. -/
 theorem callParser (mapped :
-    Mapped btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier m)
-    (ex : TextAccess p btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
-    (safe : DisjointRead sp 616 btcdRV64NewBaseSigVerifierBase btcdRV64NewBaseSigVerifier.size)
+    Mapped (makerBase w) (maker w) m)
+    (ex : TextAccess p (makerBase w) (maker w).size)
+    (safe : DisjointRead sp 616 (makerBase w) (maker w).size)
     (write : Span p.writable sp 616) (aligned : sp.toNat % 8 = 0)
     (stack : r 2 = sp + 288) (guard : DataAccess p.readable (r 27 + 16) 8)
     (room : (readLE m (r 27 + 16) 8).toNat < (sp + 128).toNat) :
-    CheckedArrives p ⟨btcdRV64NewBaseSigVerifierBase, r, m⟩ (fun t =>
-      t.pc = btcdRV64ParseBaseSigVerifierBase ∧ t.regs 1 = btcdRV64NewBaseSigVerifierBase + 132 ∧
+    CheckedArrives p ⟨makerBase w, r, m⟩ (fun t =>
+      t.pc = btcdRV64ParseBaseSigVerifierBase ∧ t.regs 1 = makerBase w + 132 ∧
       t.regs 2 = sp ∧ VerifierArgs r t.regs ∧ Framed m t.mem sp 616 ∧
       readLE t.mem (sp + 0) 8 = r 1 ∧ readLE t.mem (sp + 584) 8 = r 10 ∧
       readLE t.mem (sp + 608) 8 = r 13 ∧
@@ -59,14 +62,16 @@ theorem callParser (mapped :
   have first : Framed m t.mem sp 616 := mem.symm ▸ verifierSpills_framed
   have start := first.mapped safe mapped
   have head := region_mapped start 72 56
-  have access : TextAccess p (btcdRV64NewBaseSigVerifierBase + 72) clearCode.size := by
+  have access : TextAccess p (makerBase w + 72) clearCode.size := by
     rw [clearCode_verifier]
-    exact ⟨by decide, region_span ex.2 (off := 72) (len := 56) (by decide)⟩
+    exact ⟨by cases w <;> decide, region_span ex.2 (off := 72) (len := 56)
+      (by rw [maker_size]; decide)⟩
   rw [← clearCode_verifier] at head
-  have apart : DisjointRead (sp + 296) 288 (btcdRV64NewBaseSigVerifierBase + 72)
+  have apart : DisjointRead (sp + 296) 288 (makerBase w + 72)
       clearCode.size := by
     rw [clearCode_verifier]
-    exact region_apart (safe.storeField 296 288 (by decide)) (off := 72) (len := 56) (by decide)
+    exact region_apart (safe.storeField 296 288 (by decide)) (off := 72) (len := 56)
+      (by rw [maker_size]; decide)
   have align : (sp + 296).toNat % 8 = 0 := by
     rw [BitVec.toNat_add]
     change (sp.toNat + 296) % 2 ^ 64 % 8 = 0
@@ -77,7 +82,7 @@ theorem callParser (mapped :
     fun a b h => (frame _ _ (h.storeField 296 288 (by decide))).trans (first a b h)
   obtain ⟨v, jump, target, link, sp', ⟨g, e, data, size, capacity, inputs⟩, leave⟩ :=
     verifierJump (r := u.regs) (kept.mapped safe mapped) ex
-  change u.pc = btcdRV64NewBaseSigVerifierBase + 128 at call
+  replace call : u.pc = makerBase w + 128 := call.trans (by rw [BitVec.add_assoc]; rfl)
   rw [← call] at jump
   refine ⟨v, path.trans (trace.trans jump), target, link, sp'.trans (rsp.trans top),
     ⟨g.trans (tls.trans thread), e.trans (engine.trans vm), data.trans (k.trans key),

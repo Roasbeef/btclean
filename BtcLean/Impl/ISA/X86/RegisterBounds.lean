@@ -27,10 +27,13 @@ def Instruction.Bounded : Instruction → Prop
   | .pop d | .movdqu d _ | .movdqaRip d _ | .movdqaStack d _ | .movq d _ | .punpcklqdq d _
   | .clearXmm d | .movzx _ d _ | .movsxd d _ | .lea _ d _ | .bor _ d _ | .orByte d _
   | .borImm _ d _ | .cmov _ d _ | .imul d _ | .shrOne32 d | .shlCl d | .cmova32 d _
-  | .sbb d _ | .notReg d => d < 16
+  | .sbb d _ | .notReg d | .imulImm _ d _ _ | .shr32 d _ | .shl32 d _ | .not32 d
+  | .cmov32 _ d _ | .movdqaReg d _ | .shufpdOne d _ | .movdqaFrame d _
+  | .sbb32 d _ => d < 16
   | _ => True
 
-open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing parseWriter from BtcLean.Impl.ISA.X86.Decode
+open private Parser byte address extend modRM regular escape parseRemaining parse exactUsing
+  parseWriter from BtcLean.Impl.ISA.X86.Decode
 
 private def Ensures {α : Type} (p : Parser α) (Q : α → Prop) :=
   ∀ s t v, p.run s = some (v, t) → Q v
@@ -153,7 +156,8 @@ private theorem failBind {α β : Type} {f : α → Parser β} {Q : β → Prop}
   change none = some (v,t) at eq
   contradiction
 
-private theorem safeRemaining (first : Nat) : Ensures (parseRemaining first) Instruction.Bounded := by
+private theorem safeRemaining (first : Nat) :
+    Ensures (parseRemaining first) Instruction.Bounded := by
   unfold parseRemaining
   repeat' first
     | with_reducible apply safeEscape

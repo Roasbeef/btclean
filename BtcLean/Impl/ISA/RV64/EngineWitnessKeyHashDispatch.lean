@@ -91,9 +91,10 @@ theorem toHashAt {m : Memory} {s u t : State}
   have clear := (objectsClear ret apart).1
   obtain ⟨_, frame, array, _⟩ := Split.callsAt _ _ _ _ _ ret
   obtain ⟨_, _, _, _, success⟩ := id ret
-  obtain ⟨w, call, post⟩ := PushReady.hash (capacity := word 25) ready (.inr rfl)
-    success env images image ctx code dispatch (readable (by decide))
-    clear stackClear frame array (by decide) (by decide) small (by rw [keyHashLength size]; decide)
+  obtain ⟨w, call, post⟩ := PushReady.hash (capacity := word 25)
+    (r := Split.regs i (Script.payToPubKeyHashScript h)) ready (.inr rfl) (.of success) env
+    images image ctx code dispatch (readable (by decide)) clear stackClear frame
+    array (by decide) (by decide) small (by rw [keyHashLength size]; decide)
     (by simp [keyHashEncoding size])
   exact ⟨w, ⟨s, u, t, ret, via, first, before, trace, ready, call, post,
     sigItem.keep post.previous (by decide) post.kept,

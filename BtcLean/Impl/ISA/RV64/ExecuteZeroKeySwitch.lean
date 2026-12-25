@@ -85,7 +85,7 @@ theorem executeZeroKeySwitchHolding {op : UInt8}
   have engine := (returnedFrame h).engine
   have pairArray := (returnedFrame h).array
   have data := state.pushData items control h clean
-  have separateArray := (pushStackOfReturn h env first free clear frame array).away
+  have separateArray := (pushStackOfReturn (.of h) env first free clear frame array).away
   obtain ⟨v, run, call⟩ := state.drop first env images engine size count
   obtain ⟨a, via, dropped⟩ := call.run (path.trans run)
     (engine.preserved state.kept (Framed.write (by decide) (fun _ _ _ => rfl)))

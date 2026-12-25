@@ -52,21 +52,24 @@ theorem Shared.inputs (h : Shared H a live old c.vm pair main heap)
   have spared := h.live b n one two
   exact ⟨spared.1, fun i hi => (spared.2 i hi).input (span.2 i hi).read⟩
 
-/-- The opcode has all its inputs at every point where the engine still holds
-the arguments of NewEngine. -/
-theorem Images.env (images : Images p live old S V E a c.thread m)
+/-- The opcode has all its inputs when the engine holds the flags and the
+transaction, and the cursor describes the running script. -/
+theorem Images.env_at {txs : Word} (images : Images p live old S V E a c.thread m)
     (around : Shared H a live old c.vm pair main heap)
-    (kept : Preserved live old 296 m heap) (opened : CheckFields c.vm pair r m heap)
+    (kept : Preserved live old 296 m heap)
+    (flagged : readLE heap (c.vm + 0) 4 = Spend.flagWord flags)
+    (copied : ∀ k : Fin 8, readLE heap (c.vm + 8 + BitVec.ofNat 64 (8 * k.val)) 8 =
+      readLE m (txs + BitVec.ofNat 64 (8 * k.val)) 8)
+    (index : readLE heap (c.vm + 72) 8 = word c.index)
+    (cache : readLE heap (c.vm + 88) 8 = 0)
+    (route : Execute.Route c.witness c.vm heap ∧ readLE heap (c.vm + 424) 8 = 0)
     (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
-    (read : Span p.readable c.vm 440 ∧ Span p.readable pair 48) (lined : c.vm.toNat % 8 = 0)
-    (word_ : (r 15).truncate 32 = Spend.btcdFlagWord flags) (nocache : r 16 = 0)
-    (at_ : r 14 = word c.index)
-    (cursor : c.cur = ⟨pair, 2, 1, r 10, (r 12).toNat, 0⟩) (size : r 11 = word script.length)
-    (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))
-    (sized : Sized m (r 13)) (scriptAt : SigParse.Bytes p H a heap (r 10) script)
+    (read : Span p.readable c.vm 440) (lined : c.vm.toNat % 8 = 0)
+    (cursor : c.cur.At p H a c.vm script heap)
+    (spans : Spans (Far p live old) m txs) (aligned : Aligned m txs) (sized : Sized m txs)
     (keyAt : SigParse.Bytes p H a heap c.slices.key key)
     (sigAt : SigParse.Bytes p H a heap c.slices.sig sig) :
-    Env p H S V E a c flags script sig key heap ∧ body heap (c.vm + 8) = body m (r 13) := by
+    Env p H S V E a c flags script sig key heap ∧ body heap (c.vm + 8) = body m txs := by
   have byte (x : Word) (far : Far p live old x) : heap x = m x := far.byte kept
   have input {b : Word} {n : Nat} (span : Span (Far p live old) b n) := around.inputs span
   have single {x : Word} (far : Far p live old x) : a.Input p H heap x := by
@@ -75,9 +78,7 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
       simpa using far⟩
     simpa using span.2 0 (by decide)
   have engine : Span (a.Input p H heap) c.vm 440 :=
-    ⟨around.engine.1, fun i hi => (around.engine.2 i hi).input (read.1.2 i hi)⟩
-  have headers : Span (a.Input p H heap) pair 48 :=
-    ⟨around.pair.1, fun i hi => (around.pair.2 i hi).input (read.2.2 i hi)⟩
+    ⟨around.engine.1, fun i hi => (around.engine.2 i hi).input (read.2 i hi)⟩
   have readFar {b : Word} {n : Nat} (span : Span (Far p live old) b n) :
       readLE heap b n = readLE m b n := kept _ _ (far_span span).1 (far_span span).2
   have service {s : Service} (mem : s ∈ [S, V, E]) (x : Word) (im : s.image x) :
@@ -92,40 +93,27 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
       Span (H.Safe a.sp heap) t.1 t.2.size ∧ Mapped t.1 t.2 heap := by
     have loaded := (images.code t mem).after kept
     exact ⟨(around.live _ _ loaded.2.2.1 loaded.2.2.2).mono fun _ h => h.safe, loaded.1⟩
-  have same : SameHeader heap (r 13) (c.vm + 8) := fun k => by
-    refine (opened.tx k).trans (readFar ?_).symm
+  have same : SameHeader heap txs (c.vm + 8) := fun k => by
+    refine (copied k).trans (readFar ?_).symm
     exact spans.header.field (8 * k.val) 8 (by have := k.isLt; omega)
   have there := spans.kept byte
-  have record : pair + word 1 * 24 = pair + 24 := by rw [word]; simp
   refine ⟨?_, same.body.trans (spans.body byte)⟩
   exact {
     used := around.used
     guard := input images.guard.1
     bound := by rw [readFar images.guard.1]; exact images.bound
     barrier := ⟨input images.barrier.1, (readFar images.barrier.1).trans images.barrier.2⟩
-    flags := ⟨by simpa using engine.field 0 4 (by decide), by
-      have := opened.flags
-      rw [word_] at this
-      simpa [Spend.flagWord] using this⟩
+    flags := ⟨by simpa using engine.field 0 4 (by decide), by simpa using flagged⟩
     data := fun t mem => data (by simp only [datas, List.mem_append]; exact .inr (.inl mem))
     loaded := fun t mem => code (.tail _ (List.mem_append_right _ mem))
     image := service (by simp)
     keyAt := keyAt
     sigAt := sigAt
-    cursor := by
-      rw [cursor]
-      have locking := opened.locking
-      simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at locking
-      refine ⟨engine.field 128 48 (by decide), opened.scripts, opened.place, ?_, ?_, scriptAt⟩
-      · rw [SigParse.Cursor.record, record]
-        exact headers.field 24 24 (by decide)
-      · rw [SigParse.Cursor.record, record]
-        simp only [BitVec.add_assoc, BitVec.reduceAdd]
-        exact ⟨locking.1, locking.2.1.trans size, locking.2.2.trans (by simp [word])⟩
+    cursor := cursor
     engine := engine
-    legacy := opened.legacy
-    cache := opened.cache.trans nocache
-    index := opened.index.trans at_
+    route := route
+    cache := cache
+    index := index
     tx := same.spans (there.mono fun _ => single) (engine.field 8 64 (by decide))
     lined := same.aligned (Legacy.aligned_after byte spans aligned) (by
       rw [BitVec.toNat_add]
@@ -144,5 +132,39 @@ theorem Images.env (images : Images p live old S V E a c.thread m)
       exact data (by simp only [datas, List.mem_append]; exact .inr (.inr mem))
     code := fun t mem => code (.tail _ (List.mem_append_left _ mem))
     images := ⟨service (by simp), service (by simp)⟩ }
+
+/-- The opcode has all its inputs at every point where the engine still holds
+the arguments of NewEngine. -/
+theorem Images.env (images : Images p live old S V E a c.thread m)
+    (plain : c.witness = false) (around : Shared H a live old c.vm pair main heap)
+    (kept : Preserved live old 296 m heap) (opened : CheckFields c.vm pair r m heap)
+    (tables : LiveTables heap btcdRV64Slot btcdRV64OpcodesBase btcdRV64SuccessBase)
+    (read : Span p.readable c.vm 440 ∧ Span p.readable pair 48) (lined : c.vm.toNat % 8 = 0)
+    (word_ : (r 15).truncate 32 = Spend.btcdFlagWord flags) (nocache : r 16 = 0)
+    (at_ : r 14 = word c.index)
+    (cursor : c.cur = ⟨pair, 2, 1, r 10, (r 12).toNat, 0⟩) (size : r 11 = word script.length)
+    (spans : Spans (Far p live old) m (r 13)) (aligned : Aligned m (r 13))
+    (sized : Sized m (r 13)) (scriptAt : SigParse.Bytes p H a heap (r 10) script)
+    (keyAt : SigParse.Bytes p H a heap c.slices.key key)
+    (sigAt : SigParse.Bytes p H a heap c.slices.sig sig) :
+    Env p H S V E a c flags script sig key heap ∧ body heap (c.vm + 8) = body m (r 13) := by
+  have engine : Span (a.Input p H heap) c.vm 440 :=
+    ⟨around.engine.1, fun i hi => (around.engine.2 i hi).input (read.1.2 i hi)⟩
+  have headers : Span (a.Input p H heap) pair 48 :=
+    ⟨around.pair.1, fun i hi => (around.pair.2 i hi).input (read.2.2 i hi)⟩
+  have record : pair + word 1 * 24 = pair + 24 := by rw [word]; simp
+  refine images.env_at around kept (opened.flags.trans (by rw [word_]; rfl)) opened.tx
+    (opened.index.trans at_) (opened.cache.trans nocache)
+    ⟨plain ▸ opened.legacy.1, opened.legacy.2⟩ tables read.1 lined ?_ spans
+    aligned sized keyAt sigAt
+  rw [cursor]
+  have locking := opened.locking
+  simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd, BitVec.ofNat_eq_ofNat] at locking
+  refine ⟨engine.field 128 48 (by decide), opened.scripts, opened.place, ?_, ?_, scriptAt⟩
+  · rw [SigParse.Cursor.record, record]
+    exact headers.field 24 24 (by decide)
+  · rw [SigParse.Cursor.record, record]
+    simp only [BitVec.add_assoc, BitVec.reduceAdd]
+    exact ⟨locking.1, locking.2.1.trans size, locking.2.2.trans (by simp [word])⟩
 
 end BtcLean.Impl.ISA.RV64.OpCheckSig

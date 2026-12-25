@@ -26,7 +26,8 @@ structure Judged (p : Permissions) (H : GoHeap) (S V E : Service) (a : StackArea
   /-- Without an error the opcode goes on to Verify with the object in its
   frame. -/
   ready : answer = .ready → t.pc = btcdRV64OpcodeCheckSigBase + 2032 ∧
-    Object c.vm c.slices c.cur key.length sig.length script.length method (a.sp + word 432) t.mem
+    Object c.witness c.vm c.slices c.cur key.length sig.length script.length method
+      (a.sp + word 432) t.mem
   /-- With an error it goes on to the error test. -/
   failed : answer ≠ .ready → t.pc = btcdRV64OpcodeCheckSigBase + 1978
   /-- The base of the frame. -/

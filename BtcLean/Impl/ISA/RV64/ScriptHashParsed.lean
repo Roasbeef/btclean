@@ -37,12 +37,16 @@ structure Parsed (p : Permissions) (H : GoHeap) (a : StackArea) (g : Word) (I : 
   index : readLE t.mem (vm + 152) 8 = 2
   /-- The stack has one item less. -/
   size : readLE t.mem (vm + 296) 8 = word d
-  /-- The other engine fields are unchanged. The two counters are reset. -/
+  /-- The opcode index and the operation count are reset. -/
+  counters : readLE t.mem (vm + 160) 8 = 0 ∧ readLE t.mem (vm + 376) 8 = 0
+  /-- The other engine fields are unchanged. -/
   other : ∀ off k, off + k ≤ 440 → (off + k ≤ 152 ∨ 168 ≤ off) → (off + k ≤ 296 ∨ 304 ≤ off) →
     (off + k ≤ 376 ∨ 384 ≤ off) → readLE t.mem (vm + word off) k = readLE m (vm + word off) k
   /-- The slice of the redeem script. -/
   redeem : readLE t.mem (a.sp + 216) 8 = data ∧ readLE t.mem (a.sp + 96) 8 = len ∧
     readLE t.mem (a.sp + 112) 8 = cap
+  /-- The return address of Step is unchanged. -/
+  link : readLE t.mem a.sp 8 = readLE m a.sp 8
   /-- The words above it are unchanged. -/
   slots : ∀ off, 224 ≤ off → off + 8 ≤ 296 →
     readLE t.mem (a.sp + word off) 8 = readLE m (a.sp + word off) 8

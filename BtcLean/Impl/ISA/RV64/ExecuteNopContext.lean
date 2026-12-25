@@ -31,10 +31,15 @@ variable {p : Permissions} {live : Word → Prop} {m heap : Memory} {r : Nat →
 
 /-- The second Step refreshes its own saved link and receiver.
 Its callers' return addresses and receiver are still in place. -/
-theorem SavedCalls.refreshed {sp : Word} (calls : SavedCalls heap sp vm ra) :
+theorem LoopCalls.refreshed {sp : Word} (calls : LoopCalls heap sp vm ra) :
     SavedCalls (stepStores heap sp vm) sp vm ra := by
   simp (disch := decide) only [SavedCalls, stepStores, DisjointRead.read_field, Scan.read_eight]
-  exact ⟨trivial, calls.2.1, trivial, calls.2.2.2.1, calls.2.2.2.2⟩
+  exact ⟨trivial, calls.1, trivial, calls.2.1, calls.2.2⟩
+
+/-- A repeated Step refreshes its own two slots in the same way. -/
+theorem SavedCalls.refreshed {sp : Word} (calls : SavedCalls heap sp vm ra) :
+    SavedCalls (stepStores heap sp vm) sp vm ra :=
+  LoopCalls.refreshed ⟨calls.2.1, calls.2.2.2.1, calls.2.2.2.2⟩
 
 /-- Each slot Step and its callers read is outside both opcode
 method writes, the count update and Next's writes. -/

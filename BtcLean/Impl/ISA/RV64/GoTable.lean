@@ -56,8 +56,8 @@ theorem MakesTables.reserve (alloc : MakesTables p lib H)
   rw [← pc] at run
   refine Served.block run fun u ⟨at_, back', sp, g, a, b, d, mem⟩ => ?_
   have call : TableCall p e n u := ⟨at_, by rw [mem]; exact body, by rw [back', back]; exact even,
-    known, ⟨a.trans type, by rw [mem]; exact desc⟩, read, ⟨l, le, b.trans size.1⟩,
-    d.trans size.2, small⟩
+    known, ⟨a.trans type, by rw [mem]; exact desc⟩, read, ⟨l, le, b.trans size.1⟩, d.trans size.2,
+    small⟩
   have enough : H.charge (e.width * n) ≤ H.room u.mem := by rw [mem]; exact room
   refine .call (alloc.ready u e n call enough) (alloc.some u e n call enough) fun t reply => ?_
   obtain ⟨reply, lined⟩ := alloc.effect u t e n call reply

@@ -17360,7 +17360,8 @@ run_cmd checkDirectEdges [
       (``Execute.derReturn, ``returns_block),
       (``Execute.derSelect, ``checked_arrives_block),
       (``Execute.derTag, ``ISA.Spend.DerFailure.small),
-      (``Execute.leaveDerError, ``returns_block)]
+      (``Execute.leaveDerError, ``Execute.leaveDerErrorWith),
+      (``Execute.leaveDerErrorWith, ``returns_block)]
 
 -- The x86-64 path retains the selected call through the checked DER returns.
 open ISA.X86.EngineWitness.WithWitness
@@ -27511,13 +27512,14 @@ run_cmd do
         ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
         ``BtcLean.Script.Token.mk, ``BtcLean.Script.Token.opcode, ``BtcLean.Script.Token.read,
         ``Btcd.RiscV.Instruction.jalr, ``Btcd.RiscV.State.casesOn, ``Btcd.RiscV.State.mem,
-        ``Btcd.RiscV.State.mk, ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs,
-        ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE, ``ISA.RV64.CheckedArrives,
-        ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace, ``Execute.AfterPush,
+        ``Btcd.RiscV.State.mk, ``Btcd.RiscV.Text.Mapped, ``Btcd.RiscV.readLE,
+        ``ISA.RV64.CheckedArrives, ``ISA.RV64.CheckedStep, ``ISA.RV64.CheckedTrace,
+        ``Execute.AfterPush,
         ``Execute.DispatchStack, ``Execute.DispatchStack.outside, ``Execute.Images,
         ``Execute.Images.method, ``Execute.PriorSlots, ``Execute.PushAfter,
         ``Execute.PushControl, ``Execute.PushDispatch, ``Execute.PushDispatch.resumeNil,
         ``Execute.PushFields, ``Execute.PushItem, ``Execute.PushPath,
+        ``Execute.LoopObjects, ``Execute.LoopObjects.engine, ``Execute.LoopObjects.items,
         ``Execute.PushPath.afterEffects, ``Execute.PushReady, ``Execute.PushReady.calls,
         ``Execute.PushReady.charged, ``Execute.PushReady.fields, ``Execute.PushReady.header,
         ``Execute.PushReady.input, ``Execute.PushReady.kept, ``Execute.PushReady.link,
@@ -27531,7 +27533,7 @@ run_cmd do
         ``Execute.ReadReturn, ``Execute.ToNext, ``Execute.base, ``Execute.dispatchBase,
         ``Execute.dispatchRoom, ``Execute.enough, ``Execute.pushApart,
         ``Execute.pushStackOfReturn, ``Execute.pushTop, ``Execute.readStepOfRead,
-        ``Execute.returnedFrame, ``Execute.separate, ``NewEngine.Allocated.apart,
+        ``Execute.separate, ``NewEngine.Allocated.apart,
         ``NewEngine.Clear, ``NewEngine.Loaded.after, ``NewEngine.ParseInput,
         ``NewEngine.ParserImage, ``NewEngine.Setup, ``NewEngine.SliceAt, ``ISA.RV64.TextAccess,
         ``ISA.RV64.fetch, ``ISA.Spend.Parses, ``ISA.SpendImages.btcdRV64DispatchOpcode,
@@ -27542,6 +27544,9 @@ run_cmd do
         ``ISA.TokenizerImages.btcdRV64Next, ``ISA.TokenizerImages.btcdRV64NextBase,
         ``ISA.TokenizerImages.btcdRV64OpcodesBase, ``ISA.TokenizerImages.btcdRV64Slot,
         ``ISA.TokenizerImages.btcdRV64SuccessBase]),
+      (``Execute.LoopObjects.of, [
+        ``Btcd.RiscV.State.pc, ``Btcd.RiscV.State.regs, ``Execute.returnedFrame,
+        ``NewEngine.FrameData.engine, ``NewEngine.Success]),
       (``Execute.ReadPath.pushBy, [
         ``BtcLean.Script.Token, ``BtcLean.Script.Token.byteSize, ``BtcLean.Script.Token.data,
         ``BtcLean.Script.Token.lengthFieldSize, ``BtcLean.Script.Token.opcode,
@@ -51333,7 +51338,8 @@ private def forEachRV64Path
           (``ISA.RV64.EngineWitness.KeyHash.Skipped.read, [``ISA.RV64.EngineWitness.KeyHash.ClassAnswer.read, ``ISA.RV64.Execute.savedIssue_read]),
           (``ISA.RV64.EngineWitness.KeyHash.Skipped.kept, [``ISA.RV64.EngineWitness.KeyHash.ClassAnswer.kept, ``ISA.RV64.EngineWitness.KeyHash.issueExternal, ``ISA.RV64.EngineWitness.KeyHash.Routed.kept]),
           (``ISA.RV64.Execute.callErrorsAs, [``ISA.RV64.checked_arrives_block]),
-          (``ISA.RV64.Execute.skipSigVerifier, [``ISA.RV64.checked_arrives_block])] do
+          (``ISA.RV64.Execute.skipSigVerifier, [``ISA.RV64.Execute.skipSigVerifierWith]),
+          (``ISA.RV64.Execute.skipSigVerifierWith, [``ISA.RV64.checked_arrives_block])] do
         let direct := (env.find? caller).get!.getUsedConstantsAsSet
         for part in parts do
           unless direct.contains part do throwError "{caller} missing direct edge to {part}"
@@ -91245,7 +91251,8 @@ run_cmd
           (``ISA.X86.Eval.Strict.failEncoding, [
             ``ISA.X86.checked_arrives_block,
             ``ISA.EvalImages.coreAMD64EvalCheckSig]),
-          (``ISA.X86.Eval.Strict.failCall, [
+          (``ISA.X86.Eval.Strict.failCall, [``ISA.X86.Eval.Strict.failReply]),
+          (``ISA.X86.Eval.Strict.failReply, [
             ``ISA.X86.checked_arrives_block,
             ``ISA.X86.Eval.Checker.keyCode,
             ``ISA.EvalImages.coreAMD64EvalScriptBase]),
@@ -96319,7 +96326,7 @@ run_cmd
           ``ISA.X86.Verify.SplitRuntime.returned, ``ISA.X86.Verify.SplitReady.push,
           ``ISA.X86.Verify.SplitReady.finish, ``ISA.X86.Verify.SplitPushed.main,
           ``ISA.X86.Verify.SplitPushed.test, ``ISA.X86.Verify.SplitCall.disabled,
-          ``ISA.X86.Eval.Payload.Split.returns_full, ``ISA.X86.Eval.Payload.firstWithCounters,
+          ``ISA.X86.Eval.Payload.Split.returns_full, ``ISA.X86.Eval.Payload.firstWithInputs,
           ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.StackCopy.returns_growth,
           ``ISA.X86.Eval.Payload.SpareReady.check, ``ISA.X86.Eval.Payload.Sequence.finish,
           ``ISA.X86.Verify.MainStack.test, ``ISA.X86.Verify.topItem,
@@ -96334,7 +96341,7 @@ run_cmd
       for part in [``ISA.X86.Verify.SplitReady.prior, ``ISA.X86.Eval.Payload.Split.returns_full,
           ``ISA.X86.Eval.Payload.Split.read, ``ISA.X86.Eval.Payload.Split.readStack,
           ``ISA.X86.Eval.Payload.Split.readFrame, ``ISA.X86.Eval.Payload.Split.grow,
-          ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.Eval.Payload.firstWithCounters,
+          ``ISA.X86.Eval.Payload.fullPush, ``ISA.X86.Eval.Payload.firstWithInputs,
           ``ISA.X86.Eval.Payload.Sequence.finish, ``ISA.X86.Eval.Payload.SpareReady.check,
           ``ISA.X86.Eval.Payload.Sequence.Point.updated, ``ISA.X86.StackCopy.returns_growth] do
         unless used.contains part do throwError "{n} omits {part}"
@@ -97085,7 +97092,8 @@ run_cmd
           (``ISA.RV64.Execute.nopOpcode, [``ISA.RV64.Execute.eligibleOpcode]),
           (``ISA.RV64.Execute.countNopAt, [``ISA.RV64.Execute.chargeAt]),
           (n, [``ISA.RV64.Execute.PushReady.dupHolding]),
-          (``ISA.RV64.Execute.PushReady.dupHolding,
+          (``ISA.RV64.Execute.PushReady.dupHolding, [``ISA.RV64.Execute.PushReady.dupSaved]),
+          (``ISA.RV64.Execute.PushReady.dupSaved,
             [``ISA.RV64.Execute.DupReturned.keep,
              ``ISA.RV64.Execute.readStepOfRead, ``ISA.RV64.Execute.ReadPath.dup,
             ``ISA.RV64.Execute.DupReturned.after, ``ISA.RV64.Execute.PushItem.keep,

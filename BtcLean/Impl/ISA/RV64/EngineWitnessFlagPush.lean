@@ -66,7 +66,7 @@ theorem ReturnedHash.push (run : ReturnedHash m sig hash signature key s u first
   obtain ⟨tail, _, w, trace, done, item, slots, _, _, effects, after⟩ :=
     PushReady.pushEffects (r := registers flags i (Script.payToPubKeyHashScript hash))
       (capacity := word 25) (token := ⟨20, hash⟩) ready (.inr rfl)
-      success (DigestLayout.setupIn ok).1 images (DigestLayout.imageIn ok) ctx
+      (.of success) (DigestLayout.setupIn ok).1 images (DigestLayout.imageIn ok) ctx
       (DigestLayout.codeIn ok 26 rfl (by decide +kernel))
       (DigestLayout.codeIn ok 37 rfl (by decide +kernel))
       (readable (by decide)) clear stackClear frame array (by decide) small inside parses token
