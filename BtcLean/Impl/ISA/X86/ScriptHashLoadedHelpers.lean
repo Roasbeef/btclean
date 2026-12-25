@@ -1,20 +1,20 @@
 import BtcLean.Impl.ISA.CoreNumberImages
+import BtcLean.Impl.ISA.CorePushOnlyImages
 import BtcLean.Impl.ISA.X86.InterpreterHelpers
-import BtcLean.Impl.ISA.X86.InterpreterTimelockMethods
-import BtcLean.Impl.ISA.X86.ScriptHashLoadedMemory
+import BtcLean.Impl.ISA.X86.VerifyUnlockFlagLoader
 
 /-!
   # The helpers of the opcode handlers in the concrete memory
 
   The loader of the P2PKH proofs does not hold the functions that only the
   numeric opcodes, CHECKMULTISIG, SHA1 and the timelock opcodes call. It also
-  lacks the two jump tables and the two static numbers of the arithmetic
-  opcodes and two entries of the checker's method table. The caller supplies
-  them under the loader's own segments.
+  lacks IsPushOnly, the two jump tables, the two static numbers of the
+  arithmetic opcodes and two entries of the checker's method table. The caller
+  supplies them under the loader's own segments.
 
   Checked claims:
-  * All helpers, both tables and both numbers are at their linked addresses.
-  * The method table of the checker names Core's two timelock checks.
+  * All helpers, IsPushOnly, both tables, both numbers and the two entries of
+    the method table are at their linked addresses.
   * The fields of the transaction and of the checker stay as they are.
 -/
 
@@ -24,21 +24,23 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.RV64.EngineWitness (Segment separate)
 open BtcLean.Impl.ISA.Tokenizer (Keeps word)
-open BtcLean.Impl.ISA.X86.Interpreter (Helper StackHelpers TimelockMethods)
+open BtcLean.Impl.ISA.X86.Interpreter (Helper StackHelpers)
 open Verify.SequencePool (permissions parts)
 open Verify.SequencePool.KeyHash (flagMemory)
 
 set_option maxRecDepth 65536
 
-variable {H : Heap (Data permissions)} {m : Memory} {empty : Bool} {sig pk : List UInt8}
+variable {m : Memory} {empty : Bool} {sig pk : List UInt8}
 
-/-- The helpers, the tables, the two entries of the method table and the
-numbers in the order of their addresses. -/
+/-- The helpers, IsPushOnly, the tables, the two entries of the method table
+and the numbers in the order of their addresses. -/
 def helperParts : List Segment :=
   [.image Helper.number.base Helper.number.image, .image Helper.push.base Helper.push.image,
     .image Helper.range.base Helper.range.image,
     .image Helper.lockTime.base Helper.lockTime.image,
     .image Helper.sequence.base Helper.sequence.image,
+    .image coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom,
+    .image coreAMD64IsPushOnlyBase coreAMD64IsPushOnly,
     .image Helper.sha1Construct.base Helper.sha1Construct.image,
     .image Helper.sha1Write.base Helper.sha1Write.image,
     .image Helper.sha1Finalize.base Helper.sha1Finalize.image,
@@ -63,9 +65,9 @@ private theorem carriedMapped (k : Helper) :
   · exact Segment.mappedWith (i := 2) helpersOrdered rfl
   · exact Segment.mappedWith (i := 3) helpersOrdered rfl
   · exact Segment.mappedWith (i := 4) helpersOrdered rfl
-  · exact Segment.mappedWith (i := 5) helpersOrdered rfl
-  · exact Segment.mappedWith (i := 6) helpersOrdered rfl
   · exact Segment.mappedWith (i := 7) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 8) helpersOrdered rfl
+  · exact Segment.mappedWith (i := 9) helpersOrdered rfl
 
 /-- The segment does not touch a helper. -/
 private def misses (s : Segment) : Bool :=
@@ -151,22 +153,20 @@ theorem helpers (small : pk.length ≤ 10000) :
   ⟨carriedImage small (by cases k <;> simp [helperParts]) (carriedMapped k),
     by cases k <;> exact Verify.SequencePool.executable (by decide +kernel) (by decide +kernel)⟩
 
+/-- So are both functions of IsPushOnly. -/
+theorem pushCode (small : pk.length ≤ 10000) :
+    BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyBase coreAMD64IsPushOnly
+        (flagMemory (carried m) empty sig pk) ∧
+      BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64IsPushOnlyFromBase coreAMD64IsPushOnlyFrom
+        (flagMemory (carried m) empty sig pk) :=
+  ⟨carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 6) helpersOrdered rfl),
+    carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 5) helpersOrdered rfl)⟩
+
 /-- So are the jump tables of the arithmetic opcodes. -/
 theorem numberTables (small : pk.length ≤ 10000) :
     BtcLean.Impl.Btcd.RiscV.Text.Mapped coreAMD64NumberDispatchBase coreAMD64NumberDispatch
       (flagMemory (carried m) empty sig pk) :=
-  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 8) helpersOrdered rfl)
-
-/-- The method table names Core's two timelock checks. -/
-theorem timelocks (small : pk.length ≤ 10000)
-    (held : Reserved H (flagMemory (carried m) empty sig pk)) :
-    TimelockMethods permissions H stack (flagMemory (carried m) empty sig pk)
-      coreAMD64TransactionCheckerSlot where
-  lockTime := carriedField (j := 9) small rfl
-  sequence := carriedField (j := 10) small rfl
-  read := Verify.SequencePool.readable (by decide)
-  own := held.owned (by decide)
-  away := apart (.inr (by decide)) (by decide)
+  carriedImage small (by simp [helperParts]) (Segment.mappedWith (i := 10) helpersOrdered rfl)
 
 /-- The parts lie outside the checker and the transaction. -/
 theorem carriedKeeps : Keeps Core.Legacy.region m (carried m) := by

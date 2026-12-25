@@ -102,6 +102,6 @@ theorem executePushLimit
         nz fits endSeq.parses
     exact ⟨out, [head] ++ middle, token, op :: rest, u, rfl, count, remaining, prior.suffix,
       begin.trans run, prior, trace, last.resultThrough seq
-        (PushSpace.ofReturned h env image ctx outside) (separate clear) depth.le⟩
+        (PushSpace.ofReturned (.of h) env image ctx outside) (separate clear) depth.le⟩
 
 end BtcLean.Impl.ISA.X86.Execute

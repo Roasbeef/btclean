@@ -19,6 +19,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer
 open BtcLean.Impl.ISA.RV64 (Permissions)
+open BtcLean.Impl.ISA.RV64.Execute (ScriptIndex scriptCount scriptCount_first)
 open BtcLean.Impl.ISA.Scan (Framed)
 
 set_option maxRecDepth 32768
@@ -36,12 +37,12 @@ variable {live : Word → Prop} {old pair script len sigCap capacity main alt ra
 
 variable {bp index : Word} {w : State} {d slots : Nat}
 
-/-- The engine has selected one of the two scripts, has empty
+/-- The engine has selected one of its scripts, has empty
 alternate and conditional stacks, and has neither a Taproot
 context nor a minimal-data requirement. -/
 def PushContext (m : Memory) (vm index : Word) : Prop :=
-  readLE m (vm + 152) 8 = index ∧ readLE m (vm + 136) 8 = 2 ∧
-    (index = 0 ∨ index = 1) ∧ readLE m (vm + 328) 8 = 0 ∧
+  readLE m (vm + 152) 8 = index ∧ readLE m (vm + 136) 8 = scriptCount index ∧
+    ScriptIndex index ∧ readLE m (vm + 328) 8 = 0 ∧
     readLE m (vm + 424) 8 = 0 ∧ readLE m (vm + 360) 8 = 0 ∧ readLE m (vm + 312) 1 = 0
 
 /-- The first Step call on either selected script has the initial
@@ -61,9 +62,10 @@ theorem AtStep.pushContext (entry : AtStep (incoming s.mem (child old) ra)
   obtain ⟨pair, script, _, alt⟩ := h.headers
   have gap := separate clear
   refine ⟨(frame _ _ (gap.field 152 8 (by decide))).trans script, ?_, ?_, ?_, tap, cond, minimal⟩
-  · refine (frame _ _ (gap.field 136 8 (by decide))).trans ?_
+  · refine ((frame _ _ (gap.field 136 8 (by decide))).trans ?_).trans
+      (scriptCount_first (by split <;> simp)).symm
     simpa [BitVec.add_assoc] using pair.2.1
-  · split <;> simp
+  · exact .first (by split <;> simp)
   refine (frame _ _ (gap.field 328 8 (by decide))).trans ?_
   simpa [BitVec.add_assoc] using alt.2.1
 

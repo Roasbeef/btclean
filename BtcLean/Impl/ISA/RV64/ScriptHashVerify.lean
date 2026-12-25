@@ -38,8 +38,9 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data index bytes pos
-      cap.toNat (d + 2) ordinal count step)
+    (ready : PushReady (Wide H I old) m old vm main ra g data index bytes pos
+      cap.toNat (d + 2)
+        ordinal count step)
     (valid : ScriptIndex index) (bound : d + 2 ≤ 1000) (limit : count < 201)
     (small : bytes.length ≤ 10000) (inside : pos < bytes.length) (byte : bytes[pos] = 136)
     (second : SliceAt step.mem (StackPush.slot main (d + 1)) right 20 rcap)
@@ -56,8 +57,8 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
       Served p lib post u) :
     Served p lib post step := by
   have env := w.wide script
-  have script1 : ParseInput p (fun x => I x ∨ H.records x) m old g data cap bytes :=
-    script.rebase (fun _ _ => rfl) fun _ => .inl
+  have script1 : ParseInput p (Wide H I old) m old g data cap bytes :=
+    script.rebase (fun _ _ => rfl) fun _ => Wide.input
   refine Served.block (PushReady.equalVerify (r := fun _ => g) ready valid env.held env.setup
     env.images env.parser script1 env.code env.dispatch env.table env.clear env.free env.frame
     env.array bound limit small inside byte) ?_
@@ -135,15 +136,16 @@ theorem equalVerifyStep (makes : GoType.Makes p lib H e) (concats : Concats p li
       (by dsimp only; omega) fun t tpc top tg tag left_ => ?_
     have callers := (callersKept w1 (reach := 304) (e := d) (by omega) (by omega) apart
       left_.frame.same (link_ left_) (rest_ left_)).1
-    have kept1 : Preserved I old 296 m m1 := fun b n span away =>
+    have kept1 : Preserved (Around I old) old 296 m m1 := fun b n span away =>
       at_.kept b n (span.mono fun _ => .inl) away
-    have back : HandlerFrame p I m old vm main ra g data index bytes pos cap.toNat (d + 2) ordinal
+    have back : HandlerFrame p (Around I old) m old vm main ra g data index bytes pos
+        cap.toNat (d + 2) ordinal
         count step ⟨_, r, m1⟩ := { at_ with kept := kept1 }
     obtain ⟨u, leave, pc, usp, ug, utag, -, mem⟩ := back.failed (t := t)
       (fun {r heap} eq mapped rsp saved access => by
         rw [tpc]
         exact leaveEqualDispatch mapped env.dispatch.2.1 rsp saved (by decide) access)
-      (top.trans sp) tg tag callers w.env.images w.env.code w.env.dispatch w.env.frame
+      (top.trans sp) tg tag callers.around w.env.images w.env.code w.env.dispatch w.env.frame
       (front (w.frame.held.base w.frame.held.read) (by dsimp only; omega)) w.frame.aligned even
     refine .code leave (failed u (of_decide_eq_false same.symm) pc usp ug utag fun x input => ?_)
     rw [mem]

@@ -72,7 +72,12 @@ theorem dropRun (boxes : Boxes p lib H) (f : GoFrame p H a g I m m) (deep : 56 �
       rw [BitVec.toNat_add]
       simp only [BitVec.reduceToNat]
       omega }
-  refine boxes.enter ask (by have := step0.grown.room; omega) fun t tpc reply => ?_
+  have high : H.floor ≤ (s.regs 2).toNat := by
+    have := held.deep
+    have := a.sp.isLt
+    rw [sp1, word, BitVec.toNat_sub, BitVec.toNat_ofNat]
+    omega
+  refine boxes.enter ask high (by have := step0.grown.room; omega) fun t tpc reply => ?_
   have fence (x : Word) (off : a.Off x) : 16 ≤ (x - (a.sp - word 56 + 8)).toNat := by
     have low := held.off_low (k := 56) (n := 56) off deep (by omega)
     have : x - (a.sp - word 56 + 8) = x - (a.sp - word 56) - word 8 := by

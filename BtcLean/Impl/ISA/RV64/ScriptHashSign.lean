@@ -35,7 +35,7 @@ theorem signRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     (aligned : vm.toNat % 8 = 0 ∧ main.toNat % 8 = 0)
     (apart : DisjointRead main (24 * 1003) vm 440) (tools : Tools p I m)
     (script : ParseInput p I m old g data cap bytes)
-    (ready : PushReady (fun x => I x ∨ H.records x) m old vm main ra g data 2 bytes pos
+    (ready : PushReady (Wide H I old) m old vm main ra g data 2 bytes pos
       cap.toNat (d + 2) ordinal count step)
     (bound : d + 2 ≤ 1000) (limit : count < 201) (small : bytes.length ≤ 10000)
     (last : pos + 1 = bytes.length) (byte : bytes[pos]'(by omega) = 172)
@@ -78,7 +78,8 @@ theorem signRun (boxes : Boxes p lib H) (covers : Digest.Covers p H S e fee)
     refine closeRun boxes done.world (tools.after done.frame fun _ => id) script1 small (by omega)
       apart after ((done.engine 136 8 (by decide) (by decide) (by decide) (by decide)).trans
         scripts.2.1) even
-      ((done.engine 392 8 (by decide) (by decide) (by decide) (by decide)).trans inputs.legacy.1)
+      (.inl ((done.engine 392 8 (by decide) (by decide) (by decide) (by decide)).trans
+        inputs.route.1))
       (by
         rw [done.engine 0 4 (by decide) (by decide) (by decide) (by decide)]
         exact clean) own top (by omega)

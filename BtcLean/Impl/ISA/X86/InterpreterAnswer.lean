@@ -148,7 +148,8 @@ theorem Stage.popped (fixed : EvalFixed p H lib S base start fs E)
 
 /-- A false answer needs no block. -/
 theorem Stage.answeredFalse (fixed : EvalFixed p H lib S base start fs E)
-    (h : Stage H S base start E mine k m n old room last out cap rows temp) (some : rows.length < cap)
+    (h : Stage H S base start E mine k m n old room last out cap rows temp)
+      (some : rows.length < cap)
     (keep : Changes [(nextPlace out rows, 24), (E.vec + 8#64, 8)] m heap)
     (first : readLE heap (nextPlace out rows) 8 = 0)
     (end_ : readLE heap (nextPlace out rows + 8#64) 8 = 0)
@@ -178,7 +179,8 @@ theorem Stage.answeredTrue (fixed : EvalFixed p H lib S base start fs E)
   have staged := h.placed (os := []) fixed some keep (by simp) (by simp)
   have byte : Changes ((b, 1) :: spots E.sp []) heap (storeLE 1 heap b (readLE heap a 1)) :=
     .store (off := 0) List.mem_cons_self (by decide) (by simp) _ _
-  have parts : ∀ q ∈ (b, 1) :: spots E.sp [], Part q S ∨ q ∈ ((b : Word), 1) :: temp := by simp [spots]
+  have parts : ∀ q ∈ (b, 1) :: spots E.sp [], Part q S ∨ q ∈ ((b : Word), 1) :: temp := by simp
+    [spots]
   have keep0 := staged.placeRead some byte parts 0#64 8 (by decide)
   have keep16 := staged.placeRead some byte parts 16#64 8 (by decide)
   rw [BitVec.add_zero] at keep0

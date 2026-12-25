@@ -4,7 +4,8 @@ import BtcLean.Impl.ISA.RV64.GoTableElement
   # The entry of a Go allocation of tables or records
 
   shallowCopyTx calls the same Go routine as the byte buffers, with other
-  element types and a length equal to the capacity.
+  element types and a length equal to the capacity. opcodeCheckMultiSig starts
+  its tables with the length zero. The routine allocates the capacity.
 -/
 
 namespace BtcLean.Impl.ISA.RV64
@@ -29,7 +30,7 @@ structure TableCall (p : Permissions) (e : Element) (n : Nat) (s : State) : Prop
   type : s.regs 10 = e.base ∧ Mapped e.base e.image s.mem
   /-- The descriptor can be read. -/
   read : Span p.readable e.base e.image.size
-  /-- The length and the capacity. -/
-  size : s.regs 11 = word n ∧ s.regs 12 = word n ∧ n < 2 ^ 63
+  /-- The capacity is `n`, and the length is at most the capacity. -/
+  size : (∃ l ≤ n, s.regs 11 = word l) ∧ s.regs 12 = word n ∧ n < 2 ^ 63
 
 end BtcLean.Impl.ISA.RV64

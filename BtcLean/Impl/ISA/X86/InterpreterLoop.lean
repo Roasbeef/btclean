@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.Spend.Budgeted
+import BtcLean.Impl.ISA.Spend.Counted
 import BtcLean.Impl.ISA.Spend.StepBounds
 import BtcLean.Impl.ISA.X86.InterpreterAnyOpcode
 
@@ -22,7 +23,7 @@ open BtcLean.Impl.Btcd.RiscV (Word Memory readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
-open BtcLean.Impl.ISA.Spend (Budgeted step_bounds)
+open BtcLean.Impl.ISA.Spend (Budgeted Counted step_bounds)
 open BtcLean.Impl.ISA.X86.CheckSig
 open BtcLean.Script (Context ExecState ScriptError SpendContext Token)
 open BtcLean.Script.Interpreter (run run_nil run_cons_of_read run_cons_of_read_none)
@@ -49,18 +50,6 @@ def Ended (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
     (v.regs 14).truncate 8 = (verdictWord result).truncate 8 →
     readLE v.mem E.err 4 = statusOf result → (∀ s', result = .ok s' → s = s') →
     Between H S base start (E.at_ z) mine k v.mem s L → Served p lib post v
-
-/-- The numbers of the reference state that the machine keeps in 32 bits,
-when the next token starts at the position `pos` of the script. -/
-structure Counted (pos : Nat) (s : ExecState) : Prop where
-  /-- The opcode count. -/
-  count : s.opCount ≤ 201
-  /-- Each open conditional had its own opcode. -/
-  open_ : s.conditions.length ≤ s.opcodePosition
-  /-- Each opcode had at least one byte. -/
-  position : s.opcodePosition ≤ pos
-  /-- The elements on both stacks. -/
-  few : s.stack.length + s.altStack.length ≤ 1000
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs table tx cache : Word} {E : EvalCall} {ctx : SpendContext}
