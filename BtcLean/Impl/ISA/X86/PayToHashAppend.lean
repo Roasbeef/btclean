@@ -21,10 +21,11 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room old : Word}
+  {rs : List (Word × Nat)}
   {depth cost n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
 /-- A store of the routine into a new object. -/
-theorem fresh_store {L : Layout} {rs : List (Word × Nat)} {l E : Fields} {o x base pc fs : Word}
+theorem fresh_store {L : Layout} {l E : Fields} {o x base pc fs : Word}
     {code : Array (BitVec 8)} {r : Nat → Word} {f : Flags} {m : Memory} {post : State → Prop}
     {size : Nat} (user : Canonical p) (b : Stage p H L rs sp g depth I start first l cost m)
     (e : Engine p H ⟨sp, depth, L.top⟩ I m vm main E) (text : Linked p I start (base, code))
@@ -60,9 +61,10 @@ theorem engine_store {a : StackArea} {E : Fields} {m q : Memory} {o x : Word} {o
 /-- Step appends the redeem script to the new list and asks for the saved
 stack without its top item. -/
 theorem append {new : Word}
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+    (b : Stage p H layout rs sp g depth I start first
       (redeemed data len room (links sp vm bp ra)) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (tables : Opcodes p I start) (deep : 8 ≤ depth)
     (run : Runs (here + 811) sp g s)
@@ -71,13 +73,14 @@ theorem append {new : Word}
     (free : ∀ i, i < 96 → ¬H.live first (new + word i)) (apart : DisjointRead vm 440 new 96)
     (saved : v.saved = (old, word (n + 1), word (n + 1))) (small : n + 1 < 2 ^ 31) :
     CheckedArrives p s fun u => ∃ m,
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra)
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
         cost m ∧
       Engine p H ⟨sp, depth, layout.top⟩ I m vm main
         (({ v with list := new, count := 3, limit := 4 } : View).fields main) ∧
       Enters btcdAMD64SetStackBase (here + 997) sp g m u ∧
       (u.regs 0 = vm + 288 ∧ u.regs 3 = old ∧ u.regs 1 = word n) ∧
-      SliceAt m (new + 48) data len room := by
+      SliceAt m (new + 48) data len room ∧
+      GoOwned p H ⟨sp, depth, layout.top⟩ I new 96 m := by
   have ex := code.1
   have k := b.kept
   have text := code.now k.frame
@@ -87,7 +90,7 @@ theorem append {new : Word}
   refine ⟨k.get user 256 8 (by decide), ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl (by decide)
+  refine e.write user mine b code 144 8 (({ v with limit := 4 } : View).fields main) rfl rfl (by decide)
     (fun q => (read_word _ _ q).trans r1) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have quiet : readLE m btcdAMD64Barrier 4 = 0 := (tables.now b.kept.frame).2
@@ -98,7 +101,7 @@ theorem append {new : Word}
   go_step text run []
   have own0 := own
   have e0 := e
-  refine e.write user b code 128 8 (({ v with list := new, limit := 4 } : View).fields main) rfl rfl
+  refine e.write user mine b code 128 8 (({ v with list := new, limit := 4 } : View).fields main) rfl rfl
     (by decide) (fun q => (read_word _ _ q).trans r0) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept
@@ -106,7 +109,7 @@ theorem append {new : Word}
   refine ⟨k.get user 256 8 (by decide), ?_⟩
   have own0 := own
   have e0 := e
-  refine e.write user b code 136 8 (({ v with list := new, limit := 4, count := 3 } : View).fields
+  refine e.write user mine b code 136 8 (({ v with list := new, limit := 4, count := 3 } : View).fields
     main) rfl rfl (by decide) (fun q => (read_word _ _ q).trans r3) fun m eq b e text => ?_
   have own := engine_store e0 own0 eq (by decide)
   have k := b.kept
@@ -145,6 +148,6 @@ theorem append {new : Word}
     b.forget fun q mem => .tail _ (.tail _ (.tail _ mem)), e,
     ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, ⟨rfl, rfl, rfl⟩,
     Get.header_put (a := new + 48) (by simpa [BitVec.add_assoc] using one)
-      (by simpa [BitVec.add_assoc] using two) three⟩
+      (by simpa [BitVec.add_assoc] using two) three, own⟩
 
 end BtcLean.Impl.ISA.X86.PayToHash.Tail

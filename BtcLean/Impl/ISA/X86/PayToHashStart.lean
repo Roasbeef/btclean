@@ -21,10 +21,11 @@ open BtcLean.Impl.ISA.Tokenizer (word)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {H : GoHeap} {sp g vm main bp ra data len room : Word}
+  {rs : List (Word × Nat)}
   {depth cost i n : Nat} {I : Word → Prop} {start first : Memory} {s : State} {v : View}
 
 /-- After SetStack, Step goes on with the engine. -/
-theorem resume (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem resume (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 997) sp g s) :
@@ -40,9 +41,10 @@ theorem resume (b : Stage p H layout (engineWrites vm main) sp g depth I start f
     run.high⟩, rfl, rfl⟩
 
 /-- Step loads the slice of the script that the index names. -/
-theorem select (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem select (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 1220) sp g s) (r2 : s.regs 2 = vm)
     (index : v.index = word i) (count : v.count = word n) (more : i < n) (small : n < 2 ^ 31)
@@ -52,7 +54,7 @@ theorem select (b : Stage p H layout (engineWrites vm main) sp g depth I start f
     CheckedArrives p s fun u => Runs (here + 1478) sp g u ∧
       (u.regs 2 = 0 ∧ u.regs 0 = 0 ∧ u.regs 1 = 0 ∧ u.regs 8 = data ∧ u.regs 9 = len ∧
         u.regs 6 = room) ∧
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra)
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
         cost u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
         (({ v with separator := 0 } : View).fields main) := by
@@ -85,7 +87,7 @@ theorem select (b : Stage p H layout (engineWrites vm main) sp g depth I start f
   refine ⟨e.get user 128 8 (by decide), one, ?_⟩
   rw [ite_eq_left (by simpa using some')]
   go_step text 1478 run [r2]
-  refine e.write user b code 168 8 (({ v with separator := 0 } : View).fields main) rfl rfl
+  refine e.write user mine b code 168 8 (({ v with separator := 0 } : View).fields main) rfl rfl
     (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   have spared (off : Nat) (le : off + 8 ≤ 24) := eq ▸
     ((apart.storeField 168 8 (by decide)).field off 8 le).read_store s.mem 0
@@ -110,14 +112,15 @@ theorem select (b : Stage p H layout (engineWrites vm main) sp g depth I start f
     run.high⟩, ⟨rfl, rfl, rfl, ptr, rfl, rfl⟩, b, e⟩
 
 /-- The index is the length of the list, so Step is done. -/
-theorem last (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+theorem last (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (mine : (vm, 440) ∈ rs)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (run : Runs (here + 1220) sp g s) (r2 : s.regs 2 = vm)
     (index : v.index = word n) (count : v.count = word n) (small : n < 2 ^ 31) :
     CheckedArrives p s fun u => Runs (here + 1667) sp g u ∧
-      Stage p H layout (engineWrites vm main) sp g depth I start first (links sp vm bp ra)
+      Stage p H layout rs sp g depth I start first (links sp vm bp ra)
         cost u.mem ∧
       Engine p H ⟨sp, depth, layout.top⟩ I u.mem vm main
         (({ v with separator := 0 } : View).fields main) := by
@@ -131,7 +134,7 @@ theorem last (b : Stage p H layout (engineWrites vm main) sp g depth I start fir
   refine ⟨e.get user 152 8 (by decide), e.get user 136 8 (by decide), ?_⟩
   rw [Get.word_int (by omega), ite_eq_left (by simp)]
   go_step text 1667 run [r2]
-  refine e.write user b code 168 8 (({ v with separator := 0 } : View).fields main) rfl rfl
+  refine e.write user mine b code 168 8 (({ v with separator := 0 } : View).fields main) rfl rfl
     (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
   go_step text 1667 run [r2, (field% e 152 8 (v.index)).trans index,
     (field% e 136 8 (v.count)).trans count]

@@ -4,6 +4,7 @@ import BtcLean.Impl.ISA.X86.GoMakes
 import BtcLean.Impl.ISA.X86.GoSlices
 import BtcLean.Impl.ISA.X86.PayToHashConcat
 import BtcLean.Impl.ISA.X86.PayToHashDigest
+import BtcLean.Impl.ISA.X86.PayToHashGrow
 
 /-!
   # The library calls of a P2SH spend on x86-64
@@ -30,6 +31,8 @@ structure Calls (p : Permissions) (lib : Library) (H : GoHeap) (d fee : Nat) : P
   boxes : Boxes p lib H d
   /-- The runtime joins strings. -/
   concats : Concats p lib H d
+  /-- The runtime appends to the list of scripts. -/
+  grows : Grows p lib H d
   /-- The hash of the package scriptcrypto. -/
   hashes : Hashes160 p lib H d fee
 
