@@ -62,7 +62,7 @@ theorem leafRuns_loop (services : Services p H lib S base encode pair)
     LeafRuns p H lib S base cell P.this flags ctx rows program (tapscriptNeed 402 32768) :=
   fun _ _ _ shape holds _ _ _ _ setting _ _ flags' checker ready =>
     tapscriptFrom services cover spend timelock setting flags' checker ready
-      (numbers _ _ _ shape holds)
+      fun bad => absurd bad (numbers _ _ _ shape holds)
 
 /-- A result with fewer requests is one with more. -/
 theorem Runs.more (h : Runs p H lib S base cell program word checker vec least verdict)
