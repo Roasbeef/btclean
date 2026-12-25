@@ -43,7 +43,7 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The variables after the move. The size of the script object has changed. -/
 def moveCells (C : ProgramCall) (n : Nat) : List (Word × Nat × Word) :=
-  (561#64, 1, 0) :: (602#64, 1, 0) :: (32#64, 8, word n) :: C.cells
+  (561#64, 1, 0) :: (602#64, 1, 0) :: (648#64, 1, 0) :: (32#64, 8, word n) :: C.cells
 
 /-- The variables fit in the frame. -/
 private theorem move_fit : programShape.Fits (cellSlots (moveCells C n)) := by
@@ -69,12 +69,32 @@ private theorem execClear {os : List (Word × Nat)} (gap : ∀ o ∈ os, SlotsAp
     obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
     exact (gap o own).spots (s := (528#64, 74))
 
+/-- The witness is less than four gigabytes. -/
+private theorem witness_lt (few : rows.length ≤ 2048)
+    (short : ∀ row ∈ rows, row.bytes.length ≤ 32768) :
+    witnessSerializedSize (rows.map StackRow.bytes) < 2 ^ 32 := by
+  rw [witnessSize few short]
+  have each : ∀ x ∈ rows.map (fun row => prefixSize row.bytes.length + row.bytes.length),
+      x ≤ 32771 := by
+    simp only [List.mem_map]
+    rintro x ⟨row, mem, rfl⟩
+    have := short row mem
+    unfold prefixSize
+    split <;> omega
+  have sum := List.sum_le_length_nsmul _ _ each
+  simp only [List.length_map, smul_eq_mul] at sum
+  unfold rowsSize
+  rw [prefixSize]
+  split <;> omega
+
 /-- The state at the call of ExecuteWitnessScript, as the run of the tapscript
-sees it: the execution data with the budget `weight` and no code separator. -/
+sees it: the execution data with the budget `weight`, no code separator and
+no hash of the signed output yet. The budget is small. -/
 def TapReady (m : Memory) (sp : Word) (annex : Option (List UInt8)) (script : List UInt8)
     (weight : Nat) : Prop :=
   TapData m sp annex script ∧ readLE m (sp + 561#64) 1 = 0 ∧ readLE m (sp + 602#64) 1 = 1 ∧
-    readLE m (sp + 608#64) 8 = word weight + 50#64
+    readLE m (sp + 608#64) 8 = word weight + 50#64 ∧ readLE m (sp + 648#64) 1 = 0 ∧
+    weight < 2 ^ 32
 
 /-- VerifyWitnessProgram runs the tapscript and returns the verdict of the
 tapscript rule. -/
@@ -169,6 +189,8 @@ theorem tapscriptRun (world : ProgramSetting p H lib S base start fs C) (tap : T
       (witnessSerializedSize (rows.map StackRow.bytes)) := by
     refine ⟨data1.keep keepX (execClear (by decide)), (slotWord keepX (by decide)).trans
       (cell (561#64, 1, 0) (by simp [moveCells])), c602, ?_⟩
+    refine ⟨?_, (slotWord keepX (by decide)).trans (cell (648#64, 1, 0) (by simp [moveCells])),
+      witness_lt few short⟩
     rw [c608, sum, List.drop_zero, ← witnessSize few short]
   have status := (reg 13 (by decide)).trans (k13.trans r13)
   refine runTapscript (back := programEntry + 2718) world tap policy
