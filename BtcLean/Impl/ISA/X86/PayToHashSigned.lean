@@ -23,7 +23,8 @@ open BtcLean.Impl.ISA.Spend (checkSigAnswer derFault)
 open BtcLean.Impl.ISA.Spend.TxRead (body)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Impl.ISA.X86.Execute (World Site Cursor Since Passed Ready Entered opcodeArea opcodeWrites
+open BtcLean.Impl.ISA.X86.Execute (World Site Cursor Since Passed Ready Entered opcodeArea
+  opcodeWrites
   checkSigCall)
 open BtcLean.Impl.ISA.X86.NewEngine (child)
 open BtcLean.Impl.ISA.X86.OpCheckSig (Items Pushed written opcodeCost)
@@ -152,7 +153,8 @@ theorem check_step (h : Ready p H J k c t) (on : On p J k c (xs ++ [sig, key]) t
     refine ⟨signs.given area ((world.object world.engine).enter world.opcode
       (d := k.depth - 200) (top := 48) le_rfl (show 48 ≤ 512 by decide)) rfl rfl
       ⟨third.table, ?_, ?_, third.separator, third.legacy, ?_⟩ ?_ (record ▸ cap ▸ third.header) ?_
-      ⟨⟨by change 2 < 3; decide, by change 3 < 2 ^ 63; decide⟩, record ▸ third.even, ⟨h.script.fits, h.script.limit⟩, Nat.zero_le _⟩
+      ⟨⟨by change 2 < 3; decide, by change 3 < 2 ^ 63; decide⟩, record ▸ third.even,
+        ⟨h.script.fits, h.script.limit⟩, Nat.zero_le _⟩
       (by omega) h.script.valid ?_ ?_ short, signs.body⟩
     · exact (trail.engine 136 8 (by decide) (by decide) (by decide) (by decide)).trans
         (cnt.trans (by rw [index]; rfl))

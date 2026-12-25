@@ -77,19 +77,7 @@ theorem key_short (lock : Spend.KeyScript pk key) : pk.length ≤ 10000 :=
 
 /-- The input has no witness. -/
 theorem no_witness (one : unlocking.length ≤ 10000) (two : pk.length ≤ 10000) :
-    (arguments one two).WitnessFields Live 0 := by
-  have at_ {b : Word} (lo : 0x30000000 ≤ b.toNat) (hi : b.toNat + 8 ≤ 0x50000000) :
-      Span Live b 8 := (high_input lo hi).mono input_live
-  exact {
-    length := (⟨⟨by decide, readable (by decide)⟩,
-      off_frame (high_input (by decide) (by decide)) (by decide) (by decide),
-      input_word one two (i := 9) (by decide)⟩ : Spend.Field (DataAccess access.readable)
-        (mem unlocking pk) old (0x40000200 + 72) 0)
-    fits := by decide
-    sizeLive := at_ (by decide) (by decide)
-    dataLive := at_ (by decide) (by decide)
-    slotLive := at_ (b := 0x40000100) (by decide) (by decide)
-    lengthLive := at_ (b := 0x40000200 + 72) (by decide) (by decide) }
+    (arguments (wit := .none) one two).WitnessFields Live 0 := witness_fields one two
 
 /-- The frames of the dispatcher miss the objects and the inputs. -/
 theorem dispatch_stack {vm main : Word} (vmIn : Within vm 440) (mainIn : Within main (24 * 1003)) :
@@ -106,14 +94,15 @@ theorem key_calls {vm pair main alt : Word} {s : State}
     (unlock : Spend.PushSequence unlocking (prior ++ [sig])) (lock : Spend.KeyScript pk key)
     (one : unlocking.length ≤ 10000) (few : prior.length ≤ 900)
     (ret : Returned access Live respond old vm pair main alt (regs pk flags)
-      (mem unlocking pk) 0x40010000 (word unlocking.length) (word unlocking.length) s) :
-    KeyCalls access Live respond arena.strict (hashes unlocking pk) silent silent
-      (checkArea old 0x10000) (mem unlocking pk) (regs pk flags) old vm pair main 0x10000
+      (mem unlocking pk .none) 0x40010000 (word unlocking.length) (word unlocking.length) s) :
+    KeyCalls access Live respond arena.strict (hashes unlocking pk .none) silent silent
+      (checkArea old 0x10000) (mem unlocking pk .none) (regs pk flags) old vm pair main 0x10000
       0x40010000 (word unlocking.length) (prior.map Script.Token.byteSize).sum prior.length flags
       ctx pk sig key (invoke s 0x10000) := by
   have two := key_short lock
   obtain ⟨_, allocated, -, last, success⟩ := ret
-  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started one two) allocated (.tail .refl last)
+  obtain ⟨vmIn, pairIn, mainIn, stage⟩ := placed (started (wit := .none) one two) allocated
+    (.tail .refl last)
   have h : Held vm pair main 0x7f0000 s.mem := ⟨vmIn, pairIn, mainIn, stage⟩
   refine ⟨Busy s.mem, h.drop, h.pairs, h.slots (by omega),
     box_runtime (busy_stage stage.room) (by decide), fun u step w via path at_ locked => ?_⟩
@@ -124,9 +113,9 @@ theorem key_calls {vm pair main alt : Word} {s : State}
   have deeper : Held vm pair main (0x7f0000 - 344)
       (storeLE 8 w.mem (vm + 296) (word prior.length)) := now.depth _
   have same : Spend.TxRead.body (storeLE 8 w.mem (vm + 296) (word prior.length)) (vm + 8) =
-      Spend.TxRead.body (mem unlocking pk) tx := by
+      Spend.TxRead.body (mem unlocking pk .none) tx := by
     have bytes (x : Word) (far : Far access Input old x) :
-        storeLE 8 w.mem (vm + 296) (word prior.length) x = mem unlocking pk x := by
+        storeLE 8 w.mem (vm + 296) (word prior.length) x = mem unlocking pk .none x := by
       have one_ : Span Live x 1 := ⟨by have := x.isLt; omega, fun j hj => by
         obtain rfl : j = 0 := by omega
         exact (BitVec.add_zero x).symm ▸ Or.inl far.live⟩
@@ -136,7 +125,7 @@ theorem key_calls {vm pair main alt : Word} {s : State}
         (ScriptHash.byte_of_read (at_.2.2.kept x 1 one_ (ScriptHash.at_byte far.away)))
       unfold Within at vmIn ⊢
       omega
-    have source := spans one two
+    have source := spans (wit := .none) one two
     have header : Spend.TxRead.SameHeader (storeLE 8 w.mem (vm + 296) (word prior.length)) tx
         (vm + 8) := fun k => (fields.tx k).trans
       (Spans.keep bytes (source.header.field (8 * k.val) 8 (by have := k.isLt; omega))).symm
@@ -155,12 +144,13 @@ scripts. -/
 theorem keyEntry (paired : flags.witness = true → flags.p2sh = true)
     (one : unlocking.length ≤ 10000) (unlock : Spend.PushSequence unlocking (prior ++ [sig]))
     (lock : Spend.KeyScript pk key) (few : prior.length ≤ 900)
-    (body : ctx.tx.body = Spend.TxRead.body (mem unlocking pk) tx) :
-    KeyEntry access Live respond arena.strict (hashes unlocking pk) silent silent
-      (checkArea old 0x10000) 0x1000 32 (mem unlocking pk) (regs pk flags) old 0x10000 (pk := pk)
+    (body : ctx.tx.body = Spend.TxRead.body (mem unlocking pk .none) tx) :
+    KeyEntry access Live respond arena.strict (hashes unlocking pk .none) silent silent
+      (checkArea old 0x10000) 0x1000 32 (mem unlocking pk .none) (regs pk flags) old
+      0x10000 (pk := pk)
       (arguments one (key_short lock)) flags ctx prior sig key := by
   have two := key_short lock
-  have start := started one two
+  have start := started (wit := .none) one two
   obtain ⟨ours, theirs⟩ := script_spans one two
   exact {
     top := rfl
@@ -213,20 +203,20 @@ theorem runs_key {coin : Coin} (paired : flags.witness = true → flags.p2sh = t
     (lock : Spend.KeyScript pk key) (few : prior.length ≤ 900)
     (pays : coin.output.scriptPubKey.code.val = pk) :
     ∃ vm pair main alt s,
-      Returned access Live respond old vm pair main alt (regs pk flags) (mem unlocking pk)
+      Returned access Live respond old vm pair main alt (regs pk flags) (mem unlocking pk .none)
         0x40010000 (word unlocking.length) (word unlocking.length) s ∧
       Served access (library arena) (fun t => t.pc = 0x10000 ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags [coin] 0 (spending one (key_short lock)))
         (invoke s 0x10000) := by
   have two := key_short lock
-  have body : (spending one two).body = Spend.TxRead.body (mem unlocking pk) tx := rfl
+  have body : (spending one two).body = Spend.TxRead.body (mem unlocking pk .none) tx := rfl
   have h := keyEntry (ctx := ⟨[coin].map Coin.output, 0, spending one two⟩) paired one unlock lock
     few body
   have ordered : [coin].length = (spending one two).body.inputs.val.length := by
     rw [body, inputs_list one two]
     rfl
   have selected : (spending one two).body.inputs.val[0]? =
-      some (Spend.TxRead.input (mem unlocking pk) 0x40000200) := by
+      some (Spend.TxRead.input (mem unlocking pk .none) 0x40000200) := by
     rw [body, inputs_list one two]
     rfl
   rw [← responds]

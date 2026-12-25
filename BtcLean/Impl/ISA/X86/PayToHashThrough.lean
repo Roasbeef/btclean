@@ -59,8 +59,9 @@ theorem Opened.through (h : Opened p lib H I m k v d fee sdata scap data cap byt
       front.map Token.data ++ [redeem.data] := by simp
   rw [items] at at1
   have count : (front.map Token.data ++ [redeem.data]).length = front.length + 1 := by simp
-  refine (first_change at1 r.image r.calls r.steady r.guard (by omega) rfl rfl (by dsimp only; omega)
-    (by omega) h.list h.second h.locking h.texts.2 (by omega) (by rw [count]; omega)).bind
+  refine (first_change at1 r.image r.calls r.steady r.guard (by omega) rfl rfl
+    (by dsimp only; omega) (by omega) h.list h.second h.locking h.texts.2 (by omega)
+    (by rw [count]; omega)).bind
     fun u ⟨copy, at2⟩ => ?_
   change Served p lib _ u
   have pushed : (front.map Token.data).length = front.length := List.length_map _
@@ -85,7 +86,8 @@ theorem Opened.through (h : Opened p lib H I m k v d fee sdata scap data cap byt
 theorem Opened.key (h : Opened p lib H I m k v d fee sdata scap data cap bytes digest)
     (seq : PushSequence bytes (prior ++ [sig, redeem])) (few : prior.length < 998)
     (lock : KeyScript redeem.data push)
-    (s : Signer p lib H I m k v flags ctx redeem.data sig.data d' fee' shaFee checkFee askFee budget)
+    (s : Signer p lib H I m k v flags ctx redeem.data sig.data d' fee' shaFee checkFee askFee
+      budget)
     (heap : reached H fee (prior.length + 2) + budget + H.charge 24 + H.charge 24 ≤ H.room m)
     (entry : Called k t) (mem : t.mem = m) :
     Served p lib (Final k (decide (Hash160.hash160 redeem.data = digest) &&
@@ -96,11 +98,13 @@ theorem Opened.key (h : Opened p lib H I m k v d fee sdata scap data cap bytes d
   have eq : prior ++ [sig, redeem] = (prior ++ [sig]) ++ [redeem] := by simp
   rw [eq] at seq
   refine h.through seq (by omega) (by omega) lock.1
-    (by rw [size]; change reached H fee (prior.length + 2) ≤ _; omega) (fun u data cap list saved at_ => ?_) entry mem
+    (by rw [size]; change reached H fee (prior.length + 2) ≤ _; omega)
+    (fun u data cap list saved at_ => ?_) entry mem
   rw [size] at at_
   have items : (prior ++ [sig]).map Token.data = prior.map Token.data ++ [sig.data] := by simp
   rw [items] at at_
-  exact key_run (v := { v with list := list, limit := 4, separator := 0, saved := saved }) (by rw [List.length_map]; exact at_) h.runtime lock s ⟨rfl, rfl, rfl⟩ rfl h.clean
+  exact key_run (v := { v with list := list, limit := 4, separator := 0, saved := saved })
+    (by rw [List.length_map]; exact at_) h.runtime lock s ⟨rfl, rfl, rfl⟩ rfl h.clean
     (by omega) (by rw [List.length_map]; exact few) short.2 heap
 
 /-- P2SH around a key-hash script. -/
@@ -108,7 +112,8 @@ theorem Opened.keyHash (h : Opened p lib H I m k v d fee sdata scap data cap byt
     (seq : PushSequence bytes (prior ++ [sig, pub, redeem])) (few : prior.length < 996)
     (lock : redeem.data = payToPubKeyHashScript inner) (width : inner.length = 20)
     (helper : Linked p I m (btcdAMD64DupNBase, btcdAMD64DupN))
-    (s : Signer p lib H I m k v flags ctx redeem.data sig.data d' fee' shaFee checkFee askFee budget)
+    (s : Signer p lib H I m k v flags ctx redeem.data sig.data d' fee' shaFee checkFee askFee
+      budget)
     (heap : reached H fee (prior.length + 3) + (H.charge 20 + fee) + (H.charge 1 + errorCost H 21) +
       budget + H.charge 24 + H.charge 24 ≤ H.room m)
     (entry : Called k t) (mem : t.mem = m) :
@@ -127,7 +132,8 @@ theorem Opened.keyHash (h : Opened p lib H I m k v d fee sdata scap data cap byt
       prior.map Token.data ++ [sig.data, pub.data] := by simp
   rw [items, lock] at at_
   rw [lock] at s
-  exact keyHash_run (v := { v with list := list, limit := 4, separator := 0, saved := saved }) (by rw [List.length_map]; exact at_) h.runtime width helper s ⟨rfl, rfl, rfl⟩
+  exact keyHash_run (v := { v with list := list, limit := 4, separator := 0, saved := saved })
+    (by rw [List.length_map]; exact at_) h.runtime width helper s ⟨rfl, rfl, rfl⟩
     rfl h.clean (by rw [List.length_map]; exact few) ⟨two.2, one.2⟩ heap
 
 end BtcLean.Impl.ISA.X86.PayToHash

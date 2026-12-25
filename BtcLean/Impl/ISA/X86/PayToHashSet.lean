@@ -136,7 +136,7 @@ theorem load (h : Kept p H layout sp g depth I start first l cost s.mem)
   rw [ite_eq_left (by simpa using fits free items.small)]
   refine ⟨by dsimp only; decide, _, .refl, ⟨by dsimp only; decide, run.stack, run.thread, run.low,
     run.high⟩, ⟨r0, r1, r2, r6⟩, ⟨rfl, rfl, rfl, ?_, ?_⟩, rfl⟩ <;>
-    simp [put, BitVec.add_assoc]
+    simp [put]
 
 /-- The second half of a pass appends the header to the stack. -/
 theorem append {ptr len room k : Word}
@@ -165,7 +165,8 @@ theorem append {ptr len room k : Word}
     fun m1 eq1 b e1 text => ?_
   have target := table.after e1.grown
   go_step text 75 run [r3, r11, r12, top_slot i, ← BitVec.add_assoc]
-  refine b.store user code target mine.2 (24 * i + 8) 8 (shift i 8) (by omega) fun m2 eq2 b e2 text => ?_
+  refine b.store user code target mine.2 (24 * i + 8) 8 (shift i 8) (by omega) fun m2 eq2 b e2 text
+    => ?_
   go_step text 75 run [r8, r12, top_slot i, ← BitVec.add_assoc]
   refine b.store user code (target.after e2.grown) mine.2 (24 * i + 16) 8 (shift i 16) (by omega)
     fun m3 eq3 b e3 text => ?_

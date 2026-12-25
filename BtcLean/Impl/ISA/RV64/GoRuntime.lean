@@ -3,21 +3,23 @@ import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.ScriptHashServices
 import BtcLean.Impl.ISA.RV64.GoConcat
+import BtcLean.Impl.ISA.RV64.ProgramCalls
+import BtcLean.Impl.ISA.RV64.WireCalls
 import BtcLean.Impl.ISA.ShaStreamSum
 
 /-!
-  # A Go runtime for a P2SH spend on RV64
+  # A Go runtime for P2SH and P2WPKH spends on RV64
 
-  The proof of a P2SH spend assumes contracts for the Go runtime and for a few
+  The proofs of these spends assume contracts for the Go runtime and for a few
   library functions. This module defines one library of simple functions with
   the same entry points. The allocator is the bump allocator, the channel of
-  small buffers is always empty, and the cryptographic calls evaluate the
-  specification.
+  small buffers is always empty, and the cryptographic calls and the wire writers
+  evaluate the specification. No reply damages the records of the allocator.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.Runtime
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
@@ -48,6 +50,7 @@ def object (type : Word) : Nat :=
   else if type = btcdRV64ParsedSigTypeBase then 32
   else if type = btcdRV64EngineTypeBase then 440
   else if type = btcdRV64ScriptPairTypeBase then 48
+  else if type = btcdRV64Bytes3TypeBase then 3
   else 24
 
 /-- Return three words to the caller. -/
@@ -68,6 +71,12 @@ if the stack pointer lies inside the arena. -/
 def skip (top sp : Word) : Nat :=
   if top.toNat + 24 ≤ sp.toNat ∨ sp.toNat + 296 ≤ top.toNat then 0 else 320
 
+/-- Append bytes to the stream of a digest. -/
+def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
+  let next := ShaStream.buffered m ptr ++ input
+  ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
+    (readLE m (ptr + 104) 8 + word input.length)
+
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   let m := s.mem
@@ -83,7 +92,9 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     let free := skip (A.top m) (s.regs 2)
     (free + 24, ret s (A.top m + word free) 0 0
       (A.take m (free + 24) fun i => m (s.regs 11 + word (i - free))))
-  else if s.pc = btcdRV64GrowSliceBase then new 96 3 4 fun i => m (s.regs 10 + word i)
+  else if s.pc = btcdRV64GrowSliceBase then
+    if s.regs 14 = btcdRV64ByteTypeBase then new 24 23 24 fun i => m (s.regs 10 + word i)
+    else new 96 3 4 fun i => m (s.regs 10 + word i)
   else if s.pc = btcdRV64ConcatString2Base then
     new ((s.regs 12).toNat + (s.regs 14).toNat) 0 0 fun i =>
       if i < (s.regs 12).toNat then m (s.regs 11 + word i)
@@ -104,12 +115,29 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (Secp256k1.Ecdsa.verifyEncoded false (arg 10 11) (arg 13 14) (arg 16 17))) 0 0 m)
   else if s.pc = btcdRV64ErrorsAsBase then
     (0, ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 m)
+  else if s.pc = btcdRV64GrowSliceBufBase then
+    (0, ret s (s.regs 15) 25 32 (LegacyBuffer.move m (s.regs 15) (s.regs 10) 23))
+  else if s.pc = btcdRV64MoveSliceNoScanBase then
+    new 32 25 32 fun i => m (s.regs 11 + word i)
+  else if s.pc = btcdRV64WriteVarBytesBase then
+    (0, ret s 0 0 0 (feed m (s.regs 11) (Script.Sighash.serializeScriptCode (arg 13 14))))
+  else if s.pc = btcdRV64WriteTxOutBase then
+    (0, ret s 0 0 0 (feed m (s.regs 11)
+      (Serialize.Codec.encode (Spend.TxRead.output m (s.regs 14)))))
   else (0, ret s 0 0 0 m)
 
-/-- The library with these replies. It is ready, and replies, only if there is
-room. -/
+/-- The records are unchanged, or they hold new valid values. -/
+def Kept (A : GoBump writerAssert) (m out : Memory) : Prop :=
+  (∀ x, A.Record x → out x = m x) ∨ A.Valid out
+
+/-- There is room for the reply, and it does not damage the records. -/
+def Fits (A : GoBump writerAssert) (s : State) : Prop :=
+  A.strict.charge (plan A s).1 ≤ A.strict.room s.mem ∧ Kept A s.mem (plan A s).2.mem
+
+/-- The library with these replies. It is ready, and replies, only if the reply
+fits. -/
 def library (A : GoBump writerAssert) : Library where
-  ready s := A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
-  reply s t := t = (plan A s).2 ∧ A.strict.charge (plan A s).1 ≤ A.strict.room s.mem
+  ready s := Fits A s
+  reply s t := t = (plan A s).2 ∧ Fits A s
 
 end BtcLean.Impl.ISA.RV64.Runtime

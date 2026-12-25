@@ -44,9 +44,9 @@ structure ReleaseState {p : Permissions} (H : Heap (Data p)) (S : Word × Nat)
   /-- They fit in its block. -/
   fit : 24 * others.length ≤ two.2
   /-- The first block is not larger than one request. -/
-  small : one.2 ≤ 32768
+  small : one.2 ≤ 49152
   /-- Neither is the second. -/
-  small' : two.2 ≤ 32768
+  small' : two.2 ≤ 49152
   /-- Without a block the pointer is null. -/
   null : one.2 = 0 ↔ one.1 = 0
   /-- The same for the second array. -/

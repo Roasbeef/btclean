@@ -141,10 +141,11 @@ theorem keyEntry (l : Fits ctx.tx.body i input bytes pk)
         omega
       obtain ⟨more, less, cached⟩ := converted via (by rw [called]; decide)
       rw [← frozen_used path, called] at more less
-      have small := cost_small (a := spot 55) (r := registers flags i pk) (q := OpCheckSig.operands
-        (registers flags i pk) (spot 0) (entry l).script (entry l).cap (pushWidth prior) sig
-          key) (script := pk) ((OpCheckSig.call_body call success spans).trans same) l.bounds
-        l.pkSmall (unlock.bounds sig (by simp)).2
+      have small := cost_small (cur := OpCheckSig.cursor (spot 55) (registers flags i pk))
+        (q := OpCheckSig.operands (registers flags i pk) (spot 0) (entry l).script (entry l).cap
+          (pushWidth prior) sig key) (script := pk)
+        ((OpCheckSig.call_body call success spans).trans same) l.bounds l.pkSmall
+        (unlock.bounds sig (by simp)).2
       refine ⟨⟨shared (by decide) more, cached_frozen path cached, small.trans ?_⟩,
         fun t bit answer done pushed effect => closes (by omega) more ?_ pushed effect⟩
       · change _ ≤ 8 * (2 ^ 42 - arena.used v.mem)

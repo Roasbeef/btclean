@@ -26,7 +26,7 @@ variable {p : Permissions} {m : Memory} {fs sp vec out place stop a b : Word} {r
   {f : Flags} {n count : Nat}
 
 /-- The end of a stack with a top element is not its start. -/
-theorem end_differs {head : Word} (at_ : head = out + word (24 * count)) (small : count ≤ 1364) :
+theorem end_differs {head : Word} (at_ : head = out + word (24 * count)) (small : count ≤ 2047) :
     (head + 24#64 == out) = false ∧ (head + (24#64 + -out) == 0#64) = false ∧
       head + (24#64 + -out) = word (24 * (count + 1)) := by
   have sum : head + 24#64 = out + word (24 * (count + 1)) := by
@@ -48,7 +48,7 @@ theorem dupEnter {head : Word} (linked : Linked p m) (room : StackRoom p 65760 1
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1364)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
     (source : UserSpan p.readable head 24) (away : Apart (sp - BitVec.ofNat 64 65760, 67616)
       (head, 24)) (begin_ : readLE m head 8 = a)
     (end_ : readLE m (head + 8#64) 8 = a + word n) (short : n ≤ 520) :

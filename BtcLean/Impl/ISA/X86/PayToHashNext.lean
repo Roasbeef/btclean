@@ -54,7 +54,8 @@ theorem push_step (h : Ready p H I k c t) (on : On p I k c xs t.mem) (few : xs.l
   have size := on.1
   refine arrives_mono (h.push (by omega) bound read push limit) fun u ⟨passed, since, item⟩ => ?_
   rw [size] at passed item since
-  have stack : Stack p I k.main xs u.mem := on.2.after (fun _ mem => mem) since.frame.same since.slots
+  have stack : Stack p I k.main xs u.mem :=
+    on.2.after (fun _ mem => mem) since.frame.same since.slots
   refine ⟨I, passed, ⟨by simp, stack.push ?_⟩, since.trail⟩
   have within : c.pos + token.byteSize ≤ c.cap.toNat := by
     have eat := (Script.Token.read_consumes read).2.2.2

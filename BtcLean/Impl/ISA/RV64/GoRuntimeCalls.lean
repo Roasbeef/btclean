@@ -25,9 +25,17 @@ variable {p : Permissions} {A : GoBump writerAssert} {I : Word → Prop} {start 
   {s t : State} {depth top n e fee e' fee' k : Nat} {base a b c : Word} {code : Array (BitVec 8)}
   {S V E : Service} {result post : State → Prop}
 
-private theorem serve (eq : plan A s = (n, t)) (room : A.strict.charge n ≤ A.strict.room s.mem)
-    (h : post t) : Served p (library A) post s :=
-  (answer (result := post) eq room h).run fun _ h => .done h
+/-- Equal records are kept records. -/
+private theorem kept_same : Kept A m m := .inl fun _ _ => rfl
+
+/-- A write outside the records keeps them. -/
+theorem kept_changes {rs : List (Word × Nat)} {out : Memory} (h : Changes rs m out)
+    (off : ∀ x, A.Record x → Outside rs x) : Kept A m out :=
+  .inl fun x mine => h x (off x mine)
+
+private theorem serve {x y z : Word} (eq : plan A s = (0, ret s x y z s.mem))
+    (h : post (ret s x y z s.mem)) : Served p (library A) post s :=
+  (answer (result := post) eq free kept_same h).run fun _ h => .done h
 
 private theorem slice_eq {P : Word → Prop} {ptr len cap : Word} {bytes : List UInt8}
     (h : Slice P m ptr len cap bytes) : ShaReply.argument m ptr len = bytes :=
@@ -36,33 +44,65 @@ private theorem slice_eq {P : Word → Prop} {ptr len cap : Word} {bytes : List 
 private theorem low_bit (x : Bool) : bit x &&& 0xff = if x then 1 else 0 := by
   cases x <;> rfl
 
-private theorem moves : Moves p (library A) := by
+/-- A write to the destination of a move does not touch the records. -/
+private theorem unwritten (u : Usable p A) {dst : Word} {k : Nat} (write : Span p.writable dst k)
+    {x : Word} (mine : A.Record x) : Outside [(dst, k)] x := fun r one => by
+  obtain rfl := List.mem_singleton.mp one
+  dsimp only
+  by_contra! inside
+  have bad := write.2 _ inside
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
+  exact u.2.2 x mine bad
+
+/-- The library moves bytes. -/
+theorem moves (u : Usable p A) : Moves p (library A) := by
   have eq {s : State} (call : MoveCall p s) : plan A s =
       (0, ret s 0 0 0 (LegacyBuffer.move s.mem (s.regs 10) (s.regs 11) (s.regs 12))) := by
     unfold plan
     dsimp only
     rw [call.pc, ite_eq_left rfl]
-  refine ⟨fun s call => ready (eq call) free,
-    fun s call => ⟨_, rfl, ready (eq call) free⟩,
+  have kept {s : State} (call : MoveCall p s) : Kept A s.mem
+      (LegacyBuffer.move s.mem (s.regs 10) (s.regs 11) (s.regs 12)) :=
+    kept_changes (.framed (LegacyBuffer.move_frame _ _ _ _) (.head _))
+      fun _ => unwritten u call.write
+  refine ⟨fun s call => ready (eq call) free (kept call),
+    fun s call => ⟨_, rfl, ready (eq call) free (kept call)⟩,
     fun s t call reply => ?_⟩
   obtain ⟨rfl, -⟩ := replied (eq call) reply
   exact ⟨rfl, rfl, rfl, rfl⟩
 
+/-- The argument slots of a call hold no record. -/
+theorem slots {off k : Nat} (e : GoEnter p A.strict depth top base code I start s)
+    (fits : off + k ≤ top) {x : Word} (mine : A.Record x) :
+    Outside [(s.regs 2 + word off, k)] x := fun r one => by
+  obtain rfl := List.mem_singleton.mp one
+  exact e.frame.held.off_high (e.frame.held.records x mine) fits
+
 /-- Writes to the argument slots are an effect of the call. -/
-private theorem stacked {out : Memory} {off k : Nat}
+theorem stacked {out : Memory} {off k : Nat}
     (e : GoEnter p A.strict depth top base code I start s) (fits : off + k ≤ top)
     (h : Changes [(s.regs 2 + word off, k)] s.mem out) :
     GoEffect p writerAssert A.strict (s.regs 2) [(s.regs 2 + word off, k)] 0 s.mem out :=
-  .changes h fun x mine r one => by
-    obtain rfl := List.mem_singleton.mp one
-    exact e.frame.held.off_high (e.frame.held.records x mine) fits
+  .changes h fun _ => slots e fits
 
-private theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
+/-- A digest holds no record. -/
+theorem owned {a : StackArea} {d : Word} {k : Nat} (h : GoOwned p A.strict a I d k m)
+    {x : Word} (mine : A.Record x) : Outside [(d, k)] x := fun r one => by
+  obtain rfl := List.mem_singleton.mp one
+  dsimp only
+  by_contra! inside
+  have bad := (h.safe.2 _ inside).user
+  rw [BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_comm, BitVec.sub_add_cancel] at bad
+  exact bad mine
+
+/-- It runs the SHA-256 digest. -/
+theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
     ShaWrites p (library A) A.strict depth fee where
   write I start msg input s e sink fits _ _ _ _ actual := by
     have frame := ShaStream.write_frame s.mem (s.regs 10) (s.regs 11) (s.regs 12)
     refine answer (n := 0) (t := ret s (s.regs 12) 0 0
       (ShaStream.write s.mem (s.regs 10) (s.regs 11) (s.regs 12))) ?_ free
+      (kept_changes (.framed frame (.head _)) fun _ => owned sink.toGoOwned)
       ⟨⟨rfl, rfl, rfl⟩, sink.stream.write (by omega) actual,
         sink.toGoOwned.own (.head _) (.framed frame (.head _))⟩
     unfold plan
@@ -76,7 +116,9 @@ private theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
         fun i => (ShaStream.finish s.mem (s.regs 10))[i]!.toBitVec
     refine answer (n := 32) (t := ret s (A.top s.mem) 32 32
       (A.take s.mem 32 fun i => (ShaStream.finish s.mem (s.regs 10))[i]!.toBitVec)) ?_
-      (enough.trans room) ⟨⟨rfl, rfl, rfl⟩, rfl, by change 32 ≤ (32 : Word).toNat; decide, read,
+      (enough.trans room) (kept_take (enough.trans room)
+        fun i => (ShaStream.finish s.mem (s.regs 10))[i]!.toBitVec)
+      ⟨⟨rfl, rfl, rfl⟩, rfl, by change 32 ≤ (32 : Word).toNat; decide, read,
         fresh, live, ?_, effect.weaken enough⟩
     · unfold plan
       dsimp only
@@ -95,6 +137,8 @@ private theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
         exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, show 0 + 32 ≤ 56 by decide⟩
     refine answer (n := 0) (t := ret s 0 0 0
       (ShaReply.write s.mem (s.regs 10) (s.regs 11) (s.regs 2 + 8))) ?_ free
+      (kept_changes (.framed (ShaReply.framed s.mem _ _ (s.regs 2 + 8)) (.head _))
+        fun _ => slots (off := 8) (k := 32) e (by decide))
       ⟨⟨rfl, rfl, rfl⟩, ?_, effect⟩
     · unfold plan
       dsimp only
@@ -111,6 +155,7 @@ private theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
     simp only [ShaReply.write, off, actual, dite_eq_left small]
   assertion I start s e _ _ _ _ := by
     refine answer (n := 0) (t := ret s A.table 0 0 (A.settle s.mem (A.used s.mem))) ?_ free
+      (.inr (GoBump.valid_settle (min_le_left _ _) fun _ _ => rfl))
       ⟨⟨rfl, rfl, rfl⟩, (A.settled u.1).2, (GoBump.strict_effect (A.settle_effect u.1)
         fun _ => GoBump.valid_settle (min_le_left _ _) fun _ _ => rfl).weaken (Nat.zero_le _)⟩
     unfold plan
@@ -129,31 +174,31 @@ private theorem sha (u : Usable p A) (enough : A.strict.charge 32 ≤ fee) :
 
 private theorem pool (u : Usable p A) : Wire.Pool p (library A) A.strict depth where
   recv I start s e _ _ _ := by
-    refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free
+    refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free kept_same
       ⟨⟨rfl, rfl, rfl⟩, .inl (by change (0 : Word) &&& 255 = 0; decide), .refl⟩
     unfold plan
     dsimp only
     rw [e.pc]
-    iterate 15 rw [ite_eq_right (by decide)]
+    iterate 19 rw [ite_eq_right (by decide)]
   send I start b s e _ _ _ _ _ _ _ _ := by
-    refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free ⟨⟨rfl, rfl, rfl⟩, ?_⟩
+    refine answer (n := 0) (t := ret s 0 0 0 s.mem) ?_ free kept_same ⟨⟨rfl, rfl, rfl⟩, ?_⟩
     · unfold plan
       dsimp only
       rw [e.pc]
-      iterate 15 rw [ite_eq_right (by decide)]
+      iterate 19 rw [ite_eq_right (by decide)]
     exact ⟨fun _ h _ => h, le_rfl, fun _ _ _ _ => rfl, fun _ h => h, fun h => h⟩
   make I start n s e type _ _ _ cap _ small room := by
     obtain ⟨lined, read, write, fresh, live, bytes, effect⟩ :=
       take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 24)]) u room fun _ => 0
-    refine answer (plan_slice e.pc ?_) room ⟨⟨rfl, rfl, rfl⟩,
+    refine answer (plan_slice e.pc ?_) room (kept_take room fun _ => 0) ⟨⟨rfl, rfl, rfl⟩,
       ⟨fun _ => lined, read, write, fresh, live⟩, effect⟩
     rw [type, cap, word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     exact Nat.one_mul _
 
 private theorem parses : Ecdsa.Parses p (library A) A.strict V where
   key c bytes s e := by
-    refine serve (n := 0) (t := ret s (bit (keyParses (ShaReply.argument s.mem (s.regs 10)
-      (s.regs 11)))) 0 0 s.mem) ?_ free ⟨e.back, e.stack, e.thread, ?_,
+    refine serve (x := bit (keyParses (ShaReply.argument s.mem (s.regs 10)
+      (s.regs 11)))) (y := 0) (z := 0) ?_ ⟨e.back, e.stack, e.thread, ?_,
       ⟨fun _ h => h, Nat.le_add_right _ _⟩, fun _ _ _ => rfl⟩
     · unfold plan
       dsimp only
@@ -163,8 +208,8 @@ private theorem parses : Ecdsa.Parses p (library A) A.strict V where
     rw [slice_eq e.bytesAt]
     exact low_bit _
   signature c bytes s e := by
-    refine serve (n := 0) (t := ret s (bit (signatureParses (ShaReply.argument s.mem (s.regs 10)
-      (s.regs 11)))) 0 0 s.mem) ?_ free ⟨e.back, e.stack, e.thread, ?_,
+    refine serve (x := bit (signatureParses (ShaReply.argument s.mem (s.regs 10)
+      (s.regs 11)))) (y := 0) (z := 0) ?_ ⟨e.back, e.stack, e.thread, ?_,
       ⟨fun _ h => h, Nat.le_add_right _ _⟩, fun _ _ _ => rfl⟩
     · unfold plan
       dsimp only
@@ -174,12 +219,13 @@ private theorem parses : Ecdsa.Parses p (library A) A.strict V where
     rw [slice_eq e.bytesAt]
     exact low_bit _
 
-private theorem verifies : Ecdsa.Verifies p (library A) A.strict V := by
+/-- It verifies ECDSA signatures. -/
+theorem verifies : Ecdsa.Verifies p (library A) A.strict V := by
   intro c key der msg s e
-  refine serve (n := 0) (t := ret s (bit (Secp256k1.Ecdsa.verifyEncoded false
+  refine serve (x := bit (Secp256k1.Ecdsa.verifyEncoded false
     (ShaReply.argument s.mem (s.regs 10) (s.regs 11))
     (ShaReply.argument s.mem (s.regs 13) (s.regs 14))
-    (ShaReply.argument s.mem (s.regs 16) (s.regs 17)))) 0 0 s.mem) ?_ free
+    (ShaReply.argument s.mem (s.regs 16) (s.regs 17)))) (y := 0) (z := 0) ?_
     ⟨e.back, e.stack, e.thread, ?_, ⟨fun _ h => h, Nat.le_add_right _ _⟩, fun _ _ _ => rfl⟩
   · unfold plan
     dsimp only
@@ -191,7 +237,7 @@ private theorem verifies : Ecdsa.Verifies p (library A) A.strict V := by
 
 private theorem classifies : Classifies p (library A) A.strict E := by
   intro sp thread back tag value target s e
-  refine serve (n := 0) (t := ret s (bit (s.regs 10 = btcdRV64ErrorITabBase)) 0 0 s.mem) ?_ free
+  refine serve (x := bit (s.regs 10 = btcdRV64ErrorITabBase)) (y := 0) (z := 0) ?_
     ⟨e.link, e.stack, e.goroutine, ?_, ⟨fun _ h => h, Nat.le_add_right _ _⟩, fun _ _ _ _ => rfl⟩
   · unfold plan
     dsimp only
@@ -210,25 +256,8 @@ private theorem hashes (high : 64 ≤ A.first.toNat) : Hashes160 p (library A) A
     rw [pc]
     iterate 6 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
-  refine ⟨fun _ s call _ => ready (eq call.pc) free,
-    fun _ s call _ => ⟨_, rfl, ready (eq call.pc) free⟩,
-    fun bytes s t call reply => ?_⟩
-  obtain ⟨rfl, -⟩ := replied (eq call.pc) reply
-  have input : ShaReply.argument s.mem (s.regs 10) (s.regs 11) = bytes :=
-    ShaReply.reads call.size.1 (by have := call.size; omega) call.contents
-  have length : (Hash160.hash160 bytes).length = 20 := Hash160.hash160_length bytes
-  have far {x : Word} (h : 20 ≤ (x - (s.regs 2 + word 8)).toNat) :
-      (ret s 0 0 0 (put s.mem (s.regs 2 + word 8)
-        (Hash160.hash160 (ShaReply.argument s.mem (s.regs 10) (s.regs 11))))).mem x = s.mem x := by
-    change put _ _ _ _ = _
-    rw [input, put, ite_eq_right (by omega)]
-  refine ⟨rfl, rfl, rfl, fun i hi => ?_, ?_, fun x _ h => far (by omega)⟩
-  · change put _ _ _ _ = _
-    have off : (s.regs 2 + word 8 + word i - (s.regs 2 + word 8)).toNat = i := by
-      rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
-      omega
-    rw [input, put, off, ite_eq_left (by omega)]
-  have plain := GoHeap.Grown.plain (H := A.strict) (m := s.mem) fun x mine => far (x := x) (by
+  have miss {bytes : List UInt8} {s : State} (call : Hash160Call p A.strict bytes e s) {x : Word}
+      (mine : A.Record x) : 20 ≤ (x - (s.regs 2 + word 8)).toNat := by
     have low : x.toNat < (s.regs 2).toNat := by
       have order := A.order
       have stop := A.stop
@@ -247,13 +276,39 @@ private theorem hashes (high : 64 ≤ A.first.toNat) : Hashes160 p (library A) A
     rw [word, BitVec.toNat_sub]
     rw [word] at wrap
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at wrap ⊢
-    omega)
+    omega
+  have kept {bytes : List UInt8} {s : State} (call : Hash160Call p A.strict bytes e s) :
+      Kept A s.mem (put s.mem (s.regs 2 + word 8)
+        (Hash160.hash160 (ShaReply.argument s.mem (s.regs 10) (s.regs 11)))) :=
+    .inl fun x mine => by
+      have := miss call mine
+      rw [put, Hash160.hash160_length, ite_eq_right (by omega)]
+  refine ⟨fun bytes s call _ => ready (eq call.pc) free (kept call),
+    fun bytes s call _ => ⟨_, rfl, ready (eq call.pc) free (kept call)⟩,
+    fun bytes s t call reply => ?_⟩
+  obtain ⟨rfl, -⟩ := replied (eq call.pc) reply
+  have input : ShaReply.argument s.mem (s.regs 10) (s.regs 11) = bytes :=
+    ShaReply.reads call.size.1 (by have := call.size; omega) call.contents
+  have length : (Hash160.hash160 bytes).length = 20 := Hash160.hash160_length bytes
+  have far {x : Word} (h : 20 ≤ (x - (s.regs 2 + word 8)).toNat) :
+      (ret s 0 0 0 (put s.mem (s.regs 2 + word 8)
+        (Hash160.hash160 (ShaReply.argument s.mem (s.regs 10) (s.regs 11))))).mem x = s.mem x := by
+    change put _ _ _ _ = _
+    rw [input, put, ite_eq_right (by omega)]
+  refine ⟨rfl, rfl, rfl, fun i hi => ?_, ?_, fun x _ h => far (by omega)⟩
+  · change put _ _ _ _ = _
+    have off : (s.regs 2 + word 8 + word i - (s.regs 2 + word 8)).toNat = i := by
+      rw [BitVec.add_comm, BitVec.add_sub_cancel, word, BitVec.toNat_ofNat]
+      omega
+    rw [input, put, off, ite_eq_left (by omega)]
+  have plain := GoHeap.Grown.plain (H := A.strict) (m := s.mem) fun x mine =>
+    far (x := x) (miss call mine)
   exact ⟨plain.live, plain.room.trans (by omega)⟩
 
 /-- One library meets all contracts of CHECKSIG. -/
 theorem calls (u : Usable p A) (enough : 32 ≤ fee') :
     OpCheckSig.Calls p (library A) A.strict S V E e' fee' where
-  moves := moves
+  moves := moves u
   slices := allocates u
   hash := digests u
   tables := tables u

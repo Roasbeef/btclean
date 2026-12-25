@@ -26,8 +26,8 @@ variable {p : Permissions} {H : GoHeap} {g x : Word} {a : StackArea} {i j n cost
 /-- Between two memories of one run of Execute, the inputs keep their values,
 new objects may join them, at most `cost` was taken from the heap, and only the
 counters and the tokenizer of the engine may differ. -/
-structure Trail (p : Permissions) (H : GoHeap) (vm : Word) (I J : Word → Prop) (cost : Nat) (m heap : Memory) :
-    Prop where
+structure Trail (p : Permissions) (H : GoHeap) (vm : Word) (I J : Word → Prop) (cost : Nat)
+    (m heap : Memory) : Prop where
   /-- The inputs are still inputs. -/
   more : ∀ x, I x → J x
   /-- They keep their values. -/
@@ -44,9 +44,11 @@ theorem Trail.refl {vm : Word} : Trail p H vm I I 0 m m :=
   ⟨fun _ h => h, fun _ _ => rfl, .refl, .refl, id⟩
 
 /-- Two parts of a run. -/
-theorem Trail.trans {vm : Word} (h : Trail p H vm I J cost m heap) (l : Trail p H vm J K more heap out) :
+theorem Trail.trans {vm : Word} (h : Trail p H vm I J cost m heap)
+    (l : Trail p H vm J K more heap out) :
     Trail p H vm I K (cost + more) m out :=
-  ⟨fun x mem => l.more x (h.more x mem), fun x mem => (l.same x (h.more x mem)).trans (h.same x mem),
+  ⟨fun x mem => l.more x (h.more x mem),
+    fun x mem => (l.same x (h.more x mem)).trans (h.same x mem),
     h.grown.trans l.grown, h.engine.trans l.engine, l.cached ∘ h.cached⟩
 
 /-- Steps of the loop. -/

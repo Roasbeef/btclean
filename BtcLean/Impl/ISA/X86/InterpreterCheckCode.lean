@@ -23,7 +23,7 @@ open StackBlock (spots)
 
 set_option maxRecDepth 65536
 
-variable {p : Permissions} {m : Memory} {fs sp vec out a head : Word} {r : Nat → Word}
+variable {p : Permissions} {m : Memory} {fs sp vec out a head altHi altLo : Word} {r : Nat → Word}
   {f : Flags} {count : Nat}
 
 /-- The frame slots that the call uses, with its four stack arguments. -/
@@ -98,7 +98,7 @@ theorem checkEnter {data stop flags err version checker : Word} (linked : Linked
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
     (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
     (first : readLE m vec 8 = out) (last : readLE m (vec + 8#64) 8 = head + 48#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1363)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2046)
     (dataAt : readLE m (sp + 88#64) 8 = data) (stopAt : readLE m (sp + 144#64) 8 = stop)
     (flagsAt : readLE m (sp + 104#64) 4 = flags)
     (errAt : readLE m (sp + 152#64) 8 = err) (versionAt : readLE m (sp + 168#64) 4 = version)
@@ -160,11 +160,11 @@ theorem checkReturned {returned : Bool} (linked : Linked p m)
     (room : StackRoom p 65760 1856 0 sp) (top : r 4 = sp - 32#64) (frame : r 5 = sp + 1840#64)
     (answer : (r 0).truncate 8 = if returned then 1#8 else 0#8)
     (zero : returned = false → (r 0).truncate 32 = 0#32)
-    (alt : readLE m (sp + 320#64) 8 = 0) (altEnd : readLE m (sp + 328#64) 8 = 0) :
+    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
     CheckedArrives p ⟨evalEntry + 13704, r, f, m, fs⟩ (fun t =>
       if returned then t.pc = evalEntry + 13719 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧
         t.regs 5 = r 5 ∧ t.regs 12 = r 12 ∧ t.mem = m
-      else FailedAt fs sp (r 12) m t) := by
+      else FailedAt fs sp (r 12) altHi altLo m t) := by
   have ex := (linked.piece .check).2
   replace linked := (linked.piece .check).1
   simp only [Piece.image] at linked ex
@@ -190,7 +190,7 @@ theorem checkFirst {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 185
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (read : UserSpan p.readable vec 24) (writeVec : UserSpan p.writable vec 24)
     (start : readLE m vec 8 = out) (ended : readLE m (vec + 8#64) 8 = head + 24#64)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1364)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 13719, r, f, m, fs⟩ (fun t => ∃ heap,
@@ -250,7 +250,7 @@ theorem checkBetween (linked : Linked p m) (at_ : r 3 = vec) (read : UserSpan p.
 theorem checkSecond {c : Nat} (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 1840#64) (vecAt : readLE m (sp + 160#64) 8 = vec)
     (writeVec : UserSpan p.writable vec 24) (ended : r 0 = head + 24#64) (start : r 1 = out)
-    (at_ : head = out + word (24 * count)) (small : count ≤ 1364)
+    (at_ : head = out + word (24 * count)) (small : count ≤ 2047)
     (source : UserSpan p.readable head 24) (apart : Apart (vec, 24) (head, 24))
     (begin_ : readLE m head 8 = a) (stop_ : readLE m (head + 16#64) 8 = a + word c) :
     CheckedArrives p ⟨evalEntry + 13785, r, f, m, fs⟩ (fun t => ∃ heap,

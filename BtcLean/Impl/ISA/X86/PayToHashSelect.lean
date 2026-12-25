@@ -63,7 +63,8 @@ theorem select_script (w : World p H J m old g vm pair main depth)
           lookup := fun i hi => (image.opcodes.lookup image.user read script[i]).1
           recordRW := access.recordRW
           recordGuard := access.recordGuard
-          recordTables := move access.recordTables 0 (by simp only [base, word]; bv_omega) (by decide)
+          recordTables :=
+            move access.recordTables 0 (by simp only [base, word]; bv_omega) (by decide)
           recordFlag := access.recordFlag }
       outside := move other.outside 272 (by simp only [base, child, word]; bv_omega) (by decide)
       backing := span.mono fun _ => .inl
@@ -76,7 +77,7 @@ theorem select_script (w : World p H J m old g vm pair main depth)
 theorem Stands.redeem (s : Stands p H I first k c xs (ys ++ [script]) v cost J m)
     (w : World p H J m k.old k.g k.vm k.pair k.main k.depth)
     (other : ParseInput p (Around J k.old) m k.old k.g data cap bytes) (image : Image p J m)
-    (small : 0 < script.length ∧ script.length < 2 ^ 31) (valid : Spend.Parses script) :
+    (small : script.length < 2 ^ 31) (valid : Spend.Parses script) :
     ∃ ptr room, Redeem p H ⟨base k.old, k.depth, layout.top⟩ m k.vm k.main v.saved.1 ptr room
         ys.length script ∧ Span J ptr script.length ∧
       ParseInput p (Around J k.old) m k.old k.g ptr room script := by
@@ -85,15 +86,14 @@ theorem Stands.redeem (s : Stands p H I first k c xs (ys ++ [script]) v cost J m
   rw [List.length_append, List.length_singleton] at copy
   exact ⟨ptr, room,
     { copy := .input w.frame copy.1 copy.2
-      engine := owned_input w.engine copy.2
+      engine := moved_clear (owned_input w.engine copy.2)
       table := owned_input w.items copy.2
       header := header
       script := .input w.frame read span
-      apart := owned_input w.engine span
+      apart := moved_clear (owned_input w.engine span)
       stored := stored
       small := small
-      room := fits
-      valid := valid }, span, select_script w other image read span stored fits valid⟩
+      room := fits }, span, select_script w other image read span stored fits valid⟩
 
 /-- Execute returned. -/
 theorem _root_.BtcLean.Impl.ISA.X86.Runs.final {g : Word}
@@ -125,12 +125,14 @@ theorem second_change (g : Gone p H I first k c (ys ++ [Bool.item bit]) (ys ++ [
   have input : Span J v.list 48 := list.2.mono s.moved.more
   obtain ⟨n, len⟩ : ∃ n, ys.length = n + 1 := ⟨ys.length - 1, by omega⟩
   obtain ⟨ptr, room, item, own⟩ := s.on.2.top.item w.frame w.engine w.items w.apart (by omega)
-  obtain ⟨data, cap, r, span, next⟩ := s.redeem w passed.script now small valid
+  obtain ⟨data, cap, r, span, next⟩ := s.redeem w passed.script now small.2 valid
   refine ((second_run now calls passed.frames e deep run r0 (i := c.bytes.length)
     ⟨rfl, by rw [← done]; rfl⟩ index ⟨by simp [View.at, index, scriptCount], limit⟩ clean
-    (.input w.frame list.1 input) (owned_input w.engine input) (size.trans (by rw [len]))
-    (by omega) (by rw [← len]; exact item) (owned_input w.engine own)
-    (Prod.ext rfl saved) (by omega) r (by omega)).fsBase steady).bind fun u ⟨post, seg⟩ => ?_
+    (.input w.frame list.1 input) (moved_clear (owned_input w.engine input))
+    (size.trans (by rw [len]))
+    (by omega) (by rw [← len]; exact item) (moved_clear (owned_input w.engine own))
+    (Prod.ext rfl saved) (by omega) r (List.length_pos_iff.mp small.1) valid w.engine
+    (by omega)).fsBase steady).bind fun u ⟨post, seg⟩ => ?_
   change Served p lib _ u
   rcases post with ⟨no, run, tag, b⟩ | ⟨yes, run, new, b, e, ⟨fresh, even⟩, header, copied⟩
   · refine .block (refused_run now b.rebase.kept canonical run tag) fun q ⟨at_, _, r0⟩ => ?_
@@ -172,7 +174,8 @@ theorem third_change {olds : List (List UInt8)}
   obtain ⟨ptr, room, item, own⟩ := s.on.2.top.item w.frame w.engine w.items w.apart (by omega)
   exact (third_run now calls passed.frames (passed.known s.fixed (by omega)) canonical deep run r0
     (i := c.bytes.length) ⟨rfl, by rw [← done]; rfl⟩ index
-    (by simp [View.at, index, scriptCount, word]) clean size few item (owned_input w.engine own)
+    (by simp [View.at, index, scriptCount, word]) clean size few item
+    (moved_clear (owned_input w.engine own))
     (by omega)).mono fun _ ⟨at_, _, r0⟩ => at_.final r0
 
 end BtcLean.Impl.ISA.X86.PayToHash

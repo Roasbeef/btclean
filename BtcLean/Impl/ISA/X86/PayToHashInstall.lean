@@ -71,7 +71,7 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
     Engine p H a I heap vm main (({ v with
       script := (data, len, room), offset := 0, seen := 0xffffffff } : View).fields main) := by
   have effect : GoEffect p writerAssert H a.sp [(vm + word 176, 88)] 0 m heap :=
-    (part_owned e.own 176 88 (by decide)).own (.head _) writes
+    (e.part 176 88 (by decide)).own (.head _) writes
   have old (off k : Nat) (x : Word) (mem : (off, k, x) ∈ v.fields main)
       (gap : off + k ≤ 176 ∨ 264 ≤ off) : readLE heap (vm + word off) k = x :=
     (writes.read fun r one => by
@@ -82,8 +82,9 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
       (e.fields _ mem)
   obtain ⟨f1, f2, f3, f4, f5, f6, f7⟩ := fresh
   simp only [BitVec.add_assoc, BitVec.reduceAdd] at f1 f2 f3 f4 f5 f6 f7
-  refine ⟨e.own.after effect.grown, e.table.after effect.grown, e.apart, fun q mem => ?_,
-    fun q mem => ?_⟩
+  refine ⟨⟨e.whole.1, e.whole.2.1.mono fun _ s => s.grown effect.grown, e.whole.2.2⟩,
+    fun r mem => (e.own r mem).after effect.grown, e.table.after effect.grown, e.apart,
+    fun q mem => ?_, fun q mem => ?_⟩
   · simp only [View.fields, List.mem_cons, List.not_mem_nil, or_false] at mem
     rcases mem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -105,7 +106,8 @@ theorem _root_.BtcLean.Impl.ISA.X86.PayToHash.Engine.restart
 theorem install (b : Stage p H layout rs sp g depth I start first
       (links sp vm bp ra) cost s.mem)
     (e : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
-    (mine : (vm, 440) ∈ rs)
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
+    (own : GoOwned p H ⟨sp, depth, layout.top⟩ I vm 440 first)
     (code : Linked p I start (here, btcdAMD64EngineStep)) (user : Canonical p)
     (tables : Opcodes p I start) (deep : 128 ≤ depth) (run : Runs (here + 1478) sp g s)
     (r2 : s.regs 2 = 0 ∧ s.regs 0 = 0 ∧ s.regs 1 = 0)
@@ -131,11 +133,11 @@ theorem install (b : Stage p H layout rs sp g depth I start first
     area_apart (a := ⟨sp, depth, layout.top⟩) ⟨code.2.1.1, fun i hi => f.off _ (code.2.1.2 i hi)⟩
       deep (by dsimp only [Layout.top]; omega)
   have away : DisjointRead (sp - word 128) 440 vm 440 :=
-    area_apart (a := ⟨sp, depth, layout.top⟩) e.own.off deep
+    area_apart (a := ⟨sp, depth, layout.top⟩) own.off deep
       (by dsimp only [Layout.top]; omega)
   have outside : DisjointRead vm 440 here btcdAMD64EngineStep.size := by
     intro i hi
-    exact e.own.apart _ (code.2.1.2 i hi)
+    exact own.apart _ (code.2.1.2 i hi)
   have flag := user.read (tables.barrier.mono fun _ h => h.1)
   obtain ⟨pc, r, fl, m, fs⟩ := s
   obtain ⟨rfl, stack, thread, lo, hi⟩ := run
@@ -171,7 +173,7 @@ theorem install (b : Stage p H layout rs sp g depth I start first
     rw [at_]
     exact known% k2 232 8 (vm + 176)
   refine arrives_bind (Execute.copyTemp (code.now k2.frame) ex outside
-    (user.write e.own.write) read away flag (tables.now k2.frame).2 (by simpa [put] using top)
+    (user.write own.write) read away flag (tables.now k2.frame).2 (by simpa [put] using top)
     rfl dest) fun u ⟨pc3, stack3, thread3, fs3, lo3, hi3, mem3⟩ => ?_
   have writes3 : Changes [(vm + word 176, 88)] m2 u.mem :=
     .framed (mem3 ▸ Execute.lockCopy_framed m2 (sp - word 128) vm) (.head _)
@@ -179,14 +181,18 @@ theorem install (b : Stage p H layout rs sp g depth I start first
     rw [mem3, mem2]
     exact Execute.fresh_lockCopy ..
   have effect : GoEffect p writerAssert H sp [(vm + word 176, 88)] 0 m2 u.mem :=
-    (part_owned e2.own 176 88 (by decide)).own (.head _) writes3
-  have b3 := b2.change (qs := [(vm, 440)]) (n := 0) (effect.mono fun q mem => ?_)
-    (fun q mem => by rwa [List.mem_singleton.mp mem])
-    (fun q mem => by obtain rfl := List.mem_singleton.mp mem; exact e2.own)
+    (e2.part 176 88 (by decide)).own (.head _) writes3
+  have b3 := b2.change (qs := [(vm + 176, 112)]) (n := 0) (effect.mono fun q mem => ?_)
+    (fun q mem => by
+      rw [List.mem_singleton.mp mem]
+      exact mine _ (.tail _ (.tail _ (.head _))))
+    (fun q mem => by
+      obtain rfl := List.mem_singleton.mp mem
+      exact e2.own _ (.tail _ (.tail _ (.head _))))
     (of_decide_eq_true rfl) (Nat.zero_le _)
   · exact ⟨by rw [pc3]; decide, u, .refl, ⟨pc3, stack3.trans base, thread3.trans thread,
       lo3.trans lo, hi3.trans hi⟩, b3, e2.restart writes3 fresh⟩
   obtain rfl := List.mem_singleton.mp mem
-  exact ⟨_, .head _, 176, rfl, by dsimp only; decide⟩
+  exact ⟨_, .head _, 0, (BitVec.add_zero _).symm, by dsimp only; decide⟩
 
 end BtcLean.Impl.ISA.X86.PayToHash.Tail

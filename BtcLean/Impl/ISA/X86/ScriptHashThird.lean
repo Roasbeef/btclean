@@ -107,7 +107,7 @@ private theorem afterRun (fixed : VerifyFixed p H lib S base start fs R)
     simp only [yes, ↓reduceIte] at next
     refine afterSuccess fixed (same.symm ▸ h) (same.symm ▸ held) (fun on => none ?_) clean
       ⟨⟨pcT, tlsT, dfT, (reg 4 (by decide)).trans r4, (reg 5 (by decide)).trans r5,
-        (reg 15 (by decide)).trans r15⟩, (reg 12 (by decide)).trans r12⟩ (fun ok v done => ?_)
+        (reg 15 (by decide)).trans r15⟩, lowByte_eq (reg 12 (by decide)) r12⟩ (fun ok v done => ?_)
       fun on some v done => ?_
     · by_contra off
       exact on (by rw [witnessFlag, witFlag, ite_eq_right off])
@@ -152,7 +152,7 @@ theorem runRedeem (services : Services p H lib S base encode pair)
     (h : HeldStage H S base start R mine (k + 23 * tokens) u.mem dst code.length out cap rows out'
       cap' rows' (heldBlocks dst code.length)) (held : HeldScript u.mem R dst code)
     (site : RunSite fs R (verifyEntry + 2524) u) (r14 : u.regs 14 = out')
-    (simple : SimpleScript tokens code) (few : rows.length + tokens ≤ 682)
+    (simple : SimpleScript tokens code) (few : rows.length ≤ 1000)
     (none : flags.witness = true → Script.witnessProgram? code = none)
     (next : ∀ v, VerifyDone p H S base start fs R mine k
         (spendValue (redeemRule flags ctx R.items code (stackItems rows)))
@@ -208,7 +208,7 @@ theorem runRedeem (services : Services p H lib S base encode pair)
       (value.trans (by simp [verdictWord])) b0 b1
     refine .code path2 (afterRun fixed spend (same.symm ▸ h2) (same.symm ▸ held2) none
       ⟨⟨pcW, tlsW, path2.direction.trans dfV, w4, w5, w15.trans (v15.trans c15)⟩,
-        w12.trans (v12.trans (c12.trans r12))⟩ w13 w3 (w14.trans (v14.trans (c14.trans r14)))
+        lowByte_eq (w12.trans (v12.trans c12)) r12⟩ w13 w3 (w14.trans (v14.trans (c14.trans r14)))
       fun v res eq done => next v ?_)
     rw [items stack rfl] at eq
     subst eq

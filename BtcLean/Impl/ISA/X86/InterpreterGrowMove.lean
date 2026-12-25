@@ -27,7 +27,7 @@ variable {p : Permissions} {m : Memory} {r : Nat → Word} {f : Flags}
   {sp fs vec out array place a : Word} {n len : Nat}
 
 /-- The end behind the new element, computed from the last old header. -/
-private theorem lastHeader (some : 0 < n) (small : n ≤ 682) :
+private theorem lastHeader (some : 0 < n) (small : n ≤ 1024) :
     ((out + (word (24 * n) + (18446744073709551592#64 + -out))) >>> 3) <<< 3 + 48#64 =
       word (24 * (n + 1)) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
@@ -65,7 +65,7 @@ private theorem moveNone (linked : Linked p m) (top : r 4 = sp)
 private theorem moveSome (linked : Linked p m) (top : r 4 = sp)
     (kept : ∀ j ∈ calleeSaved, r j = growing out vec place array n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8) (some : 0 < n)
-    (small : n ≤ 682) :
+    (small : n ≤ 1024) :
     CheckedArrives p ⟨growEntry + 280, r, f, m, fs⟩ (fun t =>
       t.pc = growEntry + 304 ∧ t.fsBase = fs ∧
       StackCopy.Moving (sp - 8) out (out + word (24 * n)) array out array (fun _ => vec) t.regs ∧
@@ -85,7 +85,7 @@ private theorem moveSome (linked : Linked p m) (top : r 4 = sp)
 /-- After the loop the old block is released. -/
 private theorem moveRelease (linked : Linked p m) (room : StackRoom p 4104 112 0 sp)
     (moving : StackCopy.Moving (sp - 8) out (out + word (24 * n)) array (out + word (24 * n))
-      (array + word (24 * n)) (fun _ => vec) r) (some : 0 < n) (small : n ≤ 682)
+      (array + word (24 * n)) (fun _ => vec) r) (some : 0 < n) (small : n ≤ 1024)
     (nonnull : out ≠ 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (stop : readLE m (vec + 16#64) 8 = out + word (24 * n)) :
     CheckedArrives p ⟨growEntry + 333, r, f, m, fs⟩ (fun t =>
@@ -112,7 +112,7 @@ theorem growMove (linked : Linked p m) (room : StackRoom p 4104 112 0 sp) (top :
     (kept : ∀ j ∈ calleeSaved, r j = growing out vec place array n j) (block : r 1 = a)
     (size : r 2 = word len) (write : UserSpan p.writable (place + 8#64) 8)
     (fill : UserSpan p.writable array (24 * n)) (read : UserSpan p.readable out (24 * n))
-    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 682)
+    (apart : DisjointRead array (24 * n) out (24 * n)) (small : n ≤ 1024)
     (null : n = 0 ↔ out = 0) (access : UserSpan p.readable (vec + 16#64) 8)
     (gap : DisjointRead (place + 8#64) 8 (vec + 16#64) 8)
     (gap2 : DisjointRead array (24 * n) (vec + 16#64) 8)

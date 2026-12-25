@@ -80,7 +80,7 @@ theorem EvalFixed.at_ (h : EvalFixed p H lib S base start fs E) (c : Word) :
     h20⟩
 
 /-- The variables that the script reader leaves alone. -/
-def stillCells (E : EvalCall) : List (Word × Nat × Word) := E.cells.take 25
+def stillCells (E : EvalCall) : List (Word × Nat × Word) := E.cells.take 28
 
 /-- The payload local gets a new vector. -/
 theorem Stage.payloadRead (fixed : EvalFixed p H lib S base start fs E)

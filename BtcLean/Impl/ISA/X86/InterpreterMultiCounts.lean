@@ -71,6 +71,37 @@ theorem inRange (pos : 0 < k) (le : k ≤ n) (small : n < 2 ^ 32) :
   · omega
   · omega
 
+/-- The same index and the same test with the operands in the other order. -/
+theorem fromEnd' (le : k ≤ n) : word n + -word k = word (n - k) := by
+  rw [BitVec.add_comm]
+  exact fromEnd le
+
+theorem inRange' (pos : 0 < k) (le : k ≤ n) (small : n < 2 ^ 32) :
+    decide ((word (n - k)).toNat < (word n).toNat) = true := by
+  refine decide_eq_true ?_
+  rw [Counts.value (by omega), Counts.value (by omega)]
+  omega
+
+/-- The next index from the end. -/
+theorem nextEnd (k : Nat) : -word k + 18446744073709551615#64 = -word (k + 1) := by
+  rw [← Counts.add k 1, BitVec.neg_add, BitVec.sub_eq_add_neg]
+  rfl
+
+/-- One less in 32 bits. -/
+theorem lessOne (pos : 0 < n) (small : n < 2 ^ 32) :
+    BitVec.zeroExtend 64 (BitVec.truncate 32 (word n + 18446744073709551615#64)) =
+      word (n - 1) := by
+  obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+  rw [← Counts.add, BitVec.add_assoc, show word 1 + 18446744073709551615#64 = 0 by decide,
+    show word j + (0 : Word) = word j from BitVec.add_zero _]
+  exact Counts.low (n := j) (by omega)
+
+/-- Two distances from the end are equal exactly if the counts are equal. -/
+theorem sameEnd (small : n < 2 ^ 32) (small' : k < 2 ^ 32) :
+    (-word n == -word k) = decide (n = k) := by
+  rw [← Counts.same (show n < 2 ^ 64 by omega) (show k < 2 ^ 64 by omega), Bool.eq_iff_iff,
+    beq_iff_eq, beq_iff_eq, BitVec.neg_inj]
+
 /-- A small negative index in 32 bits. -/
 theorem negative (small : k < 64) :
     BitVec.signExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64
@@ -83,8 +114,7 @@ theorem headerOffset (n : Nat) : (word n + word n <<< 1) <<< 3 = word (24 * n) :
   have each : ∀ x : Word, (x + x * BitVec.twoPow 64 1) * BitVec.twoPow 64 3 = x * 24#64 := by
     intro x
     rw [show BitVec.twoPow 64 1 = (2 : Word) by decide,
-      show BitVec.twoPow 64 3 = (8 : Word) by decide,
-      show (24#64 : Word) = (1 + 2) * 8 by decide]
+      show BitVec.twoPow 64 3 = (8 : Word) by decide, show (24#64 : Word) = (1 + 2) * 8 by decide]
     ring
   rw [each]
   exact (BitVec.ofNat_mul ..).symm
@@ -95,8 +125,8 @@ def refusal (a k v : Word) : Word :=
   (a &&& ~~~255#64 |||
     if decide ((BitVec.truncate 32 k).toInt < (BitVec.truncate 32 v).toInt) = true
     then 1#64 else 0#64) |||
-      BitVec.zeroExtend 64 (BitVec.truncate 32
-        (BitVec.zeroExtend 64 (BitVec.truncate 32 v))) >>> 31 &&& 255#64
+      BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.zeroExtend 64 (BitVec.truncate 32 v))) >>>
+        31 &&& 255#64
 
 /-- The expression in the machine state. -/
 theorem refusal_fold (a k v : Word) :

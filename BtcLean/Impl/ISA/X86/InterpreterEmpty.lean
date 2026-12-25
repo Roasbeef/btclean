@@ -151,10 +151,25 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem fs E)
   obtain ⟨pcT, r1, f1, m1, fs1⟩ := t1
   dsimp only at *
   subst pc1 tls1
-  obtain ⟨-, t2, path2, reached⟩ := exitFree (old := 0) (room := 0) linked room top1 frame1 r13 r15
+  obtain ⟨-, t2, path2, pc2, tls2, regs2, mem2⟩ := exitStart linked r13 r15 (f := f1) (fs := fs1)
+  rw [ite_eq_left rfl] at pc2
+  obtain ⟨pcT, r2, f2, m2, fs2⟩ := t2
+  dsimp only at *
+  subst pc2 tls2 mem2 regs2
+  obtain ⟨-, t2, path3, reached⟩ := exitOuter (old := 0) (room := 0) linked room top1 frame1 r15
+    ((hit 336#64 8 0 cells (by simp [openCells, scriptCells])).trans (by simp [word]))
+    (f := f2) (fs := fs2)
+  replace path2 := path2.trans path3
+  rw [ite_eq_left rfl] at reached
+  obtain ⟨pc2, tls2, regs2, mem2⟩ := reached
+  obtain ⟨pcT, r2, f2, m2, fs2⟩ := t2
+  dsimp only at *
+  subst pc2 tls2 mem2 regs2
+  obtain ⟨-, t2, path3, reached⟩ := exitFree (old := 0) (room := 0) linked room top1 frame1
     (hit 288#64 8 0 cells (by simp [openCells, scriptCells]))
     ((hit 304#64 8 0 cells (by simp [openCells, scriptCells])).trans (by simp [word]))
-    (f := f1) (fs := fs1)
+    (f := f2) (fs := fs2)
+  replace path2 := path2.trans path3
   rw [ite_eq_left rfl] at reached
   obtain ⟨pc2, tls2, -, frame2, value2, mem2⟩ := reached
   obtain ⟨pcT, r2, f2, m2, fs2⟩ := t2
