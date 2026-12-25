@@ -162,8 +162,8 @@ private theorem numberEnter (helpers : StackHelpers p m) (room : StackRoom p 657
   by_cases empty : bytes = []
   · subst empty
     simp only [List.length_nil, word, BitVec.add_zero] at last fits
-    x86_steps 7 linked ex room [top, result, from_, minimal, largest, guardAt, first, last, fits, off,
-      StackReads.foreign awayGuard, StackReads.foreign g8, StackReads.foreign g0, BitVec.sub_self,
+    x86_steps 7 linked ex room [top, result, from_, minimal, largest, guardAt, first, last, fits,
+      off, StackReads.foreign awayGuard, StackReads.foreign g8, StackReads.foreign g0, BitVec.sub_self,
       beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte] 153
     x86_steps 1 linked ex room [Bool.false_eq_true, ↓reduceIte] 153
     refine ⟨by dsimp only; decide, _, .refl, rfl, by spot_changes, ?_, rfl, rfl,
@@ -189,8 +189,8 @@ private theorem numberEnter (helpers : StackHelpers p m) (room : StackRoom p 657
     have byte := byteAt (i := bytes.length - 1) data small (by omega)
     have far : DisjointRead (sp - BitVec.ofNat 64 65760) 67616 (ptr + word (bytes.length - 1)) 1 :=
       apart.field (bytes.length - 1) 1 (by omega)
-    x86_steps 7 linked ex room [top, result, from_, minimal, largest, guardAt, first, last, fits, off,
-      StackReads.foreign awayGuard, StackReads.foreign g8, StackReads.foreign g0, Counts.distance,
+    x86_steps 7 linked ex room [top, result, from_, minimal, largest, guardAt, first, last, fits,
+      off, StackReads.foreign awayGuard, StackReads.foreign g8, StackReads.foreign g0, Counts.distance,
       Counts.span, differ, beq_self_eq_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte] 96
     x86_steps 3 linked ex room [nonzero, minus, byte, StackReads.foreign far,
       Bool.false_eq_true, ↓reduceIte] 96
@@ -352,7 +352,8 @@ theorem numberBody (helpers : StackHelpers p m) (room : StackRoom p 65760 1856 0
     dsimp only at *
     subst pc tls mem
     obtain ⟨-, w, path3, pc, tls, mem, value3, same3⟩ := numberSign (f := f2) (fs := _) helpers'
-      room empty small ((same 7 (by simp)).trans count) value ((same 10 (by simp)).trans (high empty))
+      room empty small ((same 7 (by simp)).trans count) value
+      ((same 10 (by simp)).trans (high empty))
     obtain ⟨pc3, r3, f3, m3, fs3⟩ := w
     dsimp only at *
     subst pc tls mem

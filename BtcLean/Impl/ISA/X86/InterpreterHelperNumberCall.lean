@@ -38,7 +38,8 @@ theorem read_some {bytes : List UInt8} (h : ScriptNum.read false limit bytes = s
     exact ⟨by omega, h⟩
 
 /-- An element is read as a number by a call. -/
-theorem Stage.numberCall (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S base start fs E)
+theorem Stage.numberCall (helpers : StackHelpers p base)
+    (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows temp)
     (call : Calling E.sp fs g m coreAMD64ReadNumberBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (place : Above o 8) (free : ∀ z ∈ stageSlots, SlotsApart (o, 8) z)

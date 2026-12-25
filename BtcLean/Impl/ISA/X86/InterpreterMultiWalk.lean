@@ -38,10 +38,10 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 def lowRange (E : EvalCall) : Word × Nat := (E.sp + 18446744073709485856#64, 65760)
 
 /-- A call that changes only the stack below the frame keeps every slot. -/
-theorem Middle.called (h : Middle H S first E k data cap code more m)
+theorem Middle.called (h : Middle H S first E true k data cap code more m)
     (fixed : EvalFixed p H lib S base start fs E) (keep : H.Keeps [lowRange E] m heap)
     (work : HeapWork H S first heap (scriptBlocks data cap ++ more) j) :
-    Middle H S first E j data cap code more heap ∧
+    Middle H S first E true j data cap code more heap ∧
       ∀ o i, (o + 65760#64).toNat + i ≤ 67616 → SlotsApart (18446744073709485856#64, 65760) (o, i) →
         readLE heap (E.sp + o) i = readLE m (E.sp + o) i := by
   refine ⟨h.step fixed keep (List.forall_mem_singleton.mpr
@@ -53,10 +53,10 @@ theorem Middle.called (h : Middle H S first E k data cap code more m)
       (List.forall_mem_singleton.mpr sep.spots))
 
 /-- Stores below the frame are such a call. -/
-theorem Middle.below {os : List (Word × Nat)} (h : Middle H S first E k data cap code more m)
+theorem Middle.below {os : List (Word × Nat)} (h : Middle H S first E true k data cap code more m)
     (fixed : EvalFixed p H lib S base start fs E) (keep : Changes (spots E.sp os) m heap)
     (low : ∀ o ∈ os, (o.1 - 18446744073709485856#64).toNat + o.2 ≤ 65760) :
-    Middle H S first E k data cap code more heap ∧
+    Middle H S first E true k data cap code more heap ∧
       ∀ o i, (o + 65760#64).toNat + i ≤ 67616 → SlotsApart (18446744073709485856#64, 65760) (o, i) →
         readLE heap (E.sp + o) i = readLE m (E.sp + o) i := by
   have wide : Changes (spots E.sp [(18446744073709485856#64, 65760)]) m heap :=
@@ -93,7 +93,7 @@ def SameFrame (q g : Nat → Word) : Prop := q 5 = g 5 ∧ q 12 = g 12 ∧ q 14 
 private theorem walkRules
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
-    (mid : Middle H S first E k data cap code [] u.mem)
+    (mid : Middle H S first E true k data cap code [] u.mem)
     (site : CallSite E.sp fs q (evalEntry + 16840) u) (frame : q 5 = E.sp + 1840#64)
     (one : u.regs 1 = out) (eight : u.regs 8 = out + word (24 * rows.length))
     (slots : Counters u.mem E a left keys) (keyAt : q 15 = -word b)
@@ -102,11 +102,11 @@ private theorem walkRules
       ∀ v g, CallSite E.sp fs g (evalEntry + 17221) v → SameFrame g q → g 15 = q 15 →
         g 13 = out + word (24 * (rows.length - a)) → g 3 = out + word (24 * (rows.length - b)) →
         v.regs 0 = 1 → Counters v.mem E a left keys →
-        Middle H S first E k data cap code [] v.mem → Served p lib post v)
+        Middle H S first E true k data cap code [] v.mem → Served p lib post v)
     (refuse : checkSignatureEncoding c.flags (rows[rows.length - a]'(by omega)).bytes =
         .error .sigDer →
       ∀ v g, CallSite E.sp fs g (evalEntry + 16726) v → SameFrame g q →
-        readLE v.mem E.err 4 = word 23 → Middle H S first E k data cap code [] v.mem →
+        readLE v.mem E.err 4 = word 23 → Middle H S first E true k data cap code [] v.mem →
         Served p lib post v) : Served p lib post u := by
   have fixed := ph.fixed
   have ses := ph.ses
@@ -198,7 +198,7 @@ private theorem walkRules
     have keepErr : Changes [(E.err, 4)] heap v.mem := mem ▸ storeLE_changes
     have inside : ∀ r ∈ [(E.err, 4)], ∃ q ∈ S :: (scriptBlocks data cap ++ []), ISA.Part r q :=
       List.forall_mem_singleton.mpr ⟨S, List.mem_cons_self, fixed.errInside⟩
-    have mid3 : Middle H S first E k data cap code [] v.mem :=
+    have mid3 : Middle H S first E true k data cap code [] v.mem :=
       mid2.step fixed (.changes keepErr fun r mem => mid2.work.owned (inside r mem))
         (List.forall_mem_singleton.mpr (.inl ⟨_, List.mem_cons_self, .refl⟩))
         (List.forall_mem_singleton.mpr (fixed.errApart.mono (E.slot 1024#64 32 (by decide))).symm)
@@ -217,7 +217,7 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (secp : lib.Covers (secpLibrary p encode pair)) (faithful : Faithful encode pair)
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion)
-    (mid : Middle H S first E (k + 1) data cap code [] u.mem)
+    (mid : Middle H S first E true (k + 1) data cap code [] u.mem)
     (site : CallSite E.sp fs g (evalEntry + 17221) u) (frame : g 5 = E.sp + 1840#64)
     (pass : u.regs 0 = 1) (slots : Counters u.mem E a left keys)
     (sigAt : g 13 = out + word (24 * i)) (keyAt : g 3 = out + word (24 * b))
@@ -225,7 +225,7 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (next : ∀ v, CallSite E.sp fs g (evalEntry + 17261) v →
       (v.regs 0).truncate 8 =
         (if ctx.checkEcdsa rows[i].bytes rows[b].bytes code c.sigVersion then (1 : BitVec 8) else 0) →
-      Counters v.mem E a left keys → Middle H S first E k data cap code [] v.mem →
+      Counters v.mem E a left keys → Middle H S first E true k data cap code [] v.mem →
       Served p lib post v) : Served p lib post u := by
   have fixed := ph.fixed
   have ses := ph.ses
@@ -304,15 +304,11 @@ structure Walked (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : S
   /-- An answer is in the low byte of R13. -/
   good : ∀ ok, answer = .ok ok → ∀ v g, CallSite E.sp fs g (evalEntry + 17339) v →
     SameFrame g q → (g 13).truncate 8 = (if ok then (1 : BitVec 8) else 0) → v.regs 0 = out →
-    g 3 = out + word (24 * count) → Middle H S first E k data cap code [] v.mem → Served p lib post v
+    g 3 = out + word (24 * count) → Middle H S first E true k data cap code [] v.mem → Served p lib post v
   /-- The only error is a bad DER signature. -/
   bad : answer = .error .sigDer → ∀ v g, CallSite E.sp fs g (evalEntry + 16726) v → SameFrame g q →
-    readLE v.mem E.err 4 = word 23 → Middle H S first E k data cap code [] v.mem →
+    readLE v.mem E.err 4 = word 23 → Middle H S first E true k data cap code [] v.mem →
     Served p lib post v
-
-/-- Fewer requests are needed. -/
-private theorem Middle.fewer (h : Middle H S first E (k + j) data cap code more m) :
-    Middle H S first E k data cap code more m := ⟨h.work.fewer, h.keeps, h.script⟩
 
 /-- The loop has the result of the reference walk. -/
 theorem walkLoop (sha : lib.Covers (CoreSha.library p))
@@ -321,7 +317,7 @@ theorem walkLoop (sha : lib.Covers (CoreSha.library p))
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx c.flags c.sigVersion) :
     ∀ (ks sigs : List (List UInt8)) {a b : Nat} {q : Nat → Word} {u : State}, sigs ≠ [] →
-    sigs.length ≤ ks.length → Middle H S first E (k + ks.length) data cap code [] u.mem →
+    sigs.length ≤ ks.length → Middle H S first E true (k + ks.length) data cap code [] u.mem →
     CallSite E.sp fs q (evalEntry + 16840) u → q 5 = E.sp + 1840#64 → u.regs 1 = out →
     u.regs 8 = out + word (24 * rows.length) → Counters u.mem E a sigs.length keys →
     q 15 = -word b → ∀ _pos : 0 < a, ∀ _pos' : 1 < b, keys ≤ 20 → keys + 2 = b + ks.length →

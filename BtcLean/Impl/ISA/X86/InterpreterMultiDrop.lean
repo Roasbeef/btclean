@@ -41,11 +41,11 @@ theorem link_keeps {sp g' back target : Word} {o : Word} {i : Nat} {g : Nat → 
 private theorem dropGive
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (mid : Middle H S first E k data cap code (scriptBlocks d c) u.mem)
+    (mid : Middle H S first E false k data cap code (scriptBlocks d c) u.mem)
     (pushed : HeapScript u.mem (E.sp + 1056#64) d c pat)
     (site : CallSite E.sp fs q (evalEntry + 16951) u) (frame : q 5 = E.sp + 1840#64)
     (next : ∀ v, CallSite E.sp fs q (evalEntry + 16817) v → v.regs 1 = out →
-      v.regs 8 = out + word (24 * rows.length) → Middle H S first E k data cap code [] v.mem →
+      v.regs 8 = out + word (24 * rows.length) → Middle H S first E false k data cap code [] v.mem →
       Served p lib post v) : Served p lib post u := by
   have fixed := ph.fixed
   have ses := ph.ses
@@ -53,7 +53,7 @@ private theorem dropGive
   have readVec : UserSpan p.readable E.vec 24 :=
     span_part ses.read fixed.inside (by decide : 24 < 2 ^ 47)
   have count {v : State} (site : CallSite E.sp fs q (evalEntry + 16960) v)
-      (mid : Middle H S first E k data cap code [] v.mem) : Served p lib post v := by
+      (mid : Middle H S first E false k data cap code [] v.mem) : Served p lib post v := by
     have linked := ph.linked mid.work
     obtain ⟨head, end_⟩ := ph.header mid.keeps
     have flagsAt := ph.cell mid.keeps (o := 104#64) (i := 4) (by decide)
@@ -105,7 +105,7 @@ private theorem dropGive
   refine .code path (CheckSig.giveBack ses fixed.frame (by decide) (by decide) call df1 (by decide)
     work1 (rs := [callRange E.sp, (d, c)]) .start ⟨callRange E.sp, by simp, .refl⟩
       ⟨(d, c), by simp, .refl⟩ block fun v site effect work2 _ => ?_)
-  have mid2 : Middle H S first E k data cap code [] v.mem := by
+  have mid2 : Middle H S first E false k data cap code [] v.mem := by
     refine mid1.step fixed effect.keeps (fun r mem => ?_) (fun r mem => ?_) work2
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl
@@ -131,7 +131,7 @@ private theorem dropGive
 private theorem dropOne {e : Nat}
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx flags .base)
-    (mid : Middle H S first E (k + 19) data cap code [] u.mem)
+    (mid : Middle H S first E false (k + 19) data cap code [] u.mem)
     (limit : slack code.length ≤ heapLimit)
     (site : CallSite E.sp fs q (evalEntry + 16248) u) (frame : q 5 = E.sp + 1840#64)
     (one : u.regs 1 = out) (eight : u.regs 8 = out + word (24 * rows.length))
@@ -139,7 +139,7 @@ private theorem dropOne {e : Nat}
     (le : e ≤ rows.length)
     (next : ∀ v d c, CallSite E.sp fs q (evalEntry + 16817) v → v.regs 1 = out →
       v.regs 8 = out + word (24 * rows.length) →
-      Middle H S first E k d c
+      Middle H S first E false k d c
         (findAndDelete code (pushEncoding (rows[rows.length - e]'(by omega)).bytes)) [] v.mem →
       Served p lib post v) : Served p lib post u := by
   have fixed := ph.fixed
@@ -160,7 +160,7 @@ private theorem dropOne {e : Nat}
     fixed.frame.callee (split 192#64).symm (by decide) (by decide) (by decide)
   have low : E.sp - 80#64 - BitVec.ofNat 64 4224 = E.sp + 18446744073709547312#64 := by bv_omega
   have low2 : E.sp - 192#64 - BitVec.ofNat 64 4112 = E.sp + 18446744073709547312#64 := by bv_omega
-  have below : ∃ z ∈ midRanges E, ISA.Part (E.sp + 18446744073709547312#64, 4304) z :=
+  have below : ∃ z ∈ midRanges E false, ISA.Part (E.sp + 18446744073709547312#64, 4304) z :=
     ⟨_, List.mem_cons_of_mem _ List.mem_cons_self, .offsets (by decide)⟩
   have object : ISA.Part (E.sp + 1024#64, 32) S := fixed.frame.slot 1024#64 32 (by decide)
   have object2 : ISA.Part (E.sp + 1056#64, 32) S := fixed.frame.slot 1056#64 32 (by decide)
@@ -189,7 +189,7 @@ private theorem dropOne {e : Nat}
   refine .code path (pushSignature ses inner call df1 (by decide) mid1.work object2
     (by rw [low]; exact far2) empty operand (by omega) r7 r6 fun v d c site ret ext => ?_)
   rw [split] at site
-  have mid2 : Middle H S first E (k + 18) data cap code (scriptBlocks d c) v.mem := by
+  have mid2 : Middle H S first E false (k + 18) data cap code (scriptBlocks d c) v.mem := by
     refine mid1.step fixed ext.trail.keeps (fun r mem => ?_) (fun r mem => ?_)
       (ext.work.perm (by simpa using List.perm_append_comm))
     · simp only [CheckSig.pushRanges, List.mem_cons, List.not_mem_nil, or_false] at mem
@@ -231,7 +231,7 @@ private theorem dropOne {e : Nat}
     grind
   rw [split] at site
   have apart := mid3.work.apart
-  have mid4 : Middle H S first E k d' c' (findAndDelete code
+  have mid4 : Middle H S first E false k d' c' (findAndDelete code
       (pushEncoding (rows[rows.length - e]'(by omega)).bytes)) (scriptBlocks d c) v.mem := by
     refine ⟨ext.work, mid3.work.beyond mid3.keeps ext.trail.keeps fun r mem => ?_, ext.script⟩
     simp only [deleteRanges, deleteRange, List.mem_cons] at mem
@@ -263,7 +263,7 @@ def stripped (version : SigVersion) (code sig : List UInt8) : List UInt8 :=
 private theorem dropRound {e : Nat}
     (ph : Phase p H lib S base start fs E mine j first n old room last out outCap rows)
     (spend : EvalSpend p H S base E table tx cache ctx flags version)
-    (mid : Middle H S first E (k + 19) data cap code [] u.mem)
+    (mid : Middle H S first E false (k + 19) data cap code [] u.mem)
     (limit : slack code.length ≤ heapLimit)
     (site : CallSite E.sp fs q (evalEntry + 16248) u) (frame : q 5 = E.sp + 1840#64)
     (one : u.regs 1 = out) (eight : u.regs 8 = out + word (24 * rows.length))
@@ -271,7 +271,7 @@ private theorem dropRound {e : Nat}
     (le : e ≤ rows.length)
     (next : ∀ v d c, CallSite E.sp fs q (evalEntry + 16817) v → v.regs 1 = out →
       v.regs 8 = out + word (24 * rows.length) →
-      Middle H S first E k d c (stripped version code (rows[rows.length - e]'(by omega)).bytes) []
+      Middle H S first E false k d c (stripped version code (rows[rows.length - e]'(by omega)).bytes) []
         v.mem → Served p lib post v) : Served p lib post u := by
   rcases spend.ecdsa with rfl | rfl
   · exact dropOne ph spend mid limit site frame one eight inverse index pos le next
@@ -302,7 +302,7 @@ theorem dropLoop
     (spend : EvalSpend p H S base E table tx cache ctx flags version) :
     ∀ (sigs : List (List UInt8)) {e k : Nat} {data : Word} {cap : Nat} {code : List UInt8}
       {q : Nat → Word} {u : State}, sigs ≠ [] →
-    Middle H S first E (k + 19 * sigs.length) data cap code [] u.mem →
+    Middle H S first E false (k + 19 * sigs.length) data cap code [] u.mem →
     slack code.length ≤ heapLimit → CallSite E.sp fs q (evalEntry + 16248) u →
     q 5 = E.sp + 1840#64 → u.regs 1 = out → u.regs 8 = out + word (24 * rows.length) →
     q 15 = 12297829382473034411#64 → q 3 = -word e → q 13 = -word (e + sigs.length) →
@@ -310,7 +310,7 @@ theorem dropLoop
     (∀ i (lt : i < sigs.length), sigs[i] = (rows[rows.length - (e + i)]'(by omega)).bytes) →
     (∀ v d c, CallSite E.sp fs (put q 3 (-word (e + sigs.length))) (evalEntry + 16830) v →
       v.regs 1 = out → v.regs 8 = out + word (24 * rows.length) →
-      Middle H S first E k d c (sigs.foldl (stripped version) code) [] v.mem → Served p lib post v) →
+      Middle H S first E false k d c (sigs.foldl (stripped version) code) [] v.mem → Served p lib post v) →
     Served p lib post u := by
   intro sigs
   induction sigs with

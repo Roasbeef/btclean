@@ -71,7 +71,7 @@ theorem copyPhase
     (eight : u.regs 8 = out + word (24 * rows.length)) (r9 : u.regs 9 = nine)
     (next : ∀ v d c x, CallSite E.sp fs (put q 3 x) (evalEntry + 16206) v → v.regs 1 = out →
       v.regs 8 = out + word (24 * rows.length) → v.regs 9 = nine →
-      Middle H S first E k d c E.scriptCode [] v.mem → Served p lib post v) :
+      Middle H S first E false k d c E.scriptCode [] v.mem → Served p lib post v) :
     Served p lib post u := by
   have fixed := ph.fixed
   have ses := ph.ses
@@ -120,12 +120,12 @@ theorem copyPhase
       (StackBlock.spots_cover keep (by decide)) (by decide)
     have work1 := fixed.frame.changes work0 link (by decide)
     have inside : ∀ r ∈ spots E.sp [((8 : Word), 16), (32, 8), (1024, 32),
-        (18446744073709551608#64, 8)], ∃ q ∈ midRanges E, ISA.Part r q := by
+        (18446744073709551608#64, 8)], ∃ q ∈ midRanges E false, ISA.Part r q := by
       refine List.forall_mem_map.mpr fun z mem => ?_
       obtain ⟨y, mem', le⟩ := (by decide : ∀ z ∈ [((8 : Word), 16), (32, 8), (1024, 32),
-        (18446744073709551608#64, 8)], ∃ y ∈ midSlots, (z.1 - y.1).toNat + z.2 ≤ y.2) z mem
+        (18446744073709551608#64, 8)], ∃ y ∈ midSlots false, (z.1 - y.1).toNat + z.2 ≤ y.2) z mem
       exact ⟨_, List.mem_cons_of_mem _ (List.mem_map.mpr ⟨y, mem', rfl⟩), .offsets le⟩
-    have trail1 : HeapTrail H (midRanges E) m0 t.mem [] :=
+    have trail1 : HeapTrail H (midRanges E false) m0 t.mem [] :=
       HeapTrail.start.changes link (fixed.frame.owned work0 (by decide)) (by simpa using inside)
     have spill (o : Word) (sep : SlotsApart (18446744073709551608#64, 8) (o, 8)) :
         readLE t.mem (E.sp + o) 8 = readLE heap (E.sp + o) 8 := by
@@ -160,7 +160,7 @@ theorem copyPhase
       ses.writable work2 (r := (v.regs 0, E.scriptCode.length)) ⟨_, by simp, .refl⟩
         (by dsimp only; omega)
     have away := work2.away _ List.mem_cons_self
-    have clearSource : ∀ r ∈ midRanges E, Apart r (E.codeStart, E.scriptCode.length) :=
+    have clearSource : ∀ r ∈ midRanges E false, Apart r (E.codeStart, E.scriptCode.length) :=
       List.forall_mem_cons.mpr ⟨source.err, fun r mem =>
         source.frame.mono (E.slots midSlots_fit r mem)⟩
     have own2 : H.Owned v.mem E.codeStart E.scriptCode.length :=
