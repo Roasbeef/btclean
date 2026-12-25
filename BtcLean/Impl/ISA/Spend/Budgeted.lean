@@ -1,0 +1,70 @@
+import BtcLean.Impl.ISA.Spend.SimpleScript
+
+/-!
+  # The storage requests of a script
+
+  The machine proofs count how often the interpreter asks for storage. Each
+  token may need one request for its payload, and each opcode has its own
+  bound for its handler. The bound of a script is the sum.
+
+  Checked claims:
+  * `Budgeted.total`: every script has a bound if every opcode is covered.
+  * `SimpleScript.budgeted`: 23 requests for each token are enough for the
+    single-key templates.
+-/
+
+namespace BtcLean.Impl.ISA.Spend
+
+open BtcLean.Script
+
+/-- The interpreter reads only opcodes with the property `P` from these
+bytes, and `k` storage requests are enough: one for each token and `cost op`
+for the handler of `op`. The bytes may end in a truncated push. -/
+inductive Budgeted (P : UInt8 → Prop) (cost : UInt8 → Nat) : Nat → List UInt8 → Prop
+  /-- The end of the script. -/
+  | done {k : Nat} : Budgeted P cost k []
+  /-- A truncated push. -/
+  | broken {k : Nat} {op : UInt8} {tail : List UInt8} (read : Token.read op tail = none) :
+      Budgeted P cost (k + 1) (op :: tail)
+  /-- A complete token. -/
+  | token {k : Nat} {op : UInt8} {tail after : List UInt8} {t : Token}
+      (read : Token.read op tail = some (t, after)) (covered : P op)
+      (rest : Budgeted P cost k after) : Budgeted P cost (k + cost op + 1) (op :: tail)
+
+namespace Budgeted
+
+variable {P Q : UInt8 → Prop} {cost : UInt8 → Nat}
+
+/-- Every script has a bound if every opcode is covered. -/
+theorem total (all : ∀ op, P op) (code : List UInt8) : ∃ k, Budgeted P cost k code := by
+  induction size : code.length using Nat.strong_induction_on generalizing code with
+  | _ n ih =>
+    match code with
+    | [] => exact ⟨0, .done⟩
+    | op :: tail =>
+      cases read : Token.read op tail with
+      | none => exact ⟨0 + 1, .broken read⟩
+      | some pair =>
+        obtain ⟨t, after⟩ := pair
+        obtain ⟨k, rest⟩ := ih after.length (size ▸ Token.read_progress read) after rfl
+        exact ⟨_, .token read (all op) rest⟩
+
+/-- More opcodes may be covered. -/
+theorem mono {k : Nat} {code : List UInt8} (h : Budgeted P cost k code)
+    (more : ∀ op, P op → Q op) : Budgeted Q cost k code := by
+  induction h with
+  | done => exact .done
+  | broken read => exact .broken read
+  | token read covered _ ih => exact .token read (more _ covered) ih
+
+end Budgeted
+
+/-- 23 requests for each token are enough for the single-key templates. -/
+theorem SimpleScript.budgeted {n : Nat} {code : List UInt8} (h : SimpleScript n code) :
+    Budgeted SimpleOpcode (fun _ => 22) (23 * n) code := by
+  induction h using SimpleScript.rule with
+  | done => exact .done
+  | @broken n _ _ read => exact .broken (k := 23 * n + 22) read
+  | token read simple _ ih => exact .token read simple ih
+
+end BtcLean.Impl.ISA.Spend

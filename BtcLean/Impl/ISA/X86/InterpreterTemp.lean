@@ -107,12 +107,12 @@ theorem Stage.skipKept (h : Stage H S base start E mine k m n old room last out 
     (fixed : EvalFixed p H lib S base start fs E) (some : rows.length < cap)
     (keep : Changes (pushRanges E out rows os) m heap)
     (gap : ∀ o ∈ os, SlotsApart o (112#64, 4)) :
-    readLE heap (E.sp + 112#64) 4 = 4294967295#64 := by
+    readLE heap (E.sp + 112#64) 4 = E.closed := by
   have part := E.slot 112#64 4 (by decide)
   refine (keep.read (Clear.apart (r := (E.sp + 112#64, 4)) (List.forall_mem_cons.mpr
     ⟨(nextPlace_apart h some).1.mono_right (part.trans fixed.frame.inside),
       List.forall_mem_cons.mpr ⟨((fixed.apart.mono part).mono_right (vecEnd E)).symm, ?_⟩⟩))).trans
-    (h.cells (112#64, 4, 4294967295#64) (by simp [EvalCall.cells]))
+    (h.cells (112#64, 4, E.closed) (by simp [EvalCall.cells]))
   intro r mem
   obtain ⟨z, own, rfl⟩ := List.mem_map.mp mem
   exact (gap z own).spots
@@ -123,7 +123,7 @@ theorem Stage.publish (fixed : EvalFixed p H lib S base start fs E)
     (some : rows.length < cap) (keep : Changes (pushRanges E out rows os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ coreSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
-    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64)
+    (cond : readLE heap (E.sp + 112#64) 4 = E.closed)
     (first : readLE heap (nextPlace out rows) 8 = b)
     (end_ : readLE heap (nextPlace out rows + 8#64) 8 = b + word bytes.length)
     (stop : readLE heap (nextPlace out rows + 16#64) 8 = b + word c)

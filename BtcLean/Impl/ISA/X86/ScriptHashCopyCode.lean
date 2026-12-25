@@ -52,7 +52,7 @@ theorem firstPassed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) (value : r 0 = 1)
     (word_ : readLE m (sp + 88#64) 4 = flags) (on : flags &&& 1#64 = 1)
     (first : readLE m (sp + 112#64) 8 = out)
-    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 1365) :
+    (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 2048) :
     CheckedArrives p ⟨verifyEntry + 324, r, f, m, fs⟩ (fun t =>
       t.pc = (if n = 0 then verifyEntry + 396 else verifyEntry + 1264) ∧ t.fsBase = fs ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 752#64 ∧ t.regs 15 = r 15 ∧ t.regs 3 = out ∧

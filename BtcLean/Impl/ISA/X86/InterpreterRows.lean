@@ -141,7 +141,7 @@ private theorem push_locals
     (keep : H.Keeps (pushRanges E out rows os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ coreSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
-    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64) :
+    (cond : readLE heap (E.sp + 112#64) 4 = E.closed) :
     Cells heap E.sp E.cells ∧ readLE heap (E.sp + 100#64) 4 = word n ∧
       ByteVector heap (E.sp + 288#64) old room last := by
   obtain ⟨outer, others⟩ := nextPlace_apart h some
@@ -202,7 +202,7 @@ theorem Stage.push (fixed : EvalFixed p H lib S base start fs E)
     (some : rows.length < cap) (keep : Changes (pushRanges E out rows os) m heap)
     (gap : ∀ o ∈ os, ∀ z ∈ coreSlots, SlotsApart o z)
     (fit : ∀ o ∈ os, (o.1 + 65760#64).toNat + o.2 ≤ 67616)
-    (cond : readLE heap (E.sp + 112#64) 4 = 4294967295#64)
+    (cond : readLE heap (E.sp + 112#64) 4 = E.closed)
     (header : row.At heap (nextPlace out rows))
     (top : readLE heap (E.vec + 8#64) 8 = out + word (24 * (rows.length + 1)))
     (short : row.bytes.length ≤ 520) :
