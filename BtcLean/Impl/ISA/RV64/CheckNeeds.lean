@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.LoopJob
 import BtcLean.Impl.ISA.RV64.CheckGiven
 import BtcLean.Impl.ISA.RV64.OpCheckSigCalls
 import BtcLean.Impl.ISA.RV64.SegwitGiven
+import BtcLean.Impl.ISA.RV64.WitnessServices
 
 /-!
   # The premises of btcd's RV64 signature opcodes in the script loop
@@ -14,6 +15,7 @@ import BtcLean.Impl.ISA.RV64.SegwitGiven
 namespace BtcLean.Impl.ISA.RV64
 
 open BtcLean.Impl.ISA.Loop (Job)
+open BtcLean.Impl.ISA.Multisig (Seen)
 open BtcLean.Impl.ISA.RV64.Digest (Service)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
@@ -43,5 +45,9 @@ structure CheckNeeds (j : Job) (lib : Library) (S V E : Service) (ctx : SpendCon
   /-- The BIP143 hash of a witness program. -/
   segwit : j.ctx.sigVersion = .witnessV0 → ∀ I m, j.extra I m →
     SegwitGiven j.p lib j.H e fee I ctx j.pl.vm m
+  /-- The verifier that OP_CHECKSIG uses in a witness program. Its code can be
+  read. -/
+  serves : j.ctx.sigVersion = .witnessV0 → ∀ I m, j.extra I m →
+    OpCheckSig.WitnessServices j.p lib j.H V (Seen j.p I) e fee m
 
 end BtcLean.Impl.ISA.RV64
