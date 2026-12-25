@@ -2,6 +2,7 @@ import BtcLean.Impl.ISA.RV64.CoreDelete
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiDropCode
 import BtcLean.Impl.ISA.RV64.CoreEvalMultiMiddle
 import BtcLean.Impl.ISA.RV64.CorePush
+import BtcLean.Impl.ISA.Spend.MultisigParts
 
 /-!
   # The removal of the signatures from the script code on RV64
@@ -17,6 +18,7 @@ namespace BtcLean.Impl.ISA.RV64.CoreEval.Multi
 
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Core BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.ISA.Spend (stripped stripped_length)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
 open CoreSpend
@@ -277,10 +279,6 @@ private theorem dropOne
   have sized := pushSize _ small
   exact dropErase ph clear mid2 ext.script sized.2 sized.1 limit site.pc ret (dropCalled live site) next
 
-/-- The script code after the removal of one signature. -/
-def stripped (version : SigVersion) (code sig : List UInt8) : List UInt8 :=
-  if version = .base then findAndDelete code (pushEncoding sig) else code
-
 /-- One round of the loop. -/
 private theorem dropRound
     (ph : Phase p H lib S base start cell E mine j first n old room last out outCap rows)
@@ -358,11 +356,7 @@ theorem dropLoop
       refine ih done mid2 ?_ pc live (s14.trans r14) (s15.trans r15) (by omega) (by omega)
         (fun i lt => ?_) next
       · refine le_trans ?_ limit
-        have : (stripped version code sig).length ≤ code.length := by
-          unfold stripped
-          split
-          · exact Script.findAndDelete_length_le ..
-          · exact le_rfl
+        have : (stripped version code sig).length ≤ code.length := stripped_length
         unfold slack
         omega
       · have := each (i + 1) (by omega)
