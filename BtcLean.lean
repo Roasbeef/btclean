@@ -9202,6 +9202,17 @@ import BtcLean.Impl.ISA.RV64.GoRuntimeExists
 import BtcLean.Impl.ISA.ProgramImages
 import BtcLean.Impl.ISA.HandlerImages
 import BtcLean.Impl.ISA.Spend.NumberEncode
+import BtcLean.Impl.ISA.RV64.Arithmetic
+import BtcLean.Impl.ISA.RV64.NumberOpcode
+import BtcLean.Impl.ISA.RV64.WithinCode
+import BtcLean.Impl.ISA.RV64.OrderCode
+import BtcLean.Impl.ISA.RV64.CompareCode
+import BtcLean.Impl.ISA.RV64.BinaryCode
+import BtcLean.Impl.ISA.RV64.UnaryCode
+import BtcLean.Impl.ISA.RV64.NumberBlocks
+import BtcLean.Impl.ISA.RV64.NumberCode
+import BtcLean.Impl.ISA.NumberRules
+import BtcLean.Impl.ISA.HandlerNumbers
 import BtcLean.Impl.ISA.RV64.NumberPop
 import BtcLean.Impl.ISA.RV64.NumberRead
 import BtcLean.Impl.ISA.RV64.NumberReadCode
