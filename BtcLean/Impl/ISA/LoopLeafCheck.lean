@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.LeafGiven
 import BtcLean.Impl.ISA.LoopCells
 import BtcLean.Impl.ISA.LoopWeighed
+import BtcLean.Impl.ISA.TapscriptKept
 import BtcLean.Script.Interpreter.Signature
 
 /-!
@@ -161,28 +162,6 @@ theorem Given.leaf_check (g : Given j v m) (version : j.ctx.sigVersion = .tapscr
     long := fun a some => (known.annex a some).2.2
     given := fun kind _ _ => (known.hash kind).kept (fun _ _ => rfl) (g.rest_input version) }
 
-/-- The premises depend only on the inputs. -/
-theorem _root_.BtcLean.Impl.ISA.Taproot.TapscriptCheck.kept {p : Permissions} {I : Word → Prop}
-    {vm x : Word} {ext : ScriptPathExtension}
-    (h : TapscriptCheck p I m vm x spend annex ext key sig most)
-    (tx : TxRead.Spans (Seen p I) m (vm + 8)) (same : ∀ y, I y → heap y = m y) :
-    TapscriptCheck p I heap vm x spend annex ext key sig most := by
-  have both : ∀ y, p.readable y ∧ I y → heap y = m y := fun y mem => same y mem.2
-  have low := read_kept both (h.select.program.field 0 8 (by decide))
-  have high := read_kept both (h.select.program.field 8 8 (by decide))
-  rw [show vm + 384 + BitVec.ofNat 64 0 = vm + 384 from BitVec.add_zero _] at low
-  rw [show vm + 384 + BitVec.ofNat 64 8 = vm + 392 by rw [BitVec.add_assoc]; rfl] at high
-  exact { h with
-    select := { h.select with
-      version := low.trans_ne h.select.version
-      witness := high.trans_ne h.select.witness
-      context := (read_kept both h.select.place).trans h.select.context }
-    engine := h.engine.kept both
-    body := h.body.trans (tx.body both).symm
-    given := fun kind body eq => by
-      rw [h.engine.args both]
-      exact (h.given kind body eq).kept same fun _ => id }
-
 /-- The premises still hold after steps that leave these bytes alone. -/
 theorem Given.leaf_later (g : Given j v m) (version : j.ctx.sigVersion = .tapscript)
     (known : LeafGiven j.p v.I m j.pl.vm j.pl.tap spend annex leaf most)
@@ -190,6 +169,6 @@ theorem Given.leaf_later (g : Given j v m) (version : j.ctx.sigVersion = .tapscr
     TapscriptCheck j.p (Rest j v m) heap j.pl.vm j.pl.tap spend annex
       { tapleafHash := leaf, codeSeparatorPosition := codeSeparatorPosition v.st } key sig most :=
   (g.leaf_check version known short).kept
-    ((known.hash 0).kept (fun _ _ => rfl) (g.rest_input version)).tx same
+    ((known.hash 0).kept (fun _ _ => rfl) (g.rest_input version)).tx same fun _ => id
 
 end BtcLean.Impl.ISA.Loop
