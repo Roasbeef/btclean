@@ -65,14 +65,16 @@ structure Given (j : Job) (v : Visit) (m : Memory) : Prop where
 /-- The memory after an opcode function. The word `err` is the type word of the
 error that it returns, and nil is zero. After a success the memory holds the
 new state of the rule. The set `J` has new bytes that nothing writes again, for
-example the bytes of a new stack item. After an error only the bound on the
-changes matters. -/
+example the bytes of a new stack item. The array of the open conditionals is the
+old one or a new object. After an error only the bound on the changes
+matters. -/
 def After (j : Job) (v : Visit) (m : Memory) (out : Except ScriptError ExecState) (err : Word)
     (heap : Memory) : Prop :=
   GoSpent j.H v.a.sp (slots v.a.sp :: cells j.pl v.conds v.room j.ctx.sigVersion) j.fee m heap ∧
     match out with
     | .ok st => err = 0 ∧ ∃ (J : Word → Prop) (conds : Word) (room : Nat),
         (∀ x, J x → j.H.live heap x ∧ ¬j.H.live m x) ∧
+        ((conds = v.conds ∧ room = v.room) ∨ ∀ i < 8 * room, ¬j.H.live m (conds + word i)) ∧
         Holds j.p j.H v.a (fun x => v.I x ∨ J x) j.ctx j.pl conds room st heap
     | .error _ => err ≠ 0
 
