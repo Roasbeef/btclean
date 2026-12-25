@@ -30,6 +30,7 @@ inductive Instruction where
   | xori (rd rs : Nat) (imm : Word)
   | ori (rd rs : Nat) (imm : Word)
   | sltiu (rd rs : Nat) (imm : Word)
+  | slt (rd rs rt : Nat)
   | sltu (rd rs rt : Nat)
   | fence
   | band (rd rs rt : Nat)
@@ -41,6 +42,7 @@ inductive Instruction where
   | slliw (rd rs count : Nat)
   | srliw (rd rs count : Nat)
   | sraiw (rd rs count : Nat)
+  | sll (rd rs rt : Nat)
   | srl (rd rs rt : Nat)
   | sra (rd rs rt : Nat)
   | load (rd rs width : Nat) (imm : Word)
@@ -112,6 +114,8 @@ def decode32 (w : Nat) : Option Instruction := Id.run do
     | 0, 32 => return some (.sub rd a b)
     | 0, 1 => return some (.mul rd a b)
     | 3, 1 => return some (.mulhu rd a b)
+    | 1, 0 => return some (.sll rd a b)
+    | 2, 0 => return some (.slt rd a b)
     | 3, 0 => return some (.sltu rd a b)
     | 4, 0 => return some (.bxor rd a b)
     | 5, 0 => return some (.srl rd a b)
@@ -195,6 +199,7 @@ def decode16 (w : Nat) : Option Instruction := Id.run do
       let src := 8 + bits w 2 3
       if bits w 5 2 = 0 then return some (.sub dst dst src)
       if bits w 5 2 = 1 then return some (.bxor dst dst src)
+      if bits w 5 2 = 2 then return some (.bor dst dst src)
       if bits w 5 2 = 3 then return some (.band dst dst src)
     return none
   | 1, 5 =>
@@ -292,5 +297,14 @@ theorem decode_mask_tests :
     decode32 0x00f757b3 = some (.srl 15 14 15) ∧
     decode16 0x8b85 = some (.andi 15 15 1) ∧
     decode16 0x9b81 = some (.andi 15 15 (-32)) := by decide
+
+/-- Core's Script number reader shifts each byte by a register and joins it
+with a compressed OR. The number comparisons use the signed order. The
+unused function codes of the two shifts stay outside the decoder. -/
+theorem decode_number_forms :
+    decode32 0x00d71733 = some (.sll 14 14 13) ∧
+    decode16 0x8e59 = some (.bor 12 12 14) ∧
+    decode32 0x00fcacb3 = some (.slt 25 25 15) ∧
+    decode32 0x40d71733 = none ∧ decode32 0x40fcacb3 = none := by decide
 
 end BtcLean.Impl.Btcd.RiscV
