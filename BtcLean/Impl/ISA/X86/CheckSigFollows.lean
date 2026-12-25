@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.LoopScriptCode
 import BtcLean.Impl.ISA.X86.CheckAfter
 import BtcLean.Impl.ISA.X86.CheckSigShort
 import BtcLean.Impl.ISA.X86.CheckSigVisit
@@ -7,9 +8,10 @@ import BtcLean.Impl.ISA.X86.StackEntry
 /-!
   # btcd's x86-64 opcodeCheckSig in the script loop
 
-  The loop calls the function with any stack and any state of a legacy script.
-  This joins the run with two operands and the refusal of a shorter stack into
-  one statement about the Script rule. It covers P2PK, P2PKH and P2SH.
+  The loop calls the function with any stack and any state of a legacy script
+  or of a version-zero witness script. This joins the run with two operands and
+  the refusal of a shorter stack into one statement about the Script rule. It
+  covers P2PK, P2PKH, P2SH and P2WSH.
 
   Checked claims:
   * The function does what the Script rule for OP_CHECKSIG says, for every
@@ -36,19 +38,22 @@ variable {j : Job} {v : Visit} {m heap : Memory} {lib : Library} {ctx : SpendCon
 /-- The run of the opcode with two items on the stack. -/
 theorem visit_run (given : Given j v s.mem)
     (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
-    (base : j.ctx.sigVersion = .base) (bare : ¬Bare v.op)
+    (bare : ¬Bare v.op)
+    (other : j.ctx.sigVersion = .witnessV0 → ¬WitnessScriptCode.KeyHash
+      (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
     (stack : s.regs 4 = v.a.sp) (self : s.regs 6 = j.pl.vm)
     (o : Opened j v 40 btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig s (key :: sig :: rest))
-    (room : OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee (entryArgs j key sig)
-      (cursor j v) j.ctx.script sig.bytes s.mem ≤ j.fee) :
-    Served j.p lib (fun t => Back s t ∧
+    (legacy : j.ctx.sigVersion = .base → OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee
+      (entryArgs j key sig) (cursor j v) j.ctx.script sig.bytes s.mem ≤ j.fee)
+    (witness : j.ctx.sigVersion = .witnessV0 →
+      OpCheckSig.segwitCost j.H fee wireFee checkFee askFee ≤ j.fee) :
+    ∃ cost ≤ j.fee, Served j.p lib (fun t => Back s t ∧
       OpCheckSig.Returned j.p j.H j.pl.vm j.pl.main rest.length j.ctx.flags sig.bytes
-        (Spend.checkSigAnswer j.ctx.flags ctx .base
+        (Spend.checkSigAnswer j.ctx.flags ctx j.ctx.sigVersion
           (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) sig.bytes key.bytes) s t ∧
       GoEffect j.p writerAssert j.H v.a.sp
-        (OpCheckSig.written j.pl.vm j.pl.main rest.length ++ [(v.a.sp + 8, 40)])
-        (OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee (entryArgs j key sig)
-          (cursor j v) j.ctx.script sig.bytes s.mem) s.mem t.mem) s := by
+        (OpCheckSig.written j.pl.vm j.pl.main rest.length ++ [(v.a.sp + 8, 40)]) cost s.mem
+        t.mem) s := by
   have known := needs.known _ _ given.extra
   have few : rest.length + 2 ≤ 1000 := o.few
   have owned := o.owned
@@ -79,31 +84,49 @@ theorem visit_run (given : Given j v s.mem)
   have keyAt := holds.head
   have sigAt := holds.rows.2.1
   rw [Nat.zero_add] at sigAt
-  have facts : ∀ heap, GoEffect j.p writerAssert j.H (s.regs 4)
-      [(j.pl.vm + 296, 8), (s.regs 4 + 8, 40)] 0 s.mem heap →
-        OpCheckSig.Given j.p j.H ⟨s.regs 4, j.need, 48⟩ heap (entryArgs j key sig) (cursor j v)
-            j.ctx.flags j.ctx.script sig.bytes key.bytes index ∧
-          Spend.TxRead.body heap (j.pl.vm + 8) = ctx.tx.body := by
-    rw [stack]
-    exact fun heap eff => visit_given given needs base bare (o.stack.2.2.2 key (.head _))
-      (o.stack.2.2.2 sig (.tail _ (.head _))) eff
-  have run := OpCheckSig.opcode_run (p := j.p) (H := j.H) (lib := lib) (I := v.I) (start := s.mem)
-    (s := s) (depth := j.need) (d := d) (fee := fee) (shaFee := shaFee) (checkFee := checkFee)
-    (askFee := askFee) (q := entryArgs j key sig) (cur := cursor j v) (main := j.pl.main)
-    (n := rest.length) (cap := 1003) (flags := j.ctx.flags) (script := j.ctx.script)
-    (sig := sig.bytes) (key := key.bytes) (index := index) (ctx := ctx) o.enter known.calls
-    known.image.toImage needs.deep self items (by omega) size upper keyAt sigAt facts
-    known.index.2.1.symm (room.trans o.room)
-  rw [stack] at run
-  exact run
+  have first := o.stack.2.2.2 key (.head _)
+  have second := o.stack.2.2.2 sig (.tail _ (.head _))
+  have start : GoEnter j.p j.H j.need 48 btcdAMD64OpcodeCheckSigBase btcdAMD64OpcodeCheckSig v.I
+      s.mem s := o.enter
+  rcases version : j.ctx.sigVersion with _ | _ | _
+  · have run := OpCheckSig.opcode_run (q := entryArgs j key sig) (cur := cursor j v) (ctx := ctx)
+      (flags := j.ctx.flags) (script := j.ctx.script) (sig := sig.bytes) (key := key.bytes)
+      start known.calls known.image.toImage needs.deep self items (by omega) size upper keyAt
+      sigAt (by
+        rw [stack]
+        exact fun heap eff => visit_given given needs version bare first second eff)
+      known.index.2.1.symm ((legacy version).trans o.room)
+    rw [stack] at run
+    exact ⟨_, legacy version, run⟩
+  · have segwit := needs.segwit version _ _ given.extra
+    have run := OpCheckSig.opcode_witness (q := entryArgs j key sig) (cur := cursor j v)
+      (ctx := ctx) (flags := j.ctx.flags) (script := j.ctx.script) (sig := sig.bytes)
+      (key := key.bytes) start known.calls known.image.toImage segwit.tools segwit.verifier
+      needs.deep self items (by omega) size upper keyAt sigAt (by
+        rw [stack]
+        intro heap eff
+        have ⟨facts, body⟩ := visit_facts given needs first second eff
+        exact ⟨facts, visit_witness given version known.tx segwit eff, body⟩)
+      (other version) known.index.2.1.symm ((witness version).trans o.room)
+    rw [stack] at run
+    exact ⟨_, witness version, run⟩
+  exact absurd version needs.ecdsa
 
 /-- btcd's opcodeCheckSig follows the Script rule for OP_CHECKSIG. The fee of
-the loop covers a call with any operands. -/
+the loop covers a call with any operands. A script code that contains the
+running opcode is no P2WPKH program, so `Loop.not_keyHash` gives the premise
+`other`. -/
 theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee wireFee ctx index)
-    (base : j.ctx.sigVersion = .base) (bare : ¬Bare op) (short : j.H.charge 24 ≤ j.fee)
-    (price : ∀ (v : Visit) m (key sig : Item), j.extra v.I m → sig.bytes.length ≤ 520 →
-      OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee (entryArgs j key sig) (cursor j v)
-        j.ctx.script sig.bytes m ≤ j.fee) :
+    (bare : ¬Bare op)
+    (other : j.ctx.sigVersion = .witnessV0 → ∀ v m, Given j v m → v.op = op →
+      ¬WitnessScriptCode.KeyHash
+        (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))))
+    (short : j.H.charge 24 ≤ j.fee)
+    (price : j.ctx.sigVersion = .base → ∀ (v : Visit) m (key sig : Item), j.extra v.I m →
+      sig.bytes.length ≤ 520 → OpCheckSig.opcodeCost j.H fee shaFee checkFee askFee
+        (entryArgs j key sig) (cursor j v) j.ctx.script sig.bytes m ≤ j.fee)
+    (witness : j.ctx.sigVersion = .witnessV0 →
+      OpCheckSig.segwitCost j.H fee wireFee checkFee askFee ≤ j.fee) :
     X86.Loop.Follows j lib btcdAMD64OpcodeCheckSigBase op (checkSig j.ctx false) := by
   intro v s name entered
   have given := entered.given
@@ -133,19 +156,21 @@ theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee 
   | [], o => exact refuse (by decide) (checkSig_short o.bytes (by decide))
   | [_], o => exact refuse (by simp) (checkSig_short o.bytes (by simp))
   | key :: sig :: rest, o =>
-  have cost := price v s.mem key sig given.extra (o.stack.2.2.2 sig (.tail _ (.head _))).2.2.1
-  have run := visit_run given needs base (name ▸ bare) stack self o cost
+  obtain ⟨_, cost, run⟩ := visit_run given needs (name ▸ bare)
+    (fun kind => other kind v _ given name) stack self o
+    (fun base => price base v s.mem key sig given.extra
+      (o.stack.2.2.2 sig (.tail _ (.head _))).2.2.1) witness
   have code : scriptCode j.ctx v.st =
       j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter)) := by
     unfold scriptCode
     cases v.st.codeSeparator <;> rfl
   have rule := Spend.checkSig_answer j.ctx v.st (ctx := ctx) (key := key.bytes)
     (signature := sig.bytes) (rest := rest.map Item.bytes) needs.checker
-    (by rw [base]; decide) (by rw [o.bytes]; simp)
-  rw [base, code] at rule
+    needs.ecdsa (by rw [o.bytes]; simp)
+  rw [code] at rule
   rw [rule]
   refine run.mono fun t ⟨back, done, eff⟩ => ⟨back, ?_⟩
-  generalize Spend.checkSigAnswer j.ctx.flags ctx .base
+  generalize Spend.checkSigAnswer j.ctx.flags ctx j.ctx.sigVersion
     (j.ctx.script.drop (v.st.codeSeparator.elim 0 (·.byteAfter))) sig.bytes key.bytes = answer
     at done ⊢
   cases answer with
@@ -180,6 +205,7 @@ theorem checkSig_follows (needs : CheckNeeds j lib d fee shaFee checkFee askFee 
         refine ⟨r, ?_, .refl r⟩
         simp only [OpCheckSig.written, changed, List.cons_append, List.nil_append, List.mem_cons,
           List.not_mem_nil, or_false] at one ⊢
+        clear * - one
         tauto) cost
 
 /-- The dispatcher of the loop may call opcodeCheckSig for OP_CHECKSIG. -/

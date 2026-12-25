@@ -22,7 +22,6 @@ namespace BtcLean.Impl.ISA.X86.OpCheckSig
 open BtcLean.Script (SpendContext)
 open BtcLean.Impl.Btcd.RiscV (Word Memory readLE DisjointRead)
 open BtcLean.Impl.ISA.RV64 (Permissions Span)
-open BtcLean.Impl.ISA.RV64.NewEngine (SliceAt)
 open BtcLean.Impl.ISA.Spend (checkSigAnswer)
 open BtcLean.Impl.ISA.Spend.TxRead (Spans SameHeader body)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
@@ -111,9 +110,9 @@ theorem engine_served
   have readMain : Span p.readable main (24 * 1003) := items.1.2.1.mono fun _ h => h.2
   have top : v.regs 4 = child old - 72 := entry.top.trans entry_top
   have thread : v.regs 14 = r 14 := entry.thread.1
-  have header : SliceAt v.mem (vm + 288) main (word (d + 2)) (word 1003) := by
+  have header : RV64.NewEngine.SliceAt v.mem (vm + 288) main (word (d + 2)) (word 1003) := by
     have h := counted.header
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
+    simp only [RV64.NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at h ⊢
     exact ⟨(entry.engine 288 8 (by decide)).trans h.1,
       (entry.engine 296 8 (by decide)).trans h.2.1, (entry.engine 304 8 (by decide)).trans h.2.2⟩
   have inside : InEngine p H depth live old vm pair main r m v.mem :=
@@ -135,7 +134,7 @@ theorem engine_served
   have slots : Items p H (area old depth) (Lasting live old) v.mem vm main d 1003 := by
     have written : Span p.writable vm 440 := data.engine.2.1.mono fun _ h => h.2
     have writeMain : Span p.writable main (24 * 1003) := items.2.1.mono fun _ h => h.2
-    simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header
+    simp only [RV64.NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header
     have count := around.engine.field 296 8 (by decide)
     have slot := around.items.field (24 * d) 24 (by omega)
     exact {
@@ -165,7 +164,7 @@ theorem engine_served
     (flags := flags) (script := pk) (sig := sig.data) (key := key.data) (ctx := ctx) enter calls
     image deep entry.receiver (by rw [top]; exact slots) (by omega)
     (by
-      simp only [SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header
+      simp only [RV64.NewEngine.SliceAt, BitVec.add_assoc, BitVec.reduceAdd] at header
       exact header.2.1)
     (by
       rw [top]
