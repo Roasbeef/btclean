@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.InterpreterLoopCode
 import BtcLean.Impl.ISA.X86.InterpreterPushGrow
 import BtcLean.Impl.ISA.X86.InterpreterTemp
 
@@ -95,32 +96,6 @@ def Going (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : State �
   ∀ v old room last out cap rows, EvalSite fs E (evalEntry + 638) v → stackItems rows = stack →
     Stage H S base start E mine k v.mem n old room last out cap rows [] → Served p lib post v
 
-/-- The number of elements is computed from both ends. -/
-private theorem counted (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
-    (top : r 4 = sp) (frame : r 5 = sp + 1840#64)
-    (vecAt : readLE m (sp + 160#64) 8 = vec) (read : UserSpan p.readable vec 24)
-    (first : readLE m vec 8 = out)
-    (last : readLE m (vec + 8#64) 8 = out + word (24 * count)) (small : count ≤ 2048)
-    (alt : readLE m (sp + 320#64) 8 = altLo) (altEnd : readLE m (sp + 328#64) 8 = altHi) :
-    CheckedArrives p ⟨evalEntry + 638, r, f, m, fs⟩ (fun t =>
-      t.pc = evalEntry + 684 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = sp + 1840#64 ∧
-      t.regs 12 = r 12 ∧ t.regs 13 = altHi ∧ t.regs 15 = altLo ∧ t.regs 2 = word count ∧
-      t.mem = m) := by
-  have ex := (linked.piece .loop).2
-  replace linked := (linked.piece .loop).1
-  simp only [Piece.image] at linked ex
-  rw [show evalEntry + 638 = Piece.loop.base + 148 by decide]
-  have r8 : UserSpan p.readable (vec + 8#64) 8 := read.field 8 8 (by decide)
-  have r0 : UserSpan p.readable vec 8 := by simpa using read.field 0 8 (by decide)
-  x86_steps 1 linked ex room [top, frame, vecAt, first, last, alt, altEnd] 194
-  refine ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, top, frame, rfl, rfl,
-    rfl, ?_, rfl⟩
-  have := RV64.Eval.count out (n := count) (by omega)
-  refine Eq.trans ?_ this
-  change (out + (word (24 * count) + -out)).sshiftRight 3 * _ = _
-  rw [BitVec.sub_eq_add_neg, BitVec.add_assoc]
-  rfl
-
 /-- A finished handler reaches the size check. -/
 theorem Checking.going (fixed : EvalFixed p H lib S base start fs E)
     (next : Checking p H lib post S base start fs E mine k n stack) :
@@ -140,7 +115,7 @@ theorem Checking.going (fixed : EvalFixed p H lib S base start fs E)
   dsimp only at *
   subst pcE tls
   obtain ⟨-, t, path, pcT, tlsT, topT, frameT, scriptT, r13, r15, r2, same⟩ :=
-    counted (f := f) (fs := fsV) linked room' top frame vecAt readVec h.stack.first h.stack.last
+    sizeLoad (f := f) (fs := fsV) linked room' top frame vecAt readVec h.stack.first h.stack.last
       (le_trans h.stack.fits h.stack.small) alt altEnd
   exact .code path (next t old room last out cap rows ⟨pcT, topT, frameT, scriptT.trans script,
     tlsT, path.direction.trans df⟩ r13 r15 r2 items (by rwa [same]))

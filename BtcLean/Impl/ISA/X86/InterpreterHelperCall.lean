@@ -49,7 +49,7 @@ theorem Above.clear (h : Above o i) (sub : ∀ z ∈ os, z ∈ helperSlots) :
   Clear.apart (r := (E.sp + o, i)) (List.forall_mem_map.mpr fun z mem => (h.2 z (sub z mem)).spots)
 
 /-- The top element is removed by a call. -/
-theorem Stage.popCall (fixed : EvalFixed p H lib S base start fs E)
+theorem Stage.popAbove (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap (rows ++ [row]) temp)
     (call : Calling E.sp fs g m coreAMD64PopStackBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (at_ : u.regs 7 = E.vec)
@@ -78,8 +78,9 @@ theorem Stage.popCall (fixed : EvalFixed p H lib S base start fs E)
   obtain ⟨rfl, rfl, mem, top, kept⟩ := call
   dsimp only at *
   rw [linkSlot_eq] at top
-  obtain ⟨valid, t, path, keep, ended, tls, kept', rest⟩ := popBody (f := f) (fs := fs0) (back := back)
-    (guard := E.guard) linked room' top at_ user linkAt ((fixed.ses.canary h.work).trans fixed.guard)
+  obtain ⟨valid, t, path, keep, ended, tls, kept', rest⟩ := popBody (f := f) (fs := fs0)
+    (back := back) (guard := E.guard) linked room' top at_ user linkAt
+    ((fixed.ses.canary h.work).trans fixed.guard)
     fixed.ses.tls (fixed.frame.guard fixed.ses) readVec writeVec fixed.apart away
     (fixed.ses.away.mono fixed.inside).reads h.stack.first end_ rfl few source
     (h.topVec fixed) header.first header.stop
@@ -99,7 +100,8 @@ theorem Stage.popCall (fixed : EvalFixed p H lib S base start fs E)
       rest.2.2⟩
 
 /-- A good index passes the check. -/
-theorem Stage.rangeCall (helpers : StackHelpers p base) (fixed : EvalFixed p H lib S base start fs E)
+theorem Stage.rangeCall (helpers : StackHelpers p base)
+    (fixed : EvalFixed p H lib S base start fs E)
     (h : Stage H S base start E mine k u.mem n old room last out cap rows temp)
     (call : Calling E.sp fs g m coreAMD64StackRangeBase back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (first : u.regs 7 = out)

@@ -66,8 +66,8 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
     (unlock : DataPushes input.scriptSig.code.val (tokens ++ [redeem]))
     (small : input.scriptSig.code.val.length ≤ 10000)
     (pk : coin.output.scriptPubKey.code.val = payToScriptHashScript hash)
-    (size : hash.length = 20) (some : redeem.data ≠ []) (simple : SimpleScript n redeem.data)
-    (few : tokens.length + 1 + n ≤ 682) (few3 : tokens.length + 4 ≤ 682)
+    (size : hash.length = 20) (simple : SimpleScript n redeem.data)
+    (few : tokens.length + 1 ≤ 1000)
     (plain : Script.witnessProgram? redeem.data = none)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
@@ -76,10 +76,8 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
   rw [← at_.value] at next
   have many := unlock.simple
   rw [List.length_append, List.length_singleton] at many
-  refine verifyScriptHash services cover fixed spend p2sh entry (at_.lock.trans pk) size ?_
-    (at_.sig ▸ many) few (by omega) ?_ next
-  · rw [at_.sig]
-    exact fun empty => by simpa using unlock.nil_iff.mp empty
+  refine verifyScriptHash services cover fixed spend p2sh entry (at_.lock.trans pk) size
+    (at_.sig ▸ many) few ?_ next
   · intro code rest legacy
     have first := unlock.eval_of_fits flags ((inputSpend coins i tx).signatureChecker none none)
       small (by simp; omega)
@@ -93,7 +91,7 @@ theorem agree_scriptHash (services : Services p H lib S base encode pair)
       · cases legacy
       · split_ifs at legacy
         exact (List.cons.inj (Except.ok.inj legacy)).1.symm
-    exact same ▸ ⟨some, simple, fun _ => plain⟩
+    exact same ▸ ⟨simple, fun _ => plain⟩
 
 /-- P2SH around P2PK. The unlocking script pushes a signature and the redeem
 script, a key push followed by OP_CHECKSIG. -/
@@ -108,12 +106,9 @@ theorem agree_scriptHashPubKey (services : Services p H lib S base encode pair)
     (next : ∀ v, VerifyDone p H S base u.mem fs R mine k
         (if scriptCheck flags coins i tx then 1 else 0)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
-      Served p lib post v) : Served p lib post u := by
-  refine agree_scriptHash (tokens := [signature]) services cover fixed spend p2sh at_ entry unlock
-    (unlock.fits (by simp)) pk size ?_ lock.simple (by simp) (by simp) lock.noTemplates.1 next
-  obtain ⟨tail, eq, -⟩ := lock.read
-  rw [eq]
-  exact List.cons_ne_nil _ _
+      Served p lib post v) : Served p lib post u :=
+  agree_scriptHash (tokens := [signature]) services cover fixed spend p2sh at_ entry unlock
+    (unlock.fits (by simp)) pk size lock.simple (by simp) lock.noTemplates.1 next
 
 /-- P2SH around P2PKH. The unlocking script pushes a signature, a key and
 the redeem script. -/
@@ -131,8 +126,8 @@ theorem agree_scriptHashKeyHash (services : Services p H lib S base encode pair)
         (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
       Served p lib post v) : Served p lib post u :=
   agree_scriptHash (tokens := [signature, key]) services cover fixed spend p2sh at_ entry unlock
-    (unlock.fits (by simp)) pk size (by rw [lock]; simp [payToPubKeyHashScript])
-    (lock ▸ Spend.keyHashScript_simple width) (by simp) (by simp)
+    (unlock.fits (by simp)) pk size
+    (lock ▸ Spend.keyHashScript_simple width) (by simp)
     (by rw [lock]; exact (Spend.keyHash_noTemplates width).1) next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

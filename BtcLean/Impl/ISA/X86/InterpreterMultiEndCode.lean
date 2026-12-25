@@ -50,7 +50,8 @@ theorem dummyEnter (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     (end_ : r 6 = out + word (24 * count)) (some : 0 < count) (small : count < 2 ^ 20) :
     CheckedArrives p ⟨evalEntry + 16509, r, f, m, fs⟩ (fun t =>
       if flags.nullDummy then
-        Calling sp fs (put r 15 (word (24 * count))) m coreAMD64StackRangeBase (evalEntry + 16557) t ∧
+        Calling sp fs (put r 15 (word (24 * count))) m coreAMD64StackRangeBase
+          (evalEntry + 16557) t ∧
           t.regs 7 = out ∧ t.regs 6 = out + word (24 * count) ∧ t.regs 2 = word (count - 1)
       else t.pc = evalEntry + 16585 ∧ t.fsBase = fs ∧ t.mem = m ∧
         ∀ j ∈ 4 :: calleeSaved, t.regs j = r j) := by
@@ -234,7 +235,8 @@ theorem afterFalse {verify : Bool} (linked : Linked p m) (room : StackRoom p 657
     exact ⟨by dsimp only; decide, _, .refl, rfl, fun _ _ => rfl, by dsimp only; decide, rfl⟩
   · have test : (BitVec.zeroExtend 64 (BitVec.truncate 32 (codeOf true)) ==
         BitVec.zeroExtend 64 (BitVec.truncate 32 175#64)) = true := by decide
-    x86_steps 3 linked ex room [frame, opcode, test, errAt, null, Bool.false_eq_true, ↓reduceIte] 426
+    x86_steps 3 linked ex room [frame, opcode, test, errAt, null, Bool.false_eq_true, ↓reduceIte]
+      426
     exact ⟨by dsimp only; decide, _, .refl, rfl, by simp [calleeSaved, put_apply],
       by dsimp only; decide, rfl⟩
 

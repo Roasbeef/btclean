@@ -29,7 +29,7 @@ variable {p : Permissions} {m : Memory} {fs sp err flags lock checker out stop :
   {r : Nat → Word} {f : Flags}
 
 /-- The second EvalScript call is prepared. -/
-theorem lockCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem lockCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 752#64) (r15 : r 15 = err)
     (vals : Cells m sp [(48#64, 8, sp + 112#64), (56#64, 8, lock), (64#64, 8, checker),
       (88#64, 4, flags)]) :
@@ -56,14 +56,14 @@ theorem lockCall (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨trivial, by decide⟩
 
 /-- The second call has returned. -/
-theorem lockReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem lockReturn (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) {ok : Prop}
-    [Decidable ok] (value : r 0 = if ok then 1 else 0) (first : readLE m (sp + 112#64) 8 = out)
+    [Decidable ok] (value : (r 0).truncate 8 = if ok then 1#8 else 0#8) (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = stop) :
     CheckedArrives p ⟨verifyEntry + 523, r, f, m, fs⟩ (fun t =>
       t.pc = (if ok then verifyEntry + 550 else verifyEntry + 1216) ∧ t.fsBase = fs ∧
       t.regs 4 = sp ∧ t.regs 5 = sp + 752#64 ∧ t.regs 15 = r 15 ∧ t.regs 3 = stop ∧
-      t.regs 13 = out ∧ t.regs 12 = (if ok then 1 else 0) ∧ t.mem = m) := by
+      t.regs 13 = out ∧ (t.regs 12).truncate 8 = (if ok then 1#8 else 0#8) ∧ t.mem = m) := by
   have ex := (linkedPiece linked .lock).2
   replace linked := (linkedPiece linked .lock).1
   simp only [Piece.image] at linked ex
@@ -73,10 +73,10 @@ theorem lockReturn (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     x86_steps 1 linked ex room [top, frame, value, first, last, oneResult, Bool.false_eq_true,
       ↓reduceIte] 142
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
-      show BitVec.zeroExtend 64 (BitVec.truncate 32 1#64) = 1#64 by decide, rfl⟩
+      (lowByte_move _).trans value, rfl⟩
   · simp only [yes, ↓reduceIte] at value ⊢
     x86_steps 1 linked ex room [top, frame, value, first, last, zeroResult, ↓reduceIte]
     exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
-      show BitVec.zeroExtend 64 (BitVec.truncate 32 0#64) = 0#64 by decide, rfl⟩
+      (lowByte_move _).trans value, rfl⟩
 
 end BtcLean.Impl.ISA.X86.ScriptHash

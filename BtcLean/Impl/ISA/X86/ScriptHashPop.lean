@@ -49,7 +49,7 @@ theorem VerifyStage.drop
   have state := (h.state.changes (rs := []) (os := [(120#64, 8)]) fixed keep (by simp)
     (by decide) (h.cells.changes keep (spots_apart (List.forall_mem_singleton.mpr away)))).perm
       order
-  have slot (o : Word) (fit : (o + 67648#64).toNat + 24 ≤ 68416) : H.Owned m (R.sp + o) 24 :=
+  have slot (o : Word) (fit : (o + 68560#64).toNat + 24 ≤ 69328) : H.Owned m (R.sp + o) 24 :=
     h.work.owned (r := (R.sp + o, 24)) ⟨S, List.mem_cons_self, fixed.slot o 24 fit⟩
   have first (b : Word × Nat) (mem : b ∈ stackBlocks out cap (init ++ [row])) :
       b ∈ verifyBlocks out cap (init ++ [row]) out' cap' rows temp := List.mem_append_left _ mem
@@ -131,7 +131,7 @@ theorem popElement (fixed : VerifyFixed p H lib S base start fs R)
     obtain ⟨pcT, tlsT, ⟨t4, t5, t15⟩, t12, t14, same⟩ := rest
     have empty : row.blocks = [] := by simp [StackRow.blocks, scriptBlocks, none]
     rw [empty, ← same] at h1
-    exact next t ⟨⟨pcT, tlsT, dfT, t4.trans r4, t5.trans r5, t15.trans r15⟩, t12.trans r12⟩ t14 h1
+    exact next t ⟨⟨pcT, tlsT, dfT, t4.trans r4, t5.trans r5, t15.trans r15⟩, lowByte_eq t12 r12⟩ t14 h1
       (held.after h fixed (same ▸ keep1) gap)
   · rw [ite_eq_right none] at rest
     obtain ⟨call, t7, t6⟩ := rest
@@ -153,7 +153,7 @@ theorem popElement (fixed : VerifyFixed p H lib S base start fs R)
       refine keep.mono (List.forall_mem_append.mpr ⟨fun r mem => List.mem_append_left _ mem,
         List.forall_mem_singleton.mpr (List.mem_append_right _ ?_)⟩)
       exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-    exact next v ⟨⟨pcV, tlsV, dfV, r4V, v5.trans r5, v15.trans r15⟩, v12.trans r12⟩ v14 h3
+    exact next v ⟨⟨pcV, tlsV, dfV, r4V, v5.trans r5, v15.trans r15⟩, lowByte_eq v12 r12⟩ v14 h3
       (held.after h fixed ((keep1.trans keep2).trans keep3) gap)
 
 end BtcLean.Impl.ISA.X86.ScriptHash

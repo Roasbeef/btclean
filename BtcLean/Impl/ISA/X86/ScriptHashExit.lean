@@ -25,8 +25,8 @@ structure VerifyDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
     (value code : Word) (v : State) : Prop where
   /-- The return. -/
   site : CallSite (R.sp + 768#64) fs R.g R.back v
-  /-- The return value. -/
-  value : v.regs 0 = value
+  /-- The return value, which is one byte. -/
+  value : (v.regs 0).truncate 8 = value.truncate 8
   /-- The status word. -/
   status : readLE v.mem R.err 4 = code
   /-- The storage. -/
@@ -43,7 +43,6 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 private theorem leave (fixed : VerifyFixed p H lib S base start fs R)
     (h : ReleaseState H S base start R mine k u.mem vals (0, 0) 0 [] (0, 0) [] code)
     (exits : ∀ v ∈ R.exits, v ∈ vals) (site : CloseSite fs R value out out' (verifyEntry + 836) u)
-    (low : (value.truncate 32).zeroExtend 64 = value)
     (next : ∀ v, VerifyDone p H S base start fs R mine k value code v → Served p lib post v) :
     Served p lib post u := by
   have linked := fixed.linked.work fixed.ses h.state.work
@@ -63,7 +62,7 @@ private theorem leave (fixed : VerifyFixed p H lib S base start fs R)
     fixed.user
   obtain ⟨news, trail, -⟩ := h.state.trail
   exact .code path (next t ⟨⟨pcT, topT, keptT, tlsT, path.direction.trans df⟩,
-    by rw [valueT, r12, low], memT.symm ▸ h.status, memT.symm ▸ h.state.work,
+    by rw [valueT, r12, lowByte_move], memT.symm ▸ h.status, memT.symm ▸ h.state.work,
     news, memT.symm ▸ trail⟩)
 
 /-- The variables at the common exit. -/
@@ -95,7 +94,6 @@ theorem verifyExit (fixed : VerifyFixed p H lib S base start fs R)
       out cap rows out' cap' rows' [])
     (site : CloseSite fs R value out (out + word (24 * rows.length)) (verifyEntry + 645) u)
     (r14 : u.regs 14 = out') (status : readLE u.mem R.err 4 = code)
-    (low : (value.truncate 32).zeroExtend 64 = value)
     (next : ∀ v, VerifyDone p H S base start fs R mine k value code v → Served p lib post v) :
     Served p lib post u := by
   have big := h.stack.stop
@@ -126,13 +124,13 @@ theorem verifyExit (fixed : VerifyFixed p H lib S base start fs R)
   refine closeCopy fixed state above gap (by simp [closeCells]) (by simp [closeCells]) site r14
     fun v site h => ?_
   exact closeStack fixed h above gap rfl (by simp [closeCells]) site fun v site h =>
-    leave fixed h (fun v mem => List.mem_append_left _ mem) site low next
+    leave fixed h (fun v mem => List.mem_append_left _ mem) site next
 
 /-- The exit after a failed unlocking script, where there is no copy. -/
 theorem verifyExitFirst (fixed : VerifyFixed p H lib S base start fs R)
     (h : VerifyStage H S base start R mine k u.mem R.exits out cap rows 0 0 [] [])
     (site : VerifySite fs R (verifyEntry + 736) u) (r12 : u.regs 12 = value)
-    (status : readLE u.mem R.err 4 = code) (low : (value.truncate 32).zeroExtend 64 = value)
+    (status : readLE u.mem R.err 4 = code)
     (next : ∀ v, VerifyDone p H S base start fs R mine k value code v → Served p lib post v) :
     Served p lib post u := by
   have big := h.stack.stop
@@ -176,6 +174,6 @@ theorem verifyExitFirst (fixed : VerifyFixed p H lib S base start fs R)
     (fun z mem => gap z (subSlots z mem)) rfl (by simp) ⟨pcT, tlsT, path.direction.trans df,
       (regs 4 (by decide) (by decide)).trans top, (regs 5 (by decide) (by decide)).trans frame,
       (regs 12 (by decide) (by decide)).trans r12, t13, t3⟩ fun v site h => ?_)
-  exact leave fixed h (fun v mem => List.mem_append_left _ mem) site low next
+  exact leave fixed h (fun v mem => List.mem_append_left _ mem) site next
 
 end BtcLean.Impl.ISA.X86.ScriptHash

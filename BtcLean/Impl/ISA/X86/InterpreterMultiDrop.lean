@@ -31,7 +31,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
 
 /-- The return link of a call keeps the slots of the frame. -/
 theorem link_keeps {sp g' back target : Word} {o : Word} {i : Nat} {g : Nat → Word} {t : State}
-    (call : Calling sp g' g m target back t) (sep : SlotsApart (18446744073709551608#64, 8) (o, i)) :
+    (call : Calling sp g' g m target back t)
+    (sep : SlotsApart (18446744073709551608#64, 8) (o, i)) :
     readLE t.mem (sp + o) i = readLE m (sp + o) i := by
   rw [call.mem, linkSlot_eq]
   exact storeLE_changes.read (Clear.apart (r := (sp + o, i))
@@ -271,7 +272,8 @@ private theorem dropRound {e : Nat}
     (le : e ≤ rows.length)
     (next : ∀ v d c, CallSite E.sp fs q (evalEntry + 16817) v → v.regs 1 = out →
       v.regs 8 = out + word (24 * rows.length) →
-      Middle H S first E false k d c (stripped version code (rows[rows.length - e]'(by omega)).bytes) []
+      Middle H S first E false k d c
+        (stripped version code (rows[rows.length - e]'(by omega)).bytes) []
         v.mem → Served p lib post v) : Served p lib post u := by
   rcases spend.ecdsa with rfl | rfl
   · exact dropOne ph spend mid limit site frame one eight inverse index pos le next
@@ -310,7 +312,8 @@ theorem dropLoop
     (∀ i (lt : i < sigs.length), sigs[i] = (rows[rows.length - (e + i)]'(by omega)).bytes) →
     (∀ v d c, CallSite E.sp fs (put q 3 (-word (e + sigs.length))) (evalEntry + 16830) v →
       v.regs 1 = out → v.regs 8 = out + word (24 * rows.length) →
-      Middle H S first E false k d c (sigs.foldl (stripped version) code) [] v.mem → Served p lib post v) →
+      Middle H S first E false k d c (sigs.foldl (stripped version) code) []
+        v.mem → Served p lib post v) →
     Served p lib post u := by
   intro sigs
   induction sigs with
@@ -335,7 +338,8 @@ theorem dropLoop
       (kept'.1.trans index) (kept'.2.2.2.1.trans end_) (by omega) (by omega)
     have site : CallSite E.sp fs0 (put q 3 (-word (e + 1)))
         (if e + 1 = e + (sigs.length + 1) then evalEntry + 16830 else evalEntry + 16248) t := by
-      refine ⟨pc, (same 4 (by simp)).trans top, calleeSaved_all.mpr ⟨three, ?_, ?_, ?_, ?_, ?_⟩, tls,
+      refine ⟨pc, (same 4 (by simp)).trans top, calleeSaved_all.mpr
+        ⟨three, ?_, ?_, ?_, ?_, ?_⟩, tls,
         path.direction.trans df⟩
       · exact (same 5 (by simp)).trans kept'.2.1
       · exact (same 12 (by simp)).trans kept'.2.2.1
@@ -354,7 +358,8 @@ theorem dropLoop
       rw [ite_eq_right (by omega)] at site
       refine ih done mid2 ?_ site frame one eight inverse rfl
         (end_.trans (by rw [show e + (sigs.length + 1) = e + 1 + sigs.length by omega])) (by omega)
-        (by omega) (fun i lt => ?_) fun v d c site => next v d c ⟨site.pc, site.top, fun j mem => ?_,
+        (by omega) (fun i lt => ?_) fun v d c site => next v d c
+          ⟨site.pc, site.top, fun j mem => ?_,
           site.tls, site.direction⟩
       · refine le_trans ?_ limit
         have : (stripped version code sig).length ≤ code.length := by

@@ -61,7 +61,8 @@ structure Middle {p : Permissions} (H : Heap (Data p)) (S : Word × Nat) (first 
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start first m heap : Memory} {fs data old out o : Word} {E : EvalCall}
-  {mine more rest rs os : List (Word × Nat)} {k j n i cap room outCap : Nat} {code last : List UInt8}
+  {mine more rest rs os : List (Word × Nat)} {k j n i cap room outCap : Nat}
+  {code last : List UInt8}
   {rows : List StackRow} {wide : Bool}
 
 /-- The slots lie in the frame. -/
@@ -166,7 +167,8 @@ structure Phase (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word 
   stage : Stage H S base start E mine k first n old room last out outCap rows []
 
 /-- The storage functions, the code and the stack of the phase. -/
-theorem Phase.ses (h : Phase p H lib S base start fs E mine k first n old room last out outCap rows) :
+theorem Phase.ses
+    (h : Phase p H lib S base start fs E mine k first n old room last out outCap rows) :
     Session p H lib S first fs := by
   have ses := h.fixed.ses
   exact ⟨ses.cover, ses.code h.stage.work, ses.read, ses.write, ses.tls,

@@ -36,15 +36,16 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i : Nat} {tx : 
 /-- The caller is about to check input `i` of the transaction. -/
 def caller (flags : Script.Flags) (f : Flags) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
     State :=
-  start flags f (Core.Legacy.image tx.body i coin) input.scriptSig.code.val
+  start flags f (carried (Core.Legacy.image tx.body i coin)) input.scriptSig.code.val
     coin.output.scriptPubKey.code.val (tx.inputWitness i)
 
-/-- VerifyScript has returned to the caller. RAX is the judgment of the
-input and the status word is the code of the reference error. -/
+/-- VerifyScript has returned to the caller. The low byte of RAX, which holds
+a Boolean, is the judgment of the input and the status word is the code of
+the reference error. -/
 def Judged (flags : Script.Flags) (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn)
     (coin : Coin) (v : State) : Prop :=
   v.pc = 0x5000 ∧ v.regs 4 = 0x28010 ∧
-    v.regs 0 = (if scriptCheck flags coins i tx then 1 else 0) ∧
+    (v.regs 0).truncate 8 = (if scriptCheck flags coins i tx then 1#8 else 0#8) ∧
     readLE v.mem 0x28100 4 = spendStatus (verifyScript flags (inputSpend coins i tx)
       input.scriptSig.code.val coin.output.scriptPubKey.code.val (tx.inputWitness i))
 
@@ -97,7 +98,8 @@ theorem served_scriptHashPubKey (functions : Outside permissions H lib encode pa
     (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
+      done.status⟩
 
 /-- P2SH around P2PKH. -/
 theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode pair)
@@ -114,7 +116,8 @@ theorem served_scriptHashKeyHash (functions : Outside permissions H lib encode p
     (spend (ctx := inputSpend coins i tx) short spent.small spent.limits spent.valid spent.amount
       held) p2sh ⟨spent.ordered, spent.selected, spent.spent, rfl, rfl, rfl⟩
     (entry held room spent.small) unlock spent.lock spent.size lock width
-    fun v done => .done ⟨done.site.pc, done.site.top, done.value, done.status⟩
+    fun v done => .done ⟨done.site.pc, done.site.top, done.value.trans (by split_ifs <;> rfl),
+      done.status⟩
 
 /-- For every P2SH spend around P2PK there are outside functions that meet
 their contracts, and with them the call returns the judgment. -/

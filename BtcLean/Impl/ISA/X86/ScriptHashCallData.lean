@@ -53,7 +53,7 @@ structure VerifyCall where
 namespace VerifyCall
 
 /-- The frame of the function with the stack below it. -/
-def range (R : VerifyCall) : Word × Nat := (R.sp - BitVec.ofNat 64 67648, 67648 + 768)
+def range (R : VerifyCall) : Word × Nat := (R.sp - BitVec.ofNat 64 68560, 68560 + 768)
 
 /-- All of its caller's memory that the function may change. -/
 def ranges (R : VerifyCall) : List (Word × Nat) := [R.range, (R.err, 4)]
@@ -70,20 +70,28 @@ def cells (R : VerifyCall) : List (Word × Nat × Word) :=
 
 /-- Every slot of the frame is in the range of the function. -/
 theorem slot (R : VerifyCall) (o : Word) (n : Nat)
-    (fit : (o + 67648#64).toNat + n ≤ 68416) : Part (R.sp + o, n) R.range := by
-  have := Part.at_ (s := R.range) (o + 67648#64) n fit
-  rwa [show R.range.1 + (o + 67648#64) = R.sp + o by
-    change R.sp - 67648#64 + (o + 67648#64) = R.sp + o
+    (fit : (o + 68560#64).toNat + n ≤ 69328) : Part (R.sp + o, n) R.range := by
+  have := Part.at_ (s := R.range) (o + 68560#64) n fit
+  rwa [show R.range.1 + (o + 68560#64) = R.sp + o by
+    change R.sp - 68560#64 + (o + 68560#64) = R.sp + o
     rw [BitVec.add_comm o, ← BitVec.add_assoc, BitVec.sub_add_cancel]] at this
 
 /-- So is every list of slots. -/
 theorem slots (R : VerifyCall) {os : List (Word × Nat)}
-    (fit : ∀ o ∈ os, (o.1 + 67648#64).toNat + o.2 ≤ 68416) :
+    (fit : ∀ o ∈ os, (o.1 + 68560#64).toNat + o.2 ≤ 69328) :
     ∀ q ∈ StackBlock.spots R.sp os, Part q R.range := by
   intro q mem
   obtain ⟨o, own, rfl⟩ := List.mem_map.mp mem
   exact R.slot o.1 o.2 (fit o own)
 
 end VerifyCall
+
+/-- A copy of the low half of a register keeps the low byte. -/
+theorem lowByte_move (w : Word) : ((w.truncate 32).zeroExtend 64).truncate 8 = w.truncate 8 := by
+  bv_decide
+
+/-- Equal registers have equal low bytes. -/
+theorem lowByte_eq {a b : Word} {x : BitVec 8} (same : a = b) (low : b.truncate 8 = x) :
+    a.truncate 8 = x := same ▸ low
 
 end BtcLean.Impl.ISA.X86.ScriptHash

@@ -285,7 +285,7 @@ private theorem answerPhase (helpers : StackHelpers p base) (answers : Answers p
         obtain ⟨call, dst⟩ := state
         have link := link_changes call
         have stage := h.changes fixed link (by decide) (by decide)
-        refine stage.popCall fixed call df1 (by decide) dst fun w site same stage2 => ?_
+        refine stage.popAbove fixed call df1 (by decide) dst fun w site same stage2 => ?_
         have linked2 := fixed.linked.work fixed.ses stage2.work
         have copied2 := (copied.same fun o i above =>
           link.read (above.clear (by decide))).same same
@@ -307,7 +307,7 @@ private theorem answerPhase (helpers : StackHelpers p base) (answers : Answers p
     (kept'.2.1.trans frame) vecAt
   have link := link_changes call
   have stage := h.changes fixed link (by decide) (by decide)
-  refine .code path (stage.popCall fixed call (path.direction.trans df) (by decide) dst
+  refine .code path (stage.popAbove fixed call (path.direction.trans df) (by decide) dst
     fun v site same stage2 => ?_)
   have linked2 := fixed.linked.work fixed.ses stage2.work
   have vecAt2 := stage2.cells (160#64, 8, E.vec) (by simp [EvalCall.cells])

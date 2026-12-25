@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.CoreCompactImages
 import BtcLean.Impl.ISA.CoreHashImages
+import BtcLean.Impl.ISA.SpendImages
 import BtcLean.Impl.ISA.CoreSignatureImages
 import BtcLean.Impl.ISA.CoreWriterImages
 import BtcLean.Impl.ISA.TokenizerImages
@@ -17,7 +18,7 @@ import BtcLean.Impl.Btcd.RiscV.Execution
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
 open BtcLean.Impl.Btcd.RiscV (Word)
-open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.EvalImages BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 
 /-- The linked functions of one signature check. -/
 inductive Code where
@@ -61,6 +62,10 @@ inductive Code where
   | count
   /-- The output serializer. -/
   | output
+  /-- The linked jump to memcpy. -/
+  | copy
+  /-- The linked jump to memset. -/
+  | fill
 
 /-- The linked entry. -/
 def Code.base : Code → Word
@@ -84,6 +89,8 @@ def Code.base : Code → Word
   | .shaReset => coreRV64Sha256ResetBase
   | .count => coreRV64WriteCompactSizeBase
   | .output => coreRV64OutputWriterBase
+  | .copy => coreRV64MemcpyPLTBase
+  | .fill => coreRV64MemsetPLTBase
 
 /-- The linked bytes. -/
 def Code.image : Code → Array (BitVec 8)
@@ -107,5 +114,7 @@ def Code.image : Code → Array (BitVec 8)
   | .shaReset => coreRV64Sha256Reset
   | .count => coreRV64WriteCompactSize
   | .output => coreRV64OutputWriter
+  | .copy => coreRV64MemcpyPLT
+  | .fill => coreRV64MemsetPLT
 
 end BtcLean.Impl.ISA.RV64.CoreSpend

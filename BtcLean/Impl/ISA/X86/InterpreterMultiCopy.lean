@@ -99,7 +99,8 @@ theorem copyPhase
       (fs := fs0) linked room' bp dataAt stopAt vecAt readVec ph.stage.stack.first
       ph.stage.stack.last fixed.apart.reads one eight short source.read source.frame.reads
     refine .code path (next t (E.sp + 1024#64) 0 (t.regs 3) ⟨pc, (same 4 (by simp)).trans top,
-      calleeSaved_all.mpr ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩, tls, path.direction.trans df⟩ one' eight' ((same 9 (by simp)).trans r9)
+      calleeSaved_all.mpr ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩, tls, path.direction.trans df⟩ one' eight'
+      ((same 9 (by simp)).trans r9)
       ⟨(fixed.frame.changes work0 keep (by decide)).fewer, ?_, .inl ⟨short, rfl, rfl, ?_⟩, ?_⟩)
     · exact (same 5 (by simp)).trans kept'.2.1
     · exact (same 12 (by simp)).trans kept'.2.2.1
@@ -197,7 +198,8 @@ theorem copyPhase
     have blocks : scriptBlocks a E.scriptCode.length = [(a, E.scriptCode.length)] :=
       ite_eq_right (by omega)
     refine .code path2 (next w a E.scriptCode.length (w.regs 3) ⟨pc, (same 4 (by simp)).trans top2,
-      calleeSaved_all.mpr ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩, tls, path2.direction.trans df2⟩ one2 eight2 nine2
+      calleeSaved_all.mpr ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩, tls, path2.direction.trans df2⟩ one2 eight2
+      nine2
       ⟨by rw [blocks]; exact work3.changes copy.changes inside3, trail3.keeps,
         .inr ⟨by omega, ⟨?_, ?_, ?_, le_rfl, by omega⟩⟩, ?_⟩)
     · exact ((same 5 (by simp)).trans kept2'.2.1).trans kept'.2.1

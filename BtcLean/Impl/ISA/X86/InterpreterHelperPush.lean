@@ -138,7 +138,8 @@ theorem helperEmpty (helpers : StackHelpers p m) (_room : StackRoom p 65760 1856
   have few : decide ((0#64 : Word).toInt ≤ (1#64 : Word).toInt) = true := by decide
   have none : ((0#64 : Word) == 1#64) = false := by decide
   have low : BitVec.zeroExtend 64 (BitVec.truncate 32 0#64) = 0#64 := by decide
-  x86_steps 10 linked ex _room [at_, vecAt, from_, from', last, begin_, end_, to8, to0, at8, at0, zero8,
+  x86_steps 10 linked ex _room [at_, vecAt, from_, from', last, begin_, end_, to8, to0, at8, at0,
+    zero8,
     zero0, end8, end16, end0, few, none, low, beq_self_eq_true, Bool.not_true, Bool.not_false,
     BitVec.sub_self, Bool.false_eq_true, ↓reduceIte] 162
   have gap : DisjointRead (vec + 8#64) 8 place 24 :=
@@ -229,7 +230,8 @@ theorem helperStore (helpers : StackHelpers p m) (_room : StackRoom p 65760 1856
     (awayBlock.mono_right (vecField vec)).reads.read_store _ _
   have span : a + (1#64 + -a) = 1#64 := by bv_omega
   have few : decide ((1#64 : Word).toInt ≤ (1#64 : Word).toInt) = true := by decide
-  x86_steps 8 linked ex _room [block, at_, vecAt, from_, size, last, begin_, end_, to8, to0, at8, at0,
+  x86_steps 8 linked ex _room [block, at_, vecAt, from_, size, last, begin_, end_, to8, to0, at8,
+    at0,
     zero8, zero0, end8, end16, end0, span, few, beq_self_eq_true, Bool.not_true, Bool.false_eq_true,
     ↓reduceIte] 162
   have built : Changes [(place, 24)] m (storeLE 8 (storeLE 8 (storeLE 8 m (place + 16#64)

@@ -10,6 +10,7 @@ import BtcLean.Impl.ISA.X86.InterpreterSite
 
   Checked claims:
   * `target_table`: the list agrees with the pinned jump table.
+  * `handlerPlace_push`: all pushes have the same handler.
 -/
 
 namespace BtcLean.Impl.ISA.X86.Interpreter
@@ -65,6 +66,10 @@ def handlerPlace (op : Nat) : Nat :=
 
 /-- The address of the handler of an opcode. -/
 def target (op : UInt8) : Word := evalEntry + BitVec.ofNat 64 (handlerPlace op.toNat)
+
+/-- All pushes have the same handler. -/
+theorem handlerPlace_push {op : Nat} (push : op ≤ 0x4e) : handlerPlace op = 1754 :=
+  ite_eq_left push
 
 /-- The displacement stored in the jump table for the opcode `79 + i`. -/
 def tableOffset (i : Nat) : Word :=

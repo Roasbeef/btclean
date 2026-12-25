@@ -209,7 +209,8 @@ private theorem walkRules
     dsimp only at *
     obtain ⟨-, w, path3, pc, tls, mem2, regs⟩ := walkRefuse (f := f2) (fs := fs2) linked2 bit
     exact .code path (.code path2 (.code path3 (refuse bad w g ⟨pc, by rw [regs]; exact top2,
-      by rw [regs]; exact kept2, tls, path3.direction.trans df2⟩ frameG.1 (by rw [mem2]; exact status)
+      by rw [regs]; exact kept2, tls, path3.direction.trans df2⟩ frameG.1
+        (by rw [mem2]; exact status)
       (mem2 ▸ mid3))))
 
 /-- The checker gets the signature, the key and the copied script code. -/
@@ -224,7 +225,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
     (lt : i < rows.length) (lt' : b < rows.length)
     (next : ∀ v, CallSite E.sp fs g (evalEntry + 17261) v →
       (v.regs 0).truncate 8 =
-        (if ctx.checkEcdsa rows[i].bytes rows[b].bytes code c.sigVersion then (1 : BitVec 8) else 0) →
+        (if ctx.checkEcdsa rows[i].bytes rows[b].bytes code c.sigVersion then (1 : BitVec 8)
+          else 0) →
       Counters v.mem E a left keys → Middle H S first E true k data cap code [] v.mem →
       Served p lib post v) : Served p lib post u := by
   have fixed := ph.fixed
@@ -244,7 +246,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   have method : readLE u.mem E.checker 8 = table := by
     simpa using (object.field mid.work 0 8 (by decide)).trans (by simpa using object.method)
   have entry : readLE u.mem table 8 = checkRule :=
-    (mid.work.read (fun x lt => ph.stage.work.old (spend.entryOwn x lt)) spend.entryAway.reads).trans
+    (mid.work.read (fun x lt => ph.stage.work.old (spend.entryOwn x lt))
+      spend.entryAway.reads).trans
       ((ph.stage.work.read spend.entryOwn spend.entryAway.reads).trans spend.entry)
   have known : E.version = 0 ∨ E.version = 1 := by
     rw [spend.versionArg]
@@ -276,7 +279,8 @@ private theorem walkCheck (sha : lib.Covers (CoreSha.library p))
   rw [hsp] at call
   refine .code path (checkerAt ses frame1 operand small operand' object spend.ecdsa
     (fixed.frame.slot 1024#64 32 (by decide)) (ctx := ctx) (need := 0) (k := k) ?_ (by decide)
-    (fun body last digest data cap _ _ hash => ?_) (fun body last digest data cap split shape _ => ?_)
+    (fun body last digest data cap _ _ hash => ?_)
+    (fun body last digest data cap split shape _ => ?_)
     call (path.direction.trans df) r7 (r6.trans (kept'.2.2.2.1.trans sigAt))
     (r2.trans (kept'.1.trans keyAt)) r1 (r8.trans spend.versionArg) work1 mid1.script
     fun v site bit keep work => ?_)
@@ -304,7 +308,8 @@ structure Walked (p : Permissions) (H : Heap (Data p)) (lib : Library) (post : S
   /-- An answer is in the low byte of R13. -/
   good : ∀ ok, answer = .ok ok → ∀ v g, CallSite E.sp fs g (evalEntry + 17339) v →
     SameFrame g q → (g 13).truncate 8 = (if ok then (1 : BitVec 8) else 0) → v.regs 0 = out →
-    g 3 = out + word (24 * count) → Middle H S first E true k data cap code [] v.mem → Served p lib post v
+    g 3 = out + word (24 * count) → Middle H S first E true k data cap code []
+      v.mem → Served p lib post v
   /-- The only error is a bad DER signature. -/
   bad : answer = .error .sigDer → ∀ v g, CallSite E.sp fs g (evalEntry + 16726) v → SameFrame g q →
     readLE v.mem E.err 4 = word 23 → Middle H S first E true k data cap code [] v.mem →
@@ -367,10 +372,12 @@ theorem walkLoop (sha : lib.Covers (CoreSha.library p))
         (if ctx.checkEcdsa _ _ code c.sigVersion then resume c code sigs ks
           else resume c code (_ :: sigs) ks) at done
       generalize ctx.checkEcdsa _ _ code c.sigVersion = ok at bit done
-      obtain ⟨-, t, path, heap, keep, index, left_, mem, tls, regs, fifteen', zero, one, three, eight,
+      obtain ⟨-, t, path, heap, keep, index, left_, mem, tls, regs, fifteen', zero, one, three,
+        eight,
         answer, pc⟩ := walkNext (f := f) (fs := fs0) linked room'
           ((kept'.2.1.trans same.1).trans frame) bit slots.index slots.left slots.keys
-          (kept'.2.2.2.2.2.trans (fifteen.trans keyAt)) vecAt readVec head end_ fixed.apart.reads few
+          (kept'.2.2.2.2.2.trans (fifteen.trans keyAt)) vecAt readVec head end_ fixed.apart.reads
+            few
           (by omega) (by omega) (by omega) (by omega)
       subst mem
       have mid2 := mid.stores fixed keep (by decide) (by decide) (by decide)

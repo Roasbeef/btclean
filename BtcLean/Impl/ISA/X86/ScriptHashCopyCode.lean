@@ -28,28 +28,30 @@ variable {p : Permissions} {m : Memory} {fs sp err flags out v : Word} {r : Nat 
 
 /-- The test of a call result that is zero. -/
 theorem zeroResult : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
-    (BitVec.truncate 8 0#64))) == 0#64) = true := by decide
+    0#8)) == 0#64) = true := by decide
 
 /-- The test of a call result that is one. -/
 theorem oneResult : (BitVec.zeroExtend 64 (BitVec.truncate 32 (BitVec.signExtend 64
-    (BitVec.truncate 8 1#64))) == 0#64) = false := by decide
+    1#8)) == 0#64) = false := by decide
 
 /-- The first call has failed. -/
-theorem firstFailed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
-    (top : r 4 = sp + 18446744073709551600#64) (value : r 0 = 0) :
+theorem firstFailed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
+    (top : r 4 = sp + 18446744073709551600#64) (value : (r 0).truncate 8 = 0#8) :
     CheckedArrives p ⟨verifyEntry + 324, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 736 ∧ t.fsBase = fs ∧ t.regs 4 = sp ∧ t.regs 5 = r 5 ∧
-      t.regs 15 = r 15 ∧ t.regs 12 = 0 ∧ t.mem = m) := by
+      t.regs 15 = r 15 ∧ (t.regs 12).truncate 8 = 0#8 ∧ t.mem = m) := by
   have ex := (linkedPiece linked .start).2
   replace linked := (linkedPiece linked .start).1
   simp only [Piece.image] at linked ex
   rw [show verifyEntry + 324 = Piece.start.base + 324 by decide]
   x86_steps 1 linked ex room [top, value, zeroResult, ↓reduceIte]
-  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, rfl, rfl,
+    (lowByte_move _).trans value, rfl⟩
 
 /-- The first call has succeeded. The size of the headers is found. -/
-theorem firstPassed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
-    (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) (value : r 0 = 1)
+theorem firstPassed (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
+    (top : r 4 = sp + 18446744073709551600#64) (frame : r 5 = sp + 752#64) 
+    (value : (r 0).truncate 8 = 1#8)
     (word_ : readLE m (sp + 88#64) 4 = flags) (on : flags &&& 1#64 = 1)
     (first : readLE m (sp + 112#64) 8 = out)
     (last : readLE m (sp + 120#64) 8 = out + word (24 * n)) (small : n ≤ 2048) :
@@ -93,7 +95,7 @@ theorem firstPassed (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     exact ⟨by decide, trivial, trivial⟩
 
 /-- An empty stack needs no copy. -/
-theorem copyEmpty (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem copyEmpty (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (r14 : r 14 = 0) :
     CheckedArrives p ⟨verifyEntry + 396, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 408 ∧ t.fsBase = fs ∧ (∀ j, t.regs j = r j) ∧
@@ -106,9 +108,9 @@ theorem copyEmpty (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, fun _ => rfl, rfl⟩
 
 /-- The request for the outer block of the copy. -/
-theorem copyOuter (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem copyOuter (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (top : r 4 = sp) (frame : r 5 = sp + 752#64) (size : readLE m (sp + 40#64) 8 = word n)
-    (small : n ≤ 32760) :
+    (small : n ≤ 49152) :
     CheckedArrives p ⟨verifyEntry + 1264, r, f, m, fs⟩ (fun t =>
       Calling sp fs r m (HeapService.new).base (verifyEntry + 1302) t ∧ t.regs 7 = word n) := by
   have ex := (linkedPiece linked .copy).2
@@ -124,9 +126,9 @@ theorem copyOuter (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
     by rw [linkSlot_eq]; rfl, by rw [linkSlot_eq]; rfl, by simp [calleeSaved, put_apply]⟩, rfl⟩
 
 /-- The outer block is there. -/
-theorem copyOpen (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem copyOpen (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (src : r 3 = out)
-    (last : readLE m (sp + 32#64) 8 = out + word n) (pos : 0 < n) (small : n ≤ 32760) :
+    (last : readLE m (sp + 32#64) 8 = out + word n) (pos : 0 < n) (small : n ≤ 49152) :
     CheckedArrives p ⟨verifyEntry + 1302, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 1428 ∧ t.fsBase = fs ∧ t.regs 13 = r 0 ∧ t.regs 14 = r 0 ∧
       (∀ j, j ≠ 13 → j ≠ 14 → t.regs j = r j) ∧ t.mem = m) := by
@@ -165,7 +167,7 @@ private theorem header (m : Memory) (dst x y z : Word) : Changes [(dst, 24)] m
   simpa [spots] using this
 
 /-- The next element is measured and its new header is cleared. -/
-theorem copyHead (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem copyHead (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     {src dst a : Word} {l : Nat} (from_ : r 3 = src) (to_ : r 13 = dst)
     (read : UserSpan p.readable src 24) (write : UserSpan p.writable dst 24)
     (first : readLE m src 8 = a) (last : readLE m (src + 8#64) 8 = a + word l)
@@ -247,7 +249,7 @@ theorem copyGranted (linked : Linked p m) {dst q : Word} {l : Nat} (to_ : r 13 =
   exact ⟨trivial, trivial, BitVec.add_comm _ _⟩
 
 /-- The bytes of the element are copied. A single byte needs no call. -/
-theorem copyBytes (linked : Linked p m) (room : StackRoom p 67648 768 0 sp) (top : r 4 = sp)
+theorem copyBytes (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (top : r 4 = sp)
     {src q a : Word} {l : Nat} (from_ : r 3 = src) (at_ : r 1 = q)
     (read : UserSpan p.readable src 24) (first : readLE m src 8 = a)
     (last : readLE m (src + 8#64) 8 = a + word l) (small : l ≤ 520)
@@ -304,7 +306,7 @@ theorem copyMoved (linked : Linked p m) :
     fun j n1 => by simp [put_apply, n1], rfl⟩
 
 /-- The header is closed and the loop goes on or ends. -/
-theorem copyNext (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem copyNext (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) {src dst q stop : Word} {l : Nat} (from_ : r 3 = src)
     (to_ : r 13 = dst) (at_ : r 1 = q) (size : r 12 = word l)
     (write : UserSpan p.writable dst 24)
@@ -331,7 +333,7 @@ theorem copyNext (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
       fun j n1 n3 n13 => by simp [put_apply, n1, n3, n13], rfl⟩
 
 /-- The copy gets its header. -/
-theorem copyDone (linked : Linked p m) (room : StackRoom p 67648 768 0 sp)
+theorem copyDone (linked : Linked p m) (room : StackRoom p 68560 768 0 sp)
     (frame : r 5 = sp + 752#64) (outer : r 14 = out) (size : readLE m (sp + 40#64) 8 = v) :
     CheckedArrives p ⟨verifyEntry + 1637, r, f, m, fs⟩ (fun t =>
       t.pc = verifyEntry + 408 ∧ t.fsBase = fs ∧ (∀ j, j ≠ 0 → j ≠ 14 → t.regs j = r j) ∧

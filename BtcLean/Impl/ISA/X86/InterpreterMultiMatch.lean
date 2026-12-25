@@ -180,7 +180,8 @@ theorem matchPhase (sha : lib.Covers (CoreSha.library p))
     obtain ⟨pc2, r2, f2, m2, fs2⟩ := v
     obtain ⟨rfl, top2, -, tls2, df2⟩ := site
     dsimp only at *
-    obtain ⟨-, w, path2, pc3, tls3, mem3, regs3⟩ := walkStart (r := r2) (f := f2) (fs := fs2) linked2
+    obtain ⟨-, w, path2, pc3, tls3, mem3, regs3⟩ := walkStart (r := r2) (f := f2)
+      (fs := fs2) linked2
     have at3 (j : Nat) (ne : j ≠ 15) : w.regs j = r2 j := by rw [regs3]; simp [put_apply, ne]
     refine .code path2 ?_
     refine walkLoop (k := k + 1 + extra) sha secp faithful checker ph spend (pubkeys rows keys)

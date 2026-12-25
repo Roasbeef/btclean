@@ -101,7 +101,8 @@ theorem Loose.step {rows' : List StackRow} {temp' : List (Word × Nat)}
     (gap2 : ∀ r ∈ rs, ∀ b ∈ scriptBlocks data cap, Apart r b)
     (stage : Stage H S base start E mine k (mended E heap) n old room last out outCap rows'
       (temp' ++ scriptBlocks data cap)) :
-    Loose H S base start E mine k heap n old room last out outCap rows' temp' data cap code opc := by
+    Loose H S base start E mine k heap n old room last out outCap rows' temp' data cap code
+      opc := by
   have work := h.work fixed
   have slot (o : Word) (i : Nat) (mem : (o, i) ∈ looseSlots) (j : Nat) (le : j ≤ i) :
       readLE heap (E.sp + o) j = readLE m (E.sp + o) j := by
@@ -203,13 +204,15 @@ private theorem Loose.destroy {a back : Word} {j : Nat}
       Served p lib post v) : Served p lib post u := by
   have work0 := h.work fixed
   obtain ⟨news, trail, own⟩ := h.stage.trail
-  have order : (stageBlocks old room out outCap rows ([(a, j)] ++ scriptBlocks data cap) ++ mine).Perm
+  have order : (stageBlocks old room out outCap rows ([(a, j)] ++ scriptBlocks data cap) ++
+      mine).Perm
       ((a, j) :: (stageBlocks old room out outCap rows (scriptBlocks data cap) ++ mine)) := by
     have := List.perm_middle (a := (a, j)) (l₁ := scriptBlocks old room ++
       stackBlocks out outCap rows) (l₂ := scriptBlocks data cap ++ mine)
     simpa only [stageBlocks, List.append_assoc, List.cons_append, List.nil_append] using this
   have work := work0.perm order
-  have named : (a, j) ∈ stageBlocks old room out outCap rows ([(a, j)] ++ scriptBlocks data cap) := by
+  have named : (a, j) ∈ stageBlocks old room out outCap rows ([(a, j)] ++ scriptBlocks data
+      cap) := by
     simp [stageBlocks]
   have slot : ISA.Part (E.sp + 160#64, 8) E.range := E.slot _ _ (by decide)
   have trail1 : HeapTrail H E.ranges start u.mem news := by
@@ -240,7 +243,8 @@ private theorem Loose.destroy {a back : Word} {j : Nat}
         List.forall_mem_singleton.mpr (fixed.apart.mono (E.slot _ _ (by decide)))⟩)
       (List.forall_mem_cons.mpr ⟨h.stage.stack.apartFront fun b mem =>
         apart b (by simp [stageBlocks, mem]), List.forall_mem_singleton.mpr away.1⟩)
-      (List.forall_mem_cons.mpr ⟨fun b mem => apart b (List.mem_append_left _ (mem_stageBlocks mem)),
+      (List.forall_mem_cons.mpr ⟨fun b mem => apart b (List.mem_append_left _
+        (mem_stageBlocks mem)),
         List.forall_mem_singleton.mpr fun b mem => away.2 b (mem_stageBlocks mem)⟩)
       (mendWork fixed (by simpa using work'))
       ⟨news, trail2.changes (qs := [(E.sp + 160#64, 8)]) storeLE_changes
@@ -289,7 +293,8 @@ private theorem cleanLoop (fixed : EvalFixed p H lib S base start fs E) :
     have far : Apart (E.sp + 160#64, 8) (nextPlace out front, 24) :=
       away.mono (E.slot _ _ (by decide))
     have begin_ := (mended_read (far.mono_right (.head (by decide)))).symm.trans header.first
-    have stop_ := (mended_read (far.mono_right (ISA.Part.at_ (s := (nextPlace out front, 24)) 16#64 8
+    have stop_ := (mended_read (far.mono_right (ISA.Part.at_
+      (s := (nextPlace out front, 24)) 16#64 8
       (show (16#64).toNat + 8 ≤ 24 by decide)))).symm.trans header.stop
     have up : nextPlace out front + 24#64 = out + word (24 * (front.length + 1)) := by
       rw [nextPlace, BitVec.add_assoc]
@@ -347,7 +352,8 @@ private theorem cleanLoop (fixed : EvalFixed p H lib S base start fs E) :
     dsimp only at *
     have kept' := calleeSaved_all.mp kept
     obtain ⟨-, t, path, heap, rfl, state⟩ := cleanStep (f := f) (fs := fs0) linked room' top
-      (kept'.2.1.trans frame) h.policy (kept'.2.2.2.1.trans at_) (kept'.1.trans countAt) few writeVec
+      (kept'.2.1.trans frame) h.policy (kept'.2.2.2.1.trans at_)
+      (kept'.1.trans countAt) few writeVec
       first (end_.trans up.symm) differ source
       (((h.stage.topVec fixed).mono (vecEnd E)).reads) begin_ stop_
     have df1 := path.direction.trans df
@@ -380,7 +386,8 @@ private theorem cleanLoop (fixed : EvalFixed p H lib S base start fs E) :
       simp only [put_apply, Nat.reduceEqDiff, ↓reduceIte] at kept2'
       obtain ⟨-, w, path2, pc, tls, mem, first', end', same⟩ := cleanReload (f := f2) (fs := fs2)
         linked ((kept2'.2.2.2.1.trans kept'.2.2.2.1).trans at_) readVec head end_
-      refine .code path2 (rest w ⟨pc, (same 4 (by simp)).trans top2, calleeSaved_all.mpr ⟨?_, ?_, ?_,
+      refine .code path2 (rest w ⟨pc, (same 4 (by simp)).trans top2, calleeSaved_all.mpr
+        ⟨?_, ?_, ?_,
         ?_, ?_, ?_⟩, tls, path2.direction.trans df2⟩ first' end' (mem ▸ h))
       · exact (same 3 (by simp [calleeSaved])).trans kept2'.1
       · exact ((same 5 (by simp [calleeSaved])).trans kept2'.2.1).trans kept'.2.1
