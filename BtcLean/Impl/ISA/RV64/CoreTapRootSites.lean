@@ -53,7 +53,7 @@ theorem headSite (h : Point routine sp m rs (early r cell (word k)) 80#64 t)
     CheckedArrives p t (fun u => u.mem = t.mem ∧
       if k = 0 then Point routine sp m rs (early r cell (word k)) 152#64 u
       else Turn r sp cell control k 0 t.mem u) := by
-  tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
   have r9 : q 9 = word k := kept 9 (by decide)
   replace at_ : readLE mem (sp + 32) 8 = control := at_
   rv_window code ex
@@ -114,7 +114,7 @@ theorem copySite {j : Nat} (h : Point routine sp m rs (loop r sp cell control k 
     CheckedArrives p t (fun u =>
       Call routine .copy sp (loop r sp cell control k (j + 1)) t.mem (r 10) 148#64 u ∧
         u.regs 11 = sp ∧ u.regs 12 = 32#64) := by
-  tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
   have r8 : q 8 = control + word (33 + 32 * j) := kept 8 (by decide)
   have r18 : q 18 = r 10 := kept 18 (by decide)
   have r19 : q 19 = sp := kept 19 (by decide)
@@ -142,7 +142,7 @@ theorem backSite {j : Nat} (h : Point routine sp m rs (loop r sp cell control k 
     CheckedArrives p t (fun u => u.mem = t.mem ∧
       if j + 1 = k then Point routine sp m rs (loop r sp cell control k (j + 1)) 152#64 u
       else Turn r sp cell control k (j + 1) t.mem u) := by
-  tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
   have r8 : q 8 = control + word (33 + 32 * (j + 1)) := kept 8 (by decide)
   have r9 : q 9 = control + word (33 + 32 * k) := kept 9 (by decide)
   rv_window code ex
@@ -169,7 +169,7 @@ private theorem check (h : Point routine sp m rs g 152#64 t) (env : Env routine 
     (own : readLE t.mem (sp + 88#64) 8 = guard) (global : g 20 = cell)
     (live : DataAccess p.readable cell 8) (same : readLE t.mem cell 8 = guard) :
     CheckedArrives p t (fun u => Point routine sp m rs g 164#64 u ∧ u.mem = t.mem) := by
-  tap_open h env t here coreRV64ComputeTaprootMerkleRoot as r mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTaprootMerkleRoot as r mem top kept change code ex
   replace own : readLE mem (sp + 88) 8 = guard := own
   have r20 : r 20 = cell := (kept 20 (by decide)).trans global
   rv_window code ex
@@ -184,7 +184,7 @@ private theorem leave (h : Point routine sp m rs g 164#64 t) (env : Env routine 
     (rest : ∀ j ∈ saved, j ∉ table.map Prod.snd → g j = r j) :
     Returns p t (fun u => u.pc = r 1 ∧ u.mem = t.mem ∧ u.regs 2 = sp + 144#64 ∧
       u.regs 10 = dst ∧ ∀ j ∈ saved, u.regs j = r j) := by
-  tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
+  rv_tap_open h env t here coreRV64ComputeTaprootMerkleRoot as q mem top kept change code ex
   have exec : Need (some p) (fun p => TextAccess p here coreRV64ComputeTaprootMerkleRoot.size) :=
     Need.some.mpr ex
   change RunToRetC (some p) _ _

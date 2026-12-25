@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.ExecUpdate
 import BtcLean.Impl.ISA.RV64.CoreEvalClosed
 import BtcLean.Impl.ISA.RV64.CoreEvalSeparatorCode
 import BtcLean.Impl.ISA.RV64.CoreEvalSize
@@ -11,7 +12,7 @@ import BtcLean.Impl.ISA.RV64.CoreEvalSize
   of the jump table.
 
   Checked claims:
-  * `Between.separator`: from the count of the opcode on, the step has the
+  * `Between.separator`: after the count of the opcode the step has the
     result of the reference in both kinds of branches.
   * `separatorRuns`: the handler has the result of the reference.
 -/
@@ -40,15 +41,17 @@ private theorem separatorPolicy (flags : Script.Flags) :
   decide +revert +kernel
 
 /-- The handler stores the position after the opcode. -/
-private theorem Between.separated (fixed : EvalFixed p H lib S base start cell E)
+private theorem Between.separated
+    (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
     (exec : EvalExec S E) (h : Between H S base start E mine k m s L)
     (cursor : E.cursor = E.data + word next) (inside : next ≤ E.code.length)
     (hold : EvalHold (E.during s L) r)
     (r13 : r 13 = L.altOut + word (24 * L.altRows.length)) (r14 : r 14 = L.altOut)
-    (live : s.conditions.all id = true)
+    (live : s.conditions.all id = true) (position : s.opcodePosition < 2 ^ 32)
     (done : Handled p H lib post S base start E mine k (handle c 0xab data next s)) :
     Served p lib post ⟨evalEntry + 5192, r, m⟩ := by
   rw [handle, ite_eq_left live] at done
+  have fixed := around.fixed
   have linked := fixed.linked.work fixed.ses h.stage.work
   have room := fixed.frame.room fixed.ses
   have cell (o : Word) (i : Nat) (w : Word) (mem : (o, i, w) ∈ (E.during s L).cells) :
@@ -59,12 +62,15 @@ private theorem Between.separated (fixed : EvalFixed p H lib S base start cell E
   have read := span_part fixed.ses.read fixed.inside ⟨_, fixed.ses.last⟩
   have regs := hold.all
   have ratio := fixed.third.now h.stage.work
-  have write := field_access (k := 40) (span_part fixed.ses.write exec.inside fixed.ses.gap)
-    exec.even 36#64 4 (by decide) (by decide)
+  have write := field_access (k := 40) (span_part fixed.ses.write
+    ((Part.head E.execSize_ge).trans exec.inside) fixed.ses.gap) exec.even 36#64 4 (by decide)
+    (by decide)
   obtain ⟨t, path, pcT, kept, r25, r26, r12, r20, same⟩ := separatorStore linked room regs.1
     regs.2.2.2.1 read fixed.vecEven h.stage.stack.first h.stage.stack.last
     (le_trans h.stage.stack.fits h.stage.stack.small) cursorAt execAt
     regs.2.2.2.2.2.2.2.2.1 write ratio fixed.third.read
+  have field : Part (E.exec + 36#64, 4) (E.exec, E.execSize) :=
+    (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp)).trans (Part.head E.execSize_ge)
   have keep : Changes (spots E.sp [(48#64, 8)] ++ [(E.exec + 36#64, 4)]) m t.mem := by
     rw [same]
     exact .trans (storeLE_changes.mono (by simp [spots])) (storeLE_changes.mono (by simp))
@@ -76,36 +82,62 @@ private theorem Between.separated (fixed : EvalFixed p H lib S base start cell E
     · exact spots_apart (zs := [(o, i)])
         (fun a mem z mem' => List.mem_singleton.mp mem' ▸ far a mem) q mem _ (by simp [spots])
     · rw [List.mem_singleton.mp mem]
-      exact (exec.apart.symm.mono (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))).mono_right
-        (E.slot o i fit)
+      exact (exec.apart.symm.mono field).mono_right (E.slot o i fit)
   have after : Between H S base start E mine k t.mem { s with
       codeSeparator := some (Script.CodeSeparator.executed next (UInt32.ofNat s.opcodePosition)
         (c.sigVersion = .tapscript)) } L := by
     refine h.frame fixed exec keep (by decide) (by decide) ?_ ?_
       ((skip _ _ (by decide) (by decide)).trans depth)
       ((skip _ _ (by decide) (by decide)).trans h.stage.count) rfl rfl inside
-    · exact List.forall_mem_singleton.mpr (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))
+      fun tap => ?_
+    · exact List.forall_mem_singleton.mpr field
     · have gap : Apart (E.exec + 36#64, 4) (E.sp + 48#64, 8) :=
-        (exec.apart.symm.mono (Part.at_ (s := (E.exec, 40)) 36#64 4 (by simp))).mono_right
-          (E.slot 48#64 8 (by decide))
+        (exec.apart.symm.mono field).mono_right (E.slot 48#64 8 (by decide))
       rw [same, storeLE_changes.read (Clear.apart (r := (E.sp + 48#64, 8))
         (List.forall_mem_singleton.mpr gap)), X86.StackReads.eight, cursor]
       rfl
+    · have size : E.execSize = 121 := ite_eq_left tap
+      have whole : ∀ r ∈ spots E.sp [(48#64, 8)], Apart r (E.exec, 121) := fun r mem =>
+        size ▸ exec.apart.mono (E.slots (by decide) r mem)
+      have still (o n : Nat) (fit : o + n ≤ 121)
+          (away : SlotsApart (36#64, 4) (BitVec.ofNat 64 o, n)) :
+          Clear (spots E.sp [(48#64, 8)] ++ [(E.exec + 36#64, 4)]) (E.exec + BitVec.ofNat 64 o)
+            n := by
+        refine Clear.apart (r := (E.exec + BitVec.ofNat 64 o, n)) fun r mem => ?_
+        rcases List.mem_append.mp mem with mem | mem
+        · exact (whole r mem).mono_right (Part.at_ (s := (E.exec, 121)) _ n (by
+            rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+            exact fit))
+        · exact List.mem_singleton.mp mem ▸ away.spots
+      have old := h.held tap
+      refine old.stores keep (fun r mem => ?_) ?_ ?_ fun hash is => ?_
+      · rcases List.mem_append.mp mem with mem | mem
+        · exact .inl (whole r mem)
+        · exact .inr (.inl (List.mem_singleton.mp mem ▸ .refl))
+      · rw [same, X86.StackReads.four, Script.Interpreter.codeSeparatorPosition]
+        have is : c.sigVersion = .tapscript := around.tap.mp tap
+        simp only [is, decide_true, Script.CodeSeparator.executed, ↓reduceIte, Option.bind_some,
+          Option.getD_some]
+        rw [show (E.during s L).position = s.opcodePosition from rfl, X86.Counts.low position,
+          UInt32.toNat_ofNat_of_lt' position]
+      · exact (keep.read (still 80 8 (by decide) (by decide))).trans old.budget
+      · rw [keep.read (still 120 1 (by decide) (by decide)),
+          keep.argument (still 88 32 (by decide) (by decide))]
+        exact old.filled hash is
   exact .code path (done t L ⟨pcT, hold.keep kept⟩ (r25.trans r13) (r26.trans r14) r20 r12 after)
 
-/-- From the count of the opcode on, both kinds of branches go on as the
+/-- After the count of the opcode both kinds of branches go on as the
 reference says. -/
 theorem Between.separator
     (around : EvalAround p H lib S base start cell E table tx cache ctx c encode pair)
     (exec : EvalExec S E) (h : Between H S base start E mine (k + n) m s L)
     (cursor : E.cursor = E.data + word next) (inside : next ≤ E.code.length)
-    (open_ : s.conditions.length ≤ 10000)
+    (open_ : s.conditions.length ≤ 32768) (position : s.opcodePosition < 2 ^ 32)
     (hold : EvalHold (E.during s L) r) (code : r 11 = word (0xab : UInt8).toNat)
-    (count : r 14 = word s.opCount) (few : s.opCount ≤ 201)
     (done : s.conditions.all id = true →
       Handled p H lib post S base start E mine k (handle c 0xab data next s))
     (skip : s.conditions.all id = false → Handled p H lib post S base start E mine k (.ok s)) :
-    Served p lib post ⟨evalEntry + 734, r, m⟩ := by
+    Served p lib post ⟨evalEntry + 432, r, m⟩ := by
   replace h := h.fewer
   have fixed := around.fixed
   have linked := fixed.linked.work fixed.ses h.stage.work
@@ -118,8 +150,8 @@ theorem Between.separator
     (by simp [EvalCall.cells, EvalCall.during])
   have regs := hold.all
   obtain ⟨⟨pc1, q, m1⟩, path, pcV, kept, r25, r26, r13, r14, same⟩ := separatorTest linked room
-    regs.1 code count few regs.2.2.2.2.2.2.2.2.2.1 regs.2.2.2.2.2.2.1 flags
-    (by rw [around.spend.flagsArg]; exact separatorPolicy _) alt altEnd
+    regs.1 code regs.2.2.2.2.2.2.2.2.2.1 regs.2.2.2.2.2.2.1 flags
+    (by rw [around.flagsArg]; exact separatorPolicy _) alt altEnd
   dsimp only at pcV kept r25 r26 r13 r14 same
   subst same
   have hold1 := hold.keep kept
@@ -129,7 +161,7 @@ theorem Between.separator
   | true =>
     rw [live, ite_eq_left rfl] at pcV
     subst pcV
-    exact h.separated fixed exec cursor inside hold1 r13 r14 live (done live)
+    exact h.separated around exec cursor inside hold1 r13 r14 live position (done live)
   | false =>
     rw [live, ite_eq_right Bool.false_ne_true] at pcV
     subst pcV
@@ -164,7 +196,7 @@ theorem separatorRuns : OpcodeRuns 0 0xab := by
     (fixed.frame.room fixed.ses) hold.all.1 alt altEnd
   dsimp only at pcV kept r13 r14 same
   subst pcV same
-  exact .code path (h.separated fixed at_.exec at_.cursor at_.inside (hold.keep kept) r13 r14 live
-    done)
+  exact .code path (h.separated around at_.exec at_.cursor at_.inside (hold.keep kept) r13 r14 live
+    (by have := at_.position; have := at_.inside; have := fixed.fits; omega) done)
 
 end BtcLean.Impl.ISA.RV64.CoreEval

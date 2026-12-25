@@ -83,8 +83,8 @@ theorem returns {t : State} {good : Prop} (user : Canonical j.p) (canonical : li
   · exact .inl mem
 
 /-- The final check of a spend without a witness program. -/
-theorem rules_base {m heap : Memory} (e : Engine j.p w.I j.ctx j.pl m)
-    (same : ∀ x, w.I x → heap x = m x) (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
+theorem rules_base {I : Word → Prop} {m heap : Memory} (e : Engine j.p I j.ctx j.pl m)
+    (same : ∀ x, I x → heap x = m x) (fields : ∀ x, Hits (j.pl.vm + 384, 48) x → heap x = m x)
     (zero : j.pl.tap = 0) (plain : readLE m (j.pl.vm + 392) 8 = 0) :
     FinalCheck.Rules j.p j.pl.vm heap true false := by
   have part (off : Nat) (fits : off + 8 ≤ 48) :

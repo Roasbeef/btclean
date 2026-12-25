@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.HashCalls
 import BtcLean.Impl.ISA.X86.GoCompares
+import BtcLean.Impl.ISA.X86.HashCalls
 import BtcLean.Impl.ISA.X86.WitnessStartHash
 
 /-!

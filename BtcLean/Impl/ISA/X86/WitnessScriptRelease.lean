@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.X86.FrameRelease
-import BtcLean.Impl.ISA.X86.FreeSite
+import BtcLean.Impl.ISA.X86.WitnessExecuteDone
 import BtcLean.Impl.ISA.X86.WitnessScriptInterpret
 import BtcLean.Impl.ISA.X86.WitnessScriptLeaveCode
 
@@ -25,20 +25,24 @@ open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.ScriptHash (lowByte_eq lowByte_move)
 open StackBlock (spots)
 
-/-- The state of the caller after ExecuteWitnessScript. -/
-structure ExecuteDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (C : ExecuteCall) (mine : List (Word × Nat)) (k : Nat)
-    (value status : Word) (v : State) : Prop where
-  /-- The return. -/
-  site : CallSite (C.sp + 160#64) fs C.g C.back v
-  /-- The return value, which is one byte. -/
-  value : (v.regs 0).truncate 8 = value.truncate 8
-  /-- The status word. -/
-  status : readLE v.mem C.err 4 = status
-  /-- The storage. -/
-  work : HeapWork H S base v.mem mine k
-  /-- The changes since the entry. -/
-  trail : ∃ news, HeapTrail H (executeShape.range C.sp :: C.rest) start v.mem news
+/-- The registers during the release. -/
+structure FreeSite (C : ExecuteCall) (fs out stop value pc : Word) (v : State) : Prop where
+  /-- The program counter. -/
+  pc : v.pc = pc
+  /-- The thread base. -/
+  tls : v.fsBase = fs
+  /-- The direction flag is clear. -/
+  direction : v.directionFlag = false
+  /-- The stack pointer. -/
+  top : v.regs 4 = C.sp
+  /-- The frame pointer. -/
+  frame : v.regs 5 = C.sp + 144#64
+  /-- The end of the elements. -/
+  stop : v.regs 12 = stop
+  /-- The start of the elements. -/
+  first : v.regs 14 = out
+  /-- The result is one byte. -/
+  value : (v.regs 15).truncate 8 = value.truncate 8
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out stop value status : Word} {C : ExecuteCall}

@@ -1,5 +1,4 @@
-import BtcLean.Impl.ISA.X86.InterpreterEnter
-import BtcLean.Impl.ISA.X86.InterpreterExit
+import BtcLean.Impl.ISA.X86.InterpreterLeave
 
 /-!
   # EvalScript on an empty script
@@ -27,31 +26,7 @@ set_option maxRecDepth 65536
 section Code
 
 variable {p : Permissions} {m : Memory} {fs sp err exec flags data : Word} {r : Nat → Word}
-  {f : Flags} {heap : Memory} {a : Word × Nat} {os : List (Word × Nat)} {k n : Nat} {v : Word}
-
-/-- One more store to a listed slot. -/
-private theorem slotStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) (o : Word)
-    (fit : ∃ r ∈ os, (o - r.1).toNat + k ≤ r.2) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (sp + o) v) := by
-  obtain ⟨r, mem, fits⟩ := fit
-  exact h.trans (.behind (.behind (StackBlock.spotStore mem fits heap v)))
-
-/-- One more store to the execution data. -/
-private theorem execStore (h : Changes (a :: (exec, n) :: spots sp os) m heap) {o : Word}
-    (fit : o.toNat + k ≤ n) :
-    Changes (a :: (exec, n) :: spots sp os) m (storeLE k heap (exec + o) v) :=
-  h.trans (.store (List.mem_cons_of_mem _ List.mem_cons_self) fit (by simp) heap v)
-
-/-- A block outside the stack is apart from each slot. -/
-private theorem slotAway {b : Word} {w n : Nat}
-    (away : DisjointRead b w (sp - BitVec.ofNat 64 65760) (65760 + 1856)) (o : Word)
-    (fit : (o + BitVec.ofNat 64 65760).toNat + n ≤ 65760 + 1856) :
-    DisjointRead b w (sp + o) n := by
-  have gap := away.field (o + BitVec.ofNat 64 65760).toNat n fit
-  rwa [BitVec.ofNat_toNat, BitVec.setWidth_eq,
-    show sp - BitVec.ofNat 64 65760 + (o + BitVec.ofNat 64 65760) = sp + o by
-      rw [BitVec.sub_eq_add_neg, BitVec.add_assoc, BitVec.add_comm o, ← BitVec.add_assoc (-_),
-        BitVec.add_left_neg, BitVec.zero_add]] at gap
+  {f : Flags}
 
 /-- An empty script leads from the size check to the common exit. -/
 theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
@@ -66,7 +41,7 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     CheckedArrives p ⟨evalEntry + 335, r, f, m, fs⟩ (fun t =>
       t.pc = evalEntry + 1344 ∧ t.fsBase = fs ∧ t.regs 4 = r 4 ∧ t.regs 5 = sp + 1840#64 ∧
       t.regs 12 = r 12 ∧ t.regs 13 = 0 ∧ t.regs 15 = 0 ∧ t.regs 14 = 1 ∧
-      Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m t.mem ∧
+      Changes (statusRanges err exec sp) m t.mem ∧
       readLE t.mem err 4 = 0) := by
   have whole := linked
   have ex := (linked.piece .start).2
@@ -80,18 +55,20 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
     StackReads.beyond execAway, lt_irrefl, decide_false, Bool.not_false, ↓reduceIte]
   rw [show Piece.start.base + 8094#64 = evalEntry + 8094 by decide]
   generalize next : storeLE 1 _ _ _ = heap
-  have keep : Changes ((err, 4) :: (exec, 40) :: spots sp [(67#64, 5)]) m heap := by
+  have keep : Changes (statusRanges err exec sp) m heap := by
     rw [← next]
-    refine execStore (execStore ?_ (by decide)) (by decide)
-    refine slotStore (slotStore ?_ _ (by decide)) _ (by decide)
-    exact Changes.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)
+    refine statusFlag (statusPlace ?_)
+    refine statusSlot (statusSlot ?_ _ (by decide)) _ (by decide)
+    exact .store List.mem_cons_self (off := 0) (by decide) (by simp) _ _
   have same (o : Word) (i : Nat) (fit : (o + 65760#64).toNat + i ≤ 67616)
       (far : SlotsApart (67#64, 5) (o, i)) : readLE heap (sp + o) i = readLE m (sp + o) i :=
     keep.read (List.forall_mem_cons.mpr ⟨slotAway errAway o fit,
-      List.forall_mem_cons.mpr ⟨slotAway execAway o fit,
-        List.forall_mem_singleton.mpr far.spots.reads⟩⟩)
+      List.forall_mem_cons.mpr ⟨(slotAway execAway o fit).storeField 33 1 (by decide),
+        List.forall_mem_cons.mpr ⟨(slotAway execAway o fit).storeField 36 4 (by decide),
+          List.forall_mem_singleton.mpr far.spots.reads⟩⟩⟩)
   have now := whole.changes keep (List.forall_mem_cons.mpr ⟨errWrite, List.forall_mem_cons.mpr
-    ⟨execWrite, List.forall_mem_singleton.mpr (room.store 67#64 5 (by decide))⟩⟩)
+    ⟨w33, List.forall_mem_cons.mpr
+      ⟨w36, List.forall_mem_singleton.mpr (room.store 67#64 5 (by decide))⟩⟩⟩)
   have errNow := (same 152#64 8 (by decide) (by decide)).trans errAt
   have firstNow := (same 320#64 8 (by decide) (by decide)).trans alt
   have lastNow := (same 328#64 8 (by decide) (by decide)).trans altEnd
@@ -101,7 +78,7 @@ theorem enterEmpty (linked : Linked p m) (room : StackRoom p 65760 1856 0 sp)
   x86_steps 2 code exT room [frame, errNow, firstNow, lastNow, oneNow,
     Bool.false_eq_true, ↓reduceIte]
   exact ⟨by dsimp only; decide, _, .refl, by dsimp only; decide, rfl, rfl, frame, rfl, rfl, rfl,
-    rfl, keep.trans (.wider (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _)),
+    rfl, keep.trans (.store List.mem_cons_self (off := 0) (by decide) (by simp) _ _),
     StackReads.four ..⟩
 
 end Code
@@ -124,9 +101,6 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem fs E)
       (cells : Cells heap E.sp (openCells E u.regs)) (mem : (o, i, v) ∈ openCells E u.regs) :
       readLE heap (E.sp + o) i = v := cells _ mem
   have none : E.data + word E.code.length = E.data := by simp [empty, word]
-  have saved := entry.saved
-  rw [calleeSaved_all] at saved
-  obtain ⟨g3, g5, g12, g13, g14, g15⟩ := saved
   obtain ⟨pcT, r, f, m, fsT⟩ := t
   dsimp only at *
   subst pc tls
@@ -140,14 +114,12 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem fs E)
     (hit 320#64 8 0 cells (by simp [openCells, scriptCells]))
     (hit 328#64 8 0 cells (by simp [openCells, scriptCells]))
     (span_part fixed.ses.write fixed.errInside (by decide : 4 < 2 ^ 47))
-    (span_part fixed.ses.write entry.execInside (by decide : 40 < 2 ^ 47))
-    fixed.errApart.symm.reads entry.execApart.symm.reads (f := f) (fs := fsT)
+    (span_part fixed.ses.write entry.headInside (by decide : 40 < 2 ^ 47))
+    fixed.errApart.symm.reads entry.headApart.symm.reads (f := f) (fs := fsT)
   replace cells := cells.changes keep (entry.statusAway fixed)
   replace total := total.trans (keep.parts statusParts)
   replace top1 := top1.trans top
-  obtain ⟨stack, work, trail⟩ := entry.holds fixed total
-  replace linked := fixed.linked.work fixed.ses work
-  have canary := (fixed.ses.canary work).trans fixed.guard
+  replace linked := fixed.linked.work fixed.ses (entry.holds fixed.toEvalCaller total).2.1
   obtain ⟨pcT, r1, f1, m1, fs1⟩ := t1
   dsimp only at *
   subst pc1 tls1
@@ -165,28 +137,12 @@ theorem evalEmpty (fixed : EvalFixed p H lib S base u.mem fs E)
   obtain ⟨pcT, r2, f2, m2, fs2⟩ := t2
   dsimp only at *
   subst pc2 tls2 mem2 regs2
-  obtain ⟨-, t2, path3, reached⟩ := exitFree (old := 0) (room := 0) linked room top1 frame1
+  replace path1 : CheckedTrace p _ _ := path1.trans path2
+  exact .code (path.trans path1) (entry.leaves (result := .ok (stackItems rows))
+    fixed.toEvalCaller rfl rfl (path1.direction.trans df) top1 frame1 total
+    (fun v mem => cells v (by simp [openCells, mem]))
     (hit 288#64 8 0 cells (by simp [openCells, scriptCells]))
-    ((hit 304#64 8 0 cells (by simp [openCells, scriptCells])).trans (by simp [word]))
-    (f := f2) (fs := fs2)
-  replace path2 := path2.trans path3
-  rw [ite_eq_left rfl] at reached
-  obtain ⟨pc2, tls2, -, frame2, value2, mem2⟩ := reached
-  obtain ⟨pcT, r2, f2, m2, fs2⟩ := t2
-  dsimp only at *
-  subst pc2 tls2 mem2
-  obtain ⟨-, t3, path3, pc3, top3, kept3, tls3, mem3, value3⟩ := exitFrame (g := E.g) linked room
-    frame2 fixed.ses.tls canary (hit 1784#64 8 _ cells (by simp [openCells, openedCells]))
-    (hit 1800#64 8 _ cells (by simp [openCells, openedCells, g3]))
-    (hit 1808#64 8 _ cells (by simp [openCells, openedCells, g12]))
-    (hit 1816#64 8 _ cells (by simp [openCells, openedCells, g13]))
-    (hit 1824#64 8 _ cells (by simp [openCells, openedCells, g14]))
-    (hit 1832#64 8 _ cells (by simp [openCells, openedCells, g15]))
-    (hit 1840#64 8 _ cells (by simp [openCells, openedCells, g5]))
-    (hit 1848#64 8 _ cells (by simp [openCells, openedCells])) fixed.user (f := f2)
-  have whole : CheckedTrace p _ _ := path1.trans (path2.trans path3)
-  exact .code (path.trans whole) (next t3 ⟨⟨pc3, top3, kept3, tls3, whole.direction.trans df⟩,
-    by rw [value3, value2, r14]; rfl, mem3.symm ▸ status, fun _ eq => by cases eq; rfl,
-    mem3.symm ▸ stack, entry.short, mem3.symm ▸ work, ⟨_, mem3.symm ▸ trail, fun _ h => h⟩⟩)
+    (hit 304#64 8 0 cells (by simp [openCells, scriptCells]))
+    (by dsimp only; rw [r14]; rfl) status (fun _ eq => by cases eq; rfl) next)
 
 end BtcLean.Impl.ISA.X86.Interpreter

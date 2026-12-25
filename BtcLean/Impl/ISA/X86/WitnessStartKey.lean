@@ -21,7 +21,7 @@ open BtcLean.Impl.ISA.RV64.Deletion (Stored)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.KeyHash (payCost pay_run)
-open BtcLean.Impl.ISA.X86.PayToHash (Engine engineWrites texts)
+open BtcLean.Impl.ISA.X86.PayToHash (Engine texts)
 
 set_option maxRecDepth 32768
 
@@ -63,9 +63,10 @@ theorem key_parse
 /-- The key hash program. -/
 theorem key_runs (T : Tools p lib H d fee e turn I start)
     (G : Given p I s.mem wit v program items)
-    (b : Stage p H layout (engineWrites vm main) sp g depth I start first
+    (b : Stage p H layout (v.writes vm main) sp g depth I start first
       (spilled vm wit cap link items.length) 0 s.mem)
     (E : Engine p H ⟨sp, depth, layout.top⟩ I s.mem vm main (v.fields main))
+    (F : Free p H ⟨sp, depth, layout.top⟩ I vm main v s.mem)
     (deep : 320 ≤ depth ∧ 184 + d ≤ depth) (canonical : link.toNat < 2 ^ 47)
     (run : Runs (here + word 102) sp g s)
     (regs : s.regs 0 = vm ∧ s.regs 2 = v.data ∧ s.regs 6 = word v.size ∧ s.regs 3 = wit ∧
@@ -97,7 +98,7 @@ theorem key_runs (T : Tools p lib H d fee e turn I start)
   have k1 := b.kept.called at1 (by omega) effect (of_decide_eq_true rfl) (by decide)
   rw [Nat.zero_add] at k1
   have new1 := new.before (at1.hidden b.kept.frame (by omega)).grown
-  have away1 := new_apart E new1
+  have away1 := new_apart F E new1
   have own1 := new1.owned b.kept.frame
   -- The parser accepts it.
   refine .block (key_parse k1.rebase (E.kept k1) T.code user (by omega) (at1.back back) u0 u3 u1
@@ -119,10 +120,10 @@ theorem key_runs (T : Tools p lib H d fee e turn I start)
   have own3 := own1.after k3.effect.grown
   refine (delivers (.inl rfl) T.image T.code T.calls T.error T.needs (front := []) (rest := items)
     (script := Script.payToPubKeyHashScript program) (room := 32) (K := Hits (text, 32))
-    total E3 deep canonical run nil G.some' G.list G.old (G.witness.kept ?_) rfl rfl
-    G.few.1 G.few.2 ?_ ?_ ?_ ?_ ?_ ?_ ?_).mono fun y ⟨run, b, out⟩ => ⟨run, ?_, delivered ?_ ?_ out⟩
-  · exact fun y mem => ⟨mem,
-      (total.kept.frame.same y mem).trans (b.kept.frame.same y mem).symm⟩
+    total E3 deep canonical run nil (G.kept ?_)
+    ((F.after k1.effect.grown).after k3.effect.grown) rfl rfl ?_ ?_ ?_ ?_ ?_ ?_ ?_).mono fun y
+    ⟨run, b, out⟩ => ⟨run, ?_, delivered ?_ ?_ out⟩
+  · exact fun y mem => (total.kept.frame.same y mem).trans (b.kept.frame.same y mem).symm
   · have left := k1.effect.grown.room
     have left3 := k3.effect.grown.room
     rw [two]

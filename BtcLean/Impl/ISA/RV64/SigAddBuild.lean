@@ -57,13 +57,13 @@ theorem wipe (code : Linked p I start addText) (small : n < 4)
     (h : Wiping p H sp g depth I start first q link num sig key cost r n s) :
     CheckedArrives p s (Wiping p H sp g depth I start first q link num sig key cost r (n + 1)) := by
   interval_cases n
-  · fill_round h code 704 712 720 728 736 744 752 760
+  · rv_fill_round h code 704 712 720 728 736 744 752 760
     loop_on
-  · fill_round h code 768 776 784 792 800 808 816 824
+  · rv_fill_round h code 768 776 784 792 800 808 816 824
     loop_on
-  · fill_round h code 832 840 848 856 864 872 880 888
+  · rv_fill_round h code 832 840 848 856 864 872 880 888
     loop_on
-  fill_round h code 896 904 912 920 928 936 944 952
+  rv_fill_round h code 896 904 912 920 928 936 944 952
   loop_out
 
 /-- The opcode calls the constructor. -/
@@ -80,10 +80,10 @@ theorem construct (code : Linked p I start addText)
   have ex := code.1
   have seat := ready.locals
   dsimp only at text ex
-  clear_step seat text ex code at_ 960
-  clear_step seat text ex code at_ 968
-  clear_step seat text ex code at_ 976
-  clear_step seat text ex code at_ 984
+  rv_clear_step seat text ex code at_ 960
+  rv_clear_step seat text ex code at_ 968
+  rv_clear_step seat text ex code at_ 976
+  rv_clear_step seat text ex code at_ 984
   rename_i m _
   have k1 : readLE m (sp + 400) 8 = q.key := seat.holds (400, 8, q.key) (by simp)
   have k2 : readLE m (sp + 376) 8 = q.keyCap := seat.holds (376, 8, q.keyCap) (by simp)
@@ -133,13 +133,13 @@ theorem copyFirst (code : Linked p I start addText) (small : n < 4)
     CheckedArrives p s
       (First p H sp g depth I start first q link num e m0 (n + 1)) := by
   interval_cases n
-  · move_round h code 0 1 2 3 4 5 6 7
+  · rv_move_round h code 0 1 2 3 4 5 6 7
     loop_on
-  · move_round h code 8 9 10 11 12 13 14 15
+  · rv_move_round h code 8 9 10 11 12 13 14 15
     loop_on
-  · move_round h code 16 17 18 19 20 21 22 23
+  · rv_move_round h code 16 17 18 19 20 21 22 23
     loop_on
-  move_round h code 24 25 26 27 28 29 30 31
+  rv_move_round h code 24 25 26 27 28 29 30 31
   loop_out
 
 /-- One round of the second copy. -/
@@ -148,13 +148,13 @@ theorem copySecond (code : Linked p I start addText) (small : n < 4)
     CheckedArrives p s
       (Second p H sp g depth I start first q link num e m0 (n + 1)) := by
   interval_cases n
-  · move_round h code 0 1 2 3 4 5 6 7
+  · rv_move_round h code 0 1 2 3 4 5 6 7
     loop_on
-  · move_round h code 8 9 10 11 12 13 14 15
+  · rv_move_round h code 8 9 10 11 12 13 14 15
     loop_on
-  · move_round h code 16 17 18 19 20 21 22 23
+  · rv_move_round h code 16 17 18 19 20 21 22 23
     loop_on
-  move_round h code 24 25 26 27 28 29 30 31
+  rv_move_round h code 24 25 26 27 28 29 30 31
   loop_out
 
 /-- The end of the first copy starts the second one. -/
@@ -168,10 +168,10 @@ theorem copyNext (code : Linked p I start addText)
   have ex := code.1
   have seat := ready.locals
   dsimp only at text ex
-  move_step seat moved text ex code from_ at_ 32
-  move_step seat moved text ex code from_ at_ 33
-  move_step seat moved text ex code from_ at_ 34
-  move_step seat moved text ex code from_ at_ 35
+  rv_move_step seat moved text ex code from_ at_ 32
+  rv_move_step seat moved text ex code from_ at_ 33
+  rv_move_step seat moved text ex code from_ at_ 34
+  rv_move_step seat moved text ex code from_ at_ 35
   rv_until text ex 610
   simp only [ready.stack]
   exact ⟨_, .refl, moved, ⟨by dsimp only; decide, ready.stack, ready.thread, seat⟩, .zero, err,
@@ -190,10 +190,10 @@ theorem copyEnd (code : Linked p I start addText)
   have ex := code.1
   have seat := ready.locals
   dsimp only at text ex
-  move_step seat moved text ex code from_ at_ 32
-  move_step seat moved text ex code from_ at_ 33
-  move_step seat moved text ex code from_ at_ 34
-  move_step seat moved text ex code from_ at_ 35
+  rv_move_step seat moved text ex code from_ at_ 32
+  rv_move_step seat moved text ex code from_ at_ 33
+  rv_move_step seat moved text ex code from_ at_ 34
+  rv_move_step seat moved text ex code from_ at_ 35
   rv_window text ex
   simp only [err]
   by_cases fine : e = 0

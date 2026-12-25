@@ -133,8 +133,8 @@ private theorem listed {o ptr : Word} {n k : Nat} {c : Word} :
 theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.charge most ≤ fee)
     (digest : A.strict.charge 32 ≤ fee) : BufferCalls p (library A) A.strict depth most fee where
   byte I start first ptr cap msg s e b fits room := by
-    refine extends_ u ?_ b (by simpa using fits) small enough room listed fun heap a g =>
-      ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
+    refine extends_ u ?_ b (by simpa using fits) small enough room listed
+      fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
     rw [e.pc]
@@ -149,16 +149,16 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
     iterate 20 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, actual]
   number I start first ptr cap msg s e _ _ b _ _ _ _ fits room _ _ _ := by
-    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed fun heap a g =>
-      ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
+    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed
+      fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
     rw [e.pc]
     iterate 21 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl]
   outpoint I start first ptr cap msg s e _ _ b _ _ fits room _ _ _ := by
-    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed fun heap a g =>
-      ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
+    refine extends_ u ?_ b (by rw [argument_length]; exact fits) small enough room listed
+      fun heap a g => ⟨⟨rfl, rfl, rfl⟩, rfl, a, g⟩
     unfold plan
     dsimp only
     rw [e.pc]
@@ -172,7 +172,7 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
     rw [e.pc]
     iterate 18 rw [ite_eq_right (by decide)]
     rw [ite_eq_left rfl, table, ite_eq_right (other held)]
-  tagged I start input s e _ _ _ _ _ _ _ _ len _ _ actual _ room := by
+  tagged I start input s e tag _ _ _ _ _ _ _ len _ _ actual _ room := by
     have hash : (Secp256k1.taggedHash "TapSighash" input).length = 32 := by
       rw [Secp256k1.taggedHash]
       exact Sha256.sha256_length _
@@ -182,7 +182,8 @@ theorem collects (u : Usable p A) (small : most < 2 ^ 62) (enough : A.strict.cha
       dsimp only
       rw [e.pc]
       iterate 23 rw [ite_eq_right (by decide)]
-      rw [ite_eq_left rfl, len, actual]
+      rw [ite_eq_left rfl, len, actual, tag]
+      rfl
     obtain ⟨-, read, write, fresh, live, bytes, effect⟩ :=
       take_spec (sp := s.regs 2) (rs := [(s.regs 2 + 8, 48)]) u (digest.trans room)
         fun i => (Secp256k1.taggedHash "TapSighash" input)[i]!.toBitVec

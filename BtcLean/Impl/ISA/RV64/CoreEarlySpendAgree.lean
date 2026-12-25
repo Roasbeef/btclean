@@ -1,0 +1,79 @@
+import BtcLean.Impl.ISA.RV64.CoreEarlySpendVerify
+import BtcLean.Impl.ISA.RV64.CoreScriptHashAgree
+
+/-!
+  # Every spend before Taproot on Bitcoin Core for RV64
+
+  The run of VerifyScript from its entry to its return is compared with
+  `scriptCheck`. The spends are bare, P2SH, P2WPKH, P2WSH, P2WPKH inside P2SH
+  and P2WSH inside P2SH, and spends with a witness program of another version
+  or size. Left out is only a native version 1 program of 32 bytes under the
+  TAPROOT flag.
+
+  Checked claims:
+  * `accept_beforeTaproot`: Bitcoin Core accepts every such spend that the
+    reference accepts, with at most 1001 witness items. Nothing is assumed
+    about the scripts.
+  * `agree_beforeTaproot`: the return value is one exactly if `scriptCheck`
+    accepts, and the status word is the code of the reference error. Left out
+    are spends for which the reference stops at a number that is too long, and
+    P2WSH spends with more than 1001 witness items.
+-/
+
+namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
+
+open BtcLean.Impl.Btcd.RiscV (Word Memory State)
+open BtcLean.Impl.ISA.Core
+open BtcLean.Impl.ISA.Spend (EarlySpend TaprootLock inputSpend verifyScript_valid)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendStatus)
+open BtcLean.Script (scriptCheck verifyScript)
+open BtcLean.Secp256k1 (Point)
+open CoreEval
+open CoreSpend hiding Linked
+
+variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
+  {table cache image src : Word} {R : VerifyCall} {rows : List StackRow}
+  {mine : List (Word × Nat)} {k : Nat} {u : State} {post : State → Prop} {flags : Script.Flags}
+  {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {coins : List Coin} {i : Nat} {tx : Tx} {input : TxIn} {coin : Coin}
+
+/-- Bitcoin Core on RV64 agrees with the Script rule for every spend that
+does not follow the Taproot rules. -/
+theorem agree_beforeTaproot (services : Services p H lib S base encode pair)
+    (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
+    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
+      (inputSpend coins i tx)) (at_ : VerifyInput R coins i tx input coin)
+    (entry : VerifyEntry p H S base R mine
+      (k + earlyRequests R.sigCode R.lockCode R.items) u)
+    (covered : EarlySpend flags coins i tx input coin)
+    (next : ∀ v, VerifyDone p H S base u.mem R mine k
+        (if scriptCheck flags coins i tx then 1 else 0)
+        (spendStatus (verifyScript flags (inputSpend coins i tx) R.sigCode R.lockCode R.items)) v →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨needs, early, reach, numbers⟩ := covered
+  rw [← at_.value] at next
+  rw [← at_.lock] at early
+  rw [← at_.sig, ← at_.lock, ← at_.items] at reach numbers
+  exact verifyEarly services fixed code spend witness needs entry early reach numbers next
+
+/-- Bitcoin Core on RV64 accepts every valid spend that does not follow the
+Taproot rules, with at most 1001 witness items. -/
+theorem accept_beforeTaproot (services : Services p H lib S base encode pair)
+    (fixed : VerifyFixed p H lib S base u.mem R) (code : CoreWitness.Linked p base)
+    (spend : VerifySpend p H S base R table image cache (inputSpend coins i tx) flags)
+    (witness : CoreWitness.WitnessSpend p H S base R table image cache src rows
+      (inputSpend coins i tx)) (needs : flags.witness = true → flags.p2sh = true)
+    (at_ : VerifyInput R coins i tx input coin)
+    (entry : VerifyEntry p H S base R mine
+      (k + earlyRequests R.sigCode R.lockCode R.items) u)
+    (early : flags.witness = true → ¬TaprootLock flags coin.output.scriptPubKey.code.val)
+    (few : (tx.inputWitness i).length ≤ 1001) (valid : scriptCheck flags coins i tx = true)
+    (next : ∀ v, VerifyDone p H S base u.mem R mine k 1 0 v → Served p lib post v) :
+    Served p lib post u := by
+  have fine := verifyScript_valid at_.ordered at_.selected at_.spent valid
+  refine agree_beforeTaproot services fixed code spend witness at_ entry
+    (.valid needs early few fine) fun v done => next v ?_
+  rwa [at_.sig, at_.lock, at_.items, fine, valid, ite_eq_left rfl] at done
+
+end BtcLean.Impl.ISA.RV64.CoreScriptHash

@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.FinalDataImages
-import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.RV64.BuildWitnessRedeem
+import BtcLean.Impl.ISA.StackImages
 
 /-!
 # btcd's buildWitnessProgram takes a nested witness program on RV64

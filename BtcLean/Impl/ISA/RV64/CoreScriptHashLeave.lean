@@ -12,6 +12,8 @@ import BtcLean.Impl.ISA.RV64.CoreScriptHashPut
     stacks and returns with the verdict and the status.
   * A failed locking script and a false top element have the reference
     status.
+  * If no script is left to run, the verdict is true unless the caller gave
+    a witness that no program uses.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreScriptHash
@@ -78,5 +80,56 @@ theorem leaveFalse (fixed : VerifyFixed p H lib S base start R)
     ⟨pc, regs⟩ ?_ next)
   rw [same]
   exact (X86.StackReads.four ..).trans (by decide)
+
+/-- The verdict is true. -/
+theorem leaveTrue (fixed : VerifyFixed p H lib S base start R)
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows' [])
+    (cells : ∀ v ∈ R.cells, v ∈ vals) (none : ((104#64 : Word), 8, (0 : Word)) ∈ vals)
+    (above : Above vals) (site : VerifySite R.ended (verifyEntry + 988) u)
+    (next : ∀ v, VerifyDone p H S base start R mine k 1 0 v → Served p lib post v) :
+    Served p lib post u := by
+  obtain ⟨pcU, r, m⟩ := u
+  obtain rfl : pcU = verifyEntry + 988 := site.pc
+  have hold := site.regs
+  dsimp only at *
+  obtain ⟨t, path, pc, regs, same⟩ := acceptedVerdict (fixed.linked.work fixed.ses h.work)
+    (fixed.frame.room fixed.ses) hold fixed.errSome fixed.errWrite h.copyBounds
+  refine .code path (leaveCommon fixed (same.symm ▸ h.mark fixed 0#64 above) cells none
+    ⟨pc, regs⟩ ?_ next)
+  rw [same]
+  exact (X86.StackReads.four ..).trans (by decide)
+
+/-- No witness program was found, so the witness must be empty. -/
+theorem leaveTested (fixed : VerifyFixed p H lib S base start R)
+    (h : VerifyStage H S base start R mine k u.mem vals out cap rows out' cap' rows' [])
+    (cells : ∀ v ∈ R.cells, v ∈ vals) (none : ((104#64 : Word), 8, (0 : Word)) ∈ vals)
+    (plain : ((16#64 : Word), 8, (0 : Word)) ∈ vals) (above : Above vals)
+    (site : VerifySite R.ended (verifyEntry + 902) u)
+    (accept : R.items = [] → ∀ v, VerifyDone p H S base start R mine k 1 0 v →
+      Served p lib post v)
+    (reject : R.items ≠ [] → ∀ v, VerifyDone p H S base start R mine k 0 42 v →
+      Served p lib post v) : Served p lib post u := by
+  obtain ⟨pcU, r, m⟩ := u
+  obtain rfl : pcU = verifyEntry + 902 := site.pc
+  have hold := site.regs
+  dsimp only at *
+  obtain ⟨names, trail, -⟩ := h.trail
+  have gap : Clear R.ranges R.witness 16 := Clear.apart (r := (R.witness, 16)) fixed.witnessClear
+  have w0 := trail.keeps.read (fixed.witnessOwned.head 8 (by decide))
+    (by simpa using gap.field 0 8 (by decide))
+  have w1 := trail.keeps.read (fixed.witnessOwned.field 8 8 (by decide))
+    (gap.field 8 8 (by decide))
+  obtain ⟨w, path, rest⟩ := witnessTest (fixed.linked.work fixed.ses h.work)
+    (fixed.frame.room fixed.ses) hold fixed.errSome fixed.errWrite (h.cells _ plain)
+    fixed.witnessRead fixed.witnessEven w0 w1 h.copyBounds
+  refine .code path ?_
+  by_cases empty : R.items = []
+  · obtain ⟨pcW, regsW, same⟩ := (ite_eq_left (fixed.witnessEmpty.mpr empty)).mp rest
+    exact leaveTrue fixed (same.symm ▸ h) cells none above ⟨pcW, regsW⟩ (accept empty)
+  · obtain ⟨pcW, regsW, same⟩ := (ite_eq_right (mt fixed.witnessEmpty.mp empty)).mp rest
+    refine leaveCommon fixed (same.symm ▸ h.mark fixed 42#64 above) cells none ⟨pcW, regsW⟩ ?_
+      (reject empty)
+    rw [same]
+    exact (X86.StackReads.four ..).trans (by decide)
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

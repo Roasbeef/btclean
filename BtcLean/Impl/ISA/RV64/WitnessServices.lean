@@ -60,8 +60,8 @@ structure WitnessServices (p : Permissions) (lib : Library) (H : GoHeap) (V : Se
   makes : GoType.Makes p lib H e
   /-- The digest serves its calls. -/
   sha : ShaCalls p lib H e fee
-  /-- The wire writers serve their calls. -/
-  wire : WireCalls p lib H e fee
+  /-- Every run of a wire writer appends the bytes of its argument. -/
+  wire : WireRuns p lib H e fee I m
   /-- The secp256k1 package. -/
   given : EcdsaGiven p lib I H V m
 
@@ -78,6 +78,7 @@ theorem WitnessServices.now (serves : WitnessServices p lib H V I e fee m) (sub 
     texts := fun t mem => linkedMore (serves.texts t mem) sub same
     types := fun k => constant (serves.types k)
     tables := fun t mem => constant (serves.tables t mem)
+    wire := serves.wire.widen sub same
     given := serves.given.now sub same }
 
 /-- The surroundings of the serializer. -/
@@ -115,6 +116,7 @@ theorem WitnessServices.env (serves : WitnessServices p lib H V (a.Input p H m) 
     output := fun t mem => text t (List.mem_append_right _ mem)
     tx := Legacy.spans_mono (fun _ h => ⟨h.read, h⟩) env.tx
     short := fun j lt => (env.sized.lock lt).trans (by decide)
+    full := env.sized.full
     lined := env.lined
     index := ⟨rfl, valid⟩
     hashes := both hashes

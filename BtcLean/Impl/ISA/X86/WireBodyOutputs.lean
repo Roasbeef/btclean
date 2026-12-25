@@ -57,13 +57,14 @@ theorem output_step {j : Nat}
       TxRead.count start (TxRead.entry start (tx + 32) j + 8) := List.length_ofFn
   have prior := SerializerSize.outputs_prefix (body := TxRead.body start tx) (n := j)
   have total := whole.short
-  have small : TxRead.count start (TxRead.entry start (tx + 32) j + 8) < 2 ^ 32 := by omega
   refine Served.block (outputCall bench code user some' run loop lt whole.outputs whole
     (whole.spans.outs.field (8 * j) 8 (by omega))) fun t ⟨m, h, at_, args⟩ => ?_
   refine (output_run (at_.enter h.kept.frame writer calls (by decide) (by decide)) needs
     le_rfl (h.lend at_ calls (by decide)) own args (whole.spans.output j lt)
-    (whole.spans.lock j lt) (whole.full.lock j lt) small
-    (by rw [List.length_append]; omega)).bind fun u wrote => ?_
+    (whole.spans.lock j lt) (whole.full.lock j lt) (by
+      rw [List.length_append]
+      change _ + TxRead.count start (TxRead.entry start (tx + 32) j + 8) + 17 < _
+      omega)).bind fun u wrote => ?_
   have h := h.nest at_ some' wrote (of_decide_eq_true rfl) (by decide)
   refine Served.block (outputNext h code user (at_.back wrote.1) wrote.2.1)
     fun v ⟨run, loop, h⟩ => .done ⟨run, loop, ?_⟩

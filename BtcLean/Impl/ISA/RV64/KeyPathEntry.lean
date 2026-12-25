@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.RV64.KeyPathBase
+import BtcLean.Impl.ISA.RV64.TapStart
 
 /-!
   # The premises of a Taproot key spend on btcd for RV64 without a fetcher
@@ -23,15 +24,6 @@ open BtcLean.Impl.ISA.Spend
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Script (SpendContext)
 open BtcLean.Script.Taproot (annex?)
-
-/-- NewEngine returned the engine `vm` for the Taproot output with the locking
-script at `r 10`. -/
-def ReturnedKey (p : Permissions) (live : Word → Prop) (respond : State → Option State)
-    (old vm pair main alt : Word) (r : Nat → Word) (m : Memory) (script cap : Word)
-    (t : State) : Prop :=
-  ∃ before, ViaStacks p live respond old vm pair main alt r m before ∧
-    (∃ n, fetch before = some (.jalr 0 1 0, n)) ∧ CheckedStep p before t ∧
-    Built p live old vm pair m r script cap main alt 1 (r 10 + 2) (word 32) (r 12 + -2) t
 
 /-- The premises of a call of NewEngine and Execute for a Taproot key spend
 without a fetcher. -/

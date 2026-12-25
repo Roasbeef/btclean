@@ -11,7 +11,7 @@ import BtcLean.Serialize.CompactSize
 
   Checked claims:
   * The bytes of a stored word are those of the wire encoding.
-  * A count below 2^32 takes one, three or five bytes.
+  * A count takes one, three, five or nine bytes.
   * A slice whose bytes are known is the argument of a hash call.
 -/
 
@@ -93,9 +93,9 @@ theorem over_words {a b : Nat} (lt : b < a) (small : a < 2 ^ 63) :
 /-- Nothing is stored yet. -/
 theorem stored_nil : Stored buf [] m := fun _ hi => absurd hi (Nat.not_lt_zero _)
 
-private theorem measured (small : n < 2 ^ 32) : (UInt64.ofNat n).toNat = n := by
+private theorem measured (small : n < 2 ^ 64) : (UInt64.ofNat n).toNat = n := by
   change n % 2 ^ 64 = n
-  exact Nat.mod_eq_of_lt (by omega)
+  exact Nat.mod_eq_of_lt small
 
 /-- A count below 253 is one byte. -/
 theorem count_short (small : n < 253) : CompactSize.encode (UInt64.ofNat n) =
@@ -120,7 +120,7 @@ theorem count_medium (lo : 253 ≤ n) (hi : n < 2 ^ 16) : CompactSize.encode (UI
 /-- A count below 2^32 has a marker and four bytes. -/
 theorem count_wide (lo : 2 ^ 16 ≤ n) (hi : n < 2 ^ 32) : CompactSize.encode (UInt64.ofNat n) =
     [0xfe] ++ CompactSize.encodeFixedWidth 4 (UInt64.ofNat n) := by
-  have same := measured hi
+  have same := measured (n := n) (by omega)
   have bound : UInt64.ofNat n < 2 ^ 32 := UInt64.lt_iff_toNat_lt.mpr (same.trans_lt hi)
   have large : ¬UInt64.ofNat n < 253 := by
     rw [UInt64.lt_iff_toNat_lt, same]
@@ -129,6 +129,17 @@ theorem count_wide (lo : 2 ^ 16 ≤ n) (hi : n < 2 ^ 32) : CompactSize.encode (U
     rw [UInt64.lt_iff_toNat_lt, same]
     exact Nat.not_lt_of_le lo
   rw [CompactSize.encode, ite_eq_right large, ite_eq_right bigger, ite_eq_left bound]
+  rfl
+
+/-- A larger count has a marker and eight bytes. -/
+theorem count_huge (lo : 2 ^ 32 ≤ n) (hi : n < 2 ^ 64) : CompactSize.encode (UInt64.ofNat n) =
+    [0xff] ++ CompactSize.encodeFixedWidth 8 (UInt64.ofNat n) := by
+  have same := measured hi
+  have over {b : UInt64} (le : b.toNat ≤ 2 ^ 32) : ¬UInt64.ofNat n < b := by
+    rw [UInt64.lt_iff_toNat_lt, same]
+    exact Nat.not_lt_of_le (le.trans lo)
+  rw [CompactSize.encode, ite_eq_right (over (by decide)), ite_eq_right (over (by decide)),
+    ite_eq_right (over (by decide))]
   rfl
 
 /-- The encoding of a count below 2^32 has at most five bytes. -/
@@ -143,6 +154,13 @@ theorem count_length (hi : n < 2 ^ 32) :
     exact ⟨by decide, by decide⟩
   rw [count_wide wide hi, List.length_append, CompactSize.encodeFixedWidth_length]
   exact ⟨by decide, by decide⟩
+
+/-- The encoding of a count has at most nine bytes. -/
+theorem count_most (hi : n < 2 ^ 64) : (CompactSize.encode (UInt64.ofNat n)).length ≤ 9 := by
+  rcases Nat.lt_or_ge n (2 ^ 32) with wide | huge
+  · exact (count_length wide).2.trans (by decide)
+  rw [count_huge huge hi, List.length_append, CompactSize.encodeFixedWidth_length]
+  decide
 
 /-- The bytes of a count in one of the fixed widths. -/
 theorem number_fixed (small : k ≤ 8) :

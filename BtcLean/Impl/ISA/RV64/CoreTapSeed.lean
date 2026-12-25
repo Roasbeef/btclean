@@ -80,7 +80,7 @@ scoped macro "rv_seed " env:ident code:ident ex:ident base:ident image:ident sou
 
 /-- Follow one store to the frame. The names are those of `rv_store`. The
 block goes on up to the next access. -/
-scoped macro "rv_put " env:ident code:ident ex:ident base:ident image:ident " with "
+scoped macro "rv_tap_put " env:ident code:ident ex:ident base:ident image:ident " with "
     "[" facts:ident,* "]" : tactic =>
   `(tactic|
     (simp (config := { failIfUnchanged := false }) only [$[$facts:term],*]
@@ -94,8 +94,8 @@ scoped macro "rv_put " env:ident code:ident ex:ident base:ident image:ident " wi
 the point, the environment, the state, the entry and the linked bytes. Then
 come the registers, the memory, the stack pointer, the live registers, the
 changes so far, the mapped code and the access to it. -/
-scoped macro "tap_open " h:ident env:ident t:ident base:ident image:ident " as " r:ident mem:ident
-    top:ident kept:ident change:ident code:ident ex:ident : tactic =>
+scoped macro "rv_tap_open " h:ident env:ident t:ident base:ident image:ident " as " r:ident
+    mem:ident top:ident kept:ident change:ident code:ident ex:ident : tactic =>
   `(tactic|
     (obtain ⟨pc, $r:ident, $mem:ident⟩ := $t
      obtain ⟨at_, $top:ident, $kept:ident, $change:ident⟩ := $h

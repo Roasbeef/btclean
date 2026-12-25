@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.LoopSpare
 import BtcLean.Impl.ISA.LoopRestored
+import BtcLean.Impl.ISA.LoopSpare
 
 /-!
   # The list of scripts with the redeem script

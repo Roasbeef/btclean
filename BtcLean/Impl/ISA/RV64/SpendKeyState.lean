@@ -160,7 +160,8 @@ private theorem key_piece {t : Word × Array (BitVec 8)}
     Mapped t.1 t.2 (keyMem key outs wit) :=
   (spend_mapped none_short (keyLock_short size) at_).1
 
-private theorem key_bytes {a : Word} {l : List UInt8}
+/-- A list of the memory lies at its place. -/
+theorem key_bytes {a : Word} {l : List UInt8}
     (at_ : (a, octets l) ∈ spend [] (keyLock key) (keySupplied key outs wit)) :
     ∀ i (hi : i < l.length), keyMem key outs wit (a + word i) = l[i].toBitVec :=
   fun _ hi => octet (key_piece size wit outs at_) hi
@@ -170,7 +171,8 @@ theorem key_hashes : Summed (keyMem key outs wit) (keyBody key wit) outs :=
   summed (key_bytes size wit outs (a := 0x40000500) (l := keySums (keyBody key wit) outs)
     (by simp [spend, keySupplied, Wit.stamp]))
 
-private theorem key_word {i : Nat} (hi : i < 9) : readLE (keyMem key outs wit)
+/-- The headers of the witness items. -/
+theorem key_word {i : Nat} (hi : i < 9) : readLE (keyMem key outs wit)
     (0x40000400 + BitVec.ofNat 64 (8 * i)) 8 =
       ([0x40001000, BitVec.ofNat 64 wit.sig.length, BitVec.ofNat 64 wit.sig.length,
         0x40002000, BitVec.ofNat 64 wit.key.length, BitVec.ofNat 64 wit.key.length,
@@ -219,6 +221,7 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
     (first : Spend.TxRead.entry m (tx + 8) 0 = 0x40000200)
     (paid : Spend.TxRead.entry m (tx + 32) 0 = 0x40000300)
     (pays : Spend.TxRead.count m (0x40000300 + 8) = 34)
+    (roomy : readLE m (0x40000300 + 24) 8 = 34)
     (last : WitnessLast (fun x => access.readable x ∧ J x) m 0x40000200 (keyItems sig annex))
     (body : other.body = Spend.TxRead.body m tx)
     (sums : Summed m other.body [coin]) :
@@ -294,8 +297,10 @@ private theorem args_of {m : Memory} {J : Word → Prop} {itab obj q n : Word} {
           rw [at_]
           exact ⟨some_, few, even, cell, full, lined, record, lock, short, congrArg some eq⟩
         single := fun _ _ => by
-          change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _
-          rw [paid, pays]
+          change Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) < _ ∧
+            Spend.TxRead.count _ (Spend.TxRead.entry _ (tx + 32) 0 + 8) ≤
+              (readLE _ (Spend.TxRead.entry _ (tx + 32) 0 + 24) 8).toNat
+          rw [paid, pays, roomy]
           decide
         most := by decide } }
 
@@ -430,6 +435,8 @@ theorem key_args {other : Tx} {coin : TxOut} {m : Memory} {J : Word → Prop} {i
       (by decide) (by decide)).trans (entry_out one two))
     ((number _ (by decide) (by decide)).trans
       ((size_out one two).trans (by simp [keyLock, size])))
+    ((reads _ 8 (by decide) (by decide)).trans
+      ((output_word one two (i := 3) (by decide)).trans (by simp [keyLock, size])))
     ((last_item size short small extra [coin]).kept (seen (by decide) (by decide)) both more)
     ((body.trans (key_body size (keyWit short small extra) [coin]).symm).trans
       (spans.body both).symm) ?_, ?_⟩

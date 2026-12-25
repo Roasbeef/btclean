@@ -14,6 +14,7 @@ import BtcLean.Impl.ISA.SchnorrRule
 import BtcLean.Impl.ISA.SegwitImages
 import BtcLean.Impl.ISA.ShaStreamSum
 import BtcLean.Impl.ISA.StackImages
+import BtcLean.Impl.ISA.TapTag
 import BtcLean.Impl.ISA.TaprootImages
 
 /-!
@@ -32,6 +33,7 @@ namespace BtcLean.Impl.ISA.RV64.Runtime
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
 open BtcLean.Impl.ISA.Spend (keyParses signatureParses)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
+open BtcLean.Impl.ISA.Taproot (tweaked)
 open BtcLean.Impl.ISA.Tokenizer (word)
 
 /-- The size of an element for its type descriptor. -/
@@ -89,15 +91,6 @@ def feed (m : Memory) (ptr : Word) (input : List UInt8) : Memory :=
   ShaStream.publish m ptr (Sha256.absorb (ShaStream.words m ptr) next) (Sha256.pending next)
     (readLE m (ptr + 104) 8 + word input.length)
 
-/-- The bytes of a range. -/
-def range (m : Memory) (a n : Word) : List (BitVec 8) :=
-  (List.range n.toNat).map fun i => m (a + word i)
-
-/-- The bytes of four joined strings. -/
-def joinedFour (s : State) : List (BitVec 8) :=
-  range s.mem (s.regs 11) (s.regs 12) ++ range s.mem (s.regs 13) (s.regs 14) ++
-    range s.mem (s.regs 15) (s.regs 16) ++ range s.mem (s.regs 17) (s.regs 8)
-
 /-- Append bytes to a buffer. All its bytes move to a new slice. -/
 def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8) : Nat × State :=
   let msg := ShaReply.argument s.mem (readLE s.mem o 8) (readLE s.mem (o + 8) 8) ++ input
@@ -108,6 +101,28 @@ def extend (A : GoBump writerAssert) (s : State) (o : Word) (input : List UInt8)
 /-- The method of a fetcher that is itself the output it returns. This is no
 function of the binary: the caller of NewEngine chooses its fetcher. -/
 abbrev fetchBase : Word := 0x20000
+
+/-- The tag whose text is at `a`. -/
+def tagName (a : Word) : String :=
+  if a = btcdRV64TapLeafTextBase then "TapLeaf"
+  else if a = btcdRV64TapBranchTextBase then "TapBranch"
+  else if a = btcdRV64TapTweakTextBase then "TapTweak"
+  else "TapSighash"
+
+/-- Return a tweaked key. The parity and the error are in registers, and the key
+is on the stack. -/
+def tweak (s : State) : Option (Bool × List UInt8) → State
+  | none => ret s 0 1 0 s.mem
+  | some (odd, out) => ret s (bit odd) 0 0 (put s.mem (s.regs 2 + word 40) out)
+
+/-- The bytes of a range. -/
+def range (m : Memory) (a n : Word) : List (BitVec 8) :=
+  (List.range n.toNat).map fun i => m (a + word i)
+
+/-- The bytes of four joined strings. -/
+def joinedFour (s : State) : List (BitVec 8) :=
+  range s.mem (s.regs 11) (s.regs 12) ++ range s.mem (s.regs 13) (s.regs 14) ++
+    range s.mem (s.regs 15) (s.regs 16) ++ range s.mem (s.regs 17) (s.regs 8)
 
 /-- The number of bytes that a call allocates, and its reply. -/
 def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
@@ -171,7 +186,7 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
   else if s.pc = btcdRV64WriteOutPointBase then
     extend A s (s.regs 11) (ShaReply.argument m (s.regs 14) 36)
   else if s.pc = btcdRV64TaggedHashBase then
-    new 32 0 0 fun i => (Secp256k1.taggedHash "TapSighash" (ShaReply.argument m
+    new 32 0 0 fun i => (Secp256k1.taggedHash (tagName (s.regs 10)) (ShaReply.argument m
       (readLE m (s.regs 13) 8) (readLE m (s.regs 13 + 8) 8)))[i]!.toBitVec
   else if s.pc = btcdRV64HashBBase then
     new 32 32 32 fun i => (Sha256.sha256 (arg 10 11))[i]!.toBitVec
@@ -181,13 +196,19 @@ def plan (A : GoBump writerAssert) (s : State) : Nat × State :=
     (0, ret s (bit (!Schnorr.sigParses (arg 10 11))) 0 0 m)
   else if s.pc = btcdRV64SchnorrVerifyBase then
     (0, ret s (bit (Secp256k1.Schnorr.verify (arg 10 11) (arg 16 17) (arg 13 14))) 0 0 m)
+  else if s.pc = fetchBase then (0, ret s (s.regs 10) 0 0 m)
+  else if s.pc = btcdRV64BytesCompareBase then
+    (0, ret s (bit (!Script.Taproot.bytesLe (arg 10 11) (arg 13 14))) 0 0 m)
+  else if s.pc = btcdRV64TaprootOutputKeyFromTweakBase then
+    (0, tweak s (tweaked (arg 10 11) (ShaReply.argument m (s.regs 2 + 8) 32)))
+  else if s.pc = btcdRV64InterfaceEqualBase then
+    (0, ret s (bit (s.regs 11 = s.regs 12)) 0 0 m)
   else if s.pc = btcdRV64ConcatString4Base then
     new (fourSize s.regs) 0 0 fun i => (joinedFour s)[i]!
   else if s.pc = btcdRV64Ripemd160Base then
     (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Ripemd160.ripemd160 (arg 10 11))))
   else if s.pc = btcdRV64Sha1SumBase then
     (0, ret s 0 0 0 (writeList m (s.regs 2 + word 8) (Sha1.sha1 (arg 10 11))))
-  else if s.pc = fetchBase then (0, ret s (s.regs 10) 0 0 m)
   else (0, ret s 0 0 0 m)
 
 /-- The records are unchanged, or they hold new valid values. -/

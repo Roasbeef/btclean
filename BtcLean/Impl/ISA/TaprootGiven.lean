@@ -63,9 +63,11 @@ structure Given (p : Permissions) (I : Word → Prop) (m : Memory) (v : Args) (k
       (TxRead.count m (readLE m (slot v i) 8 + 8)) ∧
     400 + TxRead.count m (readLE m (slot v i) 8 + 8) ≤ most ∧
     outs[i]? = some (TxRead.output m (readLE m (slot v i) 8))
-  /-- The output that SINGLE commits to. -/
+  /-- The script of the output that SINGLE commits to has a sufficient capacity. -/
   single : isSingle kind = true → i < TxRead.count m (v.tx + 32) →
-    TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) < 2 ^ 59
+    TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) < 2 ^ 59 ∧
+      TxRead.count m (TxRead.entry m (v.tx + 32) i + 8) ≤
+        (readLE m (TxRead.entry m (v.tx + 32) i + 24) 8).toNat
   /-- The bound leaves room for the pieces of a fixed size. -/
   most : 400 ≤ most
 
@@ -169,7 +171,10 @@ theorem Given.kept (h : Given p I m v kind i outs most) (same : ∀ x, I x → h
         unfold TxRead.count
         rw [BitVec.add_assoc]
         exact congrArg BitVec.toNat (read ((h.tx.output i lt).field 16 8 (by decide)))
-      rw [size]
+      have cap : readLE heap (TxRead.entry m (v.tx + 32) i + 24) 8 =
+          readLE m (TxRead.entry m (v.tx + 32) i + 24) 8 :=
+        read ((h.tx.output i lt).field 24 8 (by decide))
+      rw [size, cap]
       exact h.single one lt
     most := h.most }
 

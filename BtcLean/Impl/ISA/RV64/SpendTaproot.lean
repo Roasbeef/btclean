@@ -65,7 +65,7 @@ theorem taproot_hash : Taproot.Tools access (Responds respond) arena.strict 0x10
   makes := responds ▸ Runtime.makes usable
   buffer := responds ▸ collects usable (by decide) most_fits.1 most_fits.2
   sha := responds ▸ (Runtime.sha usable most_fits.2).toShaCalls
-  wire := responds ▸ Runtime.wire
+  wire := (responds ▸ Runtime.wire : WireCalls _ _ _ _ _).runs
   deep := by decide
 
 /-- The runtime and the code of the signature check of a Taproot key spend. -/

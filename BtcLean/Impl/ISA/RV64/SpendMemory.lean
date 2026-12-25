@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.ConditionalImages
 import BtcLean.Impl.ISA.LegacyCheckImages
 import BtcLean.Impl.ISA.MultisigImages
 import BtcLean.Impl.ISA.PinnedMemory
@@ -134,7 +135,23 @@ def code : List (Word × Array (BitVec 8)) :=
     (btcdRV64HashBBase, btcdRV64HashB),
     (btcdRV64SchnorrParsePubKeyBase, btcdRV64SchnorrParsePubKey),
     (btcdRV64SchnorrSignatureParseBase, btcdRV64SchnorrSignatureParse),
-    (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify)]
+    (btcdRV64SchnorrVerifyBase, btcdRV64SchnorrVerify),
+    (btcdRV64ParseControlBlockFieldsBase, btcdRV64ParseControlBlockFields),
+    (btcdRV64VerifyTaprootLeafCommitmentBase, btcdRV64VerifyTaprootLeafCommitment),
+    (btcdRV64TapscriptRootHashBase, btcdRV64TapscriptRootHash),
+    (btcdRV64TapLeafHashBase, btcdRV64TapLeafHash),
+    (btcdRV64TapBranchHashBase, btcdRV64TapBranchHash),
+    (btcdRV64TapTweakHashBase, btcdRV64TapTweakHash),
+    (btcdRV64TaprootOutputKeyBase, btcdRV64TaprootOutputKey),
+    (btcdRV64TaprootOutputKeyFromTweakBase, btcdRV64TaprootOutputKeyFromTweak),
+    (btcdRV64BytesCompareTrampolineBase, btcdRV64BytesCompareTrampoline),
+    (btcdRV64BytesCompareBase, btcdRV64BytesCompare),
+    (btcdRV64InterfaceEqualTrampolineBase, btcdRV64InterfaceEqualTrampoline),
+    (btcdRV64InterfaceEqualBase, btcdRV64InterfaceEqual),
+    (btcdRV64ScanBase, btcdRV64Scan),
+    (btcdRV64ConcatString4TrampolineBase, btcdRV64ConcatString4Trampoline),
+    (btcdRV64ConcatString4Tramp0Base, btcdRV64ConcatString4Tramp0),
+    (btcdRV64ConcatString4Base, btcdRV64ConcatString4)]
 
 /-- The pinned types and tables that a spend needs beside those of the double
 hash. The write barrier is off, and the processor has no vector unit. -/
@@ -172,6 +189,14 @@ def data : List (Word × Array (BitVec 8)) :=
     (btcdRV64TapSighashTextBase, btcdRV64TapSighashText),
     (btcdRV64ErrSighashTypeBase, btcdRV64ErrSighashType),
     (btcdRV64ErrSighashSingleBase, btcdRV64ErrSighashSingle),
+    (btcdRV64ErrTweakRangeBase, btcdRV64ErrTweakRange),
+    (btcdRV64ErrTweakInfinityBase, btcdRV64ErrTweakInfinity),
+    (btcdRV64TapLeafTagBase, btcdRV64TapLeafTag),
+    (btcdRV64TapLeafTextBase, btcdRV64TapLeafText),
+    (btcdRV64TapBranchTagBase, btcdRV64TapBranchTag),
+    (btcdRV64TapBranchTextBase, btcdRV64TapBranchText),
+    (btcdRV64TapTweakTagBase, btcdRV64TapTweakTag),
+    (btcdRV64TapTweakTextBase, btcdRV64TapTweakText),
     (vectorFlag, #[0]),
     (btcdRV64Slot, words [btcdRV64OpcodesBase])]
 

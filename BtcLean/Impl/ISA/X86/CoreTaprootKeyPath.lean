@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.SchnorrStatus
 import BtcLean.Impl.ISA.X86.CoreTaprootCall
 import BtcLean.Impl.ISA.X86.CoreTaprootLeave
 import BtcLean.Impl.ISA.X86.CoreTaprootSchnorr
@@ -29,6 +30,7 @@ open BtcLean.Secp256k1 (Point)
 open BtcLean.Serialize
 open Core.Bip341 (ExecData)
 open BtcLean.Script.Sighash.Taproot (shaAnnex)
+open Core.SchnorrVerdict (number_eq)
 open Core.SecpParse (Faithful)
 open Hasher (user)
 open ShaReply (argument)
@@ -36,16 +38,6 @@ open StackBlock (spots)
 open Witness
 
 set_option maxRecDepth 65536
-
-/-- The Schnorr check has three errors, and Core numbers them alike. -/
-theorem number_eq {ctx : SpendContext} {annex : Option (List UInt8)}
-    {ext : Option ScriptPathExtension} {sig key : List UInt8} {e : SpendError}
-    (h : ctx.checkSchnorrSignature annex ext sig key = .error e) :
-    Core.SchnorrVerdict.number e = spendStatus (.error e : Except SpendError Unit) := by
-  have three : e = .schnorrSigSize ∨ e = .schnorrSigHashType ∨ e = .schnorrSig := by
-    unfold SpendContext.checkSchnorrSignature SpendContext.verifySchnorrWith at h
-    split_ifs at h <;> (try split at h) <;> (try split_ifs at h) <;> simp_all
-  rcases three with rfl | rfl | rfl <;> rfl
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {fs vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}

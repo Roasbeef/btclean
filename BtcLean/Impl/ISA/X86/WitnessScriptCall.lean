@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.HeapPoke
-import BtcLean.Impl.ISA.X86.ExecuteCall
 import BtcLean.Impl.ISA.X86.FrameState
+import BtcLean.Impl.ISA.X86.WitnessExecuteCall
 import BtcLean.Impl.ISA.X86.WitnessScriptEnter
 
 /-!

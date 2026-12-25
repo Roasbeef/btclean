@@ -114,7 +114,7 @@ private theorem checkRemove (answers : Answers p H S base)
     have source := stage.answerItem fixed static (answer_even bit)
     have size := answer_length bit
     refine stage.append (os := [(120#64, 8)]) (spill := [(120#64, 8, word _)]) fixed source
-      (by rw [size]; cases bit <;> decide) few ?_
+      (by rw [size]; cases bit <;> decide) (few.trans (by decide)) ?_
       (checkAppend size holdT (List.forall_mem_cons.mpr
         ⟨(regsT 25 (by decide)).trans r25, List.forall_mem_cons.mpr ⟨r8,
           List.forall_mem_singleton.mpr ((regsT 20 (by decide)).trans r20)⟩⟩) pcT readVec
@@ -271,9 +271,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
     (at2240 : target op = evalEntry + 2240) (form : (op.toNat = 0xac) = (verify = false))
     (run : ∀ (c : Script.Context) (s : Script.ExecState) (data : List UInt8) (next : Nat),
       Script.Interpreter.execute c data next (Script.Opcode.ofByte op) s =
-        Script.Interpreter.checkSig c verify s) : StackRuns 23 op := by
+        Script.Interpreter.checkSig c verify s) : EcdsaStackRuns 23 op := by
   intro p H lib S base start cell E table tx cache ctx c encode pair mine k old room data out cap
-    rows next s u post around at_ _ done
+    rows next s u post before around at_ _ done
   have h := at_.stage
   have few := at_.few
   have site : EvalSite E (evalEntry + 2240) u := at2240 ▸ at_.site
@@ -288,7 +288,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
   · have stack := at_.items
     rw [stackItems_snoc, stackItems_snoc] at stack
     have ecdsa : c.sigVersion ≠ .tapscript := by
-      rcases around.spend.ecdsa with eq | eq <;> rw [eq] <;> decide
+      intro eq
+      rw [eq] at before
+      cases before
     have code : Script.Interpreter.scriptCode c s = E.scriptCode := by
       rw [EvalCall.scriptCode, around.code, at_.separator]
       rfl
@@ -296,9 +298,9 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
     unfold Script.Interpreter.checkSig at done
     rw [← stack] at done
     dsimp only at done
-    rw [Spend.checkSignature_answer c s around.checker ecdsa, code] at done
+    rw [Spend.checkSignature_answer c s (around.checker before) ecdsa, code] at done
     refine checkOpcode around.services.sha around.services.secp around.services.faithful
-      around.services.answers around.fixed around.spend at_.within h (by omega) site named
+      around.services.answers around.fixed (around.spend before) at_.within h (by omega) site named
       at_.opcode (fun bit answer => ?_) fun e answer => ?_
     · rw [answer] at done
       unfold Answering
@@ -312,11 +314,11 @@ private theorem checkRuns {op : UInt8} {verify : Bool} (named : op.toNat = 0xac 
       exact done
 
 /-- OP_CHECKSIG. -/
-theorem checkSigRuns : StackRuns 23 0xac :=
+theorem checkSigRuns : EcdsaStackRuns 23 0xac :=
   checkRuns (verify := false) (.inl rfl) (by decide) (by simp) fun _ _ _ _ => rfl
 
 /-- OP_CHECKSIGVERIFY. -/
-theorem checkSigVerifyRuns : StackRuns 23 0xad :=
+theorem checkSigVerifyRuns : EcdsaStackRuns 23 0xad :=
   checkRuns (verify := true) (.inr rfl) (by decide) (by simp) fun _ _ _ _ => rfl
 
 end BtcLean.Impl.ISA.RV64.CoreEval

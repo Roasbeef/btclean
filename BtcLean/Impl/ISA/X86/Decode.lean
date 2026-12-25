@@ -286,10 +286,10 @@ private def parseRemaining (first : Nat) : Parser Instruction := do
     let (group, a) ← modRM false rex
     if rex == 0 && opcode == 0x1f && group == 0 then return .nop
     guard (!cs)
-    -- The serializer zeroes its deferred-call slot with the low half of X15.
-    if rex == 0x44 && opcode == 0xd6 && group == 7 &&
-        a == .mem false (some 4) none 0 144 then
-      return .movqStack 15 144
+    -- The wire writers zero their deferred-call slots with the low half of X15.
+    if rex == 0x44 && opcode == 0xd6 && group == 7 then
+      let .mem false (some 4) none 0 disp := a | failure
+      return .movqStack 15 disp
     -- OP_2ROT stores the headers that it moves through RAX.
     if rex == 0 && opcode == 0xd6 then
       let .mem false (some 0) none 0 _ := a | failure
@@ -437,6 +437,11 @@ private def parse : Parser Instruction := do
       let _ ← byte
       let _ ← byte
       return .callReg 11
+    -- WriteVarBytes calls its closure through R12.
+    if (← get).take 2 == [0xff, 0xd4] then
+      let _ ← byte
+      let _ ← byte
+      return .callReg 12
   -- DoubleHashRaw calls the loaded closure entry in RCX.
   if first == 0xff && (← get).head? == some 0xd1 then
     let _ ← byte

@@ -146,6 +146,7 @@ theorem nestedCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (to
       (80#64, 8, wit), (108#64, 4, version)]) :
     CheckedArrives p ⟨verifyEntry + 3352, r, f, m, fs⟩ (fun t => ∃ heap,
       Changes (spots sp [(18446744073709551600#64, 16)]) m heap ∧
+      (readLE heap (sp + 18446744073709551600#64) 4).truncate 8 = 1#8 ∧
       Calling (sp + 18446744073709551600#64) fs r heap
         Witness.programEntry (verifyEntry + 3397) t ∧ t.regs 7 = wit ∧
       t.regs 6 = (version.truncate 32).zeroExtend 64 ∧ t.regs 2 = sp + 176#64 ∧
@@ -163,8 +164,9 @@ theorem nestedCall (linked : Linked p m) (room : StackRoom p 68560 768 0 sp) (to
   have link : sp + 18446744073709551600#64 - 8 = sp + 18446744073709551592#64 := by
     rw [linkSlot_eq, BitVec.add_assoc]
     rfl
-  refine ⟨by dsimp only; decide, _, .refl, _, ?_, ⟨by dsimp only; decide, rfl, by rw [link]; rfl,
-    by rw [link]; rfl, by simp [calleeSaved, put_apply]⟩, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  refine ⟨by dsimp only; decide, _, .refl, _, ?_, pushedByte, ⟨by dsimp only; decide, rfl,
+    by rw [link]; rfl, by rw [link]; rfl, by simp [calleeSaved, put_apply]⟩, rfl, rfl, rfl, rfl,
+    rfl, rfl⟩
   exact StackBlock.spots_cover
     (os := [(18446744073709551608#64, 8), (18446744073709551600#64, 8)]) (by spot_changes)
     (by decide)

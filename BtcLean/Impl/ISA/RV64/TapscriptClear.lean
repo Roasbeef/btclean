@@ -62,7 +62,7 @@ def ClearRound (p : Permissions) (H : GoHeap) (sp g : Word) (depth : Nat) (I : W
 abbrev Turn (off n : Nat) : Prop := (off, n) ∈ [(144, 4), (208, 3), (272, 2), (336, 1)]
 
 /-- One store of a round clears 8 bytes at offset `o` of the frame. -/
-macro "clear_step " seat:ident text:ident ex:ident code:ident at_:ident o:num : tactic =>
+macro "rv_clear_step " seat:ident text:ident ex:ident code:ident at_:ident o:num : tactic =>
   `(tactic|
     (rv_window $text $ex
      simp only [$at_:ident]
@@ -79,14 +79,14 @@ local macro "clear_round " h:ident code:ident at_:ident last:ident o0:num o1:num
      have ex := ($code).1
      have seat := ($h).locals
      dsimp only at text ex
-     clear_step seat text ex $code $at_ $o0
-     clear_step seat text ex $code $at_ $o1
-     clear_step seat text ex $code $at_ $o2
-     clear_step seat text ex $code $at_ $o3
-     clear_step seat text ex $code $at_ $o4
-     clear_step seat text ex $code $at_ $o5
-     clear_step seat text ex $code $at_ $o6
-     clear_step seat text ex $code $at_ $o7
+     rv_clear_step seat text ex $code $at_ $o0
+     rv_clear_step seat text ex $code $at_ $o1
+     rv_clear_step seat text ex $code $at_ $o2
+     rv_clear_step seat text ex $code $at_ $o3
+     rv_clear_step seat text ex $code $at_ $o4
+     rv_clear_step seat text ex $code $at_ $o5
+     rv_clear_step seat text ex $code $at_ $o6
+     rv_clear_step seat text ex $code $at_ $o7
      rv_window text ex
      simp only [$at_:ident, $last:ident]
      refine ⟨_, .refl, ⟨?_, ($h).stack, ($h).thread, seat⟩, by

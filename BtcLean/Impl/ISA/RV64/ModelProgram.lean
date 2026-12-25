@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.RV64.LoopWitnessNeeds
+import BtcLean.Impl.ISA.RV64.ModelLater
 import BtcLean.Impl.ISA.RV64.ModelPrices
 import BtcLean.Impl.ISA.RV64.ProgramTools
-import BtcLean.Impl.ISA.RV64.ModelLater
 
 /-!
 # The needs of a version-zero program in the example on RV64

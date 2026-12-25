@@ -225,7 +225,8 @@ theorem fromAltPush (fixed : EvalFixed p H lib S base start cell E)
     have holdW := hold.keep keptW
     rw [← same] at h
     refine .code path (h.grow fixed (i.insert fixed h)
-      ⟨pcW, rfl, link, holdW.all.1, fun _ _ => rfl⟩ (by decide) dst pos src full few short
+      ⟨pcW, rfl, link, holdW.all.1, fun _ _ => rfl⟩ (by decide) dst pos src full
+      (few.trans (by decide)) short
       fun v array a siteV _ stageV => ?_)
     have linkedV := fixed.linked.work fixed.ses stageV.work
     have holdV := holdW.back siteV

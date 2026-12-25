@@ -64,8 +64,7 @@ theorem restores (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
       Middle j w back o q (x :: rest)
         { v with list := new, count := 3, limit := 4, items := rest.length }
         (cost + (j.H.charge 96 + j.H.charge 24)) m t.mem ∧
-      (∀ i, i < 96 → j.H.live t.mem (new + word i) ∧ ¬j.H.live m (new + word i)) ∧
-      new.toNat % 8 = 0 ∧ Span j.p.readable new 96 ∧
+      New j.p j.H new 96 m t.mem ∧ new.toNat % 8 = 0 ∧
       SliceAt t.mem (new + 48) x.ptr (word x.bytes.length) (word x.cap) ∧
       Rows heap q (x :: rest) ∧
       ∀ i, i < rest.length → PayToHash.Copied t.mem heap j.pl.main q i) s := by
@@ -125,9 +124,8 @@ theorem restores (N : TurnNeeds j lib d S) (C : HashNeeds j lib e fee)
     rw [← eq]
     exact (own.safe.2 k small).live
   have same := (b2.far source clear).2
-  refine .done ⟨new, m1, run2, self2, ?_, fun i lt => ⟨b2.effect.grown.live _ (fresh.live i lt),
-    fun was => fresh.free i lt (M.spent.grown.live _ was)⟩, even, fresh.read, ?_,
-    M1.saved.stack.2.2.1, copies⟩
+  refine .done ⟨new, m1, run2, self2, ?_, (fresh.before M.spent.grown).after b2.effect.grown, even,
+    ?_, M1.saved.stack.2.2.1, copies⟩
   · have eq : cost + j.H.charge 96 + (0 + j.H.charge 24) =
         cost + (j.H.charge 96 + j.H.charge 24) := by omega
     rwa [eq] at M2

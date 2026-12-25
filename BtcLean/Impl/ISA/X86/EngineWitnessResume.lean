@@ -1,4 +1,4 @@
-import BtcLean.Impl.ISA.X86.EngineWitnessAccess
+import BtcLean.Impl.ISA.X86.EngineScratch
 
 /-!
   # Rejoining x86-64 NewEngine after the witness test
@@ -35,35 +35,8 @@ header and saved argument still matches the constructor model. -/
 theorem FrameData.afterWitness (data : FrameData p live sp vm pair m r script len cap model heap)
     (free : StackClearAt true live sp) (engine : Clear sp vm 440) (array : Clear sp pair 48)
     (keep : Framed heap out (frame sp) 161) :
-    FrameData p live sp vm pair m r script len cap model out := by
-  have preserve (off : Word) (n : Nat) (lo : 72 ≤ off.toNat) (fits : off.toNat + n ≤ 296) :
-      readLE out (sp + off) n = readLE heap (sp + off) n := by
-    have upper : DisjointRead (frame sp + 0#64) 161 (frame sp + 168) 224 :=
-      DisjointRead.atOffsets _ (by decide)
-    have pos : frame sp + 168 = sp + 72 :=
-      (BitVec.add_assoc (frame sp) 96 72).symm.trans (congrArg (· + 72) (BuildWitness.link sp))
-    rw [BitVec.add_zero, pos] at upper
-    have slot := upper.field (off.toNat - 72) n (by omega)
-    rw [BitVec.add_assoc] at slot
-    change DisjointRead _ _ (sp + (BitVec.ofNat 64 72 + _)) n at slot
-    rw [← BitVec.ofNat_add, Nat.add_sub_of_le lo, BitVec.ofNat_toNat, BitVec.setWidth_eq] at slot
-    exact keep _ _ slot
-  have same (off : Word) (fits : off.toNat + 8 ≤ 48) :
-      readLE out (pair + off) 8 = readLE heap (pair + off) 8 :=
-    keep _ _ (by simpa using array.witness.field off.toNat 8 fits)
-  refine ⟨data.engine, data.array, ?_, ?_, ?_, (preserve _ _ (by decide) (by decide)).trans
-    data.pairSlot, (preserve _ _ (by decide) (by decide)).trans data.vmSlot,
-    data.saved.transfer preserve, data.kept.trans (fun a n alive away =>
-      keep a n (free a n alive away).clear.witness)⟩
-  · intro off fits
-    have val := keep.byte engine.witness fits
-    simpa [word] using val.trans (by simpa [word] using data.bytes off fits)
-  · unfold SliceAt
-    rw [keep _ _ (by simpa using array.witness.field 0 8 (by decide)),
-      same _ (by decide), same _ (by decide)]
-    exact data.unlocking
-  simp (disch := decide) only [SliceAt, BitVec.add_assoc, same]
-  simpa only [SliceAt, BitVec.add_assoc] using data.locking
+    FrameData p live sp vm pair m r script len cap model out :=
+  data.afterScratch (.native free engine array) keep
 
 private theorem zeroAdd (a : Word) : 0 + a = a := BitVec.zero_add a
 

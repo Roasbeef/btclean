@@ -2,6 +2,8 @@ import BtcLean.Impl.ISA.Cells
 import BtcLean.Impl.ISA.HeapTrail
 import BtcLean.Impl.ISA.X86.CheckSigVectorStorage
 import BtcLean.Impl.ISA.X86.FrameFixed
+import BtcLean.Impl.ISA.X86.FrameShape
+import BtcLean.Impl.ISA.X86.FrameUsable
 
 /-!
   # A routine between two steps on x86-64

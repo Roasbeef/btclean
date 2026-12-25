@@ -198,7 +198,7 @@ private theorem runKey (world : ProgramSetting p H lib S base start C)
   subst pc
   obtain ⟨t, path, args, regs, same'⟩ := keyCall linked fixed.room regs checker
   rw [← same'] at h script
-  refine .code path (runWitness world runs input same (by omega) (by decide) script
+  refine .code path (runWitness world (fun _ => runs) input same (by omega) (by decide) script
     (by rw [two]; exact h) (two.symm ▸ args) regs
     (fun v mem => makingOwn v (List.mem_append_left _ mem)) (groundRegs regs).1
     fun v site value code script h => ?_)
@@ -237,6 +237,6 @@ theorem programKeyHash (world : ProgramSetting p H lib S base u.mem C)
   · rw [ite_eq_right two] at rest
     obtain ⟨pcT, regsT, memT⟩ := rest
     rw [keyRule, ite_eq_right (by omega)] at next
-    exact programFail world ⟨pcT, regsT⟩ memT (by decide) (h.fewer (j := cost + 3)) next
+    exact programSet world ⟨pcT, regsT⟩ memT (by decide) (h.fewer (j := cost + 3)) next
 
 end BtcLean.Impl.ISA.RV64.CoreWitness

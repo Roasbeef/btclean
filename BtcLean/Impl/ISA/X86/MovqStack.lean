@@ -1,16 +1,17 @@
-import BtcLean.Impl.ISA.X86.Direction
 import BtcLean.Impl.ISA.LegacySerializerImages
+import BtcLean.Impl.ISA.X86.Direction
 
 /-!
   # The BtcEncode MOVQ stack store
 
   The local pointer for the deferred call is initialized with the
   low eight bytes of XMM15. The decoder checks the REX extension,
-  addressing mode, displacement and source register of this store.
+  addressing mode and source register of this store. WriteTxOut and
+  WriteVarBytes use the same store, the latter with its own displacement.
 
   Checked claims:
   * The instruction at +26 is ten bytes long and ends its block.
-  * Neighboring registers, displacements and prefixes fail.
+  * Neighboring registers, bases and prefixes fail.
   * Only the eight-byte slot at RSP+144 needs write access.
   * Both halves of XMM15 survive and the low word fills that slot.
 -/
@@ -33,14 +34,15 @@ theorem movqStack_exit :
   rw [decodeBlock, movqStack_decode]
   rfl
 
-/-- The accepted store needs the exact source, displacement and
-stack base. An extra byte and a truncated displacement also fail. -/
+/-- The accepted store needs the exact source and stack base. An extra
+byte and a truncated displacement also fail. -/
 theorem movqStack_forms :
     decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x24, 0x90, 0, 0, 0] =
       some (.movqStack 15 144) ∧
     decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x24, 0x90, 0, 0] = none ∧
     decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x24, 0x90, 0, 0, 0, 0] = none ∧
-    decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x24, 0x98, 0, 0, 0] = none ∧
+    decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x24, 0xa0, 0, 0, 0] =
+      some (.movqStack 15 160) ∧
     decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xbc, 0x25, 0x90, 0, 0, 0] = none ∧
     decodeExact [0x66, 0x44, 0x0f, 0xd6, 0xb4, 0x24, 0x90, 0, 0, 0] = none ∧
     decodeExact [0x66, 0x45, 0x0f, 0xd6, 0xbc, 0x24, 0x90, 0, 0, 0] = none ∧

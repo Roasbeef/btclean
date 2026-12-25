@@ -36,7 +36,7 @@ variable {p : Permissions} {H : GoHeap} {L : Layout} {l : Fields} {sp g vm main 
 
 /-- After an output script with a witness program Step asks for the check of the top
 item. -/
-theorem asks_check (F : Held L vm l) (b : Stage p H L rs sp g depth I start first l cost s.mem)
+theorem output_check (F : Held L vm l) (b : Stage p H L rs sp g depth I start first l cost s.mem)
     (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (mine : ∀ r ∈ movedWords vm, r ∈ rs)
     (code : Linked p I start (step, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
@@ -79,6 +79,69 @@ theorem asks_check (F : Held L vm l) (b : Stage p H L rs sp g depth I start firs
   go_step text run []
   exact ⟨b.kept.below user deep, by dsimp only; decide, _, .refl, _,
     b, e, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
+
+/-- So it does after the redeem script of a P2SH input. -/
+theorem redeem_check (F : Held L vm l) (b : Stage p H L rs sp g depth I start first l cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
+    (code : Linked p I start (step, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
+    (run : Runs (step + word 453) sp g s) (index : v.index = 2) (mark : v.mark = 1)
+    (some' : v.data ≠ 0) :
+    CheckedArrives p s fun u => ∃ m,
+      Stage p H L rs sp g depth I start first l cost m ∧
+      Engine p H ⟨sp, depth, L.top⟩ I m vm main
+        (({ v with ordinal := 0, counted := 0, index := 3 } : View).fields main) ∧
+      Enters btcdAMD64CheckErrorConditionBase (step + word 1095) sp g m u ∧ u.regs 0 = vm ∧
+        u.regs 3 = 0 := by
+  have ex := code.1
+  have k := b.kept
+  have text := code.now k.frame
+  dsimp only at text ex
+  refine from_pc run.pc ?_
+  go_step text run [F.engine k]
+  refine ⟨k.get user 256 8 F.top, ?_⟩
+  refine e.write user mine b code 376 8 (({ v with counted := 0 } : View).fields main) rfl
+    rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
+  go_step text run []
+  refine e.write user mine b code 160 8 (({ v with counted := 0, ordinal := 0 } : View).fields
+    main) rfl
+    rfl (by decide) (fun q => read_word _ _ q) fun m eq b e text => ?_
+  go_step text run [(field% e 152 8 (word v.index)).trans (congrArg word index)]
+  refine ⟨e.get user 152 8 (by decide), ?_⟩
+  rw [ite_eq_left (by decide)]
+  go_step text run []
+  go_step text run []
+  go_step text run [field% e 392 8 (v.data)]
+  refine ⟨e.get user 392 8 (by decide), ?_⟩
+  rw [ite_eq_right (by simpa using some')]
+  go_step text run [(field% e 82 1 (v.mark)).trans mark]
+  refine ⟨e.get user 82 1 (by decide), ?_⟩
+  rw [ite_eq_right (by decide)]
+  go_step text run []
+  refine e.write user mine b code 152 8
+    (({ v with ordinal := 0, counted := 0, index := 3 } : View).fields main) rfl rfl (by decide)
+    (fun q => read_word _ _ q) fun m eq b e text => ?_
+  go_step text run []
+  exact ⟨b.kept.below user deep, by dsimp only; decide, _, .refl, _,
+    b, e, ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
+
+/-- After the script that leaves a witness program Step asks for the check of the top
+item. -/
+theorem asks_check (F : Held L vm l) (b : Stage p H L rs sp g depth I start first l cost s.mem)
+    (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
+    (mine : ∀ r ∈ movedWords vm, r ∈ rs)
+    (code : Linked p I start (step, btcdAMD64EngineStep)) (user : Canonical p) (deep : 8 ≤ depth)
+    (run : Runs (step + word 453) sp g s) (place : Precedes v.index v.count v.mark)
+    (some' : v.data ≠ 0) :
+    CheckedArrives p s fun u => ∃ m,
+      Stage p H L rs sp g depth I start first l cost m ∧
+      Engine p H ⟨sp, depth, L.top⟩ I m vm main
+        (({ v with ordinal := 0, counted := 0, index := v.count } : View).fields main) ∧
+      Enters btcdAMD64CheckErrorConditionBase (step + word 1095) sp g m u ∧ u.regs 0 = vm ∧
+        u.regs 3 = 0 := by
+  rcases place with ⟨one, two, zero⟩ | ⟨two, three, one⟩
+  · simpa only [two] using output_check F b e mine code user deep run one zero some'
+  · simpa only [three] using redeem_check F b e mine code user deep run two one some'
 
 /-- If the item is true, Step loads the witness of the input and calls
 verifyWitnessProgram. -/

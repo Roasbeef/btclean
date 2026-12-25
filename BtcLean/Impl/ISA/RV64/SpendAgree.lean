@@ -52,7 +52,7 @@ def regs (locking : List UInt8) (flags : Script.Flags) (j : Nat) : Word :=
   else if j = 27 then thread else 0
 
 /-- Check a list entry by entry. -/
-macro "pick_images" : tactic => `(tactic| (
+macro (name := pickImages) "pick_images" : tactic => `(tactic| (
   repeat refine List.forall_mem_cons.mpr ⟨by pick_image, ?_⟩
   exact fun _ h => absurd h List.not_mem_nil))
 

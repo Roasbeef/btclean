@@ -1,6 +1,6 @@
 import BtcLean.Impl.ISA.Core.StackRows
-import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 import BtcLean.Impl.ISA.RV64.CoreEvalGrowMove
+import BtcLean.Impl.ISA.RV64.CoreGrantStorage
 
 /-!
   # The call that grows the script stack on RV64
@@ -51,7 +51,7 @@ structure GrowCall (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (cell
   /-- There is no room left. -/
   full : rows.length = cap
   /-- The new block is not too large. -/
-  small : cap ≤ 1000
+  small : cap ≤ 1024
   /-- The headers of the stack are aligned. -/
   outEven : out.toNat % 8 = 0
   /-- So is the header of the stack itself. -/

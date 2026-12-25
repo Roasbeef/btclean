@@ -34,15 +34,16 @@ set_option maxRecDepth 65536
 variable {m : Memory} {empty : Bool} {sig pk : List UInt8} {body : TxBody} {i j : Nat}
   {coin : Coin} {items : List (List UInt8)} {x : Word}
 
-/-- The five functions in the order of their addresses. -/
+/-- The six functions in the order of their addresses. -/
 def codeParts : List Segment :=
   [.image Witness.Code.release.base Witness.Code.release.image,
     .image Witness.Code.insert.base Witness.Code.insert.image,
     .image Witness.Code.script.base Witness.Code.script.image,
     .image Witness.Code.program.base Witness.Code.program.image,
-    .image Witness.Code.resize.base Witness.Code.resize.image]
+    .image Witness.Code.resize.base Witness.Code.resize.image,
+    .image Witness.Code.anchor.base Witness.Code.anchor.image]
 
-/-- The caller's memory with the transaction, the witness and the five
+/-- The caller's memory with the transaction, the witness and the six
 functions. -/
 def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)) : Memory :=
   Segment.loadWith (Segment.loadWith (Core.Legacy.image body i coin) codeParts)
@@ -51,7 +52,7 @@ def witnessed (body : TxBody) (i : Nat) (coin : Coin) (items : List (List UInt8)
 /-- The functions do not overlap. -/
 private theorem codeOrdered : Segment.ordered 0 codeParts = true := by decide +kernel
 
-/-- The addresses of the five functions and of the data. -/
+/-- The addresses of the six functions and of the data. -/
 def freeRanges : List (Nat × Nat) :=
   (0x3600000, 0x4000000) :: codeParts.map fun s => (s.start.toNat, s.start.toNat + s.size)
 

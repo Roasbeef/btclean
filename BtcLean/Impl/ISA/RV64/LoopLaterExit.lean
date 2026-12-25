@@ -38,7 +38,8 @@ theorem Passing.halts (h : Passing j w (btcdRV64ExecuteLoopBase + word 40) link 
     (st : Stacked j.p w.I heap (j.pl.vm + 296) j.pl.main 1003 items) (few : items.length ≤ 1000)
     (self : r 5 = j.pl.vm) (stack : r 2 = w.a.sp - word 256) (thread : r 27 = w.g) :
     CheckedArrives j.p ⟨btcdRV64EngineStepBase + word 814, r, heap⟩ fun t =>
-      Halted j w link items m t ∧ GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem := by
+      Halted j w link items m t ∧ GoSpent j.H w.a.sp (turnWords j.pl) cost m t.mem ∧
+        GoSpent j.H w.a.sp (lastWords j.pl.vm) 0 heap t.mem := by
   have F := h.frames
   have own : ∀ q ∈ lastWords j.pl.vm, GoOwned j.p j.H w.a w.I q.1 q.2 heap :=
     fun q mem => (h.ready.last_own q mem).after h.spent.grown
@@ -61,7 +62,7 @@ theorem Passing.halts (h : Passing j w (btcdRV64ExecuteLoopBase + word 40) link 
     ⟨T.reply.1.trans (ite_eq_right (Nat.lt_irrefl _)), T.reply.2⟩, T.hold F h.keeps h.hold,
     h.ready, ⟨_, total⟩,
     ⟨_, _, T.index, (T.low F 136 (by decide)).trans scripts, le_rfl, size62⟩,
-    h.main_kept spent st, few⟩, total⟩
+    h.main_kept spent st, few⟩, total, spent⟩
 
 /-- From the end of the script that leaves the program to the return of the loop. -/
 theorem later_exits (N : EndNeeds j lib S)
@@ -131,7 +132,7 @@ theorem later_exits (N : EndNeeds j lib S)
     rw [BitVec.add_assoc] at this
     exact this.trans e.scripts.2
   refine Served.block (M3.halts N scripts held3 (by simp) self4 sp4 (g4.trans g3))
-    fun t ⟨done, turn⟩ => ?_
+    fun t ⟨done, turn, _⟩ => ?_
   have kept := (h.stretch (turn_spent turn)).1
   have others := (h.turn_kept turn).2
   have two : j.H.room m ≤ j.H.room t.mem + _ := turn.grown.room

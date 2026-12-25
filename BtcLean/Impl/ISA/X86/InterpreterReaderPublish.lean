@@ -245,7 +245,7 @@ theorem publishToken (ses : Session p H lib S base fs) (frame : StackFrame S 657
       exact Output.install_header _ _ _ _
     have hdr := hdr.kept away keep2
     have pos := (work2.usable _ own).2
-    have limit : n ≤ 10000 := by
+    have limit : n ≤ 32768 := by
       have := (Output.span layout3.2.2.2.2 push fit).2.2.1
       have := h.small
       omega

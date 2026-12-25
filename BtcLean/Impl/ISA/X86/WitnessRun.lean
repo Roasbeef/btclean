@@ -17,22 +17,26 @@ import BtcLean.Impl.ISA.X86.WitnessProgramScript
 
 namespace BtcLean.Impl.ISA.X86.Witness
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
+open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.RV64 (Permissions)
 open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
-open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
+open BtcLean.Impl.ISA.X86.ScriptHash (spendValue Reported)
 open BtcLean.Script (SpendError)
 
-/-- For the program `program` of version 0 VerifyWitnessProgram has the
-result `verdict` and makes at most `need` requests. -/
+/-- For the program `program` of version `version` VerifyWitnessProgram has
+the result `verdict` and makes at most `need` requests. The program is inside
+P2SH if `wrapped` is true. -/
 def ProgramRuns (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
-    (base : Memory) (fs : Word) (program : List UInt8) (flags checker vec : Word) (need : Nat)
-    (verdict : Except SpendError Unit) : Prop :=
+    (base : Memory) (fs : Word) (version : Nat) (wrapped : Bool) (program : List UInt8)
+    (flags checker vec : Word) (need : Nat) (verdict : Except SpendError Unit) : Prop :=
   ∀ {C : ProgramCall} {mine : List (Word × Nat)} {k : Nat} {u : State} {post : State → Prop},
     C.hash = program → C.flags = flags → C.checker = checker →
     ProgramSetting p H lib S base u.mem fs C →
-    ProgramEntry p H S base fs C vec mine (k + need) u →
-    (∀ v, ProgramDone p H S base u.mem fs C mine k (spendValue verdict) (spendStatus verdict) v →
+    ProgramEntry p H S base fs C vec mine (k + need) u (word version) →
+    (readLE u.mem (C.sp + 736#64) 4).truncate 8 = (if wrapped then 1#8 else 0#8) →
+    (∀ v status, Reported verdict status →
+      ProgramDone p H S base u.mem fs C mine k (spendValue verdict) status v →
       Served p lib post v) → Served p lib post u
 
 end BtcLean.Impl.ISA.X86.Witness
@@ -53,8 +57,8 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m heap : Memory} {fs out out' new : Word} {R : VerifyCall}
   {mine temp : List (Word × Nat)} {k need cap cap' version : Nat}
-  {rows rows' : List StackRow} {program : List UInt8} {verdict : Except SpendError Unit}
-  {u : State} {post : State → Prop}
+  {rows rows' : List StackRow} {program : List UInt8} {wrapped : Bool}
+  {verdict : Except SpendError Unit} {u : State} {post : State → Prop}
 
 /-- The variables once the program is known to be there. -/
 def usedCells (R : VerifyCall) (had : Word) (version : Nat) (new : Word) (l : Nat) :
@@ -232,7 +236,10 @@ result of the reference rule. The call can come from either witness branch. -/
 theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back : Word}
     (fixed : VerifyFixed p H lib S base start fs R) (code : Witness.Linked p base)
     (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags) (plain : R.flags &&& 64#64 = 0)
-    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+    (runs : Witness.ProgramRuns p H lib S base fs version wrapped program R.flags R.checker
+      R.witness need verdict) (word32 : version < 2 ^ 32)
+    (nested : (readLE heap (R.sp + 18446744073709551600#64) 4).truncate 8 =
+      if wrapped then 1#8 else 0#8)
     (h : VerifyStage H S base start R mine (k + need) m vals out cap rows out' cap' rows' temp)
     (over : Over vals) (own : (new, program.length) ∈ temp) (first : (176#64, 8, new) ∈ vals)
     (last : (184#64, 8, new + word program.length) ∈ vals) (small : program.length ≤ 40)
@@ -240,10 +247,10 @@ theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back
     (keep : Changes (spots R.sp [(18446744073709551600#64, 16)]) m heap)
     (call : Calling (R.sp + 18446744073709551600#64) fs g heap Witness.programEntry back u)
     (df : u.directionFlag = false) (user : back.toNat < 2 ^ 47) (r7 : u.regs 7 = R.witness)
-    (r6 : u.regs 6 = 0) (r2 : u.regs 2 = R.sp + 176#64) (r1 : u.regs 1 = R.flags)
+    (r6 : u.regs 6 = word version) (r2 : u.regs 2 = R.sp + 176#64) (r1 : u.regs 1 = R.flags)
     (r8 : u.regs 8 = R.checker) (r9 : u.regs 9 = R.err)
     (next : ∀ v, CallSite (R.sp + 18446744073709551600#64) fs g back v →
-      v.regs 0 = spendValue verdict → readLE v.mem R.err 4 = spendStatus verdict →
+      v.regs 0 = spendValue verdict → Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem vals out cap rows out' cap' rows' temp →
       Served p lib post v) : Served p lib post u := by
   have mem : (new, program.length) ∈ verifyBlocks out cap rows out' cap' rows' temp :=
@@ -283,19 +290,28 @@ theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back
       saved := fun _ _ => rfl
       link := (congrArg (readLE u.mem · 8) zero).trans call.link
       witnessArg := r7
-      versionArg := by rw [r6]; rfl
+      versionArg := by rw [r6, Counts.low word32]
       programArg := r2
       flagsArg := by rw [r1, flagsWord]; rfl
       checkerArg := r8
       errArg := r9
-      work := h2.work } fun v done => ?_
+      work := h2.work } ?_ fun v status reported done => ?_
+  · refine Eq.trans (congrArg (BitVec.truncate 8) ?_) nested
+    have slot : R.sp + 18446744073709550864#64 + 736#64 = R.sp + 18446744073709551600#64 := by
+      rw [BitVec.add_assoc]
+      rfl
+    refine (congrArg (readLE u.mem · 4) slot).trans ?_
+    rw [call.mem, place]
+    exact (storeLE_changes (n := 8)).read (.single (show
+      SlotsApart (18446744073709551592#64, 8) (18446744073709551600#64, 4) by
+        decide).spots.reads)
   obtain ⟨names, trail⟩ := done.trail
   rw [run_ranges] at trail
   have cells : Cells v.mem R.sp vals :=
     h2.cells.keeps trail.keeps (fun q own => h2.work.owned ⟨S, List.mem_cons_self,
       (R.slots fit q own).trans fixed.frame.inside⟩) (run_apart fixed
         (List.forall_mem_singleton.mpr fun z mem => (over z mem).2.1) fit)
-  refine next v ?_ done.value done.status (h2.called fixed trail
+  refine next v ?_ done.value (done.status.symm ▸ reported) (h2.called fixed trail
     (run_apart fixed (by decide) (by decide)) (fun r own => ?_) cells done.work
       fun b own => .inr own)
   · have site := done.site
@@ -308,18 +324,20 @@ theorem callProgram {vals : List (Word × Nat × Word)} {g : Nat → Word} {back
 /-- VerifyWitnessProgram runs and its verdict decides the branch. -/
 theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witness.Linked p base)
     (flagsWord : (R.flags.truncate 32).zeroExtend 64 = R.flags) (plain : R.flags &&& 64#64 = 0)
-    (runs : Witness.ProgramRuns p H lib S base fs program R.flags R.checker R.witness need verdict)
+    (runs : Witness.ProgramRuns p H lib S base fs version false program R.flags R.checker
+      R.witness need verdict) (word32 : version < 2 ^ 32)
     (h : VerifyStage H S base start R mine (k + need) u.mem
-      (usedCells R 1 0 new program.length) out cap rows out' cap' rows'
+      (usedCells R 1 version new program.length) out cap rows out' cap' rows'
       ((new, program.length) :: temp))
     (small : program.length ≤ 40)
     (bytes : ShaReply.argument u.mem new (word program.length) = program)
     (site : VerifySite fs R (verifyEntry + 1956) u)
     (next : ∀ v, VerifySite fs R
         (if spendValue verdict = 0 then verifyEntry + 1751 else verifyEntry + 2020) v →
-      (∀ j ∈ [3, 12, 13], v.regs j = u.regs j) → readLE v.mem R.err 4 = spendStatus verdict →
+      (∀ j ∈ [3, 12, 13], v.regs j = u.regs j) →
+      Reported verdict (readLE v.mem R.err 4) →
       VerifyStage H S base start R mine k v.mem
-        (usedCells R (spendValue verdict) 0 new program.length) out cap rows out' cap' rows'
+        (usedCells R (spendValue verdict) version new program.length) out cap rows out' cap' rows'
         ((new, program.length) :: temp) → Served p lib post v) :
     Served p lib post u := by
   have room := fixed.frame.room fixed.ses (by decide)
@@ -329,7 +347,7 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
   subst pcE tls
   obtain ⟨-, c, path, call, c7, c6, c2, c1, c8, c9⟩ := witnessCall (f := f) (fs := fsU)
     (fixed.linked.work fixed.ses h.work) room top frame r15 (checker := R.checker)
-    (wit := R.witness) (flags := R.flags) (version := word 0) (fun v mem => h.cells v (by
+    (wit := R.witness) (flags := R.flags) (version := word version) (fun v mem => h.cells v (by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
       rcases mem with rfl | rfl | rfl | rfl | rfl <;>
         simp [usedCells, foundCells, mainCells, VerifyCall.cells]))
@@ -337,10 +355,11 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
     unfold pushedFalse
     exact StackBlock.spots_cover (os := [(18446744073709551600#64, 8)]) (by spot_changes)
       (by decide)
-  refine .code path (callProgram fixed code flagsWord plain runs h usedOver List.mem_cons_self
+  refine .code path (callProgram fixed code flagsWord plain runs word32
+    pushedByte h usedOver List.mem_cons_self
     (by simp [usedCells, foundCells]) (by simp [usedCells, foundCells]) small bytes keep call
-    (path.direction.trans df) (by decide) c7 c6 c2 (c1.trans flagsWord) c8 c9
-    fun v site value status h3 => ?_)
+    (path.direction.trans df) (by decide) c7 (c6.trans (Counts.low word32)) c2
+    (c1.trans flagsWord) c8 c9 fun v site value status h3 => ?_)
   obtain ⟨pcV, topV, keptV, tlsV, dfV⟩ := site
   obtain ⟨v3, v5, v12, v13, -, v15⟩ := calleeSaved_all.mp keptV
   obtain ⟨pcW, g2, f2, m2, fs2⟩ := v
@@ -350,7 +369,7 @@ theorem runProgram (fixed : VerifyFixed p H lib S base start fs R) (code : Witne
   obtain ⟨-, w, path2, pcW, tlsW, w4, regs, memW⟩ := witnessReturn (f := f2) (r := g2) (fs := fs2)
     (fixed.linked.work fixed.ses h3.work) room topV (v5.trans frame) low
     (by cases verdict <;> simp [spendValue])
-  have h4 := (h3.forget (news := foundCells R 0 new program.length)
+  have h4 := (h3.forget (news := foundCells R version new program.length)
     fun v mem => List.mem_cons_of_mem _ mem).put fixed 8#64 1 (fun m a => StackReads.one ..)
       (w := g2 0) (by decide) (by decide) (by
         rw [found_slots]

@@ -24,6 +24,7 @@ open BtcLean.Impl.ISA.X86.CheckSig hiding Linked
 open BtcLean.Impl.ISA.X86.ScriptHash (spendValue spendStatus)
 open BtcLean.Impl.ISA.X86.Witness
 open BtcLean.Script (ScriptError)
+open StackBlock (spots)
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs data back src : Word} {C : ProgramCall}
@@ -53,9 +54,13 @@ theorem runTapscript (world : ProgramSetting p H lib S base start fs C) (tap : T
       HeapScript v.mem (C.sp + 112#64) data cap code →
       FrameState H S base start programShape C.sp C.rest mine k v.mem C.cells
         (scriptBlocks data cap) → Served p lib post v) :
-    Served p lib post u :=
-  callAround (version := 3) world small user script h pc tls df top itemsArg countArg scriptArg
-    flagsArg versionArg (by decide) checkerArg pushed
-    (fun world' entry next => tapScript world' tap rfl policy runs input same entry next) next
+    Served p lib post u := by
+  have errIn : (C.err, 4) ∈ C.rest := by simp [ProgramCall.rest]
+  have gap : Apart (C.sp + 528#64, 121) (C.err, 4) :=
+    (world.fixed.apart _ errIn).mono
+      (programShape.slots (os := [(528#64, 121)]) (by decide) _ (by simp [spots]))
+  exact callAround (version := 3) world (small.trans (by decide)) user script h pc tls df top
+    itemsArg countArg scriptArg flagsArg versionArg (by decide) checkerArg pushed
+    (fun world' entry next => tapScript world' tap rfl policy gap runs input same entry next) next
 
 end BtcLean.Impl.ISA.X86.CoreTapscript

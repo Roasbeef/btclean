@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.X86.RegisterBounds
 import BtcLean.Impl.ISA.X86.Access
+import BtcLean.Impl.ISA.X86.RegisterBounds
 
 /-!
   # The x86-64 direction flag across checked instructions

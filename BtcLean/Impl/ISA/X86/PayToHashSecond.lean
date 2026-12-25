@@ -36,6 +36,7 @@ theorem judge_run (F : Held L vm l) (image : Image p I start) (calls : Calls p l
     (e : Engine p H ⟨sp, depth, L.top⟩ I s.mem vm main (v.fields main))
     (mine : ∀ r ∈ movedWords vm, r ∈ rs) (deep : 232 + d ≤ depth) (run : Runs (here + 453) sp g s)
     (index : v.index = 1) (count : v.count = 2) (clean : v.flags.getLsbD 5 = false)
+    (plain : v.program = 0)
     (items : v.items = n + 1) (few : n < 1000)
     (top : ItemAt p H ⟨sp, depth, L.top⟩ vm s.mem (main + word (24 * n)) ptr cap
       (Bool.item bit)) (far : Clear (movedWords vm) ptr (Bool.item bit).length)
@@ -67,7 +68,7 @@ theorem judge_run (F : Held L vm l) (image : Image p I start) (calls : Calls p l
     check inner tall (by decide)) calls image le_rfl t0 t3 {
       engine := inside.whole
       taproot := field% inside 424 8 (0)
-      witness := field% inside 392 8 (0)
+      witness := (field% inside 392 8 (v.program)).trans plain
       over := by
         rw [(field% inside 136 8 (v.count)).trans count, field% inside 152 8 (2)]
       clean := by

@@ -43,6 +43,8 @@ structure Phase (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word 
   fixed : EvalFixed p H lib S base start cell E
   /-- The state of the interpreter at the start of the phase. -/
   stage : Stage H S base start E mine k first n old room last out outCap rows []
+  /-- Tapscript has no such opcode. -/
+  notTap : E.version ≠ 3#64
 
 /-- The storage functions, the code and the stack of the phase. -/
 theorem Phase.ses

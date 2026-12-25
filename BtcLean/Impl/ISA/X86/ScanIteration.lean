@@ -34,15 +34,19 @@ private theorem flagsAddress (v : Word) :
   simp only [← BitVec.add_assoc]
   rfl
 
+/-- The return also keeps the zero vector register that Go code expects. -/
+def Restored (sp ra bp g fs : Word) (keep : Memory → Prop) (b : Bool) (s : State) : Prop :=
+  Returned sp ra bp g fs keep b s ∧ s.regs 46 = 0 ∧ s.regs 47 = 0
+
 /-- A false Boolean from Next returns zero through the saved link and
 restores the caller's RBP, stack, goroutine and FS base. -/
 theorem returnFalse (h : Access p sp g data bytes)
     (mapped : Mapped btcdAMD64ScanBase btcdAMD64Scan m)
     (stack : r 4 = sp) (saved : readLE m (sp + 96) 8 = bp)
     (link : readLE m (sp + 104) 8 = ra) (canonical : ra.toNat < 2 ^ 47)
-    (stop : r 0 = 0) :
+    (low : r 46 = 0) (high : r 47 = 0) (stop : r 0 = 0) :
     RunToRet (some p) ⟨btcdAMD64ScanBase + 95, r, f, m, fs⟩
-      (Returned sp ra bp (r 14) fs (fun out => out = m) false) := by
+      (Restored sp ra bp (r 14) fs (fun out => out = m) false) := by
   have ex : Need (some p)
       (fun p => UserSpan p.executable btcdAMD64ScanBase btcdAMD64Scan.size) :=
     Need.some.mpr h.scan
@@ -53,7 +57,7 @@ theorem returnFalse (h : Access p sp g data bytes)
   simp only [stack, BitVec.reduceAdd]
   iterate 2 refine ⟨Spend.xSlot read (by decide), ?_⟩
   have target : (readLE m (sp + 104) 8).toNat < 2 ^ 47 := by rwa [link]
-  exact ⟨target, link, rfl, saved, rfl, rfl, rfl, rfl⟩
+  exact ⟨target, ⟨link, rfl, saved, rfl, rfl, rfl, rfl⟩, low, high⟩
 
 /-- A published opcode selects its actual linked success flag. A hit
 restores the original caller with result one. A miss reaches the next
@@ -62,14 +66,15 @@ theorem testSuccess (h : Access p sp g data bytes)
     (mapped : Mapped btcdAMD64ScanBase btcdAMD64Scan m)
     (stack : r 4 = sp) (saved : readLE m (sp + 96) 8 = bp)
     (link : readLE m (sp + 104) 8 = ra) (canonical : ra.toNat < 2 ^ 47)
-    (yes : r 0 = 1) (op : UInt8) (ptr : readLE m (sp + 48) 8 = record btcdAMD64OpcodesBase op)
+    (low : r 46 = 0) (high : r 47 = 0) (yes : r 0 = 1) (op : UInt8)
+    (ptr : readLE m (sp + 48) 8 = record btcdAMD64OpcodesBase op)
     (live : LiveTables m btcdAMD64Slot btcdAMD64OpcodesBase btcdAMD64SuccessBase) :
     CheckedArrives p ⟨btcdAMD64ScanBase + 95, r, f, m, fs⟩ (fun t =>
       if Script.isOpSuccess op then
-        RunToRet (some p) t (Returned sp ra bp (r 14) fs (fun out => out = m) true)
+        RunToRet (some p) t (Restored sp ra bp (r 14) fs (fun out => out = m) true)
       else
         t.pc = btcdAMD64NextBase ∧ t.regs 4 = sp - 8 ∧ t.regs 0 = sp + 8 ∧
-        t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = r 46 ∧ t.regs 47 = r 47 ∧
+        t.regs 14 = r 14 ∧ t.fsBase = fs ∧ t.regs 46 = 0 ∧ t.regs 47 = 0 ∧
         t.mem = store64 m (sp - 8) (btcdAMD64ScanBase + 95)) := by
   have text := h.scan
   have read := outerSpan h.read
@@ -93,7 +98,7 @@ theorem testSuccess (h : Access p sp g data bytes)
     simp only [stack, BitVec.reduceAdd]
     iterate 2 refine ⟨Spend.xSlot read (by decide), ?_⟩
     have target : (readLE m (sp + 104) 8).toNat < 2 ^ 47 := by rwa [link]
-    exact ⟨target, link, rfl, saved, rfl, rfl, rfl, rfl⟩
+    exact ⟨target, ⟨link, rfl, saved, rfl, rfl, rfl, rfl⟩, low, high⟩
   · rw [ite_eq_right foundOp, ite_eq_left (by decide)]
     x86_block mapped
     rw [stack]
@@ -102,6 +107,6 @@ theorem testSuccess (h : Access p sp g data bytes)
       decide
     dsimp only
     rw [ite_eq_right foundOp]
-    exact ⟨rfl, rfl, by simp [put_apply], rfl, rfl, rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, by simp [put_apply], rfl, rfl, low, high, rfl⟩
 
 end BtcLean.Impl.ISA.X86.Scan

@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.KeyPathAgree
 import BtcLean.Impl.ISA.RV64.KeyPathBase
 import BtcLean.Impl.ISA.RV64.KeyPathCopied
+import BtcLean.Impl.ISA.RV64.TapBuilt
 
 /-!
   # The engine for a Taproot key spend on btcd for RV64
@@ -39,31 +40,6 @@ private theorem count (h : KeyWitness witness sig) : witness.length = 1 ∨
   rcases h with rfl | ⟨a, rfl, annex⟩
   · exact .inl rfl
   exact .inr ⟨rfl, a, annex⟩
-
-/-- NewEngine leaves the inputs of Execute alone. -/
-theorem KeyBase.frame
-    (h : KeyBase p live I respond H depth below e fee most m r old ra wit at_ flags ctx witness
-      key sig)
-    (ok : BuiltWith p live old vm pair m r at_.script at_.cap main alt 1 (r 10 + 2) (word 32)
-      (r 12 + -2) q len cap s)
-    (w : Execute.World p H J s.mem old (r 27) vm pair main depth) (wide : ∀ x, I x → J x) :
-    GoFrame p H ⟨base old, depth, 392⟩ (r 27) I m s.mem := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, data⟩ := ok
-  have same (x : Word) (input : I x) : s.mem x = m x := by
-    obtain ⟨alive, away⟩ := h.inputs x input
-    refine ScriptHash.byte_of_read (data.kept x 1 ⟨by have := x.isLt; omega, fun j hj => ?_⟩
-      (ScriptHash.at_byte away))
-    obtain rfl : j = 0 := by omega
-    simpa using alive
-  exact
-    { w.frame with
-      guard := ⟨w.frame.guard.1, w.frame.guard.2.1, h.bound⟩
-      bound := by
-        rw [← Taproot.read_kept (P := I) same h.bound]
-        exact w.frame.bound
-      off := fun x input => w.frame.off x (wide x input)
-      same := same
-      safe := fun x input => w.frame.safe x (wide x input) }
 
 /-- The arguments that Execute passes on are the arguments of NewEngine. -/
 theorem KeyBase.arguments
@@ -135,63 +111,13 @@ theorem KeyBase.opened
     KeyOpened p (Responds respond) H J s.mem old (r 27) vm pair main
       (r 10) (r 12) wit depth depth e fee most ctx witness key sig := by
   have frame := h.frame ok w wide
-  have same := frame.same
-  have args := ok.arguments
-  have zeros := ok.zeros
-  have headers := ok.headers
-  have found := ok.found
-  have fresh := ok.fresh
-  have push := ok.pushFields
-  obtain ⟨-, -, -, -, -, -, -, items, -, data⟩ := ok
-  have cells : Span (roots live vm pair) vm 440 := data.engine.protectedSpan.mono fun _ => .inl
-  have link {t : Word × Array (BitVec 8)} (l : Linked p I m t) :
-      Linked p J s.mem t :=
-    ⟨l.1, l.2.1.mono wide, l.now frame⟩
-  have word_ : readLE s.mem (vm + word 0) 4 = Spend.flagWord flags :=
-    args.1.trans (by rw [h.mask]; rfl)
   exact {
-    world := w
+    h.toTapBase.opened ok w wide cached present with
     deep := h.deep
-    aligned := ⟨data.engine.2.2.1, items.2.2.1⟩
-    apart := items.apart cells
-    tools := h.tools.after frame wide
-    push := pushCode (vm := vm) (main := main) ⟨h.push.text, h.push.jump, h.push.make, h.push.type,
-      h.push.barrier, h.push.alloc⟩ wide same
-    program := link h.program
-    spends := link h.spends
-    build := h.build.carry wide same (by have := h.deep; omega)
-    locking :=
-      { h.lockAt with
-        backing := h.script.mono wide
-        contents := fun j hj => (same _ (h.script.2 j hj)).trans (h.lockAt.contents j hj) }
-    size := h.size
-    yes := h.yes
-    fields := push
-    header := headers.2.2.1
-    plain := zeros.1
-    callback := zeros.2.1
-    unmarked := zeros.2.2.2.2.1
-    fresh := by
-      rw [← h.length.2]
-      exact fresh
-    counters := ⟨zeros.2.2.1, zeros.2.2.2.1⟩
-    found := ⟨by
-      rw [show readLE s.mem (vm + word 392) 8 = r 10 + 2 from found.2.1]
-      exact present, found.2.2.1⟩
-    version := found.1
-    active := by
-      rw [word_]
-      have on := h.rules.2.2
-      generalize flags = f at on
-      cases f
-      decide +revert +kernel
-    rows := ⟨h.rows.1, fun j hj => ⟨(h.rows.2 j hj).1, wide _ (h.rows.2 j hj).2⟩⟩
-    rowsAligned := h.rowsAligned
+    spends := ⟨h.spends.1, h.spends.2.1.mono wide, h.spends.now frame⟩
+    build := h.build.carry wide frame.same (by have := h.deep; omega)
     shape := count h.shape
     args := keySpend
-    table := table
-    cached := cached
-    steady := h.steady
-    boxes := h.boxes }
+    table := table }
 
 end BtcLean.Impl.ISA.RV64.WitnessKeyPath

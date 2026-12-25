@@ -1,5 +1,5 @@
-import BtcLean.Impl.ISA.RV64.StackCopyMove
 import BtcLean.Impl.ISA.Core.Relocated
+import BtcLean.Impl.ISA.RV64.StackCopyMove
 
 /-!
   # Moving earlier elements into the growing RV64 stack
@@ -150,7 +150,7 @@ theorem relocate {heap : Memory} {regs : Nat → Word} {i : Nat}
     (read : Span p.readable beginPtr (24 * count)) (sa : beginPtr.toNat % 8 = 0)
     (write : Span p.writable dest (24 * count)) (fa : dest.toNat % 8 = 0)
     (apart : DisjointRead dest (24 * count) beginPtr (24 * count))
-    (bound : count ≤ 1000) (more : i < count)
+    (bound : count ≤ 1024) (more : i < count)
     (prev : Relocated m heap beginPtr dest i)
     (held : Moving sp guard beginPtr (beginPtr + word (24 * count)) capacity dest
       (beginPtr + word (24 * i)) (dest + word (24 * i)) r regs) :
@@ -229,7 +229,7 @@ theorem moveExisting (mapped : Text.Mapped base coreRV64StackCopy m)
   have earlier : DisjointRead dest (24 * count) beginPtr (24 * count) :=
     fun j hj => le_trans (by omega) (apart j hj)
   obtain ⟨w, run, stop, done, result⟩ := relocate
-    (trace.mapped mapped ex.2) ex read sa smaller fa earlier bound pos start
+    (trace.mapped mapped ex.2) ex read sa smaller fa earlier (bound.trans (by decide)) pos start
     (by simpa [word] using saved)
   refine ⟨w, trace.trans run, stop, done, ?_, ?_, ?_⟩
   · intro a k safe

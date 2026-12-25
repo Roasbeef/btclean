@@ -69,33 +69,6 @@ theorem KeyFetched.opened
     (fun _ mem => mem.elim .inl fun own => .inr (.inr own)) fun _ => .inl
   exact h.toKeyBase.opened ok w wide cached (args.full h.size) keySpend spent
 
-/-- NewEngine returns an engine with the spent output. -/
-theorem KeyFetched.start
-    (h : KeyFetched p live I respond H depth below e fee most m r old ra wit n rows' row method out
-      at_ flags ctx witness key sig) :
-    ∃ vm pair main alt q s, ReturnedWith p live respond old vm pair main alt r m at_.script at_.cap
-      n row method out q s := by
-  obtain ⟨clean, push, active, minimal, segwit⟩ :
-      ((r 15).truncate 32).zeroExtend 64 &&& 32 = 0 ∧
-      ((r 15).truncate 32).zeroExtend 64 &&& 1024 = 0 ∧
-      ((r 15).truncate 32).zeroExtend 64 &&& 1 ≠ 0 ∧
-      ((r 15).truncate 32).zeroExtend 64 &&& 256 = 0 ∧
-      ((r 15).truncate 32).zeroExtend 64 &&& 4096 ≠ 0 := by
-    have rules := h.rules
-    rw [h.mask]
-    generalize flags = f at rules
-    cases f
-    decide +revert +kernel
-  have plain : Script.isPayToScriptHash (0x51 :: 0x20 :: key) = false := by
-    simp [Script.isPayToScriptHash]
-  have found : Script.witnessProgram? (0x51 :: 0x20 :: key) = some (1, key) := by
-    simp [Script.witnessProgram?, h.size]
-  have ret := returns_fetched h.setup at_ clean push plain found h.top h.guard.1 h.guard.2 h.objects
-    h.apart h.free h.parser h.unlockAt h.lockAt h.length.2 h.stack h.allocations minimal segwit
-    active h.observed h.builder h.lookup h.length.1 h.cache h.look h.tables h.outputs h.source
-    h.even.1
-  rwa [h.size] at ret
-
 /-- btcd's NewEngine and Execute on RV64 agree with the Script rule on a
 Taproot key spend with a signature and at most one annex, for every hash type.
 The caller passes a fetcher that knows the spent output. -/
@@ -111,7 +84,7 @@ theorem agree_taprootFetched {coins : List Coin} {tx : Tx} {input : TxIn} {coin 
         n row method out q s ∧
       Served p (Responds respond) (fun t => t.pc = ra ∧ t.regs 2 = old + 200 ∧
         (t.regs 10 == 0) = Script.scriptCheck flags coins i tx) (invoke s ra) := by
-  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.start
+  obtain ⟨vm, pair, main, alt, q, s, ret⟩ := h.startWith h.look h.tables h.outputs
   have opened := h.opened ret
   obtain ⟨-, room, -⟩ := h.later vm pair main alt q s ret
   have regs : s.regs 2 = old + 200 ∧ s.regs 27 = r 27 ∧ s.regs 10 = vm := by

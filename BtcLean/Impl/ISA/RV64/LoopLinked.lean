@@ -29,7 +29,7 @@ open BtcLean.Impl.ISA.Tokenizer (LiveTables Names Permitted rvData)
 variable {G : Ground} {lib : Library} {depth cost : Nat}
 
 /-- Find a function in the list of the image. -/
-macro "in_image" : tactic => `(tactic|
+macro (name := inImage) "in_image" : tactic => `(tactic|
   simp only [loopTexts, runtimeTexts, stackTexts, opcodeTexts, hashTexts, loopTypes,
     List.cons_append, List.nil_append, List.append_assoc, List.mem_cons, true_or, or_true])
 

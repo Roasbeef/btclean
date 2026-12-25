@@ -1,16 +1,18 @@
+import BtcLean.Impl.ISA.WireImages
 import BtcLean.Impl.ISA.X86.GoGifts
-import BtcLean.Impl.ISA.X86.GoParts
 import BtcLean.Impl.ISA.X86.GoInputs
 import BtcLean.Impl.ISA.X86.GoNested
+import BtcLean.Impl.ISA.X86.GoParts
 import BtcLean.Impl.ISA.X86.GoPrologue
 import BtcLean.Impl.ISA.X86.WirePool
 
 /-!
-  # The deferred function of btcd's serializer on x86-64
+  # The deferred functions of btcd's serializer on x86-64
 
-  BtcEncode defers a call that offers its buffer to the pool. The deferred
-  function reads the channel and the slice from its closure, which lies in the
-  frame of BtcEncode.
+  BtcEncode, WriteVarBytes and WriteTxOut defer a call that offers their
+  buffer to the pool. Each deferred function reads the channel and the slice
+  from its closure, which lies in the frame of its caller. The three functions
+  differ only in the distance to the channel operation.
 
   Checked claims:
   * Every run from the entry gives the buffer back and changes no other byte
@@ -28,14 +30,8 @@ set_option maxRecDepth 32768
 
 namespace Defer
 
-/-- The linked address of the routine. -/
-abbrev here : Word := btcdAMD64TxEncodeDeferBase
-
 /-- The frame of the routine. It has no arguments. -/
 abbrev layout : Layout := ⟨48, 0⟩
-
-variable {p : Permissions} {H : GoHeap} {sp g b chan ptr link : Word} {depth : Nat}
-  {I : Word → Prop} {start first : Memory} {s : State}
 
 /-- The closure at `ptr` holds the channel and the buffer. -/
 def Closed (ptr chan b : Word) (m : Memory) : Prop :=
@@ -43,15 +39,32 @@ def Closed (ptr chan b : Word) (m : Memory) : Prop :=
     readLE m (ptr + 32) 8 = 8
 
 /-- The routine builds the slice header and offers it to the channel. -/
-theorem send (h : Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.mem)
-    (code : Linked p I start (here, btcdAMD64TxEncodeDefer)) (user : Canonical p)
-    (deep : 8 ≤ depth) (run : Runs here (sp + word 48) g s) (r2 : s.regs 2 = ptr)
-    (record : Source p H ⟨sp, depth, layout.top⟩ s.mem ptr 40) (closed : Closed ptr chan b s.mem) :
+def Sends (base : Word) (code : Array (BitVec 8)) : Prop :=
+  ∀ {p : Permissions} {H : GoHeap} {sp g b chan ptr link : Word} {depth : Nat} {I : Word → Prop}
+    {start : Memory} {s : State},
+    Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.mem →
+    Linked p I start (base, code) →
+    Canonical p → 8 ≤ depth → Runs base (sp + word 48) g s → s.regs 2 = ptr →
+    Source p H ⟨sp, depth, layout.top⟩ s.mem ptr 40 → Closed ptr chan b s.mem →
     CheckedArrives p s fun u => ∃ m,
       Kept p H layout sp g depth I start s.mem
         [(32, 8, 8), (24, 8, 8), (16, 8, b), (48, 8, link)] 0 m ∧
-      Enters btcdAMD64SelectSendBase (here + 55) sp g m u ∧ u.regs 0 = chan ∧
-      u.regs 3 = sp + word 16 := by
+      Enters btcdAMD64SelectSendBase (base + 55) sp g m u ∧ u.regs 0 = chan ∧
+      u.regs 3 = sp + word 16
+
+/-- The routine returns after the send. -/
+def Leaves (base : Word) (code : Array (BitVec 8)) : Prop :=
+  ∀ {p : Permissions} {H : GoHeap} {sp g link : Word} {depth : Nat} {I : Word → Prop}
+    {start : Memory} {s : State},
+    Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.mem →
+    Linked p I start (base, code) →
+    Canonical p → link.toNat < 2 ^ 47 → Runs (base + 55) sp g s →
+    CheckedArrives p s fun u => Runs link (sp + word 56) g u ∧ u.mem = s.mem
+
+/-- Runs the instructions up to the call. They are the same in each deferred
+function. -/
+local macro "defer_send" : tactic => `(tactic| (
+  intro p H sp g b chan ptr link depth I start s h code user deep run r2 record closed
   obtain ⟨c1, c2, c3, c4⟩ := closed
   have ex := code.1
   have k := h
@@ -74,13 +87,11 @@ theorem send (h : Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.m
   go_put user code k text 32 8 8 rfl
   go_step text run []
   exact ⟨k.below user deep, by dsimp only; decide, _, .refl, _, k,
-    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩
+    ⟨⟨by dsimp only; decide, rfl, run.thread, run.low, run.high⟩, rfl⟩, rfl, rfl⟩))
 
-/-- The routine returns after the send. -/
-theorem leave (h : Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.mem)
-    (code : Linked p I start (here, btcdAMD64TxEncodeDefer)) (user : Canonical p)
-    (canonical : link.toNat < 2 ^ 47) (run : Runs (here + 55) sp g s) :
-    CheckedArrives p s fun u => Runs link (sp + word 56) g u ∧ u.mem = s.mem := by
+/-- Runs the instructions after the call. -/
+local macro "defer_leave" : tactic => `(tactic| (
+  intro p H sp g link depth I start s h code user canonical run
   have ex := code.1
   have k := h
   have text := code.now k.frame
@@ -89,17 +100,39 @@ theorem leave (h : Kept p H layout sp g depth I start s.mem [(48, 8, link)] 0 s.
   refine from_pc run.pc ?_
   go_step text run [link']
   exact ⟨k.get user 40 8 (by decide), k.get user 48 8 (by decide), canonical,
-    rfl, rfl, run.thread, run.low, run.high⟩
+    rfl, rfl, run.thread, run.low, run.high⟩))
+
+/-- The deferred function of BtcEncode calls the channel operation. -/
+theorem send_encode : Sends btcdAMD64TxEncodeDeferBase btcdAMD64TxEncodeDefer := by defer_send
+
+/-- The deferred function of BtcEncode returns. -/
+theorem leave_encode : Leaves btcdAMD64TxEncodeDeferBase btcdAMD64TxEncodeDefer := by defer_leave
+
+/-- The deferred function of WriteVarBytes calls the channel operation. -/
+theorem send_bytes : Sends btcdAMD64WriteVarBytesDeferBase btcdAMD64WriteVarBytesDefer := by
+  defer_send
+
+/-- The deferred function of WriteVarBytes returns. -/
+theorem leave_bytes : Leaves btcdAMD64WriteVarBytesDeferBase btcdAMD64WriteVarBytesDefer := by
+  defer_leave
+
+/-- The deferred function of WriteTxOut calls the channel operation. -/
+theorem send_output : Sends btcdAMD64WriteTxOutDeferBase btcdAMD64WriteTxOutDefer := by defer_send
+
+/-- The deferred function of WriteTxOut returns. -/
+theorem leave_output : Leaves btcdAMD64WriteTxOutDeferBase btcdAMD64WriteTxOutDefer := by
+  defer_leave
 
 end Defer
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {b : Word} {depth d : Nat}
-  {I : Word → Prop} {start : Memory} {s : State}
+  {I : Word → Prop} {start : Memory} {s : State} {base : Word} {text : Array (BitVec 8)}
 
 /-- Every run from the entry offers the buffer to the pool and returns. -/
-theorem defer_run (enter : GoEnter p H depth 8 Defer.here btcdAMD64TxEncodeDefer I start s)
+theorem defer_run (sends : Defer.Sends base text) (leaves : Defer.Leaves base text)
+    (near : (base + 55).toNat < 2 ^ 47) (enter : GoEnter p H depth 8 base text I start s)
     (user : Canonical p) (pool : Pool p lib H d) (deep : 56 + d ≤ depth)
-    (code : Linked p I start (Defer.here, btcdAMD64TxEncodeDefer))
+    (code : Linked p I start (base, text))
     (target : Linked p I start (btcdAMD64SelectSendBase, btcdAMD64SelectSend))
     (cell : Span I btcdAMD64BinarySerializer 8)
     (record : Source p H ⟨s.regs 4, depth, 8⟩ s.mem (s.regs 2) 40)
@@ -115,13 +148,13 @@ theorem defer_run (enter : GoEnter p H depth 8 Defer.here btcdAMD64TxEncodeDefer
     (show 48 + (8 + d) ≤ depth by omega) (show 56 ≤ 48 + 8 by decide)
   have own := own.callee (k := 48) (d := 8 + d) (top := Defer.layout.top) enter.frame
     (show 48 + (8 + d) ≤ depth by omega) (show 56 ≤ 48 + 8 by decide)
-  refine Served.block (Defer.send k code user some' (by rw [top]; exact enter.run) rfl record
+  refine Served.block (sends k code user some' (by rw [top]; exact enter.run) rfl record
     closed) fun t ⟨m, h, at_, t0, t3⟩ => ?_
   have inner := h.entered at_ some'
   have even : (s.regs 4 - word 48).toNat % 8 = 0 := h.frame.aligned
   have field (q) (mem) := inner.holds q mem
   have own := own.after h.effect.grown
-  refine (pool.send I start b t (at_.enter h.frame target le_rfl (by decide) (by decide))
+  refine (pool.send I start b t (at_.enter h.frame target le_rfl (by decide) near)
     (t0.trans (inner.frame.read cell).symm) ?_
     (by rw [t3]; exact inner.lot at_ le_rfl (by decide) (by decide))
     (by rw [t3]; exact field (16, 8, b) (by field_mem))
@@ -137,7 +170,7 @@ theorem defer_run (enter : GoEnter p H depth 8 Defer.here btcdAMD64TxEncodeDefer
   have last := (h.forget (l' := [(48, 8, _)]) (by
     refine List.forall_mem_cons.mpr ⟨by field_mem, List.forall_mem_nil _⟩)).gifted gift own
     (of_decide_eq_true rfl) (by decide)
-  refine Served.block (Defer.leave last code user enter.canonical (at_.back back))
+  refine Served.block (leaves last code user enter.canonical (at_.back back))
     fun v ⟨run, vm⟩ => .done ⟨?_, ?_⟩
   · rw [show s.regs 4 - word 48 + word 56 = s.regs 4 + 8 by
       rw [show word 56 = word 48 + 8 from rfl, ← BitVec.add_assoc, top]] at run

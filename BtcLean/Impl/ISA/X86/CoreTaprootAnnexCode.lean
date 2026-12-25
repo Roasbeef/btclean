@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.Core.AnnexHead
 import BtcLean.Impl.ISA.EvalImages
 import BtcLean.Impl.ISA.QuadEqual
 import BtcLean.Impl.ISA.X86.CoreTaprootPieces
@@ -29,22 +30,6 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {m : Memory} {fs sp src ptr row : Word} {r : Nat → Word} {f : Flags}
   {n len : Nat} {bytes : List UInt8}
-
-/-- An item starts with 0x50 if its first byte in memory is 0x50. -/
-theorem headByte (data : ShaReply.argument m ptr (word len) = bytes) (small : len < 2 ^ 64) :
-    bytes.head? = some 0x50 ↔ 0 < len ∧ (readLE m ptr 1).truncate 8 = 0x50#8 := by
-  have value : (word len).toNat = len := by
-    rw [word, BitVec.toNat_ofNat, Nat.mod_eq_of_lt small]
-  have first : (readLE m ptr 1).truncate 8 = m ptr := by simp [readLE]
-  rw [first, ← data]
-  rcases len with _ | len
-  · simp [ShaReply.argument, word]
-  · have get : (ShaReply.argument m ptr (word (len + 1))).head? =
-        some (UInt8.ofBitVec (m ptr)) := by
-      rw [List.head?_eq_getElem?, ShaReply.argument, List.getElem?_ofFn, dite_eq_left (by omega)]
-      simp [word]
-    rw [get, Option.some.injEq, ← UInt8.toBitVec_inj]
-    simp
 
 /-- A fill with doublewords changes only its span. -/
 theorem fill_changes {a v : Word} {count : Nat} :

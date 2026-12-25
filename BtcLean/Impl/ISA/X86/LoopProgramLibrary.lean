@@ -112,7 +112,8 @@ private theorem sink {msg input : List UInt8}
   ⟨own.stream.extend fits, (own.toGoOwned.own (.head _)
     (.framed (ShaStream.extend_frame _ _ _) (.head _))).weaken (Nat.zero_le _)⟩
 
-private theorem code_length (input : List UInt8) :
+/-- The length prefix of a script takes at most nine bytes. -/
+theorem code_length (input : List UInt8) :
     (Script.Sighash.serializeScriptCode input).length ≤ input.length + 9 := by
   unfold Script.Sighash.serializeScriptCode
   rw [List.length_append, Nat.add_comm]
@@ -120,16 +121,16 @@ private theorem code_length (input : List UInt8) :
 
 /-- The two wire writers append the serialization to the digest. -/
 theorem wire_services : WireCalls p (loopLibrary A) A.heap depth fee where
-  script I start msg input s e _ own fits _ _ _ _ _ actual _ := by
+  script I start msg input s e table own fits _ _ _ _ _ actual _ := by
     have few := code_length input
     have done := sink (fee := fee) own (input := Script.Sighash.serializeScriptCode input)
       (by omega) [(s.regs 4 + 8, 48)]
     refine reply (t := ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Script.Sighash.serializeScriptCode input))) ?_ ⟨back e, rfl, done.1, done.2⟩
     unfold loopReply programReply
-    rw [e.run.pc, actual]
+    rw [e.run.pc, actual, ite_eq_left (c := _ ∧ ToDigest s) ⟨rfl, table.2⟩]
     rfl
-  output I start msg s e _ own fits _ _ _ _ _ _ _ _ := by
+  output I start msg s e table own fits _ _ _ _ _ _ _ _ := by
     have few : (Codec.encode (Spend.TxRead.output s.mem (s.regs 6))).length ≤
         (Spend.TxRead.slice s.mem (s.regs 6 + 8)).length + 17 := by
       have := code_length (Spend.TxRead.slice s.mem (s.regs 6 + 8))
@@ -148,7 +149,7 @@ theorem wire_services : WireCalls p (loopLibrary A) A.heap depth fee where
     refine reply (t := ret s 0 0 0 (ShaStream.extend s.mem (s.regs 3)
       (Codec.encode (Spend.TxRead.output s.mem (s.regs 6))))) ?_ ⟨back e, rfl, done.1, done.2⟩
     unfold loopReply programReply
-    rw [e.run.pc]
+    rw [e.run.pc, ite_eq_left (c := _ ∧ ToDigest s) ⟨rfl, table.2⟩]
     rfl
 
 end BtcLean.Impl.ISA.X86.Services
