@@ -1,5 +1,6 @@
 import BtcLean.Impl.ISA.StackImages
 import BtcLean.Impl.ISA.StackMoves
+import BtcLean.Impl.ISA.StackWords
 import BtcLean.Impl.ISA.X86.GoBoxes
 import BtcLean.Impl.ISA.X86.PopRun
 import BtcLean.Impl.ISA.X86.StackBody
@@ -20,6 +21,7 @@ open BtcLean.Impl.ISA.ScriptStack (Owned Holds ranges)
 open BtcLean.Impl.ISA.Spend (ErrorAt)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.StackPush (slot)
+open BtcLean.Impl.ISA.StackWords
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Pop (here layout)
 
@@ -146,15 +148,6 @@ structure Read (stk main : Word) (n k : Nat) (x : Item) (r : Nat → Word) : Pro
   item : r 10 = x.ptr
   /-- The length of the item. -/
   size : r 11 = word x.bytes.length
-
-/-- An index as a 64-bit number. -/
-theorem index_word {v : Word} {n : Nat} (index : (v.truncate 32).toInt = n) :
-    (v.truncate 32).signExtend 64 = word n := by
-  rw [BitVec.signExtend, index, word, BitVec.ofInt_natCast]
-
-/-- The difference of two numbers of slots. -/
-theorem count_sub (n k : Nat) : word (n + k) - word n = word k := by
-  rw [word, word, word, BitVec.ofNat_add]; bv_omega
 
 /-- The code multiplies a number of slots by three. -/
 theorem triple (k : Nat) : word k + word k <<< 1 = word (3 * k) := by

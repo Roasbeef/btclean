@@ -72,7 +72,7 @@ theorem turn (b : StackStage p H L rs sp g depth I start first stk main slots l 
     StackStage p H L rs sp g depth I start first stk main slots l' (cost + more) xs heap where
   stage := b.stage.turn k
   owned := b.owned.after k.effect.grown
-  holds := b.holds.after b.owned k.effect (k.clear b.owned.source) (k.clear (b.owned.used b.holds))
+  holds := b.holds.after b.owned k.effect.spent (k.clear b.owned.source) (k.clear (b.owned.used b.holds))
   mine := b.mine
 
 /-- Some known words are no longer needed. -/
@@ -190,7 +190,7 @@ theorem pushAddress (b : StackStage p H L rs sp g depth I start first stk main s
   refine w.stage.poke user text own (b.cover free) 0 8 at_ (by decide) fun q' eq next e text => ?_
   have total : GoEffect p writerAssert H sp [(stk + 8, 8), (slot main xs.length, 24)] 0 m q' := by
     simpa using w.effect.trans (e.mono fun r mem => ⟨r, by simp_all, .refl r⟩)
-  refine run q' ⟨next, b.owned.after total.grown, b.holds.push b.owned total ?_ ⟨?_, ?_, ?_⟩ free,
+  refine run q' ⟨next, b.owned.after total.grown, b.holds.push b.owned total.spent ?_ ⟨?_, ?_, ?_⟩ free,
     b.mine⟩ total text
   · exact (e.read (b.owned.count.after w.effect.grown).safe (.single
       ((b.owned.away xs.length 1 free).flip.field 8 8 (by decide)))).trans w.count

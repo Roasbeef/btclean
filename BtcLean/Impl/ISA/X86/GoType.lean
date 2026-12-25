@@ -11,9 +11,9 @@ import BtcLean.Impl.ISA.StackImages
   The signature hashes ask runtime.newobject for a SHA-256 digest, for
   byte arrays of four sizes, for a buffer and for the options of the BIP341
   hash. The Taproot verifiers ask for their own record and for the closures that
-  hold an annex or the BIP342 extension. opcodeCheckMultiSig asks for a record of
-  each signature. The contract covers all these types. The new object is zero, and
-  no byte of it was in use before.
+  hold an annex or the BIP342 extension. OP_HASH160 asks for an array of 20 bytes,
+  and opcodeCheckMultiSig asks for a record of each signature. The contract covers
+  all these types. The new object is zero, and no byte of it was in use before.
 
   Checked claims:
   * Each linked descriptor states the size that the contract uses.
@@ -27,7 +27,7 @@ open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.Tokenizer (word)
 
-/-- The types that the signature hashes and OP_CHECKMULTISIG allocate. -/
+/-- The types that the signature hashes and the opcodes allocate. -/
 inductive GoType where
   /-- The SHA-256 digest. -/
   | digest

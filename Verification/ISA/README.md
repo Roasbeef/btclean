@@ -3010,6 +3010,13 @@ on both btcd targets. `nipN` moves the items above the removed one with
 `runtime.typedslicecopy`, which has a linker trampoline on RV64. Replay
 with `lake build BtcLean.Impl.ISA.StackOpcodeImages`.
 
+[ConditionalImages](../../BtcLean/Impl/ISA/ConditionalImages.lean) binds
+`opcodeIf`, `opcodeNotIf` and `popIfBool` on both btcd targets. The code of
+OP_ELSE and OP_ENDIF is in `dispatchOpcode`. On RV64 it reaches
+`runtime.concatstring4` through the first of two linker trampolines. The open
+conditionals are a slice of `int`, and the generator checks its descriptor.
+Replay with `lake build BtcLean.Impl.ISA.ConditionalImages`.
+
 [StackImages](../../BtcLean/Impl/ISA/StackImages.lean) records the
 linked `(*stack).DupN` bodies on both btcd targets. The RV64 body
 occupies 430 bytes at 0x2d5cd8 and the x86-64 body occupies 532

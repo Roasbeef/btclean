@@ -17,6 +17,7 @@ open BtcLean.Impl.ISA.ScriptStack (Owned Holds ranges)
 open BtcLean.Impl.ISA.Spend (ErrorAt)
 open BtcLean.Impl.ISA.SpendImages BtcLean.Impl.ISA.TokenizerImages
 open BtcLean.Impl.ISA.StackPush (slot)
+open BtcLean.Impl.ISA.StackWords
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Impl.ISA.X86.Pop (here layout)
 
@@ -140,24 +141,6 @@ theorem lowered
   go_step text 529 run []
   refine b.setCount user code rfl rfl fun q next text => ?_
   exact ⟨by dsimp only; decide, _, .refl, next, rfl, run.stack, run.thread, run.low, run.high⟩
-
-/-- The sign of a negative difference selects every bit. The code uses it to
-keep an address inside the array. -/
-theorem mask {a b : Nat} (less : a < b) (small : b < 2 ^ 31) (v : Word) :
-    (word a - word b).sshiftRight 63 &&& v = v := by
-  have neg : (word a - word b).slt 0 := by
-    have ha : word a < 0x80000000#64 := by rw [BitVec.lt_def, word, BitVec.toNat_ofNat]; simp; omega
-    have hb : word b < 0x80000000#64 := by rw [BitVec.lt_def, word, BitVec.toNat_ofNat]; simp; omega
-    have hl : word a < word b := by
-      rw [BitVec.lt_def, word, word, BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-    bv_decide
-  bv_decide
-
-/-- The same choice with a negated positive number. -/
-theorem negated {a : Nat} (some' : 0 < a) (small : a < 2 ^ 31) (v : Word) :
-    (-word a).sshiftRight 63 &&& v = v := by
-  have eq := mask some' small v
-  rwa [show word 0 - word a = -word a from BitVec.zero_sub _] at eq
 
 /-- The routine stores a small length and prepares the move of the records
 above the item. -/
