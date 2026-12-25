@@ -5949,6 +5949,13 @@ statements have the form of the x86-64 ones above.
   opcodes have a proof. Some opcodes still lack one on RV64, so this theorem
   is conditional. [served_legacy](RV64/CoreLegacyLoaded.lean) starts the call
   in one concrete memory.
+* [RV64.CoreEval.dataRuns](RV64/CoreEvalSpendOpcodes.lean) proves the
+  handlers of OP_RIPEMD160, OP_SHA1, OP_SHA256, OP_HASH160, OP_HASH256,
+  OP_CHECKLOCKTIMEVERIFY and OP_CHECKSEQUENCEVERIFY, for every signature
+  version. `spendRuns` in the same module adds OP_CHECKSIG and
+  OP_CHECKSIGVERIFY before tapscript. Core's functions
+  [CheckLockTime](RV64/CoreLockTimeCode.lean) and
+  [CheckSequence](RV64/CoreSequenceCode.lean) are proved from their bytes.
 * [RV64.CoreEval.sigAddRuns](RV64/CoreEvalSigAdd.lean) proves the handler of
   OP_CHECKSIGADD, which fails outside tapscript.
 * [RV64.CoreScriptHash.Loaded.exists_scriptHashPubKey](RV64/CoreScriptHashLoaded.lean)

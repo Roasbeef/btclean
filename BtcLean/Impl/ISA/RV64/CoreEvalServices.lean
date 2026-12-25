@@ -4,7 +4,8 @@ import BtcLean.Impl.ISA.RV64.CoreEvalNumeric
 import BtcLean.Impl.ISA.RV64.CoreEvalStatic
 import BtcLean.Impl.ISA.RV64.CoreGuardLibrary
 import BtcLean.Impl.ISA.RV64.CoreHelperLinked
-import BtcLean.Impl.ISA.RV64.CoreRipemdLibrary
+import BtcLean.Impl.ISA.RV64.CoreShortHashLibrary
+import BtcLean.Impl.ISA.RV64.CoreTimelock
 
 /-!
   # What EvalScript needs from its surroundings
@@ -34,10 +35,10 @@ def staticGuards : List Word :=
 structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Word × Nat)
     (base : Memory) (encode : Point → Vector UInt8 64) (pair : Nat → Nat → Vector UInt8 64) :
     Prop where
-  /-- The SHA-256 compression function. -/
+  /-- The SHA-256 functions. -/
   sha : lib.Covers (CoreSha.library p)
-  /-- The RIPEMD-160 compression function. -/
-  ripemd : lib.Covers (CoreRipemd.library p)
+  /-- The RIPEMD-160 and SHA-1 functions. -/
+  short : lib.Covers (CoreShortHash.library p)
   /-- The comparison of two byte ranges. -/
   compare : lib.Covers (compareLibrary p)
   /-- The curve functions. -/
@@ -56,6 +57,8 @@ structure Services (p : Permissions) (H : Heap (Data p)) (lib : Library) (S : Wo
   tableAway : Apart S (coreRV64EvalDispatchBase, coreRV64EvalDispatch.size)
   /-- The helpers of the numeric opcodes. -/
   helpers : StackHelpers p base
+  /-- The two timelock functions. -/
+  timelocks : TimelockCode p base
   /-- The functions and the data behind the arithmetic opcodes. -/
   numeric : Numeric p H S base
   /-- The test of a guard. -/
