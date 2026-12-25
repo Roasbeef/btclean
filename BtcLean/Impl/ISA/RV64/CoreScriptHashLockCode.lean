@@ -81,7 +81,7 @@ theorem lockPassed (linked : Linked p m) (hold : Regs R.main r) (value : r 10 = 
 /-- The registers at the release of both stacks. The headers of the copy are
 in registers. -/
 def VerifyCall.leaving (R : VerifyCall) (a b c verdict : Word) : List (Nat × Word) :=
-  R.held ++ [(9, R.flags), (23, a), (22, b), (27, c - a), (21, verdict)]
+  R.held ++ [(23, a), (22, b), (27, c - a), (21, verdict)]
 
 /-- The second call has failed. -/
 theorem lockFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs R.main r)
@@ -89,7 +89,7 @@ theorem lockFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold 
     (last : readLE m (R.sp + 88#64) 8 = b) (stop : readLE m (R.sp + 96#64) 8 = c) :
     CheckedArrives p ⟨verifyEntry + 328, r, m⟩ fun t =>
       t.pc = verifyEntry + 380 ∧ Regs (R.leaving a b c 0) t.regs ∧ t.mem = m := by
-  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, r9, r23, r26⟩ := mainRegs hold
+  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, -, r23, r26⟩ := mainRegs hold
   refine enterPiece .start 328 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
   rv_steps 1 code ex linked [value, beq_self_eq_true, ↓reduceIte]
@@ -98,6 +98,6 @@ theorem lockFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold 
   rv_steps 1 code ex room [r2, first, last, stop]
   exact ⟨_, .refl, by dsimp only; decide, by
     simp [Regs, VerifyCall.leaving, VerifyCall.held, VerifyCall.live, put_apply, r3, r4, r24, r8,
-      r18, r19, r20, r9, r2, BitVec.sub_eq_add_neg], rfl⟩
+      r18, r19, r20, r2, BitVec.sub_eq_add_neg], rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

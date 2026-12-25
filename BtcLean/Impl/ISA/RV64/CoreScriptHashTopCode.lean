@@ -179,7 +179,7 @@ theorem topFalse {x y z : Word} (linked : Linked p m) (room : Room p 68496 720 0
     CheckedArrives p ⟨verifyEntry + 362, r, m⟩ fun t =>
       t.pc = verifyEntry + 380 ∧ Regs (R.leaving x y z 0) t.regs ∧
       t.mem = storeLE 4 m R.err 2#64 := by
-  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, r9, r23, r26⟩ := mainRegs (headRegs hold)
+  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, -, r23, r26⟩ := mainRegs (headRegs hold)
   have present : (R.err == 0#64) = false := by simpa using some
   refine enterPiece .start 362 linked (by decide) fun code ex => ?_
   simp only [Piece.image] at code ex
@@ -188,6 +188,6 @@ theorem topFalse {x y z : Word} (linked : Linked p m) (room : Room p 68496 720 0
   rv_steps 1 code ex room [] 380
   exact ⟨_, .refl, by dsimp only; decide, by
     simp [Regs, VerifyCall.leaving, VerifyCall.held, VerifyCall.live, put_apply, r3, r4, r24, r8,
-      r18, r19, r20, r9, r2, BitVec.sub_eq_add_neg], rfl⟩
+      r18, r19, r20, r2, BitVec.sub_eq_add_neg], rfl⟩
 
 end BtcLean.Impl.ISA.RV64.CoreScriptHash

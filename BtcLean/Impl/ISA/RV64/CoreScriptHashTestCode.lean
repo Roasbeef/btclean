@@ -1,4 +1,6 @@
 import BtcLean.Impl.ISA.RV64.CoreScriptHashLockCode
+import BtcLean.Impl.ISA.RV64.CoreScriptHashProgram
+import BtcLean.Impl.ISA.RV64.CoreScriptHashTest
 
 /-!
   # The code around the tests of the locking script on RV64
@@ -26,12 +28,6 @@ variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
 
 /-- The witness flag of the verification flags. -/
 abbrev witnessFlag (flags : Word) : Word := flags &&& 2048#64
-
-/-- The entry of the test for a witness program. -/
-abbrev programEntry : Word := coreRV64IsWitnessProgramBase
-
-/-- The entry of the test for a script hash. -/
-abbrev hashEntry : Word := coreRV64IsPayToScriptHashBase
 
 /-- The registers during these tests. -/
 def VerifyCall.ruled (R : VerifyCall) : List (Nat × Word) :=

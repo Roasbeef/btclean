@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.RV64.CorePushOnlyCode
 import BtcLean.Impl.ISA.RV64.CoreScriptHashSecondCode
 
 /-!
@@ -27,9 +28,6 @@ set_option maxRecDepth 65536
 variable {p : Permissions} {m : Memory} {R : VerifyCall} {r : Nat → Word}
   {a b c a' b' c' o : Word}
 
-/-- The entry of the push-only test. -/
-abbrev pushEntry : Word := coreRV64IsPushOnlyBase
-
 /-- The three words of a stack header. -/
 def Bounds (m : Memory) (sp o a b c : Word) : Prop :=
   readLE m (sp + o) 8 = a ∧ readLE m (sp + (o + 8#64)) 8 = b ∧
@@ -37,7 +35,7 @@ def Bounds (m : Memory) (sp o a b c : Word) : Prop :=
 
 /-- The registers before both stacks are released. -/
 def VerifyCall.closing (R : VerifyCall) (a b c verdict : Word) : List (Nat × Word) :=
-  R.held ++ [(9, R.flags), (23, a), (22, b), (27, c), (21, verdict)]
+  R.held ++ [(23, a), (22, b), (27, c), (21, verdict)]
 
 /-- The call of the push-only test. -/
 theorem pushCall (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold : Regs R.ruled r) :
@@ -59,7 +57,7 @@ theorem pushFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold 
     CheckedArrives p ⟨verifyEntry + 1172, r, m⟩ fun t =>
       t.pc = verifyEntry + 934 ∧ Regs (R.closing a b c 0) t.regs ∧
       t.mem = storeLE 4 m R.err 25#64 := by
-  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, r9, r23, r26⟩ := mainRegs (ruledRegs hold)
+  obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, -, r23, r26⟩ := mainRegs (ruledRegs hold)
   obtain ⟨c0, c1, c2⟩ := copy
   simp only [BitVec.reduceAdd] at c1 c2
   have present : (R.err == 0#64) = false := by simpa using some
@@ -71,10 +69,11 @@ theorem pushFailed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold 
   rv_steps 2 code ex room [r8]
   exact ⟨_, .refl, by dsimp only; decide, by
     simp [Regs, VerifyCall.closing, VerifyCall.held, VerifyCall.live, put_apply, r3, r4, r24, r8,
-      r18, r19, r20, r9, r2], rfl⟩
+      r18, r19, r20, r2], rfl⟩
 
 /-- The registers after the exchange. -/
-def VerifyCall.swapped (R : VerifyCall) (b : Word) : List (Nat × Word) := R.tried ++ [(13, b)]
+def VerifyCall.swapped (R : VerifyCall) (a b c top : Word) : List (Nat × Word) :=
+  R.tried a b c ++ [(13, top)]
 
 /-- The unlocking script only pushes data. The stack and its copy change
 places. -/
@@ -82,7 +81,7 @@ theorem pushPassed (linked : Linked p m) (room : Room p 68496 720 0 R.sp) (hold 
     (value : r 10 = 1#64) (main : Bounds m R.sp 56#64 a b c)
     (copy : Bounds m R.sp 80#64 a' b' c') (some : b' ≠ a') :
     CheckedArrives p ⟨verifyEntry + 1172, r, m⟩ fun t =>
-      t.pc = verifyEntry + 1250 ∧ Regs (R.swapped b') t.regs ∧
+      t.pc = verifyEntry + 1250 ∧ Regs (R.swapped a b c b') t.regs ∧
       Changes (spots R.sp [(56#64, 24), (80#64, 24)]) m t.mem ∧
       Bounds t.mem R.sp 56#64 a' b' c' ∧ Bounds t.mem R.sp 80#64 a b c := by
   obtain ⟨r2, r3, r4, r24, r8, r18, r19, r20, r9, r23, r26⟩ := mainRegs (ruledRegs hold)
