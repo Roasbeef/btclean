@@ -62,7 +62,7 @@ theorem Stage.compare (cover : lib.Covers (compareLibrary p))
   refine .cover cover ready fun v reply => ?_
   obtain ⟨back', keep, answer, wide⟩ := reply
   rw [low] at keep
-  refine next v (call.returned back') ?_ keep 
+  refine next v (call.returned back') ?_ keep
     (h.changes (os := [(18446744073709547520#64, 4096)]) fixed keep (by decide) (by decide))
   have zero := Core.Memcmp.Result.zero answer
   rw [left, right, count] at zero

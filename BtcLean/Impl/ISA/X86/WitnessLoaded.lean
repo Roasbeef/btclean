@@ -1,3 +1,4 @@
+import BtcLean.Impl.ISA.X86.LoadedInput
 import BtcLean.Impl.ISA.X86.ScriptHashLoaded
 import BtcLean.Impl.ISA.X86.WitnessAgree
 import BtcLean.Impl.ISA.X86.WitnessLoadedCall
@@ -34,37 +35,6 @@ variable {flags : Script.Flags} {f : Flags} {coins : List Coin} {i n k : Nat} {t
   {input : TxIn} {coin : Coin} {key : Token} {signature pubkey script inner : List UInt8}
   {program : List UInt8} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {H : Heap (Data permissions)} {lib : Library}
-
-/-- Input `i` of a transaction with sizes for which the caller's memory has
-room. -/
-structure LoadedInput (coins : List Coin) (i : Nat) (tx : Tx) (input : TxIn) (coin : Coin) :
-    Prop where
-  /-- The transaction is not larger than a block. -/
-  limits : Spend.TxLimits tx.body
-  /-- There is one coin for each input. -/
-  ordered : coins.length = tx.body.inputs.val.length
-  /-- The input. -/
-  selected : tx.body.inputs.val[i]? = some input
-  /-- Its coin. -/
-  spent : coins[i]? = some coin
-  /-- The amount is not negative as a signed word. -/
-  amount : coin.output.value.toBitVec.toNat < 2 ^ 63
-  /-- The size of the locking script. -/
-  small : coin.output.scriptPubKey.code.val.length ≤ 10000
-  /-- The unlocking script fits in its page. -/
-  short : input.scriptSig.code.val.length ≤ 3840
-  /-- The size of the witness. -/
-  witness : WitnessLimits (tx.inputWitness i)
-
-/-- The input exists. -/
-theorem LoadedInput.valid (h : LoadedInput coins i tx input coin) :
-    i < tx.body.inputs.val.length :=
-  (List.getElem?_eq_some_iff.mp h.selected).choose
-
-/-- The amount of the coin is the amount of the spend. -/
-theorem LoadedInput.paid (h : LoadedInput coins i tx input coin) :
-    (inputSpend coins i tx).amount = coin.output.value := by
-  simp [Script.SpendContext.amount, h.spent]
 
 /-- Input `i` of a transaction spends an output with the version 0 program
 `program`. The unlocking script has at most `n` simple tokens. -/

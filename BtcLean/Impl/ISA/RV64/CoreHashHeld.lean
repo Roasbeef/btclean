@@ -1,24 +1,16 @@
 import BtcLean.Impl.ISA.RV64.CoreHashFrame
-import BtcLean.Impl.ISA.RV64.CoreLegacyJoin
 
 /-!
-  # The record `HashHeld`
+  # The constants of RV64 SignatureHash
 
-  The linked constants of SignatureHash, which the caller holds outside the
-  stack `S`.
-
-  Checked claims: none. The module only states the type for `CoreLegacyDigest`.
+  The caller holds them outside the shared stack.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.Btcd.RiscV.Text (Mapped)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Tokenizer (word)
-open Eval.WitnessHash (Foreign zone below)
-
-set_option maxRecDepth 65536
 
 /-- The linked constants of SignatureHash, which the caller holds outside
 the stack `S`. -/

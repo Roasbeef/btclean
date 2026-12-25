@@ -1,25 +1,17 @@
-import BtcLean.Impl.ISA.ByteCopy
-import BtcLean.Impl.ISA.HeapScriptKeeps
 import BtcLean.Impl.ISA.RV64.CoreDeleteBody
 
 /-!
-  # The record `DeleteKept`
+  # The bytes that FindAndDelete keeps on RV64
 
-  Bytes of the old script that the deletion keeps. They lie on the stack or in
-  a block that is not the new script's.
-
-  Checked claims: none. The module only states the type for `CoreDeleteAppend`.
+  The scan copies them to the new script.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE DisjointRead)
+open BtcLean.Impl.Btcd.RiscV (Word Memory)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open X86 (Counts.value Counts.low)
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base m m1 m2 start : Memory} {sp cell back data src cur : Word}
-  {mine news : List (Word × Nat)} {k cap : Nat} {g : Nat → Word} {out new : List UInt8}
+variable {p : Permissions}
 
 /-- Bytes of the old script that the deletion keeps. They lie on the stack
 or in a block that is not the new script's. -/

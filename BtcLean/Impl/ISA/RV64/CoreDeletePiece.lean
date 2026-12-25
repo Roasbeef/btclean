@@ -1,6 +1,7 @@
 import BtcLean.Impl.ISA.RV64.CoreDeleteAsk
 import BtcLean.Impl.ISA.RV64.CoreHeapCall
 import BtcLean.Impl.ISA.RV64.CorePieceRegs
+import BtcLean.Impl.ISA.RV64.CorePieceWaits
 import BtcLean.Impl.ISA.ScriptGrowth
 
 /-!

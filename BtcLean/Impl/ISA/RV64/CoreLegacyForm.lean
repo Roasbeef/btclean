@@ -1,39 +1,22 @@
 import BtcLean.Impl.ISA.Core.ScriptObject
 import BtcLean.Impl.ISA.RV64.CoreLegacyServe
-import BtcLean.Impl.ISA.RV64.CoreReader
-import BtcLean.Impl.ISA.RV64.CoreWalk
-import BtcLean.Impl.ISA.X86.CountTests
 
 /-!
-  # The record `Form`
+  # The two forms of a script object on RV64
 
-  The object is inline or external as `ext` says.
+  A short script lies in its object. A longer one is behind a pointer.
 
   Checked claims:
-  * The stack block in the form used by the walk tactics.
   * Every script object has one of the forms.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreLegacy
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put put_apply DisjointRead)
-open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.TokenizerImages (coreRV64GetOpBase)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
-open CoreSha (Service saved)
 open Eval.WitnessHash
-open CoreSpend (Room Calling field_access first_access)
-open X86 (Counts.low Counts.value Counts.signed Counts.add Counts.same)
 
-set_option maxRecDepth 65536
-
-variable {p : Permissions} {sp script tx data gp tp : Word} {m : Memory} {r : Nat → Word}
-  {i j : Nat} {ext : Bool} {code : List UInt8} {cnt : Nat}
-
-/-- The stack block in the form used by the walk tactics. -/
-theorem stackRoom (h : Env p sp m) : Room p 4096 832 0 sp := by
-  have eq : sp - BitVec.ofNat 64 4096 = sp + below.1 := below_eq sp
-  exact ⟨h.aligned, eq ▸ h.read, eq ▸ h.write⟩
+variable {p : Permissions} {sp script data : Word} {m : Memory} {code : List UInt8}
 
 /-- A script object that SignatureHash reads. -/
 abbrev Script (p : Permissions) (sp : Word) := Core.ScriptObject p.readable zone sp

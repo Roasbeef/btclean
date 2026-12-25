@@ -1,25 +1,22 @@
 import BtcLean.Impl.ISA.RV64.CoreLaxParse
+import BtcLean.Impl.ISA.RV64.CoreSecpHeld
+import BtcLean.Impl.ISA.RV64.CoreSecpLibrary
+import BtcLean.Impl.ISA.RV64.CoreStackFrame
 import BtcLean.Impl.ISA.RV64.CoreVerifyFrame
 
 /-!
-  # The record `VerifyJob`
+  # One call of RV64 CPubKey::Verify
 
-  The fixed facts of one call. The key is at `K`, the digest at `D` and the
-  vector with the signature at `V`.
-
-  Checked claims: none. The module only states the type for `CoreVerify`.
+  The key, the digest and the vector with the signature belong to the
+  caller.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
-open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1
 open Core.SecpParse
-open StackBlock (spots)
-open X86 (Slots Slots.changes)
-open X86.CheckSig (KeyTag)
 
 /-- The frame of the function with the stack below it. -/
 def verifyRange (sp : Word) : Word × Nat := (sp - BitVec.ofNat 64 50176, 50176 + 192)

@@ -1,8 +1,8 @@
 import BtcLean.Impl.ISA.Core.LegacyMessage
 import BtcLean.Impl.ISA.Core.LegacyObject
 import BtcLean.Impl.ISA.RV64.CoreLegacyCode
-import BtcLean.Impl.ISA.RV64.CoreLegacyFlowSigning
 import BtcLean.Impl.ISA.RV64.CoreLegacyInput
+import BtcLean.Impl.ISA.RV64.CoreLegacySigning
 import BtcLean.Impl.ISA.SerializerWord
 
 /-!

@@ -2,27 +2,17 @@ import BtcLean.Impl.ISA.Core.LegacyMessage
 import BtcLean.Impl.ISA.Core.LegacyObject
 import BtcLean.Impl.ISA.RV64.CoreLegacyCode
 import BtcLean.Impl.ISA.RV64.CoreLegacyInput
-import BtcLean.Impl.ISA.SerializerWord
 
 /-!
-  # The record `Signing`
+  # What an RV64 legacy signature hash reads
 
-  The caller's objects and the fixed locals of one legacy signature hash.
-
-  Checked claims: none. The module only states the type for `CoreLegacyFlow`.
+  The caller holds the script and the transaction.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreLegacy
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE)
-open BtcLean.Impl.ISA.Tokenizer (word)
-open BtcLean.Serialize
-open CoreSha (Service library saved)
-open Core.Sha (Buffered)
+open BtcLean.Impl.Btcd.RiscV (Word Memory readLE)
 open Eval.WitnessHash
-open CoreSpend (field_access)
-
-set_option maxRecDepth 65536
 
 /-- The caller's objects and the fixed locals of one legacy signature
 hash. -/

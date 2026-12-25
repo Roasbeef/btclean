@@ -1,32 +1,20 @@
-import BtcLean.Impl.ISA.Core.SecpCompact
-import BtcLean.Impl.ISA.RV64.CoreLaxCopy
-import BtcLean.Impl.ISA.RV64.CoreLaxFrame
-import BtcLean.Impl.ISA.RV64.CoreLaxHeaders
-import BtcLean.Impl.ISA.RV64.CoreLaxScan
-import BtcLean.Impl.ISA.RV64.CoreNested
-import BtcLean.Impl.ISA.RV64.CoreSecpCall
 import BtcLean.Impl.ISA.RV64.CoreSecpHeld
-import BtcLean.Impl.ISA.RV64.CoreTransfer
+import BtcLean.Impl.ISA.RV64.CoreSecpLibrary
+import BtcLean.Impl.ISA.RV64.CoreStackFrame
 import BtcLean.Impl.ISA.RangeOffsets
 
 /-!
-  # The record `LaxJob`
+  # One call of the lax DER parser on RV64
 
-  The fixed facts of one call of the parser.
-
-  Checked claims: none. The module only states the type for `CoreLaxDer`.
+  The parser returns the answer of the reference parser in the encoding of
+  libsecp256k1.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE)
+open BtcLean.Impl.Btcd.RiscV (Word Memory State)
 open BtcLean.Impl.ISA.EvalImages
-open BtcLean.Impl.ISA.Tokenizer (word)
 open BtcLean.Secp256k1
-open Core.SecpParse
-open StackBlock (spots)
-open X86 (Slots Slots.changes)
-open X86.Eval.PubKey (FieldAt)
 
 /-- What the parser returns for the signature `body`. -/
 def LaxAnswer (sig : Nat → Nat → Vector UInt8 64) (body : List UInt8) (obj : Word) (v : State) :

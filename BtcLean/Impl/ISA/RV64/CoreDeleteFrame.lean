@@ -1,22 +1,16 @@
-import BtcLean.Impl.ISA.HeapScriptAppend
 import BtcLean.Impl.ISA.RV64.CoreDeleteLive
 import BtcLean.Impl.ISA.RV64.CoreStorage
 import BtcLean.Impl.ISA.RV64.CoreTransfer
 
 /-!
-  # The record `DeleteFrame`
+  # The frame of FindAndDelete on RV64
 
-  What the memory satisfies between two steps, apart from the result.
+  During the scan the frame holds the saved registers, two addresses and
+  the iterator.
 
   Checked claims:
-  * Slots at fixed offsets belong to the frame.
-  * One slot belongs to the frame.
-  * Stores to working slots keep the facts.
-  * Stores to the other working slots keep the iterator as well.
-  * Stores to the new object or to a block of its own keep the facts.
-  * The scratch of a call is part of the frame.
-  * A range of the frame survives a storage call.
-  * The words of the frame survive a storage call.
+  * Stores to other slots keep these words.
+  * So do calls of the storage functions.
 -/
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
@@ -24,11 +18,10 @@ namespace BtcLean.Impl.ISA.RV64.CoreSpend
 open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE DisjointRead)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open StackBlock (spots)
-open X86 (Slots Counts.value)
+open X86 (Slots)
 
-variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base m heap start : Memory} {sp cell back data cur next : Word}
-  {own mine news os rs : List (Word × Nat)} {k n c cap : Nat} {g : Nat → Word} {out : List UInt8}
+variable {p : Permissions} {H : Heap (Data p)} {S : Word × Nat} {base m heap start : Memory}
+  {sp cell back cur next : Word} {own news os rs : List (Word × Nat)} {k : Nat} {g : Nat → Word}
 
 /-- The whole frame, with the stack below it. -/
 def deleteRange (sp : Word) : Word × Nat := (sp - BitVec.ofNat 64 4096, 4320)

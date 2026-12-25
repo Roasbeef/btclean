@@ -1,5 +1,5 @@
 import BtcLean.Impl.ISA.Core.ScriptObject
-import BtcLean.Impl.ISA.RV64.CoreLegacyScanForm
+import BtcLean.Impl.ISA.RV64.CoreLegacyForm
 import BtcLean.Impl.ISA.RV64.CoreLegacyServe
 import BtcLean.Impl.ISA.RV64.CoreReader
 import BtcLean.Impl.ISA.RV64.CoreWalk
@@ -33,6 +33,11 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {sp script tx data gp tp : Word} {m : Memory} {r : Nat → Word}
   {i j : Nat} {ext : Bool} {code : List UInt8} {cnt : Nat}
+
+/-- The stack block in the form used by the walk tactics. -/
+theorem stackRoom (h : Env p sp m) : Room p 4096 832 0 sp := by
+  have eq : sp - BitVec.ofNat 64 4096 = sp + below.1 := below_eq sp
+  exact ⟨h.aligned, eq ▸ h.read, eq ▸ h.write⟩
 
 /-- The registers that stay fixed while one input is written. -/
 structure Live (sp script tx gp tp : Word) (i j : Nat) (r : Nat → Word) : Prop where

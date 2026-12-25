@@ -1,7 +1,7 @@
 import BtcLean.Impl.ISA.Core.VectorCount
 import BtcLean.Impl.ISA.RV64.CoreCounts
 import BtcLean.Impl.ISA.RV64.CoreLegacyInput
-import BtcLean.Impl.ISA.RV64.CoreLegacyOutputRest
+import BtcLean.Impl.ISA.RV64.CoreLegacyRest
 import BtcLean.Impl.ISA.X86.StackReads
 
 /-!
@@ -31,6 +31,20 @@ set_option maxRecDepth 65536
 
 variable {p : Permissions} {sp tx gp tp row : Word} {m : Memory}
   {r a b : Nat → Word} {i j n : Nat} {method : UInt8}
+
+/-- NONE has the base type two. -/
+theorem none_test (method : UInt8) :
+    (fullWord method &&& 31#64 == 2#64) = isNone method.toUInt32 := by
+  have all : ∀ i : Fin 256, (fullWord ⟨⟨i⟩⟩ &&& 31#64 == 2#64) =
+      isNone (⟨⟨i⟩⟩ : UInt8).toUInt32 := by decide +kernel
+  exact all method.toBitVec.toFin
+
+/-- SINGLE has the base type three. -/
+theorem single_test (method : UInt8) :
+    (fullWord method &&& 31#64 == 3#64) = isSingle method.toUInt32 := by
+  have all : ∀ i : Fin 256, (fullWord ⟨⟨i⟩⟩ &&& 31#64 == 3#64) =
+      isSingle (⟨⟨i⟩⟩ : UInt8).toUInt32 := by decide +kernel
+  exact all method.toBitVec.toFin
 
 /-- The live registers in the output loop. -/
 structure Rows (sp tx gp tp : Word) (i j n : Nat) (g : Nat → Word) : Prop

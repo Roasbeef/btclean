@@ -1,9 +1,9 @@
-import BtcLean.Impl.ISA.RV64.CoreDeletePiece
+import BtcLean.Impl.ISA.RV64.CoreDeleteLive
 
 /-!
-  # The record `TailWaits`
+  # The registers of FindAndDelete before the last copy
 
-  The registers while the rest of the script waits.
+  After a match the rest of the script waits until there is room for it.
 
   Checked claims:
   * The registers survive a call.
@@ -11,17 +11,11 @@ import BtcLean.Impl.ISA.RV64.CoreDeletePiece
 
 namespace BtcLean.Impl.ISA.RV64.CoreSpend
 
-open BtcLean.Impl.Btcd.RiscV (Word Memory State readLE storeLE put_apply DisjointRead)
-open BtcLean.Impl.ISA.EvalImages
+open BtcLean.Impl.Btcd.RiscV (Word)
 open BtcLean.Impl.ISA.Tokenizer (word)
 open CoreSha (saved)
-open StackBlock (spots)
-open X86 (Slots Counts.low Counts.value Counts.signed Counts.add Counts.same Counts.distance)
 
-set_option maxRecDepth 65536
-
-variable {p : Permissions} {m : Memory} {g r : Nat → Word}
-  {sp script src data a : Word} {cap size found n : Nat}
+variable {g r : Nat → Word} {sp script src : Word} {found n : Nat}
 
 /-- The registers while the rest of the script waits. -/
 structure TailWaits (g r : Nat → Word) (sp script src : Word) (found n : Nat) : Prop where
