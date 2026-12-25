@@ -19198,7 +19198,6 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Script.scripts_iff_items
 #assert_axioms BtcLean.Script.scripts_iff_items_of_blockSpentCoinsCore?_eq_some
 
-#assert_axioms BtcLean.Impl.ISA.X86.Eval.WitnessHash.signatureHash
 #assert_axioms BtcLean.Impl.ISA.RV64.Eval.WitnessHash.signatureHash
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.zeroKeyReturn_of_weight
 #assert_axioms BtcLean.Impl.ISA.X86.Verify.SequencePool.KeyHash.Backup.existsZeroKeyReturn_of_weight
@@ -19339,6 +19338,9 @@ open BtcLean.Consensus in
 #assert_axioms BtcLean.Impl.ISA.X86.ScriptHash.slotSpendLibrary_covers
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.evalScript
 #assert_axioms BtcLean.Impl.ISA.X86.Interpreter.arithmeticRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.spendRuns
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.lockTimeBody
+#assert_axioms BtcLean.Impl.ISA.X86.Interpreter.sequenceBody
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.leafRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.branchRun
 #assert_axioms BtcLean.Impl.ISA.X86.Taproot.tweakRun
