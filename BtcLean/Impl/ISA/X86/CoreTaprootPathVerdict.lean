@@ -76,7 +76,7 @@ theorem scriptSpend (sha : lib.Covers (CoreSha.library p))
     (size : C.hash.length = 32) (input' : RowsInput H p.readable S base src rows)
     (flags' : C.flags = Eval.Consensus.argument flags)
     (two : 2 ≤ (stripAnnex (rows.map StackRow.bytes)).length)
-    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C src rows.length u)
+    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C vec src rows.length u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem
       (startCells C rows.length) [])
     (next : ∀ v, ProgramDone p H S base start fs C mine k
@@ -86,7 +86,7 @@ theorem scriptSpend (sha : lib.Covers (CoreSha.library p))
     (exec : ∀ n row last, stripAnnex (rows.map StackRow.bytes) =
         (rows.take n).map StackRow.bytes ++ [row.bytes, last.bytes] →
       rows[n]? = some row → rows[n + 1]? = some last → Tapscript C.hash last.bytes row.bytes →
-      ∀ v, Leaf p H S base start fs src C mine k (n + 2) (annex? (rows.map StackRow.bytes))
+      ∀ v, Leaf p H S base start fs vec src C mine k (n + 2) (annex? (rows.map StackRow.bytes))
         row.bytes v → Served p lib post v) :
     Served p lib post u := by
   have many : 2 ≤ rows.length := by

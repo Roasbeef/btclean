@@ -64,10 +64,10 @@ private theorem annexService {s : CoreSha.Service} {back : Word} {heap : Memory}
     (call : Calling C.sp fs g heap s.base back u) (df : u.directionFlag = false)
     (user : back.toNat < 2 ^ 47) (obj : u.regs 7 = C.sp + 416#64)
     (frame : g 5 = C.sp + 720#64) (status : g 13 = C.err) (items : g 14 = src)
-    (bare : (g 15).truncate 8 = 0#8) (last : g 12 = src + word (24 * n))
+    (bare : (g 15).truncate 8 = 0#8) (witness : g 3 = vec) (last : g 12 = src + word (24 * n))
     (slot : readLE heap (C.sp + 24#64) 8 = C.sp + 416#64)
     (needs : s.needs p u) (out : ∀ r ∈ s.writes u, r ∈ spots C.sp annexSlots)
-    (next : ∀ v, Site C fs src back v → v.regs 12 = src + word (24 * n) → s.effect u v →
+    (next : ∀ v, Site C fs vec src back v → v.regs 12 = src + word (24 * n) → s.effect u v →
       readLE v.mem (C.sp + 24#64) 8 = C.sp + 416#64 →
       FrameState H S base start programShape C.sp C.rest mine k v.mem (markCells C n) [] →
       Served p lib post v) : Served p lib post u := by
@@ -79,9 +79,9 @@ private theorem annexService {s : CoreSha.Service} {back : Word} {heap : Memory}
     keep.parts fun r mem => ⟨r, out r mem, .refl⟩
   obtain ⟨pcV, topV, kept, tlsV, dfV⟩ := site
   rw [calleeSaved_all] at kept
-  obtain ⟨-, k5, k12, k13, k14, k15⟩ := kept
+  obtain ⟨k3, k5, k12, k13, k14, k15⟩ := kept
   refine next v ⟨⟨pcV, tlsV, dfV, topV, k5.trans frame⟩, k13.trans status, k14.trans items,
-    (congrArg (·.truncate 8) k15).trans bare⟩
+    (congrArg (·.truncate 8) k15).trans bare, k3.trans witness⟩
     (k12.trans last) effect ?_ (h1.store (rs := []) (os := annexSlots) fixed keep (by simp)
       (by decide) annex_apart mark_fit)
   have away (o : Word × Nat) (mem : o ∈ annexSlots) : SlotsApart o (24#64, 8) := by
@@ -107,15 +107,15 @@ private theorem contextCall {pc back : Word} {g : Nat → Word}
 
 /-- The hash context is set up. -/
 private theorem hashBegin (world : ProgramSetting p H lib S base start fs C)
-    (cover : lib.Covers (CoreSha.library p)) (at_ : Site C fs src (programEntry + 1926) u)
+    (cover : lib.Covers (CoreSha.library p)) (at_ : Site C fs vec src (programEntry + 1926) u)
     (last : u.regs 12 = src + word (24 * n))
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (startCells C (n + 1)) [])
-    (next : ∀ v, Hashing p H S base start fs src C mine k n (programEntry + 1972) [] v →
+    (next : ∀ v, Hashing p H S base start fs vec src C mine k n (programEntry + 1972) [] v →
       Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.work
   have count := h.cells (32#64, 8, word (n + 1)) (by simp [startCells])
-  obtain ⟨⟨pc, tls, df, top, frame⟩, status, items, bare⟩ := at_
+  obtain ⟨⟨pc, tls, df, top, frame⟩, status, items, bare, witness⟩ := at_
   obtain ⟨pcU, r, f, m, fsV⟩ := u
   dsimp only at *
   subst pc tls
@@ -150,7 +150,7 @@ private theorem hashBegin (world : ProgramSetting p H lib S base start fs C)
   have h2 : FrameState H S base start programShape C.sp C.rest mine k heap (markCells C n) [] :=
     { h1 with cells := all }
   refine .code path (annexService (s := .construct) world cover h2 call (path.direction.trans df)
-    (by decide) obj frame status items bare last cells.1 trivial (fun r mem => ?_)
+    (by decide) obj frame status items bare witness last cells.1 trivial (fun r mem => ?_)
     fun v at_ last effect slot h => next v ⟨at_, last, obj ▸ effect, slot, h⟩)
   simp only [CoreSha.Service.writes, lowest call, obj, List.mem_cons, List.not_mem_nil,
     or_false] at mem
@@ -160,12 +160,12 @@ private theorem hashBegin (world : ProgramSetting p H lib S base start fs C)
 private theorem hashLength (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p)) (input : RowsInput H p.readable S base src rows)
     (at_ : rows[n]? = some row)
-    (h : Hashing p H S base start fs src C mine k n (programEntry + 1972) [] u)
-    (next : ∀ v, Hashing p H S base start fs src C mine k n (programEntry + 1993)
+    (h : Hashing p H S base start fs vec src C mine k n (programEntry + 1972) [] u)
+    (next : ∀ v, Hashing p H S base start fs vec src C mine k n (programEntry + 1993)
       (CompactSize.encode (UInt64.ofNat row.bytes.length)) v → Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
-  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare⟩, last, ctx, slot, h⟩ := h
+  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare, witness⟩, last, ctx, slot, h⟩ := h
   have linked := world.linked.work fixed.ses h.work
   obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp at_
   have item := input.now h.work lt
@@ -175,7 +175,7 @@ private theorem hashLength (world : ProgramSetting p H lib S base start fs C)
   obtain ⟨-, t, path, call, obj, r6⟩ := annexCount (f := f) (fs := fsV) linked fixed.room top frame
     slot last (item.read.head 16 (by decide)) item.first item.last
   refine .code path (annexService (s := .count) world cover h call (path.direction.trans df)
-    (by decide) obj frame status items bare last slot trivial (fun r mem => ?_)
+    (by decide) obj frame status items bare witness last slot trivial (fun r mem => ?_)
     fun v at_ last effect slot h => next v ⟨at_, last, ?_, slot, h⟩)
   · simp only [CoreSha.Service.writes, lowest call, obj, List.mem_cons, List.not_mem_nil,
       or_false] at mem
@@ -191,13 +191,13 @@ private theorem hashLength (world : ProgramSetting p H lib S base start fs C)
 private theorem hashBytes (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p)) (input : RowsInput H p.readable S base src rows)
     (at_ : rows[n]? = some row) (some : 0 < row.bytes.length)
-    (h : Hashing p H S base start fs src C mine k n (programEntry + 1993) bytes u)
+    (h : Hashing p H S base start fs vec src C mine k n (programEntry + 1993) bytes u)
     (few : bytes.length ≤ 9)
-    (next : ∀ v, Hashing p H S base start fs src C mine k n (programEntry + 2025)
+    (next : ∀ v, Hashing p H S base start fs vec src C mine k n (programEntry + 2025)
       (bytes ++ row.bytes) v → Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
-  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare⟩, last, ctx, slot, h⟩ := h
+  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare, witness⟩, last, ctx, slot, h⟩ := h
   have linked := world.linked.work fixed.ses h.work
   obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp at_
   have item := input.now h.work lt
@@ -214,7 +214,7 @@ private theorem hashBytes (world : ProgramSetting p H lib S base start fs C)
       Apart (C.sp + o.1, o.2) (rows[n].ptr, rows[n].bytes.length) :=
     far.mono (fixed.stacked fit _ (by simp [spots]))
   refine .code path (annexService (s := .write) world cover h call (path.direction.trans df)
-    (by decide) obj frame status items bare last slot ⟨?_, ?_, ?_⟩ (fun r mem => ?_)
+    (by decide) obj frame status items bare witness last slot ⟨?_, ?_, ?_⟩ (fun r mem => ?_)
     fun v at_ last effect slot h => next v ⟨at_, last, ?_, slot, h⟩)
   · rw [r6, r2, value]
     exact item.source
@@ -237,14 +237,14 @@ private theorem hashBytes (world : ProgramSetting p H lib S base start fs C)
 /-- The digest goes into the execution data. -/
 private theorem hashEnd (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p))
-    (h : Hashing p H S base start fs src C mine k n (programEntry + 2025) bytes u)
-    (next : ∀ v, Site C fs src (programEntry + 1379) v → v.regs 0 = 1 →
+    (h : Hashing p H S base start fs vec src C mine k n (programEntry + 2025) bytes u)
+    (next : ∀ v, Site C fs vec src (programEntry + 1379) v → v.regs 0 = 1 →
       argument v.mem (C.sp + 570#64) 32 = Sha256.sha256 bytes →
       FrameState H S base start programShape C.sp C.rest mine k v.mem (markCells C n) [] →
       Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
-  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare⟩, last, ctx, slot, h⟩ := h
+  obtain ⟨⟨⟨pc, tls, df, top, frame⟩, status, items, bare, witness⟩, last, ctx, slot, h⟩ := h
   have linked := world.linked.work fixed.ses h.work
   obtain ⟨pcU, r, f, m, fsV⟩ := u
   dsimp only at *
@@ -259,7 +259,7 @@ private theorem hashEnd (world : ProgramSetting p H lib S base start fs C)
   have ctx1 := ctx.changes keep (clear (o := (416#64, 104)) (by decide))
   have slot1 := (keep.read (clear (o := (24#64, 8)) (by decide))).trans slot
   refine .code path (annexService (s := .finalize) world cover h1 call (path.direction.trans df)
-    (by decide) obj frame status items bare last slot1 ⟨?_, ?_, ?_⟩ (fun r mem => ?_)
+    (by decide) obj frame status items bare witness last slot1 ⟨?_, ?_, ?_⟩ (fun r mem => ?_)
     fun v at_ last effect slot h => ?_)
   · rw [r6]
     exact fixed.room.store _ _ (by decide)
@@ -273,7 +273,7 @@ private theorem hashEnd (world : ProgramSetting p H lib S base start fs C)
   have digest := effect bytes (obj ▸ contextCall call ctx1)
   rw [r6] at digest
   have linked := world.linked.work fixed.ses h.work
-  obtain ⟨⟨pc, tls, dfV, top, frame⟩, status, items, bare⟩ := at_
+  obtain ⟨⟨pc, tls, dfV, top, frame⟩, status, items, bare, witness⟩ := at_
   obtain ⟨pcU, r, f, m, fsV⟩ := v
   dsimp only at *
   subst pc tls
@@ -282,7 +282,8 @@ private theorem hashEnd (world : ProgramSetting p H lib S base start fs C)
   exact .code path (next w ⟨⟨pcW, tlsW, path.direction.trans dfV,
     (regs 4 (by decide) (by decide)).trans top, (regs 5 (by decide) (by decide)).trans frame⟩,
     (regs 13 (by decide) (by decide)).trans status, (regs 14 (by decide) (by decide)).trans items,
-    (congrArg (·.truncate 8) (regs 15 (by decide) (by decide))).trans bare⟩
+    (congrArg (·.truncate 8) (regs 15 (by decide) (by decide))).trans bare,
+    (regs 3 (by decide) (by decide)).trans witness⟩
     r0 (copied.trans digest) (h.store (rs := []) (os := [(570#64, 32)]) fixed keepW (by simp)
     (by decide) (by
       simp only [markCells, ProgramCall.building, ProgramCall.cells, cellSlots, List.map_cons,
@@ -292,16 +293,16 @@ private theorem hashEnd (world : ProgramSetting p H lib S base start fs C)
 /-- The marks are set, and the number of the remaining items chooses the
 path. -/
 private theorem annexMarks (world : ProgramSetting p H lib S base start fs C)
-    (at_ : Site C fs src (programEntry + 1379) u) (few : n < 2 ^ 32)
+    (at_ : Site C fs vec src (programEntry + 1379) u) (few : n < 2 ^ 32)
     (flag : u.regs 0 = if annex.isSome then 1 else 0)
     (digest : ∀ a, annex = some a → argument u.mem (C.sp + 570#64) 32#64 = shaAnnex a)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (markCells C n) [])
-    (next : ∀ v, Marked p H S base start fs src C mine k n annex v → Served p lib post v) :
+    (next : ∀ v, Marked p H S base start fs vec src C mine k n annex v → Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
   have linked := world.linked.work fixed.ses h.work
   have count := h.cells (32#64, 8, word n) (by simp [markCells])
-  obtain ⟨⟨pc, tls, df, top, frame⟩, status, items, bare⟩ := at_
+  obtain ⟨⟨pc, tls, df, top, frame⟩, status, items, bare, witness⟩ := at_
   obtain ⟨pcU, r, f, m, fsV⟩ := u
   dsimp only at *
   subst pc tls
@@ -311,7 +312,7 @@ private theorem annexMarks (world : ProgramSetting p H lib S base start fs C)
     rw [memT]
     exact StackReads.spot (StackReads.spot .refl _ (by decide)) _ (by decide)
   refine .code path (next t ⟨⟨⟨pcT, tlsT, path.direction.trans df, regsT ▸ top, regsT ▸ frame⟩,
-    regsT ▸ status, regsT ▸ items, regsT ▸ bare⟩, ?_, ?_, fun a some => ?_,
+    regsT ▸ status, regsT ▸ items, regsT ▸ bare, regsT ▸ witness⟩, ?_, ?_, fun a some => ?_,
     h.store (rs := []) (os := [(568#64, 2)]) fixed keep (by simp) (by decide) (by
       simp only [markCells, ProgramCall.building, ProgramCall.cells, cellSlots, List.map_cons,
         List.map_nil]
@@ -330,10 +331,10 @@ start. The last item is an annex if it starts with 0x50. -/
 theorem splitAnnex (world : ProgramSetting p H lib S base start fs C)
     (cover : lib.Covers (CoreSha.library p)) (input : RowsInput H p.readable S base src rows)
     (size : rows.length = n + 2)
-    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C src rows.length u)
+    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C vec src rows.length u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem
       (startCells C rows.length) [])
-    (next : ∀ v row, rows[n + 1]? = some row → Marked p H S base start fs src C mine k
+    (next : ∀ v row, rows[n + 1]? = some row → Marked p H S base start fs vec src C mine k
       (if row.bytes.head? = some 0x50 then n + 1 else n + 2)
       (if row.bytes.head? = some 0x50 then some row.bytes else none) v → Served p lib post v) :
     Served p lib post u := by
@@ -356,12 +357,13 @@ theorem splitAnnex (world : ProgramSetting p H lib S base start fs C)
     fixed.room frame (by omega) count total items rfl (item.read.head 16 (by decide)) item.first
       item.last (by omega) item.source
   have dfT := path.direction.trans df
-  have at_ {pc : Word} (here : t.pc = pc) : Site C fsV src pc t :=
+  have at_ {pc : Word} (here : t.pc = pc) : Site C fsV vec src pc t :=
     ⟨⟨here, tlsT, dfT, (regs 4 (by decide) (by decide) (by decide)).trans top,
       (regs 5 (by decide) (by decide) (by decide)).trans frame⟩,
       (regs 13 (by decide) (by decide) (by decide)).trans status,
       (regs 14 (by decide) (by decide) (by decide)).trans items,
-      (congrArg (·.truncate 8) (regs 15 (by decide) (by decide) (by decide))).trans kind.bare⟩
+      (congrArg (·.truncate 8) (regs 15 (by decide) (by decide) (by decide))).trans kind.bare,
+      (regs 3 (by decide) (by decide) (by decide)).trans kind.witness⟩
   have next := fun v => next v _ (List.getElem?_eq_getElem lt)
   have mark := headByte item.data (by omega)
   refine .code path ?_

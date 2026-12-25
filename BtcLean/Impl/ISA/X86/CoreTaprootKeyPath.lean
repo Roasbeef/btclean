@@ -249,7 +249,7 @@ theorem oneSignature (sha : lib.Covers (CoreSha.library p))
     (spend : Spending p H S base P ctx input out) (at_ : Places C P) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src [row]) (sigAt : P.sig = row.ptr)
     (lenAt : P.len = word row.bytes.length)
-    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C src 1 u)
+    (site : ProgramSite C fs (programEntry + 1328) u) (kind : Kind C vec src 1 u)
     (h : FrameState H S base start programShape C.sp C.rest mine k u.mem (startCells C 1) [])
     (next : ∀ v, ProgramDone p H S base start fs C mine k
       (spendValue (ctx.checkSchnorrSignature none none row.bytes C.hash))

@@ -22,10 +22,10 @@ open Witness
 /-- The state after the test for the annex. The execution data holds the
 annex, and `n` other items remain. -/
 structure Marked (p : Permissions) (H : Heap (Data p)) (S : Word × Nat) (base start : Memory)
-    (fs src : Word) (C : ProgramCall) (mine : List (Word × Nat)) (k n : Nat)
+    (fs vec src : Word) (C : ProgramCall) (mine : List (Word × Nat)) (k n : Nat)
     (annex : Option (List UInt8)) (u : State) : Prop where
   /-- The registers. -/
-  site : Site C fs src (if n = 1 then programEntry + 1481 else programEntry + 1402) u
+  site : Site C fs vec src (if n = 1 then programEntry + 1481 else programEntry + 1402) u
   /-- The execution data has its first two fields. -/
   checked : readLE u.mem (C.sp + 568#64) 1 = 1
   /-- The mark of the annex. -/

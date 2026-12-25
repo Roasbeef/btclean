@@ -40,7 +40,8 @@ open Witness
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start first m : Memory} {fs src row pc back : Word} {C : ProgramCall} {P : SchnorrPlaces}
+  {base start first m : Memory} {fs vec src row pc back : Word} {C : ProgramCall}
+  {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k n depth : Nat} {rows : List StackRow} {script control : StackRow}
   {u v : State} {post : State → Prop} {ctx : SpendContext} {input : TxIn} {out : TxOut}
   {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64} {root : List UInt8}
@@ -86,14 +87,16 @@ private theorem leafStep (sha : lib.Covers (CoreSha.library p))
     (input : RowsInput H p.readable S base src rows) (scriptAt : rows[n]? = some script)
     (controlAt : rows[n + 1]? = some control)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src (src + word (24 * (n + 1))) (programEntry + 1613) first u)
+    (h : Stage C fs vec src (src + word (24 * (n + 1))) (programEntry + 1613) first u)
     (total : u.regs 2 = word (24 * (n + 1))) (here : u.regs 1 = control.ptr)
     (long : 0 < control.bytes.length)
     (slot : readLE u.mem (C.sp + 56#64) 8 = C.program)
-    (next : ∀ v, Stage C fs src (src + word (24 * (n + 1))) (programEntry + 1666) first v →
+    (next : ∀ v, Stage C fs vec src (src + word (24 * (n + 1))) (programEntry + 1666) first v →
       readLE v.mem (C.sp + 56#64) 8 = C.program →
       argument v.mem (C.sp + 64#64) 32#64 = tapLeafHash
         (UInt8.ofBitVec ((readLE u.mem control.ptr 1).truncate 8 &&& 0xfe#8)) script.bytes →
+      readLE v.mem (C.sp + 16#64) 8 = src + word (24 * n) →
+      readLE v.mem (C.sp + 24#64) 8 = readLE u.mem (C.sp + 24#64) 8 →
       Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have frame0 := commitFrame world before h.keep
@@ -160,9 +163,12 @@ private theorem leafStep (sha : lib.Covers (CoreSha.library p))
     mem
   have same : argument t.mem rows[n].ptr (word rows[n].bytes.length) = rows[n].bytes :=
     (input.now work lt).data
-  refine next v (h0.after (callBack call site) (slotsAppend far after) (by decide)) ?_ ?_
+  refine next v (h0.after (callBack call site) (slotsAppend far after) (by decide)) ?_ ?_ ?_ ?_
   · exact ((slotWord after (by decide)).trans (slotWord far (by decide))).trans slot
   · rw [stored, a6, same]
+  · exact (slotWord after (by decide)).trans ((slotWord (callChanges call) (by decide)).trans
+      saved)
+  · exact (slotWord after (by decide)).trans (slotWord far (by decide))
 
 /-- The code of libsecp256k1 with its context, and the stack guard, for a
 callee with the block `z`. -/
@@ -261,12 +267,14 @@ private theorem innerStep (cover : lib.Covers (XOnly.library p encode))
     (spend : Spending p H S base P ctx input out) (size : C.hash.length = 32)
     (items : RowsInput H p.readable S base src rows) (lt : n < rows.length)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src (src + word (24 * n)) (programEntry + 1666) first u)
+    (h : Stage C fs vec src (src + word (24 * n)) (programEntry + 1666) first u)
     (long : 32 < rows[n].bytes.length) (slot : readLE u.mem (C.sp + 56#64) 8 = C.program)
-    (next : ∀ v, Stage C fs src (src + word (24 * n)) (programEntry + 1773) first v →
+    (next : ∀ v, Stage C fs vec src (src + word (24 * n)) (programEntry + 1773) first v →
       readLE v.mem (C.sp + 56#64) 8 = C.program → readLE v.mem (C.sp + 8#64) 8 = C.sp + 208#64 →
       argument v.mem (C.sp + 529#64) 32#64 = argument u.mem (C.sp + 64#64) 32#64 →
       argument v.mem (C.sp + 208#64) 32#64 = argument base (rows[n].ptr + 1#64) 32#64 →
+      readLE v.mem (C.sp + 16#64) 8 = readLE u.mem (C.sp + 16#64) 8 →
+      readLE v.mem (C.sp + 24#64) 8 = readLE u.mem (C.sp + 24#64) 8 →
       Served p lib post v) : Served p lib post u := by
   have fixed := world.fixed
   have frame0 := commitFrame world before h.keep
@@ -300,21 +308,23 @@ private theorem innerStep (cover : lib.Covers (XOnly.library p encode))
     fun v site mem stored => ?_)
   have low := StackBlock.spots_mono (qs := [(8#64, 8), (529#64, 32), (18446744073709551608#64, 8)])
     (callChanges call) (by simp)
-  refine next v (h0.after site (slotsAppend far mem) (by decide)) ?_ ?_ ?_ ?_
+  refine next v (h0.after site (slotsAppend far mem) (by decide)) ?_ ?_ ?_ ?_ ?_ ?_
   · exact ((slotWord mem (by decide)).trans (slotWord far (by decide))).trans slot
   · exact ((slotWord mem (by decide)).trans (slotWord (callChanges call) (by decide))).trans saved
   · exact ((slotString mem (by decide)).trans (slotString (callChanges call) (by decide))).trans
       copied
   · exact stored.trans (go.argument own)
+  · exact (slotWord mem (by decide)).trans (slotWord far (by decide))
+  · exact (slotWord mem (by decide)).trans (slotWord far (by decide))
 
 /-- The constructor copies the output key from the program. -/
 private theorem outerStep (cover : lib.Covers (XOnly.library p encode))
     (world : ProgramSetting p H lib S base start fs C)
     (spend : Spending p H S base P ctx input out) (size : C.hash.length = 32)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src row (programEntry + 1773) first u)
+    (h : Stage C fs vec src row (programEntry + 1773) first u)
     (slot : readLE u.mem (C.sp + 56#64) 8 = C.program)
-    (next : ∀ v, Stage C fs src row (programEntry + 1812) first v →
+    (next : ∀ v, Stage C fs vec src row (programEntry + 1812) first v →
       readLE v.mem (C.sp + 56#64) 8 = C.sp + 240#64 →
       argument v.mem (C.sp + 240#64) 32#64 = C.hash →
       Changes (spots C.sp [(56#64, 8), (18446744073709551608#64, 8),
@@ -354,9 +364,9 @@ private theorem rootStep (sha : lib.Covers (CoreSha.library p))
     (tools : Committing p H S base) (items : RowsInput H p.readable S base src rows)
     (lt : n < rows.length)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src (src + word (24 * n)) (programEntry + 1812) first u)
+    (h : Stage C fs vec src (src + word (24 * n)) (programEntry + 1812) first u)
     (length : rows[n].bytes.length = 33 + 32 * depth) (small : depth ≤ 128)
-    (next : ∀ v, Stage C fs src (src + word (24 * n)) (programEntry + 1856) first v →
+    (next : ∀ v, Stage C fs vec src (src + word (24 * n)) (programEntry + 1856) first v →
       readLE v.mem C.sp 8 = C.sp + 272#64 →
       argument v.mem (C.sp + 272#64) 32#64 = merkleRootOfPath
         (argument u.mem (C.sp + 529#64) 32#64) (path base rows[n].ptr depth) →
@@ -448,11 +458,11 @@ private theorem tweakStep (sha : lib.Covers (CoreSha.library p))
     (spend : Spending p H S base P ctx input out) (tools : Committing p H S base)
     (items : RowsInput H p.readable S base src rows) (lt : n < rows.length)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src (src + word (24 * n)) (programEntry + 1856) first u)
+    (h : Stage C fs vec src (src + word (24 * n)) (programEntry + 1856) first u)
     (long : 0 < rows[n].bytes.length) (rootSlot : readLE u.mem C.sp 8 = C.sp + 272#64)
     (inner : readLE u.mem (C.sp + 8#64) 8 = C.sp + 208#64)
     (outer : readLE u.mem (C.sp + 56#64) 8 = C.sp + 240#64)
-    (next : ∀ v, Stage C fs src (src + word (24 * n)) (programEntry + 1892) first v →
+    (next : ∀ v, Stage C fs vec src (src + word (24 * n)) (programEntry + 1892) first v →
       (v.regs 0).truncate 8 = (if decide (tweakPubKey (argument u.mem (C.sp + 208#64) 32#64)
         (argument u.mem (C.sp + 272#64) 32#64) = some (UInt8.ofBitVec (base rows[n].ptr) &&& 1 == 1,
           argument u.mem (C.sp + 240#64) 32#64)) then (1 : BitVec 8) else 0) →
@@ -524,17 +534,19 @@ theorem commitment (sha : lib.Covers (CoreSha.library p))
     (scriptAt : rows[n]? = some script) (controlAt : rows[n + 1]? = some control)
     (length : control.bytes.length = 33 + 32 * depth) (small : depth ≤ 128)
     (before : FrameState H S base start programShape C.sp C.rest mine k first (checkCells C) [])
-    (h : Stage C fs src (src + word (24 * (n + 1))) (programEntry + 1613) first u)
+    (h : Stage C fs vec src (src + word (24 * (n + 1))) (programEntry + 1613) first u)
     (total : u.regs 2 = word (24 * (n + 1))) (here : u.regs 1 = control.ptr)
     (slot : readLE u.mem (C.sp + 56#64) 8 = C.program)
-    (next : ∀ v, Stage C fs src (src + word (24 * (n + 1))) (programEntry + 1892) first v →
+    (next : ∀ v, Stage C fs vec src (src + word (24 * (n + 1))) (programEntry + 1892) first v →
       (v.regs 0).truncate 8 =
         (if verifyScriptPath C.hash control.bytes script.bytes then (1 : BitVec 8) else 0) →
       argument v.mem (C.sp + 529#64) 32#64 =
         tapLeafHash (UInt8.ofBitVec (base control.ptr) &&& 0xfe) script.bytes →
+      readLE v.mem (C.sp + 16#64) 8 = src + word (24 * n) →
+      readLE v.mem (C.sp + 24#64) 8 = readLE u.mem (C.sp + 24#64) 8 →
       Served p lib post v) : Served p lib post u := by
   refine leafStep sha world tools items scriptAt controlAt before h total here (by omega) slot
-    fun v1 h1 slot1 hash1 => ?_
+    fun v1 h1 slot1 hash1 row1 index1 => ?_
   obtain ⟨lt, rfl⟩ := List.getElem?_eq_some_iff.mp controlAt
   have mem := List.getElem_mem lt
   have byte := firstByte items (commitFrame world before h.keep).work
@@ -542,7 +554,7 @@ theorem commitment (sha : lib.Covers (CoreSha.library p))
     mem (by omega)
   rw [byte] at hash1
   refine innerStep cover world spend size items lt before h1 (by omega) slot1
-    fun v2 h2 slot2 inner2 leaf2 key2 => ?_
+    fun v2 h2 slot2 inner2 leaf2 key2 row2 index2 => ?_
   refine outerStep cover world spend size before h2 slot2 fun v3 h3 outer3 out3 keep3 => ?_
   refine rootStep sha order world tools items lt before h3 length small
     fun v4 h4 slot4 root4 keep4 => ?_
@@ -556,9 +568,13 @@ theorem commitment (sha : lib.Covers (CoreSha.library p))
   have data : argument base rows[n + 1].ptr (word (33 + 32 * depth)) = rows[n + 1].bytes := by
     rw [← length]
     exact (items.headers (n + 1) lt).data
-  refine next v5 h5 ?_ ?_
+  refine next v5 h5 ?_ ?_ ?_ ?_
   · rw [result, key4, root4, out4, leaf3, ← data, ← Core.ControlBytes.verdict small size]
     rfl
   · exact (slotString keep5 (by decide)).trans ((slotString keep4 (by decide)).trans leaf3)
+  · exact (slotWord keep5 (by decide)).trans ((slotWord keep4 (by decide)).trans
+      ((slotWord keep3 (by decide)).trans (row2.trans row1)))
+  · exact (slotWord keep5 (by decide)).trans ((slotWord keep4 (by decide)).trans
+      ((slotWord keep3 (by decide)).trans (index2.trans index1)))
 
 end BtcLean.Impl.ISA.X86.CoreTaproot

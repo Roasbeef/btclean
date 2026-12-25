@@ -36,7 +36,7 @@ open Witness
 set_option maxRecDepth 65536
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
-  {base start : Memory} {fs src : Word} {C : ProgramCall} {P : SchnorrPlaces}
+  {base start : Memory} {fs vec src : Word} {C : ProgramCall} {P : SchnorrPlaces}
   {mine : List (Word × Nat)} {k n : Nat} {rows : List StackRow} {script control : StackRow}
   {u : State} {post : State → Prop} {annex : Option (List UInt8)}
   {ctx : SpendContext} {input : TxIn} {out : TxOut} {run : Except SpendError Unit}
@@ -67,12 +67,13 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
     (size : C.hash.length = 32) (items : RowsInput H p.readable S base src rows)
     (scriptAt : rows[n]? = some script) (controlAt : rows[n + 1]? = some control)
     (plain : C.flags &&& 262144#64 = 0)
-    (h : Marked p H S base start fs src C mine k (n + 2) annex u)
+    (h : Marked p H S base start fs vec src C mine k (n + 2) annex u)
     (next : ∀ v, ProgramDone p H S base start fs C mine k
       (spendValue (pathRule C.hash control.bytes script.bytes run))
       (spendStatus (pathRule C.hash control.bytes script.bytes run)) v → Served p lib post v)
     (exec : Tapscript C.hash control.bytes script.bytes → ∀ v,
-      Leaf p H S base start fs src C mine k (n + 2) annex script.bytes v → Served p lib post v) :
+      Leaf p H S base start fs vec src C mine k (n + 2) annex script.bytes v →
+      Served p lib post v) :
     Served p lib post u := by
   have fixed := world.fixed
   obtain ⟨site, checked, present, digest, frame0⟩ := h
@@ -97,7 +98,7 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
   have slotGap := statusApart world (o := 56#64) (n := 1) (by decide)
   have slot := frame0.cells (56#64, 8, C.program) (by simp [markCells, ProgramCall.building])
   have site0 := site
-  obtain ⟨⟨pc, tls, df, top, frame⟩, status, at_, bare⟩ := site
+  obtain ⟨⟨pc, tls, df, top, frame⟩, status, at_, bare, witness⟩ := site
   obtain ⟨pcU, r, f, m, fsV⟩ := u
   dsimp only at *
   subst pc tls
@@ -129,11 +130,11 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
       exact next
   obtain ⟨depth, length, le⟩ : ∃ d, control.bytes.length = 33 + 32 * d ∧ d ≤ 128 :=
     ⟨(control.bytes.length - 33) / 32, by omega, by omega⟩
-  obtain ⟨-, t, path, pcT, tlsT, r1, r2, r12, regs, keep⟩ := controlFits (f := f) (fs := fsV)
+  obtain ⟨-, t, path, pcT, tlsT, r1, r2, r12, regs, keep, zero⟩ := controlFits (f := f) (fs := fsV)
     linked fixed.room frame count at_ rfl (item.read.head 16 (by decide)) item.first item.last
     length le
   refine .code path ?_
-  have stage : Stage C fsV src (src + word (24 * (n + 1))) (programEntry + 1613) m t := by
+  have stage : Stage C fsV vec src (src + word (24 * (n + 1))) (programEntry + 1613) m t := by
     have same (j : Nat) (a : j ≠ 0) (b : j ≠ 1) (c : j ≠ 2) (d : j ≠ 12) := regs j a b c d
     exact ⟨⟨⟨pcT, tlsT, path.direction.trans df,
       (same 4 (by decide) (by decide) (by decide) (by decide)).trans top,
@@ -141,9 +142,10 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
       (same 13 (by decide) (by decide) (by decide) (by decide)).trans status,
       (same 14 (by decide) (by decide) (by decide) (by decide)).trans at_,
       (congrArg (·.truncate 8) (same 15 (by decide) (by decide) (by decide) (by decide))).trans
-        bare⟩, r12, StackBlock.spots_cover keep (by decide)⟩
+        bare, (same 3 (by decide) (by decide) (by decide) (by decide)).trans witness⟩, r12,
+      StackBlock.spots_cover keep (by decide)⟩
   refine commitment sha order cover rep world spend tools size items scriptAt controlAt length le
-    base0 stage r2 r1 ((slotWord keep (by decide)).trans slot) fun v h1 value hash => ?_
+    base0 stage r2 r1 ((slotWord keep (by decide)).trans slot) fun v h1 value hash row index => ?_
   have data : argument base control.ptr (word (33 + 32 * depth)) = control.bytes := by
     rw [← length, ← controlIs]
     exact (items.headers (n + 1) lt).data
@@ -153,7 +155,7 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
   have linkedV := world.linked.work fixed.ses frameV.work
   have emptyV := frameV.cells (140#64, 4, 0) List.mem_cons_self
   have h1' := h1
-  obtain ⟨⟨⟨pcV, tlsV, dfV, topV, frameR⟩, statusV, atV, bareV⟩, lastV, keepV⟩ := h1
+  obtain ⟨⟨⟨pcV, tlsV, dfV, topV, frameR⟩, statusV, atV, bareV, witnessV⟩, lastV, keepV⟩ := h1
   obtain ⟨pcU, rV, fV, mV, fsU⟩ := v
   dsimp only at *
   subst pcV tlsV
@@ -245,7 +247,8 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
     site := ⟨⟨pcX, tlsX, path.direction.trans dfW, (regsX 4 (by decide)).trans topV,
       (regsX 5 (by decide)).trans frameR⟩, (regsX 13 (by decide)).trans statusV,
       (regsX 14 (by decide)).trans atV,
-      (congrArg (·.truncate 8) (regsX 15 (by decide))).trans bareV⟩
+      (congrArg (·.truncate 8) (regsX 15 (by decide))).trans bareV,
+      (regsX 3 (by decide)).trans witnessV⟩
     result := (slotWord keepX (by decide)).trans one
     checked := (slotWord allX (by decide)).trans checked
     present := (slotWord allX (by decide)).trans present
@@ -253,6 +256,11 @@ theorem scriptPath (sha : lib.Covers (CoreSha.library p))
     marked := by rw [memX]; exact StackReads.one ..
     hash := by
       rw [slotString keepX (by decide), slotString keepW (by decide), hash, same]
+    item := by
+      rw [Nat.add_sub_cancel]
+      exact (slotWord keepX (by decide)).trans ((slotWord keepW (by decide)).trans row)
+    index := (slotWord keepX (by decide)).trans ((slotWord keepW (by decide)).trans
+      (index.trans zero))
     frame := before.store (rs := []) (os := commitSlots) fixed allX (by simp) commit_fit (by
       simp only [commitSlots, leafCells, ProgramCall.cells, cellSlots, List.map_cons, List.map_nil]
       decide) (by
