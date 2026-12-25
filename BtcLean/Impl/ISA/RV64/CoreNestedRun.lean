@@ -51,8 +51,8 @@ private theorem nestedProgram (fixed : VerifyFixed p H lib S base start R)
     (next : ∀ v status, Reported verdict status →
       VerifySite (R.nesting out' rows'.length cap') (verifyEntry + 1978) v →
       v.regs 10 = spendValue verdict → readLE v.mem R.err 4 = status →
-      VerifyStage H S base start R mine k v.mem (nestCells R dst l version new program.length) out cap
-        rows out' cap' rows' ((new, program.length) :: temp) → Served p lib post v) :
+      VerifyStage H S base start R mine k v.mem (nestCells R dst l version new program.length)
+        out cap rows out' cap' rows' ((new, program.length) :: temp) → Served p lib post v) :
     Served p lib post u := by
   have place := h.cells (0#64, 8, R.sp + 104#64) (by simp [nestCells])
   dsimp only at place
@@ -83,8 +83,8 @@ private theorem doneBelow {had : Word} : Below (doneCells R dst l version had ne
 
 /-- The result is stored. -/
 private theorem doneStage {had : Word} (fixed : VerifyFixed p H lib S base start R)
-    (h : VerifyStage H S base start R mine k m (nestCells R dst l version new pl) out cap rows out' cap'
-      rows' temp) :
+    (h : VerifyStage H S base start R mine k m (nestCells R dst l version new pl) out cap rows out'
+      cap' rows' temp) :
     VerifyStage H S base start R mine k (storeLE 8 m (R.sp + 16#64) had)
       (doneCells R dst l version had new pl) out cap rows out' cap' rows' temp :=
   h.put fixed 16#64 8 (fun m a => X86.StackReads.eight ..) (by decide) (by decide) fun z mem =>

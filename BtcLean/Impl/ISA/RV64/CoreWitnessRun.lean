@@ -30,7 +30,8 @@ variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start m : Memory} {out out' new back : Word} {R : VerifyCall}
   {mine temp : List (Word × Nat)} {k l need cap cap' version : Nat}
   {rows rows' : List StackRow} {vals : List (Word × Nat × Word)} {program : List UInt8}
-  {verdict : Except SpendError Unit} {wrapped : Bool} {g : Nat → Word} {u : State} {post : State → Prop}
+  {verdict : Except SpendError Unit} {wrapped : Bool} {g : Nat → Word} {u : State}
+  {post : State → Prop}
 
 /-- The variables once the program is known to be there. -/
 def usedCells (R : VerifyCall) (version : Nat) (new : Word) (l : Nat) :

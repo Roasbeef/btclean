@@ -63,8 +63,8 @@ private theorem opened_link :
   rv_norm [BitVec.add_zero]
 
 /-- With the answer in A4 the function returns. -/
-private theorem anchorOut {g : Nat → Word} {heap : Memory} (linked : Linked p m) (room : Room p 67696 800 0 sp)
-    (even : back.toNat % 2 = 0)
+private theorem anchorOut {g : Nat → Word} {heap : Memory} (linked : Linked p m)
+    (room : Room p 67696 800 0 sp) (even : back.toNat % 2 = 0)
     (seen : GuardSeen p m (sp - BitVec.ofNat 64 67696) (67696 + 800) cell guard)
     (g2 : g 2 = sp + 18446744073709551584#64) (g15 : g 15 = cell)
     (kept : ∀ j ∈ CoreSha.saved, g j = r j) (value : g 14 = 0 ∨ g 14 = 1)

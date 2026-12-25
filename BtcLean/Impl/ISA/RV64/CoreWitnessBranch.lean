@@ -40,15 +40,15 @@ theorem used_leave : ∀ v ∈ programCells R new l, v ∈ usedCells R version n
 /-- The stack is cut to one element after success. -/
 private theorem cutAfter (fixed : VerifyFixed p H lib S base start R)
     (code : CoreWitness.Linked p base)
-    (h : VerifyStage H S base start R mine k u.mem (usedCells R version new l) out cap [row, row'] out'
-      cap' rows' [(new, l)])
+    (h : VerifyStage H S base start R mine k u.mem (usedCells R version new l) out cap [row, row']
+      out' cap' rows' [(new, l)])
     (site : VerifySite R.ruled (verifyEntry + 1214) u) (value : u.regs 10 = 1)
     (next : ∀ v, VerifySite R.ruled (verifyEntry + 878) v →
       VerifyStage H S base start R mine k v.mem (usedCells R version new l) out cap [row] out' cap'
         rows' [(new, l)] → Served p lib post v) : Served p lib post u := by
   have room := fixed.frame.room fixed.ses
-  have h1 := (h.forget (news := foundCells R version new l) fun v mem => List.mem_cons_of_mem _ mem).put
-    fixed 16#64 8 (fun m a => X86.StackReads.eight ..) (w := 1) (by decide) (by decide) (by
+  have h1 := (h.forget (news := foundCells R version new l) fun v mem =>
+    List.mem_cons_of_mem _ mem).put fixed 16#64 8 (fun m a => X86.StackReads.eight ..) (w := 1) (by decide) (by decide) (by
       rw [found_slots]
       decide)
   obtain ⟨pcU, r, m⟩ := u
@@ -77,8 +77,8 @@ private theorem last_slots :
 
 /-- The function returns with success after the test for a script hash. -/
 private theorem acceptProgram (fixed : VerifyFixed p H lib S base start R)
-    (h : VerifyStage H S base start R mine k u.mem (usedCells R version new l) out cap rows out' cap'
-      rows' [(new, l)])
+    (h : VerifyStage H S base start R mine k u.mem (usedCells R version new l) out cap rows out'
+      cap' rows' [(new, l)])
     (site : VerifySite R.ruled (verifyEntry + 878) u) (some : new ≠ 0) (small : l ≤ 40)
     (hash : Script.isPayToScriptHash R.lockCode = false) (on : witnessFlag R.flags ≠ 0)
     (clean : R.flags &&& 256#64 = 0)

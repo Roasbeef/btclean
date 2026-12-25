@@ -1,4 +1,5 @@
 import BtcLean.Impl.ISA.X86.FrameRelease
+import BtcLean.Impl.ISA.X86.WitnessExecuteDone
 import BtcLean.Impl.ISA.X86.WitnessScriptInterpret
 import BtcLean.Impl.ISA.X86.WitnessScriptLeaveCode
 
@@ -42,21 +43,6 @@ structure FreeSite (C : ExecuteCall) (fs out stop value pc : Word) (v : State) :
   first : v.regs 14 = out
   /-- The result is one byte. -/
   value : (v.regs 15).truncate 8 = value.truncate 8
-
-/-- The state of the caller after ExecuteWitnessScript. -/
-structure ExecuteDone (p : Permissions) (H : Heap (Data p)) (S : Word × Nat)
-    (base start : Memory) (fs : Word) (C : ExecuteCall) (mine : List (Word × Nat)) (k : Nat)
-    (value status : Word) (v : State) : Prop where
-  /-- The return. -/
-  site : CallSite (C.sp + 160#64) fs C.g C.back v
-  /-- The return value, which is one byte. -/
-  value : (v.regs 0).truncate 8 = value.truncate 8
-  /-- The status word. -/
-  status : readLE v.mem C.err 4 = status
-  /-- The storage. -/
-  work : HeapWork H S base v.mem mine k
-  /-- The changes since the entry. -/
-  trail : ∃ news, HeapTrail H (executeShape.range C.sp :: C.rest) start v.mem news
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat}
   {base start : Memory} {fs out stop value status : Word} {C : ExecuteCall}

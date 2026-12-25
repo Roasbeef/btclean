@@ -117,7 +117,7 @@ theorem freeingRegs (h : Regs (C.freeing value cur stop) r) : r 2 = C.sp ∧ r 3
   simpa [Regs, ExecuteCall.freeing, ExecuteCall.live] using h
 
 /-- Show that a step keeps the listed registers. -/
-macro "ews_kept" : tactic => `(tactic| simp [ExecuteCall.main, ExecuteCall.live,
+macro (name := ewsKept) "ews_kept" : tactic => `(tactic| simp [ExecuteCall.main, ExecuteCall.live,
   ExecuteCall.copying, ExecuteCall.holding, ExecuteCall.freeing, Btcd.RiscV.put_apply])
 
 /-- A callee keeps the listed values. -/

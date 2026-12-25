@@ -108,7 +108,7 @@ theorem leavingRegs (h : Regs (C.leaving value) r) : r 2 = C.sp ∧ r 3 = C.g 3 
   simpa [Regs, ProgramCall.leaving, ProgramCall.live] using h
 
 /-- Show that a step keeps the listed registers. -/
-macro "vwp_kept" : tactic => `(tactic| simp [ProgramCall.main, ProgramCall.live,
+macro (name := vwpKept) "vwp_kept" : tactic => `(tactic| simp [ProgramCall.main, ProgramCall.live,
   ProgramCall.ground, ProgramCall.making, ProgramCall.leaving, Btcd.RiscV.put_apply])
 
 /-- Every callee keeps the registers of the body. -/

@@ -30,8 +30,8 @@ open CoreSpend hiding Linked
 
 variable {p : Permissions} {H : Heap (Data p)} {lib : Library} {S : Word × Nat} {base : Memory}
   {table tx cache : Word} {R : VerifyCall} {mine : List (Word × Nat)}
-  {k n need unlock version : Nat} {u : State} {post : State → Prop} {ctx : SpendContext} {flags : Script.Flags}
-  {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
+  {k n need unlock version : Nat} {u : State} {post : State → Prop} {ctx : SpendContext}
+  {flags : Script.Flags} {encode : Point → Vector UInt8 64} {pair : Nat → Nat → Vector UInt8 64}
   {program : List UInt8}
 
 /-- VerifyScript has the result of the reference rule. Only a spend whose
