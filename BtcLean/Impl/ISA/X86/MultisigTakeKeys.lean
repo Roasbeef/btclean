@@ -22,9 +22,9 @@ open BtcLean.Impl.ISA.X86.Pop (top_slot)
 set_option maxRecDepth 32768
 
 variable {p : Permissions} {lib : Library} {H : GoHeap} {I : Word → Prop}
-  {sp g vm link table ptr : Word}
-  {depth : Nat} {c : Call} {cur : Cursor} {index i n d ops cost len cap fee hashFee checkFee : Nat}
-  {flags : Script.Flags} {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word}
+  {sp g vm link table ptr : Word} {depth : Nat} {c : Call} {cur : Cursor}
+  {index i n d ops cost left len cap fee hashFee checkFee : Nat} {flags : Script.Flags}
+  {script : List UInt8} {start first : Memory} {s : State} {w : Nat → Word} {x : Item}
 
 /-- The words of the frame during one pass. -/
 abbrev takingWords (vm link table : Word) (n i : Nat) : Segwit.Fields :=
@@ -144,21 +144,18 @@ theorem Paused.fileKey (h : Paused p H I sp depth c start first d ops cost
     (e1.trans e2).trans e3, row_writes eq1 eq2 eq3, row_slice eq1 eq2 eq3⟩
 
 /-- The loop takes the next key. -/
-theorem Taking.pass (at_ : Taking p H I sp depth c start first table cost i s)
-    (env : Env p I c cur index flags script start)
-    (needs : Needs p lib H depth fee hashFee checkFee I start) (more : i < c.keys.length) :
-    CheckedArrives p s (Taking p H I sp depth c start first table cost (i + 1)) := by
+theorem Taking.pass (at_ : Taking p H I sp depth c start first table cost (left + 1) i s)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (few : c.keys.length ≤ 20) (more : i < c.keys.length)
+    (order : c.keys.reverse[i]? = some x) (item : ISA.Multisig.Operand p I c.main start left x) :
+    CheckedArrives p s (Taking p H I sp depth c start first table cost left (i + 1)) := by
   obtain ⟨run, regs, paused, block, placed, taken, -⟩ := at_
-  have few := env.counts.1
-  obtain ⟨x, order, item⟩ := key_item more
   refine arrives_bind (takeKey paused.begin needs.code needs.user needs.deep run regs more
     (by omega)) fun t ⟨m, k, enters, t0, t3⟩ => ?_
   have ⟨h, e⟩ := paused.finish k
   have clear := block_far block paused.lower far_frame
   have rows := taken.spent e block.own.safe (by omega) clear
   have b := block.spent e
-  rw [show c.below + (c.sigs.length + 2 + (c.keys.length - i)) =
-    c.below + (c.sigs.length + 2 + (c.keys.length - (i + 1))) + 1 by omega] at h
   refine arrives_bind (h.nip env needs enters (of_decide_eq_true rfl) t0 t3 item
     (of_decide_eq_true rfl)) fun u ⟨⟨run, u0, u3, u1, u7⟩, h2, e2⟩ => ?_
   have rows := rows.spent e2 b.own.safe (by omega) (block_far b h.lower (far_pop (by decide)))
@@ -167,20 +164,39 @@ theorem Taking.pass (at_ : Taking p H I sp depth c start first table cost i s)
     (by omega)) fun v ⟨⟨run, regs⟩, h3, e3, writes, slice⟩ => ?_
   exact ⟨run, regs, h3, b.spent e3, placed, rows.add writes order slice (by omega), more⟩
 
-/-- The loop takes all keys. -/
-theorem Taking.finish (at_ : Taking p H I sp depth c start first table cost i s)
+/-- The loop takes the next `n` keys. -/
+theorem Taking.more (at_ : Taking p H I sp depth c start first table cost (left + n) i s)
+    (env : Base p I c start) (needs : Needs p lib H depth fee hashFee checkFee I start)
+    (few : c.keys.length ≤ 20) (enough : i + n ≤ c.keys.length)
+    (ready : ∀ j < n, ∃ x, c.keys.reverse[i + j]? = some x ∧
+      ISA.Multisig.Operand p I c.main start (left + (n - (j + 1))) x) :
+    CheckedArrives p s (Taking p H I sp depth c start first table cost left (i + n)) := by
+  induction n generalizing i s with
+  | zero => exact ⟨by rw [at_.run.pc]; decide, _, .refl, at_⟩
+  | succ n ih =>
+    obtain ⟨x, order, item⟩ := ready 0 (Nat.succ_pos n)
+    refine arrives_bind (at_.pass env needs few (by omega) order item) fun t next => ?_
+    rw [show i + (n + 1) = i + 1 + n by omega]
+    refine ih next (by omega) fun j lt => ?_
+    obtain ⟨y, order, item⟩ := ready (j + 1) (by omega)
+    rw [show i + (j + 1) = i + 1 + j by omega] at order
+    rw [show n + 1 - (j + 1 + 1) = n - (j + 1) by omega] at item
+    exact ⟨y, order, item⟩
+
+/-- The loop takes all keys of a full stack. -/
+theorem Taking.finish
+    (at_ : Taking p H I sp depth c start first table cost
+      (c.below + (c.sigs.length + 2) + c.keys.length) 0 s)
     (env : Env p I c cur index flags script start)
     (needs : Needs p lib H depth fee hashFee checkFee I start) :
-    CheckedArrives p s (Taking p H I sp depth c start first table cost c.keys.length) := by
-  have le := at_.limit
-  obtain ⟨left, rest⟩ : ∃ left, left + i = c.keys.length := ⟨c.keys.length - i, by omega⟩
-  induction left generalizing i s with
-  | zero =>
-    obtain rfl : i = c.keys.length := by omega
-    exact ⟨by rw [at_.run.pc]; decide, _, .refl, at_⟩
-  | succ left ih =>
-    exact arrives_bind (at_.pass env needs (by omega)) fun t next =>
-      ih next (by omega) (by omega)
+    CheckedArrives p s (Taking p H I sp depth c start first table cost
+      (c.below + (c.sigs.length + 2)) c.keys.length) := by
+  have done := at_.more env.toBase needs env.counts.1 (by omega) fun j lt => by
+    obtain ⟨x, order, item⟩ := key_item (c := c) lt
+    refine ⟨x, by rwa [Nat.zero_add], ?_⟩
+    rw [Nat.add_assoc]
+    exact env.operand item
+  rwa [Nat.zero_add] at done
 
 /-- After the last key the opcode asks for the number of signatures. -/
 theorem countAsk (h : Kept p H layout sp g depth I start first (spare% w [(216, 8, word n),
